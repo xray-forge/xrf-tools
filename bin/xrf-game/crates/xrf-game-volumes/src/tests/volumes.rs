@@ -2,8 +2,9 @@
 
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xray_spawn::ClsId;
+use xrf_game_graph::LevelId;
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, PlacementKey};
 use xrf_math::glam::Vec3;
 
 use crate::level::level_volume::LevelVolume;
@@ -16,9 +17,9 @@ use crate::shape::volume_shape::VolumeShape;
 use crate::system::volumes::Volumes;
 use crate::system::volumes_context::VolumesContext;
 
-const YARD: SpawnId = SpawnId(10);
-
-const HOUSE: SpawnId = SpawnId(11);
+fn key(name: &str) -> PlacementKey {
+  PlacementKey::new(None, name).expect("a key")
+}
 
 struct Scene {
   objects: ObjectRegistry,
@@ -29,22 +30,22 @@ struct Scene {
 impl Scene {
   /// Creates a yard of 30 m around the origin and a house of 5 m at 20 m along x, part of it in the yard.
   fn new() -> Self {
-    let create = |spawn_id: SpawnId, center: Vec3, radius: f32| LevelVolume {
-      spawn_id,
+    let create = |name: &str, center: Vec3, radius: f32| LevelVolume {
+      placement: key(name),
       shapes: vec![VolumeShape::Sphere { center, radius }],
     };
 
     Self {
       objects: ObjectRegistry::default(),
       index: VolumeIndex::new(Arc::new(LevelVolumes::new(vec![
-        create(YARD, Vec3::ZERO, 30.0),
-        create(HOUSE, Vec3::new(28.0, 0.0, 0.0), 5.0),
+        create("yard", Vec3::ZERO, 30.0),
+        create("house", Vec3::new(28.0, 0.0, 0.0), 5.0),
       ]))),
       occupants: VolumeOccupants::default(),
     }
   }
 
-  fn add(&mut self, name: &str, class: ClsId, spawn_id: SpawnId) -> ObjectId {
+  fn add(&mut self, name: &str, class: ClsId, placement: Option<PlacementKey>) -> ObjectId {
     let record: ObjectRecord = ObjectRecord {
       section: String::from(name),
       name: String::from(name),
@@ -52,12 +53,15 @@ impl Scene {
       position: Vec3::ZERO,
       direction: Vec3::ZERO,
       game_vertex: None,
+      placement,
       story_id: None,
-      spawn_id,
       switching: ObjectSwitching::ByDistance,
     };
 
-    self.objects.create(record, Some(0)).expect("an id")
+    self
+      .objects
+      .create(record, Some(LevelId::new(0, "shore")))
+      .expect("an id")
   }
 
   /// Steps with `creature` alone at `x` along the x axis, and returns what is told: `+yard`, `-house`.
@@ -103,10 +107,10 @@ impl Scene {
 fn tells_once_of_each_volume_entered_and_exited() {
   let mut scene: Scene = Scene::new();
 
-  scene.add("yard", ClsId::SpcRsS, YARD);
-  scene.add("house", ClsId::SpcRsS, HOUSE);
+  scene.add("yard", ClsId::SpcRsS, Some(key("yard")));
+  scene.add("house", ClsId::SpcRsS, Some(key("house")));
 
-  let walker: ObjectId = scene.add("walker", ClsId::AiStlS, SpawnId::NONE);
+  let walker: ObjectId = scene.add("walker", ClsId::AiStlS, None);
 
   assert_eq!(scene.step_at(walker, -40.0), Vec::<String>::new());
   assert_eq!(scene.step_at(walker, -20.0), ["+yard"]);
@@ -123,8 +127,8 @@ fn tells_once_of_each_volume_entered_and_exited() {
 #[test]
 fn leaves_out_a_volume_whose_object_is_not_there_or_is_gone() {
   let mut scene: Scene = Scene::new();
-  let yard: ObjectId = scene.add("yard", ClsId::SpcRsS, YARD);
-  let walker: ObjectId = scene.add("walker", ClsId::AiStlS, SpawnId::NONE);
+  let yard: ObjectId = scene.add("yard", ClsId::SpcRsS, Some(key("yard")));
+  let walker: ObjectId = scene.add("walker", ClsId::AiStlS, None);
 
   // The house has no object in this game.
   assert_eq!(scene.step_at(walker, 28.0), ["+yard"]);
@@ -134,7 +138,7 @@ fn leaves_out_a_volume_whose_object_is_not_there_or_is_gone() {
   assert_eq!(scene.step(&[walker]), ["-gone"]);
 
   // A load brings the yard back under another id.
-  scene.add("yard", ClsId::SpcRsS, YARD);
+  scene.add("yard", ClsId::SpcRsS, Some(key("yard")));
 
   assert_eq!(scene.step(&[walker]), Vec::<String>::new());
   scene.index.forget_objects();

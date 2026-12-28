@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_loop::{LoopOutcome, LoopState};
@@ -14,7 +14,7 @@ use xrf_visual::AnimatedSkeleton;
 
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, SHOT, add_shooter_at, arm, armed_state};
 use crate::fixtures::fixture_states::{
-  LEVEL, NEXT_LEVEL, STALKERS, next_level, record, static_data_mut, travel_state, world_command,
+  LEVEL, NEXT_LEVEL, next_level, record, static_data_mut, travel_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::text_config_source::TextConfigSource;
@@ -65,14 +65,9 @@ fn vest_game() -> (GameState, (ObjectId, ObjectId)) {
     .create(
       ObjectRecord {
         direction: Vec3::ZERO,
-        ..record(
-          String::from("vest"),
-          ClsId::AiStlS,
-          Vec3::new(10.0, 0.0, 0.0),
-          SpawnId(u32::from(STALKERS) + 2),
-        )
+        ..record(String::from("vest"), ClsId::AiStlS, Vec3::new(10.0, 0.0, 0.0))
       },
-      Some(LEVEL),
+      Some(*LEVEL),
     )
     .expect("a free id");
 
@@ -143,7 +138,7 @@ fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
   // The next level's visuals hold both.
   assert_eq!(
     game.apply(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
-      Some(NEXT_LEVEL),
+      Some(*NEXT_LEVEL),
       None
     ))))),
     LoopOutcome::Taken

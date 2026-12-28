@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
-use xray_spawn::{AlifeObject, AlifeObjectInherited, SpawnPlacedObjects};
+use xray_spawn::AlifeObjectInherited;
 use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_game_graph::LevelId;
+use xrf_game_objects::{Placement, Placements};
 use xrf_math::glam::{Affine3A, Vec3};
 use xrf_math::{Affine3d, Vector3d};
 
@@ -15,25 +17,25 @@ use crate::shape::volume_shape::VolumeShape;
 /// They never move, so a level's volumes are fixed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SpawnVolumes {
-  levels: BTreeMap<u8, Arc<LevelVolumes>>,
+  levels: BTreeMap<LevelId, Arc<LevelVolumes>>,
   /// Names of the objects they belong to, in lowercase.
   names: BTreeSet<String>,
 }
 
 impl SpawnVolumes {
-  /// Reads the shapes of each object of `placed` on a graph level, from its position and its angles (`setXYZ`). A box
-  /// without an inside is logged and left out.
-  pub fn of_spawn(placed: &SpawnPlacedObjects) -> Self {
-    let mut levels: BTreeMap<u8, Vec<LevelVolume>> = BTreeMap::new();
+  /// Reads the shapes of each object of `placements` on a graph level, from its position and its angles (`setXYZ`). A
+  /// box without an inside is logged and left out.
+  pub fn of_placements(placements: &Placements) -> Self {
+    let mut levels: BTreeMap<LevelId, Vec<LevelVolume>> = BTreeMap::new();
     let mut names: BTreeSet<String> = BTreeSet::new();
 
-    for placed in &placed.objects {
-      let Some(level) = placed.level else {
+    for placement in placements.iter() {
+      let Some(level) = placement.level else {
         continue;
       };
 
-      if let Some(volume) = Self::read_volume(&placed.object) {
-        names.insert(placed.object.header.name.to_ascii_lowercase());
+      if let Some(volume) = Self::read_volume(placement) {
+        names.insert(placement.object.header.name.to_ascii_lowercase());
         levels.entry(level).or_default().push(volume);
       }
     }
@@ -48,7 +50,7 @@ impl SpawnVolumes {
   }
 
   /// Returns the volumes of graph level `level`; none for a level without any or `None`.
-  pub fn get(&self, level: Option<u8>) -> Arc<LevelVolumes> {
+  pub fn get(&self, level: Option<LevelId>) -> Arc<LevelVolumes> {
     level
       .and_then(|level| self.levels.get(&level))
       .map_or_else(Arc::default, Arc::clone)
@@ -59,9 +61,11 @@ impl SpawnVolumes {
     &self.names
   }
 
-  /// Returns the volume of `object`; `None` for one without shapes, or whose shapes are no space to be in: a ladder or
-  /// a smart cover.
-  fn read_volume(object: &AlifeObject) -> Option<LevelVolume> {
+  /// Returns the volume of the object of `placement`; `None` for one without shapes, or whose shapes are no space to be
+  /// in: a ladder or a smart cover.
+  fn read_volume(placement: &Placement) -> Option<LevelVolume> {
+    let object = &placement.object;
+
     if matches!(
       object.inherited,
       AlifeObjectInherited::CseAlifeObjectClimable(_) | AlifeObjectInherited::SeSmartCover(_)
@@ -88,7 +92,7 @@ impl SpawnVolumes {
     }
 
     (!shapes.is_empty()).then_some(LevelVolume {
-      spawn_id: header.spawn_id,
+      placement: placement.key.clone(),
       shapes,
     })
   }

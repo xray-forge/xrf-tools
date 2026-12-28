@@ -47,8 +47,8 @@ impl GameSaved {
   }
 
   /// Fits a save that was read to the game of `static_data`, whose definitions may have changed since as `changes`
-  /// tells, and returns a line for each part that no longer fits and is dropped. Changed rules and state machines are
-  /// evaluated on the next tick.
+  /// tells, and returns a line for each part that no longer fits and is dropped or moved. Changed rules and state
+  /// machines are evaluated on the next tick, and objects on a changed level take its nearest graph vertices.
   ///
   /// Prove the save by its digest before this, and put it in place ([`GameState::load_saved`]) after.
   ///
@@ -70,6 +70,14 @@ impl GameSaved {
 
     world_rules.reconcile(&static_data.world_rules, &changed_facts, changes);
     dropped.extend(state_machines.reconcile(&static_data.state_machines, &changed_facts, changes));
+
+    let moved: usize = self.world.objects.reconcile(&static_data.graph, changes);
+
+    if moved > 0 {
+      dropped.push(format!(
+        "{moved} objects stand at another graph vertex, as the graph of their levels changed"
+      ));
+    }
 
     dropped
   }

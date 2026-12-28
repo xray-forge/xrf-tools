@@ -2,16 +2,18 @@ use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
+use xray_spawn::ClsId;
 use xrf_error::XrfResult;
 use xrf_game_behaviour::{CreatureMemory, Sense, Stimulus};
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector};
 use xrf_game_loop::{GameLoop, LoopSession};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectRecord, PlacementKey};
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_presentation::{GameFrameTimes, GamePickView};
+use xrf_game_server::GameObjectReference;
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GameState;
-use xrf_game_state::fixtures::fixture_states::{player_id, start_loop, state};
+use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, start_loop, state};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
@@ -185,7 +187,7 @@ fn says_a_pick_met_the_level_or_nothing_and_inspects_nothing() {
 
   // Inspecting another object clears the pick note.
   panel.fill(&GamePanelContext {
-    inspected: Some(ObjectId::of_index(3)),
+    inspected: Some(GameObjectReference::Id(ObjectId::of_index(3))),
     ..lending.lend(&game, &StubView)
   });
 
@@ -203,13 +205,13 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
   let after: GameLoop<GameState> = start_loop(released, LoopSession::default());
   let lending: Lending = Lending::new();
   let mut panel: GameInspectorPanel = GameInspectorPanel::default();
-  let inspected: Option<ObjectId> = Some(ObjectId::of_index(3));
+  let inspected: Option<GameObjectReference> = Some(GameObjectReference::Id(ObjectId::of_index(3)));
   let deadline: Instant = Instant::now() + WAIT;
 
   while panel.get_view_mut().get_inspector_mut().object.is_empty() {
     assert!(Instant::now() < deadline, "the object was never read");
     panel.fill(&GamePanelContext {
-      inspected,
+      inspected: inspected.clone(),
       ..lending.lend(&standing, &StubView)
     });
     std::thread::sleep(Duration::from_millis(5));
@@ -223,7 +225,7 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
   while panel.get_view_mut().get_inspector_mut().absent.is_none() {
     assert!(Instant::now() < deadline, "the object was never read again");
     panel.fill(&GamePanelContext {
-      inspected,
+      inspected: inspected.clone(),
       ..lending.lend(&after, &StubView)
     });
     std::thread::sleep(Duration::from_millis(5));
@@ -246,6 +248,58 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
 }
 
 #[test]
+fn finds_a_named_object_once_and_inspects_its_id_through_the_console_saying_when_there_is_none() {
+  let mut named: GameState = state();
+  let pda: ObjectId = named
+    .world
+    .objects
+    .create(
+      ObjectRecord {
+        placement: Some(PlacementKey::new(Some("shore"), "pda").expect("a key")),
+        ..record(String::from("pda"), ClsId::Artefact, Vec3::ZERO)
+      },
+      Some(*LEVEL),
+    )
+    .expect("a slot");
+  let game: GameLoop<GameState> = start_loop(named, LoopSession::default());
+  let lending: Lending = Lending::new();
+  let mut panel: GameInspectorPanel = GameInspectorPanel::default();
+  let mut look_for = |name: &str| {
+    let deadline: Instant = Instant::now() + WAIT;
+
+    loop {
+      panel.fill(&GamePanelContext {
+        inspected: Some(GameObjectReference::Name(String::from(name))),
+        ..lending.lend(&game, &StubView)
+      });
+
+      if let Some(picked) = panel.get_view_mut().get_inspector_mut().picked.clone() {
+        return (picked, panel.take_asks());
+      }
+
+      assert!(Instant::now() < deadline, "{name} was never looked for");
+      std::thread::sleep(Duration::from_millis(5));
+    }
+  };
+
+  assert_eq!(
+    look_for("shore.door"),
+    (
+      String::from("No object 'shore.door': the registry holds none by that placement key or story id, or let it go"),
+      Vec::new()
+    )
+  );
+  assert_eq!(
+    look_for("shore.pda"),
+    (
+      format!("Found {pda}"),
+      vec![GamePanelAsk::Console(format!("inspect {pda}"))]
+    )
+  );
+  assert_eq!(panel.get_outline().map(|outline| outline.id), Some(pda));
+}
+
+#[test]
 fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or_the_panel_shuts() {
   let standing: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let mut released: GameState = state();
@@ -262,7 +316,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
 
   // Outlined at once, and placed once a read came.
   panel.fill(&GamePanelContext {
-    inspected: Some(id),
+    inspected: Some(GameObjectReference::Id(id)),
     ..lending.lend(&standing, &StubView)
   });
   assert_eq!(panel.get_outline(), Some(GamePanelOutline { id, position: None }));
@@ -271,7 +325,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
     assert!(Instant::now() < deadline, "the object was never read");
     std::thread::sleep(Duration::from_millis(5));
     panel.fill(&GamePanelContext {
-      inspected: Some(id),
+      inspected: Some(GameObjectReference::Id(id)),
       ..lending.lend(&standing, &StubView)
     });
   }
@@ -288,7 +342,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
   panel.shut();
   assert_eq!(panel.get_outline(), None);
   panel.fill(&GamePanelContext {
-    inspected: Some(id),
+    inspected: Some(GameObjectReference::Id(id)),
     ..lending.lend(&standing, &StubView)
   });
   assert!(panel.get_outline().is_some());
@@ -297,7 +351,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
     assert!(Instant::now() < deadline, "the object was never read gone");
     std::thread::sleep(Duration::from_millis(5));
     panel.fill(&GamePanelContext {
-      inspected: Some(id),
+      inspected: Some(GameObjectReference::Id(id)),
       ..lending.lend(&after, &StubView)
     });
   }

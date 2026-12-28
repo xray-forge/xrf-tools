@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_alife::AlifeSettings;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
@@ -203,15 +203,7 @@ impl CrowdScene {
       ObjectId::of_index(u32::from(index))
     } else {
       objects
-        .create(
-          record(
-            format!("crowd_{index}"),
-            ClsId::AiStlS,
-            position,
-            SpawnId(u32::from(index) + 1),
-          ),
-          Some(LEVEL),
-        )
+        .create(record(format!("crowd_{index}"), ClsId::AiStlS, position), Some(*LEVEL))
         .expect("a creature")
     };
     let place: ObjectPlace = objects.get_place(id).expect("a place");

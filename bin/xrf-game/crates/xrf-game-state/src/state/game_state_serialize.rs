@@ -1,4 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_graph::{LevelId, WorldGraph};
 use xrf_game_movement::Movement;
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_serialization::{StateKeys, StateReadNote, StateSerialize, StateWriter};
@@ -121,9 +122,13 @@ impl GameState {
   /// physics world refuses a saved walker.
   pub fn load_saved(&mut self, saved: GameSaved) -> XrfResult<()> {
     if saved.level.graph_level != self.level.graph_level {
+      let graph: &WorldGraph = &self.static_data.graph;
+      let name = |level: Option<LevelId>| graph.get_level_name(level).unwrap_or("none");
+
       return Err(XrfError::invalid(format!(
-        "The save stands on graph level {:?}, the game on {:?}: it loads only by opening its level",
-        saved.level.graph_level, self.level.graph_level
+        "The save stands on graph level '{}', the game on '{}': it loads only by opening its level",
+        name(saved.level.graph_level),
+        name(self.level.graph_level)
       )));
     }
 

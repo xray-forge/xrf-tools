@@ -26,7 +26,7 @@ struct Walk {
 impl Walk {
   fn new(mesh: NavigationMesh, start: Vec3, goal: MoveGoal) -> Self {
     let mut world: World = World::on(mesh);
-    let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, LEVEL);
+    let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, *LEVEL);
 
     Self {
       world,

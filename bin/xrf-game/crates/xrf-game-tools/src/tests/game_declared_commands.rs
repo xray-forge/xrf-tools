@@ -1,4 +1,4 @@
-use xrf_game_command::{CommandKind, CommandNoArguments};
+use xrf_game_command::CommandNoArguments;
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_server::fixtures::fixture_server::read_back;
 
@@ -31,8 +31,10 @@ fn reads_every_declared_tools_commands_built_line_back_to_its_arguments() {
     read_back::<GameViewDebugCommand>(&GameViewDebugArguments { view });
   }
 
-  for id in [0, 12, CommandKind::MOST_WHOLE.unsigned_abs()] {
-    read_back::<GameInspectCommand>(&GameInspectArguments { id });
+  for object in ["12", "zaton.zat_b7_door"] {
+    read_back::<GameInspectCommand>(&GameInspectArguments {
+      object: String::from(object),
+    });
   }
 
   for seconds in [Some(0.5), Some(10.0), None] {

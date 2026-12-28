@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
@@ -62,8 +62,8 @@ fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>)
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
         game_vertex: None,
+        placement: None,
         story_id: None,
-        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
       None,

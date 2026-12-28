@@ -32,7 +32,7 @@ fn stepped(objects: &mut ObjectRegistry, tick: u64) -> AlifeState {
       state: &mut state,
       objects,
       hooks: &hooks,
-      level: Some(LEVEL),
+      level: Some(*LEVEL),
       actor: Vec3::ZERO,
       events: &mut events,
     },

@@ -1,6 +1,6 @@
 use xrf_collections::BTreeSet;
 use xrf_game_devtools::DevtoolsPanelKind;
-use xrf_game_objects::ObjectId;
+use xrf_game_server::GameObjectReference;
 
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
@@ -13,7 +13,7 @@ use crate::draw::game_draw_kind::GameDrawKind;
 pub(crate) struct GamePanels {
   open: BTreeSet<DevtoolsPanelKind>,
   /// Last inspected object; `None` before the first.
-  inspected: Option<ObjectId>,
+  inspected: Option<GameObjectReference>,
   is_tools: bool,
   /// Whether the drawer is open, copied from the layer.
   is_drawer_open: bool,
@@ -106,8 +106,8 @@ impl GamePanels {
   }
 
   /// Returns the last inspected object, kept while the inspector is shut.
-  pub(crate) fn get_inspected(&self) -> Option<ObjectId> {
-    self.inspected
+  pub(crate) fn get_inspected(&self) -> Option<&GameObjectReference> {
+    self.inspected.as_ref()
   }
 
   /// Returns whether tools mode is on, which shows the menu bar and holds input in the layer.
@@ -130,9 +130,9 @@ impl GamePanels {
     self.is_drawer_open = is_drawer_open;
   }
 
-  /// Sets the inspected object to `id` and opens the inspector.
-  pub(crate) fn inspect(&mut self, id: ObjectId) {
-    self.inspected = Some(id);
+  /// Sets the inspected object to `target` and opens the inspector, which finds the id of one that is named.
+  pub(crate) fn inspect(&mut self, target: GameObjectReference) {
+    self.inspected = Some(target);
     self.open(DevtoolsPanelKind::Inspector);
   }
 }

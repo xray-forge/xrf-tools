@@ -1,13 +1,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_attributes::{
   AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributeChange,
   CreatureAttributes, ModifierOperation,
 };
 use xrf_game_contract::{Hit, HitKind};
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader,
@@ -126,11 +126,11 @@ impl Scene {
           position: Default::default(),
           direction: Default::default(),
           game_vertex: Some(GraphVertexId::of_index(0)),
+          placement: None,
           story_id: None,
-          spawn_id: SpawnId::NONE,
           switching: ObjectSwitching::ByDistance,
         },
-        Some(0),
+        Some(LevelId::new(0, "shore")),
       )
       .expect("created")
   }

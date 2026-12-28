@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
 
@@ -21,7 +21,7 @@ fn put(registry: &mut ObjectRegistry, id: ObjectId, position: Vec3) {
   let place: ObjectPlace = ObjectPlace {
     position,
     direction: Vec3::ZERO,
-    level: Some(0),
+    level: Some(LevelId::new(0, "shore")),
     game_vertex: Some(GraphVertexId::of_index(0)),
   };
 

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectVisual};
 use xrf_game_simulation::SimulationCreature;
@@ -38,10 +38,7 @@ fn game() -> GameState {
 /// Offline, as a spawn command creates an object before completing it.
 fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
   objects
-    .create(
-      record(String::from(section), class, Vec3::ZERO, SpawnId::NONE),
-      Some(LEVEL),
-    )
+    .create(record(String::from(section), class, Vec3::ZERO), Some(*LEVEL))
     .expect("an id")
 }
 

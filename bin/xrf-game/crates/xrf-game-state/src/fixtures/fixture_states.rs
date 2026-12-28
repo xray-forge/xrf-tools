@@ -2,12 +2,12 @@
 //! tools type.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use xray_gamemtl::GameMtlFile;
 use xray_level::{LevelCformFace, LevelCformGeometry};
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
@@ -25,7 +25,7 @@ use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::WorldFacts;
 use xrf_game_graph::{
-  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphLevel, GraphVertex, GraphVertexId,
+  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphVertex, GraphVertexId, LevelId,
   WorldGraph, WorldGraphBuilder,
 };
 use xrf_game_health::HealthConfigs;
@@ -221,7 +221,7 @@ pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       time_factor: 10.0,
       poses: Vec::new(),
       level_entered: 0,
-      graph_level: Some(LEVEL),
+      graph_level: Some(*LEVEL),
       player: ObjectId::of_index(0),
       hand: None,
     },
@@ -229,11 +229,11 @@ pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
 }
 
 /// Played level, with all test objects.
-pub const LEVEL: u8 = 108;
+pub static LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(0, "shore"));
 
 /// Level the test spawn places the player on. It is not the played level, so the start teleport moves the player to the
 /// played one.
-pub const SPAWN_LEVEL: u8 = 12;
+pub static SPAWN_LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(2, "cellar"));
 
 /// Number of stalkers in the field.
 pub const STALKERS: u16 = 50;
@@ -244,7 +244,7 @@ pub fn player_id() -> ObjectId {
 }
 
 /// Returns whether the registry's index of `level` holds the player.
-pub fn holds_player(objects: &ObjectRegistry, level: u8) -> bool {
+pub fn holds_player(objects: &ObjectRegistry, level: LevelId) -> bool {
   objects.get_level_objects(level).any(|id| id == player_id())
 }
 
@@ -270,7 +270,7 @@ pub fn loaded_rifle(fire_mode: Option<i8>) -> GameWeaponModel {
 
 /// Creates the record of an object `name` of `class` in section `stalker` at `position`, facing `+z` on vertex 0 of
 /// both graphs and switched by distance.
-pub fn record(name: String, class: ClsId, position: Vec3, spawn_id: SpawnId) -> ObjectRecord {
+pub fn record(name: String, class: ClsId, position: Vec3) -> ObjectRecord {
   ObjectRecord {
     section: String::from("stalker"),
     name,
@@ -278,8 +278,8 @@ pub fn record(name: String, class: ClsId, position: Vec3, spawn_id: SpawnId) -> 
     position,
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(0)),
+    placement: None,
     story_id: None,
-    spawn_id,
     switching: ObjectSwitching::ByDistance,
   }
 }
@@ -315,20 +315,14 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
         format!("stalker_{index}"),
         ClsId::AiStlS,
         Vec3::new(0.0, 0.0, f32::from(index) * 20.0),
-        SpawnId(u32::from(index)),
       ),
-      Some(LEVEL),
+      Some(*LEVEL),
     );
   }
 
   let player: Option<ObjectId> = objects.create(
-    record(
-      String::from("actor"),
-      ClsId::SActor,
-      Vec3::new(-500.0, 0.0, -500.0),
-      SpawnId(u32::from(STALKERS)),
-    ),
-    Some(SPAWN_LEVEL),
+    record(String::from("actor"), ClsId::SActor, Vec3::new(-500.0, 0.0, -500.0)),
+    Some(*SPAWN_LEVEL),
   );
 
   assert_eq!(player, Some(player_id()));
@@ -373,7 +367,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       world_rules: Arc::default(),
       state_machines: Arc::default(),
       animation: AnimationConfig::default(),
-      graph: Arc::default(),
+      graph: Arc::new(create_bare_graph()),
       patrols: GamePatrols::default(),
       navigation: NavigationConfig::default(),
       alife: AlifeSettings::default(),
@@ -394,7 +388,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       name: String::from("floor"),
       physics,
       obstacles: Obstacles::default(),
-      graph_level: Some(LEVEL),
+      graph_level: Some(*LEVEL),
       navigation_mesh: None,
       crowd: Crowd::default(),
       identity: 0,
@@ -551,14 +545,9 @@ pub fn squad_state() -> GameState {
     ObjectRecord {
       section: String::from("squad"),
       switching: ObjectSwitching::Group,
-      ..record(
-        String::from("squad"),
-        ClsId::OnOffS,
-        Vec3::new(0.0, 0.0, 20.0),
-        SpawnId(u32::from(STALKERS) + 1),
-      )
+      ..record(String::from("squad"), ClsId::OnOffS, Vec3::new(0.0, 0.0, 20.0))
     },
-    Some(LEVEL),
+    Some(*LEVEL),
   );
 
   assert_eq!(squad, Some(squad_id()));
@@ -577,7 +566,7 @@ pub fn squad_state() -> GameState {
 pub(crate) const ARRIVAL: Vec3 = Vec3::new(30.0, 4.0, -7.0);
 
 /// Graph level joined to the test level by the test graph's one edge.
-pub const NEXT_LEVEL: u8 = LEVEL + 1;
+pub static NEXT_LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(1, "hilltop"));
 
 /// Creates the test game over the test graph, with an edge from its vertex on the test level to [`ARRIVAL`] on
 /// [`NEXT_LEVEL`].
@@ -596,7 +585,7 @@ pub fn give_travel_graph(state: &mut GameState) {
 }
 
 /// Creates the entry of the next level, as built beside the loop.
-pub fn next_level(graph_level: Option<u8>, navigation_mesh: Option<Arc<NavigationMesh>>) -> GameLevelEntry {
+pub fn next_level(graph_level: Option<LevelId>, navigation_mesh: Option<Arc<NavigationMesh>>) -> GameLevelEntry {
   GameLevelEntry {
     visuals: fixture_visuals(),
     level: GameLevelState {
@@ -622,6 +611,17 @@ pub fn fixture_visuals() -> GameLevelVisuals {
   }
 }
 
+/// Creates a graph of the test levels without a vertex, so nothing travels but a save can name each level.
+fn create_bare_graph() -> WorldGraph {
+  let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
+
+  for name in ["shore", "hilltop", "cellar"] {
+    builder.add_level(name, &format!("level_{name}"));
+  }
+
+  builder.build().expect("the bare graph builds")
+}
+
 /// Creates the test graph with the level names of the travel tests.
 fn graph() -> WorldGraph {
   graph_named("shore", "hilltop")
@@ -632,15 +632,9 @@ fn graph() -> WorldGraph {
 pub(crate) fn graph_named(level: &str, next_level: &str) -> WorldGraph {
   let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
 
-  for (id, name) in [(LEVEL, level), (NEXT_LEVEL, next_level)] {
-    builder.add_level(GraphLevel {
-      id,
-      name: String::from(name),
-      section: format!("level_{name}"),
-    });
-  }
+  for (name, level_point, game_x) in [(level, Vec3::ZERO, 0.0), (next_level, ARRIVAL, 1000.0)] {
+    let level: LevelId = builder.add_level(name, &format!("level_{name}"));
 
-  for (level, level_point, game_x) in [(LEVEL, Vec3::ZERO, 0.0), (NEXT_LEVEL, ARRIVAL, 1000.0)] {
     builder.add_vertex(GraphVertex {
       level,
       level_point,

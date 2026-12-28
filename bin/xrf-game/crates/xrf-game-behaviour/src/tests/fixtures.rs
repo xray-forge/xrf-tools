@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{Hit, HitKind, SoundCue, SoundKind};
 use xrf_game_loop::LoopTime;
@@ -116,8 +116,8 @@ impl Scene {
           position: Vec3::X * f32::from(index),
           direction: Vec3::ZERO,
           game_vertex: None,
+          placement: None,
           story_id: None,
-          spawn_id: SpawnId(u32::from(index)),
           switching: ObjectSwitching::ByDistance,
         },
         None,

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId, SpawnPlacedObjects};
+use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::Difficulty;
 use xrf_game_death::{DeathLootConfig, DeathLootPlan};
@@ -124,9 +124,9 @@ impl Body {
       .create(
         ObjectRecord {
           section: String::from(section),
-          ..record(String::from(section), class, Vec3::ZERO, SpawnId::NONE)
+          ..record(String::from(section), class, Vec3::ZERO)
         },
-        Some(LEVEL),
+        Some(*LEVEL),
       )
       .expect("an id");
 
@@ -244,17 +244,8 @@ fn custom_data_its_section_names_keeps_a_body_as_it_was_and_drops_nothing() {
     "[stalker]\ncustom_data = misc\\keep.ltx\n",
     &[("misc\\keep.ltx", "[keep_items]\n[dont_spawn_loot]\n")],
   );
-  let placed: SpawnPlacedObjects = SpawnPlacedObjects {
-    levels: Vec::new(),
-    objects: Vec::new(),
-    total: 0,
-    skipped: Vec::new(),
-  };
 
-  scene
-    .game
-    .caches
-    .set_custom_data(GameCustomData::of_spawn(&placed, &configs));
+  scene.game.caches.set_custom_data(GameCustomData::new([], &configs));
   scene.game.leave_body_loot(scene.body, 7);
 
   assert_eq!(scene.held(), before);

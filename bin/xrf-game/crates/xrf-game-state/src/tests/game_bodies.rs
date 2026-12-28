@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_ballistics::{BodyRayHit, BulletTargets};
 use xrf_game_body::CreatureBodies;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
@@ -26,9 +26,9 @@ fn spawn(objects: &mut ObjectRegistry, visual: &str, position: Vec3) -> ObjectId
     .create(
       ObjectRecord {
         direction: Vec3::ZERO,
-        ..record(String::from("spawned"), ClsId::AiStlS, position, SpawnId::NONE)
+        ..record(String::from("spawned"), ClsId::AiStlS, position)
       },
-      Some(LEVEL),
+      Some(*LEVEL),
     )
     .expect("expect a free id");
 

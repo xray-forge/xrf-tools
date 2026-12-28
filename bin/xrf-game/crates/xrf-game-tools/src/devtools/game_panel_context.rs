@@ -3,13 +3,12 @@ use std::time::Instant;
 
 use xrf_cache::AppCache;
 use xrf_game_loop::{GameLoop, LoopPace};
-use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_presentation::{
   GameFrameTimes, GameHitchCounts, GameItemCatalog, GameItemIcons, GameLayerContext, GameMainTimes, GameMemoryView,
   GamePickView, GameRunContext, GameRunning, GameSoundServer, GameSoundView, GameWeather, GameWeatherView,
 };
-use xrf_game_server::{GameAlifeHistory, GameSimulation};
+use xrf_game_server::{GameAlifeHistory, GameObjectReference, GameSimulation};
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::GameState;
 use xrf_process::ProcessMemory;
@@ -58,7 +57,7 @@ pub(crate) struct GamePanelContext<'a> {
   /// Last left click on the view since the previous build.
   pub(crate) click: Option<OverlayViewClick>,
   /// Last inspected object; `None` before the first.
-  pub(crate) inspected: Option<ObjectId>,
+  pub(crate) inspected: Option<GameObjectReference>,
   /// Process memory, at most a second old; `None` before the first read or after a failure.
   pub(crate) process_memory: Option<ProcessMemory>,
   /// Last recorded costs of main thread iterations and layer builds.
@@ -97,7 +96,7 @@ impl<'a> GamePanelContext<'a> {
       frame_report: context.view.get_frame_report(),
       device: context.view.get_device(),
       click: None,
-      inspected: tools.panels.get_inspected(),
+      inspected: tools.panels.get_inspected().cloned(),
       process_memory: tools.memory.get_last(),
       main_times: &context.main_times,
       items: context.server.get_host().map(|host| host.parts.get_items()),

@@ -11315,6 +11315,7 @@ dependencies = [
  "log",
  "xray-spawn",
  "xrf-collections",
+ "xrf-game-graph",
  "xrf-game-objects",
  "xrf-game-serialization",
  "xrf-math",
@@ -11371,12 +11372,17 @@ dependencies = [
 name = "xrf-game-world-import"
 version = "0.1.0"
 dependencies = [
+ "log",
  "uuid",
  "xray-chunk",
  "xray-level",
  "xray-spawn",
+ "xrf-collections",
  "xrf-error",
+ "xrf-game-config",
+ "xrf-game-definition",
  "xrf-game-graph",
+ "xrf-game-objects",
  "xrf-game-state",
  "xrf-math",
  "xrf-navigation-mesh",

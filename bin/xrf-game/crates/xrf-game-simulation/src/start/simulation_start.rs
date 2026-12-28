@@ -2,7 +2,7 @@ use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::BTreeMap;
 use xrf_game_expression::{ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
-use xrf_game_graph::{GamePatrols, WorldGraph};
+use xrf_game_graph::{GamePatrols, LevelId, WorldGraph};
 use xrf_game_objects::{
   ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, TeleportCause,
 };
@@ -246,7 +246,7 @@ impl SimulationStart<'_> {
   }
 
   /// Returns the graph level of `place`, from its game vertex.
-  fn find_level(&self, place: SimulationPlace) -> Option<u8> {
+  fn find_level(&self, place: SimulationPlace) -> Option<LevelId> {
     self.graph.get_vertex(place.game_vertex?).map(|vertex| vertex.level)
   }
 

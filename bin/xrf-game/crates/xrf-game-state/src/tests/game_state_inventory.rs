@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_inventory::{
   InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemPlace,
 };
@@ -39,12 +39,12 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
 
   let lying: ObjectRecord = ObjectRecord {
     section: String::from(RIFLE),
-    ..record(String::from("rifle"), ClsId::WpAk74, position, SpawnId::NONE)
+    ..record(String::from("rifle"), ClsId::WpAk74, position)
   };
   let item: ObjectId = game
     .world
     .objects
-    .create(lying, Some(SPAWN_LEVEL))
+    .create(lying, Some(*SPAWN_LEVEL))
     .expect("an id for the rifle");
 
   (game, item)

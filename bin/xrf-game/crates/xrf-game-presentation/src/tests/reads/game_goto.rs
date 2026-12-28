@@ -2,13 +2,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_movement::MovementCamera;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, StoryId};
 use xrf_game_server::fixtures::fixture_server::wait_line;
-use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, record, start_loop, state};
+use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, NEXT_LEVEL, record, start_loop, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
 
@@ -17,8 +17,6 @@ use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_console::run_line;
 use crate::tests::fixtures::console;
 use crate::view::game_camera_manager::GameCameraManager;
-
-const ELSEWHERE: u8 = 7;
 
 /// Stalker 2 is online, stalker 5 holds a PDA far away, and one more is on another level.
 struct Field {
@@ -32,24 +30,18 @@ fn field() -> Field {
   let objects: &mut ObjectRegistry = &mut state.world.objects;
   let pda: ObjectId = objects
     .create(
-      record(
-        String::from("pda"),
-        ClsId::Artefact,
-        Vec3::new(999.0, 0.0, 999.0),
-        SpawnId(900),
-      ),
-      Some(LEVEL),
+      ObjectRecord {
+        placement: Some(PlacementKey::new(Some("shore"), "pda").expect("a key")),
+        story_id: Some(StoryId::new("lost_pda")),
+        ..record(String::from("pda"), ClsId::Artefact, Vec3::new(999.0, 0.0, 999.0))
+      },
+      Some(*LEVEL),
     )
     .expect("a slot");
   let far: ObjectId = objects
     .create(
-      record(
-        String::from("stalker_far"),
-        ClsId::AiStlS,
-        Vec3::new(0.0, 0.0, 5.0),
-        SpawnId(901),
-      ),
-      Some(ELSEWHERE),
+      record(String::from("stalker_far"), ClsId::AiStlS, Vec3::new(0.0, 0.0, 5.0)),
+      Some(*NEXT_LEVEL),
     )
     .expect("a slot");
 
@@ -118,11 +110,17 @@ fn stands_the_free_camera_off_an_online_object_and_an_offline_one_looking_at_eac
 }
 
 #[test]
-fn stands_at_a_held_objects_holder_saying_so() {
+fn stands_at_a_held_objects_holder_saying_so_by_its_id_key_or_story_id() {
   let Field { state, pda, .. } = field();
   let game: GameLoop<GameState> = start_loop(state, LoopSession::default());
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let answer: ConsoleAnswer = go(&mut console(), &game, &camera_manager, &format!("camera goto {pda}"));
+
+  for name in ["shore.pda", "lost_pda"] {
+    let named: ConsoleAnswer = go(&mut console(), &game, &camera_manager, &format!("camera goto {name}"));
+
+    assert_eq!(named.lines[0], answer.lines[0], "{name}");
+  }
 
   assert!(!answer.is_failed, "{answer:?}");
   assert_eq!(answer.lines[0], format!("{pda} pda stands at x 0.0 y 0.0 z 100.0"));
@@ -134,7 +132,7 @@ fn stands_at_a_held_objects_holder_saying_so() {
 }
 
 #[test]
-fn refuses_a_missing_object_one_on_another_level_and_a_line_naming_no_id() {
+fn refuses_a_missing_object_one_on_another_level_and_a_name_of_none() {
   let Field { state, far, .. } = field();
   let game: GameLoop<GameState> = start_loop(state, LoopSession::default());
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
@@ -147,7 +145,7 @@ fn refuses_a_missing_object_one_on_another_level_and_a_line_naming_no_id() {
   assert_eq!(
     go(&mut console, &game, &camera_manager, &format!("camera goto {far}")),
     ConsoleAnswer::fail(format!(
-      "{far} stalker_far stands on level 7, not on the actor's level {LEVEL}: only the actor's level is shown"
+      "{far} stalker_far stands on level hilltop, not on the actor's level shore: only the actor's level is shown"
     ))
   );
   assert!(go(&mut console, &game, &camera_manager, "camera goto stalker").is_failed);

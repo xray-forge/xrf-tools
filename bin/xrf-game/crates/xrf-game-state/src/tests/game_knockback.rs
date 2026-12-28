@@ -1,10 +1,11 @@
 //! Monsters shove and leap at the player, and blasts throw everyone in reach.
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_ballistics::BlastConfigs;
 use xrf_game_behaviour::{AttackJump, AttackOrder};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::ConfigFile;
+use xrf_game_graph::LevelId;
 use xrf_game_movement::{
   Knockdown, MovementCamera, MovementEvent, MovementMode, Mover, MoverEvent, WalkMode, WalkStance,
 };
@@ -61,7 +62,7 @@ fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
   data.monster_attacks = creatures.attacks;
   data.blasts = BlastConfigs::read(&configs);
 
-  let level: Option<u8> = state.world.objects.get_level(walker_id());
+  let level: Option<LevelId> = state.world.objects.get_level(walker_id());
   let monster: ObjectId = state
     .world
     .objects
@@ -69,12 +70,7 @@ fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
       ObjectRecord {
         section: String::from(section),
         direction: ObjectPlace::get_facing(Vec3::NEG_Z),
-        ..record(
-          String::from(section),
-          ClsId::SmBoarW,
-          PLAYER + Vec3::Z * distance,
-          SpawnId::NONE,
-        )
+        ..record(String::from(section), ClsId::SmBoarW, PLAYER + Vec3::Z * distance)
       },
       level,
     )

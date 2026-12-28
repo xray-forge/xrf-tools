@@ -3,14 +3,15 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
+use xrf_game_graph::LevelId;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementLadder;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_game_server::GameRead;
 use xrf_game_state::GameState;
-use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state};
+use xrf_game_state::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, player_id, record, state};
 use xrf_math::glam::{Mat3, Vec3};
 
 use crate::draw::game_draw_kind::GameDrawKind;
@@ -20,20 +21,18 @@ use crate::read::draw::game_draw_report::GameDrawReport;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
-const ELSEWHERE: u8 = 3;
-
-fn create(objects: &mut ObjectRegistry, name: &str, class: ClsId, position: Vec3, level: u8) -> ObjectId {
+fn create(objects: &mut ObjectRegistry, name: &str, class: ClsId, position: Vec3, level: LevelId) -> ObjectId {
   objects
-    .create(record(String::from(name), class, position, SpawnId::NONE), Some(level))
+    .create(record(String::from(name), class, position), Some(level))
     .expect("an id")
 }
 
 fn squads_state() -> GameState {
   let mut state: GameState = state();
   let objects: &mut ObjectRegistry = &mut state.world.objects;
-  let smart: ObjectId = create(objects, "smart", ClsId::SmrtTrrn, Vec3::new(40.0, 1.0, 40.0), LEVEL);
-  let squad: ObjectId = create(objects, "squad", ClsId::OnOffS, Vec3::new(5.0, 0.0, 5.0), LEVEL);
-  let away: ObjectId = create(objects, "away", ClsId::OnOffS, Vec3::new(9.0, 0.0, 9.0), ELSEWHERE);
+  let smart: ObjectId = create(objects, "smart", ClsId::SmrtTrrn, Vec3::new(40.0, 1.0, 40.0), *LEVEL);
+  let squad: ObjectId = create(objects, "squad", ClsId::OnOffS, Vec3::new(5.0, 0.0, 5.0), *LEVEL);
+  let away: ObjectId = create(objects, "away", ClsId::OnOffS, Vec3::new(9.0, 0.0, 9.0), *NEXT_LEVEL);
 
   assert!(objects.form_group(squad, Some(smart)));
   assert!(objects.form_group(away, Some(smart)));
@@ -56,7 +55,7 @@ fn read(state: GameState, kinds: &[GameDrawKind]) -> GameDrawReport {
 fn reads_the_squads_on_the_shown_level_with_their_smart_terrains_leaving_out_those_on_other_levels() {
   let report: GameDrawReport = read(squads_state(), &[GameDrawKind::Squads, GameDrawKind::Smarts]);
 
-  assert_eq!(report.level, Some(LEVEL));
+  assert_eq!(report.level, Some(*LEVEL));
   assert_eq!(
     report.squads,
     [GameDrawSquad {

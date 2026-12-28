@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_graph::{GamePatrol, GamePatrolLink, GamePatrolPoint};
+use xrf_game_graph::{GamePatrol, GamePatrolLink, GamePatrolPoint, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
@@ -322,7 +322,7 @@ impl PatrolRoutes {
       .ok_or_else(|| PatrolError::PatrolEmpty {
         patrol: String::from(patrol),
       })?;
-    let level: Option<u8> = first
+    let level: Option<LevelId> = first
       .game_vertex
       .and_then(|vertex| graph.get_vertex(vertex))
       .map(|vertex| vertex.level);

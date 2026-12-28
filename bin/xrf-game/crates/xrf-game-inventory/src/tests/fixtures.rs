@@ -1,7 +1,7 @@
 use std::sync::{Arc, LazyLock};
 
-use xray_spawn::{ClsId, SpawnId};
-use xrf_game_graph::GraphVertexId;
+use xray_spawn::ClsId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
@@ -224,15 +224,17 @@ pub(crate) fn record(section: &str, class: ClsId) -> ObjectRecord {
     position: Default::default(),
     direction: Default::default(),
     game_vertex: Some(GraphVertexId::of_index(0)),
+    placement: None,
     story_id: None,
-    spawn_id: SpawnId::NONE,
     switching: ObjectSwitching::ByDistance,
   }
 }
 
 /// Creates an object of `section` and `class` on level 0.
 pub(crate) fn create(registry: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
-  registry.create(record(section, class), Some(0)).expect("created")
+  registry
+    .create(record(section, class), Some(LevelId::new(0, "shore")))
+    .expect("created")
 }
 
 /// Creates an online actor.

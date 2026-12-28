@@ -4,6 +4,7 @@ pub(crate) mod facts;
 pub(crate) mod falls;
 pub(crate) mod find;
 pub(crate) mod game_id_number;
+pub(crate) mod game_object_reference;
 pub(crate) mod game_panel_read;
 pub(crate) mod game_read;
 pub(crate) mod game_status_read;

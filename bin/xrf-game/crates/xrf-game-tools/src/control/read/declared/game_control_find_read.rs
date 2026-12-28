@@ -12,7 +12,7 @@ pub(crate) struct GameControlFindArguments {
   /// Most objects to list, 50 by default
   #[argument(max = GameFindRead::MOST_ROWS)]
   pub(crate) rows: Option<usize>,
-  /// Id, or part of a name, section, class or story id, ignoring case. Must not be blank
+  /// Id, or part of a name, section, class, placement key or story id, ignoring case. Must not be blank
   #[argument(rest, most = GameFindRead::MOST_TEXT_CHARS)]
   pub(crate) text: String,
 }
@@ -22,8 +22,8 @@ pub(crate) struct GameControlFindRead;
 
 impl GameControlFindRead {
   /// Refusal of a blank text, which would match every object.
-  pub(crate) const BLANK: &'static str =
-    "a find needs a text to look for: part of a name, section, class or story id, or an id";
+  pub(crate) const BLANK: &'static str = "a find needs a text to look for: part of a name, section, class, placement key or story id, or \
+     an id";
 }
 
 impl CommandDeclaration for GameControlFindRead {

@@ -1,6 +1,7 @@
 use std::cmp::Reverse;
 
 use xrf_collections::BinaryHeap;
+use xrf_game_serialization::StateKeySpace;
 use xrf_math::glam::Vec3;
 
 use crate::graph::graph_edge::GraphEdge;
@@ -8,6 +9,7 @@ use crate::graph::graph_level::GraphLevel;
 use crate::graph::graph_level_distance::GraphLevelDistance;
 use crate::graph::graph_vertex::GraphVertex;
 use crate::graph::graph_vertex_id::GraphVertexId;
+use crate::graph::level_id::LevelId;
 
 /// World graph (`CGameGraph`): a few thousand vertices over all levels, joined by edges that offline objects walk.
 ///
@@ -20,6 +22,35 @@ pub struct WorldGraph {
   pub(super) edges: Vec<GraphEdge>,
   /// End of each vertex's group in `edges`, which starts at the end of the one before.
   pub(super) edge_ends: Vec<u32>,
+  /// Fingerprint of each level's part of the graph, by the level's index.
+  pub(super) fingerprints: Vec<u64>,
+}
+
+impl StateKeySpace for WorldGraph {
+  fn get_space(&self) -> &'static str {
+    LevelId::SPACE
+  }
+
+  fn find_key(&self, index: u32) -> Option<&str> {
+    self.levels.get(index as usize).map(|level| level.name.as_str())
+  }
+
+  fn find_index(&self, key: &str) -> Option<u32> {
+    (0..)
+      .zip(&self.levels)
+      .find(|(_, level)| level.name == key)
+      .map(|(index, _)| index)
+  }
+
+  /// Covers the level's vertices with their ids and the edges out of them, so a load finds the levels whose saved
+  /// vertices may stand elsewhere now.
+  fn find_fingerprint(&self, index: u32) -> Option<u64> {
+    self.fingerprints.get(index as usize).copied()
+  }
+
+  fn get_count(&self) -> u32 {
+    self.levels.len() as u32
+  }
 }
 
 impl WorldGraph {
@@ -29,6 +60,15 @@ impl WorldGraph {
 
   pub fn get_levels(&self) -> &[GraphLevel] {
     &self.levels
+  }
+
+  pub fn get_level(&self, id: LevelId) -> Option<&GraphLevel> {
+    self.levels.get(id.get_index())
+  }
+
+  /// Returns the name of level `id`, or `None` for no level.
+  pub fn get_level_name(&self, id: Option<LevelId>) -> Option<&str> {
+    self.get_level(id?).map(|level| level.name.as_str())
   }
 
   /// Returns the level called `name`, ignoring case.
@@ -81,7 +121,7 @@ impl WorldGraph {
 
   /// Returns the vertex of graph level `level` whose level point is nearest to `position` in level space, the first of
   /// equals, or `None` when the level has none.
-  pub fn find_nearest_on_level(&self, level: u8, position: Vec3) -> Option<GraphVertexId> {
+  pub fn find_nearest_on_level(&self, level: LevelId, position: Vec3) -> Option<GraphVertexId> {
     self
       .list_on_level(level)
       .min_by(|(_, one), (_, other)| {
@@ -99,7 +139,7 @@ impl WorldGraph {
   /// It is the level's nearest vertex along the edges within [`Self::ARRIVAL_RANGE`], or else the one whose game point
   /// is nearest to that of `from`. A `from` already on `level` returns itself. Returns `None` when the level has no
   /// vertex or `from` is unknown.
-  pub fn find_level_arrival(&self, from: GraphVertexId, level: u8) -> Option<GraphVertexId> {
+  pub fn find_level_arrival(&self, from: GraphVertexId, level: LevelId) -> Option<GraphVertexId> {
     let start: Vec3 = self.get_vertex(from)?.game_point;
 
     self.find_nearest_by_path(from, level).or_else(|| {
@@ -149,7 +189,7 @@ impl WorldGraph {
 
   /// Returns the first vertex on `level` along the edges from `from` within [`Self::ARRIVAL_RANGE`], the lower id of
   /// equals.
-  fn find_nearest_by_path(&self, from: GraphVertexId, level: u8) -> Option<GraphVertexId> {
+  fn find_nearest_by_path(&self, from: GraphVertexId, level: LevelId) -> Option<GraphVertexId> {
     self.search_paths(from, Self::ARRIVAL_RANGE, |id, _| {
       self
         .get_vertex(id)
@@ -206,7 +246,7 @@ impl WorldGraph {
   }
 
   /// Iterates over the vertices on graph level `level` with their ids, in id order.
-  fn list_on_level(&self, level: u8) -> impl Iterator<Item = (GraphVertexId, &GraphVertex)> {
+  fn list_on_level(&self, level: LevelId) -> impl Iterator<Item = (GraphVertexId, &GraphVertex)> {
     self.iter_vertices().filter(move |(_, vertex)| vertex.level == level)
   }
 }

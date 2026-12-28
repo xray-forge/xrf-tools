@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod placement_import;
 pub(crate) mod world_import;
 
 #[cfg(test)]

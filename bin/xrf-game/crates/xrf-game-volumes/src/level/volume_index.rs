@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use xray_spawn::SpawnId;
-use xrf_collections::HashMap;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
@@ -9,7 +7,7 @@ use crate::level::level_volumes::LevelVolumes;
 
 /// Volumes of the played level with the objects they belong to.
 ///
-/// Those are found in the registry at the first step, as a save may hold a spawn entry under another id.
+/// Those are found in the registry at the first step, as a save may hold a placed object under another id.
 #[derive(Clone, Debug, Default)]
 pub struct VolumeIndex {
   volumes: Arc<LevelVolumes>,
@@ -33,23 +31,12 @@ impl VolumeIndex {
       return;
     }
 
-    let spawned: HashMap<SpawnId, ObjectId> = if self.volumes.get_volumes().is_empty() {
-      HashMap::new()
-    } else {
-      registry
-        .get_records()
-        .iter()
-        .filter(|(_, record)| record.spawn_id != SpawnId::NONE)
-        .map(|(id, record)| (record.spawn_id, id))
-        .collect()
-    };
-
     self.objects = Some(
       self
         .volumes
         .get_volumes()
         .iter()
-        .map(|volume| spawned.get(&volume.spawn_id).copied())
+        .map(|volume| registry.find_by_placement(volume.placement.as_str()))
         .collect(),
     );
   }

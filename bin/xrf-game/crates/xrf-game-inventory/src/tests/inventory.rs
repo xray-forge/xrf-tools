@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xray_spawn::ClsId;
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
@@ -299,7 +299,7 @@ fn drop_lets_the_item_go_where_asked() {
   let place: ObjectPlace = ObjectPlace {
     position: Vec3::new(1.0, 2.0, 3.0),
     direction: Vec3::ZERO,
-    level: Some(0),
+    level: Some(LevelId::new(0, "shore")),
     game_vertex: Some(GraphVertexId::of_index(0)),
   };
 

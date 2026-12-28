@@ -3,7 +3,7 @@
 use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual,
@@ -69,8 +69,8 @@ impl Scene {
           position,
           direction: Vec3::ZERO,
           game_vertex: Some(GraphVertexId::of_index(0)),
+          placement: None,
           story_id: None,
-          spawn_id: SpawnId::NONE,
           switching: ObjectSwitching::ByDistance,
         },
         None,

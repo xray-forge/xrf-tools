@@ -1,4 +1,4 @@
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::HashMap;
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching};
 
@@ -54,8 +54,8 @@ impl HolderInventory for SceneInventory {
         position: place.position,
         direction: place.direction,
         game_vertex: place.game_vertex,
+        placement: None,
         story_id: None,
-        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
       place.level,

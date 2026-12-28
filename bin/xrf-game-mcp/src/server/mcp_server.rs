@@ -63,12 +63,12 @@ impl McpServer {
     with `turn`; `move` turns the view in one frame, which bends the path. game_pose moves the actor at once and \
     stops it, and answers its place and the tick that took the pose (`taken`).\n\nViews: to frame a view without \
     moving the actor, call game_pose with `free` true, also while paused or in a replay, then game_capture. \
-    game_console `camera goto <id>` places the free camera near an object (`find <text>` gives its id), and `camera \
-    free off` returns to the actor, which a cyan post marks meanwhile. `draw` lists what can be drawn of A-Life and \
-    the level, and `draw <kind> on|off` switches one. `view debug` lists the debug views, `view debug <view>` shows \
-    one, and `view debug off` ends it. `hud off` hides the HUD, hands and weapon. game_read `status` reports these \
-    (`drawn`, `debugView`, `hudHidden`). game_capture answers once its PNG is written: `tools` (the default) is the \
-    window's frame with panels, `clean` the world alone.";
+    game_console `camera goto <object>` places the free camera near an object, named by its id (`find <text>` gives \
+    it), its placement key or its story id, and `camera free off` returns to the actor, which a cyan post marks \
+    meanwhile. `draw` lists what can be drawn of A-Life and the level, and `draw <kind> on|off` switches one. `view \
+    debug` lists the debug views, `view debug <view>` shows one, and `view debug off` ends it. `hud off` hides the \
+    HUD, hands and weapon. game_read `status` reports these (`drawn`, `debugView`, `hudHidden`). game_capture answers \
+    once its PNG is written: `tools` (the default) is the window's frame with panels, `clean` the world alone.";
 
   /// Notification that the tool list changed.
   const LIST_CHANGED: &'static str = "notifications/tools/list_changed";

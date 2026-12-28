@@ -7,7 +7,7 @@ use crate::record::object_character::ObjectCharacter;
 use crate::record::object_trader::ObjectTrader;
 use crate::record::object_visual::ObjectVisual;
 use crate::registry::object_registry::ObjectRegistry;
-use crate::tests::fixtures::record;
+use crate::tests::fixtures::{LEVEL, record};
 
 fn visual(name: &str) -> ObjectVisual {
   ObjectVisual { name: Arc::from(name) }
@@ -30,7 +30,7 @@ fn keeps_a_model_name_trimmed_and_without_its_extension() {
 #[test]
 fn takes_a_picked_character_visual_and_forgets_the_row_on_release() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
-  let id: ObjectId = registry.create(record(), Some(0)).expect("created");
+  let id: ObjectId = registry.create(record(), Some(*LEVEL)).expect("created");
 
   assert!(registry.set_visual(id, visual("actors\\stalker_section")));
   assert!(registry.set_trader(

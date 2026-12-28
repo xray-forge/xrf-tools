@@ -1262,19 +1262,19 @@
         "name": "camera goto",
         "about": "places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move",
         "availability": "development",
-        "usage": "<id>",
+        "usage": "<object>",
         "input": {
           "additionalProperties": false,
           "properties": {
-            "id": {
-              "description": "Id of the object, as `find` and the A-Life and inspector panels show it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+            "object": {
+              "description": "Id of the object, as `find` and the A-Life and inspector panels show it, its placement key or its story id",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
-            "id"
+            "object"
           ],
           "type": "object"
         },
@@ -1645,19 +1645,19 @@
         "name": "inspect",
         "about": "opens the inspector panel on an object of the running game, and names the object",
         "availability": "development",
-        "usage": "<id>",
+        "usage": "<object>",
         "input": {
           "additionalProperties": false,
           "properties": {
-            "id": {
-              "description": "Id of the object, as the A-Life and inspector panels show it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+            "object": {
+              "description": "Id of the object, as `find` and the A-Life and inspector panels show it, its placement key or its story id",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
-            "id"
+            "object"
           ],
           "type": "object"
         },
@@ -8488,7 +8488,7 @@
             "type": "integer"
           },
           "text": {
-            "description": "Id, or part of a name, section, class or story id, ignoring case. Must not be blank",
+            "description": "Id, or part of a name, section, class, placement key or story id, ignoring case. Must not be blank",
             "maxLength": 200,
             "type": "string"
           }
@@ -8501,19 +8501,19 @@
     },
     {
       "name": "object",
-      "about": "record of one object, by its id from `find` or `alife`",
+      "about": "record of one object, by its id from `find` or `alife`, its placement key or its story id",
       "input": {
         "additionalProperties": false,
         "properties": {
-          "object_id": {
-            "description": "Id of the object, as `find` and `alife` list it and the console's `inspect` takes it",
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "type": "integer"
+          "object": {
+            "description": "Id of the object, as `find` and `alife` list it, its placement key or its story id",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
-          "object_id"
+          "object"
         ],
         "type": "object"
       }

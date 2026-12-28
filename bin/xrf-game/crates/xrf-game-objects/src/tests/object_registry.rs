@@ -1,10 +1,13 @@
-use xray_spawn::{AlifeClass, ClsId, SpawnId, SpawnPlacedObjects};
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_graph::GraphVertexId;
+use xrf_game_serialization::StateKeyChanges;
 use xrf_math::glam::Vec3;
 use xrf_weapon::WeaponAddonKind;
 
 use crate::id::object_id::ObjectId;
 use crate::id::object_table::ObjectTable;
+use crate::placement::placement_key::PlacementKey;
+use crate::placement::story_id::StoryId;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
@@ -22,9 +25,7 @@ use crate::registry::object_registry::ObjectRegistry;
 use crate::registry::object_release::ObjectRelease;
 use crate::registry::object_transfer::ObjectTransfer;
 use crate::teleport::teleport_cause::TeleportCause;
-use crate::tests::fixtures::record;
-
-const LEVEL: Option<u8> = Some(108);
+use crate::tests::fixtures::{LEVEL, OTHER_LEVEL, graph, record};
 
 fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
@@ -34,7 +35,7 @@ fn registry_of(count: u32) -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
   for index in 0..count {
-    assert!(registry.insert(id(index), record(), LEVEL));
+    assert!(registry.insert(id(index), record(), Some(*LEVEL)));
   }
 
   registry
@@ -61,44 +62,106 @@ fn schedule(
   }
 }
 
-#[test]
-fn builds_an_empty_registry_from_a_spawn_with_no_objects() {
-  let registry: ObjectRegistry = ObjectRegistry::of_spawn(&SpawnPlacedObjects {
-    levels: Vec::new(),
-    objects: Vec::new(),
-    total: 0,
-    skipped: Vec::new(),
-  });
+/// Creates a record of the placement `name` on the first level, with `story_id`.
+fn placed(name: &str, story_id: Option<&str>) -> ObjectRecord {
+  ObjectRecord {
+    placement: PlacementKey::new(Some("zaton"), name).ok(),
+    story_id: story_id.map(StoryId::new),
+    ..record()
+  }
+}
 
-  assert!(registry.get_records().is_empty());
+#[test]
+fn finds_an_object_by_its_placement_key_and_apart_from_it_by_its_story_id() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+
+  assert!(registry.insert(id(3), placed("noah", Some("noah_story")), Some(*LEVEL)));
+  assert!(registry.insert(id(5), placed("sword", Some("zaton.noah")), Some(*LEVEL)));
+
+  assert_eq!(registry.find_by_placement("zaton.noah"), Some(id(3)));
+  assert_eq!(registry.find_by_story_id("zaton.noah"), Some(id(5)));
+  assert_eq!(registry.find_by_placement("noah_story"), None);
+
+  registry.release(id(3));
+
+  assert_eq!(registry.find_by_placement("zaton.noah"), None);
+  assert_eq!(registry.find_by_story_id("noah_story"), None);
+  assert_eq!(registry.find_by_story_id("zaton.noah"), Some(id(5)));
+}
+
+#[test]
+fn takes_no_object_whose_placement_key_or_story_id_another_has() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+
+  registry.create(placed("noah", Some("noah")), Some(*LEVEL));
+
+  assert!(!registry.insert(id(5), placed("noah", None), Some(*LEVEL)));
+  assert_eq!(registry.create(placed("noah_2", Some("noah")), Some(*LEVEL)), None);
+  assert_eq!(registry.get_records().len(), 1);
+  assert_eq!(registry.create(placed("noah_2", None), Some(*LEVEL)), Some(id(1)));
+}
+
+#[test]
+fn places_the_objects_of_a_changed_level_on_its_nearest_vertex_and_those_of_a_lost_one_on_none() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut changes: StateKeyChanges = StateKeyChanges::default();
+  let stale = |x: f32| ObjectRecord {
+    position: Vec3::new(x, 0.0, 0.0),
+    game_vertex: Some(GraphVertexId::of_index(0)),
+    ..record()
+  };
+  let vertex = |registry: &ObjectRegistry, index: u32| {
+    registry
+      .get_records()
+      .get(id(index))
+      .and_then(|record| record.game_vertex)
+      .map(GraphVertexId::get_index)
+  };
+
+  registry.insert(id(0), stale(95.0), Some(*LEVEL));
+  registry.insert(id(1), stale(5.0), Some(*LEVEL));
+  registry.insert(id(2), stale(95.0), Some(*OTHER_LEVEL));
+  registry.insert(id(3), stale(95.0), None);
+  changes.add("levels", [String::from("zaton")]);
+
+  assert_eq!(registry.reconcile(&graph(), &changes), 2);
+  assert_eq!(
+    [0, 1, 2, 3].map(|index| vertex(&registry, index)),
+    [Some(1), Some(0), Some(0), None]
+  );
 }
 
 #[test]
 fn indexes_the_objects_standing_on_each_level_as_they_move() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
-  registry.insert(id(0), record(), LEVEL);
-  registry.insert(id(5), record(), LEVEL);
-  registry.insert(id(9), record(), Some(118));
+  registry.insert(id(0), record(), Some(*LEVEL));
+  registry.insert(id(5), record(), Some(*LEVEL));
+  registry.insert(id(9), record(), Some(*OTHER_LEVEL));
 
-  assert_eq!(registry.count_on_level(108), 2);
-  assert_eq!(registry.count_on_level(118), 1);
-  assert_eq!(registry.count_on_level(7), 0);
-  assert_eq!(registry.get_level_objects(108).collect::<Vec<_>>(), vec![id(0), id(5)]);
+  assert_eq!(registry.count_on_level(*LEVEL), 2);
+  assert_eq!(registry.count_on_level(*OTHER_LEVEL), 1);
+  assert_eq!(
+    registry.get_level_objects(*LEVEL).collect::<Vec<_>>(),
+    vec![id(0), id(5)]
+  );
 
   assert!(registry.teleport_to(
     id(0),
     ObjectPlace {
       position: Vec3::X,
       direction: Vec3::ZERO,
-      level: Some(118),
+      level: Some(*OTHER_LEVEL),
       game_vertex: Some(GraphVertexId::of_index(40)),
     },
     TeleportCause::Pose
   ));
 
-  assert_eq!(registry.get_level_objects(118).collect::<Vec<_>>(), vec![id(0), id(9)]);
-  assert_eq!(registry.get_level(id(0)), Some(118));
+  assert_eq!(
+    registry.get_level_objects(*OTHER_LEVEL).collect::<Vec<_>>(),
+    vec![id(0), id(9)]
+  );
+  assert_eq!(registry.get_level(id(0)), Some(*OTHER_LEVEL));
   assert_eq!(
     registry.get_records().get(id(0)).map(|record| record.game_vertex),
     Some(Some(GraphVertexId::of_index(40)))
@@ -110,15 +173,15 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     ObjectPlace {
       position: Vec3::Y,
       direction: Vec3::new(0.0, 1.5, 0.0),
-      level: Some(118),
+      level: Some(*OTHER_LEVEL),
       game_vertex: Some(GraphVertexId::of_index(42)),
     }
   ));
   assert_eq!(
-    registry.get_level_objects(118).collect::<Vec<_>>(),
+    registry.get_level_objects(*OTHER_LEVEL).collect::<Vec<_>>(),
     vec![id(0), id(5), id(9)]
   );
-  assert_eq!(registry.count_on_level(108), 0);
+  assert_eq!(registry.count_on_level(*LEVEL), 0);
   assert_eq!(
     registry.get_records().get(id(5)).map(|record| record.direction),
     Some(Vec3::new(0.0, 1.5, 0.0)),
@@ -154,7 +217,7 @@ fn counts_a_teleport_of_the_object_teleported_alone_and_a_move_nowhere() {
     Some(ObjectPlace {
       position: Vec3::ZERO,
       direction: Vec3::Z,
-      level: LEVEL,
+      level: Some(*LEVEL),
       game_vertex: Some(GraphVertexId::of_index(1)),
     })
   );
@@ -209,7 +272,7 @@ fn writes_no_record_for_a_move_to_where_the_object_stands_to_the_bit() {
 #[test]
 fn starts_a_created_objects_count_at_none_and_its_first_teleport_at_one() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
-  let created: ObjectId = registry.create(record(), LEVEL).expect("an id");
+  let created: ObjectId = registry.create(record(), Some(*LEVEL)).expect("an id");
 
   assert_eq!(registry.get_teleports(created).count, 0);
   assert!(registry.teleport_to(created, moved(&registry, 0, Vec3::X), TeleportCause::Pose));
@@ -224,7 +287,7 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
   assert!(registry.teleport_to(
     id(0),
     ObjectPlace {
-      level: Some(118),
+      level: Some(*OTHER_LEVEL),
       ..moved(&registry, 0, Vec3::ZERO)
     },
     TeleportCause::Pose
@@ -243,7 +306,7 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
   assert_eq!(
     squad(&registry),
     ObjectPlace {
-      level: Some(118),
+      level: Some(*OTHER_LEVEL),
       ..first
     }
   );
@@ -269,10 +332,10 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
     TeleportCause::Pose
   ));
   assert_eq!(squad(&registry).position, Vec3::new(50.0, 0.0, 0.0));
-  assert_eq!(squad(&registry).level, Some(118));
+  assert_eq!(squad(&registry).level, Some(*OTHER_LEVEL));
   assert_eq!(registry.get_teleports(id(0)).count, 2);
   assert_eq!(registry.get_teleports(id(1)).count, 1);
-  assert_eq!(registry.get_level_objects(118).collect::<Vec<_>>(), [id(0)]);
+  assert_eq!(registry.get_level_objects(*OTHER_LEVEL).collect::<Vec<_>>(), [id(0)]);
 }
 
 #[test]
@@ -291,9 +354,9 @@ fn renames_an_object_that_exists() {
 fn puts_nothing_at_an_id_whose_slot_an_object_holds() {
   let mut registry: ObjectRegistry = registry_of(1);
 
-  assert!(!registry.insert(id(0), record(), Some(118)));
-  assert!(!registry.insert(ObjectId::new(0, 1).expect("a generation"), record(), Some(118)));
-  assert_eq!(registry.get_level(id(0)), LEVEL);
+  assert!(!registry.insert(id(0), record(), Some(*OTHER_LEVEL)));
+  assert!(!registry.insert(ObjectId::new(0, 1).expect("a generation"), record(), Some(*OTHER_LEVEL)));
+  assert_eq!(registry.get_level(id(0)), Some(*LEVEL));
 }
 
 #[test]
@@ -421,14 +484,14 @@ fn lets_neither_a_dead_creature_nor_an_empty_ammo_box_go_offline() {
 fn creates_objects_past_every_id_handed_out() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
-  assert_eq!(registry.create(record(), LEVEL), Some(id(0)));
-  assert_eq!(registry.create(record(), LEVEL), Some(id(1)));
+  assert_eq!(registry.create(record(), Some(*LEVEL)), Some(id(0)));
+  assert_eq!(registry.create(record(), Some(*LEVEL)), Some(id(1)));
   assert_eq!(registry.get_records().len(), 2);
   assert!(!registry.is_online(id(1)));
 
   // Inserting an object at an id moves creation past it.
-  registry.insert(id(40), record(), LEVEL);
-  assert_eq!(registry.create(record(), LEVEL), Some(id(41)));
+  registry.insert(id(40), record(), Some(*LEVEL));
+  assert_eq!(registry.create(record(), Some(*LEVEL)), Some(id(41)));
 }
 
 #[test]
@@ -465,7 +528,10 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert!(registry.get_group_members(id(3)).is_empty());
   assert!(registry.get_members().is_empty());
   assert_eq!(registry.get_online().len(), 1);
-  assert_eq!(registry.get_level_objects(108).collect::<Vec<_>>(), vec![id(2), id(3)]);
+  assert_eq!(
+    registry.get_level_objects(*LEVEL).collect::<Vec<_>>(),
+    vec![id(2), id(3)]
+  );
   assert_eq!(registry.get_parent(id(1)), None);
   assert!(registry.get_children(id(0)).is_empty());
   assert_eq!(registry.get_teleports(id(1)).count, 0);
@@ -504,7 +570,7 @@ fn hands_a_table_kept_outside_it_what_a_release_let_go_and_a_stale_id_misses_the
   assert_eq!(kept.iter().map(|(id, _)| id).collect::<Vec<_>>(), [id(0), id(3)]);
 
   // The freed slots are reused at the next generation, and old ids find nothing of the new objects.
-  let newcomer: ObjectId = registry.create(record(), LEVEL).expect("an id");
+  let newcomer: ObjectId = registry.create(record(), Some(*LEVEL)).expect("an id");
 
   assert_eq!(newcomer, ObjectId::new(1, 1).expect("an id"));
   kept.insert(newcomer, "newcomer");
@@ -523,7 +589,7 @@ fn logs_what_its_methods_create_release_and_switch_until_the_lifecycle_is_taken(
   registry.bring_online(id(1), 0);
   assert!(registry.teleport_to(id(0), moved(&registry, 0, Vec3::X), TeleportCause::Pose));
 
-  let created: ObjectId = registry.create(record(), LEVEL).expect("an id");
+  let created: ObjectId = registry.create(record(), Some(*LEVEL)).expect("an id");
 
   registry.take_offline(id(1));
   assert!(!registry.release(id(1)).is_empty());
@@ -687,12 +753,12 @@ fn needs_updating_offline_by_kind_control_and_health() {
 }
 
 #[test]
-fn creates_an_object_in_play_named_by_its_slot_of_no_spawn_entry_where_it_is_put() {
+fn creates_an_object_in_play_named_by_its_slot_of_no_placement_where_it_is_put() {
   let mut registry: ObjectRegistry = registry_of(12);
   let place: ObjectPlace = ObjectPlace {
     position: Vec3::new(1.0, 2.0, 3.0),
     direction: Vec3::new(0.0, 0.5, 0.0),
-    level: LEVEL,
+    level: Some(*LEVEL),
     game_vertex: Some(GraphVertexId::of_index(4)),
   };
   let created: ObjectId = registry
@@ -708,8 +774,8 @@ fn creates_an_object_in_play_named_by_its_slot_of_no_spawn_entry_where_it_is_put
       position: place.position,
       direction: place.direction,
       game_vertex: Some(GraphVertexId::of_index(4)),
+      placement: None,
       story_id: None,
-      spawn_id: SpawnId::NONE,
       switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(&ClsId::WpAk74), ObjectSwitching::CREATED_FLAGS),
     })
   );

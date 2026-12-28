@@ -1,13 +1,19 @@
 //! Saves of a running game load back in place between ticks.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_contract::{Difficulty, MovementAction, MovementInputKind};
+use xrf_game_graph::{GraphVertex, LevelId, WorldGraphBuilder};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_movement::{MovementInput, WalkStance};
 use xrf_game_serialization::{StateEncoder, StateKeys, StateReadNote, StateSerialize, StateWriter};
+use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_states::{patrol_state, player_control, squad_state, walking_state, world_command};
+use crate::fixtures::fixture_states::{
+  LEVEL, NEXT_LEVEL, patrol_state, player_control, player_id, squad_state, state, static_data_mut, travel_state,
+  walking_state, world_command,
+};
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
@@ -191,13 +197,50 @@ fn reads_a_save_without_rules_at_the_stalkers_difficulty_noting_the_default() {
   );
 }
 
+/// The levels come in another order and the vertices with them, as after an edit of the world.
+#[test]
+fn reads_a_save_by_the_names_of_its_levels_into_a_graph_that_numbers_them_otherwise() {
+  let game: GameState = travel_state();
+  let body: Vec<u8> = game
+    .take_saved()
+    .encode(&game.static_data.get_state_keys())
+    .expect("a save");
+  let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
+
+  for (name, x) in [("hilltop", 1000.0), ("shore", 0.0)] {
+    let level: LevelId = builder.add_level(name, name);
+
+    builder.add_vertex(GraphVertex {
+      level,
+      level_point: Vec3::ZERO,
+      game_point: Vec3::new(x, 0.0, 0.0),
+      kind: [0; 4],
+    });
+  }
+
+  let mut other: GameState = state();
+
+  static_data_mut(&mut other).graph = Arc::new(builder.build().expect("a graph"));
+
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = other.read_saved(&body).expect("a body");
+  let shore: LevelId = LevelId::new(1, "shore");
+
+  assert!(notes.is_empty(), "{notes:?}");
+  assert_eq!(saved.level.graph_level, Some(shore));
+  assert_eq!(saved.world.objects.get_level(player_id()), Some(shore));
+  assert_eq!(
+    saved.world.objects.count_on_level(shore),
+    game.world.objects.count_on_level(*LEVEL)
+  );
+}
+
 #[test]
 fn refuses_in_place_a_save_of_another_level() {
   let mut game: GameState = walking_state();
   let mut saved: GameSaved = game.take_saved();
   let before: GameStateDigest = GameStateDigest::of(0, &game);
 
-  saved.level.graph_level = Some(saved.level.graph_level.map_or(1, |level| level.wrapping_add(1)));
+  saved.level.graph_level = Some(*NEXT_LEVEL);
 
   assert!(game.load_saved(saved).is_err());
   assert_eq!(GameStateDigest::of(0, &game), before);

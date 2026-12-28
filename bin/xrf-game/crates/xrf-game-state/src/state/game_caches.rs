@@ -30,8 +30,8 @@ pub struct GameCaches {
   /// Distances at which creatures hear sounds, read at the start or on first use; read through
   /// [`Self::sound_ranges_mut`]. Kept through a level change, as sounds are the same on every level.
   sound_ranges: SoundRangeCache,
-  /// Custom data of objects, which death loot and supplies read; a packet's text is parsed on first use. Read through
-  /// [`Self::get_custom_data`].
+  /// Custom data of objects, which death loot and supplies read; a placed object's text is parsed on first use.
+  /// Read through [`Self::get_custom_data`].
   custom_data: GameCustomData,
 }
 
@@ -141,7 +141,7 @@ impl GameCaches {
     &self.health_visuals
   }
 
-  /// Returns the custom data of `record`: its packet's text, parsed on first use, or else its section's file
+  /// Returns the custom data of `record`: its own text, parsed on first use, or else its section's file
   /// ([`GameCustomData::get`]).
   pub(crate) fn get_custom_data(&mut self, record: &ObjectRecord) -> Option<Arc<ConfigFile>> {
     self.custom_data.get(record)
@@ -171,7 +171,7 @@ impl GameCaches {
   /// Drops every entry read on demand but keeps the sources, including the played level's visuals.
   ///
   /// The caches then hold what a load on this level in a new process starts with. That load reads the custom data files
-  /// whole from the tree, so only parsed packet texts are dropped here.
+  /// whole from the tree, so only parsed texts are dropped here.
   pub fn clear(&mut self) {
     let Self {
       body_models,

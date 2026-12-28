@@ -1,11 +1,13 @@
-use xray_spawn::{ClsId, SpawnId};
-use xrf_game_graph::GraphVertexId;
+use std::sync::LazyLock;
+
+use xray_spawn::ClsId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
 /// Id of the test level, followed by that of another level.
-pub(crate) const LEVEL: u8 = 108;
-pub(crate) const OTHER_LEVEL: u8 = 118;
+pub(crate) static LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(0, "shore"));
+pub(crate) static OTHER_LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(1, "hilltop"));
 
 /// Returns the id of the first object in slot `index`.
 pub(crate) fn id(index: u32) -> ObjectId {
@@ -21,8 +23,8 @@ pub(crate) fn object(x: f32, switching: ObjectSwitching) -> ObjectRecord {
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(0)),
+    placement: None,
     story_id: None,
-    spawn_id: SpawnId(0),
     switching,
   }
 }
@@ -44,7 +46,7 @@ pub(crate) fn registry(records: Vec<ObjectRecord>) -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
   for record in records {
-    registry.create(record, Some(LEVEL));
+    registry.create(record, Some(*LEVEL));
   }
 
   registry

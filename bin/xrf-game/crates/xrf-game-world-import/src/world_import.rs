@@ -4,14 +4,17 @@ use xray_spawn::{
   GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnPatrolsChunk,
   U32Bytes,
 };
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{
-  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphLevel, GraphVertex, GraphVertexId,
+  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphVertex, GraphVertexId, LevelId,
   WorldGraph, WorldGraphBuilder,
 };
 use xrf_game_state::GameSpawn;
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_navigation_mesh::{WalkableCell, WalkableHeightfield};
+
+use crate::placement_import::PlacementImport;
 
 /// Reader of X-Ray's world files into the game's own model.
 pub struct WorldImport;
@@ -21,20 +24,22 @@ impl WorldImport {
   /// when the same map gives other cells.
   pub const AI_MAP_REVISION: u32 = 1;
 
-  /// Reads a spawn file: its placed objects, without the unreadable ones, its graph and its patrols.
+  /// Reads a spawn file: its placements, without the objects that do not read, its graph and its patrols.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file's chunks do not read, or its graph or patrols contradict themselves.
+  /// Returns an error when the file's chunks do not read, or its placements, graph or patrols contradict themselves.
   pub fn read_spawn(bytes: Vec<u8>) -> XrfResult<GameSpawn> {
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
+
+    let graph: WorldGraph = Self::create_graph(&SpawnFile::read_graphs_from_chunks(&chunks)?)?;
 
     Ok(GameSpawn {
       guid: ChunkReader::find_required_by_id(&chunks, SpawnHeaderChunk::CHUNK_ID)?
         .read_xr::<SpawnHeaderChunk>()?
         .guid,
-      placed: SpawnFile::read_objects_from_chunks(&chunks)?,
-      graph: Self::create_graph(&SpawnFile::read_graphs_from_chunks(&chunks)?)?,
+      placements: PlacementImport::create_placements(SpawnFile::read_objects_from_chunks(&chunks)?, &graph)?,
+      graph,
       patrols: Self::create_patrols(
         &ChunkReader::find_required_by_id(&chunks, SpawnPatrolsChunk::CHUNK_ID)?.read_xr::<SpawnPatrolsChunk>()?,
       )?,
@@ -103,20 +108,31 @@ impl WorldImport {
   /// Creates the world graph of a spawn's graph chunk.
   pub(crate) fn create_graph(graphs: &SpawnGraphsChunk) -> XrfResult<WorldGraph> {
     let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
+    // The file numbers its levels as the configs do, with gaps.
+    let mut levels: HashMap<u8, LevelId> = HashMap::new();
 
     for level in &graphs.levels {
-      builder.add_level(GraphLevel {
-        id: level.id,
-        name: level.name.clone(),
-        section: level.section.clone(),
-      });
+      if levels
+        .insert(level.id, builder.add_level(&level.name, &level.section))
+        .is_some()
+      {
+        return Err(XrfError::invalid(format!(
+          "Graph level '{}' shares its id {} with another",
+          level.name, level.id
+        )));
+      }
     }
 
     for (index, vertex) in (0..).zip(&graphs.vertices) {
       let U32Bytes(first, second, third, fourth) = vertex.vertex_type;
 
       builder.add_vertex(GraphVertex {
-        level: vertex.level_id,
+        level: *levels.get(&vertex.level_id).ok_or_else(|| {
+          XrfError::invalid(format!(
+            "Game vertex {index} lies on level {}, which the graph lacks",
+            vertex.level_id
+          ))
+        })?,
         level_point: Vec3::from(&vertex.level_point),
         game_point: Vec3::from(&vertex.game_point),
         kind: [first, second, third, fourth],

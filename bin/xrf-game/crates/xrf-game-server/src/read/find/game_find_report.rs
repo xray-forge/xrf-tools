@@ -8,8 +8,8 @@ use crate::read::find::game_find_row::GameFindRow;
 pub struct GameFindReport {
   /// Text searched for.
   pub(crate) text: String,
-  /// Graph level of the actor; null when it is on none or has no record.
-  pub(crate) actor_level: Option<u8>,
+  /// Name of the actor's level; null when it is on none or has no record.
+  pub(crate) actor_level: Option<String>,
   /// Found objects: those on the actor's level nearest first, then the rest by id.
   pub(crate) rows: Vec<GameFindRow>,
   /// Number of matches not listed.
@@ -21,7 +21,7 @@ impl GameFindReport {
   pub(crate) fn describe(&self) -> Vec<String> {
     if self.rows.is_empty() && self.more_matched == 0 {
       return vec![format!(
-        "No object's name, section, class or story id holds '{}', nor is it an object's id",
+        "No object's name, section, class, placement key or story id holds '{}', nor is it an object's id",
         self.text
       )];
     }

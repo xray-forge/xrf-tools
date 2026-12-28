@@ -6,7 +6,7 @@ use xrf_game_console::Pending;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector, DevtoolsInspectorPanel, DevtoolsPanel};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
-use xrf_game_server::{GameInspectObject, GameInspectRead, GameInspectTarget, GamePanelRead, GameServerLine};
+use xrf_game_server::{GameInspectObject, GameInspectRead, GameObjectReference, GamePanelRead, GameServerLine};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
@@ -20,12 +20,15 @@ use crate::devtools::game_panel_source::GamePanelSource;
 /// flight.
 ///
 /// A click on the view is picked asynchronously, and the slot it meets is resolved to an object id and inspected
-/// through the console's `inspect`. The object is outlined while the panel is open until a read finds it gone.
+/// through the console's `inspect`, as is an object that `inspect` names by its key. The object is outlined while the
+/// panel is open until a read finds it gone.
 pub(crate) struct GameInspectorPanel {
   view: DevtoolsInspectorPanel,
   read: GamePanelRead<GameInspectRead>,
   /// Pick in flight.
   pick: Option<Pending<XrfResult<RenderPick>>>,
+  /// Named object looked for since an id was last inspected, so it is asked once.
+  named: Option<GameObjectReference>,
   /// Shown object; `None` before the first.
   shown: Option<ObjectId>,
   /// Position from the last read; `None` before the first.
@@ -43,6 +46,7 @@ impl Default for GameInspectorPanel {
       view: DevtoolsInspectorPanel::default(),
       read: GamePanelRead::every(Self::PERIOD),
       pick: None,
+      named: None,
       shown: None,
       place: None,
       is_gone: false,
@@ -58,7 +62,7 @@ impl GameInspectorPanel {
 
   /// Message before anything is inspected.
   const NOTHING: &'static str = "Nothing inspected: in tools mode (F10) or with the console open, click an object on \
-     the view or a row of the A-Life panel, or enter inspect <id>";
+     the view or a row of the A-Life panel, or enter inspect <object>";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DevtoolsInspectorPanel {
     &mut self.view
@@ -99,7 +103,7 @@ impl GameInspectorPanel {
           self.read.ask(
             game_loop,
             GameInspectRead {
-              target: GameInspectTarget::Slot(object),
+              target: GameObjectReference::Slot(object),
             },
             context.now,
           );
@@ -126,9 +130,18 @@ impl GameInspectorPanel {
 
   /// Switches to the last inspected object when it changed, reading it at once and clearing the pick note.
   fn follow(&mut self, context: &GamePanelContext<'_>) {
-    let Some(id) = context.inspected.filter(|id| self.shown != Some(*id)) else {
-      return;
+    let id: ObjectId = match &context.inspected {
+      Some(GameObjectReference::Id(id)) => *id,
+      Some(target) => return self.find_named(context, target),
+      None => return,
     };
+
+    self.named = None;
+
+    if self.shown == Some(id) {
+      return;
+    }
+
     let inspector: &mut DevtoolsInspector = self.view.get_inspector_mut();
 
     // The pick note belongs to the previous object: a picked object is already shown before it is inspected.
@@ -143,17 +156,32 @@ impl GameInspectorPanel {
       self.read.ask(
         game_loop,
         GameInspectRead {
-          target: GameInspectTarget::Id(id),
+          target: GameObjectReference::Id(id),
         },
         context.now,
       );
     }
   }
 
+  /// Reads the object `target` names once, whose id then becomes the inspected one.
+  fn find_named(&mut self, context: &GamePanelContext<'_>, target: &GameObjectReference) {
+    if self.named.as_ref() == Some(target) {
+      return;
+    }
+
+    if let Some(game_loop) = context.game_loop {
+      self.named = Some(target.clone());
+      self.view.get_inspector_mut().picked = None;
+      self
+        .read
+        .ask(game_loop, GameInspectRead { target: target.clone() }, context.now);
+    }
+  }
+
   /// Takes an arrived read.
   ///
-  /// A picked slot's object becomes shown and is inspected through the console. The shown object is refreshed, or
-  /// marked gone with its last lines kept.
+  /// An object found by its slot or name becomes shown and is inspected through the console. The shown object is
+  /// refreshed, or marked gone with its last lines kept.
   fn poll_read(&mut self, now: Instant) {
     if !self.read.poll(now) {
       return;
@@ -164,9 +192,12 @@ impl GameInspectorPanel {
     };
     let inspector: &mut DevtoolsInspector = self.view.get_inspector_mut();
 
-    match (report.target, &report.object) {
-      (GameInspectTarget::Slot(slot), Some(object)) => {
-        inspector.picked = Some(format!("Picked {} in slot {slot}", object.id));
+    match (&report.target, &report.object) {
+      (GameObjectReference::Slot(_) | GameObjectReference::Name(_), Some(object)) => {
+        inspector.picked = Some(match &report.target {
+          GameObjectReference::Slot(slot) => format!("Picked {} in slot {slot}", object.id),
+          _ => format!("Found {}", object.id),
+        });
         inspector.absent = None;
         Self::show_lines(inspector, Some(object));
         self.shown = Some(object.id);
@@ -177,8 +208,10 @@ impl GameInspectorPanel {
           Err(refusal) => log::error!("The picked object's inspect line is refused: {refusal}"),
         }
       }
-      (GameInspectTarget::Slot(_), None) => inspector.picked = Some(report.describe_absent()),
-      (GameInspectTarget::Id(id), object) if self.shown == Some(id) => {
+      (GameObjectReference::Slot(_) | GameObjectReference::Name(_), None) => {
+        inspector.picked = Some(report.target.describe_missing());
+      }
+      (GameObjectReference::Id(id), object) if self.shown == Some(*id) => {
         self.place = object.as_ref().map(|object| object.record.position);
         self.is_gone = object.is_none();
 
@@ -186,12 +219,12 @@ impl GameInspectorPanel {
           inspector.absent = None;
           Self::show_lines(inspector, Some(object));
         } else if inspector.object.is_empty() {
-          inspector.absent = Some(report.describe_absent());
+          inspector.absent = Some(report.target.describe_missing());
         } else {
           inspector.absent = Some(format!("Gone: the registry let id {id} go; its last read shows below"));
         }
       }
-      (GameInspectTarget::Id(_), _) => {}
+      (GameObjectReference::Id(_), _) => {}
     }
   }
 
@@ -241,7 +274,7 @@ impl GamePanelSource for GameInspectorPanel {
       self.read.ask_if_due(
         game_loop,
         GameInspectRead {
-          target: GameInspectTarget::Id(id),
+          target: GameObjectReference::Id(id),
         },
         now,
       );

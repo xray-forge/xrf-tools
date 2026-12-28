@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_collision::Obstacles;
+use xrf_game_graph::LevelId;
 use xrf_game_movement::MovementLadder;
 use xrf_game_navigation::Crowd;
 use xrf_game_volumes::VolumeIndex;
@@ -16,7 +17,7 @@ pub struct GameLevelState {
   pub physics: PhysicsWorld,
   /// Bodies of online props and creatures in the physics world, updated from the registry each step.
   pub obstacles: Obstacles,
-  pub graph_level: Option<u8>,
+  pub graph_level: Option<LevelId>,
   /// Navigation mesh the creatures walk on, read-only; `None` for a level without an AI map to build it from, where
   /// they stand still.
   pub navigation_mesh: Option<Arc<NavigationMesh>>,

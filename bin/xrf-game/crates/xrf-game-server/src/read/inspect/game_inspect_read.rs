@@ -9,6 +9,7 @@ use xrf_game_state::GameState;
 use xrf_game_volumes::VolumeOccupants;
 use xrf_game_world::{Online, Store};
 
+use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
@@ -17,27 +18,16 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
-use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// Read of one object by id or slot, for the inspector and the console's `inspect`.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+/// Read of one object, for the inspector and the console's `inspect`.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GameInspectRead {
-  pub target: GameInspectTarget,
+  pub target: GameObjectReference,
 }
 
 impl GameInspectRead {
   /// Maximum children or squad members listed per read.
   const LISTED: usize = 50;
-
-  /// Finds the object now in `slot`, at any generation; `None` for an empty slot.
-  fn find_in_slot(objects: &ObjectRegistry, slot: u32) -> Option<ObjectId> {
-    objects
-      .get_records()
-      .iter_from(ObjectId::of_index(slot))
-      .next()
-      .map(|(id, _)| id)
-      .filter(|id| id.get_index() == slot)
-  }
 
   /// Copies object `id` from the state of `stepper`; `None` when there is none.
   fn copy(stepper: &LoopStepper<GameState>, id: ObjectId) -> Option<GameInspectObject> {
@@ -60,7 +50,11 @@ impl GameInspectRead {
     Some(GameInspectObject {
       id,
       record: record.clone(),
-      level: objects.get_level(id),
+      level: state
+        .static_data
+        .graph
+        .get_level_name(objects.get_level(id))
+        .map(String::from),
       online_since: objects.get_online().get(id).map(|online| online.since),
       parent: objects
         .get_parent(id)
@@ -102,11 +96,7 @@ impl GameRead for GameInspectRead {
   type Report = GameInspectReport;
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameInspectReport {
-    let objects: &ObjectRegistry = &stepper.get_state().world.objects;
-    let id: Option<ObjectId> = match self.target {
-      GameInspectTarget::Id(id) => Some(id),
-      GameInspectTarget::Slot(slot) => Self::find_in_slot(objects, slot),
-    };
+    let id: Option<ObjectId> = self.target.find(&stepper.get_state().world.objects);
 
     GameInspectReport {
       target: self.target,
@@ -118,7 +108,7 @@ impl GameRead for GameInspectRead {
   fn describe(report: GameInspectReport) -> ConsoleAnswer {
     match &report.object {
       Some(object) => ConsoleAnswer::succeed(vec![object.describe_summary()]),
-      None => ConsoleAnswer::fail(report.describe_absent()),
+      None => ConsoleAnswer::fail(report.target.describe_missing()),
     }
   }
 }

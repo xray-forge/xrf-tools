@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{BulletHit, BulletTarget};
 use xrf_game_contract::{Hit, HitKind, MovementHeading, ViewState};
-use xrf_game_graph::{GraphVertex, GraphVertexId, WorldGraph};
+use xrf_game_graph::{GraphVertex, GraphVertexId, LevelId, WorldGraph};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
@@ -113,7 +113,7 @@ impl GameState {
       return false;
     };
     let feet: Vec3 = body.get_feet();
-    let level: Option<u8> = self.level.graph_level;
+    let level: Option<LevelId> = self.level.graph_level;
 
     self.world.objects.teleport_to(
       self.world.player,
@@ -152,7 +152,7 @@ impl GameState {
   fn enter_level(&mut self, entry: GameLevelEntry) -> Result<(), GameLevelError> {
     let GameLevelEntry { mut level, visuals } = entry;
     let name: String = level.name.clone();
-    let target: u8 = level
+    let target: LevelId = level
       .graph_level
       .ok_or_else(|| GameLevelError::LevelOffGraph { level: name.clone() })?;
     let graph: &WorldGraph = &self.static_data.graph;
@@ -169,7 +169,7 @@ impl GameState {
     };
 
     log::info!(
-      "Game moves to level '{name}' (graph level {target}), {} ms of game time in",
+      "Game moves to level '{name}', {} ms of game time in",
       self.progress.time.get_elapsed()
     );
 
@@ -573,7 +573,7 @@ impl LoopState for GameState {
       rules: _,
       // Read from the tree, not keyed by objects; the inventory below places items by its configs.
       static_data,
-      // Read from the tree by visual, section or spawn id, not keyed by objects.
+      // Read from the tree by visual, section or placement key, not keyed by objects.
       caches: _,
       // Movement removes the bodies' actors from the physics world below, and obstacles follow the registry at the next
       // step. The rest is not keyed by objects.

@@ -8,11 +8,11 @@ use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{player_id, state};
 use xrf_math::glam::Vec3;
 
+use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_reading::GameInspectReading;
-use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
 fn struck_id() -> ObjectId {
   ObjectId::of_index(3)
@@ -48,7 +48,7 @@ fn struck() -> LoopStepper<GameState> {
 
 fn read(stepper: &LoopStepper<GameState>, id: ObjectId) -> GameInspectObject {
   GameInspectRead {
-    target: GameInspectTarget::Id(id),
+    target: GameObjectReference::Id(id),
   }
   .read(stepper)
   .object

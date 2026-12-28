@@ -1,9 +1,12 @@
-use xray_spawn::{AlifeObject, ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
 use crate::id::object_id::ObjectId;
+use crate::placement::placement::Placement;
+use crate::placement::placement_key::PlacementKey;
+use crate::placement::story_id::StoryId;
 use crate::record::object_switching::ObjectSwitching;
 
 /// Common record of every game object, with its position and facing in engine space.
@@ -21,10 +24,10 @@ pub struct ObjectRecord {
   pub direction: Vec3,
   /// Game graph vertex; `None` off the graph.
   pub game_vertex: Option<GraphVertexId>,
-  pub story_id: Option<u32>,
-  /// Id of the spawn entry (`CSE_Abstract::m_tSpawnID`), the key of X-Ray's spawn registry;
-  /// [`SpawnId::NONE`] for an object created during play.
-  pub spawn_id: SpawnId,
+  /// Key of the placement it was made from; `None` for an object created during play.
+  pub placement: Option<PlacementKey>,
+  /// Name that scripts know it by.
+  pub story_id: Option<StoryId>,
   /// Online and offline switching.
   #[state(required)]
   pub switching: ObjectSwitching,
@@ -37,10 +40,10 @@ impl ObjectRecord {
     format!("{section}{:04}", id.get_index())
   }
 
-  /// Creates the record of a spawned object.
-  pub fn of_spawn(object: &AlifeObject) -> Self {
+  /// Creates the record of a placed object.
+  pub fn of_placement(placement: &Placement) -> Self {
+    let object = &placement.object;
     let header = &object.header;
-    let placed = object.inherited.get_abstract();
 
     Self {
       section: header.section.clone(),
@@ -48,11 +51,13 @@ impl ObjectRecord {
       class: object.clsid.clone(),
       position: Vec3::new(header.position.x, header.position.y, header.position.z),
       direction: Vec3::new(header.direction.x, header.direction.y, header.direction.z),
-      game_vertex: placed
+      game_vertex: object
+        .inherited
+        .get_abstract()
         .and_then(|placed| placed.get_game_vertex_id())
         .map(|id| GraphVertexId::of_index(id.0)),
-      story_id: placed.and_then(|placed| placed.get_story_id()),
-      spawn_id: header.spawn_id,
+      placement: Some(placement.key.clone()),
+      story_id: placement.story_id.clone(),
       switching: ObjectSwitching::of_spawn(object),
     }
   }

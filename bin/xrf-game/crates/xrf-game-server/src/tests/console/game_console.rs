@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
@@ -355,7 +355,7 @@ fn takes_all_a_box_holds_for_the_player_unless_an_owner_is_named() {
     .world
     .objects
     .create(
-      record(String::from("box"), ClsId::SInvBox, standing.position, SpawnId::NONE),
+      record(String::from("box"), ClsId::SInvBox, standing.position),
       standing.level,
     )
     .expect("an id");
@@ -557,7 +557,7 @@ fn answers_a_read_asked_as_the_level_is_replaced() {
       .server
       .get_loop()
       .send(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
-        Some(NEXT_LEVEL),
+        Some(*NEXT_LEVEL),
         None
       )))))
       .is_ok()

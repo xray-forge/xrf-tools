@@ -20,8 +20,8 @@ use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
 use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{
-  ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule,
-  ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual, TeleportCause,
+  ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry,
+  ObjectSchedule, ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual, PlacementKey, TeleportCause,
 };
 use xrf_game_script::{
   CallbackKind, CallbackSet, LogicEvent, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue,
@@ -41,8 +41,8 @@ use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_falls::fallen_stepper;
 use crate::fixtures::fixture_states::{
-  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, squad_id, squad_state,
-  state, static_data_mut, walker_id, world_command,
+  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, record, squad_id,
+  squad_state, state, static_data_mut, walker_id, world_command,
 };
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -80,7 +80,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
       state: &mut game.world.stores.alife,
       objects: &mut objects,
       hooks: &hooks,
-      level: Some(LEVEL),
+      level: Some(*LEVEL),
       actor: Vec3::ZERO,
       events: &mut events,
     },
@@ -92,12 +92,12 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "cf087ca6b003255b";
+const PINNED: &str = "0977581e94d454a1";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
   tick 1d5ea25e
-  world.objects.records 95f6287f
+  world.objects.records 34bed656
   world.objects.creatures e754364a
   world.objects.ammo e754364a
   world.objects.items e754364a
@@ -112,10 +112,11 @@ const PINNED_FIELDS: &str = "
   world.objects.online 8362d2cc
   world.objects.teleports 05f3d894
   world.objects.cuts 05f3d894
-  world.objects.levels e3a58e04
+  world.objects.levels df53f861
   world.objects.parents e754364a
   world.objects.children e754364a
-  world.objects.on_level 6d0128f7
+  world.objects.on_level 36d3964a
+  world.objects.keys dbfa2a37
   world.objects.ids 9f7d8a25
   world.player 1a7b58af
   world.random.seed 9c1d4b81
@@ -159,7 +160,7 @@ const PINNED_FIELDS: &str = "
   progress.life_changes e754364a
   progress.emitted_events e754364a
   rules.difficulty 27d9dcee
-  level.graph_level daef44ee
+  level.graph_level 8535f0dc
   level.entered ec8a6283
 ";
 
@@ -461,6 +462,23 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       .objects
       .set_name(ObjectId::of_index(0), String::from("renamed"));
   });
+  moves(
+    &[
+      "world.objects.ids",
+      "world.objects.keys",
+      "world.objects.levels",
+      "world.objects.on_level",
+      "world.objects.records",
+    ],
+    |game| {
+      let placed: ObjectRecord = ObjectRecord {
+        placement: Some(PlacementKey::new(Some("shore"), "door").expect("a key")),
+        ..record(String::from("door"), ClsId::OPhysS, Vec3::ZERO)
+      };
+
+      game.world.objects.create(placed, Some(*LEVEL)).expect("an id");
+    },
+  );
   moves(&["world.stores.alife"], |game| {
     let hooks: AlifeHooks = AlifeHooks::default();
 

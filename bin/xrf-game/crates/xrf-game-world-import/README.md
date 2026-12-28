@@ -4,9 +4,15 @@ Reads X-Ray's world files into the game's own model. The model takes its shape f
 these files, so a reader of another format can stand in for this crate without a change to the game.
 
 `WorldImport::read_spawn` takes the bytes of a spawn file and returns a `GameSpawn`: its identity, placed objects, world
-graph and patrol paths. Placed objects are still handed over as `xray-spawn` reads them.
+graph and patrol paths.
 
-- **Graph:** vertices keep the file's order, so a vertex's id is its index in the file. The cross tables, which map
+- **Placements:** every object that reads is a placement keyed by its level and name, in the file's order. Its story id
+  comes from the `[story_object]` section of its own custom data, and its holder's spawn id becomes the holder's key.
+  Neither spawn ids nor the file's numeric story ids leave this crate. Two objects sharing a key or a story id refuse the
+  file, and objects that do not read are logged and left out. The packet itself is still handed over as `xray-spawn`
+  reads it.
+- **Graph:** vertices keep the file's order, so a vertex's id is its index in the file. The file's level numbers are
+  replaced by the graph's own `LevelId`s. The cross tables, which map
   level nodes to vertices, are not kept, since offline objects do not need them. `WorldGraphBuilder` checks the rest.
 - **Patrols:** a point on no graph vertex says so with `None`, where the file holds the largest number. `GamePatrols`
   checks the rest.

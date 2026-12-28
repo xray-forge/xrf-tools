@@ -1,8 +1,8 @@
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
-use xrf_game_graph::{GamePatrols, GraphVertexId, WorldGraph};
+use xrf_game_graph::{GamePatrols, GraphVertexId, LevelId, WorldGraph};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
@@ -32,8 +32,8 @@ fn smart(name: &str, x: f32) -> ObjectRecord {
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(3)),
+    placement: None,
     story_id: None,
-    spawn_id: SpawnId(0),
     switching: ObjectSwitching::AlwaysOnline,
   }
 }
@@ -79,8 +79,8 @@ struct Started {
 fn start(config: &SimulationConfig, seed: u64) -> Started {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
 
-  objects.create(smart("zat_base", 10.0), Some(1));
-  objects.create(smart("zat_sim_1", 50.0), Some(1));
+  objects.create(smart("zat_base", 10.0), Some(LevelId::new(0, "shore")));
+  objects.create(smart("zat_sim_1", 50.0), Some(LevelId::new(0, "shore")));
 
   let hooks: CharacterHooks = CharacterHooks::default();
   let characters: Characters = Characters::default();
@@ -240,8 +240,8 @@ fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
   let config: SimulationConfig = config("[start_position_shore]\nstory_squad = zat_base\n");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
 
-  objects.create(smart("zat_base", 10.0), Some(1));
-  objects.create(smart("zat_sim_1", 50.0), Some(1));
+  objects.create(smart("zat_base", 10.0), Some(LevelId::new(0, "shore")));
+  objects.create(smart("zat_sim_1", 50.0), Some(LevelId::new(0, "shore")));
 
   let hooks: CharacterHooks = CharacterHooks::default();
   let characters: Characters = Characters::default();
@@ -249,7 +249,7 @@ fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
   // Like the game's supplies, it creates an object that takes the next id, and returns an issue.
   let mut supply = |objects: &mut ObjectRegistry, member: ObjectId| -> Vec<String> {
     made.push(member);
-    objects.create(smart("supply", 0.0), Some(1));
+    objects.create(smart("supply", 0.0), Some(LevelId::new(0, "shore")));
 
     vec![String::from("is made with no PDA")]
   };

@@ -6,9 +6,7 @@ use crate::registry::object_registry::ObjectRegistry;
 use crate::teleport::object_teleports::ObjectTeleports;
 use crate::teleport::teleport_cause::TeleportCause;
 use crate::teleport::teleport_kind::TeleportKind;
-use crate::tests::fixtures::record;
-
-const LEVEL: Option<u8> = Some(108);
+use crate::tests::fixtures::{LEVEL, record};
 
 fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
@@ -30,7 +28,7 @@ fn counts_each_teleport_with_the_kind_its_cause_gives_across_the_distance_from_w
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
   for index in 0..4 {
-    assert!(registry.insert(id(index), record(), LEVEL));
+    assert!(registry.insert(id(index), record(), Some(*LEVEL)));
   }
 
   let near: Vec3 = Vec3::new(0.0, 0.0, TeleportCause::SNAP_RANGE * 0.9);
@@ -91,7 +89,7 @@ fn counts_a_squad_with_the_kind_of_its_first_members_teleport() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
   for index in 0..3 {
-    assert!(registry.insert(id(index), record(), LEVEL));
+    assert!(registry.insert(id(index), record(), Some(*LEVEL)));
   }
 
   assert!(registry.join_group(id(0), id(1)));

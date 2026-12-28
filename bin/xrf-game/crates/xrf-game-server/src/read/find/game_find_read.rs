@@ -1,4 +1,5 @@
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_graph::LevelId;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{IdMap, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::GameState;
@@ -10,8 +11,8 @@ use crate::read::find::game_find_report::GameFindReport;
 use crate::read::find::game_find_row::GameFindRow;
 use crate::read::game_read::GameRead;
 
-/// Read of objects on any level whose name, section, class or story id contains `text`, ignoring ASCII case, or whose
-/// id it is. Lists up to `rows`: those on the actor's level first, nearest first, then the rest by id.
+/// Read of objects on any level whose name, section, class, placement key or story id contains `text`, ignoring ASCII
+/// case, or whose id it is. Lists up to `rows`: those on the actor's level first, nearest first, then the rest by id.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameFindRead {
   pub text: String,
@@ -28,16 +29,21 @@ impl GameFindRead {
   /// Maximum length of the text, in characters.
   pub const MOST_TEXT_CHARS: usize = 200;
 
-  /// Returns whether object `id` matches `needle` by name, section, class or story id, ignoring ASCII case, or is the
-  /// object `asked`.
+  /// Returns whether object `id` matches `needle` by name, section, class, placement key or story id, ignoring ASCII
+  /// case, or is the object `asked`.
   fn is_match(id: ObjectId, record: &ObjectRecord, needle: &str, asked: Option<ObjectId>) -> bool {
     asked == Some(id)
       || Self::holds(&record.name, needle)
       || Self::holds(&record.section, needle)
       || Self::holds(record.class.get_class_name(), needle)
       || record
+        .placement
+        .as_ref()
+        .is_some_and(|key| Self::holds(key.as_str(), needle))
+      || record
         .story_id
-        .is_some_and(|story_id| Self::holds(&story_id.to_string(), needle))
+        .as_ref()
+        .is_some_and(|story_id| Self::holds(story_id.as_str(), needle))
   }
 
   /// Returns whether `haystack` contains `needle`, ignoring ASCII case. Allocates nothing, as it runs for every record.
@@ -50,19 +56,27 @@ impl GameFindRead {
   }
 
   /// Copies the row of object `id`, with its distance from `actor` when both are on one level.
-  fn copy(objects: &ObjectRegistry, id: ObjectId, record: &ObjectRecord, actor: Option<Vec3>) -> GameFindRow {
-    GameFindRow {
+  fn copy(state: &GameState, id: ObjectId, actor: Option<Vec3>) -> Option<GameFindRow> {
+    let objects: &ObjectRegistry = &state.world.objects;
+    let record: &ObjectRecord = objects.get_records().get(id)?;
+
+    Some(GameFindRow {
       id,
       name: record.name.clone(),
       section: record.section.clone(),
       class: record.class.get_class_name(),
-      story_id: record.story_id,
-      level: objects.get_level(id),
+      placement: record.placement.as_ref().map(ToString::to_string),
+      story_id: record.story_id.as_ref().map(ToString::to_string),
+      level: state
+        .static_data
+        .graph
+        .get_level_name(objects.get_level(id))
+        .map(String::from),
       is_on_actor_level: actor.is_some(),
       is_online: objects.is_online(id),
       position_m: record.position.to_array(),
       distance_m: actor.map(|actor| record.position.distance(actor)),
-    }
+    })
   }
 }
 
@@ -75,7 +89,7 @@ impl GameRead for GameFindRead {
     let records: &IdMap<ObjectRecord> = objects.get_records();
     let player: ObjectId = state.world.player;
     // Read from the table that holds every row's level.
-    let actor_level: Option<u8> = objects.get_level(player);
+    let actor_level: Option<LevelId> = objects.get_level(player);
     // `None` when the actor is on no level, as no object then shares its level.
     let actor: Option<Vec3> = records
       .get(player)
@@ -103,7 +117,7 @@ impl GameRead for GameFindRead {
     let matched: usize = near.len() + elsewhere.len();
     let mut rows: Vec<GameFindRow> = GameAlifeNear::keep_nearest(near, self.rows)
       .into_iter()
-      .filter_map(|near| Some(Self::copy(objects, near.id, records.get(near.id)?, actor)))
+      .filter_map(|near| Self::copy(state, near.id, actor))
       .collect();
     let room: usize = self.rows - rows.len();
 
@@ -111,12 +125,12 @@ impl GameRead for GameFindRead {
       elsewhere
         .into_iter()
         .take(room)
-        .filter_map(|id| Some(Self::copy(objects, id, records.get(id)?, None))),
+        .filter_map(|id| Self::copy(state, id, None)),
     );
 
     GameFindReport {
       text: self.text,
-      actor_level,
+      actor_level: state.static_data.graph.get_level_name(actor_level).map(String::from),
       more_matched: matched - rows.len(),
       rows,
     }

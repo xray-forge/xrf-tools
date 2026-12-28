@@ -1,9 +1,9 @@
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
@@ -23,7 +23,7 @@ use crate::tests::fixture_motions::FixtureMotions;
 
 const STEP: Duration = Duration::from_millis(10);
 
-const LEVEL: u8 = 1;
+static LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(0, "shore"));
 
 const STALKER: CreatureGait = CreatureGait {
   walk_speed: 1.1,
@@ -65,11 +65,11 @@ fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
         game_vertex: Some(GraphVertexId::of_index(0)),
+        placement: None,
         story_id: None,
-        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
-      Some(LEVEL),
+      Some(*LEVEL),
     )
     .expect("an id");
 

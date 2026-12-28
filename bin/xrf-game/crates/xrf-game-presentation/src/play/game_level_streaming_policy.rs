@@ -91,7 +91,7 @@ impl GameLevelStreamingPolicy {
         .find_level_distances(vertex, self.preload_range * Self::UNLOAD_SCALE)
         .into_iter()
         .filter_map(|GraphLevelDistance { level, distance }| {
-          let name: &str = &self.graph.get_levels().iter().find(|known| known.id == level)?.name;
+          let name: &str = self.graph.get_level_name(Some(level))?;
 
           Some(GameLevelDistance {
             name: name.to_owned(),

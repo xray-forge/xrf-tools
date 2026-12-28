@@ -1,4 +1,4 @@
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
@@ -19,11 +19,11 @@ fn create_knife(world: &mut World) -> ObjectId {
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
         game_vertex: Some(GraphVertexId::of_index(0)),
+        placement: None,
         story_id: None,
-        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
-      Some(LEVEL),
+      Some(*LEVEL),
     )
     .expect("an id");
 
@@ -43,14 +43,14 @@ fn follow(object: u64, patrol: &str) -> PatrolCommand {
 #[test]
 fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   let mut world: World = World::new();
-  let stalker: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, LEVEL);
-  let squad: ObjectId = create(&mut world.objects, "squad", ClsId::OnOffS, Vec3::ZERO, LEVEL);
+  let stalker: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
+  let squad: ObjectId = create(&mut world.objects, "squad", ClsId::OnOffS, Vec3::ZERO, *LEVEL);
   let knife: ObjectId = create_knife(&mut world);
-  let offline: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, LEVEL);
-  let dead: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, LEVEL);
-  let held: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, LEVEL);
-  let ghost: ObjectId = create(&mut world.objects, "ghost", ClsId::AiStlS, Vec3::ZERO, LEVEL);
-  let away: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, OTHER_LEVEL);
+  let offline: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
+  let dead: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
+  let held: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
+  let ghost: ObjectId = create(&mut world.objects, "ghost", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
+  let away: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *OTHER_LEVEL);
   let player: u64 = world.player.get_raw();
   let led_offline: ObjectId = create_squad(&mut world.objects, &[offline, stalker]);
 

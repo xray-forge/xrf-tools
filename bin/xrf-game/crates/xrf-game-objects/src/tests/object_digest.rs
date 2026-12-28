@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
 use xrf_game_serialization::StateHasher;
 use xrf_math::glam::Vec3;
@@ -10,6 +10,8 @@ use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
 use crate::id::object_table::ObjectTable;
+use crate::placement::placement_key::PlacementKey;
+use crate::placement::story_id::StoryId;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
@@ -28,7 +30,7 @@ use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::teleport::teleport_cause::TeleportCause;
-use crate::tests::fixtures::{DigestChange, assert_each_change_digests_apart, record};
+use crate::tests::fixtures::{DigestChange, LEVEL, OTHER_LEVEL, assert_each_change_digests_apart, record};
 
 fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
@@ -48,7 +50,7 @@ fn registry() -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
   for _ in 0..3 {
-    registry.create(record(), Some(1));
+    registry.create(record(), Some(*LEVEL));
   }
 
   assert!(registry.set_trader(id(0), trader()));
@@ -66,8 +68,8 @@ fn moves_with_each_field_of_a_record() {
     position: _,
     direction: _,
     game_vertex: _,
+    placement: _,
     story_id: _,
-    spawn_id: _,
     switching: _,
   } = record();
 
@@ -80,8 +82,10 @@ fn moves_with_each_field_of_a_record() {
       DigestChange::new("position", |record| record.position = Vec3::X),
       DigestChange::new("direction", |record| record.direction = Vec3::X),
       DigestChange::new("game vertex", |record| record.game_vertex = None),
-      DigestChange::new("story id", |record| record.story_id = Some(0)),
-      DigestChange::new("spawn id", |record| record.spawn_id = SpawnId(1)),
+      DigestChange::new("placement", |record| {
+        record.placement = PlacementKey::new(Some("zaton"), "stalker").ok();
+      }),
+      DigestChange::new("story id", |record| record.story_id = Some(StoryId::new("noah"))),
       DigestChange::new("switching", |record| record.switching = ObjectSwitching::AlwaysOnline),
     ],
   );
@@ -365,7 +369,7 @@ fn moves_with_each_table_of_the_registry() {
         registry.move_to(
           ObjectId::of_index(0),
           ObjectPlace {
-            level: Some(2),
+            level: Some(*OTHER_LEVEL),
             ..place
           },
         );
@@ -375,7 +379,7 @@ fn moves_with_each_table_of_the_registry() {
       }),
       // Creating and releasing an object changes only the allocator.
       DigestChange::new("ids", |registry| {
-        let created: ObjectId = registry.create(record(), Some(1)).expect("an id");
+        let created: ObjectId = registry.create(record(), Some(*LEVEL)).expect("an id");
         let _released = registry.release(created);
       }),
     ],
@@ -388,7 +392,7 @@ fn digests_two_registries_holding_the_same_objects_alike_whatever_order_they_wer
     let mut registry: ObjectRegistry = ObjectRegistry::default();
 
     for index in order {
-      assert!(registry.insert(id(index), record(), Some(1)));
+      assert!(registry.insert(id(index), record(), Some(*LEVEL)));
     }
 
     for index in order {

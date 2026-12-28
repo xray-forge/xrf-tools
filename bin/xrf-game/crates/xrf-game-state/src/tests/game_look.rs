@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use xray_gamemtl::GameMtlFile;
 use xray_level::{LevelCformFace, LevelCformGeometry};
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_inventory::{HolderSearch, InventoryCommand, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{LoopState, LoopTime};
@@ -57,9 +57,9 @@ fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> 
       ObjectRecord {
         section: String::from(section),
         direction: Vec3::ZERO,
-        ..record(String::from("object"), class, position, SpawnId::NONE)
+        ..record(String::from("object"), class, position)
       },
-      Some(LEVEL),
+      Some(*LEVEL),
     )
     .expect("an id");
 

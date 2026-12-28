@@ -1,15 +1,17 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_serialization::StateHasher;
 
 use crate::graph::graph_edge::GraphEdge;
 use crate::graph::graph_level::GraphLevel;
 use crate::graph::graph_vertex::GraphVertex;
 use crate::graph::graph_vertex_id::GraphVertexId;
+use crate::graph::level_id::LevelId;
 use crate::graph::world_graph::WorldGraph;
 
 /// Builder of a [`WorldGraph`], whatever its source: an imported file, a generated world or a test.
 ///
-/// Vertices are numbered from 0 in the order added. Edges are added in any order, and those out of one vertex keep the
-/// order they were added in.
+/// Levels and vertices are numbered from 0 in the order added. Edges are added in any order, and those out of one
+/// vertex keep the order they were added in.
 #[derive(Clone, Debug, Default)]
 pub struct WorldGraphBuilder {
   levels: Vec<GraphLevel>,
@@ -25,8 +27,17 @@ struct AddedEdge {
 }
 
 impl WorldGraphBuilder {
-  pub fn add_level(&mut self, level: GraphLevel) {
-    self.levels.push(level);
+  /// Adds the level `name` of config `section` and returns its id.
+  pub fn add_level(&mut self, name: &str, section: &str) -> LevelId {
+    let id: LevelId = LevelId::new(self.levels.len() as u32, name);
+
+    self.levels.push(GraphLevel {
+      id,
+      name: String::from(name),
+      section: String::from(section),
+    });
+
+    id
   }
 
   pub fn add_vertex(&mut self, vertex: GraphVertex) {
@@ -42,7 +53,7 @@ impl WorldGraphBuilder {
   ///
   /// # Errors
   ///
-  /// Returns an error naming the first level that shares its id or name with another, vertex on no level or at no
+  /// Returns an error naming the first level that shares its name with another, vertex on no level or at no
   /// finite place, or edge that joins no vertex or has no finite length from 0; or when 32-bit ids do not count them
   /// all.
   pub fn build(self) -> XrfResult<WorldGraph> {
@@ -55,11 +66,11 @@ impl WorldGraphBuilder {
     for (index, level) in levels.iter().enumerate() {
       if let Some(other) = levels[..index]
         .iter()
-        .find(|other| other.id == level.id || other.name.eq_ignore_ascii_case(&level.name))
+        .find(|other| other.name.eq_ignore_ascii_case(&level.name))
       {
         return Err(XrfError::invalid(format!(
-          "Graph levels '{}' ({}) and '{}' ({}) share an id or a name",
-          other.name, other.id, level.name, level.id
+          "Graph levels '{}' and '{}' share a name",
+          other.name, level.name
         )));
       }
     }
@@ -97,6 +108,7 @@ impl WorldGraphBuilder {
     }
 
     Ok(WorldGraph {
+      fingerprints: Self::list_fingerprints(&levels, &vertices, &edges),
       levels,
       vertices,
       edges: edges.into_iter().map(|added| added.edge).collect(),
@@ -104,11 +116,37 @@ impl WorldGraphBuilder {
     })
   }
 
+  /// Returns the fingerprint of each level: a hash of its vertices with their ids, and of the edges out of them.
+  ///
+  /// `edges` must be grouped by vertex, so the order they were added in changes nothing between vertices.
+  fn list_fingerprints(levels: &[GraphLevel], vertices: &[GraphVertex], edges: &[AddedEdge]) -> Vec<u64> {
+    let mut hashers: Vec<StateHasher> = vec![StateHasher::default(); levels.len()];
+
+    for (index, vertex) in (0_u32..).zip(vertices) {
+      let hasher: &mut StateHasher = &mut hashers[vertex.level.get_index()];
+
+      hasher.write_value(&index);
+      hasher.write_value(&vertex.level_point);
+      hasher.write_value(&vertex.game_point);
+      hasher.write_value(&vertex.kind);
+    }
+
+    for AddedEdge { from, edge } in edges {
+      let hasher: &mut StateHasher = &mut hashers[vertices[from.get_index()].level.get_index()];
+
+      hasher.write_value(from);
+      hasher.write_value(&edge.to);
+      hasher.write_value(&edge.distance);
+    }
+
+    hashers.iter().map(StateHasher::get_hash).collect()
+  }
+
   fn check_vertex(index: usize, vertex: &GraphVertex, levels: &[GraphLevel]) -> XrfResult {
-    if !levels.iter().any(|level| level.id == vertex.level) {
+    if levels.get(vertex.level.get_index()).map(|level| level.id) != Some(vertex.level) {
       return Err(XrfError::invalid(format!(
         "Graph vertex {index} lies on level {}, which the graph lacks",
-        vertex.level
+        vertex.level.get_index()
       )));
     }
 

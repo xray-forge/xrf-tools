@@ -1,5 +1,5 @@
 use uuid::Uuid;
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Quat, Vec3};
 
@@ -52,16 +52,5 @@ impl StateSerialize for Uuid {
     let text: String = reader.read_str()?;
 
     Self::parse_str(&text).map_err(|error| XrfError::serialization(format!("A save holds the GUID '{text}': {error}")))
-  }
-}
-
-impl StateSerialize for SpawnId {
-  /// Writes the number alone.
-  fn write<W: StateWriter>(&self, writer: &mut W) {
-    self.0.write(writer);
-  }
-
-  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
-    u32::read(reader).map(Self)
   }
 }

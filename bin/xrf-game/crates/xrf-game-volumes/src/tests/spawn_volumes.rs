@@ -2,9 +2,10 @@
 
 use xray_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectShape,
-  AlifeObjectSpaceRestrictor, ClsId, GameVertexId, Shape, SpawnId, SpawnPacketHeader, SpawnPlacedObject,
-  SpawnPlacedObjects,
+  AlifeObjectSpaceRestrictor, ClsId, GameVertexId, Shape, SpawnId, SpawnPacketHeader,
 };
+use xrf_game_graph::LevelId;
+use xrf_game_objects::{Placement, PlacementKey, Placements};
 use xrf_math::glam::Vec3;
 use xrf_math::{Affine3d, Sphere, Vector3d};
 
@@ -85,24 +86,35 @@ fn reads_the_zones_of_each_level_and_leaves_out_ladders_and_flat_boxes() {
       game_material: String::new(),
     })),
   );
-  let place = |object: AlifeObject, level: Option<u8>| SpawnPlacedObject { object, level };
-  let objects: Vec<SpawnPlacedObject> = vec![
-    place(create_restrictor("Zat_Yard", vec![flat.clone(), ball.clone()]), Some(1)),
-    place(create_restrictor("zat_flat", vec![flat]), Some(1)),
-    place(create_restrictor("zat_nowhere", vec![ball]), None),
-    place(ladder, Some(1)),
-  ];
-  let volumes: SpawnVolumes = SpawnVolumes::of_spawn(&SpawnPlacedObjects {
-    levels: Vec::new(),
-    total: 4,
-    objects,
-    skipped: Vec::new(),
-  });
+  let shore: LevelId = LevelId::new(0, "shore");
+  let mut placements: Placements = Placements::default();
+
+  for (object, level) in [
+    (
+      create_restrictor("Zat_Yard", vec![flat.clone(), ball.clone()]),
+      Some(shore),
+    ),
+    (create_restrictor("zat_flat", vec![flat]), Some(shore)),
+    (create_restrictor("zat_nowhere", vec![ball]), None),
+    (ladder, Some(shore)),
+  ] {
+    placements
+      .add(Placement {
+        key: PlacementKey::new(None, &object.header.name).expect("a key"),
+        level,
+        story_id: None,
+        holder: None,
+        object,
+      })
+      .expect("a key of its own");
+  }
+
+  let volumes: SpawnVolumes = SpawnVolumes::of_placements(&placements);
 
   assert_eq!(volumes.get_names().iter().collect::<Vec<&String>>(), ["zat_yard"]);
-  assert_eq!(volumes.get(Some(1)).get_volumes().len(), 1);
-  assert_eq!(volumes.get(Some(1)).list_at(Vec3::new(104.0, 0.0, 0.0)).count(), 1);
-  assert_eq!(volumes.get(Some(1)).list_at(Vec3::ZERO).count(), 0);
-  assert!(volumes.get(Some(2)).get_volumes().is_empty());
+  assert_eq!(volumes.get(Some(shore)).get_volumes().len(), 1);
+  assert_eq!(volumes.get(Some(shore)).list_at(Vec3::new(104.0, 0.0, 0.0)).count(), 1);
+  assert_eq!(volumes.get(Some(shore)).list_at(Vec3::ZERO).count(), 0);
+  assert!(volumes.get(Some(LevelId::new(1, "hilltop"))).get_volumes().is_empty());
   assert!(volumes.get(None).get_volumes().is_empty());
 }

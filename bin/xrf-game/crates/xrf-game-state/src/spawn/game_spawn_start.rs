@@ -27,11 +27,11 @@ impl GameSpawnStart {
   ///
   /// Returns an error for a spawn without an actor, or an actor on no level of the spawn's graph.
   pub fn of_spawn(name: &str, spawn: GameSpawn, started: Instant) -> XrfResult<Self> {
-    let objects: ObjectRegistry = ObjectRegistry::of_spawn(&spawn.placed);
+    let objects: ObjectRegistry = ObjectRegistry::of_placements(&spawn.placements);
     let player: ObjectId = Self::find_player(&objects, name)?;
     let level: GraphLevel = objects
       .get_level(player)
-      .and_then(|id| spawn.graph.get_levels().iter().find(|level| level.id == id))
+      .and_then(|id| spawn.graph.get_level(id))
       .cloned()
       .ok_or_else(|| {
         XrfError::invalid(format!(
@@ -40,21 +40,15 @@ impl GameSpawnStart {
       })?;
 
     log::info!(
-      "Spawn '{name}' holds {} of its {} objects, {} on the actor's level '{}', {} skipped, on a graph of {} vertices \
-       and {} edges, read in {:.1?}",
+      "Spawn '{name}' places {} objects, {} on the actor's level '{}', on a graph of {} vertices and {} edges, read \
+       in {:.1?}",
       objects.get_records().len(),
-      spawn.placed.total,
       objects.count_on_level(level.id),
       level.name,
-      spawn.placed.skipped.len(),
       spawn.graph.len(),
       spawn.graph.count_edges(),
       started.elapsed()
     );
-
-    for skipped in spawn.placed.skipped.iter().take(5) {
-      log::warn!("Spawn object {} skipped: {}", skipped.index, skipped.reason);
-    }
 
     Ok(Self {
       name: name.to_owned(),

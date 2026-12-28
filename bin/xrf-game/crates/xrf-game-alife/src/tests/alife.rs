@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use xrf_game_graph::LevelId;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
@@ -14,12 +15,12 @@ use crate::hooks::alife_hooks::{AlifeHooks, AlifeListener};
 use crate::settings::alife_settings::AlifeSettings;
 use crate::switch::alife_switch_direction::AlifeSwitchDirection;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
-use crate::tests::fixtures::{LEVEL, id, object, registry, schedule};
+use crate::tests::fixtures::{LEVEL, OTHER_LEVEL, id, object, registry, schedule};
 
 struct Run {
   from: u64,
   ticks: u64,
-  level: Option<u8>,
+  level: Option<LevelId>,
   actor_x: f32,
 }
 
@@ -28,7 +29,7 @@ impl Run {
     Self {
       from,
       ticks,
-      level: Some(LEVEL),
+      level: Some(*LEVEL),
       actor_x,
     }
   }
@@ -224,7 +225,7 @@ fn sweeps_whichever_level_each_step_names() {
     &mut state,
     &mut objects,
     Run {
-      level: Some(LEVEL + 1),
+      level: Some(*OTHER_LEVEL),
       ..Run::on_level(0, 1, 0.0)
     },
   );

@@ -13,7 +13,7 @@ use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
-use xrf_game_graph::{GamePatrols, WorldGraph};
+use xrf_game_graph::{GamePatrols, LevelId, WorldGraph};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
 use xrf_game_navigation::LocomotionSettings;
@@ -55,7 +55,7 @@ pub struct GameStart {
   pub(crate) hooks: ResolvedHooks,
   /// Level the actor stands on, where the game starts.
   pub(crate) level: String,
-  pub(crate) graph_level: Option<u8>,
+  pub(crate) graph_level: Option<LevelId>,
   /// Ladders of every level, shared with the levels entered later.
   pub ladders: Arc<GameLadders>,
   /// Volumes of every level, such as quest zones.
@@ -137,7 +137,7 @@ impl GameStart {
       seed,
     } = parts;
     let level_name: &str = &level.name;
-    let graph_level: Option<u8> = Some(level.id);
+    let graph_level: Option<LevelId> = Some(level.id);
     let mut issues: ConfigIssues = ConfigIssues::default();
     let GameAlifeConfig { settings, clock } = GameAlifeConfig::read(configs, &mut issues);
     let player_config: GamePlayerConfig = GamePlayerConfig::read(configs, &mut issues);
@@ -204,8 +204,8 @@ impl GameStart {
       clock.factor
     );
 
-    let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_spawn(&spawn.placed));
-    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_spawn(&spawn.placed));
+    let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_placements(&spawn.placements));
+    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_placements(&spawn.placements));
 
     ConfigIssueLog {
       target: module_path!(),
@@ -213,15 +213,18 @@ impl GameStart {
     }
     .warn(definitions.list_unknown_volumes(volumes.get_names()).iter());
 
-    let mut custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
+    let mut custom_data: GameCustomData = GameCustomData::of_placements(&spawn.placements, configs);
     let simulation: SimulationConfig = Self::read_simulation(configs, &definitions.facts, &spawn);
     let GameSpawn {
-      placed, graph, patrols, ..
+      placements,
+      graph,
+      patrols,
+      ..
     } = spawn;
 
-    // Nothing reads the placed objects after the simulation configs, so they are dropped before the start squads are
+    // Nothing reads the placements after the simulation configs, so they are dropped before the start squads are
     // created.
-    drop(placed);
+    drop(placements);
 
     let graph: Arc<WorldGraph> = Arc::new(graph);
     let hooks: ResolvedHooks = Self::create_hooks()?;
@@ -383,7 +386,7 @@ impl GameStart {
       configs,
       facts,
       levels: &levels,
-      smarts: &SmartSpawn::of_spawn(&spawn.placed),
+      smarts: &SmartSpawn::of_placements(&spawn.placements),
     });
 
     log::info!(

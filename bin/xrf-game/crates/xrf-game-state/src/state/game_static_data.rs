@@ -109,8 +109,8 @@ pub struct GameStaticData {
 }
 
 impl GameStaticData {
-  /// Returns the key spaces a save names game data by: effects, attributes, facts, events, rules and state
-  /// machines, whose indexes are valid only within one game.
+  /// Returns the key spaces a save names game data by: effects, attributes, facts, events, rules, state
+  /// machines and levels, whose indexes are valid only within one game.
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default()
       .with(&self.effects)
@@ -119,6 +119,7 @@ impl GameStaticData {
       .with(&*self.events)
       .with(&*self.world_rules)
       .with(&*self.state_machines)
+      .with(&*self.graph)
   }
 
   /// Returns whether a rule or a state machine waits for `event`.

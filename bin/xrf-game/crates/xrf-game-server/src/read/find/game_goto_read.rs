@@ -5,19 +5,21 @@ use xrf_game_state::GameState;
 
 use crate::read::find::game_goto_object::GameGotoObject;
 use crate::read::find::game_goto_report::GameGotoReport;
+use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 
-/// Read of `goto`: the place object `id` is shown at, and the actor's graph level. The camera moves on the main thread,
-/// so nothing reaches the loop.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Read of `goto`: the place an object is shown at, and the actor's level. The camera moves on the main thread, so
+/// nothing reaches the loop.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameGotoRead {
-  pub id: ObjectId,
+  pub target: GameObjectReference,
 }
 
 impl GameGotoRead {
   /// Copies object `id` as shown; `None` when unknown.
-  fn copy(objects: &ObjectRegistry, id: ObjectId) -> Option<GameGotoObject> {
+  fn copy(state: &GameState, id: ObjectId) -> Option<GameGotoObject> {
+    let objects: &ObjectRegistry = &state.world.objects;
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let mut shown: ObjectId = id;
 
@@ -27,8 +29,13 @@ impl GameGotoRead {
     }
 
     Some(GameGotoObject {
+      id,
       name: record.name.clone(),
-      level: objects.get_level(shown),
+      level: state
+        .static_data
+        .graph
+        .get_level_name(objects.get_level(shown))
+        .map(String::from),
       position: objects.get_records().get(shown)?.position,
       holder: (shown != id)
         .then(|| GameInspectRelative::find(objects, shown))
@@ -45,10 +52,14 @@ impl GameRead for GameGotoRead {
     let objects: &ObjectRegistry = &state.world.objects;
 
     GameGotoReport {
-      id: self.id,
       // Read from the table that holds the object's level, so both are comparable.
-      actor_level: objects.get_level(state.world.player),
-      object: Self::copy(objects, self.id),
+      actor_level: state
+        .static_data
+        .graph
+        .get_level_name(objects.get_level(state.world.player))
+        .map(String::from),
+      object: self.target.find(objects).and_then(|id| Self::copy(state, id)),
+      target: self.target,
     }
   }
 

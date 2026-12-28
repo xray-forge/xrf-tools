@@ -6,7 +6,7 @@ use std::sync::Arc;
 use xray_gamemtl::GameMtlFile;
 use xray_level::LevelCformFile;
 use xrf_game_contract::Difficulty;
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::ObjectPlace;
 use xrf_game_save::{SaveFile, SaveRead};
@@ -14,7 +14,6 @@ use xrf_game_state::fixtures::fixture_digests::assert_pinned;
 use xrf_game_state::fixtures::fixture_starts::{
   LEVEL_NAME, OPENED, OPENED_FIELDS, SEED, SPAWN, SPAWN_GUID, START, spawn_start,
 };
-use xrf_game_state::fixtures::fixture_states::LEVEL;
 use xrf_game_state::{GameRules, GameState, GameStateDigests};
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
@@ -263,7 +262,10 @@ fn opens_the_actors_level_without_an_ai_map_with_the_player_standing_at_the_star
   assert!(session.loop_session.observer.is_none() && session.loop_session.replay.is_none());
   assert_eq!(session.level, LEVEL_NAME);
   assert_eq!(state.level.name, LEVEL_NAME);
-  assert_eq!(state.level.graph_level, Some(LEVEL));
+
+  let level: LevelId = LevelId::new(0, LEVEL_NAME);
+
+  assert_eq!(state.level.graph_level, Some(level));
   assert!(state.level.navigation_mesh.is_none());
   assert_eq!(state.level.identity, 0);
   assert_eq!(state.level.entered, 0);
@@ -272,7 +274,7 @@ fn opens_the_actors_level_without_an_ai_map_with_the_player_standing_at_the_star
     Some(ObjectPlace {
       position: START,
       direction: Vec3::Z,
-      level: Some(LEVEL),
+      level: Some(level),
       game_vertex: Some(GraphVertexId::of_index(0)),
     })
   );

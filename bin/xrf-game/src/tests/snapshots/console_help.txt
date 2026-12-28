@@ -8,7 +8,7 @@ bind <action> [key|none] [second] - binds an action to a key instead of the tree
 blast <section> <x> <y> <z> - sets off the explosion of a section at a place, as if the player caused it. It hurts and throws every creature in reach
 camera - lists its commands: free, goto, pose
   camera free [on|off] - switches between a free camera, which leaves the actor in place, and the actor's view
-  camera goto <id> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
+  camera goto <object> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
   camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
 crash <kind> - crashes the game on purpose, losing what is not saved, to check the crash report: by a Rust panic, a write to unmapped memory, an abort of the C runtime or a stack overflow
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
@@ -21,7 +21,7 @@ find <text> [count] - finds objects by id, or by part of their name, section, cl
 freeze <seconds> - stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 30 s. The window does not answer meanwhile
 hooks - lists every registered hook point by name, with its kind (event, guard, modifier) and whether it was replaced
 hud [part] [on|off] - lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part
-inspect <id> - opens the inspector panel on an object of the running game, and names the object
+inspect <object> - opens the inspector panel on an object of the running game, and names the object
 inventory [owner] - lists the items of an owner, the player by default: the id, section, place and weight of each, and the carried weight against the limit
   inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
@@ -131,7 +131,7 @@ blast <section> <x> <y> <z> - sets off the explosion of a section at a place, as
 > help camera
 camera - lists its commands: free, goto, pose
   camera free [on|off] - switches between a free camera, which leaves the actor in place, and the actor's view
-  camera goto <id> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
+  camera goto <object> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
   camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
 
 > help camera free
@@ -139,7 +139,7 @@ camera free [on|off] - switches between a free camera, which leaves the actor in
 switch: on, off
 
 > help camera goto
-camera goto <id> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
+camera goto <object> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
 
 > help camera pose
 camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
@@ -186,7 +186,7 @@ part: indicators, crosshair, weapon
 switch: on, off
 
 > help inspect
-inspect <id> - opens the inspector panel on an object of the running game, and names the object
+inspect <object> - opens the inspector panel on an object of the running game, and names the object
 
 > help inventory
 inventory [owner] - lists the items of an owner, the player by default: the id, section, place and weight of each, and the carried weight against the limit

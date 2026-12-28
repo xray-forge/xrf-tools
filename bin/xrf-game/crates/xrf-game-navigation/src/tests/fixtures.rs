@@ -1,11 +1,11 @@
 use std::f32::consts::PI;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_graph::{
-  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphLevel, GraphVertex, GraphVertexId, WorldGraph,
+  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphVertex, GraphVertexId, LevelId, WorldGraph,
   WorldGraphBuilder,
 };
 use xrf_game_loop::LoopTime;
@@ -45,23 +45,20 @@ use crate::steering::steering_context::SteeringContext;
 use crate::steering::steering_output::SteeringOutput;
 
 /// Level the test creatures and patrols stand on.
-pub(crate) const LEVEL: u8 = 108;
+pub(crate) static LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(0, "near"));
 
 /// Level of the patrol `far`.
-pub(crate) const OTHER_LEVEL: u8 = 118;
+pub(crate) static OTHER_LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(1, "far"));
 
 /// Creates a graph of one vertex on [`LEVEL`] and one on [`OTHER_LEVEL`].
 pub(crate) fn graph() -> WorldGraph {
   let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
 
-  for (id, name) in [(LEVEL, "near"), (OTHER_LEVEL, "far")] {
-    builder.add_level(GraphLevel {
-      id,
-      name: String::from(name),
-      section: format!("level_{name}"),
-    });
+  for name in ["near", "far"] {
+    let level: LevelId = builder.add_level(name, &format!("level_{name}"));
+
     builder.add_vertex(GraphVertex {
-      level: id,
+      level,
       level_point: Vec3::ZERO,
       game_point: Vec3::ZERO,
       kind: [0; 4],
@@ -189,7 +186,13 @@ pub(crate) fn config() -> NavigationConfig {
 }
 
 /// Creates an online living creature of `section` and `class` at `position` on `level` in `objects`.
-pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, position: Vec3, level: u8) -> ObjectId {
+pub(crate) fn create(
+  objects: &mut ObjectRegistry,
+  section: &str,
+  class: ClsId,
+  position: Vec3,
+  level: LevelId,
+) -> ObjectId {
   let id: ObjectId = objects
     .create(
       ObjectRecord {
@@ -199,8 +202,8 @@ pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, 
         position,
         direction: Vec3::ZERO,
         game_vertex: Some(GraphVertexId::of_index(0)),
+        placement: None,
         story_id: None,
-        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
       Some(level),
@@ -224,11 +227,11 @@ pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
         game_vertex: Some(GraphVertexId::of_index(0)),
+        placement: None,
         story_id: None,
-        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::Group,
       },
-      Some(LEVEL),
+      Some(*LEVEL),
     )
     .expect("an id");
 
@@ -283,7 +286,7 @@ impl World {
   /// ten milliseconds.
   pub(crate) fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
-    let player: ObjectId = create(&mut objects, "actor", ClsId::SActor, Vec3::ZERO, LEVEL);
+    let player: ObjectId = create(&mut objects, "actor", ClsId::SActor, Vec3::ZERO, *LEVEL);
 
     Self {
       objects,

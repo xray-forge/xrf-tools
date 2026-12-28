@@ -275,9 +275,9 @@ Common commands; `help` lists all of them:
 | `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last save.  |
 | `saves`, `saves delete <name>`               | List the saves, or delete one with its backup.                                 |
 | `status`, `alife`, `hooks`                   | Show the game, A-Life or the script hooks.                                     |
-| `find <text> [count]`                        | Find objects by name, section, class, story id or id.                          |
-| `inspect <id>`                               | Open the inspector on an object.                                               |
-| `camera goto <id>`                           | Fly the [free camera](#free-camera) to an object.                              |
+| `find <text> [count]`                        | Find objects by name, section, class, placement key, story id or id.           |
+| `inspect <object>`                           | Open the inspector on an object, by id, placement key or story id.             |
+| `camera goto <object>`                       | Fly the [free camera](#free-camera) to an object, named as for `inspect`.      |
 | `facts list [text]`                          | List the facts this game has set, or those whose name contains a text.         |
 | `facts set <fact> [value]`                   | Set a fact of the world; without a value, a boolean becomes true.              |
 | `logic rules [text]`                         | List the world's rules: what wakes each, and whether it has run.               |
@@ -399,7 +399,8 @@ The status read reports it as `offscreen`.
 - A-Life still switches objects around the actor, so objects far from the actor are not drawn however far you fly;
 - a cyan post and ring mark where the actor stands.
 
-`camera goto <id>` places the free camera 4 m from an object and 2 m up, looking at it.
+`camera goto <object>` places the free camera 4 m from an object and 2 m up, looking at it. The object is named by its
+id, by its placement key such as `zaton.zat_b7_door`, or by its story id.
 `camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]` moves the actor as a recorded command, or with `free` moves the
 free camera at once.
 

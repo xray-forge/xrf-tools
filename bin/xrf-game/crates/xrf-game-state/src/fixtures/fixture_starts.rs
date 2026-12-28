@@ -2,12 +2,12 @@
 //! Opening the same configs and spawn from a tree gives the same game.
 
 use uuid::{Uuid, uuid};
-use xray_spawn::{ClsId, SpawnId, SpawnPlacedObjects};
+use xray_spawn::ClsId;
 use xrf_game_graph::{GamePatrols, GraphLevel, WorldGraph};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, Placements};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_states::{LEVEL, graph_named, record};
+use crate::fixtures::fixture_states::{graph_named, record};
 use crate::spawn::game_spawn::GameSpawn;
 use crate::spawn::game_spawn_start::GameSpawnStart;
 
@@ -38,12 +38,12 @@ pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 /// It changes with what a new game reads from its configs and spawn, how the state is built from it, and the digested
 /// data. Older recordings then differ at their first digest: record the replays kept as checks again, then set the new
 /// digest here.
-pub const OPENED: &str = "036bacb15e995bdd";
+pub const OPENED: &str = "490f9a9dd6dbe818";
 
 /// Value of each field in the opened game, which shows what moved when [`OPENED`] changes.
 pub const OPENED_FIELDS: &str = "
   tick e754364a
-  world.objects.records 9697bd1e
+  world.objects.records 20c6f9ad
   world.objects.creatures e754364a
   world.objects.ammo e754364a
   world.objects.items e754364a
@@ -58,10 +58,11 @@ pub const OPENED_FIELDS: &str = "
   world.objects.online e754364a
   world.objects.teleports 41bb2531
   world.objects.cuts 41bb2531
-  world.objects.levels 27a5cdb0
+  world.objects.levels ba155f41
   world.objects.parents e754364a
   world.objects.children e754364a
-  world.objects.on_level 8bb85795
+  world.objects.on_level f0315b50
+  world.objects.keys dbfa2a37
   world.objects.ids 427fd724
   world.player e754364a
   world.random.seed 9c1d4b81
@@ -105,7 +106,7 @@ pub const OPENED_FIELDS: &str = "
   progress.life_changes e754364a
   progress.emitted_events e754364a
   rules.difficulty 27d9dcee
-  level.graph_level daef44ee
+  level.graph_level 2404dd54
   level.entered ec8a6283
 ";
 
@@ -113,23 +114,18 @@ pub const OPENED_FIELDS: &str = "
 /// file.
 ///
 /// It has the fixtures' graph with the level [`LEVEL_NAME`], and only the actor at [`START`], on the graph's vertex
-/// there. Without spawn objects, the start finds no ladder, custom data or smart terrain.
+/// there. Without placements, the start finds no ladder, custom data or smart terrain.
 pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
   let graph: WorldGraph = graph_named(LEVEL_NAME, NEXT_LEVEL_NAME);
-  let level: GraphLevel = graph
-    .get_levels()
-    .iter()
-    .find(|level| level.id == LEVEL)
-    .cloned()
-    .expect("the graph's level");
+  let level: GraphLevel = graph.find_level(LEVEL_NAME).cloned().expect("the graph's level");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let player: ObjectId = objects
     .create(
       ObjectRecord {
         section: String::from("actor"),
-        ..record(String::from("actor"), ClsId::SActor, START, SpawnId(0))
+        ..record(String::from("actor"), ClsId::SActor, START)
       },
-      Some(LEVEL),
+      Some(level.id),
     )
     .expect("the actor's record");
 
@@ -137,12 +133,7 @@ pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
     name: String::from(SPAWN),
     spawn: GameSpawn {
       guid,
-      placed: SpawnPlacedObjects {
-        levels: Vec::new(),
-        objects: Vec::new(),
-        total: 0,
-        skipped: Vec::new(),
-      },
+      placements: Placements::default(),
       graph,
       patrols: GamePatrols::default(),
     },

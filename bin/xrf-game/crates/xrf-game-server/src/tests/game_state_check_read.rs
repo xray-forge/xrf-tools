@@ -1,7 +1,9 @@
+use std::sync::Arc;
 use std::thread::JoinHandle;
 
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_effects::EffectDefinitions;
+use xrf_game_graph::WorldGraph;
 use xrf_game_serialization::StateKeys;
 use xrf_game_state::fixtures::fixture_states::{patrol_state, squad_state, state, walking_state};
 use xrf_game_state::{GameSaved, GameState};
@@ -37,8 +39,9 @@ fn writes_a_snapshot_on_another_thread_the_loop_handed_it_to() {
   let snapshot: GameSaved = game.take_saved();
   let effects: EffectDefinitions = game.static_data.effects.clone();
   let attributes: AttributeRegistry = game.static_data.attributes.clone();
+  let graph: Arc<WorldGraph> = Arc::clone(&game.static_data.graph);
   let writing: JoinHandle<Vec<GameStateCheckPart>> = std::thread::spawn(move || {
-    let keys: StateKeys<'_> = StateKeys::default().with(&effects).with(&attributes);
+    let keys: StateKeys<'_> = StateKeys::default().with(&effects).with(&attributes).with(&*graph);
 
     GameStateCheckRead::check_parts(&snapshot, &keys)
   });

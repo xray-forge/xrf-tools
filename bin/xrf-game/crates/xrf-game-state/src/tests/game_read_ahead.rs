@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_body::BodyModelCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
@@ -48,7 +48,7 @@ impl Scene {
   fn add(&mut self, name: &str, class: ClsId, position: Vec3, visual: &str) -> ObjectId {
     let objects = &mut self.game.world.objects;
     let id: ObjectId = objects
-      .create(record(String::from(name), class, position, SpawnId(900)), Some(LEVEL))
+      .create(record(String::from(name), class, position), Some(*LEVEL))
       .expect("the object created");
 
     objects.set_visual(id, ObjectVisual::of_name(visual).expect("a visual"));

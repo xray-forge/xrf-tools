@@ -1,6 +1,7 @@
 use xrf_collections::BTreeSet;
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_objects::ObjectId;
+use xrf_game_server::GameObjectReference;
 
 use crate::devtools::game_panels::GamePanels;
 
@@ -25,7 +26,11 @@ impl GamePresentationStatusTools {
       panels: panels.get_open().clone(),
       inspected: panels
         .get_inspected()
-        .filter(|_| panels.is_open(DevtoolsPanelKind::Inspector)),
+        .filter(|_| panels.is_open(DevtoolsPanelKind::Inspector))
+        .and_then(|target| match target {
+          GameObjectReference::Id(id) => Some(*id),
+          GameObjectReference::Slot(_) | GameObjectReference::Name(_) => None,
+        }),
       is_drawer_open: panels.is_drawer_open(),
     }
   }

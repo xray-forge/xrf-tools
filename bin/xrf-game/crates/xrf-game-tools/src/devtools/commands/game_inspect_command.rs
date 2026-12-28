@@ -2,19 +2,19 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_objects::ObjectId;
-use xrf_game_server::{GameInspectRead, GameInspectTarget, GameServerLine};
+use xrf_game_server::{GameInspectRead, GameObjectReference, GameServerLine};
 
 use crate::console::game_tools_family::GameToolsFamily;
 use crate::console::game_tools_line::GameToolsLine;
 
 /// Arguments of `inspect`.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInspectArguments {
-  /// Id of the object, as the A-Life and inspector panels show it
-  pub(crate) id: u64,
+  /// Id of the object, as `find` and the A-Life and inspector panels show it, its placement key or its story id
+  pub(crate) object: String,
 }
 
-/// `inspect <id>`: opens the inspector panel on an object of the running game.
+/// `inspect <object>`: opens the inspector panel on an object of the running game.
 ///
 /// The object is read between two ticks. An id no object can have, or a missing game, is refused.
 pub(crate) struct GameInspectCommand;
@@ -24,9 +24,9 @@ impl GameInspectCommand {
   ///
   /// # Errors
   ///
-  /// Refuses an id outside the declared bounds, which no object has.
+  /// Refuses a line that does not fit the command's own signature, which no id gives.
   pub(crate) fn create_object_line(id: ObjectId) -> Result<String, CommandRefusal> {
-    Self::create_line(&GameInspectArguments { id: id.get_raw() })
+    Self::create_line(&GameInspectArguments { object: id.to_string() })
   }
 }
 
@@ -40,20 +40,16 @@ impl CommandDeclaration for GameInspectCommand {
 
 impl ConsoleDeclaration<GameToolsFamily> for GameInspectCommand {
   fn run(line: &mut GameToolsLine<'_>, arguments: GameInspectArguments) -> ConsoleReply {
-    let Some(id) = ObjectId::of_raw(arguments.id) else {
-      return ConsoleReply::Now(ConsoleAnswer::fail(format!(
-        "'{}' is no object id: give its number, as the A-Life and inspector panels write it",
-        arguments.id
-      )));
+    let target: GameObjectReference = match GameObjectReference::parse(&arguments.object) {
+      Ok(target) => target,
+      Err(reason) => return ConsoleReply::Now(ConsoleAnswer::fail(reason)),
     };
 
     if line.console.server.get_loop().is_none() {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME));
     }
 
-    line.panels.inspect(id);
-    line.console.server.ask(GameInspectRead {
-      target: GameInspectTarget::Id(id),
-    })
+    line.panels.inspect(target.clone());
+    line.console.server.ask(GameInspectRead { target })
   }
 }

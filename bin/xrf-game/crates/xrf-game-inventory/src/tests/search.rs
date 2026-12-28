@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use xray_spawn::ClsId;
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
 
@@ -312,7 +312,7 @@ fn an_owner_with_an_eye_searches_only_within_reach() {
     let place: ObjectPlace = ObjectPlace {
       position: Vec3::Z * distance,
       direction: Vec3::ZERO,
-      level: Some(0),
+      level: Some(LevelId::new(0, "shore")),
       game_vertex: Some(GraphVertexId::of_index(0)),
     };
 
@@ -615,7 +615,7 @@ fn take_all_is_refused_for_a_holder_out_of_reach_closed_or_gone() {
     ObjectPlace {
       position: Vec3::Z * (Inventory::SEARCH_REACH + 0.5),
       direction: Vec3::ZERO,
-      level: Some(0),
+      level: Some(LevelId::new(0, "shore")),
       game_vertex: Some(GraphVertexId::of_index(0)),
     },
     TeleportCause::Pose,

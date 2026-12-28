@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{MovementAction, MovementHeading};
 use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemDefinition, ItemDefinitions};
@@ -491,7 +491,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
   };
   let enter_next_level = || {
     world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
-      Some(NEXT_LEVEL),
+      Some(*NEXT_LEVEL),
       None,
     ))))
   };
@@ -515,7 +515,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
       recorder.on_step(&stepper);
     }
 
-    assert_eq!(stepper.get_state().level.graph_level, Some(NEXT_LEVEL));
+    assert_eq!(stepper.get_state().level.graph_level, Some(*NEXT_LEVEL));
   }
 
   // The level is recorded by name, and the replay requests it at the tick that enters it.
@@ -1049,7 +1049,7 @@ fn boxed_game() -> BoxedGame {
   let mut create = |section: &str, class: ClsId| -> ObjectId {
     let made: ObjectRecord = ObjectRecord {
       section: String::from(section),
-      ..fixture_record(String::from(section), class, standing.position, SpawnId::NONE)
+      ..fixture_record(String::from(section), class, standing.position)
     };
 
     objects.create(made, standing.level).expect("an id")

@@ -22,7 +22,7 @@ fn create_rooms() -> World {
 }
 
 fn dog(world: &mut World, position: Vec3) -> ObjectId {
-  create(&mut world.objects, "dog", ClsId::SmDogS, position, LEVEL)
+  create(&mut world.objects, "dog", ClsId::SmDogS, position, *LEVEL)
 }
 
 fn walk(world: &mut World, walkers: &[(ObjectId, MoveGoal)], ids: &[ObjectId], ticks: usize) -> f32 {
@@ -121,7 +121,7 @@ fn presses_into_nobody_it_walks_straight_at() {
   let mut world: World = World::on(mesh);
   let [west, east]: [Vec3; 2] = [Vec3::new(1.0, 0.0, 0.35), Vec3::new(15.0, 0.0, 0.35)];
   let ids: [ObjectId; 2] =
-    [west, east].map(|position| create(&mut world.objects, "stalker", ClsId::AiStlS, position, LEVEL));
+    [west, east].map(|position| create(&mut world.objects, "stalker", ClsId::AiStlS, position, *LEVEL));
 
   world.move_player(Vec3::new(50.0, 0.0, 50.0));
 
@@ -204,7 +204,7 @@ fn backs_off_to_another_place_where_its_own_lies_past_one_with_no_room() {
       "giant",
       ClsId::SmGiant,
       Vec3::new(x, 0.0, 5.0),
-      LEVEL,
+      *LEVEL,
     )
   });
   let goal: MoveGoal = walk_to(Vec3::new(2.0, 0.0, 5.0), 1.5);

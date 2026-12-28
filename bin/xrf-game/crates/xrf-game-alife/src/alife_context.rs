@@ -1,3 +1,4 @@
+use xrf_game_graph::LevelId;
 use xrf_game_objects::ObjectRegistry;
 use xrf_math::glam::Vec3;
 
@@ -14,7 +15,7 @@ pub struct AlifeContext<'a> {
   pub state: &'a mut AlifeState,
   pub objects: &'a mut ObjectRegistry,
   pub hooks: &'a AlifeHooks,
-  pub level: Option<u8>,
+  pub level: Option<LevelId>,
   pub actor: Vec3,
   pub events: &'a mut Vec<AlifeEvent>,
 }

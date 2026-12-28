@@ -4,8 +4,7 @@ use std::time::Instant;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopSnapshots};
 use xrf_game_movement::MovementCamera;
-use xrf_game_objects::ObjectId;
-use xrf_game_server::{GameGotoObject, GameGotoRead, GameGotoReport, GameRead};
+use xrf_game_server::{GameGotoObject, GameGotoRead, GameGotoReport, GameObjectReference, GameRead};
 use xrf_game_state::{GameFrame, GameState};
 use xrf_math::glam::Vec3;
 
@@ -41,19 +40,18 @@ impl GameConsoleCamera<'_> {
     if is_free { self.fly() } else { self.follow_actor() }
   }
 
-  /// Runs `camera goto <id>`: requests the place of object `raw` from the loop, then puts the free camera near it.
+  /// Runs `camera goto <object>`: requests the place of `object` from the loop, then puts the free camera near it.
   ///
   /// It refuses an invalid id, an unknown object, and an object on another level than the actor's.
-  pub(crate) fn go_to(&self, raw: u64) -> ConsoleReply {
-    let Some(id) = ObjectId::of_raw(raw) else {
-      return ConsoleReply::Now(ConsoleAnswer::fail(format!(
-        "'{raw}' is no object id: give its number, as find and the A-Life and inspector panels write it"
-      )));
+  pub(crate) fn go_to(&self, object: &str) -> ConsoleReply {
+    let target: GameObjectReference = match GameObjectReference::parse(object) {
+      Ok(target) => target,
+      Err(reason) => return ConsoleReply::Now(ConsoleAnswer::fail(reason)),
     };
     let camera_manager: Arc<GameCameraManager> = Arc::clone(self.camera_manager);
     let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::clone(self.game_loop.get_snapshots());
 
-    ConsoleReply::Later(GameGotoRead { id }.ask(
+    ConsoleReply::Later(GameGotoRead { target }.ask(
       self.game_loop,
       move |report: GameGotoReport| Self::stand_near(&report, &camera_manager, &snapshots, Instant::now()),
       ConsoleReply::LOST,

@@ -88,7 +88,7 @@ fn updates_offline_objects_of_every_level() {
     ObjectPlace {
       position: Vec3::ZERO,
       direction: Vec3::ZERO,
-      level: Some(OTHER_LEVEL),
+      level: Some(*OTHER_LEVEL),
       game_vertex: Some(GraphVertexId::of_index(0)),
     },
     TeleportCause::Pose,

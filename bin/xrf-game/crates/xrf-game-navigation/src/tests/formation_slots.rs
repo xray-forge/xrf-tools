@@ -23,7 +23,7 @@ fn stalker(world: &mut World, x: f32) -> ObjectId {
     "stalker",
     ClsId::AiStlS,
     Vec3::new(x, 0.0, 0.0),
-    LEVEL,
+    *LEVEL,
   )
 }
 
@@ -113,7 +113,7 @@ fn turns_a_slot_with_the_commanders_heading_as_get_facing_reads_it() {
     offset.get_position(&ObjectPlace {
       position: commander,
       direction: ObjectPlace::get_facing(travel),
-      level: Some(LEVEL),
+      level: Some(*LEVEL),
       game_vertex: None,
     })
   };
@@ -201,7 +201,7 @@ fn sends_a_follower_at_once_then_once_a_second() {
       .get_position(&ObjectPlace {
         position: commander,
         direction: ObjectPlace::get_facing(Vec3::Z),
-        level: Some(LEVEL),
+        level: Some(*LEVEL),
         game_vertex: None,
       })
   };
@@ -276,14 +276,14 @@ fn gives_a_squads_commander_the_route_and_each_member_that_can_follow_a_slot_in_
     "ghost",
     ClsId::AiStlS,
     Vec3::new(3.0, 0.0, 0.0),
-    LEVEL,
+    *LEVEL,
   );
   let dog: ObjectId = create(
     &mut world.objects,
     "dog",
     ClsId::SmDogS,
     Vec3::new(3.5, 0.0, 0.0),
-    LEVEL,
+    *LEVEL,
   );
   let squad: ObjectId = create_squad(&mut world.objects, &[commander, dog, dead, held, offline, ghost, first]);
 
@@ -464,7 +464,7 @@ fn moves_the_squads_record_with_its_commander_and_its_followers_behind() {
     follower_at.distance(commander_at) < 4.0,
     "{follower_at} near {commander_at}"
   );
-  assert_eq!(world.objects.get_level(squad), Some(LEVEL));
+  assert_eq!(world.objects.get_level(squad), Some(*LEVEL));
 }
 
 #[test]

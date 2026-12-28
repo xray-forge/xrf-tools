@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use xrf_game_graph::{LevelId, WorldGraph};
 use xrf_game_serialization::{
   DigestWriter, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReadNote, StateReader, StateSerialize,
   StateSerialize as StateSerializeDerive, StateWriter,
@@ -10,6 +11,8 @@ use xrf_weapon::WeaponAddonKind;
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_table::ObjectTable;
+use crate::placement::placement_key::PlacementKey;
+use crate::placement::story_id::StoryId;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
@@ -24,14 +27,15 @@ use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::teleport::teleport_cause::TeleportCause;
-use crate::tests::fixtures::record;
+use crate::tests::fixtures::{LEVEL, OTHER_LEVEL, graph, record};
 
 fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
 
 fn encode<T: StateSerialize>(value: &T) -> Vec<u8> {
-  let keys: StateKeys<'_> = StateKeys::default();
+  let graph: WorldGraph = graph();
+  let keys: StateKeys<'_> = StateKeys::default().with(&graph);
   let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
 
   value.write(&mut encoder);
@@ -39,7 +43,8 @@ fn encode<T: StateSerialize>(value: &T) -> Vec<u8> {
 }
 
 fn decode<T: StateSerialize>(bytes: &[u8], mode: StateReadMode) -> (T, Vec<String>) {
-  let keys: StateKeys<'_> = StateKeys::default();
+  let graph: WorldGraph = graph();
+  let keys: StateKeys<'_> = StateKeys::default().with(&graph);
   let mut reader: StateReader<'_> = StateReader::new(bytes, mode, &keys).expect("a name table");
   let value: T = reader.read_whole().expect("a value");
   let notes: Vec<String> = reader.get_notes().iter().map(StateReadNote::to_string).collect();
@@ -51,10 +56,19 @@ fn registry() -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
   for index in 0..8 {
-    assert!(registry.insert(id(index), record(), Some(108)));
+    assert!(registry.insert(id(index), record(), Some(*LEVEL)));
   }
 
-  assert!(registry.insert(id(9), record(), Some(118)));
+  assert!(registry.insert(id(9), record(), Some(*OTHER_LEVEL)));
+  assert!(registry.insert(
+    id(10),
+    ObjectRecord {
+      placement: PlacementKey::new(Some("jupiter"), "scanner").ok(),
+      story_id: Some(StoryId::new("jup_b32_scanner")),
+      ..record()
+    },
+    Some(*OTHER_LEVEL)
+  ));
   assert!(registry.set_creature(id(0), ObjectCreature { health: 0.75 }));
   assert!(registry.set_schedule(
     id(0),
@@ -118,7 +132,7 @@ fn registry() -> ObjectRegistry {
     TeleportCause::Spawn,
   ));
 
-  let created: ObjectId = registry.create(record(), Some(118)).expect("an id");
+  let created: ObjectId = registry.create(record(), Some(*OTHER_LEVEL)).expect("an id");
 
   registry.release(created);
   registry.take_lifecycle();
@@ -134,7 +148,9 @@ fn reads_a_registry_back_whole_with_its_indexes_rebuilt_and_its_digest_kept() {
   assert!(notes.is_empty());
   assert_eq!(read, registry);
   assert_eq!(StateHasher::hash_of(&read), StateHasher::hash_of(&registry));
-  assert_eq!(read.count_on_level(108), registry.count_on_level(108));
+  assert_eq!(read.count_on_level(*LEVEL), registry.count_on_level(*LEVEL));
+  assert_eq!(read.find_by_placement("jupiter.scanner"), Some(id(10)));
+  assert_eq!(read.find_by_story_id("jup_b32_scanner"), Some(id(10)));
 }
 
 #[test]
@@ -143,7 +159,7 @@ fn writes_a_registry_as_the_save_bytes_its_digest_pins() {
 
   hasher.write_bytes(&encode(&registry()));
 
-  assert_eq!(hasher.get_hash(), 0x1c83_82c0_c3a1_e02a);
+  assert_eq!(hasher.get_hash(), 0x6f3f_8836_1357_4002);
 }
 
 #[test]
@@ -175,7 +191,8 @@ fn digests_leaves_through_serialization_as_their_hand_digests_do() {
 #[test]
 fn refuses_a_save_cut_short_or_with_bytes_after_its_value() {
   let bytes: Vec<u8> = encode(&registry());
-  let keys: StateKeys<'_> = StateKeys::default();
+  let graph: WorldGraph = graph();
+  let keys: StateKeys<'_> = StateKeys::default().with(&graph);
 
   for cut in [1, bytes.len() / 2, bytes.len() - 1] {
     let read = StateReader::new(&bytes[..cut], StateReadMode::Tolerant, &keys)
@@ -217,7 +234,7 @@ fn reserves_every_records_slot_again_when_a_save_lacks_the_allocator() {
     records: registry.get_records().clone(),
   });
   let (mut read, notes): (ObjectRegistry, Vec<String>) = decode(&older, StateReadMode::Tolerant);
-  let created: ObjectId = read.create(record(), Some(108)).expect("an id");
+  let created: ObjectId = read.create(record(), Some(*LEVEL)).expect("an id");
 
   assert!(!notes.is_empty());
   assert!(
@@ -227,7 +244,7 @@ fn reserves_every_records_slot_again_when_a_save_lacks_the_allocator() {
       .all(|(id, _)| id.get_index() != created.get_index())
   );
   assert_eq!(
-    read.count_on_level(108),
+    read.count_on_level(*LEVEL),
     1,
     "levels were not in the save, only the created object stands on one"
   );
@@ -237,7 +254,7 @@ fn reserves_every_records_slot_again_when_a_save_lacks_the_allocator() {
 fn refuses_a_registry_save_without_records_even_tolerantly() {
   #[derive(StateSerializeDerive)]
   struct LevelsAlone {
-    levels: IdMap<u8>,
+    levels: IdMap<LevelId>,
   }
 
   let bytes: Vec<u8> = encode(&LevelsAlone {

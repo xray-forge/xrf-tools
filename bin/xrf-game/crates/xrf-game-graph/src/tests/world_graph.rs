@@ -1,18 +1,23 @@
+use std::sync::LazyLock;
+
+use xrf_game_serialization::StateKeySpace;
 use xrf_math::glam::Vec3;
 
 use crate::graph::graph_edge::GraphEdge;
-use crate::graph::graph_level::GraphLevel;
 use crate::graph::graph_level_distance::GraphLevelDistance;
 use crate::graph::graph_vertex::GraphVertex;
 use crate::graph::graph_vertex_id::GraphVertexId;
+use crate::graph::level_id::LevelId;
 use crate::graph::world_graph::WorldGraph;
 use crate::graph::world_graph_builder::WorldGraphBuilder;
 
-const SHORE: u8 = 1;
-const HILLTOP: u8 = 2;
-const CAVE: u8 = 3;
+static SHORE: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(0, "shore"));
+static HILLTOP: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(1, "hilltop"));
+static CAVE: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(2, "cave"));
+/// Level that the test graphs lack.
+static SWAMP: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(3, "swamp"));
 
-fn vertex(level: u8, x: f32) -> GraphVertex {
+fn vertex(level: LevelId, x: f32) -> GraphVertex {
   GraphVertex {
     level,
     level_point: Vec3::new(x, 1.0, 0.0),
@@ -28,21 +33,13 @@ fn edge(to: u32, distance: f32) -> GraphEdge {
   }
 }
 
-fn level(id: u8, name: &str) -> GraphLevel {
-  GraphLevel {
-    id,
-    name: String::from(name),
-    section: format!("level_{name}"),
-  }
-}
-
 /// Creates a builder of the shore, hilltop and cave with `vertices`, and each `(from, to, distance)` of `edges` one
 /// way.
 fn builder(vertices: &[GraphVertex], edges: &[(u32, u32, f32)]) -> WorldGraphBuilder {
   let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
 
-  for (id, name) in [(SHORE, "shore"), (HILLTOP, "hilltop"), (CAVE, "cave")] {
-    builder.add_level(level(id, name));
+  for name in ["shore", "hilltop", "cave"] {
+    builder.add_level(name, &format!("level_{name}"));
   }
 
   for vertex in vertices {
@@ -60,10 +57,10 @@ fn builder(vertices: &[GraphVertex], edges: &[(u32, u32, f32)]) -> WorldGraphBui
 fn lone_graph() -> WorldGraph {
   builder(
     &[
-      vertex(SHORE, 0.0),
-      vertex(SHORE, 30.0),
-      vertex(SHORE, 70.0),
-      vertex(HILLTOP, 900.0),
+      vertex(*SHORE, 0.0),
+      vertex(*SHORE, 30.0),
+      vertex(*SHORE, 70.0),
+      vertex(*HILLTOP, 900.0),
     ],
     &[(2, 1, 42.0), (1, 2, 42.0), (0, 1, 31.5), (1, 0, 31.5)],
   )
@@ -81,7 +78,7 @@ fn groups_edges_by_vertex_in_the_order_added() {
 
   assert_eq!(graph.len(), 4);
   assert_eq!(graph.count_edges(), 4);
-  assert_eq!(graph.find_level("SHORE").map(|level| level.id), Some(SHORE));
+  assert_eq!(graph.find_level("SHORE").map(|level| level.id), Some(*SHORE));
   assert_eq!(graph.get_edges(GraphVertexId::of_index(0)), [edge(1, 31.5)]);
   assert_eq!(
     graph.get_edges(GraphVertexId::of_index(1)),
@@ -98,7 +95,7 @@ fn groups_edges_by_vertex_in_the_order_added() {
 #[test]
 fn holds_more_edges_out_of_a_vertex_than_a_byte_counts() {
   let edges: Vec<(u32, u32, f32)> = (0..300).map(|index| (0, 1, index as f32)).collect();
-  let graph: WorldGraph = builder(&[vertex(SHORE, 0.0), vertex(SHORE, 30.0)], &edges)
+  let graph: WorldGraph = builder(&[vertex(*SHORE, 0.0), vertex(*SHORE, 30.0)], &edges)
     .build()
     .expect("the graph builds");
 
@@ -106,25 +103,47 @@ fn holds_more_edges_out_of_a_vertex_than_a_byte_counts() {
 }
 
 #[test]
-fn refuses_levels_that_share_an_id_or_a_name() {
-  for shared in [level(SHORE, "swamp"), level(9, "Shore")] {
-    let mut builder: WorldGraphBuilder = builder(&[], &[]);
+fn refuses_levels_that_share_a_name() {
+  let mut builder: WorldGraphBuilder = builder(&[], &[]);
 
-    builder.add_level(shared);
+  builder.add_level("Shore", "level_shore");
 
-    assert!(refuse(builder).contains("share an id or a name"));
-  }
+  assert!(refuse(builder).contains("share a name"));
+}
+
+#[test]
+fn fingerprints_each_level_by_its_own_vertices_and_the_edges_out_of_them() {
+  let vertices: [GraphVertex; 3] = [vertex(*SHORE, 0.0), vertex(*SHORE, 30.0), vertex(*HILLTOP, 900.0)];
+  let edges: [(u32, u32, f32); 2] = [(0, 1, 31.5), (2, 0, 60.0)];
+  let list = |vertices: &[GraphVertex], edges: &[(u32, u32, f32)]| -> Vec<Option<u64>> {
+    let graph: WorldGraph = builder(vertices, edges).build().expect("the graph builds");
+
+    (0..3).map(|index| graph.find_fingerprint(index)).collect()
+  };
+  let known: Vec<Option<u64>> = list(&vertices, &edges);
+  let moved: Vec<Option<u64>> = list(&[vertices[0], vertex(*SHORE, 31.0), vertices[2]], &edges);
+  let longer: Vec<Option<u64>> = list(&vertices, &[edges[0], (2, 0, 61.0)]);
+
+  assert_eq!(
+    known,
+    list(&vertices, &[edges[1], edges[0]]),
+    "the order edges are added in"
+  );
+  assert_ne!(moved[0], known[0]);
+  assert_eq!(moved[1..], known[1..]);
+  assert_ne!(longer[1], known[1]);
+  assert_eq!([longer[0], longer[2]], [known[0], known[2]]);
 }
 
 #[test]
 fn refuses_a_vertex_on_no_level_or_at_no_finite_place() {
-  assert!(refuse(builder(&[vertex(9, 0.0)], &[])).contains("vertex 0 lies on level 9"));
-  assert!(refuse(builder(&[vertex(SHORE, f32::NAN)], &[])).contains("vertex 0 lies at no finite place"));
+  assert!(refuse(builder(&[vertex(*SWAMP, 0.0)], &[])).contains("vertex 0 lies on level 3"));
+  assert!(refuse(builder(&[vertex(*SHORE, f32::NAN)], &[])).contains("vertex 0 lies at no finite place"));
 }
 
 #[test]
 fn refuses_an_edge_past_the_vertices_or_of_no_length() {
-  let vertices: [GraphVertex; 2] = [vertex(SHORE, 0.0), vertex(SHORE, 30.0)];
+  let vertices: [GraphVertex; 2] = [vertex(*SHORE, 0.0), vertex(*SHORE, 30.0)];
 
   for (from, to) in [(0, 2), (2, 0)] {
     assert!(refuse(builder(&vertices, &[(from, to, 1.0)])).contains(&format!("edge {from} to {to} leaves")));
@@ -157,12 +176,12 @@ fn measures_straight_lines_between_game_points() {
 fn joined_graph(crossing: f32) -> WorldGraph {
   builder(
     &[
-      vertex(SHORE, 0.0),
-      vertex(SHORE, 30.0),
-      vertex(SHORE, 70.0),
-      vertex(HILLTOP, 900.0),
-      vertex(HILLTOP, 2000.0),
-      vertex(CAVE, 2100.0),
+      vertex(*SHORE, 0.0),
+      vertex(*SHORE, 30.0),
+      vertex(*SHORE, 70.0),
+      vertex(*HILLTOP, 900.0),
+      vertex(*HILLTOP, 2000.0),
+      vertex(*CAVE, 2100.0),
     ],
     &[
       (0, 1, 31.5),
@@ -185,12 +204,12 @@ fn arrives_on_a_level_where_the_edges_lead_first_else_nearest_in_straight_line()
 
   // Already on the level, so it stays where it is.
   assert_eq!(
-    joined.find_level_arrival(GraphVertexId::of_index(1), 1),
+    joined.find_level_arrival(GraphVertexId::of_index(1), *SHORE),
     Some(GraphVertexId::of_index(1))
   );
   // It follows the edges, although another vertex of the level is nearer in a straight line.
   assert_eq!(
-    joined.find_level_arrival(GraphVertexId::of_index(0), 2),
+    joined.find_level_arrival(GraphVertexId::of_index(0), *HILLTOP),
     Some(GraphVertexId::of_index(4))
   );
 
@@ -199,20 +218,20 @@ fn arrives_on_a_level_where_the_edges_lead_first_else_nearest_in_straight_line()
   let lone: WorldGraph = lone_graph();
 
   assert_eq!(
-    far.find_level_arrival(GraphVertexId::of_index(0), 2),
+    far.find_level_arrival(GraphVertexId::of_index(0), *HILLTOP),
     Some(GraphVertexId::of_index(3))
   );
   assert_eq!(
-    lone.find_level_arrival(GraphVertexId::of_index(0), 2),
+    lone.find_level_arrival(GraphVertexId::of_index(0), *HILLTOP),
     Some(GraphVertexId::of_index(3))
   );
   assert_eq!(
-    lone.find_level_arrival(GraphVertexId::of_index(0), 9),
+    lone.find_level_arrival(GraphVertexId::of_index(0), *SWAMP),
     None,
     "a level of no vertex"
   );
   assert_eq!(
-    lone.find_level_arrival(GraphVertexId::of_index(40), 1),
+    lone.find_level_arrival(GraphVertexId::of_index(40), *SHORE),
     None,
     "an unknown start"
   );
@@ -226,7 +245,7 @@ fn measures_the_path_to_the_nearest_edge_into_each_level_in_reach() {
   assert_eq!(
     joined.find_level_distances(GraphVertexId::of_index(0), 3000.0),
     vec![GraphLevelDistance {
-      level: 2,
+      level: *HILLTOP,
       distance: 73.5
     }],
     "a level reached only through another left out"
@@ -234,7 +253,7 @@ fn measures_the_path_to_the_nearest_edge_into_each_level_in_reach() {
   assert_eq!(
     joined.find_level_distances(GraphVertexId::of_index(2), 300.0),
     vec![GraphLevelDistance {
-      level: 2,
+      level: *HILLTOP,
       distance: 0.0
     }],
     "beside the crossing"
@@ -243,11 +262,11 @@ fn measures_the_path_to_the_nearest_edge_into_each_level_in_reach() {
     joined.find_level_distances(GraphVertexId::of_index(4), 300.0),
     vec![
       GraphLevelDistance {
-        level: 1,
+        level: *SHORE,
         distance: 0.0
       },
       GraphLevelDistance {
-        level: 3,
+        level: *CAVE,
         distance: 0.0
       }
     ],
@@ -275,13 +294,13 @@ fn finds_the_vertex_nearest_a_level_position_on_that_level_alone() {
   let graph: WorldGraph = lone_graph();
 
   assert_eq!(
-    graph.find_nearest_on_level(1, Vec3::new(45.0, 0.0, 0.0)),
+    graph.find_nearest_on_level(*SHORE, Vec3::new(45.0, 0.0, 0.0)),
     Some(GraphVertexId::of_index(1))
   );
   assert_eq!(
-    graph.find_nearest_on_level(2, Vec3::ZERO),
+    graph.find_nearest_on_level(*HILLTOP, Vec3::ZERO),
     Some(GraphVertexId::of_index(3)),
     "however far"
   );
-  assert_eq!(graph.find_nearest_on_level(9, Vec3::ZERO), None);
+  assert_eq!(graph.find_nearest_on_level(*SWAMP, Vec3::ZERO), None);
 }

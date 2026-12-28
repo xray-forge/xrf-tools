@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigFile, ConfigIssues};
@@ -18,8 +18,7 @@ use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
-  LEVEL, STALKERS, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state,
-  world_command,
+  LEVEL, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
@@ -178,7 +177,7 @@ fn arm_game(mut game: GameState) -> GameState {
     ObjectPlace {
       position: Vec3::ZERO,
       direction: Vec3::ZERO,
-      level: Some(LEVEL),
+      level: Some(*LEVEL),
       game_vertex: Some(GraphVertexId::of_index(0)),
     },
     TeleportCause::Pose,
@@ -226,14 +225,9 @@ pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
     .create(
       ObjectRecord {
         direction: Vec3::ZERO,
-        ..record(
-          String::from("shooter"),
-          ClsId::AiStlS,
-          Vec3::new(aside, -1.5, 4.0),
-          SpawnId(u32::from(STALKERS) + 1),
-        )
+        ..record(String::from("shooter"), ClsId::AiStlS, Vec3::new(aside, -1.5, 4.0))
       },
-      Some(LEVEL),
+      Some(*LEVEL),
     )
     .expect("a free id");
 

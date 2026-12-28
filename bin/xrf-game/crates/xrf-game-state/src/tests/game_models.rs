@@ -2,7 +2,7 @@
 
 use std::fmt::Debug;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_contract::WeaponCommand;
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopModelRead;
@@ -142,9 +142,9 @@ fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> 
     .create(
       ObjectRecord {
         section: String::from(section),
-        ..record(String::from("held"), class, position, SpawnId::NONE)
+        ..record(String::from("held"), class, position)
       },
-      Some(LEVEL),
+      Some(*LEVEL),
     )
     .expect("an id");
 

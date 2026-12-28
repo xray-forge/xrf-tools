@@ -9,3 +9,4 @@ mod object_serialize;
 mod object_table;
 mod object_teleports;
 mod object_visual;
+mod placements;

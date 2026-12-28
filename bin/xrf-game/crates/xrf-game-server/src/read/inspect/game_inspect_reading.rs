@@ -1,7 +1,6 @@
 use serde::Serialize;
-use xray_spawn::SpawnId;
 use xrf_game_graph::GraphVertexId;
-use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching};
+use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching, PlacementKey, StoryId};
 
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
@@ -27,10 +26,10 @@ pub struct GameInspectReading<'a> {
   pub(crate) section: &'a str,
   /// Class as X-Ray names it.
   pub(crate) class: &'static str,
+  /// Placement key, as `inspect` takes it too; null for an object created during play.
+  pub(crate) placement: Option<&'a str>,
   /// Story id; null when none.
-  pub(crate) story_id: Option<u32>,
-  /// Spawn entry; null for an object created during play.
-  pub(crate) spawn_id: Option<SpawnId>,
+  pub(crate) story_id: Option<&'a str>,
   /// Online switching: `byDistance`, `alwaysOnline`, `alwaysOffline`, `group` or `never`.
   pub(crate) switching: &'static str,
   /// Tick the object came online at; null while offline.
@@ -39,8 +38,8 @@ pub struct GameInspectReading<'a> {
   pub(crate) position_m: [f32; 3],
   /// Spawn angles in degrees.
   pub(crate) angles_deg: [f32; 3],
-  /// Level by game graph id; null when unknown.
-  pub(crate) level: Option<u8>,
+  /// Name of its level; null off the graph.
+  pub(crate) level: Option<&'a str>,
   /// World graph vertex; null when none.
   pub(crate) game_vertex: Option<usize>,
   /// Parent; null when none.
@@ -105,13 +104,13 @@ impl<'a> GameInspectReading<'a> {
       name: &record.name,
       section: &record.section,
       class: record.class.get_class_name(),
-      story_id: record.story_id,
-      spawn_id: (record.spawn_id != SpawnId::NONE).then_some(record.spawn_id),
+      placement: record.placement.as_ref().map(PlacementKey::as_str),
+      story_id: record.story_id.as_ref().map(StoryId::as_str),
       switching: Self::name_switching(record.switching),
       online_since_tick: object.online_since,
       position_m: record.position.to_array(),
       angles_deg: record.direction.to_array().map(f32::to_degrees),
-      level: object.level,
+      level: object.level.as_deref(),
       game_vertex: record.game_vertex.map(GraphVertexId::get_index),
       parent: object.parent.as_ref(),
       children: &object.children,

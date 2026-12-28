@@ -91,7 +91,7 @@ fn keeps_the_graphs_levels_vertices_and_edges_in_the_files_order() {
     graph.find_level("shore").map(|level| level.section.as_str()),
     Some("level_shore")
   );
-  assert_eq!(middle.level, 1);
+  assert_eq!(Some(middle.level), graph.find_level("shore").map(|level| level.id));
   assert_eq!(middle.level_point, Vec3::new(30.0, 1.0, 0.0));
   assert_eq!(middle.game_point, Vec3::new(30.0, 0.0, 5.0));
   assert_eq!(middle.kind, [1, 2, 3, 4]);
@@ -119,6 +119,28 @@ fn refuses_edges_off_the_edge_table() {
   let error: String = WorldImport::create_graph(&graphs).expect_err("refused").to_string();
 
   assert!(error.contains("Game vertex 2"), "{error}");
+}
+
+#[test]
+fn refuses_levels_that_share_an_id_and_a_vertex_on_no_level() {
+  let mut shared: SpawnGraphsChunk = graphs();
+
+  shared.levels.push(SpawnGraphLevel {
+    name: String::from("hilltop"),
+    ..shared.levels[0].clone()
+  });
+
+  let error: String = WorldImport::create_graph(&shared).expect_err("refused").to_string();
+
+  assert!(error.contains("'hilltop' shares its id 1"), "{error}");
+
+  let mut stray: SpawnGraphsChunk = graphs();
+
+  stray.vertices[1].level_id = 9;
+
+  let error: String = WorldImport::create_graph(&stray).expect_err("refused").to_string();
+
+  assert!(error.contains("Game vertex 1 lies on level 9"), "{error}");
 }
 
 #[test]

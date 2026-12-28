@@ -4,7 +4,7 @@ use std::f32::consts::PI;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
@@ -363,13 +363,8 @@ fn frames_every_online_object_in_the_visual_it_wears_spawn_placed_or_made_in_pla
   let objects: &mut ObjectRegistry = &mut state.world.objects;
   let made: ObjectId = objects
     .create(
-      fixture_states::record(
-        String::from("wpn_ak74_made"),
-        ClsId::WpAk74,
-        Vec3::new(0.0, 0.0, 10.0),
-        SpawnId::NONE,
-      ),
-      Some(fixture_states::LEVEL),
+      fixture_states::record(String::from("wpn_ak74_made"), ClsId::WpAk74, Vec3::new(0.0, 0.0, 10.0)),
+      Some(*fixture_states::LEVEL),
     )
     .expect("an id");
 

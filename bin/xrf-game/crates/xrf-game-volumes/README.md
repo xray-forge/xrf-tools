@@ -27,8 +27,9 @@ object was released holds nobody.
 
 ## Saves
 
-A save keeps the occupants, so a load tells of nobody entering anew. An object's id may differ in another game, so
-`VolumeIndex::forget_objects` has the index find its volumes' objects again after a load.
+A save keeps the occupants, so a load tells of nobody entering anew. A volume names its object by placement key, as the
+object's id may differ in another game. `VolumeIndex::forget_objects` has the index find its volumes' objects again after
+a load.
 
 ## Who uses it
 

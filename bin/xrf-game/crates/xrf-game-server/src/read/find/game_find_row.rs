@@ -16,10 +16,12 @@ pub(crate) struct GameFindRow {
   pub(crate) section: String,
   /// X-Ray class name.
   pub(crate) class: &'static str,
+  /// Placement key, as `inspect` and `goto` take it too; null for an object created during play.
+  pub(crate) placement: Option<String>,
   /// Story id; null when none.
-  pub(crate) story_id: Option<u32>,
-  /// Graph level; null when none.
-  pub(crate) level: Option<u8>,
+  pub(crate) story_id: Option<String>,
+  /// Name of its level; null when none.
+  pub(crate) level: Option<String>,
   /// Whether the object is on the actor's level.
   pub(crate) is_on_actor_level: bool,
   /// Whether the object is online.
@@ -40,6 +42,7 @@ impl GameFindRow {
         let [x, y, z] = self.position_m;
         let level: String = self
           .level
+          .as_ref()
           .map_or_else(|| String::from("no level"), |level| format!("level {level}"));
 
         format!("on {level} at x {x:.1} y {y:.1} z {z:.1}")

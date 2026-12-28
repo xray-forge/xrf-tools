@@ -1,6 +1,6 @@
 //! Finding the volumes at a point: across the grid's cells, and those too wide for it.
 
-use xray_spawn::SpawnId;
+use xrf_game_objects::PlacementKey;
 use xrf_math::glam::Vec3;
 
 use crate::level::level_volume::LevelVolume;
@@ -17,7 +17,7 @@ fn create_ball(x: f32, radius: f32) -> VolumeShape {
 #[test]
 fn finds_each_volume_once_wherever_its_shapes_reach() {
   let create = |shapes: Vec<VolumeShape>| LevelVolume {
-    spawn_id: SpawnId::NONE,
+    placement: PlacementKey::new(None, "zone").expect("a key"),
     shapes,
   };
   let volumes: LevelVolumes = LevelVolumes::new(vec![

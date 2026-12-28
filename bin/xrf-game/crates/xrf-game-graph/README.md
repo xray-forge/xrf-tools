@@ -9,9 +9,12 @@ The world graph is a few thousand vertices across all levels, joined by edges. O
 actor's level has its navigation mesh loaded.
 
 - `WorldGraphBuilder` takes levels, vertices and one-way edges from any source, and `build` checks them: levels that
-  share an id or a name, a vertex on an unknown level or at no finite place, and an edge to an unknown vertex or of no
+  share a name, a vertex on an unknown level or at no finite place, and an edge to an unknown vertex or of no
   finite length are refused.
-- `GraphVertexId` names a vertex by its place in the order added. A save holds that number.
+- `LevelId` names a level by its place in the order added, together with a hash of the level's name. A save holds the
+  name, so levels may come in another order when it is read.
+- `GraphVertexId` names a vertex by its place in the order added. A save holds that number, and the graph's fingerprint
+  of each level tells a load whether the level's vertices changed since.
 - `GraphVertex` holds its position on its level (`level_point`) and in the combined game space (`game_point`), the level
   node under it, and its terrain kind (four bytes matched against monster terrain masks).
 - `GraphEdge` is an edge's target vertex and length.

@@ -1,11 +1,10 @@
 use std::fmt::Display;
 
-use xray_spawn::SpawnId;
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_inventory::ItemPlace;
 use xrf_game_objects::{
   ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
-  ObjectTrader, ObjectWeapon,
+  ObjectTrader, ObjectWeapon, PlacementKey,
 };
 use xrf_math::glam::Vec3;
 
@@ -20,7 +19,8 @@ use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 pub struct GameInspectObject {
   pub id: ObjectId,
   pub record: ObjectRecord,
-  pub(crate) level: Option<u8>,
+  /// Name of its level; `None` off the graph.
+  pub(crate) level: Option<String>,
   /// Tick the object came online at; `None` while offline.
   pub(crate) online_since: Option<u64>,
   pub(crate) parent: Option<GameInspectRelative>,
@@ -65,13 +65,13 @@ impl GameInspectObject {
     )
   }
 
-  /// Describes the identity: summary, id slot and generation, story and spawn ids, switching and online state.
+  /// Describes the identity: summary, id slot and generation, placement and story id, switching and online state.
   pub fn describe_object(&self) -> Vec<String> {
-    let spawn: String = if self.record.spawn_id == SpawnId::NONE {
-      String::from("none, made during play")
-    } else {
-      self.record.spawn_id.to_string()
-    };
+    let placement: &str = self
+      .record
+      .placement
+      .as_ref()
+      .map_or("none, made during play", PlacementKey::as_str);
     let switching: &str = match self.record.switching {
       ObjectSwitching::ByDistance => "by distance from the player",
       ObjectSwitching::AlwaysOnline => "never: always online",
@@ -84,8 +84,8 @@ impl GameInspectObject {
       self.describe_summary(),
       format!("slot {}, generation {}", self.id.get_index(), self.id.get_generation()),
       format!(
-        "story id {}, spawn id {spawn}",
-        Self::describe_option(self.record.story_id)
+        "placement {placement}, story id {}",
+        Self::describe_option(self.record.story_id.as_ref())
       ),
       format!("switches {switching}"),
       self
@@ -109,7 +109,7 @@ impl GameInspectObject {
       ),
       format!(
         "level {}, game vertex {}",
-        Self::describe_option(self.level),
+        Self::describe_option(self.level.as_ref()),
         Self::describe_option(self.record.game_vertex)
       ),
     ]

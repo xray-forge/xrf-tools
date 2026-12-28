@@ -1,4 +1,4 @@
-use xrf_game_command::{CommandDeclaration, CommandExposure, CommandKind, CommandNoArguments};
+use xrf_game_command::{CommandDeclaration, CommandExposure, CommandNoArguments};
 use xrf_game_server::fixtures::fixture_server::read_back;
 
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
@@ -42,8 +42,10 @@ fn reads_every_presentation_commands_built_line_back_to_its_arguments() {
     read_back::<GameScreenshotCommand>(&GameScreenshotArguments { kind });
   }
 
-  for id in [0, 12, CommandKind::MOST_WHOLE.unsigned_abs()] {
-    read_back::<GameCameraGotoCommand>(&GameCameraGotoArguments { id });
+  for object in ["12", "zaton.zat_b7_door"] {
+    read_back::<GameCameraGotoCommand>(&GameCameraGotoArguments {
+      object: String::from(object),
+    });
   }
 
   let far: f32 = GameCameraPoseCommand::MOST_COORDINATE;

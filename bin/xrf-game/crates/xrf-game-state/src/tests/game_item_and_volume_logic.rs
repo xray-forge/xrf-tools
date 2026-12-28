@@ -3,12 +3,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementCamera;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectTransfer};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectTransfer, PlacementKey};
 use xrf_game_script::{LogicFiring, LogicSource};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_volumes::{LevelVolume, LevelVolumes, VolumeIndex, VolumeShape};
@@ -27,8 +27,6 @@ use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
 const TICK: Duration = Duration::from_millis(10);
-
-const ZONE: SpawnId = SpawnId(900);
 
 /// Place of the zone's centre, away from where the player starts.
 const ZONE_AT: Vec3 = Vec3::new(300.0, 0.0, 300.0);
@@ -89,24 +87,22 @@ fn open() -> (GameState, ObjectId) {
     .world
     .objects
     .create(
-      record(String::from("test_zone"), ClsId::SpcRsS, ZONE_AT, ZONE),
-      Some(SPAWN_LEVEL),
+      ObjectRecord {
+        placement: Some(zone_key()),
+        ..record(String::from("test_zone"), ClsId::SpcRsS, ZONE_AT)
+      },
+      Some(*SPAWN_LEVEL),
     )
     .expect("an id for the zone");
 
   let lying: ObjectRecord = ObjectRecord {
     section: String::from("scanner"),
-    ..record(
-      String::from("scanner"),
-      ClsId::IIAttch,
-      Vec3::new(0.0, 0.0, 1.5),
-      SpawnId::NONE,
-    )
+    ..record(String::from("scanner"), ClsId::IIAttch, Vec3::new(0.0, 0.0, 1.5))
   };
   let scanner: ObjectId = game
     .world
     .objects
-    .create(lying, Some(SPAWN_LEVEL))
+    .create(lying, Some(*SPAWN_LEVEL))
     .expect("an id for the scanner");
 
   game.level.volumes = create_volumes();
@@ -114,9 +110,13 @@ fn open() -> (GameState, ObjectId) {
   (game, scanner)
 }
 
+fn zone_key() -> PlacementKey {
+  PlacementKey::new(Some("shore"), "test_zone").expect("a key")
+}
+
 fn create_volumes() -> VolumeIndex {
   VolumeIndex::new(Arc::new(LevelVolumes::new(vec![LevelVolume {
-    spawn_id: ZONE,
+    placement: zone_key(),
     shapes: vec![VolumeShape::Sphere {
       center: ZONE_AT,
       radius: 5.0,

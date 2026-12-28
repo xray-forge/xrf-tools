@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value, json};
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_audio::{AudioGains, AudioSceneReport};
 use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
@@ -26,7 +26,7 @@ use xrf_game_presentation::{
   GameMainWindow, GameMemoryView, GameScreenshotKind, GameSoundHeard, GameSoundReading, GameSoundServer, GameSoundView,
   GameViewTarget, GameWeatherReportReading,
 };
-use xrf_game_server::{GameAlifeHistory, GameAlifeRead, GameMovementReading, GameServerLine};
+use xrf_game_server::{GameAlifeHistory, GameAlifeRead, GameMovementReading, GameObjectReference, GameServerLine};
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
@@ -327,10 +327,9 @@ fn find_unitless(reading: &Value) -> Vec<String> {
     "world",
     "previews",
   ];
-  const COUNTS_AND_IDS: [&str; 29] = [
+  const COUNTS_AND_IDS: [&str; 25] = [
     "moreMatched",
     "dropped",
-    "actorLevel",
     "tick",
     "id",
     "seed",
@@ -345,9 +344,6 @@ fn find_unitless(reading: &Value) -> Vec<String> {
     "switchWentOffline",
     "scheduleUpdated",
     "count",
-    "storyId",
-    "spawnId",
-    "level",
     "gameVertex",
     "levelVertex",
     "rank",
@@ -503,7 +499,7 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
     ("alife", json!({ "rows": 1 })),
     ("events", json!({})),
     ("find", json!({ "text": "stalker" })),
-    ("object", json!({ "object_id": 1 })),
+    ("object", json!({ "object": "1" })),
     ("paths", json!({})),
     ("falls", json!({})),
     ("navigation", json!({})),
@@ -650,7 +646,7 @@ fn stands_the_inspected_object_only_while_the_inspector_shows_it() {
     GamePresentationStatusTools::default()
   );
 
-  panels.inspect(ObjectId::of_raw(3).expect("an id"));
+  panels.inspect(GameObjectReference::parse("3").expect("an id"));
   panels.set_tools(true);
   panels.set_drawer_open(true);
 
@@ -946,13 +942,8 @@ fn answers_an_alife_read_with_as_many_rows_as_asked() {
   for index in 0..250 {
     objects
       .create(
-        record(
-          format!("crowd_{index}"),
-          ClsId::AiStlS,
-          Vec3::new(1.0, 0.0, 0.0),
-          SpawnId(1_000 + index),
-        ),
-        Some(LEVEL),
+        record(format!("crowd_{index}"), ClsId::AiStlS, Vec3::new(1.0, 0.0, 0.0)),
+        Some(*LEVEL),
       )
       .expect("a free slot");
   }
@@ -993,23 +984,27 @@ fn answers_an_object_read_with_why_there_is_none() {
   let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let lending: Lending = Lending::new();
   let mut read: ReadsFixture = ReadsFixture::default();
-  let mut object = |object_id: u64| {
+  let mut object = |object: &str| {
     answer(read.read(
       "object",
-      json!({ "object_id": object_id }),
+      json!({ "object": object }),
       &lending.lend(Some(&game)),
       never_shown,
     ))
   };
-  let found: Value = object(1).expect("stalker_1");
+  let found: Value = object("1").expect("stalker_1");
 
   assert_eq!(found["id"], 1);
   assert_eq!(found["name"], "stalker_1");
   assert_eq!(found["positionM"], json!([0.0, 0.0, 20.0]));
   assert_eq!(found["switching"], "byDistance");
   assert_eq!(
-    object(9_999).err().as_deref(),
+    object("9999").err().as_deref(),
     Some("No object 9999: the registry holds none by that id, or let it go")
+  );
+  assert_eq!(
+    object("shore.door").err().as_deref(),
+    Some("No object 'shore.door': the registry holds none by that placement key or story id, or let it go")
   );
   assert_eq!(
     ObjectId::of_raw(CommandKind::MOST_WHOLE.unsigned_abs() + 1),
@@ -1064,7 +1059,7 @@ fn fails_a_read_of_what_no_running_game_holds() {
     ("navigation", json!({}), GameReadLine::NO_LOOP),
     ("state_machines", json!({}), GameReadLine::NO_LOOP),
     ("state_machine", json!({ "name": "jup.door" }), GameReadLine::NO_LOOP),
-    ("object", json!({ "object_id": 1 }), GameReadLine::NO_LOOP),
+    ("object", json!({ "object": "1" }), GameReadLine::NO_LOOP),
     ("find", json!({ "text": "stalker" }), GameReadLine::NO_LOOP),
     ("weather", json!({}), GameServerLine::NO_GAME),
     ("sound", json!({}), GameServerLine::NO_GAME),
@@ -1596,7 +1591,7 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
   let status: Value = read_status(&game, &shown);
   let object: Value = answer(ReadsFixture::default().read(
     "object",
-    json!({ "object_id": 1 }),
+    json!({ "object": "1" }),
     &lending.lend(Some(&game)),
     never_shown,
   ))

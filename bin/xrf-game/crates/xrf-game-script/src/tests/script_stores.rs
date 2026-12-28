@@ -1,6 +1,6 @@
 //! Digest, order and lifetime of the script stores' rows.
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_serialization::StateHasher;
@@ -122,8 +122,8 @@ fn record() -> ObjectRecord {
     position: Vec3::ZERO,
     direction: Vec3::Z,
     game_vertex: None,
+    placement: None,
     story_id: None,
-    spawn_id: SpawnId(0),
     switching: ObjectSwitching::ByDistance,
   }
 }

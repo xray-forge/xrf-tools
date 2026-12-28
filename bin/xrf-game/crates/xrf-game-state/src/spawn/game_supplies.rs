@@ -1,7 +1,7 @@
 use xrf_character::Characters;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_graph::{GraphLevel, WorldGraph};
+use xrf_game_graph::WorldGraph;
 use xrf_game_inventory::{InventoryMut, SupplyList, SupplyRoll};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
@@ -15,7 +15,7 @@ use crate::spawn::game_custom_data::GameCustomData;
 /// owner's id, so supplies are the same for a seed.
 pub(crate) struct GameSupplies<'a> {
   pub(crate) characters: &'a Characters,
-  /// Custom data of every object; an owner's packet text is parsed when it is first supplied.
+  /// Custom data of every object; an owner's text is parsed when it is first supplied.
   pub(crate) custom_data: &'a mut GameCustomData,
   pub(crate) graph: &'a WorldGraph,
   pub(crate) seed: u64,
@@ -83,7 +83,11 @@ impl GameSupplies<'_> {
     let Some(record) = objects.get_records().get(owner).cloned() else {
       return 0;
     };
-    let own: SupplyList = match self.custom_data.get_spawned(record.spawn_id) {
+    let own: SupplyList = match record
+      .placement
+      .as_ref()
+      .and_then(|key| self.custom_data.get_placed(key))
+    {
       Some(Ok(file)) => SupplyList::read(&file, issues),
       Some(Err(error)) => {
         issues.push_file(&record.name, format!("supplies nothing: {error}"));
@@ -104,16 +108,7 @@ impl GameSupplies<'_> {
 
       Self::read_text(&record.name, supplies, issues)
     };
-    let level: &str = objects
-      .get_level(owner)
-      .and_then(|level| {
-        self
-          .graph
-          .get_levels()
-          .iter()
-          .find(|known: &&GraphLevel| known.id == level)
-      })
-      .map_or("", |level| level.name.as_str());
+    let level: &str = self.graph.get_level_name(objects.get_level(owner)).unwrap_or("");
     let mut random: RandomStream = RandomStream::new(
       self.seed,
       RandomAddress {

@@ -17,6 +17,7 @@ tier = "system"
 log = { workspace = true }
 xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-game-graph = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-serialization = { workspace = true }
 xrf-math = { workspace = true }

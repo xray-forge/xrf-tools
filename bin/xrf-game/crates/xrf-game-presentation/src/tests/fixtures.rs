@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_server::fixtures::fixture_game_server::create_server;
@@ -89,12 +89,7 @@ pub(crate) fn create(game: &mut GameState, section: &str, class: ClsId, ahead: f
     .create(
       ObjectRecord {
         section: String::from(section),
-        ..record(
-          String::from("holder"),
-          class,
-          standing.position + Vec3::Z * ahead,
-          SpawnId::NONE,
-        )
+        ..record(String::from("holder"), class, standing.position + Vec3::Z * ahead)
       },
       standing.level,
     )

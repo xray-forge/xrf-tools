@@ -1,3 +1,4 @@
+use xrf_game_graph::LevelId;
 use xrf_game_hooks::EventBuffer;
 use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
@@ -24,7 +25,7 @@ impl AlifeSwitch {
     objects: &mut ObjectRegistry,
     hooks: &AlifeHooks,
     events: &mut EventBuffer<AlifeEvent>,
-    level: u8,
+    level: LevelId,
     actor: Vec3,
     settings: &AlifeSettings,
     tick: u64,

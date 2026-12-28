@@ -1,23 +1,23 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{
   ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
-  ObjectSwitching, ObjectTrader, ObjectWeapon,
+  ObjectSwitching, ObjectTrader, ObjectWeapon, PlacementKey, StoryId,
 };
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_math::glam::Vec3;
 
+use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
-use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
 struct Added {
   smart: ObjectId,
@@ -38,36 +38,24 @@ fn field() -> (LoopStepper<GameState>, Added) {
 fn create_field() -> (GameState, Added) {
   let mut field: GameState = state();
   let objects: &mut ObjectRegistry = &mut field.world.objects;
-  let mut create = |record: ObjectRecord| objects.create(record, Some(LEVEL)).expect("a free slot");
+  let mut create = |record: ObjectRecord| objects.create(record, Some(*LEVEL)).expect("a free slot");
   let smart: ObjectId = create(record(
     String::from("zat_smart"),
     ClsId::AiStlS,
     Vec3::new(5_000.0, 0.0, 0.0),
-    SpawnId(900),
   ));
   let squad: ObjectId = create(ObjectRecord {
     switching: ObjectSwitching::Group,
-    ..record(
-      String::from("zat_squad"),
-      ClsId::AiStlS,
-      Vec3::new(4_000.0, 0.0, 0.0),
-      SpawnId(901),
-    )
+    ..record(String::from("zat_squad"), ClsId::AiStlS, Vec3::new(4_000.0, 0.0, 0.0))
   });
   let member: ObjectId = create(record(
     String::from("zat_member"),
     ClsId::AiStlS,
     Vec3::new(30.0, 0.0, 0.0),
-    SpawnId(902),
   ));
   let item: ObjectId = create(ObjectRecord {
     section: String::from("ammo_9x18_fmj"),
-    ..record(
-      String::from("zat_ammo"),
-      ClsId::AmmoS,
-      Vec3::new(30.0, 0.0, 0.0),
-      SpawnId(903),
-    )
+    ..record(String::from("zat_ammo"), ClsId::AmmoS, Vec3::new(30.0, 0.0, 0.0))
   });
 
   assert!(objects.join_group(squad, member));
@@ -105,19 +93,19 @@ fn create_field() -> (GameState, Added) {
   )
 }
 
-fn read(stepper: &LoopStepper<GameState>, target: GameInspectTarget) -> GameInspectReport {
+fn read(stepper: &LoopStepper<GameState>, target: GameObjectReference) -> GameInspectReport {
   GameInspectRead { target }.read(stepper)
 }
 
 #[test]
 fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
   let (stepper, added) = field();
-  let report: GameInspectReport = read(&stepper, GameInspectTarget::Id(added.member));
+  let report: GameInspectReport = read(&stepper, GameObjectReference::Id(added.member));
   let member: GameInspectObject = report.object.expect("the member stands");
 
   assert_eq!(member.id, added.member);
   assert_eq!(member.record.name, "zat_member");
-  assert_eq!(member.level, Some(LEVEL));
+  assert_eq!(member.level.as_deref(), Some("shore"));
   assert_eq!(member.online_since, Some(0), "online since the first update");
   assert_eq!(member.squad.as_ref().map(|squad| squad.id), Some(added.squad));
   assert_eq!(
@@ -179,7 +167,7 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
   assert_eq!(walking.describe_concerns()[1], "walk ×1.00 since tick 12");
   assert_eq!(dead.describe_concerns()[1], "death norm_death_0 since tick 40");
 
-  let item: GameInspectObject = read(&stepper, GameInspectTarget::Id(added.item))
+  let item: GameInspectObject = read(&stepper, GameObjectReference::Id(added.item))
     .object
     .expect("the ammo box stands");
 
@@ -203,7 +191,7 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
 
   assert_eq!(rifle.describe_concerns(), ["30 rounds loaded of ammo type 1"]);
 
-  let squad: GameInspectObject = read(&stepper, GameInspectTarget::Id(added.squad))
+  let squad: GameInspectObject = read(&stepper, GameObjectReference::Id(added.squad))
     .object
     .expect("the squad stands");
 
@@ -225,22 +213,19 @@ fn resolves_a_slot_to_the_object_standing_in_it_now_and_finds_none_by_an_id_let_
   let created: ObjectId = state
     .world
     .objects
-    .create(
-      record(String::from("zat_new"), ClsId::AiStlS, Vec3::ZERO, SpawnId::NONE),
-      Some(LEVEL),
-    )
+    .create(record(String::from("zat_new"), ClsId::AiStlS, Vec3::ZERO), Some(*LEVEL))
     .expect("a free slot");
 
   assert_eq!(created.get_index(), added.item.get_index());
   assert_ne!(created, added.item);
 
   let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
-  let slot: GameInspectReport = read(&stepper, GameInspectTarget::Slot(added.item.get_index()));
+  let slot: GameInspectReport = read(&stepper, GameObjectReference::Slot(added.item.get_index()));
 
   assert_eq!(slot.object.as_ref().map(|object| object.id), Some(created));
   assert!(slot.is_of(created));
 
-  let gone: GameInspectReport = read(&stepper, GameInspectTarget::Id(added.item));
+  let gone: GameInspectReport = read(&stepper, GameObjectReference::Id(added.item));
 
   assert_eq!(gone.object, None);
   assert_eq!(
@@ -250,5 +235,39 @@ fn resolves_a_slot_to_the_object_standing_in_it_now_and_finds_none_by_an_id_let_
       added.item
     ))
   );
-  assert_eq!(read(&stepper, GameInspectTarget::Slot(70_000)).object, None);
+  assert_eq!(read(&stepper, GameObjectReference::Slot(70_000)).object, None);
+}
+
+#[test]
+fn finds_an_object_by_its_placement_key_before_a_story_id_of_the_same_text() {
+  let (mut state, _) = create_field();
+  let mut add = |name: &str, story_id: &str| {
+    state
+      .world
+      .objects
+      .create(
+        ObjectRecord {
+          placement: Some(PlacementKey::new(None, name).expect("a key")),
+          story_id: Some(StoryId::new(story_id)),
+          ..record(String::from(name), ClsId::AiStlS, Vec3::ZERO)
+        },
+        Some(*LEVEL),
+      )
+      .expect("a free slot")
+  };
+  let door: ObjectId = add("door", "zat_door");
+  let other: ObjectId = add("gate", "door");
+  let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+  let find = |text: &str| {
+    read(&stepper, GameObjectReference::parse(text).expect("a reference"))
+      .object
+      .map(|object| object.id)
+  };
+
+  assert_eq!(find("door"), Some(door), "the key wins over the other's story id");
+  assert_eq!(find("zat_door"), Some(door));
+  assert_eq!(find("gate"), Some(other));
+  assert_eq!(find(&other.to_string()), Some(other));
+  assert_eq!(find("zat_gate"), None);
+  assert!(GameObjectReference::parse(&u64::MAX.to_string()).is_err());
 }

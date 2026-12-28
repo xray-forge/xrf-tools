@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use xray_spawn::{AlifeClass, AlifeObject, ClsId, SpawnId, SpawnPlacedObjects};
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::HashMap;
 use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRegistry, Placements};
 use xrf_game_server::GameConfigs;
-use xrf_game_state::{GameArrivalObject, GamePose, SpawnIdIndex};
+use xrf_game_state::{GameArrivalObject, GamePose};
 use xrf_level_presentation::LevelSpawnCategory;
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Ltx;
@@ -50,36 +50,23 @@ impl GameObjectVisuals {
     table
   }
 
-  /// Creates the marks of the spawned objects, found in the registry by the spawn ids of their records.
+  /// Creates the marks of the objects of `placements`, found in `objects` by their keys.
   ///
   /// An object gets one when the level viewer puts it in another group than its class's: released by a new game, an
   /// artefact `system.ltx` hides until detected, or a lamp spawned on R2.
-  pub(crate) fn of_spawn(placed: &SpawnPlacedObjects, objects: &ObjectRegistry, configs: &GameConfigs) -> Self {
+  pub(crate) fn of_placements(placements: &Placements, objects: &ObjectRegistry, configs: &GameConfigs) -> Self {
     let released: HashMap<String, LevelSpawnRelease> = LevelSpawnRelease::read_new_game(configs.get_project());
     let sections: &Ltx = configs.get_system().get_ltx();
-    let packets: SpawnIdIndex<&AlifeObject> =
-      SpawnIdIndex::new(placed.objects.iter().map(|placed| &placed.object), |object| {
-        object.header.spawn_id
-      });
-
-    if packets.count_unkeyed() > 0 {
-      log::warn!(
-        "{} spawn objects carry spawn id {}, which marks an object created during play, and stand by their class alone",
-        packets.count_unkeyed(),
-        SpawnId::NONE
-      );
-    }
-
-    let marks: Vec<GameSpawnMark> = objects
-      .get_records()
+    let marks: Vec<GameSpawnMark> = placements
       .iter()
-      .filter_map(|(id, record)| {
-        let object: &AlifeObject = packets.find(record.spawn_id)?;
+      .filter_map(|placement| {
+        let id: ObjectId = objects.find_by_placement(placement.key.as_str())?;
+        let object = &placement.object;
         let (category, _) = LevelSpawnCategory::get_drawn_visual(object)?;
         let group: RenderSpawnGroup =
           category.get_group(object, LevelSpawnRelease::find(&released, object), Some(sections));
 
-        GameSpawnMark::of_group(id, group, &AlifeClass::from_cls_id(&record.class))
+        GameSpawnMark::of_group(id, group, &AlifeClass::from_cls_id(&object.clsid))
       })
       .collect();
 

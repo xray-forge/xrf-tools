@@ -1,11 +1,14 @@
-use xray_spawn::{AlifeClass, AlifeObjectInherited, ClsId, SpawnId, SpawnPlacedObject, SpawnPlacedObjects};
+use xray_spawn::{AlifeClass, AlifeObjectInherited, ClsId};
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_game_serialization::StateSerialize;
+use xrf_game_graph::{GraphVertexId, LevelId, WorldGraph};
+use xrf_game_serialization::{StateKeyChanges, StateSerialize};
 
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
 use crate::id::object_table::ObjectTable;
+use crate::placement::placement::Placement;
+use crate::placement::placements::Placements;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
@@ -22,6 +25,7 @@ use crate::record::object_switching::ObjectSwitching;
 use crate::record::object_trader::ObjectTrader;
 use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
+use crate::registry::object_keys::ObjectKeys;
 use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_release::ObjectRelease;
 use crate::registry::object_transfer::ObjectTransfer;
@@ -37,7 +41,7 @@ use crate::teleport::teleport_kind::TeleportKind;
 /// place.
 ///
 /// The digest covers every table and index in id order, so an index out of sync shows. A save keeps the tables, and a
-/// load rebuilds the level index.
+/// load rebuilds the level and key indexes.
 #[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 #[state(rebuild = "rebuild")]
 pub struct ObjectRegistry {
@@ -65,7 +69,7 @@ pub struct ObjectRegistry {
   /// Cuts among each object's teleports, with rows only for objects cut.
   cuts: IdMap<u64>,
   /// Graph level of each object on one.
-  levels: IdMap<u8>,
+  levels: IdMap<LevelId>,
   /// Holder of each held object.
   parents: IdMap<ObjectId>,
   /// Held objects of each holder in insertion order.
@@ -74,7 +78,10 @@ pub struct ObjectRegistry {
   children: IdMap<Vec<ObjectId>>,
   /// Objects on each level in id order, the index of `levels`.
   #[state(derived = "the index of `levels`, rebuilt from it after a load")]
-  on_level: BTreeMap<u8, BTreeSet<ObjectId>>,
+  on_level: BTreeMap<LevelId, BTreeSet<ObjectId>>,
+  /// Objects by placement key and by story id, the index of `records`.
+  #[state(derived = "the index of the names in `records`, rebuilt from them after a load")]
+  keys: ObjectKeys,
   ids: ObjectIds,
   /// Changes to objects since the game state last took them.
   #[state(
@@ -84,17 +91,19 @@ pub struct ObjectRegistry {
 }
 
 impl ObjectRegistry {
-  /// Rebuilds what a save leaves out: the level index from `levels`, and the reserved slot of every record.
+  /// Rebuilds what a save leaves out: the level index from `levels`, the key index from `records`, and the reserved
+  /// slot of every record.
   ///
   /// Reserving keeps a missing or stale allocator from handing out a slot in use. A complete save is unchanged by it.
   fn rebuild(&mut self) {
-    let mut on_level: BTreeMap<u8, BTreeSet<ObjectId>> = BTreeMap::new();
+    let mut on_level: BTreeMap<LevelId, BTreeSet<ObjectId>> = BTreeMap::new();
 
     for (id, level) in self.levels.iter() {
       on_level.entry(*level).or_default().insert(id);
     }
 
     self.on_level = on_level;
+    self.keys = ObjectKeys::of_records(&self.records);
 
     for (id, _) in self.records.iter() {
       self.ids.reserve(id);
@@ -107,32 +116,22 @@ impl ObjectRegistry {
   /// health above zero.
   const UPDATED_HEALTH: f32 = 0.0001;
 
-  /// Creates a new game's objects from the spawn, all offline, with ids in spawn order rather than the packets' own
-  /// (`xrServer::PerformIDgen`).
-  ///
-  /// Holders are found by spawn id. Level ids are the game graph's (`xrf-game-graph`).
-  pub fn of_spawn(placed: &SpawnPlacedObjects) -> Self {
-    let numbered: Vec<(ObjectId, &SpawnPlacedObject)> =
-      (0..=u32::MAX).map(ObjectId::of_index).zip(&placed.objects).collect();
-    let ids: BTreeMap<SpawnId, ObjectId> = numbered
-      .iter()
-      .map(|(id, object)| (object.object.header.spawn_id, *id))
-      .collect();
+  /// Creates a new game's objects from `placements`, all offline, with ids in their order.
+  pub fn of_placements(placements: &Placements) -> Self {
+    let numbered = || (0..=u32::MAX).map(ObjectId::of_index).zip(placements.iter());
     let mut registry: Self = Self::default();
 
-    for (id, object) in &numbered {
-      registry.insert(*id, ObjectRecord::of_spawn(&object.object), object.level);
-      registry.fill_concerns(*id, object);
+    for (id, placement) in numbered() {
+      registry.insert(id, ObjectRecord::of_placement(placement), placement.level);
+      registry.fill_concerns(id, placement);
     }
 
     // Holders are set once all objects are inserted, since a holder may come after what it holds.
-    for (id, object) in &numbered {
-      let parent_id: u16 = object.object.header.parent_id;
-
-      if parent_id != u16::MAX
-        && let Some(parent) = ids.get(&SpawnId(u32::from(parent_id)))
+    for (id, placement) in numbered() {
+      if let Some(holder) = &placement.holder
+        && let Some(holder) = registry.find_by_placement(holder.as_str())
       {
-        registry.set_parent(*id, Some(*parent));
+        registry.set_parent(id, Some(holder));
       }
     }
 
@@ -348,13 +347,14 @@ impl ObjectRegistry {
   }
 
   /// Inserts `record` at `id` on `level`, offline and unheld, as new games and saves do; `false` when the slot is
-  /// taken.
-  pub fn insert(&mut self, id: ObjectId, record: ObjectRecord, level: Option<u8>) -> bool {
-    if self.records.find_in_slot(id.get_index()).is_some() {
+  /// taken, or another object has its placement key or story id.
+  pub fn insert(&mut self, id: ObjectId, record: ObjectRecord, level: Option<LevelId>) -> bool {
+    if self.records.find_in_slot(id.get_index()).is_some() || self.keys.is_taken(&record) {
       return false;
     }
 
     self.ids.reserve(id);
+    self.keys.add(id, &record);
     self.records.insert(id, record);
     self.place_on(id, level);
 
@@ -364,7 +364,7 @@ impl ObjectRegistry {
   /// Creates an object of `section` and its `class` at `place`, as `alife():create` does; `None` once all slots are
   /// used or retired.
   ///
-  /// It has no spawn entry and no story id, is named by section and slot, switches by its class, and starts offline and
+  /// It has no placement and no story id, is named by section and slot, switches by its class, and starts offline and
   /// unheld. The caller sets its concern rows.
   pub fn create_in_play(&mut self, section: &str, class: &ClsId, place: ObjectPlace) -> Option<ObjectId> {
     let id: ObjectId = self.create(
@@ -375,8 +375,8 @@ impl ObjectRegistry {
         position: place.position,
         direction: place.direction,
         game_vertex: place.game_vertex,
+        placement: None,
         story_id: None,
-        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(class), ObjectSwitching::CREATED_FLAGS),
       },
       place.level,
@@ -389,10 +389,15 @@ impl ObjectRegistry {
   }
 
   /// Creates `record` on `level` under the next id, offline, unheld and with no teleports; `None` once all slots are
-  /// used or retired.
-  pub fn create(&mut self, record: ObjectRecord, level: Option<u8>) -> Option<ObjectId> {
+  /// used or retired, or when another object has its placement key or story id.
+  pub fn create(&mut self, record: ObjectRecord, level: Option<LevelId>) -> Option<ObjectId> {
+    if self.keys.is_taken(&record) {
+      return None;
+    }
+
     let id: ObjectId = self.ids.take()?;
 
+    self.keys.add(id, &record);
     self.records.insert(id, record);
     self.place_on(id, level);
     self.lifecycle.add_created(id);
@@ -443,6 +448,54 @@ impl ObjectRegistry {
     &self.records
   }
 
+  /// Returns the object made from the placement `key`; `None` for an unknown key or a released object.
+  pub fn find_by_placement(&self, key: &str) -> Option<ObjectId> {
+    self.keys.find_placement(key)
+  }
+
+  /// Returns the object that scripts know as `story_id`; `None` for an unknown id or a released object.
+  pub fn find_by_story_id(&self, story_id: &str) -> Option<ObjectId> {
+    self.keys.find_story_id(story_id)
+  }
+
+  /// Fits objects read from a save to `graph`, whose levels may have changed since as `changes` tells, and returns the
+  /// number of objects that got another graph vertex.
+  ///
+  /// An object on a changed level takes the vertex nearest to it there, and one whose level is gone takes none.
+  pub fn reconcile(&mut self, graph: &WorldGraph, changes: &StateKeyChanges) -> usize {
+    let changed: BTreeSet<LevelId> = changes
+      .iter(LevelId::SPACE)
+      .filter_map(|name| graph.find_level(name))
+      .map(|level| level.id)
+      .collect();
+    let moved: Vec<(ObjectId, Option<GraphVertexId>)> = self
+      .records
+      .iter()
+      .filter(|(_, record)| record.game_vertex.is_some())
+      .filter_map(|(id, record)| match self.get_level(id) {
+        Some(level) if !changed.contains(&level) => None,
+        level => Some((
+          id,
+          level.and_then(|level| graph.find_nearest_on_level(level, record.position)),
+        )),
+      })
+      .filter(|(id, vertex)| {
+        self
+          .records
+          .get(*id)
+          .is_some_and(|record| record.game_vertex != *vertex)
+      })
+      .collect();
+
+    for (id, vertex) in &moved {
+      if let Some(record) = self.records.get_mut(*id) {
+        record.game_vertex = *vertex;
+      }
+    }
+
+    moved.len()
+  }
+
   /// Renames `id`; `false` when it does not exist.
   pub fn set_name(&mut self, id: ObjectId, name: String) -> bool {
     let Some(record) = self.records.get_mut(id) else {
@@ -455,17 +508,17 @@ impl ObjectRegistry {
   }
 
   /// Returns the graph level of `id`; `None` when off the graph or unknown.
-  pub fn get_level(&self, id: ObjectId) -> Option<u8> {
+  pub fn get_level(&self, id: ObjectId) -> Option<LevelId> {
     self.levels.get(id).copied()
   }
 
   /// Iterates objects on `level` in id order.
-  pub fn get_level_objects(&self, level: u8) -> impl Iterator<Item = ObjectId> + '_ {
+  pub fn get_level_objects(&self, level: LevelId) -> impl Iterator<Item = ObjectId> + '_ {
     self.on_level.get(&level).into_iter().flatten().copied()
   }
 
   /// Returns the object count on `level`.
-  pub fn count_on_level(&self, level: u8) -> usize {
+  pub fn count_on_level(&self, level: LevelId) -> usize {
     self.on_level.get(&level).map_or(0, BTreeSet::len)
   }
 
@@ -793,11 +846,18 @@ impl ObjectRegistry {
     (self.get_group_members(group).first() == Some(&id)).then_some(group)
   }
 
-  /// Writes `place` to squad `group`, keeping its own level.
+  /// Writes `place` to squad `group`, keeping its own level. A squad on no level gets no vertex.
   fn write_group_place(&mut self, group: ObjectId, place: ObjectPlace) {
-    let level: Option<u8> = self.get_level(group);
+    let level: Option<LevelId> = self.get_level(group);
 
-    self.write_place(group, ObjectPlace { level, ..place });
+    self.write_place(
+      group,
+      ObjectPlace {
+        level,
+        game_vertex: level.and(place.game_vertex),
+        ..place
+      },
+    );
   }
 
   /// Counts a teleport of `id`, and a cut when `kind` is one.
@@ -868,6 +928,7 @@ impl ObjectRegistry {
       levels: _,
       on_level: _,
       children: _,
+      keys,
       parents,
       ids,
       // Written by `release`.
@@ -880,8 +941,11 @@ impl ObjectRegistry {
       }
     }
 
+    if let Some(record) = records.remove(id) {
+      keys.remove(&record);
+    }
+
     parents.remove(id);
-    records.remove(id);
     creatures.remove(id);
     ammo.remove(id);
     items.remove(id);
@@ -909,7 +973,7 @@ impl ObjectRegistry {
   }
 
   /// Puts `id` on `level`, or on none, updating the level index.
-  fn place_on(&mut self, id: ObjectId, level: Option<u8>) {
+  fn place_on(&mut self, id: ObjectId, level: Option<LevelId>) {
     if let Some(previous) = self.levels.remove(id)
       && let Some(objects) = self.on_level.get_mut(&previous)
     {
@@ -926,9 +990,9 @@ impl ObjectRegistry {
     }
   }
 
-  /// Fills spawned object `id`'s concern tables from its packet.
-  fn fill_concerns(&mut self, id: ObjectId, placed: &SpawnPlacedObject) {
-    let inherited: &AlifeObjectInherited = &placed.object.inherited;
+  /// Fills placed object `id`'s concern tables from its packet.
+  fn fill_concerns(&mut self, id: ObjectId, placement: &Placement) {
+    let inherited: &AlifeObjectInherited = &placement.object.inherited;
 
     if let Some(creature) = inherited.get_creature() {
       self.creatures.insert(

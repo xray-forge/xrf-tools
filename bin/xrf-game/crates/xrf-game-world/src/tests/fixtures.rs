@@ -1,4 +1,4 @@
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
@@ -11,8 +11,8 @@ pub(crate) fn record() -> ObjectRecord {
     position: Vec3::ZERO,
     direction: Vec3::Z,
     game_vertex: None,
+    placement: None,
     story_id: None,
-    spawn_id: SpawnId(0),
     switching: ObjectSwitching::ByDistance,
   }
 }

@@ -11,6 +11,7 @@ pub use crate::graph::graph_level::GraphLevel;
 pub use crate::graph::graph_level_distance::GraphLevelDistance;
 pub use crate::graph::graph_vertex::GraphVertex;
 pub use crate::graph::graph_vertex_id::GraphVertexId;
+pub use crate::graph::level_id::LevelId;
 pub use crate::graph::world_graph::WorldGraph;
 pub use crate::graph::world_graph_builder::WorldGraphBuilder;
 pub use crate::patrol::game_patrol::GamePatrol;

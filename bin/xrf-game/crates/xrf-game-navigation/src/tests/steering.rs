@@ -18,7 +18,7 @@ use crate::tests::fixtures::{LEVEL, World, create};
 const TURN: f32 = 0.025;
 
 fn create_dog(world: &mut World, y: f32) -> ObjectId {
-  let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
+  let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, Vec3::ZERO, *LEVEL);
   let place: ObjectPlace = world.objects.get_place(dog).expect("a place");
 
   world.objects.teleport_to(

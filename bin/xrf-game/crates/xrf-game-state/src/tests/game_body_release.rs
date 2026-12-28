@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_death::BodyReleaseConfig;
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, StoryId};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{LEVEL, player_id, record, state, static_data_mut};
@@ -31,13 +31,8 @@ fn dead(game: &mut GameState, ahead: f32) -> ObjectId {
     .position;
   let body: ObjectId = objects
     .create(
-      record(
-        String::from("dead"),
-        ClsId::AiStlS,
-        standing + Vec3::Z * ahead,
-        SpawnId::NONE,
-      ),
-      Some(LEVEL),
+      record(String::from("dead"), ClsId::AiStlS, standing + Vec3::Z * ahead),
+      Some(*LEVEL),
     )
     .expect("an id");
 
@@ -88,10 +83,10 @@ fn a_body_with_a_story_id_or_kept_by_the_hook_is_never_registered() {
   let kept: ObjectId = dead(&mut game, 300.0);
   let mut record: ObjectRecord = game.world.objects.get_records().get(story).expect("the body").clone();
 
-  record.story_id = Some(7);
+  record.story_id = Some(StoryId::new("quest_body"));
   game.world.objects.release(story);
 
-  let story: ObjectId = game.world.objects.create(record, Some(LEVEL)).expect("an id");
+  let story: ObjectId = game.world.objects.create(record, Some(*LEVEL)).expect("an id");
 
   game.world.objects.set_creature(story, ObjectCreature { health: 0.0 });
   game

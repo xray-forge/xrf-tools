@@ -11,8 +11,8 @@ use xrf_game_presentation::{
   GameWeatherNames, GameWeatherSetArguments, GameWeatherSetCommand, GameWindowInputArguments, GameWindowInputCommand,
 };
 use xrf_game_server::{
-  GamePauseArguments, GamePauseCommand, GameQuitCommand, GameStepArguments, GameStepCommand, GameTimeFactorArguments,
-  GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand,
+  GameObjectReference, GamePauseArguments, GamePauseCommand, GameQuitCommand, GameStepArguments, GameStepCommand,
+  GameTimeFactorArguments, GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand,
 };
 use xrf_game_settings::GameSettings;
 use xrf_game_state::fixtures::fixture_states::player_id;
@@ -143,14 +143,16 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
   let mut played: Played = Played::running(LoopSession::default());
 
   assert!(played.run("inspect").is_failed);
-  assert!(played.run("inspect stalker_3").is_failed);
   assert_eq!(panels(&played.assembly).get_inspected(), None);
 
   let answer: ConsoleAnswer = wait_line(&mut played.ask("inspect 3"));
 
   assert_eq!(answer.lines, ["3 stalker_3: stalker, class AI_STL_S"]);
   assert!(panels(&played.assembly).is_open(DevtoolsPanelKind::Inspector));
-  assert_eq!(panels(&played.assembly).get_inspected(), Some(ObjectId::of_index(3)));
+  assert_eq!(
+    panels(&played.assembly).get_inspected(),
+    Some(&GameObjectReference::Id(ObjectId::of_index(3)))
+  );
 
   let gone: ConsoleAnswer = wait_line(&mut played.ask("inspect 9999"));
 
@@ -158,6 +160,14 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
   assert_eq!(
     gone.lines,
     ["No object 9999: the registry holds none by that id, or let it go"]
+  );
+
+  let unnamed: ConsoleAnswer = wait_line(&mut played.ask("inspect shore.door"));
+
+  assert!(unnamed.is_failed);
+  assert_eq!(
+    unnamed.lines,
+    ["No object 'shore.door': the registry holds none by that placement key or story id, or let it go"]
   );
 }
 

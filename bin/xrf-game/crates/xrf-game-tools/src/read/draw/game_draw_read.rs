@@ -4,6 +4,7 @@ use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
 use xrf_game_alife::AlifeStatus;
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_graph::LevelId;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{IdMap, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_server::{GameCreatureFallsRead, GameCreaturePathsRead, GameRead};
@@ -26,7 +27,7 @@ pub(crate) struct GameDrawRead {
 
 impl GameDrawRead {
   /// Reads the squads on `level`, each with the position of its assigned smart terrain when that is on `level` too.
-  fn read_squads(objects: &ObjectRegistry, level: u8) -> Vec<GameDrawSquad> {
+  fn read_squads(objects: &ObjectRegistry, level: LevelId) -> Vec<GameDrawSquad> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
 
     objects
@@ -48,7 +49,7 @@ impl GameDrawRead {
   }
 
   /// Reads smart terrain positions on `level`.
-  fn read_smarts(objects: &ObjectRegistry, level: u8) -> Vec<Vec3> {
+  fn read_smarts(objects: &ObjectRegistry, level: LevelId) -> Vec<Vec3> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
 
     objects
@@ -67,7 +68,7 @@ impl GameDrawRead {
     objects: &ObjectRegistry,
     status: &AlifeStatus,
     player: ObjectId,
-    level: Option<u8>,
+    level: Option<LevelId>,
   ) -> Option<GameDrawSwitch> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
     let mut switch: GameDrawSwitch = GameDrawSwitch {
@@ -103,7 +104,7 @@ impl GameRead for GameDrawRead {
   fn read(self, stepper: &LoopStepper<GameState>) -> GameDrawReport {
     let state: &GameState = stepper.get_state();
     let objects: &ObjectRegistry = &state.world.objects;
-    let level: Option<u8> = state.level.graph_level;
+    let level: Option<LevelId> = state.level.graph_level;
     let is_drawn = |kind: GameDrawKind| self.kinds.contains(&kind);
     let on_level = |is_asked: bool| level.filter(|_| is_asked);
 

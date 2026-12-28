@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_math::glam::Vec3;
@@ -80,11 +80,11 @@ pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, 
         position: Vec3::ZERO,
         direction: Vec3::Z,
         game_vertex: Some(GraphVertexId::of_index(1)),
+        placement: None,
         story_id: None,
-        spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,
       },
-      Some(0),
+      Some(LevelId::new(0, "shore")),
     )
     .expect("the object is created");
 

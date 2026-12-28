@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_loop::{LoopSystem, LoopTime};
@@ -48,8 +48,8 @@ impl Scene {
           position: Default::default(),
           direction: Default::default(),
           game_vertex: Some(GraphVertexId::of_index(0)),
+          placement: None,
           story_id: None,
-          spawn_id: SpawnId::NONE,
           switching: ObjectSwitching::ByDistance,
         },
         None,

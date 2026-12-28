@@ -77,7 +77,7 @@ fn starts_at_the_patrols_nearest_point_by_straight_distance_walking_at_the_creat
     "stalker",
     ClsId::AiStlS,
     Vec3::new(9.0, 0.0, 1.0),
-    LEVEL,
+    *LEVEL,
   );
 
   assert_eq!(world.follow(stalker, "loop", PatrolRouteType::Continue), Ok(()));
@@ -116,7 +116,7 @@ fn walks_on_to_the_next_point_once_within_ten_centimetres_of_one() {
     "dog",
     ClsId::SmDogS,
     Vec3::new(1.0, 0.0, 0.0),
-    LEVEL,
+    *LEVEL,
   );
 
   assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), Ok(()));
@@ -196,14 +196,14 @@ fn turns_back_at_a_dead_end_under_continue_and_ends_there_under_stop() {
     "dog",
     ClsId::SmDogS,
     Vec3::new(20.0, 0.0, 0.5),
-    LEVEL,
+    *LEVEL,
   );
   let ends: ObjectId = create(
     &mut world.objects,
     "dog",
     ClsId::SmDogS,
     Vec3::new(20.0, 0.0, -0.5),
-    LEVEL,
+    *LEVEL,
   );
 
   assert_eq!(world.follow(back, "line", PatrolRouteType::Continue), Ok(()));
@@ -224,7 +224,7 @@ fn stops_only_at_a_point_no_other_follows() {
   let mut world: World = World::new();
   let start: Vec3 = Vec3::new(19.0, 0.0, 0.0);
   let mut is_stop = |patrol: &str, route_type: PatrolRouteType| -> Option<bool> {
-    let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, LEVEL);
+    let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, *LEVEL);
 
     world.follow(dog, patrol, route_type).ok()?;
     step_until(&mut world, |world| {
@@ -250,7 +250,7 @@ fn ends_the_walk_at_the_only_point_of_a_patrol_with_no_links() {
   assert_eq!(draw(&lone, &route(0, None, PatrolRouteType::Continue), 7, 3, 7), None);
 
   let mut world: World = World::new();
-  let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
+  let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, Vec3::ZERO, *LEVEL);
 
   assert_eq!(world.follow(dog, "lone", PatrolRouteType::Continue), Ok(()));
   step_until(&mut world, |world| !world.stores.routes.contains(dog));
@@ -262,7 +262,7 @@ fn ends_the_walk_at_the_only_point_of_a_patrol_with_no_links() {
 #[test]
 fn stops_a_follow_where_the_creature_stands_and_refuses_a_stop_of_none() {
   let mut world: World = World::new();
-  let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
+  let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, Vec3::ZERO, *LEVEL);
 
   assert_eq!(world.follow(dog, "line", PatrolRouteType::Continue), Ok(()));
 
@@ -291,9 +291,9 @@ fn stops_a_follow_where_the_creature_stands_and_refuses_a_stop_of_none() {
 fn drops_every_layers_rows_of_a_creature_taken_offline_or_released() {
   let mut world: World = World::new();
   let start: Vec3 = Vec3::new(1.0, 0.0, 0.0);
-  let offline: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, LEVEL);
-  let released: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, LEVEL);
-  let kept: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, LEVEL);
+  let offline: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, *LEVEL);
+  let released: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, *LEVEL);
+  let kept: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, *LEVEL);
 
   for id in [offline, released, kept] {
     assert_eq!(world.follow(id, "loop", PatrolRouteType::Continue), Ok(()));
@@ -324,7 +324,7 @@ fn replaces_a_follow_with_a_new_one_starting_again_from_the_nearest_point() {
     "dog",
     ClsId::SmDogS,
     Vec3::new(19.0, 0.0, 0.0),
-    LEVEL,
+    *LEVEL,
   );
 
   assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), Ok(()));
@@ -349,7 +349,7 @@ fn starts_a_follow_anew_after_one_that_failed_at_the_same_point() {
     "dog",
     ClsId::SmDogS,
     Vec3::new(1.0, 0.0, 0.0),
-    LEVEL,
+    *LEVEL,
   );
 
   assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), Ok(()));
@@ -377,7 +377,7 @@ fn walks_on_from_a_point_the_player_stands_on() {
     "dog",
     ClsId::SmDogS,
     Vec3::new(1.0, 0.0, 0.0),
-    LEVEL,
+    *LEVEL,
   );
 
   assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), Ok(()));
@@ -397,7 +397,7 @@ fn waits_at_its_point_while_a_formation_moves_it_and_walks_on_after() {
     "dog",
     ClsId::SmDogS,
     Vec3::new(1.0, 0.0, 0.0),
-    LEVEL,
+    *LEVEL,
   );
 
   assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), Ok(()));

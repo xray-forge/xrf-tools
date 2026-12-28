@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod id;
+pub(crate) mod placement;
 pub(crate) mod record;
 pub(crate) mod registry;
 pub(crate) mod teleport;
@@ -11,6 +12,10 @@ mod tests;
 pub use crate::id::id_map::IdMap;
 pub use crate::id::object_id::ObjectId;
 pub use crate::id::object_table::ObjectTable;
+pub use crate::placement::placement::Placement;
+pub use crate::placement::placement_key::PlacementKey;
+pub use crate::placement::placements::Placements;
+pub use crate::placement::story_id::StoryId;
 pub use crate::record::object_ammo::ObjectAmmo;
 pub use crate::record::object_box::ObjectBox;
 pub use crate::record::object_character::ObjectCharacter;

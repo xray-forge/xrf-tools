@@ -3,7 +3,6 @@ use std::sync::Arc;
 use xray_spawn::ClsId;
 use xrf_game_config::ConfigFile;
 use xrf_game_death::{DeathLoot, DeathLootPlan, DeathLootScene, LootMake};
-use xrf_game_graph::GraphLevel;
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry};
@@ -62,17 +61,11 @@ impl GameState {
       .and_then(|trader| trader.character.as_deref())
       .and_then(|character| self.static_data.characters.find_character(character))
       .and_then(|character| character.get_community());
-    let level: &str = objects
-      .get_level(body)
-      .and_then(|level| {
-        self
-          .static_data
-          .graph
-          .get_levels()
-          .iter()
-          .find(|known: &&GraphLevel| known.id == level)
-      })
-      .map_or("", |level| level.name.as_str());
+    let level: &str = self
+      .static_data
+      .graph
+      .get_level_name(objects.get_level(body))
+      .unwrap_or("");
     let custom_data: Option<Arc<ConfigFile>> = self.caches.get_custom_data(record);
     let mut random: RandomStream = self.world.random.next(Self::DEATH_LOOT_DOMAIN, body, tick);
 

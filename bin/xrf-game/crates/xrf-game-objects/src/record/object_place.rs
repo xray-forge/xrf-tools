@@ -1,4 +1,4 @@
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_math::glam::Vec3;
 
 /// Object place in engine space: position, facing, graph level and game vertex.
@@ -7,8 +7,8 @@ pub struct ObjectPlace {
   pub position: Vec3,
   /// Facing as the spawn's angles in radians (`o_Angle`), heading in `y`.
   pub direction: Vec3,
-  /// Graph level id; `None` off the graph.
-  pub level: Option<u8>,
+  /// Level of the graph; `None` off it.
+  pub level: Option<LevelId>,
   pub game_vertex: Option<GraphVertexId>,
 }
 

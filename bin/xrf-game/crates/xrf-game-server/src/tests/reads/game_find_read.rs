@@ -1,12 +1,12 @@
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, StoryId};
 use xrf_game_state::GameState;
-use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state};
+use xrf_game_state::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, player_id, record, state};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_server::wait_line;
@@ -14,8 +14,6 @@ use crate::read::find::game_find_read::GameFindRead;
 use crate::read::find::game_find_report::GameFindReport;
 use crate::read::game_read::GameRead;
 use crate::tests::fixtures::ServerConsole;
-
-const ELSEWHERE: u8 = 7;
 
 struct Field {
   state: GameState,
@@ -35,36 +33,26 @@ fn field() -> Field {
           String::from("medusa_on_the_bridge"),
           ClsId::Artefact,
           Vec3::new(30.0, 0.0, 0.0),
-          SpawnId(900),
         )
       },
-      Some(LEVEL),
+      Some(*LEVEL),
     )
     .expect("a slot");
   let far: ObjectId = objects
     .create(
-      record(
-        String::from("stalker_far"),
-        ClsId::AiStlS,
-        Vec3::new(0.0, 0.0, 5.0),
-        SpawnId(901),
-      ),
-      Some(ELSEWHERE),
+      record(String::from("stalker_far"), ClsId::AiStlS, Vec3::new(0.0, 0.0, 5.0)),
+      Some(*NEXT_LEVEL),
     )
     .expect("a slot");
   let trader: ObjectId = objects
     .create(
       ObjectRecord {
         section: String::from("zat_trader"),
-        story_id: Some(4242),
-        ..record(
-          String::from("trader"),
-          ClsId::AiStlS,
-          Vec3::new(9.0, 1.0, 9.0),
-          SpawnId(902),
-        )
+        placement: Some(PlacementKey::new(Some("hilltop"), "trader").expect("a key")),
+        story_id: Some(StoryId::new("zat_a2_barman")),
+        ..record(String::from("trader"), ClsId::AiStlS, Vec3::new(9.0, 1.0, 9.0))
       },
-      Some(ELSEWHERE),
+      Some(*NEXT_LEVEL),
     )
     .expect("a slot");
 
@@ -115,11 +103,11 @@ fn finds_by_name_ignoring_case_nearest_the_actor_first() {
   assert_eq!(distances[0], Some(20.0));
   assert_eq!(distances[1], Some(200.0));
   assert_eq!(report.more_matched, 0);
-  assert_eq!(report.actor_level, Some(LEVEL));
+  assert_eq!(report.actor_level.as_deref(), Some("shore"));
 }
 
 #[test]
-fn finds_by_section_class_story_id_and_id() {
+fn finds_by_section_class_placement_key_story_id_and_id() {
   let Field { artefact, trader, .. } = field();
 
   assert_eq!(
@@ -131,15 +119,21 @@ fn finds_by_section_class_story_id_and_id() {
   assert_eq!(
     list_ids(&find(field().state, &artefact.to_string(), 50)),
     [artefact],
-    "by id, which no name, section, class or story id holds"
+    "by id, which no name, section, class, key or story id holds"
   );
 
-  let told: GameFindReport = find(field().state, "4242", 50);
+  let told: GameFindReport = find(field().state, "A2_barman", 50);
 
   assert_eq!(list_ids(&told), [trader], "by story id");
-  assert_eq!(told.rows[0].level, Some(ELSEWHERE));
+  assert_eq!(
+    list_ids(&find(field().state, "hilltop.trader", 50)),
+    [trader],
+    "by placement key"
+  );
+  assert_eq!(told.rows[0].level.as_deref(), Some("hilltop"));
+  assert_eq!(told.rows[0].placement.as_deref(), Some("hilltop.trader"));
   assert!(!told.rows[0].is_on_actor_level && told.rows[0].distance_m.is_none());
-  assert_eq!(told.rows[0].story_id, Some(4242));
+  assert_eq!(told.rows[0].story_id.as_deref(), Some("zat_a2_barman"));
   assert_eq!(told.rows[0].class, "AI_STL_S");
   assert!(find(field().state, "no_such_thing", 50).rows.is_empty());
 }
@@ -217,6 +211,7 @@ fn writes_the_report_in_camel_case_every_field_present_positions_and_distances_i
       "isOnline",
       "level",
       "name",
+      "placement",
       "positionM",
       "section",
       "storyId"
@@ -225,8 +220,8 @@ fn writes_the_report_in_camel_case_every_field_present_positions_and_distances_i
   assert_eq!(keys(near), keys(elsewhere), "the same fields on another level");
   assert!(elsewhere["distanceM"].is_null() && near["storyId"].is_null());
   assert_eq!(elsewhere["positionM"], json!([9.0, 1.0, 9.0]));
-  assert_eq!(elsewhere["storyId"], 4242);
-  assert_eq!(report["actorLevel"], LEVEL);
+  assert_eq!(elsewhere["storyId"], "zat_a2_barman");
+  assert_eq!(report["actorLevel"], "shore");
 }
 
 #[test]

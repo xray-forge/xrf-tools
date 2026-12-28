@@ -66,8 +66,10 @@ fn reads_every_declared_reads_arguments_back_through_its_signature() {
     });
   }
 
-  for object_id in [0, CommandKind::MOST_WHOLE.unsigned_abs()] {
-    read_back::<GameControlObjectRead>(&GameControlObjectArguments { object_id });
+  for object in ["57", "zaton.zat_b7_door"] {
+    read_back::<GameControlObjectRead>(&GameControlObjectArguments {
+      object: String::from(object),
+    });
   }
 
   for voices in [None, Some(0), Some(200)] {
@@ -186,8 +188,8 @@ fn refuses_a_value_past_its_bound_and_takes_one_at_it() {
     ),
     (
       "object",
-      json!({ "object_id": 9_007_199_254_740_992_u64 }),
-      "object_id is 9007199254740992, past its bounds 0 to 9007199254740991",
+      json!({ "object": "x".repeat(129) }),
+      "object is 129 characters, past the 128 it takes",
     ),
   ] {
     assert_eq!(

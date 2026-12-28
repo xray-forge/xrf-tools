@@ -5,7 +5,7 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer};
 use xrf_game_script::LogicSource;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
-use xrf_game_state::fixtures::fixture_states::{STEP, squad_state, state, static_data_mut, world_command};
+use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STEP, squad_state, state, static_data_mut, world_command};
 use xrf_game_state::{GameDefinitions, GameSaved, GameState, GameStateDigest, GameWorldCommand};
 
 use crate::fixtures::fixture_saves::save_context;
@@ -75,7 +75,7 @@ fn refuses_a_body_leaving_the_running_game_and_its_caches_as_they_were() {
   let mut elsewhere: GameSaveSnapshot = snapshot;
 
   misread.digest ^= 1;
-  elsewhere.saved.level.graph_level = Some(elsewhere.saved.level.graph_level.map_or(1, |level| level + 1));
+  elsewhere.saved.level.graph_level = Some(*NEXT_LEVEL);
 
   let elsewhere_header: SaveHeader = elsewhere.create_header(&context, &name, 0);
   let elsewhere_body: Vec<u8> = elsewhere.saved.encode(&context.get_keys()).expect("a save");

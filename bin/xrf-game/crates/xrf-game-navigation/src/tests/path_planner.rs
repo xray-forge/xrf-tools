@@ -15,7 +15,7 @@ use crate::planning::path_request::PathRequest;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, draw_ground, walk_to};
 
 fn dog(world: &mut World, position: Vec3) -> ObjectId {
-  create(&mut world.objects, "dog", ClsId::SmDogS, position, LEVEL)
+  create(&mut world.objects, "dog", ClsId::SmDogS, position, *LEVEL)
 }
 
 fn list_waiting(world: &World, dogs: &[ObjectId]) -> Vec<ObjectId> {

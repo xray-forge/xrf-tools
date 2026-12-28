@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::{HashMap, OrderedMap};
 use xrf_game_contract::{Difficulty, Shot, SoundCue, SoundKind, ViewState, WeaponCommand};
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_world::{Online, RandomStreams, Store};
@@ -275,11 +275,11 @@ impl Scene {
           position: Default::default(),
           direction: Default::default(),
           game_vertex: Some(GraphVertexId::of_index(0)),
+          placement: None,
           story_id: None,
-          spawn_id: SpawnId::NONE,
           switching: ObjectSwitching::ByDistance,
         },
-        Some(0),
+        Some(LevelId::new(0, "shore")),
       )
       .expect("created")
   }

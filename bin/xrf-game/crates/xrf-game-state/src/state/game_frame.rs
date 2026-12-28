@@ -1,4 +1,5 @@
 use xrf_game_contract::{MovementInputState, ViewState};
+use xrf_game_graph::LevelId;
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{MovementCamera, MovementMode, WalkPace, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
@@ -58,7 +59,7 @@ pub struct GameFrame {
   /// presentation show the new level.
   pub level_entered: u32,
   /// Game graph level played; `None` when the graph has no vertices on it.
-  pub graph_level: Option<u8>,
+  pub graph_level: Option<LevelId>,
   /// Player object, controlled by presentation's keys and windows.
   pub player: ObjectId,
   /// Drawn firearm with its motion and dispersion; `None` with empty hands or another item in them.

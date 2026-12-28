@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_state::GameState;
@@ -14,7 +14,7 @@ use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_read::GameRead;
 
 fn create(objects: &mut ObjectRegistry, record: ObjectRecord) -> ObjectId {
-  objects.create(record, Some(LEVEL)).expect("a free slot")
+  objects.create(record, Some(*LEVEL)).expect("a free slot")
 }
 
 /// Stalkers stand every 20 m along `+z`. The squad's members stand 30 m and 50 m along `+x`, its own record far off.
@@ -23,33 +23,20 @@ fn stepped_field() -> LoopStepper<GameState> {
   let objects: &mut ObjectRegistry = &mut field.world.objects;
   let smart: ObjectId = create(
     objects,
-    record(
-      String::from("zat_smart"),
-      ClsId::AiStlS,
-      Vec3::new(5_000.0, 0.0, 0.0),
-      SpawnId(900),
-    ),
+    record(String::from("zat_smart"), ClsId::AiStlS, Vec3::new(5_000.0, 0.0, 0.0)),
   );
   let squad: ObjectId = create(
     objects,
     ObjectRecord {
       switching: ObjectSwitching::Group,
-      ..record(
-        String::from("zat_squad"),
-        ClsId::AiStlS,
-        Vec3::new(4_000.0, 0.0, 0.0),
-        SpawnId(901),
-      )
+      ..record(String::from("zat_squad"), ClsId::AiStlS, Vec3::new(4_000.0, 0.0, 0.0))
     },
   );
 
-  for (name, x, spawn_id) in [
-    ("zat_member_a", 30.0, SpawnId(902)),
-    ("zat_member_b", 50.0, SpawnId(903)),
-  ] {
+  for (name, x) in [("zat_member_a", 30.0), ("zat_member_b", 50.0)] {
     let member: ObjectId = create(
       objects,
-      record(String::from(name), ClsId::AiStlS, Vec3::new(x, 0.0, 0.0), spawn_id),
+      record(String::from(name), ClsId::AiStlS, Vec3::new(x, 0.0, 0.0)),
     );
 
     assert!(objects.join_group(squad, member));

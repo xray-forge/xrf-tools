@@ -14,5 +14,4 @@ pub(crate) mod game_start;
 pub(crate) mod game_start_characters;
 pub(crate) mod game_start_parts;
 pub(crate) mod game_supplies;
-pub(crate) mod spawn_id_index;
-pub(crate) mod spawned_custom_data;
+pub(crate) mod placed_custom_data;

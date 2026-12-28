@@ -5,7 +5,8 @@ use std::time::Duration;
 
 use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
+use xrf_game_graph::LevelId;
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, StoryId, TeleportCause};
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_math::glam::Vec3;
 
@@ -130,10 +131,10 @@ fn keeps_a_body_with_a_story_id_or_a_kept_item() {
   let story: ObjectId = objects
     .create(
       ObjectRecord {
-        story_id: Some(7),
+        story_id: Some(StoryId::new("quest_body")),
         ..objects.get_records().get(plain).expect("the plain body").clone()
       },
-      Some(0),
+      Some(LevelId::new(0, "shore")),
     )
     .expect("the story body is created");
 

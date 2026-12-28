@@ -1,11 +1,11 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
-use xrf_game_graph::GraphVertexId;
+use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, LoopSession, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementError, MovementInput, WalkMode, WalkStance};
 use xrf_game_objects::{
@@ -187,7 +187,7 @@ fn releases_an_object_from_every_table_of_the_state() {
   assert!(objects.get_records().get(released).is_none());
   assert!(!objects.is_online(released));
   assert_eq!(objects.get_teleports(released).count, 0);
-  assert!(!objects.get_level_objects(LEVEL).any(|id| id == released));
+  assert!(!objects.get_level_objects(*LEVEL).any(|id| id == released));
 }
 
 #[test]
@@ -396,7 +396,7 @@ fn steps_a_recorded_session_to_the_same_frames_and_state_every_time() {
 
 struct Seen {
   tick: u64,
-  graph_level: Option<u8>,
+  graph_level: Option<LevelId>,
   camera: MovementCamera,
   objects: usize,
   elapsed: u64,
@@ -449,13 +449,13 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
   assert!(
     game_loop
       .send(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
-        Some(NEXT_LEVEL),
+        Some(*NEXT_LEVEL),
         None
       )))))
       .is_ok()
   );
 
-  let after: Seen = read_until(&game_loop, |seen| seen.graph_level == Some(NEXT_LEVEL));
+  let after: Seen = read_until(&game_loop, |seen| seen.graph_level == Some(*NEXT_LEVEL));
 
   // The level and the player's place are new; the game and its time go on.
   assert_eq!(
@@ -468,7 +468,7 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
 
   let later: Seen = read_until(&game_loop, |seen| seen.tick > after.tick + 5);
 
-  assert_eq!(later.graph_level, Some(NEXT_LEVEL));
+  assert_eq!(later.graph_level, Some(*NEXT_LEVEL));
 }
 
 #[test]
@@ -487,7 +487,7 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
 
   stepper
     .step([world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
-      Some(NEXT_LEVEL),
+      Some(*NEXT_LEVEL),
       None,
     ))))])
     .expect("a step");
@@ -500,11 +500,11 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   // On the arrival vertex's level point, with zero angles.
   assert_eq!(
     (place.level, place.game_vertex),
-    (Some(NEXT_LEVEL), Some(GraphVertexId::of_index(1)))
+    (Some(*NEXT_LEVEL), Some(GraphVertexId::of_index(1)))
   );
   assert_eq!(place.direction, Vec3::ZERO);
-  assert!(holds_player(objects, NEXT_LEVEL));
-  assert!(!holds_player(objects, LEVEL));
+  assert!(holds_player(objects, *NEXT_LEVEL));
+  assert!(!holds_player(objects, *LEVEL));
   // A presented game turns its control rotation to this heading (`GameServerEntered::heading`).
   assert_eq!(state.get_player_heading(), GameState::ARRIVAL_HEADING);
   assert_eq!(entered.state.camera.get_heading(), GameState::ARRIVAL_HEADING);
@@ -518,7 +518,7 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   assert_eq!(GameFrame::find_teleport(&before, &entered), Some(TeleportKind::Cut));
   assert_eq!(
     (entered.state.level_entered, entered.state.graph_level),
-    (before.state.level_entered + 1, Some(NEXT_LEVEL))
+    (before.state.level_entered + 1, Some(*NEXT_LEVEL))
   );
 }
 
@@ -526,21 +526,21 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
 fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_enters() {
   let mut game: GameState = travel_state();
   let objects: &mut ObjectRegistry = &mut game.world.objects;
-  let mut place = |name: &str, switching: ObjectSwitching, position: Vec3, level: u8| {
+  let mut place = |name: &str, switching: ObjectSwitching, position: Vec3, level: LevelId| {
     objects
       .create(
         ObjectRecord {
           switching,
-          ..record(String::from(name), ClsId::AiStlS, position, SpawnId(0))
+          ..record(String::from(name), ClsId::AiStlS, position)
         },
         Some(level),
       )
       .expect("a free slot")
   };
   // Distance never takes the first offline, and it is on the old level.
-  let window: ObjectId = place("window", ObjectSwitching::AlwaysOnline, Vec3::ZERO, LEVEL);
-  let carried: ObjectId = place("carried", ObjectSwitching::ByDistance, Vec3::ZERO, LEVEL);
-  let near_arrival: ObjectId = place("near_arrival", ObjectSwitching::ByDistance, ARRIVAL, NEXT_LEVEL);
+  let window: ObjectId = place("window", ObjectSwitching::AlwaysOnline, Vec3::ZERO, *LEVEL);
+  let carried: ObjectId = place("carried", ObjectSwitching::ByDistance, Vec3::ZERO, *LEVEL);
+  let near_arrival: ObjectId = place("near_arrival", ObjectSwitching::ByDistance, ARRIVAL, *NEXT_LEVEL);
 
   objects.transfer(carried, Some(player_id()), 0);
 
@@ -566,7 +566,7 @@ fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_ente
   // Entered well before A-Life's next update is due.
   stepper
     .step([world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
-      Some(NEXT_LEVEL),
+      Some(*NEXT_LEVEL),
       None,
     ))))])
     .expect("a step");
@@ -591,10 +591,10 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
   };
 
   let objects: &mut ObjectRegistry = &mut game.world.objects;
-  let mut place = |name: &str, position: Vec3, level: u8, visual: Option<&str>| {
+  let mut place = |name: &str, position: Vec3, level: LevelId, visual: Option<&str>| {
     let class: ClsId = if name == "box" { ClsId::SInvBox } else { ClsId::AiStlS };
     let id: ObjectId = objects
-      .create(record(String::from(name), class, position, SpawnId(0)), Some(level))
+      .create(record(String::from(name), class, position), Some(level))
       .expect("a free slot");
 
     if let Some(visual) = visual {
@@ -603,18 +603,18 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
 
     id
   };
-  let near: ObjectId = place("near", ARRIVAL, NEXT_LEVEL, Some("actors\\stalker"));
-  let held: ObjectId = place("held", ARRIVAL, NEXT_LEVEL, Some("weapons\\ak74"));
-  let still: ObjectId = place("box", ARRIVAL, NEXT_LEVEL, Some("equipments\\box"));
+  let near: ObjectId = place("near", ARRIVAL, *NEXT_LEVEL, Some("actors\\stalker"));
+  let held: ObjectId = place("held", ARRIVAL, *NEXT_LEVEL, Some("weapons\\ak74"));
+  let still: ObjectId = place("box", ARRIVAL, *NEXT_LEVEL, Some("equipments\\box"));
 
   place(
     "far",
     ARRIVAL + Vec3::new(500.0, 0.0, 0.0),
-    NEXT_LEVEL,
+    *NEXT_LEVEL,
     Some("actors\\stalker"),
   );
-  place("unseen", ARRIVAL, NEXT_LEVEL, None);
-  place("left", ARRIVAL, LEVEL, Some("actors\\stalker"));
+  place("unseen", ARRIVAL, *NEXT_LEVEL, None);
+  place("left", ARRIVAL, *LEVEL, Some("actors\\stalker"));
   objects.transfer(held, Some(near), 0);
 
   let arrival: GameArrivalModel = GameArrivalModelRead {
@@ -681,14 +681,14 @@ fn refuses_a_pose_outside_the_physics_world_and_steps_on() {
 
 #[test]
 fn refuses_a_level_the_graph_leads_to_no_vertex_of_keeping_the_level_played() {
-  let refusal = |mut state: GameState, entered: Option<u8>| {
+  let refusal = |mut state: GameState, entered: Option<LevelId>| {
     let LoopOutcome::Refused(error) = state.apply(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
       entered, None,
     ))))) else {
       panic!("the level change was taken");
     };
 
-    assert_eq!(state.level.graph_level, Some(LEVEL), "the level played is kept");
+    assert_eq!(state.level.graph_level, Some(*LEVEL), "the level played is kept");
     assert_eq!(state.level.entered, 0);
 
     error
@@ -701,14 +701,14 @@ fn refuses_a_level_the_graph_leads_to_no_vertex_of_keeping_the_level_played() {
     })
   );
   assert_eq!(
-    refusal(travel_state(), Some(NEXT_LEVEL + 1)),
+    refusal(travel_state(), Some(*SPAWN_LEVEL)),
     GameError::Level(GameLevelError::ArrivalNotFound {
       level: String::from("hilltop")
     })
   );
   // No vertex where the player stands, or none on the played level.
   assert_eq!(
-    refusal(state(), Some(NEXT_LEVEL)),
+    refusal(state(), Some(*NEXT_LEVEL)),
     GameError::Level(GameLevelError::PlayerOffGraph)
   );
 }
@@ -722,7 +722,7 @@ fn replaces_the_navigation_mesh_with_the_level() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
   let enter = |navigation_mesh: Option<Arc<NavigationMesh>>| {
     world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
-      Some(NEXT_LEVEL),
+      Some(*NEXT_LEVEL),
       navigation_mesh,
     ))))
   };
@@ -760,7 +760,7 @@ fn stands_the_player_on_no_level_where_the_graph_holds_none_and_the_switch_rests
   let objects: &ObjectRegistry = &state.world.objects;
 
   assert_eq!(objects.get_level(player_id()), None);
-  assert!(!holds_player(objects, LEVEL) && !holds_player(objects, SPAWN_LEVEL));
+  assert!(!holds_player(objects, *LEVEL) && !holds_player(objects, *SPAWN_LEVEL));
   assert_eq!(state.world.stores.alife.last_switch.tick, None, "the switch rests");
   assert!(objects.get_online().is_empty());
 }

@@ -1,6 +1,6 @@
 //! Online props and living creatures stop the walking player.
 
-use xray_spawn::{ClsId, SpawnId};
+use xray_spawn::ClsId;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_contract::MovementAction;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectVisual};
@@ -20,7 +20,7 @@ fn add(game: &mut GameState, name: &str, class: ClsId, position: Vec3, visual: O
   let id: ObjectId = game
     .world
     .objects
-    .create(record(String::from(name), class, position, SpawnId(900)), Some(LEVEL))
+    .create(record(String::from(name), class, position), Some(*LEVEL))
     .expect("the object created");
 
   if let Some(visual) = visual.and_then(ObjectVisual::of_name) {
@@ -117,8 +117,8 @@ fn stops_the_player_between_two_living_stalkers_closer_than_it_fits() {
         .world
         .objects
         .create(
-          record(String::from(name), ClsId::AiStlS, AHEAD.with_x(aside), SpawnId(900)),
-          Some(LEVEL),
+          record(String::from(name), ClsId::AiStlS, AHEAD.with_x(aside)),
+          Some(*LEVEL),
         )
         .expect("the stalker created");
 

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_graph::WorldGraph;
+use xrf_game_graph::{LevelId, WorldGraph};
 use xrf_game_movement::MovementLadder;
 use xrf_game_server::{GameCreatureFall, GameCreaturePath};
 use xrf_math::glam::Vec3;
@@ -13,7 +13,7 @@ use crate::read::draw::game_draw_switch::GameDrawSwitch;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameDrawReport {
   /// Graph level shown; `None` when the graph has no vertices there.
-  pub(crate) level: Option<u8>,
+  pub(crate) level: Option<LevelId>,
   pub(crate) squads: Vec<GameDrawSquad>,
   /// Smart terrain positions on the shown level.
   pub(crate) smarts: Vec<Vec3>,

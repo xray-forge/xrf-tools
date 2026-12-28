@@ -21,10 +21,9 @@ system: the game state owns it and passes each system what it needs through the 
 
 ## Records
 
-- **`ObjectRecord`** is what every object has: section, class, position and direction, game vertex, story and spawn ids,
-  and whether it may switch online or offline (as X-Ray's `can_switch_online` and `can_switch_offline` decide).
-  `ObjectRecord::of_spawn` reads it once from the spawn, so `xray-spawn`'s packet types stay at that edge. A spawn's
-  level vertex is left out, as the level finds the ground by position.
+- **`ObjectRecord`** is what every object has: section, class, position and direction, game vertex, placement key, story
+  id, and whether it may switch online or offline (as X-Ray's `can_switch_online` and `can_switch_offline` decide).
+  `ObjectRecord::of_placement` reads it once from the placement, so `xray-spawn`'s packet types stay at that edge.
 - **Concern tables** hold data only some objects have, beside the records rather than as record fields:
 
   | Table            | Holds                                                                                                    |
@@ -47,6 +46,20 @@ system: the game state owns it and passes each system what it needs through the 
 - **Relations** are indexed tables, not record fields: each object's level and each level's objects in id order
   (`get_level_objects`, `count_on_level`), and each object's holder and each holder's objects in insertion order
   (`get_parent`, `get_children`). Insertion order is saved, since id order would lose it.
+
+## Placements and names
+
+An `ObjectId` names an object within one game. Two other names hold in every game of one world:
+
+- **`PlacementKey`** is the key of a `Placement`, an object that the world places in a new game: `<level>.<name>`, or
+  the name alone off every level. It is spelled in lowercase with `_` for any character a definition's name may not hold.
+  An object created during play has none.
+- **`StoryId`** is the name that scripts and quests know one object by. It is no placement key: one text may be the key
+  of one object and the story id of another.
+
+`find_by_placement` and `find_by_story_id` look an object up. The registry keeps the index beside the records, drops an
+object's names when it is released, and builds the index again from the records after a load, so a save holds each name
+once. `Placements` refuses a second placement under a key or story id, and `create` an object whose names are taken.
 
 ## Writing
 
@@ -93,17 +106,18 @@ names them: the section and the slot, padded to four digits.
 Records, tables and the registry are `StateSerialize` ([xrf-game-serialization](../xrf-game-serialization/README.md)),
 derived or by hand. `IdMap` and `ObjectTable` write rows in id order, never their stamps, and refuse a save out of
 order, so the same rows always digest the same. Classes are written by config name. After reading, the registry rebuilds
-its level index and reserves every record's slot, so a save without an allocator never hands out a slot already in use.
+its indexes and reserves every record's slot, so a save without an allocator never hands out a slot already in use.
+
+A level is saved by its name. When the world graph changed since the save, `reconcile` gives each object on a changed
+level the vertex nearest to it there, and none to an object whose level is gone.
 
 ## New game
 
-`ObjectRegistry::of_spawn` builds a new game's registry from every readable object in `all.spawn`.
+`ObjectRegistry::of_placements` builds a new game's registry from the `Placements` of its world.
 
-- Spawn packet ids are not object ids: X-Ray assigns ids while creating objects, and nearly every packet in `all.spawn`
-  has the same placeholder. Objects therefore take slots from 0 in spawn order, each record keeps its `spawn_id`, and
-  holders are resolved by spawn id afterwards. Whether X-Ray also uses spawn order is unverified; nothing saved depends
-  on it yet.
-- Concern tables are filled from the same packets, and every object starts offline.
+- Objects take slots from 0 in the order of the placements, and holders are resolved by their keys afterwards, since a
+  holder may come after what it holds.
+- Concern tables are filled from the same placements, and every object starts offline.
 
 ## Checks
 
