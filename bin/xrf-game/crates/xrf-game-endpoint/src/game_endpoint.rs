@@ -45,7 +45,7 @@ pub struct GameEndpoint {
 
 impl GameEndpoint {
   /// Time limit for a connection to send its whole token line.
-  pub(crate) const TOKEN_WAIT: Duration = Duration::from_secs(5);
+  const TOKEN_WAIT: Duration = Duration::from_secs(5);
 
   /// Maximum token line length in bytes; tokens are 32 hex digits.
   const LONGEST_TOKEN: usize = 64;
@@ -82,6 +82,20 @@ impl GameEndpoint {
   ///
   /// Returns an error when the port, attach file or listener thread fails.
   pub fn listen(directory: &Path, described: GameDescribeResult, waker: Waker) -> XrfResult<Self> {
+    Self::listen_with_token_wait(directory, described, waker, Self::TOKEN_WAIT)
+  }
+
+  /// Listens as [`Self::listen`] does, giving each connection `token_wait` to send its token line.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the port, attach file or listener thread fails.
+  pub(crate) fn listen_with_token_wait(
+    directory: &Path,
+    described: GameDescribeResult,
+    waker: Waker,
+    token_wait: Duration,
+  ) -> XrfResult<Self> {
     let digest: GameDescriptionDigest = GameDescriptionDigest::of(&described.description);
     let listener: TcpListener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let attach: GameAttach = GameAttach {
@@ -107,7 +121,7 @@ impl GameEndpoint {
 
     thread::Builder::new()
       .name(String::from("xrf-game-endpoint-listen"))
-      .spawn(move || Self::serve_attached(&listener, &token, &inbox, &driven))?;
+      .spawn(move || Self::serve_attached(&listener, &token, token_wait, &inbox, &driven))?;
 
     log::info!(
       target: GameLaunch::LOG_TARGET,
@@ -242,9 +256,15 @@ impl GameEndpoint {
     }
   }
 
-  /// Accepts one connection at a time while the game takes messages. A connection that sends `token` drives the game
-  /// until it leaves, which the game receives as a message.
-  fn serve_attached(listener: &TcpListener, token: &str, inbox: &GameEndpointInbox, output: &GameEndpointOutput) {
+  /// Accepts one connection at a time while the game takes messages. A connection that sends `token` within
+  /// `token_wait` drives the game until it leaves, which the game receives as a message.
+  fn serve_attached(
+    listener: &TcpListener,
+    token: &str,
+    token_wait: Duration,
+    inbox: &GameEndpointInbox,
+    output: &GameEndpointOutput,
+  ) {
     for stream in listener.incoming() {
       let mut stream: TcpStream = match stream {
         Ok(stream) => stream,
@@ -255,7 +275,7 @@ impl GameEndpoint {
         }
       };
 
-      if Self::read_token(&mut stream, Self::TOKEN_WAIT).as_deref() != Some(token) {
+      if Self::read_token(&mut stream, token_wait).as_deref() != Some(token) {
         log::warn!(target: GameLaunch::LOG_TARGET, "Control endpoint turned away a connection without this run's token");
 
         continue;

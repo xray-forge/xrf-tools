@@ -159,6 +159,51 @@ fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
 }
 
 #[test]
+fn drops_a_silent_connection_once_its_token_wait_runs_out_and_takes_the_next() {
+  let directory: PathBuf = GeneratedResources::path("game/endpoint-silent");
+  let mut endpoint: GameEndpoint = GameEndpoint::listen_with_token_wait(
+    &directory,
+    GameDescribeResult {
+      description: GameDescription::default(),
+      is_development: false,
+    },
+    Waker::noop().clone(),
+    Duration::from_millis(300),
+  )
+  .expect("listening");
+  let attach: GameAttach =
+    serde_json::from_slice(&xrf_fs::read(directory.join(GameAttach::FILE_NAME)).expect("the attach file"))
+      .expect("read");
+  // Kept open and silent, so only its token wait frees the listener.
+  let silent: TcpStream = TcpStream::connect((Ipv4Addr::LOCALHOST, attach.port)).expect("connected");
+  let mut bridge: TcpStream = TcpStream::connect((Ipv4Addr::LOCALHOST, attach.port)).expect("connected");
+
+  writeln!(bridge, "{}\n{{\"id\":\"1\",\"kind\":\"quit\"}}", attach.token).expect("written");
+
+  let deadline: Instant = Instant::now() + Duration::from_secs(20);
+  let message: GameEndpointMessage = loop {
+    match endpoint.take_message() {
+      Some(message) => break message,
+      None if Instant::now() < deadline => thread::sleep(Duration::from_millis(5)),
+      None => panic!("the silent connection still holds the listener"),
+    }
+  };
+
+  assert_eq!(
+    message,
+    GameEndpointMessage::Request(GameRequest {
+      id: String::from("1"),
+      kind: GameRequestKind::Quit,
+    })
+  );
+
+  drop(silent);
+  drop(endpoint);
+
+  let _ = xrf_fs::remove_dir_all(&directory);
+}
+
+#[test]
 fn stops_reading_and_wakes_nobody_once_the_game_takes_no_more_requests() {
   let (sender, receiver) = mpsc::channel::<GameEndpointMessage>();
   let wakes: Arc<CountingWake> = Arc::new(CountingWake::default());

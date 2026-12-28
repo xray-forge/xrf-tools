@@ -149,15 +149,11 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
 
   assert!(is_turned_away, "answered {closed:?}");
 
-  // A silent connection is dropped once its token wait runs out.
-  let silent: TcpStream = TcpStream::connect((Ipv4Addr::LOCALHOST, attach.port)).expect("connected");
-
   // A leaving bridge quits nothing: the next attaches, and the game sees each leave.
   for _ in 0..2 {
     let mut bridge: GameAttached = GameAttached::connect(attach.clone()).expect("attached");
     let response: GameResponse = bridge
       .channel
-      // Waits past the token timeout that a silent connection may hold the listener for.
       .request(
         GameRequestKind::Read {
           name: String::from("status"),
@@ -172,8 +168,6 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
     assert!(matches!(game.take(), GameEndpointMessage::Request(_)));
     assert_eq!(game.take(), GameEndpointMessage::Left);
   }
-
-  drop(silent);
 
   let file: PathBuf = game.file.clone();
 
