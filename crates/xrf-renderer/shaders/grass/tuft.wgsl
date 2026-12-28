@@ -39,37 +39,30 @@ fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share
   return standing + vec3<f32>(lean_wind.x * lean, 0.0, -lean_wind.z * lean);
 }
 
-// Returns a tuft's vertex pushed aside and down by each bender in turn, as Screen Space Shaders' interactive grass does
-// (`deffer_grass.vs`). `height` is metres over the foot before bending.
+// Returns a tuft's vertex pushed aside and down by one bender, as Screen Space Shaders' interactive grass does
+// (`deffer_grass.vs`), which takes them in turn. `height` is metres over the foot before bending, `bending` the wind's
+// of that name, and `place` and `way` the bender's two vectors.
 //
 // A bender with no reach of its own takes the settings' radius and strengths and fades over two metres of height. One
-// with a direction bends only the tufts on that side of it. `is_previous` uses the previous frame's setup and benders.
-fn tuft_bent(wind: GrassWind, point: vec3<f32>, height: f32, is_previous: bool) -> vec3<f32> {
-  var bent: vec3<f32> = point;
-  let setup: vec4<f32> = select(wind.bending, wind.previous_bending, is_previous);
-  let count: u32 = u32(setup.w);
+// with a direction bends only the tufts on that side of it.
+//
+// The caller reads the bender where the wind is bound: indexing the array of a `GrassWind` passed by value copies it
+// whole for every vertex on Vulkan.
+fn tuft_bent(point: vec3<f32>, height: f32, bending: vec4<f32>, place: vec4<f32>, way: vec4<f32>) -> vec3<f32> {
+  let is_fixed: bool = place.w <= 0.0;
+  let reach: f32 = select(place.w, bending.x, is_fixed);
+  let strength: vec2<f32> = way.ww * select(vec2<f32>(1.0), bending.yz, is_fixed);
+  let height_limit: f32 = (1.0 - saturate(abs(point.y - place.y) / select(place.w, 2.0, is_fixed))) * height;
+  let bend: f32 = 1.0 - saturate(distance(point.xz, place.xz) / (reach + 0.001));
+  let away: vec3<f32> = point - place.xyz;
+  let push: vec3<f32> = select(vec3<f32>(0.0), normalize(away), dot(away, away) > 1e-8) * bend;
+  let way_limit: vec3<f32> = select(vec3<f32>(1.0), vec3<f32>(saturate(dot(push, way.xyz) * 5.0)), way.y >= -1.0);
 
-  for (var slot: u32 = 0u; slot < count; slot++) {
-    let place: vec4<f32> = select(wind.benders[slot * 2u], wind.previous_benders[slot * 2u], is_previous);
-    let way: vec4<f32> = select(wind.benders[slot * 2u + 1u], wind.previous_benders[slot * 2u + 1u], is_previous);
-    let is_fixed: bool = place.w <= 0.0;
-    let reach: f32 = select(place.w, setup.x, is_fixed);
-    let strength: vec2<f32> = way.ww * select(vec2<f32>(1.0), setup.yz, is_fixed);
-    let height_limit: f32 = (1.0 - saturate(abs(bent.y - place.y) / select(place.w, 2.0, is_fixed))) * height;
-    let bend: f32 = 1.0 - saturate(distance(bent.xz, place.xz) / (reach + 0.001));
-    let away: vec3<f32> = bent - place.xyz;
-    var push: vec3<f32> = select(vec3<f32>(0.0), normalize(away), dot(away, away) > 1e-8) * bend;
-    let way_limit: vec3<f32> = select(vec3<f32>(1.0), vec3<f32>(saturate(dot(push, way.xyz) * 5.0)), way.y >= -1.0);
-
-    push = vec3<f32>(push.x * way_limit.x, push.y, push.z * way_limit.z);
-    bent = vec3<f32>(
-      bent.x + push.x * 2.0 * strength.x * height_limit,
-      bent.y - bend * 0.6 * strength.y * height_limit * way_limit.y,
-      bent.z + push.z * 2.0 * strength.x * height_limit,
-    );
-  }
-
-  return bent;
+  return vec3<f32>(
+    point.x + push.x * way_limit.x * 2.0 * strength.x * height_limit,
+    point.y - bend * 0.6 * strength.y * height_limit * way_limit.y,
+    point.z + push.z * way_limit.z * 2.0 * strength.x * height_limit,
+  );
 }
 
 // Unpacks an upward ground normal from its stored `x` and `z`, deriving `y`.

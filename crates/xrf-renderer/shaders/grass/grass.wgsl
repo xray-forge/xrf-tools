@@ -57,9 +57,17 @@ fn grass_world(position: vec3<f32>, instance_index: u32, is_previous: bool) -> v
   let stance: TuftStance = tuft_stance(wind, look);
   let standing: vec3<f32> = tuft_standing(place, look.x, stance, position);
   let share: f32 = position.y / max(model.shape.w, 0.0001);
+  let bending: vec4<f32> = select(wind.bending, wind.previous_bending, is_previous);
+  var bent: vec3<f32> = tuft_swayed(wind, standing, place.y, stance.waving, share, is_previous);
 
-  return tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, is_previous), standing.y - place.y,
-    is_previous);
+  for (var slot: u32 = 0u; slot < u32(bending.w); slot++) {
+    let at: vec4<f32> = select(wind.benders[slot * 2u], wind.previous_benders[slot * 2u], is_previous);
+    let way: vec4<f32> = select(wind.benders[slot * 2u + 1u], wind.previous_benders[slot * 2u + 1u], is_previous);
+
+    bent = tuft_bent(bent, standing.y - place.y, bending, at, way);
+  }
+
+  return bent;
 }
 
 @vertex

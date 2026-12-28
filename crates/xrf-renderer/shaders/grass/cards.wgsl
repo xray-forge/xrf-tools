@@ -306,8 +306,13 @@ fn cs_grass_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wor
     let standing: vec3<f32> = tuft_standing(place, card.look.x, stance, position);
     let share: f32 = position.y / max(model.shape.w, 0.0001);
 
-    corners[corner] = tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, false),
-      standing.y - place.y, false);
+    var bent: vec3<f32> = tuft_swayed(wind, standing, place.y, stance.waving, share, false);
+
+    for (var slot: u32 = 0u; slot < u32(wind.bending.w); slot++) {
+      bent = tuft_bent(bent, standing.y - place.y, wind.bending, wind.benders[slot * 2u], wind.benders[slot * 2u + 1u]);
+    }
+
+    corners[corner] = bent;
     coordinates[corner] = vec2<f32>(uvs[vertex * 2u], uvs[vertex * 2u + 1u]);
   }
 
