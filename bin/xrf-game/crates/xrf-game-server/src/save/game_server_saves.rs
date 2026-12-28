@@ -1,8 +1,8 @@
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::thread;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
 use xrf_game_save::{SaveListing, SaveName, SaveRead, SaveStore};
@@ -23,6 +23,8 @@ use crate::save::game_saves_listed::GameSavesListed;
 pub struct GameServerSaves {
   store: SaveStore,
   is_writing: Arc<AtomicBool>,
+  /// Thread of the last save, joined by [`Self::finish_writing`].
+  writer: Mutex<Option<JoinHandle<()>>>,
   revision: Arc<AtomicU64>,
   /// Sender for the load threads, which send the saves they read.
   read_sender: Sender<GameSaveRead>,
@@ -37,6 +39,7 @@ impl GameServerSaves {
     Self {
       store: SaveStore::new(directory),
       is_writing: Arc::new(AtomicBool::new(false)),
+      writer: Mutex::new(None),
       revision: Arc::new(AtomicU64::new(0)),
       read_sender,
       reads,
@@ -52,6 +55,23 @@ impl GameServerSaves {
   /// stale.
   pub fn get_revision(&self) -> u64 {
     self.revision.load(Ordering::Acquire)
+  }
+
+  /// Returns whether a save is being written.
+  pub fn is_writing(&self) -> bool {
+    self.is_writing.load(Ordering::Acquire)
+  }
+
+  /// Waits until the save being written, if any, is on disk or has failed. The game's loop must still run, since the
+  /// save waits for its snapshot.
+  pub(crate) fn finish_writing(&self) {
+    let writer: Option<JoinHandle<()>> = self.writer.lock().unwrap_or_else(PoisonError::into_inner).take();
+
+    if let Some(writer) = writer
+      && writer.join().is_err()
+    {
+      log::error!("The save's thread panicked");
+    }
   }
 
   /// Saves the running `game` as `name`, or as the next quick save, and answers once written. The loop copies its state
@@ -79,7 +99,7 @@ impl GameServerSaves {
     };
     let revision: Arc<AtomicU64> = Arc::clone(&self.revision);
 
-    Self::spawn("game save", move || {
+    let writer: Option<JoinHandle<()>> = Self::spawn("game save", move || {
       let answer: GameSaveAnswer = job.run();
 
       drop(writing);
@@ -91,6 +111,8 @@ impl GameServerSaves {
 
       let _ = reply.send(answer);
     });
+
+    *self.writer.lock().unwrap_or_else(PoisonError::into_inner) = writer;
 
     answer
   }
@@ -150,12 +172,14 @@ impl GameServerSaves {
     });
   }
 
-  /// Runs `work` on a thread named `name`. When the thread does not start, the error is logged and `work` is dropped
-  /// with its reply channel, so the caller gets no answer.
-  fn spawn(name: &str, work: impl FnOnce() + Send + 'static) {
-    if let Err(error) = thread::Builder::new().name(name.to_owned()).spawn(work) {
-      log::error!("The {name} thread did not start: {error}");
-    }
+  /// Runs `work` on a thread named `name` and returns its handle. When the thread does not start, the error is logged
+  /// and `work` is dropped with its reply channel, so the caller gets no answer.
+  fn spawn(name: &str, work: impl FnOnce() + Send + 'static) -> Option<JoinHandle<()>> {
+    thread::Builder::new()
+      .name(name.to_owned())
+      .spawn(work)
+      .inspect_err(|error| log::error!("The {name} thread did not start: {error}"))
+      .ok()
   }
 
   /// Reads the save `name` of `store`, or the last one written, and keeps `reply` with it.

@@ -216,6 +216,9 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Stops the running or loading game, joins its loop and sends a `Stopped` notice. Does nothing with no game. A
   /// stopped load finishes on its thread and its result is discarded; an unfinished restore replies that it was
   /// abandoned.
+  ///
+  /// A save of the game still being written is waited for first, since it needs the loop's snapshot and the view's
+  /// frame.
   pub fn stop(&mut self) {
     let load: Option<GameLoad<P>> = self.load.take();
     let is_loading: bool = load.is_some();
@@ -229,6 +232,10 @@ impl<P: GameLoadParts> GameServer<P> {
 
     match self.simulation.take() {
       Some(simulation) => {
+        if let Some(saves) = &self.saves {
+          saves.finish_writing();
+        }
+
         drop(simulation);
         log::info!("Game stopped");
       }
