@@ -96,6 +96,40 @@ fn stages_every_level_and_layer_of_a_texture_whose_rows_are_shorter_than_the_ali
   }
 }
 
+// Two layers of nine megabytes: the second starts in the first staging page and ends in the next.
+#[test]
+fn stages_a_texture_larger_than_a_staging_page() {
+  let Some(context) = create_test_context("to stage textures on") else {
+    return;
+  };
+  let (width, height): (u32, u32) = (2048, 1152);
+  let texture: DecodedTexture = DecodedTexture {
+    format: wgpu::TextureFormat::Rgba8Unorm,
+    width,
+    height,
+    layers: 2,
+    is_volume: false,
+    levels: vec![bytemuck::cast_slice(&(0..width * height * 2).collect::<Vec<u32>>()).to_vec()],
+    layout: String::from("test"),
+    is_expanded: false,
+  };
+  let staged: StagedTexture = texture
+    .stage_layers(
+      &UploadContext::new(&context.device),
+      "staged",
+      2,
+      wgpu::TextureUsages::COPY_SRC,
+    )
+    .expect("the texture stages");
+  let gpu: wgpu::Texture = staged.get_texture().clone();
+  let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
+
+  staged.record(&mut encoder);
+  context.queue.submit([encoder.finish()]);
+
+  assert!(read_level(&context, &gpu, 0, (width, height)) == texture.levels[0]);
+}
+
 /// A refused texture stands in for one without memory; either would invalidate every texture bound beside it.
 #[test]
 fn refuses_a_texture_the_gpu_cannot_make() {

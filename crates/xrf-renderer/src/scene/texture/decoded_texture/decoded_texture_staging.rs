@@ -1,12 +1,12 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_core::{GpuErrorScopes, StagingBuffer, UploadContext};
+use xrf_renderer_core::{GpuErrorScopes, StagedLane, StagedLanes, StagingLane, UploadContext};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::staged_level::StagedLevel;
 use crate::scene::texture::staged_texture::StagedTexture;
 
 impl DecodedTexture {
-  /// Creates a GPU texture of its first `layers` with `usage`, and writes every level into a staging buffer, with rows
+  /// Creates a GPU texture of its first `layers` with `usage`, and writes every level into staging buffers, with rows
   /// padded to the copy alignment, for a frame to copy.
   ///
   /// Safe on any thread, since it does not lock the queue while copying.
@@ -40,49 +40,47 @@ impl DecodedTexture {
     });
     let (block_width, block_height) = self.format.block_dimensions();
     let block_bytes: u32 = self.format.block_copy_size(None).unwrap_or(4);
-    let mut levels: Vec<StagedLevel> = Vec::with_capacity(self.levels.len());
-    let mut offset: u64 = 0;
+    let mut levels: Vec<StagedLevel> = Vec::with_capacity(self.levels.len() * layers as usize);
+    let mut lanes: Vec<StagingLane<'_>> = Vec::with_capacity(levels.capacity());
 
-    for level in 0..self.levels.len() as u32 {
+    for (mip_level, bytes) in (0..).zip(&self.levels) {
       let physical: wgpu::Extent3d = size
-        .mip_level_size(level, wgpu::TextureDimension::D2)
+        .mip_level_size(mip_level, wgpu::TextureDimension::D2)
         .physical_size(self.format);
-      let tight: u32 = physical.width / block_width * block_bytes;
-      let bytes_per_row: u32 = tight.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
-      let rows_per_image: u32 = physical.height / block_height;
+      let row: u32 = physical.width / block_width * block_bytes;
+      let bytes_per_row: u32 = row.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+      let layer_bytes: usize = (row * (physical.height / block_height)) as usize;
 
-      levels.push(StagedLevel {
-        mip_level: level,
-        offset,
-        bytes_per_row,
-        rows_per_image,
-        extent: wgpu::Extent3d {
-          depth_or_array_layers: layers,
-          ..physical
-        },
-      });
-      offset += u64::from(bytes_per_row) * u64::from(rows_per_image) * u64::from(layers);
+      // A level holds each layer's rows in turn; only the first `layers` are read.
+      for (layer, bytes) in (0..layers).zip(bytes.chunks_exact(layer_bytes)) {
+        levels.push(StagedLevel {
+          mip_level,
+          layer,
+          width: physical.width,
+          rows: StagedLane::default(),
+          bytes_per_row,
+        });
+        lanes.push(StagingLane {
+          bytes,
+          size: u64::from(row),
+          stride: u64::from(bytes_per_row),
+        });
+      }
     }
 
-    let staging: XrfResult<StagingBuffer> = uploads.stage(label, offset, |mapped| {
-      for (staged, bytes) in levels.iter().zip(&self.levels) {
-        let tight: usize = (staged.extent.width / block_width * block_bytes) as usize;
-        let rows: usize = (staged.rows_per_image * layers) as usize;
-
-        // A level holds each layer's rows in turn; only the first `layers` are read.
-        for (row, source) in bytes.chunks_exact(tight).take(rows).enumerate() {
-          let start: usize = staged.offset as usize + row * staged.bytes_per_row as usize;
-
-          mapped.slice(start..start + tight).copy_from_slice(source);
-        }
-      }
-    });
+    let staged: XrfResult<StagedLanes> = uploads.stage_lanes(label, &lanes);
 
     // Reported first, since it names the cause, unlike a failed buffer write.
     if let Some(error) = scopes.pop() {
       return Err(XrfError::internal(format!("The GPU refused it: {error}")));
     }
 
-    Ok(StagedTexture::new(texture, staging?, levels))
+    let StagedLanes { pages, lanes } = staged?;
+
+    for (level, rows) in levels.iter_mut().zip(lanes) {
+      level.rows = rows;
+    }
+
+    Ok(StagedTexture::new(texture, pages, levels))
   }
 }

@@ -3,7 +3,13 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use xrf_error::XrfResult;
 
 use crate::alloc::buffer_init::BufferInit;
+use crate::alloc::staged_lane::StagedLane;
+use crate::alloc::staged_lanes::StagedLanes;
+use crate::alloc::staged_piece::StagedPiece;
 use crate::alloc::staging_buffer::StagingBuffer;
+use crate::alloc::staging_lane::StagingLane;
+use crate::alloc::staging_page::StagingPage;
+use crate::alloc::staging_page_part::StagingPagePart;
 use crate::alloc::staging_pool::StagingPool;
 
 /// Device for loader threads, which stage uploads in reused buffers and make GPU resources one at a time.
@@ -48,7 +54,12 @@ impl UploadContext {
   /// # Errors
   ///
   /// Returns an error when the device is lost or cannot make the buffer.
-  pub fn stage(&self, label: &str, size: u64, fill: impl FnOnce(&mut wgpu::BufferViewMut)) -> XrfResult<StagingBuffer> {
+  pub(super) fn stage(
+    &self,
+    label: &str,
+    size: u64,
+    fill: impl FnOnce(&mut wgpu::BufferViewMut),
+  ) -> XrfResult<StagingBuffer> {
     let buffer: wgpu::Buffer = self.staging.take(size).unwrap_or_else(|| {
       let capacity: u64 = StagingPool::get_capacity(size);
       let _turn: MutexGuard<'_, ()> = self.take_turn();
@@ -65,6 +76,54 @@ impl UploadContext {
     let filled: Result<(), wgpu::MapRangeError> = BufferInit::fill(&buffer, size, fill);
 
     BufferInit::check(buffer, filled, label).map(|buffer| StagingBuffer::new(buffer, Arc::clone(&self.staging)))
+  }
+
+  /// Stages `lanes` in as many buffers of a page's size as they need, for copies recorded later. Data of any size goes
+  /// up so without a large buffer, which holds the render thread up while it is made and freed.
+  ///
+  /// `label` names the upload in errors.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the device is lost or cannot make a buffer.
+  pub fn stage_lanes(&self, label: &str, lanes: &[StagingLane<'_>]) -> XrfResult<StagedLanes> {
+    let mut staged: StagedLanes = StagedLanes {
+      pages: Vec::new(),
+      lanes: vec![StagedLane::default(); lanes.len()],
+    };
+
+    for StagingPage { size, parts } in StagingPage::lay(lanes, StagingPool::PAGE) {
+      let page: StagingBuffer = self.stage(label, size, |mapped| {
+        for part in &parts {
+          let lane: &StagingLane<'_> = &lanes[part.lane];
+          let [start, end]: [usize; 2] = [part.offset, part.offset + part.count * lane.stride].map(|at| at as usize);
+
+          lane.write(part.first, part.count, mapped.slice(start..end));
+        }
+      })?;
+
+      for StagingPagePart {
+        lane,
+        offset,
+        first,
+        count,
+      } in parts
+      {
+        let lane: &mut StagedLane = &mut staged.lanes[lane];
+
+        lane.count += count as u32;
+        lane.pieces.push(StagedPiece {
+          buffer: page.get_buffer().clone(),
+          offset,
+          first: first as u32,
+          count: count as u32,
+        });
+      }
+
+      staged.pages.push(page);
+    }
+
+    Ok(staged)
   }
 
   fn take_turn(&self) -> MutexGuard<'_, ()> {

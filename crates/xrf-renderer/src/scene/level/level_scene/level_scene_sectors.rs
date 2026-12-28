@@ -93,7 +93,7 @@ impl LevelScene {
 
     let StaticStagedSector {
       records,
-      staging,
+      pages,
       structures,
       bytes,
     } = sector;
@@ -106,7 +106,7 @@ impl LevelScene {
           handle,
           bytes,
           placed,
-          geometry: staging,
+          geometry: pages,
           structures,
           reservation,
         },
@@ -127,7 +127,7 @@ impl LevelScene {
       reservation,
       ..
     }: LevelPlacedSector,
-    staged: XrfResult<Option<StaticStagedRecords>>,
+    staged: XrfResult<StaticStagedRecords>,
   ) {
     xrf_profiler::scope!("add sector");
 
@@ -136,8 +136,8 @@ impl LevelScene {
     let added: XrfResult = self.statics.add_sector(context.encoder, handle, placed, staged);
 
     // The frame's encoder is submitted after the scene flushes the sector's copies.
-    if let Some(geometry) = geometry {
-      geometry.recall(context.encoder);
+    for page in geometry {
+      page.recall(context.encoder);
     }
 
     drop(reservation);

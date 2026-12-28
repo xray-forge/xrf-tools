@@ -11,6 +11,6 @@ pub(crate) struct LevelStagedSector {
   /// Pack bytes, counted in the staging backlog until the sector is taken.
   pub bytes: u64,
   pub staged: XrfResult<StaticStagedSector>,
-  /// Reservation of the staging buffer's bytes in the loads' budget, held until the scene adds the sector.
+  /// Reservation of its staging buffers' bytes in the loads' budget, held until the scene adds the sector.
   pub reservation: StagingReservation,
 }

@@ -4,6 +4,7 @@ use xrf_renderer_contract::read_pods;
 use xrf_visual::SectorImpostors;
 
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
+use crate::scene::static_scene::geometry::static_impostor_corner::StaticImpostorCorner;
 use crate::scene::static_scene::item::sector::static_sector_builder::StaticSectorBuilder;
 
 /// Surface of an impostor, by its number in the sector, and its shader table entry.
@@ -60,18 +61,16 @@ impl StaticSectorBuilder<'_> {
         _pad: [0; 2],
       });
 
-      for corner in &corners[index * StaticImpostor::CORNERS..][..StaticImpostor::CORNERS] {
-        // Position, atlas coordinate, then the hemisphere and sun terms.
-        self
-          .writer
-          .corners
-          .push(Vec4::new(corner[0], corner[1], corner[2], corner[5]));
-        self
-          .writer
-          .corners
-          .push(Vec4::new(corner[3], corner[4], corner[6], 0.0));
-      }
+      let corners: &[[f32; SectorImpostors::FLOATS_PER_CORNER]] = &corners[index * StaticImpostor::CORNERS..];
 
+      self.writer.corners.push(std::array::from_fn(|corner| {
+        let [x, y, z, atlas_u, atlas_v, hemi, sun, _] = corners[corner];
+
+        StaticImpostorCorner {
+          position: Vec4::new(x, y, z, hemi),
+          shading: Vec4::new(atlas_u, atlas_v, sun, 0.0),
+        }
+      }));
       self.writer.impostor_shaders.push(dressing.map_or(0, |it| it.shader));
     }
   }

@@ -2,10 +2,13 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Weak};
 
 use xrf_collections::HashMap;
+use xrf_error::{XrfError, XrfResult};
 use xrf_renderer_contract::{RenderAssetSource, RenderSky, WeatherTextureKind, get_texture_name};
+use xrf_renderer_core::UploadContext;
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
+use crate::scene::texture::staged_texture::StagedTexture;
 use crate::scene::texture::weather_texture_upload::WeatherTextureUpload;
 use crate::scene::texture::weather_textures::WeatherTextures;
 
@@ -18,12 +21,19 @@ const PLACEHOLDER_VOLUME: [u8; 4] = [128, 128, 128, 128];
 /// Colour of a sky cube until its file is uploaded: the mean of `default_clear`'s noon irradiance.
 const PLACEHOLDER_SKY: [u8; 4] = [128, 130, 140, 255];
 
-/// Result of a texture load, sent from a loader thread, with the texture's scope, reference and load number.
+/// Result of a texture load, sent from a loader thread, with the texture's scope, reference and load number. The
+/// texture is `None` where there is no file, or none that can be drawn.
 struct SkyTextureLoad {
   scope: String,
   reference: String,
   number: u64,
-  texture: Result<Option<DecodedTexture>, String>,
+  texture: Option<SkyTextureStaged>,
+}
+
+/// Texture a loader thread staged, and the view its kind is drawn with.
+struct SkyTextureStaged {
+  texture: StagedTexture,
+  view: wgpu::TextureView,
 }
 
 /// Weather texture: its view once uploaded, its load state and its sources.
@@ -75,11 +85,14 @@ pub(crate) struct WeatherTextureCache {
   /// Uploads so far, which number each upload.
   uploads: u64,
   workers: LoadWorkers,
+  /// Creates and stages the textures on the loader threads.
+  staging: UploadContext,
 }
 
 impl WeatherTextureCache {
-  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, workers: &LoadWorkers) -> Self {
+  pub(crate) fn new(queue: &wgpu::Queue, workers: &LoadWorkers, staging: &UploadContext) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
+    let device: &wgpu::Device = staging.get_device();
 
     Self {
       entries: HashMap::new(),
@@ -104,6 +117,7 @@ impl WeatherTextureCache {
       loads: 0,
       uploads: 0,
       workers: workers.clone(),
+      staging: staging.clone(),
     }
   }
 
@@ -185,27 +199,23 @@ impl WeatherTextureCache {
   /// Loads an entry's texture on a loader thread, replacing any load still running for it.
   fn load(&mut self, reference: &str, source: &Arc<dyn RenderAssetSource>) {
     let (sender, source, reference) = (self.sender.clone(), Arc::clone(source), reference.to_owned());
-    let scope: String = source.get_texture_scope(&reference).to_owned();
+    let (scope, number): (String, u64) = (source.get_texture_scope(&reference).to_owned(), self.loads + 1);
+    let Some(entry) = self.get_entry_mut(&scope, &reference) else {
+      return;
+    };
+    let kind: WeatherTextureKind = entry.kind;
 
-    self.loads += 1;
+    entry.asked = number;
+    self.loads = number;
 
-    let number: u64 = self.loads;
-
-    if let Some(entry) = self.get_entry_mut(&scope, &reference) {
-      entry.asked = number;
-    }
+    let staging: UploadContext = self.staging.clone();
 
     self.workers.submit(LoadPriority::Normal, move || {
       xrf_profiler::scope!("load weather texture");
 
-      let texture: Result<Option<DecodedTexture>, String> = source
-        .read_texture(&reference)
-        .and_then(|bytes| bytes.map(|bytes| DecodedTexture::from_dds(&bytes)).transpose())
-        .map_err(|error| error.to_string());
-
-      if let Err(error) = &texture {
-        log::warn!("Weather texture '{reference}' cannot be drawn: {error}");
-      }
+      let texture: Option<SkyTextureStaged> = Self::stage(&staging, source.as_ref(), &reference, kind)
+        .inspect_err(|error| log::warn!("Weather texture '{reference}' cannot be drawn: {error}"))
+        .unwrap_or_default();
 
       let _ = sender.send(SkyTextureLoad {
         scope,
@@ -214,6 +224,41 @@ impl WeatherTextureCache {
         texture,
       });
     });
+  }
+
+  /// Reads a texture and stages it, or returns `None` when it has no file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read or decoded, is not of the `kind` it is drawn as, or the device
+  /// cannot hold it.
+  fn stage(
+    staging: &UploadContext,
+    source: &dyn RenderAssetSource,
+    reference: &str,
+    kind: WeatherTextureKind,
+  ) -> XrfResult<Option<SkyTextureStaged>> {
+    let Some(bytes) = source.read_texture(reference)? else {
+      return Ok(None);
+    };
+    let decoded: DecodedTexture = DecodedTexture::from_dds(&bytes)?;
+
+    if !decoded.is_within(&staging.get_device().limits()) {
+      return Err(XrfError::invalid("it is larger than the device holds"));
+    }
+
+    if !Self::is_kind(&decoded, kind) {
+      return Err(XrfError::invalid("it is not the kind it is drawn as"));
+    }
+
+    let texture: StagedTexture =
+      decoded.stage_layers(staging, reference, decoded.layers, wgpu::TextureUsages::empty())?;
+    let view: wgpu::TextureView = texture.get_texture().create_view(&wgpu::TextureViewDescriptor {
+      dimension: Some(decoded.get_view_dimension()),
+      ..Default::default()
+    });
+
+    Ok(Some(SkyTextureStaged { texture, view }))
   }
 
   /// Requests every texture of a sky, its clouds only when shown, and returns whether each is uploaded or has failed.
@@ -266,8 +311,8 @@ impl WeatherTextureCache {
       .map(|(_, upload)| *upload)
   }
 
-  /// Uploads the textures the loaders finished, and drops those not requested for a while.
-  pub(crate) fn update(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+  /// Records the uploads of the textures the loaders staged on `encoder`, and drops those not requested for a while.
+  pub(crate) fn update(&mut self, encoder: &mut wgpu::CommandEncoder) {
     self.frame += 1;
 
     while let Ok(SkyTextureLoad {
@@ -288,25 +333,18 @@ impl WeatherTextureCache {
 
       entry.is_settled = true;
 
-      match texture {
-        Ok(Some(texture)) if !texture.is_within(&device.limits()) => {
-          log::warn!("Weather texture '{reference}' is larger than the device holds");
-        }
-        Ok(Some(texture)) if Self::is_kind(&texture, entry.kind) => match texture.upload(device, queue, &reference) {
-          Ok(view) => {
-            self.uploads += 1;
-            entry.view = Some((
-              view,
-              WeatherTextureUpload {
-                size: (texture.width, texture.height),
-                number: self.uploads,
-              },
-            ));
-          }
-          Err(error) => log::warn!("Weather texture '{reference}' cannot be drawn: {error}"),
-        },
-        Ok(Some(_)) => log::warn!("Weather texture '{reference}' is not the kind it is drawn as"),
-        _ => {}
+      if let Some(SkyTextureStaged { texture, view }) = texture {
+        let size: wgpu::Extent3d = texture.get_texture().size();
+
+        texture.record(encoder);
+        self.uploads += 1;
+        entry.view = Some((
+          view,
+          WeatherTextureUpload {
+            size: (size.width, size.height),
+            number: self.uploads,
+          },
+        ));
       }
     }
 

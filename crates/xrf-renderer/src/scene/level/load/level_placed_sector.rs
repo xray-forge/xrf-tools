@@ -11,8 +11,8 @@ pub(crate) struct LevelPlacedSector {
   /// Pack bytes, counted in the staging backlog until the sector is taken.
   pub bytes: u64,
   pub placed: StaticPlacedSector,
-  /// Staging buffer of its geometry, `None` for a sector without any.
-  pub geometry: Option<StagingBuffer>,
+  /// Staging buffers of its geometry.
+  pub geometry: Vec<StagingBuffer>,
   /// Its acceleration structures, not built yet; `None` where the scene is not traced.
   pub structures: Option<TraceStructures>,
   /// Reservation of the geometry's staging bytes in the loads' budget, held until the scene adds the sector.

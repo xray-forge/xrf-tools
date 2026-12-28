@@ -11,17 +11,20 @@ pub(super) struct StagingPool {
 }
 
 impl StagingPool {
+  /// Bytes of a full page (`UploadContext::stage_lanes`), and the largest buffer rounded up.
+  ///
+  /// The driver holds other threads' requests while it makes or frees a buffer, for longer the larger it is: some 40 ms
+  /// for a level's largest sector in one buffer. A page is quick to make, and any later upload can reuse it.
+  pub(super) const PAGE: u64 = 16 * 1024 * 1024;
   /// Smallest buffer made, in bytes.
   const SMALLEST: u64 = 64 * 1024;
-  /// Largest buffer rounded up, in bytes.
-  const LARGEST_ROUNDED: u64 = 16 * 1024 * 1024;
   /// Most bytes left idle beside a new buffer, about what loads may hold staged at once.
   const MOST_IDLE: u64 = 256 * 1024 * 1024;
 
   /// Returns the size of the buffer to make for `size` bytes, rounded up by at most a quarter so uploads of similar
-  /// sizes share buffers. A larger one takes its own size, so it stays within the device's limit.
+  /// sizes share buffers. One larger than a page takes its own size, so it stays within the device's limit.
   pub(super) fn get_capacity(size: u64) -> u64 {
-    if size > Self::LARGEST_ROUNDED {
+    if size > Self::PAGE {
       return size;
     }
 

@@ -206,6 +206,12 @@ fn wet_retention(world: vec3<f32>, world_normal: vec3<f32>, sink: f32) -> f32 {
 // share of the peak left falls below the point's turn.
 fn patch_wetness(world: vec3<f32>, world_normal: vec3<f32>, sink: f32) -> f32 {
   let film: f32 = saturate(wet.drying.x / WET_FULL);
+
+  // While it rains on, the whole peak is left, and no point's turn has come.
+  if (wet.drying.y >= 1.0) {
+    return film;
+  }
+
   let turn: f32 = (1.0 - wet_retention(world, world_normal, sink)) * (1.0 - DRY_SOFT);
 
   return film * smoothstep(0.0, 1.0, saturate((wet.drying.y - turn) / DRY_SOFT));
@@ -498,13 +504,14 @@ fn ground_up(world: vec3<f32>) -> vec3<f32> {
 }
 
 // Returns how open to the rain a ground point is, from 0 to 1: 1 where it is the topmost surface, else twice the share
-// of the points `OPEN_REACH` around it, on the ground's plane (`up`), that are. The point's own column alone would cut
-// a puddle along the footprint of a pipe high above.
-fn sky_open(world: vec3<f32>, up: vec3<f32>) -> f32 {
+// of the points `OPEN_REACH` around it, on the ground's plane, that are. The point's own column alone would cut a puddle
+// along the footprint of a pipe high above.
+fn sky_open(world: vec3<f32>) -> f32 {
   if (is_topmost(world)) {
     return 1.0;
   }
 
+  let up: vec3<f32> = ground_up(world);
   var open: f32 = 0.0;
 
   for (var tap: u32 = 0u; tap < OPEN_TAPS; tap++) {
@@ -775,11 +782,9 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   // not do, since it holds what stands above the ground, such as a bridge's deck over an embankment. A steep parallax
   // surface (asphalt, a slab, a floor) takes water in its relief alone, where it is level and the rain reaches it.
   let face: vec3<f32> = facing_normal(world);
-  let ground: vec3<f32> = ground_up(world);
   let is_ground: bool = is_terrain;
   let is_relief_face: bool =
     !is_terrain && has_gbuffer_flag(marks, GBUFFER_FLAG_RELIEF) && relief_levelness(face) > 0.0 && reached > 0.0;
-  let up: vec3<f32> = select(face, ground, is_ground);
 
   if ((is_ground || is_relief_face) && wet.puddle_state.y > 0.0 && length(position) < wet.puddle_state.x) {
     let noise: f32 = textureSampleGrad(puddle_noise, wet_sampler, place.xz / PUDDLE_TILE,
@@ -789,7 +794,7 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
     let border: f32 = (edge - 0.5) * PUDDLE_EDGE_SHAPE + (noise - 0.5) * PUDDLE_NOISE_SHAPE;
     let fade: f32 = puddle_drawn(length(position), wet.puddle_state.x);
     // A site is already on open ground, so its puddle ignores the rain cover, which reaches only some tens of metres.
-    var found: SitePuddle = SitePuddle(0.0, 0.0, 0.0, up, 1.0);
+    var found: SitePuddle = SitePuddle(0.0, 0.0, 0.0, vec3<f32>(0.0, 1.0, 0.0), 1.0);
 
     if (is_ground) {
       found = site_puddle(world, border, footprint);
@@ -810,7 +815,12 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
       1.0 - saturate((sink - level) / (RELIEF_SHORE * 3.0)), is_relief);
     let depth: f32 = max(found.depth, saturate(sink - level) * RELIEF_WATER_DEPTH * marched);
 
-    puddle = max(site_water, relief_water) * fade * select(1.0, sky_open(world, ground), is_ground);
+    puddle = max(site_water, relief_water) * fade;
+
+    // Only where there is water, since looking for the open sky reads the level surface dozens of times.
+    if (is_ground && puddle > 0.0) {
+      puddle *= sky_open(world);
+    }
 
     // Water below the relief's clearance mirrors the hollow's far side, not the sky, and shades as wet ground. The
     // reflections trace a scene without the marched relief, so a hollow would otherwise reflect the open sky as a white

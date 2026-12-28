@@ -102,7 +102,7 @@ impl LevelSectorStaging {
     self.sectors += 1;
     self.bytes += sector.bytes;
     let _: LoadNode<()> = workers.launch(LoadPriority::Normal, "sector records", &[], move || {
-      let staged: XrfResult<Option<StaticStagedRecords>> = sector.placed.stage(&uploads);
+      let staged: XrfResult<StaticStagedRecords> = sector.placed.stage(&uploads);
       let _ = sender.send(LevelWrittenSector { sector, staged });
     });
   }

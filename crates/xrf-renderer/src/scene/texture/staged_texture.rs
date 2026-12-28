@@ -2,23 +2,19 @@ use xrf_renderer_core::StagingBuffer;
 
 use crate::scene::texture::staged_level::StagedLevel;
 
-/// GPU texture whose levels are in a staging buffer, waiting for its copies to be recorded on a frame's encoder
+/// GPU texture whose levels are in staging buffers, waiting for its copies to be recorded on a frame's encoder
 /// (`record`).
 ///
 /// Loader threads fill the buffers without locking the queue, so the render thread only records copies.
 pub(crate) struct StagedTexture {
   texture: wgpu::Texture,
-  staging: StagingBuffer,
+  pages: Vec<StagingBuffer>,
   levels: Vec<StagedLevel>,
 }
 
 impl StagedTexture {
-  pub(crate) fn new(texture: wgpu::Texture, staging: StagingBuffer, levels: Vec<StagedLevel>) -> Self {
-    Self {
-      texture,
-      staging,
-      levels,
-    }
+  pub(crate) fn new(texture: wgpu::Texture, pages: Vec<StagingBuffer>, levels: Vec<StagedLevel>) -> Self {
+    Self { texture, pages, levels }
   }
 
   /// Returns the texture its levels are copied into.
@@ -26,9 +22,9 @@ impl StagedTexture {
     &self.texture
   }
 
-  /// Returns the size of the staging buffer in bytes.
+  /// Returns the size of the staging buffers in bytes.
   pub(crate) fn get_staging_bytes(&self) -> u64 {
-    self.staging.get_size()
+    self.pages.iter().map(StagingBuffer::get_size).sum()
   }
 
   /// Returns the bytes its texture takes on the GPU, over every level and layer in whole blocks.
@@ -50,28 +46,42 @@ impl StagedTexture {
   }
 
   /// Records the copies of every staged level on `encoder`, which must be submitted before a draw samples the texture,
-  /// and gives the staging buffer back once they are done.
+  /// and gives the staging buffers back once they are done.
   pub(crate) fn record(self, encoder: &mut wgpu::CommandEncoder) {
+    let (_, block_height) = self.texture.format().block_dimensions();
+
     for level in &self.levels {
-      encoder.copy_buffer_to_texture(
-        wgpu::TexelCopyBufferInfo {
-          buffer: self.staging.get_buffer(),
-          layout: wgpu::TexelCopyBufferLayout {
-            offset: level.offset,
-            bytes_per_row: Some(level.bytes_per_row),
-            rows_per_image: Some(level.rows_per_image),
+      for rows in &level.rows.pieces {
+        encoder.copy_buffer_to_texture(
+          wgpu::TexelCopyBufferInfo {
+            buffer: &rows.buffer,
+            layout: wgpu::TexelCopyBufferLayout {
+              offset: rows.offset,
+              bytes_per_row: Some(level.bytes_per_row),
+              rows_per_image: None,
+            },
           },
-        },
-        wgpu::TexelCopyTextureInfo {
-          texture: &self.texture,
-          mip_level: level.mip_level,
-          origin: wgpu::Origin3d::ZERO,
-          aspect: wgpu::TextureAspect::All,
-        },
-        level.extent,
-      );
+          wgpu::TexelCopyTextureInfo {
+            texture: &self.texture,
+            mip_level: level.mip_level,
+            origin: wgpu::Origin3d {
+              x: 0,
+              y: rows.first * block_height,
+              z: level.layer,
+            },
+            aspect: wgpu::TextureAspect::All,
+          },
+          wgpu::Extent3d {
+            width: level.width,
+            height: rows.count * block_height,
+            depth_or_array_layers: 1,
+          },
+        );
+      }
     }
 
-    self.staging.recall(encoder);
+    for page in self.pages {
+      page.recall(encoder);
+    }
   }
 }

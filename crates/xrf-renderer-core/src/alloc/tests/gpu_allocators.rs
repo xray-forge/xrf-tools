@@ -107,11 +107,11 @@ fn copies_a_staging_buffer_into_a_span_after_its_writes() {
     .copy_from_slice(bytemuck::cast_slice(&[9u32, 10, 11, 12]));
   staging.unmap();
   buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3, 4]));
-  buffer.copy(&held, 1, &staging, 4, 2);
+  buffer.copy_lane(&held, 0, 1, &staging, 4, 2);
 
   let added: Span = buffer.allocate(&device, &mut encoder, 4).unwrap();
 
-  buffer.copy(&added, 0, &staging, 0, 4);
+  buffer.copy_lane(&added, 0, 0, &staging, 0, 4);
   buffer.flush(&mut encoder);
   submit(&device, &queue, encoder);
 

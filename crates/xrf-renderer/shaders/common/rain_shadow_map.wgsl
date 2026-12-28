@@ -176,35 +176,22 @@ fn cover_reached(
   let own: f32 = top_down_open(map, window, shape.x, shape.y, point, bias);
   let spread: f32 = creep * smoothstep(COVER_CREEP_UP.x, COVER_CREEP_UP.y, normal.y);
 
-  let slanted: f32 = select(slanted_reached(map, window, shape, point), 0.0, own >= 1.0);
+  if (own >= 1.0) {
+    return own;
+  }
 
-  if (own >= 1.0 || spread <= texel) {
+  let slanted: f32 = slanted_reached(map, pyramid, window, shape, point);
+
+  if (slanted >= 1.0 || spread <= texel) {
     return max(own, slanted);
   }
 
   let limit: f32 = point.y + bias;
   let deepest: f32 = point.y - COVER_CREEP_DROP;
-  // Two by two texels of this level hold every column within the creep.
-  let levels: i32 = i32(textureNumLevels(pyramid));
-  let level: i32 = clamp(i32(ceil(log2(2.0 * spread / texel))) - 1, 0, levels - 1);
-  let span: f32 = texel * exp2(f32(level + 1));
-  let first: vec2<i32> = vec2<i32>(floor((point.xz - window.xy + window.z - spread) / span));
-  let last: vec2<i32> = vec2<i32>(textureDimensions(pyramid, level)) - 1;
-  var lowest: f32 = 1.0;
-  var highest: f32 = 0.0;
-
-  for (var corner: u32 = 0u; corner < 4u; corner++) {
-    let at: vec2<i32> = clamp(first + vec2<i32>(i32(corner & 1u), i32(corner >> 1u)), vec2<i32>(0), last);
-    let range: vec2<f32> = textureLoad(pyramid, at, level).xy;
-
-    lowest = min(lowest, range.x);
-    highest = max(highest, range.y);
-  }
-
-  // Reversed: the highest thing has the largest depth. The surroundings are all open within the drop, all covered, or
-  // open only far below.
-  let top: f32 = window.w - (1.0 - highest) * shape.y;
-  let bottom: f32 = window.w - (1.0 - lowest) * shape.y;
+  // The surroundings are all open within the drop, all covered, or open only far below.
+  let around: vec2<f32> = cover_heights(pyramid, window, shape, point.xz, spread);
+  let bottom: f32 = around.x;
+  let top: f32 = around.y;
 
   if (top <= limit && bottom >= deepest) {
     return 1.0;
@@ -216,7 +203,8 @@ fn cover_reached(
 
   var open: f32 = 0.0;
 
-  for (var tap: u32 = 0u; tap < COVER_TAPS; tap++) {
+  // Half the taps open let all of it in, so no more are taken.
+  for (var tap: u32 = 0u; tap < COVER_TAPS && 2.0 * open < f32(COVER_TAPS); tap++) {
     let along: f32 = sqrt((f32(tap) + 0.5) / f32(COVER_TAPS)) * spread;
     let turn: f32 = f32(tap) * COVER_GOLDEN_ANGLE + noise * 6.2831853;
     let column: vec3<f32> = point + vec3<f32>(cos(turn) * along, 0.0, sin(turn) * along);
@@ -229,13 +217,52 @@ fn cover_reached(
   return max(max(own, slanted), saturate(2.0 * open / f32(COVER_TAPS)));
 }
 
+// Returns heights that bound the first things over the columns within `reach` metres of a point of the map: none is
+// under `x` or over `y`.
+fn cover_heights(
+  pyramid: texture_2d<f32>,
+  window: vec4<f32>,
+  shape: vec2<f32>,
+  column: vec2<f32>,
+  reach: f32,
+) -> vec2<f32> {
+  let texel: f32 = window.z * 2.0 / shape.x;
+  // Two by two texels of this level hold every column within the reach.
+  let levels: i32 = i32(textureNumLevels(pyramid));
+  let level: i32 = clamp(i32(ceil(log2(2.0 * reach / texel))) - 1, 0, levels - 1);
+  let span: f32 = texel * exp2(f32(level + 1));
+  let first: vec2<i32> = vec2<i32>(floor((column - window.xy + window.z - reach) / span));
+  let last: vec2<i32> = vec2<i32>(textureDimensions(pyramid, level)) - 1;
+  var lowest: f32 = 1.0;
+  var highest: f32 = 0.0;
+
+  for (var corner: u32 = 0u; corner < 4u; corner++) {
+    let at: vec2<i32> = clamp(first + vec2<i32>(i32(corner & 1u), i32(corner >> 1u)), vec2<i32>(0), last);
+    let range: vec2<f32> = textureLoad(pyramid, at, level).xy;
+
+    lowest = min(lowest, range.x);
+    highest = max(highest, range.y);
+  }
+
+  // Reversed: the highest thing has the largest depth.
+  return window.w - (1.0 - vec2<f32>(lowest, highest)) * shape.y;
+}
+
 // Returns the share of slanted rain that reaches a point under a high cover, from 0 to 1.
 //
 // A cover more than `COVER_SLANT_FROM` metres over the point lets rain in from the open sky within `COVER_SLANT` times
 // the height past that. The result is twice the share of `SLANT_TAPS` taps in that reach with nothing higher than
 // `COVER_SLANT_FROM` over the point, at most one. The taps are the same for every pixel, so there is no grain. The
 // height is above any room's ceiling because the map sees no walls.
-fn slanted_reached(map: texture_depth_2d, window: vec4<f32>, shape: vec2<f32>, point: vec3<f32>) -> f32 {
+//
+// The pyramid first tells whether all about the point is covered that high, as under a wood's closed crowns.
+fn slanted_reached(
+  map: texture_depth_2d,
+  pyramid: texture_2d<f32>,
+  window: vec4<f32>,
+  shape: vec2<f32>,
+  point: vec3<f32>,
+) -> f32 {
   let cover: f32 = top_down_height(map, window, shape.x, shape.y, point);
   let reach: f32 = (cover - point.y - COVER_SLANT_FROM) * COVER_SLANT;
 
@@ -243,9 +270,17 @@ fn slanted_reached(map: texture_depth_2d, window: vec4<f32>, shape: vec2<f32>, p
     return 0.0;
   }
 
+  // What lies outside the map is open, which the pyramid does not hold.
+  let is_inside: bool = all(abs(point.xz - window.xy) + reach < vec2<f32>(window.z));
+
+  if (is_inside && cover_heights(pyramid, window, shape, point.xz, reach).x >= point.y + COVER_SLANT_FROM) {
+    return 0.0;
+  }
+
   var open: f32 = 0.0;
 
-  for (var tap: u32 = 0u; tap < SLANT_TAPS; tap++) {
+  // Half the taps open let all of it in, so no more are taken.
+  for (var tap: u32 = 0u; tap < SLANT_TAPS && 2.0 * open < f32(SLANT_TAPS); tap++) {
     let along: f32 = sqrt((f32(tap) + 0.5) / f32(SLANT_TAPS)) * reach;
     let turn: f32 = f32(tap) * COVER_GOLDEN_ANGLE;
     let column: vec3<f32> = point + vec3<f32>(cos(turn) * along, 0.0, sin(turn) * along);

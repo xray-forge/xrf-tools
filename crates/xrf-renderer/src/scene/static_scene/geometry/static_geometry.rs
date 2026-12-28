@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, StaticLayout};
-use xrf_renderer_core::{FrameEncoder, ProxyHandle, ProxyStore, Span, SpanBuffer, SpanLane, StoreMirror};
+use xrf_renderer_core::{FrameEncoder, ProxyHandle, ProxyStore, Span, SpanBuffer, SpanLane, StagedLane, StoreMirror};
 use xrf_visual::{SectorSize, VisualClusters};
 
 use crate::context::gpu_requirements::can_trace;
@@ -11,6 +11,7 @@ use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
 use crate::scene::static_scene::geometry::static_geometry_run::StaticGeometryRun;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
+use crate::scene::static_scene::geometry::static_impostor_corner::StaticImpostorCorner;
 use crate::scene::static_scene::geometry::static_record_kind::StaticRecordKind;
 use crate::scene::static_scene::geometry::static_record_run::StaticRecordRun;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
@@ -64,9 +65,6 @@ impl StaticGeometry {
   pub(crate) const IMPOSTOR_TERMS: usize = 2;
   pub(crate) const IMPOSTOR_LIST: usize = 3;
 
-  /// Vectors in an impostor's corners, two a corner.
-  pub(crate) const CORNER_VECTORS: usize = StaticImpostor::CORNERS * 2;
-
   pub(crate) fn new(device: &wgpu::Device) -> Self {
     let storage: wgpu::BufferUsages = wgpu::BufferUsages::STORAGE;
     let words: u64 = u64::from(StaticLayout::STRIDE) * 4;
@@ -115,7 +113,7 @@ impl StaticGeometry {
           SpanLane::new("static impostors", size_of::<StaticImpostor>() as u64),
           SpanLane::new(
             "static impostor corners",
-            (Self::CORNER_VECTORS * size_of::<Vec4>()) as u64,
+            size_of::<[StaticImpostorCorner; StaticImpostor::CORNERS]>() as u64,
           ),
           SpanLane::new("static impostor terms", 16),
           SpanLane::new("static impostor list", 4),
@@ -244,7 +242,7 @@ impl StaticGeometry {
       writer.slots.len(),
       writer.places.len(),
       writer.impostors.len(),
-      writer.skins.len() / 2,
+      writer.skins.len(),
       writer.trace_densities.len(),
     ];
     let mut result: XrfResult<()> = Ok(());
@@ -286,37 +284,23 @@ impl StaticGeometry {
   pub(crate) fn write(&mut self, spans: &StaticSpans, writer: &StaticSceneWriter<'_>) {
     self.write_geometry(spans, writer);
 
-    for StaticRecordRun { kind, bytes } in writer.list_records() {
+    for StaticRecordRun { kind, records } in writer.list_records() {
       if let Some(span) = kind.find_span(spans) {
-        self.get_records_mut(kind).write_lane(span, kind.get_lane(), 0, bytes);
+        self
+          .get_records_mut(kind)
+          .write_lane(span, kind.get_lane(), 0, records.bytes);
       }
     }
   }
 
   /// Queues a writer's geometry into its ranges, and copies of its records from `staged`, where a loader thread wrote
-  /// them; `None` where it has none.
-  pub(crate) fn copy(
-    &mut self,
-    spans: &StaticSpans,
-    writer: &StaticSceneWriter<'_>,
-    staged: Option<&StaticStagedRecords>,
-  ) {
+  /// them.
+  pub(crate) fn copy(&mut self, spans: &StaticSpans, writer: &StaticSceneWriter<'_>, staged: &StaticStagedRecords) {
     self.write_geometry(spans, writer);
 
-    let Some(StaticStagedRecords { staging, runs }) = staged else {
-      return;
-    };
-
-    for StaticStagedRun { kind, offset } in runs {
+    for StaticStagedRun { kind, records } in &staged.runs {
       if let Some(span) = kind.find_span(spans) {
-        self.get_records_mut(*kind).copy_lane(
-          span,
-          kind.get_lane(),
-          0,
-          staging.get_buffer(),
-          *offset,
-          span.get_count(),
-        );
+        Self::copy_staged(self.get_records_mut(*kind), span, kind.get_lane(), 0, records);
       }
     }
   }
@@ -337,19 +321,28 @@ impl StaticGeometry {
               .write(indices, base.index_start, bytemuck::cast_slice(index_words));
           }
           StaticGeometrySource::Staged {
-            buffer,
-            vertex_offset,
-            index_offset,
-            vertex_count,
-            index_count,
+            vertices: vertex_lane,
+            indices: index_lane,
           } => {
-            vertices.copy(words, base.vertex_start, buffer, *vertex_offset, *vertex_count);
-            self
-              .indices
-              .copy(indices, base.index_start, buffer, *index_offset, *index_count);
+            Self::copy_staged(vertices, words, 0, base.vertex_start, vertex_lane);
+            Self::copy_staged(&mut self.indices, indices, 0, base.index_start, index_lane);
           }
         }
       }
+    }
+  }
+
+  /// Queues copies of the `staged` elements into `lane` of a span of `buffer`, from the span's element `first`.
+  fn copy_staged(buffer: &mut SpanBuffer, span: &Span, lane: usize, first: u32, staged: &StagedLane) {
+    for piece in &staged.pieces {
+      buffer.copy_lane(
+        span,
+        lane,
+        first + piece.first,
+        &piece.buffer,
+        piece.offset,
+        piece.count,
+      );
     }
   }
 

@@ -14,6 +14,7 @@ use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBa
 use crate::scene::static_scene::geometry::static_geometry_run::StaticGeometryRun;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
+use crate::scene::static_scene::geometry::static_impostor_corner::StaticImpostorCorner;
 use crate::scene::static_scene::geometry::static_record_kind::StaticRecordKind;
 use crate::scene::static_scene::geometry::static_record_run::StaticRecordRun;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
@@ -43,10 +44,10 @@ pub(crate) struct StaticSceneWriter<'a> {
   /// Surfaces first requested by this item; other items share them once added.
   pub surfaces: Vec<StaticSurface>,
   pub impostors: Vec<StaticImpostor>,
-  /// `StaticGeometry::CORNER_VECTORS` vectors an impostor.
-  pub corners: Vec<Vec4>,
-  /// Two words a vertex of a skinned model.
-  pub skins: Vec<u32>,
+  /// Corners of each impostor.
+  pub corners: Vec<[StaticImpostorCorner; StaticImpostor::CORNERS]>,
+  /// Two words of bone links for each vertex of a skinned model.
+  pub skins: Vec<[u32; 2]>,
   pub slot_infos: Vec<StaticSlotInfo>,
   pub cluster_slots: Vec<u32>,
   pub impostor_shaders: Vec<u16>,
@@ -158,7 +159,7 @@ impl<'a> StaticSceneWriter<'a> {
       StaticRecordRun::new(StaticRecordKind::TraceDensity, &self.trace_densities),
     ];
 
-    records.into_iter().filter(|record| !record.bytes.is_empty())
+    records.into_iter().filter(|run| !run.records.bytes.is_empty())
   }
 
   /// Replaces the surface numbers of a sector's records by their `rows` in the scene's surfaces.

@@ -474,7 +474,7 @@ impl RenderThread {
 
     xrf_profiler::scope!("weather textures");
 
-    gpu.weather_textures.update(&gpu.context.device, &gpu.context.queue);
+    gpu.weather_textures.update(encoder);
   }
 
   /// Trims the streaming pools, at most once every `POOL_SWEEP`, to sizes from the settings or the driver's budget.

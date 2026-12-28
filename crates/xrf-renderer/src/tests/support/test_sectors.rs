@@ -16,7 +16,7 @@ pub(crate) fn add_sector(
   records: StaticSectorRecords,
 ) -> XrfResult {
   let mut placed: StaticPlacedSector = scene.place_sector(context, &[], records)?;
-  let staged: XrfResult<Option<StaticStagedRecords>> = placed.stage(&UploadContext::new(context.device));
+  let staged: XrfResult<StaticStagedRecords> = placed.stage(&UploadContext::new(context.device));
 
   scene.add_sector(context.encoder, handle, placed, staged)
 }

@@ -17,15 +17,14 @@ pub(crate) struct StaticPlacedSector {
 }
 
 impl StaticPlacedSector {
-  /// Moves the records to the sector's ranges and writes them into a staging buffer from `uploads`; `None` where it has
-  /// none. Call it once.
+  /// Moves the records to the sector's ranges and writes them into staging buffers from `uploads`. Call it once.
   ///
   /// Safe on any thread, since it does not lock the queue.
   ///
   /// # Errors
   ///
   /// Returns an error when the device is out of memory or lost.
-  pub(crate) fn stage(&mut self, uploads: &UploadContext) -> XrfResult<Option<StaticStagedRecords>> {
+  pub(crate) fn stage(&mut self, uploads: &UploadContext) -> XrfResult<StaticStagedRecords> {
     let writer: &mut StaticSceneWriter<'static> = &mut self.records.writer;
 
     writer.relocate_surfaces(&self.surface_rows);

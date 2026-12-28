@@ -1,5 +1,5 @@
 use crate::alloc::tests::gpu_allocators::read_back;
-use crate::alloc::{StagingBuffer, UploadContext};
+use crate::alloc::{StagedLane, StagedLanes, StagedPiece, StagingBuffer, StagingLane, UploadContext};
 use crate::tests::test_device::create_device;
 
 fn copy(device: &wgpu::Device, queue: &wgpu::Queue, staged: StagingBuffer, size: u64) -> wgpu::Buffer {
@@ -97,4 +97,46 @@ fn frees_the_longest_idle_buffers_only_to_make_another() {
   stage(4);
 
   assert_eq!(stage(size).get_buffer(), &buffers[2]);
+}
+
+#[test]
+fn stages_lanes_larger_than_a_page_piece_by_piece() {
+  let Some((device, queue)) = create_device() else {
+    return;
+  };
+  let page: u64 = 16 * 1024 * 1024;
+  let words: Vec<u32> = (0..page as u32 / 4 + 3).collect();
+  let StagedLanes { pages, lanes } = UploadContext::new(&device)
+    .stage_lanes("test", &[StagingLane::new(&[7_u32]), StagingLane::new(&words)])
+    .expect("the lanes stage");
+  let [single, split]: &[StagedLane; 2] = lanes.as_slice().try_into().expect("a lane for each given");
+
+  assert!(pages.iter().all(|staged| staged.get_size() <= page));
+  assert_eq!([single.count, split.count], [1, words.len() as u32]);
+
+  let target: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
+    label: Some("target"),
+    size: u64::from(split.count) * 4,
+    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
+    mapped_at_creation: false,
+  });
+  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+
+  for StagedPiece {
+    buffer,
+    offset,
+    first,
+    count,
+  } in &split.pieces
+  {
+    encoder.copy_buffer_to_buffer(buffer, *offset, &target, u64::from(*first) * 4, u64::from(*count) * 4);
+  }
+
+  queue.submit([encoder.finish()]);
+
+  assert!(split.pieces.len() > 1, "the lane is split");
+  assert_eq!(
+    read_back(&device, &queue, &target),
+    bytemuck::cast_slice::<u32, u8>(&words)
+  );
 }

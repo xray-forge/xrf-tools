@@ -130,7 +130,7 @@ impl GpuState {
         present: PresentPass::new(source, &view),
         backdrop: BackdropPass::new(source),
         overlay: OverlayPass::new(&queue, source, &view),
-        weather_textures: WeatherTextureCache::new(&device, &queue, workers),
+        weather_textures: WeatherTextureCache::new(&queue, workers, textures.get_uploads()),
         readbacks: ReadbackPool::new(device.clone()),
         grids: HashMap::new(),
         grid_failures: HashMap::new(),

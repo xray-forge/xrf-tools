@@ -6,5 +6,5 @@ use crate::scene::static_scene::item::sector::static_staged_records::StaticStage
 /// Placed sector whose records a loader thread staged, or the error that stopped it.
 pub(crate) struct LevelWrittenSector {
   pub sector: LevelPlacedSector,
-  pub staged: XrfResult<Option<StaticStagedRecords>>,
+  pub staged: XrfResult<StaticStagedRecords>,
 }

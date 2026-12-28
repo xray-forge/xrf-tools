@@ -1,12 +1,14 @@
-/// Location of a staged mip level in its staging buffer, and the texture region it is copied to.
-#[derive(Clone, Copy, Debug)]
+use xrf_renderer_core::StagedLane;
+
+/// One layer of a mip level in staging buffers, and the texture region it is copied to.
+#[derive(Clone, Debug)]
 pub(crate) struct StagedLevel {
   pub mip_level: u32,
-  /// Byte offset in the buffer, a multiple of the row alignment.
-  pub offset: u64,
-  /// Bytes a row of blocks, padded to `wgpu::COPY_BYTES_PER_ROW_ALIGNMENT`.
+  pub layer: u32,
+  /// Width in texels, rounded up to whole blocks.
+  pub width: u32,
+  /// Rows of blocks, each at a multiple of `wgpu::COPY_BYTES_PER_ROW_ALIGNMENT`.
+  pub rows: StagedLane,
+  /// Bytes from one row to the next.
   pub bytes_per_row: u32,
-  pub rows_per_image: u32,
-  /// Sides rounded up to whole blocks, and the layers copied.
-  pub extent: wgpu::Extent3d,
 }

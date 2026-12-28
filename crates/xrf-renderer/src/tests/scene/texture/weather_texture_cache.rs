@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use ddsfile::{D3DFormat, Dds, NewD3dParams};
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{RenderAssetSource, WeatherTextureKind};
+use xrf_renderer_core::UploadContext;
 
 use crate::context::gpu_context::GpuContext;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
@@ -90,8 +91,19 @@ fn wait_until(what: &str, mut is_done: impl FnMut() -> bool) {
   }
 }
 
+fn create_cache(context: &GpuContext) -> WeatherTextureCache {
+  WeatherTextureCache::new(&context.queue, &create_workers(), &UploadContext::new(&context.device))
+}
+
+fn update(cache: &mut WeatherTextureCache, context: &GpuContext) {
+  let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
+
+  cache.update(&mut encoder);
+  context.queue.submit([encoder.finish()]);
+}
+
 fn get_size(cache: &mut WeatherTextureCache, context: &GpuContext) -> Option<(u32, u32)> {
-  cache.update(&context.device, &context.queue);
+  update(cache, context);
   cache.get_upload("test", "cloud").map(|upload| upload.size)
 }
 
@@ -108,7 +120,7 @@ fn keeps_a_reloaded_file_over_an_earlier_read_landing_after_it() {
     left: Mutex::new(left),
   });
   let source: Arc<dyn RenderAssetSource> = Arc::clone(&changed) as Arc<dyn RenderAssetSource>;
-  let mut cache: WeatherTextureCache = WeatherTextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut cache: WeatherTextureCache = create_cache(&context);
 
   cache.request("cloud", WeatherTextureKind::Flat, &source);
   wait_until("the first read begins", || changed.reads.load(Ordering::Acquire) == 1);
@@ -135,20 +147,20 @@ fn reads_a_texture_once_for_each_source_however_many_ask_in_turn() {
   let sources: [Arc<dyn RenderAssetSource>; 2] = levels
     .each_ref()
     .map(|level| Arc::clone(level) as Arc<dyn RenderAssetSource>);
-  let mut cache: WeatherTextureCache = WeatherTextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut cache: WeatherTextureCache = create_cache(&context);
 
   for _ in 0..50 {
     for source in &sources {
       cache.request("cloud", WeatherTextureKind::Flat, source);
     }
 
-    cache.update(&context.device, &context.queue);
+    update(&mut cache, &context);
   }
 
   // A mistaken read would run before this one on the same queue.
   cache.request("last", WeatherTextureKind::Flat, &sources[0]);
   wait_until("the last read lands", || {
-    cache.update(&context.device, &context.queue);
+    update(&mut cache, &context);
     cache.is_up("test", "last")
   });
 
@@ -165,7 +177,7 @@ fn holds_no_source_a_texture_was_read_from() {
     return;
   };
   let source: Arc<dyn RenderAssetSource> = Arc::new(CountingSource::default());
-  let mut cache: WeatherTextureCache = WeatherTextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut cache: WeatherTextureCache = create_cache(&context);
 
   cache.request("cloud", WeatherTextureKind::Flat, &source);
   wait_until("the texture lands", || get_size(&mut cache, &context) == Some((4, 4)));
@@ -178,7 +190,7 @@ fn has_every_source_forget_a_changed_file_read_again_once() {
     return;
   };
   let levels: [Arc<CountingSource>; 2] = Default::default();
-  let mut cache: WeatherTextureCache = WeatherTextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut cache: WeatherTextureCache = create_cache(&context);
 
   for level in &levels {
     let source: Arc<dyn RenderAssetSource> = Arc::clone(level) as Arc<dyn RenderAssetSource>;

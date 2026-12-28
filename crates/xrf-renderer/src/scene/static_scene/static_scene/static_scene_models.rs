@@ -152,7 +152,7 @@ impl StaticScene {
     }
 
     if let Some(skin) = &model.skin {
-      writer.skins.extend_from_slice(&skin.links);
+      writer.skins.extend_from_slice(bytemuck::cast_slice(&skin.links));
     }
 
     self.surfaces.put(context.device, context.encoder, &writer);

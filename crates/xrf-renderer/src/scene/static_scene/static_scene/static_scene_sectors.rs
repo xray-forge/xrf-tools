@@ -63,7 +63,7 @@ impl StaticScene {
     encoder: &FrameEncoder,
     handle: ProxyHandle<RenderSector>,
     placed: StaticPlacedSector,
-    staged: XrfResult<Option<StaticStagedRecords>>,
+    staged: XrfResult<StaticStagedRecords>,
   ) -> XrfResult {
     let StaticPlacedSector {
       records:
@@ -79,7 +79,7 @@ impl StaticScene {
       ..
     } = placed;
 
-    let staged: XrfResult<Option<StaticStagedRecords>> = if self.sectors.is_held(handle) {
+    let staged: XrfResult<StaticStagedRecords> = if self.sectors.is_held(handle) {
       Err(XrfError::invalid(format!(
         "Sector posted at {handle:?}, which holds one already"
       )))
@@ -91,11 +91,11 @@ impl StaticScene {
       Ok(staged) => {
         xrf_profiler::scope!("copy geometry");
 
-        self.geometry.copy(&spans, &writer, staged.as_ref());
+        self.geometry.copy(&spans, &writer, &staged);
 
         // The encoder is submitted after the scene flushes these copies.
-        if let Some(staged) = staged {
-          staged.staging.recall(encoder);
+        for page in staged.pages {
+          page.recall(encoder);
         }
       }
       Err(error) => {
