@@ -67,8 +67,10 @@ impl SkyFeature {
     0.380_392_2 * 0.05 * 0.1,
   ];
 
-  /// Takes over the prefiltered cube of `last`, which counts as empty.
+  /// Takes over the prefiltered cube of `last`, which counts as empty, and its debanded textures, which hold for as
+  /// long as their pictures are the sky's.
   pub(crate) fn reuse_resources(&mut self, last: Self) {
+    self.deband = last.deband;
     self.prefilter = last.prefilter.map(|prefilter| SkyPrefilter {
       refill: SkyRefill::default(),
       ..prefilter
@@ -109,7 +111,7 @@ impl SkyFeature {
     if SkyDeband::is_asked(options) {
       self
         .deband
-        .get_or_insert_with(SkyDeband::default)
+        .get_or_insert_with(SkyDeband::new)
         .prepare(device, weather_textures, sky, options);
     } else {
       self.deband = None;
