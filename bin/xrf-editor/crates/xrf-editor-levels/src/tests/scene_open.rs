@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use xrf_chunk::AiNodePosxition;
+use xrf_chunk::AiNodePosition;
 use xrf_editable_level::{
   EditableAiMapNode, EditableAiMapParams, EditableAiMapTool, EditableSceneObject, EditableSectorItem,
   EditableSectorObject, EditableWallmarkSlot, EditableWallmarkTool,

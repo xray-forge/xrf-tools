@@ -8454,11 +8454,13 @@ name = "xrf-chunk"
 version = "0.1.0"
 dependencies = [
  "fileslice",
+ "serde",
  "xrf-bench",
  "xrf-bytes",
  "xrf-collections",
  "xrf-error",
  "xrf-fs",
+ "xrf-math",
  "xrf-testing",
  "xrf-text",
 ]
@@ -11251,8 +11253,6 @@ dependencies = [
  "serde_json",
  "specta",
  "xrf-bench",
- "xrf-bytes",
- "xrf-chunk",
  "xrf-error",
  "xrf-fs",
  "xrf-testing",
