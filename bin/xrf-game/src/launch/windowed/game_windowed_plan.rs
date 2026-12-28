@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_game_platform::PlatformDisplay;
 use xrf_game_server::GameLoadRequest;
 
 use crate::launch::game_tree_options::GameTreeOptions;
@@ -28,9 +29,11 @@ impl GameWindowedPlan {
     self.start.read_request(self.tree.read_root()?)
   }
 
-  /// Returns whether a person is assumed to watch the run, so that a dialog may wait for them. A bridge's child
-  /// (`--mcp`) and a replay that ends the run are started by tools, so nobody watches them.
+  /// Returns whether a person is assumed to watch the run, so that a dialog or the menu may wait for them. Nobody
+  /// watches a bridge's child (`--mcp`), a replay that ends the run, or a run that opens no window (`--offscreen`).
   pub fn is_attended(&self) -> bool {
-    !self.start.is_exit_at_end() && self.window.endpoint != Some(GameLaunchEndpoint::Streams)
+    !self.start.is_exit_at_end()
+      && self.window.endpoint != Some(GameLaunchEndpoint::Streams)
+      && self.window.display != PlatformDisplay::Offscreen
   }
 }

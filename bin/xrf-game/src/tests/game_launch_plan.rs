@@ -605,6 +605,7 @@ fn takes_a_run_as_attended_unless_a_bridge_or_a_verb_with_no_person_watching_sta
     (vec!["xrf-game", "start", "all", "--listen"], true),
     (vec!["xrf-game", "replay", "a.jsonl"], true),
     (vec!["xrf-game", "--mcp"], false),
+    (vec!["xrf-game", "start", "all", "--offscreen"], false),
     (vec!["xrf-game", "replay", "a.jsonl", "--exit-at-end"], false),
     (vec!["xrf-game", "validate-configs"], false),
     (vec!["xrf-game", "console"], false),

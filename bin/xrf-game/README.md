@@ -95,8 +95,8 @@ is replaced, so copy it out first.
 | 64   | The command line was refused (`EX_USAGE`). The reason and the usage are printed on standard error. |
 | 101  | The game panicked.                                                                                 |
 
-An unattended run (`--mcp`, `--exit-at-end` or `verify`) whose game fails to start exits with code 1 instead of waiting
-at the menu.
+An unattended run (`--mcp`, `--offscreen`, `--exit-at-end` or `verify`) whose game fails to start exits with code 1
+instead of waiting at the menu.
 
 ### Command line validation
 
