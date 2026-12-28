@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `gamemtl` domain.
 pub struct GameMtlGroup;
@@ -9,7 +9,8 @@ impl GameMtlGroup {
     CommandGroup {
       slug: "gamemtl",
       label: "Game materials",
-      about: "Game material library tools",
+      about: "Inspect the library of game materials",
+      category: CommandCategory::Assets,
       commands: vec![crate::info::InfoCommand::new_box()],
     }
   }

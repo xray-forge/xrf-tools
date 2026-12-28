@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `thm` domain.
 pub struct ThmGroup;
@@ -9,7 +9,8 @@ impl ThmGroup {
     CommandGroup {
       slug: "thm",
       label: "THM",
-      about: "THM texture metadata tools",
+      about: "Inspect, write and edit THM texture descriptors",
+      category: CommandCategory::Assets,
       commands: vec![
         crate::bump_alignment::BumpAlignmentCommand::new_box(),
         crate::info::InfoCommand::new_box(),

@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `omf` domain.
 pub struct OmfGroup;
@@ -9,7 +9,8 @@ impl OmfGroup {
     CommandGroup {
       slug: "omf",
       label: "OMF",
-      about: "OMF motion tools",
+      about: "Inspect, copy, filter, rename and repack OMF model animations",
+      category: CommandCategory::Assets,
       commands: vec![
         crate::duplicate_motion::DuplicateMotionCommand::new_box(),
         crate::filter_motions::FilterMotionsCommand::new_box(),

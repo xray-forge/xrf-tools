@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `icon` domain.
 pub struct IconGroup;
@@ -9,7 +9,8 @@ impl IconGroup {
     CommandGroup {
       slug: "icon",
       label: "Icon",
-      about: "Inventory icon rendering tools",
+      about: "Render inventory icons from models",
+      category: CommandCategory::Assets,
       commands: vec![
         crate::render::RenderCommand::new_box(),
         crate::render_items::RenderItemsCommand::new_box(),

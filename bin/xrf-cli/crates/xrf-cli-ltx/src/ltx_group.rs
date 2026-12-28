@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `ltx` domain.
 pub struct LtxGroup;
@@ -9,7 +9,8 @@ impl LtxGroup {
     CommandGroup {
       slug: "ltx",
       label: "LTX",
-      about: "LTX configuration tools",
+      about: "List, search, inspect, format and check LTX configs",
+      category: CommandCategory::Configs,
       commands: vec![
         crate::find::FindCommand::new_box(),
         crate::format::FormatCommand::new_box(),

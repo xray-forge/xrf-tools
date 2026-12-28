@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 use crate::docs;
 
@@ -11,7 +11,8 @@ impl DocsGroup {
     CommandGroup {
       slug: "docs",
       label: "Docs",
-      about: "CLI documentation tools",
+      about: "Write the reference of every command as Markdown",
+      category: CommandCategory::Support,
       commands: vec![docs::generate::GenerateCommand::new_box()],
     }
   }

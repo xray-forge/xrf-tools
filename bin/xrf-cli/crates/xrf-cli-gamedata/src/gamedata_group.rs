@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `gamedata` domain.
 pub struct GamedataGroup;
@@ -9,7 +9,8 @@ impl GamedataGroup {
     CommandGroup {
       slug: "gamedata",
       label: "Gamedata",
-      about: "Assembled gamedata tools",
+      about: "List, check, compare, decompile and compile the unpacked files of a game",
+      category: CommandCategory::Archives,
       commands: vec![
         crate::compare::CompareCommand::new_box(),
         crate::compile::CompileCommand::new_box(),

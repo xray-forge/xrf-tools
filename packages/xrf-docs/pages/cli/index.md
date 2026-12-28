@@ -20,8 +20,7 @@ xrf-cli archive pack --help
 
 ## Validation
 
-`gamedata` is the directory with the unpacked files of a game or a mod. The `gamedata` group checks, lists, compares,
-decompiles and compiles the whole directory. To check it, run:
+`gamedata` is the directory with the unpacked files of a game or a mod. To check all of it, run:
 
 ```powershell
 xrf-cli gamedata verify ./gamedata
@@ -31,47 +30,7 @@ The [exit code](#exit-codes) tells whether the check passed.
 
 Many groups also have a `verify` command for their own kind of file, such as `ltx verify` for configs.
 
-## Archives
-
-| Group     | Purpose                                                     |
-| --------- | ----------------------------------------------------------- |
-| `archive` | List, search, check, extract, unpack and pack game archives |
-
-## Configs, dialogs and translations
-
-| Group         | Purpose                                                              |
-| ------------- | -------------------------------------------------------------------- |
-| `ltx`         | List, search, inspect, format and check LTX configs                  |
-| `dialog`      | List, search and inspect dialogs                                     |
-| `translation` | Create, convert, build, format and check translations                |
-| `externs`     | Export the script functions that TypeScript code declares for a game |
-
-## Models, textures and icons
-
-| Group      | Purpose                                                   |
-| ---------- | --------------------------------------------------------- |
-| `ogf`      | Inspect, check, repair and patch models                   |
-| `omf`      | Inspect, copy, filter, rename and repack model animations |
-| `object`   | Compile, decompile and check editable SDK objects         |
-| `dds`      | Inspect, convert and crop textures, and create bump maps  |
-| `thm`      | Inspect, write and edit texture descriptors               |
-| `gamemtl`  | Inspect the library of game materials                     |
-| `icon`     | Render inventory icons from models                        |
-| `sprite`   | Pack, unpack and check icon sheets                        |
-| `particle` | List, inspect, check, unpack and pack particle effects    |
-
-## Levels
-
-| Group   | Purpose                                                                 |
-| ------- | ----------------------------------------------------------------------- |
-| `level` | Inspect, check, decompile, build and compile levels                     |
-| `spawn` | Inspect, check, unpack, pack and build the objects placed on the levels |
-
-## Diagnostics
-
-| Group   | Purpose                                                   |
-| ------- | --------------------------------------------------------- |
-| `crash` | Print the calls that led to a crash of the [game](/game/) |
+<!-- @include: ../../generated/cli/command-groups.md -->
 
 ## Automation
 

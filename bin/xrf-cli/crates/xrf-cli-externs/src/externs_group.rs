@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `externs` domain.
 pub struct ExternsGroup;
@@ -9,7 +9,8 @@ impl ExternsGroup {
     CommandGroup {
       slug: "externs",
       label: "Externs",
-      about: "Script extern export tools",
+      about: "Export the script functions that TypeScript code declares for a game",
+      category: CommandCategory::Configs,
       commands: vec![crate::export::ExportCommand::new_box()],
     }
   }

@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 use xrf_cli_core::packed_file;
 
 use crate::particles_file_format::ParticlesFileFormat;
@@ -12,7 +12,8 @@ impl ParticleGroup {
     CommandGroup {
       slug: "particle",
       label: "Particle",
-      about: "Particle library tools",
+      about: "List, search, inspect, check, unpack and pack particle effects",
+      category: CommandCategory::Assets,
       commands: vec![
         crate::find::FindCommand::new_box(),
         crate::info::InfoCommand::new_box(),

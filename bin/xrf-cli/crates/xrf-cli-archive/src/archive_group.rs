@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `archive` domain.
 pub struct ArchiveGroup;
@@ -9,7 +9,8 @@ impl ArchiveGroup {
     CommandGroup {
       slug: "archive",
       label: "Archive",
-      about: "X-Ray archive tools",
+      about: "List, search, check, extract, unpack and pack game archives",
+      category: CommandCategory::Archives,
       commands: vec![
         crate::extract::ExtractCommand::new_box(),
         crate::find::FindCommand::new_box(),

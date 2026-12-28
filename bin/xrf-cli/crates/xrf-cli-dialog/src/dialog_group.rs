@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `dialog` domain.
 pub struct DialogGroup;
@@ -9,7 +9,8 @@ impl DialogGroup {
     CommandGroup {
       slug: "dialog",
       label: "Dialog",
-      about: "Dialog inspection tools",
+      about: "List, search and inspect dialogs",
+      category: CommandCategory::Configs,
       commands: vec![
         crate::find::FindCommand::new_box(),
         crate::info::InfoCommand::new_box(),

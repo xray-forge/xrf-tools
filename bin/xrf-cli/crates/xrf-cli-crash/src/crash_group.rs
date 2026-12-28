@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `crash` domain.
 pub struct CrashGroup;
@@ -9,7 +9,8 @@ impl CrashGroup {
     CommandGroup {
       slug: "crash",
       label: "Crash",
-      about: "Crash report tools",
+      about: "Print the calls that led to a crash, from its report",
+      category: CommandCategory::Support,
       commands: vec![crate::info::InfoCommand::new_box()],
     }
   }

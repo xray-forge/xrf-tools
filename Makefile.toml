@@ -413,6 +413,14 @@ dependencies = ["fetch-sdks"]
 command = "cargo"
 args = ["run", "-p", "xrf-game", "--", "export-docs", "target/doc-game"]
 
+[tasks.generate-docs]
+description = "Regenerate the parts of the documentation site that come from the CLI. Their tests fail when they are out of date."
+category = "Documentation"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["test", "-p", "xrf-cli", "command_groups_page"]
+env = { XRF_TEST_UPDATE_SNAPSHOTS = "1" }
+
 [tasks.dev-docs]
 description = "Run the documentation site's dev server. Search works only in the built site."
 category = "Documentation"

@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `dds` domain.
 pub struct DdsGroup;
@@ -9,7 +9,8 @@ impl DdsGroup {
     CommandGroup {
       slug: "dds",
       label: "DDS",
-      about: "DDS texture file tools",
+      about: "Inspect, convert and crop DDS textures, and create bump maps",
+      category: CommandCategory::Assets,
       commands: vec![
         crate::convert::ConvertCommand::new_box(),
         crate::crop::CropCommand::new_box(),

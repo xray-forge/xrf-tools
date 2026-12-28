@@ -1,6 +1,6 @@
 use clap::Command;
 
-use crate::command::GenericCommand;
+use crate::command::{CommandCategory, GenericCommand};
 
 /// Domain of related commands, registered in the CLI and in the generated reference.
 ///
@@ -10,8 +10,9 @@ pub struct CommandGroup {
   pub slug: &'static str,
   /// Display name of the domain, with acronyms in capitals.
   pub label: &'static str,
-  /// Description in the root help.
+  /// What its commands do, in the root help and the documentation.
   pub about: &'static str,
+  pub category: CommandCategory,
   pub commands: Vec<Box<dyn GenericCommand>>,
 }
 

@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `sprite` domain.
 pub struct SpriteGroup;
@@ -9,7 +9,8 @@ impl SpriteGroup {
     CommandGroup {
       slug: "sprite",
       label: "Sprite",
-      about: "Sprite sheet tools",
+      about: "Pack, unpack and check icon sheets",
+      category: CommandCategory::Assets,
       commands: vec![
         crate::pack_description::PackDescriptionCommand::new_box(),
         crate::pack_equipment::PackEquipmentCommand::new_box(),

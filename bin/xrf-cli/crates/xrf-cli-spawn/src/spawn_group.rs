@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 use xrf_cli_core::packed_file;
 
 use crate::spawn_file_format::SpawnFileFormat;
@@ -12,7 +12,8 @@ impl SpawnGroup {
     CommandGroup {
       slug: "spawn",
       label: "Spawn",
-      about: "Spawn file tools",
+      about: "Inspect, check, unpack, pack and build spawn files, which place objects on levels",
+      category: CommandCategory::Levels,
       commands: vec![
         crate::build::BuildCommand::new_box(),
         crate::info::InfoCommand::new_box(),

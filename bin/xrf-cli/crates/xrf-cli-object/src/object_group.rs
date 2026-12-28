@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `object` domain, the SDK's editable objects.
 pub struct ObjectGroup;
@@ -9,7 +9,8 @@ impl ObjectGroup {
     CommandGroup {
       slug: "object",
       label: "Object",
-      about: "SDK editable object (.object) tools",
+      about: "Compile, decompile and check editable SDK objects",
+      category: CommandCategory::Assets,
       commands: vec![
         crate::compile::CompileCommand::new_box(),
         crate::decompile::DecompileCommand::new_box(),

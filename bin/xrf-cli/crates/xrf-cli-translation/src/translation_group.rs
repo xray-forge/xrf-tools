@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `translation` domain.
 pub struct TranslationGroup;
@@ -9,7 +9,8 @@ impl TranslationGroup {
     CommandGroup {
       slug: "translation",
       label: "Translation",
-      about: "Translation file tools",
+      about: "Create, convert, build, format and check translations",
+      category: CommandCategory::Configs,
       commands: vec![
         crate::build::BuildCommand::new_box(),
         crate::format::FormatCommand::new_box(),

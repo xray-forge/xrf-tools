@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `level` domain.
 pub struct LevelGroup;
@@ -9,7 +9,8 @@ impl LevelGroup {
     CommandGroup {
       slug: "level",
       label: "Level",
-      about: "Compiled level tools",
+      about: "Inspect, check, decompile, build and compile levels",
+      category: CommandCategory::Levels,
       commands: vec![
         crate::albedo::AlbedoCommand::new_box(),
         crate::build::BuildCommand::new_box(),

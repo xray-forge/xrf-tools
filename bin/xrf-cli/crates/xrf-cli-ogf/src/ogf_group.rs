@@ -1,4 +1,4 @@
-use xrf_cli_core::command::{CommandGroup, GenericCommand};
+use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
 /// Command group of the `ogf` domain.
 pub struct OgfGroup;
@@ -9,7 +9,8 @@ impl OgfGroup {
     CommandGroup {
       slug: "ogf",
       label: "OGF",
-      about: "OGF model tools",
+      about: "Inspect, check, repair and patch OGF models",
+      category: CommandCategory::Assets,
       commands: vec![
         crate::fix::FixCommand::new_box(),
         crate::info::InfoCommand::new_box(),
