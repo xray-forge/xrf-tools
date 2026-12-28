@@ -45,6 +45,7 @@ fn tells_what_each_store_gave_the_run_and_then_what_it_holds() {
   assert!(renderer.get(key).is_some());
   assert!(renderer.get(key).is_some());
   renderer.refuse(key);
+  renderer.note_derived(key, Duration::from_millis(250));
   // A store of an earlier run, which this one never opened.
   AppCache::new(root.clone())
     .open_derived_data("level-collision")
@@ -62,7 +63,7 @@ fn tells_what_each_store_gave_the_run_and_then_what_it_holds() {
   assert_eq!(find_property(&panel, "On disk"), Some("measuring"));
   assert_eq!(
     panel.get_cache().stores.get_rows(),
-    [["renderer", "1", "1", "1", "6.0", "1", "3.0", "0", "-", "-"]]
+    [["renderer", "1", "1", "1", "0.25", "6.0", "1", "3.0", "0", "-", "-"]]
   );
 
   let deadline: Instant = Instant::now() + Duration::from_secs(10);
@@ -78,8 +79,20 @@ fn tells_what_each_store_gave_the_run_and_then_what_it_holds() {
   assert_eq!(
     panel.get_cache().stores.get_rows(),
     [
-      ["level-collision", "0", "0", "0", "0.0", "0", "0.0", "0", "1", "1.0"],
-      ["renderer", "1", "1", "1", "6.0", "1", "3.0", "0", "1", "3.0"]
+      [
+        "level-collision",
+        "0",
+        "0",
+        "0",
+        "0.00",
+        "0.0",
+        "0",
+        "0.0",
+        "0",
+        "1",
+        "1.0"
+      ],
+      ["renderer", "1", "1", "1", "0.25", "6.0", "1", "3.0", "0", "1", "3.0"]
     ]
   );
 
