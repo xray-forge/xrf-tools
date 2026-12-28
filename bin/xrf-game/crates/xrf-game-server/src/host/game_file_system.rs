@@ -2,19 +2,17 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_dltx::DltxDialect;
 use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineDetector, XrayEngineResolution};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_definition::{DefinitionLayer, DefinitionSource};
-use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_state::GameSpawn;
+use xrf_game_world_import::WorldImport;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::LevelAiFile;
 use xrf_level_source::LevelSource;
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_spawn::{SpawnFile, SpawnHeaderChunk, SpawnPatrolsChunk};
 use xrf_vfs::{
   XrayAssetType, XrayCachePolicy, XrayDirectoryListing, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost,
 };
@@ -147,30 +145,18 @@ impl GameFileSystem {
     )
   }
 
-  /// Reads spawn `name` from `spawns\<name>.spawn`: its placed objects, without the unreadable ones, its game graph and
-  /// its patrols.
+  /// Reads spawn `name` from `spawns\<name>.spawn`: its placed objects, without the unreadable ones, its world graph
+  /// and its patrols.
   ///
   /// # Errors
   ///
-  /// Returns an error when `name` is no spawn name, the spawn is missing, or its chunks or graph do not read.
+  /// Returns an error when `name` is no spawn name, the spawn is missing, or it does not import.
   pub(crate) fn read_spawn(&self, name: &str) -> XrfResult<GameSpawn> {
     if let Some(reason) = Self::check_spawn_name(name) {
       return Err(XrfError::invalid(reason));
     }
 
-    let bytes: Vec<u8> = self.search()?.read(&Self::get_spawn_path(name))?;
-    let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
-
-    Ok(GameSpawn {
-      guid: ChunkReader::find_required_by_id(&chunks, SpawnHeaderChunk::CHUNK_ID)?
-        .read_xr::<SpawnHeaderChunk>()?
-        .guid,
-      placed: SpawnFile::read_objects_from_chunks(&chunks)?,
-      graph: GameGraph::of_spawn(&SpawnFile::read_graphs_from_chunks(&chunks)?)?,
-      patrols: GamePatrols::of_spawn(
-        &ChunkReader::find_required_by_id(&chunks, SpawnPatrolsChunk::CHUNK_ID)?.read_xr::<SpawnPatrolsChunk>()?,
-      ),
-    })
+    WorldImport::read_spawn(self.search()?.read(&Self::get_spawn_path(name))?)
   }
 
   /// Opens the configs in the tree's dialect and resolves `system.ltx`.

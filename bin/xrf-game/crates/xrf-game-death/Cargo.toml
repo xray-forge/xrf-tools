@@ -28,6 +28,7 @@ xrf-spawn = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
+xrf-game-graph = { workspace = true }
 xrf-ltx = { workspace = true }
 
 [lints]

@@ -1,9 +1,9 @@
+use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
   TeleportCause,
 };
 use xrf_math::glam::Vec3;
-use xrf_spawn::GameVertexId;
 
 use crate::schedule::alife_schedule::AlifeSchedule;
 use crate::tests::fixtures::{OTHER_LEVEL, id, object, registry, schedule};
@@ -89,7 +89,7 @@ fn updates_offline_objects_of_every_level() {
       position: Vec3::ZERO,
       direction: Vec3::ZERO,
       level: Some(OTHER_LEVEL),
-      game_vertex: Some(GameVertexId(0)),
+      game_vertex: Some(GraphVertexId::of_index(0)),
       level_vertex: Some(0),
     },
     TeleportCause::Pose,

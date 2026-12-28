@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_collision::Obstacles;
-use xrf_game_graph::{GameGraph, GameGraphLevel};
+use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_navigation::{Crowd, NavigationGrid};
 use xrf_game_serialization::StateHasher;
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
@@ -24,7 +24,7 @@ use crate::level::game_level::GameLevel;
 #[derive(Clone)]
 pub(crate) struct GameLevelLoader {
   host: Arc<GameHost>,
-  graph: Arc<GameGraph>,
+  graph: Arc<WorldGraph>,
   ladders: Arc<GameLadders>,
   volumes: Arc<SpawnVolumes>,
 }
@@ -41,7 +41,7 @@ impl GameLevelLoader {
 
   pub(crate) fn new(
     host: Arc<GameHost>,
-    graph: Arc<GameGraph>,
+    graph: Arc<WorldGraph>,
     ladders: Arc<GameLadders>,
     volumes: Arc<SpawnVolumes>,
   ) -> Self {
@@ -57,7 +57,7 @@ impl GameLevelLoader {
     &self.host
   }
 
-  pub(crate) fn get_graph(&self) -> &GameGraph {
+  pub(crate) fn get_graph(&self) -> &WorldGraph {
     &self.graph
   }
 
@@ -66,7 +66,7 @@ impl GameLevelLoader {
   /// # Errors
   ///
   /// Returns an error listing the graph's levels when none has that name.
-  pub(crate) fn find_level(&self, name: &str) -> XrfResult<&GameGraphLevel> {
+  pub(crate) fn find_level(&self, name: &str) -> XrfResult<&GraphLevel> {
     self.graph.find_level(name).ok_or_else(|| {
       let levels: Vec<&str> = self
         .graph
@@ -83,12 +83,7 @@ impl GameLevelLoader {
   }
 
   /// Creates the state of graph level `level` from its `physics` and `map`.
-  pub(crate) fn create_state(
-    &self,
-    level: &GameGraphLevel,
-    physics: PhysicsWorld,
-    map: GameLevelMap,
-  ) -> GameLevelState {
+  pub(crate) fn create_state(&self, level: &GraphLevel, physics: PhysicsWorld, map: GameLevelMap) -> GameLevelState {
     GameLevelState {
       name: level.name.clone(),
       physics,

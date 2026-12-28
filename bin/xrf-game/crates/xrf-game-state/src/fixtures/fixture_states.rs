@@ -22,7 +22,10 @@ use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, V
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::WorldFacts;
-use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_graph::{
+  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphLevel, GraphVertex, GraphVertexId,
+  WorldGraph, WorldGraphBuilder,
+};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
@@ -43,10 +46,7 @@ use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelC
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
-use xrf_spawn::{
-  ClsId, GameVertexId, GraphEdge, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint,
-  SpawnGraphsChunk, SpawnId, SpawnPatrolsChunk, U32Bytes,
-};
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
@@ -276,7 +276,7 @@ pub fn record(name: String, class: ClsId, position: Vec3, spawn_id: SpawnId) -> 
     class,
     position,
     direction: Vec3::Z,
-    game_vertex: Some(GameVertexId(0)),
+    game_vertex: Some(GraphVertexId::of_index(0)),
     level_vertex: Some(0),
     story_id: None,
     spawn_id,
@@ -449,38 +449,33 @@ pub fn follow_patrol() -> PatrolCommand {
 /// living creature walking at 1.1 m/s, and stalker 1 is online.
 pub fn patrol_state() -> GameState {
   let mut state: GameState = state();
-  let point = |name: &str, x: f32, z: f32| PatrolPoint {
+  let point = |name: &str, x: f32, z: f32| GamePatrolPoint {
     name: String::from(name),
-    position: Vector3d::new(x, 0.0, z),
-    flags: 0,
-    // `u32::MAX`, so a point is looked up by its position on any grid.
-    level_vertex_id: u32::MAX,
-    game_vertex_id: GameVertexId(0),
+    position: Vec3::new(x, 0.0, z),
+    // No node, so a point is looked up by its position on any grid.
+    level_vertex: None,
+    game_vertex: Some(GraphVertexId::of_index(0)),
   };
-  let patrols: GamePatrols = GamePatrols::of_spawn(&SpawnPatrolsChunk {
-    patrols: vec![Patrol {
-      name: String::from(PATROL),
-      points: vec![
-        point("wp00", 2.0, 20.0),
-        point("wp01", 2.0, 26.0),
-        point("wp02", -3.0, 24.0),
-      ],
-      links: vec![
-        PatrolLink {
-          index: 0,
-          links: vec![(1, 1.0), (2, 1.0)],
-        },
-        PatrolLink {
-          index: 1,
-          links: vec![(0, 1.0)],
-        },
-        PatrolLink {
-          index: 2,
-          links: vec![(0, 1.0)],
-        },
-      ],
-    }],
-  });
+  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
+
+  for point in [
+    point("wp00", 2.0, 20.0),
+    point("wp01", 2.0, 26.0),
+    point("wp02", -3.0, 24.0),
+  ] {
+    patrol.add_point(point);
+  }
+
+  for (from, to) in [(0, 1), (0, 2), (1, 0), (2, 0)] {
+    patrol.add_link(from, GamePatrolLink { to, weight: 1.0 });
+  }
+
+  let mut patrols: GamePatrols = GamePatrols::default();
+
+  patrols
+    .add(String::from(PATROL), patrol)
+    .expect("the test patrol builds");
+
   let objects: &mut ObjectRegistry = &mut state.world.objects;
 
   for index in 0..u32::from(STALKERS) {
@@ -661,62 +656,46 @@ pub fn fixture_visuals() -> GameLevelVisuals {
 }
 
 /// Creates the test graph with the level names of the travel tests.
-fn graph() -> GameGraph {
+fn graph() -> WorldGraph {
   graph_named("shore", "hilltop")
 }
 
 /// Creates a game graph with a vertex at the origin of the test level, named `level`, and one at [`ARRIVAL`] on
 /// [`NEXT_LEVEL`], named `next_level`. A kilometre-long edge joins them.
-pub(crate) fn graph_named(level: &str, next_level: &str) -> GameGraph {
-  let vertex = |level_id: u8, level_point: Vec3, game_x: f32, level_vertex_id: u32| GraphVertex {
-    level_point: Vector3d::new(level_point.x, level_point.y, level_point.z),
-    game_point: Vector3d::new(game_x, 0.0, 0.0),
-    level_id,
-    level_vertex_id,
-    vertex_type: U32Bytes(0, 0, 0, 0),
-    edges_offset: 0,
-    level_points_offset: 0,
-    edges_count: 1,
-    level_points_count: 0,
-  };
-  let graph_level = |id: u8, name: &str| GraphLevel {
-    name: String::from(name),
-    offset: Vector3d::new(0.0, 0.0, 0.0),
-    id,
-    section: format!("level_{name}"),
-    guid: Uuid::nil(),
-  };
-  let mut graphs: SpawnGraphsChunk = SpawnGraphsChunk {
-    header: GraphHeader {
-      version: 10,
-      vertices_count: 0,
-      edges_count: 0,
-      points_count: 0,
-      guid: Uuid::nil(),
-      levels_count: 0,
-    },
-    levels: vec![graph_level(LEVEL, level), graph_level(NEXT_LEVEL, next_level)],
-    vertices: vec![
-      vertex(LEVEL, Vec3::ZERO, 0.0, 0),
-      vertex(NEXT_LEVEL, ARRIVAL, 1000.0, ARRIVAL_NODE),
-    ],
-    edges: vec![
+pub(crate) fn graph_named(level: &str, next_level: &str) -> WorldGraph {
+  let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
+
+  for (id, name) in [(LEVEL, level), (NEXT_LEVEL, next_level)] {
+    builder.add_level(GraphLevel {
+      id,
+      name: String::from(name),
+      section: format!("level_{name}"),
+    });
+  }
+
+  for (level, level_point, game_x, level_vertex) in
+    [(LEVEL, Vec3::ZERO, 0.0, 0), (NEXT_LEVEL, ARRIVAL, 1000.0, ARRIVAL_NODE)]
+  {
+    builder.add_vertex(GraphVertex {
+      level,
+      level_vertex,
+      level_point,
+      game_point: Vec3::new(game_x, 0.0, 0.0),
+      kind: [0; 4],
+    });
+  }
+
+  for (from, to) in [(0, 1), (1, 0)] {
+    builder.add_edge(
+      GraphVertexId::of_index(from),
       GraphEdge {
-        game_vertex_id: GameVertexId(1),
+        to: GraphVertexId::of_index(to),
         distance: 1000.0,
       },
-      GraphEdge {
-        game_vertex_id: GameVertexId(0),
-        distance: 1000.0,
-      },
-    ],
-    points: Vec::new(),
-    cross_tables: Vec::new(),
-  };
+    );
+  }
 
-  graphs.derive_layout().expect("the test graph lays out");
-
-  GameGraph::of_spawn(&graphs).expect("the test graph reads")
+  builder.build().expect("the test graph builds")
 }
 
 /// Creates a world with the floor of [`floor_geometry`], without named materials.

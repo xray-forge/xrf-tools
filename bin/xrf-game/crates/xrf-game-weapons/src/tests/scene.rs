@@ -3,10 +3,11 @@ use std::time::Duration;
 
 use xrf_collections::{HashMap, OrderedMap};
 use xrf_game_contract::{Difficulty, Shot, SoundCue, SoundKind, ViewState, WeaponCommand};
+use xrf_game_graph::GraphVertexId;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_world::{Online, RandomStreams, Store};
-use xrf_spawn::{ClsId, GameVertexId, SpawnId};
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event::WeaponEvent;
@@ -273,7 +274,7 @@ impl Scene {
           class,
           position: Default::default(),
           direction: Default::default(),
-          game_vertex: Some(GameVertexId(0)),
+          game_vertex: Some(GraphVertexId::of_index(0)),
           level_vertex: Some(0),
           story_id: None,
           spawn_id: SpawnId::NONE,

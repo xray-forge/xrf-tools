@@ -4,7 +4,10 @@ use std::time::Duration;
 
 use uuid::Uuid;
 use xrf_collections::{BTreeMap, HashMap};
-use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_graph::{
+  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphLevel, GraphVertex, GraphVertexId, WorldGraph,
+  WorldGraphBuilder,
+};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
@@ -12,10 +15,7 @@ use xrf_game_objects::{
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
-use xrf_spawn::{
-  ClsId, GameVertexId, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk,
-  SpawnId, SpawnPatrolsChunk, U32Bytes,
-};
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::config::navigation_config::NavigationConfig;
 use crate::crowd::crowd::Crowd;
@@ -58,70 +58,46 @@ pub(crate) const OTHER_LEVEL: u8 = 118;
 pub(crate) const POINT_VERTEX: u32 = 40;
 
 /// Creates a graph of one vertex on [`LEVEL`] and one on [`OTHER_LEVEL`].
-pub(crate) fn graph() -> GameGraph {
-  let vertex = |level: u8| GraphVertex {
-    level_point: Vector3d::new(0.0, 0.0, 0.0),
-    game_point: Vector3d::new(0.0, 0.0, 0.0),
-    level_id: level,
-    level_vertex_id: POINT_VERTEX,
-    vertex_type: U32Bytes(0, 0, 0, 0),
-    edges_offset: 0,
-    level_points_offset: 0,
-    edges_count: 0,
-    level_points_count: 0,
-  };
-  let level = |id: u8, name: &str| GraphLevel {
-    name: String::from(name),
-    offset: Vector3d::new(0.0, 0.0, 0.0),
-    id,
-    section: format!("level_{name}"),
-    guid: Uuid::nil(),
-  };
-  let mut graphs: SpawnGraphsChunk = SpawnGraphsChunk {
-    header: GraphHeader {
-      version: 10,
-      vertices_count: 0,
-      edges_count: 0,
-      points_count: 0,
-      guid: Uuid::nil(),
-      levels_count: 0,
-    },
-    levels: vec![level(LEVEL, "near"), level(OTHER_LEVEL, "far")],
-    vertices: vec![vertex(LEVEL), vertex(OTHER_LEVEL)],
-    edges: Vec::new(),
-    points: Vec::new(),
-    cross_tables: Vec::new(),
-  };
+pub(crate) fn graph() -> WorldGraph {
+  let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
 
-  graphs.derive_layout().expect("the test graph lays out");
+  for (id, name) in [(LEVEL, "near"), (OTHER_LEVEL, "far")] {
+    builder.add_level(GraphLevel {
+      id,
+      name: String::from(name),
+      section: format!("level_{name}"),
+    });
+    builder.add_vertex(GraphVertex {
+      level: id,
+      level_vertex: POINT_VERTEX,
+      level_point: Vec3::ZERO,
+      game_point: Vec3::ZERO,
+      kind: [0; 4],
+    });
+  }
 
-  GameGraph::of_spawn(&graphs).expect("the test graph reads")
+  builder.build().expect("the test graph builds")
 }
 
-/// Creates patrol `name` of points at `positions` on game vertex `game_vertex`, linked by the `(from, to)` pairs of
+/// Adds patrol `name` of points at `positions` on graph vertex `game_vertex`, linked by the `(from, to)` pairs of
 /// `links`, each weighing 1.
-fn patrol(name: &str, positions: &[Vec3], game_vertex: u32, links: &[(u32, u32)]) -> Patrol {
-  Patrol {
-    name: String::from(name),
-    points: positions
-      .iter()
-      .enumerate()
-      .map(|(index, position)| PatrolPoint {
-        name: format!("wp{index:02}"),
-        position: Vector3d::new(position.x, position.y, position.z),
-        flags: 0,
-        level_vertex_id: ground_vertex(*position),
-        game_vertex_id: GameVertexId(game_vertex),
-      })
-      .collect(),
-    links: links
-      .iter()
-      .map(|(from, to)| PatrolLink {
-        index: *from,
-        links: vec![(*to, 1.0)],
-      })
-      .collect(),
+fn add_patrol(patrols: &mut GamePatrols, name: &str, positions: &[Vec3], game_vertex: u32, links: &[(u32, u32)]) {
+  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
+
+  for (index, position) in positions.iter().enumerate() {
+    patrol.add_point(GamePatrolPoint {
+      name: format!("wp{index:02}"),
+      position: *position,
+      level_vertex: Some(ground_vertex(*position)),
+      game_vertex: Some(GraphVertexId::of_index(game_vertex)),
+    });
   }
+
+  for (from, to) in links {
+    patrol.add_link(*from, GamePatrolLink { to: *to, weight: 1.0 });
+  }
+
+  patrols.add(String::from(name), patrol).expect("the test patrol builds");
 }
 
 /// Returns the node of [`ground_grid`] under `position`, a whole metre along each side.
@@ -141,37 +117,39 @@ pub(crate) fn ground_vertex(position: Vec3) -> u32 {
 /// - `far`: one point on [`OTHER_LEVEL`].
 pub(crate) fn patrols() -> GamePatrols {
   let origin: Vec3 = Vec3::ZERO;
+  let mut patrols: GamePatrols = GamePatrols::default();
 
-  GamePatrols::of_spawn(&SpawnPatrolsChunk {
-    patrols: vec![
-      patrol(
-        "loop",
-        &[
-          origin,
-          Vec3::new(10.0, 0.0, 0.0),
-          Vec3::new(10.0, 2.0, 10.0),
-          Vec3::new(0.0, 0.0, 10.0),
-        ],
-        0,
-        &[(0, 1), (1, 2), (2, 3), (3, 0)],
-      ),
-      patrol(
-        "fork",
-        &[origin, Vec3::new(10.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 10.0)],
-        0,
-        &[(0, 1), (0, 2), (1, 0), (2, 0)],
-      ),
-      patrol(
-        "line",
-        &[origin, Vec3::new(10.0, 0.0, 0.0), Vec3::new(20.0, 0.0, 0.0)],
-        0,
-        &[(0, 1), (1, 0), (1, 2), (2, 1)],
-      ),
-      patrol("lone", &[Vec3::new(5.0, 0.0, 0.0)], 0, &[]),
-      patrol("empty", &[], 0, &[]),
-      patrol("far", &[origin], 1, &[]),
+  add_patrol(
+    &mut patrols,
+    "loop",
+    &[
+      origin,
+      Vec3::new(10.0, 0.0, 0.0),
+      Vec3::new(10.0, 2.0, 10.0),
+      Vec3::new(0.0, 0.0, 10.0),
     ],
-  })
+    0,
+    &[(0, 1), (1, 2), (2, 3), (3, 0)],
+  );
+  add_patrol(
+    &mut patrols,
+    "fork",
+    &[origin, Vec3::new(10.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 10.0)],
+    0,
+    &[(0, 1), (0, 2), (1, 0), (2, 0)],
+  );
+  add_patrol(
+    &mut patrols,
+    "line",
+    &[origin, Vec3::new(10.0, 0.0, 0.0), Vec3::new(20.0, 0.0, 0.0)],
+    0,
+    &[(0, 1), (1, 0), (1, 2), (2, 1)],
+  );
+  add_patrol(&mut patrols, "lone", &[Vec3::new(5.0, 0.0, 0.0)], 0, &[]);
+  add_patrol(&mut patrols, "empty", &[], 0, &[]);
+  add_patrol(&mut patrols, "far", &[origin], 1, &[]);
+
+  patrols
 }
 
 /// Link of a node's edge without a neighbour, past the test grid's nodes.
@@ -351,7 +329,7 @@ pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, 
         class,
         position,
         direction: Vec3::ZERO,
-        game_vertex: Some(GameVertexId(0)),
+        game_vertex: Some(GraphVertexId::of_index(0)),
         level_vertex: Some(0),
         story_id: None,
         spawn_id: SpawnId::NONE,
@@ -377,7 +355,7 @@ pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -
         class: ClsId::OnOffS,
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
-        game_vertex: Some(GameVertexId(0)),
+        game_vertex: Some(GraphVertexId::of_index(0)),
         level_vertex: Some(0),
         story_id: None,
         spawn_id: SpawnId::NONE,
@@ -419,7 +397,7 @@ pub(crate) struct World {
   pub(crate) time: LoopTime,
   pub(crate) config: NavigationConfig,
   pub(crate) patrols: GamePatrols,
-  pub(crate) graph: GameGraph,
+  pub(crate) graph: WorldGraph,
   pub(crate) grid: NavigationGrid,
   pub(crate) stores: NavigationStores,
   /// Velocity of each creature at its last step.

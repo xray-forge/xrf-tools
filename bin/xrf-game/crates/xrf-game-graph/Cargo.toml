@@ -2,7 +2,7 @@
 name = "xrf-game-graph"
 version = "0.1.0"
 publish = false
-description = "XRF game: the game graph offline life walks, read once from the spawn"
+description = "XRF game: the world graph offline life walks, and patrol paths"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -16,11 +16,8 @@ tier = "foundation"
 [dependencies]
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
+xrf-game-serialization = { workspace = true }
 xrf-math = { workspace = true }
-xrf-spawn = { workspace = true }
-
-[dev-dependencies]
-uuid = { workspace = true }
 
 [lints]
 workspace = true

@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
+use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, GameVertexId};
+use xrf_spawn::ClsId;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_refusal::InventoryRefusal;
@@ -299,7 +300,7 @@ fn drop_lets_the_item_go_where_asked() {
     position: Vec3::new(1.0, 2.0, 3.0),
     direction: Vec3::ZERO,
     level: Some(0),
-    game_vertex: Some(GameVertexId(0)),
+    game_vertex: Some(GraphVertexId::of_index(0)),
     level_vertex: Some(0),
   };
 

@@ -6,6 +6,7 @@ use std::time::Duration;
 use xrf_game_behaviour::{CreatureMemory, Sense, Stimulus};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_contract::{Hit, SoundKind, WeaponCommand};
+use xrf_game_graph::GraphVertexId;
 use xrf_game_health::CreatureDamage;
 use xrf_game_loop::LoopState;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
@@ -14,7 +15,6 @@ use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
-use xrf_spawn::GameVertexId;
 
 use crate::fixtures::combat_fixtures::{SHOT, add_shooter, add_shooter_at, arm, armed_state};
 use crate::fixtures::fixture_states::{LEVEL, player_control, player_id};
@@ -44,7 +44,7 @@ fn facing_stalker(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
         position: Vec3::new(0.0, -1.0, 5.0),
         direction: Vec3::ZERO,
         level: Some(LEVEL),
-        game_vertex: Some(GameVertexId(0)),
+        game_vertex: Some(GraphVertexId::of_index(0)),
         level_vertex: Some(0),
       },
       TeleportCause::Pose,

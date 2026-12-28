@@ -1,29 +1,32 @@
 # xrf-game-graph
 
-The game graph (X-Ray's `CGameGraph`) and the spawn's patrol paths. Both are read once from the spawn file and never
-change during a game, so systems share one copy.
+The world graph (X-Ray's `CGameGraph`) and the patrol paths. Both are built once at a new game and never change during
+it, so systems share one copy. Neither knows the file it came from: `xrf-game-world-import` reads X-Ray's.
 
-## Game graph
+## World graph
 
-The game graph is a few thousand vertices across all levels, joined by edges. Offline objects walk it, since only the
-actor's level has its detailed level graph loaded. `GameGraph::of_spawn` reads it from the spawn's graph chunk.
+The world graph is a few thousand vertices across all levels, joined by edges. Offline objects walk it, since only the
+actor's level has its navigation grid loaded.
 
-- Vertices are named by `xrf-spawn`'s `GameVertexId` (X-Ray's `_GRAPH_ID`), a vertex's index.
-- `GameVertex` holds its position on its level (`level_point`) and in the combined game space (`game_point`), the level
-  node under it, its terrain kind (four bytes matched against monster terrain masks), and its edges.
-- `GameEdge` is an edge's target vertex and length.
+- `WorldGraphBuilder` takes levels, vertices and one-way edges from any source, and `build` checks them: levels that
+  share an id or a name, a vertex on an unknown level or at no finite place, and an edge to an unknown vertex or of no
+  finite length are refused.
+- `GraphVertexId` names a vertex by its place in the order added. A save holds that number.
+- `GraphVertex` holds its position on its level (`level_point`) and in the combined game space (`game_point`), the level
+  node under it, and its terrain kind (four bytes matched against monster terrain masks).
+- `GraphEdge` is an edge's target vertex and length.
 - `get_distance` returns the straight-line distance between two vertices' game points, which the simulation uses to
   weigh targets.
-- `find_level_arrival` returns the vertex where a jump to another level arrives, and `find_level_distances` the levels in
-  reach of a vertex.
-
-Cross tables, which map level nodes to vertices, are not kept, since offline objects do not need them.
+- `find_level_arrival` returns the vertex where a jump to another level arrives, and `find_level_distances` the levels
+  in reach of a vertex.
 
 ## Patrols
 
-`GamePatrols::of_spawn` reads the spawn's patrol paths by name, such as story squad spawn points. A `GamePatrol` holds
-its points in order (position, level node, game vertex), and each point's weighted links to the points reachable from
-it.
+`GamePatrols` holds the patrol paths by name, such as story squad spawn points. A `GamePatrol` holds its points in order
+(position, level node, graph vertex), and each point's weighted links to the points reachable from it.
+
+`GamePatrolBuilder` takes the points and links, and `GamePatrols::add` checks them: a name already taken, a link to or
+from a point the patrol lacks, a point at no finite place, and a weight that is negative or not finite are refused.
 
 ## Checks
 

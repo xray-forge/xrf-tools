@@ -1,0 +1,28 @@
+[package]
+name = "xrf-game-world-import"
+version = "0.1.0"
+publish = false
+description = "XRF game: the world a new game starts from, read from X-Ray's files into the game's own model"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "server"
+
+[dependencies]
+xrf-chunk = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-graph = { workspace = true }
+xrf-game-state = { workspace = true }
+xrf-math = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[dev-dependencies]
+uuid = { workspace = true }
+
+[lints]
+workspace = true

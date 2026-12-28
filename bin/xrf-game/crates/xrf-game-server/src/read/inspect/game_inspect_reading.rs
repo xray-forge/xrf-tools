@@ -1,6 +1,7 @@
 use serde::Serialize;
+use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching};
-use xrf_spawn::{GameVertexId, SpawnId};
+use xrf_spawn::SpawnId;
 
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
@@ -40,8 +41,8 @@ pub struct GameInspectReading<'a> {
   pub(crate) angles_deg: [f32; 3],
   /// Level by game graph id; null when unknown.
   pub(crate) level: Option<u8>,
-  /// Game graph vertex; null when none.
-  pub(crate) game_vertex: Option<GameVertexId>,
+  /// World graph vertex; null when none.
+  pub(crate) game_vertex: Option<usize>,
   /// Level graph vertex; null when none.
   pub(crate) level_vertex: Option<u32>,
   /// Parent; null when none.
@@ -113,7 +114,7 @@ impl<'a> GameInspectReading<'a> {
       position_m: record.position.to_array(),
       angles_deg: record.direction.to_array().map(f32::to_degrees),
       level: object.level,
-      game_vertex: record.game_vertex,
+      game_vertex: record.game_vertex.map(GraphVertexId::get_index),
       level_vertex: record.level_vertex,
       parent: object.parent.as_ref(),
       children: &object.children,

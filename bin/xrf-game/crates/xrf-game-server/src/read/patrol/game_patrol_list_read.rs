@@ -1,5 +1,5 @@
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_graph::{GamePatrols, WorldGraph};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_state::GameState;
@@ -32,7 +32,7 @@ impl GameRead for GamePatrolListRead {
     let objects: &ObjectRegistry = &state.world.objects;
     // Patrols and graph of the spawn, the ones creatures walk by.
     let patrols: &GamePatrols = &state.static_data.patrols;
-    let graph: &GameGraph = &state.static_data.graph;
+    let graph: &WorldGraph = &state.static_data.graph;
     let player: ObjectId = state.world.player;
     let Some(level) = objects.get_level(player) else {
       return GamePatrolListReport::default();
@@ -44,16 +44,16 @@ impl GameRead for GamePatrolListRead {
       .iter()
       .filter(|(_, patrol)| {
         patrol
-          .points
+          .get_points()
           .first()
-          .and_then(|point| graph.get_vertex(point.game_vertex))
+          .and_then(|point| graph.get_vertex(point.game_vertex?))
           .is_some_and(|vertex| vertex.level == level)
       })
       .map(|(name, patrol)| GamePatrolListRow {
         name: String::from(name),
-        points: patrol.points.len(),
+        points: patrol.get_points().len(),
         distance_m: patrol
-          .points
+          .get_points()
           .iter()
           .map(|point| point.position.distance(actor))
           .fold(f32::INFINITY, f32::min),

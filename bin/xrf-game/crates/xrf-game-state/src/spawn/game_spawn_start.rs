@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_graph::GameGraphLevel;
+use xrf_game_graph::GraphLevel;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_spawn::ClsId;
 
@@ -16,7 +16,7 @@ pub struct GameSpawnStart {
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
   /// Graph level of the actor's game vertex.
-  pub level: GameGraphLevel,
+  pub level: GraphLevel,
 }
 
 impl GameSpawnStart {
@@ -29,7 +29,7 @@ impl GameSpawnStart {
   pub fn of_spawn(name: &str, spawn: GameSpawn, started: Instant) -> XrfResult<Self> {
     let objects: ObjectRegistry = ObjectRegistry::of_spawn(&spawn.placed);
     let player: ObjectId = Self::find_player(&objects, name)?;
-    let level: GameGraphLevel = objects
+    let level: GraphLevel = objects
       .get_level(player)
       .and_then(|id| spawn.graph.get_levels().iter().find(|level| level.id == id))
       .cloned()

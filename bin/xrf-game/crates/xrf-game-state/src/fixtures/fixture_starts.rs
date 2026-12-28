@@ -2,7 +2,7 @@
 //! Opening the same configs and spawn from a tree gives the same game.
 
 use uuid::{Uuid, uuid};
-use xrf_game_graph::{GameGraph, GameGraphLevel, GamePatrols};
+use xrf_game_graph::{GamePatrols, GraphLevel, WorldGraph};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnId, SpawnPlacedObjects};
@@ -115,8 +115,8 @@ pub const OPENED_FIELDS: &str = "
 /// It has the fixtures' graph with the level [`LEVEL_NAME`], and only the actor at [`START`], on the graph's vertex
 /// there. Without spawn objects, the start finds no ladder, custom data or smart terrain.
 pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
-  let graph: GameGraph = graph_named(LEVEL_NAME, NEXT_LEVEL_NAME);
-  let level: GameGraphLevel = graph
+  let graph: WorldGraph = graph_named(LEVEL_NAME, NEXT_LEVEL_NAME);
+  let level: GraphLevel = graph
     .get_levels()
     .iter()
     .find(|level| level.id == LEVEL)

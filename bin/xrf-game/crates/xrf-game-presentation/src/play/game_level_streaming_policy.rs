@@ -1,9 +1,8 @@
 use std::sync::Arc;
 
-use xrf_game_graph::{GameGraph, GameGraphLevelDistance};
+use xrf_game_graph::{GraphLevelDistance, GraphVertexId, WorldGraph};
 use xrf_game_settings::GameStreamingSettings;
 use xrf_game_state::GameFrame;
-use xrf_spawn::GameVertexId;
 use xrf_streaming::StreamingPriority;
 use xrf_world::World;
 
@@ -19,9 +18,9 @@ use crate::play::game_level_streaming_band::GameLevelStreamingBand;
 ///
 /// The choice is made once per graph vertex the player is nearest to.
 pub(crate) struct GameLevelStreamingPolicy {
-  graph: Arc<GameGraph>,
+  graph: Arc<WorldGraph>,
   /// Vertex the player was nearest to at the last choice; `None` forces a new choice.
-  vertex: Option<GameVertexId>,
+  vertex: Option<GraphVertexId>,
   /// Whether levels are preloaded.
   is_preloading: bool,
   /// Longest path to a changer at which its level is preloaded, in metres.
@@ -55,7 +54,7 @@ impl GameLevelStreamingPolicy {
   pub(crate) const MOST_PRELOADED_LEVELS: usize = 2;
 
   /// Creates the policy over `graph` with `settings`.
-  pub(crate) fn new(graph: Arc<GameGraph>, settings: &GameStreamingSettings) -> Self {
+  pub(crate) fn new(graph: Arc<WorldGraph>, settings: &GameStreamingSettings) -> Self {
     let mut policy: Self = Self {
       graph,
       vertex: None,
@@ -80,7 +79,7 @@ impl GameLevelStreamingPolicy {
   ///
   /// [`Self::choose_again`] forces an answer.
   pub(crate) fn choose(&mut self, frame: &GameFrame) -> Option<GameLevelDistances> {
-    let vertex: GameVertexId = self.graph.find_nearest_on_level(frame.graph_level?, frame.feet)?;
+    let vertex: GraphVertexId = self.graph.find_nearest_on_level(frame.graph_level?, frame.feet)?;
 
     if self.vertex.replace(vertex) == Some(vertex) {
       return None;
@@ -91,7 +90,7 @@ impl GameLevelStreamingPolicy {
         .graph
         .find_level_distances(vertex, self.preload_range * Self::UNLOAD_SCALE)
         .into_iter()
-        .filter_map(|GameGraphLevelDistance { level, distance }| {
+        .filter_map(|GraphLevelDistance { level, distance }| {
           let name: &str = &self.graph.get_levels().iter().find(|known| known.id == level)?.name;
 
           Some(GameLevelDistance {

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{BulletHit, BulletTarget};
 use xrf_game_contract::{Hit, HitKind, MovementHeading, ViewState};
-use xrf_game_graph::{GameGraph, GameVertex};
+use xrf_game_graph::{GraphVertex, GraphVertexId, WorldGraph};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
@@ -18,7 +18,6 @@ use xrf_game_weapons::WeaponHolder;
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::Vec3;
-use xrf_spawn::GameVertexId;
 
 use crate::phase::act_system::ActSystem;
 use crate::phase::game_channels::GameChannels;
@@ -136,7 +135,7 @@ impl GameState {
 
   /// Returns the game vertex a jump to another level departs from: the player's own, or else the nearest on its level.
   /// `None` while the player is off the graph.
-  pub(crate) fn find_departure(&self) -> Option<GameVertexId> {
+  pub(crate) fn find_departure(&self) -> Option<GraphVertexId> {
     let place: ObjectPlace = self.world.objects.get_place(self.world.player)?;
 
     place.game_vertex.or_else(|| {
@@ -149,7 +148,7 @@ impl GameState {
 
   /// Enters the level of `entry` and places the player where X-Ray's `jump_to_level` does.
   ///
-  /// The player stands at the level point of the vertex `GameGraph::find_level_arrival` finds from its present one, on
+  /// The player stands at the level point of the vertex `WorldGraph::find_level_arrival` finds from its present one, on
   /// that vertex's game and level nodes, facing `ARRIVAL_HEADING`. The caches switch to the entry's visuals. Only the
   /// player and what it holds stay online until A-Life's sweep in the same step.
   ///
@@ -162,9 +161,9 @@ impl GameState {
     let target: u8 = level
       .graph_level
       .ok_or_else(|| GameLevelError::LevelOffGraph { level: name.clone() })?;
-    let graph: &GameGraph = &self.static_data.graph;
-    let departure: GameVertexId = self.find_departure().ok_or(GameLevelError::PlayerOffGraph)?;
-    let (arrival, vertex): (GameVertexId, &GameVertex) = graph
+    let graph: &WorldGraph = &self.static_data.graph;
+    let departure: GraphVertexId = self.find_departure().ok_or(GameLevelError::PlayerOffGraph)?;
+    let (arrival, vertex): (GraphVertexId, &GraphVertex) = graph
       .find_level_arrival(departure, target)
       .and_then(|arrival| Some((arrival, graph.get_vertex(arrival)?)))
       .ok_or(GameLevelError::ArrivalNotFound { level: name.clone() })?;

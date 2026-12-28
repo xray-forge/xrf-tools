@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_graph::GameGraph;
+use xrf_game_graph::WorldGraph;
 use xrf_game_movement::MovementLadder;
 use xrf_game_server::{GameCreatureFall, GameCreaturePath};
 use xrf_math::glam::Vec3;
@@ -19,7 +19,7 @@ pub(crate) struct GameDrawReport {
   /// Switch distances and objects; `None` when not requested or without an actor record.
   pub(crate) switch: Option<GameDrawSwitch>,
   /// Whole game graph, shared because it never changes during a game.
-  pub(crate) graph: Option<Arc<GameGraph>>,
+  pub(crate) graph: Option<Arc<WorldGraph>>,
   /// Ladders of the shown level.
   pub(crate) ladders: Vec<MovementLadder>,
   /// Paths of creatures sent somewhere, nearest to the player first.

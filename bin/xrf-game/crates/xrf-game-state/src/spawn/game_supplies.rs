@@ -1,7 +1,7 @@
 use xrf_character::Characters;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_graph::{GameGraph, GameGraphLevel};
+use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::{InventoryMut, SupplyList, SupplyRoll};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
@@ -17,7 +17,7 @@ pub(crate) struct GameSupplies<'a> {
   pub(crate) characters: &'a Characters,
   /// Custom data of every object; an owner's packet text is parsed when it is first supplied.
   pub(crate) custom_data: &'a mut GameCustomData,
-  pub(crate) graph: &'a GameGraph,
+  pub(crate) graph: &'a WorldGraph,
   pub(crate) seed: u64,
 }
 
@@ -111,7 +111,7 @@ impl GameSupplies<'_> {
           .graph
           .get_levels()
           .iter()
-          .find(|known: &&GameGraphLevel| known.id == level)
+          .find(|known: &&GraphLevel| known.id == level)
       })
       .map_or("", |level| level.name.as_str());
     let mut random: RandomStream = RandomStream::new(

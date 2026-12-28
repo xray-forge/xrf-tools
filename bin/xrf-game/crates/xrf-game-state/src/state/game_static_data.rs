@@ -15,7 +15,7 @@ use xrf_game_config::ConfigSource;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::FactDefinitions;
-use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_graph::{GamePatrols, WorldGraph};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemDefinitions};
 use xrf_game_movement::{BodyBuild, MovementConfig};
@@ -85,7 +85,7 @@ pub struct GameStaticData {
   pub(crate) animation: AnimationConfig,
   /// Game graph of the spawn, shared with the level loader.
   #[serde(skip)]
-  pub graph: Arc<GameGraph>,
+  pub graph: Arc<WorldGraph>,
   /// Patrol paths of the spawn, by name.
   #[serde(skip)]
   pub patrols: GamePatrols,

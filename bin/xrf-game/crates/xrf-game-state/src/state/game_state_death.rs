@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_config::ConfigFile;
 use xrf_game_death::{DeathLoot, DeathLootPlan, DeathLootScene, LootMake};
-use xrf_game_graph::GameGraphLevel;
+use xrf_game_graph::GraphLevel;
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry};
@@ -70,7 +70,7 @@ impl GameState {
           .graph
           .get_levels()
           .iter()
-          .find(|known: &&GameGraphLevel| known.id == level)
+          .find(|known: &&GraphLevel| known.id == level)
       })
       .map_or("", |level| level.name.as_str());
     let custom_data: Option<Arc<ConfigFile>> = self.caches.get_custom_data(record);

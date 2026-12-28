@@ -3,13 +3,13 @@
 use std::time::Duration;
 
 use xrf_game_contract::MovementAction;
+use xrf_game_graph::GraphVertexId;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{
   LEVEL, SPAWN_LEVEL, assert_near, holds_player, player_id, press, state, travel_state,
 };
-use xrf_spawn::GameVertexId;
 
 use crate::read::find::game_find_read::GameFindRead;
 use crate::read::find::game_find_report::GameFindReport;
@@ -33,7 +33,7 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
       .get_place(player_id())
       .expect("a place")
       .game_vertex,
-    Some(GameVertexId(0)),
+    Some(GraphVertexId::of_index(0)),
     "the level's vertex nearest the feet"
   );
   assert!(holds_player(&started.world.objects, LEVEL));

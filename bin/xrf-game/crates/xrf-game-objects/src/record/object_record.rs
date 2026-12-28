@@ -1,6 +1,7 @@
+use xrf_game_graph::GraphVertexId;
 use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeObject, ClsId, GameVertexId, SpawnId};
+use xrf_spawn::{AlifeObject, ClsId, SpawnId};
 
 use crate::id::object_id::ObjectId;
 use crate::record::object_switching::ObjectSwitching;
@@ -19,7 +20,7 @@ pub struct ObjectRecord {
   pub position: Vec3,
   pub direction: Vec3,
   /// Game graph vertex; `None` off the graph.
-  pub game_vertex: Option<GameVertexId>,
+  pub game_vertex: Option<GraphVertexId>,
   pub level_vertex: Option<u32>,
   pub story_id: Option<u32>,
   /// Id of the spawn entry (`CSE_Abstract::m_tSpawnID`), the key of X-Ray's spawn registry;
@@ -48,7 +49,9 @@ impl ObjectRecord {
       class: object.clsid.clone(),
       position: Vec3::new(header.position.x, header.position.y, header.position.z),
       direction: Vec3::new(header.direction.x, header.direction.y, header.direction.z),
-      game_vertex: placed.and_then(|placed| placed.get_game_vertex_id()),
+      game_vertex: placed
+        .and_then(|placed| placed.get_game_vertex_id())
+        .map(|id| GraphVertexId::of_index(id.0)),
       level_vertex: placed.map(|placed| placed.level_vertex_id),
       story_id: placed.and_then(|placed| placed.get_story_id()),
       spawn_id: header.spawn_id,

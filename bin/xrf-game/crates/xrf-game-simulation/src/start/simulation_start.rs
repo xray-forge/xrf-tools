@@ -1,7 +1,7 @@
 use xrf_collections::BTreeMap;
 use xrf_game_expression::{ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
-use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_graph::{GamePatrols, WorldGraph};
 use xrf_game_objects::{
   ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, TeleportCause,
 };
@@ -23,7 +23,7 @@ use crate::start::simulation_start_report::SimulationStartReport;
 /// missing spawn patrol places the squad at its smart terrain with an issue, where vanilla aborts.
 pub struct SimulationStart<'a> {
   pub config: &'a SimulationConfig,
-  pub graph: &'a GameGraph,
+  pub graph: &'a WorldGraph,
   pub patrols: &'a GamePatrols,
   /// Values of the facts that the conditions of `config` read.
   pub facts: FactValues<'a>,
@@ -232,13 +232,13 @@ impl SimulationStart<'_> {
     Some(SimulationPlace {
       position: record.position,
       level_vertex: record.level_vertex,
-      game_vertex: record.game_vertex?,
+      game_vertex: Some(record.game_vertex?),
     })
   }
 
   /// Returns the first point of patrol `name` (`patrol(name):point(0)`).
   fn find_patrol_point(&self, name: &str) -> Option<SimulationPlace> {
-    let point = self.patrols.get(name)?.points.first()?;
+    let point = self.patrols.get(name)?.get_points().first()?;
 
     Some(SimulationPlace {
       position: point.position,
@@ -249,7 +249,7 @@ impl SimulationStart<'_> {
 
   /// Returns the graph level of `place`, from its game vertex.
   fn find_level(&self, place: SimulationPlace) -> Option<u8> {
-    self.graph.get_vertex(place.game_vertex).map(|vertex| vertex.level)
+    self.graph.get_vertex(place.game_vertex?).map(|vertex| vertex.level)
   }
 
   /// Converts `place` to a registry place facing `direction`.
@@ -258,7 +258,7 @@ impl SimulationStart<'_> {
       position: place.position,
       direction,
       level: self.find_level(place),
-      game_vertex: Some(place.game_vertex),
+      game_vertex: place.game_vertex,
       level_vertex: place.level_vertex,
     }
   }

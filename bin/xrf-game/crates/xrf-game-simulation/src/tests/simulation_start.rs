@@ -1,10 +1,10 @@
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
-use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_graph::{GamePatrols, GraphVertexId, WorldGraph};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, GameVertexId, SpawnId};
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::character::character_hooks::CharacterHooks;
 use crate::character::simulation_characters::SimulationCharacters;
@@ -31,7 +31,7 @@ fn smart(name: &str, x: f32) -> ObjectRecord {
     class: ClsId::SmrtTrrn,
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::Z,
-    game_vertex: Some(GameVertexId(3)),
+    game_vertex: Some(GraphVertexId::of_index(3)),
     level_vertex: Some(9),
     story_id: None,
     spawn_id: SpawnId(0),
@@ -87,7 +87,7 @@ fn start(config: &SimulationConfig, seed: u64) -> Started {
   let characters: Characters = Characters::default();
   let report: SimulationStartReport = SimulationStart {
     config,
-    graph: &GameGraph::default(),
+    graph: &WorldGraph::default(),
     patrols: &GamePatrols::default(),
     facts: FactValues::new(&FactDefinitions::default(), &WorldFacts::default()),
     characters: &no_characters(&characters, &hooks),
@@ -116,7 +116,7 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
   assert_eq!(squad.class, ClsId::OnOffS);
   assert_eq!(squad.switching, ObjectSwitching::Group);
   assert_eq!(squad.position, Vec3::new(50.0, 0.0, 0.0));
-  assert_eq!(squad.game_vertex, Some(GameVertexId(3)));
+  assert_eq!(squad.game_vertex, Some(GraphVertexId::of_index(3)));
   assert_eq!(
     objects
       .get_groups()
@@ -256,7 +256,7 @@ fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
   };
   let report: SimulationStartReport = SimulationStart {
     config: &config,
-    graph: &GameGraph::default(),
+    graph: &WorldGraph::default(),
     patrols: &GamePatrols::default(),
     facts: FactValues::new(&FactDefinitions::default(), &WorldFacts::default()),
     characters: &no_characters(&characters, &hooks),
@@ -288,7 +288,7 @@ fn reports_a_start_squad_whose_smart_the_spawn_lacks() {
   let characters: Characters = Characters::default();
   let report: SimulationStartReport = SimulationStart {
     config: &config,
-    graph: &GameGraph::default(),
+    graph: &WorldGraph::default(),
     patrols: &GamePatrols::default(),
     facts: FactValues::new(&FactDefinitions::default(), &WorldFacts::default()),
     characters: &no_characters(&characters, &hooks),

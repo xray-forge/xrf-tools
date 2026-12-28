@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::task::Waker;
 
 use xrf_error::XrfResult;
-use xrf_game_graph::GameGraphLevel;
+use xrf_game_graph::GraphLevel;
 use xrf_game_state::{GameLevelEntry, GameLevelMap, GameLevelState, GameState};
 use xrf_job::parallel::ThreadPool;
 use xrf_physics::PhysicsWorld;
@@ -57,7 +57,7 @@ impl<P: GameLoadParts> GameTravelReader<P> {
     pool: &ThreadPool,
     progress: &GameLoadProgress,
   ) -> XrfResult<GameTravelLevel<P>> {
-    let graph_level: &GameGraphLevel = levels.find_level(&name)?;
+    let graph_level: &GraphLevel = levels.find_level(&name)?;
     let game: &GameHost = levels.get_host();
     let tree: &GameFileSystem = game.get_file_system();
     let (opened, map): (XrfResult<(GameLevel, PhysicsWorld)>, XrfResult<GameLevelMap>) = pool.join(

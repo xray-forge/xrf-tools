@@ -1,7 +1,7 @@
 use uuid::Uuid;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Quat, Vec3};
-use xrf_spawn::{ClsId, GameVertexId, SpawnId};
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::encoding::state_reader::StateReader;
 use crate::serialize::state_serialize::StateSerialize;
@@ -52,17 +52,6 @@ impl StateSerialize for Uuid {
     let text: String = reader.read_str()?;
 
     Self::parse_str(&text).map_err(|error| XrfError::serialization(format!("A save holds the GUID '{text}': {error}")))
-  }
-}
-
-impl StateSerialize for GameVertexId {
-  /// Writes the number alone.
-  fn write<W: StateWriter>(&self, writer: &mut W) {
-    self.0.write(writer);
-  }
-
-  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
-    u32::read(reader).map(Self)
   }
 }
 

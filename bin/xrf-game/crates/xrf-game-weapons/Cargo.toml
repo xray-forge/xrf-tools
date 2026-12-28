@@ -31,5 +31,8 @@ xrf-random = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-weapon = { workspace = true }
 
+[dev-dependencies]
+xrf-game-graph = { workspace = true }
+
 [lints]
 workspace = true

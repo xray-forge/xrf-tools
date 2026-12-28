@@ -1,9 +1,10 @@
 use xrf_collections::BTreeMap;
-use xrf_spawn::SpawnPatrolsChunk;
+use xrf_error::{XrfError, XrfResult};
 
 use crate::patrol::game_patrol::GamePatrol;
+use crate::patrol::game_patrol_builder::GamePatrolBuilder;
 
-/// Patrol paths of the spawn by name (`CPatrolPathStorage`), such as the spawn points of story squads
+/// Patrol paths of the world by name (`CPatrolPathStorage`), such as the spawn points of story squads
 /// (`patrol(spawn_point):point(0)`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GamePatrols {
@@ -11,15 +12,21 @@ pub struct GamePatrols {
 }
 
 impl GamePatrols {
-  /// Reads the patrols from the spawn's patrols chunk.
-  pub fn of_spawn(chunk: &SpawnPatrolsChunk) -> Self {
-    Self {
-      patrols: chunk
-        .patrols
-        .iter()
-        .map(|patrol| (patrol.name.clone(), GamePatrol::of_spawn(patrol)))
-        .collect(),
+  /// Checks `patrol` and adds it as `name`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the patrol when another has its name, or when a point or link of it is refused.
+  pub fn add(&mut self, name: String, patrol: GamePatrolBuilder) -> XrfResult {
+    if self.patrols.contains_key(&name) {
+      return Err(XrfError::invalid(format!("Two patrols are called '{name}'")));
     }
+
+    let patrol: GamePatrol = patrol.build(&name)?;
+
+    self.patrols.insert(name, patrol);
+
+    Ok(())
   }
 
   /// Returns the number of patrols.

@@ -1,12 +1,11 @@
 use std::f32::consts::TAU;
 
 use xrf_collections::BTreeMap;
-use xrf_game_graph::GameGraph;
+use xrf_game_graph::{GraphVertexId, WorldGraph};
 use xrf_game_movement::MovementLadder;
 use xrf_game_server::{GameCreatureFall, GameCreatureFallState, GameCreaturePath, GameCreaturePathState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{EngineSpace, RenderOverlay, RenderOverlaySegment};
-use xrf_spawn::GameVertexId;
 
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_drawn_path_color::GameDrawnPathColor;
@@ -393,15 +392,10 @@ impl GameDrawOverlays {
   }
 
   /// Draws the game graph on graph level `level`: vertex discs, and each edge once, depth-tested.
-  pub(crate) fn draw_graph(graph: &GameGraph, level: u8) -> Vec<RenderOverlay> {
+  pub(crate) fn draw_graph(graph: &WorldGraph, level: u8) -> Vec<RenderOverlay> {
     let color: [f32; 3] = GameDrawColors::GRAPH;
-    let on_level = |id: GameVertexId| graph.get_vertex(id).filter(|vertex| vertex.level == level);
-    let ids = || {
-      (0..)
-        .map(GameVertexId)
-        .take(graph.len())
-        .filter_map(|id| Some((id, on_level(id)?)))
-    };
+    let on_level = |id: GraphVertexId| graph.get_vertex(id).filter(|vertex| vertex.level == level);
+    let ids = || graph.iter_vertices().filter(|(_, vertex)| vertex.level == level);
     let segments: Vec<RenderOverlaySegment> = ids()
       .flat_map(|(id, vertex)| {
         graph

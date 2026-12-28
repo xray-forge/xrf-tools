@@ -13,7 +13,7 @@ use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
-use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_graph::{GamePatrols, WorldGraph};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
 use xrf_game_navigation::LocomotionSettings;
@@ -45,7 +45,7 @@ pub struct GameStart {
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
   /// Game graph of the spawn, shared with the level loader and the game's static data.
-  pub graph: Arc<GameGraph>,
+  pub graph: Arc<WorldGraph>,
   /// Patrol paths of the spawn.
   pub(crate) patrols: GamePatrols,
   /// A-Life settings from `[alife]`.
@@ -223,7 +223,7 @@ impl GameStart {
     // created.
     drop(placed);
 
-    let graph: Arc<GameGraph> = Arc::new(graph);
+    let graph: Arc<WorldGraph> = Arc::new(graph);
     let hooks: ResolvedHooks = Self::create_hooks()?;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
       characters: &characters,

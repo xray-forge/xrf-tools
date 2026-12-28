@@ -6,6 +6,7 @@ use xrf_game_attributes::{
   CreatureAttributes, ModifierOperation,
 };
 use xrf_game_contract::{Hit, HitKind};
+use xrf_game_graph::GraphVertexId;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader,
@@ -13,7 +14,7 @@ use xrf_game_objects::{
 };
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, GameVertexId, SpawnId};
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
@@ -124,7 +125,7 @@ impl Scene {
           class,
           position: Default::default(),
           direction: Default::default(),
-          game_vertex: Some(GameVertexId(0)),
+          game_vertex: Some(GraphVertexId::of_index(0)),
           level_vertex: Some(0),
           story_id: None,
           spawn_id: SpawnId::NONE,

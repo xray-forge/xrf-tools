@@ -86,7 +86,7 @@ impl PatrolRoutes {
       // The walk goes on at the speed it started at.
       let next: Option<PatrolRoute> = patrols.get(&route.patrol).and_then(|patrol| {
         let next: u32 = Self::pick_next(patrol, route, &mut random)?;
-        let point: &GamePatrolPoint = patrol.points.get(usize::try_from(next).ok()?)?;
+        let point: &GamePatrolPoint = patrol.get_point(next)?;
 
         let is_stop: bool = !Self::leads_on(patrol, next, Some(route.point), route.route_type);
 
@@ -116,7 +116,7 @@ impl PatrolRoutes {
   pub fn find_nearest(patrol: &GamePatrol, position: Vec3) -> Option<u32> {
     let mut nearest: Option<(usize, f32)> = None;
 
-    for (index, point) in patrol.points.iter().enumerate() {
+    for (index, point) in patrol.get_points().iter().enumerate() {
       let distance: f32 = point.position.distance_squared(position);
 
       if nearest.is_none_or(|(_, nearest)| distance < nearest) {
@@ -274,7 +274,7 @@ impl PatrolRoutes {
         section: record.section.clone(),
       })?;
     let (start, point): (u32, &GamePatrolPoint) = Self::find_nearest(game_patrol, record.position)
-      .and_then(|start| Some((start, game_patrol.points.get(usize::try_from(start).ok()?)?)))
+      .and_then(|start| Some((start, game_patrol.get_point(start)?)))
       .ok_or_else(|| PatrolError::PatrolEmpty {
         patrol: String::from(patrol),
       })?;
@@ -316,10 +316,16 @@ impl PatrolRoutes {
     let game_patrol: &GamePatrol = patrols.get(patrol).ok_or_else(|| PatrolError::PatrolNotFound {
       patrol: String::from(patrol),
     })?;
-    let first: &GamePatrolPoint = game_patrol.points.first().ok_or_else(|| PatrolError::PatrolEmpty {
-      patrol: String::from(patrol),
-    })?;
-    let level: Option<u8> = graph.get_vertex(first.game_vertex).map(|vertex| vertex.level);
+    let first: &GamePatrolPoint = game_patrol
+      .get_points()
+      .first()
+      .ok_or_else(|| PatrolError::PatrolEmpty {
+        patrol: String::from(patrol),
+      })?;
+    let level: Option<u8> = first
+      .game_vertex
+      .and_then(|vertex| graph.get_vertex(vertex))
+      .map(|vertex| vertex.level);
 
     if level.is_none() || level != objects.get_level(id) {
       return Err(PatrolError::OtherLevel {

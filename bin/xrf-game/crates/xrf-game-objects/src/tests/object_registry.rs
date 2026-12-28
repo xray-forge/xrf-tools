@@ -1,5 +1,6 @@
+use xrf_game_graph::GraphVertexId;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeClass, ClsId, GameVertexId, SpawnId, SpawnPlacedObjects};
+use xrf_spawn::{AlifeClass, ClsId, SpawnId, SpawnPlacedObjects};
 use xrf_weapon::WeaponAddonKind;
 
 use crate::id::object_id::ObjectId;
@@ -91,7 +92,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
       position: Vec3::X,
       direction: Vec3::ZERO,
       level: Some(118),
-      game_vertex: Some(GameVertexId(40)),
+      game_vertex: Some(GraphVertexId::of_index(40)),
       level_vertex: Some(41),
     },
     TeleportCause::Pose
@@ -101,7 +102,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
   assert_eq!(registry.get_level(id(0)), Some(118));
   assert_eq!(
     registry.get_records().get(id(0)).map(|record| record.game_vertex),
-    Some(Some(GameVertexId(40)))
+    Some(Some(GraphVertexId::of_index(40)))
   );
 
   // A move across levels updates the index as a teleport does.
@@ -111,7 +112,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
       position: Vec3::Y,
       direction: Vec3::new(0.0, 1.5, 0.0),
       level: Some(118),
-      game_vertex: Some(GameVertexId(42)),
+      game_vertex: Some(GraphVertexId::of_index(42)),
       level_vertex: Some(43),
     }
   ));
@@ -157,7 +158,7 @@ fn counts_a_teleport_of_the_object_teleported_alone_and_a_move_nowhere() {
       position: Vec3::ZERO,
       direction: Vec3::Z,
       level: LEVEL,
-      game_vertex: Some(GameVertexId(1)),
+      game_vertex: Some(GraphVertexId::of_index(1)),
       level_vertex: Some(2),
     })
   );
@@ -238,7 +239,7 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
   let squad = |registry: &ObjectRegistry| -> ObjectPlace { registry.get_place(id(0)).expect("a place") };
   let first: ObjectPlace = ObjectPlace {
     direction: Vec3::new(0.0, 1.0, 0.0),
-    game_vertex: Some(GameVertexId(7)),
+    game_vertex: Some(GraphVertexId::of_index(7)),
     level_vertex: Some(8),
     ..moved(&registry, 1, Vec3::new(3.0, 1.0, 4.0))
   };
@@ -697,7 +698,7 @@ fn creates_an_object_in_play_named_by_its_slot_of_no_spawn_entry_where_it_is_put
     position: Vec3::new(1.0, 2.0, 3.0),
     direction: Vec3::new(0.0, 0.5, 0.0),
     level: LEVEL,
-    game_vertex: Some(GameVertexId(4)),
+    game_vertex: Some(GraphVertexId::of_index(4)),
     level_vertex: Some(5),
   };
   let created: ObjectId = registry
@@ -712,7 +713,7 @@ fn creates_an_object_in_play_named_by_its_slot_of_no_spawn_entry_where_it_is_put
       class: ClsId::WpAk74,
       position: place.position,
       direction: place.direction,
-      game_vertex: Some(GameVertexId(4)),
+      game_vertex: Some(GraphVertexId::of_index(4)),
       level_vertex: Some(5),
       story_id: None,
       spawn_id: SpawnId::NONE,

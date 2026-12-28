@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 
+use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
-use xrf_spawn::GameVertexId;
 
 use crate::hooks::inventory_drop::InventoryDrop;
 use crate::hooks::inventory_hooks::InventoryHooks;
@@ -22,7 +22,7 @@ fn put(registry: &mut ObjectRegistry, id: ObjectId, position: Vec3) {
     position,
     direction: Vec3::ZERO,
     level: Some(0),
-    game_vertex: Some(GameVertexId(0)),
+    game_vertex: Some(GraphVertexId::of_index(0)),
     level_vertex: Some(0),
   };
 

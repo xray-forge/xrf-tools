@@ -1,10 +1,9 @@
 use std::sync::Arc;
 
-use xrf_game_graph::GameGraph;
+use xrf_game_graph::{GraphVertexId, WorldGraph};
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
-use xrf_spawn::GameVertexId;
 
 use crate::model::arrival::game_arrival_model::GameArrivalModel;
 use crate::model::arrival::game_arrival_object::GameArrivalObject;
@@ -21,16 +20,16 @@ pub struct GameArrivalModelRead {
 
 impl LoopModelRead<GameState> for GameArrivalModelRead {
   type Model = GameArrivalModel;
-  type Key = Option<GameVertexId>;
+  type Key = Option<GraphVertexId>;
 
-  fn find_key(&self, state: &GameState) -> Option<GameVertexId> {
+  fn find_key(&self, state: &GameState) -> Option<GraphVertexId> {
     state.find_departure()
   }
 
   fn build(&self, state: &GameState) -> GameArrivalModel {
-    let graph: &GameGraph = &state.static_data.graph;
+    let graph: &WorldGraph = &state.static_data.graph;
     let Some((level, arrival)) = graph.find_level(&self.level).and_then(|level| {
-      let arrival: GameVertexId = graph.find_level_arrival(state.find_departure()?, level.id)?;
+      let arrival: GraphVertexId = graph.find_level_arrival(state.find_departure()?, level.id)?;
 
       Some((level.id, graph.get_vertex(arrival)?))
     }) else {

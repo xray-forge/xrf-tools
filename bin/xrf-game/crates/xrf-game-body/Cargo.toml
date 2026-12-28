@@ -29,6 +29,7 @@ xrf-skeleton = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
+xrf-game-graph = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-spawn = { workspace = true }
 

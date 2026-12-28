@@ -4,9 +4,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
+use xrf_game_graph::GraphVertexId;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual};
-use xrf_spawn::{ClsId, GameVertexId, SpawnId};
+use xrf_spawn::{ClsId, SpawnId};
 
 use crate::body::creature_bodies::CreatureBodies;
 use crate::body::creature_bodies_context::CreatureBodiesContext;
@@ -46,7 +47,7 @@ impl Scene {
           class: ClsId::AiStlS,
           position: Default::default(),
           direction: Default::default(),
-          game_vertex: Some(GameVertexId(0)),
+          game_vertex: Some(GraphVertexId::of_index(0)),
           level_vertex: Some(0),
           story_id: None,
           spawn_id: SpawnId::NONE,

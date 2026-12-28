@@ -1,6 +1,7 @@
+use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, GameVertexId, SpawnId};
+use xrf_spawn::{ClsId, SpawnId};
 
 /// Id of the test level, followed by that of another level.
 pub(crate) const LEVEL: u8 = 108;
@@ -19,7 +20,7 @@ pub(crate) fn object(x: f32, switching: ObjectSwitching) -> ObjectRecord {
     class: ClsId::AiStlS,
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::Z,
-    game_vertex: Some(GameVertexId(0)),
+    game_vertex: Some(GraphVertexId::of_index(0)),
     level_vertex: Some(0),
     story_id: None,
     spawn_id: SpawnId(0),

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_alife::AlifeSettings;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
-use xrf_game_graph::GamePatrols;
+use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphVertexId};
 use xrf_game_loop::{LoopSpans, LoopStepper};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
@@ -13,10 +13,9 @@ use xrf_game_state::fixtures::fixture_states::{
 };
 use xrf_game_state::{GameCommand, GameLaunchCommand, GameLevelVisuals, GameState, GameStaticData, GameWorldCommand};
 use xrf_job::testing::create_test_pool;
-use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_spawn::{ClsId, GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnId, SpawnPatrolsChunk};
+use xrf_spawn::{ClsId, SpawnId};
 use xrf_testing::SyntheticNoise;
 
 use crate::crowd_level::CrowdLevel;
@@ -240,9 +239,14 @@ impl CrowdScene {
       switch_distance: 10_000.0,
       ..AlifeSettings::default()
     };
-    configs.patrols = GamePatrols::of_spawn(&SpawnPatrolsChunk {
-      patrols: routes.iter().enumerate().map(Self::render_patrol).collect(),
-    });
+    configs.patrols = GamePatrols::default();
+
+    for (index, route) in routes.iter().enumerate() {
+      configs
+        .patrols
+        .add(Self::name_route(index), Self::render_patrol(index, route))
+        .expect("the crowd's patrol builds");
+    }
   }
 
   fn create_visuals() -> GameLevelVisuals {
@@ -258,27 +262,28 @@ impl CrowdScene {
     }
   }
 
-  /// Renders a closed patrol of points on the ground of `route`.
-  fn render_patrol((index, route): (usize, &CrowdRoute)) -> Patrol {
-    Patrol {
-      name: Self::name_route(index),
-      points: (0..Self::POINTS)
-        .map(|point| PatrolPoint {
-          name: format!("wp{point:02}"),
-          position: Vector3d::from(Self::pick_place(route, index as u32 * Self::POINTS + point, 5)),
-          flags: 0,
-          // No vertex, so the point is looked up by its position.
-          level_vertex_id: u32::MAX,
-          game_vertex_id: GameVertexId(0),
-        })
-        .collect(),
-      links: (0..Self::POINTS)
-        .map(|point| PatrolLink {
-          index: point,
-          links: vec![((point + 1) % Self::POINTS, 1.0)],
-        })
-        .collect(),
+  /// Renders a closed patrol of points on the ground of `route`, the crowd's route `index`.
+  fn render_patrol(index: usize, route: &CrowdRoute) -> GamePatrolBuilder {
+    let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
+
+    for point in 0..Self::POINTS {
+      patrol.add_point(GamePatrolPoint {
+        name: format!("wp{point:02}"),
+        position: Self::pick_place(route, index as u32 * Self::POINTS + point, 5),
+        // No node, so the point is looked up by its position.
+        level_vertex: None,
+        game_vertex: Some(GraphVertexId::of_index(0)),
+      });
+      patrol.add_link(
+        point,
+        GamePatrolLink {
+          to: (point + 1) % Self::POINTS,
+          weight: 1.0,
+        },
+      );
     }
+
+    patrol
   }
 
   fn name_route(index: usize) -> String {

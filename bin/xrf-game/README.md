@@ -663,7 +663,7 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 - [xrf-game-expression](crates/xrf-game-expression/README.md): conditions over facts, written as text, and values picked
   by them.
 - [xrf-game-hooks](crates/xrf-game-hooks/README.md): typed hooks that scripts can replace.
-- [xrf-game-graph](crates/xrf-game-graph/README.md): the game graph and patrol paths.
+- [xrf-game-graph](crates/xrf-game-graph/README.md): the world graph and patrol paths.
 - [xrf-game-save](crates/xrf-game-save/README.md): save files and the save directory.
 - [xrf-game-command](crates/xrf-game-command/README.md): the command model: signature, values, help, schema and answer.
 - [xrf-game-command-derive](crates/xrf-game-command-derive/README.md): derives for a command's arguments and answer.
@@ -710,6 +710,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 
 - [xrf-game-server](crates/xrf-game-server/README.md): the mounted tree, games opened, recorded, replayed and saved,
   reads of the running game, and the A-Life history.
+- [xrf-game-world-import](crates/xrf-game-world-import/README.md): the world a new game starts from, read from X-Ray's
+  files.
 
 **Presentation**
 

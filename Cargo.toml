@@ -170,6 +170,7 @@ xrf-game-volumes = { path = "bin/xrf-game/crates/xrf-game-volumes" }
 xrf-game-weapons = { path = "bin/xrf-game/crates/xrf-game-weapons" }
 xrf-game-wire = { path = "crates/xrf-game-wire" }
 xrf-game-world = { path = "bin/xrf-game/crates/xrf-game-world" }
+xrf-game-world-import = { path = "bin/xrf-game/crates/xrf-game-world-import" }
 xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-gamemtl = { path = "crates/xrf-gamemtl" }
 xrf-geometry = { path = "crates/xrf-geometry" }

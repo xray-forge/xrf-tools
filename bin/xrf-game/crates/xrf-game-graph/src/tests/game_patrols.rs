@@ -1,92 +1,107 @@
-use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnPatrolsChunk};
 
 use crate::patrol::game_patrol::GamePatrol;
+use crate::patrol::game_patrol_builder::GamePatrolBuilder;
 use crate::patrol::game_patrol_link::GamePatrolLink;
+use crate::patrol::game_patrol_point::GamePatrolPoint;
 use crate::patrol::game_patrols::GamePatrols;
 
-fn point(name: &str, x: f32) -> PatrolPoint {
-  PatrolPoint {
-    name: String::from(name),
-    position: Vector3d::new(x, 2.0, 3.0),
-    flags: 0,
-    level_vertex_id: 40,
-    game_vertex_id: GameVertexId(7),
+fn point(x: f32) -> GamePatrolPoint {
+  GamePatrolPoint {
+    name: String::from("wp"),
+    position: Vec3::new(x, 0.0, 0.0),
+    level_vertex: None,
+    game_vertex: None,
+  }
+}
+
+fn link(to: u32, weight: f32) -> GamePatrolLink {
+  GamePatrolLink { to, weight }
+}
+
+/// Creates a builder of three points a metre apart with `links`, each with the point it leaves.
+fn builder(links: &[(u32, GamePatrolLink)]) -> GamePatrolBuilder {
+  let mut builder: GamePatrolBuilder = GamePatrolBuilder::default();
+
+  for index in 0..3_u8 {
+    builder.add_point(point(f32::from(index)));
+  }
+
+  for (from, link) in links {
+    builder.add_link(*from, *link);
+  }
+
+  builder
+}
+
+fn refuse(patrol: GamePatrolBuilder) -> String {
+  GamePatrols::default()
+    .add(String::from("walk"), patrol)
+    .expect_err("refused")
+    .to_string()
+}
+
+#[test]
+fn groups_links_by_point_in_the_order_added() {
+  let mut patrols: GamePatrols = GamePatrols::default();
+
+  patrols
+    .add(
+      String::from("walk"),
+      builder(&[(2, link(0, 1.0)), (0, link(2, 0.5)), (0, link(1, 1.0))]),
+    )
+    .expect("the patrol builds");
+
+  let patrol: &GamePatrol = patrols.get("walk").expect("the patrol by its name");
+
+  assert_eq!(patrol.get_points().len(), 3);
+  assert_eq!(patrol.get_point(1), Some(&point(1.0)));
+  assert_eq!(patrol.get_point(3), None);
+  assert_eq!(patrol.get_links(0), [link(2, 0.5), link(1, 1.0)]);
+  assert!(patrol.get_links(1).is_empty(), "a dead end");
+  assert_eq!(patrol.get_links(2), [link(0, 1.0)]);
+  assert!(patrol.get_links(3).is_empty(), "a point the patrol lacks");
+}
+
+#[test]
+fn refuses_a_second_patrol_of_one_name_and_keeps_the_first() {
+  let mut patrols: GamePatrols = GamePatrols::default();
+
+  patrols
+    .add(String::from("walk"), builder(&[]))
+    .expect("the patrol builds");
+
+  let error: String = patrols
+    .add(String::from("walk"), GamePatrolBuilder::default())
+    .expect_err("refused")
+    .to_string();
+
+  assert!(error.contains("Two patrols are called 'walk'"), "{error}");
+  assert_eq!(patrols.len(), 1);
+  assert_eq!(patrols.get("walk").map(|patrol| patrol.get_points().len()), Some(3));
+}
+
+#[test]
+fn refuses_a_link_from_or_to_a_point_the_patrol_lacks() {
+  for (from, to) in [(0, 3), (3, 0)] {
+    let error: String = refuse(builder(&[(from, link(to, 1.0))]));
+
+    assert!(
+      error.contains(&format!("'walk' links point {from} to {to}, but has 3 points")),
+      "{error}"
+    );
   }
 }
 
 #[test]
-fn keeps_each_patrols_points_in_order_by_name() {
-  let patrols: GamePatrols = GamePatrols::of_spawn(&SpawnPatrolsChunk {
-    patrols: vec![Patrol {
-      name: String::from("zat_sim_15_spawn"),
-      points: vec![point("wp00", 1.0), point("wp01", 5.0)],
-      links: Vec::new(),
-    }],
-  });
+fn refuses_a_weight_no_choice_can_be_drawn_by_and_a_point_at_no_finite_place() {
+  for weight in [-1.0, f32::NAN, f32::INFINITY] {
+    assert!(refuse(builder(&[(0, link(1, weight))])).contains("links point 0 to 1 with weight"));
+  }
 
-  assert_eq!(patrols.len(), 1);
-  assert!(patrols.get("absent").is_none());
-  assert_eq!(
-    patrols.iter().map(|(name, _)| name).collect::<Vec<&str>>(),
-    ["zat_sim_15_spawn"]
-  );
+  let mut patrol: GamePatrolBuilder = builder(&[]);
 
-  let patrol: &GamePatrol = patrols.get("zat_sim_15_spawn").expect("the patrol");
+  patrol.add_point(point(f32::NAN));
 
-  assert_eq!(patrol.points.len(), 2);
-  assert_eq!(patrol.points[0].name, "wp00");
-  assert_eq!(patrol.points[0].position, Vec3::new(1.0, 2.0, 3.0));
-  assert_eq!(patrol.points[0].level_vertex, Some(40));
-  assert_eq!(patrol.points[0].game_vertex, GameVertexId(7));
-  assert!(patrol.get_links(0).is_empty() && patrol.get_links(1).is_empty());
-}
-
-#[test]
-fn names_no_node_for_a_point_off_the_ai_map() {
-  let patrol: GamePatrol = GamePatrol::of_spawn(&Patrol {
-    name: String::from("off"),
-    points: vec![PatrolPoint {
-      level_vertex_id: u32::MAX,
-      ..point("wp00", 1.0)
-    }],
-    links: Vec::new(),
-  });
-
-  assert_eq!(patrol.points[0].level_vertex, None);
-}
-
-#[test]
-fn keeps_each_points_links_with_their_weights_and_drops_those_naming_no_point() {
-  let patrol: GamePatrol = GamePatrol::of_spawn(&Patrol {
-    name: String::from("walk"),
-    points: vec![point("wp00", 1.0), point("wp01", 5.0), point("wp02", 9.0)],
-    links: vec![
-      PatrolLink {
-        index: 0,
-        links: vec![(1, 1.0), (2, 0.5), (3, 1.0)],
-      },
-      PatrolLink {
-        index: 2,
-        links: vec![(0, 1.0)],
-      },
-      PatrolLink {
-        index: 5,
-        links: vec![(0, 1.0)],
-      },
-    ],
-  });
-
-  assert_eq!(
-    patrol.get_links(0),
-    [
-      GamePatrolLink { to: 1, weight: 1.0 },
-      GamePatrolLink { to: 2, weight: 0.5 }
-    ]
-  );
-  assert!(patrol.get_links(1).is_empty(), "a dead end");
-  assert_eq!(patrol.get_links(2), [GamePatrolLink { to: 0, weight: 1.0 }]);
-  assert!(patrol.get_links(5).is_empty());
-  assert_eq!(patrol.links.len(), patrol.points.len());
+  assert!(refuse(patrol).contains("'walk' has point 3 at no finite place"));
 }

@@ -35,7 +35,6 @@ The crate implements `StateSerialize` for these types it does not own:
 | `Option`, `Vec`, arrays, `BTreeSet`, `BTreeMap`             | A variant, or a sequence of items or entries    |
 | `Vec3`, `Quat` from `xrf-math`                              | Components in `x`, `y`, `z`, `w` order          |
 | `ClsId` from `xrf-spawn`                                    | The class name as configs spell it              |
-| `GameVertexId` from `xrf-spawn`                             | Its number                                      |
 | `Uuid`                                                      | Hyphenated text                                 |
 
 `StateHandle` holds an engine object by its engine number. The number has no meaning outside the running engine, so a

@@ -9465,6 +9465,7 @@ dependencies = [
  "serde",
  "xrf-error",
  "xrf-game-config",
+ "xrf-game-graph",
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
@@ -9481,6 +9482,7 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
+ "xrf-game-graph",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-serialization",
@@ -9551,6 +9553,7 @@ dependencies = [
  "log",
  "xrf-collections",
  "xrf-error",
+ "xrf-game-graph",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-serialization",
@@ -9573,6 +9576,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-game-definition",
+ "xrf-game-graph",
  "xrf-game-objects",
  "xrf-job",
  "xrf-math",
@@ -9647,6 +9651,7 @@ dependencies = [
  "xrf-collections",
  "xrf-game-config",
  "xrf-game-contract",
+ "xrf-game-graph",
  "xrf-game-hooks",
  "xrf-game-objects",
  "xrf-game-serialization",
@@ -9786,11 +9791,10 @@ dependencies = [
 name = "xrf-game-graph"
 version = "0.1.0"
 dependencies = [
- "uuid",
  "xrf-collections",
  "xrf-error",
+ "xrf-game-serialization",
  "xrf-math",
- "xrf-spawn",
 ]
 
 [[package]]
@@ -9803,6 +9807,7 @@ dependencies = [
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-definition",
+ "xrf-game-graph",
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
@@ -9830,6 +9835,7 @@ dependencies = [
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-definition",
+ "xrf-game-graph",
  "xrf-game-hooks",
  "xrf-game-objects",
  "xrf-game-serialization",
@@ -9923,6 +9929,7 @@ dependencies = [
  "libm",
  "xrf-collections",
  "xrf-error",
+ "xrf-game-graph",
  "xrf-game-serialization",
  "xrf-math",
  "xrf-spawn",
@@ -10134,6 +10141,7 @@ dependencies = [
  "xrf-game-volumes",
  "xrf-game-weapons",
  "xrf-game-world",
+ "xrf-game-world-import",
  "xrf-gamemtl",
  "xrf-hash",
  "xrf-job",
@@ -10373,6 +10381,7 @@ dependencies = [
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-definition",
+ "xrf-game-graph",
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
@@ -10405,6 +10414,19 @@ dependencies = [
  "xrf-game-serialization",
  "xrf-math",
  "xrf-random",
+ "xrf-spawn",
+]
+
+[[package]]
+name = "xrf-game-world-import"
+version = "0.1.0"
+dependencies = [
+ "uuid",
+ "xrf-chunk",
+ "xrf-error",
+ "xrf-game-graph",
+ "xrf-game-state",
+ "xrf-math",
  "xrf-spawn",
 ]
 
