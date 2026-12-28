@@ -1,3 +1,4 @@
+use std::ffi::CStr;
 use std::io::{self, Write};
 use std::process::ExitCode;
 
@@ -5,6 +6,10 @@ use std::process::ExitCode;
 pub struct CpuCheck;
 
 impl CpuCheck {
+  /// Why the program cannot start. Terminated and in ASCII, so the error box takes it without converting it.
+  const REASON: &CStr = c"This computer's processor is too old. The program needs AVX2 and FMA, which most processors \
+                          made since 2015 have.";
+
   /// Prints to standard error that `program` cannot start on this processor and returns the failure code to exit with,
   /// or returns `None` when the processor is supported.
   #[inline(never)]
@@ -13,42 +18,42 @@ impl CpuCheck {
       return None;
     }
 
-    drop(writeln!(io::stderr(), "{}", Self::format_message(program)));
+    drop(writeln!(
+      io::stderr(),
+      "{program} cannot start. {}",
+      Self::REASON.to_str().unwrap_or_default()
+    ));
 
     Some(ExitCode::FAILURE)
   }
 
   /// Reports as [`Self::report_to_console`] does and, on Windows, also shows an error box for programs without a
-  /// console.
+  /// console. `program` is the box's title, in ASCII.
+  ///
+  /// This crate is itself built for a newer processor, so even copying a string may compile to instructions this one
+  /// lacks. The box is therefore called here with text that needs no conversion, not through a shared helper.
   #[inline(never)]
-  pub fn report_to_dialog(program: &str) -> Option<ExitCode> {
-    let failure: ExitCode = Self::report_to_console(program)?;
+  pub fn report_to_dialog(program: &CStr) -> Option<ExitCode> {
+    let failure: ExitCode = Self::report_to_console(program.to_str().unwrap_or_default())?;
 
     #[cfg(windows)]
     {
-      use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
-      use windows::core::HSTRING;
+      use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxA};
+      use windows::core::PCSTR;
 
       #[expect(unsafe_code, reason = "Win32's message box has no safe binding")]
-      // SAFETY: both strings outlive the call, and it names no owner window.
+      // SAFETY: both strings are terminated and outlive the call, and it names no owner window.
       unsafe {
-        MessageBoxW(
+        MessageBoxA(
           None,
-          &HSTRING::from(Self::format_message(program)),
-          &HSTRING::from(program),
+          PCSTR(Self::REASON.as_ptr().cast()),
+          PCSTR(program.as_ptr().cast()),
           MB_OK | MB_ICONERROR,
         )
       };
     }
 
     Some(failure)
-  }
-
-  fn format_message(program: &str) -> String {
-    format!(
-      "{program} cannot start: this computer's processor is too old. It needs AVX2 and FMA, which most processors made \
-       since 2015 have."
-    )
   }
 
   /// Queries `cpuid` directly, because `is_x86_feature_detected!` always returns true for features the build enables.

@@ -32,6 +32,11 @@ fn run() -> ExitCode {
 
 Both return `None` when the processor is supported.
 
-The check cannot help when a linked library runs AVX2 code before `main`; the program still stops without a message.
+The check runs on the very processor it refuses, but is compiled for the newer one like everything else. Keep it to the
+standard library and plain system calls with fixed text: a string conversion in a helper crate can compile to AVX and
+stop the program before the box shows.
+
+The check cannot help when a linked library runs AVX code before `main`; the program still stops without a message. The
+game on Windows is such a program: Jolt fills its shape tables in static initialisers, which are built for AVX2.
 
 Run `cargo test --locked -p xrf-cpu-check` from the repository root.

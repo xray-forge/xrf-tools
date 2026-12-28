@@ -15,7 +15,7 @@ use xrf_cpu_check::CpuCheck;
 use xrf_logging::ProcessStart;
 
 fn main() -> ExitCode {
-  CpuCheck::report_to_dialog("XRF Editor").unwrap_or_else(run)
+  CpuCheck::report_to_dialog(c"XRF Editor").unwrap_or_else(run)
 }
 
 /// Runs the application. It is separate from `main`, so no code built for a newer processor runs before the check.
