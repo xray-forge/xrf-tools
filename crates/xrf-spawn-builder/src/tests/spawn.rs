@@ -1,8 +1,8 @@
 use uuid::Uuid;
-use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
+use xrf_chunk::{AiNodePosition, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
-use xrf_math::{Aabb, AiNodePosition, Vector3d};
+use xrf_math::{Aabb, Vector3d};
 use xrf_spawn::{
   AlifeGraphPoint, GameVertexId, GraphCrossTableCell, LevelSpawnFile, LevelSpawnObject, SpawnId, SpawnPacket,
   SpawnPacketHeader, SpawnSectionClasses,

@@ -7,9 +7,11 @@ rust-version.workspace = true
 
 [dependencies]
 fileslice = { workspace = true }
+serde = { workspace = true }
 xrf-bytes = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-math = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
@@ -30,6 +32,11 @@ harness = false
 # Numbers, strings and typed records read and written through a chunk, as bytes and as fields.
 [[bench]]
 name = "chunk_fields"
+harness = false
+
+# The math types read and written through a chunk, one at a time and as a record array, and the packed AI node.
+[[bench]]
+name = "stored_math"
 harness = false
 
 [lints]

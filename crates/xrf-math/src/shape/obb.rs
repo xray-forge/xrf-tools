@@ -1,6 +1,4 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
-use xrf_error::XrfResult;
 
 use crate::vector_3d::Vector3d;
 
@@ -20,26 +18,4 @@ pub struct Obb {
 impl Obb {
   /// Size of a 3x3 rotation and two vectors, fifteen `f32`s.
   pub const SERIALIZED_SIZE: u64 = 60;
-}
-
-/// Stored as the rotation's rows, the centre, then the half sizes, each a vector.
-impl ChunkFieldReadWrite for Obb {
-  #[inline]
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
-    Ok(Self {
-      rotation: [reader.read_xr()?, reader.read_xr()?, reader.read_xr()?],
-      center: reader.read_xr()?,
-      half_extents: reader.read_xr()?,
-    })
-  }
-
-  #[inline]
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    for row in &self.rotation {
-      writer.write_xr(row)?;
-    }
-
-    writer.write_xr(&self.center)?;
-    writer.write_xr(&self.half_extents)
-  }
 }

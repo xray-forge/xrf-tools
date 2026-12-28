@@ -8,12 +8,13 @@
 use std::hint::black_box;
 
 use xrf_bench::{Criterion, Throughput, bench_main};
+use xrf_chunk::AiNodePosition;
 use xrf_job::JobHandle;
 use xrf_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams};
 use xrf_level_compiler::{
   AiMapCompiler, AiMapCovers, AiMapRequest, GeometryFace, GeometryMesh, GeometryNormals, RayTracing,
 };
-use xrf_math::{Aabb, AiNodePosition, Vector2d, Vector3d};
+use xrf_math::{Aabb, Vector2d, Vector3d};
 
 /// Quads a side of the terrain.
 const TERRAIN: u32 = 512;

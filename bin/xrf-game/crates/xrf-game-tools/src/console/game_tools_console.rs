@@ -2,11 +2,12 @@ use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
 use xrf_game_command::{CommandAvailability, CommandSignature, CommandValues};
-use xrf_game_console::{ConsoleCommandInfo, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
+use xrf_game_console::{ConsoleCommand, ConsoleCommandInfo, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_game_presentation::{GameConsoleFamily, GameConsoleState, GameConsoleTools};
 
 use crate::console::game_tools_family::GameToolsFamily;
 use crate::console::game_tools_line::GameToolsLine;
+use crate::crash::commands::game_crash_command::GameCrashCommand;
 use crate::devtools::commands::game_panel_commands::GamePanelCommands;
 use crate::draw::commands::game_draw_commands::GameDrawCommands;
 use crate::game_tools_state::GameToolsState;
@@ -30,6 +31,7 @@ impl GameToolsConsole {
     GamePanelCommands::register(&mut registry);
     GameDrawCommands::register(&mut registry);
     GameTimingsCommands::register(&mut registry);
+    registry.register(ConsoleCommand::of::<GameCrashCommand>());
 
     Self { registry, state }
   }

@@ -1,6 +1,6 @@
 # xrf-math
 
-The engine's basic math types, as the format crates read and write them.
+The engine's basic math types, which the format crates and the runtime share.
 
 | Type                                | Engine                                 | Bytes                 |
 | ----------------------------------- | -------------------------------------- | --------------------- |
@@ -12,46 +12,31 @@ The engine's basic math types, as the format crates read and write them.
 | `Color`                             | `Fcolor`                               | 16                    |
 | `Aabb`, `Obb`, `Sphere`, `Cylinder` | `Fbox`, `Fobb`, `Fsphere`, `Fcylinder` | see [Shapes](#shapes) |
 | `Rect`                              | `Frect`, `Irect`, as a corner and size | —                     |
-| `AiNodePosition`                    | `SNodePositionOld`                     | 6                     |
 
 It also holds the engine's float epsilons and the display-colour helpers.
 
 - Formats use these types rather than their own tuples or structs.
-- Every type stored as floats reads and writes through `xrf_chunk::ChunkReadWrite`.
+- How each is stored in a file is [xrf-chunk](../xrf-chunk/README.md)'s; `SERIALIZED_SIZE` is its size there.
 - All serialize with Serde in camelCase.
 
-## Read, write and transform
+## Transform
 
 ```rust
-use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_math::{Matrix4x4, Vector3d};
 
-fn main() -> xrf_error::XrfResult {
-  // Doubles x, then moves by (10, 20, 30): row major, with the translation in the fourth row.
-  let matrix: Matrix4x4 = Matrix4x4 {
-    values: [
-      2.0, 0.0, 0.0, 0.0, //
-      0.0, 1.0, 0.0, 0.0, //
-      0.0, 0.0, 1.0, 0.0, //
-      10.0, 20.0, 30.0, 1.0,
-    ],
-  };
-  let point: Vector3d = Vector3d::new(1.0, 2.0, 3.0);
+// Doubles x, then moves by (10, 20, 30): row major, with the translation in the fourth row.
+let matrix: Matrix4x4 = Matrix4x4 {
+  values: [
+    2.0, 0.0, 0.0, 0.0, //
+    0.0, 1.0, 0.0, 0.0, //
+    0.0, 0.0, 1.0, 0.0, //
+    10.0, 20.0, 30.0, 1.0,
+  ],
+};
+let point: Vector3d = Vector3d::new(1.0, 2.0, 3.0);
 
-  assert_eq!(matrix.transform_point(&point), Vector3d::new(12.0, 22.0, 33.0));
-  assert_eq!(matrix.transform_direction(&point), Vector3d::new(2.0, 2.0, 3.0));
-
-  let mut writer: ChunkWriter = ChunkWriter::new();
-
-  matrix.write(&mut writer)?;
-  assert_eq!(writer.bytes_written() as u64, Matrix4x4::SERIALIZED_SIZE);
-
-  let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-
-  assert_eq!(Matrix4x4::read(&mut reader)?, matrix);
-
-  Ok(())
-}
+assert_eq!(matrix.transform_point(&point), Vector3d::new(12.0, 22.0, 33.0));
+assert_eq!(matrix.transform_direction(&point), Vector3d::new(2.0, 2.0, 3.0));
 ```
 
 ## Vectors
@@ -109,13 +94,6 @@ A shape carries no coordinate space; the type that holds one states it.
 `Aabb::from_points` returns `None` for no points, where the engine leaves an inverted box. To grow a box point by point,
 start with `of_point` and call `include_point` (`Fbox::modify`). `merge` and `transform` match `Fbox::merge` and
 `Fbox::xform`, equal sides and signs of zeros included.
-
-## AI node positions
-
-`AiNodePosition` is a node as the AI map tool's part and `build.aimap` keep it: its cell along x and z in patches from
-the world origin, and its height packed across a box's height. `level.ai` packs heights by the same rule over its own
-extent. `unpack_height` divides as the SDK does; `unpack_height_as_built` multiplies by a reciprocal as the shipped game
-does, which can differ by an ulp.
 
 ## Epsilons and colour
 

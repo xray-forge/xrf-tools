@@ -1,0 +1,17 @@
+[package]
+name = "xrf-crash"
+version = "0.1.0"
+publish = false
+description = "XRF: minidumps of a crashing program, written by a monitor process of its own"
+edition.workspace = true
+rust-version.workspace = true
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+crash-handler = "0.8.1"
+minidumper = "0.11.0"
+serde = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+
+[lints]
+workspace = true

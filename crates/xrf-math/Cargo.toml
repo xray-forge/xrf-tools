@@ -13,8 +13,6 @@ fearless_simd = "1.3.0"
 glam = { version = "0.34.1", features = ["bytemuck", "serde"] }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
-xrf-bytes = { workspace = true }
-xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 
 [features]
@@ -29,7 +27,7 @@ xrf-bench = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-testing = { workspace = true }
 
-# Normalising, the AI node's compressed normal and packed height, and the LTX text form: per-vertex and per-node math
+# Normalising, the AI node's compressed normal, and the LTX text form: per-vertex and per-node math
 # of the level compiler and the AI map readers.
 [[bench]]
 name = "vectors"
@@ -38,11 +36,6 @@ harness = false
 # Matrix and affine products, inverses and rotations, and boxes grown, merged and placed.
 [[bench]]
 name = "transforms"
-harness = false
-
-# The stored types read and written through a chunk, one at a time and as a record array.
-[[bench]]
-name = "stored"
 harness = false
 
 [lints]

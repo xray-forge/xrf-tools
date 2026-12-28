@@ -1,9 +1,10 @@
 use std::ops::Range;
 
+use xrf_chunk::AiNodePosition;
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::Box2Pick;
 use xrf_level::{LevelAiGrid, LevelAiHeader, LevelAiNode, LevelAiNodes};
-use xrf_math::{Aabb, AiNodePosition, Vector3d};
+use xrf_math::{Aabb, Vector3d};
 
 /// AI map of a level, `CLevelGraph`: nodes in file order, sorted by packed cell, and lookups from positions to nodes.
 pub struct SpawnAiMap {

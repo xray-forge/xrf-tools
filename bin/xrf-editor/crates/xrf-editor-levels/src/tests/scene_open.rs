@@ -1,13 +1,14 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use xrf_chunk::AiNodePosxition;
 use xrf_editable_level::{
   EditableAiMapNode, EditableAiMapParams, EditableAiMapTool, EditableSceneObject, EditableSectorItem,
   EditableSectorObject, EditableWallmarkSlot, EditableWallmarkTool,
 };
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionScope, SessionSnapshot};
-use xrf_math::{Aabb, AiNodePosition, Vector3d};
+use xrf_math::{Aabb, Vector3d};
 use xrf_testing::HostFilesystem;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 

@@ -1,17 +1,16 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::XrfResult;
+use xrf_math::{Aabb, EPS_L, Vector3d};
 
-use crate::math_constants::EPS_L;
-use crate::shape::aabb::Aabb;
-use crate::vector_3d::Vector3d;
+use crate::field::chunk_field_reader::ChunkFieldReader;
+use crate::field::chunk_field_writer::ChunkFieldWriter;
+use crate::read_write::chunk_field_read_write::ChunkFieldReadWrite;
 
 /// Position of an AI map node as the level editor packs it, `SNodePositionOld`.
 ///
 /// The cell along x and z counts patches from the world origin, and the height is packed across a box's height. The AI
 /// map tool's part and its `build.aimap` export store nodes this way; `level.ai` packs heights by the same rule across
 /// its header's extent.
-#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiNodePosition {
@@ -100,12 +99,10 @@ impl ChunkFieldReadWrite for AiNodePosition {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::XrfResult;
+  use xrf_math::{Aabb, Vector3d};
 
-  use crate::ai_node_position::AiNodePosition;
-  use crate::shape::aabb::Aabb;
-  use crate::vector_3d::Vector3d;
+  use crate::{AiNodePosition, ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 
   #[test]
   fn packs_and_unpacks_a_node_against_its_box() {

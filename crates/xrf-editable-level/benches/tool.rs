@@ -6,12 +6,12 @@
 use std::hint::black_box;
 
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
-use xrf_chunk::ChunkLayout;
+use xrf_chunk::{AiNodePosition, ChunkLayout};
 use xrf_editable_level::{
   EditableAiMapNode, EditableAiMapParams, EditableAiMapTool, EditableDetailHeader, EditableDetailObject,
   EditableDetailObjectTool,
 };
-use xrf_math::{Aabb, AiNodePosition, Vector3d};
+use xrf_math::{Aabb, Vector3d};
 use xrf_testing::SyntheticNoise;
 
 /// Nodes along one side of the AI map.

@@ -123,6 +123,7 @@ README is also its crate's rustdoc page.
 | [xrf-cache](xrf-cache/README.md)                                 | Keep application caches on disk, pruned by age and size                |
 | [xrf-collections](xrf-collections/README.md)                     | Share the workspace's maps, sets, queues and their hasher              |
 | [xrf-cpu-check](xrf-cpu-check/README.md)                         | Tell a user whose processor is too old for the build                   |
+| [xrf-crash](xrf-crash/README.md)                                 | Write a minidump of a crashing program from a process of its own       |
 | [xrf-directories](xrf-directories/README.md)                     | Resolve an application's data and log directories                      |
 | [xrf-enum-derive](xrf-enum-derive/README.md)                     | Derive text and the variant list for fieldless enums                   |
 | [xrf-env-flags](xrf-env-flags/README.md)                         | Declare and read every environment variable the workspace honours      |

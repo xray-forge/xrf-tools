@@ -84,7 +84,7 @@ Each typed tool reads its chunks whole and keeps one it does not save (xray-re's
   density factor and flags. The grid keeps its header, box, base texture, density, snap objects and slots (`DetailSlot`,
   four words a slot). `xrf-level`'s `LevelDetailsSlot` reads a slot's corners and light.
 - **AI map** settings are `EditableAiMapParams` (`SAIParams`). Each `EditableAiMapNode` (`SAINode`) holds four
-  three-byte links, the packed plane normal, the cell and height (`xrf-math`'s `AiNodePosition`) and the editor's flags.
+  three-byte links, the packed plane normal, the cell and height (`xrf-chunk`'s `AiNodePosition`) and the editor's flags.
   `get_node_position` unpacks a node as `UnpackPosition` does.
 
 The SDK's four `detail_object.part` and four `ai_map.part` files, GSC's 6,781-node `labx8` among them, write back byte

@@ -1,8 +1,9 @@
 use std::sync::LazyLock;
 
+use xrf_chunk::AiNodePosition;
 use xrf_editable_level::{EditableAiMapNode, EditableAiMapParams, EditableAiMapTool};
 use xrf_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams, LevelAiHeader, LevelAiNode};
-use xrf_math::{Aabb, AiNodePosition, EPS_L, Vector3d};
+use xrf_math::{Aabb, EPS_L, Vector3d};
 
 /// Converts `level.ai` to the AI map tool, and the tool to the `build.aimap` the Build hands xrAI
 /// (`ESceneAIMapTool::Export`).

@@ -1,7 +1,8 @@
 # xrf-chunk
 
 Reads and writes X-Ray binary chunks, the framing most engine formats share: a `u32` ID, a `u32` payload size, then the
-payload bytes. Children nest inside a parent's payload. The crate knows no format itself.
+payload bytes. Children nest inside a parent's payload. The crate also holds what formats share inside a payload: how
+the math types are stored.
 
 ## Write and read a chunk
 
@@ -101,6 +102,16 @@ an ini stream.
 
 The traits share method names with `XrayRead` and `XrayWrite` (`write_u16`), so a file using both on a `ChunkWriter`
 calls one through its trait.
+
+## Math types and AI node positions
+
+[xrf-math](../xrf-math/README.md)'s vectors, matrices, shapes and `Color` implement `ChunkFieldReadWrite`, so `read_xr`
+and `write_xr` take them. `Vector3d` is a `ChunkRecord` too, for arrays such as a collision form's vertices.
+
+`AiNodePosition` is a node as the AI map tool's part and `build.aimap` keep it: its cell along x and z in patches from
+the world origin, and its height packed across a box's height. `level.ai` packs heights by the same rule over its own
+extent. `unpack_height` divides as the SDK does; `unpack_height_as_built` multiplies by a reciprocal as the shipped game
+does, which can differ by an ulp.
 
 ## Layout of a container
 

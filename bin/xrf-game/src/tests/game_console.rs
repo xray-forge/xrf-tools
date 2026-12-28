@@ -42,6 +42,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "camera free",
       "camera goto",
       "camera pose",
+      "crash",
       "draw",
       "export_configs",
       "facts",
@@ -165,14 +166,16 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 8 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 34 actions, travel's and preload's 2 levels each, rules difficulty's 4, and the 50
+  // bind's 34 actions, crash's 4 kinds, travel's and preload's 2 levels each, rules difficulty's 4, and the 50
   // verbs of the alife, camera, facts, inventory, log, logic, music, patrol, saves, settings, time, timings, weapon and
   // weather groups.
   assert_eq!(
     lines.len(),
-    16 + 6 + 32 + 22 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 50,
+    16 + 6 + 32 + 22 + 2 + 5 * 2 + 34 + 4 + 2 * 2 + 4 + 50,
     "{lines:?}"
   );
+  // Those lines would crash the test.
+  lines.retain(|line| !line.starts_with("crash "));
   // `timings frame` needs a second of frames.
   played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 

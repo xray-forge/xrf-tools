@@ -1,8 +1,9 @@
 use uuid::Uuid;
+use xrf_chunk::AiNodePosition;
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
 use xrf_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams, LevelAiIdentity, LevelAiNode, LevelAiVersion};
-use xrf_math::{Aabb, AiNodePosition, EPS_L, Vector3d};
+use xrf_math::{Aabb, EPS_L, Vector3d};
 
 use crate::ai::ai_map::AiMap;
 use crate::ai::ai_map_compilation::AiMapCompilation;

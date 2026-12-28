@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{AiNodePosition, ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_math::{AiNodePosition, Vector3d};
+use xrf_math::Vector3d;
 
 /// One node of a `build.aimap`: its four neighbours, its plane and its packed position.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

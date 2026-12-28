@@ -1,6 +1,4 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
-use xrf_error::XrfResult;
 
 use crate::quaternion::Quaternion;
 use crate::vector_3d::Vector3d;
@@ -248,31 +246,8 @@ impl Affine3d {
   }
 }
 
-/// Stored as `w_matrix` writes it: four rows, each a vector.
-impl ChunkFieldReadWrite for Affine3d {
-  #[inline]
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
-    Ok(Self {
-      x_axis: reader.read_xr()?,
-      y_axis: reader.read_xr()?,
-      z_axis: reader.read_xr()?,
-      translation: reader.read_xr()?,
-    })
-  }
-
-  #[inline]
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.x_axis)?;
-    writer.write_xr(&self.y_axis)?;
-    writer.write_xr(&self.z_axis)?;
-    writer.write_xr(&self.translation)
-  }
-}
-
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
-  use xrf_error::XrfResult;
 
   use crate::affine_3d::Affine3d;
   use crate::vector_3d::Vector3d;
@@ -370,21 +345,5 @@ mod tests {
       &world.inverse_rigid().transform_point(&world.transform_point(&point)),
       &point
     ));
-  }
-
-  #[test]
-  fn reads_back_what_it_writes_in_the_engine_order() -> XrfResult {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-
-    stretched().write(&mut writer)?;
-
-    assert_eq!(writer.bytes_written() as u64, Affine3d::SERIALIZED_SIZE);
-    assert_eq!(&writer.buffer[..4], &2.0_f32.to_le_bytes(), "i comes first");
-    assert_eq!(
-      Affine3d::read(&mut ChunkReader::from_bytes(&writer.buffer)?)?,
-      stretched()
-    );
-
-    Ok(())
   }
 }

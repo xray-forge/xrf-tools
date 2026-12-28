@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{AiNodePosition, ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
-use xrf_math::{Aabb, AiNodePosition, Vector3d};
+use xrf_math::{Aabb, Vector3d};
 
 use crate::ai::level_ai_grid::LevelAiGrid;
 use crate::ai::level_ai_node::LevelAiNode;

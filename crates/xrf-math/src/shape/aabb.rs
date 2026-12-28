@@ -1,8 +1,6 @@
 use std::borrow::Borrow;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
-use xrf_error::XrfResult;
 
 use crate::affine_3d::Affine3d;
 use crate::matrix_4x4::Matrix4x4;
@@ -126,23 +124,6 @@ impl Aabb {
       radius: center.distance(&self.max),
       center,
     }
-  }
-}
-
-/// Stored as the lowest corner, then the highest.
-impl ChunkFieldReadWrite for Aabb {
-  #[inline]
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
-    Ok(Self {
-      min: reader.read_xr()?,
-      max: reader.read_xr()?,
-    })
-  }
-
-  #[inline]
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.min)?;
-    writer.write_xr(&self.max)
   }
 }
 

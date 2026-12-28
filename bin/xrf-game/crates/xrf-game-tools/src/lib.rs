@@ -2,6 +2,7 @@
 
 pub(crate) mod console;
 pub(crate) mod control;
+pub(crate) mod crash;
 pub(crate) mod devtools;
 pub(crate) mod draw;
 #[cfg(any(test, feature = "fixtures"))]

@@ -1,6 +1,4 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
-use xrf_error::XrfResult;
 
 use crate::affine_3d::Affine3d;
 use crate::vector_3d::Vector3d;
@@ -202,29 +200,6 @@ impl From<&Affine3d> for Matrix4x4 {
         c.x, c.y, c.z, 1.0,
       ],
     }
-  }
-}
-
-/// Stored as sixteen floats, row by row.
-impl ChunkFieldReadWrite for Matrix4x4 {
-  #[inline]
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
-    let mut values: [f32; Self::ELEMENTS] = [0.0; Self::ELEMENTS];
-
-    for value in &mut values {
-      *value = reader.read_f32()?;
-    }
-
-    Ok(Self { values })
-  }
-
-  #[inline]
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    for value in self.values {
-      writer.write_f32(value)?;
-    }
-
-    Ok(())
   }
 }
 

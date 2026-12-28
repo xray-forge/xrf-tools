@@ -14,8 +14,11 @@ use xrf_logging::ProcessStart;
 use xrf_machine_info::MachineInfo;
 use xrf_renderer::EmbeddedShaders;
 
+use crate::crash::game_crash_cause::GameCrashCause;
 use crate::crash::game_crash_handler::GameCrashHandler;
+use crate::crash::game_crash_monitor::GameCrashMonitor;
 use crate::crash::game_crash_reports::GameCrashReports;
+use crate::crash::game_crash_watch::GameCrashWatch;
 use crate::description::game_describer::GameDescriber;
 use crate::directories::game_directories::GameDirectories;
 use crate::docs::game_docs::GameDocs;
@@ -34,11 +37,16 @@ impl GameProcess {
   /// Name the environment table lists the game by.
   const ENV_READER: &'static str = "xrf-game";
 
-  /// Reads the command line, then refuses it, answers it from the build, or runs it on a game tree. Call it once.
+  /// Reads the command line, then refuses it, answers it from the build, or runs it on a game tree. Call it once. The
+  /// crash monitor's process does its own work here instead.
   ///
   /// It is never inlined, so nothing built for a newer processor runs in `main` before the processor check.
   #[inline(never)]
   pub fn run() -> ExitCode {
+    if let Some(exit) = GameCrashMonitor::run() {
+      return exit;
+    }
+
     xrf_profiler::start();
 
     ProcessStart::stamp();
@@ -114,6 +122,7 @@ impl GameProcess {
       is_attended: run.is_attended(),
       run: Arc::clone(&context),
       reports: directories.get_crashes_directory().map(GameCrashReports::new),
+      watch: run.is_game().then(|| GameCrashWatch::start(&context)),
     }
     .install();
 
@@ -142,13 +151,13 @@ impl GameProcess {
         eprintln!("xrf-game: {error}");
 
         if run.is_game() {
-          crash.handle(Some(error.to_string()));
+          crash.handle(GameCrashCause::Error(error.to_string()));
         }
 
         ExitCode::FAILURE
       }
       Err(payload) => {
-        crash.handle(None);
+        crash.handle(GameCrashCause::Panic);
 
         panic::resume_unwind(payload)
       }

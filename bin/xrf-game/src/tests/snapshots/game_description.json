@@ -1378,6 +1378,33 @@
         }
       },
       {
+        "name": "crash",
+        "about": "crashes the game on purpose, losing what is not saved, to check the crash report: by a Rust panic, a write to unmapped memory, an abort of the C runtime or a stack overflow",
+        "availability": "development",
+        "usage": "<kind>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "description": "Way to crash",
+              "enum": [
+                "panic",
+                "memory",
+                "abort",
+                "stack_overflow"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "draw",
         "about": "lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default",
         "availability": "development",

@@ -1,6 +1,6 @@
-use xrf_chunk::ChunkWriter;
+use xrf_chunk::{AiNodePosition, ChunkWriter};
 use xrf_error::XrfResult;
-use xrf_math::{AiNodePosition, Vector3d};
+use xrf_math::Vector3d;
 
 use crate::build_aimap::build_aimap_file::BuildAimapFile;
 use crate::build_aimap::build_aimap_node::BuildAimapNode;

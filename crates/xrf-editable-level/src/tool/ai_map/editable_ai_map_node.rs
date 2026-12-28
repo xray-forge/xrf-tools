@@ -1,7 +1,6 @@
 use xrf_bytes::LittleEndian;
-use xrf_chunk::ChunkRecord;
+use xrf_chunk::{AiNodePosition, ChunkRecord};
 use xrf_error::{XrfError, XrfResult};
-use xrf_math::AiNodePosition;
 
 /// Node of the AI map tool, `SAINode`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

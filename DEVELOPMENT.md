@@ -114,6 +114,9 @@ names. The symbols archive of the same build names them. It holds both executabl
 
 It prints the function, file and line. Symbols of another build print wrong names without a warning.
 
+The report's `crash.dmp` holds every thread's stack, and is all a native crash leaves of them. Open it in Visual Studio
+or WinDbg with the extracted archive as the symbol path.
+
 ### Verification
 
 | Task              | What it does                                                                                        |

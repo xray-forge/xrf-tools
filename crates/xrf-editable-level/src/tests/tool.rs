@@ -1,6 +1,6 @@
-use xrf_chunk::{ChunkLayout, ChunkReader, ChunkWriter, XrayWrite};
+use xrf_chunk::{AiNodePosition, ChunkLayout, ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::XrfResult;
-use xrf_math::{Aabb, AiNodePosition, Vector3d};
+use xrf_math::{Aabb, Vector3d};
 
 use crate::part::editable_binary_part::EditableBinaryPart;
 use crate::part::editable_level_part::EditableLevelPart;

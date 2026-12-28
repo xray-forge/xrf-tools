@@ -1,7 +1,8 @@
 use uuid::Uuid;
+use xrf_chunk::AiNodePosition;
 use xrf_editable_level::{EditableAiMapNode, EditableAiMapTool};
 use xrf_level::{BuildAimapFile, LevelAiHeader, LevelAiNode};
-use xrf_math::{Aabb, AiNodePosition, EPS_L, Vector3d};
+use xrf_math::{Aabb, EPS_L, Vector3d};
 
 use crate::parts::level_ai_map_conversion::LevelAiMapConversion;
 

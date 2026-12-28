@@ -1,17 +1,10 @@
-//! Cost per call of the vector math: normalising, the AI node's packed normal and height, and the LTX text form.
+//! Cost per call of the vector math: normalising, the AI node's packed normal, and the LTX text form.
 
 use xrf_bench::{BenchCalls, Criterion, Throughput, bench_main};
-use xrf_math::{Aabb, AiNodePosition, Vector3d};
+use xrf_math::Vector3d;
 
 /// Vectors per group, one call each.
 const COUNT: usize = 4_096;
-
-/// Level's AI map box that the node positions pack against.
-const NODE_BOUNDS: Aabb = Aabb {
-  min: Vector3d::new(-500.0, -20.0, -500.0),
-  max: Vector3d::new(500.0, 80.0, 500.0),
-};
-const PATCH_SIZE: f32 = 0.7;
 
 /// Returns directions of the lengths the level compiler normalises: sums of face normals.
 fn directions() -> Vec<Vector3d> {
@@ -67,24 +60,6 @@ fn bench_compressed_normal(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn bench_node_position(criterion: &mut Criterion) {
-  let mut group = criterion.benchmark_group("vectors/ai_node_position");
-  let points: Vec<Vector3d> = directions().iter().map(|direction| direction * 200.0).collect();
-  let packed: Vec<AiNodePosition> = points
-    .iter()
-    .map(|point| AiNodePosition::pack(point, PATCH_SIZE, &NODE_BOUNDS))
-    .collect();
-
-  group.throughput(Throughput::Elements(COUNT as u64));
-  group.bench_function("pack", |bencher| {
-    bencher.iter(|| BenchCalls::run_each(&points, |point| AiNodePosition::pack(point, PATCH_SIZE, &NODE_BOUNDS)));
-  });
-  group.bench_function("unpack", |bencher| {
-    bencher.iter(|| BenchCalls::run_each(&packed, |position| position.unpack(PATCH_SIZE, &NODE_BOUNDS)));
-  });
-  group.finish();
-}
-
 fn bench_text(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("vectors/text");
   let vectors: Vec<Vector3d> = directions().iter().map(|direction| direction * 123.456).collect();
@@ -100,9 +75,4 @@ fn bench_text(criterion: &mut Criterion) {
   group.finish();
 }
 
-bench_main!(
-  bench_normalize,
-  bench_compressed_normal,
-  bench_node_position,
-  bench_text
-);
+bench_main!(bench_normalize, bench_compressed_normal, bench_text);

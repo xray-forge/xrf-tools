@@ -1,6 +1,4 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
-use xrf_error::XrfResult;
 
 use crate::vector_3d::Vector3d;
 
@@ -18,25 +16,4 @@ pub struct Cylinder {
 impl Cylinder {
   /// Size of two vectors and two `f32`s.
   pub const SERIALIZED_SIZE: u64 = 32;
-}
-
-/// Stored as centre, axis, height, radius.
-impl ChunkFieldReadWrite for Cylinder {
-  #[inline]
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
-    Ok(Self {
-      center: reader.read_xr()?,
-      direction: reader.read_xr()?,
-      height: reader.read_f32()?,
-      radius: reader.read_f32()?,
-    })
-  }
-
-  #[inline]
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.center)?;
-    writer.write_xr(&self.direction)?;
-    writer.write_f32(self.height)?;
-    writer.write_f32(self.radius)
-  }
 }

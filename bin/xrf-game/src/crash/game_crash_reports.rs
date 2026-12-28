@@ -1,12 +1,15 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use xrf_logging::LogTimestamp;
+
 use crate::crash::game_crash_report::GameCrashReport;
 
 /// Crash report store that keeps the newest [`Self::KEPT_REPORTS`].
 ///
 /// Each crash has a directory named `<UTC time>.<process>`, such as `2026-12-07T19-23-25Z.28012`, with the report and
-/// copies of the run's log and settings, so a crash outlives the pruning of logs.
+/// copies of the run's log and settings, so a crash outlives the pruning of logs. A panic or a native crash adds the
+/// run's dump.
 pub struct GameCrashReports {
   directory: PathBuf,
 }
@@ -24,21 +27,27 @@ impl GameCrashReports {
   /// Name of the settings copy within a crash's directory.
   pub const SETTINGS_FILE: &'static str = "settings.ltx";
 
+  /// Name of the run's minidump within a crash's directory.
+  pub const DUMP_FILE: &'static str = "crash.dmp";
+
   /// Creates the store over `directory`, made on the first write.
   pub fn new(directory: PathBuf) -> Self {
     Self { directory }
   }
 
-  /// Writes `report` with copies of its log and of `settings_file` into a new directory, after pruning the oldest
-  /// reports, and returns that directory. A copy that fails is logged and left out.
+  /// Returns the directory of the crash of `process` at `time`, which may not exist yet.
+  pub fn get_crash_directory(&self, time: LogTimestamp, process: u32) -> PathBuf {
+    self.directory.join(format!("{}.{process}", time.format_file_stamp()))
+  }
+
+  /// Writes `report` with copies of its log and of `settings_file` into its crash's directory, after pruning the
+  /// oldest reports, and returns that directory. A copy that fails is logged and left out.
   ///
   /// # Errors
   ///
   /// Returns the filesystem error when the directory or report cannot be written.
   pub fn write(&self, report: &GameCrashReport, settings_file: Option<&Path>) -> io::Result<PathBuf> {
-    let directory: PathBuf = self
-      .directory
-      .join(format!("{}.{}", report.time.format_file_stamp(), report.process));
+    let directory: PathBuf = self.get_crash_directory(report.time, report.process);
 
     xrf_fs::create_dir_all(&self.directory)?;
     self.prune();
