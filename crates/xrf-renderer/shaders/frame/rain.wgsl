@@ -566,8 +566,21 @@ fn scattered(view_at: vec3<f32>) -> vec3<f32> {
 @fragment
 fn fs_streak_refractive(in: RainVarying) -> @location(0) vec4<f32> {
   let texel: vec4<f32> = textureSample(drop_map, map_sampler, in.uv);
-  let bend: vec2<f32> = texel.xy * 2.0 - 1.0;
   let at: vec2<f32> = in.clip.xy / rain.aim.zw;
+  let cover: f32 = drop_cover(texel, in.view_at) * rain.look.x;
+
+  // Much of a streak's quad is clear or behind something, and reads neither the scene's picture nor its light.
+  if (cover <= 0.0) {
+    discard;
+  }
+
+  let seen_share: f32 = share_behind(at, in.clip.z);
+
+  if (seen_share <= 0.0) {
+    discard;
+  }
+
+  let bend: vec2<f32> = texel.xy * 2.0 - 1.0;
   let hemisphere: vec3<f32> = lighting.forward_hemi.rgb;
   let bright: f32 = saturate(dot(hemisphere, vec3<f32>(1.0)));
   let refraction: vec2<f32> = normalize(vec3<f32>(bend * DROP_BEND * rain.look.z, 1.0)).xy;
@@ -584,12 +597,11 @@ fn fs_streak_refractive(in: RainVarying) -> @location(0) vec4<f32> {
   let shown: vec3<f32> =
     mix(1.0 - (1.0 - seen) * (1.0 - glint), picture_from_display(scattered(in.view_at), display), rain.look.y);
 
-  let cover: f32 = drop_cover(texel, in.view_at) * rain.look.x;
   let opacity: f32 = authored_opacity(cover, luminance(seen) / max(luminance(shown), 1e-4));
 
   return vec4<f32>(
     scene_from_shown(picture_for_display(saturate(shown), display)),
-    opacity * share_behind(at, in.clip.z),
+    opacity * seen_share,
   );
 }
 
