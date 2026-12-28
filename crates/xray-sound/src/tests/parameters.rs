@@ -1,15 +1,15 @@
 use xrf_error::XrfResult;
 
+use crate::parameters::xray_sound_comment_version::XraySoundCommentVersion;
+use crate::parameters::xray_sound_game_type::XraySoundGameType;
+use crate::parameters::xray_sound_parameters::XraySoundParameters;
 use crate::tests::fixtures::xray_comment;
-use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
-use crate::xray::xray_sound_game_type::XraySoundGameType;
-use crate::xray::xray_sound_parameters::XraySoundParameters;
 
 #[test]
-fn reads_a_version_three_block() {
+fn reads_a_version_three_block() -> XrfResult {
   assert_eq!(
-    XraySoundParameters::read(&xray_comment(1.0, 50.0, 0.75, 0x8020_0000, 30.0)),
-    Ok(Some((
+    XraySoundParameters::read(&xray_comment(1.0, 50.0, 0.75, 0x8020_0000, 30.0))?,
+    Some((
       XraySoundCommentVersion::V3,
       XraySoundParameters {
         min_distance: 1.0,
@@ -18,8 +18,10 @@ fn reads_a_version_three_block() {
         game_type: XraySoundGameType::WeaponShooting,
         max_ai_distance: 30.0,
       }
-    )))
+    ))
   );
+
+  Ok(())
 }
 
 #[test]
@@ -54,29 +56,38 @@ fn keeps_a_game_type_the_sdk_has_no_name_for() -> XrfResult {
 
 #[test]
 fn refuses_distances_the_engine_does_not_load_a_sound_with() {
-  assert_eq!(
-    XraySoundParameters::read(&xray_comment(1.0, 0.0, 1.0, 0, 0.0)),
-    Err(String::from(
-      "X-Ray sound maximum and maximum AI distances must be at least 0.1"
-    ))
+  let error: String = XraySoundParameters::read(&xray_comment(1.0, 0.0, 1.0, 0, 0.0))
+    .expect_err("the engine refuses a sound heard nowhere")
+    .to_string();
+
+  assert!(
+    error.contains("X-Ray sound maximum and maximum AI distances must be at least 0.1"),
+    "{error}"
   );
 }
 
 #[test]
-fn an_unknown_version_is_no_block_the_engine_reads() {
+fn an_unknown_version_is_no_block_the_engine_reads() -> XrfResult {
   let mut comment: Vec<u8> = xray_comment(1.0, 50.0, 1.0, 0, 50.0);
 
   comment[0..4].copy_from_slice(&4u32.to_le_bytes());
 
-  assert_eq!(XraySoundParameters::read(&comment), Ok(None));
+  assert_eq!(XraySoundParameters::read(&comment)?, None);
+
+  Ok(())
 }
 
 #[test]
 fn refuses_a_truncated_block_of_a_version_the_engine_reads() {
-  assert_eq!(
-    XraySoundParameters::read(&3u32.to_le_bytes()),
-    Err(String::from("Vorbis packet ends before minimum distance"))
-  );
+  let whole: Vec<u8> = xray_comment(1.0, 50.0, 1.0, 0, 50.0);
+
+  for (length, field) in [(4, "minimum distance"), (whole.len() - 1, "maximum AI distance")] {
+    let error: String = XraySoundParameters::read(&whole[..length])
+      .expect_err("the block is cut short")
+      .to_string();
+
+    assert!(error.contains(&format!("ends before {field}")), "{error}");
+  }
 }
 
 #[test]

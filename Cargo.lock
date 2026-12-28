@@ -8230,6 +8230,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
+name = "xray-sound"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "xrf-bench",
+ "xrf-bytes",
+ "xrf-chunk",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-sound",
+]
+
+[[package]]
 name = "xrf-animation-envelope"
 version = "0.1.0"
 dependencies = [
@@ -9074,6 +9087,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "uuid",
+ "xray-sound",
  "xrf-animation-envelope",
  "xrf-anm",
  "xrf-archive",
@@ -9099,7 +9113,6 @@ dependencies = [
  "xrf-ppe",
  "xrf-shaders",
  "xrf-skeleton",
- "xrf-sound",
  "xrf-spawn",
  "xrf-testing",
  "xrf-texture",
@@ -9321,7 +9334,6 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-shaders",
- "xrf-sound",
  "xrf-spawn",
  "xrf-streaming",
  "xrf-testing",
@@ -10368,6 +10380,7 @@ dependencies = [
  "serde",
  "serde_json",
  "uuid",
+ "xray-sound",
  "xrf-build-info",
  "xrf-cache",
  "xrf-character",
@@ -10707,6 +10720,7 @@ dependencies = [
  "serde_json",
  "specta",
  "uuid",
+ "xray-sound",
  "xrf-animation-envelope",
  "xrf-anm",
  "xrf-bench",
@@ -10738,7 +10752,6 @@ dependencies = [
  "xrf-profiler",
  "xrf-report",
  "xrf-shaders",
- "xrf-sound",
  "xrf-spawn",
  "xrf-testing",
  "xrf-text",
@@ -10976,6 +10989,7 @@ dependencies = [
  "log",
  "serde",
  "specta",
+ "xray-sound",
  "xrf-anm",
  "xrf-audio",
  "xrf-bench",
@@ -11000,7 +11014,6 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-session",
- "xrf-sound",
  "xrf-spawn",
  "xrf-streaming",
  "xrf-testing",
@@ -11648,11 +11661,9 @@ name = "xrf-sound"
 version = "0.1.0"
 dependencies = [
  "ogg",
- "serde",
  "symphonia",
  "xrf-bench",
  "xrf-bytes",
- "xrf-chunk",
  "xrf-error",
  "xrf-fs",
  "xrf-sound",

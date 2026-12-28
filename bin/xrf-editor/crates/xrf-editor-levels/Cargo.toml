@@ -61,7 +61,6 @@ xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-shaders = { workspace = true }
-xrf-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-units = { workspace = true }

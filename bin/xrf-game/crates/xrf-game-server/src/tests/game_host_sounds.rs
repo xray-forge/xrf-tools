@@ -2,10 +2,10 @@
 
 use std::path::PathBuf;
 
+use xray_sound::{SoundFile, XraySoundParameters};
 use xrf_game_sound::SoundRangeSource;
 use xrf_gamemtl::GameMtlFile;
 use xrf_sound::fixtures::VorbisNoiseFixture;
-use xrf_sound::{SoundFile, XraySoundParameters};
 use xrf_testing::GeneratedTree;
 
 use crate::host::game_configs::GameConfigs;

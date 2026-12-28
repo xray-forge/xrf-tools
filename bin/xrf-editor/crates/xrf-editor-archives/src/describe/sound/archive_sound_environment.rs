@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_sound::SoundEnvironment;
+use xray_sound::SoundEnvironment;
 
 /// One reverb preset.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -34,7 +34,7 @@ xrf-particles = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-session = { workspace = true }
-xrf-sound = { workspace = true }
+xray-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }

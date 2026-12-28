@@ -1,0 +1,26 @@
+[package]
+name = "xray-sound"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+xrf-bytes = { workspace = true }
+xrf-chunk = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-sound = { workspace = true }
+
+[dev-dependencies]
+xrf-bench = { workspace = true }
+xrf-sound = { workspace = true, features = ["fixtures"] }
+
+# The parameters read from and written into a sound, and the reverb preset library read and written.
+[[bench]]
+name = "sound"
+harness = false
+
+[lints]
+workspace = true

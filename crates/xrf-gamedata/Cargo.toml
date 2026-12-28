@@ -34,7 +34,7 @@ xrf-profiler = { workspace = true }
 xrf-report = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-shaders = { workspace = true }
-xrf-sound = { workspace = true }
+xray-sound = { workspace = true }
 xrf-units = { workspace = true }
 xrf-text = { workspace = true }
 xrf-xml = { workspace = true }

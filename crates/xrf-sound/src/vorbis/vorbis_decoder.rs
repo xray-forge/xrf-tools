@@ -14,7 +14,7 @@ use crate::vorbis::vorbis_stream::VorbisStream;
 /// Decoder of an Ogg/Vorbis sound, packet by packet. The first frame of each packet is placed as libvorbis places it:
 /// counted from the stream's start, or after a seek from the granule position of the page it lands on.
 ///
-/// The headers are checked as [`crate::SoundFile`] checks them. Comments are not interpreted.
+/// The headers are checked as [`crate::VorbisFile`] checks them. Comments are not interpreted.
 pub struct VorbisDecoder<B: AsRef<[u8]>> {
   reader: PacketReader<Cursor<B>>,
   decoder: Box<dyn AudioDecoder>,

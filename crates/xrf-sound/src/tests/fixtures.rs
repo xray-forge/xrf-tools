@@ -40,25 +40,6 @@ pub(crate) fn comment(comments: &[Vec<u8>], framing: u8) -> Vec<u8> {
   packet
 }
 
-/// Returns a version 3 X-Ray parameter block.
-pub(crate) fn xray_comment(
-  min_distance: f32,
-  max_distance: f32,
-  base_volume: f32,
-  game_type: u32,
-  max_ai: f32,
-) -> Vec<u8> {
-  [
-    3u32.to_le_bytes(),
-    min_distance.to_le_bytes(),
-    max_distance.to_le_bytes(),
-    base_volume.to_le_bytes(),
-    game_type.to_le_bytes(),
-    max_ai.to_le_bytes(),
-  ]
-  .concat()
-}
-
 /// Returns a sound of the given headers and three audio packets on two pages, the last closing the stream at
 /// [`SAMPLES_COUNT`]. The packets are not Vorbis audio, so only a header read accepts the sound.
 pub(crate) fn sound_of(identification: Vec<u8>, comment: Vec<u8>) -> Vec<u8> {

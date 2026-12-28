@@ -1,12 +1,11 @@
-//! Cost of reading, rewriting, decoding and seeking a sound, and of reading and writing the reverb preset library.
+//! Cost of reading, rewriting, decoding and seeking a sound.
 
 use std::hint::black_box;
 use std::sync::Arc;
 
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
-use xrf_chunk::ChunkWriter;
 use xrf_sound::fixtures::VorbisNoiseFixture;
-use xrf_sound::{SoundEnvironment, SoundEnvironmentFile, SoundFile, VorbisDecoder, WaveDecoder, XraySoundParameters};
+use xrf_sound::{VorbisDecoder, VorbisFile, WaveDecoder};
 
 /// Audio packets of the bench sound, about ten seconds of 48 kHz stereo.
 const PACKETS: usize = 600;
@@ -16,9 +15,6 @@ const CHANNELS: u16 = 2;
 
 /// Frames of the bench WAV source, ten seconds at the fixture's rate.
 const WAVE_FRAMES: u32 = 10 * VorbisNoiseFixture::SAMPLE_RATE;
-
-/// Presets of the bench library, about as many as in a shipped `senvironment.xr`.
-const PRESETS: usize = 30;
 
 /// Returns a 16-bit PCM WAV of `WAVE_FRAMES` stereo frames of a ramp.
 fn wave() -> Arc<[u8]> {
@@ -47,19 +43,6 @@ fn wave() -> Arc<[u8]> {
   bytes.into()
 }
 
-/// Returns a library of `PRESETS` presets with the EAX defaults and distinct names.
-fn library() -> Vec<u8> {
-  let file: SoundEnvironmentFile = SoundEnvironmentFile {
-    environments: (0..PRESETS)
-      .map(|index| SoundEnvironment::new(&format!("environment_{index:02}")))
-      .collect(),
-  };
-  let mut writer: ChunkWriter = ChunkWriter::new();
-
-  file.write(&mut writer).expect("writes");
-  writer.into_bytes()
-}
-
 /// Decodes every packet left in `decoder` and returns the number of samples.
 fn decode_all<B: AsRef<[u8]>>(decoder: &mut VorbisDecoder<B>, samples: &mut Vec<f32>) -> usize {
   let mut decoded: usize = 0;
@@ -74,27 +57,27 @@ fn decode_all<B: AsRef<[u8]>>(decoder: &mut VorbisDecoder<B>, samples: &mut Vec<
 fn bench_file(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("file");
   let sound: Vec<u8> = VorbisNoiseFixture::sound(CHANNELS, PACKETS);
-  let parameters: XraySoundParameters = XraySoundParameters {
-    max_distance: 150.0,
-    ..XraySoundParameters::default()
-  };
 
-  SoundFile::read_strictly_from_bytes(&sound).expect("reads");
+  VorbisFile::read_strictly_from_bytes(&sound).expect("reads");
 
   group.sample_size(20);
 
   // The header read touches only the first pages and the last one, whatever the sound's length.
   group.throughput(Throughput::Elements(1));
   group.bench_function("read_from_bytes", |bencher| {
-    bencher.iter(|| black_box(SoundFile::read_from_bytes(black_box(&sound)).expect("reads")));
+    bencher.iter(|| black_box(VorbisFile::read_from_bytes(black_box(&sound)).expect("reads")));
   });
 
   group.throughput(Throughput::Bytes(sound.len() as u64));
   group.bench_function("read_strictly_from_bytes", |bencher| {
-    bencher.iter(|| black_box(SoundFile::read_strictly_from_bytes(black_box(&sound)).expect("reads")));
+    bencher.iter(|| black_box(VorbisFile::read_strictly_from_bytes(black_box(&sound)).expect("reads")));
   });
-  group.bench_function("write_parameters", |bencher| {
-    bencher.iter(|| black_box(SoundFile::write_parameters(black_box(&sound), &parameters).expect("writes")));
+  group.bench_function("rewrite_comments", |bencher| {
+    bencher.iter(|| {
+      black_box(
+        VorbisFile::rewrite_comments(black_box(&sound), |comments| comments.insert(0, vec![0; 24])).expect("writes"),
+      )
+    });
   });
 
   group.finish();
@@ -150,32 +133,4 @@ fn bench_decoder(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn bench_environment(criterion: &mut Criterion) {
-  let mut group = criterion.benchmark_group("environment");
-  let bytes: Vec<u8> = library();
-  let file: SoundEnvironmentFile = SoundEnvironmentFile::read_from_bytes(bytes.clone()).expect("reads");
-
-  assert_eq!(file.environments.len(), PRESETS);
-
-  group.sample_size(20);
-  group.throughput(Throughput::Elements(PRESETS as u64));
-  group.bench_function("read_from_bytes", |bencher| {
-    bencher.iter_batched(
-      || bytes.clone(),
-      |bytes| black_box(SoundEnvironmentFile::read_from_bytes(bytes).expect("reads")),
-      BatchSize::SmallInput,
-    );
-  });
-  group.bench_function("write", |bencher| {
-    bencher.iter(|| {
-      let mut writer: ChunkWriter = ChunkWriter::new();
-
-      black_box(&file).write(&mut writer).expect("writes");
-      black_box(writer.into_bytes())
-    });
-  });
-
-  group.finish();
-}
-
-bench_main!(bench_file, bench_decoder, bench_environment);
+bench_main!(bench_file, bench_decoder);

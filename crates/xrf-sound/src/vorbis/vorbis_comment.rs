@@ -4,11 +4,9 @@ use crate::vorbis::vorbis_packet_reader::VorbisPacketReader;
 
 /// Comment header packet, checked as libvorbis's `_vorbis_unpack_comment` checks it. The last field holds the bytes
 /// after the comments, which start with the framing bit.
-///
-/// The engine reads only the first comment, which carries the X-Ray parameters. The others are kept for writing back.
 pub(crate) struct VorbisComment {
   vendor: Vec<u8>,
-  comments: Vec<Vec<u8>>,
+  pub(crate) comments: Vec<Vec<u8>>,
   tail: Vec<u8>,
 }
 
@@ -48,7 +46,7 @@ impl VorbisComment {
     Ok(Self { vendor, comments, tail })
   }
 
-  /// Returns the packet's bytes, the ones [`Self::read`] read unless a comment was set.
+  /// Returns the packet's bytes, the ones [`Self::read`] read unless [`Self::comments`] changed.
   pub(crate) fn write(&self) -> Result<Vec<u8>, String> {
     let mut packet: Vec<u8> = Self::MAGIC.to_vec();
 
@@ -64,20 +62,6 @@ impl VorbisComment {
     packet.extend_from_slice(&self.tail);
 
     Ok(packet)
-  }
-
-  /// Returns the comment the engine reads its parameters from, `user_comments[0]`.
-  pub(crate) fn get_first(&self) -> Option<&[u8]> {
-    self.comments.first().map(Vec::as_slice)
-  }
-
-  /// Makes `comment` the first one, replacing the current first when `is_replaced` accepts it and keeping it behind
-  /// otherwise.
-  pub(crate) fn set_first(&mut self, comment: Vec<u8>, is_replaced: impl FnOnce(&[u8]) -> bool) {
-    match self.comments.first_mut() {
-      Some(first) if is_replaced(first) => *first = comment,
-      _ => self.comments.insert(0, comment),
-    }
   }
 
   fn write_length(packet: &mut Vec<u8>, length: usize, what: &str) -> Result<(), String> {

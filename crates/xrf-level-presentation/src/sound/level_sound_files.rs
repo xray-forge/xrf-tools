@@ -1,7 +1,7 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use xray_sound::{SoundFile, XraySoundParameters};
 use xrf_collections::HashMap;
-use xrf_sound::{SoundFile, XraySoundParameters};
 use xrf_vfs::{XrayInputAnswer, XraySearch};
 use xrf_world::{WorldSound, WorldSoundInfo};
 
@@ -80,8 +80,8 @@ impl<'a> LevelSoundFiles<'a> {
     let parameters: XraySoundParameters = file.metadata.get_parameters();
 
     Some(WorldSoundInfo {
-      length: file.get_duration(),
-      is_stereo: file.channels == 2,
+      length: file.vorbis.get_duration(),
+      is_stereo: file.vorbis.channels == 2,
       min_distance: parameters.min_distance,
       max_distance: parameters.max_distance,
       base_volume: parameters.base_volume,

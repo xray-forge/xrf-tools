@@ -41,7 +41,7 @@ xrf-particles = { workspace = true }
 xrf-ppe = { workspace = true }
 xrf-shaders = { workspace = true }
 xrf-skeleton = { workspace = true }
-xrf-sound = { workspace = true }
+xray-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-thm = { workspace = true }

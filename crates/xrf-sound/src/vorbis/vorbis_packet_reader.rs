@@ -1,4 +1,4 @@
-/// Reads the little-endian fields of a Vorbis header packet or X-Ray comment. Errors name the field that was cut short.
+/// Reads the little-endian fields of a Vorbis header packet. Errors name the field that was cut short.
 pub(crate) struct VorbisPacketReader<'a> {
   bytes: &'a [u8],
   offset: usize,
@@ -15,10 +15,6 @@ impl<'a> VorbisPacketReader<'a> {
 
   pub(crate) fn read_u32(&mut self, field: &str) -> Result<u32, String> {
     Ok(u32::from_le_bytes(self.read_array(field)?))
-  }
-
-  pub(crate) fn read_f32(&mut self, field: &str) -> Result<f32, String> {
-    Ok(f32::from_le_bytes(self.read_array(field)?))
   }
 
   /// Reads a declared length and fails when the rest of the packet is shorter.

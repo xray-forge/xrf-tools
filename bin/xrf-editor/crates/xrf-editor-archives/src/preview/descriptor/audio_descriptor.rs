@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_sound::{SoundFile, SoundMetadata};
+use xray_sound::{SoundFile, SoundMetadata};
 
 use crate::preview::descriptor::AudioSourceParameters;
 
@@ -31,8 +31,8 @@ impl AudioDescriptor {
     };
 
     Self {
-      channels: sound.as_ref().map(|it| it.channels),
-      sample_rate: sound.as_ref().map(|it| it.sample_rate),
+      channels: sound.as_ref().map(|it| it.vorbis.channels),
+      sample_rate: sound.as_ref().map(|it| it.vorbis.sample_rate),
       parameters: sound.as_ref().and_then(|it| match &it.metadata {
         SoundMetadata::XRay { parameters, .. } => Some(AudioSourceParameters::from(parameters)),
         SoundMetadata::EngineDefaults => None,

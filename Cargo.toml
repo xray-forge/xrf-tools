@@ -228,6 +228,7 @@ xrf-setting-schema-derive = { path = "crates/xrf-setting-schema-derive" }
 xrf-shaders = { path = "crates/xrf-shaders" }
 xrf-skeleton = { path = "crates/xrf-skeleton" }
 xrf-sound = { path = "crates/xrf-sound" }
+xray-sound = { path = "crates/xray-sound" }
 xrf-spawn = { path = "crates/xrf-spawn" }
 xrf-spawn-builder = { path = "crates/xrf-spawn-builder" }
 xrf-sprite = { path = "crates/xrf-sprite" }

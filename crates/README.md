@@ -33,7 +33,8 @@ README is also its crate's rustdoc page.
 | [xrf-particles](xrf-particles/README.md)                   | Read and write `particles.xr` effects, groups, and the actions that drive them |
 | [xrf-ppe](xrf-ppe/README.md)                               | Read, write and evaluate animated post-process effects (`.ppe`)                |
 | [xrf-skeleton](xrf-skeleton/README.md)                     | Skeleton motions and bone physics two formats share                            |
-| [xrf-sound](xrf-sound/README.md)                           | Read and edit sound parameters, validate audio, edit `senvironment.xr`         |
+| [xrf-sound](xrf-sound/README.md)                           | Read and rewrite Ogg/Vorbis headers and comments, decode Ogg/Vorbis and WAV    |
+| [xray-sound](xray-sound/README.md)                         | Read and edit X-Ray's sound parameters and `senvironment.xr`                   |
 | [xrf-spawn](xrf-spawn/README.md)                           | Read and write spawn sets, alife records, graphs, patrols, and artefact points |
 | [xrf-spawn-builder](xrf-spawn-builder/README.md)           | Build a game's game spawn from its levels, as xrAI `-s` does                   |
 | [xrf-thm](xrf-thm/README.md)                               | Read and write `.thm` texture descriptors, bump pairs and SDK thumbnails       |

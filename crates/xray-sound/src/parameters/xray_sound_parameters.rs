@@ -1,11 +1,11 @@
 use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
+use xrf_bytes::LittleEndian;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::vorbis::vorbis_packet_reader::VorbisPacketReader;
-use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
-use crate::xray::xray_sound_game_type::XraySoundGameType;
+use crate::parameters::xray_sound_comment_version::XraySoundCommentVersion;
+use crate::parameters::xray_sound_game_type::XraySoundGameType;
 
 /// Parameters of a sound as a source in the world, `SoundSourceInfo` (`xrSound/SoundRender_Source.h`), which the SDK's
 /// sound editor edits as `ESoundThumbnail`. The default is what the engine uses for a sound that carries none.
@@ -41,22 +41,27 @@ impl XraySoundParameters {
   ///
   /// Version 1 stores no base volume, which reads as 1. Versions 1 and 2 store no maximum AI distance, which reads as
   /// the maximum distance.
-  pub(crate) fn read(comment: &[u8]) -> Result<Option<(XraySoundCommentVersion, Self)>, String> {
+  pub(crate) fn read(comment: &[u8]) -> XrfResult<Option<(XraySoundCommentVersion, Self)>> {
     let Some(version) = XraySoundCommentVersion::read(comment) else {
       return Ok(None);
     };
-    let mut reader: VorbisPacketReader<'_> = VorbisPacketReader::new(&comment[XraySoundCommentVersion::SIZE..]);
+    let mut fields: &[u8] = &comment[XraySoundCommentVersion::SIZE..];
+    let mut take = |field: &str| -> XrfResult<&[u8]> {
+      fields
+        .split_off(..size_of::<u32>())
+        .ok_or_else(|| XrfError::invalid(format!("X-Ray sound comment ends before {field}")))
+    };
 
-    let min_distance: f32 = reader.read_f32("minimum distance")?;
-    let max_distance: f32 = reader.read_f32("maximum distance")?;
+    let min_distance: f32 = LittleEndian::read_f32(take("minimum distance")?);
+    let max_distance: f32 = LittleEndian::read_f32(take("maximum distance")?);
     let base_volume: f32 = match version {
       XraySoundCommentVersion::V1 => 1.0,
-      XraySoundCommentVersion::V2 | XraySoundCommentVersion::V3 => reader.read_f32("base volume")?,
+      XraySoundCommentVersion::V2 | XraySoundCommentVersion::V3 => LittleEndian::read_f32(take("base volume")?),
     };
-    let game_type: XraySoundGameType = XraySoundGameType::from(reader.read_u32("game type")?);
+    let game_type: XraySoundGameType = XraySoundGameType::from(LittleEndian::read_u32(take("game type")?));
     let max_ai_distance: f32 = match version {
       XraySoundCommentVersion::V1 | XraySoundCommentVersion::V2 => max_distance,
-      XraySoundCommentVersion::V3 => reader.read_f32("maximum AI distance")?,
+      XraySoundCommentVersion::V3 => LittleEndian::read_f32(take("maximum AI distance")?),
     };
     let parameters: Self = Self {
       min_distance,
@@ -66,10 +71,9 @@ impl XraySoundParameters {
       max_ai_distance,
     };
 
-    match parameters.get_defect() {
-      Some(defect) => Err(String::from(defect)),
-      None => Ok(Some((version, parameters))),
-    }
+    parameters.validate()?;
+
+    Ok(Some((version, parameters)))
   }
 
   /// Returns the version 3 parameter block, the comment `CSoundManager::MakeGameSound` writes.

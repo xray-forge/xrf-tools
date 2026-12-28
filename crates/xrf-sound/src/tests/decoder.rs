@@ -5,9 +5,9 @@ use ogg::writing::{PacketWriteEndInfo, PacketWriter};
 use xrf_error::XrfResult;
 
 use crate::fixtures::VorbisNoiseFixture;
-use crate::sound_file::SoundFile;
 use crate::vorbis::ogg_page_header::OggPageHeader;
 use crate::vorbis::vorbis_decoder::VorbisDecoder;
+use crate::vorbis::vorbis_file::VorbisFile;
 
 fn decode_whole(bytes: &[u8]) -> XrfResult<Vec<f32>> {
   let mut decoder: VorbisDecoder<&[u8]> = VorbisDecoder::open(bytes)?;
@@ -31,7 +31,7 @@ fn decode_whole(bytes: &[u8]) -> XrfResult<Vec<f32>> {
 fn decodes_a_sound_to_the_length_its_last_page_places() -> XrfResult {
   for channels in [1, 2] {
     let bytes: Vec<u8> = VorbisNoiseFixture::sound(channels, 400);
-    let file: SoundFile = SoundFile::read_strictly_from_bytes(&bytes)?;
+    let file: VorbisFile = VorbisFile::read_strictly_from_bytes(&bytes)?;
     let decoder: VorbisDecoder<&[u8]> = VorbisDecoder::open(bytes.as_slice())?;
     let samples: Vec<f32> = decode_whole(&bytes)?;
 

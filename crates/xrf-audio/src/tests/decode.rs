@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_error::XrfResult;
-use xrf_sound::SoundFile;
+use xrf_sound::VorbisFile;
 use xrf_sound::fixtures::VorbisNoiseFixture;
 
 use crate::decode::decoded_sound::DecodedSound;
@@ -79,7 +79,7 @@ fn decodes_a_sample_that_is_no_number_as_silence() {
 #[test]
 fn decodes_an_ogg_sound_to_the_length_the_engine_counts() -> XrfResult {
   let bytes: Arc<[u8]> = VorbisNoiseFixture::sound(2, 300).into();
-  let file: SoundFile = SoundFile::read_from_bytes(&bytes)?;
+  let file: VorbisFile = VorbisFile::read_from_bytes(&bytes)?;
   let decoder: SoundDecoder = SoundDecoder::open(Arc::clone(&bytes))?;
   let sound: DecodedSound = DecodedSound::decode(bytes)?;
 

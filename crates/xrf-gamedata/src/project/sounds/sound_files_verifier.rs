@@ -1,6 +1,6 @@
+use xray_sound::SoundFile;
 use xrf_error::XrfResult;
 use xrf_report::Finding;
-use xrf_sound::SoundFile;
 
 use crate::project::gamedata_asset_sweep::GamedataAssetSweep;
 use crate::project::gamedata_asset_sweep_outcome::GamedataAssetSweepOutcome;

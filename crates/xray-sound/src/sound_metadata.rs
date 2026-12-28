@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
+use xrf_error::XrfResult;
 
-use crate::vorbis::vorbis_comment::VorbisComment;
-use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
-use crate::xray::xray_sound_parameters::XraySoundParameters;
+use crate::parameters::xray_sound_comment_version::XraySoundCommentVersion;
+use crate::parameters::xray_sound_parameters::XraySoundParameters;
 
 /// Origin of the parameters the engine plays a sound with.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -18,8 +18,8 @@ pub enum SoundMetadata {
 
 impl SoundMetadata {
   /// Reads the X-Ray parameters of the first comment, as `CSoundRender_Source::LoadWave` does.
-  pub(crate) fn read(comment: &VorbisComment) -> Result<Self, String> {
-    let Some(first) = comment.get_first() else {
+  pub(crate) fn read(comments: &[Vec<u8>]) -> XrfResult<Self> {
+    let Some(first) = comments.first() else {
       return Ok(Self::EngineDefaults);
     };
 

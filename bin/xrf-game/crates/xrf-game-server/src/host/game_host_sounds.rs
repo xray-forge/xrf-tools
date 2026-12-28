@@ -1,6 +1,6 @@
+use xray_sound::SoundFile;
 use xrf_error::XrfResult;
 use xrf_game_sound::SoundRangeSource;
-use xrf_sound::SoundFile;
 
 use crate::host::game_host::GameHost;
 

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_sound::XraySoundParameters;
+use xray_sound::XraySoundParameters;
 
 /// X-Ray source parameters from the first vorbis comment of a sound.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

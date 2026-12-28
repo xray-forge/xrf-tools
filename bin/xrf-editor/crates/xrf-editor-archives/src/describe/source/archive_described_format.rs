@@ -1,3 +1,4 @@
+use xray_sound::SoundEnvironmentFile;
 use xrf_archive::ArchiveReadPolicy;
 use xrf_error::XrfResult;
 use xrf_extension::{XrayExtension, XrayExtensionOf};
@@ -6,7 +7,6 @@ use xrf_level::{LevelDetailsFile, LevelFile};
 use xrf_light_anim::LightAnimFile;
 use xrf_particles::ParticlesFile;
 use xrf_shaders::ShaderCompilerFile;
-use xrf_sound::SoundEnvironmentFile;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
 use crate::describe::anm::ArchiveAnmDescription;
