@@ -67,6 +67,8 @@ pub struct LevelRenderSource {
   /// Textures the game loads one step coarser, from the sections read at open.
   reduced: XrayReducedTextures,
   audio: LevelAudio,
+  /// Whether the level's AI map is read, for the debug views that show it.
+  has_ai_map: bool,
   /// Launched builds of the snapshot's parts.
   inputs: LevelInputs,
 }
@@ -100,7 +102,16 @@ impl LevelRenderSource {
       host,
       textures: Arc::new(resolver),
       audio,
+      has_ai_map: true,
       inputs: LevelInputs::new(),
+    }
+  }
+
+  /// Leaves the level's AI map unread, for a view without the debug views that show it.
+  pub fn without_ai_map(self) -> Self {
+    Self {
+      has_ai_map: false,
+      ..self
     }
   }
 
@@ -147,6 +158,7 @@ impl LevelRenderSource {
       host: Arc::clone(&self.host),
       textures: Arc::clone(&self.textures),
       audio: self.audio.clone(),
+      has_ai_map: self.has_ai_map,
       inputs: LevelInputs::new(),
     }
   }
@@ -416,6 +428,10 @@ impl WorldLevelSource for LevelRenderSource {
   }
 
   fn read_ai_map(&self) -> XrfResult<Option<RenderLevelAiMap>> {
+    if !self.has_ai_map {
+      return Ok(None);
+    }
+
     self.read_as(WorldLevelRead::AiMap, |search| {
       LevelAiMapPart::read(&self.level, search)
     })

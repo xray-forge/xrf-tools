@@ -106,8 +106,8 @@ impl GameState {
   /// Teleports the player's record to its body's feet on the played graph level, so the registry's level index and
   /// every reader of the actor's position agree.
   ///
-  /// The record gets the level's game vertex nearest the feet and the AI map node under them; each of the three is
-  /// `None` when the level has none. Returns `false` and changes nothing without a player record or body.
+  /// The record gets the level's game vertex nearest the feet, `None` off the graph. Returns `false` and changes
+  /// nothing without a player record or body.
   pub(crate) fn teleport_player(&mut self) -> bool {
     let (Some(standing), Some(body)) = (self.world.objects.get_place(self.world.player), self.get_player_body()) else {
       return false;
@@ -122,12 +122,6 @@ impl GameState {
         direction: standing.direction,
         level,
         game_vertex: level.and_then(|level| self.static_data.graph.find_nearest_on_level(level, feet)),
-        level_vertex: self
-          .level
-          .navigation_grid
-          .as_ref()
-          .and_then(|grid| grid.project_point(feet, None))
-          .map(|ground| ground.level_vertex),
       },
       TeleportCause::LevelStart,
     )
@@ -172,7 +166,6 @@ impl GameState {
       direction: Vec3::ZERO,
       level: Some(target),
       game_vertex: Some(arrival),
-      level_vertex: None,
     };
 
     log::info!(
@@ -590,8 +583,7 @@ impl LoopState for GameState {
           physics,
           obstacles: _,
           graph_level: _,
-          navigation_grid: _,
-          navigation_mesh: _,
+          navigation_mesh,
           crowd: _,
           identity: _,
           ladders: _,
@@ -627,7 +619,7 @@ impl LoopState for GameState {
     stores.forget(&lifecycle, time.get_tick());
     state_machines.forget(&lifecycle);
     logic_trace.forget(&lifecycle);
-    stores.place_movers(objects, &lifecycle, time.get_tick());
+    stores.place_movers(objects, navigation_mesh.as_deref(), &lifecycle, time.get_tick());
     InventoryMut {
       config: &static_data.inventory,
       items: &static_data.items,

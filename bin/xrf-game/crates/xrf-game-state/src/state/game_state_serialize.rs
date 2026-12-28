@@ -37,8 +37,6 @@ impl GameState {
           graph_level,
           // Read from the level's files at its opening and never written; compared through the creatures standing on
           // it.
-          navigation_grid: _,
-          // Read with the grid and never written; no step reads it.
           navigation_mesh: _,
           crowd: _,
           identity: _,

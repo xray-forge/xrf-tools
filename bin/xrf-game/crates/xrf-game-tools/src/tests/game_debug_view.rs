@@ -76,11 +76,11 @@ fn game_view(view: RenderDebugView) -> Option<GameDebugView> {
     RenderDebugView::DetailSun => GameDebugView::DetailSun,
     RenderDebugView::DetailHemi => GameDebugView::DetailHemi,
     RenderDebugView::DetailLight => GameDebugView::DetailLight,
-    RenderDebugView::AiHighCover => GameDebugView::AiHighCover,
-    RenderDebugView::AiLowCover => GameDebugView::AiLowCover,
-    RenderDebugView::AiLinks => GameDebugView::AiLinks,
     RenderDebugView::GBufferFlags => GameDebugView::GBufferFlags,
-    RenderDebugView::FsrMasks
+    RenderDebugView::AiHighCover
+    | RenderDebugView::AiLowCover
+    | RenderDebugView::AiLinks
+    | RenderDebugView::FsrMasks
     | RenderDebugView::FsrHistoryTrust
     | RenderDebugView::FsrLocks
     | RenderDebugView::FsrLumaInstability
@@ -89,7 +89,7 @@ fn game_view(view: RenderDebugView) -> Option<GameDebugView> {
 }
 
 #[test]
-fn lists_every_view_the_renderer_draws_but_the_upscalers_each_by_a_name_of_its_own() {
+fn lists_every_view_the_renderer_draws_but_the_ai_maps_and_the_upscalers_each_by_a_name_of_its_own() {
   let listed: Vec<GameDebugView> = RENDER_VIEWS.into_iter().filter_map(game_view).collect();
 
   for (render, view) in RENDER_VIEWS

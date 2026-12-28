@@ -9,7 +9,7 @@ pub enum MoveStatus {
   /// Within the goal's acceptance radius, or beside another body that stands on it.
   #[state(tag = 1)]
   Reached,
-  /// Unable to reach the goal: the creature or the goal is off the AI map, or no way leads between them.
+  /// Unable to reach the goal: the creature or the goal is off the mesh, or no way leads between them.
   #[state(tag = 2)]
   Failed,
 }

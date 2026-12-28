@@ -1,14 +1,17 @@
-use crate::crowd::crowd::Crowd;
-use crate::crowd::crowd_body::CrowdBody;
-use crate::navigation::navigation_grid::NavigationGrid;
+use xrf_navigation_mesh::{NavigationLocation, NavigationMesh};
 
-/// Inputs of a creature's avoidance: the ground it walks, the crowd, its body, and the bodies near it, nearest first.
+use crate::crowd::crowd_body::CrowdBody;
+
+/// Inputs of a creature's avoidance: the mesh it walks, its body and the ground under it, and the bodies near it,
+/// nearest first.
 #[derive(Clone, Copy)]
 pub(crate) struct AvoidanceContext<'a> {
-  pub(crate) grid: &'a NavigationGrid,
-  pub(crate) crowd: &'a Crowd,
+  pub(crate) mesh: &'a NavigationMesh,
   pub(crate) body: &'a CrowdBody,
+  pub(crate) ground: NavigationLocation,
   pub(crate) neighbours: &'a [&'a CrowdBody],
+  /// Metres to the turn or goal the creature heads for. It goes another way from there.
+  pub(crate) turn_distance: f32,
   /// Whether the creature has been blocked for long, which makes it prefer moving to waiting.
   pub(crate) is_impatient: bool,
 }

@@ -6,7 +6,7 @@ it, so systems share one copy. Neither knows the file it came from: `xrf-game-wo
 ## World graph
 
 The world graph is a few thousand vertices across all levels, joined by edges. Offline objects walk it, since only the
-actor's level has its navigation grid loaded.
+actor's level has its navigation mesh loaded.
 
 - `WorldGraphBuilder` takes levels, vertices and one-way edges from any source, and `build` checks them: levels that
   share an id or a name, a vertex on an unknown level or at no finite place, and an edge to an unknown vertex or of no

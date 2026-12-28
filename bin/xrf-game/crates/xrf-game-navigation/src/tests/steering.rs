@@ -12,7 +12,7 @@ use crate::goal::move_status::MoveStatus;
 use crate::path::path_follower::PathFollower;
 use crate::planning::path_request::PathRequest;
 use crate::steering::steering_output::SteeringOutput;
-use crate::tests::fixtures::{LEVEL, World, create, ground_vertex};
+use crate::tests::fixtures::{LEVEL, World, create};
 
 /// A tick of 10 ms at the 2.5 radians a second of the dog's section.
 const TURN: f32 = 0.025;
@@ -38,7 +38,6 @@ fn go(position: Vec3) -> MoveRequest {
     source: MoveSource::Patrol,
     goal: MoveGoal {
       position,
-      level_vertex: Some(ground_vertex(position)),
       speed: 2.0,
       acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
       is_stop: true,

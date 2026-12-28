@@ -10,7 +10,7 @@ use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{
-  SPAWN_LEVEL, geometry_of, navigation_grid, player_control, player_id, record, state, static_data_mut, world_command,
+  SPAWN_LEVEL, geometry_of, ground_mesh, player_control, player_id, record, state, static_data_mut, world_command,
   world_of,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
@@ -112,9 +112,9 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
   );
 }
 
-/// The ground is [`navigation_grid`]. A roof the map does not cover is 10 m up from z 27 to 33, with a wall at z 30.
-/// Returns the rifle's place and its map node.
-fn drop_from(eye: Vec3) -> (Vec3, Option<u32>) {
+/// The ground is [`ground_mesh`]. A roof the mesh does not cover is 10 m up from z 27 to 33, with a wall at z 30.
+/// Returns the rifle's place.
+fn drop_from(eye: Vec3) -> Vec3 {
   let flat = |height: f32, near: f32, far: f32| {
     [
       Vec3::new(-5.0, height, near),
@@ -127,7 +127,7 @@ fn drop_from(eye: Vec3) -> (Vec3, Option<u32>) {
   let (mut stepper, item): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
     let (mut game, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 1.0));
 
-    game.level.navigation_grid = Some(navigation_grid(0));
+    game.level.navigation_mesh = Some(ground_mesh(0.0));
     game.level.physics = world_of(&geometry_of(&[
       flat(0.0, 15.0, 65.0),
       flat(10.0, 27.0, 33.0),
@@ -150,32 +150,30 @@ fn drop_from(eye: Vec3) -> (Vec3, Option<u32>) {
     stepper.step([command]);
   }
 
-  let lying: &ObjectRecord = stepper
+  stepper
     .get_state()
     .world
     .objects
     .get_records()
     .get(item)
-    .expect("the rifle");
-
-  (lying.position, lying.level_vertex)
+    .expect("the rifle")
+    .position
 }
 
 #[test]
-fn a_dropped_item_lies_on_the_first_solid_face_under_it_whatever_the_map_covers() {
-  let (on_roof, _) = drop_from(Vec3::new(0.0, 11.0, 28.0));
-  let (past_edge, under_edge) = drop_from(Vec3::new(0.0, 11.0, 32.8));
-  let (on_ground, under) = drop_from(Vec3::new(0.0, 1.0, 32.8));
+fn a_dropped_item_lies_on_the_first_solid_face_under_it_whatever_the_mesh_covers() {
+  let on_roof: Vec3 = drop_from(Vec3::new(0.0, 11.0, 28.0));
+  let past_edge: Vec3 = drop_from(Vec3::new(0.0, 11.0, 32.8));
+  let on_ground: Vec3 = drop_from(Vec3::new(0.0, 1.0, 32.8));
 
   assert!(on_roof.distance(Vec3::new(0.0, 10.0, 28.5)) < 1e-3, "{on_roof}");
   assert!(past_edge.distance(Vec3::new(0.0, 0.0, 33.3)) < 1e-3, "{past_edge}");
   assert!(on_ground.distance(past_edge) < 1e-3, "{on_ground}");
-  assert!(under.is_some() && under == under_edge, "{under:?}, {under_edge:?}");
 }
 
 #[test]
 fn an_item_dropped_against_a_wall_falls_on_the_near_side_of_it() {
-  let (lying, _) = drop_from(Vec3::new(0.0, 11.0, 29.7));
+  let lying: Vec3 = drop_from(Vec3::new(0.0, 11.0, 29.7));
 
   assert!(lying.distance(Vec3::new(0.0, 10.0, 29.7)) < 1e-3, "{lying}");
 }

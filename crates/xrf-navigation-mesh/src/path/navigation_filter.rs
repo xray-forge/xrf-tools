@@ -1,5 +1,7 @@
-use xrf_math::glam::Vec2;
+use xrf_math::glam::{Vec2, Vec3};
 
+use crate::lookup::straight_walk::StraightWalk;
+use crate::mesh::navigation_location::NavigationLocation;
 use crate::mesh::navigation_mesh::NavigationMesh;
 use crate::mesh::navigation_polygon::NavigationPolygon;
 use crate::path::navigation_obstacle::NavigationObstacle;
@@ -21,16 +23,56 @@ impl NavigationFilter<'_> {
   /// Metres a creature goes round rather than push past a body with no room beside it.
   const BLOCKED_COST: f32 = 7.0;
 
-  /// Metres a creature goes round rather than squeeze through an opening narrower than its body.
+  /// Metres a creature goes round rather than squeeze through an opening narrower than its body, or past a corner
+  /// nearer than its side.
   const NARROW_COST: f32 = 1.4;
 
-  /// Returns the extra cost in metres of an opening `width` metres wide between two walls.
-  pub(crate) fn get_opening_cost(self, width: f32) -> f32 {
-    if self.is_too_narrow(width) {
+  /// Returns the metres a straight walk over `mesh` from `from` to `to` counts for beyond its length, or `None` when it
+  /// does not get there (Detour `DT_RAYCAST_USE_COSTS`).
+  ///
+  /// A walk that costs nothing is as good as any path. One that brushes a corner is not: a path turns further from it.
+  ///
+  /// # Panics
+  ///
+  /// Panics when `from` is of another mesh and past the last polygon of this one.
+  pub fn measure_walk(self, mesh: &NavigationMesh, from: NavigationLocation, to: Vec3) -> Option<f32> {
+    let mut walk: StraightWalk<'_> = StraightWalk::new(mesh, from, to);
+
+    walk.run().is_at(to).then(|| {
+      walk
+        .list_crossings()
+        .into_iter()
+        .map(|crossing| {
+          let brushed: f32 = match crossing.portals[1] {
+            Some(portal) if self.is_brushing_corner(mesh, portal, crossing.to) => Self::NARROW_COST,
+            _ => 0.0,
+          };
+
+          self.get_crossing_cost(mesh, crossing) + brushed
+        })
+        .sum()
+    })
+  }
+
+  /// Returns the extra cost in metres of the opening of portal `index` of `mesh`.
+  pub(crate) fn get_opening_cost(self, mesh: &NavigationMesh, index: u32) -> f32 {
+    let [left, right]: [Vec2; 2] = mesh.get_portal_ends(&mesh.portals[index as usize]);
+
+    if mesh.portal_corners.get(index) == [true, true] && self.is_too_narrow(left.distance(right)) {
       Self::NARROW_COST
     } else {
       0.0
     }
+  }
+
+  /// Returns whether a creature that crosses portal `index` of `mesh` at `place` has the corner of a wall nearer than
+  /// its side.
+  fn is_brushing_corner(self, mesh: &NavigationMesh, index: u32, place: Vec2) -> bool {
+    mesh
+      .get_portal_ends(&mesh.portals[index as usize])
+      .into_iter()
+      .zip(mesh.portal_corners.get(index))
+      .any(|(end, is_corner)| is_corner && end.distance(place) < self.radius - NavigationMesh::EDGE_MARGIN)
   }
 
   /// Returns the extra cost in metres of the bodies in the way of `crossing` over `mesh`.

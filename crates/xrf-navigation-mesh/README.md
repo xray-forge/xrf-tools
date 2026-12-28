@@ -51,18 +51,23 @@ The links decide everything. Two cells side by side without a link have a wall b
 
 A `NavigationLocation` is a point on the ground with its polygon. Lookups return one:
 
-| Lookup          | Ground it finds                                                                  |
-| --------------- | -------------------------------------------------------------------------------- |
-| `project_point` | At the feet, at any height: of stacked floors, the nearest in height             |
-| `find_standing` | The same, no further over the feet than a step climbs or under than a drop leads |
-| `find_landing`  | Under the feet or up to 0.7 m beside them                                        |
-| `find_ground`   | Nearest in space within a reach aside, for a place off the mesh                  |
+| Lookup          | Ground it finds                                                                 |
+| --------------- | ------------------------------------------------------------------------------- |
+| `find_standing` | Under a creature's feet: no further over them than a step, or under than a drop |
+| `find_landing`  | The same, or up to `reach` metres beside the feet                               |
+| `find_ground`   | Nearest in space within a reach aside, at any height, for a place off the mesh  |
 
-The first two take the polygon last stood on as a hint, which keeps a walker on its floor and takes a third of the time.
-The last two suit a place set by hand: one just beside a floor's outline gets that floor, not one a storey under it.
+Ground within a step straight under or over a point is the nearest there is, and of such floors the one nearest in
+height wins. Ground just beside a point wins over a floor a storey under it.
 
-`raycast` walks straight toward a point and ends at the first wall or ledge. `is_way_clear` tells whether such a walk
-gets to a location, on its floor. `find_nearest_polygon` and `find_polygons` list the ground for tools.
+Three walks go straight, without a search:
+
+- `raycast` ends at the first wall or ledge. `is_way_clear` tells whether it gets to a place, on its floor.
+- `NavigationFilter::measure_walk` tells what such a walk costs beyond its length, or that it does not get there. One
+  that costs nothing needs no path.
+- `move_along` is a step that slides along the walls in its way and never leaves the ground.
+
+`find_nearest_polygon` and `find_polygons` list the ground for tools.
 
 `is_reachable` tells without a search whether a creature gets from one polygon to another on foot: through portals and
 down drops, never across a connection. It goes by the mesh's islands, the parts no portal joins, which are found as a
@@ -85,6 +90,8 @@ one short search every 60 m or so:
    opening narrower than that.
 
 A leg that is not the last ends in the fourth cluster of its route, and the next is searched from there.
+
+A leg is a list of `NavigationTurn`. One at a ledge holds the place to be put down at as its `landing`.
 
 `NavigationFilter` holds the body's radius and the `NavigationObstacles`, bodies that stand still. Nothing is closed to
 anybody: a body goes 1.4 m round an opening narrower than itself, and 7 m round somebody who leaves no room to pass
@@ -117,4 +124,5 @@ on any number of threads.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-navigation-mesh` from the repository root.
+Run `cargo test --locked -p xrf-navigation-mesh` from the repository root. Other crates build their test levels with
+`FloorPlan`, of the `fixtures` feature, from the height of each cell.

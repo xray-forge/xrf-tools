@@ -257,7 +257,6 @@ impl SimulationStart<'_> {
       direction,
       level: self.find_level(place),
       game_vertex: place.game_vertex,
-      level_vertex: None,
     }
   }
 

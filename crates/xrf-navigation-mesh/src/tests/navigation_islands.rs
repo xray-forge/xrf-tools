@@ -1,4 +1,5 @@
-use crate::tests::fixtures::{FloorPlan, MeshProbe};
+use crate::fixtures::FloorPlan;
+use crate::tests::fixtures::MeshProbe;
 use crate::{NavigationMesh, NavigationPolygonId};
 
 /// Three floors side by side, of 4, 12 and 4 columns, `heights` metres high.

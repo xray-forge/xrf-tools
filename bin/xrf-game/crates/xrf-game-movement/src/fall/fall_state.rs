@@ -4,11 +4,11 @@ use xrf_math::glam::Vec3;
 /// Fall of a creature between steps, from its launch until it walks on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub(crate) struct FallState {
-  /// Place on the AI map the creature left. It returns there when it falls out of the level or goes offline.
+  /// Place on the mesh the creature left. It returns there when it falls out of the level or goes offline.
   pub(crate) left: Vec3,
-  /// Seconds left to stand on what it landed on before it hops down to the map; zero in the air.
+  /// Seconds left to stand on what it landed on before it hops down to the mesh; zero in the air.
   pub(crate) perch: f32,
-  /// Number of hops made to get back to the map.
+  /// Number of hops made to get back to the mesh.
   pub(crate) hops: u32,
 }
 

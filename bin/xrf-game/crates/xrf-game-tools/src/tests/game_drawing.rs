@@ -402,11 +402,11 @@ fn shows_a_debug_view_through_the_view_once_as_it_is_chosen_and_the_normal_pictu
   drawing.update(&view, &lend_view(GameDebugView::Final));
   assert_eq!(view.take(), [], "the normal picture asks nothing at start");
 
-  drawing.update(&view, &lend_view(GameDebugView::AiLinks));
-  drawing.update(&view, &lend_view(GameDebugView::AiLinks));
+  drawing.update(&view, &lend_view(GameDebugView::Albedo));
+  drawing.update(&view, &lend_view(GameDebugView::Albedo));
   assert_eq!(
     view.take(),
-    [Sent::DebugView(RenderDebugView::AiLinks)],
+    [Sent::DebugView(RenderDebugView::Albedo)],
     "asked once, no overlay"
   );
 

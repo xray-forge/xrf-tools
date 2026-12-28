@@ -148,3 +148,20 @@ fn each_read_asks_for_every_part_it_declares_and_no_other() {
     );
   }
 }
+
+#[test]
+fn leaves_the_ai_map_unread_when_asked_to() {
+  let source: LevelRenderSource = open_level();
+
+  // No AI map is this short, so a read of it fails.
+  GeneratedResources::write("level_reads/root/levels/fixture/level.ai", [1]).expect("the map is written");
+
+  assert!(source.read_ai_map().is_err());
+  assert!(
+    source
+      .without_ai_map()
+      .read_ai_map()
+      .expect("nothing is read")
+      .is_none()
+  );
+}

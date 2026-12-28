@@ -4,7 +4,7 @@ use xrf_math::glam::Vec3;
 
 use crate::crowd::crowd_body::CrowdBody;
 use crate::crowd::crowd_stance::CrowdStance;
-use crate::tests::fixtures::{LEVEL, World, create, create_field, goal_on};
+use crate::tests::fixtures::{LEVEL, World, create, create_field, walk_to};
 
 fn dog(world: &mut World, position: Vec3) -> ObjectId {
   create(&mut world.objects, "dog", ClsId::SmDogS, position, LEVEL)
@@ -43,7 +43,7 @@ fn tells_who_keeps_the_way_by_what_each_does_then_by_id() {
   let second: ObjectId = dog(&mut world, Vec3::new(5.0, 0.0, 1.0));
 
   for id in [first, second] {
-    world.send(id, goal_on(&world.grid, Vec3::new(9.0, 0.0, 9.0), 1.0));
+    world.send(id, walk_to(Vec3::new(9.0, 0.0, 9.0), 1.0));
   }
 
   world.gather();
@@ -90,7 +90,12 @@ fn finds_those_beside_a_body_by_how_wide_each_is() {
 /// Counts the bodies measured as each of `count` dogs, 3 m apart, looks for others within 6 m.
 fn count_candidates(count: u16) -> usize {
   let side: u16 = count.isqrt();
-  let mut world: World = World::on(create_field(Vec3::ZERO, side * 3, side * 3, |_, _| Some(0)));
+  let mut world: World = World::on(create_field(
+    Vec3::ZERO,
+    u32::from(side) * 3,
+    u32::from(side) * 3,
+    |_, _| Some(0.0),
+  ));
 
   for index in 0..count {
     let (column, row): (f32, f32) = (f32::from(index / side), f32::from(index % side));

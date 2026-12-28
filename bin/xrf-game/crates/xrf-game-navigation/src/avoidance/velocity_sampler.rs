@@ -41,6 +41,7 @@ impl VelocitySampler {
     let choice: VelocityChoice<'_> = VelocityChoice {
       wanted,
       most_speed: wanted.length(),
+      turn_distance: context.turn_distance,
       travel: context.body.velocity.with_y(0.0),
       is_impatient: context.is_impatient,
       meetings: &meetings,
@@ -75,14 +76,10 @@ impl VelocitySampler {
 
   /// Returns whether the ground leads on from the context's creature at `velocity`.
   fn is_ground_ahead(context: AvoidanceContext<'_>, velocity: Vec3) -> bool {
-    let AvoidanceContext { grid, body, .. } = context;
+    let AvoidanceContext { mesh, ground, .. } = context;
 
-    grid
-      .raycast(
-        body.position,
-        body.level_vertex,
-        body.position + velocity * Self::GROUND_HORIZON,
-      )
-      .is_some_and(|walk| !walk.is_blocked)
+    !mesh
+      .raycast(ground, ground.position + velocity * Self::GROUND_HORIZON)
+      .is_blocked
   }
 }

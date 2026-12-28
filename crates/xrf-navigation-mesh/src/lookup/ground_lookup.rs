@@ -11,51 +11,40 @@ impl NavigationMesh {
   /// Metres beside a polygon that still count as on it, more than rounding moves a point kilometres from the origin.
   pub(crate) const EDGE_MARGIN: f32 = 0.01;
 
-  /// Metres beside the feet of a creature that landed within which it finds ground.
-  const LANDING_REACH: f32 = 0.7;
-
-  /// Returns the ground at feet at `position`, or `None` off the mesh (Unreal `ProjectPointToNavigation`).
+  /// Returns the ground a creature with its feet at `position` stands on, or `None` off the mesh. Of stacked floors,
+  /// the one nearest in height wins.
   ///
-  /// `hint`, a polygon the feet stood on, is taken while they stay on it, then whichever neighbour they stepped to: so
-  /// a walker keeps to its floor. Of stacked floors, the one nearest in height wins.
-  pub fn project_point(&self, position: Vec3, hint: Option<NavigationPolygonId>) -> Option<NavigationLocation> {
-    hint
-      .filter(|id| id.get_index() < self.get_polygon_count())
-      .and_then(|id| self.find_stepped_to(id, position))
-      .or_else(|| self.find_ground(position, Self::EDGE_MARGIN))
-  }
-
-  /// Returns the ground a creature with its feet at `position` stands on, as [`Self::project_point`] finds it.
-  ///
-  /// Returns `None` when the ground is further over the feet than a step climbs, or under them than a drop leads, as on
-  /// a roof the mesh does not cover.
-  pub fn find_standing(&self, position: Vec3, hint: Option<NavigationPolygonId>) -> Option<NavigationLocation> {
+  /// Returns `None` too when the ground is further over the feet than a step climbs, or under them than a drop leads,
+  /// as on a roof the mesh does not cover.
+  pub fn find_standing(&self, position: Vec3) -> Option<NavigationLocation> {
     self
-      .project_point(position, hint)
+      .find_ground(position, Self::EDGE_MARGIN)
       .filter(|ground| Self::is_within_step(position, ground.position))
   }
 
-  /// Returns the ground a creature put or landed with its feet at `position` walks on from, or `None` without one under
-  /// or just beside them, at a height as for [`Self::find_standing`].
-  pub fn find_landing(&self, position: Vec3) -> Option<NavigationLocation> {
+  /// Returns the ground a creature put or landed with its feet at `position` walks on from, or `None` without one
+  /// within `reach` metres aside, at a height as for [`Self::find_standing`].
+  pub fn find_landing(&self, position: Vec3, reach: f32) -> Option<NavigationLocation> {
     self
-      .find_ground(position, Self::LANDING_REACH)
+      .find_ground(position, reach)
       .filter(|ground| Self::is_within_step(position, ground.position))
   }
 
-  /// Returns the ground nearest to `point` in space (Detour `findNearestPoly`), or `None` without any within `reach`
-  /// metres aside.
+  /// Returns the ground nearest to `point` in space (Detour `findNearestPoly`, Unreal `ProjectPointToNavigation`), or
+  /// `None` without any within `reach` metres aside, a centimetre at least.
   ///
   /// Ground straight under or over the point is as near as it is further than a step in height, so a floor just beside
   /// the point wins over one a storey off.
   pub fn find_ground(&self, point: Vec3, reach: f32) -> Option<NavigationLocation> {
     // Mostly a floor lies within a step straight under the point, and none is nearer: the whole reach is looked over
     // last.
-    self
-      .find_ground_within(point, reach.min(Self::EDGE_MARGIN))
-      .filter(|ground| ground.distance == 0.0)
-      .or_else(|| self.find_ground_within(point, reach))
-      .map(|ground| ground.location)
+    let under: Option<Ground> = self.find_ground_within(point, Self::EDGE_MARGIN);
+
+    if reach <= Self::EDGE_MARGIN || under.is_some_and(|ground| ground.distance == 0.0) {
+      return under.map(|ground| ground.location);
+    }
+
+    self.find_ground_within(point, reach).map(|ground| ground.location)
   }
 
   /// Returns the place on polygon `id` nearest to `place`, an x and z.
@@ -96,13 +85,13 @@ impl NavigationMesh {
     })
   }
 
-  /// Finds the ground nearest to `point` among all polygons within `reach` metres aside.
+  /// Finds the ground nearest to `point` among all polygons within `reach` metres aside, at least the edge's margin.
   fn find_ground_within(&self, point: Vec3, reach: f32) -> Option<Ground> {
     let place: Vec2 = Vec2::new(point.x, point.z);
     let mut nearest: Option<Ground> = None;
 
     for id in self.find_polygons(place - Vec2::splat(reach), place + Vec2::splat(reach)) {
-      let most: f32 = nearest.map_or(reach, |nearest| nearest.distance.max(Self::EDGE_MARGIN).min(reach));
+      let most: f32 = nearest.map_or(reach, |nearest| nearest.distance.clamp(Self::EDGE_MARGIN, reach));
       let Some(ground) = self.find_ground_on(id, point, most) else {
         continue;
       };
@@ -113,16 +102,6 @@ impl NavigationMesh {
     }
 
     nearest
-  }
-
-  /// Finds the ground under or over `position` on polygon `id` or on a neighbour.
-  fn find_stepped_to(&self, id: NavigationPolygonId, position: Vec3) -> Option<NavigationLocation> {
-    let neighbours = self.get_polygon(id).get_portals().iter().map(|portal| portal.polygon);
-
-    std::iter::once(id)
-      .chain(neighbours)
-      .find_map(|id| self.find_ground_on(id, position, Self::EDGE_MARGIN))
-      .map(|ground| ground.location)
   }
 
   /// Returns whether a step or a drop leads over the height from feet at `position` to `ground`.

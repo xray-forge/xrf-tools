@@ -264,7 +264,7 @@ fn opens_the_actors_level_without_an_ai_map_with_the_player_standing_at_the_star
   assert_eq!(session.level, LEVEL_NAME);
   assert_eq!(state.level.name, LEVEL_NAME);
   assert_eq!(state.level.graph_level, Some(LEVEL));
-  assert!(state.level.navigation_grid.is_none());
+  assert!(state.level.navigation_mesh.is_none());
   assert_eq!(state.level.identity, 0);
   assert_eq!(state.level.entered, 0);
   assert_eq!(
@@ -274,7 +274,6 @@ fn opens_the_actors_level_without_an_ai_map_with_the_player_standing_at_the_star
       direction: Vec3::Z,
       level: Some(LEVEL),
       game_vertex: Some(GraphVertexId::of_index(0)),
-      level_vertex: None,
     })
   );
   assert_eq!(state.world.random.get_seed(), SEED);

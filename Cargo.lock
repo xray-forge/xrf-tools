@@ -10840,6 +10840,7 @@ dependencies = [
  "xrf-game-serialization",
  "xrf-game-world",
  "xrf-math",
+ "xrf-navigation-mesh",
  "xrf-physics",
  "xrf-units",
 ]
@@ -10850,11 +10851,8 @@ version = "0.1.0"
 dependencies = [
  "libm",
  "serde",
- "uuid",
- "xray-level",
  "xray-spawn",
  "xrf-collections",
- "xrf-error",
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-graph",
@@ -10863,6 +10861,7 @@ dependencies = [
  "xrf-game-serialization",
  "xrf-game-world",
  "xrf-math",
+ "xrf-navigation-mesh",
  "xrf-random",
 ]
 

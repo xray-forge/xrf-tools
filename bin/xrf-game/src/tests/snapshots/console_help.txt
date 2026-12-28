@@ -433,7 +433,7 @@ view. is a group of 209 variables; `settings list view.` lists them
 
 > help view debug
 view debug [view|off] - lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture
-view: off, ai_links, ai_high_cover, ai_low_cover, albedo, albedo_range, gloss, normals, normal_maps, parallax, height_maps, sampled_mip, material, gbuffer_flags, depth, hemi, sun, detail_sun, detail_hemi, detail_light, light, specular, cascades, lights_per_cluster, ambient_occlusion, indirect_light, reflections, reflection_ends, luminance, overdraw, quad_overdraw, motion_vectors
+view: off, albedo, albedo_range, gloss, normals, normal_maps, parallax, height_maps, sampled_mip, material, gbuffer_flags, depth, hemi, sun, detail_sun, detail_hemi, detail_light, light, specular, cascades, lights_per_cluster, ambient_occlusion, indirect_light, reflections, reflection_ends, luminance, overdraw, quad_overdraw, motion_vectors
 
 > help weapon
 weapon - shows the player's drawn firearm: its state and motion, its loaded and carried rounds, its ammo and its fire mode

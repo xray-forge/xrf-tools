@@ -24,5 +24,9 @@ xrf-math = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 
+[features]
+# Levels drawn by hand, for the tests and benches of other crates. Nothing in a normal build turns this on.
+fixtures = []
+
 [lints]
 workspace = true

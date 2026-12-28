@@ -62,7 +62,6 @@ fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>)
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
         game_vertex: None,
-        level_vertex: None,
         story_id: None,
         spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,

@@ -101,11 +101,16 @@ impl NavigationMesh {
 
   /// Returns whether `place`, an x and z, lies on `portal`.
   pub(crate) fn is_on_portal(&self, portal: &NavigationPortal, place: Vec2) -> bool {
+    self.measure_to_portal(portal, place) <= Self::EDGE_MARGIN
+  }
+
+  /// Returns the metres from `place`, an x and z, to `portal`.
+  pub(crate) fn measure_to_portal(&self, portal: &NavigationPortal, place: Vec2) -> f32 {
     let [left, right]: [Vec2; 2] = self.get_portal_ends(portal);
     let edge: Vec2 = left - right;
     let along: f32 = ((place - right).dot(edge) / edge.length_squared()).clamp(0.0, 1.0);
 
-    place.distance(right + edge * along) <= Self::EDGE_MARGIN
+    place.distance(right + edge * along)
   }
 
   /// Returns the size of the mesh in bytes.

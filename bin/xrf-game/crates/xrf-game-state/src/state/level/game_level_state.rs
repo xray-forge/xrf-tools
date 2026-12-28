@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_collision::Obstacles;
 use xrf_game_movement::MovementLadder;
-use xrf_game_navigation::{Crowd, NavigationGrid};
+use xrf_game_navigation::Crowd;
 use xrf_game_volumes::VolumeIndex;
 use xrf_navigation_mesh::NavigationMesh;
 use xrf_physics::PhysicsWorld;
@@ -17,9 +17,8 @@ pub struct GameLevelState {
   /// Bodies of online props and creatures in the physics world, updated from the registry each step.
   pub obstacles: Obstacles,
   pub graph_level: Option<u8>,
-  /// AI map of the level, read-only; `None` for a level without one, where creatures stand still.
-  pub navigation_grid: Option<NavigationGrid>,
-  /// Navigation mesh built from the AI map, read-only and shown by the tools. No creature walks on it yet.
+  /// Navigation mesh the creatures walk on, read-only; `None` for a level without an AI map to build it from, where
+  /// they stand still.
   pub navigation_mesh: Option<Arc<NavigationMesh>>,
   /// Positions of all living creatures at the start of the tick, gathered each tick.
   pub crowd: Crowd,

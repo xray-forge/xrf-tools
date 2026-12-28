@@ -21,10 +21,10 @@ system: the game state owns it and passes each system what it needs through the 
 
 ## Records
 
-- **`ObjectRecord`** is what every object has: section, class, position and direction, game and level vertices, story
-  and spawn ids, and whether it may switch online or offline (as X-Ray's `can_switch_online` and `can_switch_offline`
-  decide). `ObjectRecord::of_spawn` reads it once from the spawn, so `xray-spawn`'s packet types stay at that edge. It
-  names no level vertex, as the level finds the ground by position.
+- **`ObjectRecord`** is what every object has: section, class, position and direction, game vertex, story and spawn ids,
+  and whether it may switch online or offline (as X-Ray's `can_switch_online` and `can_switch_offline` decide).
+  `ObjectRecord::of_spawn` reads it once from the spawn, so `xray-spawn`'s packet types stay at that edge. A spawn's
+  level vertex is left out, as the level finds the ground by position.
 - **Concern tables** hold data only some objects have, beside the records rather than as record fields:
 
   | Table            | Holds                                                                                                    |

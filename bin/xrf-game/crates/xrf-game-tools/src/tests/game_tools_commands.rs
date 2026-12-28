@@ -168,17 +168,14 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
 
   assert_eq!(listed.len(), GameDebugView::ALL.len());
   assert!(listed[0].starts_with("off (shown) - the finished frame"));
-  assert!(listed[1].starts_with(
-    "ai_links - each AI map node over its cell by how many of its four neighbours it lacks: green none, yellow one, \
-     orange two, red three, dark red all four"
-  ));
+  assert!(listed[1].starts_with("albedo - each surface's own colour"));
   assert!(
-    played.run("view debug AI_LINKS").lines[0].starts_with("Showing ai_links: "),
+    played.run("view debug ALBEDO").lines[0].starts_with("Showing albedo: "),
     "a view's name in any case, as consoles read a word"
   );
-  assert!(played.run("view debug ai_links").lines[0].starts_with("Showing ai_links: "));
-  assert_eq!(panels(&played.assembly).get_debug_view(), GameDebugView::AiLinks);
-  assert!(played.run("view debug").lines[1].starts_with("ai_links (shown) - "));
+  assert!(played.run("view debug albedo").lines[0].starts_with("Showing albedo: "));
+  assert_eq!(panels(&played.assembly).get_debug_view(), GameDebugView::Albedo);
+  assert!(played.run("view debug").lines[1].starts_with("albedo (shown) - "));
   assert_eq!(
     played.run("view debug wireframe"),
     ConsoleAnswer::fail(format!(
@@ -189,7 +186,7 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
   assert!(played.run("view debug albedo now").is_failed);
   assert_eq!(
     panels(&played.assembly).get_debug_view(),
-    GameDebugView::AiLinks,
+    GameDebugView::Albedo,
     "a refused line changes nothing"
   );
   assert_eq!(

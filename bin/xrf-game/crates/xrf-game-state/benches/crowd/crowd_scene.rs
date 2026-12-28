@@ -76,7 +76,7 @@ impl CrowdScene {
     let mut state: GameState = patrol_state();
 
     state.level.physics = PhysicsWorld::with_level(&level.physics).expect("a world");
-    state.level.navigation_grid = Some(level.grid.clone());
+    state.level.navigation_mesh = Some(Arc::clone(&level.mesh));
     stand_player(
       &mut state,
       CrowdLevel::get_position(CrowdLevel::SIDE / 2 + 8, CrowdLevel::SIDE / 2 + 8),
@@ -218,15 +218,7 @@ impl CrowdScene {
 
     objects.set_visual(id, ObjectVisual::of_name(FixtureSkeletons::VISUAL).expect("a visual"));
     objects.set_creature(id, ObjectCreature { health: 1.0 });
-    objects.teleport_to(
-      id,
-      ObjectPlace {
-        position,
-        level_vertex: None,
-        ..place
-      },
-      TeleportCause::Pose,
-    );
+    objects.teleport_to(id, ObjectPlace { position, ..place }, TeleportCause::Pose);
     objects.bring_online(id, 0);
 
     id

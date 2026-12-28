@@ -68,12 +68,7 @@ impl GameCreaturePathsRead {
     let record: &ObjectRecord = state.world.objects.get_records().get(id)?;
     let navigation: &NavigationStores = &state.world.stores.navigation;
     let path: &PathFollower = navigation.paths.get(id)?;
-    let way: Vec<Vec3> = state
-      .level
-      .navigation_grid
-      .as_ref()
-      .map(|grid| path.find_way_ahead(grid, record.position, f32::INFINITY))
-      .unwrap_or_default();
+    let way: Vec<Vec3> = path.find_way_ahead(record.position, f32::INFINITY);
     let request: Option<MoveRequest> = state.find_move(id, time);
     let path_state: GameCreaturePathState = Self::find_state(path, request, time.tick);
 

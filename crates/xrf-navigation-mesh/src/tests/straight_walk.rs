@@ -1,10 +1,11 @@
 use xrf_math::glam::{Vec2, Vec3};
 
-use crate::tests::fixtures::{FloorPlan, at};
+use crate::fixtures::FloorPlan;
+use crate::tests::fixtures::at;
 use crate::{NavigationLocation, NavigationMesh, NavigationRaycast};
 
 fn stand(mesh: &NavigationMesh, column: f32, row: f32) -> NavigationLocation {
-  mesh.find_standing(at(column, row, 0.0), None).expect("ground")
+  mesh.find_standing(at(column, row, 0.0)).expect("ground")
 }
 
 /// Asserts that a walk between two places, given in cells, ends at `stop`, both ways when that is the far one.
@@ -20,8 +21,16 @@ fn assert_walk(mesh: &NavigationMesh, from: [f32; 2], to: [f32; 2], stop: [f32; 
     walk.location.position
   );
   assert_eq!(walk.is_blocked, stop != at(to[0], to[1], 0.0), "{from:?} to {to:?}");
-  assert_eq!(mesh.is_way_clear(start, end), !walk.is_blocked, "{from:?} to {to:?}");
-  assert_eq!(mesh.is_way_clear(end, start), !walk.is_blocked, "{to:?} to {from:?}");
+  assert_eq!(
+    mesh.is_way_clear(start, end.position),
+    !walk.is_blocked,
+    "{from:?} to {to:?}"
+  );
+  assert_eq!(
+    mesh.is_way_clear(end, start.position),
+    !walk.is_blocked,
+    "{to:?} to {from:?}"
+  );
 }
 
 #[test]
@@ -55,7 +64,7 @@ fn a_walk_along_the_border_of_two_tiles_passes_a_wall_on_one_side() {
 }
 
 #[test]
-fn a_walk_gets_to_a_corner_on_whichever_polygon_it_is_wanted() {
+fn a_walk_gets_to_the_corner_of_several_polygons_and_from_each() {
   let mesh: NavigationMesh = FloorPlan::new(64, 64, |_, _| Some(0.0)).build().1;
   let corner: Vec3 = at(32.0, 32.0, 0.0);
   let from: NavigationLocation = stand(&mesh, 10.0, 12.0);
@@ -71,8 +80,8 @@ fn a_walk_gets_to_a_corner_on_whichever_polygon_it_is_wanted() {
   assert!(round.len() >= 4);
 
   for to in round {
-    assert!(mesh.is_way_clear(from, to), "{to:?}");
-    assert!(mesh.is_way_clear(to, from), "{to:?}");
+    assert!(mesh.is_way_clear(from, corner), "{to:?}");
+    assert!(mesh.is_way_clear(to, from.position), "{to:?}");
   }
 }
 
@@ -109,4 +118,17 @@ fn a_walk_ends_at_a_ledge() {
 
   assert!(walk.is_blocked);
   assert!(walk.location.position.abs_diff_eq(at(5.0, 3.5, 0.0), 1e-3));
+}
+
+#[test]
+fn a_way_is_not_clear_to_a_floor_over_the_one_walked() {
+  let mut plan: FloorPlan = FloorPlan::new(12, 6, |_, _| Some(0.0));
+
+  plan.add_floor(4, 6, |_, _| Some(3.0));
+
+  let mesh: NavigationMesh = plan.build().1;
+  let from: NavigationLocation = stand(&mesh, 8.0, 3.0);
+
+  assert!(mesh.is_way_clear(from, at(2.0, 3.0, 0.0)));
+  assert!(!mesh.is_way_clear(from, at(2.0, 3.0, 3.0)));
 }

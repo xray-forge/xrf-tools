@@ -26,7 +26,7 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Within the AI map.
+/// Within the mesh.
 const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
 
 const CREATURES: &str = "\
@@ -69,7 +69,6 @@ fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
       ObjectRecord {
         section: String::from(section),
         direction: ObjectPlace::get_facing(Vec3::NEG_Z),
-        level_vertex: None,
         ..record(
           String::from(section),
           ClsId::SmBoarW,

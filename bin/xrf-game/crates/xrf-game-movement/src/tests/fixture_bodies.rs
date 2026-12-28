@@ -131,7 +131,7 @@ impl FallScene {
     }
   }
 
-  /// Adds a creature of `health` walking the AI map at `position`.
+  /// Adds a creature of `health` walking the mesh at `position`.
   pub(crate) fn add(&mut self, position: Vec3, health: f32) -> ObjectId {
     let id: ObjectId = self
       .objects
@@ -180,7 +180,7 @@ impl FallScene {
       objects: &mut self.objects,
       physics: &mut self.physics,
       ragdolls: &self.ragdolls,
-      floor: None,
+      navigation_mesh: None,
     }
   }
 

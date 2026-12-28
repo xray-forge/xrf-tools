@@ -61,8 +61,8 @@ update, perceive, publish. Systems pass results to each other only through the t
   system, finds what each creature looks at from its body's eye. An item is taken as by `InventoryCommand::Take`; a
   holder it may search raises `GameEvent::Search`, which opens the player's search window; looking at nothing changes
   nothing. A recording keeps the press, not its target.
-- **Movement** is one pass in id order, with the player in the physics world and the rest on the AI map. A creature has
-  a mover only while online.
+- **Movement** is one pass in id order, with the player in the physics world and the rest on the navigation mesh. A
+  creature has a mover only while online, and is put on the ground beside it as it gets one.
 - **Falls** step in act, across the state's pool. Movement knows body parts and bodies know bones; `body/` connects
   them. `GameKnockdownBodies` serves movement, `CreaturePoser` poses a creature by its motion, and `FallenPoses` keeps
   the bones of fallen creatures, in one allocation while a body lies. Bullets, blasts and the frame read these bones.
@@ -116,7 +116,7 @@ The server owns the save file around the body, its origin and the digest check.
 - `GameStart::read` builds the start from it, a `ConfigSource`, pre-read characters (`GameStartCharacters`), the engine
   and the seed (`GameStartParts`).
 - `GameState::of_start` builds the state from the start and `GameStateParts`: the player's camera and mode, the level's
-  physics, AI map (`GameLevelMap`) and visuals, sound ranges (`SoundRangeSource`), and the thread pool.
+  physics, navigation mesh (`GameLevelMap`) and visuals, sound ranges (`SoundRangeSource`), and the thread pool.
 
 The server passes in what it read from a tree; tests pass text configs and an in-memory spawn. The crate reads no build
 identity and uses only the thread pool it is given. `GameState::start_loop` (`run/`) starts every run's loop, from the

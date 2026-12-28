@@ -2,6 +2,7 @@ use xrf_collections::HashSet;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::{NavigationLocation, NavigationMesh, NavigationRaycast};
 
 use crate::crowd::crowd::Crowd;
 use crate::crowd::crowd_body::CrowdBody;
@@ -12,8 +13,6 @@ use crate::give_way::give_way_stats::GiveWayStats;
 use crate::give_way::way_ahead::WayAhead;
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_status::MoveStatus;
-use crate::navigation::navigation_grid::NavigationGrid;
-use crate::navigation::navigation_location::NavigationLocation;
 use crate::path::path_follower::PathFollower;
 use crate::state::navigation_stores::NavigationStores;
 
@@ -41,10 +40,13 @@ impl GiveWayPlanner {
   /// Gap in metres to the way of a place to stand aside.
   const CLEAR_GAP: f32 = 0.1;
 
-  /// Most steps from node to node to a place to stand aside, 14 m on a shipped map.
+  /// Metres between two places tried to stand aside.
+  const SPACING: f32 = 0.7;
+
+  /// Most steps from place to place, 14 m in all.
   const MOST_STEPS: usize = 20;
 
-  /// Nodes a tick may visit for places to stand aside. The search that crosses it is the tick's last.
+  /// Places a tick may visit to find room to stand aside. The search that crosses it is the tick's last.
   const SEARCH_BUDGET: usize = 2048;
 
   /// Ends the rows whose time is over, then clears the way of the blocked, the longest blocked first. Returns the
@@ -63,7 +65,7 @@ impl GiveWayPlanner {
       context.stores.give_ways.remove(id);
     }
 
-    let Some(grid) = context.navigation_grid else {
+    let Some(mesh) = context.navigation_mesh else {
       return GiveWayStats::default();
     };
     let mut blocked: Vec<BlockedCreature> = context
@@ -83,7 +85,7 @@ impl GiveWayPlanner {
 
     let mut search: GiveWaySearch<'_> = GiveWaySearch {
       context,
-      grid,
+      mesh,
       tick,
       stats: GiveWayStats {
         waiting: blocked.len(),
@@ -126,10 +128,23 @@ impl TakenSpot {
   }
 }
 
+/// Place tried to stand aside, by its steps along x and z from the body asked.
+#[derive(Clone, Copy, Debug)]
+struct SpotTried {
+  column: i32,
+  row: i32,
+  location: NavigationLocation,
+}
+
+impl SpotTried {
+  /// Steps to the places beside one.
+  const SIDES: [(i32, i32); 4] = [(-1, 0), (0, 1), (1, 0), (0, -1)];
+}
+
 /// Search of one tick for places to stand aside.
 struct GiveWaySearch<'a> {
   context: GiveWayContext<'a>,
-  grid: &'a NavigationGrid,
+  mesh: &'a NavigationMesh,
   tick: u64,
   stats: GiveWayStats,
 }
@@ -211,11 +226,10 @@ impl GiveWaySearch<'_> {
       .stores
       .give_ways
       .get(body.id)
-      .is_some_and(|give_way| give_way.goal.level_vertex == Some(spot.level_vertex));
+      .is_some_and(|give_way| Self::measure(give_way.goal.position, spot) < GiveWayPlanner::SPACING);
     let give_way: GiveWay = GiveWay {
       goal: MoveGoal {
-        position: spot.position,
-        level_vertex: Some(spot.level_vertex),
+        position: spot,
         speed: self.find_speed(body.id, asker.id),
         acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
         is_stop: true,
@@ -232,26 +246,25 @@ impl GiveWaySearch<'_> {
   /// Returns the nearest place where `body` stands off `way`, walked to without passing `asker`, or `None` with none
   /// near.
   ///
-  /// A place taken by a moving creature ranked after `rank` will do, as that one is asked aside in turn.
-  fn find_spot(
-    &mut self,
-    body: &CrowdBody,
-    asker: &CrowdBody,
-    way: &WayAhead,
-    rank: ObjectId,
-  ) -> Option<NavigationLocation> {
-    let start: u32 = body.level_vertex?;
+  /// Places are tried round the body a step apart, each reached in a straight line from the one before. One taken by a
+  /// moving creature ranked after `rank` will do, as that one is asked aside in turn.
+  fn find_spot(&mut self, body: &CrowdBody, asker: &CrowdBody, way: &WayAhead, rank: ObjectId) -> Option<Vec3> {
+    let start: SpotTried = SpotTried {
+      column: 0,
+      row: 0,
+      location: body.location?,
+    };
     let taken: Vec<TakenSpot> = self.list_taken(body);
-    let mut seen: HashSet<u32> = HashSet::from_iter([start]);
-    let mut ring: Vec<u32> = vec![start];
+    let mut seen: HashSet<(i32, i32)> = HashSet::from_iter([(start.column, start.row)]);
+    let mut ring: Vec<SpotTried> = vec![start];
 
     for _ in 0..=GiveWayPlanner::MOST_STEPS {
-      let mut next: Vec<u32> = Vec::new();
+      let mut next: Vec<SpotTried> = Vec::new();
 
-      for node in ring {
-        let location: NavigationLocation = self.grid.get_node_location(node)?;
+      for spot in ring {
+        let position: Vec3 = spot.location.position;
         let is_past_asker: bool =
-          Self::measure(location.position, asker.position) < body.radius + asker.radius && node != start;
+          Self::measure(position, asker.position) < body.radius + asker.radius && (spot.column, spot.row) != (0, 0);
 
         self.stats.visited += 1;
 
@@ -259,21 +272,31 @@ impl GiveWaySearch<'_> {
           continue;
         }
 
-        if way.is_clear_of(location.position, body.radius, GiveWayPlanner::CLEAR_GAP)
-          && taken.iter().all(|spot| spot.fits(location.position, body.radius))
-          && self.is_free(location.position, body, rank)
+        if way.is_clear_of(position, body.radius, GiveWayPlanner::CLEAR_GAP)
+          && taken.iter().all(|taken| taken.fits(position, body.radius))
+          && self.is_free(position, body, rank)
         {
-          return Some(location);
+          return Some(position);
         }
 
-        next.extend(
-          self
-            .grid
-            .get_links(node)
-            .into_iter()
-            .flatten()
-            .filter(|link| seen.insert(*link)),
-        );
+        for (columns, rows) in SpotTried::SIDES {
+          let (column, row): (i32, i32) = (spot.column + columns, spot.row + rows);
+          let to: Vec3 = body.position + Vec3::new(column as f32, 0.0, row as f32) * GiveWayPlanner::SPACING;
+
+          if seen.contains(&(column, row)) {
+            continue;
+          }
+
+          // A place a wall cuts off from here may still be reached from another side.
+          if let NavigationRaycast {
+            location,
+            is_blocked: false,
+          } = self.mesh.raycast(spot.location, to)
+          {
+            seen.insert((column, row));
+            next.push(SpotTried { column, row, location });
+          }
+        }
       }
 
       ring = next;
@@ -285,7 +308,7 @@ impl GiveWaySearch<'_> {
   /// Returns the places within `body`'s search where others stand aside or go to.
   fn list_taken(&self, body: &CrowdBody) -> Vec<TakenSpot> {
     let GiveWayContext { crowd, stores, .. } = &self.context;
-    let reach: f32 = GiveWayPlanner::MOST_STEPS as f32 * self.grid.get_cell_size() + body.radius;
+    let reach: f32 = GiveWayPlanner::MOST_STEPS as f32 * GiveWayPlanner::SPACING + body.radius;
     let widest: f32 = crowd.get_widest_radius();
 
     stores
@@ -326,7 +349,7 @@ impl GiveWaySearch<'_> {
     let path: &PathFollower = self.context.stores.paths.get(id)?;
 
     (path.status == MoveStatus::Moving).then(|| WayAhead {
-      points: path.find_way_ahead(self.grid, body.position, GiveWayPlanner::WAY_LENGTH),
+      points: path.find_way_ahead(body.position, GiveWayPlanner::WAY_LENGTH),
       radius: body.radius,
     })
   }

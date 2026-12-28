@@ -1,7 +1,7 @@
 # xrf-game-movement
 
-Moves the bodies of creatures: by keys, over the AI map, in flight and in falls. `Movement` keeps no state. It steps one
-creature at a time over two rows of the world, using the game's `MovementConfig`:
+Moves the bodies of creatures: by keys, over the navigation mesh, in flight and in falls. `Movement` keeps no state. It
+steps one creature at a time over two rows of the world, using the game's `MovementConfig`:
 
 - `Mover`, which every online creature has: its `MovementMode`, its velocity and any pending launch.
 - `CharacterBody`, only for a creature moved by keys, which is the player: its eye, walking state, strides, sprint
@@ -17,8 +17,7 @@ A `MovementContext` holds the inputs of a step. Three of them come from other pa
   ([xrf-game-vitals](../xrf-game-vitals/README.md)). The step writes back a `StaminaExertion` for vitals to spend.
 - A physics character for a creature that is launched or falling, when `Mover::needs_character` holds.
 
-Each step writes the creature's feet and the AI-map node under them to the registry: as a teleport after a pose or a
-recovery, else as a move. Off the map and in the air the record keeps the node it left.
+Each step writes the creature's feet to the registry: as a teleport after a pose or a recovery, else as a move.
 
 A step fails when the physics world refuses the actor or its move, which stops the loop. `Movement::forget` removes
 released or offline bodies from the physics world. On a level entry, the game teleports the record and calls
@@ -36,8 +35,10 @@ released or offline bodies from the physics world. On a level entry, the game te
 
 ## Modes
 
-- **`NavWalkMode`** walks every creature but the player on the level's AI map, outside the physics world. It follows the
-  requested velocity as far as the `NavFloor` leads. Speed, turning rate and arrival are the controller's.
+- **`NavWalkMode`** walks every creature but the player on the level's navigation mesh
+  ([xrf-navigation-mesh](../../../../crates/xrf-navigation-mesh/README.md)), outside the physics world. It follows the
+  requested velocity and slides along the walls in its way. At a ledge its way leads down, it is put on the ground
+  below. Speed, turning rate and arrival are the controller's.
 - **`FallMode`** carries a launched creature through the physics world until ground holds it.
 - **`FlyMode`** is a spectator camera that passes through everything, at `speed` m/s times `boost` with accelerate held.
 - **`WalkMode`** moves like X-Ray's actor, with settings from the tree's `[actor]`. Control acceleration is `walk_accel`
@@ -81,13 +82,13 @@ its front.
 ## Launches
 
 `Mover::launch` queues a change of velocity for the next step, and launches of one tick add up. The player is thrown as
-by its own jump, and a flyer ignores a launch. A creature on the AI map leaves it:
+by its own jump, and a flyer ignores a launch. A creature on the mesh leaves it:
 
 - It falls by the walking actor's rules without steering, passing through its own obstacle and meeting every other.
-- Landed within 0.3 m of the map's floor, it walks on at its landing speed.
+- Landed within 0.3 m of the mesh's floor, it walks on at its landing speed.
 - On anything else, such as a crate or another creature, it stands for 0.3 s and then hops (`Hop`) to the nearest floor
   within 2.5 m that it reaches freely. After three hops, or with nowhere to hop, it is put on the nearest floor.
-- One that falls out of the level or goes offline in the air returns to where it left the map.
+- One that falls out of the level or goes offline in the air returns to where it left the mesh.
 - It takes no fall damage.
 
 `Leap` is the jump a monster attacks by (`CControlJump`), flat and fast at its goal. It shares its arc, `JumpArc`, with

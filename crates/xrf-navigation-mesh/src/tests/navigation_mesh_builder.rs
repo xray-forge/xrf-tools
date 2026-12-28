@@ -1,6 +1,7 @@
 use xrf_job::testing::create_test_pool;
 
-use crate::tests::fixtures::{CELL_SIZE, CORNER, FloorPlan, MeshProbe};
+use crate::fixtures::FloorPlan;
+use crate::tests::fixtures::MeshProbe;
 use crate::{NavigationMesh, NavigationMeshBuilder, WalkableCell, WalkableHeightfield};
 
 /// Checks that every cell is covered and that each step, and nothing else, leads from a cell to the next. Returns the
@@ -162,7 +163,8 @@ fn any_number_of_threads_builds_the_same_mesh() {
 
 #[test]
 fn no_cells_build_an_empty_mesh() {
-  let heightfield: WalkableHeightfield = WalkableHeightfield::new(CORNER, CELL_SIZE, vec![]).unwrap();
+  let heightfield: WalkableHeightfield =
+    WalkableHeightfield::new(FloorPlan::CORNER, FloorPlan::CELL_SIZE, vec![]).unwrap();
   let mesh: NavigationMesh = NavigationMeshBuilder::build(&heightfield).unwrap();
 
   assert_eq!(mesh.get_polygon_count(), 0);
@@ -181,7 +183,7 @@ fn refuses_more_height_or_floors_than_the_builder_counts() {
       })
       .collect();
 
-    WalkableHeightfield::new(CORNER, CELL_SIZE, cells).unwrap()
+    WalkableHeightfield::new(FloorPlan::CORNER, FloorPlan::CELL_SIZE, cells).unwrap()
   };
   let tall = NavigationMeshBuilder::build(&create(vec![0.0, 3001.0]));
   let stacked = NavigationMeshBuilder::build(&create((0..64).map(|floor| floor as f32 * 3.0).collect()));

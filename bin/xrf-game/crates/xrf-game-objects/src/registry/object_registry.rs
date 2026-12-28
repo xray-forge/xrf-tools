@@ -375,7 +375,6 @@ impl ObjectRegistry {
         position: place.position,
         direction: place.direction,
         game_vertex: place.game_vertex,
-        level_vertex: place.level_vertex,
         story_id: None,
         spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(class), ObjectSwitching::CREATED_FLAGS),
@@ -479,7 +478,6 @@ impl ObjectRegistry {
       direction: record.direction,
       level: self.get_level(id),
       game_vertex: record.game_vertex,
-      level_vertex: record.level_vertex,
     })
   }
 
@@ -838,7 +836,6 @@ impl ObjectRegistry {
     record.position = place.position;
     record.direction = place.direction;
     record.game_vertex = place.game_vertex;
-    record.level_vertex = place.level_vertex;
 
     if self.get_level(id) != place.level {
       self.place_on(id, place.level);

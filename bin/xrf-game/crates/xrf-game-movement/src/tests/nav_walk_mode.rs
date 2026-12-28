@@ -4,11 +4,11 @@ use std::time::Duration;
 use xrf_game_contract::{MoveInput, MovementCapabilities, MovementHeading, MovementInputState, StaminaExertion};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectPlace, ObjectRegistry};
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Vec2, Vec3};
+use xrf_navigation_mesh::NavigationMesh;
+use xrf_navigation_mesh::fixtures::FloorPlan;
 use xrf_physics::PhysicsWorld;
 
-use crate::floor::nav_floor::NavFloor;
-use crate::floor::nav_floor_location::NavFloorLocation;
 use crate::mode::movement_mode::MovementMode;
 use crate::movement::Movement;
 use crate::movement_config::MovementConfig;
@@ -16,33 +16,16 @@ use crate::movement_context::MovementContext;
 use crate::mover::Mover;
 use crate::tests::fixtures::{objects, player_id};
 
-/// Floor half a metre up that ends at `x`, every point of it on node 7.
-struct TestFloor {
-  end: f32,
+/// Creates floor half a metre up, 20 m by 20 m, that ends at `x`.
+fn create_floor(x: f32) -> NavigationMesh {
+  let (_, mesh) = FloorPlan::new(20, 20, |_, _| Some(0.5))
+    .place(Vec2::new(x - 20.0, -10.0), 1.0)
+    .build();
+
+  mesh
 }
 
-impl NavFloor for TestFloor {
-  fn walk(&self, from: Vec3, _: Option<u32>, to: Vec3) -> Option<NavFloorLocation> {
-    (from.x <= self.end).then_some(NavFloorLocation {
-      position: Vec3::new(to.x.min(self.end), 0.5, to.z),
-      level_vertex: 7,
-    })
-  }
-
-  fn find_standing(&self, _: Vec3) -> Option<NavFloorLocation> {
-    None
-  }
-
-  fn find_landing(&self, _: Vec3) -> Option<NavFloorLocation> {
-    None
-  }
-
-  fn find_below(&self, _: Vec3, _: f32) -> Vec<NavFloorLocation> {
-    Vec::new()
-  }
-}
-
-fn step(mover: &mut Mover, objects: &mut ObjectRegistry, floor: Option<&dyn NavFloor>, input: MoveInput, yaw: f32) {
+fn step(mover: &mut Mover, objects: &mut ObjectRegistry, mesh: Option<&NavigationMesh>, input: MoveInput, yaw: f32) {
   Movement::step(
     &LoopTime::new(Duration::from_millis(100)),
     MovementContext {
@@ -56,7 +39,7 @@ fn step(mover: &mut Mover, objects: &mut ObjectRegistry, floor: Option<&dyn NavF
       character: None,
       physics: &mut PhysicsWorld::new().expect("a world"),
       ladders: &[],
-      floor,
+      navigation_mesh: mesh,
       objects,
       time_factor: 1.0,
       events: &mut Vec::new(),
@@ -76,8 +59,8 @@ fn walks_at_the_velocity_asked_facing_the_heading_asked_apart_from_its_way() {
   let mut mover: Mover = Mover::new(MovementMode::NavWalk);
   let velocity: MoveInput = MoveInput::Velocity(Vec3::new(2.0, 0.0, 0.0));
 
-  step(&mut mover, &mut objects, Some(&TestFloor { end: 9.0 }), velocity, 0.0);
-  step(&mut mover, &mut objects, Some(&TestFloor { end: 9.0 }), velocity, 0.0);
+  step(&mut mover, &mut objects, Some(&create_floor(9.0)), velocity, 0.0);
+  step(&mut mover, &mut objects, Some(&create_floor(9.0)), velocity, 0.0);
 
   let stood: ObjectPlace = place(&objects);
 
@@ -86,7 +69,7 @@ fn walks_at_the_velocity_asked_facing_the_heading_asked_apart_from_its_way() {
     "{}",
     stood.position
   );
-  assert_eq!((stood.direction.y, stood.level_vertex), (0.0, Some(7)));
+  assert_eq!(stood.direction.y, 0.0);
   assert!(mover.get_velocity().abs_diff_eq(Vec3::new(2.0, 0.0, 0.0), 1e-5));
   assert_eq!(objects.get_teleports(player_id()).count, 0, "moved, never teleported");
 }
@@ -114,13 +97,12 @@ fn moves_no_further_than_its_floor_leads_and_knows_the_velocity_it_really_had() 
   let velocity: MoveInput = MoveInput::Velocity(Vec3::new(2.0, 0.0, 0.0));
 
   for _ in 0..2 {
-    step(&mut mover, &mut objects, Some(&TestFloor { end: 0.1 }), velocity, 0.0);
+    step(&mut mover, &mut objects, Some(&create_floor(0.1)), velocity, 0.0);
   }
 
-  assert_eq!(place(&objects).position, Vec3::new(0.1, 0.5, 0.0));
-  assert_eq!(
-    mover.get_velocity(),
-    Vec3::ZERO,
+  assert!(place(&objects).position.abs_diff_eq(Vec3::new(0.1, 0.5, 0.0), 1e-5));
+  assert!(
+    mover.get_velocity().abs_diff_eq(Vec3::ZERO, 1e-4),
     "stopped at the end, whatever is asked"
   );
 }
@@ -128,9 +110,9 @@ fn moves_no_further_than_its_floor_leads_and_knows_the_velocity_it_really_had() 
 #[test]
 fn stands_off_the_floor_without_one_and_asked_by_keys() {
   let velocity: MoveInput = MoveInput::Velocity(Vec3::new(2.0, 0.0, 0.0));
-  let off: TestFloor = TestFloor { end: -1.0 };
-  let floor: TestFloor = TestFloor { end: 9.0 };
-  let cases: [(Option<&dyn NavFloor>, MoveInput); 3] = [
+  let off: NavigationMesh = create_floor(-1.0);
+  let floor: NavigationMesh = create_floor(9.0);
+  let cases: [(Option<&NavigationMesh>, MoveInput); 3] = [
     (Some(&off), velocity),
     (None, velocity),
     (Some(&floor), MoveInput::Keys(MovementInputState::default())),

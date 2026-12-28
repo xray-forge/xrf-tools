@@ -537,7 +537,7 @@ fn stand_everything() -> GamePresentationStatus {
     camera: Some(camera),
     drawn: BTreeSet::from([GameDrawKind::Squads]),
     hud_hidden: BTreeSet::from([GameHudPart::Weapon]),
-    debug_view: GameDebugView::AiLinks,
+    debug_view: GameDebugView::Albedo,
     gpu_losses: 0,
   };
   presentation.tools = GamePresentationStatusTools {
@@ -593,8 +593,8 @@ fn renders_one_presentation_status_alike_in_the_status_read_a_captures_metadata_
       metadata["weatherCycle"].as_str().expect("a cycle")
     )
   );
-  assert_eq!(metadata["debugView"], "ai_links");
-  assert_eq!(frame[2], "Debug view: AI map: missing links");
+  assert_eq!(metadata["debugView"], "albedo");
+  assert_eq!(frame[2], "Debug view: Albedo");
 
   assert_eq!(metadata["camera"]["positionM"], json!([1.0, 2.0, 3.0]));
   assert_eq!(status["freeCamera"]["positionM"], metadata["camera"]["positionM"]);
@@ -724,7 +724,7 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
   shown.presentation_status.is_window_input = false;
   shown.presentation_status.view.drawn = BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]);
   shown.presentation_status.view.hud_hidden = BTreeSet::from([GameHudPart::Weapon, GameHudPart::Crosshair]);
-  shown.presentation_status.view.debug_view = GameDebugView::AiLinks;
+  shown.presentation_status.view.debug_view = GameDebugView::Albedo;
   shown.measured.memory = GameMemoryReading {
     committed_bytes: Some(1_800_000_000),
     working_set_bytes: Some(1_200_000_000),
@@ -741,7 +741,7 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
   assert_eq!(status["windowInput"], "off");
   assert_eq!(status["drawn"], json!(["squads", "switch"]));
   assert_eq!(status["hudHidden"], json!(["crosshair", "weapon"]));
-  assert_eq!(status["debugView"], "ai_links");
+  assert_eq!(status["debugView"], "albedo");
   assert_eq!(status["memory"]["committedBytes"], 1_800_000_000_u64);
   assert_eq!(status["memory"]["workingSetBytes"], 1_200_000_000_u64);
 

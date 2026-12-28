@@ -45,7 +45,6 @@ fn facing_stalker(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
         direction: Vec3::ZERO,
         level: Some(LEVEL),
         game_vertex: Some(GraphVertexId::of_index(0)),
-        level_vertex: Some(0),
       },
       TeleportCause::Pose,
     );

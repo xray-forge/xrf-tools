@@ -4,7 +4,7 @@ use xrf_game_navigation::{MoveStatus, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_states::{PATROL, STALKERS, navigation_grid_over, patrol_state, world_command};
+use crate::fixtures::fixture_states::{PATROL, STALKERS, ground_mesh_over, patrol_state, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
@@ -17,8 +17,10 @@ fn list_stalkers() -> impl Iterator<Item = ObjectId> {
 fn crowd_state() -> GameState {
   let mut state: GameState = patrol_state();
 
-  state.level.navigation_grid = Some(navigation_grid_over(|column, row| {
-    (row != 15 || column == 0).then_some(0)
+  state.level.navigation_mesh = Some(ground_mesh_over(|column, row| {
+    (row != 15 || column == 0)
+      .then_some(0.0)
+      .filter(|_| column % 2 == 0 || row % 2 == 0)
   }));
 
   for id in list_stalkers() {
@@ -30,7 +32,6 @@ fn crowd_state() -> GameState {
       id,
       ObjectPlace {
         position: Vec3::new((index % 10) as f32 - 4.0, 0.0, 45.0 + (index / 10) as f32),
-        level_vertex: None,
         ..place
       },
       TeleportCause::Pose,
@@ -64,7 +65,7 @@ fn a_crowd_whose_ways_wait_to_be_searched_all_set_off() {
     }))
   }));
 
-  // A tick searches a set number of nodes, so some have their way and others wait for it.
+  // A tick searches a set amount, so some have their way and others wait for it.
   let waiting: usize = count_waiting(&stepper);
 
   assert!(waiting > 10 && waiting < usize::from(STALKERS) - 5, "{waiting} waiting");

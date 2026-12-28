@@ -1,14 +1,12 @@
 //! Test games of the simulation, their builders and the helpers its tests share. They use no window, presentation or
 //! tools type.
 
-use std::iter;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use uuid::Uuid;
 use xray_gamemtl::GameMtlFile;
-use xray_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
+use xray_level::{LevelCformFace, LevelCformGeometry};
 use xray_spawn::{ClsId, SpawnId};
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_collections::BTreeMap;
@@ -34,7 +32,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
-use xrf_game_navigation::{Crowd, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::{Crowd, NavigationConfig, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
 use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
 use xrf_game_serialization::StateReadNote;
@@ -45,9 +43,10 @@ use xrf_game_volumes::VolumeIndex;
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_job::parallel::ThreadPool;
+use xrf_math::Vector3d;
 use xrf_math::glam::{Vec2, Vec3};
-use xrf_math::{Aabb, Vector3d};
-use xrf_navigation_mesh::{NavigationMesh, NavigationMeshBuilder, WalkableCell, WalkableHeightfield};
+use xrf_navigation_mesh::NavigationMesh;
+use xrf_navigation_mesh::fixtures::FloorPlan;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -279,7 +278,6 @@ pub fn record(name: String, class: ClsId, position: Vec3, spawn_id: SpawnId) -> 
     position,
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(0)),
-    level_vertex: Some(0),
     story_id: None,
     spawn_id,
     switching: ObjectSwitching::ByDistance,
@@ -397,7 +395,6 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       physics,
       obstacles: Obstacles::default(),
       graph_level: Some(LEVEL),
-      navigation_grid: None,
       navigation_mesh: None,
       crowd: Crowd::default(),
       identity: 0,
@@ -448,7 +445,7 @@ pub fn follow_patrol() -> PatrolCommand {
   }
 }
 
-/// Creates the test game with the patrol `walk` by stalker 1 on the ground of [`navigation_grid`]. Every stalker is a
+/// Creates the test game with the patrol `walk` by stalker 1 on the ground of [`ground_mesh`]. Every stalker is a
 /// living creature walking at 1.1 m/s, and stalker 1 is online.
 pub fn patrol_state() -> GameState {
   let mut state: GameState = state();
@@ -484,7 +481,7 @@ pub fn patrol_state() -> GameState {
   }
 
   objects.bring_online(walker_id(), 0);
-  state.level.navigation_grid = Some(navigation_grid(0));
+  state.level.navigation_mesh = Some(ground_mesh(0.0));
 
   let configs: &mut GameStaticData = static_data_mut(&mut state);
 
@@ -507,100 +504,33 @@ pub fn patrol_state() -> GameState {
   state
 }
 
-/// Rows of [`navigation_grid`] along z. Nodes are numbered along a column first.
-pub(crate) const GRID_ROWS: u32 = 51;
-
-/// Creates a navigation grid of one-metre cells under the patrol and the squad, x from -5 to 5 and z from 15 to 65. It
-/// is flat at `height`, in thousandths of a metre, and each node links to its four sides.
-pub fn navigation_grid(height: u16) -> NavigationGrid {
-  navigation_grid_over(|_, _| Some(height))
+/// Creates the navigation mesh of the ground under the patrol and the squad, flat at `height` metres: one-metre cells
+/// whose middles go from -5 to 5 along x and from 15 to 65 along z.
+pub fn ground_mesh(height: f32) -> Arc<NavigationMesh> {
+  ground_mesh_over(|_, _| Some(height))
 }
 
-/// Creates [`navigation_grid`] with each node flat at the height `find_height` returns for its column and row, in
-/// thousandths of a metre, and no node for `None`.
-pub(crate) fn navigation_grid_over(find_height: impl Fn(u32, u32) -> Option<u16>) -> NavigationGrid {
-  const NO_LINK: u32 = (1 << 23) - 1;
-  let (columns, rows): (u32, u32) = (11, GRID_ROWS);
-  let cells: Vec<(u32, u32)> = (0..columns)
-    .flat_map(|column| (0..rows).map(move |row| (column, row)))
-    .filter(|(column, row)| find_height(*column, *row).is_some())
-    .collect();
-  let index = |column: u32, row: u32| {
-    cells
-      .binary_search(&(column, row))
-      .map_or(NO_LINK, |index| index as u32)
-  };
-  let nodes: Vec<LevelAiNode> = cells
-    .iter()
-    .map(|(column, row)| (*column, *row))
-    .map(|(column, row)| LevelAiNode {
-      links: [
-        column.checked_sub(1).map_or(NO_LINK, |left| index(left, row)),
-        index(column, row + 1),
-        index(column + 1, row),
-        row.checked_sub(1).map_or(NO_LINK, |back| index(column, back)),
-      ],
-      high_cover: [0; 4],
-      low_cover: [0; 4],
-      plane: Vector3d::new(0.0, 1.0, 0.0).to_compressed_normal(),
-      packed_xz: column * rows + row,
-      packed_y: find_height(column, row).unwrap_or_default(),
-      light: 0,
-    })
-    .collect();
-  let header: LevelAiHeader = LevelAiHeader {
-    version: LevelAiVersion::CsCop as u32,
-    count: nodes.len() as u32,
-    size: 1.0,
-    size_y: 65.535,
-    bounds: Aabb {
-      min: Vector3d::new(-5.0, 0.0, 15.0),
-      max: Vector3d::new(5.0, 65.535, 65.0),
-    },
-    guid: Uuid::nil(),
-  };
-  let packed: LevelAiNodes = LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &nodes).expect("the test nodes pack");
+/// Creates [`ground_mesh`] with each cell flat at the height `get_height` returns for its column and row, and no ground
+/// for `None`. Lower ground beside a ledge is linked downwards.
+pub(crate) fn ground_mesh_over(get_height: impl Fn(u32, u32) -> Option<f32>) -> Arc<NavigationMesh> {
+  let (_, mesh) = FloorPlan::new(11, 51, get_height)
+    .place(Vec2::new(-5.5, 14.5), 1.0)
+    .with_drops()
+    .build();
 
-  NavigationGrid::new(header, packed).expect("the test grid reads")
+  Arc::new(mesh)
 }
 
 /// Creates the navigation mesh of a level of one-metre cells from x 0 and z 0: a floor of 8 by 8 cells at height 0,
 /// with a roof 3 m over its last four columns. A drop leads from the roof to the floor's column 3 at row 2.
 pub fn navigation_mesh() -> NavigationMesh {
-  const SIDE: u32 = 8;
-  const ROOF: u32 = 4;
-  const NO_LINK: u32 = WalkableCell::NO_LINK;
-  let places: Vec<(u32, u32, bool)> = (0..SIDE)
-    .flat_map(|row| (0..SIDE).map(move |column| (column, row)))
-    .flat_map(|(column, row)| iter::once((column, row, false)).chain((column >= ROOF).then_some((column, row, true))))
-    .collect();
-  let find = |column: u32, row: u32, is_roof: bool| {
-    places
-      .iter()
-      .position(|place| *place == (column, row, is_roof))
-      .map_or(NO_LINK, |index| index as u32)
-  };
-  let cells: Vec<WalkableCell> = places
-    .iter()
-    .map(|(column, row, is_roof)| WalkableCell {
-      column: *column,
-      row: *row,
-      height: if *is_roof { 3.0 } else { 0.0 },
-      links: [
-        match (is_roof, column, row) {
-          (true, &ROOF, 2) => find(ROOF - 1, 2, false),
-          _ => column.checked_sub(1).map_or(NO_LINK, |left| find(left, *row, *is_roof)),
-        },
-        find(*column, row + 1, *is_roof),
-        find(column + 1, *row, *is_roof),
-        row.checked_sub(1).map_or(NO_LINK, |back| find(*column, back, *is_roof)),
-      ],
-    })
-    .collect();
+  let mut plan: FloorPlan = FloorPlan::new(8, 8, |column, _| (column >= 4).then_some(3.0)).place(Vec2::ZERO, 1.0);
 
-  WalkableHeightfield::new(Vec2::ZERO, 1.0, cells)
-    .and_then(|ground| NavigationMeshBuilder::build(&ground))
-    .expect("the test mesh builds")
+  plan.add_floor(8, 8, |_, _| Some(0.0));
+  // Of two cells one over the other, the link starts at the roof's, which was added first.
+  plan.add_link((4, 2), (3, 2));
+
+  plan.build().1
 }
 
 /// Squad of the squad state, created after the player.
@@ -666,7 +596,7 @@ pub fn give_travel_graph(state: &mut GameState) {
 }
 
 /// Creates the entry of the next level, as built beside the loop.
-pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGrid>) -> GameLevelEntry {
+pub fn next_level(graph_level: Option<u8>, navigation_mesh: Option<Arc<NavigationMesh>>) -> GameLevelEntry {
   GameLevelEntry {
     visuals: fixture_visuals(),
     level: GameLevelState {
@@ -674,8 +604,7 @@ pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGri
       physics: PhysicsWorld::new().expect("a world"),
       obstacles: Obstacles::default(),
       graph_level,
-      navigation_grid,
-      navigation_mesh: None,
+      navigation_mesh,
       crowd: Crowd::default(),
       identity: 0,
       ladders: Arc::from([]),

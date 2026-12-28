@@ -1,6 +1,7 @@
 use xrf_math::glam::Vec3;
 
-use crate::tests::fixtures::{FloorPlan, MeshProbe};
+use crate::fixtures::FloorPlan;
+use crate::tests::fixtures::MeshProbe;
 use crate::{NavigationLink, NavigationLinkKind, NavigationMesh};
 
 /// Two floors side by side, the one from column 6 on `rise` metres over the other.

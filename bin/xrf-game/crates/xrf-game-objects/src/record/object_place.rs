@@ -1,7 +1,7 @@
 use xrf_game_graph::GraphVertexId;
 use xrf_math::glam::Vec3;
 
-/// Object place in engine space: position, facing, graph level, and game and level vertices.
+/// Object place in engine space: position, facing, graph level and game vertex.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ObjectPlace {
   pub position: Vec3,
@@ -10,7 +10,6 @@ pub struct ObjectPlace {
   /// Graph level id; `None` off the graph.
   pub level: Option<u8>,
   pub game_vertex: Option<GraphVertexId>,
-  pub level_vertex: Option<u32>,
 }
 
 impl ObjectPlace {
@@ -31,7 +30,6 @@ impl ObjectPlace {
       direction,
       level,
       game_vertex,
-      level_vertex,
     } = self;
     let bits = |vector: Vec3| vector.to_array().map(f32::to_bits);
 
@@ -39,6 +37,5 @@ impl ObjectPlace {
       && bits(*direction) == bits(other.direction)
       && *level == other.level
       && *game_vertex == other.game_vertex
-      && *level_vertex == other.level_vertex
   }
 }

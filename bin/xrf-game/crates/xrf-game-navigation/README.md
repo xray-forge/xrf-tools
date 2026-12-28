@@ -24,29 +24,30 @@ only while the creature is online: `NavigationStores::forget` drops them when it
   its path. A creature without a request loses its path.
 - **A source reads its result by its goal.** `NavigationStores::get_status` answers only while the path leads to the
   goal given, so a source never takes another's arrival or failure for its own.
-- **A goal may name its node**, which tells its floor. One without a node is reached at the nearest ground.
+- **A goal is a position.** It is reached at the ground of the navigation mesh nearest to it, within 11 m aside.
 
 ## Paths
 
-A path is searched a leg at a time (HPA\*): a route over the level's regions, then the nodes of its next three regions.
-The cost follows the distance walked, not the size of the level.
+A path is searched a leg at a time over the level's navigation mesh
+([xrf-navigation-mesh](../../../../crates/xrf-navigation-mesh/README.md)), so its cost follows the distance walked, not
+the size of the level. Where no way leads to a goal, the walk fails without a search.
 
-- **Regions** are connected nodes within a block of 32 by 32 cells, one floor each. They are built as a level loads and
-  never saved. They show without a search whether any way leads to a goal, and where none does the walk fails at once.
-- **Turns:** a leg keeps only the nodes where the way turns, 16 at most. The next leg is requested with two turns left.
-  A goal within 10 m and in sight needs no search.
-- **The queue:** a tick searches until 4,096 nodes and regions are expanded, a stronger `MoveSource` first, then the
+- **Turns:** a leg is the corners its way turns at, 16 at most. The next leg is requested with two turns left. A goal
+  that a free straight walk gets to needs no search.
+- **Ledges:** a turn may lead off a ledge no way back leads up. The creature walks to the edge and is put on the ground
+  below.
+- **The queue:** a tick searches until 4,096 portals and clusters are expanded, a stronger `MoveSource` first, then the
   longest waiting, then the lowest id. The queue is saved with the paths. A waiting creature walks the turns it has, or
   up to 10 m straight toward its goal.
 - **A goal that moves** keeps its way while it moved less than a tenth of the distance left, or is still in sight of the
   last turn. Otherwise a new way is searched while the old one is walked.
 - **Checks:** every tenth tick a path drops a turn no longer needed, and is searched again when its next point is out of
   sight.
-- **Costs:** a node somebody stands on costs ten cells more, and one beside a wall costs two cells more to a body wider
-  than a cell.
+- **Costs:** a creature goes 7 m round rather than push past somebody who stands and leaves no room beside them, and 1.4
+  m round an opening narrower than itself.
 - **Blocking:** a creature that covers less than 0.3 m in half a second is blocked. It looks for another way each second
   it stays so.
-- **Failure:** a walk fails for a creature off the AI map or on a level without one, and where no way leads to the goal.
+- **Failure:** a walk fails for a creature off the mesh or on a level without one, and where no way leads to the goal.
   It stays failed until the goal changes: a patrol ends, and a follower waits for its slot to move.
 
 ## Bodies meeting
@@ -103,20 +104,11 @@ still.
 
 Navigation uses software maths or basic float operations, so recordings replay the same on every platform.
 
-## The AI map
-
-`NavigationGrid` holds the level's `level.ai`:
-
-- `raycast` walks straight from cell to linked cell, so a creature never leaves the map or passes a wall it marks.
-  Movement walks bodies by the same ray, through its `NavFloor`.
-- `project_point` gives the ground at a creature's feet. Of stacked floors it takes the highest no more than 1.5 m over
-  the feet, else the lowest.
-- `find_standing` and `find_landing` take only ground from 1.5 m over the feet to 4 m under them, the heights links lead
-  over. A creature farther off is off the map.
-- `find_below` lists the floors around a creature that it may jump down to.
+A creature's polygon of the mesh is looked up each tick from where it stands. Rows and saves hold positions alone, so
+they stay good for whatever mesh is built from the same level.
 
 The crate depends on the loop, the object registry, the world's stores, the contract, the world graph, the definition
-loader and `xray-level`'s AI map, never on another system.
+loader and the navigation mesh, never on another system.
 
 ## Checks
 
@@ -124,4 +116,4 @@ Run `cargo test --locked -p xrf-game-navigation` from the repository root.
 
 Tests also bound the work done, which is the same on every machine. `PathPlanner::step` and `GiveWayPlanner::step`
 return their counts as `PathPlannerStats` and `GiveWayStats`, in no state, save or digest. A test plays a scene at two
-sizes and checks that the work grows no faster than the crowd, and for a trip that it does not grow with the map.
+sizes and checks that the work grows no faster than the crowd, and for a trip that it does not grow with the level.

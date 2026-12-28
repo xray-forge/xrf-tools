@@ -8,9 +8,7 @@ use xrf_game_contract::{
 };
 use xrf_game_inventory::{Inventory, InventoryMut};
 use xrf_game_loop::LoopTime;
-use xrf_game_movement::{
-  CharacterBody, Movement, MovementContext, MovementMode, Mover, NavFloor, WalkStance, WalkState,
-};
+use xrf_game_movement::{CharacterBody, Movement, MovementContext, MovementMode, Mover, WalkStance, WalkState};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::StaminaLoad;
 use xrf_game_weapons::{WeaponShooter, Weapons, WeaponsContext};
@@ -23,7 +21,6 @@ use crate::phase::act_system::ActSystem;
 use crate::state::game_holder_inventory::GameHolderInventory;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
-use crate::state::level::game_nav_floor::GameNavFloor;
 
 /// Writer token of the act phase's channels: only this phase's step holds one, so no other phase writes them.
 #[derive(Debug)]
@@ -175,7 +172,6 @@ impl GameState {
       items: &self.static_data.items,
       stores: inventory,
     };
-    let floor: Option<GameNavFloor<'_>> = self.level.navigation_grid.as_ref().map(|grid| GameNavFloor { grid });
 
     for (id, mut mover) in movers.iter_mut(time.tick) {
       if let Some(launch) = launches.get(&id) {
@@ -222,7 +218,7 @@ impl GameState {
             character,
             physics: &mut self.level.physics,
             ladders: &self.level.ladders,
-            floor: floor.as_ref().map(|floor| floor as &dyn NavFloor),
+            navigation_mesh: self.level.navigation_mesh.as_deref(),
             objects,
             time_factor,
             events: self.channels.movement_events.write(phase),

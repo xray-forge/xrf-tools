@@ -116,7 +116,6 @@ impl Scene {
           position: Vec3::X * f32::from(index),
           direction: Vec3::ZERO,
           game_vertex: None,
-          level_vertex: None,
           story_id: None,
           spawn_id: SpawnId(u32::from(index)),
           switching: ObjectSwitching::ByDistance,

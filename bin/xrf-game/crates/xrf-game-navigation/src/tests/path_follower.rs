@@ -1,12 +1,12 @@
 use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::{Vec3, Vec3Swizzles};
+use xrf_navigation_mesh::NavigationMesh;
 
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_status::MoveStatus;
-use crate::navigation::navigation_grid::NavigationGrid;
 use crate::path::path_follower::PathFollower;
-use crate::tests::fixtures::{LEVEL, World, create, create_field, drawn_grid, goal_on, navigation_grid};
+use crate::tests::fixtures::{LEVEL, World, create, create_field, draw_ground, walk_to};
 
 /// A tick of 10 ms at the 2.5 m/s² of the dog's section.
 const CHANGE: f32 = 0.025;
@@ -24,8 +24,8 @@ struct Walk {
 }
 
 impl Walk {
-  fn new(grid: NavigationGrid, start: Vec3, goal: MoveGoal) -> Self {
-    let mut world: World = World::on(grid);
+  fn new(mesh: NavigationMesh, start: Vec3, goal: MoveGoal) -> Self {
+    let mut world: World = World::on(mesh);
     let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, LEVEL);
 
     Self {
@@ -69,9 +69,9 @@ impl Walk {
 
 #[test]
 fn speeds_up_to_its_goals_speed_and_brakes_to_stand_on_it() {
-  let grid: NavigationGrid = create_field(Vec3::ZERO, 12, 3, |_, _| Some(0));
-  let goal: MoveGoal = goal_on(&grid, Vec3::new(10.0, 0.0, 1.0), 3.0);
-  let mut walk: Walk = Walk::new(grid, Vec3::Z, goal);
+  let mesh: NavigationMesh = create_field(Vec3::ZERO, 12, 3, |_, _| Some(0.0));
+  let goal: MoveGoal = walk_to(Vec3::new(10.0, 0.0, 1.0), 3.0);
+  let mut walk: Walk = Walk::new(mesh, Vec3::Z, goal);
 
   assert_eq!(walk.finish(), MoveStatus::Reached);
   walk.run(200);
@@ -100,12 +100,12 @@ fn speeds_up_to_its_goals_speed_and_brakes_to_stand_on_it() {
 
 #[test]
 fn runs_through_a_goal_it_does_not_stop_at() {
-  let grid: NavigationGrid = create_field(Vec3::ZERO, 12, 3, |_, _| Some(0));
+  let mesh: NavigationMesh = create_field(Vec3::ZERO, 12, 3, |_, _| Some(0.0));
   let goal: MoveGoal = MoveGoal {
     is_stop: false,
-    ..goal_on(&grid, Vec3::new(10.0, 0.0, 1.0), 3.0)
+    ..walk_to(Vec3::new(10.0, 0.0, 1.0), 3.0)
   };
-  let mut walk: Walk = Walk::new(grid, Vec3::Z, goal);
+  let mut walk: Walk = Walk::new(mesh, Vec3::Z, goal);
 
   assert_eq!(walk.finish(), MoveStatus::Reached);
   assert!(walk.speeds.last().is_some_and(|speed| *speed > 2.99));
@@ -113,7 +113,7 @@ fn runs_through_a_goal_it_does_not_stop_at() {
 
 #[test]
 fn goes_round_a_wall_walking_through_its_sharp_bend() {
-  let grid: NavigationGrid = drawn_grid(&[
+  let mesh: NavigationMesh = draw_ground(&[
     "..........", //
     "..........",
     "..........",
@@ -124,8 +124,8 @@ fn goes_round_a_wall_walking_through_its_sharp_bend() {
     "..........",
     "..........",
   ]);
-  let goal: MoveGoal = goal_on(&grid, Vec3::new(0.0, 0.0, 7.0), RUN);
-  let mut walk: Walk = Walk::new(grid, Vec3::new(0.0, 0.0, 1.0), goal);
+  let goal: MoveGoal = walk_to(Vec3::new(0.0, 0.0, 7.0), RUN);
+  let mut walk: Walk = Walk::new(mesh, Vec3::new(0.0, 0.0, 1.0), goal);
 
   assert_eq!(walk.finish(), MoveStatus::Reached);
   assert!(walk.speeds.iter().any(|speed| *speed > 3.0), "ran along the wall");
@@ -152,40 +152,30 @@ fn goes_round_a_wall_walking_through_its_sharp_bend() {
 }
 
 #[test]
-fn follows_the_plane_of_a_slope_from_node_to_node() {
-  let grid: NavigationGrid = navigation_grid();
-  let goal: MoveGoal = goal_on(&grid, Vec3::new(2.0, 3.0, 0.0), 1.0);
-  let mut walk: Walk = Walk::new(grid, Vec3::ZERO, goal);
-  // The grid rounds a point to its cell the same way.
-  let ground = |x: f32| match (x + 0.5).floor() as i32 {
-    0 => 0.0,
-    1 => 0.5 + 0.5 * (x - 1.0),
-    _ => 1.0,
-  };
+fn climbs_a_slope_on_its_ground() {
+  let mesh: NavigationMesh = create_field(Vec3::ZERO, 9, 3, |column, _| Some(column as f32 * 0.5));
+  let goal: MoveGoal = walk_to(Vec3::new(7.0, 3.5, 1.0), 1.0);
+  let mut walk: Walk = Walk::new(mesh, Vec3::new(1.0, 0.5, 1.0), goal);
 
-  walk.run(400);
+  walk.run(1_000);
 
   for place in &walk.places {
     assert!(
-      (place.position.y - ground(place.position.x)).abs() < 1e-4,
+      (place.position.y - place.position.x * 0.5).abs() < 0.25,
       "{} off the ground",
       place.position
     );
   }
 
   assert!(walk.position().xz().abs_diff_eq(goal.position.xz(), 2e-3));
-  assert_eq!(walk.places.last().and_then(|place| place.level_vertex), Some(4));
   assert_eq!(walk.path().status, MoveStatus::Reached);
 }
 
 #[test]
 fn goes_to_the_nearest_ground_to_a_goal_off_the_map() {
-  let grid: NavigationGrid = create_field(Vec3::ZERO, 5, 3, |_, _| Some(0));
-  let goal: MoveGoal = MoveGoal {
-    level_vertex: None,
-    ..goal_on(&grid, Vec3::new(8.0, 0.0, 1.0), 1.0)
-  };
-  let mut walk: Walk = Walk::new(grid, Vec3::Z, goal);
+  let mesh: NavigationMesh = create_field(Vec3::ZERO, 5, 3, |_, _| Some(0.0));
+  let goal: MoveGoal = walk_to(Vec3::new(8.0, 0.0, 1.0), 1.0);
+  let mut walk: Walk = Walk::new(mesh, Vec3::Z, goal);
 
   assert_eq!(walk.finish(), MoveStatus::Reached);
   walk.run(50);
@@ -194,10 +184,10 @@ fn goes_to_the_nearest_ground_to_a_goal_off_the_map() {
 
 #[test]
 fn fails_at_once_where_no_way_leads_and_off_the_map() {
-  let grid: NavigationGrid = drawn_grid(&["..#..", "..#.."]);
-  let goal: MoveGoal = goal_on(&grid, Vec3::new(4.0, 0.0, 0.0), 1.0);
-  let mut parted: Walk = Walk::new(grid.clone(), Vec3::ZERO, goal);
-  let mut off: Walk = Walk::new(grid, Vec3::new(50.0, 0.0, 50.0), goal);
+  let mesh: NavigationMesh = draw_ground(&["..#..", "..#.."]);
+  let goal: MoveGoal = walk_to(Vec3::new(4.0, 0.0, 0.0), 1.0);
+  let mut parted: Walk = Walk::new(mesh.clone(), Vec3::ZERO, goal);
+  let mut off: Walk = Walk::new(mesh, Vec3::new(50.0, 0.0, 50.0), goal);
 
   for walk in [&mut parted, &mut off] {
     walk.run(20);
@@ -208,13 +198,13 @@ fn fails_at_once_where_no_way_leads_and_off_the_map() {
 
 #[test]
 fn keeps_its_way_to_a_goal_that_moved_little_and_walks_it_while_another_is_searched() {
-  let grid: NavigationGrid = create_field(Vec3::ZERO, 60, 20, |column, row| {
-    (column != 30 || row > 15).then_some(0)
+  let mesh: NavigationMesh = create_field(Vec3::ZERO, 60, 20, |column, row| {
+    (column != 30 || row > 15).then_some(0.0)
   });
-  let goal: MoveGoal = goal_on(&grid, Vec3::new(50.0, 0.0, 2.0), 3.0);
-  let nearby: MoveGoal = goal_on(&grid, Vec3::new(50.0, 0.0, 4.0), 3.0);
-  let far: MoveGoal = goal_on(&grid, Vec3::new(50.0, 0.0, 18.0), 3.0);
-  let mut walk: Walk = Walk::new(grid, Vec3::new(2.0, 0.0, 2.0), goal);
+  let goal: MoveGoal = walk_to(Vec3::new(50.0, 0.0, 2.0), 3.0);
+  let nearby: MoveGoal = walk_to(Vec3::new(50.0, 0.0, 4.0), 3.0);
+  let far: MoveGoal = walk_to(Vec3::new(50.0, 0.0, 18.0), 3.0);
+  let mut walk: Walk = Walk::new(mesh, Vec3::new(2.0, 0.0, 2.0), goal);
 
   walk.run(1);
   let searched: PathFollower = walk.path().clone();
@@ -241,14 +231,16 @@ fn keeps_its_way_to_a_goal_that_moved_little_and_walks_it_while_another_is_searc
 #[test]
 fn keeps_no_more_turns_than_its_most_and_still_arrives() {
   // Walls across the way at every other column, open by turns at either end.
-  let grid: NavigationGrid = create_field(Vec3::ZERO, 31, 7, |column, row| {
+  let mesh: NavigationMesh = create_field(Vec3::ZERO, 31, 7, |column, row| {
     let gap: u32 = if column % 4 == 1 { 0 } else { 6 };
 
-    (column % 2 == 0 || row == gap).then_some(0)
+    (column % 2 == 0 || row == gap).then_some(0.0)
   });
-  let goal: MoveGoal = goal_on(&grid, Vec3::new(30.0, 0.0, 3.0), WALK);
-  let mut walk: Walk = Walk::new(grid, Vec3::new(0.0, 0.0, 3.0), goal);
+  let goal: MoveGoal = walk_to(Vec3::new(30.0, 0.0, 3.0), WALK);
+  let mut walk: Walk = Walk::new(mesh, Vec3::new(0.0, 0.0, 3.0), goal);
   let mut most: usize = 0;
+
+  walk.world.move_player(Vec3::new(30.0, 0.0, 6.0));
 
   for _ in 0..20_000 {
     walk.run(1);
@@ -265,23 +257,16 @@ fn keeps_no_more_turns_than_its_most_and_still_arrives() {
 
 #[test]
 fn walks_the_same_bits_twice() {
-  let bits = || -> Vec<[u32; 4]> {
-    let grid: NavigationGrid = drawn_grid(&["....#....", "....#....", "....#....", "........."]);
-    let goal: MoveGoal = goal_on(&grid, Vec3::new(8.0, 0.0, 0.3), RUN);
-    let mut walk: Walk = Walk::new(grid, Vec3::new(0.0, 0.0, 0.3), goal);
+  let bits = || -> Vec<[u32; 3]> {
+    let mesh: NavigationMesh = draw_ground(&["....#....", "....#....", "....#....", "........."]);
+    let goal: MoveGoal = walk_to(Vec3::new(8.0, 0.0, 0.3), RUN);
+    let mut walk: Walk = Walk::new(mesh, Vec3::new(0.0, 0.0, 0.3), goal);
 
     walk.run(600);
     walk
       .places
       .iter()
-      .map(|place| {
-        [
-          place.position.x.to_bits(),
-          place.position.y.to_bits(),
-          place.position.z.to_bits(),
-          place.level_vertex.unwrap_or(u32::MAX),
-        ]
-      })
+      .map(|place| place.position.to_array().map(f32::to_bits))
       .collect()
   };
 

@@ -13,8 +13,7 @@ use xrf_physics::{ObstacleMotion, ObstaclePart, ObstaclePlace, ObstacleShape, Ph
 
 use crate::fixtures::fixture_falls::creature_shapes;
 use crate::fixtures::fixture_states::{
-  GRID_ROWS, follow_patrol, navigation_grid_over, patrol_state, player_id, static_data_mut, walker_id, walking_state,
-  world_command,
+  follow_patrol, ground_mesh_over, patrol_state, player_id, static_data_mut, walker_id, walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
@@ -28,13 +27,10 @@ use crate::state::game_world_command::GameWorldCommand;
 /// Metres, the largest drop of a link in a shipped map.
 const LEDGE: f32 = 4.0;
 
-/// Edge between two rows of the grid.
+/// Edge between two rows of the ground.
 const LEDGE_END: f32 = 22.5;
 
 const LEDGE_ROWS: u32 = 8;
-
-/// Column and row 5.
-const LEDGE_NODE: u32 = 5 * GRID_ROWS + 5;
 
 /// Metres.
 const CRATE_HEIGHT: f32 = 1.0;
@@ -71,16 +67,16 @@ fn ledge(has_floor: bool) -> PhysicsWorld {
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the level")).expect("a world")
 }
 
-/// The grid covers the ledge and the floor, without the rows for which `is_missing` holds.
+/// The mesh covers the ledge and the floor, without the rows for which `is_missing` holds.
 fn ledge_state(physics: PhysicsWorld, is_missing: impl Fn(u32) -> bool) -> GameState {
   let mut state: GameState = patrol_state();
   let place: ObjectPlace = state.world.objects.get_place(walker_id()).expect("a place");
 
   state.level.physics = physics;
-  state.level.navigation_grid = Some(navigation_grid_over(|_, row| match row {
-    row if row < LEDGE_ROWS => Some((LEDGE * 1000.0) as u16),
+  state.level.navigation_mesh = Some(ground_mesh_over(|_, row| match row {
+    row if row < LEDGE_ROWS => Some(LEDGE),
     row if is_missing(row) => None,
-    _ => Some(0),
+    _ => Some(0.0),
   }));
   static_data_mut(&mut state).creature_shapes = creature_shapes();
   state.world.objects.teleport_to(
@@ -88,7 +84,6 @@ fn ledge_state(physics: PhysicsWorld, is_missing: impl Fn(u32) -> bool) -> GameS
     ObjectPlace {
       position: place.position.with_y(LEDGE),
       direction: ObjectPlace::get_facing(Vec3::Z),
-      level_vertex: Some(LEDGE_NODE),
       ..place
     },
     TeleportCause::Pose,
@@ -184,10 +179,6 @@ fn lands_on_the_ground_under_a_ledge_and_walks_its_patrol_on() {
   assert!((landing.speed - 13.9).abs() < 0.3, "{landing:?}");
   assert!((landed.position.z - 25.1).abs() < 0.2, "{landed:?}");
   assert!(landing.feet.distance(landed.position) < 0.05, "{landing:?} {landed:?}");
-  assert_eq!(
-    landed.level_vertex.map(|vertex| vertex % GRID_ROWS),
-    Some(LEDGE_ROWS + 2)
-  );
   assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::NavWalk));
 
   stepper.run([], 100);
@@ -283,7 +274,7 @@ fn stands_a_creature_gone_offline_in_the_air_where_it_left_the_ground() {
 
 #[test]
 fn stands_where_it_lands_off_the_map_and_ends_its_patrol() {
-  // The map has no floor for seven metres past the ledge, more than the walker can hop.
+  // The mesh has no floor for seven metres past the ledge, more than the walker can hop.
   let mut stepper: SyncTestStepper = jump(|| ledge_state(ledge(true), |row| row < LEDGE_ROWS + 7));
 
   land(&mut stepper).expect("landed");

@@ -144,7 +144,7 @@ fn makes_its_menus_again_whenever_anything_they_show_changes_and_back() {
     GameMenuBarContext { open: &open, ..base },
     GameMenuBarContext { drawn: &drawn, ..base },
     GameMenuBarContext {
-      debug_view: GameDebugView::AiLinks,
+      debug_view: GameDebugView::Albedo,
       ..base
     },
     GameMenuBarContext {
@@ -363,11 +363,11 @@ fn offers_in_the_view_menu_each_picture_the_views_list_offers_as_a_group_of_its_
     get_lines(&menus[VIEW])[PICTURES..PICTURES + 4],
     [
       "view debug off",
-      "view debug ai_links",
-      "view debug ai_high_cover",
-      "view debug ai_low_cover"
+      "view debug albedo",
+      "view debug normals",
+      "view debug light"
     ],
-    "the normal picture, then the AI map's three"
+    "the normal picture, then the most used views"
   );
 }
 
@@ -378,17 +378,13 @@ fn checks_the_picture_shown_alone_a_click_on_it_going_back_to_the_normal_picture
   let menus: Vec<DevtoolsMenu> = fill_context(
     &mut menu_bar,
     &GameMenuBarContext {
-      debug_view: GameDebugView::AiLinks,
+      debug_view: GameDebugView::Albedo,
       ..lend_nothing(&actor)
     },
   );
   let pictures: &[DevtoolsMenuItem] = &menus[VIEW].items[PICTURES..];
 
-  assert_eq!(
-    get_checked(&menus[VIEW]),
-    ["AI map: missing links"],
-    "one picture at a time"
-  );
+  assert_eq!(get_checked(&menus[VIEW]), ["Albedo"], "one picture at a time");
   assert_eq!(
     pictures[0].line, "view debug off",
     "the normal picture brings itself back"
@@ -397,7 +393,7 @@ fn checks_the_picture_shown_alone_a_click_on_it_going_back_to_the_normal_picture
     pictures[1].line, "view debug off",
     "the one shown, chosen again, goes back"
   );
-  assert_eq!(pictures[2].line, "view debug ai_high_cover", "another shows itself");
+  assert_eq!(pictures[2].line, "view debug normals", "another shows itself");
 }
 
 #[test]
@@ -470,12 +466,12 @@ fn runs_a_view_menu_picture_through_the_console_and_goes_back_on_choosing_it_aga
     )
   };
 
-  let shown: Vec<DevtoolsMenu> = choose(&mut menu_bar, "AI map: missing links");
+  let shown: Vec<DevtoolsMenu> = choose(&mut menu_bar, "Albedo");
 
-  assert_eq!(panels(&tools).get_debug_view(), GameDebugView::AiLinks);
-  assert_eq!(get_checked(&shown[VIEW]), ["AI map: missing links"]);
+  assert_eq!(panels(&tools).get_debug_view(), GameDebugView::Albedo);
+  assert_eq!(get_checked(&shown[VIEW]), ["Albedo"]);
 
-  let again: Vec<DevtoolsMenu> = choose(&mut menu_bar, "AI map: missing links");
+  let again: Vec<DevtoolsMenu> = choose(&mut menu_bar, "Albedo");
 
   assert_eq!(
     panels(&tools).get_debug_view(),

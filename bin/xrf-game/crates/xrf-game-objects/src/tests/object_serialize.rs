@@ -143,7 +143,7 @@ fn writes_a_registry_as_the_save_bytes_its_digest_pins() {
 
   hasher.write_bytes(&encode(&registry()));
 
-  assert_eq!(hasher.get_hash(), 0x3dc2_a295_5ddb_09dd);
+  assert_eq!(hasher.get_hash(), 0x1c83_82c0_c3a1_e02a);
 }
 
 #[test]

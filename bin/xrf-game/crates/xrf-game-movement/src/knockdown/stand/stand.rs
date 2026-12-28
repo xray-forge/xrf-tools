@@ -7,7 +7,5 @@ use crate::mode::walk_stance::WalkStance;
 pub(crate) struct Stand {
   pub(crate) get_up: GetUp,
   pub(crate) feet: Vec3,
-  /// Node of the AI map under the feet; `None` off the map.
-  pub(crate) level_vertex: Option<u32>,
   pub(crate) stance: WalkStance,
 }

@@ -21,7 +21,6 @@ pub(crate) fn object(x: f32, switching: ObjectSwitching) -> ObjectRecord {
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(0)),
-    level_vertex: Some(0),
     story_id: None,
     spawn_id: SpawnId(0),
     switching,

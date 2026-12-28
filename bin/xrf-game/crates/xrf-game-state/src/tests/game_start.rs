@@ -60,7 +60,6 @@ fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRa
       visuals: fixture_visuals(),
       physics: PhysicsWorld::new().expect("a world"),
       map: GameLevelMap {
-        grid: None,
         mesh: None,
         identity: 0,
       },

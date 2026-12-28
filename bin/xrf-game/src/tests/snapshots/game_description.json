@@ -3024,9 +3024,6 @@
               "description": "Debug view to show instead of the normal picture, or off; every view is listed by default",
               "enum": [
                 "off",
-                "ai_links",
-                "ai_high_cover",
-                "ai_low_cover",
                 "albedo",
                 "albedo_range",
                 "gloss",

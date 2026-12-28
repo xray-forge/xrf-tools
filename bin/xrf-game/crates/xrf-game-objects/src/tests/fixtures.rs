@@ -6,7 +6,7 @@ use xrf_math::glam::Vec3;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_switching::ObjectSwitching;
 
-/// Creates a stalker record at the origin on game vertex 1 and level vertex 2.
+/// Creates a stalker record at the origin on game vertex 1.
 pub(crate) fn record() -> ObjectRecord {
   ObjectRecord {
     section: String::from("stalker"),
@@ -15,7 +15,6 @@ pub(crate) fn record() -> ObjectRecord {
     position: Vec3::ZERO,
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(1)),
-    level_vertex: Some(2),
     story_id: None,
     spawn_id: SpawnId(0),
     switching: ObjectSwitching::ByDistance,

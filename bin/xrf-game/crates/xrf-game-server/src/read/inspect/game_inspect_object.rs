@@ -108,10 +108,9 @@ impl GameInspectObject {
         angles.z.to_degrees()
       ),
       format!(
-        "level {}, game vertex {}, level vertex {}",
+        "level {}, game vertex {}",
         Self::describe_option(self.level),
-        Self::describe_option(self.record.game_vertex),
-        Self::describe_option(self.record.level_vertex)
+        Self::describe_option(self.record.game_vertex)
       ),
     ]
   }

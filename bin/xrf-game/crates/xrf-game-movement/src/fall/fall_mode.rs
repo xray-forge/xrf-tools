@@ -22,9 +22,9 @@ impl FallMode {
   /// One tick of gravity gives four times as much, so a creature at the top of its rise does not count as held.
   const HELD_SPEED: f32 = 0.05;
 
-  /// Height in metres over the feet from which ground is searched as a creature leaves the AI map.
+  /// Height in metres over the feet from which ground is searched as a creature leaves the mesh.
   ///
-  /// The map may lie that far under the level's faces, and a creature starting there would fall between them.
+  /// The mesh may lie that far under the level's faces, and a creature starting there would fall between them.
   const GROUND_PROBE: f32 = 0.5;
 
   /// Returns the start of a fall: `feet`, raised onto a level face just over them if there is one.

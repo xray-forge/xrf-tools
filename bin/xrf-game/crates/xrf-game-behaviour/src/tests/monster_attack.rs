@@ -154,7 +154,6 @@ fn strikes_once_a_period_each_strike_of_its_gait_in_turn() {
     direction: ObjectPlace::get_facing(Vec3::Z),
     level: None,
     game_vertex: None,
-    level_vertex: None,
   };
   let attack: MonsterAttack<'_> = MonsterAttack::new(&definition, ObjectId::of_index(3), place, target, Vec3::Z * 2.0);
   let order: AttackOrder = AttackOrder::new(target, 100);

@@ -53,10 +53,10 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
     ]
   );
 
-  played.run("view debug ai_links");
+  played.run("view debug albedo");
   assert_eq!(
     played.run("timings frame 1").lines[1..],
-    ["Drawing: squads, switch", "Debug view: ai_links"]
+    ["Drawing: squads, switch", "Debug view: albedo"]
   );
   played.run("view debug off");
   assert_eq!(played.run("timings frame 1").lines[1..], ["Drawing: squads, switch"]);

@@ -76,8 +76,6 @@ fn keeps_a_levels_navigation_mesh_and_builds_over_what_is_refused() {
   let read = || -> Arc<NavigationMesh> {
     let map: GameLevelMap = GameLevelLoader::read_map(&host, "first").expect("the map reads");
 
-    assert!(map.grid.is_some());
-
     map.mesh.expect("a mesh")
   };
   let built: Arc<NavigationMesh> = read();

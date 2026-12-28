@@ -12,12 +12,6 @@ pub(crate) enum GameDebugView {
   #[default]
   #[serde(rename = "off")]
   Final,
-  /// Number of neighbours each AI map node lacks.
-  AiLinks,
-  /// Cover of each AI map node from standing height.
-  AiHighCover,
-  /// Cover of each AI map node from crouching height.
-  AiLowCover,
   /// Surface colour.
   Albedo,
   /// Surface colour against the plausible albedo range.
@@ -78,14 +72,11 @@ pub(crate) enum GameDebugView {
 }
 
 impl GameDebugView {
-  /// Every view in console order: normal, AI map, surfaces, light, frame.
+  /// Every view in console order: normal, surfaces, light, frame.
   ///
   /// The View menu filters the list by [`Self::is_offered`].
-  pub(crate) const ALL: [Self; 32] = [
+  pub(crate) const ALL: [Self; 29] = [
     Self::Final,
-    Self::AiLinks,
-    Self::AiHighCover,
-    Self::AiLowCover,
     Self::Albedo,
     Self::AlbedoRange,
     Self::Gloss,
@@ -120,9 +111,6 @@ impl GameDebugView {
   pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Final => "off",
-      Self::AiLinks => "ai_links",
-      Self::AiHighCover => "ai_high_cover",
-      Self::AiLowCover => "ai_low_cover",
       Self::Albedo => "albedo",
       Self::AlbedoRange => "albedo_range",
       Self::Gloss => "gloss",
@@ -158,9 +146,6 @@ impl GameDebugView {
   pub(crate) fn get_title(self) -> &'static str {
     match self {
       Self::Final => "Normal picture",
-      Self::AiLinks => "AI map: missing links",
-      Self::AiHighCover => "AI map: high cover",
-      Self::AiLowCover => "AI map: low cover",
       Self::Albedo => "Albedo",
       Self::AlbedoRange => "Albedo range",
       Self::Gloss => "Gloss",
@@ -196,17 +181,6 @@ impl GameDebugView {
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::Final => "the finished frame, every pass applied",
-      Self::AiLinks => {
-        "each AI map node over its cell by how many of its four neighbours it lacks: green none, yellow one, orange \
-         two, red three, dark red all four; cell edges darkened; dim albedo grey off the map or above a node"
-      }
-      Self::AiHighCover => {
-        "each AI map node's cover from standing height, its four directions' mean in sixteen greys, black covered to \
-         white open; cell edges darkened; dim albedo grey off the map or above a node"
-      }
-      Self::AiLowCover => {
-        "each AI map node's cover from crouching height, as ai_high_cover shows it: black covered to white open"
-      }
       Self::Albedo => "each surface's own colour, before any light",
       Self::AlbedoRange => "each surface's colour as linear albedo: grey within 3% to 90%, blue darker, red brighter",
       Self::Gloss => "how glossy each surface is, from black for matte to white",
@@ -243,19 +217,11 @@ impl GameDebugView {
     }
   }
 
-  /// Returns whether the View menu offers the view: normal, the three AI map views and the most used ones.
+  /// Returns whether the View menu offers the view: normal and the most used ones.
   pub(crate) fn is_offered(self) -> bool {
     matches!(
       self,
-      Self::Final
-        | Self::AiLinks
-        | Self::AiHighCover
-        | Self::AiLowCover
-        | Self::Albedo
-        | Self::Normals
-        | Self::Light
-        | Self::Cascades
-        | Self::Overdraw
+      Self::Final | Self::Albedo | Self::Normals | Self::Light | Self::Cascades | Self::Overdraw
     )
   }
 
@@ -263,9 +229,6 @@ impl GameDebugView {
   pub(crate) fn get_render(self) -> RenderDebugView {
     match self {
       Self::Final => RenderDebugView::Final,
-      Self::AiLinks => RenderDebugView::AiLinks,
-      Self::AiHighCover => RenderDebugView::AiHighCover,
-      Self::AiLowCover => RenderDebugView::AiLowCover,
       Self::Albedo => RenderDebugView::Albedo,
       Self::AlbedoRange => RenderDebugView::AlbedoRange,
       Self::Gloss => RenderDebugView::Gloss,

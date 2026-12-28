@@ -32,7 +32,6 @@ fn smart(name: &str, x: f32) -> ObjectRecord {
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(3)),
-    level_vertex: Some(9),
     story_id: None,
     spawn_id: SpawnId(0),
     switching: ObjectSwitching::AlwaysOnline,

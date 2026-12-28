@@ -35,12 +35,8 @@ fn says_the_tick_and_pace_then_the_day_and_cycle_then_a_debug_view_in_that_order
   };
 
   assert_eq!(
-    GameReadoutLines::create_frame_lines(&stand_at_4210(paused, Some("w_clear1"), GameDebugView::AiLinks)),
-    [
-      "Tick 4210 · paused",
-      "09:00 · w_clear1",
-      "Debug view: AI map: missing links"
-    ]
+    GameReadoutLines::create_frame_lines(&stand_at_4210(paused, Some("w_clear1"), GameDebugView::Albedo)),
+    ["Tick 4210 · paused", "09:00 · w_clear1", "Debug view: Albedo"]
   );
   assert_eq!(
     GameReadoutLines::create_frame_lines(&stand_at_4210(LoopPace::Running, None, GameDebugView::Final)),

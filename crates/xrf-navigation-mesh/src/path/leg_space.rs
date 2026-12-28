@@ -143,11 +143,7 @@ impl<'a> LegSpace<'a> {
     }
 
     let place: Vec2 = self.get_opening(index).find_crossing(from.place, self.target);
-    let narrow: f32 = if self.mesh.portal_corners.get(index) == [true, true] {
-      self.filter.get_opening_cost(ends[0].distance(ends[1]))
-    } else {
-      0.0
-    };
+    let narrow: f32 = self.filter.get_opening_cost(self.mesh, index);
     let to: LegNode = LegNode {
       step: LegStep::Portal(index),
       place,

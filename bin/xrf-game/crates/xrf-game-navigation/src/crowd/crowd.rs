@@ -1,6 +1,6 @@
-use xrf_collections::HashSet;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord};
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::{NavigationMesh, NavigationObstacle, NavigationObstacles};
 
 use crate::crowd::crowd_body::CrowdBody;
 use crate::crowd::crowd_context::CrowdContext;
@@ -98,14 +98,21 @@ impl Crowd {
       .filter(move |body| (body.position - position).with_y(0.0).length() <= radius + gap + body.radius)
   }
 
-  /// Returns the nodes under still bodies.
-  pub(crate) fn find_occupied_nodes(&self) -> HashSet<u32> {
-    self
-      .bodies
-      .iter()
-      .filter(|body| body.is_still())
-      .filter_map(|body| body.level_vertex)
-      .collect()
+  /// Returns the bodies that stand still, for paths to lead round.
+  pub(crate) fn list_obstacles(&self) -> NavigationObstacles {
+    NavigationObstacles::new(
+      self
+        .bodies
+        .iter()
+        .filter(|body| body.is_still())
+        .filter_map(|body| {
+          Some(NavigationObstacle {
+            location: body.location?,
+            radius: body.radius,
+          })
+        })
+        .collect(),
+    )
   }
 
   /// Returns the body of `member` as it stands in `context`, or `None` for one no longer there.
@@ -127,7 +134,9 @@ impl Crowd {
     Some(CrowdBody {
       id,
       position: place.position,
-      level_vertex: place.level_vertex,
+      location: context
+        .navigation_mesh
+        .and_then(|mesh: &NavigationMesh| mesh.find_standing(place.position)),
       velocity,
       radius: context
         .config

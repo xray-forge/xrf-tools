@@ -525,7 +525,7 @@ impl GameDrawView for GameView {
     self.send_options(settings);
   }
 
-  /// Uses the renderer's debug view over level data already on the GPU, including the AI map.
+  /// Uses the renderer's debug view over level data already on the GPU.
   fn show_debug_view(&self, view: RenderDebugView, settings: &GameSettings) {
     *self.debug_view.lock().unwrap_or_else(PoisonError::into_inner) = view;
     self.send_options(settings);

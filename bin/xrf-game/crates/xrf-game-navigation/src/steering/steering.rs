@@ -35,9 +35,9 @@ impl Steering {
 
   /// Steers the context's creature for the tick of `time`, or returns `None` for one without a record.
   ///
-  /// It goes along its planned path to the requested goal, round others and never into them. On hold it stands and
-  /// keeps its path, and without a request it stands and loses it. It turns to its focus, or else along its way, at its
-  /// section's rotation rate.
+  /// It goes along its planned path to the requested goal, round others and never into them, and steps off a ledge once
+  /// there is room below. On hold it stands and keeps its path, and without a request it stands and loses it. It turns
+  /// to its focus, or else along its way, at its section's rotation rate.
   pub fn steer(time: &LoopTime, mut context: SteeringContext<'_>) -> Option<SteeringOutput> {
     let place: ObjectPlace = context.objects.get_place(context.id)?;
     let seconds: f32 = time.step.as_secs_f32();
@@ -47,33 +47,34 @@ impl Steering {
       .get_records()
       .get(context.id)
       .and_then(|record: &ObjectRecord| context.config.locomotion.get(&record.section));
-    let velocity: Vec3 = match context.request {
+    let PathMove { velocity, landing } = match context.request {
       Some(MoveRequest::Go { goal, .. }) => context
-        .navigation_grid
+        .navigation_mesh
+        .zip(context.crowd.get(context.id))
         .zip(settings)
         .filter(|_| context.paths.get(context.id).is_some_and(|path| path.goal == goal))
-        .and_then(|(grid, settings)| {
+        .and_then(|((mesh, body), settings)| {
           let view: PathView<'_> = PathView {
-            grid,
-            place: &place,
+            mesh,
+            body,
             tick: time.tick,
           };
 
           Self::follow(&mut context, view, settings, seconds)
         })
-        .unwrap_or(Vec3::ZERO),
+        .unwrap_or_default(),
       Some(MoveRequest::Hold) => {
         // It stands by request, so it does not count as blocked.
         context
           .paths
           .update_if_changed(context.id, time.tick, |path: &mut PathFollower| path.progress = None);
 
-        Vec3::ZERO
+        PathMove::default()
       }
       None => {
         context.paths.remove(context.id);
 
-        Vec3::ZERO
+        PathMove::default()
       }
     };
     let rotation_rate: f32 = settings.map_or(0.0, |settings| settings.rotation_rate);
@@ -81,6 +82,7 @@ impl Steering {
 
     Some(SteeringOutput {
       velocity,
+      landing,
       heading: Self::turn(
         MovementHeading::of_angles(place.direction),
         way,
@@ -89,24 +91,29 @@ impl Steering {
     })
   }
 
-  /// Follows the path of the context's creature for `seconds` and returns the velocity it takes.
+  /// Follows the path of the context's creature for `seconds` and returns the move it makes.
   fn follow(
     context: &mut SteeringContext<'_>,
     view: PathView<'_>,
     settings: &LocomotionSettings,
     seconds: f32,
-  ) -> Option<Vec3> {
+  ) -> Option<PathMove> {
     let velocity: Vec3 = context.velocity;
+    let PathView { mesh, body, tick } = view;
     let path: &PathFollower = context.paths.get(context.id)?;
     let speed: f32 = path.goal.speed;
     let step: PathStep = path.step(view, PathAgent { velocity, settings }, seconds);
     let progress: Option<PathProgress> = path.find_progress(view, &step);
-    let is_blocked: bool = path.is_blocked(view.tick);
+    let is_blocked: bool = path.is_blocked(tick);
+    let landing: Option<Vec3> = step
+      .landing
+      .filter(|landing| BodyContact::is_landing_free(context.crowd, body, *landing));
+    let passed: usize = step.passed + usize::from(landing.is_some());
 
-    if (step.passed > 0 || path.status != step.status || path.progress != progress)
-      && let Some(mut path) = context.paths.get_mut(context.id, view.tick)
+    if (passed > 0 || path.status != step.status || path.progress != progress)
+      && let Some(mut path) = context.paths.get_mut(context.id, tick)
     {
-      path.turns.drain(..step.passed);
+      path.turns.drain(..passed);
       path.status = step.status;
       path.progress = progress;
     }
@@ -114,29 +121,36 @@ impl Steering {
     let distance: f32 = step.way.length();
 
     if distance == 0.0 {
-      return Some(Vec3::ZERO);
+      return Some(PathMove {
+        landing,
+        ..PathMove::default()
+      });
     }
 
-    let neighbours: Vec<&CrowdBody> = Self::find_neighbours(context, view.place.position);
+    let neighbours: Vec<&CrowdBody> = Self::find_neighbours(context, body.position);
     let around: AvoidanceContext<'_> = AvoidanceContext {
-      grid: view.grid,
-      crowd: context.crowd,
-      body: context.crowd.get(context.id)?,
+      mesh,
+      body,
+      ground: body.location?,
       neighbours: &neighbours,
+      turn_distance: distance,
       is_impatient: is_blocked,
     };
     let picked: Vec3 = VelocitySampler::sample(around, step.way * (speed.min(step.speed_limit) / distance));
     let picked_speed: f32 = picked.length();
 
     if picked_speed == 0.0 {
-      return Some(Vec3::ZERO);
+      return Some(PathMove::default());
     }
 
     let speed: f32 = settings
       .accelerate(velocity, picked, picked_speed, seconds)
       .min(step.speed_limit);
 
-    Some(BodyContact::limit(around, picked * (speed * seconds / picked_speed)) / seconds)
+    Some(PathMove {
+      velocity: BodyContact::limit(around, picked * (speed * seconds / picked_speed)) / seconds,
+      landing: None,
+    })
   }
 
   /// Returns the others nearest to the context's creature at `position`, the nearest first.
@@ -186,4 +200,12 @@ impl Steering {
   fn wrap_angle(angle: f32) -> f32 {
     angle - TAU * (angle / TAU).round()
   }
+}
+
+/// Move of a creature along its path in one tick. It stands by default.
+#[derive(Clone, Copy, Debug, Default)]
+struct PathMove {
+  velocity: Vec3,
+  /// Ground it steps down to off a ledge.
+  landing: Option<Vec3>,
 }

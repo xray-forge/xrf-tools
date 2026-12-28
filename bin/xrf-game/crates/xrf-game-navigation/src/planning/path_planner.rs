@@ -1,21 +1,18 @@
-use xrf_collections::HashSet;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::{
+  NavigationFilter, NavigationLeg, NavigationLocation, NavigationMesh, NavigationObstacles, NavigationPathSearch,
+};
 
-use crate::crowd::crowd::Crowd;
+use crate::crowd::crowd_body::CrowdBody;
 use crate::crowd::crowd_stance::CrowdStance;
 use crate::goal::move_source::MoveSource;
-use crate::navigation::navigation_filter::NavigationFilter;
-use crate::navigation::navigation_grid::NavigationGrid;
-use crate::navigation::navigation_location::NavigationLocation;
 use crate::path::path_follower::PathFollower;
-use crate::path::path_leg::PathLeg;
 use crate::path::path_view::PathView;
 use crate::planning::path_context::PathContext;
 use crate::planning::path_planner_stats::PathPlannerStats;
 use crate::planning::path_request::PathRequest;
-use crate::search::path_search::PathSearch;
 
 /// Game loop system that keeps the path of every walking creature: starts and retargets it, checks it now and then, and
 /// searches the legs requested.
@@ -26,7 +23,7 @@ use crate::search::path_search::PathSearch;
 pub struct PathPlanner;
 
 impl PathPlanner {
-  /// Nodes and regions searches may expand in a tick. The search that crosses it is the tick's last.
+  /// Portals and clusters searches may expand in a tick. The search that crosses it is the tick's last.
   pub const SEARCH_BUDGET: usize = 4096;
 
   /// Ticks between two checks of a path against the ground. A tenth of the creatures are checked each tick.
@@ -37,13 +34,13 @@ impl PathPlanner {
 
   /// Keeps the path of each requested creature, then searches the legs requested, until the budget is spent.
   ///
-  /// A stronger source's leg goes first, then the longest waiting, then the lowest id. On a level without a grid every
+  /// A stronger source's leg goes first, then the longest waiting, then the lowest id. On a level without a mesh every
   /// path fails. Returns the counts of the searches.
   pub fn step(time: &LoopTime, mut context: PathContext<'_>) -> PathPlannerStats {
     let tick: u64 = time.tick;
     let requests: &[PathRequest] = context.requests;
 
-    let Some(grid) = context.navigation_grid else {
+    let Some(mesh) = context.navigation_mesh else {
       for PathRequest { id, goal, .. } in requests {
         if context.paths.get(*id).is_none_or(|path| path.goal != *goal) {
           context.paths.insert(*id, PathFollower::failed(*goal), tick);
@@ -57,11 +54,11 @@ impl PathPlanner {
       return PathPlannerStats::default();
     }
 
-    let occupied: HashSet<u32> = context.crowd.find_occupied_nodes();
+    let obstacles: NavigationObstacles = context.crowd.list_obstacles();
     let planned: PlannedTick<'_> = PlannedTick {
       tick,
-      grid,
-      occupied: &occupied,
+      mesh,
+      obstacles: &obstacles,
     };
 
     for request in requests {
@@ -74,17 +71,12 @@ impl PathPlanner {
   /// Brings the path of `request`'s creature up to its goal, writing its row only when that changes it.
   fn keep(context: &mut PathContext<'_>, request: &PathRequest, planned: PlannedTick<'_>) {
     let PathRequest { id, goal, .. } = *request;
-    let Some(place) = context.objects.get_place(id) else {
+    let Some(body) = context.crowd.get(id) else {
       return;
     };
-    let view: PathView<'_> = PathView {
-      grid: planned.grid,
-      place: &place,
-      tick: planned.tick,
-    };
+    let view: PathView<'_> = planned.view(body);
+    let filter: NavigationFilter<'_> = planned.create_filter(body);
     let Some(path) = context.paths.get(id) else {
-      let filter: NavigationFilter<'_> = planned.find_filter(context.crowd, id);
-
       context
         .paths
         .insert(id, PathFollower::new(goal, view, filter), view.tick);
@@ -99,8 +91,7 @@ impl PathPlanner {
       return;
     }
 
-    let is_goal_taken: bool = is_checked && Self::is_goal_taken(context, request, view);
-    let filter: NavigationFilter<'_> = planned.find_filter(context.crowd, id);
+    let is_goal_taken: bool = is_checked && Self::is_goal_taken(context, request, body);
 
     context
       .paths
@@ -123,21 +114,21 @@ impl PathPlanner {
 
   /// Returns whether another body standing still leaves no room at the goal, which `request`'s creature goes straight
   /// to and is beside.
-  fn is_goal_taken(context: &PathContext<'_>, request: &PathRequest, view: PathView<'_>) -> bool {
-    let last_stretch: Option<NavigationLocation> = context
+  fn is_goal_taken(context: &PathContext<'_>, request: &PathRequest, body: &CrowdBody) -> bool {
+    let last_stretch: Option<Vec3> = context
       .paths
       .get(request.id)
       .filter(|path| path.is_complete && path.turns.is_empty())
       .and_then(|path| path.end);
-    let Some((body, end)) = context.crowd.get(request.id).zip(last_stretch) else {
+    let Some(end) = last_stretch else {
       return false;
     };
-    let position: Vec3 = view.place.position;
-    let to_end: f32 = end.position.distance(position);
+    let position: Vec3 = body.position;
+    let to_end: f32 = end.distance(position);
 
     context
       .crowd
-      .find_beside(end.position, body.radius, 0.0)
+      .find_beside(end, body.radius, 0.0)
       .filter(|other| {
         other.id != body.id
           && match other.stance {
@@ -151,7 +142,7 @@ impl PathPlanner {
 
   /// Searches the requested legs until the tick's budget is spent.
   fn search(context: &mut PathContext<'_>, planned: PlannedTick<'_>) -> PathPlannerStats {
-    let PlannedTick { tick, grid, .. } = planned;
+    let PlannedTick { tick, mesh, .. } = planned;
     let mut queue: Vec<QueuedSearch> = context
       .requests
       .iter()
@@ -170,7 +161,7 @@ impl PathPlanner {
 
     let queued: usize = queue.len();
     let mut searches: usize = 0;
-    let mut search: PathSearch<'_> = PathSearch::new(grid);
+    let mut search: NavigationPathSearch<'_> = NavigationPathSearch::new(mesh);
 
     // The requests are in id order, which a stable sort keeps among equals.
     queue.sort_by_key(|queued| (queued.source, queued.since));
@@ -180,17 +171,13 @@ impl PathPlanner {
         break;
       }
 
-      let (Some(place), Some(mut path)) = (context.objects.get_place(id), context.paths.get_mut(id, tick)) else {
+      let (Some(body), Some(mut path)) = (context.crowd.get(id), context.paths.get_mut(id, tick)) else {
         continue;
       };
-      let from: Option<NavigationLocation> = path.find_leg_start(PathView {
-        grid,
-        place: &place,
-        tick,
-      });
-      let leg: Option<PathLeg> = from
-        .zip(path.end)
-        .and_then(|(from, end)| search.find_leg(from, end, planned.find_filter(context.crowd, id)));
+      let from: Option<NavigationLocation> = path.find_leg_start(planned.view(body));
+      let leg: Option<NavigationLeg> = from
+        .zip(path.find_end_ground(mesh))
+        .and_then(|(from, end)| search.find_leg(from, end, planned.create_filter(body)));
 
       path.take_leg(leg);
       searches += 1;
@@ -208,18 +195,26 @@ impl PathPlanner {
 #[derive(Clone, Copy)]
 struct PlannedTick<'a> {
   tick: u64,
-  grid: &'a NavigationGrid,
-  /// Nodes under still bodies.
-  occupied: &'a HashSet<u32>,
+  mesh: &'a NavigationMesh,
+  /// Bodies that stand still.
+  obstacles: &'a NavigationObstacles,
 }
 
 impl<'a> PlannedTick<'a> {
-  /// Returns the cost of crossing the map for `id`, by its body in `crowd`.
-  fn find_filter(self, crowd: &Crowd, id: ObjectId) -> NavigationFilter<'a> {
+  /// Returns what the path of `body` is planned by.
+  fn view(self, body: &'a CrowdBody) -> PathView<'a> {
+    PathView {
+      mesh: self.mesh,
+      body,
+      tick: self.tick,
+    }
+  }
+
+  /// Creates the costs of crossing the mesh for `body`.
+  fn create_filter(self, body: &CrowdBody) -> NavigationFilter<'a> {
     NavigationFilter {
-      grid: self.grid,
-      occupied: self.occupied,
-      radius: crowd.get(id).map_or(0.0, |body| body.radius),
+      radius: body.radius,
+      obstacles: self.obstacles,
     }
   }
 }

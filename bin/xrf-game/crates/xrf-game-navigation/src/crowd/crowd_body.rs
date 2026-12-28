@@ -1,5 +1,6 @@
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::NavigationLocation;
 
 use crate::crowd::crowd_stance::CrowdStance;
 
@@ -9,8 +10,8 @@ pub struct CrowdBody {
   pub id: ObjectId,
   /// Engine-space position of the feet.
   pub position: Vec3,
-  /// Node of the grid under the body; `None` off the grid.
-  pub level_vertex: Option<u32>,
+  /// Ground the body stands on; `None` off the level's mesh.
+  pub location: Option<NavigationLocation>,
   /// Engine-space velocity of the last tick in m/s.
   pub velocity: Vec3,
   pub radius: f32,

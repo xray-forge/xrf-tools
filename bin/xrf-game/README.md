@@ -446,9 +446,8 @@ saved:
 
 The status read lists the drawn kinds as `drawn`.
 
-`view debug [view|off]` shows a renderer debug view instead of the normal picture: AI map missing links and covers,
-albedo, normals, light, shadow cascades, overdraw and more. `view debug` alone lists them. AI map views use the map
-loaded when the level opened. The status read reports `debugView`.
+`view debug [view|off]` shows a renderer debug view instead of the normal picture: albedo, normals, light, shadow
+cascades, overdraw and more. `view debug` alone lists them. The status read reports `debugView`.
 
 ## Screenshots
 
@@ -644,7 +643,7 @@ Data lives for one of three spans:
 
 - **The run:** the window, the renderer and the mounted tree with its configs, materials and audio.
 - **The game:** the seed, game time, object registry, A-Life, the player and the script hooks. `stop` drops it.
-- **The level:** the physics world, obstacles, navigation grid and mesh, and the level view. `travel` replaces it.
+- **The level:** the physics world, obstacles, navigation mesh, and the level view. `travel` replaces it.
 
 ### Crate tiers
 

@@ -20,7 +20,6 @@ impl GameObjectApi<'_> {
         direction: Vec3::ZERO,
         level: standing.and_then(|place| place.level),
         game_vertex: standing.and_then(|place| place.game_vertex),
-        level_vertex: standing.and_then(|place| place.level_vertex),
       },
     )?;
 

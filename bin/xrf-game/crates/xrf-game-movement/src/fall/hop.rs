@@ -1,12 +1,12 @@
 use xrf_error::XrfResult;
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::NavigationMesh;
 use xrf_physics::{CharacterControllerSettings, PhysicsWorld};
 
 use crate::fall::jump_arc::JumpArc;
-use crate::floor::nav_floor::NavFloor;
-use crate::floor::nav_floor_location::NavFloorLocation;
+use crate::floor::floor_search::FloorSearch;
 
-/// Small jump back to the AI map from something it does not cover: a crate, a railing or another creature.
+/// Small jump back to the navigation mesh from something it does not cover: a crate, a railing or another creature.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Hop;
 
@@ -20,7 +20,7 @@ impl Hop {
   /// Metres the hop rises over the higher of its two ends.
   const RISE: f32 = 0.3;
 
-  /// Most metres between the ground and the map's floor for them to count as the same.
+  /// Most metres between the ground and the mesh's floor for them to count as the same.
   const FLOOR_TOLERANCE: f32 = 0.3;
 
   /// Returns the launch velocity in m/s of `character`'s hop from `feet` to the nearest floor it can reach freely, or
@@ -34,13 +34,13 @@ impl Hop {
   pub(crate) fn find(
     physics: &PhysicsWorld,
     character: &CharacterControllerSettings,
-    floor: &dyn NavFloor,
+    mesh: &NavigationMesh,
     feet: Vec3,
     attempt: u32,
   ) -> XrfResult<Option<Vec3>> {
     let mut passed: u32 = 0;
 
-    for NavFloorLocation { position, .. } in floor.find_below(feet, Self::REACH) {
+    for position in FloorSearch::list_below(mesh, feet, Self::REACH) {
       let arc: JumpArc = JumpArc::over(feet, position, Self::RISE);
 
       // The hop is about to land once it comes down close over the floor.
@@ -62,7 +62,7 @@ impl Hop {
     Ok(None)
   }
 
-  /// Returns whether the first ground under the height of `feet` over `to` is the map's floor, not something standing
+  /// Returns whether the first ground under the height of `feet` over `to` is the mesh's floor, not something standing
   /// on it.
   fn is_floor_bare(physics: &PhysicsWorld, feet: Vec3, to: Vec3) -> XrfResult<bool> {
     let over: f32 = (feet.y - to.y).max(0.0) + Self::RISE;

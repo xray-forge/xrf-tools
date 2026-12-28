@@ -2,6 +2,8 @@
 
 pub(crate) mod build;
 pub(crate) mod cluster;
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
 pub(crate) mod heightfield;
 pub(crate) mod lookup;
 pub(crate) mod mesh;

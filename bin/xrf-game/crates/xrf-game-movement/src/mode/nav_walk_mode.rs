@@ -1,10 +1,7 @@
-use xrf_game_objects::ObjectPlace;
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::NavigationMesh;
 
-use crate::floor::nav_floor::NavFloor;
-use crate::floor::nav_floor_location::NavFloorLocation;
-
-/// Walking on the level's AI map without the physics world, as every creature but the player does (Unreal
+/// Walking on the level's navigation mesh without the physics world, as every creature but the player does (Unreal
 /// `MOVE_NavWalking`).
 ///
 /// Its velocity and heading come already limited from the creature's controller.
@@ -12,18 +9,19 @@ use crate::floor::nav_floor_location::NavFloorLocation;
 pub(crate) struct NavWalkMode;
 
 impl NavWalkMode {
-  /// Returns `place` moved by `offset` along the ground as far as `floor` leads.
+  /// Returns `position` moved by `offset` along the ground of `mesh`, and along its walls where they stop it.
   ///
-  /// A creature without an offset, off the map or on a level without one stays where it is.
-  pub(crate) fn walk(place: ObjectPlace, offset: Vec3, floor: Option<&dyn NavFloor>) -> ObjectPlace {
-    let walked: Option<NavFloorLocation> = floor
+  /// A creature without an offset, off the mesh or on a level without one stays where it is.
+  pub(crate) fn walk(position: Vec3, offset: Vec3, mesh: Option<&NavigationMesh>) -> Vec3 {
+    mesh
       .filter(|_| offset != Vec3::ZERO)
-      .and_then(|floor| floor.walk(place.position, place.level_vertex, place.position + offset));
-
-    walked.map_or(place, |location| ObjectPlace {
-      position: location.position,
-      level_vertex: Some(location.level_vertex),
-      ..place
-    })
+      .and_then(|mesh| {
+        Some(
+          mesh
+            .move_along(mesh.find_standing(position)?, position + offset)
+            .position,
+        )
+      })
+      .unwrap_or(position)
   }
 }

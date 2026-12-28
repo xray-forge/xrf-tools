@@ -49,8 +49,8 @@ impl Mover {
   /// Adds `change` in m/s to the velocity at the next step, on top of any launch still pending (Unreal
   /// `LaunchCharacter`).
   ///
-  /// A walker of the AI map leaves it and falls until it lands. One moved by keys is thrown as by its own jump. A
-  /// creature flying or down ignores it.
+  /// A walker of the navigation mesh leaves it and falls until it lands. One moved by keys is thrown as by its own
+  /// jump. A creature flying or down ignores it.
   pub fn launch(&mut self, change: Vec3) {
     self.launch = Some(self.launch.unwrap_or(Vec3::ZERO) + change);
   }

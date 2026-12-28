@@ -43,8 +43,6 @@ pub struct GameInspectReading<'a> {
   pub(crate) level: Option<u8>,
   /// World graph vertex; null when none.
   pub(crate) game_vertex: Option<usize>,
-  /// Level graph vertex; null when none.
-  pub(crate) level_vertex: Option<u32>,
   /// Parent; null when none.
   pub(crate) parent: Option<&'a GameInspectRelative>,
   /// Children.
@@ -115,7 +113,6 @@ impl<'a> GameInspectReading<'a> {
       angles_deg: record.direction.to_array().map(f32::to_degrees),
       level: object.level,
       game_vertex: record.game_vertex.map(GraphVertexId::get_index),
-      level_vertex: record.level_vertex,
       parent: object.parent.as_ref(),
       children: &object.children,
       squad: object.squad.as_ref(),

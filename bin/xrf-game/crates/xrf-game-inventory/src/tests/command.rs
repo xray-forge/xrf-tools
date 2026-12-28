@@ -23,7 +23,6 @@ fn put(registry: &mut ObjectRegistry, id: ObjectId, position: Vec3) {
     direction: Vec3::ZERO,
     level: Some(0),
     game_vertex: Some(GraphVertexId::of_index(0)),
-    level_vertex: Some(0),
   };
 
   assert!(registry.teleport_to(id, place, TeleportCause::Pose), "{id} stands");
@@ -111,7 +110,6 @@ fn a_drop_lands_on_the_ground_ahead_of_the_eye_along_the_level() {
   let lying: &ObjectRecord = registry.get_records().get(rifle).expect("the rifle");
 
   assert!(lying.position.distance(Vec3::new(InventoryMut::DROP_AHEAD, -0.25, 0.0)) < 1e-5);
-  assert_eq!(lying.level_vertex, Some(FixtureWorld::GROUND_VERTEX));
   assert_eq!(registry.get_parent(rifle), None);
 }
 

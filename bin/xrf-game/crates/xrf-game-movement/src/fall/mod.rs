@@ -1,4 +1,4 @@
-//! Falls through the physics world of creatures launched off the AI map.
+//! Falls through the physics world of creatures launched off the navigation mesh.
 
 pub(crate) mod fall_mode;
 pub(crate) mod fall_state;

@@ -1,126 +1,15 @@
-use std::collections::BTreeSet;
+use xrf_math::glam::Vec3;
 
-use xrf_math::glam::{Vec2, Vec3};
+use crate::fixtures::FloorPlan;
+use crate::{NavigationLocation, NavigationMesh, NavigationPolygonId, WalkableCell, WalkableHeightfield};
 
-use crate::{
-  NavigationLocation, NavigationMesh, NavigationMeshBuilder, NavigationPolygonId, WalkableCell, WalkableHeightfield,
-};
-
-/// Side of a cell in the tests' levels, X-Ray's own.
-pub(crate) const CELL_SIZE: f32 = 0.7;
-/// Corner of the tests' levels, off zero so that a mixed-up axis shows.
-pub(crate) const CORNER: Vec2 = Vec2::new(-20.0, 35.0);
-
-/// Returns the place `column` and `row` cells from the level's corner, at `height`.
+/// Returns the place `column` and `row` cells from the corner of a [`FloorPlan`] not placed anywhere, at `height`.
 pub(crate) fn at(column: f32, row: f32, height: f32) -> Vec3 {
-  Vec3::new(CORNER.x + column * CELL_SIZE, height, CORNER.y + row * CELL_SIZE)
-}
-
-/// Level drawn cell by cell, each linked both ways to every neighbour within 1.5 m of its height.
-#[derive(Default)]
-pub(crate) struct FloorPlan {
-  cells: Vec<WalkableCell>,
-  /// Two cells' places in `cells` with no link from the first to the second.
-  walls: BTreeSet<(usize, usize)>,
-  /// Links between cells no step joins.
-  extra: BTreeSet<(usize, usize)>,
-}
-
-impl FloorPlan {
-  /// Creates a plan of one floor, its cells where `get_height` returns a height.
-  pub(crate) fn new(columns: u32, rows: u32, get_height: impl Fn(u32, u32) -> Option<f32>) -> Self {
-    let mut plan: Self = Self::default();
-
-    plan.add_floor(columns, rows, get_height);
-
-    plan
-  }
-
-  /// Adds another floor.
-  pub(crate) fn add_floor(&mut self, columns: u32, rows: u32, get_height: impl Fn(u32, u32) -> Option<f32>) {
-    for row in 0..rows {
-      for column in 0..columns {
-        if let Some(height) = get_height(column, row) {
-          self.cells.push(WalkableCell {
-            column,
-            row,
-            height,
-            links: [WalkableCell::NO_LINK; 4],
-          });
-        }
-      }
-    }
-  }
-
-  /// Unlinks two neighbouring cells, both ways.
-  pub(crate) fn add_wall(&mut self, a: (u32, u32), b: (u32, u32)) {
-    let (a, b) = (self.find(a), self.find(b));
-
-    self.walls.extend([(a, b), (b, a)]);
-  }
-
-  /// Links one cell to its neighbour, whatever their heights.
-  pub(crate) fn add_link(&mut self, from: (u32, u32), to: (u32, u32)) {
-    self.extra.insert((self.find(from), self.find(to)));
-  }
-
-  /// Returns the level's cells, sorted and linked.
-  pub(crate) fn create_heightfield(&self) -> WalkableHeightfield {
-    let mut order: Vec<usize> = (0..self.cells.len()).collect();
-
-    order.sort_by_key(|cell| (self.cells[*cell].row, self.cells[*cell].column));
-
-    let cells: Vec<WalkableCell> = order
-      .iter()
-      .map(|from| WalkableCell {
-        links: std::array::from_fn(|direction| {
-          let (columns, rows) = WalkableCell::DIRECTIONS[direction];
-          let cell: &WalkableCell = &self.cells[*from];
-          let beside = (
-            cell.row.wrapping_add_signed(rows),
-            cell.column.wrapping_add_signed(columns),
-          );
-          let first: usize = order.partition_point(|to| (self.cells[*to].row, self.cells[*to].column) < beside);
-          let place = order[first..]
-            .iter()
-            .take_while(|to| (self.cells[**to].row, self.cells[**to].column) == beside)
-            .position(|to| self.is_linked(*from, *to, direction));
-
-          place.map_or(WalkableCell::NO_LINK, |place| (first + place) as u32)
-        }),
-        ..self.cells[*from]
-      })
-      .collect();
-
-    WalkableHeightfield::new(CORNER, CELL_SIZE, cells).unwrap()
-  }
-
-  /// Returns the level's cells and their mesh.
-  pub(crate) fn build(&self) -> (WalkableHeightfield, NavigationMesh) {
-    let heightfield: WalkableHeightfield = self.create_heightfield();
-    let mesh: NavigationMesh = NavigationMeshBuilder::build(&heightfield).unwrap();
-
-    (heightfield, mesh)
-  }
-
-  fn find(&self, (column, row): (u32, u32)) -> usize {
-    self
-      .cells
-      .iter()
-      .position(|cell| (cell.column, cell.row) == (column, row))
-      .unwrap()
-  }
-
-  fn is_linked(&self, from: usize, to: usize, direction: usize) -> bool {
-    let (a, b) = (&self.cells[from], &self.cells[to]);
-    let (columns, rows) = WalkableCell::DIRECTIONS[direction];
-    let is_neighbour: bool =
-      a.column.checked_add_signed(columns) == Some(b.column) && a.row.checked_add_signed(rows) == Some(b.row);
-
-    is_neighbour
-      && !self.walls.contains(&(from, to))
-      && (self.extra.contains(&(from, to)) || (a.height - b.height).abs() <= 1.5)
-  }
+  Vec3::new(
+    FloorPlan::CORNER.x + column * FloorPlan::CELL_SIZE,
+    height,
+    FloorPlan::CORNER.y + row * FloorPlan::CELL_SIZE,
+  )
 }
 
 /// Questions tests ask of a mesh.
@@ -159,7 +48,7 @@ impl MeshProbe<'_> {
 
     locate(from)
       .zip(locate(to))
-      .is_some_and(|(from, to)| self.mesh.is_way_clear(from, to))
+      .is_some_and(|(from, to)| self.mesh.is_way_clear(from, to.position))
   }
 
   /// Returns the pairs of covered cells side by side a walk between which is open without a step, or shut with one.
@@ -202,6 +91,6 @@ impl MeshProbe<'_> {
       .map(|id| self.mesh.get_polygon(id).get_area())
       .sum();
 
-    area / (CELL_SIZE * CELL_SIZE)
+    area / (FloorPlan::CELL_SIZE * FloorPlan::CELL_SIZE)
   }
 }

@@ -4,15 +4,14 @@ use xrf_collections::BTreeMap;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_world::{Online, Store};
+use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::NavigationMesh;
 
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slot::FormationSlot;
 use crate::formation::formation_type::FormationType;
 use crate::goal::move_goal::MoveGoal;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
-use crate::navigation::navigation_grid::NavigationGrid;
-use crate::navigation::navigation_location::NavigationLocation;
-use crate::navigation::navigation_raycast::NavigationRaycast;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::state::navigation_stores::NavigationStores;
 
@@ -33,8 +32,8 @@ impl FormationSlots {
   /// the catch-up distance. A follower whose commander has no route any more loses its slot: it was stopped, finished,
   /// died, went offline or was released.
   ///
-  /// Slots lie on the ground of `navigation_grid`. On a level without one no follower is sent.
-  pub fn step(time: &LoopTime, context: FormationContext<'_>, navigation_grid: Option<&NavigationGrid>) {
+  /// Slots lie on the ground of `navigation_mesh`. On a level without one no follower is sent.
+  pub fn step(time: &LoopTime, context: FormationContext<'_>, navigation_mesh: Option<&NavigationMesh>) {
     let FormationContext {
       config,
       stores,
@@ -76,19 +75,14 @@ impl FormationSlots {
         Self::find_settings(&config.locomotion, objects, id).map(|settings| settings.max_run_speed);
 
       // The slot is walked to from the commander, so one past a wall or a ledge ends this side of it.
-      let ground: Option<NavigationLocation> = navigation_grid
-        .and_then(|grid| {
-          grid.raycast(
-            commander.position,
-            commander.level_vertex,
-            offset.get_position(&commander),
-          )
-        })
-        .map(|walk: NavigationRaycast| walk.location);
+      let position: Option<Vec3> = navigation_mesh.and_then(|mesh| {
+        let ground = mesh.find_standing(commander.position)?;
 
-      slot.goal = ground.map(|ground| MoveGoal {
-        position: ground.position,
-        level_vertex: Some(ground.level_vertex),
+        Some(mesh.raycast(ground, offset.get_position(&commander)).location.position)
+      });
+
+      slot.goal = position.map(|position| MoveGoal {
+        position,
         speed: run.filter(|_| is_far_behind).unwrap_or(lead),
         acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
         is_stop: true,

@@ -22,10 +22,10 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
   let started: GameState = state();
   let place: ObjectPlace = started.world.objects.get_place(player_id()).expect("a place");
 
-  // The graph has no vertex and the level no AI map, so the place names neither.
+  // The graph has no vertex and the level no AI map, so the place names no vertex.
   assert_near(place.position, started.get_player_body().expect("a body").get_feet());
   assert_eq!(place.level, Some(LEVEL));
-  assert_eq!((place.game_vertex, place.level_vertex), (None, None));
+  assert_eq!(place.game_vertex, None);
   assert_eq!(
     travel_state()
       .world

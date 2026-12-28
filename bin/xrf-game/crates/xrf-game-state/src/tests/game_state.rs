@@ -8,16 +8,16 @@ use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
 use xrf_game_graph::GraphVertexId;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, LoopSession, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementError, MovementInput, WalkMode, WalkStance};
-use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{
   ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports, ObjectVisual, TeleportCause,
   TeleportKind,
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::NavigationMesh;
 
 use crate::fixtures::fixture_states::{
-  ARRIVAL, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, latest_frame, navigation_grid, next_level,
+  ARRIVAL, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, ground_mesh, holds_player, latest_frame, next_level,
   player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
   world_command,
 };
@@ -497,10 +497,10 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   let objects: &ObjectRegistry = &state.world.objects;
   let place: ObjectPlace = objects.get_place(player_id()).expect("a place");
 
-  // On the arrival vertex's level point, with zero angles. No ground is found on a level without an AI map.
+  // On the arrival vertex's level point, with zero angles.
   assert_eq!(
-    (place.level, place.game_vertex, place.level_vertex),
-    (Some(NEXT_LEVEL), Some(GraphVertexId::of_index(1)), None)
+    (place.level, place.game_vertex),
+    (Some(NEXT_LEVEL), Some(GraphVertexId::of_index(1)))
   );
   assert_eq!(place.direction, Vec3::ZERO);
   assert!(holds_player(objects, NEXT_LEVEL));
@@ -714,27 +714,27 @@ fn refuses_a_level_the_graph_leads_to_no_vertex_of_keeping_the_level_played() {
 }
 
 #[test]
-fn replaces_the_navigation_grid_with_the_level() {
+fn replaces_the_navigation_mesh_with_the_level() {
   let mut game: GameState = travel_state();
 
-  game.level.navigation_grid = Some(navigation_grid(0));
+  game.level.navigation_mesh = Some(ground_mesh(0.0));
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
-  let enter = |navigation_grid: Option<NavigationGrid>| {
+  let enter = |navigation_mesh: Option<Arc<NavigationMesh>>| {
     world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
       Some(NEXT_LEVEL),
-      navigation_grid,
+      navigation_mesh,
     ))))
   };
 
-  stepper.step([enter(Some(navigation_grid(500)))]).expect("a step");
+  stepper.step([enter(Some(ground_mesh(0.5)))]).expect("a step");
 
-  assert_eq!(stepper.get_state().level.navigation_grid, Some(navigation_grid(500)));
+  assert_eq!(stepper.get_state().level.navigation_mesh, Some(ground_mesh(0.5)));
 
   stepper.step([enter(None)]).expect("a step");
 
   assert_eq!(
-    stepper.get_state().level.navigation_grid,
+    stepper.get_state().level.navigation_mesh,
     None,
     "a level without a map keeps none"
   );

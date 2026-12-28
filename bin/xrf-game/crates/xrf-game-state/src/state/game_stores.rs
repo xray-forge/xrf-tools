@@ -13,7 +13,7 @@ use xrf_game_inventory::InventoryStores;
 use xrf_game_loop::LoopSystem;
 use xrf_game_movement::{CharacterBody, Knockdown, MovementCamera, MovementMode, Mover};
 use xrf_game_navigation::NavigationStores;
-use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry};
 use xrf_game_script::ScriptStores;
 use xrf_game_serialization::StateSerialize;
 use xrf_game_sound::LastStepSound;
@@ -21,6 +21,7 @@ use xrf_game_vitals::Stamina;
 use xrf_game_volumes::VolumeOccupants;
 use xrf_game_weapons::{WeaponHolder, WeaponStores};
 use xrf_game_world::{Online, Persistent, RowMut, Store};
+use xrf_navigation_mesh::NavigationMesh;
 
 /// Per-object stores of the game beside the registry, grouped by domain.
 #[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
@@ -31,8 +32,8 @@ pub struct GameStores {
   pub requests: Store<CreatureRequests, Online>,
   /// Movers of all online creatures, including the player.
   pub movers: Store<Mover, Online>,
-  /// Bodies of creatures moved by keys, in the physics world while on foot: only the player's, as others walk on the AI
-  /// map.
+  /// Bodies of creatures moved by keys, in the physics world while on foot: only the player's, as others walk on the
+  /// navigation mesh.
   pub character_bodies: Store<CharacterBody, Online>,
   /// Bodies off their feet: the living until they get up or go offline, and the dead while they lie.
   pub knockdowns: Store<Knockdown, Persistent>,
@@ -76,6 +77,9 @@ pub struct GameStores {
 }
 
 impl GameStores {
+  /// Metres beside a creature that comes online within which it is put on the ground, past the ring of a large squad.
+  const PLACING_REACH: f32 = 4.0;
+
   /// Creates the stores of a new game with only its `player`: moving in `mode`, its eye at `camera` and its heading
   /// from it, with full stamina, as a firearm holder with a view.
   pub(crate) fn of_player(player: ObjectId, camera: MovementCamera, mode: MovementMode) -> Self {
@@ -123,19 +127,46 @@ impl GameStores {
     taken
   }
 
-  /// Adds a mover on the AI map to each creature `lifecycle` brought online at `tick` without one. The player already
-  /// has one, and the dead stay down.
-  pub(crate) fn place_movers(&mut self, objects: &ObjectRegistry, lifecycle: &ObjectLifecycle, tick: u64) {
+  /// Adds a mover to each creature `lifecycle` brought online at `tick` without one, and puts it on the ground of
+  /// `mesh` beside it, as a camp or its squad's ring may lie off that ground. The player already has one, and the dead
+  /// stay down where they lie.
+  pub(crate) fn place_movers(
+    &mut self,
+    objects: &mut ObjectRegistry,
+    mesh: Option<&NavigationMesh>,
+    lifecycle: &ObjectLifecycle,
+    tick: u64,
+  ) {
     for id in lifecycle.get_online() {
       if objects.get_creatures().contains(*id) && !self.movers.contains(*id) {
         let mode: MovementMode = if self.knockdowns.contains(*id) {
           MovementMode::Down
         } else {
+          Self::place_on_ground(objects, mesh, *id);
+
           MovementMode::NavWalk
         };
 
         self.movers.insert(*id, Mover::new(mode), tick);
       }
+    }
+  }
+
+  /// Moves creature `id` to the ground of `mesh` nearest to it, or leaves it where it is without any within
+  /// [`Self::PLACING_REACH`].
+  fn place_on_ground(objects: &mut ObjectRegistry, mesh: Option<&NavigationMesh>, id: ObjectId) {
+    let Some(place) = objects.get_place(id) else {
+      return;
+    };
+
+    if let Some(ground) = mesh.and_then(|mesh| mesh.find_landing(place.position, Self::PLACING_REACH)) {
+      objects.move_to(
+        id,
+        ObjectPlace {
+          position: ground.position,
+          ..place
+        },
+      );
     }
   }
 

@@ -301,7 +301,6 @@ fn drop_lets_the_item_go_where_asked() {
     direction: Vec3::ZERO,
     level: Some(0),
     game_vertex: Some(GraphVertexId::of_index(0)),
-    level_vertex: Some(0),
   };
 
   inventory.edit().take(&mut registry, owner, rifle).expect("taken");

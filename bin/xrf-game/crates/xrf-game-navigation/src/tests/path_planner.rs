@@ -1,18 +1,18 @@
 use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::NavigationMesh;
 
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_source::MoveSource;
 use crate::goal::move_status::MoveStatus;
-use crate::navigation::navigation_grid::NavigationGrid;
 use crate::path::leg_request::LegRequest;
 use crate::path::path_follower::PathFollower;
 use crate::planning::path_context::PathContext;
 use crate::planning::path_planner::PathPlanner;
 use crate::planning::path_planner_stats::PathPlannerStats;
 use crate::planning::path_request::PathRequest;
-use crate::tests::fixtures::{LEVEL, World, create, create_field, drawn_grid, goal_on};
+use crate::tests::fixtures::{LEVEL, World, create, create_field, draw_ground, walk_to};
 
 fn dog(world: &mut World, position: Vec3) -> ObjectId {
   create(&mut world.objects, "dog", ClsId::SmDogS, position, LEVEL)
@@ -32,13 +32,15 @@ fn list_waiting(world: &World, dogs: &[ObjectId]) -> Vec<ObjectId> {
     .collect()
 }
 
-/// A search from one side of the hall to the other expands most of its nodes.
+/// A search from one side of the hall to the other, between its pillars, expands most of its portals.
 fn create_crowd(count: usize) -> (World, Vec<PathRequest>) {
-  let grid: NavigationGrid = create_field(Vec3::ZERO, 96, 60, |column, row| {
-    (column != 40 || row > 57).then_some(0)
+  let mesh: NavigationMesh = create_field(Vec3::ZERO, 96, 60, |column, row| {
+    (column != 40 || row > 57)
+      .then_some(0.0)
+      .filter(|_| column % 3 != 1 || row % 3 != 1)
   });
-  let goal: MoveGoal = goal_on(&grid, Vec3::new(60.0, 0.0, 2.0), 1.0);
-  let mut world: World = World::on(grid);
+  let goal: MoveGoal = walk_to(Vec3::new(60.0, 0.0, 2.0), 1.0);
+  let mut world: World = World::on(mesh);
   let requests: Vec<PathRequest> = (0..count)
     .map(|index| PathRequest {
       id: dog(&mut world, Vec3::new(20.0, 0.0, 2.0 + index as f32)),
@@ -51,7 +53,7 @@ fn create_crowd(count: usize) -> (World, Vec<PathRequest>) {
 }
 
 #[test]
-fn searches_a_budget_of_nodes_a_tick_and_everybody_in_the_end() {
+fn searches_a_budget_a_tick_and_everybody_in_the_end() {
   let (mut world, requests) = create_crowd(12);
   let ids: Vec<ObjectId> = requests.iter().map(|request| request.id).collect();
   let mut waiting: Vec<ObjectId> = ids.clone();
@@ -137,9 +139,9 @@ fn searches_a_stronger_source_first_then_the_longest_waiting() {
 
 #[test]
 fn stops_beside_whoever_stands_on_its_goal_and_goes_on_once_they_leave() {
-  let grid: NavigationGrid = drawn_grid(&["..........", "..........", ".........."]);
-  let goal: MoveGoal = goal_on(&grid, Vec3::new(8.0, 0.0, 1.0), 1.0);
-  let mut world: World = World::on(grid);
+  let mesh: NavigationMesh = draw_ground(&["..........", "..........", ".........."]);
+  let goal: MoveGoal = walk_to(Vec3::new(8.0, 0.0, 1.0), 1.0);
+  let mut world: World = World::on(mesh);
   let standing: ObjectId = dog(&mut world, goal.position);
   let walking: ObjectId = dog(&mut world, Vec3::new(1.0, 0.0, 1.0));
   let status = |world: &World| world.stores.paths.get(walking).map(|path| path.status);
@@ -159,7 +161,6 @@ fn stops_beside_whoever_stands_on_its_goal_and_goes_on_once_they_leave() {
     standing,
     ObjectPlace {
       position: Vec3::new(0.0, 0.0, 2.0),
-      level_vertex: None,
       ..place
     },
     TeleportCause::Pose,
@@ -175,9 +176,9 @@ fn stops_beside_whoever_stands_on_its_goal_and_goes_on_once_they_leave() {
 
 #[test]
 fn takes_a_way_again_from_where_its_creature_was_put() {
-  let grid: NavigationGrid = drawn_grid(&["....#....", "....#....", "....#....", "........."]);
-  let goal: MoveGoal = goal_on(&grid, Vec3::new(8.0, 0.0, 0.0), 1.0);
-  let mut world: World = World::on(grid);
+  let mesh: NavigationMesh = draw_ground(&["....#....", "....#....", "....#....", "........."]);
+  let goal: MoveGoal = walk_to(Vec3::new(8.0, 0.0, 0.0), 1.0);
+  let mut world: World = World::on(mesh);
   let id: ObjectId = dog(&mut world, Vec3::new(6.0, 0.0, 2.0));
 
   world.send(id, goal);
@@ -188,7 +189,6 @@ fn takes_a_way_again_from_where_its_creature_was_put() {
     id,
     ObjectPlace {
       position: Vec3::ZERO,
-      level_vertex: None,
       ..place
     },
     TeleportCause::Pose,
@@ -202,7 +202,7 @@ fn takes_a_way_again_from_where_its_creature_was_put() {
 }
 
 #[test]
-fn fails_everybody_on_a_level_without_a_grid() {
+fn fails_everybody_on_a_level_without_a_mesh() {
   let (mut world, requests) = create_crowd(1);
   let PathRequest { id, goal, .. } = requests[0];
 
@@ -212,8 +212,7 @@ fn fails_everybody_on_a_level_without_a_grid() {
       requests: &requests,
       crowd: &world.crowd,
       paths: &mut world.stores.paths,
-      objects: &world.objects,
-      navigation_grid: None,
+      navigation_mesh: None,
     },
   );
 
@@ -222,14 +221,14 @@ fn fails_everybody_on_a_level_without_a_grid() {
 
 /// Sums the planning of `count` dogs that each walk 50 m round walls in a lane of their own.
 fn sum_walks(count: u16) -> PathPlannerStats {
-  let grid: NavigationGrid = create_field(Vec3::ZERO, 60, count * 8, |column, row| {
-    (column % 16 != 15 || row % 8 == column / 16 * 2).then_some(0)
+  let mesh: NavigationMesh = create_field(Vec3::ZERO, 60, u32::from(count) * 8, |column, row| {
+    (column % 16 != 15 || row % 8 == column / 16 * 2).then_some(0.0)
   });
-  let mut world: World = World::on(grid);
+  let mut world: World = World::on(mesh);
   let walkers: Vec<(ObjectId, MoveGoal)> = (0..count)
     .map(|index| {
       let along: f32 = f32::from(index * 8 + 4);
-      let goal: MoveGoal = goal_on(&world.grid, Vec3::new(54.0, 0.0, along), 3.0);
+      let goal: MoveGoal = walk_to(Vec3::new(54.0, 0.0, along), 3.0);
 
       (dog(&mut world, Vec3::new(4.0, 0.0, along)), goal)
     })

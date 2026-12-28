@@ -147,7 +147,6 @@ fn weighs_only_the_current_level_and_what_nothing_holds_which_goes_with_its_hold
       direction: Vec3::ZERO,
       level: Some(OTHER_LEVEL),
       game_vertex: Some(GraphVertexId::of_index(0)),
-      level_vertex: Some(0),
     },
     TeleportCause::Pose,
   );

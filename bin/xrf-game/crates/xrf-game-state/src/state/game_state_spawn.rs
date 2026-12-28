@@ -1,6 +1,5 @@
 use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
-use xrf_game_navigation::NavigationLocation;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
@@ -13,7 +12,7 @@ impl GameState {
   /// Distance in metres from the player to a spawned creature, along the view.
   const SPAWN_AHEAD: f32 = 4.0;
 
-  /// Creates the monster or stalker of `command` online ahead of the player, on the AI map's ground where it reaches.
+  /// Creates the monster or stalker of `command` online ahead of the player, on the level's ground where it reaches.
   ///
   /// It is named and switched as X-Ray does for an object created by `alife():create`, then completed by
   /// [`Self::make_creature`] at full health. A stalker gets a character and supplies, which come online with it. Its
@@ -82,8 +81,7 @@ impl GameState {
   }
 
   /// Returns the place of a spawned creature: [`Self::SPAWN_AHEAD`] along the player's horizontal view, facing as a
-  /// created object does. It is on the AI map's ground, or at the player's height and vertices where the map does not
-  /// reach.
+  /// created object does. It is on the navigation mesh, or at the player's height where the mesh does not reach.
   fn find_spawn_place(&self) -> Result<ObjectPlace, GameSpawnError> {
     let standing: ObjectPlace = self
       .world
@@ -95,21 +93,15 @@ impl GameState {
       .map_or(Vec3::Z, |body| body.get_camera().get_forward())
       * Vec3::new(1.0, 0.0, 1.0);
     let ahead: Vec3 = standing.position + forward.normalize_or(Vec3::Z) * Self::SPAWN_AHEAD;
-    let ground: Option<NavigationLocation> = self
-      .level
-      .navigation_grid
-      .as_ref()
-      .and_then(|grid| grid.project_point(ahead, standing.level_vertex));
-
-    let (position, level_vertex): (Vec3, Option<u32>) = match ground {
-      Some(ground) => (ground.position, Some(ground.level_vertex)),
-      None => (ahead, standing.level_vertex),
-    };
 
     Ok(ObjectPlace {
-      position,
+      position: self
+        .level
+        .navigation_mesh
+        .as_ref()
+        .and_then(|mesh| mesh.find_ground(ahead, 0.0))
+        .map_or(ahead, |ground| ground.position),
       direction: Vec3::ZERO,
-      level_vertex,
       ..standing
     })
   }

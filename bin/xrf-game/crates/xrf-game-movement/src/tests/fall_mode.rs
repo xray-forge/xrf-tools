@@ -37,7 +37,7 @@ fn starts_on_the_levels_face_a_little_over_the_feet() {
   let physics: PhysicsWorld = floor();
   let find_start = |height: f32| FallMode::find_start(&physics, Vec3::new(1.0, height, 1.0)).expect("a start");
 
-  // The map may lie under the level's face, whose back lets a body through.
+  // The mesh may lie under the level's face, whose back lets a body through.
   assert!(find_start(-0.4).abs_diff_eq(Vec3::new(1.0, 0.0, 1.0), 1e-4));
   assert_eq!(find_start(0.3), Vec3::new(1.0, 0.3, 1.0));
   assert_eq!(find_start(-0.6), Vec3::new(1.0, -0.6, 1.0));

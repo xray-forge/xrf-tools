@@ -119,12 +119,7 @@ impl Knockdowns {
 
   /// Starts the rise of creature `id` at `stand` and drops the bodies that lay on it.
   fn begin_rise(context: &mut KnockdownContext<'_>, id: ObjectId, stand: Stand) -> XrfResult {
-    let Stand {
-      get_up,
-      feet,
-      level_vertex,
-      stance,
-    } = stand;
+    let Stand { get_up, feet, stance } = stand;
     let place: ObjectPlace = Movement::get_place(context.objects, id)?;
     let heading: MovementHeading = MovementHeading {
       yaw: get_up.yaw,
@@ -141,7 +136,6 @@ impl Knockdowns {
         } else {
           heading.turn_angles(place.direction)
         },
-        level_vertex: level_vertex.or(place.level_vertex),
         ..place
       },
     );
@@ -201,7 +195,7 @@ impl Knockdowns {
 
   /// Ends the rise of creature `id`, which nothing knocks down again for a while.
   ///
-  /// A body moved by keys walks on from there. Any other creature walks the AI map, or hops back to it when it stands
+  /// A body moved by keys walks on from there. Any other creature walks the mesh, or hops back to it when it stands
   /// off it.
   fn end_rise(context: &mut KnockdownContext<'_>, id: ObjectId) -> XrfResult {
     let feet: Vec3 = Movement::get_place(context.objects, id)?.position;
@@ -219,15 +213,15 @@ impl Knockdowns {
     }
 
     if let Some(mut mover) = context.movers.get_mut(id, context.time.tick) {
-      let is_on_map: bool = context.floor.is_none()
-        || Movement::find_landing(context.floor, feet)
-          .is_some_and(|node| (node.position.y - feet.y).abs() <= Movement::LANDING_STEP);
+      let is_on_mesh: bool = context.navigation_mesh.is_none()
+        || Movement::find_landing(context.navigation_mesh, feet)
+          .is_some_and(|floor| (floor.y - feet.y).abs() <= Movement::LANDING_STEP);
 
       mover.mode = Self::find_standing_mode(context.bodies, id);
       mover.velocity = Vec3::ZERO;
       mover.steady_until = context.time.tick + Self::count_ticks(context.time.step, steady);
 
-      if mover.mode == MovementMode::NavWalk && !is_on_map {
+      if mover.mode == MovementMode::NavWalk && !is_on_mesh {
         mover.mode = MovementMode::Falling;
         mover.fall = FallState {
           perch: Movement::PERCH_TIME,

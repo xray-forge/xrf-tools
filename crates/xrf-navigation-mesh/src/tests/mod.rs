@@ -8,4 +8,5 @@ mod navigation_mesh_state;
 mod path_search;
 mod straight_walk;
 mod string_puller;
+mod surface_move;
 mod walkable_heightfield;

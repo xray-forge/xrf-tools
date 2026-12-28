@@ -47,6 +47,7 @@ impl GameLoadParts for GamePresentationLoad {
         Arc::clone(tree.get_host()),
         host.get_audio().clone(),
       )
+      .without_ai_map()
     })
   }
 }

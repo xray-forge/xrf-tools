@@ -3,7 +3,7 @@
 pub struct GiveWayStats {
   /// Blocked creatures whose way was looked at.
   pub blocked: usize,
-  /// Nodes visited for places to stand aside.
+  /// Places visited in search of one to stand aside.
   pub visited: usize,
   /// Blocked creatures left for a later tick.
   pub waiting: usize,

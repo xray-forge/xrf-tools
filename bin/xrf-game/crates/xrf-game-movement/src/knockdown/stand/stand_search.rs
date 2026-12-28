@@ -3,10 +3,10 @@ use std::f32::consts::TAU;
 use xrf_error::XrfResult;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::NavigationMesh;
 use xrf_physics::{CharacterControllerSettings, RagdollShape, RigidBodyState};
 
-use crate::floor::nav_floor::NavFloor;
-use crate::floor::nav_floor_location::NavFloorLocation;
+use crate::floor::floor_search::FloorSearch;
 use crate::knockdown::knockdown_context::KnockdownContext;
 use crate::knockdown::knockdowns::Knockdowns;
 use crate::knockdown::stand::get_up::GetUp;
@@ -18,7 +18,7 @@ use crate::movement::Movement;
 pub(crate) struct StandSearch<'a, 'b> {
   context: &'a KnockdownContext<'b>,
   id: ObjectId,
-  /// Whether the creature is moved by keys, and so stands by the level's collision rather than the AI map.
+  /// Whether the creature is moved by keys, and so stands by the level's collision rather than the mesh.
   is_actor: bool,
   /// Character the creature stands as; `None` for one without a form, which needs no room.
   character: Option<CharacterControllerSettings>,
@@ -35,7 +35,7 @@ impl<'a, 'b> StandSearch<'a, 'b> {
   /// Number of directions searched around the body.
   const DIRECTIONS: u8 = 8;
 
-  /// Metres from the body within which a floor of the AI map is searched.
+  /// Metres from the body within which floor of the mesh is searched.
   const FLOOR_REACH: f32 = 1.5;
 
   /// Metres over the ground at which a character's room is tested, clear of a slope it may stand on.
@@ -121,25 +121,23 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     let stand: Stand = Stand {
       get_up: get_up.clone(),
       feet: mover.fall.left,
-      level_vertex: None,
       stance: WalkStance::Standing,
     };
 
     Ok(self.has_room(&stand)?.then_some(stand))
   }
 
-  /// Returns the stand on the nearest floor of the AI map with room, or where the creature lies without one.
+  /// Returns the stand on the nearest floor of the mesh with room, or where the creature lies without one.
   fn find_floor(&self, get_up: &GetUp) -> XrfResult<Stand> {
     let lain: Stand = self.stand_over(get_up, get_up.position, WalkStance::Standing)?;
-    let nodes: Vec<NavFloorLocation> = self.get_floor().map_or_else(Vec::new, |floor| {
-      floor.find_below(self.lowest + Vec3::Y * Movement::LANDING_STEP, Self::FLOOR_REACH)
+    let floors: Vec<Vec3> = self.get_mesh().map_or_else(Vec::new, |mesh| {
+      FloorSearch::list_below(mesh, self.lowest + Vec3::Y * Movement::LANDING_STEP, Self::FLOOR_REACH)
     });
 
-    for node in nodes {
+    for feet in floors {
       let stand: Stand = Stand {
         get_up: get_up.clone(),
-        feet: node.position,
-        level_vertex: Some(node.level_vertex),
+        feet,
         stance: WalkStance::Standing,
       };
 
@@ -170,8 +168,8 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     Ok(spots)
   }
 
-  /// Returns the stand by `get_up` in `stance` on the ground under `spot`, or on the AI map's floor when that is about
-  /// as high.
+  /// Returns the stand by `get_up` in `stance` on the ground under `spot`, or on the mesh's floor when that is about as
+  /// high.
   fn stand_over(&self, get_up: &GetUp, spot: Vec3, stance: WalkStance) -> XrfResult<Stand> {
     let ground: f32 = self
       .context
@@ -182,13 +180,12 @@ impl<'a, 'b> StandSearch<'a, 'b> {
       )?
       .unwrap_or(self.lowest.y);
     let ground: Vec3 = spot.with_y(ground);
-    let node: Option<NavFloorLocation> = Movement::find_landing(self.get_floor(), ground)
-      .filter(|node| (node.position.y - ground.y).abs() <= Movement::LANDING_STEP);
+    let floor: Option<Vec3> = Movement::find_landing(self.get_mesh(), ground)
+      .filter(|floor| (floor.y - ground.y).abs() <= Movement::LANDING_STEP);
 
     Ok(Stand {
       get_up: get_up.clone(),
-      feet: node.map_or(ground, |node| node.position),
-      level_vertex: node.map(|node| node.level_vertex),
+      feet: floor.unwrap_or(ground),
       stance,
     })
   }
@@ -230,8 +227,8 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     )
   }
 
-  /// Returns the AI map the creature walks on once up, or `None` for a body moved by keys or a level without a map.
-  fn get_floor(&self) -> Option<&'b dyn NavFloor> {
-    self.context.floor.filter(|_| !self.is_actor)
+  /// Returns the mesh the creature walks on once up, or `None` for a body moved by keys or a level without one.
+  fn get_mesh(&self) -> Option<&'b NavigationMesh> {
+    self.context.navigation_mesh.filter(|_| !self.is_actor)
   }
 }

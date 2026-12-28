@@ -157,7 +157,6 @@ impl GameState {
         physics,
         obstacles: Obstacles::default(),
         graph_level: start.graph_level,
-        navigation_grid: map.grid,
         navigation_mesh: map.mesh,
         crowd: Crowd::default(),
         identity: map.identity,

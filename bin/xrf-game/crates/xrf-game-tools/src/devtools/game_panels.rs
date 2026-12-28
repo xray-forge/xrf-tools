@@ -61,7 +61,7 @@ impl GamePanels {
   }
 
   /// Describes the tools' changes to the view, for notes beside measurements: `Drawing: squads, switch` and
-  /// `Debug view: ai_links`.
+  /// `Debug view: albedo`.
   ///
   /// Empty when the view is unchanged.
   pub(crate) fn describe_drawn(&self) -> Vec<String> {

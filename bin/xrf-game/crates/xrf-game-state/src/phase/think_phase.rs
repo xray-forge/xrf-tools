@@ -44,7 +44,7 @@ impl GameState {
           stores: &mut self.world.stores.navigation,
           objects: &self.world.objects,
         },
-        self.level.navigation_grid.as_ref(),
+        self.level.navigation_mesh.as_deref(),
       ),
       ThinkSystem::Crowd => {
         let GameWorld {
@@ -68,6 +68,7 @@ impl GameState {
             objects,
             config: &self.static_data.navigation,
             stores: &stores.navigation,
+            navigation_mesh: self.level.navigation_mesh.as_deref(),
           },
         );
       }
@@ -79,7 +80,7 @@ impl GameState {
             config: &self.static_data.navigation,
             stores: &mut self.world.stores.navigation,
             crowd: &self.level.crowd,
-            navigation_grid: self.level.navigation_grid.as_ref(),
+            navigation_mesh: self.level.navigation_mesh.as_deref(),
           },
         );
       }
@@ -135,9 +136,8 @@ impl GameState {
           PathContext {
             requests: &requests,
             paths: &mut self.world.stores.navigation.paths,
-            objects: &self.world.objects,
             crowd: &self.level.crowd,
-            navigation_grid: self.level.navigation_grid.as_ref(),
+            navigation_mesh: self.level.navigation_mesh.as_deref(),
           },
         );
       }
@@ -175,7 +175,7 @@ impl GameState {
       .map(|PathRequest { source, goal, .. }| MoveRequest::Go { source, goal })
   }
 
-  /// Returns every creature that moves by its own mind, on the AI map or off its feet, in id order.
+  /// Returns every creature that moves by its own mind, on the mesh or off its feet, in id order.
   fn find_thinkers(&self) -> Vec<ObjectId> {
     let GameStores {
       movers,
@@ -241,16 +241,21 @@ impl GameState {
         paths: &mut navigation.paths,
         objects: &self.world.objects,
         crowd: &self.level.crowd,
-        navigation_grid: self.level.navigation_grid.as_ref(),
+        navigation_mesh: self.level.navigation_mesh.as_deref(),
       },
     );
-    let Some(SteeringOutput { velocity, heading }) = steered.filter(|_| request.is_some() || focus.is_some()) else {
+    let Some(SteeringOutput {
+      velocity,
+      landing,
+      heading,
+    }) = steered.filter(|_| request.is_some() || focus.is_some())
+    else {
       intents.remove(creature);
 
       return;
     };
     let intent: CreatureIntent = CreatureIntent {
-      input: MoveInput::Velocity(velocity),
+      input: landing.map_or(MoveInput::Velocity(velocity), MoveInput::StepDown),
       heading,
       aim,
     };

@@ -26,12 +26,14 @@ xrf-game-objects = { workspace = true }
 xrf-game-serialization = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-math = { workspace = true }
+xrf-navigation-mesh = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
 xray-level = { workspace = true }
 xray-spawn = { workspace = true }
+xrf-navigation-mesh = { workspace = true, features = ["fixtures"] }
 
 [lints]
 workspace = true

@@ -35,7 +35,6 @@ fn route(point: u32, previous: Option<u32>, route_type: PatrolRouteType) -> Patr
 fn goal(position: Vec3, speed: f32) -> MoveGoal {
   MoveGoal {
     position,
-    level_vertex: None,
     speed,
     acceptance_radius: 0.1,
     is_stop: false,

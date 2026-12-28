@@ -15,7 +15,7 @@ use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
-use crate::tests::fixtures::{LEVEL, World, create, create_field, create_squad, ground_vertex};
+use crate::tests::fixtures::{LEVEL, World, create, create_field, create_squad};
 
 fn stalker(world: &mut World, x: f32) -> ObjectId {
   create(
@@ -43,7 +43,7 @@ fn get_speed(world: &World, id: ObjectId) -> Option<f32> {
   world.find_goal(id).map(|goal| goal.speed)
 }
 
-fn walk_to(position: Vec3) -> PatrolRoute {
+fn create_route(position: Vec3) -> PatrolRoute {
   PatrolRoute {
     patrol: Arc::from("by hand"),
     point: 0,
@@ -53,7 +53,6 @@ fn walk_to(position: Vec3) -> PatrolRoute {
       position,
       speed: 1.1,
       acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
-      level_vertex: Some(ground_vertex(position)),
       is_stop: true,
     },
   }
@@ -116,7 +115,6 @@ fn turns_a_slot_with_the_commanders_heading_as_get_facing_reads_it() {
       direction: ObjectPlace::get_facing(travel),
       level: Some(LEVEL),
       game_vertex: None,
-      level_vertex: None,
     })
   };
 
@@ -179,7 +177,7 @@ fn sends_a_follower_at_once_then_once_a_second() {
   world
     .stores
     .routes
-    .insert(commander, walk_to(Vec3::new(0.0, 0.0, 50.0)), world.time.tick);
+    .insert(commander, create_route(Vec3::new(0.0, 0.0, 50.0)), world.time.tick);
   FormationSlots::assign(
     commander,
     &[follower],
@@ -205,7 +203,6 @@ fn sends_a_follower_at_once_then_once_a_second() {
         direction: ObjectPlace::get_facing(Vec3::Z),
         level: Some(LEVEL),
         game_vertex: None,
-        level_vertex: None,
       })
   };
 
@@ -232,7 +229,7 @@ fn sends_a_follower_at_once_then_once_a_second() {
 fn keeps_a_slot_on_the_ground_that_leads_to_it_from_the_commander() {
   // A wall along z two metres behind a commander facing `+z`, with the last slots past it.
   let mut world: World = World::on(create_field(Vec3::new(-5.0, 0.0, -5.0), 11, 11, |_, row| {
-    (row != 3).then_some(0)
+    (row != 3).then_some(0.0)
   }));
   let commander: ObjectId = stalker(&mut world, 0.0);
   let followers: Vec<ObjectId> = (1..=4).map(|x| stalker(&mut world, x as f32)).collect();
@@ -241,7 +238,7 @@ fn keeps_a_slot_on_the_ground_that_leads_to_it_from_the_commander() {
   world
     .stores
     .routes
-    .insert(commander, walk_to(Vec3::new(0.0, 0.0, 5.0)), world.time.tick);
+    .insert(commander, create_route(Vec3::new(0.0, 0.0, 5.0)), world.time.tick);
   FormationSlots::assign(
     commander,
     &followers,

@@ -1,25 +1,25 @@
-use uuid::Uuid;
+use std::sync::Arc;
+
 use xray_gamemtl::GameMtlFile;
 use xray_level::fixtures::LevelCollisionFixture;
-use xray_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
-use xrf_game_navigation::NavigationGrid;
-use xrf_math::glam::Vec3;
-use xrf_math::{Aabb, Vector3d};
+use xray_level::{LevelCformFace, LevelCformGeometry};
+use xrf_math::glam::{Vec2, Vec3};
+use xrf_navigation_mesh::{NavigationMesh, NavigationMeshBuilder, WalkableCell, WalkableHeightfield};
 use xrf_physics::PhysicsLevel;
 
 /// Flat level 1.4 km a side, walled into yards of 45 m with a door through each wall.
 ///
-/// Its AI map has 4 million nodes, over twice the largest shipped one, and its floor 2 million faces.
+/// Its ground is of 4 million cells, over twice the largest shipped level's, and its floor of 2 million faces.
 pub(crate) struct CrowdLevel {
-  pub(crate) grid: NavigationGrid,
+  pub(crate) mesh: Arc<NavigationMesh>,
   pub(crate) physics: PhysicsLevel,
 }
 
 impl CrowdLevel {
-  /// Side of the AI map, in cells.
+  /// Side of the ground, in cells.
   pub(crate) const SIDE: u32 = 2_048;
 
-  /// Side of a cell in metres, as in every shipped map.
+  /// Side of a cell in metres, as in every shipped level.
   pub(crate) const CELL: f32 = 0.7;
 
   /// Side of a yard in cells, including the wall on its two lower sides.
@@ -32,13 +32,11 @@ impl CrowdLevel {
   const WALL: u32 = 2;
   const DOOR: u32 = 4;
 
-  const VERSION: LevelAiVersion = LevelAiVersion::CsCop;
-
   pub(crate) fn render() -> Self {
     let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
 
     Self {
-      grid: Self::render_grid(),
+      mesh: Arc::new(Self::render_mesh()),
       physics: PhysicsLevel::of_cform(&Self::render_floor(), &materials).expect("a level"),
     }
   }
@@ -89,61 +87,39 @@ impl CrowdLevel {
     LevelCformGeometry::new(floor.get_vertices().to_vec(), faces).expect("the floor's own vertices")
   }
 
-  fn render_grid() -> NavigationGrid {
-    let none: u32 = (1 << Self::VERSION.get_link_bits()) - 1;
+  fn render_mesh() -> NavigationMesh {
     let mut count: u32 = 0;
     let indices: Vec<u32> = (0..Self::SIDE * Self::SIDE)
       .map(|cell| {
-        if Self::is_open(cell / Self::SIDE, cell % Self::SIDE) {
+        if Self::is_open(cell % Self::SIDE, cell / Self::SIDE) {
           count += 1;
           count - 1
         } else {
-          none
+          WalkableCell::NO_LINK
         }
       })
       .collect();
-    let find = |column: u32, row: u32| indices[(column * Self::SIDE + row) as usize];
-    let plane: u16 = Vector3d::new(0.0, 1.0, 0.0).to_compressed_normal();
-    let nodes: Vec<LevelAiNode> = (0..Self::SIDE * Self::SIDE)
-      .map(|cell| (cell / Self::SIDE, cell % Self::SIDE))
-      .filter(|(column, row)| find(*column, *row) != none)
-      .map(|(column, row)| LevelAiNode {
-        links: [
-          if column > 0 { find(column - 1, row) } else { none },
-          if row + 1 < Self::SIDE {
-            find(column, row + 1)
-          } else {
-            none
-          },
-          if column + 1 < Self::SIDE {
-            find(column + 1, row)
-          } else {
-            none
-          },
-          if row > 0 { find(column, row - 1) } else { none },
-        ],
-        high_cover: [0; 4],
-        low_cover: [0; 4],
-        plane,
-        packed_xz: column * Self::SIDE + row,
-        packed_y: 0,
-        light: 0,
+    let find = |column: u32, row: u32| {
+      if column < Self::SIDE && row < Self::SIDE {
+        indices[(row * Self::SIDE + column) as usize]
+      } else {
+        WalkableCell::NO_LINK
+      }
+    };
+    let cells: Vec<WalkableCell> = (0..Self::SIDE * Self::SIDE)
+      .map(|cell| (cell % Self::SIDE, cell / Self::SIDE))
+      .filter(|(column, row)| find(*column, *row) != WalkableCell::NO_LINK)
+      .map(|(column, row)| WalkableCell {
+        column,
+        row,
+        height: 0.0,
+        links: WalkableCell::DIRECTIONS
+          .map(|(columns, rows)| find(column.wrapping_add_signed(columns), row.wrapping_add_signed(rows))),
       })
       .collect();
-    let extent: f32 = (Self::SIDE - 1) as f32 * Self::CELL;
-    let header: LevelAiHeader = LevelAiHeader {
-      version: Self::VERSION as u32,
-      count,
-      size: Self::CELL,
-      size_y: 40.0,
-      bounds: Aabb {
-        min: Vector3d::ZERO,
-        max: Vector3d::new(extent, 40.0, extent),
-      },
-      guid: Uuid::nil(),
-    };
-    let packed: LevelAiNodes = LevelAiNodes::from_nodes(Self::VERSION, &nodes).expect("the nodes pack");
+    let ground: WalkableHeightfield =
+      WalkableHeightfield::new(Vec2::splat(-Self::CELL / 2.0), Self::CELL, cells).expect("the ground's cells");
 
-    NavigationGrid::new(header, packed).expect("a grid")
+    NavigationMeshBuilder::build(&ground).expect("a mesh")
   }
 }

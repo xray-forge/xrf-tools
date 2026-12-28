@@ -1,18 +1,16 @@
 //! A creature's strongest source moves it through the whole tick, across a save and until its death.
 
 use xrf_game_behaviour::{CreatureMemory, HitReaction, Sense, Stimulus};
-use xrf_game_contract::{CreatureIntent, MovementAction};
-use xrf_game_movement::{MovementCamera, MovementMode, Mover};
-use xrf_game_navigation::{NavigationGrid, PathFollower};
+use xrf_game_contract::CreatureIntent;
+use xrf_game_movement::{MovementMode, Mover};
+use xrf_game_navigation::PathFollower;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_falls::fall_state;
-use crate::fixtures::fixture_states::{STEP, follow_patrol, patrol_state, player_id, press, walker_id, world_command};
+use crate::fixtures::fixture_states::{STEP, follow_patrol, patrol_state, player_id, walker_id, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
-use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
 const REACTION_TICKS: u64 = (HitReaction::DURATION.as_millis() / STEP.as_millis()) as u64;
@@ -222,70 +220,4 @@ fn a_creature_has_a_mover_while_it_is_online() {
     Some(MovementMode::Fly),
     "the player keeps its own"
   );
-}
-
-#[test]
-fn the_player_stands_on_the_node_under_it_and_off_the_map_keeps_the_one_it_left() {
-  let mut stepper: SyncTestStepper = SyncTestStepper::new(fall_state);
-  let mut stand_at = |position: Vec3| {
-    stepper.step([world_command(GameWorldCommand::Pose(MovementCamera::looking_at(
-      position,
-      position + Vec3::Z,
-    )))]);
-
-    let state: &GameState = stepper.get_state();
-    let place: ObjectPlace = state.world.objects.get_place(player_id()).expect("a place");
-    let under: Option<u32> = state
-      .level
-      .navigation_grid
-      .as_ref()
-      .and_then(|grid| grid.find_standing(place.position, None))
-      .map(|ground| ground.level_vertex);
-
-    (place.level_vertex, under)
-  };
-
-  let (near, near_under): (Option<u32>, Option<u32>) = stand_at(Vec3::new(0.0, 1.7, 30.0));
-  let (far, far_under): (Option<u32>, Option<u32>) = stand_at(Vec3::new(3.0, 1.7, 40.0));
-
-  assert!(near.is_some() && far.is_some() && near != far, "{near:?}, {far:?}");
-  assert_eq!((near, far), (near_under, far_under));
-  assert_eq!(stand_at(Vec3::new(100.0, 1.7, 40.0)), (far, None));
-}
-
-#[test]
-fn a_jumping_player_keeps_the_node_it_left_until_it_lands() {
-  let mut stepper: SyncTestStepper = SyncTestStepper::new(fall_state);
-  let read = |stepper: &SyncTestStepper| {
-    let state: &GameState = stepper.get_state();
-    let place: ObjectPlace = state.world.objects.get_place(player_id()).expect("a place");
-    let grid: &NavigationGrid = state.level.navigation_grid.as_ref().expect("a map");
-
-    (
-      place.level_vertex,
-      grid
-        .find_standing(place.position, None)
-        .map(|ground| ground.level_vertex),
-    )
-  };
-
-  stepper.step([press(MovementAction::Forward, true)]);
-  stepper.run([], 50);
-
-  let (left, _) = read(&stepper);
-
-  stepper.step([press(MovementAction::Up, true)]);
-  stepper.run([], 30);
-
-  let (jumping, under): (Option<u32>, Option<u32>) = read(&stepper);
-
-  assert_ne!(under, left, "it jumps past the node it left");
-  assert_eq!(jumping, left);
-
-  stepper.run([], 100);
-
-  let (landed, under): (Option<u32>, Option<u32>) = read(&stepper);
-
-  assert_ne!(landed, left);
-  assert_eq!(landed, under);
 }

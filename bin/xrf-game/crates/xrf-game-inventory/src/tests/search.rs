@@ -314,7 +314,6 @@ fn an_owner_with_an_eye_searches_only_within_reach() {
       direction: Vec3::ZERO,
       level: Some(0),
       game_vertex: Some(GraphVertexId::of_index(0)),
-      level_vertex: Some(0),
     };
 
     assert!(registry.teleport_to(holder, place, TeleportCause::Pose));
@@ -618,7 +617,6 @@ fn take_all_is_refused_for_a_holder_out_of_reach_closed_or_gone() {
       direction: Vec3::ZERO,
       level: Some(0),
       game_vertex: Some(GraphVertexId::of_index(0)),
-      level_vertex: Some(0),
     },
     TeleportCause::Pose,
   );

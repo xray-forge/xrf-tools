@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_contract::MovementInputState;
+use xrf_game_contract::{MoveInput, MovementInputState};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_game_world::{Online, Persistent, Store};
@@ -25,9 +25,9 @@ use crate::mover::Mover;
 
 /// Movement rules of creatures, which move each mover row as its controller asks.
 ///
-/// A creature flies or walks in the physics world by keys, or walks the level's AI map at a velocity and falls through
-/// the physics world once launched off it. The rules keep no state: a step reads the game's `MovementConfig` and writes
-/// the mover, its body, the physics world and the registry.
+/// A creature flies or walks in the physics world by keys, or walks the level's navigation mesh at a velocity and falls
+/// through the physics world once launched off it. The rules keep no state: a step reads the game's `MovementConfig`
+/// and writes the mover, its body, the physics world and the registry.
 ///
 /// The registry counts teleports of a record. A step makes one for a pose or a recovery, and the game for a new game or
 /// a level entry.
@@ -73,8 +73,8 @@ impl Movement {
       .is_some_and(|bounds| feet.y < bounds.min.y - Self::FALL_OUT_DEPTH)
   }
 
-  /// Walks the context's creature on the AI map at the requested velocity, moving its record when its place or heading
-  /// changes.
+  /// Walks the context's creature on the navigation mesh at the requested velocity, or puts it down from the ledge it
+  /// steps off, moving its record when its place or heading changes.
   fn step_nav_walk(
     time: &LoopTime,
     MovementContext {
@@ -82,21 +82,29 @@ impl Movement {
       mover,
       input,
       heading,
-      floor,
+      navigation_mesh,
       objects,
       ..
     }: MovementContext<'_>,
   ) -> XrfResult<()> {
     let place: ObjectPlace = Self::get_place(objects, id)?;
     let seconds: f32 = time.step.as_secs_f32();
-    let walked: ObjectPlace = NavWalkMode::walk(place, input.get_velocity() * seconds, floor);
-    let faced: ObjectPlace = ObjectPlace {
-      direction: heading.turn_angles(place.direction),
-      ..walked
-    };
+    let position: Vec3 = if let MoveInput::StepDown(landing) = input {
+      // It walks on below at the speed it came with.
+      *landing
+    } else {
+      let walked: Vec3 = NavWalkMode::walk(place.position, input.get_velocity() * seconds, navigation_mesh);
 
-    // Actual velocity, which the floor may have cut short.
-    mover.velocity = (walked.position - place.position) / seconds;
+      // Actual velocity, which a wall may have cut short.
+      mover.velocity = (walked - place.position) / seconds;
+
+      walked
+    };
+    let faced: ObjectPlace = ObjectPlace {
+      position,
+      direction: heading.turn_angles(place.direction),
+      ..place
+    };
 
     if faced != place {
       objects.move_to(id, faced);
@@ -124,7 +132,7 @@ impl Movement {
       character: _,
       physics,
       ladders,
-      floor,
+      navigation_mesh: _,
       objects,
       time_factor,
       events,
@@ -213,18 +221,8 @@ impl Movement {
     let teleport: Option<TeleportCause> = body.teleport.take();
     let feet: Vec3 = body.get_feet();
     let left: ObjectPlace = Self::get_place(objects, id)?;
-    // Only ground or a pose changes the node, as a jump could reach the floor above.
-    let is_placed: bool = teleport.is_some() || body.walk.is_on_ground();
-    // Movement does not track the graph vertex or the level, so the record keeps those the game teleported it to. Off
-    // the map it keeps the node it left.
-    let place: ObjectPlace = ObjectPlace {
-      position: feet,
-      level_vertex: floor
-        .filter(|_| is_placed)
-        .and_then(|floor| floor.find_standing(feet))
-        .map_or(left.level_vertex, |ground| Some(ground.level_vertex)),
-      ..left
-    };
+    // Movement does not track the graph vertex or the level, so the record keeps those the game teleported it to.
+    let place: ObjectPlace = ObjectPlace { position: feet, ..left };
 
     // todo: write the creature's facing into its record, in the spawn's angles, once a save or a system reads it.
     match teleport {

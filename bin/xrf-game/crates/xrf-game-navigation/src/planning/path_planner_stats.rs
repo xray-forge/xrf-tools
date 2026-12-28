@@ -3,7 +3,7 @@
 pub struct PathPlannerStats {
   /// Legs searched, those without a way included.
   pub searches: usize,
-  /// Nodes and regions the searches expanded.
+  /// Portals and clusters the searches expanded.
   pub expanded: usize,
   /// Creatures whose leg is left for a later tick.
   pub waiting: usize,

@@ -321,7 +321,7 @@ opt-level = 3
 [profile.release.package.xrf-game-navigation]
 opt-level = 3
 
-[profile.release.package.xray-level]
+[profile.release.package.xrf-navigation-mesh]
 opt-level = 3
 
 # The crates a level build's own CPU work runs in, at level 3 likewise: a whole level builds in about 0.8 of the time,

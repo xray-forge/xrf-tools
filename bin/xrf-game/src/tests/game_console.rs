@@ -167,13 +167,13 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 9 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
+  // draw's 9 kinds by 2, hud's 3 parts by 2, view debug's 29, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
   // bind's 34 actions, crash's 4 kinds, travel's and preload's 2 levels each, rules difficulty's 4, and the 50
   // verbs of the alife, camera, facts, inventory, log, logic, music, patrol, saves, settings, time, timings, weapon and
   // weather groups.
   assert_eq!(
     lines.len(),
-    18 + 6 + 32 + 22 + 2 + 5 * 2 + 34 + 4 + 2 * 2 + 4 + 50,
+    18 + 6 + 29 + 22 + 2 + 5 * 2 + 34 + 4 + 2 * 2 + 4 + 50,
     "{lines:?}"
   );
   // Those lines would crash the test.
@@ -222,9 +222,7 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
       "switch: on, off"
     ]
   );
-  assert!(
-    played.run("help view debug").lines[1].starts_with("view: off, ai_links, ai_high_cover, ai_low_cover, albedo,")
-  );
+  assert!(played.run("help view debug").lines[1].starts_with("view: off, albedo,"));
 
   assert_eq!(
     played.run("help audio.volumes.music").lines[1..],

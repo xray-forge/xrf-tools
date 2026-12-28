@@ -9,6 +9,8 @@ pub(crate) struct VelocityChoice<'a> {
   pub(crate) wanted: Vec3,
   /// Speed of the wanted velocity, the highest the creature takes.
   pub(crate) most_speed: f32,
+  /// Metres to the turn or goal the creature heads for.
+  pub(crate) turn_distance: f32,
   /// Last velocity of the creature, in the level's plane.
   pub(crate) travel: Vec3,
   pub(crate) is_impatient: bool,
@@ -48,7 +50,7 @@ impl VelocityChoice<'_> {
 
       let is_left = |velocity: Vec3| meeting.way.x * velocity.z - meeting.way.z * velocity.x > 0.0;
 
-      score += meeting.score(velocity, self.most_speed);
+      score += meeting.score(velocity, self);
 
       if is_passing && is_left(velocity) != is_left(travel) {
         score += Self::SIDE_WEIGHT;

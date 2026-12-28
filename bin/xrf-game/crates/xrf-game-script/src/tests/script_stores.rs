@@ -122,7 +122,6 @@ fn record() -> ObjectRecord {
     position: Vec3::ZERO,
     direction: Vec3::Z,
     game_vertex: None,
-    level_vertex: None,
     story_id: None,
     spawn_id: SpawnId(0),
     switching: ObjectSwitching::ByDistance,

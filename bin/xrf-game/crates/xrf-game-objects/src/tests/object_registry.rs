@@ -93,7 +93,6 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
       direction: Vec3::ZERO,
       level: Some(118),
       game_vertex: Some(GraphVertexId::of_index(40)),
-      level_vertex: Some(41),
     },
     TeleportCause::Pose
   ));
@@ -113,7 +112,6 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
       direction: Vec3::new(0.0, 1.5, 0.0),
       level: Some(118),
       game_vertex: Some(GraphVertexId::of_index(42)),
-      level_vertex: Some(43),
     }
   ));
   assert_eq!(
@@ -133,7 +131,6 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     direction: Vec3::ZERO,
     level: None,
     game_vertex: None,
-    level_vertex: None,
   };
 
   assert!(!registry.teleport_to(id(3), nowhere, TeleportCause::Pose));
@@ -159,7 +156,6 @@ fn counts_a_teleport_of_the_object_teleported_alone_and_a_move_nowhere() {
       direction: Vec3::Z,
       level: LEVEL,
       game_vertex: Some(GraphVertexId::of_index(1)),
-      level_vertex: Some(2),
     })
   );
 
@@ -240,7 +236,6 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
   let first: ObjectPlace = ObjectPlace {
     direction: Vec3::new(0.0, 1.0, 0.0),
     game_vertex: Some(GraphVertexId::of_index(7)),
-    level_vertex: Some(8),
     ..moved(&registry, 1, Vec3::new(3.0, 1.0, 4.0))
   };
 
@@ -699,7 +694,6 @@ fn creates_an_object_in_play_named_by_its_slot_of_no_spawn_entry_where_it_is_put
     direction: Vec3::new(0.0, 0.5, 0.0),
     level: LEVEL,
     game_vertex: Some(GraphVertexId::of_index(4)),
-    level_vertex: Some(5),
   };
   let created: ObjectId = registry
     .create_in_play("wpn_ak74", &ClsId::WpAk74, place)
@@ -714,7 +708,6 @@ fn creates_an_object_in_play_named_by_its_slot_of_no_spawn_entry_where_it_is_put
       position: place.position,
       direction: place.direction,
       game_vertex: Some(GraphVertexId::of_index(4)),
-      level_vertex: Some(5),
       story_id: None,
       spawn_id: SpawnId::NONE,
       switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(&ClsId::WpAk74), ObjectSwitching::CREATED_FLAGS),

@@ -92,12 +92,12 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "1d3483aae7edb5fd";
+const PINNED: &str = "cf087ca6b003255b";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
   tick 1d5ea25e
-  world.objects.records 7b14ae24
+  world.objects.records 95f6287f
   world.objects.creatures e754364a
   world.objects.ammo e754364a
   world.objects.items e754364a
@@ -344,7 +344,6 @@ fn moves_with_each_part_of_the_state() {
         physics: _,
         obstacles: _,
         graph_level: _,
-        navigation_grid: _,
         navigation_mesh: _,
         crowd: _,
         identity: _,
@@ -750,7 +749,6 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     let path: PathFollower = PathFollower {
       goal: MoveGoal {
         position: Vec3::X,
-        level_vertex: Some(0),
         speed: 1.0,
         acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
         is_stop: true,
@@ -770,7 +768,6 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     let give_way: GiveWay = GiveWay {
       goal: MoveGoal {
         position: Vec3::X,
-        level_vertex: None,
         speed: 1.0,
         acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
         is_stop: true,

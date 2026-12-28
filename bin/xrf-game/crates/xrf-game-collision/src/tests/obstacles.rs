@@ -69,7 +69,6 @@ impl Scene {
           position,
           direction: Vec3::ZERO,
           game_vertex: Some(GraphVertexId::of_index(0)),
-          level_vertex: Some(0),
           story_id: None,
           spawn_id: SpawnId::NONE,
           switching: ObjectSwitching::ByDistance,

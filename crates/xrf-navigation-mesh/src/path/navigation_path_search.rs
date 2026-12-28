@@ -1,5 +1,6 @@
 use xrf_math::glam::Vec2;
 
+use crate::mesh::navigation_link::NavigationLink;
 use crate::mesh::navigation_location::NavigationLocation;
 use crate::mesh::navigation_mesh::NavigationMesh;
 use crate::path::leg_goal::LegGoal;
@@ -120,20 +121,24 @@ impl<'a> NavigationPathSearch<'a> {
         }
         LegStep::Portal(index) => openings.push(space.get_opening(index)),
         LegStep::Drop(index) => {
-          let ledge: LegOpening = LegOpening::at(
-            LegSpace::flatten(self.mesh.links[index as usize].start),
-            openings.last().map_or(start.polygon, |opening| opening.polygon),
-          );
+          let drop: &NavigationLink = &self.mesh.links[index as usize];
+          // A drop leads from the middle of a cell to that of the next, and the ledge lies between.
+          let place: Vec2 = LegSpace::flatten(drop.start.midpoint(drop.end));
+          let ledge: LegOpening =
+            LegOpening::at(place, openings.last().map_or(start.polygon, |opening| opening.polygon));
+          let landing: NavigationLocation = self.mesh.locate_on(node.polygon, place);
 
           openings.push(ledge);
           self.pull_stretch(start.place, &openings, &mut turns);
-          turns.push(self.turn_at(ledge));
           turns.push(NavigationTurn {
-            is_drop: true,
-            ..self.turn_at(LegOpening::at(node.place, node.polygon))
+            landing: Some(landing),
+            ..self.turn_at(ledge)
           });
           openings.clear();
-          start = *node;
+          start = LegNode {
+            place: LegSpace::flatten(landing.position),
+            ..*node
+          };
         }
       }
     }
@@ -154,7 +159,7 @@ impl<'a> NavigationPathSearch<'a> {
   fn turn_at(&self, opening: LegOpening) -> NavigationTurn {
     NavigationTurn {
       location: self.mesh.locate_on(opening.polygon, opening.left),
-      is_drop: false,
+      landing: None,
     }
   }
 }

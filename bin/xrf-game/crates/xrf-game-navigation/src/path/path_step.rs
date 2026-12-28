@@ -11,5 +11,7 @@ pub(crate) struct PathStep {
   pub(crate) speed_limit: f32,
   /// Number of turns passed, from the first.
   pub(crate) passed: usize,
+  /// Ground under the ledge the creature has come to, the turn after those passed, which it takes once it steps down.
+  pub(crate) landing: Option<Vec3>,
   pub(crate) status: MoveStatus,
 }

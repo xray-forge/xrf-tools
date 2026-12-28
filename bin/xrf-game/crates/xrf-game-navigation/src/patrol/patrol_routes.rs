@@ -384,7 +384,6 @@ impl PatrolRoutes {
   fn create_goal(point: &GamePatrolPoint, speed: f32, is_stop: bool) -> MoveGoal {
     MoveGoal {
       position: point.position,
-      level_vertex: None,
       speed,
       acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
       is_stop,

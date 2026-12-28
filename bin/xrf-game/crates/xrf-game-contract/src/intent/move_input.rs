@@ -13,6 +13,9 @@ pub enum MoveInput {
   /// Velocity along the ground in engine space, in metres a second.
   #[state(tag = 1)]
   Velocity(Vec3),
+  /// Ground in engine space under a ledge the body stands on, which it steps down to.
+  #[state(tag = 2)]
+  StepDown(Vec3),
 }
 
 impl Default for MoveInput {
@@ -23,23 +26,23 @@ impl Default for MoveInput {
 }
 
 impl MoveInput {
-  /// Returns the keys held, or none for a velocity.
+  /// Returns the keys held, or none for a body moved without them.
   pub fn get_keys(&self) -> MovementInputState {
     match self {
       Self::Keys(keys) => *keys,
-      Self::Velocity(_) => MovementInputState::default(),
+      Self::Velocity(_) | Self::StepDown(_) => MovementInputState::default(),
     }
   }
 
-  /// Returns the velocity, or zero for keys, which only the body's rules turn into one.
+  /// Returns the velocity, or zero for a body asked for none, such as one moved by keys.
   pub fn get_velocity(&self) -> Vec3 {
     match self {
-      Self::Keys(_) => Vec3::ZERO,
+      Self::Keys(_) | Self::StepDown(_) => Vec3::ZERO,
       Self::Velocity(velocity) => *velocity,
     }
   }
 
-  /// Applies `kind` to the keys held, replacing a velocity with keys.
+  /// Applies `kind` to the keys held, replacing any other input with keys.
   pub fn apply(&mut self, kind: MovementInputKind) {
     let mut keys: MovementInputState = self.get_keys();
 

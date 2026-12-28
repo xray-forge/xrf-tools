@@ -1,4 +1,4 @@
-use xrf_game_inventory::{InventoryGround, InventoryWorld};
+use xrf_game_inventory::InventoryWorld;
 use xrf_game_movement::{CharacterBody, MovementCamera};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Online, Store};
@@ -32,7 +32,7 @@ impl InventoryWorld for GameInventoryWorld<'_> {
     from == to || matches!(self.level.physics.cast_solid_ray(from, to - from), Ok(None))
   }
 
-  fn find_ground(&self, point: Vec3) -> Option<InventoryGround> {
+  fn find_ground(&self, point: Vec3) -> Option<Vec3> {
     let depth: f32 = point.y - self.level.physics.get_level_bounds()?.min.y + Self::GROUND_MARGIN;
 
     if depth <= 0.0 {
@@ -45,16 +45,7 @@ impl InventoryWorld for GameInventoryWorld<'_> {
       .cast_solid_ray(point, Vec3::NEG_Y * depth)
       .ok()
       .flatten()?;
-    let position: Vec3 = point - Vec3::Y * fall;
 
-    Some(InventoryGround {
-      position,
-      level_vertex: self
-        .level
-        .navigation_grid
-        .as_ref()
-        .and_then(|grid| grid.find_standing(position, None))
-        .map(|ground| ground.level_vertex),
-    })
+    Some(point - Vec3::Y * fall)
   }
 }

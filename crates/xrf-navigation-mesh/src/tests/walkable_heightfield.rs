@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec2;
 
-use crate::tests::fixtures::{CELL_SIZE, CORNER};
+use crate::fixtures::FloorPlan;
 use crate::{WalkableCell, WalkableHeightfield};
 
 fn create_cell(column: u32, row: u32) -> WalkableCell {
@@ -13,7 +13,7 @@ fn create_cell(column: u32, row: u32) -> WalkableCell {
 }
 
 fn get_error(cells: Vec<WalkableCell>) -> String {
-  WalkableHeightfield::new(CORNER, CELL_SIZE, cells)
+  WalkableHeightfield::new(FloorPlan::CORNER, FloorPlan::CELL_SIZE, cells)
     .unwrap_err()
     .to_string()
 }
@@ -43,8 +43,8 @@ fn refuses_places_and_numbers_of_no_level() {
 
   assert!(get_error(vec![lost]).contains("outside any level"));
   assert!(get_error(vec![create_cell(WalkableHeightfield::MAX_SIDE, 0)]).contains("outside any level"));
-  assert!(WalkableHeightfield::new(CORNER, 0.0, vec![]).is_err());
-  assert!(WalkableHeightfield::new(Vec2::NAN, CELL_SIZE, vec![]).is_err());
+  assert!(WalkableHeightfield::new(FloorPlan::CORNER, 0.0, vec![]).is_err());
+  assert!(WalkableHeightfield::new(Vec2::NAN, FloorPlan::CELL_SIZE, vec![]).is_err());
 }
 
 #[test]
@@ -52,7 +52,8 @@ fn finds_the_cells_of_a_row() {
   let cells: Vec<WalkableCell> = [(1, 0), (4, 0), (4, 0), (0, 2), (9, 2)]
     .map(|(column, row)| create_cell(column, row))
     .to_vec();
-  let heightfield: WalkableHeightfield = WalkableHeightfield::new(CORNER, CELL_SIZE, cells).unwrap();
+  let heightfield: WalkableHeightfield =
+    WalkableHeightfield::new(FloorPlan::CORNER, FloorPlan::CELL_SIZE, cells).unwrap();
 
   assert_eq!((heightfield.get_columns(), heightfield.get_rows()), (10, 3));
   assert_eq!(heightfield.get_row(0, 2..5), 1..3);

@@ -36,7 +36,6 @@ pub use crate::item::item_use_ask::ItemUseAsk;
 pub use crate::item::item_uses::ItemUses;
 pub use crate::quick::quick_slot_change::QuickSlotChange;
 pub use crate::quick::quick_slots::QuickSlots;
-pub use crate::scene::inventory_ground::InventoryGround;
 pub use crate::scene::inventory_scene::InventoryScene;
 pub use crate::scene::inventory_scene_mut::InventorySceneMut;
 pub use crate::scene::inventory_world::InventoryWorld;

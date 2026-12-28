@@ -452,8 +452,7 @@ impl<'a> InventoryMut<'a> {
   /// an eye or facing a wall drops at its feet, so the item never lands behind the wall. Without ground below, the item
   /// stays at the height of the feet.
   ///
-  /// The item takes the owner's level and graph vertex, and its level vertex too where the AI map does not cover the
-  /// face.
+  /// The item takes the owner's level and graph vertex.
   fn find_drop_place(scene: InventoryScene<'_>, owner: ObjectId) -> Result<ObjectPlace, InventoryRefusal> {
     let InventoryScene { registry, world, .. } = scene;
     let standing: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
@@ -467,16 +466,11 @@ impl<'a> InventoryMut<'a> {
       None => standing.position + Vec3::Y * Self::DROP_HEIGHT,
     };
 
-    Ok(match world.find_ground(hand) {
-      Some(ground) => ObjectPlace {
-        position: ground.position,
-        level_vertex: ground.level_vertex.or(standing.level_vertex),
-        ..standing
-      },
-      None => ObjectPlace {
-        position: hand.with_y(standing.position.y),
-        ..standing
-      },
+    Ok(ObjectPlace {
+      position: world
+        .find_ground(hand)
+        .unwrap_or_else(|| hand.with_y(standing.position.y)),
+      ..standing
     })
   }
 

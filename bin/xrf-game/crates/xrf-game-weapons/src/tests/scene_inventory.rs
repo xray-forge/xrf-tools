@@ -54,7 +54,6 @@ impl HolderInventory for SceneInventory {
         position: place.position,
         direction: place.direction,
         game_vertex: place.game_vertex,
-        level_vertex: place.level_vertex,
         story_id: None,
         spawn_id: SpawnId::NONE,
         switching: ObjectSwitching::ByDistance,

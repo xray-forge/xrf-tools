@@ -1,6 +1,7 @@
 use xrf_math::glam::Vec3;
 
 use crate::avoidance::avoidance_context::AvoidanceContext;
+use crate::avoidance::velocity_choice::VelocityChoice;
 
 /// Neighbour a creature may meet, measured once for scoring every velocity against it.
 #[derive(Clone, Copy, Debug)]
@@ -58,9 +59,10 @@ impl PossibleMeeting {
       .collect()
   }
 
-  /// Scores how soon the creature meets the neighbour at `velocity`, while the neighbour keeps its own. `most_speed` is
-  /// the creature's highest speed.
-  pub(crate) fn score(&self, velocity: Vec3, most_speed: f32) -> f32 {
+  /// Scores how soon the creature of `choice` meets the neighbour at `velocity`, while the neighbour keeps its own.
+  ///
+  /// A meeting past the creature's next turn scores nothing, as it goes another way by then.
+  pub(crate) fn score(&self, velocity: Vec3, choice: &VelocityChoice<'_>) -> f32 {
     let closing: Vec3 = velocity - self.velocity;
     let approach: f32 = self.way.dot(closing);
 
@@ -69,7 +71,7 @@ impl PossibleMeeting {
     }
 
     if self.apart < 0.0 {
-      return Self::PRESSING_WEIGHT * self.weight * (approach / (self.distance * most_speed)).min(1.0);
+      return Self::PRESSING_WEIGHT * self.weight * (approach / (self.distance * choice.most_speed)).min(1.0);
     }
 
     // They touch where `speed * t^2 - 2 * approach * t + apart` is zero.
@@ -81,6 +83,10 @@ impl PossibleMeeting {
     }
 
     let time: f32 = (approach - root.sqrt()) / speed;
+
+    if velocity.length() * time > choice.turn_distance {
+      return 0.0;
+    }
 
     Self::MEETING_WEIGHT * self.weight * (Self::HORIZON - time).max(0.0)
   }

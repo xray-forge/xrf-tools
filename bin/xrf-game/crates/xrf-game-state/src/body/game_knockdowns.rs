@@ -2,7 +2,7 @@ use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
 use xrf_game_contract::Hit;
 use xrf_game_loop::LoopTime;
-use xrf_game_movement::{Knockback, KnockbackContext, Knockdown, KnockdownContext, Knockdowns, MoverEvent, NavFloor};
+use xrf_game_movement::{Knockback, KnockbackContext, Knockdown, KnockdownContext, Knockdowns, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
@@ -13,7 +13,6 @@ use crate::body::game_knockdown_bodies::GameKnockdownBodies;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::level::game_level_state::GameLevelState;
-use crate::state::level::game_nav_floor::GameNavFloor;
 
 /// State that movement's knockdowns borrow for a step.
 pub(crate) struct GameKnockdowns<'a> {
@@ -71,7 +70,6 @@ impl GameKnockdowns<'_> {
         },
       ..
     } = world;
-    let floor: Option<GameNavFloor<'_>> = level.navigation_grid.as_ref().map(|grid| GameNavFloor { grid });
     let is_player_down: bool = knockdowns
       .get(*player)
       .is_some_and(|down: &Knockdown| !down.is_rising());
@@ -96,7 +94,7 @@ impl GameKnockdowns<'_> {
         objects,
         physics: &mut level.physics,
         ragdolls: &ragdolls,
-        floor: floor.as_ref().map(|floor| floor as &dyn NavFloor),
+        navigation_mesh: level.navigation_mesh.as_deref(),
       },
       &ragdolls,
     )

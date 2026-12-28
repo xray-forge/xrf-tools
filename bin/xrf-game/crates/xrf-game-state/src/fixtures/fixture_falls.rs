@@ -15,7 +15,7 @@ use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Place of the player in [`fall_state`], within the AI map.
+/// Place of the player in [`fall_state`], within the mesh.
 pub const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
 
 /// Place of the walker, eight metres ahead of the player.
@@ -56,7 +56,6 @@ pub fn fall_state() -> GameState {
     walker_id(),
     ObjectPlace {
       position: WALKER,
-      level_vertex: None,
       ..place
     },
     TeleportCause::Pose,

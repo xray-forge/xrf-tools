@@ -1,6 +1,6 @@
 use xrf_hash::ContentKey;
 
-use crate::tests::fixtures::FloorPlan;
+use crate::fixtures::FloorPlan;
 use crate::{NavigationMesh, NavigationMeshBuilder};
 
 /// Bytes of the revision, the corner, the tiles' size and count, and the lengths of the lists.

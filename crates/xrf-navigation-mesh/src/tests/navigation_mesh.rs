@@ -1,6 +1,7 @@
 use xrf_math::glam::{Vec2, Vec3};
 
-use crate::tests::fixtures::{CELL_SIZE, FloorPlan, at};
+use crate::fixtures::FloorPlan;
+use crate::tests::fixtures::at;
 use crate::{NavigationMesh, NavigationPolygonId};
 
 #[test]
@@ -60,7 +61,7 @@ fn walls_are_the_outline_and_what_an_opening_leaves_of_an_edge() {
     mesh
       .get_polygon_ids()
       .flat_map(|id| mesh.get_polygon(id).find_walls())
-      .map(|[start, end]| start.distance(end) / CELL_SIZE)
+      .map(|[start, end]| start.distance(end) / FloorPlan::CELL_SIZE)
       .sum()
   };
   let mut plan: FloorPlan = FloorPlan::new(40, 4, |_, _| Some(0.0));

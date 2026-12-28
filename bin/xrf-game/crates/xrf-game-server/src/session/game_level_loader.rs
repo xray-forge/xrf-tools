@@ -1,12 +1,12 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use xray_level::{LevelAiFile, LevelAiNodes};
+use xray_level::LevelAiFile;
 use xrf_cache::DerivedData;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GraphLevel, WorldGraph};
-use xrf_game_navigation::{Crowd, NavigationGrid};
+use xrf_game_navigation::Crowd;
 use xrf_game_serialization::StateHasher;
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
 use xrf_game_volumes::{SpawnVolumes, VolumeIndex};
@@ -21,8 +21,8 @@ use crate::level::game_level::GameLevel;
 use crate::session::derived_navigation_mesh::DerivedNavigationMesh;
 use crate::session::derived_physics::DerivedPhysics;
 
-/// Reader of a level's simulated part: its physics world, navigation grid and mesh, ladders and volumes. Cheap to
-/// clone, so each reading thread takes its own.
+/// Reader of a level's simulated part: its physics world, navigation mesh, ladders and volumes. Cheap to clone, so
+/// each reading thread takes its own.
 #[derive(Clone)]
 pub(crate) struct GameLevelLoader {
   host: Arc<GameHost>,
@@ -89,7 +89,6 @@ impl GameLevelLoader {
       physics,
       obstacles: Obstacles::default(),
       graph_level: Some(level.id),
-      navigation_grid: map.grid,
       navigation_mesh: map.mesh,
       crowd: Crowd::default(),
       identity: map.identity,
@@ -143,18 +142,17 @@ impl GameLevelLoader {
     Ok(world)
   }
 
-  /// Reads the AI map of `level_name`: its navigation grid and mesh, and the level's identity, the hash of the map's
-  /// bytes. A level without a map has neither and identity 0.
+  /// Reads the AI map of `level_name`: the navigation mesh built from it, and the level's identity, the hash of the
+  /// map's bytes. A level without a map has no mesh and identity 0.
   ///
   /// # Errors
   ///
   /// Returns an error when the map is present but unreadable, or no mesh builds from it.
   pub(crate) fn read_map(host: &GameHost, level_name: &str) -> XrfResult<GameLevelMap> {
     let Some(bytes) = host.get_file_system().read_ai_map(level_name)? else {
-      log::info!("Navigation grid: '{level_name}' has no AI map, so its creatures stand");
+      log::info!("Navigation mesh: '{level_name}' has no AI map, so its creatures stand");
 
       return Ok(GameLevelMap {
-        grid: None,
         mesh: None,
         identity: 0,
       });
@@ -165,24 +163,11 @@ impl GameLevelLoader {
       hasher.write_bytes(&bytes);
       hasher.get_hash()
     };
-    let unread = |error: XrfError| {
+    let mesh: NavigationMesh = Self::read_navigation_mesh(host, level_name, &bytes).map_err(|error| {
       GameFileSystem::create_level_source(level_name).create_read_error(LevelAiFile::FILE_NAME, &error)
-    };
-    let mesh: NavigationMesh = Self::read_navigation_mesh(host, level_name, &bytes).map_err(unread)?;
-    let started: Instant = Instant::now();
-    let (file, nodes): (LevelAiFile, LevelAiNodes) = LevelAiFile::read_with_nodes_from_bytes(bytes).map_err(unread)?;
-    let grid: NavigationGrid = NavigationGrid::new(file.header, nodes).map_err(unread)?;
-
-    log::info!(
-      "Navigation grid: '{level_name}' has {} AI map nodes in {} regions, {:.1} MB kept, read in {:.1?}",
-      grid.get_node_count(),
-      grid.get_region_count(),
-      grid.get_size() as f64 / 1_048_576.0,
-      started.elapsed()
-    );
+    })?;
 
     Ok(GameLevelMap {
-      grid: Some(grid),
       mesh: Some(Arc::new(mesh)),
       identity,
     })

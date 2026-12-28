@@ -6,6 +6,7 @@ use crate::mesh::navigation_polygon::NavigationPolygon;
 use crate::mesh::navigation_polygon_id::NavigationPolygonId;
 use crate::mesh::navigation_portal::NavigationPortal;
 use crate::mesh::navigation_raycast::NavigationRaycast;
+use crate::path::polygon_crossing::PolygonCrossing;
 
 /// Straight walks over the ground.
 impl NavigationMesh {
@@ -18,121 +19,131 @@ impl NavigationMesh {
   ///
   /// Panics when `from` is of another mesh and past the last polygon of this one.
   pub fn raycast(&self, from: NavigationLocation, to: Vec3) -> NavigationRaycast {
-    StraightWalk::new(self, from, to).run(None)
+    StraightWalk::new(self, from, to).run()
   }
 
-  /// Returns whether a straight walk from `from` gets to `to` on its floor.
+  /// Returns whether a straight walk from `from` gets to `to`, on its floor.
   ///
   /// # Panics
   ///
   /// Panics when `from` is of another mesh and past the last polygon of this one.
-  pub fn is_way_clear(&self, from: NavigationLocation, to: NavigationLocation) -> bool {
-    !StraightWalk::new(self, from, to.position)
-      .run(Some(to.polygon))
-      .is_blocked
+  pub fn is_way_clear(&self, from: NavigationLocation, to: Vec3) -> bool {
+    self.raycast(from, to).is_at(to)
   }
 }
 
 /// Walk in a straight line from polygon to polygon.
-struct StraightWalk<'a> {
+pub(crate) struct StraightWalk<'a> {
   mesh: &'a NavigationMesh,
   start: Vec2,
   travel: Vec2,
   /// Polygons still to walk into, the best last. More than one lie ahead only where the line touches a corner.
   open: Vec<Crossing>,
-  /// Last place reached so far.
-  farthest: Crossing,
-  seen: Vec<NavigationPolygonId>,
+  /// Polygons walked into, in order.
+  walked: Vec<Crossing>,
 }
 
 impl<'a> StraightWalk<'a> {
   /// Metres beside an opening's end at which a line still passes it.
   const SLACK: f32 = 1e-3;
 
-  fn new(mesh: &'a NavigationMesh, from: NavigationLocation, to: Vec3) -> Self {
+  /// Creates the walk over `mesh` from `from` toward `to`.
+  pub(crate) fn new(mesh: &'a NavigationMesh, from: NavigationLocation, to: Vec3) -> Self {
     let start: Vec2 = Vec2::new(from.position.x, from.position.z);
-    let first: Crossing = Crossing {
-      polygon: from.polygon,
-      share: 0.0,
-      room: 0.0,
-    };
 
     Self {
       mesh,
       start,
       travel: Vec2::new(to.x, to.z) - start,
-      open: vec![first],
-      farthest: first,
-      seen: Vec::new(),
+      open: vec![Crossing {
+        polygon: from.polygon,
+        share: 0.0,
+        room: 0.0,
+        entry: None,
+      }],
+      walked: Vec::new(),
     }
   }
 
-  /// Walks to the end of the line, on polygon `goal` when given, or as far as it gets.
-  fn run(mut self, goal: Option<NavigationPolygonId>) -> NavigationRaycast {
+  /// Walks to the end of the line or as far as it gets.
+  pub(crate) fn run(&mut self) -> NavigationRaycast {
     let end: Vec2 = self.start + self.travel;
+    let mut farthest: Option<Crossing> = None;
 
     while let Some(crossing) = self.open.pop() {
-      if self.seen.contains(&crossing.polygon) {
+      if self.walked.iter().any(|walked| walked.polygon == crossing.polygon) {
         continue;
       }
 
       let polygon: NavigationPolygon<'_> = self.mesh.get_polygon(crossing.polygon);
 
-      self.seen.push(crossing.polygon);
+      self.walked.push(crossing);
 
       if polygon.get_distance(end) <= NavigationMesh::EDGE_MARGIN {
-        if goal.is_none_or(|goal| goal == crossing.polygon) {
-          return NavigationRaycast {
-            location: self.mesh.locate_on(crossing.polygon, end),
-            is_blocked: false,
-          };
-        }
-
-        self.open_round(polygon, end);
+        return NavigationRaycast {
+          location: self.mesh.locate_on(crossing.polygon, end),
+          is_blocked: false,
+        };
       }
 
       let share: f32 = polygon.find_exit(self.start, self.travel).max(crossing.share);
 
-      if share > self.farthest.share {
-        self.farthest = Crossing { share, ..crossing };
+      if farthest.is_none_or(|farthest| share > farthest.share) {
+        farthest = Some(Crossing { share, ..crossing });
       }
 
-      self.cross(polygon);
+      self.cross(crossing.polygon);
     }
 
+    let Crossing { polygon, share, .. } = farthest.unwrap_or(self.walked[0]);
+
     NavigationRaycast {
-      location: self.mesh.locate_on(
-        self.farthest.polygon,
-        self.start + self.travel * self.farthest.share.min(1.0),
-      ),
+      location: self.mesh.locate_on(polygon, self.start + self.travel * share.min(1.0)),
       is_blocked: true,
     }
   }
 
-  /// Opens the polygons past the portals of `polygon` that the line leaves through, the one with the most room last.
-  fn cross(&mut self, polygon: NavigationPolygon<'_>) {
-    let first: usize = self.open.len();
+  /// Returns how the walk crossed each polygon on its way to the end it got to, the last first.
+  pub(crate) fn list_crossings(&self) -> Vec<PolygonCrossing> {
+    let mut crossings: Vec<PolygonCrossing> = Vec::new();
+    let mut next: Option<&Crossing> = self.walked.last();
+    let mut to: Vec2 = self.start + self.travel;
+    let mut exit: Option<u32> = None;
 
-    for portal in polygon.get_portals() {
-      self.open.extend(self.pass(portal));
+    while let Some(crossing) = next {
+      let from: Vec2 = self.start + self.travel * crossing.share;
+
+      crossings.push(PolygonCrossing {
+        polygon: crossing.polygon,
+        from,
+        to,
+        portals: [crossing.entry.map(|entry| entry.portal), exit],
+      });
+      to = from;
+      exit = crossing.entry.map(|entry| entry.portal);
+      next = crossing.entry.map(|entry| &self.walked[entry.walked]);
+    }
+
+    crossings
+  }
+
+  /// Opens the polygons past the portals of the polygon last walked into, `id`, that the line leaves through, the one
+  /// with the most room last.
+  fn cross(&mut self, id: NavigationPolygonId) {
+    let first: usize = self.open.len();
+    let walked: usize = self.walked.len() - 1;
+    let portals: u32 = self.mesh.polygon_starts[id.get_index()].portal;
+
+    for (portal, index) in self.mesh.get_polygon(id).get_portals().iter().zip(portals..) {
+      let crossing: Option<Crossing> = self.pass(portal).map(|crossing| Crossing {
+        entry: Some(Entry { portal: index, walked }),
+        ..crossing
+      });
+
+      self.open.extend(crossing);
     }
 
     self.open[first..].sort_by(|a, b| a.room.total_cmp(&b.room));
-  }
-
-  /// Opens the polygons past the portals of `polygon` that `end`, where the line ends, lies on.
-  fn open_round(&mut self, polygon: NavigationPolygon<'_>, end: Vec2) {
-    let round = polygon
-      .get_portals()
-      .iter()
-      .filter(|portal| self.mesh.is_on_portal(portal, end))
-      .map(|portal| Crossing {
-        polygon: portal.polygon,
-        share: 1.0,
-        room: 0.0,
-      });
-
-    self.open.extend(round);
   }
 
   /// Returns where the line leaves through `portal` or begins to run along it, or `None` when it passes beside it or
@@ -166,6 +177,7 @@ impl<'a> StraightWalk<'a> {
       polygon: portal.polygon,
       share,
       room,
+      entry: None,
     })
   }
 }
@@ -178,4 +190,15 @@ struct Crossing {
   share: f32,
   /// Metres to the nearer end of the opening.
   room: f32,
+  /// Opening it came by, `None` where the walk begins.
+  entry: Option<Entry>,
+}
+
+/// Opening a line walks through.
+#[derive(Clone, Copy, Debug)]
+struct Entry {
+  /// Place of the portal in the mesh's list.
+  portal: u32,
+  /// Place of the polygon before it among those walked into.
+  walked: usize,
 }

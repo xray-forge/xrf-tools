@@ -1,11 +1,14 @@
+use std::sync::Arc;
+
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_loop::LoopState;
-use xrf_game_navigation::{NavigationGrid, PatrolCommand, PatrolRouteType};
-use xrf_game_objects::ObjectPlace;
+use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
+use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
+use xrf_navigation_mesh::NavigationMesh;
 
 use crate::fixtures::fixture_states::{
-  GRID_ROWS, PATROL, follow_patrol, navigation_grid, patrol_state, squad_id, squad_members, squad_state, walker_id,
+  PATROL, follow_patrol, ground_mesh, ground_mesh_over, patrol_state, squad_id, squad_members, squad_state, walker_id,
   world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
@@ -168,11 +171,11 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
 }
 
 /// Follows for three seconds.
-fn follow_on(navigation_grid: Option<NavigationGrid>) -> ObjectPlace {
+fn follow_on(navigation_mesh: Option<Arc<NavigationMesh>>) -> ObjectPlace {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut state: GameState = patrol_state();
 
-    state.level.navigation_grid = navigation_grid.clone();
+    state.level.navigation_mesh = navigation_mesh.clone();
 
     state
   });
@@ -183,7 +186,7 @@ fn follow_on(navigation_grid: Option<NavigationGrid>) -> ObjectPlace {
 
   assert_eq!(
     stepper.get_state().world.stores.navigation.routes.contains(walker_id()),
-    stepper.get_state().level.navigation_grid.is_some(),
+    stepper.get_state().level.navigation_mesh.is_some(),
     "a walk that cannot be made ends"
   );
 
@@ -195,18 +198,53 @@ fn follow_on(navigation_grid: Option<NavigationGrid>) -> ObjectPlace {
     .expect("the walker's place")
 }
 
-/// The AI map gives a creature its ground and its node.
 #[test]
-fn walks_a_creature_on_the_levels_ai_map_and_stands_it_without_one() {
-  let walked: ObjectPlace = follow_on(Some(navigation_grid(250)));
+fn walks_a_creature_on_the_levels_mesh_and_stands_it_without_one() {
+  let walked: ObjectPlace = follow_on(Some(ground_mesh(0.25)));
   let start: Vec3 = Vec3::new(0.0, 0.0, 20.0);
 
   assert!(walked.position.distance(start) > 1.0, "{}", walked.position);
   assert!((walked.position.y - 0.25).abs() < 1e-4, "{}", walked.position);
-
-  let column: u32 = (walked.position.x + 5.0 + 0.5).floor() as u32;
-  let row: u32 = (walked.position.z - 15.0 + 0.5).floor() as u32;
-
-  assert_eq!(walked.level_vertex, Some(column * GRID_ROWS + row));
   assert_eq!(follow_on(None).position, start);
+}
+
+#[test]
+fn a_creature_that_comes_online_beside_the_ground_is_put_on_it_and_walks() {
+  let on_roof: ObjectId = ObjectId::of_index(3);
+  let roof: Vec3 = Vec3::new(0.0, 10.0, 30.0);
+  let (mut stepper, ()): (SyncTestStepper, ()) = SyncTestStepper::new_in_any_order(|| {
+    let mut state: GameState = patrol_state();
+
+    // No ground from z 44.5 to 47.5.
+    state.level.navigation_mesh = Some(ground_mesh_over(|_, row| (!(30..33).contains(&row)).then_some(0.0)));
+    state.world.objects.bring_online(on_roof, 0);
+
+    for (id, position) in [(walker_id(), Vec3::new(0.0, 0.5, 45.5)), (on_roof, roof)] {
+      let place: ObjectPlace = state.world.objects.get_place(id).expect("a place");
+
+      state.world.objects.move_to(id, ObjectPlace { position, ..place });
+    }
+
+    (state, ())
+  });
+
+  stepper.step([]);
+
+  let put: Vec3 = walker_at(&stepper);
+
+  assert!(put.abs_diff_eq(Vec3::new(0.0, 0.0, 44.5), 1e-3), "put at {put}");
+  assert_eq!(
+    stepper
+      .get_state()
+      .world
+      .objects
+      .get_place(on_roof)
+      .expect("a place")
+      .position,
+    roof
+  );
+
+  stepper.run([world_command(GameWorldCommand::Patrol(follow_patrol()))], 200);
+
+  assert!(walker_at(&stepper).z < put.z - 1.0);
 }

@@ -12,11 +12,11 @@ pub enum MovementMode {
   #[state(tag = 1)]
   #[default]
   Walk,
-  /// Walking on the level's AI map, outside the physics world. No game starts its player in this mode.
+  /// Walking on the level's navigation mesh, outside the physics world. No game starts its player in this mode.
   #[state(tag = 2)]
   #[serde(skip)]
   NavWalk,
-  /// Falling through the physics world after a launch off the AI map, until the landing. No game starts its player in
+  /// Falling through the physics world after a launch off the mesh, until the landing. No game starts its player in
   /// this mode, as walking falls by itself.
   #[state(tag = 3)]
   #[serde(skip)]

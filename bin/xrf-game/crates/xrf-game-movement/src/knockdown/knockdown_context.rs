@@ -1,17 +1,17 @@
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_world::{Online, Persistent, Store};
+use xrf_navigation_mesh::NavigationMesh;
 use xrf_physics::PhysicsWorld;
 
 use crate::character_body::CharacterBody;
-use crate::floor::nav_floor::NavFloor;
 use crate::knockdown::knockdown_bodies::KnockdownBodies;
 use crate::knockdown::state::knockdown::Knockdown;
 use crate::movement_config::MovementConfig;
 use crate::mover::Mover;
 
 /// Inputs of the knockdown rules: the rows, movers and records of the bodies, the physics world they fall through and
-/// the AI map they get up onto.
+/// the navigation mesh they get up onto.
 pub struct KnockdownContext<'a> {
   pub time: LoopTime,
   pub config: &'a MovementConfig,
@@ -22,6 +22,6 @@ pub struct KnockdownContext<'a> {
   pub objects: &'a mut ObjectRegistry,
   pub physics: &'a mut PhysicsWorld,
   pub ragdolls: &'a dyn KnockdownBodies,
-  /// AI map of the level; `None` for a level without one.
-  pub floor: Option<&'a dyn NavFloor>,
+  /// Navigation mesh of the level; `None` for a level without one.
+  pub navigation_mesh: Option<&'a NavigationMesh>,
 }
