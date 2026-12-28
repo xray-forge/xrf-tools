@@ -84,6 +84,7 @@ fn create_device() -> RenderDeviceReport {
   RenderDeviceReport {
     backend: RenderBackend::Vulkan,
     adapter: String::from("Test GPU"),
+    driver: None,
     has_ray_queries: true,
     dlss: RenderDlssAvailability::Available,
     ray_reconstruction: RenderDlssAvailability::Unsupported,

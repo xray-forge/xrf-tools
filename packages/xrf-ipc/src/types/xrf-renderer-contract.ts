@@ -3643,6 +3643,8 @@ export type RenderDeviceReport = {
   backend: RenderBackend;
   /** Name of the GPU. */
   adapter: string;
+  /** Driver and its version as the API reports them, for example `NVIDIA 617.14`; `None` when it reports neither. */
+  driver: string | null;
   /** Whether it traces rays by hardware ray query, which traced reflections need. */
   hasRayQueries: boolean;
   /** Availability of DLSS super resolution. */

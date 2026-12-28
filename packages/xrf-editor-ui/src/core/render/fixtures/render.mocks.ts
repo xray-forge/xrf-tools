@@ -29,6 +29,7 @@ export function mockRenderDeviceReport(overrides: Partial<RenderDeviceReport> = 
     adapter: "Test GPU",
     backend: ERenderBackend.D3D12,
     dlss: ERenderDlssAvailability.AVAILABLE,
+    driver: null,
     hasRayQueries: true,
     rayReconstruction: ERenderDlssAvailability.AVAILABLE,
     ...overrides,

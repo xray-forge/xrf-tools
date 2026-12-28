@@ -12,6 +12,7 @@ impl GpuContext {
     RenderDeviceReport {
       backend: self.backend,
       adapter: self.adapter_name.clone(),
+      driver: self.driver.clone(),
       has_ray_queries: can_trace(&self.device),
       dlss,
       ray_reconstruction,

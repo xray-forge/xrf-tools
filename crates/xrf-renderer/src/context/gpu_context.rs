@@ -34,6 +34,8 @@ pub(crate) struct GpuContext {
   pub backend: RenderBackend,
   /// Adapter name, as shown in reports.
   pub adapter_name: String,
+  /// Driver and its version, as shown in reports; `None` when the API reports neither.
+  pub driver: Option<String>,
   /// GPU in use.
   pub gpu: RenderGpu,
   /// DLSS, where the build and the GPU support it (an RTX GPU on Vulkan or D3D12). It starts in the background, and the
@@ -319,16 +321,15 @@ impl GpuContext {
       log::error!("GPU error: {error}");
     }));
 
+    let driver: Option<String> = RenderGpuDescription::describe(&info).driver;
+
     log::info!(
       "Renderer started on '{}' ({}{}, {:?}, driver {}), {}{}",
       info.name,
       backend.get_label(),
       shader_compiler.map(|it| format!(" with {it}")).unwrap_or_default(),
       info.device_type,
-      RenderGpuDescription::describe(&info)
-        .driver
-        .as_deref()
-        .unwrap_or("unknown"),
+      driver.as_deref().unwrap_or("unknown"),
       if can_trace(&device) {
         "tracing rays"
       } else {
@@ -347,6 +348,7 @@ impl GpuContext {
     Ok(Self {
       gpu: RenderGpu::of(&info),
       adapter_name: info.name,
+      driver,
       instance: instance.instance,
       adapter,
       device,

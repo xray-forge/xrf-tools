@@ -1170,6 +1170,7 @@ fn read_frame(
       device: report.as_ref().map(|_| RenderDeviceReport {
         backend: RenderBackend::Vulkan,
         adapter: String::from("a GPU"),
+        driver: None,
         has_ray_queries: false,
         dlss: RenderDlssAvailability::Unbuilt,
         ray_reconstruction: RenderDlssAvailability::Unbuilt,
