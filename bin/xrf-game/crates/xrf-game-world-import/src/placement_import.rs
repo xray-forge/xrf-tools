@@ -4,17 +4,12 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
 use xrf_game_graph::{GraphLevel, LevelId, WorldGraph};
 use xrf_game_objects::{Placement, PlacementKey, Placements, StoryId};
+use xrf_game_state::StoryObject;
 
 /// Reader of a spawn's placed objects into placements.
 pub(crate) struct PlacementImport;
 
 impl PlacementImport {
-  /// Section of an object's custom data that names the object for scripts.
-  const STORY_SECTION: &'static str = "story_object";
-
-  /// Key of the name in [`Self::STORY_SECTION`].
-  const STORY_KEY: &'static str = "story_id";
-
   /// Most skipped objects to log one by one.
   const LOGGED_SKIPS: usize = 5;
 
@@ -67,11 +62,7 @@ impl PlacementImport {
         key,
         level,
         story_id: Self::read_story_id(&object),
-        holder: object
-          .header
-          .has_parent()
-          .then(|| keys.get(&SpawnId(u32::from(object.header.parent_id))).cloned())
-          .flatten(),
+        holder: Self::find_holder(&keys, &object),
         object,
       })?;
     }
@@ -88,22 +79,36 @@ impl PlacementImport {
     })
   }
 
+  /// Returns the key of the object that holds `object`, among the `keys` by spawn id. A holder that did not read or is
+  /// not in the file is logged, and leaves the object held by nothing.
+  fn find_holder(keys: &HashMap<SpawnId, PlacementKey>, object: &AlifeObject) -> Option<PlacementKey> {
+    if !object.header.has_parent() {
+      return None;
+    }
+
+    let holder: Option<&PlacementKey> = keys.get(&SpawnId(u32::from(object.header.parent_id)));
+
+    if holder.is_none() {
+      log::warn!(
+        "Placed object '{}' is held by nothing, as the spawn has no object {} to hold it",
+        object.header.name,
+        object.header.parent_id
+      );
+    }
+
+    holder.cloned()
+  }
+
   /// Returns the story id in the custom data of `object`. Custom data that does not parse is logged, and gives none.
   fn read_story_id(object: &AlifeObject) -> Option<StoryId> {
     // Most objects have no such section, and parsing all of them would slow the start of a game.
     let text: &String = object
       .inherited
       .get_custom_data()
-      .filter(|text| text.contains(Self::STORY_SECTION))?;
+      .filter(|text| text.contains(StoryObject::SECTION))?;
 
     match ConfigFile::parse(&object.header.name, text) {
-      Ok(config) => config
-        .get_ltx()
-        .section(Self::STORY_SECTION)?
-        .get(Self::STORY_KEY)
-        .map(str::trim)
-        .filter(|name| !name.is_empty())
-        .map(StoryId::new),
+      Ok(config) => StoryObject::read_story_id(&config),
       Err(error) => {
         log::warn!(
           "Placed object '{}' gets no story id, as its custom data does not parse: {error}",

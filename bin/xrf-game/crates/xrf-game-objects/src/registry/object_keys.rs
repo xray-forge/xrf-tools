@@ -50,6 +50,17 @@ impl ObjectKeys {
     }
   }
 
+  /// Adds the name `story_id` for `id`; `false` when an object already has it.
+  pub(crate) fn add_story_id(&mut self, id: ObjectId, story_id: &StoryId) -> bool {
+    if self.story_ids.contains_key(story_id) {
+      return false;
+    }
+
+    self.story_ids.insert(story_id.clone(), id);
+
+    true
+  }
+
   /// Removes the names of `record`.
   pub(crate) fn remove(&mut self, record: &ObjectRecord) {
     if let Some(key) = &record.placement {

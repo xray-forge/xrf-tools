@@ -9,6 +9,7 @@ use crate::id::object_ids::ObjectIds;
 use crate::id::object_table::ObjectTable;
 use crate::placement::placement::Placement;
 use crate::placement::placements::Placements;
+use crate::placement::story_id::StoryId;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
@@ -458,6 +459,20 @@ impl ObjectRegistry {
     self.keys.find_story_id(story_id)
   }
 
+  /// Names `id` for scripts; `false`, changing nothing, when it does not exist or has a story id, or another object has
+  /// this one.
+  pub fn set_story_id(&mut self, id: ObjectId, story_id: StoryId) -> bool {
+    if self.records.get(id).is_none_or(|record| record.story_id.is_some()) || !self.keys.add_story_id(id, &story_id) {
+      return false;
+    }
+
+    if let Some(record) = self.records.get_mut(id) {
+      record.story_id = Some(story_id);
+    }
+
+    true
+  }
+
   /// Fits objects read from a save to `graph`, whose levels may have changed since as `changes` tells, and returns the
   /// number of objects that got another graph vertex.
   ///
@@ -588,10 +603,10 @@ impl ObjectRegistry {
     std::mem::take(&mut self.lifecycle)
   }
 
-  /// Forgets the changes of holders and lives since the last take. A new game is made with its items held and its
-  /// creatures alive, which is no change in play.
-  pub fn forget_life_changes_and_transfers(&mut self) {
-    self.lifecycle.forget_life_changes_and_transfers();
+  /// Forgets the objects created and the changes of holders and lives since the last take. A new game is made with its
+  /// objects there, its items held and its creatures alive, which is no change in play.
+  pub fn forget_creation(&mut self) {
+    self.lifecycle.forget_creation();
   }
 
   /// Returns the online table.

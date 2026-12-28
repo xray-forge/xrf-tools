@@ -172,7 +172,7 @@ impl GameState {
       pool: Some(Arc::clone(pool)),
     };
 
-    state.world.objects.forget_life_changes_and_transfers();
+    state.world.objects.forget_creation();
 
     // Movement starts at the level's camera, so the actor is moved to its spawn place before the first frame, which
     // must not show a teleport.

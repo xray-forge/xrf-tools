@@ -322,6 +322,11 @@ impl GameStart {
     }
     .warn(report.issues.iter());
 
+    let created: Vec<ObjectId> = objects.get_records().iter().map(|(id, _)| id).collect();
+    let named: usize = custom_data.give_story_ids(&mut objects, &created);
+
+    log::info!("The configs give {named} of the new game's objects their story ids, beside those placed with one");
+
     let gaits: CreatureGaits = Self::read_gaits(&creatures.locomotions);
     let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &creatures.locomotions);
 

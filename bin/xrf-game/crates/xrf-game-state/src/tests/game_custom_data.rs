@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use xray_spawn::ClsId;
 use xrf_game_config::ConfigFile;
-use xrf_game_objects::{ObjectRecord, PlacementKey};
+use xrf_game_loop::LoopState;
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, StoryId};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{record, state};
@@ -22,7 +23,23 @@ custom_data = misc\\default_custom_data.ltx
 custom_data = misc\\missing.ltx
 
 [stalker_plain]
+
+[noah]
+custom_data = misc\\noah.ltx
+story_id = noah_of_the_section
+
+[noah_guard]
+custom_data = misc\\default_custom_data.ltx
+story_id = noah_guard
+
+[noah_guard_quiet]:noah_guard
 ";
+
+/// Files that the sections of [`SYSTEM`] name.
+const FILES: &[(&str, &str)] = &[
+  ("misc\\default_custom_data.ltx", "[dont_spawn_loot]"),
+  ("misc\\noah.ltx", "[story_object]\nstory_id = noah_of_the_file\n"),
+];
 
 /// Name of the object whose custom data keeps its items.
 const KEEPING: &str = "keeping";
@@ -35,8 +52,7 @@ fn key(name: &str) -> PlacementKey {
 }
 
 fn read() -> GameCustomData {
-  let configs: TextConfigSource =
-    TextConfigSource::new(SYSTEM, &[("misc\\default_custom_data.ltx", "[dont_spawn_loot]")]);
+  let configs: TextConfigSource = TextConfigSource::new(SYSTEM, FILES);
   let placed = [(KEEPING, "[keep_items]\n"), (BROKEN, "[twice]\n[twice]\n")].map(|(name, text)| {
     (
       key(name),
@@ -87,6 +103,68 @@ fn a_created_object_takes_the_file_its_section_names_inherited_or_not_read_once_
       .is_some_and(|read| read.is_err()),
     "a file that does not read is kept as its error"
   );
+}
+
+#[test]
+fn objects_take_the_story_id_of_their_sections_file_else_of_the_section_one_object_each() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let own_text: ObjectRecord = ObjectRecord {
+    section: String::from("noah"),
+    ..placed(KEEPING)
+  };
+  let named: ObjectRecord = ObjectRecord {
+    story_id: Some(StoryId::new("placed_with_one")),
+    ..created("noah_guard")
+  };
+  let ids: Vec<ObjectId> = [
+    created("noah"),
+    own_text,
+    named,
+    created("noah_guard"),
+    created("noah_guard_quiet"),
+    created("stalker_plain"),
+  ]
+  .into_iter()
+  .map(|record| objects.create(record, None).expect("a free id"))
+  .collect();
+
+  assert_eq!(read().give_story_ids(&mut objects, &ids), 3);
+
+  let story_ids: Vec<Option<&str>> = objects
+    .get_records()
+    .iter()
+    .map(|(_, record)| record.story_id.as_ref().map(StoryId::as_str))
+    .collect();
+
+  assert_eq!(
+    story_ids,
+    [
+      Some("noah_of_the_file"),
+      Some("noah_of_the_section"),
+      Some("placed_with_one"),
+      Some("noah_guard"),
+      None,
+      None
+    ],
+    "a placed object's own text replaces the file, and an inherited name is taken already"
+  );
+}
+
+#[test]
+fn an_object_created_in_play_is_named_by_the_end_of_its_step() {
+  let mut game: GameState = state();
+
+  game.caches.set_custom_data(read());
+
+  let guard: ObjectId = game
+    .world
+    .objects
+    .create(created("noah_guard"), None)
+    .expect("a free id");
+
+  game.apply_deferred();
+
+  assert_eq!(game.world.objects.find_by_story_id("noah_guard"), Some(guard));
 }
 
 #[test]

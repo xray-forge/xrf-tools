@@ -90,6 +90,30 @@ fn finds_an_object_by_its_placement_key_and_apart_from_it_by_its_story_id() {
 }
 
 #[test]
+fn names_an_object_once_by_a_story_id_no_other_has() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+
+  assert!(registry.insert(id(0), placed("noah", None), Some(*LEVEL)));
+  assert!(registry.insert(id(1), placed("dog", None), Some(*LEVEL)));
+
+  assert!(registry.set_story_id(id(0), StoryId::new("noah_story")));
+  assert!(!registry.set_story_id(id(0), StoryId::new("other")), "it has one");
+  assert!(!registry.set_story_id(id(1), StoryId::new("noah_story")), "taken");
+  assert!(!registry.set_story_id(id(9), StoryId::new("nobody")), "no such object");
+
+  assert_eq!(registry.find_by_story_id("noah_story"), Some(id(0)));
+  assert_eq!(registry.find_by_story_id("other"), None);
+  assert_eq!(registry.find_by_story_id("nobody"), None);
+
+  registry.release(id(0));
+
+  assert!(
+    registry.set_story_id(id(1), StoryId::new("noah_story")),
+    "a released object gives its name back"
+  );
+}
+
+#[test]
 fn takes_no_object_whose_placement_key_or_story_id_another_has() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 

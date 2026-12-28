@@ -573,8 +573,9 @@ impl LoopState for GameState {
       rules: _,
       // Read from the tree, not keyed by objects; the inventory below places items by its configs.
       static_data,
-      // Read from the tree by visual, section or placement key, not keyed by objects.
-      caches: _,
+      // Read from the tree by visual, section or placement key, not keyed by objects. Its custom data names the objects
+      // created.
+      caches,
       // Movement removes the bodies' actors from the physics world below, and obstacles follow the registry at the next
       // step. The rest is not keyed by objects.
       level:
@@ -602,6 +603,10 @@ impl LoopState for GameState {
       // The run's threads.
       pool: _,
     } = self;
+
+    caches
+      .custom_data_mut()
+      .give_story_ids(objects, lifecycle.get_created());
 
     if let Err(error) = Movement::forget(
       physics,

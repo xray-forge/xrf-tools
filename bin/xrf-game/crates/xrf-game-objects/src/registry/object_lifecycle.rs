@@ -85,7 +85,8 @@ impl ObjectLifecycle {
     self.transfers.push(transfer);
   }
 
-  pub(crate) fn forget_life_changes_and_transfers(&mut self) {
+  pub(crate) fn forget_creation(&mut self) {
+    self.created.clear();
     self.life_changes.clear();
     self.transfers.clear();
   }

@@ -113,6 +113,9 @@ The server owns the save file around the body, its origin and the digest check.
 ## New game start
 
 - `GameSpawnStart` (`spawn/`) is a read spawn as a new game places it.
+- An object without a story id of its own takes the one its config section gives: in `[story_object]` of the section's
+  custom data file, else under the section's `story_id`. A new game's objects are named at its start, and those created
+  in play by the end of their step. Of two objects with one story id the first keeps it, and the other is logged.
 - `GameStart::read` builds the start from it, a `ConfigSource`, pre-read characters (`GameStartCharacters`), the engine
   and the seed (`GameStartParts`).
 - `GameState::of_start` builds the state from the start and `GameStateParts`: the player's camera and mode, the level's

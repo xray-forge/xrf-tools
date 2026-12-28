@@ -60,6 +60,7 @@ An `ObjectId` names an object within one game. Two other names hold in every gam
 `find_by_placement` and `find_by_story_id` look an object up. The registry keeps the index beside the records, drops an
 object's names when it is released, and builds the index again from the records after a load, so a save holds each name
 once. `Placements` refuses a second placement under a key or story id, and `create` an object whose names are taken.
+`set_story_id` names an object that was made without a story id.
 
 ## Writing
 
