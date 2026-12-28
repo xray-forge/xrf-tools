@@ -8,6 +8,9 @@ import { SessionId } from "#/types/xrf-session";
 import { EquipmentSheetPicture, EquipmentSheetSize, EquipmentSlotEdits, EquipmentSprite } from "#/types/xrf-sprite";
 import { XrayAsset, XrayLogicalPath, XrayRoots } from "#/types/xrf-vfs";
 
+/** Logical path of the config that names the sheet's items in a game's data. */
+export const EQUIPMENT_CONFIG_LOGICAL_PATH = "configs\\system.ltx" as const;
+
 /** Composing an equipment sprite sheet from its items, with their models rendered. */
 export const SPRITE_EQUIPMENT_JOB_COMPOSE = "sprite-equipment.compose" as const;
 

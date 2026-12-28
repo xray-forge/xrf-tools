@@ -13,4 +13,4 @@ pub use equipment_sheet_source::EquipmentSheetSource;
 pub use equipment_sprite_document::EquipmentSpriteDocument;
 pub use equipment_sprite_documents::EquipmentSpriteDocuments;
 pub use equipment_sprite_metadata::EquipmentSpriteMetadata;
-pub use equipment_sprite_open::EquipmentSpriteOpen;
+pub use equipment_sprite_open::{EQUIPMENT_CONFIG_LOGICAL_PATH, EquipmentSpriteOpen};

@@ -6,9 +6,14 @@ use xrf_editor_core::assets::{AssetMountState, AssetSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_icon_renderer::{ItemTree, ModelFiles};
 use xrf_item::INVENTORY_ICON_SHEET_REFERENCE;
+use xrf_ltx::SYSTEM_LTX_LOGICAL_PATH;
 use xrf_vfs::{XrayInputRecord, XrayRoots};
 
 use crate::sprite::EquipmentSheetSource;
+
+/// Logical path of the config that names the sheet's items in a game's data.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub const EQUIPMENT_CONFIG_LOGICAL_PATH: &str = SYSTEM_LTX_LOGICAL_PATH;
 
 /// Inputs of opening an equipment sheet.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

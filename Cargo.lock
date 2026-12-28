@@ -11125,7 +11125,6 @@ dependencies = [
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
- "xrf-ipc",
  "xrf-testing",
  "xrf-text",
 ]

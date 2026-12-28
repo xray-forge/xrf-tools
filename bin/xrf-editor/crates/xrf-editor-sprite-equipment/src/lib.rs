@@ -21,6 +21,6 @@ pub use picture::{
   EquipmentPictureSource,
 };
 pub use sprite::{
-  EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocument, EquipmentSpriteDocuments,
-  EquipmentSpriteMetadata, EquipmentSpriteOpen,
+  EQUIPMENT_CONFIG_LOGICAL_PATH, EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocument,
+  EquipmentSpriteDocuments, EquipmentSpriteMetadata, EquipmentSpriteOpen,
 };

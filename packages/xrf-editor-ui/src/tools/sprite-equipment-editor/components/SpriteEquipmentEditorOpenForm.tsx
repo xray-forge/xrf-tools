@@ -1,8 +1,11 @@
 import { useInjection } from "@wirestate/react";
 import { EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
-import { EEquipmentSheetSource, EquipmentSpriteOpen } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
+import {
+  EEquipmentSheetSource,
+  EQUIPMENT_CONFIG_LOGICAL_PATH,
+  EquipmentSpriteOpen,
+} from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { INVENTORY_ICON_SHEET_REFERENCE } from "@xrf/ipc/types/xrf-item";
-import { SYSTEM_LTX_LOGICAL_PATH } from "@xrf/ipc/types/xrf-ltx";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";
@@ -89,7 +92,7 @@ export function SpriteEquipmentEditorOpenForm({
         ? {
             roots: createRoots([game.value]),
             sheet: { kind: EEquipmentSheetSource.ASSET, reference: reference.trim() },
-            config: { kind: EAssetSource.ASSET, logicalPath: SYSTEM_LTX_LOGICAL_PATH },
+            config: { kind: EAssetSource.ASSET, logicalPath: EQUIPMENT_CONFIG_LOGICAL_PATH },
             isDltx,
           }
         : null;

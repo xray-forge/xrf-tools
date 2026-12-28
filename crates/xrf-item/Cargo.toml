@@ -37,7 +37,6 @@ harness = false
 typescript-bindings = [
   "specta",
   "xrf-ipc",
-  "xrf-ltx/typescript-bindings",
   "xrf-math/typescript-bindings",
   "xrf-vfs/typescript-bindings",
   "xrf-weapon/typescript-bindings",
