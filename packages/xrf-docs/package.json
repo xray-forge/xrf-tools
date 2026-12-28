@@ -1,0 +1,37 @@
+{
+  "name": "@xrf/docs",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The documentation site of XRF Tools: its pages, theme and search, and the build that checks its links.",
+  "imports": {
+    "#/*.vue": "./src/*.vue",
+    "#/*": "./src/*.ts"
+  },
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "node cli/build.ts",
+    "preview": "vitepress preview",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "jest",
+    "lint": "eslint . --max-warnings 0 --cache --cache-location target/eslint/cache.json --cache-strategy content",
+    "format": "prettier --write --ignore-path ../../.prettierignore \"**/*.(js|cjs|mjs|ts|vue|css|md)\" && pnpm run lint --fix"
+  },
+  "dependencies": {
+    "node-html-parser": "^9.0.0",
+    "pagefind": "^1.6.0",
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.40"
+  },
+  "devDependencies": {
+    "@jest/globals": "catalog:",
+    "@types/node": "catalog:",
+    "@xrf/toolchain": "workspace:*",
+    "@xrf/ui": "workspace:*",
+    "eslint": "catalog:",
+    "jest": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vue-tsc": "^3.4.0"
+  }
+}

@@ -1,0 +1,45 @@
+/* Colours of the editor's theme in the default theme's variables. `colors.test.ts` compares them with its tokens. */
+:root {
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f2f2f2;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #f2f2f2;
+
+  --vp-c-border: #d2d2d2;
+  --vp-c-divider: #d2d2d2;
+  --vp-c-gutter: #d2d2d2;
+
+  --vp-c-text-1: #1a1a1a;
+  --vp-c-text-2: #4a4a4a;
+
+  --vp-c-brand-1: #9c5a00;
+  --vp-c-brand-3: #9c5a00;
+  --vp-button-brand-text: #ffffff;
+}
+
+.dark {
+  --vp-c-bg: #171717;
+  --vp-c-bg-alt: #212121;
+  --vp-c-bg-elv: #2e2e2e;
+  --vp-c-bg-soft: #212121;
+
+  --vp-c-border: #434343;
+  --vp-c-divider: #434343;
+  --vp-c-gutter: #434343;
+
+  --vp-c-text-1: #d9d9d9;
+  --vp-c-text-2: #c4c4c4;
+
+  --vp-c-brand-1: #f5aa4d;
+  --vp-c-brand-3: #f5aa4d;
+  --vp-button-brand-text: #332414;
+}
+
+:root,
+.dark {
+  --vp-c-brand-2: color-mix(in srgb, var(--vp-c-brand-1) 80%, var(--vp-c-text-1));
+  --vp-c-brand-soft: color-mix(in srgb, var(--vp-c-brand-1) 14%, transparent);
+
+  --vp-button-brand-hover-text: var(--vp-button-brand-text);
+  --vp-button-brand-active-text: var(--vp-button-brand-text);
+}

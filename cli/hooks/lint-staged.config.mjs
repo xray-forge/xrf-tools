@@ -12,4 +12,5 @@ const ESLINT = [
 
 export default {
   "{cli,packages}/**/*.{cjs,js,mjs,ts,tsx}": ["prettier --write", ESLINT],
+  "packages/xrf-docs/**/*.{css,md,vue}": "prettier --write",
 };

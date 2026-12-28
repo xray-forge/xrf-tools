@@ -1,0 +1,2 @@
+# Written during a build, and left behind when one is interrupted
+.vitepress/.temp/

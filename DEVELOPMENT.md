@@ -163,11 +163,17 @@ Change the scope in `Makefile.toml`. CI follows, because its Rust jobs run these
 | `doc`                          | Generates Rust documentation for workspace members, without dependencies.                     |
 | `doc-cli`                      | Generates the CLI command reference from the Clap definitions into `target/doc-commands`.     |
 | `doc-game`                     | Generates the game's reference from its own description into `target/doc-game`.               |
+| `dev-docs`                     | Runs the documentation site's dev server. Search works only in the built site.                |
+| `build-docs`                   | Builds the documentation site and its search index. A broken link fails the task.             |
+| `serve-docs`                   | Builds the documentation site and serves it as it is deployed.                                |
 | `generate-typescript-bindings` | Emits the generated TypeScript mirrors and Tauri command bindings.                            |
 | `format-typescript-bindings`   | Formats and lints the generated TypeScript bindings.                                          |
 | `generate-typescript`          | Regenerates and formats the TypeScript bindings. Use it after changing IPC types or commands. |
 | `export-helper-icons`          | Exports the Material icons that the renderer's helper icon manifest names.                    |
 | `generate-helper-icons`        | Exports the helper icons and rasterizes them into the renderer's bundled atlas.               |
+
+The documentation site is `packages/xrf-docs`, and its pages are the Markdown files in `pages/`. The `Deploy docs`
+workflow publishes it from `main`. It runs only when someone starts it.
 
 ### Maintenance
 

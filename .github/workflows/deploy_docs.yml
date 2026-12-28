@@ -1,0 +1,55 @@
+name: Deploy docs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Pinned to main rather than the dispatch ref: a dispatch can name any branch, and the site documents main.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+          run_install: false
+
+      - uses: ./.github/actions/node
+
+      # Restored, never saved: main's routine build stores it.
+      - uses: ./.github/actions/pnpm-store
+
+      - name: Install the site's dependencies
+        run: pnpm install --frozen-lockfile --filter @xrf/docs
+
+      - name: Build the site
+        run: pnpm --filter @xrf/docs run build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: packages/xrf-docs/target/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

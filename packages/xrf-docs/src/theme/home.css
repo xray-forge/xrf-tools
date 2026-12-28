@@ -1,0 +1,48 @@
+/* The home page's banner, smaller and plainer than the default theme's. */
+:root {
+  --vp-home-hero-name-color: var(--vp-c-text-1);
+}
+
+.VPHomeHero.VPHero {
+  padding-bottom: 48px;
+}
+
+.VPHomeHero .name.name {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 44px;
+}
+
+.VPHomeHero .tagline.tagline {
+  padding-top: 8px;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 28px;
+}
+
+.VPHomeHero .actions.actions {
+  padding-top: 24px;
+}
+
+/* The default theme pulls a large image up under the navigation bar. This one stands in the text's flow. */
+.VPHomeHero .image.image {
+  margin: 0 0 16px;
+}
+
+.VPHomeHero .image-container.image-container {
+  width: 128px;
+  height: 128px;
+  transform: none;
+}
+
+.VPHomeHero .image-src.image-src {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+@media (min-width: 960px) {
+  .VPHomeHero .image.image {
+    flex-grow: 0;
+    margin: 0 0 0 auto;
+  }
+}

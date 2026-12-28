@@ -413,6 +413,30 @@ dependencies = ["fetch-sdks"]
 command = "cargo"
 args = ["run", "-p", "xrf-game", "--", "export-docs", "target/doc-game"]
 
+[tasks.dev-docs]
+description = "Run the documentation site's dev server. Search works only in the built site."
+category = "Documentation"
+dependencies = ["install-ui"]
+cwd = "packages/xrf-docs"
+script_runner = "@shell"
+script = "pnpm run dev"
+
+[tasks.build-docs]
+description = "Build the documentation site with its search index into packages/xrf-docs/target/dist. A broken link fails the task."
+category = "Documentation"
+dependencies = ["install-ui"]
+cwd = "packages/xrf-docs"
+script_runner = "@shell"
+script = "pnpm run build"
+
+[tasks.serve-docs]
+description = "Build the documentation site and serve it as it is deployed."
+category = "Documentation"
+dependencies = ["build-docs"]
+cwd = "packages/xrf-docs"
+script_runner = "@shell"
+script = "pnpm run preview"
+
 [tasks.generate-typescript-bindings]
 description = "Emit the Specta-generated frontend types and Tauri command bindings."
 category = "Code generation"
