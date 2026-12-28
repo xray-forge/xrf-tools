@@ -21,11 +21,16 @@ until the rest fit the size limit. It returns an `AppCacheEviction` with what wa
 `AppCachePolicy` sets the age and size limits. `DEFAULT_APP_CACHE_POLICY` is a week unused and five gibibytes, and is
 exported to the editor's page as a generated constant.
 
+`AppCache::get_stats()` returns what each client's store read and wrote since it was opened, as an `AppCacheStats`:
+hits, refused entries, misses, writes, failures and bytes. Clones of an `AppCache` share these counts; another
+`AppCache` over the same root has its own. `measure()` returns an `AppCacheUsage`: the entries and bytes each client
+holds on disk and the time of the last prune. It lists every entry, so call it off the threads that draw.
+
 ## Client cache
 
 An `AppCacheStore` is a directory of entries. Each entry is written atomically; a missing or unreadable entry reads as
-`None`. An entry's modification time is its last use: set on write and refreshed on read once it is an hour old, so
-prunes need no shared index.
+`None`, and an unreadable one is logged. An entry's modification time is its last use: set on write and refreshed on
+read once it is an hour old, so prunes need no shared index.
 
 ## Derived data
 
@@ -39,7 +44,9 @@ the deriving code. Any changed input gives a new key, so stale data is never rea
 - `DerivedDataKey::of(bucket, inputs)` hashes the inputs; `new(bucket, digest)` takes an existing digest.
 - The entry file is `<bucket>-<digest>.bin`.
 - A failed write is logged and only costs a later run deriving the data again.
-- A key does not prove what it names: the client validates cached bytes as any other read.
+- A key does not prove what it names: the client validates cached bytes as any other read, and calls `refuse` for bytes
+  it cannot use, so they count apart from the hits. Refusals at every start mean that a key misses an
+  input.
 
 ## Checks
 

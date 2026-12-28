@@ -79,12 +79,12 @@ impl TextureReader {
     };
     let key: DerivedDataKey = DecodedTexture::get_cached_height_key(&bump, dropped);
 
-    if let Some(cached) = derived_data
-      .get(key)
-      .as_deref()
-      .and_then(DecodedTexture::from_cached_height)
-    {
-      return Ok(Some(cached));
+    if let Some(bytes) = derived_data.get(key) {
+      if let Some(cached) = DecodedTexture::from_cached_height(&bytes) {
+        return Ok(Some(cached));
+      }
+
+      derived_data.refuse(key);
     }
 
     let derived: DecodedTexture = DecodedTexture::from_bump_heights(&bump, dropped)?;
@@ -118,6 +118,8 @@ impl TextureReader {
         if let Ok(kept) = DecodedTexture::from_dds(&cached) {
           return Ok(Some(kept));
         }
+
+        derived_data.refuse(key);
       }
       None => {}
     }

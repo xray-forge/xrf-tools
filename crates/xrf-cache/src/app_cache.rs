@@ -1,22 +1,31 @@
 use std::io::Result as IoResult;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
+use xrf_collections::BTreeMap;
 use xrf_fs::{File, OpenOptions, StagedFile, TryLockError};
 
 use crate::app_cache_eviction::AppCacheEviction;
 use crate::app_cache_policy::AppCachePolicy;
 use crate::app_cache_store::AppCacheStore;
 use crate::derived_data_cache::DerivedDataCache;
+use crate::stats::app_cache_counters::AppCacheCounters;
+use crate::stats::app_cache_stats::AppCacheStats;
+use crate::stats::app_cache_store_usage::AppCacheStoreUsage;
+use crate::stats::app_cache_usage::AppCacheUsage;
 
 /// Application caches, one directory per client, pruned together.
 ///
 /// A prune removes entries unused past the policy's age, then the least recently used until all caches fit the size
 /// limit. It runs only while no other instance holds the caches.
+///
+/// Clones share the counts of what their stores read and wrote.
 #[derive(Clone, Debug)]
 pub struct AppCache {
   root: PathBuf,
+  /// Counters of each client whose store was opened, by its name.
+  counters: Arc<Mutex<BTreeMap<String, Arc<AppCacheCounters>>>>,
 }
 
 /// Cache entry found by a prune, with its size and last use.
@@ -46,7 +55,15 @@ impl AppCache {
   /// Creates the caches in `root`, made on the first write. A prune deletes files in `root`'s client directories, so
   /// `root` must hold caches only.
   pub fn new(root: PathBuf) -> Self {
-    Self { root }
+    Self {
+      root,
+      counters: Arc::default(),
+    }
+  }
+
+  /// Returns the directory that holds the caches.
+  pub fn get_root(&self) -> &Path {
+    &self.root
   }
 
   /// Returns the cache of client `name` as a store of derived data.
@@ -56,7 +73,54 @@ impl AppCache {
 
   /// Returns the cache of client `name`.
   pub fn get_store(&self, name: &str) -> AppCacheStore {
-    AppCacheStore::new(name, self.root.join(name))
+    // A panic under the lock leaves the map without the new client, never a broken one.
+    let counters: Arc<AppCacheCounters> = Arc::clone(
+      self
+        .counters
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .entry(name.to_owned())
+        .or_default(),
+    );
+
+    AppCacheStore::new(name, self.root.join(name), counters)
+  }
+
+  /// Returns what each client whose store was opened read and wrote since then, by its name.
+  pub fn get_stats(&self) -> BTreeMap<String, AppCacheStats> {
+    self
+      .counters
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .iter()
+      .map(|(name, counters)| (name.clone(), counters.get_stats()))
+      .collect()
+  }
+
+  /// Measures what the caches hold on disk. It reads the metadata of every entry, so it does not belong on a thread
+  /// that draws.
+  pub fn measure(&self) -> AppCacheUsage {
+    let now: SystemTime = SystemTime::now();
+
+    AppCacheUsage {
+      stores: self
+        .list_clients()
+        .into_iter()
+        .filter_map(|directory| {
+          let name: String = directory.file_name()?.to_string_lossy().into_owned();
+          let entries: Vec<AppCacheEntry> = Self::list_entries(directory, now);
+
+          Some((
+            name,
+            AppCacheStoreUsage {
+              entries: entries.len() as u64,
+              bytes: entries.iter().map(|entry| entry.bytes).sum(),
+            },
+          ))
+        })
+        .collect(),
+      last_prune: self.get_last_prune(),
+    }
   }
 
   /// Prunes the caches by `policy` where none ran within the day.
@@ -74,7 +138,15 @@ impl AppCache {
       return AppCacheEviction::default();
     };
     let now: SystemTime = SystemTime::now();
-    let eviction: AppCacheEviction = Self::prune_entries(self.list_entries(now), policy, now);
+    let eviction: AppCacheEviction = Self::prune_entries(
+      self
+        .list_clients()
+        .into_iter()
+        .flat_map(|directory| Self::list_entries(directory, now))
+        .collect(),
+      policy,
+      now,
+    );
 
     if let Err(error) = StagedFile::write(&self.root.join(Self::LAST_PRUNE_FILE), &[]) {
       log::warn!("Could not note when the caches were pruned: {error}");
@@ -97,11 +169,17 @@ impl AppCache {
 
   /// Returns whether no prune ran within the interval.
   fn is_prune_due(&self) -> bool {
+    self
+      .get_last_prune()
+      .and_then(|pruned| pruned.elapsed().ok())
+      .is_none_or(|age| age >= Self::PRUNE_INTERVAL)
+  }
+
+  /// Returns the time of the last prune, or `None` before the first.
+  fn get_last_prune(&self) -> Option<SystemTime> {
     xrf_fs::metadata(self.root.join(Self::LAST_PRUNE_FILE))
       .and_then(|metadata| metadata.modified())
       .ok()
-      .and_then(|pruned| pruned.elapsed().ok())
-      .is_none_or(|age| age >= Self::PRUNE_INTERVAL)
   }
 
   /// Takes the caches' lock, held while the returned file lives; `None` when another instance holds it.
@@ -166,16 +244,20 @@ impl AppCache {
     eviction
   }
 
-  /// Lists every client entry and leftover staged write, skipping bookkeeping files and the writes under way at `now`.
-  fn list_entries(&self, now: SystemTime) -> Vec<AppCacheEntry> {
-    let Ok(clients) = xrf_fs::read_dir(&self.root) else {
-      return Vec::new();
-    };
-    let mut pending: Vec<PathBuf> = clients
+  /// Lists the clients' directories, which leaves the bookkeeping files out.
+  fn list_clients(&self) -> Vec<PathBuf> {
+    xrf_fs::read_dir(&self.root)
+      .into_iter()
+      .flatten()
       .flatten()
       .filter(|client| client.file_type().is_ok_and(|kind| kind.is_dir()))
       .map(|client| client.path())
-      .collect();
+      .collect()
+  }
+
+  /// Lists every entry and leftover staged write in a client's `directory`, skipping the writes under way at `now`.
+  fn list_entries(directory: PathBuf, now: SystemTime) -> Vec<AppCacheEntry> {
+    let mut pending: Vec<PathBuf> = vec![directory];
     let mut entries: Vec<AppCacheEntry> = Vec::new();
 
     while let Some(directory) = pending.pop() {

@@ -957,11 +957,16 @@ impl RenderAssetSource for BumpSource {
 #[derive(Default)]
 struct MemoryCache {
   entries: Mutex<HashMap<DerivedDataKey, Vec<u8>>>,
+  refused: Mutex<Vec<DerivedDataKey>>,
 }
 
 impl DerivedDataCache for MemoryCache {
   fn get(&self, key: DerivedDataKey) -> Option<Vec<u8>> {
     self.entries.lock().unwrap().get(&key).cloned()
+  }
+
+  fn refuse(&self, key: DerivedDataKey) {
+    self.refused.lock().unwrap().push(key);
   }
 
   fn put(&self, key: DerivedDataKey, bytes: &[u8]) {
@@ -1007,8 +1012,10 @@ fn keeps_a_terrains_integrated_heights_for_the_next_run() {
     &DecodedTexture::from_heights(2, 2, vec![0.5; 4]).to_cached_height(),
   );
   assert_eq!(load(), (2, 2), "the kept heights, not integrated again");
+  assert!(cache.refused.lock().unwrap().is_empty());
 
   cache.put(key, &[0; 3]);
   assert_eq!(load(), (8, 4));
   assert_eq!(kept_width(&cache), Some(8));
+  assert_eq!(*cache.refused.lock().unwrap(), [key]);
 }

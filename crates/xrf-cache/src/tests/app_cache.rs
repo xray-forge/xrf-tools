@@ -8,6 +8,9 @@ use crate::app_cache::AppCache;
 use crate::app_cache_eviction::AppCacheEviction;
 use crate::app_cache_policy::{AppCachePolicy, DEFAULT_APP_CACHE_POLICY};
 use crate::app_cache_store::AppCacheStore;
+use crate::stats::app_cache_stats::AppCacheStats;
+use crate::stats::app_cache_store_usage::AppCacheStoreUsage;
+use crate::stats::app_cache_usage::AppCacheUsage;
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -203,4 +206,73 @@ fn a_read_marks_a_stale_entry_used_and_leaves_a_fresh_one() {
   assert_eq!(store.read("missing"), None);
   assert!(last_use_age(&stale) < Duration::from_secs(60));
   assert!(last_use_age(&fresh) >= Duration::from_secs(119));
+}
+
+#[test]
+fn counts_each_clients_reads_and_writes_over_every_store_opened_for_it() {
+  let (cache, root) = caches("counted");
+  let renderer: AppCacheStore = cache.get_store("renderer");
+
+  cache.get_store("materials");
+  renderer.write("tracer", &[7; 10]).expect("the entry is written");
+  // A directory in an entry's place exists but cannot be read or replaced.
+  xrf_fs::create_dir_all(root.join("renderer/blocked/child")).expect("the directory is made");
+
+  // Another thread reads through a clone, as the renderer does.
+  let shared: AppCache = cache.clone();
+  let read: Option<Vec<u8>> = std::thread::spawn(move || shared.get_store("renderer").read("tracer"))
+    .join()
+    .expect("the read ends");
+
+  assert_eq!(read.map(|bytes| bytes.len()), Some(10));
+  assert!(renderer.read("absent").is_none());
+  assert!(renderer.read("blocked").is_none());
+  assert!(renderer.write("blocked", &[7; 5]).is_err());
+
+  let stats = cache.get_stats();
+
+  assert_eq!(
+    stats.get("renderer"),
+    Some(&AppCacheStats {
+      hits: 1,
+      refused: 0,
+      misses: 1,
+      failed_reads: 1,
+      read_bytes: 10,
+      writes: 1,
+      failed_writes: 1,
+      written_bytes: 10,
+    })
+  );
+  assert_eq!(stats.get("materials"), Some(&AppCacheStats::default()));
+}
+
+#[test]
+fn measures_what_each_client_holds_and_when_the_caches_were_pruned() {
+  let (cache, root) = caches("measured");
+
+  assert_eq!(cache.measure(), AppCacheUsage::default());
+
+  let renderer: AppCacheStore = cache.get_store("renderer");
+
+  keep(&root, &renderer, "tracer", 10, DAY);
+  keep(&root, &renderer, "nested/heights", 20, DAY);
+  keep(&root, &cache.get_store("materials"), "zaton.json", 30, DAY);
+
+  let usage: AppCacheUsage = cache.measure();
+
+  assert_eq!(usage.stores.len(), 2);
+  assert_eq!(
+    usage.stores.get("renderer"),
+    Some(&AppCacheStoreUsage { entries: 2, bytes: 30 })
+  );
+  assert_eq!(
+    usage.stores.get("materials"),
+    Some(&AppCacheStoreUsage { entries: 1, bytes: 30 })
+  );
+  assert_eq!(usage.last_prune, None);
+
+  cache.prune(DEFAULT_APP_CACHE_POLICY);
+
+  assert!(cache.measure().last_prune.is_some());
 }

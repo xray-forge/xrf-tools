@@ -90,7 +90,10 @@ impl LevelCollisionPart {
             is_restored: true,
           };
         }
-        Err(error) => LevelReport::collision_cache_rejected(source, &error),
+        Err(error) => {
+          cache.refuse(key);
+          LevelReport::collision_cache_rejected(source, &error);
+        }
       },
       None => LevelReport::collision_cache_miss(source),
     }

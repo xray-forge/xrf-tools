@@ -1,9 +1,9 @@
 //! Cache of a level's collision: built once, restored, and rebuilt when the cached level is refused.
 
 use std::path::PathBuf;
-use std::sync::Arc;
 
-use xrf_cache::AppCache;
+use xrf_cache::{AppCache, AppCacheStats};
+use xrf_collections::BTreeMap;
 use xrf_chunk::ChunkWriter;
 use xrf_game_state::fixtures::fixture_states::floor_geometry;
 use xrf_gamemtl::GameMtlFile;
@@ -68,9 +68,9 @@ fn keeps_a_levels_collision_restores_what_is_kept_and_builds_over_what_is_refuse
   let tree: GameFileSystem = GameFileSystem::mount(&root).expect("the tree mounts");
   let configs: GameConfigs = tree.open_configs().expect("the configs open");
   let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
-  let host: GameHost = GameHost::new(tree, configs, materials.clone()).with_derived_data(Some(Arc::new(
-    AppCache::new(caches.get_root().to_path_buf()).get_store(GameLevelLoader::COLLISION_STORE),
-  )));
+  let cache: AppCache = AppCache::new(caches.get_root().to_path_buf());
+  let host: GameHost = GameHost::new(tree, configs, materials.clone())
+    .with_derived_data(Some(cache.open_derived_data(GameLevelLoader::COLLISION_STORE)));
   let built: Option<Aabb> = read_bounds(&host, &form);
   let kept: Vec<PathBuf> = xrf_fs::read_dir(caches.get_root().join(GameLevelLoader::COLLISION_STORE))
     .expect("the cache is made")
@@ -98,4 +98,9 @@ fn keeps_a_levels_collision_restores_what_is_kept_and_builds_over_what_is_refuse
   assert_eq!(read_bounds(&host, &form), built, "built again from the form");
   assert_eq!(read_bounds(&host, &form), built, "restored from what was built again");
   assert_ne!(xrf_fs::read(entry).expect("the entry is kept"), b"not a kept level");
+
+  let stats: BTreeMap<String, AppCacheStats> = cache.get_stats();
+  let counted: &AppCacheStats = &stats[GameLevelLoader::COLLISION_STORE];
+
+  assert_eq!((counted.hits, counted.refused, counted.misses, counted.writes), (2, 1, 1, 2));
 }

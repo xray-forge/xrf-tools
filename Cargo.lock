@@ -8178,6 +8178,7 @@ dependencies = [
  "log",
  "serde",
  "specta",
+ "xrf-collections",
  "xrf-fs",
  "xrf-hash",
  "xrf-ipc",

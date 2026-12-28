@@ -167,6 +167,7 @@ impl GameLevelLoader {
       Some(bytes) => match unsafe { PhysicsLevel::restore_state(&bytes, &fingerprint) } {
         Ok(level) => return Ok(level),
         Err(error) => {
+          cache.refuse(key);
           log::warn!("Physics: '{level_name}' is built again, as its cached collision is rejected: {error}");
         }
       },

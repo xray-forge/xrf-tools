@@ -64,9 +64,12 @@ impl GameIconDrawer {
     };
     let key: DerivedDataKey = DerivedDataKey::new(Self::BUCKET, IconFingerprint::of(model, settings, cells, shaders)?);
 
-    // An entry that does not decode is drawn again and replaced.
-    if let Some(icon) = store.get(key).and_then(|bytes| IconPicture::decode_png(&bytes).ok()) {
-      return Ok(Self::to_image(icon));
+    if let Some(bytes) = store.get(key) {
+      match IconPicture::decode_png(&bytes) {
+        Ok(icon) => return Ok(Self::to_image(icon)),
+        // An entry that does not decode is drawn again and replaced.
+        Err(_) => store.refuse(key),
+      }
     }
 
     let icon: RgbaImage = self.render(model, settings, cells)?;

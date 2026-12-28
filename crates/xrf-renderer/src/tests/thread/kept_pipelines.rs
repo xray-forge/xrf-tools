@@ -21,6 +21,8 @@ impl DerivedDataCache for SavedData {
     self.data.lock().unwrap().clone()
   }
 
+  fn refuse(&self, _key: DerivedDataKey) {}
+
   fn put(&self, _key: DerivedDataKey, bytes: &[u8]) {
     *self.data.lock().unwrap() = Some(bytes.to_vec());
   }

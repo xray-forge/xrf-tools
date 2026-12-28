@@ -12,6 +12,7 @@ path = "src/lib.rs"
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
+xrf-collections = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
