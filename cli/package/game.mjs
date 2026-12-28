@@ -26,11 +26,16 @@ import { REPOSITORY_ROOT, writeBinaryLicenses } from "./licenses.mjs";
  *
  * It ships no other game data: the game plays the install it is extracted into.
  *
+ * The symbols are packed apart, as only a developer reading a crash needs them. That archive repeats the executables,
+ * since tools find a `.pdb` through its own.
+ *
  * Usage: node cli/package/game.mjs [--profile release] --name xrf-game-windows-x64
  *
- * Writes `target/package/<name>.zip`.
+ * Writes `target/package/<name>.zip` and `target/package/<name>-symbols.zip`.
  */
 const EXECUTABLES = ["xrf-game.exe", "xrf-game-mcp.exe"];
+// Function names and line tables of the executables. Cargo names a `.pdb` after the crate, with underscores.
+const SYMBOLS = ["xrf_game.pdb", "xrf_game_mcp.pdb"];
 const SDL = path.join(REPOSITORY_ROOT, ".sdks", "sdl3");
 // Configurations of the application's Windows build with DLSS, which ships the libraries the game shares.
 const BUNDLE_MAPS = ["tauri.conf.json", "tauri.windows.conf.json", "tauri.dlss.conf.json"];
@@ -46,7 +51,10 @@ const { profile, name } = parsePackageArguments();
 const built = path.join(REPOSITORY_ROOT, "target", profile);
 const bundled = listBundledFiles(BUNDLE_MAPS);
 
-for (const required of [...EXECUTABLES.map((it) => path.join(built, it)), ...bundled.map((it) => it.source)]) {
+for (const required of [
+  ...[...EXECUTABLES, ...SYMBOLS].map((it) => path.join(built, it)),
+  ...bundled.map((it) => it.source),
+]) {
   if (!fs.existsSync(required)) {
     throw new Error(`'${path.relative(REPOSITORY_ROOT, required)}' is missing: build the game first`);
   }
@@ -79,4 +87,10 @@ packArchive(name, (install) => {
   requireNoLfsPointers(binaries);
   copyShaderSources(install);
   writeBinaryLicenses(licenses, graph);
+});
+
+packArchive(`${name}-symbols`, (symbols) => {
+  for (const file of [...EXECUTABLES, ...SYMBOLS]) {
+    fs.copyFileSync(path.join(built, file), path.join(symbols, file));
+  }
 });

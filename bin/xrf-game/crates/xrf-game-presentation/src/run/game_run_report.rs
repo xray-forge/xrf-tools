@@ -65,6 +65,7 @@ impl GameRunReport {
     GameRunReportSection::new("Build")
       .with("Version", format!("{} ({})", build.version, build.kind.as_str()))
       .with("Commit", commit)
+      .with("CI run", build.run_id.map(String::from))
       .with("Built", build.built_at.map(String::from))
       .with("Target", build.target.map(String::from))
       .with("Profile", build.profile.map(String::from))

@@ -183,7 +183,7 @@ Workflow run the build reports. GitHub Actions sets it.
 
 ### `PACKAGE_NAME`
 
-Name of the archive `package-cli`, `package-editor` or `package-game` packs the release CLI, editor or game into, under `target/package/`.
+Name of the archive `package-cli`, `package-editor` or `package-game` packs the release CLI, editor or game into, under `target/package/`. `package-game` packs the symbols into `<name>-symbols`.
 
 - Takes: text.
 - Default: `xrf-cli-<os>-x64` for `package-cli`, `xrf-editor-windows-x64` for `package-editor`, `xrf-game-windows-x64` for `package-game`.

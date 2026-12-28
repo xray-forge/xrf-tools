@@ -234,14 +234,28 @@ command = "cargo"
 args = ["build", "--profile", "tracy", "--locked", "-p", "xrf-game", "--features", "tracy"]
 
 [tasks.build-game-release]
-description = "Build the native game and its MCP bridge in release mode, with DLSS."
+description = """\
+  Build the native game and its MCP bridge in release mode, with DLSS. Their symbols, a `.pdb` each on Windows, \
+  hold line tables for reading crashes."""
 category = "Build"
 dependencies = ["fetch-sdks"]
 command = "cargo"
-args = ["build", "--release", "--locked", "-p", "xrf-game", "-p", "xrf-game-mcp"]
+args = [
+  "build",
+  "--release",
+  "--locked",
+  "--config",
+  "profile.release.debug='line-tables-only'",
+  "-p",
+  "xrf-game",
+  "-p",
+  "xrf-game-mcp",
+]
 
 [tasks.package-game]
-description = "Build the release game and its MCP bridge and pack them with their libraries into target/package/<PACKAGE_NAME>.zip (default xrf-game-windows-x64)."
+description = """\
+  Build the release game and its MCP bridge and pack them with their libraries into target/package/<PACKAGE_NAME>.zip \
+  (default xrf-game-windows-x64), and their symbols into <PACKAGE_NAME>-symbols.zip."""
 category = "Build"
 dependencies = ["build-game-release"]
 command = "node"

@@ -114,6 +114,17 @@ jobs:
           compression-level: 0
           retention-days: 1
 
+      # The next build replaces the nightly release's copy, so this one is kept for reading crashes of an earlier build.
+      # A crash report names this run.
+      - name: Upload the game's symbols
+        uses: actions/upload-artifact@v7
+        with:
+          if-no-files-found: error
+          name: optimized-windows-game-symbols
+          path: target/package/xrf-game-windows-x64-symbols.zip
+          compression-level: 0
+          retention-days: 90
+
   build-cli-linux:
     runs-on: ubuntu-latest
 
@@ -167,6 +178,10 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
+          name: optimized-windows-game-symbols
+
+      - uses: actions/download-artifact@v8
+        with:
           name: optimized-linux
 
       # The nightly tag is left where the routine workflow put it. The CLI and application carry their own commit,
@@ -174,4 +189,4 @@ jobs:
       - name: Publish the optimized binaries to the nightly release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload --clobber nightly xrf-cli-windows-x64.zip xrf-editor-windows-x64.zip xrf-game-windows-x64.zip xrf-cli-linux-x64.tar.gz
+        run: gh release upload --clobber nightly xrf-cli-windows-x64.zip xrf-editor-windows-x64.zip xrf-game-windows-x64.zip xrf-game-windows-x64-symbols.zip xrf-cli-linux-x64.tar.gz

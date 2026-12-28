@@ -581,6 +581,9 @@ A run that ends in a panic, or a game's run that ends in an error, saves a crash
 everything the `about` panel shows as it last stood, and the backtrace) plus copies of the log and `settings.ltx`. An
 attended run also shows an error dialog with the report's directory.
 
+The backtrace of a packaged game holds addresses instead of function names. To read them, see
+[Crashes of a packaged game](../../DEVELOPMENT.md#crashes-of-a-packaged-game).
+
 Logs go through [xrf-logging](../../crates/xrf-logging/README.md). `log level` starts from `RUST_LOG` and filters both
 the file and the drawer.
 

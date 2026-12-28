@@ -18,7 +18,7 @@ pub fn create_run_info() -> GameRunInfo {
       rustc: None,
       profile: Some("release"),
       optimization: None,
-      run_id: None,
+      run_id: Some("20412"),
     },
     machine: MachineInfo::default(),
     process: 4242,

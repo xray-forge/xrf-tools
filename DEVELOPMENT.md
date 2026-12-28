@@ -71,7 +71,7 @@ its menu. See the [game's README](./bin/xrf-game/README.md) for its command line
 | `build-game-release`   | Builds the native game and its MCP bridge in release mode, with DLSS.                                                   |
 | `package-cli`          | Builds the release CLI and packs it into `target/package/<PACKAGE_NAME>`, a `.zip` on Windows and a `.tar.gz` on Linux. |
 | `package-editor`       | Builds the release editor and packs it into `target/package/<PACKAGE_NAME>.zip`. Windows only.                          |
-| `package-game`         | Builds the release game and its MCP bridge and packs them into `target/package/<PACKAGE_NAME>.zip`. Windows only.       |
+| `package-game`         | Builds the release game and its MCP bridge and packs them, with their symbols in a second archive. Windows only.        |
 | `fetch-sdks`           | Fetches the pinned DLSS SDK, NVAPI and Vulkan headers, libclang, DXC, Steam Audio, SDL and Jolt into `.sdks/`.          |
 
 `PACKAGE_NAME` defaults to `xrf-cli-<os>-x64`, `xrf-editor-windows-x64` or `xrf-game-windows-x64`.
@@ -88,8 +88,31 @@ directory, and the three archives merge there:
 `package-game` reads the application's Tauri maps for the libraries the two share and adds `SDL3.dll`. It ships no other
 game data.
 
+It also packs `<PACKAGE_NAME>-symbols.zip`, for [reading a crash of a packaged game](#crashes-of-a-packaged-game).
+
 `fetch-sdks` skips anything already at its pinned version, so repeated runs fetch nothing. What it fetches depends on
 the platform; see [Native libraries](#native-libraries).
+
+### Crashes of a packaged game
+
+A packaged game ships without its symbols, so the backtrace in its crash report holds addresses instead of function
+names. The symbols archive of the same build names them. It holds both executables, each with its `.pdb`.
+
+1. Get the archive of the crashed build. The `nightly` release has the newest build's. An earlier build's is kept for 90
+   days by the workflow run that the report names as `CI run`; an optimized build's is `optimized-windows-game-symbols`:
+
+   ```powershell
+   gh run download <run> -n xrf-game-symbols
+   ```
+
+2. Extract it, and look an address up with LLVM's symbolizer. `<offset>` is the frame's address, less the address in
+   `program loaded at`, less 1, because a frame holds the address after its call:
+
+   ```powershell
+   llvm-symbolizer --relative-address --obj=xrf-game.exe <offset>
+   ```
+
+It prints the function, file and line. Symbols of another build print wrong names without a warning.
 
 ### Verification
 

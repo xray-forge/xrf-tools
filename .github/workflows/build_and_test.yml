@@ -279,7 +279,8 @@ jobs:
 
       - uses: ./.github/actions/node
 
-      # Restores the release dependencies `build-editor-windows` saves; the game's own compile through sccache.
+      # Restores the crates `build-editor-windows` downloaded. The game's build keeps line tables, which that one's
+      # compiled dependencies lack, so all of it compiles through sccache.
       - uses: ./.github/actions/rust-job
         with:
           shared-key: release-windows
@@ -299,6 +300,17 @@ jobs:
           path: target/package/xrf-game-dev-windows-x64.zip
           compression-level: 0
           retention-days: 1
+
+      # The next build replaces the nightly release's copy, so this one is kept for reading crashes of an earlier build.
+      # A crash report names this run. A pull request's build is never published.
+      - name: Upload the game's symbols
+        uses: actions/upload-artifact@v7
+        with:
+          if-no-files-found: error
+          name: xrf-game-symbols
+          path: target/package/xrf-game-dev-windows-x64-symbols.zip
+          compression-level: 0
+          retention-days: ${{ github.event_name == 'pull_request' && 1 || 90 }}
 
       - name: Show compiler cache statistics
         if: ${{ !cancelled() }}
@@ -373,11 +385,15 @@ jobs:
         with:
           name: xrf-game
 
-      - name: Publish the nightly game archive
+      - uses: actions/download-artifact@v8
+        with:
+          name: xrf-game-symbols
+
+      - name: Publish the nightly game archive and its symbols
         if: ${{ steps.update-nightly-tag.outcome == 'success' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload --clobber nightly xrf-game-dev-windows-x64.zip
+        run: gh release upload --clobber nightly xrf-game-dev-windows-x64.zip xrf-game-dev-windows-x64-symbols.zip
 
   release-e2e:
     if: ${{ github.ref_name == 'main' && github.event_name != 'pull_request' }}

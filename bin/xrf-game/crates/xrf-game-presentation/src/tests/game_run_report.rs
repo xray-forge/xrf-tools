@@ -38,6 +38,7 @@ fn tells_what_the_run_is_before_it_plays_leaving_out_what_is_not_known() {
     [
       "Version: 0.1.0 (local)",
       "Commit: 1c84ad2 on main, with uncommitted changes",
+      "CI run: 20412",
       "Profile: release"
     ]
   );
