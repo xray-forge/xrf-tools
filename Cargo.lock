@@ -2364,6 +2364,15 @@ dependencies = [
 
 [[package]]
 name = "glam"
+version = "0.33.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "37bfe73dc8ec21f54d181e5a60554327ec3f1c600c455a75ccbfc65d2106a6c4"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "glam"
 version = "0.34.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b93da4f759d49f7398a60c73c09a2a417115ca8056950037a3a7a8fa236ae73c"
@@ -4420,7 +4429,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e079e5dff9fc17017bfb526d5b71fe077e603de662e4b22f6deb4b6b36e5895"
 dependencies = [
  "bytemuck",
- "glam",
+ "glam 0.34.4",
  "half",
  "log",
  "rayon",
@@ -5350,6 +5359,20 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-streams",
  "web-sys",
+]
+
+[[package]]
+name = "rerecast"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "71fb021f09acc9f578681db0a54ba16e952565fdc07ab963278d0f93a6b07b14"
+dependencies = [
+ "bitflags",
+ "glam 0.33.12",
+ "libm",
+ "slotmap",
+ "thiserror 2.0.21",
+ "tracing",
 ]
 
 [[package]]
@@ -11808,7 +11831,7 @@ name = "xrf-math"
 version = "0.1.0"
 dependencies = [
  "fearless_simd",
- "glam",
+ "glam 0.34.4",
  "serde",
  "serde_json",
  "specta",
@@ -11835,6 +11858,17 @@ dependencies = [
  "xrf-error",
  "xrf-fs",
  "xrf-job",
+]
+
+[[package]]
+name = "xrf-navigation-mesh"
+version = "0.1.0"
+dependencies = [
+ "rerecast",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-job",
+ "xrf-math",
 ]
 
 [[package]]

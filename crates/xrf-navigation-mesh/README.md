@@ -1,0 +1,74 @@
+# xrf-navigation-mesh
+
+Navigation meshes: the ground of a level as convex polygons creatures walk on, built from its walkable cells.
+
+The crate knows no file format. An importer fills a `WalkableHeightfield` from whatever the level holds, and
+`NavigationMeshBuilder` turns it into a `NavigationMesh`.
+
+```rust
+use xrf_error::XrfResult;
+use xrf_math::glam::Vec2;
+use xrf_navigation_mesh::{NavigationMesh, NavigationMeshBuilder, WalkableCell, WalkableHeightfield};
+
+fn main() -> XrfResult {
+  // Two cells of 0.7 m side by side, each linked to the other.
+  let none: u32 = WalkableCell::NO_LINK;
+  let cells: Vec<WalkableCell> = vec![
+    WalkableCell { column: 0, row: 0, height: 1.0, links: [none, none, 1, none] },
+    WalkableCell { column: 1, row: 0, height: 1.0, links: [0, none, none, none] },
+  ];
+  let heightfield: WalkableHeightfield = WalkableHeightfield::new(Vec2::ZERO, 0.7, cells)?;
+  let mesh: NavigationMesh = NavigationMeshBuilder::build(&heightfield)?;
+
+  assert_eq!(mesh.get_polygon_count(), 1);
+
+  Ok(())
+}
+```
+
+## Cells
+
+A `WalkableCell` is a square of ground with a height and up to four links to the cells beside it. Cells of one column
+are floors over each other. `WalkableHeightfield::new` refuses cells out of order, a link to a cell that is not beside
+its own, and numbers no level has, so the builder never meets them.
+
+The links decide everything. Two cells side by side without a link have a wall between them, however thin.
+
+## Mesh
+
+- **`NavigationPolygon`** is a convex piece of ground with up to six corners, counter-clockwise with x to the right and
+  z up. Its height triangles follow the ground, which `get_height` reads.
+- **`NavigationPortal`** is a part of an edge open to a neighbour. A path from polygon to polygon is pulled tight
+  through them.
+- **`NavigationLink`** is a way no plain step crosses, kept with the polygon it starts on:
+
+| Kind         | Cells it comes from                                                 | Meaning                            |
+| ------------ | ------------------------------------------------------------------- | ---------------------------------- |
+| `Connection` | Linked over 1.5 m apart, or one way up over 1.5 m, or down over 4 m | Ties a separate place to the level |
+| `Drop`       | Any other link that leads one way                                   | Ledge with no way back up          |
+
+## Build
+
+The level is cut into tiles of 32 by 32 cells, built in parallel on the caller's pool. The same cells give the same mesh
+on any number of threads.
+
+1. `RegionBuilder` splits a tile into regions that never lie over themselves and hold no wall and no hole.
+2. Recast, through its Rust port [rerecast](https://github.com/janhohenheim/rerecast), outlines the regions and cuts
+   them into polygons and height triangles. Only the `recast` module knows its types.
+3. `PolygonReader` joins polygons by the region beyond each side of an outline, and sets heights from the cells round
+   each vertex. Recast's own joins lead through thin walls, and its heights are off by up to a cell's rise on a slope.
+4. `LoneCells` adds the regions of one cell, narrow doorways among them, which Recast leaves out.
+5. `MeshAssembler` joins the tiles where a step leads across, and adds the links.
+
+## Limits
+
+- An outline may stray half a cell from the cells. A link whose end it leaves out takes the nearest polygon within a
+  cell, and a link with none is an error.
+- Heights are sampled three cells apart. On a shipped level 95% of cells lie within 0.15 m of the mesh, and a few dozen
+  on steep ground over 1.5 m off it.
+- A level spans at most 16,384 cells a side and 3 km of height, with 63 floors over each other.
+- The mesh knows no body width: a path along a wall touches it.
+
+## Checks
+
+Run `cargo test --locked -p xrf-navigation-mesh` from the repository root.

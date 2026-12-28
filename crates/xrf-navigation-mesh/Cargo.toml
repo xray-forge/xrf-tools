@@ -1,0 +1,26 @@
+[package]
+name = "xrf-navigation-mesh"
+version = "0.1.0"
+publish = false
+description = "Navigation meshes: polygons creatures walk on, built from a level's walkable cells"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# `rerecast` is this crate's alone, and none of its types leaves it: it takes a `glam` older than the workspace's.
+# `libm` keeps a mesh the same whatever the platform's own math library.
+[dependencies]
+rerecast = { version = "=1.0.0", default-features = false, features = ["libm", "std"] }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-job = { workspace = true }
+xrf-math = { workspace = true }
+
+[dev-dependencies]
+xrf-job = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true
