@@ -170,7 +170,7 @@ impl EnvFlags {
     ],
     condition: None,
     description: "Name of the archive `package-cli`, `package-editor` or `package-game` packs the release CLI, editor \
-                  or game into, under `target/package/`.",
+                  or game into, under `target/package/`. `package-game` packs the symbols into `<name>-symbols`.",
   });
 
   pub const DLSS_SDK: PathFlag = Self::sdk(
