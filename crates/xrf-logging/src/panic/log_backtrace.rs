@@ -1,12 +1,15 @@
 use std::backtrace::Backtrace;
 use std::fmt;
 
+use xrf_process::Process;
+
 use crate::panic::log_backtrace_frame::LogBacktraceFrame;
 
 /// Panic backtrace trimmed to the program's own frames.
 ///
 /// The frames of std's panic handling and thread start are cut and counted, and runs of std frames in between are
-/// counted in place. Without symbols every frame is kept with its address.
+/// counted in place. Without symbols every frame is kept with its address, beside the program's load address, so the
+/// symbols of the same build can name the frames later.
 #[derive(Clone, Debug)]
 pub struct LogBacktrace {
   /// Every frame in the backtrace, top first.
@@ -15,6 +18,8 @@ pub struct LogBacktrace {
   handling: usize,
   /// Number of thread-start frames below the shown ones.
   start: usize,
+  /// Address the program was loaded at; `None` for a backtrace parsed from text.
+  load_address: Option<usize>,
   /// Whether no frame is known to be the program's own, so none is cut.
   is_unresolved: bool,
   /// Text std wrote when it captured no frame, such as `unsupported backtrace`.
@@ -35,7 +40,7 @@ impl LogBacktrace {
     let shown: Self = Self::of_text(&backtrace.to_string());
 
     if shown.is_unresolved {
-      Self::of_text(&format!("{backtrace:#}"))
+      Self::of_text(&format!("{backtrace:#}")).with_load_address(Process::get_current_load_address())
     } else {
       shown
     }
@@ -60,6 +65,7 @@ impl LogBacktrace {
         frames,
         handling: 0,
         start: 0,
+        load_address: None,
         is_unresolved: false,
         unread: Some(text.trim().to_owned()),
       };
@@ -70,6 +76,7 @@ impl LogBacktrace {
         frames,
         handling: 0,
         start: 0,
+        load_address: None,
         is_unresolved: true,
         unread: None,
       };
@@ -82,9 +89,17 @@ impl LogBacktrace {
       frames,
       handling,
       start,
+      load_address: None,
       is_unresolved: false,
       unread: None,
     }
+  }
+
+  /// Sets the address the program was loaded at, which is shown only when no frame has a name.
+  pub(crate) fn with_load_address(mut self, address: usize) -> Self {
+    self.load_address = Some(address);
+
+    self
   }
 
   /// Counts the top frames to cut: the capture, the hook, std's panic handling and the std frames below it, down to the
@@ -130,9 +145,15 @@ impl fmt::Display for LogBacktrace {
     if self.is_unresolved {
       write!(
         formatter,
-        "Backtrace (no frame of the {} named as the program's own, as in a build without symbols; every frame kept):",
+        "Backtrace (no frame of the {} named as the program's own, as in a build without symbols; every frame kept",
         self.frames.len()
       )?;
+
+      if let Some(address) = self.load_address {
+        write!(formatter, "; program loaded at {address:#x}")?;
+      }
+
+      write!(formatter, "):")?;
 
       return self
         .frames

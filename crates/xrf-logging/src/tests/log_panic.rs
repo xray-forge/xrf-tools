@@ -58,6 +58,22 @@ fn keeps_every_frame_with_its_address_where_none_is_named_as_the_programs_own_sa
 }
 
 #[test]
+fn tells_where_the_program_was_loaded_only_where_its_frames_have_no_names() {
+  let unresolved: String = LogBacktrace::of_text(UNRESOLVED)
+    .with_load_address(0x7ff6_d1a0_0000)
+    .to_string();
+  let resolved: String = LogBacktrace::of_text(WRITTEN)
+    .with_load_address(0x7ff6_d1a0_0000)
+    .to_string();
+
+  assert!(
+    unresolved.contains("every frame kept; program loaded at 0x7ff6d1a00000):\n"),
+    "{unresolved}"
+  );
+  assert!(!resolved.contains("loaded at"), "{resolved}");
+}
+
+#[test]
 fn keeps_a_nameless_frame_below_the_codes_own_rather_than_taking_it_for_the_systems() {
   // Without a marked thread start, the system's frames at the bottom are cut.
   let written: String = format!("{WRITTEN}\n  19: <unknown>").replace("__rust_begin_short_backtrace", "begin");

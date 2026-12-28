@@ -1,7 +1,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use crate::platform::{PlatformExit, PlatformProcess};
+use crate::platform::{PlatformExit, PlatformProcess, ProcessImage};
 use crate::process_memory::ProcessMemory;
 
 /// Process of this machine, named by its id.
@@ -41,6 +41,13 @@ impl Process {
   /// Returns the system's reason when it does not tell, as for another user's process.
   pub fn find_executable(self) -> io::Result<Option<PathBuf>> {
     PlatformProcess::find_executable(self.id)
+  }
+
+  /// Returns the address the calling process's executable was loaded at, which each run picks anew.
+  ///
+  /// A code address less this one is the same in every run of a build, so symbols of that build name it.
+  pub fn get_current_load_address() -> usize {
+    ProcessImage::get_load_address()
   }
 
   /// Ends the calling process at once with exit `code`, running no destructor and no exit handler.

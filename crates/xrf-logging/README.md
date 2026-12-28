@@ -31,7 +31,7 @@ Panics are logged before the default hook as a `LogPanic`: thread, location, mes
 backtrace is captured regardless of `RUST_BACKTRACE`, with std's panic-handling and thread-start frames cut and
 counted, and each run of two or more std frames between the program's own (`catch_unwind`, `call_once`) counted in one
 line. Resolving symbols costs tens to hundreds of milliseconds, paid only on a panic. Builds without symbols keep
-every frame with its address.
+every frame with its address and tell where the program was loaded, so the symbols of the same build name them later.
 
 ## Reading logs
 

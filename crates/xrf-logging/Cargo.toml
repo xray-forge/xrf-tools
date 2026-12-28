@@ -16,6 +16,7 @@ xrf-collections = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-process = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]

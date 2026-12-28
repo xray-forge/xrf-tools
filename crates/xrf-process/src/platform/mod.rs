@@ -6,6 +6,7 @@ mod linux_process;
 mod macos_activity;
 #[cfg(target_os = "macos")]
 mod macos_process;
+mod process_image;
 #[cfg(unix)]
 mod unix_exit;
 #[cfg(unix)]
@@ -27,6 +28,7 @@ pub(crate) use linux_process::PlatformProcess;
 pub(crate) use macos_activity::PlatformActivity;
 #[cfg(target_os = "macos")]
 pub(crate) use macos_process::PlatformProcess;
+pub(crate) use process_image::ProcessImage;
 #[cfg(unix)]
 pub(crate) use unix_exit::PlatformExit;
 #[cfg(unix)]

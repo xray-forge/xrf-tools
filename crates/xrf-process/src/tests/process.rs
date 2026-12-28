@@ -79,3 +79,17 @@ fn reads_a_footprint_which_grows_with_what_the_process_writes() {
 fn reads_no_memory_of_an_id_no_process_has() {
   assert!(Process::new(u32::MAX - 2).read_memory().is_err());
 }
+
+#[test]
+fn tells_where_the_executable_was_loaded() {
+  let address: usize = Process::get_current_load_address();
+  let function: usize = (tells_where_the_executable_was_loaded as fn() as *const ()).addr();
+  let file: u64 = std::env::current_exe()
+    .and_then(|file| file.metadata())
+    .expect("the test's own file")
+    .len();
+
+  assert_eq!(address % 4_096, 0, "an image starts a page: {address:#x}");
+  assert!(address < function, "{address:#x} {function:#x}");
+  assert!(((function - address) as u64) < file, "{address:#x} {function:#x}");
+}
