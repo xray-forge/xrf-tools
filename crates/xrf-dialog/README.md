@@ -80,7 +80,8 @@ Both modes read dialogs from `configs\gameplay`. The mode only decides where the
 | `Source`             | XRF's translation JSON under `translations`      |
 
 - The layout's optional prefixes override these locations, and `is_text_skipped` leaves the text unread.
-- `DialogProjectMode::detect` and `detect_in` suggest a mode from the roots' contents. The layout you pass still decides.
+- `DialogProjectMode::detect` and `detect_in` suggest a mode from the roots' contents. The layout you pass still
+  decides.
 - `open` fails when the roots hold no dialog files under the prefix.
 - `from_listed` reads exactly the dialog files a `DialogListedFiles` names, as the engine reads the `system.ltx` lists.
 

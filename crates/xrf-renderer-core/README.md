@@ -100,8 +100,8 @@ group's CPU time.
 
 ### Timing
 
-`GraphTimer` measures each pass on the GPU, with no code in the passes. Call `request` after each submit, then `take` for
-one view's mean milliseconds per pass, or `take_tagged` for every frame. `begin_owner` marks which view
+`GraphTimer` measures each pass on the GPU, with no code in the passes. Call `request` after each submit, then `take`
+for one view's mean milliseconds per pass, or `take_tagged` for every frame. `begin_owner` marks which view
 (`GraphOwner::View`) the following passes belong to.
 
 - A merged render pass is timed as one, its passes' names joined.

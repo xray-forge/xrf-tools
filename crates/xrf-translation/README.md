@@ -29,8 +29,8 @@ A JSON source maps each string id to language variants. A variant is a string, a
 
 ## Languages and code pages
 
-The engine never decodes a string table: the font maps each byte to a glyph, and the language picks the font by a prefix.
-A table is therefore written in its font's code page, and not every character can be saved in every language:
+The engine never decodes a string table: the font maps each byte to a glyph, and the language picks the font by a
+prefix. A table is therefore written in its font's code page, and not every character can be saved in every language:
 
 | Languages                  | Font prefix | Code page    |
 | -------------------------- | ----------- | ------------ |
@@ -107,8 +107,8 @@ finished.
 
 - **`translations`** (completeness): every id a requested language has no text for, always counted and listed when
   `is_detailed`. These are warnings, which only a strict run fails on.
-- **`translations.engine`**: what the game would refuse or show wrong, listed in `engine_findings`. Any of them fails the
-  run:
+- **`translations.engine`**: what the game would refuse or show wrong, listed in `engine_findings`. Any of them fails
+  the run:
 
 | Rule                                  | Meaning                                                                 |
 | ------------------------------------- | ----------------------------------------------------------------------- |
@@ -129,8 +129,8 @@ finished.
 ## Initialize, format and edit
 
 - `TranslationInitializer` adds `null` entries for missing languages and rewrites only a source that gained one.
-- `TranslationFormatter` writes the canonical form: ids and languages in natural order, two-space indentation, a trailing
-  newline, and the file's own line endings unless the options name others.
+- `TranslationFormatter` writes the canonical form: ids and languages in natural order, two-space indentation, a
+  trailing newline, and the file's own line endings unless the options name others.
 - `TranslationEditor` applies `TranslationEdit::Set` or `Remove` to one language. `apply_edits` rewrites a host file,
   `render_edits` returns the edited bytes, and `build_save_transaction` gathers the edits of several files into one
   `XrayTransaction`, whose commit refuses an archived copy.
@@ -144,17 +144,17 @@ finished.
 | `TranslationSourceReader`   | `Source`   | JSON under `translations`           |
 | `TranslationGamedataReader` | `Gamedata` | XML under `configs\text\<language>` |
 
-- Both report unreadable files and duplicate ids as findings and keep reading. The gamedata reader also reports an unknown
-  language directory, and a table nested below a language directory, whose strings the game never loads.
+- Both report unreadable files and duplicate ids as findings and keep reading. The gamedata reader also reports an
+  unknown language directory, and a table nested below a language directory, whose strings the game never loads.
 - Each language's copy of a file has a logical path and, when loose, a physical path. The physical path is for display;
   without one the copy is archived and cannot be edited.
 - `TranslationProjectMode::detect` suggests a layout; the caller still chooses.
 
-A game table's encoding is that of a byte order mark, else of its language directory when XRF knows the language, else of
-the file's declaration, else Windows-1251. The declaration comes late because no engine reads it and shipped tables
+A game table's encoding is that of a byte order mark, else of its language directory when XRF knows the language, else
+of the file's declaration, else Windows-1251. The declaration comes late because no engine reads it and shipped tables
 contradict it. UTF-16 is refused. An edit keeps the file's encoding and byte order mark.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-translation` from the repository root. The optional `typescript-bindings` feature derives
-`specta` types for the frontend's generated bindings.
+Run `cargo test --locked -p xrf-translation` from the repository root. The optional `typescript-bindings` feature
+derives `specta` types for the frontend's generated bindings.

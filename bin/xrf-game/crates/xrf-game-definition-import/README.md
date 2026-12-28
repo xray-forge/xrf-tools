@@ -19,8 +19,8 @@ Each definition is written with the type the game reads it into, by the `Definit
   values equal to the game's default, so the import code contains no game defaults.
 - A field the game does not read, or a value it does not accept, stops the import. It reports every such value of every
   file and writes nothing.
-- The files are then loaded as the game loads them, and `DefinitionImport::issues` holds what it finds. They are
-  written even so, since what the configs lack, such as a weapon's hud, can only be mended by hand.
+- The files are then loaded as the game loads them, and `DefinitionImport::issues` holds what it finds. They are written
+  even so, since what the configs lack, such as a weapon's hud, can only be mended by hand.
 - The import leaves out a field that defaults to another field with the same value, such as a running speed equal to the
   walking one.
 
@@ -42,11 +42,11 @@ class, weight and cost are always written:
 
 Every section of class `E_STLK` or `E_HLMET` gives an `[armor.<section>]` in `equipment/armor.ltx`:
 
-- the bones of its `bones_koeff_protection` become a plate for each armour they share. A bone at the section's
-  `default` is left out, and armour below 0 counts as none;
+- the bones of its `bones_koeff_protection` become a plate for each armour they share. A bone at the section's `default`
+  is left out, and armour below 0 counts as none;
 - `fire_wound_param_1` and `_2` become `piercing_bands`, written when both are given;
-- its `*_protection` keys and the `*_immunity` keys of its `immunities_sect` lose their endings. A helmet
-  with `use_condition` off gets no wear.
+- its `*_protection` keys and the `*_immunity` keys of its `immunities_sect` lose their endings. A helmet with
+  `use_condition` off gets no wear.
 
 Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit fraction or an immunity.
 
@@ -86,12 +86,13 @@ its parts:
   visuals name stay in the configs, where the game still reads them.
 - `[creature_body.<name>]` in `creatures/bodies.ltx`: the capsule of its first box (`ph_box0_center`, `ph_box0_size`),
   as wide as the box is narrow, and its mass.
-- `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: its hearing, a
-  monster's when it has `SoundThreshold` and a stalker's otherwise, and its memory limits.
+- `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: its hearing, a monster's when it
+  has `SoundThreshold` and a stalker's otherwise, and its memory limits.
 - `[creature_stagger.<name>]` in `creatures/staggers.ltx`, for one whose `critical_wound_threshold` is not below zero:
   the bones and motions of its `body_parts_section_id`, or a monster's of its `critical_wound_*` keys.
 - `[creature_attack.<name>]` in `creatures/attacks.ltx`: the `stand_*` rows of its `attack_params` section, in the order
-  of their names, and its leap when it has a `jump_delay`. The moment in a motion at which a strike lands is not imported.
+  of their names, and its leap when it has a `jump_delay`. The moment in a motion at which a strike lands is not
+  imported.
 - `[creature_locomotion.<name>]` in `creatures/locomotion.ltx`: a stalker's `movement_speeds` section, or a monster's
   `Velocity_WalkFwdNormal`, `Velocity_RunFwdNormal` and `Accel_Calm`.
 
@@ -99,8 +100,8 @@ Creatures with an equal part share its definition, named after the `damage` sect
 gives `boar`). When several would take one name, the one with the most creatures gets it, and the others are named after
 their first creature.
 
-Milliseconds become seconds. Noted: a missing key that X-Ray requires, a missing section that is referred to,
-and a box of no size.
+Milliseconds become seconds. Noted: a missing key that X-Ray requires, a missing section that is referred to, and a box
+of no size.
 
 ## Food and medicine
 
@@ -111,8 +112,8 @@ Every section of class `S_FOOD` also gives, after its item:
   down, become `uses = unlimited`.
 - `[effect.<section>]`: an instant effect of its `eat_*` changes and `wounds_heal_perc`.
 - `[effect.<section>_<booster>]`: a lasting effect for each `boost_*` above 0, for `boost_time` seconds. Boosters of one
-  kind share a stack group, so a new one replaces the last, even from another item. A booster of an immunity lowers
-  the factor on hits; every other one raises its rate, weight or protection.
+  kind share a stack group, so a new one replaces the last, even from another item. A booster of an immunity lowers the
+  factor on hits; every other one raises its rate, weight or protection.
 
 A dot in a section's name is written as an underscore, and a capital in lower case, wherever a config spells the name.
 
@@ -131,5 +132,5 @@ listed file that is missing or does not read.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-definition-import` from the repository root. The tests compare the written
-files and load them as the game does.
+Run `cargo test --locked -p xrf-game-definition-import` from the repository root. The tests compare the written files
+and load them as the game does.

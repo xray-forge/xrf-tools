@@ -12,41 +12,41 @@ use which. Each game format has a crate of its own, and a structure two formats 
 
 | Crate                                                        | Purpose                                                                        |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| [xray-chunk](xray-chunk/README.md)                           | Read and write binary chunk framing and fields, the base of every format crate |
 | [xray-animation-envelope](xray-animation-envelope/README.md) | Read, write, and evaluate the scalar animation envelopes ANM and PPE share     |
 | [xray-anm](xray-anm/README.md)                               | Read and write object and camera motions (`.anm`, `.anm1`)                     |
-| [xrf-dds](xrf-dds/README.md)                                 | Decode, encode, and compare DDS textures and mipmaps                           |
+| [xray-chunk](xray-chunk/README.md)                           | Read and write binary chunk framing and fields, the base of every format crate |
 | [xray-editable-level](xray-editable-level/README.md)         | Read and write the Level Editor's `.level` scenes and their `.part` files      |
 | [xray-editable-object](xray-editable-object/README.md)       | Read and write SDK `.object` editable objects, the source an OGF exports from  |
 | [xray-efd](xray-efd/README.md)                               | Read and write `.efd` evaluation function data                                 |
 | [xray-gamemtl](xray-gamemtl/README.md)                       | Read and write `gamemtl.xr` game materials and the pairs between them          |
 | [xray-level](xray-level/README.md)                           | Read compiled levels, one module per file the game ships, and write companions |
-| [xrf-level-compiler](xrf-level-compiler/README.md)           | Compile a built level in steps: geometry, details, AI map                      |
 | [xray-level-rawdata](xray-level-rawdata/README.md)           | Decompile a level into a Level Editor scene, and build the scene back          |
 | [xray-light-anim](xray-light-anim/README.md)                 | Read and write light animation libraries                                       |
-| [xrf-lz4](xrf-lz4/README.md)                                 | Compress and decompress LZ4 blocks                                             |
-| [xrf-lz77](xrf-lz77/README.md)                               | Find and copy the repeated bytes the archive codecs build on                   |
 | [xray-lzhuf](xray-lzhuf/README.md)                           | Compress and decompress X-Ray LZHUF payloads                                   |
-| [xrf-lzo](xrf-lzo/README.md)                                 | Compress and decompress an archive's LZO entries                               |
 | [xray-object-rawdata](xray-object-rawdata/README.md)         | Decompile OGFs, `.dm` and level visuals into SDK `.object` files and back      |
 | [xray-ogf](xray-ogf/README.md)                               | Read OGF visuals and patch them in place                                       |
 | [xray-omf](xray-omf/README.md)                               | Read and write `.omf` motion libraries                                         |
-| [xrf-particles](xrf-particles/README.md)                     | Simulate particle effects and groups as the engine does                        |
 | [xray-particles](xray-particles/README.md)                   | Read, write and edit `particles.xr` effects, groups, and their actions         |
 | [xray-ppe](xray-ppe/README.md)                               | Read, write and evaluate animated post-process effects (`.ppe`)                |
 | [xray-skeleton](xray-skeleton/README.md)                     | Skeleton motions and bone physics two formats share                            |
-| [xrf-sound](xrf-sound/README.md)                             | Read and rewrite Ogg/Vorbis headers and comments, decode Ogg/Vorbis and WAV    |
 | [xray-sound](xray-sound/README.md)                           | Read and edit X-Ray's sound parameters and `senvironment.xr`                   |
 | [xray-spawn](xray-spawn/README.md)                           | Read and write spawn sets, alife records, graphs, patrols, and artefact points |
 | [xray-spawn-builder](xray-spawn-builder/README.md)           | Build a game's game spawn from its levels, as xrAI `-s` does                   |
 | [xray-thm](xray-thm/README.md)                               | Read and write `.thm` texture descriptors, bump pairs and SDK thumbnails       |
+| [xrf-dds](xrf-dds/README.md)                                 | Decode, encode, and compare DDS textures and mipmaps                           |
+| [xrf-level-compiler](xrf-level-compiler/README.md)           | Compile a built level in steps: geometry, details, AI map                      |
+| [xrf-lz4](xrf-lz4/README.md)                                 | Compress and decompress LZ4 blocks                                             |
+| [xrf-lz77](xrf-lz77/README.md)                               | Find and copy the repeated bytes the archive codecs build on                   |
+| [xrf-lzo](xrf-lzo/README.md)                                 | Compress and decompress an archive's LZO entries                               |
+| [xrf-particles](xrf-particles/README.md)                     | Simulate particle effects and groups as the engine does                        |
+| [xrf-sound](xrf-sound/README.md)                             | Read and rewrite Ogg/Vorbis headers and comments, decode Ogg/Vorbis and WAV    |
 
 ### Archives and the virtual file system
 
 | Crate                                            | Purpose                                                                         |
 | ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| [xrf-archive](xrf-archive/README.md)             | Open sets of `.db`, `.xdb` and `.xrfdb` volumes, and write `.xrfdb` ones        |
 | [xray-archive](xray-archive/README.md)           | Read, unpack and write the engine's `.db` and `.xdb` volumes                    |
+| [xrf-archive](xrf-archive/README.md)             | Open sets of `.db`, `.xdb` and `.xrfdb` volumes, and write `.xrfdb` ones        |
 | [xrf-archive-pack](xrf-archive-pack/README.md)   | Pack, extract, and patch archive volumes or extract mounted assets              |
 | [xrf-archive-stats](xrf-archive-stats/README.md) | Break an archive subject down by extension, directory, size, volume, and origin |
 | [xrf-extension](xrf-extension/README.md)         | Split file extensions and name the ones X-Ray game data ships                   |
@@ -56,6 +56,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 
 | Crate                                            | Purpose                                                                       |
 | ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| [xray-shaders](xray-shaders/README.md)           | Parse shader scripts and resolve source imports                               |
 | [xrf-dialog](xrf-dialog/README.md)               | Read dialog trees, source ranges, and translated phrases                      |
 | [xrf-dltx](xrf-dltx/README.md)                   | Resolve the extended engine's DLTX patch dialect                              |
 | [xrf-engine-target](xrf-engine-target/README.md) | Name which engine a game data tree targets: vanilla or extended               |
@@ -66,7 +67,6 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-ltx-inspect](xrf-ltx-inspect/README.md)     | Produce config browser records and anchored findings                          |
 | [xrf-ltx-project](xrf-ltx-project/README.md)     | Read an LTX config tree through the VFS, and verify and format it             |
 | [xrf-lua](xrf-lua/README.md)                     | Check LuaJIT syntax and inspect method calls                                  |
-| [xray-shaders](xray-shaders/README.md)           | Parse shader scripts and resolve source imports                               |
 | [xrf-translation](xrf-translation/README.md)     | Import, edit, build, and verify translations                                  |
 | [xrf-typescript](xrf-typescript/README.md)       | Parse TypeScript and resolve project symbols                                  |
 | [xrf-xml](xrf-xml/README.md)                     | Parse XML, retain source ranges, and escape values written by hand            |
@@ -92,15 +92,15 @@ use which. Each game format has a crate of its own, and a structure two formats 
 
 | Crate                                                      | Purpose                                                                      |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [xrf-dlss](xrf-dlss/README.md)                             | NVIDIA DLSS for the renderer's views; without the `sdk` feature, none        |
+| [xrf-level-presentation](xrf-level-presentation/README.md) | Draw and play an opened level: its render source, sound, objects and helpers |
+| [xrf-reflex](xrf-reflex/README.md)                         | NVIDIA Reflex Low Latency for the renderer's D3D12 device                    |
 | [xrf-renderer](xrf-renderer/README.md)                     | Draw viewports into the application's windows on one GPU and render thread   |
 | [xrf-renderer-contract](xrf-renderer-contract/README.md)   | What the renderer is told and tells back: settings, reports, host traits     |
 | [xrf-renderer-core](xrf-renderer-core/README.md)           | The frame graph and wgpu-level core a renderer builds on, format-agnostic    |
 | [xrf-renderer-derive](xrf-renderer-derive/README.md)       | The derives `xrf-renderer-core` re-exports                                   |
 | [xrf-renderer-host](xrf-renderer-host/README.md)           | Window hosts, native libraries and texture resolution for a renderer's host  |
 | [xrf-world](xrf-world/README.md)                           | Run what moves in a level each frame and hand it to the renderer             |
-| [xrf-level-presentation](xrf-level-presentation/README.md) | Draw and play an opened level: its render source, sound, objects and helpers |
-| [xrf-dlss](xrf-dlss/README.md)                             | NVIDIA DLSS for the renderer's views; without the `sdk` feature, none        |
-| [xrf-reflex](xrf-reflex/README.md)                         | NVIDIA Reflex Low Latency for the renderer's D3D12 device                    |
 
 ### Sound
 

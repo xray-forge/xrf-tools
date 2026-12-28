@@ -83,36 +83,39 @@ reload.speed = 1.538
 armor_piercing = 0.65
 ```
 
-- `kind` is the way the weapon loads: `magazined` for rifles and pistols (without the grenade launcher), `shotgun` for one
-  that may load a round at a time (`reload.is_by_round`), and `double_barrel`.
+- `kind` is the way the weapon loads: `magazined` for rifles and pistols (without the grenade launcher), `shotgun` for
+  one that may load a round at a time (`reload.is_by_round`), and `double_barrel`.
 - A mode is `single`, `automatic` or the number of shots in a burst. A new weapon starts in the last.
 - Angles are in degrees and rates in rounds a minute. `zoom_recoil` holds only the values that differ while aiming.
-- `hit_power` applies at the hardest difficulty and for every holder but the player. An easier difficulty may have its own.
-- `addons` has a slot for a `scope`, a `silencer` and a `grenade_launcher`. A slot lists the items that fit, numbered from
-  1, with their picture's offset from the weapon's in inventory cells. `is_built_in` marks a fixed addon, which leaves no
-  room for others, and a slot left out takes nothing. `is_scope_own_model` marks a scope with a separate model.
+- `hit_power` applies at the hardest difficulty and for every holder but the player. An easier difficulty may have its
+  own.
+- `addons` has a slot for a `scope`, a `silencer` and a `grenade_launcher`. A slot lists the items that fit, numbered
+  from 1, with their picture's offset from the weapon's in inventory cells. `is_built_in` marks a fixed addon, which
+  leaves no room for others, and a slot left out takes nothing. `is_scope_own_model` marks a scope with a separate
+  model.
 - `muzzle` is the flame, smoke and flash of a shot, at the hud's `fire_point`. Each may be left out.
-- `sounds` has a field for each action of the weapon. Its layers, numbered from 1, play together, and each plays one of its
-  `files`. `sounds.player` holds the sounds that differ in the player's hands.
+- `sounds` has a field for each action of the weapon. Its layers, numbered from 1, play together, and each plays one of
+  its `files`. `sounds.player` holds the sounds that differ in the player's hands.
 - `placement` places the hands before the eye and the weapon on the hands, in metres and degrees. `rest_offset` and
   `aim_offset` move the hands, with rotations in radians.
-- `motions` has a field for each action. `motion` is the motion of the hands, and `item_motion` that of the weapon model,
-  by default of the same name. A field ending in `_empty` is for a weapon with nothing loaded, and one ending in a number
-  is for a double barrel with that many rounds.
+- `motions` has a field for each action. `motion` is the motion of the hands, and `item_motion` that of the weapon
+  model, by default of the same name. A field ending in `_empty` is for a weapon with nothing loaded, and one ending in
+  a number is for a double barrel with that many rounds.
 - An `ammo` field left out does not change the shot.
 - A weapon without ammo fails to load, as do an unknown ammo, hud or addon and a sound layer without files.
 
 ## Configs
 
-`WeaponConfigs` is made once a game from these definitions, and from the dispersion in `[actor]` of the tree's configs. It
-holds angles in radians and rates in seconds a shot. [xrf-weapon](../../../../crates/xrf-weapon/README.md) dresses a model
-by its addons.
+`WeaponConfigs` is made once a game from these definitions, and from the dispersion in `[actor]` of the tree's configs.
+It holds angles in radians and rates in seconds a shot. [xrf-weapon](../../../../crates/xrf-weapon/README.md) dresses a
+model by its addons.
 
 HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
-- A motion that holds at its end lasts its length over its rate, minus its `early_end`. A looping one never ends a state.
-- The hands play the motion of the given name or one of its numbered variants 1 to 8, drawn at random. A motion the hands
-  lack is a config issue, and `hand_idle_doun` plays instead.
+- A motion that holds at its end lasts its length over its rate, minus its `early_end`. A looping one never ends a
+  state.
+- The hands play the motion of the given name or one of its numbered variants 1 to 8, drawn at random. A motion the
+  hands lack is a config issue, and `hand_idle_doun` plays instead.
 - The timing always uses the hands of `[actor_hud_05]`. An outfit's own hands are drawn but never change it.
 
 ## The system
@@ -124,34 +127,36 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 - **Hand:** the drawn weapon follows the item in the holder's hand. A firearm that leaves the hand hides first, and then
   the new one shows. Each `WeaponState` ends with its HUD motion, on the system's own microsecond clock and never on
   presentation's.
-- **Commands** (`WeaponCommand`) apply per holder in the order given. A command the weapon cannot follow at that moment is
-  ignored, as X-Ray ignores a key, and so is one for a creature that is no holder.
+- **Commands** (`WeaponCommand`) apply per holder in the order given. A command the weapon cannot follow at that moment
+  is ignored, as X-Ray ignores a key, and so is one for a creature that is no holder.
 - **Firing** runs at the configured rate, or at the burst rate within a burst. A shot wears the weapon by the round's
   `wear_factor` and may misfire by its condition. A jammed weapon clicks until a reload clears it.
-- **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye. The
-  player's hit power is that of the game's `Difficulty`, and every other holder's is the master's.
-- **Dispersion** is the weapon's base, widened by wear, plus the holder's own share. Aiming fixes the share to `disp_aim`.
-  Otherwise turning, speed, moving fast, standing, crouching and buckshot scale `disp_base`. The crosshair eases toward the
-  sum over `dispersion.crosshair_time`, but a shot uses the sum itself.
-- **Recoil** climbs and swings the holder's `ViewState` with each shot, scaled by the round's `camera_dispersion_factor`,
-  and climbs more with each shot of a pull. A returning recoil relaxes back. One that never returns
-  (`is_returning = false`, as for most weapons) ends when the pull stops, unless the last shot was in a single-shot mode.
-- **Ammo:** a reload takes rounds from the holder's boxes of the type, removes emptied boxes, and first unloads rounds of
-  another type into boxes.
-  - A living holder with unlimited ammo (every stalker) needs no box for a round that `can_be_unlimited`. The rounds it had
-    loaded go to its boxes, without a new box.
+- **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye.
+  The player's hit power is that of the game's `Difficulty`, and every other holder's is the master's.
+- **Dispersion** is the weapon's base, widened by wear, plus the holder's own share. Aiming fixes the share to
+  `disp_aim`. Otherwise turning, speed, moving fast, standing, crouching and buckshot scale `disp_base`. The crosshair
+  eases toward the sum over `dispersion.crosshair_time`, but a shot uses the sum itself.
+- **Recoil** climbs and swings the holder's `ViewState` with each shot, scaled by the round's
+  `camera_dispersion_factor`, and climbs more with each shot of a pull. A returning recoil relaxes back. One that never
+  returns (`is_returning = false`, as for most weapons) ends when the pull stops, unless the last shot was in a
+  single-shot mode.
+- **Ammo:** a reload takes rounds from the holder's boxes of the type, removes emptied boxes, and first unloads rounds
+  of another type into boxes.
+  - A living holder with unlimited ammo (every stalker) needs no box for a round that `can_be_unlimited`. The rounds it
+    had loaded go to its boxes, without a new box.
   - The tube of a shotgun holds one ammo type, where X-Ray would stack several.
-- **Sounds** come out as `SoundCue`s from 1.5 m above the holder's feet, one file of every layer. The player's own sounds
-  come first. The `SoundKind` of a cue is a draw, a holster, a shot, an empty click, or a reload for any other handling.
+- **Sounds** come out as `SoundCue`s from 1.5 m above the holder's feet, one file of every layer. The player's own
+  sounds come first. The `SoundKind` of a cue is a draw, a holster, a shot, an empty click, or a reload for any other
+  handling.
 - **Random draws** (motion variants, sounds, misfires, recoil) come from the game's keyed random streams.
-- **Hooks:** the `weapon.misfire` modifier changes the misfire chance of a shot. Scripts receive each `WeaponEvent` after
-  the step.
+- **Hooks:** the `weapon.misfire` modifier changes the misfire chance of a shot. Scripts receive each `WeaponEvent`
+  after the step.
 
 ## Not modelled
 
 Knives, grenades, binoculars and the grenade launcher; attaching an addon, and its effect on the shot; sound delays,
-exclusive stops and silenced shots. Bullets and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md) and
-[xrf-game-health](../xrf-game-health/README.md).
+exclusive stops and silenced shots. Bullets and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md)
+and [xrf-game-health](../xrf-game-health/README.md).
 
 ## Checks
 

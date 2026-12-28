@@ -83,7 +83,8 @@ Ranges are byte offsets into the owned UTF-8 string, not into a legacy-encoded f
   paired element, and `None` for a self-closing one.
 - Apply several edits from the highest offset down, then validate the result before encoding and publishing it.
 
-`XmlSourceDocument::parse` takes text already decoded, by `XmlEncoding::find_declared` and the fallback the format needs.
+`XmlSourceDocument::parse` takes text already decoded, by `XmlEncoding::find_declared` and the fallback the format
+needs.
 
 - It tries a strict parse, then a same-length copy that neutralizes comment banners (`--` inside a comment), bare
   ampersands, and an XML declaration that does not open the document, all of which shipped mods write.

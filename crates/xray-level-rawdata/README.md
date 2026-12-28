@@ -62,8 +62,8 @@ rounds it. The table lists what comes back over vanilla CoP and the other game t
 - **Glows:** the fixed-size flag is lost.
 - **Lights:** the compiler keeps only the product of brightness and colour, so brightness is the diffuse channel of the
   largest magnitude. A fuzzy light comes back as one light per point, and a light that is only dynamic goes under
-  `$static`. The sky and sun of `build.lights` give the light qualities, and the dynamic sun `sun_shadow_dir`, within one
-  unit of its sixth decimal. A sun of another sample count, as Clear Sky's can be, keeps a new level's quality.
+  `$static`. The sky and sun of `build.lights` give the light qualities, and the dynamic sun `sun_shadow_dir`, within
+  one unit of its sixth decimal. A sun of another sample count, as Clear Sky's can be, keeps a new level's quality.
 
 ### Entities
 
@@ -83,8 +83,8 @@ rounds it. The table lists what comes back over vanilla CoP and the other game t
 
 ### Entities from a game spawn
 
-A game starts from its game spawn (`all.spawn`), which mods often edit after it was built. Given one, the decompile takes
-its objects on the level instead of the entities of `level.spawn`:
+A game starts from its game spawn (`all.spawn`), which mods often edit after it was built. Given one, the decompile
+takes its objects on the level instead of the entities of `level.spawn`:
 
 - An object replaces the `level.spawn` packet of the same name, in that file's order. Objects only the game spawn holds
   follow in its own order, and packets it lacks are left out.
@@ -148,9 +148,9 @@ order, through links and junctions. A link to a directory above it or to nothing
 findings; a directory that cannot be listed is an error. The objects serve three purposes:
 
 - **Placements:** objects the Build merged into the static geometry come back as scene objects that reference them
-  (`LevelInstanceMatcher`), and are copied beside the scene's objects with their thumbnails. A placement needs 80% of the
-  object's rendered area in the level. With SDK 0.7's objects, 236 of the 237 library placements of `labx8` come back,
-  within 0.34 mm; 5 take the name of an object with the same geometry.
+  (`LevelInstanceMatcher`), and are copied beside the scene's objects with their thumbnails. A placement needs 80% of
+  the object's rendered area in the level. With SDK 0.7's objects, 236 of the 237 library placements of `labx8` come
+  back, within 0.34 mm; 5 take the name of an object with the same geometry.
 - **Detail models:** see [Detail objects](#detail-objects).
 - **Shader pairings:** they break ties between compiler shaders that fit a surface.
 
@@ -158,8 +158,8 @@ findings; a directory that cannot be listed is an error. The objects serve three
 
 With `LevelSurfaces::Infer`, surfaces are split by the game material under their triangles:
 
-- **Game material:** the one of the collision face with the same three points, else of the nearest face within 5 cm along
-  the triangle's normal through its centre, else `default`. `level.cform` stores the material's `gamemtl.xr` ID.
+- **Game material:** the one of the collision face with the same three points, else of the nearest face within 5 cm
+  along the triangle's normal through its centre, else `default`. `level.cform` stores the material's `gamemtl.xr` ID.
 - **Compiler shader:** one of `shaders_xrlc.xr` that renders and fits the collision and vertex lighting found. The one
   the libraries pair with the engine shader most is preferred, then the one GSC's objects use most, then the first.
 
@@ -175,10 +175,10 @@ under trees alone.
 
 ### Faces the editor or xrLC would refuse
 
-- The Level Editor refuses a mesh of fewer than 4 points and 2 faces (`CDB::MODEL::build`), so a one-face mesh comes back
-  halved through its longest edge (`ObjectInference::HalvedFace`).
-- The Build adds every wall mark to the static faces as well as to `level.wallmarks`, so the compiled geometry holds each
-  decal twice. Static triangles within 1 cm of a wall mark of the same texture are dropped (`decal_triangles`).
+- The Level Editor refuses a mesh of fewer than 4 points and 2 faces (`CDB::MODEL::build`), so a one-face mesh comes
+  back halved through its longest edge (`ObjectInference::HalvedFace`).
+- The Build adds every wall mark to the static faces as well as to `level.wallmarks`, so the compiled geometry holds
+  each decal twice. Static triangles within 1 cm of a wall mark of the same texture are dropped (`decal_triangles`).
 - xrLC leaves needles along T-junctions, a millimetre or two across, whose area rounds to zero in single precision, and
   stops on one it is given (`Face::Verify`). They are left out (`needle_triangles`, 54 on `labx8`).
 
@@ -187,9 +187,9 @@ of the level's vertices.
 
 ### Occluders
 
-`LevelOccluderConversion` gives `level.hom` back as `<name>_hom`, with the game material `materials\occ`, and `level.som`
-as `<name>_som`, flagged `eoSoundOccluder`, with the lowest numbered game material of each polygon's sound occlusion
-factor. A `level.hom` is refused where the game material library has no `materials\occ`, as Clear Sky's.
+`LevelOccluderConversion` gives `level.hom` back as `<name>_hom`, with the game material `materials\occ`, and
+`level.som` as `<name>_som`, flagged `eoSoundOccluder`, with the lowest numbered game material of each polygon's sound
+occlusion factor. A `level.hom` is refused where the game material library has no `materials\occ`, as Clear Sky's.
 
 ### Ladders and breakables
 
@@ -318,8 +318,8 @@ A multi-use object is written once in its own space, with a reference per placem
 
 ### Details and the AI map
 
-- `build.details` holds only the planted objects, with their coordinates moved into the atlas and the slots' light zeroed
-  (`EDetailManager::Export`).
+- `build.details` holds only the planted objects, with their coordinates moved into the atlas and the slots' light
+  zeroed (`EDetailManager::Export`).
 - `build_details.dds` is their textures merged by the editor's packer, 256 to 1024 a side, DXT1 with mips and
   transparent cut-out pixels.
 - `build.aimap` is each node packed again over the box around every node (`ESceneAIMapTool::Export`).

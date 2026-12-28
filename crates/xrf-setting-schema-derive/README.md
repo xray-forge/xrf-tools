@@ -11,7 +11,8 @@ A struct describes each field under its serialized name (as written, or under `r
 
 - No attribute: the kind of the field's type. A `bool` is a flag, and another setting type is its group or choice.
 - `min = .., max = ..`: a number between bounds, whole where its type is or with `integer`. It also takes
-  `recommended = [.., ..]` and `wasted_above = ..`. Each value is any expression that casts to `f32`, such as a constant.
+  `recommended = [.., ..]` and `wasted_above = ..`. Each value is any expression that casts to `f32`, such as a
+  constant.
 - `list, min = .., max = ..`: a list of numbers between bounds, such as the sun's cascade widths. A `Vec` also needs
   `most = ..`, its greatest length, and may take `least = ..`, its smallest (zero by default). An array, such as a
   colour, has a fixed length and takes neither.
@@ -24,15 +25,15 @@ These go beside any of them but `skip`:
 
 - `none = ".."`: the meaning of none for an `Option` field, such as `"no limit"`. Every `Option` needs it, and another
   field may not have it. The field is described as its inner type that may be unset, and is held to its bounds when set.
-- `tuning`: a tunable, chosen by the level's look, the weather or development. It is described and held like any setting,
-  but left out of a player's menu. On a group it covers every field.
+- `tuning`: a tunable, chosen by the level's look, the weather or development. It is described and held like any
+  setting, but left out of a player's menu. On a group it covers every field.
 
 A unit enum is a choice of its variants as serde writes them (a variant's `rename`, or the enum's `rename_all`). A
 generic type, a tuple struct and an enum with data are refused.
 
 A setting's doc comment is its explanation (`SettingField::about`), its lines joined into one, so write it for a player
-or a modder. The doc comment of a choice's variant explains that value the same way (`SettingChoice::about`). A
-setting or a variant without one does not compile. A group needs none, and its doc comment is not kept.
+or a modder. The doc comment of a choice's variant explains that value the same way (`SettingChoice::about`). A setting
+or a variant without one does not compile. A group needs none, and its doc comment is not kept.
 
 Each described field is also read and written by its serialized name. A single value converts through its type's
 `SettingScalar`: a number or a list (`f32`, `u32`, `Vec<f32>`, `[f32; N]`), a flag, a choice, a word (`String`), or an

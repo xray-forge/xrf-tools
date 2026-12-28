@@ -3,8 +3,8 @@
 Sound in XRF Editor: one `xrf_audio::AudioServer` on the output device with Steam Audio acoustics, the audio settings,
 and previews of sounds for the page to play.
 
-[`xrf-audio`](../../../../crates/xrf-audio/README.md) owns playback, decoding, the device and the control thread. Domains
-play their own sounds through this crate: the archives plugin, for one, opens an archived sound as a preview.
+[`xrf-audio`](../../../../crates/xrf-audio/README.md) owns playback, decoding, the device and the control thread.
+Domains play their own sounds through this crate: the archives plugin, for one, opens an archived sound as a preview.
 
 ## Behaviour
 

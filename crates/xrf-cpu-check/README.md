@@ -7,8 +7,8 @@ x86-64 builds target `x86-64-v3` and need AVX2 and FMA (see `.cargo/config.toml`
 and FMA, and the operating system whether it keeps the wide registers, which it can leave off. A build without AVX2, or
 for another architecture, checks nothing and always passes.
 
-Call it first in `main`, and keep the rest of the program in a separate function marked `#[inline(never)]`, so no
-AVX2 code runs before the check:
+Call it first in `main`, and keep the rest of the program in a separate function marked `#[inline(never)]`, so no AVX2
+code runs before the check:
 
 ```rust
 use std::process::ExitCode;
@@ -41,7 +41,7 @@ nothing, and the check in `main` reports:
 xrf_cpu_check::check_before_main!(c"XRF");
 ```
 
-It is a macro because the entry must be in the binary itself, where the linker does not drop it. A DLL that runs AVX code
-while Windows loads it is still too early for any check.
+It is a macro because the entry must be in the binary itself, where the linker does not drop it. A DLL that runs AVX
+code while Windows loads it is still too early for any check.
 
 Run `cargo test --locked -p xrf-cpu-check` from the repository root.

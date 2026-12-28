@@ -58,9 +58,9 @@ harness = false
 # this on.
 typescript-bindings = [
   "specta",
+  "xray-level/typescript-bindings",
   "xrf-collections/typescript-bindings",
   "xrf-job/typescript-bindings",
-  "xray-level/typescript-bindings",
   "xrf-renderer-core/typescript-bindings",
   "xrf-report/typescript-bindings",
 ]

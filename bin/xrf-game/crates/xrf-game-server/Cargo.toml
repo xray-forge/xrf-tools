@@ -17,7 +17,7 @@ tier = "server"
 # Shared test helpers for a dependent crate's tests: a test game run with no window, the line it lends the server's
 # commands, the waits and read-backs of the lines they answer, and a server on a generated tree playing the test game.
 # Nothing in a normal build turns this on.
-fixtures = ["xrf-game-state/fixtures", "xrf-job/testing", "xrf-logging/fixtures", "dep:xrf-testing"]
+fixtures = ["dep:xrf-testing", "xrf-game-state/fixtures", "xrf-job/testing", "xrf-logging/fixtures"]
 
 [dependencies]
 log = { workspace = true }

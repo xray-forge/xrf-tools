@@ -15,7 +15,8 @@ offending tokens.
 
 ## `ShaderStruct`
 
-The derive computes WGSL's layout from each member's `ShaderType` and asserts at compile time that Rust's layout matches.
+The derive computes WGSL's layout from each member's `ShaderType` and asserts at compile time that Rust's layout
+matches.
 
 - The struct must be `#[repr(C)]` and `bytemuck::Pod`, and may not be generic.
 - Members starting with an underscore are padding: written in Rust, left out of WGSL, which pads implicitly. At least
@@ -119,8 +120,8 @@ Rules:
 
 Declares bindings that several passes share, taken in as an `#[include]` field of their `PassParameters` or of another
 such struct. They are numbered in a run after every index before the field, so neither they nor any field after them can
-be numbered by hand. Each WGSL name joins the including field's name and the binding's own, so one struct can be included
-twice.
+be numbered by hand. Each WGSL name joins the including field's name and the binding's own, so one struct can be
+included twice.
 
 ```rust
 use xrf_renderer_core::{GraphTexture, IncludedParameters, PassParameters};
@@ -152,8 +153,8 @@ assert_eq!(
 
 ## `ShaderPermutation`
 
-Each field is a WGSL `override` constant named in upper case, set from the field's value when a pipeline is made. A field
-is a `bool`, `u32`, `i32`, `f32` or any other `ShaderOverride`. A generic struct is refused.
+Each field is a WGSL `override` constant named in upper case, set from the field's value when a pipeline is made. A
+field is a `bool`, `u32`, `i32`, `f32` or any other `ShaderOverride`. A generic struct is refused.
 
 ```rust
 use xrf_renderer_core::ShaderPermutation;
@@ -174,5 +175,5 @@ override CASCADE: u32;
 
 ## Checks
 
-Run `cargo test --locked -p xrf-renderer-derive`. Each trybuild case in `tests/ui` is a refused form, with the diagnostic
-it must produce in its `.stderr` file.
+Run `cargo test --locked -p xrf-renderer-derive`. Each trybuild case in `tests/ui` is a refused form, with the
+diagnostic it must produce in its `.stderr` file.

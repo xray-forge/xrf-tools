@@ -33,8 +33,8 @@ Both object readers list an unreadable object with its index and reason, and con
 ## Alife objects
 
 An object's section selects its class id (`ClsId`), and the class id selects its server class (`AlifeClass`) and the
-reader of its payload (`AlifeObjectInherited`). Each object must be read to its end, so a misread class fails that object
-only.
+reader of its payload (`AlifeObjectInherited`). Each object must be read to its end, so a misread class fails that
+object only.
 
 `SpawnSectionClasses` gives the class id: from the `class` key in the game's configs, read under the dialect the caller
 picks, or else from the built-in tables of Call of Pripyat and Clear Sky sections. The tables cover all 679 sections of
@@ -162,8 +162,8 @@ assert_eq!(read.count_sections().get("medkit"), Some(&1));
   `payload`, and the refusal under `reason`. Importing uses the payload and ignores the reason.
 - `chunk_id` is written only for an object stored under a chunk other than its index; no shipped list needs it.
 
-The returned `LevelSpawnExport` counts the typed objects and groups the verbatim ones by reason. All 168 shipped lists of
-the reference trees unpack and pack back byte for byte, with 579 objects of Shadow of Chernobyl's spawn version 118
+The returned `LevelSpawnExport` counts the typed objects and groups the verbatim ones by reason. All 168 shipped lists
+of the reference trees unpack and pack back byte for byte, with 579 objects of Shadow of Chernobyl's spawn version 118
 written verbatim.
 
 ## The Level Editor's form
@@ -177,11 +177,11 @@ numbered fields, one per value (`000001 = 1`, `000002 = "wpn_groza"`, ...). `Ali
 - Reading a spawn packet alone fills the update fields as the SDK does when it builds `all.spawn`: from the spawn packet
   and the class's constructor, with zero for uninitialised values.
 - In fields, the state's size is `0` and client data cannot be stored.
-- Some classes write fields differently from bytes, as the engine does. A monster's `task_reached` is a byte in bytes and
-  a `u16` in fields, a human's equipment and weapon preferences are left out of fields, and a level changer's
+- Some classes write fields differently from bytes, as the engine does. A monster's `task_reached` is a byte in bytes
+  and a `u16` in fields, a human's equipment and weapon preferences are left out of fields, and a level changer's
   destination position is three floats.
-- A scene can lack the script fields at the end of a packet, because some SDK scripts skip them in the editor. The actor,
-  level changer and smart terrain then take their script constructor's values; a zone's last spawn time reads as
+- A scene can lack the script fields at the end of a packet, because some SDK scripts skip them in the editor. The
+  actor, level changer and smart terrain then take their script constructor's values; a zone's last spawn time reads as
   `LastSpawnTime::Absent`.
 
 Every entity in the scenes of GSC's CoP SDK 0.7 reads and writes back field for field. Every Call of Pripyat

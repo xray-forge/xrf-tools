@@ -3,12 +3,12 @@
 Ogg/Vorbis and WAV sounds: headers, comments and decoded audio. It decodes through symphonia, and does not play or
 encode sounds.
 
-| Type            | Does                                                                       |
-| --------------- | -------------------------------------------------------------------------- |
-| `VorbisFile`    | Reads an Ogg/Vorbis sound's headers and length; rewrites its comments     |
-| `VorbisDecoder` | Decodes a sound's audio, seeking to the frame                              |
-| `WaveDecoder`   | Decodes a PCM WAV the same way                                             |
-| `SoundSource`   | Opens either by its container                                              |
+| Type            | Does                                                                  |
+| --------------- | --------------------------------------------------------------------- |
+| `VorbisFile`    | Reads an Ogg/Vorbis sound's headers and length; rewrites its comments |
+| `VorbisDecoder` | Decodes a sound's audio, seeking to the frame                         |
+| `WaveDecoder`   | Decodes a PCM WAV the same way                                        |
+| `SoundSource`   | Opens either by its container                                         |
 
 What X-Ray stores in a sound's first comment is [xray-sound](../xray-sound/README.md)'s.
 

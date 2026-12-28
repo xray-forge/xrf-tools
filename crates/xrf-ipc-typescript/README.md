@@ -51,8 +51,8 @@ broken invariant fails before anything is written:
 - a referenced type declared outside the workspace;
 - two surfaces, or two commands or routes of a plugin, with one name;
 - a module that does not parse as TypeScript, such as one with a malformed hand-written argument type;
-- a builder that does not throw on error, disable serde phases and cast big integers to numbers, or that declares events,
-  semantic types or constants.
+- a builder that does not throw on error, disable serde phases and cast big integers to numbers, or that declares
+  events, semantic types or constants.
 
 `verify` writes nothing. It compares the exported declarations of both trees in a canonical form, so neither the
 formatter's layout nor the order of a union's members matters. `SurfaceDrift::is_breaking` is true when a declaration
@@ -88,9 +88,9 @@ Each wrapper calls its command by an enum member and carries the types Specta co
 
 ### Constants
 
-A constant marked `#[xrf_ipc::constant]` (see [xrf-ipc](../xrf-ipc/README.md)) goes into its crate's module, with its doc
-comment as JSDoc. Constants are sorted by name and written before the types, and a type only a constant uses is declared
-too.
+A constant marked `#[xrf_ipc::constant]` (see [xrf-ipc](../xrf-ipc/README.md)) goes into its crate's module, with its
+doc comment as JSDoc. Constants are sorted by name and written before the types, and a type only a constant uses is
+declared too.
 
 | Value           | Written as                                                                                                     |
 | --------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -108,7 +108,8 @@ Generation fails, naming the constant, on:
 
 ## Enumerations
 
-An exported Rust enum also gets a TypeScript enum `E<Type>`, so the frontend compares checked members instead of strings:
+An exported Rust enum also gets a TypeScript enum `E<Type>`, so the frontend compares checked members instead of
+strings:
 
 - **Variants without data** get an enum, and a union derived from it. Command parameters take the enum; returns keep the
   union, because a value received over IPC is an unchecked string.
@@ -127,8 +128,8 @@ export enum EShading {
 export type Shading = `${EShading}`;
 ```
 
-Member names come from the Rust identifier, not the wire spelling: `AiCrow` gives `AI_CROW`. Two variants with one member
-name fail generation. A variant's doc comment carries over to its member.
+Member names come from the Rust identifier, not the wire spelling: `AiCrow` gives `AI_CROW`. Two variants with one
+member name fail generation. A variant's doc comment carries over to its member.
 
 A `switch` over members does not prove itself exhaustive: end it with a default calling `assertExhaustive` from
 `@xrf/types`, or a variant added in Rust compiles silently.

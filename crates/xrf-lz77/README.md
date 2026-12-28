@@ -5,8 +5,8 @@ Finds repeated bytes and copies matches for LZ77-family codecs. Each codec decid
 | Codec                                 | Window |
 | ------------------------------------- | ------ |
 | [xray-lzhuf](../xray-lzhuf/README.md) | 4 KB   |
-| [xrf-lzo](../xrf-lzo/README.md)       | 48 KB  |
 | [xrf-lz4](../xrf-lz4/README.md)       | 64 KB  |
+| [xrf-lzo](../xrf-lzo/README.md)       | 48 KB  |
 
 ```rust
 use xrf_lz77::{MatchBytes, MatchChains};

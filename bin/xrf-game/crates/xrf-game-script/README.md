@@ -100,6 +100,7 @@ do.1 = { action = set_fact, fact = medic_died }
   It is heard on the next tick, and saved until then. No action emits one of the game's own. An event nothing emits, one
   nothing waits for, and a role that a listener names and no action fills are warnings. `EventDefinitions` holds both
   sorts.
+
 - **Events that never end.** Rules that always emit what the others of a round run at are refused at load. Where an `if`
   might end the round, nothing can tell before play: then at most `LogicEvent::MAX_EMITTED` events wait for the next
   tick, further actions emit none, and the log names the rule that ran last.

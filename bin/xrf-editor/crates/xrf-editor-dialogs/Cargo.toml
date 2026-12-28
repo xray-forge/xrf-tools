@@ -32,8 +32,8 @@ xrf-testing = { workspace = true }
 typescript-bindings = [
   "specta",
   "tauri-specta",
-  "xrf-editor-core/typescript-bindings",
   "xrf-dialog/typescript-bindings",
+  "xrf-editor-core/typescript-bindings",
   "xrf-vfs/typescript-bindings",
 ]
 

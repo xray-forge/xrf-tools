@@ -94,9 +94,9 @@ unresolved. `file()` returns a name only for a real file, not for an engine targ
 
 ## Shader sources and includes
 
-`XrayShader::load` reads a source and, recursively, every file it includes, for one `ShaderRenderer`. The caller provides
-the storage as an `XrayShaderSourceLoader`, which returns `Ok(None)` for a missing path and `Err` for a file it cannot
-read.
+`XrayShader::load` reads a source and, recursively, every file it includes, for one `ShaderRenderer`. The caller
+provides the storage as an `XrayShaderSourceLoader`, which returns `Ok(None)` for a missing path and `Err` for a file it
+cannot read.
 
 Include paths resolve below the shaders root, never relative to the including file:
 

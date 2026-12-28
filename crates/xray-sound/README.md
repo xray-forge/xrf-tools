@@ -3,10 +3,10 @@
 What X-Ray keeps about its sounds: the parameters in a sound's first comment, and the reverb presets of
 `senvironment.xr`. The audio itself is [xrf-sound](../xrf-sound/README.md)'s.
 
-| Type                   | Does                                                                |
-| ---------------------- | ------------------------------------------------------------------- |
-| `SoundFile`            | Reads a sound's headers and X-Ray parameters; writes new parameters |
-| `XraySoundParameters`  | The parameters: distances, volume and meaning to the AI             |
+| Type                   | Does                                                                 |
+| ---------------------- | -------------------------------------------------------------------- |
+| `SoundFile`            | Reads a sound's headers and X-Ray parameters; writes new parameters  |
+| `XraySoundParameters`  | The parameters: distances, volume and meaning to the AI              |
 | `SoundEnvironmentFile` | Reads, edits and writes `senvironment.xr`, the reverb preset library |
 
 ## Read sound metadata

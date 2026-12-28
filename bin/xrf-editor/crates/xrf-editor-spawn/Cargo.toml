@@ -40,11 +40,11 @@ xrf-vfs = { workspace = true }
 typescript-bindings = [
   "specta",
   "tauri-specta",
+  "xray-spawn/typescript-bindings",
+  "xray-spawn-builder/typescript-bindings",
   "xrf-editor-core/typescript-bindings",
   "xrf-ipc",
   "xrf-job/typescript-bindings",
-  "xray-spawn/typescript-bindings",
-  "xray-spawn-builder/typescript-bindings",
 ]
 
 [lints]

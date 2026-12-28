@@ -123,7 +123,8 @@ All sizes are `u64` byte counts.
 - **Compression.** The report and each row have a stored size only when every file in them has one, since a partial sum
   would look like the total. It is `None` for a world and for an empty volume set.
 - **Stored sizes.** They are per entry, without archive headers and tables, and can count a shared payload twice. They
-  are not the archives' size on disk and do not predict what repacking saves. `stored_uncompressed` includes empty files.
+  are not the archives' size on disk and do not predict what repacking saves. `stored_uncompressed` includes empty
+  files.
 - **Volumes.** A row describes the volume before merging, directories and overridden files included, so its totals need
   not match the overview.
 

@@ -1,8 +1,8 @@
 # xrf-game-save
 
 The game's save files: their header and layout, and the directory that keeps saves with a backup of each. The state is
-encoded bytes that this crate does not interpret. The save codec of [xrf-game-state](../xrf-game-state/README.md) encodes
-it with `GameState::write_saved` and reads it back by name.
+encoded bytes that this crate does not interpret. The save codec of [xrf-game-state](../xrf-game-state/README.md)
+encodes it with `GameState::write_saved` and reads it back by name.
 
 ## The file
 
@@ -18,9 +18,9 @@ it with `GameState::write_saved` and reads it back by name.
   before anything is decoded. Declared lengths are limited: 16 MiB each for the header and the thumbnail, and 1 GiB for
   the decompressed body. The body's buffer grows while it decompresses, so a false length causes no huge allocation.
 - The preamble's format number changes only with its own layout. The header and the body are read by name: a later build
-  skips unknown fields, gives missing ones their defaults and reads renamed ones by
-  `#[state(renamed_from = "old")]`. Raise a part's version in the header ([`SavePart`]) only when a field keeps its
-  name but changes its meaning. A migration then converts it once, and the header lists the migrations applied.
+  skips unknown fields, gives missing ones their defaults and reads renamed ones by `#[state(renamed_from = "old")]`.
+  Raise a part's version in the header ([`SavePart`]) only when a field keeps its name but changes its meaning. A
+  migration then converts it once, and the header lists the migrations applied.
 
 ## Origin and differences
 
@@ -37,12 +37,13 @@ A save has two names:
 
 - [`SaveName`] is the text the player typed: one line of up to 64 characters, kept in the header and compared without
   case.
-- [`SaveSlot`] is the file name: lowercase ASCII letters, digits, `-` and `_`, so every file system accepts it and no two
-  differ by case alone.
+- [`SaveSlot`] is the file name: lowercase ASCII letters, digits, `-` and `_`, so every file system accepts it and no
+  two differ by case alone.
 
 [`SaveStore::find`] finds a save by its name, or else by its slot. [`SaveStore::find_slot`] returns the slot of the save
 with the same name, which is replaced. Otherwise it makes a slot from the name (`Before the Bridge` gives
-`before_the_bridge`), with a number when it is taken (`before_the_bridge_2`). A save without a name is listed by its slot.
+`before_the_bridge`), with a number when it is taken (`before_the_bridge_2`). A save without a name is listed by its
+slot.
 
 [`SaveStore`] keeps `<slot>.xrfgs` and, beside it, `<slot>.xrfgs.bak`, the save it replaced:
 
@@ -51,8 +52,8 @@ with the same name, which is replaced. Otherwise it makes a slot from the name (
    links.
 3. One rename puts the new save in place, and the directory entry is synced.
 
-The slot always holds the old save or the new one. A save that does not read falls back to its backup, with
-the reason in [`SaveRead::backup_reason`]. Deleting a save deletes its backup too.
+The slot always holds the old save or the new one. A save that does not read falls back to its backup, with the reason
+in [`SaveRead::backup_reason`]. Deleting a save deletes its backup too.
 
 [`QuickSaves`] rotates quick-saves over the slots `quicksave_1` to `quicksave_3`, named `Quick save 1` and on. A
 quick-save takes a missing slot, or else one that does not read, or else the oldest. It reads only the fronts of the

@@ -111,7 +111,8 @@ Only this crate depends on Rayon. Other crates use `xrf_job::parallel`: its `pre
 re-exported: binaries build pools from an `ExecutionPlan`, and tests from `xrf_job::testing::create_test_pool(workers)`.
 
 - `PoolOnceLock` is a value built once, which pool workers may wait on while its build fans out over Rayon. A plain
-  `OnceLock` deadlocks there. Each build starts threads, so keep a plain `OnceLock` for a build that never reaches Rayon.
+  `OnceLock` deadlocks there. Each build starts threads, so keep a plain `OnceLock` for a build that never reaches
+  Rayon.
 - `ReadAhead` caches values read once each by name, such as a model's shape from its file. `read_ahead(names)` starts
   reads on the pool given by `with_pool`, `find_or_read(name)` returns a value, and `read_all(names)` reads many at once
   and waits. Reads ahead change only how long a caller waits, so a deterministic replay stays the same as long as the

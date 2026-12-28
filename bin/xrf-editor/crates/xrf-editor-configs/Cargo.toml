@@ -42,8 +42,8 @@ typescript-bindings = [
   "xrf-editor-core/typescript-bindings",
   "xrf-ipc",
   "xrf-job/typescript-bindings",
-  "xrf-ltx-project/typescript-bindings",
   "xrf-ltx-inspect/typescript-bindings",
+  "xrf-ltx-project/typescript-bindings",
   "xrf-vfs/typescript-bindings",
 ]
 

@@ -9,25 +9,25 @@ A controller reads the world through the stores it receives and writes two kinds
   parts of each controller, so no earlier input remains.
 - `CreatureRequests` holds one-shot commands, each consumed once, which a controller writes itself.
 
-A step reads and changes only what the think and perceive phases of the game state pass to it. It may read other systems'
-rows, such as an `Inventory`, but no system depends on this crate.
+A step reads and changes only what the think and perceive phases of the game state pass to it. It may read other
+systems' rows, such as an `Inventory`, but no system depends on this crate.
 
 ## Attack
 
 - `AttackOrder` orders a creature to attack a target, from the tick it was given. The game state saves the orders. Its
   attack command adds or removes one, and gives firearms to an attacker that is not a monster.
-- `AttackController` is a fixed controller, used until there is a decision layer. It keeps no state. A monster attacks as
-  described below. Any other attacker presses the trigger every `PERIOD` (50) ticks from the order's tick and releases it
-  on the next tick, or reloads when the magazine in hand is empty.
+- `AttackController` is a fixed controller, used until there is a decision layer. It keeps no state. A monster attacks
+  as described below. Any other attacker presses the trigger every `PERIOD` (50) ticks from the order's tick and
+  releases it on the next tick, or reloads when the magazine in hand is empty.
 - An order ends when its attacker or target is dead or gone. Every end of an order must call
   `AttackController::release_trigger`, or an automatic weapon would keep firing.
-- `AttackController::find_aim` returns the current aim, from the attacker's eye (1.6 m) at the target's chest (1.3 m). The
-  attacker also turns to that point, even while it walks another way.
+- `AttackController::find_aim` returns the current aim, from the attacker's eye (1.6 m) at the target's chest (1.3 m).
+  The attacker also turns to that point, even while it walks another way.
 
 ### Monsters
 
-A `creature_attack` definition ([xrf-game-definition](../xrf-game-definition/README.md)) describes the body attacks of the
-creatures that name it. A creature that names none attacks with a firearm.
+A `creature_attack` definition ([xrf-game-definition](../xrf-game-definition/README.md)) describes the body attacks of
+the creatures that name it. A creature that names none attacks with a firearm.
 
 ```ltx
 [creature.dog_normal]
@@ -66,11 +66,11 @@ continues after a load.
 
 ## Stagger
 
-`Staggers::step` staggers creatures after enough hits, as X-Ray's `CCustomMonster::update_critical_wounded` does. Each hit
-adds its power to the creature's `Stagger` row, and `recovery` removes some each second. At `threshold` the creature stops
-for a motion chosen by the bone that was hit, from those its visual has. A hit on no bone, such as a blast or a bite,
-counts as one on the torso; X-Ray adds its power but never staggers from it. While it staggers, the creature does not
-walk, strike or fire (`AttackGait::Helpless`), and hits add nothing.
+`Staggers::step` staggers creatures after enough hits, as X-Ray's `CCustomMonster::update_critical_wounded` does. Each
+hit adds its power to the creature's `Stagger` row, and `recovery` removes some each second. At `threshold` the creature
+stops for a motion chosen by the bone that was hit, from those its visual has. A hit on no bone, such as a blast or a
+bite, counts as one on the torso; X-Ray adds its power but never staggers from it. While it staggers, the creature does
+not walk, strike or fire (`AttackGait::Helpless`), and hits add nothing.
 
 A `creature_stagger` definition sets this for the creatures that name it. A creature that names none never staggers.
 
@@ -87,8 +87,8 @@ threshold = 0.3
 2.motion = critical_hit_torso_0
 ```
 
-A part's `motion` is a motion's name or the start of several: `norm_critical_hit_head_` finds
-`norm_critical_hit_head_0` to `norm_critical_hit_head_3`. A bone in two parts is a failure.
+A part's `motion` is a motion's name or the start of several: `norm_critical_hit_head_` finds `norm_critical_hit_head_0`
+to `norm_critical_hit_head_3`. A bone in two parts is a failure.
 
 ## Perception
 
@@ -98,8 +98,8 @@ sense, so a footstep never replaces a shot.
 
 - A newer stimulus replaces an older one. Within one tick, the stronger one stays.
 - Memory holds only facts. Its reader decides who is an enemy and how old a fact may be.
-- The game state stores, saves and digests the memories. A creature gets a row with its first stimulus and loses it
-  when it dies or goes offline. The player never has one.
+- The game state stores, saves and digests the memories. A creature gets a row with its first stimulus and loses it when
+  it dies or goes offline. The player never has one.
 - The inspector panel shows memories, and `game_read` `object` returns them as `memory`, newest first.
 
 `Perception::step` turns the tick's hits and sounds into stimuli. It runs after the scripts that can still kill and
@@ -113,13 +113,13 @@ remember an attacker that has died since.
 
 ### Sounds
 
-Sounds come from the tick's sound cues. The maker must be a creature. Every living online creature except the player
-and the maker hears a cue within its range times its volume, with volume capped at 1. The strength is
+Sounds come from the tick's sound cues. The maker must be a creature. Every living online creature except the player and
+the maker hears a cue within its range times its volume, with volume capped at 1. The strength is
 `(1 - distance / range) * volume`, then weighed by the listener's `CreatureHearing`:
 
 - Nothing beyond its `max_distance` is heard.
-- The strength is multiplied by the factor for the source of the sound: `weapon`, `item`, `creature` or `world`. A draw or
-  holster takes both `weapon` and `item`. With `is_shot_whole`, a shot has full strength instead.
+- The strength is multiplied by the factor for the source of the sound: `weapon`, `item`, `creature` or `world`. A draw
+  or holster takes both `weapon` and `item`. With `is_shot_whole`, a shot has full strength instead.
 - A sound at the `threshold` or above is remembered.
 
 Walls do not muffle sound, and the sounds of friends are heard too.

@@ -4,8 +4,8 @@ Infrastructure shared by every plugin of XRF Editor. Each plugin crate depends o
 
 ## What it provides
 
-- `AssetMountState` is the mounted asset roots every domain reads and writes through. A commit moves the open sessions to
-  the new files, then notifies subscribers and pages.
+- `AssetMountState` is the mounted asset roots every domain reads and writes through. A commit moves the open sessions
+  to the new files, then notifies subscribers and pages.
 - `Sessions` holds a domain's open documents, one per handle, as snapshots and parts from
   [xrf-session](../../../../crates/xrf-session/README.md). `SessionScopes` closes them when their tool or window closes.
 - `ContentStore` keeps bulk content of open documents once under one budget. A document holds content through a

@@ -56,9 +56,9 @@ picks `x`. The first case that holds is picked, as in `xr_logic.pick_section_fro
    ring around the spawn point (`RingFormation`), alive and under A-Life control, and joins the squad. The squad then
    stands at the spawn point.
 
-`SimulationCreature::make` turns a created object into a creature, for start squads and in play: full health, its visual,
-and for a stalker or trader a trader row with a specific character. A `made` callback
-runs on each member before the next object takes an id; the game gives supplies there.
+`SimulationCreature::make` turns a created object into a creature, for start squads and in play: full health, its
+visual, and for a stalker or trader a trader row with a specific character. A `made` callback runs on each member before
+the next object takes an id; the game gives supplies there.
 
 Ids come from `ObjectRegistry::create` in order: a squad, its members, the next squad. Random draws use the game seed
 and squad id, so a seed always starts the same game. Unlike vanilla, a missing spawn patrol places the squad at its
@@ -79,8 +79,8 @@ The pick is the `simulation.choose_character` modifier hook. Its default, `Chara
   candidates. `team_default` ones are fallbacks; unused ones within ten points of rank and reputation are matches. A
   match is drawn, else a fallback.
 - Without a fallback, the extended engine still draws from matches, while vanilla picks nothing. The extended engine
-  never sets the values the comparison reads, so profiles with a rank or reputation get only fallbacks (except a
-  profile rank of exactly 1, which matches everything through a 32-bit overflow).
+  never sets the values the comparison reads, so profiles with a rank or reputation get only fallbacks (except a profile
+  rank of exactly 1, which matches everything through a 32-bit overflow).
 
 The trader then takes the character's rank and reputation, if its spawn set none, drawn as X-Ray's `randI(min, max)`
 with `max` exclusive. Missing profiles, empty picks and undeclared characters are reported as issues. The used set is

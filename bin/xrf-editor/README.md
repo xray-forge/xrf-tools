@@ -16,8 +16,8 @@ plugin crate.
 A failure before the window opens ends the process. A Windows release build has no console, so it shows the reason in a
 message box.
 
-The backend keeps its preferences, such as the window's geometry, in a store file in the application's data. The page has
-its own storage.
+The backend keeps its preferences, such as the window's geometry, in a store file in the application's data. The page
+has its own storage.
 
 ## Commands
 

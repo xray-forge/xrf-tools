@@ -48,8 +48,8 @@ of each. Roots listed side by side may differ.
 
 ### Layout files
 
-- [`FsgameFile`] reads an installation's layout. Every engine but the Enhanced Editions reads `fsgame.ltx`; each Enhanced
-  Edition reads only `fsgame_soc.ltx`, `fsgame_cs.ltx` or `fsgame_cop.ltx`, and supplies `$fs_root$` and
+- [`FsgameFile`] reads an installation's layout. Every engine but the Enhanced Editions reads `fsgame.ltx`; each
+  Enhanced Edition reads only `fsgame_soc.ltx`, `fsgame_cs.ltx` or `fsgame_cop.ltx`, and supplies `$fs_root$` and
   `$app_data_root$` itself. A directory is searched for `fsgame.ltx` first.
 - `$fs_root$` is the file's directory. A root column naming a directory is used as is when absolute, and resolved under
   the file's directory when relative.
@@ -99,8 +99,8 @@ for skipped in search.list_skipped_sources() {
 ```
 
 - `ignoring` hides logical prefixes in loose directories, not in archives.
-- A source that fails to open is logged and reported as skipped, so a partly readable installation still resolves what it
-  can. It is not tried again until [`XraySearchPlan::forget_skipped_in`] clears the failure.
+- A source that fails to open is logged and reported as skipped, so a partly readable installation still resolves what
+  it can. It is not tried again until [`XraySearchPlan::forget_skipped_in`] clears the failure.
 
 ## Enumerate assets
 
@@ -142,8 +142,8 @@ println!("{:?} answered, {} motions", texture.get_search_path(), motions.len());
 # }
 ```
 
-- Only kinds with one home directory resolve: `Ogf` and `Omf` in `meshes`, `Dds`, `Thm` and `Seq` in `textures`, `Ogg` in
-  `sounds`, `Ltx` in `configs`, `Script` in `scripts`, and `Ppe` in `anims` ([`XrayAssetType::get_rules`]).
+- Only kinds with one home directory resolve: `Ogf` and `Omf` in `meshes`, `Dds`, `Thm` and `Seq` in `textures`, `Ogg`
+  in `sounds`, `Ltx` in `configs`, `Script` in `scripts`, and `Ppe` in `anims` ([`XrayAssetType::get_rules`]).
 - An authoring extension is replaced: a `Dds` reference naming `.tga`, `.bmp` or `.ogm` resolves to the `.dds`.
 - `resolve_with_fallback` reports `Substituted` when only the fallback resolved.
 - `find_beside` and `locate_beside` look under a level's directory instead, as the engine's `$level$` does.
@@ -183,16 +183,16 @@ println!("{:?}", search.read_size("configs\\system.ltx"));
 # }
 ```
 
-- **Placement.** A path a writable loose mount wins is written in place. An archived or absent one is created in the first
-  writable loose mount ahead of the winner, or refused when there is none. `with_write_in_place` refuses to create, a
-  delete needs a loose winner, and `with_file_write` names a host file instead.
+- **Placement.** A path a writable loose mount wins is written in place. An archived or absent one is created in the
+  first writable loose mount ahead of the winner, or refused when there is none. `with_write_in_place` refuses to
+  create, a delete needs a loose winner, and `with_file_write` names a host file instead.
 - **Atomicity.** Files are staged and synced beside their targets, a journal is written beside the first one, then each
   file is swapped in. The old file is kept as a hard link, or a copy where linking fails, and a failed swap restores
   every file.
 - **Crashes.** The next mount of the directory rolls an interrupted commit back, or forward when every swap was done.
   Staged siblings (`.<name>.xrf-…`) are never indexed, but nothing removes those left by a crash before the journal.
-- **Revisions.** A changed file, and every directory above a created or deleted one, takes the change's project revision,
-  unique within the snapshot's lineage. Retained values of other files stay valid.
+- **Revisions.** A changed file, and every directory above a created or deleted one, takes the change's project
+  revision, unique within the snapshot's lineage. Retained values of other files stay valid.
 - **Older snapshots** keep their index and revisions, not loose bytes: they read a changed file's new content.
 - **External changes** already on disk are applied with [`XrayVfs::apply`], which writes nothing.
 
@@ -200,8 +200,8 @@ println!("{:?}", search.read_size("configs\\system.ltx"));
 
 [`XrayVfsHost`] owns the current snapshot of a long-running process such as the editor.
 
-- `search` plans an [`XrayRoots`] once and mounts what is missing. `search_fresh` plans again and retries failed sources,
-  for a user opening the roots. `search_writable` covers every writable loose mount.
+- `search` plans an [`XrayRoots`] once and mounts what is missing. `search_fresh` plans again and retries failed
+  sources, for a user opening the roots. `search_writable` covers every writable loose mount.
 - `commit`, `apply` and `apply_changed_on_disk` run one at a time with mounts, and publish the next snapshot whole. A
   search never waits for them and keeps its own snapshot.
 - `read_again` and then `apply_changed_on_disk` find the loose files created, deleted or modified outside the process. A

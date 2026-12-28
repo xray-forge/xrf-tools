@@ -62,12 +62,12 @@ fixtures = []
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
 typescript-bindings = [
   "specta",
-  "xrf-ipc",
   "xray-level/typescript-bindings",
+  "xray-spawn/typescript-bindings",
+  "xrf-ipc",
   "xrf-level-source/typescript-bindings",
   "xrf-math/typescript-bindings",
   "xrf-renderer-contract/typescript-bindings",
-  "xray-spawn/typescript-bindings",
   "xrf-visual/typescript-bindings",
 ]
 

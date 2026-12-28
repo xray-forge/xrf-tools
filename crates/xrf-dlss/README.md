@@ -81,8 +81,8 @@ Both features have the same methods:
 
 - `get_render_range` returns the render sizes they accept.
 - `is_fitting` returns whether they still match a view's settings; otherwise the view needs a new one.
-- `record(encoder, inputs)` writes the inputs' barriers into `encoder` and returns a command buffer of NGX's work. Submit
-  it right after `encoder`'s commands and before anything recorded later.
+- `record(encoder, inputs)` writes the inputs' barriers into `encoder` and returns a command buffer of NGX's work.
+  Submit it right after `encoder`'s commands and before anything recorded later.
 
 `DlssInputs` and `DlssRayInputs` describe each input. Depth is reversed (one at the near plane), motion points back to
 the previous frame, and the output is a storage texture. Set `is_reset` on the first frame or after a cut. Ray

@@ -71,8 +71,8 @@ Rows and relations change only through registry methods, which keep tables, inde
   smoothing; a cut also resets every cache. `get_teleports` returns the count and how many were cuts
   (`ObjectTeleports`), so any two readings show the strongest teleport between them. Both tables have rows only for
   teleported objects, and a save without the cuts reads as none.
-- A squad stands where its first member does: writing the first member's place also writes the squad's position,
-  facing and vertices, keeping the squad's own level. Joining, leaving and releasing write no place.
+- A squad stands where its first member does: writing the first member's place also writes the squad's position, facing
+  and vertices, keeping the squad's own level. Joining, leaving and releasing write no place.
 
 ## Lifecycle
 
@@ -98,10 +98,10 @@ its level index and reserves every record's slot, so a save without an allocator
 
 `ObjectRegistry::of_spawn` builds a new game's registry from every readable object in `all.spawn`.
 
-- Spawn packet ids are not object ids: X-Ray assigns ids while creating objects, and nearly every packet in
-  `all.spawn` has the same placeholder. Objects therefore take slots from 0 in spawn order, each record keeps its
-  `spawn_id`, and holders are resolved by spawn id afterwards. Whether X-Ray also uses spawn order is unverified;
-  nothing saved depends on it yet.
+- Spawn packet ids are not object ids: X-Ray assigns ids while creating objects, and nearly every packet in `all.spawn`
+  has the same placeholder. Objects therefore take slots from 0 in spawn order, each record keeps its `spawn_id`, and
+  holders are resolved by spawn id afterwards. Whether X-Ray also uses spawn order is unverified; nothing saved depends
+  on it yet.
 - Concern tables are filled from the same packets, and every object starts offline.
 
 ## Checks
