@@ -12230,6 +12230,21 @@
               "required": false
             },
             {
+              "name": "is_inventory_box",
+              "about": "Whether it is a box that holds items, open and taking any.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
               "name": "is_smart_terrain",
               "about": "Whether it is a smart terrain, which the custom data of its placement configures.",
               "shape": "value",
@@ -13715,7 +13730,7 @@
             ""
           ],
           "container": "single",
-          "about": "Object placed in a level, beside those of the spawn: an item lying there or a volume. Its name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game saved before goes on without it.",
+          "about": "Object placed in a level, beside those of the spawn: an item, a box of items, a prop, a ladder or a volume. Its name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game saved before goes on without it.",
           "fields": [
             {
               "name": "entity",
@@ -13788,6 +13803,92 @@
               "required": false
             },
             {
+              "name": "switching",
+              "about": "When A-Life has it online, in place of its entity's switching.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "by_distance",
+                    "always_online",
+                    "always_offline",
+                    "group"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "by_distance",
+                    "about": "Online near the player, offline far away."
+                  },
+                  {
+                    "name": "always_online",
+                    "about": "Online however far the player is."
+                  },
+                  {
+                    "name": "always_offline",
+                    "about": "Never online."
+                  },
+                  {
+                    "name": "group",
+                    "about": "Online with its members, as a squad."
+                  }
+                ]
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "visual",
+              "about": "Model it is drawn with, under `meshes`. An item without one has the model of its definition.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "item",
+              "about": "How the item it is differs from a new one.",
+              "shape": "part",
+              "part": "item",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "ladder",
+              "about": "Ladder it is.",
+              "shape": "part",
+              "part": "ladder",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "custom_data",
+              "about": "Lines of its own config, in place of its entity's custom data file, such as `\"[logic]\", \"cfg = scripts\\x.ltx\"`.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "volume",
               "about": "Volume the object has. Rules and state machines ask for it by the object's own name, without the level.",
               "shape": "part",
@@ -13795,6 +13896,113 @@
               "optional": true,
               "default": null,
               "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "item"
+          ],
+          "container": "single",
+          "about": "How a placed item differs from a new one of its definition.",
+          "fields": [
+            {
+              "name": "condition",
+              "about": "Wear from 0 (broken) to 1; new without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "rounds",
+              "about": "Rounds left in an ammo box, full without a number, or loaded in a weapon, empty without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "addons",
+              "about": "Addons on a weapon.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "scope",
+                    "silencer",
+                    "grenade_launcher"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "scope",
+                    "about": "Scope."
+                  },
+                  {
+                    "name": "silencer",
+                    "about": "Silencer."
+                  },
+                  {
+                    "name": "grenade_launcher",
+                    "about": "Grenade launcher under the barrel."
+                  }
+                ]
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "ladder"
+          ],
+          "container": "single",
+          "about": "Ladder that a placed object is: a box around its center. The longest side is the run, the middle one the width and the shortest the thickness, whose axis points toward the climber.",
+          "fields": [
+            {
+              "name": "size",
+              "about": "Whole sides along the object's own axes. A ladder thinner than 0.4 metres grows to that at its back.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "variants": null
@@ -13879,6 +14087,26 @@
                 "words": []
               },
               "default": null,
+              "required": false
+            },
+            {
+              "name": "rotation",
+              "about": "Turn of a box about the object's own axes, as the object's `rotation` is written.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "degrees",
+                "reference": null,
+                "words": []
+              },
+              "default": "0, 0, 0",
               "required": false
             }
           ],

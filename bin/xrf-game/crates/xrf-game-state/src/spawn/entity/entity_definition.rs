@@ -31,6 +31,9 @@ pub struct EntityDefinition {
   /// Whether the shell of its model stands in the way of others, as an item's always does.
   #[field(default = false)]
   pub is_solid: bool,
+  /// Whether it is a box that holds items, open and taking any.
+  #[field(default = false)]
+  pub is_inventory_box: bool,
   /// Whether it is a smart terrain, which the custom data of its placement configures.
   #[field(default = false)]
   pub is_smart_terrain: bool,

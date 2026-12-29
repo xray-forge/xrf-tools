@@ -10755,6 +10755,7 @@ dependencies = [
  "xrf-math",
  "xrf-random",
  "xrf-text",
+ "xrf-weapon",
 ]
 
 [[package]]
@@ -10801,6 +10802,7 @@ dependencies = [
  "xrf-error",
  "xrf-game-config",
  "xrf-game-contract",
+ "xrf-game-definition",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-serialization",

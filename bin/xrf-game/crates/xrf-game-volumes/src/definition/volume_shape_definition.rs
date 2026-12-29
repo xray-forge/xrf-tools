@@ -1,5 +1,6 @@
 use xrf_game_definition::Definition;
 use xrf_math::glam::{Mat3, Vec3};
+use xrf_math::{Affine3d, Vector3d};
 
 use crate::part::volume_part_shape::VolumePartShape;
 
@@ -15,6 +16,9 @@ pub struct VolumeShapeDefinition {
   /// Whole sides along the object's own axes, which make it a box.
   #[field(above = 0, unit = "metres")]
   pub size: Option<Vec3>,
+  /// Turn of a box about the object's own axes, as the object's `rotation` is written.
+  #[field(default = "0, 0, 0", unit = "degrees")]
+  pub rotation: Vec3,
 }
 
 impl VolumeShapeDefinition {
@@ -27,9 +31,19 @@ impl VolumeShapeDefinition {
       }),
       (None, Some(size)) => Some(VolumePartShape::Box {
         center: self.center,
-        sides: Mat3::from_diagonal(size),
+        sides: self.create_turn() * Mat3::from_diagonal(size),
       }),
       _ => None,
     }
+  }
+
+  fn create_turn(&self) -> Mat3 {
+    let turn: Affine3d = Affine3d::from_xyz(&Vector3d::from(self.rotation.map(f32::to_radians)));
+
+    Mat3::from_cols(
+      Vec3::from(&turn.x_axis),
+      Vec3::from(&turn.y_axis),
+      Vec3::from(&turn.z_axis),
+    )
   }
 }

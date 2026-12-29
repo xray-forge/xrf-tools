@@ -121,6 +121,7 @@ in the file of its group: `entities/creatures.ltx`, `items.ltx`, `props.ltx`, `s
 every place, such as a smart terrain, a cover or a ladder:
 
 - `is_solid` for the classes with a physics shell, and for inventory boxes;
+- `is_inventory_box` for inventory boxes;
 - `is_smart_terrain` for smart terrains;
 - `alife.switching` for zones, covers, smart terrains, level changers, breakables and ladders, which stay online, and
   for squads, which switch with their members;

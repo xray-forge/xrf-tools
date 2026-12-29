@@ -82,7 +82,7 @@ impl GameDefinitions {
     let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &events, &state_machines);
 
     let new_games: NewGameDefinitions = NewGameDefinitions::read(loader, &creatures.types, &facts);
-    let placements: PlacementDefinitions = PlacementDefinitions::read(loader, &entities);
+    let placements: PlacementDefinitions = PlacementDefinitions::read(loader, &entities, &items, &weapons);
 
     state_machines.check_started(loader, &rules);
     EventChecks {

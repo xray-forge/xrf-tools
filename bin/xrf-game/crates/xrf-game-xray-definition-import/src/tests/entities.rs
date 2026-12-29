@@ -28,6 +28,9 @@ class = O_DSTR_S
 [breakable_object]
 class = O_BRKBL
 
+[inventory_box]
+class = S_INVBOX
+
 [space_restrictor]
 class = SPC_RS_S
 custom_data =
@@ -80,7 +83,8 @@ fn writes_a_squad_a_prop_and_a_place_by_their_class() {
   assert_eq!(
     import("entities/props.ltx"),
     "[entity.physic_door]\nis_solid = true\n\n\
-     [entity.breakable_object]\nis_solid = true\nalife.switching = always_online\n"
+     [entity.breakable_object]\nis_solid = true\nalife.switching = always_online\n\n\
+     [entity.inventory_box]\nis_solid = true\nis_inventory_box = true\n"
   );
 }
 

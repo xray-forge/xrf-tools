@@ -91,6 +91,7 @@ impl EntityImport {
     }
 
     entity.write("is_solid", Self::is_solid(class));
+    entity.write("is_inventory_box", *class == AlifeClass::CseAlifeInventoryBox);
     entity.write("is_smart_terrain", *class == AlifeClass::SeSmartTerrain);
     entity.write("alife.switching", Self::read_switching(class).get_name());
 

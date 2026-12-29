@@ -29,9 +29,12 @@ impl GameSpawn {
       };
 
       definitions.entities.fill(&mut objects, id, placement.switching);
-      definitions
-        .items
-        .fill_placed(&mut objects, id, &parts.items.get(key).copied().unwrap_or_default());
+
+      if let Some(item) = parts.items.get(key) {
+        definitions.items.fill_placed(&mut objects, id, item);
+      } else {
+        definitions.items.fill_made(&mut objects, id);
+      }
 
       if let Some(visual) = parts.visuals.get(key) {
         objects.set_visual(id, visual.clone());

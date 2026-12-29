@@ -30,7 +30,7 @@ impl PartImport {
       parts.visuals.insert(key.clone(), visual);
     }
 
-    if let Some(item) = ItemImport::read_part(inherited) {
+    if let Some(item) = ItemImport::read_part(&object.header.name, inherited) {
       parts.items.insert(key.clone(), item);
     }
 
@@ -82,9 +82,9 @@ impl PartImport {
   /// Returns the ladder in the first shape of `climable`; `None` when that is no box.
   fn read_ladder(climable: &AlifeObjectClimable) -> Option<LadderPart> {
     match climable.base.shape.first()? {
-      // Diagonal of the box matrix, as `CClimableObject::net_Spawn` reads the half sizes.
+      // Diagonal of the box matrix, which `CClimableObject::net_Spawn` takes as half the sides.
       Shape::Box(sides) => Some(LadderPart {
-        half_size: Vec3::new(sides.x_axis.x, sides.y_axis.y, sides.z_axis.z),
+        size: Vec3::new(sides.x_axis.x, sides.y_axis.y, sides.z_axis.z) * 2.0,
       }),
       Shape::Sphere(_) => None,
     }

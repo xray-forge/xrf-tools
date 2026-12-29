@@ -31,8 +31,8 @@ burn = 0.1
   entity names the definitions that say what it is: its `item`, its `armor`, `weapon` or `ammo`, or its `creature`, and
   the `inventory` and `loadout` it carries. Several entities may name the same one.
 - Loadouts, spawns, scripts and the console name an entity, never its item or creature.
-- A `placement` puts an item or a volume in a level of every new game. Its name is the level's and one of its own:
-  `[placement.zaton.old_camp]`. A rule then asks `in_volume(actor, old_camp)`.
+- A `placement` puts an item, a box of items, a prop, a ladder or a volume in a level of every new game. Its name is the
+  level's and one of its own: `[placement.zaton.old_camp]`. A rule then asks `in_volume(actor, old_camp)`.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
 - A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
   numbered from 1 with no gap.

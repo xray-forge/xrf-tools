@@ -207,6 +207,7 @@ impl Movement {
           sprint: &mut body.sprint,
           physics,
           ladders,
+          objects: &*objects,
           capabilities,
           step: time.step,
           time_factor,

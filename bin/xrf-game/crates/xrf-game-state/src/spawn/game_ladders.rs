@@ -35,7 +35,7 @@ impl GameLadders {
           vector(&rotation.y_axis),
           vector(&rotation.z_axis),
         ),
-        part.half_size,
+        part.size / 2.0,
       ));
     }
 

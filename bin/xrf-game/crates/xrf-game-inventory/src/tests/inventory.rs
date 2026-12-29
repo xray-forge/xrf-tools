@@ -3,9 +3,11 @@ use std::sync::Arc;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{EntityName, ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry, ObjectWeapon};
 use xrf_math::glam::Vec3;
+use xrf_weapon::WeaponAddonKind;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::item::item_addon::ItemAddon;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_part::ItemPart;
 use crate::item::item_place::ItemPlace;
@@ -395,23 +397,24 @@ fn a_placed_item_is_a_new_one_changed_only_by_what_its_part_tells() {
   let lamp: ObjectId = create(&mut registry, "esc_lamp");
   let loaded: ObjectWeapon = ObjectWeapon {
     rounds: 7,
+    addon_flags: WeaponAddonKind::Scope.get_flag() | WeaponAddonKind::Silencer.get_flag(),
     ..ObjectWeapon::NEW
   };
   let worn_part: ItemPart = ItemPart {
     condition: Some(0.25),
-    weapon: Some(loaded),
-    ..ItemPart::default()
+    rounds: Some(7),
+    addons: vec![ItemAddon::Scope, ItemAddon::Silencer],
   };
   let half_part: ItemPart = ItemPart {
-    box_rounds: Some(15),
+    rounds: Some(15),
     ..ItemPart::default()
   };
 
   assert!(items.fill_placed(&mut registry, worn, &worn_part));
-  assert!(items.fill_placed(&mut registry, new, &half_part));
+  assert!(items.fill_placed(&mut registry, new, &ItemPart::default()));
   assert!(items.fill_placed(&mut registry, half, &half_part));
   assert!(items.fill_placed(&mut registry, full, &ItemPart::default()));
-  assert!(!items.fill_placed(&mut registry, lamp, &half_part), "it is no item");
+  assert!(!items.fill_placed(&mut registry, lamp, &worn_part), "it is no item");
 
   let get_condition = |id: ObjectId| registry.get_items().get(id).map(|it| it.condition);
 
@@ -426,6 +429,7 @@ fn a_placed_item_is_a_new_one_changed_only_by_what_its_part_tells() {
     [Some(15), Some(30), None, None],
     "a part adds no row that the definition does not give"
   );
+  assert!(registry.get_weapons().get(lamp).is_none());
 }
 
 #[test]

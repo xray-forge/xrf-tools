@@ -5,7 +5,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, MovementLean};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectRecord, ObjectRegistry, PlacementKey};
+use xrf_game_objects::{EntityName, ObjectRecord, ObjectRegistry, ObjectSwitching, PlacementKey};
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_physics::PhysicsWorld;
 
@@ -53,6 +53,7 @@ fn stepped(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -
     StepWorld {
       capabilities: MovementCapabilities::default(),
       ladders: &[],
+      placed: &[],
     },
     ticks,
   )
@@ -61,17 +62,38 @@ fn stepped(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -
 struct StepWorld<'a> {
   capabilities: MovementCapabilities,
   ladders: &'a [MovementLadder],
+  /// Placements that have an object.
+  placed: &'a [PlacementKey],
 }
 
 fn stepped_in(
   movement: &mut TestMover,
   physics: &mut PhysicsWorld,
-  StepWorld { capabilities, ladders }: StepWorld<'_>,
+  StepWorld {
+    capabilities,
+    ladders,
+    placed,
+  }: StepWorld<'_>,
   ticks: usize,
 ) -> Stepped {
   let time: LoopTime = LoopTime::new(Duration::from_millis(10));
   let mut objects: ObjectRegistry = objects();
   let mut events: Vec<MovementEvent> = Vec::new();
+
+  for placement in placed {
+    let object: ObjectRecord = ObjectRecord {
+      entity: EntityName::new("climable_object"),
+      name: String::from(placement.as_str()),
+      position: Vec3::ZERO,
+      direction: Vec3::ZERO,
+      game_vertex: None,
+      placement: Some(placement.clone()),
+      story_id: None,
+      switching: ObjectSwitching::ByDistance,
+    };
+
+    objects.create(object, None).expect("created");
+  }
 
   for _ in 0..ticks {
     movement
@@ -613,6 +635,7 @@ fn capabilities_stop_a_sprint_a_run_a_jump_and_every_move() {
       StepWorld {
         capabilities,
         ladders: &[],
+        placed: &[],
       },
       200,
     );
@@ -854,12 +877,15 @@ fn climbed_among(
   ladders: &[MovementLadder],
   ticks: usize,
 ) -> Stepped {
+  let placed: Vec<PlacementKey> = ladders.iter().map(|ladder| ladder.placement.clone()).collect();
+
   stepped_in(
     movement,
     physics,
     StepWorld {
       capabilities: MovementCapabilities::default(),
       ladders,
+      placed: &placed,
     },
     ticks,
   )
@@ -908,6 +934,37 @@ fn climbs_a_ladder_walked_into_looking_at_it_without_passing_its_front() {
   );
   assert!(to.z < 1.0 - 0.2, "the feet stay before the front: {to}");
   assert_eq!(movement.get_footing().map(|footing| footing.pace), Some(WalkPace::Walk));
+}
+
+#[test]
+fn neither_takes_nor_keeps_a_ladder_whose_object_the_game_lacks() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: TestMover = walking();
+  let step_without_object = |movement: &mut TestMover, physics: &mut PhysicsWorld| {
+    stepped_in(
+      movement,
+      physics,
+      StepWorld {
+        capabilities: MovementCapabilities::default(),
+        ladders: &[ladder("ladder")],
+        placed: &[],
+      },
+      100,
+    );
+  };
+
+  movement.apply(press(MovementAction::Forward, true));
+  step_without_object(&mut movement, &mut physics);
+  assert_eq!(movement.get_walk().ladder, None);
+
+  movement = walking();
+  climbed(&mut movement, &mut physics, 10);
+  movement.apply(press(MovementAction::Forward, true));
+  climbed(&mut movement, &mut physics, 100);
+  assert!(movement.get_walk().is_climbing());
+
+  step_without_object(&mut movement, &mut physics);
+  assert_eq!(movement.get_walk().ladder, None);
 }
 
 #[test]

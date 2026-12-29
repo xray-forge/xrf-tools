@@ -171,6 +171,7 @@ impl WalkMode {
       sprint,
       physics,
       ladders,
+      objects,
       capabilities,
       step,
       time_factor,
@@ -235,7 +236,7 @@ impl WalkMode {
     };
 
     state.control = climber.control.length();
-    state.ladder = WalkLadder::find(state.ladder.take(), ladders, &climber).and_then(|held| {
+    state.ladder = WalkLadder::find(state.ladder.take(), ladders, objects, &climber).and_then(|held| {
       let ladder: &MovementLadder = held.find_ladder(ladders)?;
 
       held.update(ladder, &climber, seconds)

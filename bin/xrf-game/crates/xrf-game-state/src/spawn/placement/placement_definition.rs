@@ -1,17 +1,20 @@
 use xrf_error::XrfResult;
+use xrf_game_alife::AlifeSwitching;
 use xrf_game_contract::EntityKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_graph::{GraphLevel, WorldGraph};
-use xrf_game_objects::{EntityName, Placement, PlacementKey};
+use xrf_game_inventory::ItemPart;
+use xrf_game_movement::LadderPart;
+use xrf_game_objects::{EntityName, ObjectSwitching, Placement, PlacementKey};
 use xrf_game_volumes::VolumeDefinition;
 use xrf_math::glam::Vec3;
 
 use crate::spawn::placement::placement_kind::PlacementKind;
 use crate::spawn::story_object::StoryObject;
 
-/// Object placed in a level, beside those of the spawn: an item lying there or a volume. Its name is the level's, a dot
-/// and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game saved before goes on
-/// without it.
+/// Object placed in a level, beside those of the spawn: an item, a box of items, a prop, a ladder or a volume. Its name
+/// is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game
+/// saved before goes on without it.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = PlacementKind)]
 pub struct PlacementDefinition {
@@ -25,6 +28,16 @@ pub struct PlacementDefinition {
   pub rotation: Vec3,
   /// Name that scripts know the object by. No other object of the spawn may have it.
   pub story_id: Option<String>,
+  /// When A-Life has it online, in place of its entity's switching.
+  pub switching: Option<AlifeSwitching>,
+  /// Model it is drawn with, under `meshes`. An item without one has the model of its definition.
+  pub visual: Option<String>,
+  /// How the item it is differs from a new one.
+  pub item: ItemPart,
+  /// Ladder it is.
+  pub ladder: Option<LadderPart>,
+  /// Lines of its own config, in place of its entity's custom data file, such as `"[logic]", "cfg = scripts\x.ltx"`.
+  pub custom_data: Vec<String>,
   /// Volume the object has. Rules and state machines ask for it by the object's own name, without the level.
   pub volume: Option<VolumeDefinition>,
 }
@@ -46,8 +59,8 @@ impl PlacementDefinition {
       position: self.position,
       direction: self.rotation.map(f32::to_radians),
       game_vertex: graph.find_nearest_on_level(level.id, self.position),
-      switching: None,
-      custom_data: None,
+      switching: self.switching.map(ObjectSwitching::from),
+      custom_data: (!self.custom_data.is_empty()).then(|| self.custom_data.join("\n")),
     })
   }
 }

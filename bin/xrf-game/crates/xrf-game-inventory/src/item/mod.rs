@@ -1,3 +1,4 @@
+pub(crate) mod item_addon;
 pub(crate) mod item_category;
 pub(crate) mod item_definition;
 pub(crate) mod item_definitions;

@@ -77,8 +77,9 @@ every screen. Passable faces, obstacles and creatures do not shorten a lean.
 `WalkLadder` follows X-Ray's `CElevatorState`. Walking into a ladder while looking at it starts climbing, at a tenth of
 the push times `climb_coef` and without gravity. Looking more than 20° below level turns a forward push into a descent.
 Stepping sideways leaves the ladder. A hold names its ladder by the placement of its object, so a save finds it among
-others, and one the level no longer has is let go. The level collision has no ladder shape, so the ladder held blocks
-pushing through its front.
+others, and one the level no longer has is let go. A ladder whose object the game lacks, as in a save older than its
+definition, cannot be climbed. The level collision has no ladder shape, so the ladder held blocks pushing through its
+front.
 
 ## Launches
 
@@ -103,8 +104,8 @@ body's mass, at most 10 m/s, to the velocity. Of several hits in one tick only t
 - **The player** follows X-Ray's `CPHMovementControl::ApplyHit`. On the ground a burn, shock, strike or wound stops it,
   and a wound or explosion throws it from 0.5 m/s, with enough lift for the 0.3 s X-Ray pushes. The limit holds a boar's
   charge, 22 m/s by its config, to a throw of 5 m instead of 6 m.
-- **Other creatures**, which X-Ray never throws, are thrown by an explosion from 0.5 m/s and by any other hit from
-  3 m/s. A rifle bullet gives a man about 2 m/s and throws no one.
+- **Other creatures**, which X-Ray never throws, are thrown by an explosion from 0.5 m/s and by any other hit from 3
+  m/s. A rifle bullet gives a man about 2 m/s and throws no one.
 - **A knockdown** takes the blast speed of the creature's `BodyBuild`, or 3 m/s from any other hit, for the player only
   a wound. One that got up lately is only shoved: for 3 s the player, 1 s the rest.
 - **The dead** fall as the killing hit struck, times `ph_skel_fatal_impulse_factor` unless it was an explosion.

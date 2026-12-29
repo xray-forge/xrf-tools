@@ -8,10 +8,16 @@ use xrf_collections::{BTreeSet, HashMap};
 use xrf_error::XrfResult;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_graph::{GamePatrols, GraphLevel, WorldGraph};
-use xrf_game_objects::{EntityName, ObjectCreature, Placement, PlacementKey, Placements, StoryId};
+use xrf_game_inventory::ItemPart;
+use xrf_game_movement::LadderPart;
+use xrf_game_objects::{
+  EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectItem, ObjectRegistry, ObjectSwitching, ObjectVisual,
+  Placement, PlacementKey, Placements, StoryId,
+};
 use xrf_game_volumes::{LevelVolumes, SpawnVolumes, VolumePartShape};
 use xrf_math::glam::{Mat3, Vec3};
 
+use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::graph_named;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -31,6 +37,11 @@ item = medkit
 
 [entity.space_restrictor]
 
+[entity.safe]
+is_inventory_box = true
+
+[entity.barrel]
+
 [creature.wolf]
 type = monster
 
@@ -49,6 +60,14 @@ inventory = actor
 
 [entity.smart_terrain]
 is_smart_terrain = true
+
+[entity.launcher]
+item = launcher
+
+[item.launcher]
+type = launcher
+weight = 1
+cost = 1
 ";
 
 const CAMP: &str = "\
@@ -132,7 +151,78 @@ fn places_an_object_with_its_volume_on_the_level_its_name_gives() {
 }
 
 #[test]
-fn turns_a_box_with_its_object() {
+fn places_an_object_with_the_parts_its_definition_gives() {
+  let mut spawn: GameSpawn = spawn();
+  let definitions: GameDefinitions = read(
+    "\
+[placement.zaton.medkit]
+entity = medkit
+position = 0, 0, 0
+visual = medkit_open.ogf
+switching = always_online
+item.condition = 0.5
+
+[placement.zaton.safe]
+entity = safe
+position = 0, 0, 0
+custom_data = \"[logic]\", \"cfg = scripts\\safe.ltx\"
+
+[placement.zaton.stairs]
+entity = barrel
+position = 0, 0, 0
+ladder.size = 1, 4, 0.5
+",
+  );
+
+  assert_eq!(definitions.placements.place_in(&mut spawn), PlacementReport::default());
+
+  let key = |name: &str| PlacementKey::new(Some("zaton"), name).expect("a key");
+  let custom_data: Vec<Option<&str>> = spawn
+    .placements
+    .iter()
+    .map(|placement| placement.custom_data.as_deref())
+    .collect();
+
+  assert_eq!(custom_data, [None, Some("[logic]\ncfg = scripts\\safe.ltx"), None]);
+  assert_eq!(
+    spawn.parts,
+    PlacementParts {
+      items: HashMap::from_iter([(
+        key("medkit"),
+        ItemPart {
+          condition: Some(0.5),
+          ..ItemPart::default()
+        },
+      )]),
+      visuals: HashMap::from_iter([(key("medkit"), ObjectVisual::of_name("medkit_open").expect("a model"))]),
+      ladders: HashMap::from_iter([(
+        key("stairs"),
+        LadderPart {
+          size: Vec3::new(1.0, 4.0, 0.5),
+        },
+      )]),
+      ..PlacementParts::default()
+    }
+  );
+
+  let objects: ObjectRegistry = spawn.create_objects(&definitions);
+  let [medkit, safe]: [ObjectId; 2] =
+    ["medkit", "safe"].map(|name| objects.find_by_placement(key(name).as_str()).expect("placed"));
+
+  assert_eq!(objects.get_items().get(medkit), Some(&ObjectItem { condition: 0.5 }));
+  assert_eq!(
+    objects.get_records().get(medkit).map(|record| record.switching),
+    Some(ObjectSwitching::AlwaysOnline)
+  );
+  assert_eq!(
+    objects.get_boxes().get(safe),
+    Some(&ObjectBox::default()),
+    "as its entity says"
+  );
+}
+
+#[test]
+fn turns_a_box_with_its_object_and_by_its_own_rotation() {
   let mut spawn: GameSpawn = spawn();
 
   read(
@@ -142,6 +232,16 @@ entity = space_restrictor
 position = 10, 0, 10
 rotation = 0, 90, 0
 volume.shapes.1 = { size = [2, 2, 8], center = [0, 0, 4] }
+
+[placement.zaton.pole]
+entity = space_restrictor
+position = 0, 0, 0
+volume.shapes.1 = { size = [1, 1, 20], rotation = [0, 30, 0] }
+
+[placement.zaton.ramp]
+entity = space_restrictor
+position = 0, 0, 0
+volume.shapes.1 = { size = [1, 1, 20], rotation = [30, 0, 0] }
 ",
   )
   .placements
@@ -150,11 +250,19 @@ volume.shapes.1 = { size = [2, 2, 8], center = [0, 0, 4] }
   let level: Option<&GraphLevel> = spawn.graph.find_level("zaton");
   let volumes: Arc<LevelVolumes> =
     SpawnVolumes::of_placements(&spawn.placements, &spawn.parts.volumes).get(level.map(|level| level.id));
-  let is_inside = |x: f32, z: f32| volumes.get_volumes()[0].contains(Vec3::new(x, 0.0, z));
+  let is_inside = |index: usize, x: f32, y: f32, z: f32| volumes.get_volumes()[index].contains(Vec3::new(x, y, z));
+  let (gate, pole, ramp): (usize, usize, usize) = (0, 1, 2);
 
-  assert!(is_inside(4.0, 10.0), "its far end is to the left");
-  assert!(!is_inside(16.0, 10.0));
-  assert!(!is_inside(10.0, 16.0));
+  assert!(is_inside(gate, 4.0, 0.0, 10.0), "its far end is to the left");
+  assert!(!is_inside(gate, 16.0, 0.0, 10.0));
+  assert!(!is_inside(gate, 10.0, 0.0, 16.0));
+  assert!(
+    is_inside(pole, -4.0, 0.0, 6.93),
+    "a positive heading turns it to the left"
+  );
+  assert!(!is_inside(pole, 4.0, 0.0, 6.93));
+  assert!(is_inside(ramp, 0.0, 4.0, 6.93), "a positive pitch raises its far end");
+  assert!(!is_inside(ramp, 0.0, -4.0, 6.93));
 }
 
 #[test]
@@ -238,8 +346,20 @@ fn refuses_a_new_game_but_no_saved_one_for_an_object_the_spawn_already_places() 
 
 #[test]
 fn reports_the_placements_that_do_not_read() {
-  let issues: Vec<String> = list_issues(
+  let issues: Vec<String> = list_issues(&format!(
+    "{RIFLE_DEFINITIONS}{RIFLE_HUD}{}",
     "\
+[entity.addon]
+item = addon
+
+[item.addon]
+type = weapon_addon
+weight = 1
+cost = 1
+
+[weapon.wpn_ak74.addons.silencer.fits.1]
+item = addon
+
 [placement.camp]
 entity = medkit
 position = 0, 0, 0
@@ -267,14 +387,36 @@ volume.shapes.1.radius = 1
 entity = space_restrictor
 position = 0, 0, 0
 
+[placement.zaton.gear]
+entity = medkit
+position = 0, 0, 0
+item = { rounds = 5, addons = [scope] }
+visual = .ogf
+custom_data = \"[story_object]\", \"story_id = gear\"
+
+[placement.zaton.rifle]
+entity = wpn_ak74
+position = 0, 0, 0
+item = { rounds = 31, addons = [silencer, scope] }
+ladder.size = 1, 4, 0
+
+[placement.zaton.launcher]
+entity = launcher
+position = 0, 0, 0
+item.rounds = 1
+
 [placement.zaton.zone]
 entity = space_restrictor
 position = 0, 0, 0
-volume.shapes.1 = { radius = 1 }
+item.condition = 0.5
+custom_data = \"[logic\"
+switching = group
+ladder.size = 0, 4, 0
+volume.shapes.1 = { radius = 1, rotation = [0, 90, 0] }
 volume.shapes.2 = { radius = 1, size = [1, 1, 1] }
 volume.shapes.3 = { center = [1, 1, 1] }
 ",
-  );
+  ));
 
   for told in [
     "[placement.camp]: is not named by its level and one name of its own",
@@ -282,12 +424,24 @@ volume.shapes.3 = { center = [1, 1, 1] }
     "'supplies' is the story id of [placement.zaton.old.camp] too",
     "'wolf' is a creature, and only a spawn places one",
     "'smart_terrain' is a smart terrain, and only a spawn places one",
-    "places neither an item nor a volume, so its object does nothing",
+    "places no item, box of items, model, ladder or volume, so its object does nothing",
+    "[placement.zaton.gear] item.rounds: is for a weapon or ammo, which 'medkit' is not",
+    "[placement.zaton.gear] item.addons: has a 'scope', which 'medkit' does not take",
+    "[placement.zaton.rifle] item.rounds: is 31, and 'wpn_ak74' holds 30",
+    "[placement.zaton.rifle] item.addons: has a 'scope', which 'wpn_ak74' does not take",
+    "[placement.zaton.rifle] ladder: is on 'wpn_ak74', an item, which could be taken away",
+    "[placement.zaton.zone] ladder.size: needs two sides above 0",
+    "[placement.zaton.zone] switching: is for a squad",
+    "volume.shapes.1.rotation: is for a box",
+    "[placement.zaton.gear] visual: names no model",
+    "[placement.zaton.gear] custom_data: gives a story id: write it as the placement's story_id",
+    "[placement.zaton.zone] item.condition: is for an item, which 'space_restrictor' is not",
+    "[placement.zaton.zone] custom_data: does not parse: ",
     "volume.shapes.2: takes either a radius or a size",
     "volume.shapes.3: takes either a radius or a size",
   ] {
     assert!(issues.iter().any(|issue| issue.contains(told)), "{told}: {issues:#?}");
   }
 
-  assert_eq!(issues.len(), 8, "{issues:#?}");
+  assert_eq!(issues.len(), 20, "{issues:#?}");
 }

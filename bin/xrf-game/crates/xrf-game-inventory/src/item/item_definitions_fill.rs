@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectRegistry, ObjectVisual, ObjectWeapon};
+use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectRegistry, ObjectVisual};
 
 use crate::item::item_definition::ItemDefinition;
 use crate::item::item_definitions::ItemDefinitions;
@@ -41,13 +41,13 @@ impl ItemDefinitions {
       registry.set_ammo(
         item,
         ObjectAmmo {
-          rounds: part.box_rounds.unwrap_or(box_size),
+          rounds: part.rounds.unwrap_or(box_size),
         },
       );
     }
 
     if definition.r#type.has_weapon_state() {
-      registry.set_weapon(item, part.weapon.unwrap_or(ObjectWeapon::NEW));
+      registry.set_weapon(item, part.create_weapon());
     }
 
     true

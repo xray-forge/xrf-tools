@@ -1,6 +1,6 @@
 use std::f32::consts::{FRAC_1_SQRT_2, PI};
 
-use xrf_game_objects::PlacementKey;
+use xrf_game_objects::{ObjectRegistry, PlacementKey};
 use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
@@ -44,8 +44,17 @@ impl WalkLadder {
   /// Returns the ladder to hold: `held`, or a nearer one of `ladders` that `climber` touches within reach
   /// (`SetElevator`).
   ///
-  /// A new hold starts at [`LadderClimb::Touching`]. Never lets `held` go, which [`Self::update`] does.
-  pub(crate) fn find(held: Option<Self>, ladders: &[MovementLadder], climber: &LadderClimber) -> Option<Self> {
+  /// A new hold starts at [`LadderClimb::Touching`]. Lets `held` go only when its object is gone from `objects`; the
+  /// rest is for [`Self::update`]. A ladder without an object cannot be held, such as one added after the game was
+  /// saved.
+  pub(crate) fn find(
+    held: Option<Self>,
+    ladders: &[MovementLadder],
+    objects: &ObjectRegistry,
+    climber: &LadderClimber,
+  ) -> Option<Self> {
+    let is_placed = |placement: &PlacementKey| objects.find_by_placement(placement.as_str()).is_some();
+    let held: Option<Self> = held.filter(|held| is_placed(&held.placement));
     let mut nearest: Option<f32> = held
       .as_ref()
       .and_then(|held| held.find_ladder(ladders))
@@ -59,6 +68,7 @@ impl WalkLadder {
         || distance > Self::OUT_DISTANCE
         || found.as_ref().is_some_and(|found| found.placement == ladder.placement)
         || nearest.is_some_and(|nearest| nearest < distance)
+        || !is_placed(&ladder.placement)
       {
         continue;
       }

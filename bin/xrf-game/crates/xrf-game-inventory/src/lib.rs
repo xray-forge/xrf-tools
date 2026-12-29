@@ -25,6 +25,7 @@ pub use crate::inventory::inventory_mut::InventoryMut;
 pub use crate::inventory::inventory_refusal::InventoryRefusal;
 pub use crate::inventory::inventory_slot::InventorySlot;
 pub use crate::inventory::inventory_stores::InventoryStores;
+pub use crate::item::item_addon::ItemAddon;
 pub use crate::item::item_category::ItemCategory;
 pub use crate::item::item_definition::ItemDefinition;
 pub use crate::item::item_definitions::ItemDefinitions;

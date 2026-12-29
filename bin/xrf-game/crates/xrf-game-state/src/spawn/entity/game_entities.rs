@@ -4,7 +4,7 @@ use xrf_game_alife::AlifePart;
 use xrf_game_config::{ConfigIssue, ConfigIssues, ConfigSource, SectionNames, Severity};
 use xrf_game_contract::EntityReferences;
 use xrf_game_definition::{DefinitionKind, DefinitionLoader, DefinitionReference};
-use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{EntityName, ObjectBox, ObjectId, ObjectRegistry, ObjectSwitching};
 
 use crate::spawn::entity::entity_definition::EntityDefinition;
 
@@ -133,6 +133,10 @@ impl GameEntities {
   pub(crate) fn fill(&self, objects: &mut ObjectRegistry, id: ObjectId, switching: Option<ObjectSwitching>) {
     if let Some(entity) = objects.get_entity(id).and_then(|name| self.get(name)) {
       entity.alife.fill(objects, id, switching);
+
+      if entity.is_inventory_box {
+        objects.set_box(id, ObjectBox::default());
+      }
     } else if let Some(switching) = switching {
       objects.set_switching(id, switching);
     }

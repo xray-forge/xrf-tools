@@ -11,11 +11,9 @@ use xray_spawn::{
 use xrf_collections::HashMap;
 use xrf_game_definition::DefinitionKey;
 use xrf_game_graph::{GraphVertexId, WorldGraph, WorldGraphBuilder};
-use xrf_game_inventory::ItemPart;
+use xrf_game_inventory::{ItemAddon, ItemPart};
 use xrf_game_movement::LadderPart;
-use xrf_game_objects::{
-  ObjectSwitching, ObjectTrader, ObjectVisual, ObjectWeapon, Placement, PlacementKey, Placements, StoryId,
-};
+use xrf_game_objects::{ObjectSwitching, ObjectTrader, ObjectVisual, Placement, PlacementKey, Placements, StoryId};
 use xrf_game_state::PlacementParts;
 use xrf_game_volumes::{VolumePart, VolumePartShape};
 use xrf_math::glam::{Mat3, Vec3};
@@ -357,7 +355,7 @@ fn gives_each_class_its_parts_and_no_volume_to_a_ladder() {
       ladders: HashMap::from_iter([(
         key("ladder"),
         LadderPart {
-          half_size: Vec3::new(4.0, 5.0, 6.0),
+          size: Vec3::new(8.0, 10.0, 12.0),
         },
       )]),
       visuals: HashMap::from_iter([(key("lamp"), visual)]),
@@ -430,12 +428,8 @@ fn tells_only_how_an_item_differs_from_a_new_one_a_weapon_by_its_update_packet()
         key("rifle"),
         ItemPart {
           condition: Some(0.0),
-          box_rounds: None,
-          weapon: Some(ObjectWeapon {
-            rounds: 30,
-            ammo_type: 1,
-            addon_flags: 2,
-          }),
+          rounds: Some(30),
+          addons: vec![ItemAddon::GrenadeLauncher],
         },
       )]),
       ..PlacementParts::default()
