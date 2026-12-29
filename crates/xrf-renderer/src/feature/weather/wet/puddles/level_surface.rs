@@ -6,6 +6,7 @@ use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::top_down::top_down_map::TopDownMap;
 use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
@@ -25,7 +26,6 @@ use crate::feature::weather::wet::slanted_rain::slanted_rain_parameters::Slanted
 use crate::feature::weather::wet::wet_feature::WetFeature;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::pass::level_passes::LevelPasses;
 
 /// Level's surface around the camera, on which the puddled rain places its puddles.
 ///

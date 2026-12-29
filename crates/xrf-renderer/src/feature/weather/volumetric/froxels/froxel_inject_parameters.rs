@@ -4,8 +4,8 @@ use crate::feature::lighting::lights::lights_uniform::LightsUniform;
 use crate::feature::lighting::lights::records::light_record::LightRecord;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the froxel fill.
 ///

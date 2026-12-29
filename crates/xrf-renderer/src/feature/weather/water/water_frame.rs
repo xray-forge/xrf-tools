@@ -2,7 +2,7 @@ use xrf_renderer_contract::RenderWind;
 
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::scene::level::view_time::ViewTime;
+use crate::frame::view_time::ViewTime;
 
 /// Inputs of a view's water from its frame.
 pub(crate) struct WaterFrame<'a> {

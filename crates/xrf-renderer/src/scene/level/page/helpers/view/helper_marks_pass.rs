@@ -1,5 +1,5 @@
 use crate::feature::scene::statics::gbuffer::static_gbuffer_pass::StaticGBufferPass;
-use crate::frame::static_scene_handles::StaticSceneHandles;
+use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
 

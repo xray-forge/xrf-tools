@@ -4,9 +4,9 @@ use xrf_visual::LightKind;
 
 use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
+use crate::frame::level_time::LevelTime;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::lamp::light_basis::LightBasis;
-use crate::scene::level::level_time::LevelTime;
 
 /// One face of a light's shadow: its square of the atlas, its camera, and the scene contents at its last draw, `None`
 /// before the first.

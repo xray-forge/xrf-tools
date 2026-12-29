@@ -7,13 +7,13 @@ use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDec
 use crate::feature::image::exposure::adaptation::exposure_metering::ExposureMetering;
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
+use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
+use crate::feature::view::frame_lighting::picture_law::PictureLaw;
 use crate::feature::weather::sky::irradiance::sky_level_uniform::SkyLevelUniform;
 use crate::lighting::srgb::anchored_light;
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::picture_law::PictureLaw;
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 
 const ZENITH: Vec3 = Vec3::new(0.3, 0.35, 0.45);

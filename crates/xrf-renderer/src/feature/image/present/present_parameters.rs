@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::present::present_uniform::PresentUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Parameters of the present pass: the finished scene, its bloom, the marked models, and the targets and lighting shown
 /// by debug views.

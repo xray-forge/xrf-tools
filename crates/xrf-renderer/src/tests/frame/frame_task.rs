@@ -4,8 +4,8 @@ use std::time::Duration;
 use xrf_job::testing::TEST_WORKER_NAME;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
+use crate::frame::frame_task::FrameTask;
 use crate::tests::support::test_workers::create_workers;
-use crate::thread::frame_task::FrameTask;
 
 const WAIT: Duration = Duration::from_secs(5);
 

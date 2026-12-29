@@ -3,6 +3,7 @@ mod frame_capture;
 mod frame_clock;
 mod frame_pacer;
 mod frame_statistics;
+mod frame_task;
 mod gpu_clock_calibration;
 mod gpu_memory;
 mod history;
@@ -10,6 +11,7 @@ mod hitch_detector;
 #[cfg(debug_assertions)]
 mod jitter_guard;
 mod just_in_time_pacer;
+mod level_time;
 mod present_timer;
 mod readback_pool;
 mod recent_times;

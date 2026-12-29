@@ -3,10 +3,10 @@ use crate::feature::image::image_passes::ImagePasses;
 use crate::feature::lighting::lighting_passes::LightingPasses;
 use crate::feature::scene::scene_passes::ScenePasses;
 use crate::feature::tracing::tracing_passes::TracingPasses;
+use crate::feature::view::stand_ins::StandIns;
 use crate::feature::weather::sky::sky_bindings::SkyBindings;
 use crate::feature::weather::weather_passes::WeatherPasses;
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::stand_ins::StandIns;
 
 /// Passes of a level's frame, borrowed together from the GPU state and grouped by the part of the frame they draw.
 #[derive(Clone, Copy)]

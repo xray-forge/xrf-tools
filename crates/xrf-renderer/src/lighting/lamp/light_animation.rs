@@ -2,7 +2,7 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::get_interpolated_color;
 use xrf_visual::LightAnimatorDescription;
 
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// `CLAItem::CalculateRGB`: returns the colour of a looping animation at a time, each channel in `[0, 255]`.
 pub(crate) fn get_animated_color(animator: &LightAnimatorDescription, time: LevelTime) -> Vec3 {

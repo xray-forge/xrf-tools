@@ -1,10 +1,10 @@
 use xrf_math::glam::{DVec3, Vec2, Vec4};
 use xrf_renderer_contract::{RENDER_STRONGEST_WIND, RenderFoliageSettings, RenderWind};
 
+use crate::feature::scene::wind::foliage_motion::FoliageMotion;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
-use crate::lighting::wind::foliage_motion::FoliageMotion;
-use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::view_time::ViewTime;
+use crate::frame::level_time::LevelTime;
+use crate::frame::view_time::ViewTime;
 
 /// Drift of the flow fields that move the foliage.
 ///

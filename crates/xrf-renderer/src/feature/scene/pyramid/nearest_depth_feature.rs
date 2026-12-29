@@ -1,9 +1,9 @@
 use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 
 use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
-use crate::pass::level_passes::LevelPasses;
 
 /// Pyramid of the frame's nearest depth after every opaque kind and the grass have drawn. The screen-space reflections
 /// and the water walk their rays over it, and it exists only while either does.

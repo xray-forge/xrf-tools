@@ -11,92 +11,8 @@ impl ModuleLayers {
     ],
     exceptions: &[
       LayerException {
-        file: "context/gpu_context.rs",
-        uses: &["frame"],
-      },
-      LayerException {
-        file: "context/gpu_requirements.rs",
-        uses: &["frame"],
-      },
-      LayerException {
-        file: "frame/readback/pick_pass.rs",
-        uses: &["feature", "scene"],
-      },
-      LayerException {
-        file: "frame/static_scene_handles.rs",
-        uses: &["feature", "scene"],
-      },
-      LayerException {
-        file: "frame/time_slicing/time_slice_owner.rs",
-        uses: &["view"],
-      },
-      LayerException {
-        file: "lighting/lamp/light_animation.rs",
-        uses: &["scene"],
-      },
-      LayerException {
-        file: "lighting/sun/sun_cascade.rs",
-        uses: &["scene"],
-      },
-      LayerException {
-        file: "lighting/sun/sun_level_extent.rs",
-        uses: &["scene"],
-      },
-      LayerException {
-        file: "lighting/sun/sun_motion.rs",
-        uses: &["scene"],
-      },
-      LayerException {
-        file: "lighting/wind/foliage_wind.rs",
-        uses: &["feature", "scene"],
-      },
-      LayerException {
-        file: "lighting/wind/grass_wind.rs",
-        uses: &["feature", "scene"],
-      },
-      LayerException {
-        file: "pass/frame_lighting/lighting_frame.rs",
-        uses: &["feature"],
-      },
-      LayerException {
-        file: "pass/frame_lighting/lighting_uniform.rs",
-        uses: &["feature"],
-      },
-      LayerException {
-        file: "pass/frame_lighting/picture_law.rs",
-        uses: &["feature"],
-      },
-      LayerException {
-        file: "pass/level_passes.rs",
-        uses: &["feature"],
-      },
-      LayerException {
-        file: "pass/stand_ins.rs",
-        uses: &["feature"],
-      },
-      LayerException {
         file: "pass/view/camera_uniform.rs",
         uses: &["scene"],
-      },
-      LayerException {
-        file: "pass/window/backdrop_pass.rs",
-        uses: &["window"],
-      },
-      LayerException {
-        file: "pass/window/overlay_draw.rs",
-        uses: &["scene"],
-      },
-      LayerException {
-        file: "pass/window/overlay_parameters.rs",
-        uses: &["feature"],
-      },
-      LayerException {
-        file: "pass/window/overlay_pass.rs",
-        uses: &["scene"],
-      },
-      LayerException {
-        file: "pass/window/ui_overlay_pass.rs",
-        uses: &["viewport"],
       },
       LayerException {
         file: "scene/level/level_grass.rs",
@@ -116,7 +32,7 @@ impl ModuleLayers {
       },
       LayerException {
         file: "scene/level/particles/level_particles.rs",
-        uses: &["feature", "thread"],
+        uses: &["feature"],
       },
       LayerException {
         file: "scene/level/scene_asks.rs",

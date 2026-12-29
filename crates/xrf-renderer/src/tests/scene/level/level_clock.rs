@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
+use crate::frame::level_time::LevelTime;
 use crate::scene::level::level_clock::LevelClock;
-use crate::scene::level::level_time::LevelTime;
 
 // A scene made after the world first played its level runs by the world's clock: three seconds after opening it has
 // lived three seconds.

@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec2, Vec4};
 
 use crate::feature::weather::water::refractive::water_flow::WaterFlow;
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// Offsets that `shaders/static/water_refractive.wgsl` adds to the refractive water's map reads this frame.
 ///

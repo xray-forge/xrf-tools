@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBindi
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::tracing::reflections::reflection_uniform::ReflectionUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the screen-space reflections' stages:
 ///

@@ -10,8 +10,8 @@ use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::drawable::movable::movable_cut::MovableCut;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::pass::build::indirect_args::IndirectArgs;
-use crate::pass::level_passes::LevelPasses;
 
 /// Timing names of the movable objects' draw per sun cascade.
 static SUN_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [

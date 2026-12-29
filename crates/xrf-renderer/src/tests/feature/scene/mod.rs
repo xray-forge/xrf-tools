@@ -1,3 +1,4 @@
+mod foliage_wind;
 mod grass;
 mod grass_bending;
 mod grass_cards;

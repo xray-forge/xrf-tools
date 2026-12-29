@@ -19,13 +19,13 @@ use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightSha
 use crate::feature::lighting::shadows::atlas::light_shadow_needs::LightShadowNeeds;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
+use crate::frame::level_time::LevelTime;
 use crate::frame::time_slicing::time_slice::TimeSlice;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::scene::level::level_clock::LevelClock;
 use crate::scene::level::level_grass::LevelGrass;
-use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_geometry_staging::LevelGeometryStaging;

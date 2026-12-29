@@ -1,4 +1,4 @@
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// The level's clock for one view's frame: `now` for animation phases, `previous` (the view's last frame) for
 /// per-frame steps.

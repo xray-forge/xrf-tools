@@ -5,7 +5,7 @@
 // Places, sways and bends a tuft the cull kept (`grass/planting`), for the grass draw and for the traced cards alike.
 //
 // A tuft is its place and yaw, then its size, hemisphere, sun, and its wave with its packed ground normal in one float.
-// `GrassWind` is declared in `feature/scene/grass/draw/grass_wind_uniform.rs`: its sway is in the engine's space, its
+// `GrassWind` is declared in `feature/scene/grass/wind/grass_wind_uniform.rs`: its sway is in the engine's space, its
 // benders in renderer space.
 
 // Returns a waving tuft's vertex, leant across the ground by its height over the foot, the wave at its place and

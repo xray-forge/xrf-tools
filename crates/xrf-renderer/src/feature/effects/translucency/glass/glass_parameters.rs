@@ -4,7 +4,7 @@ use crate::feature::effects::translucency::glass::glass_uniform::GlassUniform;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the refractive glass beside its textures: the frame's lighting and exposure, the material table, the
 /// sun's shadow cascades, the glass strengths, and the frame before the glass with its depth.

@@ -4,10 +4,10 @@ use crate::feature::lighting::shadows::cascades::received_views::ReceivedViews;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::{BANDS, RENEW_AHEAD, SWEEP_SLICES};
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
+use crate::frame::level_time::LevelTime;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::level_time::LevelTime;
 
 /// One cascade of a level's sun shadow: its fit, its view, the state of its map, and its static layers while it keeps
 /// any.

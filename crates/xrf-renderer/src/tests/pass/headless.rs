@@ -6,11 +6,11 @@ use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::pass::window::grid_pass::GridPass;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
 use crate::tests::support::test_readback::read_mapped;
+use crate::window::grid_pass::GridPass;
 
 const SIZE: u32 = 64;
 

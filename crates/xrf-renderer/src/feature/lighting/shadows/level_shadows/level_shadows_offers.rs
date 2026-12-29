@@ -14,6 +14,7 @@ use crate::feature::lighting::shadows::level_shadows::{
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableShadowCasters;
+use crate::frame::level_time::LevelTime;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
@@ -22,7 +23,6 @@ use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::level_time::LevelTime;
 
 impl LevelShadows {
   /// Fits the first `count` cascades and offers `scheduler` their draws, their dynamic casters, and the bands of the

@@ -1,8 +1,8 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 use crate::feature::weather::water::water_uniform::WaterUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Inputs of the refractive water's surface besides the scene.
 ///

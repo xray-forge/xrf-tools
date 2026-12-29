@@ -2,7 +2,7 @@ use xrf_math::glam::Vec4;
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBinding};
 
 use crate::feature::effects::thunder::thunder_uniform::ThunderUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of one of a strike's draws: the strike, its texture, the bolt's model, empty for a glow, and the frame's
 /// lighting, whose display settings bring the bolt's pictures into the scene.

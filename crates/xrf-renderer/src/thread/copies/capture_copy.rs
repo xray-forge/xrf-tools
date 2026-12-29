@@ -1,9 +1,9 @@
 use xrf_renderer_contract::RenderViewportId;
 
 use crate::frame::readback::frame_capture::{CaptureReply, FrameCapture};
+use crate::frame::view_id::ViewId;
 use crate::thread::copies::readback::finished_frame_options::FinishedFrameOptions;
 use crate::thread::copies::readback::frame_readback::FrameReadback;
-use crate::view::view_id::ViewId;
 
 /// Capture or screenshot being read back from a viewport's frame, with the channel for its result.
 pub(crate) struct CaptureCopy {

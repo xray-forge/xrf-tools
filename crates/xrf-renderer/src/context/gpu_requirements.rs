@@ -1,6 +1,7 @@
 use xrf_env_flags::EnvFlags;
 
-use crate::frame::targets::view_targets::ViewTargets;
+/// Format of the scene's colour, which the GPU must read and write in one shader (`can_write_in_place`).
+pub(crate) const SCENE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
 /// Features the renderer cannot start without: BC textures, GPU-driven indirect drawing, bindless texture arrays,
 /// dual-source blending and what a GPU can do with a format past WebGPU's guarantees (`can_write_in_place`), among
@@ -64,7 +65,7 @@ pub(crate) fn get_missing_features(features: wgpu::Features) -> wgpu::Features {
 /// refused.
 pub(crate) fn can_write_in_place(adapter: &wgpu::Adapter) -> bool {
   adapter
-    .get_texture_format_features(ViewTargets::SCENE)
+    .get_texture_format_features(SCENE_FORMAT)
     .flags
     .contains(wgpu::TextureFormatFeatureFlags::STORAGE_READ_WRITE)
 }

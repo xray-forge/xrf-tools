@@ -6,18 +6,18 @@ use crate::feature::image::present::present_parameters::PresentParameters;
 use crate::feature::image::present::present_uniform::PresentUniform;
 use crate::feature::lighting::lighting_passes::LightingPasses;
 use crate::feature::lighting::lights::records::light_record::LightRecord;
+use crate::feature::page::overlay::overlay_parameters::OverlayParameters;
 use crate::feature::scene::scene_passes::ScenePasses;
 use crate::feature::tracing::tracing_passes::TracingPasses;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::weather_passes::WeatherPasses;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::toroidal_scroll::toroidal_scroll_parameters::ToroidalScrollParameters;
 use crate::pass::toroidal_scroll::toroidal_scroll_uniform::ToroidalScrollUniform;
 use crate::pass::view::camera_uniform::CameraUniform;
-use crate::pass::window::backdrop_uniform::BackdropUniform;
-use crate::pass::window::overlay_parameters::OverlayParameters;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::shader::generated_modules::GeneratedModules;
+use crate::window::backdrop::backdrop_uniform::BackdropUniform;
 
 /// Returns the name and WGSL of every module under `shaders/generated/`: the structs shared with Rust, and the bindings
 /// of each module's passes.

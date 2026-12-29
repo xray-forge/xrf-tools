@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::water::water_uniform::WaterUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Inputs of the engine's water besides the scene: the frame's lighting and depth, both skies, and the nearest water.
 #[derive(PassParameters)]

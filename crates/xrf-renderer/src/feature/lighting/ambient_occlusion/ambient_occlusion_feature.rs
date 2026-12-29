@@ -5,9 +5,9 @@ use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, UniformBinding};
 use crate::feature::lighting::ambient_occlusion::ambient_occlusion_parameters::AmbientOcclusionParameters;
 use crate::feature::lighting::ambient_occlusion::ambient_occlusion_stage::AmbientOcclusionStage;
 use crate::feature::lighting::ambient_occlusion::ambient_occlusion_uniform::AmbientOcclusionUniform;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Ambient occlusion at half the frame's size, which combine multiplies the hemisphere and ambient light by.

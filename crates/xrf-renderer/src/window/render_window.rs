@@ -7,8 +7,8 @@ use xrf_renderer_contract::{RenderFrameRate, RenderWindowHost};
 
 use crate::context::gpu_context::GpuContext;
 use crate::window::acquired_image::AcquiredImage;
+use crate::window::backdrop::window_backdrop::WindowBackdrop;
 use crate::window::display_target::DisplayTarget;
-use crate::window::window_backdrop::WindowBackdrop;
 use crate::window::window_image::WindowImage;
 use crate::window::window_swapchain::WindowSwapchain;
 

@@ -10,6 +10,7 @@ use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindin
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
+use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::feature::tracing::reflection_probe::reflection_probe_band::ReflectionProbeBand;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::{
   BAND_PASSES, DRAW_PASSES, FaceDue, ReflectionProbeCube,
@@ -20,7 +21,6 @@ use crate::feature::tracing::reflection_probe::reflection_probe_pass::Reflection
 use crate::feature::tracing::reflection_probe::reflection_probe_uniform::ReflectionProbeUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
-use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::view::view_binding::ViewBinding;

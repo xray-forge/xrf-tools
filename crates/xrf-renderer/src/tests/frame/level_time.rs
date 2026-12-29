@@ -1,4 +1,4 @@
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 use crate::tests::support::test_time::{at, frame_at};
 
 #[test]

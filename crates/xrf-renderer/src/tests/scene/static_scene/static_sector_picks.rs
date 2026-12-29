@@ -4,11 +4,11 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarget, StaticSector};
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle, UploadContext};
 
+use crate::lighting::sun::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::draw::static_pick::StaticPick;
 use crate::scene::static_scene::item::sector::static_placed_sector::StaticPlacedSector;
 use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::scene::static_scene::sector_fixture::create_sector;

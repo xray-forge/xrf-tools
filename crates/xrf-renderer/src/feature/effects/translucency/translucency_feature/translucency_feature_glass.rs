@@ -11,10 +11,10 @@ use crate::feature::effects::translucency::translucency_feature::TranslucencyFea
 use crate::feature::effects::translucency::translucent_draw::TranslucentDraw;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::pass::level_passes::LevelPasses;
 
 impl TranslucencyFeature {
   /// Adds the refractive glass over the frame, refracting a copy taken just before it. Adds nothing where it does not

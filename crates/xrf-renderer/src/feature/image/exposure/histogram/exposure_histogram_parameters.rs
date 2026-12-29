@@ -4,7 +4,7 @@ use xrf_renderer_core::{
 
 use crate::feature::image::exposure::exposure_buffer::ExposureBuffer;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Parameters of linear lighting's exposure: the drawn scene and its depth, the exposure's state, the histogram's bins
 /// and settings, and the lighting, whose light unit and display the engine's meter needs at the authored levels.

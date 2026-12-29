@@ -88,10 +88,12 @@ fn refuses_a_module_without_a_place() {
 
 #[test]
 fn refuses_a_path_that_hides_its_module() {
-  assert_eq!(
-    list_problems_with("device/pass.rs", "use crate::{scene::Level, window::Window};"),
-    ["device/pass.rs:1 names no module after `crate::`: write each path in full."]
-  );
+  for path in ["crate::{scene::Level, window::Window}", "super::super::scene::Level"] {
+    assert_eq!(
+      list_problems_with("device/pass.rs", &format!("use {path};")),
+      ["device/pass.rs:1 hides the module it uses: write each path in full from `crate::`."]
+    );
+  }
 }
 
 #[test]

@@ -4,7 +4,7 @@ use crate::feature::effects::rain::draw::rain_parameters::RainParameters;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::rain_rings::RainRings;
 use crate::feature::effects::rain::rings::rain_rings_draw::RainRingsDraw;
-use crate::pass::level_passes::LevelPasses;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;

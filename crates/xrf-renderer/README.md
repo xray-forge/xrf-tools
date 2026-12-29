@@ -123,8 +123,8 @@ Their passes are built once for every view and grouped the same way; each holds 
 | `<group>_passes.rs`    | The group's passes                                                                              |
 | `<group>_stage.rs`     | The group's stage, where it has one                                                             |
 | `<group>/<feature>/`   | One feature (such as `image/bloom/`): unit, passes, parameters, uniforms, the types it produces |
-| `src/feature/view/`    | What a unit answers (`ViewFeature`) and is handed (`ViewPrepare`, `ViewFrame`, `ViewRecord`)    |
-| `src/pass/`            | What no single feature produces: the view binding, the pipeline source, the lighting uniform    |
+| `src/feature/view/`    | What a unit answers (`ViewFeature`) and is handed (`ViewPrepare`, `ViewFrame`, `LevelPasses`)   |
+| `src/pass/`            | What passes are built from: the pipeline source, the view binding, the top-down maps' shift     |
 | `src/scene/level/`     | The scene's own state, shared by its views                                                      |
 | `src/view/`            | A viewport's view of a scene: composes the units, which import nothing of it                    |
 

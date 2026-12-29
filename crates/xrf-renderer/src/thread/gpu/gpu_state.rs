@@ -9,25 +9,25 @@ use crate::feature::effects::effect_passes::EffectPasses;
 use crate::feature::image::image_passes::ImagePasses;
 use crate::feature::image::present::present_pass::PresentPass;
 use crate::feature::lighting::lighting_passes::LightingPasses;
+use crate::feature::page::overlay::overlay_pass::OverlayPass;
 use crate::feature::scene::scene_passes::ScenePasses;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::tracing::tracing_passes::TracingPasses;
+use crate::feature::view::level_passes::LevelPasses;
+use crate::feature::view::stand_ins::StandIns;
 use crate::feature::weather::sky::sky_bindings::SkyBindings;
 use crate::feature::weather::weather_passes::WeatherPasses;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::level_passes::LevelPasses;
-use crate::pass::stand_ins::StandIns;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::pass::window::backdrop_pass::BackdropPass;
-use crate::pass::window::grid_pass::GridPass;
-use crate::pass::window::overlay_pass::OverlayPass;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_sources::GpuSources;
 use crate::thread::gpu::kept_pipelines::KeptPipelines;
+use crate::window::backdrop::backdrop_pass::BackdropPass;
+use crate::window::grid_pass::GridPass;
 
 /// GPU objects used by frames, apart from `WindowSurfaces`, dropped together when the GPU stops or is lost.
 pub(crate) struct GpuState {

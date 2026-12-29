@@ -3,7 +3,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, StorageValue
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
 

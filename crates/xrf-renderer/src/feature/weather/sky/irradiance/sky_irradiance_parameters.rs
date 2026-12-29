@@ -1,8 +1,8 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, StorageValueMut, UniformBinding};
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::sky::irradiance::sky_level_uniform::SkyLevelUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the sky irradiance projection.
 ///

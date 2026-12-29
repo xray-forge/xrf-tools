@@ -5,12 +5,12 @@ use xrf_renderer_contract::{RenderFog, RenderFogMode, RenderFogSettings, RenderL
 use xrf_visual::HemiEstimator;
 
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
+use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::fog::fog_feature::FogFeature;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
+use crate::frame::level_time::LevelTime;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::scene::level::level_time::LevelTime;
 
 // Height fog with the scattering the pack ships.
 fn scattered_height_fog() -> RenderFogSettings {

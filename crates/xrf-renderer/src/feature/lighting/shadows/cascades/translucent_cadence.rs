@@ -1,5 +1,5 @@
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// Cadence the cascades' translucent layers are drawn at: no fewer than 60 times a second.
 ///

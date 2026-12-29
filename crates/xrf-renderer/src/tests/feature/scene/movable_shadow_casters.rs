@@ -20,10 +20,10 @@ use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableSha
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
+use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::frame::readback::gpu_readback::GpuReadback;
-use crate::frame::static_scene_handles::StaticSceneHandles;
-use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;

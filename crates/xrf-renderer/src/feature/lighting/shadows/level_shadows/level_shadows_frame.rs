@@ -16,11 +16,11 @@ use crate::feature::scene::drawable::casters::shadow_caster_opacity::ShadowCaste
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
+use crate::frame::level_time::LevelTime;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::level_time::LevelTime;
 
 impl LevelShadows {
   /// Fits the cascades, offers their draws to `scheduler` while the sun lights anything, and updates the uniform the

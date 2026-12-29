@@ -3,8 +3,8 @@ use xrf_renderer_contract::{RenderExposureSettings, RenderLightScales, RenderLig
 use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
-use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::picture_law::PictureLaw;
+use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
+use crate::feature::view::frame_lighting::picture_law::PictureLaw;
 
 /// Levels that scale the projected sky to the light (`common/sky_level.wgsl`), besides the frame's lighting.
 #[repr(C)]

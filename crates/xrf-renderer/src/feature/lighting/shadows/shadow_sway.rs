@@ -1,5 +1,5 @@
 use crate::feature::scene::wind::wind_feature::WindFeature;
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
 

@@ -8,7 +8,8 @@ use xrf_renderer_core::{
 };
 
 use crate::feature::image::present::present_parameters::PresentParameters;
-use crate::pass::window::overlay_parameters::OverlayParameters;
+use crate::feature::page::overlay::overlay_parameters::OverlayParameters;
+use crate::frame::view_id::ViewId;
 use crate::scene::level::level_scene::LevelScene;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::copies::capture_copy::CaptureCopy;
@@ -17,13 +18,12 @@ use crate::thread::gpu::window_surfaces::WindowSurfaces;
 use crate::thread::views::readied_view::ReadiedView;
 use crate::view::record::scene_output::SceneOutput;
 use crate::view::scene_view::SceneView;
-use crate::view::view_id::ViewId;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
+use crate::window::backdrop::window_backdrop::WindowBackdrop;
 use crate::window::composed_overlays::ComposedOverlays;
 use crate::window::composed_view::ComposedView;
 use crate::window::render_window::RenderWindow;
-use crate::window::window_backdrop::WindowBackdrop;
 use crate::window::window_frame::WindowFrame;
 use crate::window::window_passes::WindowPasses;
 use crate::window::window_viewport::WindowViewport;

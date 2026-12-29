@@ -1,4 +1,4 @@
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// Puddle fill, storminess of the rain and soak of the ground, each in `[0, 1]` and zero before any rain.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

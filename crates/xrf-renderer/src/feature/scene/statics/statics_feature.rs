@@ -16,11 +16,11 @@ use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindin
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
+use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::readback::stats_readback::StatsReadback;
-use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;

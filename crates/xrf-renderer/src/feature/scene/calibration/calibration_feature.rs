@@ -3,9 +3,9 @@ use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphDepthAttach
 
 use crate::feature::scene::calibration::calibration_parameters::CalibrationParameters;
 use crate::feature::scene::calibration::calibration_uniform::CalibrationUniform;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Calibration props of a view, placed ahead of the camera when first shown and kept there while it moves.

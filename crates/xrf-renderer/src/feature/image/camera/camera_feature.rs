@@ -10,10 +10,10 @@ use crate::feature::image::camera::camera_effects_uniform::CameraEffectsUniform;
 use crate::feature::image::camera::camera_frame::CameraFrame;
 use crate::feature::image::image_chain::ImageChain;
 use crate::feature::image::resolve::resolve_sizes::ResolveSizes;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::pass::level_passes::LevelPasses;
 
 /// Camera effects over the resolved frame (`RenderCameraSettings`): depth of field, then motion blur, then the lens.
 ///

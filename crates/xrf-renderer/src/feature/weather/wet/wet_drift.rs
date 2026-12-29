@@ -1,8 +1,8 @@
 use xrf_math::glam::{Vec2, Vec4};
 
 use crate::feature::weather::wet::wet_uniform::WetUniform;
-use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::view_time::ViewTime;
+use crate::frame::level_time::LevelTime;
+use crate::frame::view_time::ViewTime;
 
 /// Drift of the gusts across the puddles, and scroll of their calm waves.
 ///

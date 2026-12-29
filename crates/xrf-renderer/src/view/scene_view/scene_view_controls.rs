@@ -6,8 +6,8 @@ use xrf_renderer_contract::{CameraJumps, CameraView, RenderViewOptions};
 
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
+use crate::frame::level_time::LevelTime;
 use crate::pass::view::view_motion::ViewMotion;
-use crate::scene::level::level_time::LevelTime;
 use crate::view::scene_view::SceneView;
 use crate::view::view_settle::ViewSettle;
 

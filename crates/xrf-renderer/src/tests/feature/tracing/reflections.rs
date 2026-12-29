@@ -12,9 +12,9 @@ use crate::feature::tracing::reflections::history::reflection_history::Reflectio
 use crate::feature::tracing::reflections::reflection_uniform::ReflectionUniform;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::feature::tracing::reflections::trace::reflection_trace_frame::ReflectionTraceFrame;
+use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 
 fn screen_space() -> RenderReflectionSettings {

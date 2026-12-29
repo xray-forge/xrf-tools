@@ -1,12 +1,12 @@
 use xrf_renderer_contract::{RenderFoliageSettings, RenderLighting, RenderViewOptions};
 
+use crate::feature::scene::wind::foliage_motion::FoliageMotion;
+use crate::feature::scene::wind::foliage_wind::FoliageWind;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
-use crate::lighting::wind::foliage_motion::FoliageMotion;
-use crate::lighting::wind::foliage_wind::FoliageWind;
-use crate::scene::level::view_time::ViewTime;
+use crate::frame::view_time::ViewTime;
 
 /// Sway amplitude the shadows are redrawn at while the flow-field foliage motion blows: its largest move per metre of
 /// reach, a tall crown's trunk swing over its height.

@@ -9,11 +9,11 @@ use xrf_renderer_core::{
 use crate::feature::effects::display_blend::display_blend_parameters::DisplayBlendParameters;
 use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;

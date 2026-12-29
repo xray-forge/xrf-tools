@@ -1,6 +1,6 @@
 use xrf_renderer_contract::{RenderLighting, RenderRainSettings};
 
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 use crate::scene::level::wetness::puddle_fill::PuddleFill;
 use crate::scene::level::wetness::rain_wetness::RainWetness;
 

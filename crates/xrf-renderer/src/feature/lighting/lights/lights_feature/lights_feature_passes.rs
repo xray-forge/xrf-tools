@@ -20,8 +20,8 @@ use crate::feature::lighting::lights::visibility::light_binning_parameters::Ligh
 use crate::feature::lighting::lights::visibility::light_shadowing_parameters::LightShadowingParameters;
 use crate::feature::lighting::lights::visibility::light_visibility_parameters::LightVisibilityParameters;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::view_record::ViewRecord;
-use crate::pass::level_passes::LevelPasses;
 
 impl LightsFeature {
   /// Adds the passes that clear the overflow words and, while any light is in view, bin the records into the clusters

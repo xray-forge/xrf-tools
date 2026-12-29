@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_dlss::Dlss;
 use xrf_renderer_contract::{CameraView, RenderLevelWeather, RenderLighting, RenderRect, RenderViewOptions};
 
-use crate::pass::level_passes::LevelPasses;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::scene::texture::weather_textures::WeatherTextures;
 

@@ -1,11 +1,11 @@
 use xrf_renderer_contract::RenderViewportId;
 
 use crate::frame::readback::frame_capture::FrameCapture;
+use crate::frame::view_id::ViewId;
 use crate::thread::copies::readback::finished_frame_options::FinishedFrameOptions;
 use crate::thread::copies::readback::frame_readback::FrameReadback;
 use crate::thread::copies::readback::readback_plane::ReadbackPlane;
 use crate::thread::copies::readback::readback_target::ReadbackTarget;
-use crate::view::view_id::ViewId;
 
 /// Shot copied out of a viewport's capture, awaiting readback.
 pub(crate) struct ShotCopy {

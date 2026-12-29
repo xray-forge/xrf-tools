@@ -1,8 +1,8 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::sky::prefilter::sky_prefilter_uniform::SkyPrefilterUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of filling one mip of the prefiltered sky cube.
 ///

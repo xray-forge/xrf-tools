@@ -3,7 +3,7 @@ use xrf_renderer_contract::RenderViewOptions;
 
 use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
 use crate::feature::tracing::sun_trace::sun_trace_feature::SunTraceFeature;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 // At night between sun and moon the sun adds no light for a shadow to remove.
 #[test]

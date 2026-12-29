@@ -2,10 +2,10 @@ use std::f32::consts::TAU;
 
 use xrf_math::glam::Vec4;
 
-use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
-use crate::lighting::wind::foliage_motion::FoliageMotion;
-use crate::lighting::wind::grass_swing::GrassSwing;
-use crate::scene::level::view_time::ViewTime;
+use crate::feature::scene::grass::wind::grass_swing::GrassSwing;
+use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
+use crate::feature::scene::wind::foliage_motion::FoliageMotion;
+use crate::frame::view_time::ViewTime;
 
 /// Step in seconds for a frame whose time ran back or jumped by more than a second, as in `hw_Render`.
 const STEP_FALLBACK: f32 = 0.03;

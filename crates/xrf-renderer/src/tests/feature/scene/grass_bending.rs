@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{RenderGrassBender, RenderGrassBendingSettings};
 
-use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
+use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
 
 fn shot(at: f32) -> RenderGrassBender {
   RenderGrassBender {

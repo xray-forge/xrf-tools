@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the refractive drops and splashes beside the rain: the blurred scene they bend, the drop's and the
 /// splash's maps and sampler, the depth the bend is checked against, the light of their glint, and the lighting and

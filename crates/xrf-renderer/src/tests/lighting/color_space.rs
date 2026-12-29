@@ -10,11 +10,11 @@ use crate::feature::image::exposure::exposure_step::ExposureStep;
 use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::feature::image::present::display::display_mode::DisplayMode;
+use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::lighting::srgb::{anchored_light, authored_colour, authored_light, srgb_decoded, srgb_encoded};
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 

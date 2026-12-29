@@ -21,11 +21,10 @@ use crate::context::gpu_instance_use::GpuInstanceUse;
 use crate::context::gpu_libraries::GpuLibraries;
 use crate::context::gpu_removal::GpuRemoval;
 use crate::context::gpu_requirements::{
-  OPTIONAL_FEATURES, REQUIRED_FEATURES, REQUIRED_STORAGE_TEXTURES_PER_STAGE, can_trace, can_write_in_place,
-  get_missing_features, get_ray_query_features, get_required_limits, has_required_limits,
+  OPTIONAL_FEATURES, REQUIRED_FEATURES, REQUIRED_STORAGE_TEXTURES_PER_STAGE, SCENE_FORMAT, can_trace,
+  can_write_in_place, get_missing_features, get_ray_query_features, get_required_limits, has_required_limits,
 };
 use crate::context::library_versions::read_file_version;
-use crate::frame::targets::view_targets::ViewTargets;
 
 mod gpu_context_report;
 
@@ -308,8 +307,7 @@ impl GpuContext {
     } else if !can_write_in_place(adapter) {
       Err(XrfError::unsupported(format!(
         "The GPU '{}' reads and writes no {:?} texture in one shader, as the renderer blends effects",
-        info.name,
-        ViewTargets::SCENE
+        info.name, SCENE_FORMAT
       )))
     } else if !has_required_limits(&adapter.limits()) {
       Err(XrfError::unsupported(format!(

@@ -103,12 +103,12 @@ impl ScenePasses {
     use crate::feature::scene::grass::colour::grass_colour_parameters::GrassColourParameters;
     use crate::feature::scene::grass::draw::grass_draw_parameters::GrassDrawParameters;
     use crate::feature::scene::grass::draw::grass_occlusion_parameters::GrassOcclusionParameters;
-    use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
     use crate::feature::scene::grass::grass_uniform::GrassUniform;
     use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
     use crate::feature::scene::grass::slots::grass_slot_light_parameters::GrassSlotLightParameters;
     use crate::feature::scene::grass::slots::grass_slot_light_uniform::GrassSlotLightUniform;
     use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
+    use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
     use crate::feature::scene::pyramid::cover_pyramid_depth_parameters::CoverPyramidDepthParameters;
     use crate::feature::scene::pyramid::cover_pyramid_level_parameters::CoverPyramidLevelParameters;
     use crate::feature::scene::pyramid::pyramid_depth_parameters::PyramidDepthParameters;

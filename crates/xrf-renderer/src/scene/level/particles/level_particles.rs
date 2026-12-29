@@ -17,6 +17,7 @@ use xrf_renderer_contract::{
 use xrf_renderer_core::{BufferInit, ProxyHandle, ProxyStore};
 
 use crate::feature::effects::particles::particles_view::ParticlesView;
+use crate::frame::frame_task::FrameTask;
 use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_sprite::ParticleSprite;
@@ -26,7 +27,6 @@ use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmit
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
-use crate::thread::frame_task::FrameTask;
 
 /// Sampler name of the distortion map in an effect's `l_special` pass.
 const DISTORTION_SAMPLER: &str = "s_distort";

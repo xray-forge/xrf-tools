@@ -1,9 +1,9 @@
 use xrf_renderer_contract::RenderViewportId;
 
 use crate::capture::record::record_shot::RecordShot;
+use crate::frame::view_id::ViewId;
 use crate::thread::copies::readback::finished_frame_options::FinishedFrameOptions;
 use crate::thread::copies::readback::frame_readback::FrameReadback;
-use crate::view::view_id::ViewId;
 
 /// Recording frame copied out of a viewport, awaiting readback.
 pub(crate) struct RecordCopy {

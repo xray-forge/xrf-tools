@@ -1,8 +1,8 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageArrayMut, StorageValueMut, UniformBinding};
 
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 use crate::feature::weather::water::water_uniform::WaterUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the refractive water's reflection and its resolve besides the scene, in group 4, after the request list.
 #[derive(Clone, Copy, PassParameters)]

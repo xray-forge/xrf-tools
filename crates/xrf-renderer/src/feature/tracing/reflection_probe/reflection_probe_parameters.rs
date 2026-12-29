@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBindi
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::tracing::reflection_probe::reflection_probe_uniform::ReflectionProbeUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings that resolve one face of the reflection probe: the faces' G-buffer arrays, both keyframes' skies, the
 /// lighting and exposure, and the cube's first mip to write.

@@ -9,3 +9,4 @@ pub(crate) mod grass_view_frame;
 pub(crate) mod level;
 pub(crate) mod slots;
 pub(crate) mod trace;
+pub(crate) mod wind;

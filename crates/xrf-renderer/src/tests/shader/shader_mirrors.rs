@@ -47,7 +47,6 @@ use crate::lighting::material_slice::material_slice;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::light_view::LightView;
 use crate::pass::view::noise_turn::NoiseTurn;
-use crate::pass::window::backdrop_uniform::BackdropUniform;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
@@ -68,6 +67,7 @@ use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::shader::fixtures::{
   get_constant, get_float_constant, get_signed_constant, get_vector_constant, parse,
 };
+use crate::window::backdrop::backdrop_uniform::BackdropUniform;
 
 /// Invocations a side of the workgroup that lists a light tile.
 const LIGHT_TILE_LIST_SIDE: u32 = 5;

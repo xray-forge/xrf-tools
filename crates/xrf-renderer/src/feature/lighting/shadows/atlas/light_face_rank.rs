@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
 
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// Draw priority of a shadow face: a stale face by its light's distance from the eye, nearest first, and a moved or
 /// swaying one by its last draw, oldest first.

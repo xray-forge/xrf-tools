@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_uniform::MipChainBloomUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Parameters of a mip-chain bloom stage: its source image, the coarser halving a doubling adds, the sampler, the depth
 /// and marks by which the build finds sky and self-lit surfaces, and the uniform.

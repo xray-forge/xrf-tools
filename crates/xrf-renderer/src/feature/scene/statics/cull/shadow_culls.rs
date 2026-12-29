@@ -11,8 +11,8 @@ use crate::feature::scene::statics::cull::shadow_cull_parameters::ShadowCullPara
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
 use crate::feature::scene::statics::cull::static_cull_pass::StaticCullPass;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
+use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 
 /// Shadow views a view culls the static scene for in a frame, all in one compute pass

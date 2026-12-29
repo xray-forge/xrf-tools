@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, StorageValue
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::image::meter::meter_sample::MeterSample;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Parameters of the spot meter: the finished scene, the G-buffer's albedo, the accumulated direct light, the depth,
 /// the frame's lighting and exposure, and the sample to write.

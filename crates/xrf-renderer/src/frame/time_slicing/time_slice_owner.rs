@@ -1,4 +1,4 @@
-use crate::view::view_id::ViewId;
+use crate::frame::view_id::ViewId;
 
 /// Owner of offered jobs, whose offers can be withdrawn together.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

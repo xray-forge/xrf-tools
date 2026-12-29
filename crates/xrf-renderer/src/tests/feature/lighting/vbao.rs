@@ -8,9 +8,9 @@ use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDec
 use crate::feature::lighting::bitmask::vbao::vbao_frame::VbaoFrame;
 use crate::feature::lighting::bitmask::vbao::vbao_light::VbaoLight;
 use crate::feature::lighting::bitmask::vbao::vbao_uniform::VbaoUniform;
+use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 fn vbao(accumulation: u32) -> RenderAmbientOcclusionSettings {
   RenderAmbientOcclusionSettings {

@@ -14,10 +14,10 @@ use crate::capture::object::object_shot::ObjectShot;
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
+use crate::frame::view_id::ViewId;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
 use crate::view::scene_view::SceneView;
-use crate::view::view_id::ViewId;
 use crate::viewport::render_viewport::RenderViewport;
 
 const SETTLE_FRAMES: u32 = 2;

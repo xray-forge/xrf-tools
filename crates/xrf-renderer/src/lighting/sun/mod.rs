@@ -1,3 +1,4 @@
+pub(crate) mod static_depth_range;
 pub(crate) mod sun_aim;
 pub(crate) mod sun_cascade;
 pub(crate) mod sun_cascade_basis;

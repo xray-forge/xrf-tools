@@ -1,4 +1,4 @@
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// Wetness of the level, which builds up to the rain's density like the extended engine's `wetness_factor` and dries
 /// slowly, with the peak of the current wet spell.

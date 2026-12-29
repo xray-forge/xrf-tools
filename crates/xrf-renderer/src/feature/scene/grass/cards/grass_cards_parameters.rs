@@ -1,7 +1,7 @@
 use xrf_renderer_core::{PassParameters, StorageArray, StorageArrayMut, StorageValueMut, UniformBinding};
 
 use crate::feature::scene::grass::cards::grass_card_draw::GrassCardDraw;
-use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
+use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
 
 /// Bindings of the cards' passes (`grass/cards`) beside the ring (`GrassRingParameters`): the models' arenas, the wind,
 /// and the cards' buffers and draw (`GrassCardDraw`).

@@ -10,10 +10,10 @@ use crate::feature::lighting::shadows::shadow_tile_restore_parameters::ShadowTil
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
+use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::view_record::ViewRecord;
-use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::pass::build::indirect_args::IndirectArgs;
-use crate::pass::level_passes::LevelPasses;
 
 impl LevelLightShadows {
   /// Adds the passes of the faces `prepare` readied, each from its slot of the recording view's shadow culls.

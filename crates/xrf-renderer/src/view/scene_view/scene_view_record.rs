@@ -26,6 +26,7 @@ use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecor
 use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::tracing::view_tlas::view_tlas_feature::ViewTlasFeature;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
 use crate::feature::view::record::view_record::ViewRecord;
@@ -38,7 +39,6 @@ use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceT
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::readied_frame::ReadiedFrame;

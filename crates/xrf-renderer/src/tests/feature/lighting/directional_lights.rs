@@ -7,7 +7,7 @@ use xrf_renderer_contract::{CameraView, RenderDirectionalLight, RenderLightsSett
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::lights::asks::light_gates::LightGates;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::lights::light_key::LightKey;
 

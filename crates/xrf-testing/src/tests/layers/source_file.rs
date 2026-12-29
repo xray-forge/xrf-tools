@@ -66,6 +66,8 @@ impl SourceFile {
   fn list_modules(line: &str) -> impl Iterator<Item = &str> {
     let code: &str = line.split("//").next().unwrap_or_default();
 
+    let climbing: Option<&str> = code.contains("super::super::").then_some("");
+
     code
       .match_indices("crate::")
       .filter(|(at, _)| !code[..*at].ends_with(Self::is_word))
@@ -74,6 +76,7 @@ impl SourceFile {
 
         rest.split(|it: char| !Self::is_word(it)).next().unwrap_or_default()
       })
+      .chain(climbing)
   }
 
   fn is_word(it: char) -> bool {

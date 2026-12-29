@@ -1,5 +1,6 @@
 use xrf_renderer_core::{FrameGraph, GraphColorAttachment};
 
+use crate::context::gpu_requirements::SCENE_FORMAT;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::previous_frame::PreviousFrame;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
@@ -44,7 +45,7 @@ impl ViewTargets {
   pub(crate) const RELIEF: wgpu::TextureFormat = wgpu::TextureFormat::Rg8Unorm;
   pub(crate) const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
   pub(crate) const LIGHT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-  pub(crate) const SCENE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
+  pub(crate) const SCENE: wgpu::TextureFormat = SCENE_FORMAT;
   pub(crate) const OCCLUSION: wgpu::TextureFormat = wgpu::TextureFormat::Rg32Float;
   pub(crate) const HAZE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
   pub(crate) const DISTORTION: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;

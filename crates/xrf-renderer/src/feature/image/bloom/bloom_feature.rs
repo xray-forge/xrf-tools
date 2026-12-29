@@ -14,12 +14,12 @@ use crate::feature::image::bloom::mip_chain::mip_chain_bloom_parameters::MipChai
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_pass::MipChainBloomPass;
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_stage::MipChainBloomStage;
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_uniform::MipChainBloomUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::pass::level_passes::LevelPasses;
 
 /// Bloom of a view: the engine's, built and blurred at its fixed size, or the mip chain, built from the resolved image.
 #[derive(Default)]

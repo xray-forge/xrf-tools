@@ -1,9 +1,9 @@
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::translucent_cadence::TranslucentCadence;
+use crate::frame::level_time::LevelTime;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::level_time::LevelTime;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::at;
 

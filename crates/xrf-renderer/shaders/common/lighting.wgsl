@@ -1,4 +1,4 @@
-// Lighting of the frame, as `pass/frame_lighting/lighting_uniform.rs` writes it, and the engine's own lighting
+// Lighting of the frame, as `feature/view/frame_lighting/lighting_uniform.rs` writes it, and the engine's own lighting
 // functions.
 
 #import "generated/structs"

@@ -3,7 +3,7 @@ use xrf_renderer_contract::{CameraView, RenderGrassBender};
 use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
-use crate::scene::level::view_time::ViewTime;
+use crate::frame::view_time::ViewTime;
 
 /// Per-frame inputs of a view's grass beside its settings.
 #[derive(Clone, Copy)]

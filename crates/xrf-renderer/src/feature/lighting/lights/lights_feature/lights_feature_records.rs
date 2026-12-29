@@ -10,9 +10,9 @@ use crate::feature::lighting::lights::records::light_record::LightRecord;
 use crate::feature::lighting::lights::records::light_shafts::LightShafts;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
+use crate::frame::level_time::LevelTime;
 use crate::lighting::lamp::light_animation::get_animated_color;
 use crate::lighting::srgb::{anchored_light, authored_light};
-use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::lights::light_key::LightKey;
 

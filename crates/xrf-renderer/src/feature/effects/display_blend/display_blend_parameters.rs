@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings that lay a layer of display values over the scene in place: the scene, the layer, and the lighting and
 /// exposure that bound how bright the layer may show.

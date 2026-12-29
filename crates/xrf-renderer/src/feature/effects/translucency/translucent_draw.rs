@@ -4,9 +4,9 @@ use xrf_renderer_core::StorageValue;
 use crate::feature::effects::translucency::translucency_parameters::TranslucencyParameters;
 use crate::feature::scene::statics::draw::static_draw_args::StaticDrawArgs;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
+use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::view::record::view_record::ViewRecord;
-use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
 

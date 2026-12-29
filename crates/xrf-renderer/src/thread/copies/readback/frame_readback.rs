@@ -1,7 +1,7 @@
 use crate::frame::readback::readback_copy::ReadbackCopy;
+use crate::frame::view_id::ViewId;
 use crate::thread::copies::readback::finished_frame_options::FinishedFrameOptions;
 use crate::thread::copies::readback::readback_plane::ReadbackPlane;
-use crate::view::view_id::ViewId;
 
 /// Readback of a view's finished frame: the frame is presented apart from its window as `finished` asks and copied by
 /// `picture`, and `plane` copies one of the view's own targets beside it.

@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Inputs of the combine: the G-buffer, its light and split specular, the material table, the frame's lighting and
 /// exposure, and the results of the earlier passes.

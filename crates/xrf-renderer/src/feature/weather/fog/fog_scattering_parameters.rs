@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Inputs of one fog scattering stage: the image to blur or scatter, the previous blur, the depth, the lighting and the
 /// settings of the stage.

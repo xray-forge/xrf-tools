@@ -24,7 +24,7 @@ use crate::feature::weather::wet::wet_drift::WetDrift;
 use crate::feature::weather::wet::wet_stage::WetStage;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::level::wetness::rain_wetness::RainWetness;
 

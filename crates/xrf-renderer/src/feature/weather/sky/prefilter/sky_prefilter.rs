@@ -4,6 +4,7 @@ use xrf_renderer_contract::RenderReflectionProbeResolution;
 use xrf_renderer_core::{GraphBuffer, GraphDeclaration, GraphTexture, StorageValue, UniformBinding};
 
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::sky::prefilter::sky_prefilter_level::SkyPrefilterLevel;
 use crate::feature::weather::sky::prefilter::sky_prefilter_parameters::SkyPrefilterParameters;
@@ -12,7 +13,6 @@ use crate::feature::weather::sky::prefilter::sky_prefilter_uniform::SkyPrefilter
 use crate::feature::weather::sky::prefilter::sky_refill::SkyRefill;
 use crate::feature::weather::sky::prefilter::sky_refill_parts::SkyRefillParts;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Cube of the sky as drawn, prefiltered by roughness.
 ///

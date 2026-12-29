@@ -3,6 +3,7 @@ use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 
 use crate::context::gpu_requirements::can_trace;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
@@ -20,7 +21,6 @@ use crate::feature::weather::water::water_frame::WaterFrame;
 use crate::feature::weather::water::water_inputs::WaterInputs;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::frame::targets::screen_tiles::ScreenTiles;
-use crate::pass::level_passes::LevelPasses;
 
 /// Water of a view, kept between frames: its settings, this frame's uniforms, the scroll of the refractive water's
 /// maps, and the reflection, which exists only while it is asked for.

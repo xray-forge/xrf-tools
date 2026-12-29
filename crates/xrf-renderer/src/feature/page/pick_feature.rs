@@ -5,10 +5,10 @@ use xrf_renderer_core::{
 };
 
 use crate::feature::page::pick_glass::PickGlass;
+use crate::feature::page::pick_pass::PickPass;
 use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindings;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::readback::pick_pass::PickPass;
 use crate::frame::readback::pick_target::PickTarget;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;

@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the ray reconstruction guides pass: the G-buffer, the wet surface and reach, the lighting, and the hit
 /// distances of the reflections (in their trace's alpha) and of the indirect light.

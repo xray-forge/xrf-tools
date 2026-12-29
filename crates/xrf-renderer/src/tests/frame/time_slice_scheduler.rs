@@ -7,7 +7,7 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::frame::timing::span::frame_span::FrameSpan;
-use crate::view::view_id::ViewId;
+use crate::frame::view_id::ViewId;
 
 static PASSES: [&str; 2] = ["job cull", "job draw"];
 static OTHER: [&str; 1] = ["other draw"];

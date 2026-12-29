@@ -1,7 +1,7 @@
 use xrf_collections::HashMap;
 
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::window::ui_overlay_pass::UiOverlayPass;
+use crate::viewport::ui_overlay::ui_overlay_pass::UiOverlayPass;
 use crate::window::render_window::RenderWindow;
 
 /// Window swapchains and the UI overlay pass, whose layout binds the overlays' textures; kept from the starting GPU

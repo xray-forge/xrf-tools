@@ -3,7 +3,7 @@ use xrf_renderer_contract::{CameraView, RenderFoliageSettings, RenderLighting, R
 
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::view::first_person_lens::FirstPersonLens;
 
 /// Per-frame values every unit of a view reads, prepared before them.

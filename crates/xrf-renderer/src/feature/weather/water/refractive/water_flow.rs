@@ -2,7 +2,7 @@ use xrf_math::glam::DVec2;
 use xrf_renderer_contract::RenderRefractiveWaterSettings;
 
 use crate::feature::weather::water::refractive::water_weather::WaterWeather;
-use crate::scene::level::view_time::ViewTime;
+use crate::frame::view_time::ViewTime;
 
 /// Clocks that scroll the refractive water's maps and run its rain ripples.
 ///

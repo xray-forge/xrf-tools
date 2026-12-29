@@ -9,14 +9,14 @@ use crate::feature::effects::rain::rain_frame::RainFrame;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::rain_rings::RainRings;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
+use crate::feature::scene::wind::foliage_motion::FoliageMotion;
+use crate::feature::scene::wind::foliage_wind::FoliageWind;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::feature::weather::water::refractive::water_flow::WaterFlow;
 use crate::feature::weather::water::refractive::water_weather::WaterWeather;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
-use crate::lighting::wind::foliage_motion::FoliageMotion;
-use crate::lighting::wind::foliage_wind::FoliageWind;
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 use crate::tests::support::test_time::{at, frame_at};
 
 #[test]

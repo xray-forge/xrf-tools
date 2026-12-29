@@ -14,12 +14,12 @@ use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDec
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
+use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::pass::view::view_binding::ViewBinding;

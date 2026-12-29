@@ -18,6 +18,7 @@ use crate::feature::lighting::bitmask::vbao::vbao_parameters::VbaoParameters;
 use crate::feature::lighting::bitmask::vbao::vbao_pass::VbaoPass;
 use crate::feature::lighting::bitmask::vbao::vbao_uniform::VbaoUniform;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
@@ -25,7 +26,6 @@ use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Visibility-bitmask search at half the frame's size, for VBAO's occlusion, the indirect light or both.

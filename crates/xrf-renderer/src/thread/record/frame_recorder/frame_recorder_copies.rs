@@ -6,16 +6,16 @@ use super::FrameRecorder;
 use crate::feature::image::present::present_parameters::PresentParameters;
 use crate::feature::image::present::present_pass::PresentPass;
 use crate::feature::image::present::present_uniform::PresentUniform;
+use crate::feature::page::overlay::overlay_draw::OverlayDraw;
+use crate::feature::page::overlay::overlay_parameters::OverlayParameters;
+use crate::feature::page::overlay::overlay_pass::OverlayPass;
 use crate::frame::jitter_guard::JitterGuard;
-use crate::pass::window::overlay_draw::OverlayDraw;
-use crate::pass::window::overlay_parameters::OverlayParameters;
-use crate::pass::window::overlay_pass::OverlayPass;
+use crate::frame::view_id::ViewId;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::copies::readback::finished_frame_options::FinishedFrameOptions;
 use crate::thread::copies::readback::frame_readback::FrameReadback;
 use crate::view::record::scene_output::SceneOutput;
-use crate::view::view_id::ViewId;
 
 impl<'a> FrameRecorder<'_, 'a> {
   /// Declares the copies of finished frames for screenshots, capture shots, sequences and recordings.

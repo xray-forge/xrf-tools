@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec3;
 
+use crate::frame::level_time::LevelTime;
 use crate::lighting::sun::sun_aim::SunAim;
-use crate::scene::level::level_time::LevelTime;
 
 /// Way the sun turns across the sky, followed from frame to frame.
 #[derive(Clone, Copy, Debug, Default)]

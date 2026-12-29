@@ -8,8 +8,8 @@ use crate::feature::weather::fog::fog_scattering_parameters::FogScatteringParame
 use crate::feature::weather::fog::fog_scattering_pass::FogScatteringPass;
 use crate::feature::weather::fog::fog_scattering_stage::FogScatteringStage;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
+use crate::frame::level_time::LevelTime;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::scene::level::level_time::LevelTime;
 
 /// Camera hemi at which the height fog is gone, then the hemi at which it is whole, the whole sky open. The engine
 /// takes `0.05` for indoors (`CGamePersistent::WeathersUpdate`).

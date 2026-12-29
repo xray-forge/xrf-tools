@@ -5,13 +5,13 @@ use xrf_renderer_contract::{CameraView, EngineSpace, RenderMapCapture};
 
 use crate::capture::map::map_tile::MapTile;
 use crate::capture::map::map_tile_plan::MapTilePlan;
+use crate::lighting::sun::static_depth_range::StaticDepthRange;
 use crate::lighting::sun::sun_aim::SunAim;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
 use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_motion::SunMotion;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
-use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::tests::support::test_time::at;
 
 const DOWN: Vec3 = Vec3::new(0.0, -1.0, 0.0);

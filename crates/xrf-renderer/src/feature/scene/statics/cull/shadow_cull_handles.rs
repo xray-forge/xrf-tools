@@ -4,7 +4,7 @@ use xrf_renderer_core::{GraphBuffer, StorageArray};
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
-use crate::frame::static_scene_handles::StaticSceneHandles;
+use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 
 /// Graph handles of a view's shadow culls (`ShadowCulls::import`): each group's visible lists, and every slot's draw
 /// arguments.

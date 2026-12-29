@@ -1,10 +1,6 @@
-//! Shared parts of every feature's passes: pipeline building, view bindings, the lighting uniform, the shift of the
-//! top-down maps, the window's passes and stand-in textures. A feature's own passes live under `feature/`.
+//! What passes are built from: pipelines, the bindings of a view's camera and the shift of the top-down maps. A
+//! feature's own passes live under `feature/`, and the window's under `window/`.
 
 pub(crate) mod build;
-pub(crate) mod frame_lighting;
-pub(crate) mod level_passes;
-pub(crate) mod stand_ins;
 pub(crate) mod toroidal_scroll;
 pub(crate) mod view;
-pub(crate) mod window;

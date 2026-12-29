@@ -49,7 +49,7 @@ impl ModuleLayers {
 
     match self.find_layer(module) {
       None if module.is_empty() => Some(format!(
-        "{line} names no module after `crate::`: write each path in full."
+        "{line} hides the module it uses: write each path in full from `crate::`."
       )),
       None => Some(format!("{line} uses {module}, which has no place in the order.")),
       Some(used) if used > layer && !self.is_excepted(file, module) => Some(format!(

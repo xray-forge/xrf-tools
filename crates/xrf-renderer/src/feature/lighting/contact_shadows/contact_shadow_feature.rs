@@ -6,10 +6,10 @@ use crate::feature::lighting::contact_shadows::contact_shadow_parameters::Contac
 use crate::feature::lighting::contact_shadows::contact_shadow_pass::ContactShadowPass;
 use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactShadowUniform;
 use crate::feature::lighting::contact_shadows::contact_shadows_recorded::ContactShadowsRecorded;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Contact shadows marched over the frame's depth while the view is lit and solid.

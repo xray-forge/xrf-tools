@@ -1,7 +1,7 @@
 use xrf_renderer_contract::{AmbientGust, CameraView};
 
+use crate::frame::view_time::ViewTime;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::view_time::ViewTime;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 

@@ -1,10 +1,10 @@
 use xrf_renderer_core::{GraphBuffer, GraphDeclaration, StorageValue, StorageValueMut, UniformBinding};
 
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::sky::irradiance::sky_irradiance_parameters::SkyIrradianceParameters;
 use crate::feature::weather::sky::irradiance::sky_level_uniform::SkyLevelUniform;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Irradiance of the sky under linear lighting.
 ///

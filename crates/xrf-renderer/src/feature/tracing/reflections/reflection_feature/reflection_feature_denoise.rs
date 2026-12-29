@@ -15,8 +15,8 @@ use crate::feature::tracing::reflections::history::reflection_history::Reflectio
 use crate::feature::tracing::reflections::reflection_feature::ReflectionFeature;
 use crate::feature::tracing::reflections::trace::denoiser_tile_list::DenoiserTileList;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::frame::targets::frame_texture::FrameTexture;
-use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Pass of a denoiser stage: its inputs, and its targets with the clear value the stage would write where nothing is

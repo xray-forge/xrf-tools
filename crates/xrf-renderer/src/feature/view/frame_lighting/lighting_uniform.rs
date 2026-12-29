@@ -10,8 +10,8 @@ use crate::context::gpu_tracing::GpuTracing;
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::lighting::bitmask::bitmask_search::BitmaskSearch;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
+use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
 use crate::lighting::srgb::{anchored_light, authored_light};
-use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 
 /// Lighting of one viewport, read by the shaders as `Lighting`. The sun is in that viewport's view space.
 ///

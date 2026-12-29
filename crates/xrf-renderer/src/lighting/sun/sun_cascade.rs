@@ -2,12 +2,12 @@ use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::CameraView;
 
+use crate::lighting::sun::static_depth_range::StaticDepthRange;
 use crate::lighting::sun::sun_aim::SunAim;
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
 use crate::lighting::sun::sun_cascade_placement::SunCascadePlacement;
 use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
-use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 
 /// Least depth of a cascade's map below its centre, in widths: the engine's `1.41421 * map_size`.
 const DEPTH: f32 = std::f32::consts::SQRT_2;

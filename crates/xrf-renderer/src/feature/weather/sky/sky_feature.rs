@@ -8,6 +8,9 @@ use xrf_renderer_core::{
 
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
+use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame::ViewFrame;
@@ -22,15 +25,12 @@ use crate::feature::weather::sky::prefilter::sky_prefilter::SkyPrefilter;
 use crate::feature::weather::sky::prefilter::sky_refill::SkyRefill;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
+use crate::frame::level_time::LevelTime;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::level_time::LevelTime;
 
 /// Sky of a view, drawn and reflected.
 ///

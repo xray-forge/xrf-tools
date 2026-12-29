@@ -5,7 +5,7 @@ use xrf_renderer_contract::RenderTreeWind;
 use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// Sway of the trees as `shaders/static/pulling.wgsl` reads it, built each frame as in `FTreeVisual_setup::calculate`:
 /// a wind of the amplitude's length that turns once every `rotation` seconds, and a wave that travels through the level

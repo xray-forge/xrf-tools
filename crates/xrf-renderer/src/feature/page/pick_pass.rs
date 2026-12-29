@@ -1,6 +1,6 @@
 use crate::feature::page::helper_pick_pass::HelperPickPass;
 use crate::feature::scene::statics::gbuffer::static_gbuffer_pass::StaticGBufferPass;
-use crate::frame::static_scene_handles::StaticSceneHandles;
+use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 
 /// Inputs of a view's pick: the G-buffer and helper passes, the scene's textures and draws, the readback slot, and

@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 
-use crate::scene::static_scene::static_depth_range::StaticDepthRange;
+use crate::lighting::sun::static_depth_range::StaticDepthRange;
 
 /// Extent of a level along the sun's light and up, which bounds the casters of a cascade and the length of their
 /// shadows.

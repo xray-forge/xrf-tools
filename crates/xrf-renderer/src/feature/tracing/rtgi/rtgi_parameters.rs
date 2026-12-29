@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::tracing::rtgi::rtgi_uniform::RtgiUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the traced indirect light: the G-buffer's normals, depth and marks, the lighting and the material table
 /// that light a hit, and its own uniform.

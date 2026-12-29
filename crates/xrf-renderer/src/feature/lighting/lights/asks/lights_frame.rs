@@ -3,7 +3,7 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{CameraView, RenderLightsSettings};
 
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// Inputs of a view's frame for its scene's local lights: camera, settings, engine rules and lighting model.
 #[derive(Clone, Copy)]

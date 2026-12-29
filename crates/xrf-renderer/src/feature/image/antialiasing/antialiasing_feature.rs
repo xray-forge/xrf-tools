@@ -6,11 +6,11 @@ use crate::feature::image::antialiasing::fxaa_parameters::FxaaParameters;
 use crate::feature::image::antialiasing::smaa_parameters::SmaaParameters;
 use crate::feature::image::antialiasing::smaa_pass::SmaaPass;
 use crate::feature::image::antialiasing::smaa_stage::SmaaStage;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::pass::level_passes::LevelPasses;
 
 /// Antialiasing pass over the drawn frame, FXAA or SMAA, while one is on.
 #[derive(Default)]

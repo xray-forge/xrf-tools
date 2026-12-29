@@ -4,10 +4,10 @@ use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 use crate::feature::image::antialiasing::antialiasing_feature::AntialiasingFeature;
 use crate::feature::image::camera::camera_feature::CameraFeature;
 use crate::feature::image::image_chain::ImageChain;
+use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_units::view_units;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::pass::level_passes::LevelPasses;
 
 /// Units that only take part in turning a view's frame into its shown image: the antialiasing before the resolve, and
 /// the camera effects over the resolved image.

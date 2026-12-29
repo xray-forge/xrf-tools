@@ -5,6 +5,7 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::{FrameEncoder, ProxyHandle, ProxyStore};
 
+use crate::lighting::sun::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
@@ -16,7 +17,6 @@ use crate::scene::static_scene::item::sector::static_sector_proxy::StaticSectorP
 use crate::scene::static_scene::item::static_sorted_place::StaticSortedPlace;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::static_change_log::StaticChangeLog;
-use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
 use crate::scene::static_scene::trace::static_trace_model::StaticTraceModel;
 use crate::scene::static_scene::trace::static_trace_object::StaticTraceObject;

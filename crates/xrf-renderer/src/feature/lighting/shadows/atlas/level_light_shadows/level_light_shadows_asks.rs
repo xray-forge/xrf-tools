@@ -16,13 +16,13 @@ use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileAllocator;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
+use crate::frame::level_time::LevelTime;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::lighting::lamp::light_shadow_size::{
   LIGHT_SHADOW_MIN_SIZE, LIGHT_SHADOW_POINT_CONE, LIGHT_SHADOW_POINT_FACES, LIGHT_SHADOW_WIDENING,
   get_light_shadow_size, get_light_shadow_tile_size,
 };
-use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::lights::light_key::LightKey;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;

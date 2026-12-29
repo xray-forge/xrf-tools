@@ -3,9 +3,8 @@ use xrf_renderer_core::{FrameEncoder, PipelineMap};
 
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::window::backdrop_uniform::BackdropUniform;
-use crate::pass::window::layout_entries::uniform_entry;
-use crate::window::window_backdrop::WindowBackdrop;
+use crate::window::backdrop::backdrop_uniform::BackdropUniform;
+use crate::window::backdrop::window_backdrop::WindowBackdrop;
 
 /// Paints the page's boxes and gradient under the viewports of a transparent window. Each window keeps its own uniform.
 pub(crate) struct BackdropPass {
@@ -20,7 +19,16 @@ impl BackdropPass {
 
     let layout: wgpu::BindGroupLayout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
       label: Some("backdrop"),
-      entries: &[uniform_entry(0, wgpu::ShaderStages::FRAGMENT)],
+      entries: &[wgpu::BindGroupLayoutEntry {
+        binding: 0,
+        visibility: wgpu::ShaderStages::FRAGMENT,
+        ty: wgpu::BindingType::Buffer {
+          ty: wgpu::BufferBindingType::Uniform,
+          has_dynamic_offset: false,
+          min_binding_size: None,
+        },
+        count: None,
+      }],
     });
 
     Self {

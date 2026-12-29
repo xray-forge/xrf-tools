@@ -12,18 +12,18 @@ use crate::feature::scene::grass::build::grass_ring::GrassRing;
 use crate::feature::scene::grass::cards::grass_card_build::GrassCardBuild;
 use crate::feature::scene::grass::cards::grass_card_capacity::GrassCardCapacity;
 use crate::feature::scene::grass::cards::grass_cards::GrassCards;
-use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
 use crate::feature::scene::grass::grass_uniform::GrassUniform;
 use crate::feature::scene::grass::grass_view_frame::GrassViewFrame;
 use crate::feature::scene::grass::level::grass_level::GrassLevel;
 use crate::feature::scene::grass::slots::grass_slot_light_uniform::GrassSlotLightUniform;
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
+use crate::feature::scene::grass::wind::grass_wind::GrassWind;
+use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
+use crate::feature::scene::wind::foliage_motion::FoliageMotion;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 use crate::frame::readback::stats_readback::StatsReadback;
-use crate::lighting::wind::foliage_motion::FoliageMotion;
-use crate::lighting::wind::grass_wind::GrassWind;
 
 /// Most slots planted in a frame, `dm_max_decompress`. The engine plants seven on the CPU; a camera step stales one row
 /// of the ring, well within this.

@@ -19,6 +19,7 @@ use crate::feature::view::view_prepare::ViewPrepare;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_phases::FramePhases;
+use crate::frame::view_id::ViewId;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::pass::view::view_binding::ViewBinding;
@@ -40,7 +41,6 @@ use crate::thread::views::scene_view_framing::SceneViewFraming;
 use crate::thread::views::view_work::ViewWork;
 use crate::view::record::readied_frame::ReadiedFrame;
 use crate::view::scene_view::SceneView;
-use crate::view::view_id::ViewId;
 use crate::view::view_lens::ViewLens;
 use crate::view::view_pick::ViewPick;
 use crate::viewport::pick::drawn_pick::DrawnPick;
@@ -867,7 +867,7 @@ mod tests {
   use xrf_renderer_contract::{RenderRect, RenderSceneId, RenderViewportId};
 
   use super::DrawnView;
-  use crate::view::view_id::ViewId;
+  use crate::frame::view_id::ViewId;
 
   fn draw(id: ViewId, scene: u32) -> DrawnView {
     DrawnView {

@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use crate::scene::level::level_time::LevelTime;
+use crate::frame::level_time::LevelTime;
 
 /// Clock of a level, started on the frame the world first played it (`RenderSceneFrame::opened`).
 ///

@@ -1,8 +1,8 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Inputs of the volumetric composite: the depth, the lighting and the exposure, the frame before the composite, and the
 /// integrated froxels.
