@@ -367,30 +367,33 @@ fn engine_lobe_roughness(slice: f32) -> f32 {
   return mix(lower, upper, material - floor(material));
 }
 
-// Water over a surface: the share a puddle's clear coat covers, the gloss that all wetting added, and the share a film
-// of water covers, the two summed.
+// Water over a surface: the share a puddle's clear coat covers, the gloss that all wetting added, the share a film of
+// water covers, the two summed, and the strength of its reflections: one off a puddle, and where it reflects as water
+// does.
 struct WaterFilm {
   coat: f32,
   gained: f32,
   film: f32,
+  strength: f32,
 };
 
-// Returns the water over a surface from its texels of the wet surface (`wet`) and the wet reach (`reach`).
-fn water_film(wet: vec4<f32>, reach: vec4<f32>) -> WaterFilm {
-  return WaterFilm(wet.r, reach.b, saturate(wet.r + reach.b));
+// Returns the water over a surface from its texels of the wet surface (`wet`) and the wet reach (`reach`), and the
+// strength of the puddles' reflections (`puddle_strength`, `Lighting::reflection_cut`).
+fn water_film(wet: vec4<f32>, reach: vec4<f32>, puddle_strength: f32) -> WaterFilm {
+  return WaterFilm(wet.r, reach.b, saturate(wet.r + reach.b), mix(1.0, puddle_strength, wet.g));
 }
 
 // Material of a surface for every path that shades it: the reflections and their guides, combine, the sun and the
 // lamps.
 //
-// `shadowing` weighs the direct and the reflected specular. It is one except under the shared BRDF where the
-// reflectance falls under 2%, the least of a real material, and there stands for the specular's shadowing (Unreal's
-// `saturate(50 · F0)`; Karis, "Physically Based Shading on Mobile", 2014). A surface with no gloss then reflects
-// nothing at any angle.
+// `specular_weight` weighs the direct and the reflected specular. It is the strength of the water's reflections
+// (`WaterFilm`), one on a dry surface, and under the shared BRDF falls where the reflectance is under 2%, the least of a
+// real material. There it stands for the specular's shadowing (Unreal's `saturate(50 · F0)`; Karis, "Physically Based
+// Shading on Mobile", 2014), so a surface with no gloss reflects nothing at any angle.
 struct SurfaceMaterial {
   roughness: f32,
   head_on: vec3<f32>,
-  shadowing: f32,
+  specular_weight: f32,
 };
 
 // Roughness of a plant's lobe under the shared BRDF. A plant's normal is its clump's or its crown's, turned up, and
@@ -413,7 +416,7 @@ fn surface_material(albedo: vec4<f32>, material: vec4<f32>, water: WaterFilm, va
   let wet_roughness: f32 = traced_roughness(gloss, variance);
 
   if (!is_shared) {
-    return SurfaceMaterial(wet_roughness, reflectance_head_on(albedo.rgb, gloss, water.coat, slice), 1.0);
+    return SurfaceMaterial(wet_roughness, reflectance_head_on(albedo.rgb, gloss, water.coat, slice), water.strength);
   }
 
   let dry: f32 = saturate(gloss - water.gained);
@@ -423,16 +426,26 @@ fn surface_material(albedo: vec4<f32>, material: vec4<f32>, water: WaterFilm, va
     has_gbuffer_flag(material.a, GBUFFER_FLAG_PLANT));
 
   return SurfaceMaterial(roughness, head_on,
-    saturate(50.0 * max(head_on.r, max(head_on.g, head_on.b))));
+    saturate(50.0 * max(head_on.r, max(head_on.g, head_on.b))) * water.strength);
+}
+
+// Returns the share of the light along its reflection that a `surface` shows at the cosine `facing` of the view to its
+// normal: the environment BRDF by the specular's weight. A weight over one still reflects no more than a mirror.
+fn reflected_share(surface: SurfaceMaterial, facing: f32) -> vec3<f32> {
+  let share: vec3<f32> = environment_brdf(surface.head_on, surface.roughness, facing) * surface.specular_weight;
+
+  return select(share, saturate(share), surface.specular_weight > 1.0);
 }
 
 // Returns the material of the G-buffer's surface at a texel, from its `albedo` and `material` there and its texels of
-// the wet surface (`wet`) and the wet reach (`reach`).
+// the wet surface (`wet`) and the wet reach (`reach`), with the strength of the puddles' reflections
+// (`puddle_strength`).
 //
 // Under the shared BRDF only a film of water has a lobe the variance widens, so a dry surface skips its reads.
 fn gbuffer_surface_material(normals: texture_2d<f32>, depth: texture_depth_2d, texel: vec2<i32>, albedo: vec4<f32>,
-  material: vec4<f32>, wet: vec4<f32>, reach: vec4<f32>, is_shared: bool) -> SurfaceMaterial {
-  let water: WaterFilm = water_film(wet, reach);
+  material: vec4<f32>, wet: vec4<f32>, reach: vec4<f32>, puddle_strength: f32,
+  is_shared: bool) -> SurfaceMaterial {
+  let water: WaterFilm = water_film(wet, reach, puddle_strength);
   var variance: f32 = 0.0;
 
   if (!is_shared || water.film > 0.0) {
@@ -446,7 +459,7 @@ fn gbuffer_surface_material(normals: texture_2d<f32>, depth: texture_depth_2d, t
 struct BrdfSurface {
   roughness: f32,
   head_on: vec3<f32>,
-  shadowing: f32,
+  specular_weight: f32,
   white: f32,
 };
 
@@ -454,7 +467,7 @@ struct BrdfSurface {
 fn brdf_surface(table: texture_2d<f32>, material: SurfaceMaterial, facing: f32) -> BrdfSurface {
   let split: vec2<f32> = brdf_table_split(table, material.roughness, saturate(facing));
 
-  return BrdfSurface(material.roughness, material.head_on, material.shadowing, split.x + split.y);
+  return BrdfSurface(material.roughness, material.head_on, material.specular_weight, split.x + split.y);
 }
 
 // Angular radius of the sun in radians, which widens its glint's lobe so a mirror shows a disc; and the largest share

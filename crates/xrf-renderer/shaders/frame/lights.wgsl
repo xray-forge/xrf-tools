@@ -78,7 +78,8 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
   var slot: u32 = 0u;
   var total: vec4<f32> = vec4<f32>(0.0);
   var specular: vec3<f32> = vec3<f32>(0.0);
-  // Surface of the shared BRDF, with the water film of the wet surface and the wet reach.
+  // Surface of the shared BRDF, with the water film of the wet surface and the wet reach. Combine scales its specular
+  // by the strength of a puddle's reflections.
   var surface: BrdfSurface = BrdfSurface(1.0, vec3<f32>(0.0), 1.0, 1.0);
 
   if (is_split) {
@@ -87,7 +88,7 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
 
     surface = brdf_surface(brdf_table,
       gbuffer_surface_material(normal_target, depth_target, texel, vec4<f32>(authored_colour(stored.rgb), stored.a),
-        material_texel, wet, load_frame_target(wet_reach, texel), true),
+        material_texel, wet, load_frame_target(wet_reach, texel), 1.0, true),
       dot(pixel.normal, to_eye));
   }
 
@@ -135,7 +136,7 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
       let reach: vec3<f32> = record.color.rgb * share * projected.rgb * visible;
 
       total += vec4<f32>(reach * direct.diffuse, 0.0);
-      specular += reach * direct.specular * surface.shadowing;
+      specular += reach * direct.specular * surface.specular_weight;
     } else {
       // The engine's lobe about foliage's turned normal is cut in gloss to match.
       let flora_gloss: f32 = select(1.0, select(0.5, 0.3, is_unshadowed_omni), is_flora);

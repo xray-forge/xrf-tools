@@ -105,7 +105,7 @@ impl WetFeature {
       surface: windows.surface,
       surface_shape: windows.surface_shape,
       water: windows.water,
-      puddles: Vec4::new(wetness, settings.puddles, settings.reflectivity, settings.ripples),
+      puddles: Vec4::new(wetness, settings.puddles, 0.0, settings.ripples),
       puddle_state: Vec4::new(settings.distance, fill, storm, soak),
       reach: Vec4::new(
         f32::from(u8::from(is_far)),

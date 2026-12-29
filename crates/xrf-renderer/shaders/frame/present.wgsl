@@ -208,8 +208,8 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
         return REFLECTION_MISS;
       }
 
-      // The traced light as the display value combine adds, in the engine's units: divided by the light's scale, and
-      // encoded where the light is summed. Alpha is the distance of the hit.
+      // The traced light as the display value combine adds to a dry surface, in the engine's units: divided by the
+      // light's scale, and encoded where the light is summed. Alpha is the distance of the hit.
       let met: vec3<f32> = max(traced.rgb, vec3<f32>(0.0)) / max(light_scale(lighting), 1e-12);
 
       return select(met, srgb_encoded(met), is_light_summed(lighting));

@@ -438,3 +438,18 @@ fn the_anchored_levels_add_the_lights_the_engines_display_shows_at_their_anchors
   assert!(fill.x + sky.x * 0.5 > decoded(hemisphere * 0.5 + ambient).x * 1.5);
   assert_eq!(anchored_light(Vec3::ZERO, ambient), Vec3::ZERO);
 }
+
+// Combine, the sun and the lamps take the strength of the puddles' reflections from this slot.
+#[test]
+fn a_puddle_reflects_as_water_does_at_the_default_reflectivity() {
+  let mut options: RenderViewOptions = RenderViewOptions::default();
+  let strength = |options: &RenderViewOptions| lighting_with(options, &RenderLighting::default()).reflection_cut.w;
+
+  assert_eq!(strength(&options), 1.0);
+
+  for (reflectivity, expected) in [(0.0, 0.0), (1.0, 2.5)] {
+    options.features.rain.reflectivity = reflectivity;
+
+    assert_eq!(strength(&options), expected);
+  }
+}

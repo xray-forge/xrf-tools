@@ -96,7 +96,8 @@ pub(crate) struct LightingUniform {
   /// fade by the square of the fog, as in the engine.
   pub sky_fade: Vec4,
   /// Roughness from which a traced reflection fades into the prefiltered sky, roughness past which a surface is not
-  /// traced, then the brightness of the studio panels surfaces reflect (`common/studio`), zero for none.
+  /// traced, then the brightness of the studio panels surfaces reflect (`common/studio`), zero for none, and the
+  /// strength of the puddles' reflections, 1 where they reflect as water does.
   pub reflection_cut: Vec4,
   /// Share of the frame's exposure that the game's pictures (sky, clouds, fog colour) are shown at, then 1 where that
   /// is a share of the pre-exposure. The GPU sets the share at the anchored levels (`adapted_picture_share` in
@@ -117,6 +118,9 @@ pub(crate) struct LightingUniform {
 }
 
 impl LightingUniform {
+  /// Reflectivity setting at which a puddle reflects as water does, the default.
+  const WATER_REFLECTIVITY: f32 = 0.4;
+
   pub(crate) fn new(lighting: &RenderLighting, view: Mat4, options: &RenderViewOptions, frame: &LightingFrame) -> Self {
     // The light's travel direction, negated and taken into view space.
     let to_sun: Vec3 = view
@@ -250,7 +254,12 @@ impl LightingUniform {
       reflection_cut: {
         let limit: f32 = options.features.reflections.trace_roughness;
 
-        Vec4::new(limit * (2.0 / 3.0), limit, lighting.studio, 0.0)
+        Vec4::new(
+          limit * (2.0 / 3.0),
+          limit,
+          lighting.studio,
+          options.features.rain.reflectivity / Self::WATER_REFLECTIVITY,
+        )
       },
       pictures: Vec4::new(1.0, flag(level == Some(RenderLightLevel::Physical)), 0.0, 0.0),
       summed_light: {

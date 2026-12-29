@@ -32,7 +32,7 @@ pub struct RenderRainSettings {
   /// Share of puddle sites that hold a puddle: 0 for none, 1 for about 7 in 10, 2 for nearly all.
   #[setting(min = 0, max = 2)]
   pub puddles: f32,
-  /// Largest share of a reflection a puddle shows.
+  /// Strength of the puddles' reflections; 0.4 reflects as water does.
   #[setting(min = 0, max = 1)]
   pub reflectivity: f32,
   /// Strength of rain ripples on wet surfaces and puddles; 1 is the designed strength.

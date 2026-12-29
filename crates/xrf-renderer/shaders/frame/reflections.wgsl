@@ -559,7 +559,7 @@ fn trace_start(pixel: vec2<f32>) -> TraceStart {
   let position: vec3<f32> = camera_view_position(vec2<f32>(texel) + 0.5, depth) + normal * wet.b;
   let toward: vec3<f32> = normalize(position);
   let facing: f32 = dot(normal, -toward);
-  let brdf: vec3<f32> = environment_brdf(surface.head_on, roughness, facing) * surface.shadowing * reflection.intensity;
+  let brdf: vec3<f32> = reflected_share(surface, facing) * reflection.intensity;
 
   let shown: f32 = max(max(brdf.r, brdf.g), brdf.b);
 
@@ -609,9 +609,11 @@ fn trace_pixel(pixel: vec2<f32>) -> TraceTargets {
   // combine to the rough fallback.
   let searched: vec2<i32> = min(texel / 2, vec2<i32>(textureDimensions(occlusion_target)) - 1);
   let visible: f32 = select(1.0, textureLoad(occlusion_target, searched, 0).x, lighting.params.w > 0.5);
+  let seen_share: f32 = reflected_visibility(lighting, visible,
+    water_film(load_frame_target(wet_surface, texel), load_frame_target(wet_reach, texel), 1.0).film);
   let aimed: vec3<f32> = reflection_probe_direction(sky_prefiltered, sky_clamp, world_offset(position), world_direction(direction));
   var sky: vec3<f32> = prefiltered_sky(sky_prefiltered, sky_clamp, aimed, roughness * MISS_BLUR) *
-    light_scale(lighting) * specular_occlusion(facing, reflected_visibility(lighting, visible), roughness);
+    light_scale(lighting) * specular_occlusion(facing, seen_share, roughness);
 
   // Reach of the ray: the full distance, or just short of the near plane where it comes back towards the camera. Its
   // line on the screen is as long as its reach, so a shorter one would cut a puddle's reflection at a line that moves
@@ -666,7 +668,7 @@ fn trace_pixel(pixel: vec2<f32>) -> TraceTargets {
       let seen: vec4<f32> = remembered_sky(world_direction(direction));
 
       if (seen.w > 0.5) {
-        sky = seen.rgb * specular_occlusion(facing, reflected_visibility(lighting, visible), roughness);
+        sky = seen.rgb * specular_occlusion(facing, seen_share, roughness);
         end = END_SKY;
       }
     }
@@ -928,7 +930,8 @@ fn material_at(texel: vec2<i32>) -> SurfaceMaterial {
   let wet: vec4<f32> = load_frame_target(wet_surface, texel);
 
   return gbuffer_surface_material(normal_target, depth_target, texel, vec4<f32>(authored_colour(stored.rgb), stored.a),
-    textureLoad(material_target, texel, 0), wet, load_frame_target(wet_reach, texel), is_brdf_shared(lighting));
+    textureLoad(material_target, texel, 0), wet, load_frame_target(wet_reach, texel), lighting.reflection_cut.w,
+    is_brdf_shared(lighting));
 }
 
 // Returns the normal, distance and position at a frame's texel, with a roughness of zero, for callers that do not need

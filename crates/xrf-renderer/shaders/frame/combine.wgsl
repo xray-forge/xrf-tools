@@ -114,6 +114,29 @@ fn refracted_albedo(texel: vec2<i32>, albedo: vec4<f32>, normal: vec3<f32>, dist
   return authored_colour(textureLoad(albedo_target, at, 0).rgb);
 }
 
+// Returns the light `shaded` with a reflection of `radiance` joined to it by its share `brdf`. The diffuse light gives
+// up that share, so the two never exceed the light that reaches the surface.
+//
+// At the authored levels a dry surface sums both as display values in the engine's units, as the engine adds its
+// reflections to `hmodel`'s before its display decodes them. Water joins as light at every level, by the share `film`
+// it covers: summed as a display value, a small share of a bright sky decodes to almost none, and a puddle turns black.
+fn reflection_joined(state: Lighting, shaded: vec3<f32>, diffuse: vec3<f32>, radiance: vec3<f32>, brdf: vec3<f32>,
+  film: f32) -> vec3<f32> {
+  let joined: vec3<f32> = max(shaded + (radiance - diffuse) * brdf, vec3<f32>(0.0));
+
+  if (!is_light_summed(state) || film >= 1.0) {
+    return joined;
+  }
+
+  let unit: f32 = light_scale(state);
+  let shown: vec3<f32> = srgb_encoded(max(shaded, vec3<f32>(0.0)) / unit) +
+    (srgb_encoded(radiance / unit) - srgb_encoded(max(diffuse, vec3<f32>(0.0)) / unit)) * brdf;
+  let summed: vec3<f32> = srgb_decoded(shown) * unit;
+
+  // A dry surface returns the sum itself, so no backend's `mix` can touch its bits.
+  return select(summed, mix(summed, joined, film), film > 0.0);
+}
+
 @fragment
 fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
@@ -182,8 +205,10 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   // of it would lose a lamp's glint at grazing angles.
   let reach: vec4<f32> = load_frame_target(wet_reach, texel);
   let wet: vec4<f32> = load_frame_target(wet_surface, texel);
+  let water: WaterFilm = water_film(wet, reach, lighting.reflection_cut.w);
   let facing: f32 = saturate(dot(normal, -camera_view_ray(position)));
-  let water_seen: f32 = environment_brdf(vec3<f32>(COAT_F0), 0.0, facing).x * saturate(wet.r / max(wet.g, 1e-3));
+  let water_seen: f32 = environment_brdf(vec3<f32>(COAT_F0), 0.0, facing).x * lighting.reflection_cut.w *
+    saturate(wet.r / max(wet.g, 1e-3));
   let lit_gloss: f32 = max(albedo.a - reach.x - reach.y * (1.0 - saturate(water_seen)), 0.0);
   var lit_light: vec4<f32> = light;
 
@@ -221,7 +246,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
     let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material, wet, reach);
     let roughness: f32 = surface.roughness;
     let head_on: vec3<f32> = surface.head_on;
-    let brdf: vec3<f32> = environment_brdf(head_on, roughness, facing) * surface.shadowing * lighting.reflections.z;
+    let brdf: vec3<f32> = reflected_share(surface, facing) * lighting.reflections.z;
     // Full-size history the reflections were resolved into, or an empty texel where none are traced.
     let traced: vec4<f32> = load_frame_target(reflections, texel);
     // The traced reflection fades into the prefiltered sky towards the trace's roughness limit.
@@ -233,28 +258,17 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
       let reflected: vec3<f32> = world_direction(reflect(camera_view_ray(position), normal));
       let aimed: vec3<f32> = reflection_probe_direction(sky_prefiltered, sky_clamp, world_offset(position), reflected);
       let sky: vec3<f32> = prefiltered_sky(sky_prefiltered, sky_clamp, aimed, roughness) * light_scale(lighting) *
-        specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible), roughness);
+        specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible, water.film), roughness);
 
       radiance = mix(sky, radiance, kept);
     }
 
-    // The diffuse gives up the specular's share, so the two never exceed the light that reaches the surface. At the
-    // authored levels both are summed as display values in the engine's units, as the engine adds its reflections to
-    // `hmodel`'s before its display decodes them.
-    if (is_light_summed(lighting)) {
-      let unit: f32 = light_scale(lighting);
-      let shown: vec3<f32> = srgb_encoded(max(shaded, vec3<f32>(0.0)) / unit) +
-        (srgb_encoded(radiance / unit) - srgb_encoded(max(diffuse, vec3<f32>(0.0)) / unit)) * brdf;
-
-      shaded = srgb_decoded(shown) * unit;
-    } else {
-      shaded = max(shaded + (radiance - diffuse) * brdf, vec3<f32>(0.0));
-    }
+    shaded = reflection_joined(lighting, shaded, diffuse, radiance, brdf, water.film);
 
     // Sun glint on a surface's water film, which the engine's specular leaves out: the sun's disc in the film's lobe,
     // by the coverage of the puddle's coat or the wet reach and by the sun pass's shadow. Under the shared BRDF the
     // sun reflects off the wet gloss itself (below).
-    let film: f32 = saturate(wet.r + reach.x);
+    let film: f32 = saturate(wet.r + reach.x) * surface.specular_weight;
 
     if (film > 0.0 && !is_brdf_shared(lighting)) {
       let seen: f32 = textureLoad(sun_seen, texel, 0).x;
@@ -269,16 +283,17 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   // Studio panels an object is shown in, added over its other reflections.
   if (lighting.reflection_cut.z > 0.0) {
     let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material, wet, reach);
-    let seen: f32 = specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible), surface.roughness);
+    let seen: f32 = specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible, 0.0),
+      surface.roughness);
 
-    shaded += environment_brdf(surface.head_on, surface.roughness, facing) * surface.shadowing * seen *
+    shaded += reflected_share(surface, facing) * seen *
       studio_light(reflect(camera_view_ray(position), normal), surface.roughness) * lighting.reflection_cut.z *
       light_scale(lighting);
   }
 
   // The sun and the lamps shade by the shared BRDF, wet gloss included, their coloured specular in its own target.
   if (is_brdf_shared(lighting)) {
-    shaded += textureLoad(specular_target, texel, 0).rgb;
+    shaded += textureLoad(specular_target, texel, 0).rgb * water.strength;
   }
 
   // The engine fogs towards `fog_color` before the tonemap, then fades both parts into the sky by the fog squared
@@ -313,7 +328,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
 fn reflecting_surface(texel: vec2<i32>, albedo: vec4<f32>, material: vec4<f32>, wet: vec4<f32>, reach: vec4<f32>)
   -> SurfaceMaterial {
   return gbuffer_surface_material(normal_target, depth_target, texel, albedo, material, wet, reach,
-    is_brdf_shared(lighting));
+    lighting.reflection_cut.w, is_brdf_shared(lighting));
 }
 
 // Returns the sky's high part, the bloom's source: the picture as drawn over `def_hdr`, as in the engine. Under linear

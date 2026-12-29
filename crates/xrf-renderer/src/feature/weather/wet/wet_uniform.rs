@@ -29,8 +29,8 @@ pub(crate) struct WetUniform {
   /// `surface_shape` holds its side in texels, its depth in metres and the side of a puddle site cell in metres.
   pub surface: Vec4,
   pub surface_shape: Vec4,
-  /// Wetness of the level, the share of flat terrain that puddles may cover, the most a puddle reflects, and the
-  /// strength of the rain's ripples.
+  /// Wetness of the level, the share of flat terrain that puddles may cover, an unused zero, and the strength of the
+  /// rain's ripples.
   pub puddles: Vec4,
   /// Metres that puddles are drawn to, their fill, the storminess of the recent rain, and how far a long rain has
   /// soaked the level.

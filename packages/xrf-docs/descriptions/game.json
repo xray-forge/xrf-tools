@@ -7280,7 +7280,7 @@
       },
       {
         "name": "view.rain.reflectivity",
-        "about": "Largest share of a reflection a puddle shows.",
+        "about": "Strength of the puddles' reflections; 0.4 reflects as water does.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,

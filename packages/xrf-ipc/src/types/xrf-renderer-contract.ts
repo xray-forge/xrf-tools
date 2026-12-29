@@ -1800,7 +1800,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     reflectivity: {
-      about: "Largest share of a reflection a puddle shows.",
+      about: "Strength of the puddles' reflections; 0.4 reflects as water does.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -5054,7 +5054,7 @@ export type RenderRainSettings = {
   ringSize: number | null;
   /** Share of puddle sites that hold a puddle: 0 for none, 1 for about 7 in 10, 2 for nearly all. */
   puddles: number | null;
-  /** Largest share of a reflection a puddle shows. */
+  /** Strength of the puddles' reflections; 0.4 reflects as water does. */
   reflectivity: number | null;
   /** Strength of rain ripples on wet surfaces and puddles; 1 is the designed strength. */
   ripples: number | null;

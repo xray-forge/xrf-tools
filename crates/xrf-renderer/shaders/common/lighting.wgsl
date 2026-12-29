@@ -223,10 +223,11 @@ fn fog_amount_at(state: Lighting, position: vec3<f32>, height: f32) -> f32 {
 // Returns the share of the sky a reflection sees at a surface where the hemisphere's visibility is `visible`.
 //
 // At the authored levels it is raised to the display's power, as `authored_diffuse` in `common/hmodel` raises the
-// visibility inside its sum, so a crease darkens its reflection as much as its diffuse light.
-fn reflected_visibility(state: Lighting, visible: f32) -> f32 {
+// visibility inside its sum, so a crease darkens its reflection as much as its diffuse light. The share `film` that
+// water covers keeps it plain, since water's reflection joins as light.
+fn reflected_visibility(state: Lighting, visible: f32, film: f32) -> f32 {
   if (is_light_summed(state)) {
-    return pow(saturate(visible), SRGB_DISPLAY_POWER);
+    return mix(pow(saturate(visible), SRGB_DISPLAY_POWER), visible, film);
   }
 
   return visible;

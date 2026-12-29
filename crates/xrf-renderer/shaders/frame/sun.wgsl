@@ -163,15 +163,16 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
       vec4<f32>(shadow), vec4<f32>(0.0));
   }
 
-  // Surface of the shared BRDF, with the water film of the wet surface and the wet reach.
+  // Surface of the shared BRDF, with the water film of the wet surface and the wet reach. Combine scales its specular
+  // by the strength of a puddle's reflections.
   let stored: vec4<f32> = textureLoad(albedo_target, texel, 0);
   let wet: vec4<f32> = load_frame_target(wet_surface, texel);
   let to_eye: vec3<f32> = -camera_view_ray(position);
   let surface: BrdfSurface = brdf_surface(brdf_table,
     gbuffer_surface_material(normal_target, depth_target, texel, vec4<f32>(authored_colour(stored.rgb), stored.a),
-      material, wet, load_frame_target(wet_reach, texel), true),
+      material, wet, load_frame_target(wet_reach, texel), 1.0, true),
     dot(normal, to_eye));
-  let specular: vec3<f32> = lighting.sun.rgb * PI * surface.shadowing *
+  let specular: vec3<f32> = lighting.sun.rgb * PI * surface.specular_weight *
     sun_glint(normal, to_eye, to_light, surface.roughness, surface.head_on) *
     multiple_scattering(surface.head_on, surface.white);
 

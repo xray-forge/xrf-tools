@@ -321,8 +321,6 @@ fn fs_wet_patch(in: FullscreenVarying) -> EngineWetTargets {
 const RIPPLE_REACH: f32 = 15.0;
 const RIPPLE_LAYER_SPEEDS: vec3<f32> = vec3<f32>(1.05, 1.31, 1.58);
 const RIPPLE_LAYER_OFFSETS: vec4<f32> = vec4<f32>(0.5, 0.25, 0.31, 0.5);
-// Reflectivity setting at which a puddle reflects as water does, the default; the reflection scales with the setting.
-const WATER_REFLECTIVITY: f32 = 0.4;
 // Period in metres of the puddles' noise and of their ripples' normals, and the strength of the rain's ripples.
 const PUDDLE_TILE: f32 = 60.0;
 const PUDDLE_RIPPLE_TILE: f32 = 12.0;
@@ -707,9 +705,9 @@ fn puddle_ripples(place: vec2<f32>, gradients: PlaceGradients, phase: f32, groun
 // Output of the puddled wetting:
 // - `patched`, for the light target as in the engine's patch: the packed normal, levelled and rippled by a puddle, in
 //   `xy`, the gloss added by the wetness and a puddle's water in `z`, and the engine's wetness, which darkens, in `w`.
-// - `surface`, the wet surface: the coverage of a puddle's clear coat, scaled by the reflectivity setting and by
-//   floating film; the share of a puddle; the water's depth in metres, from which a reflection's ray leaves and by
-//   which the water darkens; and the variance of the ripples' tilt, which roughens the reflection.
+// - `surface`, the wet surface: the coverage of a puddle's clear coat, scaled by floating film; the share of a puddle;
+//   the water's depth in metres, from which a reflection's ray leaves and by which the water darkens; and the variance
+//   of the ripples' tilt, which roughens the reflection.
 // - `reach`: the gloss the lights leave out, the water's share of the gloss, and the whole gain.
 struct WetPatchTargets {
   @location(0) patched: vec4<f32>,
@@ -870,7 +868,7 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
 
   return WetPatchTargets(
     vec4<f32>(octahedral_encode(normalize(normal + water)), glossed, wetness),
-    vec4<f32>(puddle * floating * wet.puddles.z / WATER_REFLECTIVITY, puddle, lift, variance),
+    vec4<f32>(puddle * floating, puddle, lift, variance),
     vec4<f32>(reach_gloss(wet_gain, wetting.wetness, brightness, gloss) * (1.0 - puddle), water_share,
       max(glossed, 0.0), 0.0),
   );

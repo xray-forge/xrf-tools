@@ -44,11 +44,10 @@ fn fs_ray_guides(in: FullscreenVarying) -> RayGuides {
   let wet: vec4<f32> = load_frame_target(wet_surface, texel);
   let facing: f32 = saturate(dot(normal, -normalize(position)));
   let surface: SurfaceMaterial = gbuffer_surface_material(normal_target, depth_target, texel, albedo, material,
-    wet, load_frame_target(wet_reach, texel), is_brdf_shared(lighting));
+    wet, load_frame_target(wet_reach, texel), lighting.reflection_cut.w, is_brdf_shared(lighting));
   let roughness: f32 = surface.roughness;
-  let head_on: vec3<f32> = surface.head_on;
   let intensity: f32 = select(1.0, lighting.reflections.z, lighting.reflections.x > 0.5);
-  let specular: vec3<f32> = environment_brdf(head_on, roughness, facing) * surface.shadowing * intensity;
+  let specular: vec3<f32> = reflected_share(surface, facing) * intensity;
   let world_normal: vec3<f32> = normalize((transpose(camera.view) * vec4<f32>(normal, 0.0)).xyz);
   // Lengths of the reflection ray and of the indirect light ray, each at its traced size; the latter is zero where it
   // met nothing.
