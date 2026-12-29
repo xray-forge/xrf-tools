@@ -84,6 +84,7 @@ export function mockArchivePackResult(overrides: Partial<ArchivePackResult> = {}
     volumesOpened: ["C:\\out\\gamedata.db"],
     filesTotal: 1,
     filesSkipped: 0,
+    texturesSkipped: 0,
     filesStored: 1,
     filesCompressed: 0,
     filesAliased: 0,

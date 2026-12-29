@@ -51,7 +51,7 @@ pub(crate) fn is_component_prefix(name: &str, prefix: &str) -> bool {
   is_root(prefix) || strip_name_prefix(name, prefix).is_some_and(|tail| tail.is_empty() || tail.starts_with(SEPARATORS))
 }
 
-/// Returns whether a name and a directory rule name the same directory.
+/// Returns whether two names are the same file or directory to the engine.
 pub(crate) fn is_same_name(name: &str, other: &str) -> bool {
   strip_name_prefix(name, other).is_some_and(|tail| tail.trim_matches(SEPARATORS).is_empty())
 }

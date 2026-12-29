@@ -26,6 +26,7 @@ fn leaves_out_what_the_engine_rebuilds() {
 
   assert_eq!(result.files_total, 1, "only the config is packed");
   assert_eq!(result.files_skipped, 2);
+  assert_eq!(result.textures_skipped, 1);
   assert!(project.find_file("configs\\system.ltx").is_some());
   assert!(project.find_file("readme.txt").is_none());
 }

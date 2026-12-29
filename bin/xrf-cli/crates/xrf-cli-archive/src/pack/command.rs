@@ -111,7 +111,10 @@ impl GenericCommand for PackCommand {
       )
       .arg(
         Arg::new("no-skip-list")
-          .help("Keep the editor and source leftovers that the engine build normally drops")
+          .help(
+            "Pack the files that are left out by default: editor and source leftovers, and textures the original games \
+              do not need, such as terrain",
+          )
           .long("no-skip-list")
           .required(false)
           .action(ArgAction::SetTrue),
@@ -231,6 +234,15 @@ impl GenericCommand for PackCommand {
       result.files_aliased,
       result.files_skipped,
     );
+
+    if result.textures_skipped > 0 {
+      xrf_output::warning!(
+        output,
+        "The skip list left out {} texture(s), which a mod may need. --verbose names them, and --no-skip-list packs \
+         them.",
+        result.textures_skipped
+      );
+    }
 
     let (size_source, size_written): (String, String) =
       xrf_units::format_bytes_pair(result.size_source, result.size_written);

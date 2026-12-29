@@ -8,7 +8,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{HostDestination, HostRelativePath, StagedFile, format_path, resolve_file_link};
 use xrf_vfs::XrayLogicalPath;
 
-use crate::path::{parse_host_relative, relative_to_prefix};
+use crate::path::{is_same_name, parse_host_relative, relative_to_prefix};
 use crate::unpack::{
   ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveExtractResult, ArchiveUnpackResult, TreeEntry,
   TreeWriteSummary, TreeWriter,
@@ -111,6 +111,8 @@ impl ArchiveUnpacker {
 
   /// Writes one archived file to an exact path, following a link there. An existing file is replaced only after the new
   /// one is whole and its checksum matches.
+  ///
+  /// `name` is matched exactly first, then without case and with either separator.
   pub fn extract_file<P: AsRef<Path>>(
     project: &ArchiveProject,
     name: &str,
@@ -118,6 +120,7 @@ impl ArchiveUnpacker {
   ) -> XrfResult<ArchiveExtractResult> {
     let descriptor: &ArchiveFileDescriptor = project
       .find_file(name)
+      .or_else(|| Self::find_file_in_any_spelling(project, name))
       .ok_or_else(|| XrfError::not_found(format!("Cannot extract '{name}' - no such file in the archive.")))?;
 
     if descriptor.is_directory {
@@ -146,6 +149,14 @@ impl ArchiveUnpacker {
       destination: format_path(destination.as_ref()).to_string(),
       size: descriptor.size_real,
     })
+  }
+
+  /// Finds the file the engine resolves for `name`, whatever its case and separators.
+  fn find_file_in_any_spelling<'a>(project: &'a ArchiveProject, name: &str) -> Option<&'a ArchiveFileDescriptor> {
+    project
+      .list_files()
+      .filter(|descriptor| !descriptor.is_directory && is_same_name(&descriptor.name, name))
+      .max_by_key(|descriptor| descriptor.get_precedence())
   }
 
   /// Returns every directory record and the file the engine resolves for each path, sorted from lowest to highest

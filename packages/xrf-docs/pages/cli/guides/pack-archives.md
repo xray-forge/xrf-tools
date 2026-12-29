@@ -20,14 +20,18 @@ Size: 14.8 MB source, 4.12 MB written
   so on. An archive holds up to 1900 MB; [`--max-size`](/cli/archive/pack#max-size) sets a lower limit.
 - Files of the kinds the engine expects compressed are compressed, and the others stored as they are.
   [`--store`](/cli/archive/pack#store) compresses nothing.
-- Some files are left out, and only their number is printed, as "skipped". See
+- Some files are left out, and their number is printed as "skipped". A warning follows if textures are among them. See
   [which ones](#files-that-are-left-out) before you publish a mod.
 - `--dest` cannot be inside `gamedata`, because the next run would pack the archives too.
 
 ## Files that are left out
 
 The command leaves out the same files as xrCompress. That suits the original games, but a mod can need some of these
-files, such as its own terrain textures. Packing gives no warning when it leaves them out.
+files, such as its own terrain textures. A warning says how many `.dds` textures were left out:
+
+```txt
+The skip list left out 13 texture(s), which a mod may need. --verbose names them, and --no-skip-list packs them.
+```
 
 | Files                            | Left out                                                                                            |
 | -------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -38,7 +42,7 @@ files, such as its own terrain textures. Packing gives no warning when it leaves
 | Left over from compiling a level | `build.aimap`, `build.cform`, `build.details`, `build.prj` and `do_light.ltx`                       |
 | Archives inside `gamedata`       | All                                                                                                 |
 
-`--verbose` names each file that is left out:
+`--verbose` names every file that is left out:
 
 ```txt
 Skipped: textures\terrain\terrain_escape_lod_textures.dds (skip list)

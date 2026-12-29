@@ -93,6 +93,8 @@ export type ArchivePackResult = {
   filesTotal: number;
   /** Files left out by the include, exclude, and skip rules. */
   filesSkipped: number;
+  /** Textures among the skipped files that the built-in skip list left out, and that a mod may need. */
+  texturesSkipped: number;
   filesStored: number;
   filesCompressed: number;
   /** Files that share an identical earlier payload and take only a descriptor row. */

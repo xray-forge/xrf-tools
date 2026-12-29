@@ -126,6 +126,46 @@ fn extract_file_writes_to_the_exact_path_it_is_given() {
 }
 
 #[test]
+fn extract_file_finds_a_name_in_any_case_and_with_either_separator() {
+  let directory: PathBuf = create_temporary_directory("spelling");
+  let project: ArchiveProject = create_project(&directory, &[Entry::stored("Configs\\System.LTX", b"[section]")]);
+
+  for (index, name) in ["Configs\\System.LTX", "configs\\system.ltx", "configs/system.ltx"]
+    .into_iter()
+    .enumerate()
+  {
+    let target: PathBuf = directory.join(format!("{index}.ltx"));
+
+    ArchiveUnpacker::extract_file(&project, name, &target).unwrap_or_else(|error| panic!("'{name}': {error}"));
+
+    assert_eq!(xrf_fs::read_to_string(&target).expect("written file"), "[section]");
+  }
+}
+
+#[test]
+fn extract_file_prefers_the_exact_name_and_then_the_later_copy() {
+  let directory: PathBuf = create_temporary_directory("spelled-twice");
+  let project: ArchiveProject = create_project(
+    &directory,
+    &[
+      Entry::stored("configs\\system.ltx", b"[earlier]"),
+      Entry::stored("Configs\\system.ltx", b"[later]"),
+    ],
+  );
+  let target: PathBuf = directory.join("out.ltx");
+
+  for (name, content) in [("configs\\system.ltx", "[earlier]"), ("configs/system.ltx", "[later]")] {
+    ArchiveUnpacker::extract_file(&project, name, &target).unwrap_or_else(|error| panic!("'{name}': {error}"));
+
+    assert_eq!(
+      xrf_fs::read_to_string(&target).expect("written file"),
+      content,
+      "{name}"
+    );
+  }
+}
+
+#[test]
 fn extract_file_refuses_a_directory_record() {
   let directory: PathBuf = create_temporary_directory("directory-record");
   let project: ArchiveProject = create_project(&directory, &[Entry::stored("configs\\", b"")]);

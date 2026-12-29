@@ -1,5 +1,7 @@
 //! Collection of what the rules left out of a packing run.
 
+use xrf_extension::XrayExtension;
+
 use crate::pack::source::{ArchivePackExcludedDirectory, ArchivePackSkipReason, ArchivePackSkippedFile};
 
 /// Omissions of one walk: files are always counted, but names are kept only when recording is on.
@@ -7,6 +9,7 @@ use crate::pack::source::{ArchivePackExcludedDirectory, ArchivePackSkipReason, A
 pub(crate) struct ArchivePackOmissions {
   is_recording: bool,
   count: usize,
+  textures_count: usize,
   files: Vec<ArchivePackSkippedFile>,
   directories: Vec<ArchivePackExcludedDirectory>,
 }
@@ -28,6 +31,11 @@ impl ArchivePackOmissions {
   pub(crate) fn record_file(&mut self, name: String, reason: ArchivePackSkipReason) {
     self.count += 1;
 
+    // The list covers a `.dds` only for the texture directory it lies in.
+    if reason == ArchivePackSkipReason::SkipList && XrayExtension::Dds.matches(&name) {
+      self.textures_count += 1;
+    }
+
     if self.is_recording {
       self.files.push(ArchivePackSkippedFile { name, reason });
     }
@@ -43,6 +51,7 @@ impl ArchivePackOmissions {
   /// Adds everything another collector holds.
   pub(crate) fn absorb(&mut self, other: Self) {
     self.count += other.count;
+    self.textures_count += other.textures_count;
     self.files.extend(other.files);
     self.directories.extend(other.directories);
   }
@@ -63,6 +72,11 @@ impl ArchivePackOmissions {
   /// Returns the number of skipped files, whether or not their names were kept.
   pub(crate) const fn get_count(&self) -> usize {
     self.count
+  }
+
+  /// Returns the number of textures the built-in skip list left out.
+  pub(crate) const fn get_textures_count(&self) -> usize {
+    self.textures_count
   }
 
   pub(crate) fn get_files(&self) -> &[ArchivePackSkippedFile] {
@@ -112,6 +126,32 @@ mod tests {
     assert_eq!(omitted.get_count(), 2);
     assert!(omitted.get_files().is_empty());
     assert!(omitted.get_directories().is_empty());
+  }
+
+  #[test]
+  fn counts_only_textures_the_skip_list_left_out() {
+    let mut omitted: ArchivePackOmissions = ArchivePackOmissions::new(false);
+    let mut nested: ArchivePackOmissions = omitted.new_sibling();
+
+    omitted.record_file(
+      String::from("Textures\\terrain\\terrain_swamp.DDS"),
+      ArchivePackSkipReason::SkipList,
+    );
+    // The author asked for this one, and the engine loads none of the others.
+    omitted.record_file(
+      String::from("textures\\wall.dds"),
+      ArchivePackSkipReason::ExcludedExtension,
+    );
+    omitted.record_file(String::from("textures\\wall.tga"), ArchivePackSkipReason::SkipList);
+    omitted.record_file(String::from("textures\\wall_nmap.thm"), ArchivePackSkipReason::SkipList);
+    nested.record_file(
+      String::from("gamedata\\textures\\lod\\lod_wall.dds"),
+      ArchivePackSkipReason::SkipList,
+    );
+    omitted.absorb(nested);
+
+    assert_eq!(omitted.get_count(), 5);
+    assert_eq!(omitted.get_textures_count(), 2);
   }
 
   #[test]

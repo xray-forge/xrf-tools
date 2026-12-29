@@ -27,7 +27,7 @@ impl GenericCommand for ExtractCommand {
       .about("Extract one file or directory from an archive without unpacking the whole set")
       .arg(
         Arg::new("file")
-          .help("Exact logical path of the file to extract. --dest is then the output file")
+          .help("Logical path of the file to extract, in any case. --dest is then the output file")
           .long("file")
           .required_unless_present("directory")
           .conflicts_with("directory")

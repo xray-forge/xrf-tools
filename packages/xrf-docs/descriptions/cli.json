@@ -71,7 +71,7 @@
             {
               "id": "file",
               "display": "--file <file>",
-              "help": "Exact logical path of the file to extract. --dest is then the output file",
+              "help": "Logical path of the file to extract, in any case. --dest is then the output file",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -318,7 +318,7 @@
             {
               "id": "no-skip-list",
               "display": "--no-skip-list",
-              "help": "Keep the editor and source leftovers that the engine build normally drops",
+              "help": "Pack the files that are left out by default: editor and source leftovers, and textures the original games do not need, such as terrain",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,

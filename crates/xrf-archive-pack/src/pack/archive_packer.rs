@@ -177,6 +177,7 @@ impl ArchivePacker {
     let written_at: Duration = started_at.elapsed();
 
     result.files_skipped = source.omitted.get_count();
+    result.textures_skipped = source.omitted.get_textures_count();
 
     result.measure(started_at, collected_at, written_at);
 
@@ -398,6 +399,7 @@ impl ArchivePacker {
     result.outcome = JobOutcome::Cancelled;
     result.files_total = source.names.get_files().len();
     result.files_skipped = source.omitted.get_count();
+    result.textures_skipped = source.omitted.get_textures_count();
 
     result.measure_stopped(started_at, collected_at);
 

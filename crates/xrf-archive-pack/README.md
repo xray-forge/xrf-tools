@@ -51,7 +51,7 @@ spellings is packed once.
 - The include, exclude and skip rules decide what is packed; `files_skipped` counts what they left out. A run that
   selects no files is refused.
 - `is_with_skip_list` (on by default) applies xrCompress's built-in skip list, extended from `.db` to every volume
-  extension.
+  extension. The list also takes textures a mod may need, such as its own terrain, and `textures_skipped` counts them.
 - Files and directories left by an unfinished staged write (`.<name>.xrf-…`) are always skipped.
 
 **Destination.**
@@ -83,7 +83,8 @@ spellings is packed once.
   authored name.
 - `extract_directory` writes the entries under one name prefix, relative to that prefix. It matches whole path
   components without case, and an empty match is a `NotFound` error.
-- `extract_file` writes to the exact path the caller gives, which may be a link.
+- `extract_file` writes to the exact path the caller gives, which may be a link. It takes the exact name first, then
+  the entry the engine finds without case and with either separator.
 - `XrayWorldExtractor` writes the winning assets of an `XraySearch`, loose overrides included, and leaves out shadowed
   copies. An empty prefix extracts everything.
 

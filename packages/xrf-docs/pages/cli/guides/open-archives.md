@@ -39,8 +39,8 @@ xrf-cli archive extract ./db --file configs\system.ltx --dest ./system.ltx
 xrf-cli archive extract ./db --directory configs --dest ./configs
 ```
 
-Write the path as `list` prints it, with `\`. A file is not found if its path has `/`. `--dest` is the new file for
-`--file`, and the directory that receives the contents for `--directory`.
+Write the path as `list` prints it. `/` works in place of `\`, and upper or lower case does not matter. `--dest` is the
+new file for `--file`, and the directory that receives the contents for `--directory`.
 
 ## Unpack everything
 

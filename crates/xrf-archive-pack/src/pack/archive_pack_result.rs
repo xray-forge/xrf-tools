@@ -29,6 +29,8 @@ pub struct ArchivePackResult {
   pub files_total: usize,
   /// Files left out by the include, exclude, and skip rules.
   pub files_skipped: usize,
+  /// Textures among the skipped files that the built-in skip list left out, and that a mod may need.
+  pub textures_skipped: usize,
   pub files_stored: usize,
   pub files_compressed: usize,
   /// Files that share an identical earlier payload and take only a descriptor row.
