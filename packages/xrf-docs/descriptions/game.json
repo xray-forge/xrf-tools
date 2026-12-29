@@ -13708,6 +13708,185 @@
       ]
     },
     {
+      "name": "placement",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Object placed in a level, beside those of the spawn: an item lying there or a volume. Its name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game saved before goes on without it.",
+          "fields": [
+            {
+              "name": "entity",
+              "about": "Entity the object is made from. A volume alone is a `space_restrictor`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "entity",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "position",
+              "about": "Position in the level.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "rotation",
+              "about": "Turn about the axes: pitch, heading and bank. A positive heading turns to the left.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "degrees",
+                "reference": null,
+                "words": []
+              },
+              "default": "0, 0, 0",
+              "required": false
+            },
+            {
+              "name": "story_id",
+              "about": "Name that scripts know the object by. No other object of the spawn may have it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "volume",
+              "about": "Volume the object has. Rules and state machines ask for it by the object's own name, without the level.",
+              "shape": "part",
+              "part": "volume",
+              "optional": true,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "volume"
+          ],
+          "container": "single",
+          "about": "Space that an object takes and nobody is stopped by, such as a quest zone.",
+          "fields": [
+            {
+              "name": "shapes",
+              "about": "Shapes that make it up; what is inside any of them is inside the volume.",
+              "shape": "records",
+              "part": "volume.shapes",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "volume.shapes"
+          ],
+          "container": "list",
+          "about": "Shape of a volume, a ball with a `radius` or a box with a `size`.",
+          "fields": [
+            {
+              "name": "center",
+              "about": "Center in the object's own space.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": "0, 0, 0",
+              "required": false
+            },
+            {
+              "name": "radius",
+              "about": "Radius, which makes it a ball.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "size",
+              "about": "Whole sides along the object's own axes, which make it a box.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "exclusiveMinimum": 0.0,
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "rule",
       "parts": [
         {

@@ -8,7 +8,8 @@ quest zone, a smart terrain, an anomaly's field, a camp. X-Ray calls the object 
 ## Shapes
 
 A placement whose object has a volume has a `VolumePart`: balls and boxes in the object's own space. Whoever reads the
-world's files gives the parts, by placement key. `SpawnVolumes` takes those of every level at the game's start and
+world's files gives the parts, by placement key. A `placement` definition writes one as a `VolumeDefinition`, each shape
+a ball of a `radius` or a box of a `size`. `SpawnVolumes` takes those of every level at the game's start and
 `VolumeShape::place` moves them into the world, as they never move in play. A box flat along a side holds nothing and is
 dropped. Ladders and smart covers have shapes too, but are no volumes and get no part: the player's climbing and
 stalkers' covers own them.

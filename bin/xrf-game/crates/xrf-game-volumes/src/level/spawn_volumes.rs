@@ -11,8 +11,8 @@ use crate::level::level_volumes::LevelVolumes;
 use crate::part::volume_part::VolumePart;
 use crate::shape::volume_shape::VolumeShape;
 
-/// Volumes of the spawn by graph level, read once at a new game's start: its restrictors, smart terrains, anomalies and
-/// level changers.
+/// Volumes placed in the levels by graph level, read once at a new game's start: those of the spawn, such as its
+/// restrictors, smart terrains, anomalies and level changers, and those that definitions add.
 ///
 /// They never move, so a level's volumes are fixed.
 #[derive(Clone, Debug, Default, PartialEq)]

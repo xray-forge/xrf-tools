@@ -119,6 +119,11 @@ The server owns the save file around the body, its origin and the digest check.
   the definitions.
 - `GameSpawnStart` (`spawn/`) is a read spawn as a new game places it. `set_actor` makes the player a creature of
   another entity, which the player's movement, condition and accuracy are then read from.
+- `PlacementDefinitions` (`spawn/placement/`) holds the `placement` definitions: items and volumes that a new game has
+  beside those of its spawn. `place_in` adds them before any object is made, so they are numbered among the spawn's by
+  key. One on a level the spawn lacks is left out and logged, and one with the key or the story id of another refuses
+  a new game, while a saved one opens without it. A definition cannot yet change an object of the spawn, nor place a
+  creature, a smart terrain, a box or a prop's model.
 - `GameSpawn::create_objects` makes its objects. An item starts from its definition, as one made in play does, changed
   by its own part, and every object gets its switching and schedule from its entity. The other starting rows come from
   the `PlacementParts`: visuals, boxes, creatures and traders. A placed item without a definition gets no item row.

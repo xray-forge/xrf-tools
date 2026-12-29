@@ -91,7 +91,8 @@ impl<P: GameLoadParts> GameOpening<P> {
     // The parts' start needs the spawn's objects before the simulation takes them.
     let start = |host: GameRunHost<P>, request: GameSessionRequest, spawn: GameSpawn| {
       let definitions: &GameDefinitions = host.game.get_definitions();
-      let mut spawn: GameSpawnStart = GameSpawnStart::of_spawn(&request.game.spawn, spawn, definitions)?;
+      let mut spawn: GameSpawnStart =
+        GameSpawnStart::of_spawn(&request.game.spawn, spawn, definitions, request.saved.is_some())?;
 
       if let Some(actor) = &request.game.actor {
         spawn.set_actor(actor, definitions, &**host.game.get_configs())?;

@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssue, ConfigSource, Severity};
-use xrf_game_state::{GameConfigCheck, GameDefinitions};
+use xrf_game_state::{GameConfigCheck, GameDefinitions, PlacementReport};
 use xrf_game_volumes::SpawnVolumes;
 use xrf_game_xray_definition_import::XraySectionCheck;
 use xrf_ltx::{LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
@@ -103,8 +103,9 @@ impl GameConfigsValidator {
     Self::judge(Self::DEFINITIONS_CHECK, definitions.elapsed, findings)
   }
 
-  /// Reports the volumes that rules and state machines name and a spawn of the tree lacks, as a start of that spawn
-  /// warns. The check is skipped, with a warning, for a tree that has no spawn.
+  /// Reports the volumes that rules and state machines name and a spawn of the tree lacks, and the placements of
+  /// `definitions` that do not fit it, as a start of that spawn does. The check is skipped, with a warning, for a tree
+  /// that has no spawn.
   fn report_volumes(files: &GameFileSystem, definitions: &GameDefinitions) -> XrfResult<CheckReport> {
     let started: Instant = Instant::now();
     let rule: RuleId = Self::create_rule(Self::VOLUMES_CHECK)?;
@@ -115,7 +116,7 @@ impl GameConfigsValidator {
       let left_out: Finding = Finding::warning(
         rule,
         None,
-        "the tree has no spawn, so the volumes that rules and state machines name are not checked",
+        "the tree has no spawn, so the volumes that rules and state machines name are not checked, nor placements",
       );
 
       return Ok(CheckReport::new(
@@ -130,12 +131,23 @@ impl GameConfigsValidator {
       let subject: Option<String> = Some(GameFileSystem::get_spawn_path(&name));
 
       match files.read_spawn(&name) {
-        Ok(spawn) => findings.extend(
-          definitions
-            .list_unknown_volumes(SpawnVolumes::of_placements(&spawn.placements, &spawn.parts.volumes).get_names())
-            .into_iter()
-            .map(|issue| Finding::warning(rule.clone(), subject.clone(), issue)),
-        ),
+        Ok(mut spawn) => {
+          let PlacementReport { left_out, refused } = definitions.placements.place_in(&mut spawn);
+          let volumes: SpawnVolumes = SpawnVolumes::of_placements(&spawn.placements, &spawn.parts.volumes);
+
+          findings.extend(
+            refused
+              .into_iter()
+              .map(|issue| Finding::failure(rule.clone(), subject.clone(), issue)),
+          );
+          findings.extend(
+            definitions
+              .list_unknown_volumes(volumes.get_names())
+              .into_iter()
+              .chain(left_out)
+              .map(|issue| Finding::warning(rule.clone(), subject.clone(), issue)),
+          );
+        }
         Err(error) => findings.push(Finding::failure(
           rule.clone(),
           subject,

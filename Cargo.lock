@@ -11277,6 +11277,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-collections",
+ "xrf-game-definition",
  "xrf-game-graph",
  "xrf-game-objects",
  "xrf-game-serialization",

@@ -28,6 +28,8 @@ use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::new_game::new_game_definition::NewGameDefinition;
 use crate::spawn::new_game::new_game_definitions::NewGameDefinitions;
+use crate::spawn::placement::placement_definition::PlacementDefinition;
+use crate::spawn::placement::placement_definitions::PlacementDefinitions;
 
 /// Definitions of a tree, one field per kind.
 #[derive(Clone, Debug, Default)]
@@ -44,6 +46,7 @@ pub struct GameDefinitions {
   pub state_machines: Arc<StateMachineDefinitions>,
   pub rules: Arc<RuleDefinitions>,
   pub new_games: NewGameDefinitions,
+  pub placements: PlacementDefinitions,
 }
 
 impl GameDefinitions {
@@ -79,6 +82,7 @@ impl GameDefinitions {
     let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &events, &state_machines);
 
     let new_games: NewGameDefinitions = NewGameDefinitions::read(loader, &creatures.types, &facts);
+    let placements: PlacementDefinitions = PlacementDefinitions::read(loader, &entities);
 
     state_machines.check_started(loader, &rules);
     EventChecks {
@@ -107,6 +111,7 @@ impl GameDefinitions {
       state_machines: Arc::new(state_machines),
       rules: Arc::new(rules),
       new_games,
+      placements,
     }
   }
 
@@ -206,6 +211,7 @@ impl GameDefinitions {
       .with::<StateMachineDefinition>()
       .with::<RuleDefinition>()
       .with::<NewGameDefinition>()
+      .with::<PlacementDefinition>()
   }
 
   /// Warns of a firearm without a weapon, of ammo without rounds and of worn armour without protection, and of an

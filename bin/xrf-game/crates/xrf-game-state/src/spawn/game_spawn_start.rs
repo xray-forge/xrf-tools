@@ -9,6 +9,7 @@ use xrf_game_simulation::SimulationCreature;
 
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_spawn::GameSpawn;
+use crate::spawn::placement::placement_report::PlacementReport;
 
 /// Start of a new game as its spawn places it: the spawn, the registry of its objects, the player (the spawn's actor)
 /// and the level the actor stands on.
@@ -23,15 +24,28 @@ pub struct GameSpawnStart {
 }
 
 impl GameSpawnStart {
-  /// Creates the start of a new game from `spawn` named `name`, whose objects `definitions` describe. Logs its contents
-  /// and how long its objects took to create.
+  /// Creates the start of a new game from `spawn` named `name`, whose objects `definitions` describe and to which they
+  /// add their own. Logs its contents, how long its objects took to create, and what of `definitions` does not fit it.
+  ///
+  /// A saved game (`is_saved`) has a world of its own, so what does not fit stops only a new one.
   ///
   /// # Errors
   ///
   /// Returns an error for a spawn without an actor by its creature definition, with two, or with one on no level of the
-  /// spawn's graph.
-  pub fn of_spawn(name: &str, spawn: GameSpawn, definitions: &GameDefinitions) -> XrfResult<Self> {
+  /// spawn's graph. Returns one too for a new game with a placement of `definitions` refused.
+  pub fn of_spawn(name: &str, mut spawn: GameSpawn, definitions: &GameDefinitions, is_saved: bool) -> XrfResult<Self> {
     let started: Instant = Instant::now();
+
+    let PlacementReport { left_out, refused } = definitions.placements.place_in(&mut spawn);
+
+    if !is_saved && !refused.is_empty() {
+      return Err(XrfError::invalid(refused.join("; ")));
+    }
+
+    for line in left_out.iter().chain(&refused) {
+      log::warn!("Spawn '{name}': {line}");
+    }
+
     let objects: ObjectRegistry = spawn.create_objects(definitions);
     let created: Duration = started.elapsed();
     let player: ObjectId = Self::find_player(&objects, &definitions.creatures.types, name)?;

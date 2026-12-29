@@ -262,7 +262,7 @@ fn refuses_to_start_on_a_spawn_that_does_not_hold_one_actor() {
       graph: WorldGraph::default(),
       patrols: GamePatrols::default(),
     };
-    let error: String = GameSpawnStart::of_spawn("camp", spawn, &definitions)
+    let error: String = GameSpawnStart::of_spawn("camp", spawn, &definitions, false)
       .err()
       .expect("refused")
       .to_string();
