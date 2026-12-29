@@ -14,10 +14,19 @@ use crate::feature::image::resolve::fsr::inputs::fsr_prepare_inputs_parameters::
 use crate::feature::image::resolve::fsr::inputs::fsr_reconstruct_parameters::FsrReconstructParameters;
 use crate::feature::image::resolve::fsr::inputs::fsr_shading_change_parameters::FsrShadingChangeParameters;
 use crate::feature::image::resolve::fsr::inputs::fsr_shading_pyramid_parameters::FsrShadingPyramidParameters;
+use crate::feature::image::resolve::temporal_jitter::TemporalJitter;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_fsr::TestFsr;
 use crate::tests::support::test_upscaled_frame::TestUpscaledFrame;
+
+fn get_ground(at: Vec2) -> f32 {
+  TestUpscaledFrame::get_fine_wave(at) * 0.25
+}
+
+fn get_creature(at: Vec2) -> f32 {
+  0.3 + 0.28 * (at.x * 2.6).sin() * (at.y * 1.9).cos()
+}
 
 #[test]
 fn upscales_two_frames_without_a_validation_error() {
@@ -55,28 +64,30 @@ fn a_change_of_exposure_is_no_change_of_shading() {
   // Trusted first; then two rises and a fall back, whose lumas return to an earlier frame's unless rescaled.
   let exposures: [f32; 9] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 8.0, 1.0];
 
-  for view in [RenderDebugView::FsrMasks, RenderDebugView::FsrLumaInstability] {
-    let Some(context) = create_test_context("to draw with") else {
-      return;
-    };
-    let mut fsr: TestFsr = TestFsr::new(context, TestUpscaledFrame::QUALITY, |_| 0.25);
-    let mut previous: f32 = 1.0;
+  for size in TestUpscaledFrame::UPSCALED {
+    for view in [RenderDebugView::FsrMasks, RenderDebugView::FsrLumaInstability] {
+      let Some(context) = create_test_context("to draw with") else {
+        return;
+      };
+      let mut fsr: TestFsr = TestFsr::new(context, size, |_| 0.25);
+      let mut previous: f32 = 1.0;
 
-    fsr.frame.write_surface(30.0, 0.0);
+      fsr.frame.write_surface(30.0, 0.0);
 
-    for (frame, exposure) in exposures.into_iter().enumerate() {
-      fsr.frame.scene = Box::new(move |_| 0.25 * exposure);
-      fsr.exposure_change = exposure / previous;
-      fsr.draw(Some(view));
-      previous = exposure;
+      for (frame, exposure) in exposures.into_iter().enumerate() {
+        fsr.frame.scene = Box::new(move |_| 0.25 * exposure);
+        fsr.exposure_change = exposure / previous;
+        fsr.draw(Some(view));
+        previous = exposure;
 
-      let shown: Vec<[u8; 4]> = fsr.read_debug_view();
+        let shown: Vec<[u8; 4]> = fsr.read_debug_view();
 
-      // The first frame has none before it to compare with.
-      assert!(
-        frame == 0 || shown.iter().all(|texel| texel[2] == 0),
-        "{view:?} at frame {frame}"
-      );
+        // The first frame has none before it to compare with.
+        assert!(
+          frame == 0 || shown.iter().all(|texel| texel[2] == 0),
+          "{view:?} at frame {frame} from {size} texels"
+        );
+      }
     }
   }
 }
@@ -110,23 +121,227 @@ fn an_upscaled_fine_wave_keeps_more_contrast_than_its_neighbours_range_allows() 
 }
 
 #[test]
-fn a_lamp_leaves_no_dark_rim_on_the_surface_beside_it() {
+fn an_image_upscaled_twice_gathers_the_detail_its_samples_land_on() {
   let Some(context) = create_test_context("to draw with") else {
     return;
   };
-  let mut fsr: TestFsr = TestFsr::new(context, TestUpscaledFrame::QUALITY, |at| {
-    if at.x % 32.0 < 16.0 { 0.2 } else { 50.0 }
-  });
+  let mut fsr: TestFsr = TestFsr::new(
+    context,
+    TestUpscaledFrame::PERFORMANCE,
+    TestUpscaledFrame::get_fine_wave,
+  );
+  let cycle: usize = TemporalJitter::get_phases(fsr.frame.get_ratio()) as usize;
+  let mut contrast: f32 = 0.0;
 
   fsr.frame.write_surface(30.0, 0.0);
 
-  for _ in 0..40 {
+  for _ in 0..80 {
     fsr.draw(None);
   }
 
-  let darkest: f32 = fsr.read_image().into_iter().fold(f32::MAX, f32::min);
+  // A frame's contrast swings with the jitter.
+  for _ in 0..cycle {
+    fsr.draw(None);
+    contrast += TestUpscaledFrame::get_wave_contrast(&fsr.read_image()) / cycle as f32;
+  }
 
-  assert!(darkest > 0.18, "darkest {darkest}");
+  assert!((0.8..1.05).contains(&contrast), "contrast {contrast}");
+}
+
+#[test]
+fn an_upscaled_surface_drops_its_light_as_its_lamp_goes_out() {
+  for size in TestUpscaledFrame::UPSCALED {
+    let Some(context) = create_test_context("to draw with") else {
+      return;
+    };
+    let mut fsr: TestFsr = TestFsr::new(context, size, TestUpscaledFrame::get_fine_wave);
+
+    fsr.frame.write_surface(30.0, 0.0);
+
+    for _ in 0..80 {
+      fsr.draw(None);
+    }
+
+    let before: f32 = fsr.read_image().iter().sum();
+
+    fsr.frame.scene = Box::new(|at| TestUpscaledFrame::get_fine_wave(at) * 0.2);
+    fsr.draw(None);
+
+    let left: f32 = (fsr.read_image().iter().sum::<f32>() / before - 0.2) / 0.8;
+
+    assert!(
+      left < 0.35,
+      "{left} of the light is left after a frame from {size} texels"
+    );
+  }
+}
+
+// It vanishes without moving, which the pass sees as a change of light alone, so Quality keeps some of it too.
+#[test]
+fn a_creature_that_vanishes_leaves_little_more_the_further_an_image_is_upscaled() {
+  let resolve = |size: u32| {
+    let mut fsr: TestFsr = TestFsr::new(create_test_context("to draw with")?, size, get_creature);
+    let mut untouched: TestFsr = TestFsr::new(create_test_context("to draw with")?, size, get_ground);
+
+    fsr.frame.write_surface(5.0, 0.0);
+    untouched.frame.write_surface(30.0, 0.0);
+
+    for _ in 0..80 {
+      fsr.draw(None);
+      untouched.draw(None);
+    }
+
+    let creature: f32 = fsr.read_image().iter().sum();
+
+    fsr.frame.scene = Box::new(get_ground);
+    fsr.frame.write_surface(30.0, 0.0);
+
+    for _ in 0..4 {
+      fsr.draw(None);
+      untouched.draw(None);
+    }
+
+    // The uncovered ground is still gathering its detail, so what is left of the creature is told by its light.
+    let ground: f32 = untouched.read_image().iter().sum();
+
+    Some((fsr.read_image().iter().sum::<f32>() - ground) / (creature - ground))
+  };
+  let Some(quality) = resolve(TestUpscaledFrame::QUALITY) else {
+    return;
+  };
+
+  for size in [TestUpscaledFrame::PERFORMANCE, TestUpscaledFrame::ULTRA_PERFORMANCE] {
+    let left: f32 = resolve(size).unwrap();
+
+    assert!(
+      left < quality + 0.1 && left < 0.45,
+      "{left} is left from {size} texels, {quality} at Quality"
+    );
+  }
+}
+
+#[test]
+fn an_image_cut_to_another_scene_starts_as_a_new_one_does() {
+  for size in TestUpscaledFrame::UPSCALED {
+    let (Some(context), Some(new_context)) = (create_test_context("to draw with"), create_test_context("to draw with"))
+    else {
+      return;
+    };
+    let mut cut: TestFsr = TestFsr::new(context, size, get_creature);
+    let mut new: TestFsr = TestFsr::new(new_context, size, TestUpscaledFrame::get_fine_wave);
+
+    cut.frame.write_surface(30.0, 0.0);
+    new.frame.write_surface(30.0, 0.0);
+
+    // Whole jitter cycles, so both images start from the same place in one.
+    for _ in 0..TemporalJitter::get_phases(cut.frame.get_ratio()) as usize * 2 {
+      cut.draw(None);
+    }
+
+    cut.targets.frames.restart();
+    cut.frame.scene = Box::new(TestUpscaledFrame::get_fine_wave);
+
+    for frame in 0..6 {
+      cut.draw(None);
+      new.draw(None);
+
+      let apart: f32 = cut
+        .read_image()
+        .iter()
+        .zip(new.read_image())
+        .map(|(cut, new)| (cut - new).abs())
+        .fold(0.0, f32::max);
+
+      assert!(apart < 0.01, "apart by {apart} in frame {frame} from {size} texels");
+    }
+  }
+}
+
+#[test]
+fn the_edge_a_view_turns_to_holds_no_dark_pixels() {
+  for size in TestUpscaledFrame::UPSCALED {
+    let Some(context) = create_test_context("to draw with") else {
+      return;
+    };
+    // No darker than 0.4 anywhere.
+    let mut fsr: TestFsr = TestFsr::new(context, size, |at| 0.6 + 0.2 * (at.x * 2.6).sin() * (at.y * 1.9).cos());
+    let mut darkest: f32 = f32::MAX;
+
+    fsr.frame.write_surface(30.0, 40.0);
+
+    for frame in 0..80 {
+      fsr.draw(None);
+
+      if frame >= 40 {
+        darkest = fsr.read_image().into_iter().fold(darkest, f32::min);
+      }
+    }
+
+    assert!(darkest > 0.35, "darkest {darkest} from {size} texels");
+  }
+}
+
+// A covered surface keeps little history, and with none at all the image jumps with the jitter.
+#[test]
+fn an_upscaled_surface_behind_glass_keeps_some_history() {
+  for size in TestUpscaledFrame::UPSCALED {
+    let Some(context) = create_test_context("to draw with") else {
+      return;
+    };
+    let mut fsr: TestFsr = TestFsr::new(context, size, TestUpscaledFrame::get_fine_wave);
+
+    fsr.is_covered = true;
+    fsr.frame.write_surface(30.0, 0.0);
+
+    for _ in 0..40 {
+      fsr.draw(Some(RenderDebugView::FsrFrameShare));
+    }
+
+    let share: f32 = fsr.read_frame_share();
+
+    assert!(share < 0.7, "a frame gives {share} from {size} texels");
+  }
+}
+
+#[test]
+fn an_upscaled_flicker_is_watched_within_a_few_frames() {
+  for size in TestUpscaledFrame::UPSCALED {
+    let Some(context) = create_test_context("to draw with") else {
+      return;
+    };
+    let mut fsr: TestFsr = TestFsr::new(context, size, TestUpscaledFrame::get_fine_wave);
+
+    fsr.frame.write_surface(30.0, 0.0);
+
+    for _ in 0..10 {
+      fsr.draw(Some(RenderDebugView::FsrLumaInstability));
+    }
+
+    let shown: Vec<[u8; 4]> = fsr.read_debug_view();
+    let watched: f32 = shown.iter().filter(|texel| texel[2] > 0).count() as f32 / shown.len() as f32;
+
+    assert!(watched > 0.2, "{watched} of the image is watched from {size} texels");
+  }
+}
+
+#[test]
+fn a_lamp_leaves_no_dark_rim_on_the_surface_beside_it() {
+  for size in TestUpscaledFrame::UPSCALED {
+    let Some(context) = create_test_context("to draw with") else {
+      return;
+    };
+    let mut fsr: TestFsr = TestFsr::new(context, size, |at| if at.x % 16.0 < 8.0 { 0.2 } else { 50.0 });
+
+    fsr.frame.write_surface(30.0, 0.0);
+
+    for _ in 0..40 {
+      fsr.draw(None);
+    }
+
+    let darkest: f32 = fsr.read_image().into_iter().fold(f32::MAX, f32::min);
+
+    assert!(darkest > 0.18, "darkest {darkest} from {size} texels");
+  }
 }
 
 #[test]
@@ -170,16 +385,7 @@ fn an_upscaled_swaying_surface_takes_more_of_each_frame() {
       fsr.draw(Some(RenderDebugView::FsrFrameShare));
     }
 
-    let shown: Vec<[u8; 4]> = fsr.read_debug_view();
-
-    // The view shows the share's square root.
-    Some(
-      shown
-        .iter()
-        .map(|texel| (f32::from(texel[0]) / 255.0).powi(2))
-        .sum::<f32>()
-        / shown.len() as f32,
-    )
+    Some(fsr.read_frame_share())
   };
   let Some(still) = resolve(0.0) else {
     return;

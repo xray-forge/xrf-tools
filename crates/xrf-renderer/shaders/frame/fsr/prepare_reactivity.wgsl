@@ -17,7 +17,7 @@
 @group(0) @binding(4) var reactive_mask: texture_2d<f32>;
 @group(0) @binding(5) var shading_change: texture_2d<f32>;
 @group(0) @binding(6) var luma: texture_2d<f32>;
-// Trust in the history at each drawn texel of the last frame.
+// Accumulation mask the last frame left for this one.
 @group(0) @binding(7) var previous_accumulation: texture_2d<f32>;
 @group(0) @binding(8) var linear_sampler: sampler;
 // Material target of the G-buffer; its alpha holds the surface flags.
@@ -115,23 +115,25 @@ fn shading_changed(uv: vec2<f32>) -> f32 {
   return saturate(textureSampleLevel(shading_change, linear_sampler, shading_uv, 0.0).x);
 }
 
-// `UpdateAccumulation`: returns the trust in the history here, and the trust the next frame starts from, a third of a
-// frame more. It is the last frame's trust where the surface was on the screen, lost to a shading change and negative
-// after a disocclusion.
+// `UpdateAccumulation`: returns the accumulation mask here, and the one the next frame starts from, a step more. It is
+// the last frame's where there is a history and the surface was on the screen, lost to a shading change or a
+// disocclusion.
 fn update_accumulation(uv: vec2<f32>, motion: vec2<f32>, disoccluded: f32, changed: f32) -> vec2<f32> {
   let reprojected: vec2<f32> = uv + motion;
   var accumulation: f32 = 0.0;
 
-  if (is_uv_inside(reprojected)) {
+  if (is_uv_inside(reprojected) && fsr.frame_index > 0.5) {
     accumulation = saturate(textureSampleLevel(previous_accumulation, linear_sampler,
       clamped_uv(reprojected, fsr.render_size), 0.0).x);
   }
 
-  accumulation = mix(accumulation, 0.0, changed);
-  accumulation = mix(accumulation, min(MIN_DISOCCLUSION_ACCUMULATION, accumulation), disoccluded);
-  accumulation *= f32(round(accumulation * 100.0) > 1.0);
+  let scale: f32 = accumulation_scale();
 
-  return vec2<f32>(accumulation, saturate(accumulation + ACCUMULATION_ADDED_PER_FRAME));
+  accumulation = mix(accumulation, 0.0, changed);
+  accumulation = mix(accumulation, min(MIN_DISOCCLUSION_ACCUMULATION * scale, accumulation), disoccluded);
+  accumulation *= f32(history_trust(vec4<f32>(0.0, disoccluded, changed, accumulation)) > 0.0);
+
+  return vec2<f32>(accumulation, saturate(accumulation + ACCUMULATION_ADDED_PER_FRAME * scale));
 }
 
 // `ComputeThinFeatureConfidence`: returns the lock strength of a texel whose luma is above or below every dissimilar

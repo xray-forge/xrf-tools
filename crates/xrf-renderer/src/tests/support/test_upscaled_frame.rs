@@ -30,6 +30,9 @@ impl TestUpscaledFrame {
   pub(crate) const QUALITY: u32 = Self::DISPLAY * 2 / 3;
   /// Texels a side that `DISPLAY` upscales twice.
   pub(crate) const PERFORMANCE: u32 = Self::DISPLAY / 2;
+  /// Texels a side that `DISPLAY` upscales three times.
+  pub(crate) const ULTRA_PERFORMANCE: u32 = Self::DISPLAY / 3;
+  pub(crate) const UPSCALED: [u32; 3] = [Self::QUALITY, Self::PERFORMANCE, Self::ULTRA_PERFORMANCE];
   const NEAR: f32 = 0.2;
   const FAR: f32 = 1000.0;
   const WAVE_MIDDLE: f32 = 0.4;

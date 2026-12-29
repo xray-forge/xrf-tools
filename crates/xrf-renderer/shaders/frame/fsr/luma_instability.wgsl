@@ -53,7 +53,7 @@ fn fs_luma_instability(in: FullscreenVarying) -> LumaInstabilityOutput {
   if (is_uv_inside(reprojected)) {
     let reactive_masks: vec4<f32> = saturate(textureSampleLevel(masks, linear_sampler, drawn_uv, 0.0));
 
-    if (reactive_masks[MASK_ACCUMULATION] > WATCHED_ACCUMULATION) {
+    if (history_trust(reactive_masks) > WATCHED_ACCUMULATION) {
       let current: f32 = textureSampleLevel(luma, linear_sampler, drawn_uv, 0.0).x;
       // Rescale from the last frame's pre-exposure (`DeltaPreExposure`), as the lumas of every earlier frame were.
       let previous: vec4<f32> = textureSampleLevel(previous_luma_history, linear_sampler,

@@ -26,7 +26,7 @@ fn fs_masks(in: FullscreenVarying) -> @location(0) vec4<f32> {
 
 @fragment
 fn fs_history_trust(in: FullscreenVarying) -> @location(0) vec4<f32> {
-  let trust: f32 = textureLoad(masks, drawn_texel(in.clip.xy), 0)[MASK_ACCUMULATION];
+  let trust: f32 = history_trust(textureLoad(masks, drawn_texel(in.clip.xy), 0));
 
   return select(vec4<f32>(trust, trust, trust, 1.0), vec4<f32>(1.0, 0.0, 0.0, 1.0), trust == 0.0);
 }

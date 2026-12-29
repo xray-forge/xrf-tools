@@ -24,6 +24,8 @@ const RINGING_PER_UPSCALE: f32 = 0.2;
 // Trust in the history of a surface that sways, and the motion, in 4K pixels, from which it holds.
 const SWAY_TRUST: f32 = 0.2;
 const SWAY_VELOCITY: f32 = 0.1;
+// Added width of the history box for each time larger the output is than the frame, where samples are sparse.
+const SPARSE_BOX_PER_UPSCALE: f32 = 0.25;
 // Motion, in 4K pixels, at which a near surface takes the tight box whole.
 const NEAR_BOX_VELOCITY: f32 = 2.0;
 
@@ -47,7 +49,7 @@ struct Upsampled {
 // Returns how far this pass departs from AMD's to keep fine detail: none at the display's own size, where the two are
 // the same, to one from 1.5 times upscaled.
 fn detail_strength() -> f32 {
-  return saturate(2.0 * (1.0 / fsr.downscale.x - 1.0));
+  return saturate(2.0 * (upscale_ratio() - 1.0));
 }
 
 // Limits the gathered colour to its neighbours' range and a share of it more, so upscaled detail keeps its contrast.
@@ -55,7 +57,7 @@ fn detail_strength() -> f32 {
 // dark rim.
 fn deringed(color: vec3<f32>, least: vec3<f32>, most: vec3<f32>) -> vec3<f32> {
   let brightness: f32 = 1.0 + max(most.x, 0.0);
-  let share: f32 = RINGING_PER_UPSCALE * (1.0 / fsr.downscale.x - 1.0) / (brightness * brightness);
+  let share: f32 = RINGING_PER_UPSCALE * (upscale_ratio() - 1.0) / (brightness * brightness);
   let room: vec3<f32> = (most - least) * share;
   let limited: vec3<f32> = clamp(color, least - room, most + room);
 
@@ -127,9 +129,10 @@ fn new_lock(position: vec2<f32>) -> f32 {
 }
 
 // `ComputeUpsampledColorAndWeight`: gathers the nine nearest texels with FSR 1's Lanczos approximation, deringed to
-// their box, and builds the box, weighted by nearness. The kernel widens as trust in the history falls. With nothing
-// accumulated yet (`bIsInitialSample`) the box's centre is the colour and the history has no weight.
-fn upsampled(position: vec2<f32>, reactive_masks: vec4<f32>, history_weight: f32) -> Upsampled {
+// their box, and builds the box, weighted by nearness. The kernel widens as trust in the history falls, and `gain`
+// scales the colour's weight. With nothing accumulated yet (`bIsInitialSample`) the box's centre is the colour and the
+// history has no weight.
+fn upsampled(position: vec2<f32>, reactive_masks: vec4<f32>, history_weight: f32, gain: f32) -> Upsampled {
   let output: vec2<f32> = (position + 0.5) * fsr.downscale;
   let input: vec2<f32> = floor(output);
   let unjittered: vec2<f32> = input + 0.5 - fsr.jitter;
@@ -138,7 +141,7 @@ fn upsampled(position: vec2<f32>, reactive_masks: vec4<f32>, history_weight: f32
   let top_left: vec2<f32> = select(vec2<f32>(-1.0), vec2<f32>(-2.0), is_flipped);
   let base_offset: vec2<f32> = unjittered - output;
   let is_initial: bool = reactive_masks[MASK_ACCUMULATION] == 0.0;
-  let bias_max: f32 = min(1.99, 1.0 / fsr.downscale.x);
+  let bias_max: f32 = upscale_ratio();
   let bias_min: f32 = max(1.0, (1.0 + bias_max) * 0.3);
   let bias_weight: f32 = min(1.0 - reactive_masks[MASK_DISOCCLUSION] * 0.5,
     min(1.0 - reactive_masks[MASK_SHADING_CHANGE], saturate(history_weight * 5.0)));
@@ -194,8 +197,8 @@ fn upsampled(position: vec2<f32>, reactive_masks: vec4<f32>, history_weight: f32
 
   // Normalize and dering when any texel had weight, and scale the weight to one frame's share.
   if (weight > FSR_EPSILON) {
-    return Upsampled(deringed(weighted / weight, least, most), weight * AVERAGE_LANCZOS_WEIGHT_PER_FRAME, box,
-      history_weight);
+    return Upsampled(deringed(weighted / weight, least, most), weight * AVERAGE_LANCZOS_WEIGHT_PER_FRAME * gain,
+      box, history_weight);
   }
 
   return Upsampled(weighted, 0.0, box, history_weight);
@@ -222,12 +225,17 @@ fn accumulate(position: vec2<f32>) -> Accumulated {
   var reactive_masks: vec4<f32> = saturate(textureSampleLevel(masks, linear_sampler,
     clamped_uv(drawn_uv, fsr.render_size), 0.0));
 
-  reactive_masks[MASK_ACCUMULATION] *= f32(round(reactive_masks[MASK_ACCUMULATION] * 100.0) > 1.0);
-
   let reactive: f32 = reactive_masks[MASK_REACTIVE];
   let disoccluded: f32 = reactive_masks[MASK_DISOCCLUSION];
   let changed: f32 = reactive_masks[MASK_SHADING_CHANGE];
-  let accumulation: f32 = reactive_masks[MASK_ACCUMULATION];
+  // Nothing is trusted where there is no history: at the edge the view turns to, and in the first frame after a cut.
+  let accumulation: f32 = history_trust(reactive_masks) * f32(!is_new);
+  // Sparse samples take many frames to fill the history, so it weighs the frames it gathered, not the trust in it. A
+  // pixel that keeps changing never gathers them, so there it weighs the trust.
+  let sparse: f32 = sparse_strength();
+  let history_share: f32 = mix(min(reactive_masks[MASK_ACCUMULATION], accumulation), accumulation, changed);
+
+  reactive_masks[MASK_ACCUMULATION] = accumulation;
 
   // `ReprojectHistoryColor`.
   var previous_color: vec3<f32> = vec3<f32>(0.0);
@@ -258,8 +266,11 @@ fn accumulate(position: vec2<f32>) -> Accumulated {
   let strength: f32 = detail_strength();
   let moving_trust: f32 = mix(accumulation, 0.15, saturate(max(0.0, velocity * fsr.velocity_factor) / 0.5));
   let swaying_trust: f32 = mix(accumulation, SWAY_TRUST, saturate(velocity * strength / SWAY_VELOCITY));
-  let base_weight: f32 = min(accumulation, min(moving_trust, swaying_trust));
-  let gathered: Upsampled = upsampled(position, reactive_masks, base_weight);
+  let base_weight: f32 = min(history_share, min(moving_trust, swaying_trust));
+  // On a surface at rest a sparse sample counts for more, or the box wears the detail away faster than it comes in. A
+  // pixel that keeps changing holds no detail to wear away.
+  let resting: f32 = sparse * (1.0 - saturate(velocity / SWAY_VELOCITY)) * (1.0 - changed);
+  let gathered: Upsampled = upsampled(position, reactive_masks, base_weight, mix(1.0, upscale_ratio(), resting));
   let box: Box = gathered.box;
 
   // `RectifyHistory`: clamps the history into the box's ellipsoid, wider the more it is trusted, except where a lock or
@@ -269,7 +280,8 @@ fn accumulate(position: vec2<f32>) -> Accumulated {
     mix(1.0, saturate(velocity / NEAR_BOX_VELOCITY), strength);
   let box_scale_t: f32 = max(saturate(velocity / 20.0), max(nearness,
     max(1.0 - accumulation, max(sqrt(reactive), changed))));
-  let scaled_spread: vec3<f32> = box.spread * vec3<f32>(1.7, 1.0, 1.0) * mix(3.0, 1.0, box_scale_t);
+  let widest: f32 = 3.0 * (1.0 + SPARSE_BOX_PER_UPSCALE * (upscale_ratio() - 1.0) * sparse);
+  let scaled_spread: vec3<f32> = box.spread * vec3<f32>(1.7, 1.0, 1.0) * mix(widest, 1.0, box_scale_t);
   let transformed: vec3<f32> = (previous_color - box.centre) / max(scaled_spread, vec3<f32>(1.193e-7));
 
   if (length(transformed) > 1.0) {

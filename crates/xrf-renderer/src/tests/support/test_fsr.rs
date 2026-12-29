@@ -24,6 +24,8 @@ pub(crate) struct TestFsr {
   pub targets: FsrTargets,
   /// This frame's pre-exposure over the last's.
   pub exposure_change: f32,
+  /// Whether a translucent surface covers the whole scene, black behind it.
+  pub is_covered: bool,
   pass: FsrPass,
   runtime: GraphRuntime,
   shown: FrameTexture,
@@ -56,6 +58,7 @@ impl TestFsr {
       ),
       previous_jitter: Vec2::ZERO,
       exposure_change: 1.0,
+      is_covered: false,
       frame: TestUpscaledFrame::new(context, size, scene),
     }
   }
@@ -67,11 +70,14 @@ impl TestFsr {
     let opaque: &wgpu::Texture = &self.targets.opaque.texture;
     let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
-    encoder.copy_texture_to_texture(
-      self.frame.targets.scene.texture().as_image_copy(),
-      opaque.as_image_copy(),
-      opaque.size(),
-    );
+    if !self.is_covered {
+      encoder.copy_texture_to_texture(
+        self.frame.targets.scene.texture().as_image_copy(),
+        opaque.as_image_copy(),
+        opaque.size(),
+      );
+    }
+
     queue.submit([encoder.finish()]);
 
     let uniform: FsrUniform = FsrUniform::new(
@@ -130,6 +136,18 @@ impl TestFsr {
   /// Returns the greys of the last resolved image, row by row.
   pub(crate) fn read_image(&self) -> Vec<f32> {
     self.frame.read_greys(&self.targets.frames.get_read().history.texture)
+  }
+
+  /// Returns the mean share of the image the last frame gave, where it drew that debug view, which shows its square
+  /// root.
+  pub(crate) fn read_frame_share(&self) -> f32 {
+    let shown: Vec<[u8; 4]> = self.read_debug_view();
+
+    shown
+      .iter()
+      .map(|texel| (f32::from(texel[0]) / 255.0).powi(2))
+      .sum::<f32>()
+      / shown.len() as f32
   }
 
   /// Returns the texels of the last drawn debug view, row by row.

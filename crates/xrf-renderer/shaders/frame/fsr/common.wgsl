@@ -23,6 +23,9 @@ const LOCK_MAX: f32 = 2.0;
 // negative trust a disoccluded texel starts from.
 const ACCUMULATION_ADDED_PER_FRAME: f32 = 1.0 / 3.0;
 const MIN_DISOCCLUSION_ACCUMULATION: f32 = -1.0 / 3.0;
+// Factor on the accumulation mask's steps where a frame's samples are sparse, so it counts the frames the history
+// gathers.
+const SPARSE_ACCUMULATION: f32 = 0.125;
 const PI: f32 = 3.14159265;
 
 // Channels of the dilated reactive masks: `REACTIVE`, `DISOCCLUSION`, `SHADING_CHANGE` and `ACCUMULAION`.
@@ -36,6 +39,33 @@ const NEAREST_ORDER: array<vec2<f32>, 9> = array<vec2<f32>, 9>(
   vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0), vec2<f32>(0.0, -1.0), vec2<f32>(-1.0, 0.0),
   vec2<f32>(-1.0, 1.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0),
 );
+
+// Returns the display's pixels per drawn texel along a side.
+fn upscale_ratio() -> f32 {
+  return 1.0 / fsr.downscale.x;
+}
+
+// Returns how far the passes depart from AMD's because a frame's samples land in few of the display's pixels: not at
+// all up to 1.5 times upscaled, in full from twice.
+fn sparse_strength() -> f32 {
+  return saturate(2.0 * (upscale_ratio() - 1.5));
+}
+
+// Returns the factor on the accumulation mask's steps, 1 where samples are dense.
+fn accumulation_scale() -> f32 {
+  return mix(1.0, SPARSE_ACCUMULATION, sparse_strength());
+}
+
+// Returns the trust in the history the masks hold. Where samples are dense the accumulation mask is that trust. Where
+// they are sparse the mask counts frames, and from none the trust is full after as many as where they are dense. This
+// frame's changes hold it down, but it comes back in the next frame where frames are still counted.
+fn history_trust(masks: vec4<f32>) -> f32 {
+  let counted: f32 = masks[MASK_ACCUMULATION];
+  let left: f32 = mix(1.0 - masks[MASK_SHADING_CHANGE], MIN_DISOCCLUSION_ACCUMULATION, masks[MASK_DISOCCLUSION]);
+  let trust: f32 = mix(counted, min(saturate(counted / accumulation_scale()), left), sparse_strength());
+
+  return trust * f32(round(trust * 100.0) > 1.0);
+}
 
 fn to_ycocg(rgb: vec3<f32>) -> vec3<f32> {
   return vec3<f32>(rgb.x * 0.25 + rgb.y * 0.5 + rgb.z * 0.25, rgb.x * 0.5 - rgb.z * 0.5,
