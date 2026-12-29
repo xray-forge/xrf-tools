@@ -52,7 +52,7 @@ export type TLevelShadowOptions = Pick<
  */
 export type TLevelAmbientOcclusionOptions = Pick<
   TRenderAmbientOcclusionSettings,
-  "gtao" | "method" | "radius" | "rtao" | "strength" | "vbao"
+  "gtao" | "method" | "plantStrength" | "radius" | "rtao" | "strength" | "vbao"
 >;
 
 /**
@@ -257,7 +257,15 @@ export type TLevelModeFeatureKey =
 const LEVEL_GROUP_KEYS: {
   readonly [K in TLevelFeatureKey | TLevelModeFeatureKey]: TKeyTable<ILevelFeatureOptions[K]>;
 } = {
-  ambientOcclusion: { gtao: true, method: true, radius: true, rtao: true, strength: true, vbao: true },
+  ambientOcclusion: {
+    gtao: true,
+    method: true,
+    plantStrength: true,
+    radius: true,
+    rtao: true,
+    strength: true,
+    vbao: true,
+  },
   grass: {
     density: true,
     foliage: true,

@@ -46,6 +46,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     gtao: { slices: 3, steps: 3 },
     isEnabled: true,
     method: "gtao",
+    plantStrength: 0.5,
     radius: 1.0,
     rtao: { rays: 4 },
     strength: 1.0,
@@ -310,6 +311,18 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
           value: "rtao",
         },
       ],
+    },
+    plantStrength: {
+      about:
+        "Share of the occlusion that grass and leaves take: 1 for all of it, 0 for none. The search takes every blade for a solid block, so whole it blackens the inside of a tuft.",
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 1.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
     },
     radius: {
       about: "Radius around a point within which geometry occludes it, in metres.",
@@ -3066,8 +3079,8 @@ export type RenderAmbientOcclusionRtaoSettings = {
 /**
  * Ambient occlusion searched in the frame's depth at half resolution, like the engine's SSAO.
  *
- * It darkens the hemisphere and ambient light on top of the baked hemisphere occlusion. `radius` and `strength` apply
- * to every method.
+ * It darkens the hemisphere and ambient light on top of the baked hemisphere occlusion. `radius` and the strengths
+ * apply to every method.
  */
 export type RenderAmbientOcclusionSettings = {
   /** Whether nearby geometry darkens the ambient light, as in creases and corners. */
@@ -3081,6 +3094,11 @@ export type RenderAmbientOcclusionSettings = {
   radius: number | null;
   /** Darkness of the occlusion, as a power: 0 for none, 1 for the method's own result, 2 for its square. */
   strength: number | null;
+  /**
+   * Share of the occlusion that grass and leaves take: 1 for all of it, 0 for none. The search takes every blade for a
+   * solid block, so whole it blackens the inside of a tuft.
+   */
+  plantStrength: number | null;
   gtao: RenderAmbientOcclusionGtaoSettings;
   vbao: RenderAmbientOcclusionVbaoSettings;
   rtao: RenderAmbientOcclusionRtaoSettings;

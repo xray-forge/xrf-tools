@@ -8,6 +8,7 @@ mod light_shadow_fade;
 mod light_shadow_maps;
 mod light_shadow_tiles;
 mod light_tile_list;
+mod plant_occlusion;
 mod shadow_tile_allocator;
 mod sun_shadow;
 mod surface_material;

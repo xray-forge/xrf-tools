@@ -169,7 +169,7 @@ export function LevelOcclusionAction({
 
         <RenderSettingEntries
           settings={RENDER_AMBIENT_OCCLUSION_SETTINGS}
-          names={["radius", "strength"]}
+          names={["radius", "strength", "plantStrength"]}
           group={occlusion}
           features={drawn}
           onSet={set}

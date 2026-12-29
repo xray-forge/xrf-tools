@@ -117,6 +117,12 @@ export const RENDER_AMBIENT_OCCLUSION_SETTINGS: TRenderSettings<TRenderAmbientOc
       label: "Method",
       options: RENDER_AMBIENT_OCCLUSION_METHOD_OPTIONS,
     },
+    plantStrength: {
+      control: ERenderSettingControl.SLIDER,
+      format: formatPercent,
+      label: "Strength on plants",
+      limits: toRenderLimits(RENDER_FEATURE_SCHEMA.ambientOcclusion.plantStrength, 0.05),
+    },
     radius: {
       control: ERenderSettingControl.SLIDER,
       format: formatOcclusionRadius,

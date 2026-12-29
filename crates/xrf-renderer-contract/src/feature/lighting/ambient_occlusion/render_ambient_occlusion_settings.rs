@@ -8,8 +8,8 @@ use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_vbao_s
 
 /// Ambient occlusion searched in the frame's depth at half resolution, like the engine's SSAO.
 ///
-/// It darkens the hemisphere and ambient light on top of the baked hemisphere occlusion. `radius` and `strength` apply
-/// to every method.
+/// It darkens the hemisphere and ambient light on top of the baked hemisphere occlusion. `radius` and the strengths
+/// apply to every method.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -25,6 +25,10 @@ pub struct RenderAmbientOcclusionSettings {
   /// Darkness of the occlusion, as a power: 0 for none, 1 for the method's own result, 2 for its square.
   #[setting(min = 0, max = 2)]
   pub strength: f32,
+  /// Share of the occlusion that grass and leaves take: 1 for all of it, 0 for none. The search takes every blade for a
+  /// solid block, so whole it blackens the inside of a tuft.
+  #[setting(min = 0, max = 1)]
+  pub plant_strength: f32,
   pub gtao: RenderAmbientOcclusionGtaoSettings,
   pub vbao: RenderAmbientOcclusionVbaoSettings,
   pub rtao: RenderAmbientOcclusionRtaoSettings,
@@ -38,6 +42,7 @@ impl Default for RenderAmbientOcclusionSettings {
       method: RenderAmbientOcclusionMethod::Gtao,
       radius: 1.0,
       strength: 1.0,
+      plant_strength: 0.5,
       gtao: RenderAmbientOcclusionGtaoSettings::default(),
       vbao: RenderAmbientOcclusionVbaoSettings::default(),
       rtao: RenderAmbientOcclusionRtaoSettings::default(),

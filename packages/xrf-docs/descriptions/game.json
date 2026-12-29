@@ -5159,6 +5159,21 @@
         }
       },
       {
+        "name": "view.ambient_occlusion.plant_strength",
+        "about": "Share of the occlusion that grass and leaves take: 1 for all of it, 0 for none. The search takes every blade for a solid block, so whole it blackens the inside of a tuft.",
+        "schema": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "words": [],
+        "unset": null,
+        "defaults": {
+          "high": "0.5",
+          "ultra": "0.5"
+        }
+      },
+      {
         "name": "view.ambient_occlusion.radius",
         "about": "Radius around a point within which geometry occludes it, in metres.",
         "schema": {

@@ -171,8 +171,9 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   albedo = vec4<f32>(refracted_albedo(texel, albedo, normal, -position.z), albedo.a);
 
   // Share of the hemisphere and ambient light that reaches the point, `occ` in `combine_1`.
-  let visible: f32 = select(1.0, upsampled_occlusion(occlusion_target, floor(in.clip.xy), -position.z),
+  let searched: f32 = select(1.0, upsampled_occlusion(occlusion_target, floor(in.clip.xy), -position.z),
     lighting.params.w > 0.5);
+  let visible: f32 = received_occlusion(searched, material.a, lighting.flora.w);
   let bounced: vec3<f32> = bounced_occlusion(visible, albedo.rgb, lighting.params.x);
   let occlusion: f32 = mix(1.0, material.x, camera.switches.z);
   // The lights' specular uses the gloss of the engine's own wetting, without the reach added for traced reflections. Of

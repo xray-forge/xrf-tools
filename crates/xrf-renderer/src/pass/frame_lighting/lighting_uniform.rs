@@ -82,8 +82,8 @@ pub(crate) struct LightingUniform {
   pub sun_sprite: Vec4,
   /// `x` is the density of the sun's shafts, zero where they are not drawn; the rest is unused.
   pub shafts: Vec4,
-  /// 1 while flora is lit as foliage, the sunlight it transmits from behind, and the share of the sun's colour that
-  /// light keeps.
+  /// 1 while flora is lit as foliage, the sunlight it transmits from behind, the share of the sun's colour that light
+  /// keeps, and the share of the ambient occlusion plants take.
   pub flora: Vec4,
   /// 1 where indirect light is gathered and added.
   pub indirect: Vec4,
@@ -225,7 +225,7 @@ impl LightingUniform {
         flag(options.features.grass.foliage.is_flow_field()),
         options.features.grass.foliage.sss_intensity,
         options.features.grass.foliage.sss_color,
-        0.0,
+        occlusion.plant_strength,
       ),
       indirect: Vec4::new(
         // Whether the search gathers light does not depend on whether its occlusion is traced.

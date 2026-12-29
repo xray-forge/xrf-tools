@@ -56,6 +56,13 @@ fn upsampled_light(gathered: texture_2d<f32>, pixel: vec2<f32>, distance: f32) -
   return select(vec3<f32>(0.0), sum / weights, weights > 0.0);
 }
 
+// Returns the share of the ambient light a surface receives of the searched one: a plant (`GBUFFER_FLAG_PLANT` in its
+// `marks`) takes only `plant_strength` of the occlusion. The search takes each blade for an occluder as deep as a
+// wall's edge, at half the frame's size, and would blacken the inside of a tuft.
+fn received_occlusion(visible: f32, marks: f32, plant_strength: f32) -> f32 {
+  return select(visible, mix(1.0, visible, plant_strength), has_gbuffer_flag(marks, GBUFFER_FLAG_PLANT));
+}
+
 // Lightens the occlusion by the light a surface's colour bounces in its creases, by `bounce` from 0 to 1. It uses
 // Jimenez et al.'s cubic fit of the multiple-bounce visibility against the single one and the albedo ("Practical
 // Real-Time Strategies for Accurate Indirect Occlusion", 2016), and is never darker than the single one.

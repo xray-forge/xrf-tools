@@ -23,7 +23,7 @@ fn vbao(accumulation: u32) -> RenderAmbientOcclusionSettings {
   }
 }
 
-fn lighting_with(options: &RenderViewOptions) -> LightingUniform {
+pub(super) fn lighting_with(options: &RenderViewOptions) -> LightingUniform {
   LightingUniform::new(
     &RenderLighting::default(),
     Mat4::IDENTITY,

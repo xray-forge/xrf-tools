@@ -41,7 +41,7 @@ export function SettingsRendererAmbientOcclusion(): ReactElement {
       <div className={"mt-4 flex flex-col gap-6"}>
         <RenderSettingRows
           settings={RENDER_AMBIENT_OCCLUSION_SETTINGS}
-          names={["isEnabled", "radius", "strength"]}
+          names={["isEnabled", "radius", "strength", "plantStrength"]}
           group={occlusion}
           features={features}
           onSet={onSet}
