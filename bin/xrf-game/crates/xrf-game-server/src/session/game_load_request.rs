@@ -5,7 +5,7 @@ use xrf_game_movement::MovementMode;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 
-/// Request to load a game. The level is the one its spawn's actor is placed on.
+/// Request to load a game. The level is the one the actor is placed on.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameLoadRequest {
   /// Root directory of the tree: an installation, unpacked `gamedata` or packed archives.

@@ -1,18 +1,15 @@
-//! Objects that definitions place beside those of the spawn.
+//! Objects that definitions place in the levels.
 
 use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 
-use uuid::Uuid;
 use xrf_collections::{BTreeSet, HashMap};
-use xrf_error::XrfResult;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
-use xrf_game_graph::{GamePatrols, GraphLevel, WorldGraph};
+use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::ItemPart;
 use xrf_game_movement::LadderPart;
 use xrf_game_objects::{
-  EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectItem, ObjectRegistry, ObjectSwitching, ObjectVisual,
-  Placement, PlacementKey, Placements, StoryId,
+  ObjectBox, ObjectId, ObjectItem, ObjectRegistry, ObjectSwitching, ObjectVisual, Placement, PlacementKey, StoryId,
 };
 use xrf_game_volumes::{LevelVolumes, SpawnVolumes, VolumePartShape};
 use xrf_math::glam::{Mat3, Vec3};
@@ -20,10 +17,9 @@ use xrf_math::glam::{Mat3, Vec3};
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::graph_named;
+use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::game_definitions::GameDefinitions;
-use crate::spawn::game_spawn::GameSpawn;
-use crate::spawn::game_spawn_start::GameSpawnStart;
-use crate::spawn::placement::placement_report::PlacementReport;
+use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::placement_parts::PlacementParts;
 
 const ENTITIES: &str = "\
@@ -80,14 +76,17 @@ volume.shapes.1.radius = 5
 volume.shapes.2 = { size = [2, 4, 6], center = [0, 2, 0] }
 ";
 
-fn spawn() -> GameSpawn {
-  GameSpawn {
-    guid: Uuid::nil(),
-    placements: Placements::default(),
-    parts: PlacementParts::default(),
-    graph: graph_named("Zaton", "jupiter"),
-    patrols: GamePatrols::default(),
-  }
+fn graph() -> WorldGraph {
+  graph_named("Zaton", "jupiter")
+}
+
+/// Places what `definitions` place, none of it left out.
+fn place(definitions: &GameDefinitions) -> GamePlacements {
+  let placed: GamePlacements = definitions.placements.place(&graph());
+
+  assert!(placed.left_out.is_empty(), "{:?}", placed.left_out);
+
+  placed
 }
 
 fn read(placements: &str) -> GameDefinitions {
@@ -111,24 +110,21 @@ fn list_issues(placements: &str) -> Vec<String> {
 
 #[test]
 fn places_an_object_with_its_volume_on_the_level_its_name_gives() {
-  let mut spawn: GameSpawn = spawn();
-
-  assert_eq!(read(CAMP).placements.place_in(&mut spawn), PlacementReport::default());
-
-  let graph: &WorldGraph = &spawn.graph;
+  let GamePlacements { placements, parts, .. } = place(&read(CAMP));
+  let graph: WorldGraph = graph();
   let level: &GraphLevel = graph.find_level("zaton").expect("the level");
-  let camp: &Placement = spawn.placements.iter().next().expect("the camp");
+  let camp: &Placement = placements.iter().next().expect("the camp");
 
   assert_eq!(camp.key.as_str(), "zaton.old_camp");
   assert_eq!(camp.name, "old_camp");
-  assert_eq!(camp.level, Some(level.id));
+  assert_eq!(camp.level, level.id);
   assert_eq!(camp.story_id, Some(StoryId::new("zat_old_camp")));
   assert_eq!(camp.position, Vec3::new(1.0, 2.0, 3.0));
   assert!(camp.direction.abs_diff_eq(Vec3::Y * FRAC_PI_2, 1e-6));
   assert_eq!(camp.game_vertex, graph.find_nearest_on_level(level.id, camp.position));
   assert!(camp.game_vertex.is_some());
   assert_eq!(
-    spawn.parts.volumes[&camp.key].shapes,
+    parts.volumes[&camp.key].shapes,
     [
       VolumePartShape::Sphere {
         center: Vec3::ZERO,
@@ -141,7 +137,7 @@ fn places_an_object_with_its_volume_on_the_level_its_name_gives() {
     ]
   );
 
-  let volumes: SpawnVolumes = SpawnVolumes::of_placements(&spawn.placements, &spawn.parts.volumes);
+  let volumes: SpawnVolumes = SpawnVolumes::of_placements(&placements, &parts.volumes);
 
   assert_eq!(
     volumes.get_names(),
@@ -152,7 +148,6 @@ fn places_an_object_with_its_volume_on_the_level_its_name_gives() {
 
 #[test]
 fn places_an_object_with_the_parts_its_definition_gives() {
-  let mut spawn: GameSpawn = spawn();
   let definitions: GameDefinitions = read(
     "\
 [placement.zaton.medkit]
@@ -174,10 +169,9 @@ ladder.size = 1, 4, 0.5
 ",
   );
 
-  assert_eq!(definitions.placements.place_in(&mut spawn), PlacementReport::default());
-
+  let placed: GamePlacements = place(&definitions);
   let key = |name: &str| PlacementKey::new(Some("zaton"), name).expect("a key");
-  let custom_data: Vec<Option<&str>> = spawn
+  let custom_data: Vec<Option<&str>> = placed
     .placements
     .iter()
     .map(|placement| placement.custom_data.as_deref())
@@ -185,7 +179,7 @@ ladder.size = 1, 4, 0.5
 
   assert_eq!(custom_data, [None, Some("[logic]\ncfg = scripts\\safe.ltx"), None]);
   assert_eq!(
-    spawn.parts,
+    placed.parts,
     PlacementParts {
       items: HashMap::from_iter([(
         key("medkit"),
@@ -205,7 +199,9 @@ ladder.size = 1, 4, 0.5
     }
   );
 
-  let objects: ObjectRegistry = spawn.create_objects(&definitions);
+  let objects: ObjectRegistry = placed
+    .create_objects(&definitions, &TextConfigSource::new("", &[]))
+    .expect("created");
   let [medkit, safe]: [ObjectId; 2] =
     ["medkit", "safe"].map(|name| objects.find_by_placement(key(name).as_str()).expect("placed"));
 
@@ -223,9 +219,7 @@ ladder.size = 1, 4, 0.5
 
 #[test]
 fn turns_a_box_with_its_object_and_by_its_own_rotation() {
-  let mut spawn: GameSpawn = spawn();
-
-  read(
+  let GamePlacements { placements, parts, .. } = place(&read(
     "\
 [placement.zaton.gate]
 entity = space_restrictor
@@ -243,13 +237,11 @@ entity = space_restrictor
 position = 0, 0, 0
 volume.shapes.1 = { size = [1, 1, 20], rotation = [30, 0, 0] }
 ",
-  )
-  .placements
-  .place_in(&mut spawn);
-
-  let level: Option<&GraphLevel> = spawn.graph.find_level("zaton");
+  ));
+  let graph: WorldGraph = graph();
+  let level: Option<&GraphLevel> = graph.find_level("zaton");
   let volumes: Arc<LevelVolumes> =
-    SpawnVolumes::of_placements(&spawn.placements, &spawn.parts.volumes).get(level.map(|level| level.id));
+    SpawnVolumes::of_placements(&placements, &parts.volumes).get(level.map(|level| level.id));
   let is_inside = |index: usize, x: f32, y: f32, z: f32| volumes.get_volumes()[index].contains(Vec3::new(x, y, z));
   let (gate, pole, ramp): (usize, usize, usize) = (0, 1, 2);
 
@@ -266,9 +258,13 @@ volume.shapes.1 = { size = [1, 1, 20], rotation = [30, 0, 0] }
 }
 
 #[test]
-fn leaves_out_a_placement_on_a_level_the_spawn_lacks() {
-  let definitions: GameDefinitions = read(
+fn leaves_out_a_placement_on_a_level_the_graph_lacks() {
+  let placed: GamePlacements = read(
     "\
+[placement.jupitr.bandage]
+entity = medkit
+position = 0, 0, 0
+
 [placement.jupitr.medkit]
 entity = medkit
 position = 0, 0, 0
@@ -277,71 +273,42 @@ position = 0, 0, 0
 entity = medkit
 position = 0, 0, 0
 ",
-  );
-  let mut spawn: GameSpawn = spawn();
+  )
+  .placements
+  .place(&graph());
 
   assert_eq!(
-    definitions.placements.place_in(&mut spawn),
-    PlacementReport {
-      left_out: vec![String::from(
-        "[placement.jupitr.medkit] is left out: the spawn has no level 'jupitr'; did you mean 'jupiter'?"
-      )],
-      refused: Vec::new(),
-    }
+    placed.left_out,
+    ["[placement.jupitr.*] is left out, 2 in all: the world graph has no level 'jupitr'; did you mean 'jupiter'?"]
   );
-  assert_eq!(spawn.placements.len(), 1);
+  assert_eq!(placed.placements.len(), 1);
 }
 
 #[test]
-fn refuses_a_new_game_but_no_saved_one_for_an_object_the_spawn_already_places() {
-  let actor: PlacementKey = PlacementKey::new(Some("zaton"), "actor").expect("a key");
-  let start = |placements: &str, is_saved: bool| -> XrfResult<GameSpawnStart> {
-    let mut spawn: GameSpawn = spawn();
+fn moves_and_removes_a_placement_by_a_patch_of_a_later_layer() {
+  let layers: [DefinitionLayer; 2] = [
+    format!("{ENTITIES}\n{CAMP}\n[placement.zaton.medkit]\nentity = medkit\nposition = 0, 0, 0\n"),
+    String::from("![placement.zaton.old_camp]\nposition = 4, 5, 6\n\n!![placement.zaton.medkit]\n"),
+  ]
+  .map(|text| DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("definitions.ltx"),
+      bytes: text.into_bytes(),
+    }],
+  });
+  let mut loader: DefinitionLoader = DefinitionLoader::new(GameDefinitions::list_kinds(), &layers);
+  let definitions: GameDefinitions = GameDefinitions::read(&mut loader, None);
 
-    spawn.placements.add(Placement {
-      key: actor.clone(),
-      level: spawn.graph.find_level("zaton").map(|level| level.id),
-      story_id: Some(StoryId::new("hero")),
-      holder: None,
-      entity: EntityName::new("actor"),
-      name: String::from("actor"),
-      position: Vec3::ZERO,
-      direction: Vec3::ZERO,
-      game_vertex: None,
-      switching: None,
-      custom_data: None,
-    })?;
-    spawn.parts.creatures = HashMap::from_iter([(actor.clone(), ObjectCreature { health: 1.0 })]);
+  assert_eq!(loader.finish().count_failures(), 0);
 
-    GameSpawnStart::of_spawn("camp", spawn, &read(placements), is_saved)
-  };
-  let medkit = |name: &str, story_id: &str| {
-    format!("[placement.zaton.{name}]\nentity = medkit\nposition = 0, 0, 0\nstory_id = {story_id}\n")
-  };
+  let GamePlacements { placements, parts, .. } = place(&definitions);
+  let positions: Vec<(&str, Vec3)> = placements
+    .iter()
+    .map(|placement| (placement.key.as_str(), placement.position))
+    .collect();
 
-  assert_eq!(
-    start(&medkit("medkit", "supplies"), false)
-      .expect("started")
-      .spawn
-      .placements
-      .len(),
-    2
-  );
-
-  for (name, story_id, told) in [
-    ("actor", "supplies", "share the key 'zaton.actor'"),
-    ("medkit", "hero", "story id 'hero'"),
-  ] {
-    let placements: String = medkit(name, story_id);
-    let error: String = start(&placements, false).err().expect("refused").to_string();
-
-    assert!(
-      error.contains(&format!("[placement.zaton.{name}] is refused")),
-      "{error}"
-    );
-    assert!(error.contains(told), "{error}");
-    assert_eq!(start(&placements, true).expect("opened").spawn.placements.len(), 1);
-  }
+  assert_eq!(positions, [("zaton.old_camp", Vec3::new(4.0, 5.0, 6.0))]);
+  assert_eq!(parts.volumes.len(), 1, "what the patch does not name stays");
 }
 
 #[test]
@@ -377,14 +344,14 @@ story_id = supplies
 [placement.zaton.wolf]
 entity = wolf
 position = 0, 0, 0
+character.rank = 300
+
+[placement.jupiter.smart]
+entity = smart_terrain
+position = 0, 0, 0
 
 [placement.zaton.smart]
 entity = smart_terrain
-position = 0, 0, 0
-volume.shapes.1.radius = 1
-
-[placement.zaton.nothing]
-entity = space_restrictor
 position = 0, 0, 0
 
 [placement.zaton.gear]
@@ -422,9 +389,8 @@ volume.shapes.3 = { center = [1, 1, 1] }
     "[placement.camp]: is not named by its level and one name of its own",
     "[placement.zaton.old.camp]: is not named by its level and one name of its own",
     "'supplies' is the story id of [placement.zaton.old.camp] too",
-    "'wolf' is a creature, and only a spawn places one",
-    "'smart_terrain' is a smart terrain, and only a spawn places one",
-    "places no item, box of items, model, ladder or volume, so its object does nothing",
+    "[placement.zaton.wolf] character: is for an actor or a stalker, which 'wolf' is not",
+    "[placement.zaton.smart] entity: is a smart terrain, and so is [placement.jupiter.smart] of the same name",
     "[placement.zaton.gear] item.rounds: is for a weapon or ammo, which 'medkit' is not",
     "[placement.zaton.gear] item.addons: has a 'scope', which 'medkit' does not take",
     "[placement.zaton.rifle] item.rounds: is 31, and 'wpn_ak74' holds 30",
@@ -443,5 +409,5 @@ volume.shapes.3 = { center = [1, 1, 1] }
     assert!(issues.iter().any(|issue| issue.contains(told)), "{told}: {issues:#?}");
   }
 
-  assert_eq!(issues.len(), 20, "{issues:#?}");
+  assert_eq!(issues.len(), 19, "{issues:#?}");
 }

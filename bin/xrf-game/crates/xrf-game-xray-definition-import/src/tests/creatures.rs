@@ -160,6 +160,7 @@ fn writes_what_creatures_share_once_and_names_it_for_most_of_them() {
       )),
     ),
     &DialogPartners::default(),
+    None,
   )
   .expect("imported");
   let read = |path: &str| -> String {

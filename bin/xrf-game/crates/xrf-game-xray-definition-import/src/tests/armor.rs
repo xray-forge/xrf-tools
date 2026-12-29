@@ -66,6 +66,7 @@ fn writes_a_plate_for_each_armour_and_what_hits_wear() {
   let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
     &DialogPartners::default(),
+    None,
   )
   .expect("imported");
   let file: String = import

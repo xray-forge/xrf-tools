@@ -49,6 +49,7 @@ impl GameLaunchPlan {
       Some(GameVerbArgument::ImportXrayDefinitions(arguments)) => Self::Run(GameLaunchRun::ImportXrayDefinitions {
         tree: arguments.tree.into(),
         directory: arguments.directory,
+        spawn: arguments.spawn,
         is_forced: arguments.force,
       }),
       Some(GameVerbArgument::ExportShaders(arguments)) => Self::Answer(GameLaunchAnswer::ExportShaders {

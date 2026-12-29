@@ -2,45 +2,47 @@ use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_alife::AlifeSwitching;
 use xrf_game_config::ConfigFile;
-use xrf_game_contract::ItemType;
+use xrf_game_contract::{CreatureType, CreatureTypes, ItemType};
 use xrf_game_definition::{DefinitionChoice, DefinitionLoader};
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPart};
 use xrf_game_objects::{EntityName, ObjectVisual, Placement, PlacementKey};
+use xrf_game_simulation::CharacterPart;
 use xrf_game_weapons::{DefinedWeapon, WeaponDefinitions};
 use xrf_math::glam::Vec3;
 use xrf_text::EditDistance;
 
-use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
-use crate::spawn::game_spawn::GameSpawn;
+use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::placement::placement_definition::PlacementDefinition;
-use crate::spawn::placement::placement_report::PlacementReport;
 use crate::spawn::story_object::StoryObject;
 
-/// Objects that a tree's definitions place beside those of its spawns, by name.
+/// Objects that a tree's definitions place in the levels, by name.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PlacementDefinitions {
   placements: BTreeMap<String, PlacementDefinition>,
 }
 
 impl PlacementDefinitions {
-  /// Reads every placement of `loader`, of one of `entities` each, which `items` and `weapons` tell more of.
+  /// Reads every placement of `loader`, of one of `entities` each, which `items`, `weapons` and
+  /// `creatures` tell more of.
   pub(crate) fn read(
     loader: &mut DefinitionLoader,
     entities: &GameEntities,
     items: &ItemDefinitions,
     weapons: &WeaponDefinitions,
+    creatures: &CreatureTypes,
   ) -> Self {
     let placements: BTreeMap<String, PlacementDefinition> = loader.read();
     let mut story_ids: BTreeMap<&str, &str> = BTreeMap::new();
+    let mut smart_terrains: BTreeMap<&str, &str> = BTreeMap::new();
 
     for (name, placement) in &placements {
       if Self::split_name(name).is_none() {
         loader.push_definition_failure::<PlacementDefinition>(
           name,
-          "is not named by its level and one name of its own, as [placement.zaton.old_camp] is; that name is none of 'item', \
-           'ladder' and 'volume', which are parts of a placement",
+          "is not named by its level and one name of its own, as [placement.zaton.old_camp] is; that name is none of \
+           'character', 'item', 'ladder' and 'volume', which are parts of a placement",
         );
       }
 
@@ -56,8 +58,19 @@ impl PlacementDefinitions {
 
       let entity: EntityName = EntityName::new(placement.entity.get_name());
 
-      Self::check_entity(loader, name, placement, entities);
+      if entities.get_smart_terrains().contains(&entity)
+        && let Some((_, own_name)) = Self::split_name(name)
+        && let Some(other) = smart_terrains.insert(own_name, name)
+      {
+        loader.push_failure::<PlacementDefinition>(
+          name,
+          "entity",
+          format!("is a smart terrain, and so is [placement.{other}] of the same name, by which squads find one"),
+        );
+      }
+
       Self::check_item(loader, name, placement, items.get(&entity), weapons.get(&entity));
+      Self::check_character(loader, name, placement, creatures.get(&entity));
       Self::check_ladder(loader, name, placement, items.get(&entity).is_some());
       Self::check_switching(loader, name, placement);
       Self::check_visual(loader, name, placement);
@@ -68,37 +81,48 @@ impl PlacementDefinitions {
     Self { placements }
   }
 
-  /// Adds the placements to `spawn` and returns those that do not fit it, which it goes without.
-  pub fn place_in(&self, spawn: &mut GameSpawn) -> PlacementReport {
-    let mut report: PlacementReport = PlacementReport::default();
+  /// Places the objects in the levels of `graph`. Those on a level that it lacks are left out, with a line for the
+  /// level.
+  pub fn place(&self, graph: &WorldGraph) -> GamePlacements {
+    let levels: BTreeMap<String, &GraphLevel> = graph
+      .get_levels()
+      .iter()
+      .map(|level| (String::from(EntityName::new(&level.name).as_str()), level))
+      .collect();
+    let mut unknown_levels: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut placed: GamePlacements = GamePlacements::default();
 
     for (name, definition) in &self.placements {
-      let Some((level, own_name)) = Self::split_name(name) else {
+      let Some((level_name, own_name)) = Self::split_name(name) else {
         continue;
       };
-      let Some(level) = Self::find_level(&spawn.graph, level) else {
-        report
-          .left_out
-          .push(Self::describe_unknown_level(&spawn.graph, name, level));
+      let Some(level) = levels.get(level_name) else {
+        *unknown_levels.entry(level_name).or_default() += 1;
 
         continue;
       };
-      let placed: XrfResult<PlacementKey> =
+      let added: XrfResult<PlacementKey> =
         definition
-          .create_placement(own_name, level, &spawn.graph)
+          .create_placement(own_name, level, graph)
           .and_then(|placement: Placement| {
             let key: PlacementKey = placement.key.clone();
 
-            spawn.placements.add(placement).map(|()| key)
+            placed.placements.add(placement).map(|()| key)
           });
 
-      match placed {
-        Ok(key) => spawn.parts.add(&key, definition),
-        Err(error) => report.refused.push(format!("[placement.{name}] is refused: {error}")),
+      match added {
+        Ok(key) => placed.parts.add(&key, definition),
+        Err(error) => placed.left_out.push(format!("[placement.{name}] is left out: {error}")),
       }
     }
 
-    report
+    placed.left_out.extend(
+      unknown_levels
+        .into_iter()
+        .map(|(level, count)| Self::describe_unknown_level(graph, level, count)),
+    );
+
+    placed
   }
 
   /// Splits the `name` of a placement into its level's and its own; `None` when it is not of those two.
@@ -106,55 +130,13 @@ impl PlacementDefinitions {
     name.split_once('.').filter(|(_, own_name)| !own_name.contains('.'))
   }
 
-  /// Returns the level of `graph` whose name a definition spells `name`.
-  fn find_level<'a>(graph: &'a WorldGraph, name: &str) -> Option<&'a GraphLevel> {
-    graph
-      .get_levels()
-      .iter()
-      .find(|level| EntityName::new(&level.name).as_str() == name)
-  }
-
-  fn describe_unknown_level(graph: &WorldGraph, name: &str, level: &str) -> String {
+  /// Describes the `count` placements on `level`, which `graph` lacks.
+  fn describe_unknown_level(graph: &WorldGraph, level: &str, count: usize) -> String {
     let closest: String = EditDistance::find_closest(level, graph.get_levels().iter().map(|known| known.name.as_str()))
       .map(|closest| format!("; did you mean '{closest}'?"))
       .unwrap_or_default();
 
-    format!("[placement.{name}] is left out: the spawn has no level '{level}'{closest}")
-  }
-
-  /// Reports a placement of an entity that needs more than a definition gives, and of one that does nothing.
-  fn check_entity(loader: &mut DefinitionLoader, name: &str, placement: &PlacementDefinition, entities: &GameEntities) {
-    let Some(entity): Option<&EntityDefinition> = entities.get(&EntityName::new(placement.entity.get_name())) else {
-      return;
-    };
-    let refused: Option<&str> = if entity.creature.is_some() {
-      Some("a creature")
-    } else if entity.is_smart_terrain {
-      Some("a smart terrain")
-    } else {
-      None
-    };
-
-    if let Some(refused) = refused {
-      loader.push_failure::<PlacementDefinition>(
-        name,
-        "entity",
-        format!(
-          "'{}' is {refused}, and only a spawn places one",
-          placement.entity.get_name()
-        ),
-      );
-    } else if entity.item.is_none()
-      && !entity.is_inventory_box
-      && placement.visual.is_none()
-      && placement.ladder.is_none()
-      && placement.volume.as_ref().is_none_or(|volume| volume.shapes.is_empty())
-    {
-      loader.push_warning::<PlacementDefinition>(
-        name,
-        "places no item, box of items, model, ladder or volume, so its object does nothing",
-      );
-    }
+    format!("[placement.{level}.*] is left out, {count} in all: the world graph has no level '{level}'{closest}")
   }
 
   /// Reports what the `item` part tells that `item` and its `weapon` have no place for.
@@ -219,6 +201,27 @@ impl PlacementDefinitions {
           format!("has a '{}', which '{entity}' does not take", addon.get_name()),
         );
       }
+    }
+  }
+
+  /// Reports a character of what is no actor and no stalker, by its creature `type`.
+  fn check_character(
+    loader: &mut DefinitionLoader,
+    name: &str,
+    placement: &PlacementDefinition,
+    r#type: Option<CreatureType>,
+  ) {
+    if placement.character != CharacterPart::default()
+      && !matches!(r#type, Some(CreatureType::Actor | CreatureType::Stalker))
+    {
+      loader.push_failure::<PlacementDefinition>(
+        name,
+        "character",
+        format!(
+          "is for an actor or a stalker, which '{}' is not",
+          placement.entity.get_name()
+        ),
+      );
     }
   }
 

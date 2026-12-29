@@ -17,7 +17,4 @@ pub enum ObjectSwitching {
   /// Online while its members are, as a squad.
   #[state(tag = 3)]
   Group,
-  /// Never switches, as a graph point.
-  #[state(tag = 4)]
-  Never,
 }

@@ -40,8 +40,9 @@ impl GameRun {
       GameLaunchRun::ImportXrayDefinitions {
         tree,
         directory,
+        spawn,
         is_forced,
-      } => GameRunImportXrayDefinitions::run(tree, directory, *is_forced),
+      } => GameRunImportXrayDefinitions::run(tree, directory, spawn.as_deref(), *is_forced),
     }
   }
 

@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// Definition kind of the objects a new game has beside those of its spawn. A name is a placement key.
+/// Definition kind of the objects that a new game places in its levels. A name is a placement key.
 #[derive(Clone, Copy, Debug)]
 pub struct PlacementKind;
 

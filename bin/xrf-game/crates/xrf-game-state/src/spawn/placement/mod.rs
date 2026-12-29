@@ -1,6 +1,5 @@
-//! Objects that definitions place in the levels of a spawn, beside its own.
+//! Objects that definitions place in the levels.
 
 pub(crate) mod placement_definition;
 pub(crate) mod placement_definitions;
 pub(crate) mod placement_kind;
-pub(crate) mod placement_report;

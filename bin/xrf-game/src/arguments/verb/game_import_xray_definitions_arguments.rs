@@ -4,7 +4,8 @@ use clap::Args;
 
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 
-/// Arguments of `import-xray-definitions <directory>`: the directory written to, and the tree whose configs are read.
+/// Arguments of `import-xray-definitions <directory>`: the directory written to, and the tree
+/// whose configs and spawn are read.
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameImportXrayDefinitionsArguments {
   /// Directory for the definition files, such as the tree's `definitions`, which the game reads.
@@ -13,6 +14,10 @@ pub struct GameImportXrayDefinitionsArguments {
   /// Replaces existing definition files, including any edits made to them.
   #[arg(long)]
   pub force: bool,
+  /// Spawn whose objects are placed, needed when the tree has several: the name of a file in `spawns`, without its
+  /// extension.
+  #[arg(long, value_name = "NAME")]
+  pub spawn: Option<String>,
   /// The game tree.
   #[command(flatten)]
   pub tree: GameTreeArguments,

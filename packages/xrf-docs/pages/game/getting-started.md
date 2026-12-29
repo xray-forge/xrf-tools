@@ -20,7 +20,7 @@ Open the main menu and select **Start**:
 xrf-game --root C:\Games\xrf\gamedata
 ```
 
-Or go straight into a new game. `all` is the name of the spawn file, which places every object of the world:
+Or go straight into a new game. `all` is the name of the world to start in:
 
 ```powershell
 xrf-game start all --root C:\Games\xrf\gamedata

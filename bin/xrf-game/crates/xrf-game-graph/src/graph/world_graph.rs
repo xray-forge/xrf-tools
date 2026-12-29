@@ -18,6 +18,8 @@ use crate::graph::level_id::LevelId;
 pub struct WorldGraph {
   pub(super) levels: Vec<GraphLevel>,
   pub(super) vertices: Vec<GraphVertex>,
+  /// Vertices of each level in id order, by the level's index.
+  pub(super) level_vertices: Vec<Vec<GraphVertexId>>,
   /// Edges of every vertex, grouped by the vertex they leave in id order.
   pub(super) edges: Vec<GraphEdge>,
   /// End of each vertex's group in `edges`, which starts at the end of the one before.
@@ -247,6 +249,11 @@ impl WorldGraph {
 
   /// Iterates over the vertices on graph level `level` with their ids, in id order.
   fn list_on_level(&self, level: LevelId) -> impl Iterator<Item = (GraphVertexId, &GraphVertex)> {
-    self.iter_vertices().filter(move |(_, vertex)| vertex.level == level)
+    self
+      .level_vertices
+      .get(level.get_index())
+      .into_iter()
+      .flatten()
+      .filter_map(|id| Some((*id, self.get_vertex(*id)?)))
   }
 }

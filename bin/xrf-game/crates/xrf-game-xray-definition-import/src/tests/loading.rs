@@ -68,7 +68,8 @@ fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefin
 
 fn import(system: &str) -> (XrayDefinitionImport, GameDefinitions, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", system).expect("the configs");
-  let import: XrayDefinitionImport = XrayDefinitionImport::read(&config, &DialogPartners::default()).expect("imported");
+  let import: XrayDefinitionImport =
+    XrayDefinitionImport::read(&config, &DialogPartners::default(), None).expect("imported");
   let files: Vec<DefinitionSource> = import
     .files
     .iter()

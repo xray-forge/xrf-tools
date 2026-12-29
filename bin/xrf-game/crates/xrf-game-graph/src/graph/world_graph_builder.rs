@@ -91,6 +91,12 @@ impl WorldGraphBuilder {
       )));
     }
 
+    let mut level_vertices: Vec<Vec<GraphVertexId>> = vec![Vec::new(); levels.len()];
+
+    for (index, vertex) in (0..).zip(&vertices) {
+      level_vertices[vertex.level.get_index()].push(GraphVertexId::of_index(index));
+    }
+
     // The sort is stable, so a vertex's edges keep their order.
     edges.sort_by_key(|added| added.from);
 
@@ -111,6 +117,7 @@ impl WorldGraphBuilder {
       fingerprints: Self::list_fingerprints(&levels, &vertices, &edges),
       levels,
       vertices,
+      level_vertices,
       edges: edges.into_iter().map(|added| added.edge).collect(),
       edge_ends,
     })

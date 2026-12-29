@@ -1,5 +1,5 @@
-//! New game from the tree's spawn: the spawn read in one pass, the start built from it, and the ladders, custom data
-//! and supplies of its objects.
+//! New game from a tree's definitions and spawn: the objects that the definitions place, the start built from them, and
+//! their ladders, custom data and supplies.
 
 pub(crate) mod config;
 pub(crate) mod creature_definition;
@@ -9,6 +9,7 @@ pub(crate) mod game_creatures;
 pub(crate) mod game_custom_data;
 pub(crate) mod game_definitions;
 pub(crate) mod game_ladders;
+pub(crate) mod game_placements;
 pub(crate) mod game_spawn;
 pub(crate) mod game_spawn_start;
 pub(crate) mod game_start;

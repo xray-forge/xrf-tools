@@ -11335,6 +11335,8 @@ dependencies = [
 name = "xrf-game-xray-definition-import"
 version = "0.1.0"
 dependencies = [
+ "uuid",
+ "xray-chunk",
  "xray-spawn",
  "xrf-collections",
  "xrf-dialog",
@@ -11352,6 +11354,7 @@ dependencies = [
  "xrf-game-inventory",
  "xrf-game-navigation",
  "xrf-game-objects",
+ "xrf-game-simulation",
  "xrf-game-state",
  "xrf-game-weapons",
  "xrf-item",
@@ -11373,14 +11376,8 @@ dependencies = [
  "xray-spawn",
  "xrf-collections",
  "xrf-error",
- "xrf-game-config",
- "xrf-game-definition",
  "xrf-game-graph",
- "xrf-game-inventory",
- "xrf-game-movement",
- "xrf-game-objects",
  "xrf-game-state",
- "xrf-game-volumes",
  "xrf-math",
  "xrf-navigation-mesh",
 ]

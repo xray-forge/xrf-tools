@@ -1,8 +1,9 @@
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssue, ConfigSource, Severity};
-use xrf_game_state::{GameConfigCheck, GameDefinitions, PlacementReport};
+use xrf_game_state::{GameConfigCheck, GameDefinitions, GamePlacements, GameSpawnStart};
 use xrf_game_volumes::SpawnVolumes;
 use xrf_game_xray_definition_import::XraySectionCheck;
 use xrf_ltx::{LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
@@ -57,7 +58,7 @@ impl GameConfigsValidator {
         return Ok(Report::new(vec![
           Self::judge(Self::RESOLVE_CHECK, started.elapsed(), vec![refusal])?,
           Self::report_definitions(&definitions)?,
-          Self::report_volumes(files, &definitions.definitions)?,
+          Self::report_volumes(files, &definitions.definitions, None)?,
         ]));
       }
       Err(error) => return Err(error),
@@ -78,7 +79,7 @@ impl GameConfigsValidator {
 
     reports.extend(Self::report_checks(&configs, &checks)?);
     reports.push(Self::report_definitions(&definitions)?);
-    reports.push(Self::report_volumes(files, &definitions.definitions)?);
+    reports.push(Self::report_volumes(files, &definitions.definitions, Some(&configs))?);
 
     Ok(Report::new(reports))
   }
@@ -103,13 +104,21 @@ impl GameConfigsValidator {
     Self::judge(Self::DEFINITIONS_CHECK, definitions.elapsed, findings)
   }
 
-  /// Reports the volumes that rules and state machines name and a spawn of the tree lacks, and the placements of
-  /// `definitions` that do not fit it, as a start of that spawn does. The check is skipped, with a warning, for a tree
-  /// that has no spawn.
-  fn report_volumes(files: &GameFileSystem, definitions: &GameDefinitions) -> XrfResult<CheckReport> {
+  /// Reports the volumes that rules and state machines name and no placement has, the placements of `definitions` on a
+  /// level that a spawn lacks, and why a new game cannot start there. `configs` are `None` when they do not resolve,
+  /// and then no game does. The check is skipped, with a warning, for a tree that has no spawn.
+  ///
+  /// The placements are of one world. So a spawn that no new game starts in is only warned of when it is of another.
+  fn report_volumes(
+    files: &GameFileSystem,
+    definitions: &GameDefinitions,
+    configs: Option<&GameConfigs>,
+  ) -> XrfResult<CheckReport> {
     let started: Instant = Instant::now();
     let rule: RuleId = Self::create_rule(Self::VOLUMES_CHECK)?;
     let spawns: Vec<String> = files.list_spawns()?;
+    let played: BTreeSet<String> = definitions.new_games.list_spawns();
+    let is_only: bool = spawns.len() == 1;
     let mut findings: Vec<Finding> = Vec::new();
 
     if spawns.is_empty() {
@@ -131,15 +140,26 @@ impl GameConfigsValidator {
       let subject: Option<String> = Some(GameFileSystem::get_spawn_path(&name));
 
       match files.read_spawn(&name) {
-        Ok(mut spawn) => {
-          let PlacementReport { left_out, refused } = definitions.placements.place_in(&mut spawn);
-          let volumes: SpawnVolumes = SpawnVolumes::of_placements(&spawn.placements, &spawn.parts.volumes);
+        Ok(spawn) => {
+          let GamePlacements {
+            placements,
+            parts,
+            left_out,
+          } = definitions.placements.place(&spawn.graph);
+          let volumes: SpawnVolumes = SpawnVolumes::of_placements(&placements, &parts.volumes);
 
-          findings.extend(
-            refused
-              .into_iter()
-              .map(|issue| Finding::failure(rule.clone(), subject.clone(), issue)),
-          );
+          if let Some(configs) = configs
+            && let Err(refusal) = GameSpawnStart::of_spawn(&name, spawn, definitions, configs)
+          {
+            if !is_only && !played.contains(&name) {
+              findings.push(Finding::warning(rule.clone(), subject, refusal.to_string()));
+
+              continue;
+            }
+
+            findings.push(Finding::failure(rule.clone(), subject.clone(), refusal.to_string()));
+          }
+
           findings.extend(
             definitions
               .list_unknown_volumes(volumes.get_names())

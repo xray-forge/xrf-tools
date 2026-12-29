@@ -298,3 +298,18 @@ fn plays_another_actor_on_the_place_of_the_spawns_own_and_refuses_what_is_none()
 
   assert!(error.contains("system.ltx has no section of that name"), "{error}");
 }
+
+#[test]
+fn lists_the_spawns_that_new_games_start_in() {
+  let list = |text: &str| {
+    read_definitions(text)
+      .new_games
+      .list_spawns()
+      .into_iter()
+      .collect::<Vec<String>>()
+  };
+
+  assert_eq!(list(""), ["all"]);
+  assert_eq!(list("[new_game.arena]\nspawn = pit\n"), ["all", "pit"]);
+  assert_eq!(list("[new_game.default]\nspawn = pit\n"), ["pit"]);
+}

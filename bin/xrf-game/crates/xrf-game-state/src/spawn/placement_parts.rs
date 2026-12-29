@@ -1,7 +1,8 @@
 use xrf_collections::HashMap;
 use xrf_game_inventory::ItemPart;
 use xrf_game_movement::LadderPart;
-use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectTrader, ObjectVisual, PlacementKey};
+use xrf_game_objects::{ObjectVisual, PlacementKey};
+use xrf_game_simulation::CharacterPart;
 use xrf_game_volumes::VolumePart;
 
 use crate::spawn::placement::placement_definition::PlacementDefinition;
@@ -11,16 +12,12 @@ use crate::spawn::placement::placement_definition::PlacementDefinition;
 pub struct PlacementParts {
   pub volumes: HashMap<PlacementKey, VolumePart>,
   pub ladders: HashMap<PlacementKey, LadderPart>,
-  /// Models. An item without one has the model of its definition.
+  /// Models. An item without one has the model of its definition, and a creature that of its section.
   pub visuals: HashMap<PlacementKey, ObjectVisual>,
   /// How items differ from a new one of their definition.
   pub items: HashMap<PlacementKey, ItemPart>,
-  /// Inventory boxes.
-  pub boxes: HashMap<PlacementKey, ObjectBox>,
-  /// Creatures, the actor among them.
-  pub creatures: HashMap<PlacementKey, ObjectCreature>,
-  /// Creatures with a specific character, picked from the profile when none is named.
-  pub traders: HashMap<PlacementKey, ObjectTrader>,
+  /// Who actors and stalkers are, where their section does not say.
+  pub characters: HashMap<PlacementKey, CharacterPart>,
 }
 
 impl PlacementParts {
@@ -40,6 +37,10 @@ impl PlacementParts {
 
     if definition.item != ItemPart::default() {
       self.items.insert(key.clone(), definition.item.clone());
+    }
+
+    if definition.character != CharacterPart::default() {
+      self.characters.insert(key.clone(), definition.character.clone());
     }
   }
 }

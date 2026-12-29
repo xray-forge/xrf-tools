@@ -6,15 +6,16 @@ use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::ItemPart;
 use xrf_game_movement::LadderPart;
 use xrf_game_objects::{EntityName, ObjectSwitching, Placement, PlacementKey};
+use xrf_game_simulation::CharacterPart;
 use xrf_game_volumes::VolumeDefinition;
 use xrf_math::glam::Vec3;
 
 use crate::spawn::placement::placement_kind::PlacementKind;
 use crate::spawn::story_object::StoryObject;
 
-/// Object placed in a level, beside those of the spawn: an item, a box of items, a prop, a ladder or a volume. Its name
-/// is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game
-/// saved before goes on without it.
+/// Object placed in a level: a creature, an item, a box of items, a prop, a ladder, a volume or a smart terrain. Its
+/// name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game
+/// saved before goes on without it. The player is the one creature placed whose type is `actor`.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = PlacementKind)]
 pub struct PlacementDefinition {
@@ -26,17 +27,21 @@ pub struct PlacementDefinition {
   /// Turn about the axes: pitch, heading and bank. A positive heading turns to the left.
   #[field(default = "0, 0, 0", unit = "degrees")]
   pub rotation: Vec3,
-  /// Name that scripts know the object by. No other object of the spawn may have it.
+  /// Name that scripts know the object by. No other placement may have it.
   pub story_id: Option<String>,
   /// When A-Life has it online, in place of its entity's switching.
   pub switching: Option<AlifeSwitching>,
-  /// Model it is drawn with, under `meshes`. An item without one has the model of its definition.
+  /// Model it is drawn with, under `meshes`. An item without one has the model of its definition, and a
+  /// creature that of its section in `system.ltx`.
   pub visual: Option<String>,
   /// How the item it is differs from a new one.
   pub item: ItemPart,
+  /// Who the actor or stalker it is is, where its entity does not say.
+  pub character: CharacterPart,
   /// Ladder it is.
   pub ladder: Option<LadderPart>,
-  /// Lines of its own config, in place of its entity's custom data file, such as `"[logic]", "cfg = scripts\x.ltx"`.
+  /// Lines of its own config, in place of its entity's custom data file, such as `"[logic]", "cfg = scripts\x.ltx"`. A
+  /// section without a line, as `"[none]"`, keeps that file out.
   pub custom_data: Vec<String>,
   /// Volume the object has. Rules and state machines ask for it by the object's own name, without the level.
   pub volume: Option<VolumeDefinition>,
@@ -51,9 +56,8 @@ impl PlacementDefinition {
   pub(crate) fn create_placement(&self, name: &str, level: &GraphLevel, graph: &WorldGraph) -> XrfResult<Placement> {
     Ok(Placement {
       key: PlacementKey::new(Some(&level.name), name)?,
-      level: Some(level.id),
+      level: level.id,
       story_id: self.story_id.as_deref().and_then(StoryObject::create_story_id),
-      holder: None,
       entity: EntityName::new(self.entity.get_name()),
       name: String::from(name),
       position: self.position,

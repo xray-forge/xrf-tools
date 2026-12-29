@@ -82,7 +82,8 @@ impl GameDefinitions {
     let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &events, &state_machines);
 
     let new_games: NewGameDefinitions = NewGameDefinitions::read(loader, &creatures.types, &facts);
-    let placements: PlacementDefinitions = PlacementDefinitions::read(loader, &entities, &items, &weapons);
+    let placements: PlacementDefinitions =
+      PlacementDefinitions::read(loader, &entities, &items, &weapons, &creatures.types);
 
     state_machines.check_started(loader, &rules);
     EventChecks {
@@ -116,7 +117,7 @@ impl GameDefinitions {
   }
 
   /// Returns a line for each volume that a rule or a state machine names and that is not among `known`, the lowercase
-  /// names of the spawn's.
+  /// names of those placed.
   pub fn list_unknown_volumes(&self, known: &BTreeSet<String>) -> Vec<String> {
     let rules = Self::list_rule_conditions(&self.rules).map(|(name, condition)| (format!("rule.{name}"), condition));
     let state_machines = Self::list_transition_conditions(&self.state_machines)

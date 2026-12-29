@@ -327,10 +327,20 @@ fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of
     }
   );
   assert_eq!(
-    run(&["xrf-game", "import-xray-definitions", "out", "--force", "--root", "r"]),
+    run(&[
+      "xrf-game",
+      "import-xray-definitions",
+      "out",
+      "--spawn",
+      "all",
+      "--force",
+      "--root",
+      "r"
+    ]),
     GameLaunchRun::ImportXrayDefinitions {
       tree: tree(Some("r")),
       directory: PathBuf::from("out"),
+      spawn: Some(String::from("all")),
       is_forced: true,
     }
   );

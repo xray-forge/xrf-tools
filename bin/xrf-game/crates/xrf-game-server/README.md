@@ -80,8 +80,8 @@ A `GameLoadRequest` asks for a new game by its `NewGameOptions`, for the game a 
 tree's definitions are read, `GameSessionRequest::resolve` settles it. A save starts as a new game of its spawn, seed
 and player's entity, and its body then replaces the rest. The load opens the session on the run's host in two calls:
 
-1. `GameSpawnStart::of_spawn` creates the objects of the spawn read by `GameFileSystem::read_spawn`, with the host's
-   definitions, and `set_actor` the player when the game chooses one.
+1. `GameSpawnStart::of_spawn` creates the objects that the host's definitions place in the spawn read by
+   `GameFileSystem::read_spawn`, and `set_actor` the player when the game chooses one.
 2. `GameSessionOpening::open` with the settled request, host, spawn start and build, on a `GameSessionReadContext` (the
    read pool and the stage observer).
 

@@ -196,14 +196,13 @@ fn tells_every_variant_of_a_kind_apart() {
     ObjectSwitching::AlwaysOnline,
     ObjectSwitching::AlwaysOffline,
     ObjectSwitching::Group,
-    ObjectSwitching::Never,
   ]
   .iter()
   .map(StateHasher::hash_of)
   .collect();
 
   assert_eq!(schedules.len(), 3);
-  assert_eq!(switching.len(), 5);
+  assert_eq!(switching.len(), 4);
 }
 
 #[test]

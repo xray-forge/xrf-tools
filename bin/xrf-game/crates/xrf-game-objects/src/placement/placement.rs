@@ -10,20 +10,18 @@ use crate::record::object_switching::ObjectSwitching;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Placement {
   pub key: PlacementKey,
-  /// Level it stands on; `None` off the graph.
-  pub level: Option<LevelId>,
+  /// Level it stands on.
+  pub level: LevelId,
   /// Name that scripts know the object by.
   pub story_id: Option<StoryId>,
-  /// Placement of the object that holds it.
-  pub holder: Option<PlacementKey>,
   /// Entity the object is made from.
   pub entity: EntityName,
-  /// Name given by the level, as written there.
+  /// Name of its own, without the level.
   pub name: String,
   pub position: Vec3,
   /// Angles about the axes, in radians.
   pub direction: Vec3,
-  /// Game graph vertex; `None` off the graph.
+  /// Game graph vertex; `None` on a level without any.
   pub game_vertex: Option<GraphVertexId>,
   /// Online and offline switching in place of its entity's; `None` keeps that.
   pub switching: Option<ObjectSwitching>,

@@ -90,9 +90,9 @@ impl GameStartCommand {
 
 impl CommandDeclaration for GameStartCommand {
   const NAME: &'static str = "start";
-  const ABOUT: &'static str = "starts a new game, on the level of its spawn's actor. It stops any running game. A \
+  const ABOUT: &'static str = "starts a new game, on the level its actor is placed on. It stops any running game. A \
     spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's \
-    definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the spawn's own actor";
+    definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the actor placed there";
 
   type Availability = Release;
   type Arguments = GameStartArguments;

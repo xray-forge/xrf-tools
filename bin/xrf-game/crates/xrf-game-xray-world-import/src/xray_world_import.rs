@@ -10,12 +10,9 @@ use xrf_game_graph::{
   GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphVertex, GraphVertexId, LevelId,
   WorldGraph, WorldGraphBuilder,
 };
-use xrf_game_objects::Placements;
-use xrf_game_state::{GameSpawn, PlacementParts};
+use xrf_game_state::GameSpawn;
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_navigation_mesh::{WalkableCell, WalkableHeightfield};
-
-use crate::placement_import::PlacementImport;
 
 /// Reader of X-Ray's world files into the game's own model.
 pub struct XrayWorldImport;
@@ -25,26 +22,19 @@ impl XrayWorldImport {
   /// when the same map gives other cells.
   pub const AI_MAP_REVISION: u32 = 1;
 
-  /// Reads a spawn file: its placements and their parts, without the objects that do not read, its graph and its
-  /// patrols.
+  /// Reads the world graph and the patrols of a spawn file. Its objects are imported once, as definitions.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file's chunks do not read, or its placements, graph or patrols contradict themselves.
+  /// Returns an error when the file's chunks do not read, or its graph or patrols contradict themselves.
   pub fn read_spawn(bytes: Vec<u8>) -> XrfResult<GameSpawn> {
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
-
-    let graph: WorldGraph = Self::create_graph(&SpawnFile::read_graphs_from_chunks(&chunks)?)?;
-    let (placements, parts): (Placements, PlacementParts) =
-      PlacementImport::create_placements(SpawnFile::read_objects_from_chunks(&chunks)?, &graph)?;
 
     Ok(GameSpawn {
       guid: ChunkReader::find_required_by_id(&chunks, SpawnHeaderChunk::CHUNK_ID)?
         .read_xr::<SpawnHeaderChunk>()?
         .guid,
-      placements,
-      parts,
-      graph,
+      graph: Self::create_graph(&SpawnFile::read_graphs_from_chunks(&chunks)?)?,
       patrols: Self::create_patrols(
         &ChunkReader::find_required_by_id(&chunks, SpawnPatrolsChunk::CHUNK_ID)?.read_xr::<SpawnPatrolsChunk>()?,
       )?,

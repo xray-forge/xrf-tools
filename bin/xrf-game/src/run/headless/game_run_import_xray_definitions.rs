@@ -1,7 +1,7 @@
-use std::io::{self, Write};
+use std::io::{self, StdoutLock, Write};
 use std::path::Path;
 
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
 use xrf_game_server::GameFileSystem;
 use xrf_game_xray_definition_import::XrayDefinitionImport;
@@ -9,29 +9,73 @@ use xrf_game_xray_definition_import::XrayDefinitionImport;
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
 
-/// Import of a tree's definitions from its X-Ray configs, with no game (`import-xray-definitions`).
+/// Import of a tree's definitions from its X-Ray configs and spawn, with no game (`import-xray-definitions`).
 pub(crate) struct GameRunImportXrayDefinitions;
 
 impl GameRunImportXrayDefinitions {
-  /// Writes the definitions of `tree` under `directory`, over existing files when `is_forced`. Standard output lists
-  /// the files written, the config values that definitions cannot hold, and the issues the game finds in the files.
+  /// Writes the definitions of `tree` under `directory`, over existing files when `is_forced`, with the objects of its
+  /// spawn `spawn`, or of its only one without a name. Standard output lists the files written, what definitions cannot
+  /// hold, and the issues the game finds in the files.
   ///
   /// The exit is [`GameExit::INVALID_CONFIGS_CODE`] when the game would refuse the written files.
   ///
   /// # Errors
   ///
-  /// Returns an error, with nothing written, when the tree does not mount, its configs do not resolve, a value is one
-  /// the game does not take, or a file exists without `is_forced`; and when a file or the output cannot be written.
-  pub(crate) fn run(tree: &GameTreeOptions, directory: &Path, is_forced: bool) -> XrfResult<GameExit> {
+  /// Returns an error, with nothing written, when the tree does not mount, its configs do not resolve, the spawn is
+  /// missing or one of several, a value is one the game does not take, or a file exists without `is_forced`; and when a
+  /// file or the output cannot be written.
+  pub(crate) fn run(
+    tree: &GameTreeOptions,
+    directory: &Path,
+    spawn: Option<&str>,
+    is_forced: bool,
+  ) -> XrfResult<GameExit> {
     let files: GameFileSystem = GameFileSystem::mount(&tree.read_root()?)?;
-    let import: XrayDefinitionImport =
-      XrayDefinitionImport::read_tree(&files.search()?, files.open_configs()?.get_system())?;
+    let spawn: Option<String> = match spawn {
+      Some(name) => Some(String::from(name)),
+      None => Self::find_spawn(files.list_spawns()?)?,
+    };
+    let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(
+      &files.search()?,
+      files.open_configs()?.get_system(),
+      spawn.as_deref().map(|name| files.read_spawn_file(name)).transpose()?,
+    )?;
 
     import.write(directory, is_forced)?;
 
-    Self::write_report(&import, directory, &mut io::stdout().lock())?;
+    let mut output: StdoutLock<'_> = io::stdout().lock();
+
+    if spawn.is_none() {
+      writeln!(output, "The tree has no spawn, so no object is placed")?;
+    }
+
+    Self::write_report(&import, directory, &mut output)?;
+
+    for other in import.list_other_placements(directory)? {
+      writeln!(
+        output,
+        "Left {} as it was, whose objects are placed too",
+        directory.join(other).display()
+      )?;
+    }
 
     Ok(Self::judge(&import))
+  }
+
+  /// Returns the only one of `spawns`; `None` without any.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the spawns when there are several.
+  pub(crate) fn find_spawn(mut spawns: Vec<String>) -> XrfResult<Option<String>> {
+    if spawns.len() > 1 {
+      return Err(XrfError::invalid(format!(
+        "the tree has several spawns, so '--spawn' must name the one to place objects from: {}",
+        spawns.join(", ")
+      )));
+    }
+
+    Ok(spawns.pop())
   }
 
   /// Returns the exit of `import`, whose files are written: success unless the game would refuse them.

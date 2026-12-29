@@ -1,4 +1,4 @@
-//! Volumes of each level, as the spawn places them.
+//! Volumes of each level, as its placements have them.
 
 pub(crate) mod level_volume;
 pub(crate) mod level_volumes;

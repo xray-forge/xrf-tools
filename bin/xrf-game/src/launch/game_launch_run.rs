@@ -27,12 +27,14 @@ pub enum GameLaunchRun {
     /// Whether the report is printed as JSON instead of lines.
     is_json: bool,
   },
-  /// Definition files written from the tree's configs with no game (`import-xray-definitions`).
+  /// Definition files written from the tree's configs and spawn with no game (`import-xray-definitions`).
   ImportXrayDefinitions {
-    /// Tree whose configs are read.
+    /// Tree whose configs and spawn are read.
     tree: GameTreeOptions,
     /// Directory written to.
     directory: PathBuf,
+    /// Name of the spawn whose objects are placed; `None` for the tree's only one.
+    spawn: Option<String>,
     /// Whether existing files are replaced.
     is_forced: bool,
   },

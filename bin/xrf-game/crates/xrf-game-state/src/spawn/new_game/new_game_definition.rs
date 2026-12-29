@@ -15,7 +15,7 @@ pub struct NewGameDefinition {
   pub spawn: Option<String>,
   /// Difficulty, `stalker` without one.
   pub difficulty: Option<Difficulty>,
-  /// Entity the player plays, a creature of the type `actor`, in place of the spawn's own. `system.ltx` needs its
+  /// Entity the player plays, a creature of the type `actor`, in place of the one placed. `system.ltx` needs its
   /// section, as `[actor]` is, for its visual, character, movement and condition.
   pub actor: Option<DefinitionReference<EntityKind>>,
   /// Items the player starts with, in place of its entity's own loadout.

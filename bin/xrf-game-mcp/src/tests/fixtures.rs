@@ -167,7 +167,7 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
       {
         "name": "spawn",
         "help": "Name of the spawn to start from, such as `all` for `spawns\\all.spawn`. The game starts on the level \
-          of the spawn's actor. Without one, it is the new game's own, `all` by default",
+          that the actor is placed on. Without one, it is the new game's own, `all` by default",
         "value_name": "SPAWN",
         "possible_values": [],
         "default": null,

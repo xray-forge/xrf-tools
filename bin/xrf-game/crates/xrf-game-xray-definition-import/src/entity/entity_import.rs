@@ -1,15 +1,14 @@
-use xray_spawn::{AlifeClass, ClsId};
+use xray_spawn::AlifeClass;
 use xrf_collections::BTreeMap;
 use xrf_game_alife::{AlifeScheduleRule, AlifeSwitching};
-use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionChoice, DefinitionWriter, WrittenDefinition};
 use xrf_game_state::EntityDefinition;
 use xrf_ltx::Section;
 
 use crate::entity::entity_file::EntityFile;
+use crate::entity::entity_section::EntitySection;
+use crate::entity::entity_sections::EntitySections;
 use crate::entity::imported_references::ImportedReferences;
-use crate::import::config_reader::ConfigReader;
-use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 
 /// Import of what a section's objects are: the definitions written for it, and what X-Ray's class and two of its keys
@@ -17,42 +16,26 @@ use crate::import::definition_text::DefinitionText;
 pub(crate) struct EntityImport;
 
 impl EntityImport {
-  /// Reads the entity of every section of `config` whose class makes an object, into one file for each group of
-  /// classes. Each names the definitions that `references` has for it. A section that takes the name of one of another
-  /// group is noted.
-  pub(crate) fn read_all(
-    config: &ConfigReader<'_>,
-    references: &ImportedReferences,
-    notes: &mut Vec<DefinitionImportNote>,
-  ) -> Vec<DefinitionText> {
+  /// Reads the entity of each of `sections`, into one file for each group of classes. Each names the definitions that
+  /// `references` has for it.
+  pub(crate) fn read_all(sections: &EntitySections<'_>, references: &ImportedReferences) -> Vec<DefinitionText> {
     let mut texts: BTreeMap<EntityFile, DefinitionText> = BTreeMap::new();
-    let mut written: BTreeMap<String, (&str, EntityFile)> = BTreeMap::new();
 
-    // The sections are not opened, so keys of zones and props that nothing reads are not noted one by one.
-    for (section_name, section) in config.get_system() {
-      let Some(class) = Self::read_class(section) else {
-        continue;
-      };
-      let file: EntityFile = EntityFile::of_class(&class);
-      let name: String = SectionNames::get_name(section_name).into_owned();
-
-      if let Some((first, first_file)) = written.get(&name) {
-        // The imports of items and creatures note those of their own.
-        if *first_file != file || !matches!(file, EntityFile::Creatures | EntityFile::Items) {
-          notes.push(DefinitionImportNote::of_section(
-            section_name,
-            &format!("takes the same name as [{first}], so its objects are of that entity"),
-          ));
-        }
-
-        continue;
-      }
+    for EntitySection {
+      definition_name,
+      section,
+      class,
+    } in sections.iter()
+    {
+      let file: EntityFile = EntityFile::of_class(class);
 
       texts
         .entry(file)
         .or_insert_with(|| DefinitionText::new(file.get_path()))
-        .push(&name, &Self::read(&class, section, references.get(&name)));
-      written.insert(name, (section_name, file));
+        .push(
+          definition_name,
+          &Self::read(class, section, references.get(definition_name)),
+        );
     }
 
     texts.into_values().collect()
@@ -73,13 +56,6 @@ impl EntityImport {
         | AlifeClass::CseAlifeObjectProjector
         | AlifeClass::CseAlifeInventoryBox
     )
-  }
-
-  /// Returns the class of `section`; `None` without one or for one that makes no object in A-Life.
-  fn read_class(section: &Section) -> Option<AlifeClass> {
-    let class: AlifeClass = AlifeClass::from_cls_id(&ClsId::from_class_name(section.get("class")?.trim())?);
-
-    (!matches!(class, AlifeClass::Unknown | AlifeClass::CseAlifeTrader)).then_some(class)
   }
 
   /// Reads the entity of `class` from `section`, naming the definitions of `references` by field.
@@ -110,7 +86,7 @@ impl EntityImport {
 
   /// Returns the switching of `class`, whose objects may otherwise go online and offline
   /// (`CSE_ALifeObject::can_switch_offline` and its overrides).
-  const fn read_switching(class: &AlifeClass) -> AlifeSwitching {
+  pub(crate) const fn read_switching(class: &AlifeClass) -> AlifeSwitching {
     match class {
       AlifeClass::SimSquadScripted => AlifeSwitching::Group,
       AlifeClass::CseAlifeSpaceRestrictor

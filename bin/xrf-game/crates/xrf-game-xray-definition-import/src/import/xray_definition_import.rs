@@ -1,6 +1,7 @@
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 
-use xray_spawn::AlifeClass;
+use xray_spawn::{AlifeClass, SpawnPlacedObjects};
 use xrf_dialog::DialogPartners;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
@@ -12,6 +13,7 @@ use xrf_vfs::XraySearch;
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
 use crate::entity::entity_import::EntityImport;
+use crate::entity::entity_sections::EntitySections;
 use crate::entity::imported_references::ImportedReferences;
 use crate::fact::info_portion_import::InfoPortionImport;
 use crate::import::config_reader::ConfigReader;
@@ -20,11 +22,13 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_sections::ObjectSections;
 use crate::item::item_import::ItemImport;
+use crate::placement::placement_import::PlacementImport;
 use crate::weapon::ammo_import::AmmoImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
 
-/// Definition files made from a tree's X-Ray configs, with notes on the parts left out and the game's own issues.
+/// Definition files made from a tree's X-Ray configs and spawn, with notes on the parts left out and the game's own
+/// issues.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct XrayDefinitionImport {
   pub files: Vec<DefinitionImportFile>,
@@ -34,22 +38,31 @@ pub struct XrayDefinitionImport {
 }
 
 impl XrayDefinitionImport {
-  /// Reads the definitions of the tree of `search`, whose resolved `system.ltx` is `system`. A kind without definitions
-  /// gives no file.
+  /// Reads the definitions of the tree of `search`, whose resolved `system.ltx` is `system`, and the placements of the
+  /// spawn file `spawn`; `None` places nothing. A kind without definitions gives no file.
   ///
   /// # Errors
   ///
   /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
-  pub fn read_tree(search: &XraySearch, system: &ConfigFile) -> XrfResult<Self> {
-    Self::read(system, &InfoPortionImport::read_listed(search, system.get_ltx()))
+  pub fn read_tree(search: &XraySearch, system: &ConfigFile, spawn: Option<Vec<u8>>) -> XrfResult<Self> {
+    Self::read(
+      system,
+      &InfoPortionImport::read_listed(search, system.get_ltx()),
+      spawn.map(PlacementImport::read_spawn).transpose()?,
+    )
   }
 
-  /// Reads the definitions of `config` and of the info portions of `partners`, as [`Self::read_tree`] does.
+  /// Reads the definitions of `config`, of the info portions of `partners` and of the objects `placed`, as
+  /// [`Self::read_tree`] does.
   ///
   /// # Errors
   ///
   /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
-  pub(crate) fn read(config: &ConfigFile, partners: &DialogPartners) -> XrfResult<Self> {
+  pub(crate) fn read(
+    config: &ConfigFile,
+    partners: &DialogPartners,
+    placed: Option<SpawnPlacedObjects>,
+  ) -> XrfResult<Self> {
     let reader: ConfigReader<'_> = ConfigReader::new(config.get_ltx());
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let mut references: ImportedReferences = ImportedReferences::default();
@@ -62,10 +75,17 @@ impl XrayDefinitionImport {
 
     texts.extend([armor, ammo, firearms, huds]);
     texts.extend(CreatureImport::read_all(&reader, &mut references, &mut notes));
-    texts.extend(EntityImport::read_all(&reader, &references, &mut notes));
+
+    let entities: EntitySections<'_> = EntitySections::read(&reader, &mut notes);
+
+    texts.extend(EntityImport::read_all(&entities, &references));
     notes.extend(reader.take_malformed());
     notes.extend(reader.list_unread());
     texts.push(InfoPortionImport::read_all(partners, &mut notes));
+
+    if let Some(placed) = placed {
+      texts.extend(PlacementImport::read_all(placed, &entities, &mut notes));
+    }
 
     let issues: Vec<&str> = texts
       .iter()
@@ -75,7 +95,7 @@ impl XrayDefinitionImport {
 
     if !issues.is_empty() {
       return Err(XrfError::invalid(format!(
-        "the configs give what the game does not take:\n{}",
+        "the tree gives what the game does not take:\n{}",
         issues.join("\n")
       )));
     }
@@ -112,6 +132,36 @@ impl XrayDefinitionImport {
 
     GameDefinitions::read(&mut loader, Some(system));
     loader.finish()
+  }
+
+  /// Lists the files of placements under `directory`, a tree's `definitions`, that this import does not write, such as
+  /// those of another spawn's levels or written by hand. The game reads them too.
+  ///
+  /// # Errors
+  ///
+  /// Returns an IO error when the directory of placements does not read.
+  pub fn list_other_placements(&self, directory: &Path) -> XrfResult<Vec<String>> {
+    let placements: PathBuf = directory.join(PlacementImport::DIRECTORY);
+
+    if !placements.is_dir() {
+      return Ok(Vec::new());
+    }
+
+    let mut others: Vec<String> = Vec::new();
+
+    for entry in fs::read_dir(placements)? {
+      let name: PathBuf = PathBuf::from(entry?.file_name());
+      let path: String = format!("{}/{}", PlacementImport::DIRECTORY, name.display());
+
+      if name.extension().is_some_and(|extension| extension == "ltx") && self.files.iter().all(|file| file.path != path)
+      {
+        others.push(path);
+      }
+    }
+
+    others.sort();
+
+    Ok(others)
   }
 
   /// Writes every file under `directory`, a tree's `definitions`.

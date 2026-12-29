@@ -56,7 +56,7 @@ fn warns_only_of_a_trader_once_the_configs_are_imported() {
      [owl]\nclass = AI_TRD_S\n[tables]\nclass =\n[rocket]\nclass = NOTHING\n",
   )
   .expect("the configs");
-  let imported: String = XrayDefinitionImport::read(&system, &DialogPartners::default())
+  let imported: String = XrayDefinitionImport::read(&system, &DialogPartners::default(), None)
     .expect("the import reads")
     .files
     .into_iter()

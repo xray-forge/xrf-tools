@@ -116,6 +116,7 @@ fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
   let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
     &DialogPartners::default(),
+    None,
   )
   .expect("imported");
   let firearms: String = text(&import, "weapons/firearms.ltx");

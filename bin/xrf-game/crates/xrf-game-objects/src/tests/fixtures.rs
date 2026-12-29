@@ -53,9 +53,8 @@ pub(crate) fn record() -> ObjectRecord {
 pub(crate) fn placement(name: &str) -> Placement {
   Placement {
     key: PlacementKey::new(Some("zaton"), name).expect("a name"),
-    level: Some(*LEVEL),
+    level: *LEVEL,
     story_id: None,
-    holder: None,
     entity: EntityName::new("space_restrictor"),
     name: String::from(name),
     position: Vec3::new(1.0, 2.0, 3.0),

@@ -105,18 +105,17 @@ fn goes_online_within_135_metres_and_offline_beyond_165_keeping_either_state_bet
 }
 
 #[test]
-fn keeps_restrictors_online_and_unswitchable_objects_offline_wherever_they_stand() {
+fn keeps_restrictors_online_and_objects_held_offline_so_wherever_they_stand() {
   let mut objects: ObjectRegistry = registry(vec![
     object(5_000.0, ObjectSwitching::AlwaysOnline),
     object(1.0, ObjectSwitching::AlwaysOffline),
-    object(1.0, ObjectSwitching::Never),
     object(1.0, ObjectSwitching::Group),
   ]);
 
   sweep(&mut objects, 0.0);
 
   assert!(objects.is_online(id(0)));
-  assert!(!objects.is_online(id(1)) && !objects.is_online(id(2)) && !objects.is_online(id(3)));
+  assert!(!objects.is_online(id(1)) && !objects.is_online(id(2)));
 }
 
 #[test]

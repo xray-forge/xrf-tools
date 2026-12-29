@@ -16,18 +16,18 @@ pub struct GameLadders {
 }
 
 impl GameLadders {
-  /// Places the ladder in `parts` of each of `placements` on a graph level, by its position and its angles (`setXYZ`).
+  /// Places the ladder in `parts` of each of `placements`, by its position and its angles (`setXYZ`).
   pub(crate) fn of_placements(placements: &Placements, parts: &HashMap<PlacementKey, LadderPart>) -> Self {
     let mut levels: BTreeMap<LevelId, Vec<MovementLadder>> = BTreeMap::new();
 
     for placement in placements.iter() {
-      let (Some(level), Some(part)) = (placement.level, parts.get(&placement.key)) else {
+      let Some(part) = parts.get(&placement.key) else {
         continue;
       };
       let rotation: Affine3d = Affine3d::from_xyz(&Vector3d::from(placement.direction));
       let vector = |vector: &Vector3d| Vec3::new(vector.x, vector.y, vector.z);
 
-      levels.entry(level).or_default().push(MovementLadder::new(
+      levels.entry(placement.level).or_default().push(MovementLadder::new(
         placement.key.clone(),
         placement.position,
         Mat3::from_cols(

@@ -17,7 +17,7 @@ use xrf_game_graph::{GamePatrols, LevelId, WorldGraph};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{Inventory, InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions, SupplyList};
 use xrf_game_navigation::LocomotionSettings;
-use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, Placements};
 use xrf_game_script::{EventDefinitions, RuleDefinitions, ScriptModule, StateMachineDefinitions};
 use xrf_game_simulation::{
   SimulationCharacters, SimulationConfig, SimulationConfigParts, SimulationStart, SimulationStartReport, SmartSpawn,
@@ -35,6 +35,7 @@ use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_ladders::GameLadders;
+use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::game_spawn::GameSpawn;
 use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
@@ -125,13 +126,15 @@ impl GameStart {
   /// not take its first value.
   pub fn read(parts: GameStartParts<'_>) -> XrfResult<Self> {
     let GameStartParts {
-      spawn: GameSpawnStart {
-        spawn,
-        mut objects,
-        player,
-        level,
-        ..
-      },
+      spawn:
+        GameSpawnStart {
+          spawn: GameSpawn { graph, patrols, .. },
+          placed: GamePlacements { placements, parts, .. },
+          mut objects,
+          player,
+          level,
+          ..
+        },
       configs,
       definitions,
       characters:
@@ -212,8 +215,8 @@ impl GameStart {
       clock.factor
     );
 
-    let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_placements(&spawn.placements, &spawn.parts.ladders));
-    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_placements(&spawn.placements, &spawn.parts.volumes));
+    let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_placements(&placements, &parts.ladders));
+    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_placements(&placements, &parts.volumes));
 
     ConfigIssueLog {
       target: module_path!(),
@@ -221,15 +224,8 @@ impl GameStart {
     }
     .warn(definitions.list_unknown_volumes(volumes.get_names()).iter());
 
-    let mut custom_data: GameCustomData =
-      GameCustomData::of_placements(&spawn.placements, &definitions.entities, configs);
-    let simulation: SimulationConfig = Self::read_simulation(configs, definitions, &spawn);
-    let GameSpawn {
-      placements,
-      graph,
-      patrols,
-      ..
-    } = spawn;
+    let mut custom_data: GameCustomData = GameCustomData::of_placements(&placements, &definitions.entities, configs);
+    let simulation: SimulationConfig = Self::read_simulation(configs, definitions, &graph, &placements);
 
     // Nothing reads the placements after the simulation configs, so they are dropped before the start squads are
     // created.
@@ -428,19 +424,19 @@ impl GameStart {
 
   /// Reads the simulation configs for the levels and smart terrains of `spawn`, with conditions over the facts of
   /// `definitions`, logging their counts and issues.
-  fn read_simulation(configs: &dyn ConfigSource, definitions: &GameDefinitions, spawn: &GameSpawn) -> SimulationConfig {
+  fn read_simulation(
+    configs: &dyn ConfigSource,
+    definitions: &GameDefinitions,
+    graph: &WorldGraph,
+    placements: &Placements,
+  ) -> SimulationConfig {
     let started: Instant = Instant::now();
-    let levels: Vec<String> = spawn
-      .graph
-      .get_levels()
-      .iter()
-      .map(|level| level.name.clone())
-      .collect();
+    let levels: Vec<String> = graph.get_levels().iter().map(|level| level.name.clone()).collect();
     let simulation: SimulationConfig = SimulationConfig::read(SimulationConfigParts {
       configs,
       facts: &definitions.facts,
       levels: &levels,
-      smarts: &SmartSpawn::of_placements(&spawn.placements, definitions.entities.get_smart_terrains()),
+      smarts: &SmartSpawn::of_placements(placements, definitions.entities.get_smart_terrains()),
     });
 
     log::info!(

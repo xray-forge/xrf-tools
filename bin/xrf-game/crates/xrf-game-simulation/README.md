@@ -69,8 +69,8 @@ Not implemented yet: member names, team and squad numbers, and smart population 
 ## Characters
 
 `SimulationCharacters::pick` gives a trader its specific character, as X-Ray does for new objects: first the spawned
-traders in id order (`pick_all`), then each stalker squad member as the start creates it. Characters named in the spawn
-are kept.
+traders in id order (`pick_all`), then each stalker squad member as the start creates it. A placement's `CharacterPart`
+may name the character, which is kept, or the profile, rank and reputation.
 
 The pick is the `simulation.choose_character` modifier hook. Its default, `CharacterHooks::choose`, follows X-Ray:
 

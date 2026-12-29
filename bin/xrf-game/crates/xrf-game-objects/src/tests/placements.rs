@@ -49,22 +49,20 @@ fn refuses_two_placements_of_one_key_or_story_id_and_names_both() {
 }
 
 #[test]
-fn makes_a_new_games_objects_in_the_order_of_their_keys_each_with_its_names_and_holder() {
+fn makes_a_new_games_objects_in_the_order_of_their_keys_each_with_its_names() {
   let mut placements: Placements = Placements::default();
-  let held: Placement = Placement {
-    holder: Some(PlacementKey::new(Some("zaton"), "safe").expect("a name")),
+  let named: Placement = Placement {
     story_id: Some(StoryId::new("medal")),
     ..placement("medal")
   };
 
   placements.add(placement("safe")).expect("the safe");
-  placements.add(held).expect("the medal");
+  placements.add(named).expect("the medal");
 
   let registry: ObjectRegistry = ObjectRegistry::of_placements(&placements);
-  let [medal, safe]: [ObjectId; 2] = [0, 1].map(ObjectId::of_index);
+  let medal: ObjectId = ObjectId::of_index(0);
 
   assert_eq!(registry.find_by_placement("zaton.medal"), Some(medal));
   assert_eq!(registry.find_by_story_id("medal"), Some(medal));
-  assert_eq!(registry.get_parent(medal), Some(safe));
   assert_eq!(registry.count_on_level(*LEVEL), 2);
 }

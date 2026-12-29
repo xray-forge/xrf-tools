@@ -71,7 +71,6 @@ impl GameInspectObject {
       ObjectSwitching::AlwaysOnline => "never: always online",
       ObjectSwitching::AlwaysOffline => "never: always offline",
       ObjectSwitching::Group => "with its members, as a squad",
-      ObjectSwitching::Never => "never: no object that switches",
     };
 
     vec![

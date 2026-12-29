@@ -13,8 +13,8 @@ use crate::arguments::game_window_arguments::GameWindowArguments;
 /// (`GameLaunchPlan::read`). A difficulty may therefore follow the spawn without a seed (`start all veteran`).
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameStartArguments {
-  /// Name of the spawn to start from, such as `all` for `spawns\all.spawn`. The game starts on the level of the spawn's
-  /// actor. Without one, it is the new game's own, `all` by default.
+  /// Name of the spawn to start from, such as `all` for `spawns\all.spawn`. The game starts on the level that the
+  /// actor is placed on. Without one, it is the new game's own, `all` by default.
   #[arg(value_name = "SPAWN")]
   pub spawn: Option<String>,
   /// Simulation seed. The same seed starts the same game; without one, a new seed is made and logged.
@@ -30,7 +30,7 @@ pub struct GameStartArguments {
   /// Definition of the new game, which gives what the command line leaves out; the one named `default` without it.
   #[arg(long, value_name = "NEW_GAME")]
   pub game: Option<String>,
-  /// Entity to play, a creature of the type actor, in place of the spawn's own.
+  /// Entity to play, a creature of the type actor, in place of the one placed.
   #[arg(long, value_name = "ACTOR")]
   pub actor: Option<String>,
   /// Loadout the player starts with, by the name of its definition, in place of its entity's own.

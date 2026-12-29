@@ -5,6 +5,7 @@ use xrf_game_config::{ConfigIssue, ConfigIssues, ConfigSource, SectionNames, Sev
 use xrf_game_contract::EntityReferences;
 use xrf_game_definition::{DefinitionKind, DefinitionLoader, DefinitionReference};
 use xrf_game_objects::{EntityName, ObjectBox, ObjectId, ObjectRegistry, ObjectSwitching};
+use xrf_game_simulation::SimulationCreature;
 
 use crate::spawn::entity::entity_definition::EntityDefinition;
 
@@ -97,6 +98,14 @@ impl GameEntities {
   /// Returns the config section of the entity of object `id`; an empty one for an object without a record.
   pub(crate) fn get_object_section<'a>(&'a self, objects: &'a ObjectRegistry, id: ObjectId) -> &'a str {
     objects.get_entity(id).map_or("", |entity| self.get_section(entity))
+  }
+
+  /// Reads what a creature of the entity `name` starts with from its section of `configs`; `None` without one.
+  pub(crate) fn read_creature(&self, name: &EntityName, configs: &dyn ConfigSource) -> Option<SimulationCreature> {
+    configs
+      .get_system()
+      .require_section(self.get_section(name), &mut ConfigIssues::default())
+      .map(|mut section| SimulationCreature::read(&mut section))
   }
 
   pub(crate) const fn get_sections(&self) -> &SectionNames {

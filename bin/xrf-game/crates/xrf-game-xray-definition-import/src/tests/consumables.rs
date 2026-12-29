@@ -9,6 +9,7 @@ fn import(system: &str) -> XrayDefinitionImport {
   XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", system).expect("the config"),
     &DialogPartners::default(),
+    None,
   )
   .expect("imported")
 }

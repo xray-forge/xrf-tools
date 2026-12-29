@@ -15,7 +15,7 @@ pub struct NewGame {
   /// Seed of every random draw.
   pub seed: u64,
   pub rules: GameRules,
-  /// Entity the player plays; `None` for the spawn's own actor.
+  /// Entity the player plays; `None` for the actor placed.
   pub actor: Option<EntityName>,
   /// Items the player starts with; `None` for its entity's own loadout.
   pub loadout: Option<LoadoutChoice>,

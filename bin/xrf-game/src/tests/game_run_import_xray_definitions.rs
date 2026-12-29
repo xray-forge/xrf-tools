@@ -30,3 +30,16 @@ fn exits_as_invalid_only_when_the_game_would_refuse_the_files() {
   assert_eq!(judge("[weapon.unread]\nrate = 1\n").code, GameExit::SUCCESS_CODE);
   assert_eq!(judge("rate = 1\n").code, GameExit::INVALID_CONFIGS_CODE);
 }
+
+#[test]
+fn places_from_the_only_spawn_of_a_tree_and_asks_which_of_several() {
+  let find =
+    |spawns: &[&str]| GameRunImportXrayDefinitions::find_spawn(spawns.iter().copied().map(String::from).collect());
+
+  assert_eq!(find(&[]).expect("no spawn is no error"), None);
+  assert_eq!(find(&["all"]).expect("the only one"), Some(String::from("all")));
+
+  let error: String = find(&["all", "test"]).expect_err("which one is not said").to_string();
+
+  assert!(error.contains("'--spawn'") && error.contains("all, test"), "{error}");
+}

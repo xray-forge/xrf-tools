@@ -1,6 +1,6 @@
 # xrf-game
 
-The native game, an early prototype. It starts a new game from a spawn of an X-Ray game tree, as X-Ray's `start` command
+The native game, an early prototype. It starts a new game in the world of an X-Ray game tree, as X-Ray's `start` command
 does, shows the actor's level in a window, and lets you walk the actor or fly a free camera.
 
 This crate holds the command line, the game's description, directories, crash reports, logging and the assembly of each
@@ -20,18 +20,18 @@ runs that build and passes every argument after the task name to the game.
 
 The game takes a verb and its own arguments. With no verb it opens on its [menu](#the-menu).
 
-| Command                                      | Runs                                                                                                            |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `xrf-game [window options]`                  | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                   |
-| `xrf-game start [spawn] [seed] [difficulty]` | A [new game](#a-new-game), from `spawns\<spawn>.spawn` when a spawn is named (a name, not a path).              |
-| `xrf-game load <file>`                       | A game from a save file, on the save's spawn with its seed and difficulty.                                      |
-| `xrf-game replay <file>`                     | A recording replayed in the window, with its spawn, seed and mode, then played on.                              |
-| `xrf-game verify <file>`                     | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                          |
-| `xrf-game console [file\|-]`                 | [Console lines](#console-without-a-window) from a file or standard input, with no window.                       |
-| `xrf-game validate-configs [--json]`         | A [check of the tree's configs](#checking-configs), with no game.                                               |
-| `xrf-game import-xray-definitions <dir>`     | [Definition files](#definition-files) written from the tree's X-Ray configs. `--force` replaces existing files. |
-| `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                 |
-| `xrf-game help [--json]`                     | The help, or with `--json` the game's description.                                                              |
+| Command                                      | Runs                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `xrf-game [window options]`                  | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                             |
+| `xrf-game start [spawn] [seed] [difficulty]` | A [new game](#a-new-game), from `spawns\<spawn>.spawn` when a spawn is named (a name, not a path).                        |
+| `xrf-game load <file>`                       | A game from a save file, on the save's spawn with its seed and difficulty.                                                |
+| `xrf-game replay <file>`                     | A recording replayed in the window, with its spawn, seed and mode, then played on.                                        |
+| `xrf-game verify <file>`                     | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                                    |
+| `xrf-game console [file\|-]`                 | [Console lines](#console-without-a-window) from a file or standard input, with no window.                                 |
+| `xrf-game validate-configs [--json]`         | A [check of the tree's configs](#checking-configs), with no game.                                                         |
+| `xrf-game import-xray-definitions <dir>`     | [Definition files](#definition-files) written from the tree's X-Ray configs and spawn. `--force` replaces existing files. |
+| `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                           |
+| `xrf-game help [--json]`                     | The help, or with `--json` the game's description.                                                                        |
 
 Options go after the verb. The window options go with the menu, `start`, `load` and `replay`.
 
@@ -119,12 +119,12 @@ facts.known.fact = met_bandits
 ```
 
 - The one named `default` is what the menu starts, and gives what a start naming no other leaves out. `game` names
-  another. A tree needs none: a new game is then from the spawn `all`, at the difficulty stalker, played as the spawn's
-  own actor with its own loadout.
+  another. A tree needs none: a new game is then from the spawn `all`, at the difficulty stalker, played as the actor
+  placed there with its own loadout.
 - The console takes the same by name, in any order: `start game=bandit difficulty=master facts=met_bandits`. Any
   argument may be given so; the spawn, seed and difficulty also by their places, as in `start all 7 veteran`.
 - An actor is an entity whose creature is of the type `actor`. It needs its section in `system.ltx`, as `[actor]` is,
-  for its visual, character, movement and condition. It stands where the spawn has its own actor.
+  for its visual, character, movement and condition. It stands where the tree places its actor.
 - A name that nothing declares, or a value a fact does not take, stops the start and says so.
 - The menu leaves the difficulty to the definition too, until its button names one.
 
@@ -153,8 +153,9 @@ every issue in one run. It checks in this order:
 5. `xray sections`: every section that X-Ray makes an object of has an entity, with an item or a creature where the
    section is one. A start of a game does not check it;
 6. `definitions`: the definition files;
-7. `volumes`: each spawn of the tree has the volumes that rules and state machines name. A tree with no spawn skips it,
-   with a warning.
+7. `volumes`: a new game starts in each spawn of the tree, whose graph has the level of every placement, and the
+   placements have the volumes that rules and state machines name. A tree with no spawn skips it, with a warning. Of
+   several spawns, one that no `new_game` names only gets a warning.
 
 ```text
 configs\creatures\actor.ltx:41: failure: [actor] disp_base: 'steady' is no number
@@ -199,13 +200,15 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 | `creature_locomotion`                                        | How a creature moves                                               | [xrf-game-navigation](crates/xrf-game-navigation/README.md) |
 | `armor`                                                      | The protection of an outfit or helmet                              | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `new_game`                                                   | A way to start a [new game](#a-new-game)                           | [xrf-game-state](crates/xrf-game-state/README.md)           |
+| `entity`, `placement`                                        | What an object is; an object placed in a level                     | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds          | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
 
-`xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs
+`xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs and spawn
 ([xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md)). If one of the files exists it
 writes nothing, unless `--force` is given. It loads the files as the game does and lists each issue; exit code 3 means
-the game refuses them until they are mended. A tree without definitions has no items, armour or firing weapons, and its
-creatures neither move, attack nor take harm; [`validate-configs`](#checking-configs) lists what is missing.
+the game refuses them until they are mended. `--spawn <name>` chooses the spawn whose objects are placed when the tree
+has several. A tree without definitions starts no game, as nothing places the player's actor;
+[`validate-configs`](#checking-configs) lists what is missing.
 
 The [reference](#reference) tells how any definition is written, and has a page for each kind: every field with its
 values, bounds, unit and default, and a template to copy, with required fields empty and every other a comment at its

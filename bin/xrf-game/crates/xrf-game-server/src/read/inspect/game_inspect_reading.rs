@@ -146,7 +146,6 @@ impl<'a> GameInspectReading<'a> {
       ObjectSwitching::AlwaysOnline => "alwaysOnline",
       ObjectSwitching::AlwaysOffline => "alwaysOffline",
       ObjectSwitching::Group => "group",
-      ObjectSwitching::Never => "never",
     }
   }
 

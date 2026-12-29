@@ -1,4 +1,4 @@
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_definition::DefinitionLoader;
@@ -79,6 +79,23 @@ impl NewGameDefinitions {
   /// Returns every new game by its name, as the options its definition gives.
   pub fn iter(&self) -> impl Iterator<Item = (&str, &NewGameOptions)> {
     self.games.iter().map(|(name, game)| (name.as_str(), game))
+  }
+
+  /// Lists the spawns that the new games start in, with that of a start naming none.
+  pub fn list_spawns(&self) -> BTreeSet<String> {
+    let default: Option<NewGameOptions> = (!self.games.contains_key(Self::DEFAULT)).then(NewGameOptions::default);
+
+    self
+      .games
+      .values()
+      .chain(&default)
+      .map(|game| {
+        game
+          .spawn
+          .clone()
+          .unwrap_or_else(|| String::from(NewGame::DEFAULT_SPAWN))
+      })
+      .collect()
   }
 
   fn create_options(definition: NewGameDefinition) -> NewGameOptions {

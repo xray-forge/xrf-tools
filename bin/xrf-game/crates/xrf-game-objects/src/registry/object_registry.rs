@@ -119,20 +119,10 @@ impl ObjectRegistry {
   /// Creates a new game's objects from `placements`, all offline, with ids in the order of their keys. They have
   /// records alone.
   pub fn of_placements(placements: &Placements) -> Self {
-    let numbered = || (0..=u32::MAX).map(ObjectId::of_index).zip(placements.iter());
     let mut registry: Self = Self::default();
 
-    for (id, placement) in numbered() {
-      registry.insert(id, ObjectRecord::of_placement(placement), placement.level);
-    }
-
-    // Holders are set once all objects are inserted, since a holder may come after what it holds.
-    for (id, placement) in numbered() {
-      if let Some(holder) = &placement.holder
-        && let Some(holder) = registry.find_by_placement(holder.as_str())
-      {
-        registry.set_parent(id, Some(holder));
-      }
+    for (id, placement) in (0..=u32::MAX).map(ObjectId::of_index).zip(placements.iter()) {
+      registry.insert(id, ObjectRecord::of_placement(placement), Some(placement.level));
     }
 
     registry

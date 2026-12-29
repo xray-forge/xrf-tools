@@ -117,18 +117,18 @@ The server owns the save file around the body, its origin and the digest check.
 - `NewGameDefinitions::resolve` fills the rest from a `new_game` definition, the one named `default` unless the options
   name another, and gives a `NewGame` with everything settled. A recording keeps that whole, so a replay does not ask
   the definitions.
-- `GameSpawnStart` (`spawn/`) is a read spawn as a new game places it. `set_actor` makes the player a creature of
-  another entity, which the player's movement, condition and accuracy are then read from.
-- `PlacementDefinitions` (`spawn/placement/`) holds the `placement` definitions: items, boxes of items, props, ladders
-  and volumes that a new game has beside those of its spawn. `place_in` adds them before any object is made, so they are
-  numbered among the spawn's by key. One on a level the spawn lacks is left out and logged, and one with the key or the
-  story id of another refuses a new game, while a saved one opens without it. A definition cannot yet change an object
-  of the spawn, nor place a creature or a smart terrain. An object stands on the graph vertex nearest to its position,
-  which a file never names.
-- `GameSpawn::create_objects` makes its objects. An item starts from its definition, as one made in play does, changed
-  by its own part, and every object gets its switching and schedule from its entity. An inventory box is one by its
-  entity. The other starting rows come from the `PlacementParts`: visuals, creatures, traders, and what a spawn's box
-  differs in. A placed item without a definition gets no item row.
+- `GameSpawnStart` (`spawn/`) is a new game's spawn with the objects placed in it. `set_actor` makes the player a
+  creature of another entity, which the player's movement, condition and accuracy are then read from.
+- `PlacementDefinitions` (`spawn/placement/`) holds the `placement` definitions, which place every object of a new game:
+  the player's actor, creatures, items, boxes of items, props, ladders, volumes and smart terrains. A spawn file gives
+  only the world graph and the patrols. `place` creates the `GamePlacements` of a graph, numbered by key, and leaves out
+  those on a level the graph lacks, with a line for the level. An object stands on the graph vertex nearest to its
+  position, which a file never names. Two placements of one story id are refused, and so are two smart terrains of one
+  name on two levels, since squads find one by its name alone.
+- `GamePlacements::create_objects` makes the objects. Each starts as its entity says, as one made in play does: its
+  switching, schedule and box, the rows of its item's definition, and for a creature those of its section in
+  `system.ltx`. Its placement then changes what it chooses: its switching, visual, `ItemPart` or `CharacterPart`. A
+  creature without a section refuses the game, and so does a tree that places no actor, or two.
 - `GameEntities` (`spawn/entity/`) holds the `entity` definitions: the item, creature, weapon, ammo and armour that an
   object of it is, its inventory and loadout, whether it is solid or a smart terrain, how A-Life treats it, its custom
   data file and its story id. An object made in play is filled from it by the end of its step. Each part is declared by

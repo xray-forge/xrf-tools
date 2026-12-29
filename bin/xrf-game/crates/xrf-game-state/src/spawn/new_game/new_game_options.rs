@@ -17,7 +17,7 @@ pub struct NewGameOptions {
   /// Seed of every random draw; from the clock when left out.
   pub seed: Option<u64>,
   pub difficulty: Option<Difficulty>,
-  /// Entity the player plays; the spawn's own actor when nothing names one.
+  /// Entity the player plays; the actor placed when nothing names one.
   pub actor: Option<EntityName>,
   /// Items the player starts with; its entity's own loadout when nothing names one.
   pub loadout: Option<LoadoutChoice>,

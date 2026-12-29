@@ -8,7 +8,7 @@ use crate::import::definition_import_file::DefinitionImportFile;
 #[derive(Clone, Debug)]
 pub(crate) struct DefinitionText {
   /// Path under a tree's `definitions`.
-  path: &'static str,
+  path: String,
   text: String,
   definitions: usize,
   /// Values the game would refuse, each a line naming the file.
@@ -16,9 +16,9 @@ pub(crate) struct DefinitionText {
 }
 
 impl DefinitionText {
-  pub(crate) const fn new(path: &'static str) -> Self {
+  pub(crate) fn new(path: impl Into<String>) -> Self {
     Self {
-      path,
+      path: path.into(),
       text: String::new(),
       definitions: 0,
       issues: Vec::new(),
@@ -53,7 +53,7 @@ impl DefinitionText {
   /// Returns an error when the formatter refuses the text.
   pub(crate) fn into_file(self) -> XrfResult<DefinitionImportFile> {
     Ok(DefinitionImportFile {
-      path: String::from(self.path),
+      path: self.path,
       definitions: self.definitions,
       text: Ltx::format_from_str(&self.text)?,
     })

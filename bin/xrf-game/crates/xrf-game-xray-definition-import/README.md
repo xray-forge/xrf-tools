@@ -1,11 +1,11 @@
 # xrf-game-xray-definition-import
 
-Writes the native game's definition files from a tree's X-Ray configs. The game reads only definitions, so a tree made
-for X-Ray is imported once, and the written files are edited from then on.
+Writes the native game's definition files from a tree's X-Ray configs and spawn. The game reads only definitions, so a
+tree made for X-Ray is imported once, and the written files are edited from then on.
 
-`XrayDefinitionImport::read_tree` takes a search over the tree and its resolved `system.ltx`, and returns the files as
-text, with a note for everything it did not import. `XrayDefinitionImport::write` writes them to a directory, and
-refuses to replace existing files unless forced. `xrf-game import-xray-definitions` runs both.
+`XrayDefinitionImport::read_tree` takes a search over the tree, its resolved `system.ltx` and the bytes of its spawn
+file, and returns the files as text, with a note for everything it did not import. `XrayDefinitionImport::write` writes
+them to a directory, and refuses to replace existing files unless forced. `xrf-game import-xray-definitions` runs both.
 
 `XraySectionCheck::run` tells which sections of the configs a tree's definitions leave out: those without an entity, and
 the items and creatures whose entity names none. `xrf-game validate-configs` runs it, never a game.
@@ -150,6 +150,42 @@ A dot in a section's name is written as an underscore, and a capital in lower ca
 Noted and not written: a slot below 0 other than -1; `eat_max_power` and `apply_time_sec`, which the game does not
 model; a booster without a duration; the use of a section that can never be used or has no effect, such as a template
 that others inherit.
+
+## Placements
+
+Every object that the spawn places gives a `[placement.<level>.<name>]` in `placements/<level>.ltx`, in the order of the
+names. It says only what its entity does not:
+
+- its position, its rotation in degrees, and the story id in the `[story_object]` section of its custom data;
+- `switching`, where the packet's flags hold it to another than its entity's;
+- `visual`, unless the section of an item or a creature has the same one. A lamp that X-Ray does not spawn with its R2
+  renderer gets none;
+- `item`: a condition below new, the rounds of a box that is not full or of a loaded weapon, and the addons fitted. A
+  weapon's come from its update packet, as X-Ray reads them;
+- `character`: an actor's or a stalker's profile that its section does not name, and its own character, rank or
+  reputation;
+- `ladder` and `volume`, from its shapes: whole sides, and a turn in degrees. A smart cover's shape gives no volume;
+- its custom data as a list of lines, without comments.
+
+The spawn's graph vertices, level vertices and numeric ids are not imported, as the game finds the ground and the vertex
+by position. Neither are its graph and patrols, which the game reads from the spawn file.
+
+Noted and left out: an object on no level, without an entity, held by another, that does not read, with a value that the
+game refuses, or with a name that another has or that is a part of a placement; custom data with a quote or that does
+not parse; a shape with no inside; a ladder without a run and a width. So one odd object never stops an import.
+
+Noted alone: a skewed box, with how far a corner moves; a smart terrain or a volume whose name changes, since squads and
+rules find one by it; more rounds than a box or a magazine holds; a box that is closed or takes nothing; a creature hurt
+or dead; ammo that runs out where it does not here, or the other way round; ammo of a weapon that is not its first type.
+
+Not imported, and not noted: money, whether a body can be searched, the upgrades of an item, an addon that a weapon has
+no place for, and where a level changer leads.
+
+An object of a spawn never reads the custom data file of its section, so one with nothing of its own gets
+`custom_data = "[none]"` where the entity names a file.
+
+The definitions place one world. An import of another spawn leaves the files of levels it does not write, and says so,
+since they may be written by hand.
 
 ## Info portions
 

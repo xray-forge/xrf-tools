@@ -52,9 +52,9 @@ system: the game state owns it and passes each system what it needs through the 
 
 An `ObjectId` names an object within one game. Two other names hold in every game of one world:
 
-- **`PlacementKey`** is the key of a `Placement`, an object that the world places in a new game: `<level>.<name>`, or
-  the name alone off every level. It is spelled in lowercase with `_` for any character a definition's name may not
-  hold. An object created during play has none.
+- **`PlacementKey`** is the key of a `Placement`, an object that the world places in a new game: `<level>.<name>`. It is
+  spelled in lowercase with `_` for any character a definition's name may not hold. An object created during play has
+  none.
 - **`StoryId`** is the name that scripts and quests know one object by. It is no placement key: one text may be the key
   of one object and the story id of another.
 
@@ -117,10 +117,9 @@ level the vertex nearest to it there, and none to an object whose level is gone.
 
 `ObjectRegistry::of_placements` builds a new game's registry from the `Placements` of its world.
 
-- Objects take slots from 0 in the order of their placements' keys, whatever order those were read in, and holders are
-  resolved by their keys afterwards, since a holder may come after what it holds.
-- The registry holds their records alone, and every object starts offline. `xrf-game-state`'s `GameSpawn` adds the rows
-  of the concern tables.
+- Objects take slots from 0 in the order of their placements' keys, whatever order those were read in.
+- The registry holds their records alone, and every object starts offline and held by nothing. `xrf-game-state`'s
+  `GamePlacements` adds the rows of the concern tables.
 
 ## Checks
 

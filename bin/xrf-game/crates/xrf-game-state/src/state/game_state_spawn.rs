@@ -1,4 +1,6 @@
-use xrf_game_config::{ConfigIssues, ConfigReader};
+use std::sync::Arc;
+
+use xrf_game_config::ConfigSource;
 use xrf_game_contract::CreatureType;
 use xrf_game_objects::{EntityName, ObjectId, ObjectPlace};
 use xrf_game_simulation::SimulationCreature;
@@ -51,16 +53,12 @@ impl GameState {
 
   /// Returns the config of a creature of `entity`, from its section of `system.ltx`, which must name a visual.
   fn read_spawned(&self, entity: &EntityName) -> Result<SimulationCreature, GameSpawnError> {
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let mut reader: ConfigReader<'_, '_> = self
+    let configs: &Arc<dyn ConfigSource> = self.static_data.configs.as_ref().ok_or(GameSpawnError::NoConfigs)?;
+    let creature: SimulationCreature = self
       .static_data
-      .configs
-      .as_ref()
-      .ok_or(GameSpawnError::NoConfigs)?
-      .get_system()
-      .require_section(self.static_data.entities.get_section(entity), &mut issues)
+      .entities
+      .read_creature(entity, &**configs)
       .ok_or_else(|| GameSpawnError::NoSection { entity: entity.clone() })?;
-    let creature: SimulationCreature = SimulationCreature::read(&mut reader);
 
     if creature.visual.is_none() {
       return Err(GameSpawnError::NoVisual { entity: entity.clone() });

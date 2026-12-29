@@ -1,0 +1,352 @@
+use xray_chunk::ChunkReader;
+use xray_spawn::{
+  AlifeClass, AlifeObject, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectTraderAbstract, Shape, SpawnFile,
+  SpawnPlacedObject, SpawnPlacedObjects,
+};
+use xrf_collections::{BTreeMap, HashMap};
+use xrf_error::XrfResult;
+use xrf_game_alife::AlifeSwitching;
+use xrf_game_definition::{DefinitionChoice, DefinitionPart, DefinitionWriter, WrittenDefinition};
+use xrf_game_objects::{EntityName, ObjectTrader, ObjectVisual, PlacementKey};
+use xrf_game_simulation::SimulationCreature;
+use xrf_game_state::PlacementDefinition;
+use xrf_ltx::Section;
+use xrf_math::glam::Vec3;
+
+use crate::entity::entity_import::EntityImport;
+use crate::entity::entity_section::EntitySection;
+use crate::entity::entity_sections::EntitySections;
+use crate::import::config_vector::ConfigVector;
+use crate::import::definition_import_note::DefinitionImportNote;
+use crate::import::definition_text::DefinitionText;
+use crate::placement::custom_data_import::CustomDataImport;
+use crate::placement::placed_item_import::PlacedItemImport;
+use crate::placement::volume_import::VolumeImport;
+
+/// Import of the objects that a spawn places, each as what its entity does not say already.
+pub(crate) struct PlacementImport;
+
+impl PlacementImport {
+  /// Directory of the files, one for each level.
+  pub(crate) const DIRECTORY: &'static str = "placements";
+
+  /// Bit of `flSwitchOnline`, which lets an object go online.
+  const ONLINE_FLAG: u32 = 1 << 1;
+
+  /// Bit of `flSwitchOffline`, which lets an object go offline.
+  const OFFLINE_FLAG: u32 = 1 << 2;
+
+  /// Bit of `eTraderFlagInfiniteAmmo`, which keeps the ammo of whoever carries it from running out.
+  const INFINITE_AMMO_FLAG: u32 = 1;
+
+  /// Reads the placed objects of the spawn file `bytes`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file's chunks do not read.
+  pub(crate) fn read_spawn(bytes: Vec<u8>) -> XrfResult<SpawnPlacedObjects> {
+    SpawnFile::read_objects_from_chunks(&ChunkReader::from_vec(bytes)?.read_children()?)
+  }
+
+  /// Reads each object of `placed` whose section is one of `entities` into the file of its level. An object left out is
+  /// noted, and so is what a placement cannot say.
+  pub(crate) fn read_all(
+    placed: SpawnPlacedObjects,
+    entities: &EntitySections<'_>,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> Vec<DefinitionText> {
+    let levels: HashMap<u8, String> = placed
+      .levels
+      .into_iter()
+      .map(|level| (level.id, String::from(EntityName::new(&level.name).as_str())))
+      .collect();
+    let mut files: BTreeMap<&str, BTreeMap<PlacementKey, WrittenDefinition>> = BTreeMap::new();
+
+    for skipped in &placed.skipped {
+      notes.push(DefinitionImportNote::of_section(
+        &format!("spawn object {}", skipped.index),
+        &format!("is left out: it does not read: {}", skipped.reason),
+      ));
+    }
+
+    for SpawnPlacedObject { object, level } in &placed.objects {
+      let name: &str = &object.header.name;
+      let level: Option<&str> = level.and_then(|level| levels.get(&level)).map(String::as_str);
+
+      match Self::read(object, level, entities, notes) {
+        Ok((level, key, _)) if files.get(level).is_some_and(|file| file.contains_key(&key)) => {
+          notes.push(DefinitionImportNote::of_section(
+            name,
+            &format!("is left out: another object takes the name [placement.{key}]"),
+          ));
+        }
+        Ok((level, key, placement)) => {
+          files.entry(level).or_default().insert(key, placement);
+        }
+        Err(reason) => notes.push(DefinitionImportNote::of_section(
+          name,
+          &format!("is left out: {reason}"),
+        )),
+      }
+    }
+
+    files
+      .into_iter()
+      .map(|(level, placements)| {
+        let mut text: DefinitionText = DefinitionText::new(format!("{}/{level}.ltx", Self::DIRECTORY));
+
+        for (key, placement) in &placements {
+          text.push(key.as_str(), placement);
+        }
+
+        text
+      })
+      .collect()
+  }
+
+  /// Reads the placement of `object` on `level`, with the level and the key.
+  ///
+  /// # Errors
+  ///
+  /// Returns why the object is left out.
+  fn read<'l>(
+    object: &AlifeObject,
+    level: Option<&'l str>,
+    entities: &EntitySections<'_>,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> Result<(&'l str, PlacementKey, WrittenDefinition), String> {
+    let level: &str = level.ok_or("it stands on no level")?;
+    let key: PlacementKey = PlacementKey::new(Some(level), &object.header.name).map_err(|error| error.to_string())?;
+    let entity: &EntitySection<'_> = entities
+      .find(&object.header.section)
+      .ok_or_else(|| format!("its section [{}] gives no entity", object.header.section))?;
+
+    if object.header.has_parent() {
+      return Err(String::from(
+        "another object holds it: give that one's entity a loadout with it",
+      ));
+    }
+
+    let header: String = format!("placement.{key}");
+
+    if key
+      .as_str()
+      .split_once('.')
+      .is_some_and(|(_, name)| PlacementDefinition::describe().has_part(name))
+    {
+      return Err(format!(
+        "[{header}] would be a part of a placement, so give the object another name"
+      ));
+    }
+
+    let placement: WrittenDefinition = Self::write(object, &header, entity, notes);
+
+    if !placement.get_issues().is_empty() {
+      return Err(placement.get_issues().join("; "));
+    }
+
+    Self::note_name(object, &header, &key, &entity.class, notes);
+
+    Ok((level, key, placement))
+  }
+
+  /// Writes the placement of `object`, of the header `header`.
+  fn write(
+    object: &AlifeObject,
+    header: &str,
+    entity: &EntitySection<'_>,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> WrittenDefinition {
+    let inherited: &AlifeObjectInherited = &object.inherited;
+    let mut placement: DefinitionWriter = DefinitionWriter::new::<PlacementDefinition>();
+
+    placement.write("entity", &entity.definition_name);
+    placement.write("position", ConfigVector::of(Vec3::from(&object.header.position)));
+    placement.write(
+      "rotation",
+      ConfigVector::of(Vec3::from(&object.header.direction).map(f32::to_degrees)),
+    );
+
+    if let Some(part) = inherited.get_abstract() {
+      if let Some(switching) = Self::read_switching(inherited, part.flags)
+        && switching != EntityImport::read_switching(&entity.class)
+      {
+        placement.write("switching", switching.get_name());
+      }
+
+      CustomDataImport::write(&mut placement, header, &part.custom_data, entity.section, notes);
+    }
+
+    if let Some(visual) = Self::read_visual(inherited, entity.section) {
+      placement.write("visual", visual);
+    }
+
+    PlacedItemImport::write(&mut placement, header, inherited, entity.section, notes);
+    VolumeImport::write(&mut placement, header, inherited, notes);
+
+    if let Some(trader) = inherited.get_trader() {
+      Self::write_character(&mut placement, trader, entity.section);
+      Self::note_ammo(trader, header, inherited, notes);
+    }
+
+    if let Some(creature) = inherited.get_creature()
+      && creature.health < SimulationCreature::CREATED_HEALTH
+    {
+      notes.push(DefinitionImportNote::of_section(
+        header,
+        &format!(
+          "has a health of {} in the spawn, and starts with a full one",
+          creature.health
+        ),
+      ));
+    }
+
+    match inherited {
+      AlifeObjectInherited::CseAlifeObjectClimable(climable) => match Self::read_ladder(climable) {
+        Some(size) => placement.write("ladder.size", ConfigVector::of(size)),
+        None => notes.push(DefinitionImportNote::of_key(
+          header,
+          "ladder",
+          "is left out: its climbable has no box with a run and a width",
+        )),
+      },
+      AlifeObjectInherited::CseAlifeInventoryBox(inventory_box)
+        if inventory_box.can_take == 0 || inventory_box.is_closed != 0 =>
+      {
+        notes.push(DefinitionImportNote::of_section(
+          header,
+          "is closed or takes nothing in the spawn, and opens and takes as any box here",
+        ));
+      }
+      _ => {}
+    }
+
+    placement.finish()
+  }
+
+  /// Returns the switching that the `flags` of an object hold it to; `None` for one that may go online and offline, so
+  /// its entity decides. A smart cover goes online and never offline whatever its flags (`CSE_SmartCover`), so its
+  /// entity decides too.
+  const fn read_switching(inherited: &AlifeObjectInherited, flags: u32) -> Option<AlifeSwitching> {
+    if matches!(inherited, AlifeObjectInherited::SeSmartCover(_)) {
+      None
+    } else if flags & Self::ONLINE_FLAG == 0 {
+      Some(AlifeSwitching::AlwaysOffline)
+    } else if flags & Self::OFFLINE_FLAG == 0 {
+      Some(AlifeSwitching::AlwaysOnline)
+    } else {
+      None
+    }
+  }
+
+  /// Returns the visual of an object, unless it is an item's or a creature's that `section` gives already. A lamp that
+  /// stands only in X-Ray's oldest renderer has none.
+  fn read_visual<'o>(inherited: &'o AlifeObjectInherited, section: &Section) -> Option<&'o str> {
+    if matches!(inherited, AlifeObjectInherited::CseAlifeObjectHangingLamp(lamp) if !lamp.is_spawned_on_r2()) {
+      return None;
+    }
+
+    let visual: &str = inherited.get_visual()?;
+    let model: ObjectVisual = ObjectVisual::of_name(visual)?;
+    let is_given: bool = (inherited.get_item().is_some() || inherited.get_creature().is_some())
+      && section.get("visual").and_then(ObjectVisual::of_name).as_ref() == Some(&model);
+
+    (!is_given).then_some(visual)
+  }
+
+  /// Returns the sides of the ladder in the first shape of `climable`; `None` when that is no box, or one with less
+  /// than two sides, which nobody can climb.
+  fn read_ladder(climable: &AlifeObjectClimable) -> Option<Vec3> {
+    let Shape::Box(sides) = climable.base.shape.first()? else {
+      return None;
+    };
+    // Diagonal of the box matrix, which `CClimableObject::net_Spawn` takes as half the sides.
+    let size: Vec3 = Vec3::new(sides.x_axis.x, sides.y_axis.y, sides.z_axis.z).abs() * 2.0;
+
+    (size.to_array().iter().filter(|side| **side > 0.0).count() > 1).then_some(size)
+  }
+
+  /// Notes the name of a smart terrain or a volume that its key changes, since squads and rules find one by it.
+  fn note_name(
+    object: &AlifeObject,
+    header: &str,
+    key: &PlacementKey,
+    class: &AlifeClass,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) {
+    let name: &str = &object.header.name;
+
+    if key.as_str().split_once('.').is_none_or(|(_, own)| own == name) {
+      return;
+    }
+
+    if *class == AlifeClass::SeSmartTerrain {
+      notes.push(DefinitionImportNote::of_section(
+        header,
+        &format!("is the smart terrain '{name}', which squads no longer find by that name"),
+      ));
+    } else if !VolumeImport::get_shapes(&object.inherited).is_empty() {
+      notes.push(DefinitionImportNote::of_section(
+        header,
+        &format!("is the volume '{name}', which rules no longer find by that name"),
+      ));
+    }
+  }
+
+  /// Notes ammo of the `trader` of `inherited` that never runs out where it does here, or the other way round: a
+  /// stalker's never does here, and an actor's does.
+  fn note_ammo(
+    trader: &AlifeObjectTraderAbstract,
+    header: &str,
+    inherited: &AlifeObjectInherited,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) {
+    let is_infinite: bool = trader.trader_flags & Self::INFINITE_AMMO_FLAG != 0;
+
+    if is_infinite
+      == matches!(
+        inherited,
+        AlifeObjectInherited::SeActor(_) | AlifeObjectInherited::ClearSkySeActor(_)
+      )
+    {
+      notes.push(DefinitionImportNote::of_section(
+        header,
+        if is_infinite {
+          "never runs out of ammo in the spawn, and does here, as an actor"
+        } else {
+          "runs out of ammo in the spawn, and never does here, as a stalker"
+        },
+      ));
+    }
+  }
+
+  /// Writes who `trader` is where a new one of its `section` is not.
+  pub(crate) fn write_character(
+    placement: &mut DefinitionWriter,
+    trader: &AlifeObjectTraderAbstract,
+    section: &Section,
+  ) {
+    let profile: &str = section
+      .get(SimulationCreature::PROFILE_KEY)
+      .map_or(SimulationCreature::DEFAULT_PROFILE, str::trim);
+
+    if !trader.character_profile.is_empty() && trader.character_profile != profile {
+      placement.write("character.profile", &trader.character_profile);
+    }
+
+    if !trader.specific_character.is_empty() {
+      placement.write("character.id", &trader.specific_character);
+    }
+
+    for (field, value) in [
+      ("character.rank", trader.rank),
+      ("character.reputation", trader.reputation),
+    ] {
+      let value: i32 = value.cast_signed();
+
+      if value != ObjectTrader::NO_VALUE {
+        placement.write(field, value);
+      }
+    }
+  }
+}

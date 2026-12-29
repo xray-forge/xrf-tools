@@ -11,8 +11,8 @@ use crate::level::level_volumes::LevelVolumes;
 use crate::part::volume_part::VolumePart;
 use crate::shape::volume_shape::VolumeShape;
 
-/// Volumes placed in the levels by graph level, read once at a new game's start: those of the spawn, such as its
-/// restrictors, smart terrains, anomalies and level changers, and those that definitions add.
+/// Volumes placed in the levels by graph level, read once at a new game's start, such as those of
+/// restrictors, smart terrains, anomalies and level changers.
 ///
 /// They never move, so a level's volumes are fixed.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -23,20 +23,20 @@ pub struct SpawnVolumes {
 }
 
 impl SpawnVolumes {
-  /// Places the volume in `parts` of each of `placements` on a graph level, by its position and its angles (`setXYZ`).
+  /// Places the volume in `parts` of each of `placements`, by its position and its angles (`setXYZ`).
   /// A box without an inside is logged and left out.
   pub fn of_placements(placements: &Placements, parts: &HashMap<PlacementKey, VolumePart>) -> Self {
     let mut levels: BTreeMap<LevelId, Vec<LevelVolume>> = BTreeMap::new();
     let mut names: BTreeSet<String> = BTreeSet::new();
 
     for placement in placements.iter() {
-      let (Some(level), Some(part)) = (placement.level, parts.get(&placement.key)) else {
+      let Some(part) = parts.get(&placement.key) else {
         continue;
       };
 
       if let Some(volume) = Self::place_volume(placement, part) {
         names.insert(placement.name.to_ascii_lowercase());
-        levels.entry(level).or_default().push(volume);
+        levels.entry(placement.level).or_default().push(volume);
       }
     }
 

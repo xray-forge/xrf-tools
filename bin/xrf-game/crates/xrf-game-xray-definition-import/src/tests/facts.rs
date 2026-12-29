@@ -32,7 +32,7 @@ fn writes_a_flag_for_each_listed_info_portion_and_notes_what_giving_it_does_besi
   .expect("the tree is written");
   let system: ConfigFile =
     ConfigFile::parse("system.ltx", "[info_portions]\nfiles = info_zaton, info_absent\n").expect("the config");
-  let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(&search(&root), &system).expect("imported");
+  let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(&search(&root), &system, None).expect("imported");
 
   assert!(import.issues.is_empty(), "{:?}", import.issues);
   assert_eq!(import.files.len(), 1);

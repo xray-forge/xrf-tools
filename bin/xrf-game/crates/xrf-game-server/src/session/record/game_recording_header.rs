@@ -27,7 +27,7 @@ pub struct GameRecordingHeader {
   pub(crate) seed: u64,
   /// Rules the session opened with: the new game's, or those of its save. A header without rules is refused.
   pub(crate) rules: GameRules,
-  /// Entity the player plays; without one, the spawn's own actor.
+  /// Entity the player plays; without one, the actor placed.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub(crate) actor: Option<EntityName>,
   /// Loadout chosen for the player of the new game; without one, the player has that of its entity.

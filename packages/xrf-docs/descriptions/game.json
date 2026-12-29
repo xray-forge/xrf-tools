@@ -159,7 +159,7 @@
         "arguments": [
           {
             "name": "spawn",
-            "help": "Name of the spawn to start from, such as `all` for `spawns\\all.spawn`. The game starts on the level of the spawn's actor. Without one, it is the new game's own, `all` by default",
+            "help": "Name of the spawn to start from, such as `all` for `spawns\\all.spawn`. The game starts on the level that the actor is placed on. Without one, it is the new game's own, `all` by default",
             "value_name": "SPAWN",
             "possible_values": [],
             "default": null,
@@ -206,7 +206,7 @@
           },
           {
             "name": "actor",
-            "help": "Entity to play, a creature of the type actor, in place of the spawn's own",
+            "help": "Entity to play, a creature of the type actor, in place of the one placed",
             "value_name": "ACTOR",
             "possible_values": [],
             "default": null,
@@ -982,6 +982,16 @@
             "possible_values": [],
             "default": null,
             "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "spawn",
+            "help": "Spawn whose objects are placed, needed when the tree has several: the name of a file in `spawns`, without its extension",
+            "value_name": "NAME",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
             "required": false,
             "availability": "release"
           },
@@ -2887,7 +2897,7 @@
       },
       {
         "name": "start",
-        "about": "starts a new game, on the level of its spawn's actor. It stops any running game. A spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the spawn's own actor",
+        "about": "starts a new game, on the level its actor is placed on. It stops any running game. A spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the actor placed there",
         "availability": "release",
         "usage": "[spawn] [seed] [difficulty] [game=<game>] [actor=<actor>] [loadout=<loadout>] [facts=<fact>[:<value>]...]",
         "input": {
@@ -13641,7 +13651,7 @@
             },
             {
               "name": "actor",
-              "about": "Entity the player plays, a creature of the type `actor`, in place of the spawn's own. `system.ltx` needs its section, as `[actor]` is, for its visual, character, movement and condition.",
+              "about": "Entity the player plays, a creature of the type `actor`, in place of the one placed. `system.ltx` needs its section, as `[actor]` is, for its visual, character, movement and condition.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -13730,7 +13740,7 @@
             ""
           ],
           "container": "single",
-          "about": "Object placed in a level, beside those of the spawn: an item, a box of items, a prop, a ladder or a volume. Its name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game saved before goes on without it.",
+          "about": "Object placed in a level: a creature, an item, a box of items, a prop, a ladder, a volume or a smart terrain. Its name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game saved before goes on without it. The player is the one creature placed whose type is `actor`.",
           "fields": [
             {
               "name": "entity",
@@ -13789,7 +13799,7 @@
             },
             {
               "name": "story_id",
-              "about": "Name that scripts know the object by. No other object of the spawn may have it.",
+              "about": "Name that scripts know the object by. No other placement may have it.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -13842,7 +13852,7 @@
             },
             {
               "name": "visual",
-              "about": "Model it is drawn with, under `meshes`. An item without one has the model of its definition.",
+              "about": "Model it is drawn with, under `meshes`. An item without one has the model of its definition, and a creature that of its section in `system.ltx`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -13865,6 +13875,15 @@
               "required": false
             },
             {
+              "name": "character",
+              "about": "Who the actor or stalker it is is, where its entity does not say.",
+              "shape": "part",
+              "part": "character",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
               "name": "ladder",
               "about": "Ladder it is.",
               "shape": "part",
@@ -13875,7 +13894,7 @@
             },
             {
               "name": "custom_data",
-              "about": "Lines of its own config, in place of its entity's custom data file, such as `\"[logic]\", \"cfg = scripts\\x.ltx\"`.",
+              "about": "Lines of its own config, in place of its entity's custom data file, such as `\"[logic]\", \"cfg = scripts\\x.ltx\"`. A section without a line, as `\"[none]\"`, keeps that file out.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -13969,6 +13988,76 @@
                     "about": "Grenade launcher under the barrel."
                   }
                 ]
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "character"
+          ],
+          "container": "single",
+          "about": "Who a placed actor or stalker is, where its section in `system.ltx` does not say so.",
+          "fields": [
+            {
+              "name": "profile",
+              "about": "Profile its character is picked from.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "id",
+              "about": "Character it is, in place of one picked from its profile.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "rank",
+              "about": "Rank, in place of its character's.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "reputation",
+              "about": "Reputation, in place of its character's.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
               },
               "default": null,
               "required": false

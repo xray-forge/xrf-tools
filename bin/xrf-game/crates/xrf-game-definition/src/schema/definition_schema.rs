@@ -24,7 +24,7 @@ impl DefinitionSchema {
   }
 
   /// Returns whether the field `name` holds parts, which may stand under headers of their own.
-  pub(crate) fn has_part(&self, name: &str) -> bool {
+  pub fn has_part(&self, name: &str) -> bool {
     self.fields.iter().any(|field| {
       field.name == name
         && matches!(

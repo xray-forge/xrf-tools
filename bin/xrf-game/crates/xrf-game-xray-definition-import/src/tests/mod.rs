@@ -5,6 +5,7 @@ mod entities;
 mod facts;
 mod items;
 mod loading;
+mod placements;
 mod weapons;
 mod write;
 mod xray_section_check;

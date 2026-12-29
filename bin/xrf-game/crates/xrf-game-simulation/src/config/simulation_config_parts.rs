@@ -11,6 +11,6 @@ pub struct SimulationConfigParts<'a> {
   pub facts: &'a FactDefinitions,
   /// Names of the levels, in graph order.
   pub levels: &'a [String],
-  /// Smart terrains of the spawn.
+  /// Smart terrains placed in the levels.
   pub smarts: &'a [SmartSpawn],
 }

@@ -15,14 +15,15 @@ pub struct SimulationCreature {
 }
 
 impl SimulationCreature {
-  /// Key of a trader's profile; a section without it uses `default`.
-  const PROFILE_KEY: &'static str = "character_profile";
-  const DEFAULT_PROFILE: &'static str = "default";
+  /// Key of a trader's profile.
+  pub const PROFILE_KEY: &'static str = "character_profile";
+  /// Profile of a section that names none.
+  pub const DEFAULT_PROFILE: &'static str = "default";
   /// Key of an object's visual.
   const VISUAL_KEY: &'static str = "visual";
 
   /// Health of a created creature.
-  const CREATED_HEALTH: f32 = 1.0;
+  pub const CREATED_HEALTH: f32 = 1.0;
 
   /// Reads the settings of `section`.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {

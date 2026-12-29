@@ -10,12 +10,11 @@ use crate::part::volume_part::VolumePart;
 use crate::part::volume_part_shape::VolumePartShape;
 
 /// Creates the placement `name` at 100 m along x of `level`.
-fn create_placement(name: &str, level: Option<LevelId>) -> Placement {
+fn create_placement(name: &str, level: LevelId) -> Placement {
   Placement {
     key: PlacementKey::new(None, name).expect("a key"),
     level,
     story_id: None,
-    holder: None,
     entity: EntityName::new("space_restrictor"),
     name: String::from(name),
     position: Vec3::new(100.0, 0.0, 0.0),
@@ -41,10 +40,9 @@ fn places_the_volumes_of_each_level_and_leaves_out_flat_boxes_and_objects_withou
   let mut parts: HashMap<PlacementKey, VolumePart> = HashMap::default();
 
   for (name, level, shapes) in [
-    ("Zat_Yard", Some(shore), vec![flat, ball]),
-    ("zat_flat", Some(shore), vec![flat]),
-    ("zat_nowhere", None, vec![ball]),
-    ("zat_door", Some(shore), Vec::new()),
+    ("Zat_Yard", shore, vec![flat, ball]),
+    ("zat_flat", shore, vec![flat]),
+    ("zat_door", shore, Vec::new()),
   ] {
     let placement: Placement = create_placement(name, level);
 

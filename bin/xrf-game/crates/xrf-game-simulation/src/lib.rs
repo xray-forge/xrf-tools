@@ -12,6 +12,7 @@ pub(crate) mod start;
 mod tests;
 
 pub use crate::character::character_hooks::{CharacterChooser, CharacterHooks};
+pub use crate::character::character_part::CharacterPart;
 pub use crate::character::character_pick::CharacterPick;
 pub use crate::character::simulation_characters::SimulationCharacters;
 pub use crate::character::simulation_creature::SimulationCreature;

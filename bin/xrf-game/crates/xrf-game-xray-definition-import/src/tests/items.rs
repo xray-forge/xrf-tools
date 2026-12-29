@@ -94,6 +94,7 @@ fn writes_what_every_item_section_says_a_file_for_each_group_of_types() {
   let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
     &DialogPartners::default(),
+    None,
   )
   .expect("imported");
   let files: Vec<(&str, usize, String)> = import
@@ -266,6 +267,7 @@ burn_immunity = 0.1
     )
     .expect("the config"),
     &DialogPartners::default(),
+    None,
   )
   .expect("imported");
 

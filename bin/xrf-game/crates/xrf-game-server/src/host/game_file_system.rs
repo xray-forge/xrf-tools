@@ -32,7 +32,7 @@ impl GameFileSystem {
   /// MB of source. Reaching the budget logs a warning.
   const CACHE_BUDGET: u64 = 1024 * 1024 * 1024;
 
-  /// Directory of the spawns, each of which places objects on every level.
+  /// Directory of the spawns, each a world of levels with its graph and patrols.
   const SPAWNS_DIRECTORY: &'static str = "spawns";
 
   /// Spawn file extension.
@@ -131,7 +131,7 @@ impl GameFileSystem {
   /// # Errors
   ///
   /// Returns an error when the tree cannot be searched.
-  pub(crate) fn list_spawns(&self) -> XrfResult<Vec<String>> {
+  pub fn list_spawns(&self) -> XrfResult<Vec<String>> {
     Ok(
       self
         .search()?
@@ -145,18 +145,26 @@ impl GameFileSystem {
     )
   }
 
-  /// Reads spawn `name` from `spawns\<name>.spawn`: its placed objects, without the unreadable ones, its world graph
-  /// and its patrols.
+  /// Reads the world graph and the patrols of spawn `name` from `spawns\<name>.spawn`.
   ///
   /// # Errors
   ///
   /// Returns an error when `name` is no spawn name, the spawn is missing, or it does not import.
   pub(crate) fn read_spawn(&self, name: &str) -> XrfResult<GameSpawn> {
+    XrayWorldImport::read_spawn(self.read_spawn_file(name)?)
+  }
+
+  /// Reads the bytes of `spawns\<name>.spawn`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `name` is no spawn name or the file is missing.
+  pub fn read_spawn_file(&self, name: &str) -> XrfResult<Vec<u8>> {
     if let Some(reason) = Self::check_spawn_name(name) {
       return Err(XrfError::invalid(reason));
     }
 
-    XrayWorldImport::read_spawn(self.search()?.read(&Self::get_spawn_path(name))?)
+    self.search()?.read(&Self::get_spawn_path(name))
   }
 
   /// Opens the configs in the tree's dialect and resolves `system.ltx`.

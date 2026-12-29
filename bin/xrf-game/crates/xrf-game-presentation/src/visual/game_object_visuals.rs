@@ -5,9 +5,9 @@ use xrf_collections::HashMap;
 use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
 use xrf_game_contract::CreatureType;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, Placements};
 use xrf_game_server::GameConfigs;
-use xrf_game_state::{GameArrivalObject, GameEntities, GamePose, GameSpawn};
+use xrf_game_state::{GameArrivalObject, GameEntities, GamePose};
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
@@ -56,21 +56,24 @@ impl GameObjectVisuals {
     table
   }
 
-  /// Creates the marks of the objects that `spawn` places, found in `objects` by their keys. `entities` names the
+  /// Creates the marks of the objects of `placements`, found in `objects` by their keys. `entities` names the
   /// config section of each.
   ///
   /// An object with a visual gets one when a new game releases it, or when `system.ltx` hides it until detected, as an
   /// artefact.
-  pub(crate) fn of_spawn(
-    spawn: &GameSpawn,
+  pub(crate) fn of_placements(
+    placements: &Placements,
     objects: &ObjectRegistry,
     entities: &GameEntities,
     configs: &GameConfigs,
   ) -> Self {
-    let released: HashMap<String, LevelSpawnRelease> = LevelSpawnRelease::read_new_game(configs.get_project());
+    // Its lists name objects as X-Ray's spawn does, and a placement's name is spelt as a definition's.
+    let released: HashMap<String, LevelSpawnRelease> = LevelSpawnRelease::read_new_game(configs.get_project())
+      .into_iter()
+      .map(|(name, release)| (String::from(EntityName::new(&name).as_str()), release))
+      .collect();
     let sections: &Ltx = configs.get_system().get_ltx();
-    let marks: Vec<GameSpawnMark> = spawn
-      .placements
+    let marks: Vec<GameSpawnMark> = placements
       .iter()
       .filter_map(|placement| {
         let id: ObjectId = objects.find_by_placement(placement.key.as_str())?;

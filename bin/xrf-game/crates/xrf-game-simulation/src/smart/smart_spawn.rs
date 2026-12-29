@@ -1,7 +1,7 @@
 use xrf_collections::HashSet;
 use xrf_game_objects::{EntityName, Placements};
 
-/// Smart terrain placed by the spawn, with its name and the custom data that configures it.
+/// Smart terrain placed in a level, with its name and the custom data that configures it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SmartSpawn {
   pub name: String,
