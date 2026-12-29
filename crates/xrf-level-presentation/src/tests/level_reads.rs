@@ -31,10 +31,12 @@ fn silent_server() -> AudioServer {
   AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the audio control starts")
 }
 
+/// Opens a level under a root of its own, named `name`, since tests run side by side.
+///
 /// Shared parts are held as values and the root holds only an empty particle library, so every other part fails to
 /// read.
-fn open_level() -> LevelRenderSource {
-  let root: PathBuf = GeneratedResources::create_dir("level_reads/root").expect("the root is created");
+fn open_level(name: &str) -> LevelRenderSource {
+  let root: PathBuf = GeneratedResources::create_dir(&format!("level_reads/{name}")).expect("the root is created");
   let library: ParticlesFile = ParticlesFile {
     header: ParticlesHeaderChunk { version: 1 },
     effects: ParticlesEffectsChunk::default(),
@@ -128,7 +130,7 @@ fn run(source: &LevelRenderSource, read: WorldLevelRead) {
 
 #[test]
 fn each_read_asks_for_every_part_it_declares_and_no_other() {
-  let source: LevelRenderSource = open_level();
+  let source: LevelRenderSource = open_level("declared_parts");
 
   for read in WorldLevelRead::ALL {
     run(&source, read);
@@ -154,10 +156,10 @@ fn each_read_asks_for_every_part_it_declares_and_no_other() {
 
 #[test]
 fn leaves_the_ai_map_unread_when_asked_to() {
-  let source: LevelRenderSource = open_level();
+  let source: LevelRenderSource = open_level("unread_ai_map");
 
   // No AI map is this short, so a read of it fails.
-  GeneratedResources::write("level_reads/root/levels/fixture/level.ai", [1]).expect("the map is written");
+  GeneratedResources::write("level_reads/unread_ai_map/levels/fixture/level.ai", [1]).expect("the map is written");
 
   assert!(source.read_ai_map().is_err());
   assert!(
@@ -171,7 +173,7 @@ fn leaves_the_ai_map_unread_when_asked_to() {
 
 #[test]
 fn leaves_the_helpers_unread_when_asked_to() {
-  let source: LevelRenderSource = open_level().without_helpers();
+  let source: LevelRenderSource = open_level("unread_helpers").without_helpers();
 
   assert_eq!(
     source.read_helpers().expect("nothing is read"),
@@ -201,7 +203,7 @@ fn reads_the_light_of_an_object_in_the_object_s_own_space() {
     },
     ambient: None,
   };
-  let lights: Vec<Vec<LightDescription>> = open_level()
+  let lights: Vec<Vec<LightDescription>> = open_level("object_lights")
     .read_object_lights(&[
       WorldObjectLight {
         light: Arc::new(lamp.clone()),
