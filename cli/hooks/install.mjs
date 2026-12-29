@@ -2,8 +2,6 @@ import * as cp from "node:child_process";
 import * as path from "node:path";
 import * as process from "node:process";
 
-import husky from "husky";
-
 /**
  * Installs the repository's git hooks; the workspace root's `pnpm install` runs it.
  */
@@ -26,6 +24,21 @@ function resolveRepositoryRoot() {
   }
 }
 
+/**
+ * @returns {Promise<((directory: string) => string) | null>} husky's installer, or null when it is not installed
+ */
+async function loadHusky() {
+  try {
+    return (await import("husky")).default;
+  } catch (error) {
+    if (error.code === "ERR_MODULE_NOT_FOUND") {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
 const repositoryRoot = resolveRepositoryRoot();
 
 // Sources unpacked outside a checkout have no hooks to install, and their install must still succeed.
@@ -37,7 +50,9 @@ if (repositoryRoot) {
     .split(path.sep)
     .join("/");
 
-  const failure = husky(hooks);
+  // An install filtered to one package runs this script too, without the package that brings husky.
+  const husky = await loadHusky();
+  const failure = husky ? husky(hooks) : "husky is not part of this install";
 
   // Only reported: a failed hook installation must not block CI or a first checkout.
   if (failure) {
