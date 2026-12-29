@@ -7,6 +7,7 @@ mod loss_backoff;
 mod lost_gpu;
 mod render_queue;
 mod retry_backoff;
+mod running_gpu;
 mod skeleton_feedback;
 mod standing_failure;
 mod starting_gpu;

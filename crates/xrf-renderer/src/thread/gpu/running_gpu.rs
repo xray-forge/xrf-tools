@@ -23,13 +23,14 @@ pub(crate) struct RunningGpu {
   pub frame_span: FrameSpanTimer,
   /// Staging belt for frame writes, kept between frames; `None` while an encoder holds it.
   pub belt: Option<StagingBelt>,
+  /// Hold that shows a rate-limited window's frames at even times. It comes before `gpu` and `surfaces`, because the
+  /// last of them to go unloads Direct3D 12, which the hold's fence still needs.
+  pub present_timer: PresentTimer,
   pub gpu: GpuState,
   /// Window swapchains and the UI overlay pass, carried over from the starting GPU.
   pub surfaces: WindowSurfaces,
   /// Whether saving the pipelines was started after a level first became ready.
   pub is_level_cache_saved: bool,
-  /// Hold that shows a rate-limited window's frames at even times.
-  pub present_timer: PresentTimer,
   /// Latency limit for drawn frames that present nothing.
   pub unpresented: UnpresentedLatency,
 }

@@ -1,10 +1,12 @@
 use std::path::PathBuf;
+use std::process::{Command, Output};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
+use xrf_env_flags::SwitchFlag;
 use xrf_error::XrfResult;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec3, camera};
@@ -182,6 +184,33 @@ impl RenderWorld for SectorWorld {
   fn restart_scenes(&mut self) {
     self.opened = None;
   }
+}
+
+/// Runs the ignored test at `path`, a `module_path!` with the test's name, in a process of its own with the switches
+/// in `off` turned off.
+///
+/// # Panics
+///
+/// Panics with the process's output when the test does not pass or the process crashes.
+#[track_caller]
+pub(super) fn run_in_own_process(path: &str, off: &[SwitchFlag]) {
+  let (_, test): (&str, &str) = path.split_once("::").expect("a path within the crate");
+  let output: Output = Command::new(std::env::current_exe().expect("this executable"))
+    .args([test, "--exact", "--ignored", "--test-threads=1"])
+    .envs(off.iter().map(|switch| (switch.name, "0")))
+    .output()
+    .expect("the child test runs");
+  let told: String = format!(
+    "{}{}",
+    String::from_utf8_lossy(&output.stdout),
+    String::from_utf8_lossy(&output.stderr)
+  );
+
+  assert!(
+    output.status.success() && told.contains("1 passed"),
+    "{}: {told}",
+    output.status
+  );
 }
 
 /// Lays the viewport out over the window's first `width` pixels, with the page painting the rest.

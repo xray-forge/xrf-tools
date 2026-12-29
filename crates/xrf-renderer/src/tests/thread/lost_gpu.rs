@@ -1,11 +1,10 @@
-use std::process::{Command, Output};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
 use xrf_renderer_contract::{RenderCapture, RenderDeviceLoss, RenderDeviceReport, RenderDeviceSink};
 
 use crate::tests::support::test_context::create_test_context;
-use crate::tests::thread::fixtures::{START, WAIT, capture, open_viewport_with, wait_for_helper};
+use crate::tests::thread::fixtures::{START, WAIT, capture, open_viewport_with, run_in_own_process, wait_for_helper};
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
 
@@ -64,20 +63,7 @@ fn tells_of_a_lost_gpu_and_draws_the_level_again_after_it() {
     return;
   }
 
-  let (_, child): (&str, &str) = concat!(module_path!(), "::loses_the_gpu_of_its_process")
-    .split_once("::")
-    .expect("a path within the crate");
-  let output: Output = Command::new(std::env::current_exe().expect("this executable"))
-    .args([child, "--exact", "--ignored", "--test-threads=1"])
-    .output()
-    .expect("the child test runs");
-  let told: String = format!(
-    "{}{}",
-    String::from_utf8_lossy(&output.stdout),
-    String::from_utf8_lossy(&output.stderr)
-  );
-
-  assert!(output.status.success() && told.contains("1 passed"), "{told}");
+  run_in_own_process(concat!(module_path!(), "::loses_the_gpu_of_its_process"), &[]);
 }
 
 #[test]
