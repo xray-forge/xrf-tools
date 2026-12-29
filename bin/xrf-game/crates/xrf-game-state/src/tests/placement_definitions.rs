@@ -1,9 +1,8 @@
 //! Objects that definitions place in the levels.
 
 use std::f32::consts::FRAC_PI_2;
-use std::sync::Arc;
 
-use xrf_collections::{BTreeSet, HashMap};
+use xrf_collections::HashMap;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::ItemPart;
@@ -11,9 +10,9 @@ use xrf_game_objects::{
   ObjectBox, ObjectId, ObjectItem, ObjectRegistry, ObjectSwitching, ObjectVisual, Placement, PlacementKey, Placements,
   StoryId,
 };
-use xrf_game_volumes::{LevelVolumes, SpawnVolumes, VolumePartShape};
+use xrf_game_volumes::LevelVolume;
 use xrf_math::Vector3d;
-use xrf_math::glam::{Mat3, Vec3};
+use xrf_math::glam::Vec3;
 use xrf_visual::ObjectLight;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
@@ -105,7 +104,8 @@ fn list_issues(placements: &str) -> Vec<String> {
 
 #[test]
 fn places_an_object_with_its_volume_on_the_level_its_name_gives() {
-  let GamePlacements { placements, parts, .. } = place(&read(CAMP));
+  let definitions: GameDefinitions = read(CAMP);
+  let GamePlacements { placements, .. } = place(&definitions);
   let graph: WorldGraph = graph();
   let level: &GraphLevel = graph.find_level("zaton").expect("the level");
   let camp: &Placement = placements.iter().next().expect("the camp");
@@ -118,26 +118,17 @@ fn places_an_object_with_its_volume_on_the_level_its_name_gives() {
   assert!(camp.direction.abs_diff_eq(Vec3::Y * FRAC_PI_2, 1e-6));
   assert_eq!(camp.game_vertex, graph.find_nearest_on_level(level.id, camp.position));
   assert!(camp.game_vertex.is_some());
-  assert_eq!(
-    parts.volumes[&camp.key].shapes,
-    [
-      VolumePartShape::Sphere {
-        center: Vec3::ZERO,
-        radius: 5.0,
-      },
-      VolumePartShape::Box {
-        center: Vec3::new(0.0, 2.0, 0.0),
-        sides: Mat3::from_diagonal(Vec3::new(2.0, 4.0, 6.0)),
-      },
-    ]
-  );
 
-  let volumes: SpawnVolumes = SpawnVolumes::of_placements(&placements, &parts.volumes);
+  let volumes: Vec<LevelVolume> = definitions.create_volumes("zaton", &LevelContents::default());
 
-  assert_eq!(
-    volumes.get_names(),
-    &BTreeSet::from_iter([String::from("old_camp")]),
-    "as rules ask for it"
+  assert_eq!(volumes.len(), 1);
+  assert_eq!(volumes[0].placement, camp.key);
+  assert_eq!(volumes[0].shapes.len(), 2, "a ball and a box");
+  assert!(volumes[0].contains(Vec3::new(1.0, 2.0, 7.9)));
+  assert!(
+    definitions
+      .create_volumes("jupiter", &LevelContents::default())
+      .is_empty()
   );
 }
 
@@ -208,7 +199,7 @@ fn reads_a_ladder_with_its_level_of_an_entity_of_the_game() {
     "zaton",
     &read(""),
   );
-  let placements: Placements = contents.place(&graph());
+  let placements: Placements = contents.place(&graph()).placements;
   let stairs: &Placement = placements.iter().next().expect("the ladder");
 
   assert!(issues.is_empty(), "{issues:?}");
@@ -217,6 +208,28 @@ fn reads_a_ladder_with_its_level_of_an_entity_of_the_game() {
   assert_eq!(stairs.level, graph().find_level("zaton").expect("the level").id);
   assert_eq!(contents.ladders.len(), 1);
   assert_eq!(contents.ladders[0].placement, stairs.key);
+}
+
+#[test]
+fn reads_a_volume_with_its_level_beside_those_of_the_whole_world() {
+  let game: GameDefinitions = read(CAMP);
+  let (contents, issues) = read_level_contents(
+    "[placement.zaton.fire]\nentity = space_restrictor\nposition = 50, 0, 0\nvisual = fire\nvolume.shapes.1.radius = 2\n",
+    "zaton",
+    &game,
+  );
+  let volumes: Vec<LevelVolume> = game.create_volumes("zaton", &contents);
+  let names: Vec<&str> = volumes.iter().map(|volume| volume.placement.get_name()).collect();
+  let placed: GamePlacements = contents.place(&graph());
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+
+  game.entities.place_level_objects(&mut objects, &placed);
+
+  let fire: ObjectId = objects.find_by_placement("zaton.fire").expect("the fire");
+
+  assert!(issues.is_empty(), "{issues:?}");
+  assert_eq!(names, ["old_camp", "fire"]);
+  assert_eq!(objects.get_visuals().get(fire), ObjectVisual::of_name("fire").as_ref());
 }
 
 #[test]
@@ -242,23 +255,29 @@ fn refuses_in_the_files_of_a_level_what_does_not_belong_to_it_alone() {
     (ladder("zaton.stairs", "entity = barel"), "barel"),
     (
       ladder("zaton.stairs", "entity = safe"),
-      "is a creature, a box or a smart terrain",
+      "is an item, a creature, a box or a smart terrain",
     ),
     (
       ladder("zaton.stairs", "entity = wolf"),
-      "is a creature, a box or a smart terrain",
+      "is an item, a creature, a box or a smart terrain",
     ),
     (
       ladder("zaton.stairs", "entity = smart_terrain"),
-      "is a creature, a box or a smart terrain",
+      "is an item, a creature, a box or a smart terrain",
     ),
     (
-      ladder("zaton.stairs", "entity = barrel\nvisual = stairs"),
-      "takes no visual, light or volume",
+      String::from(
+        "[placement.zaton.lamp]\nentity = barrel\nposition = 0, 0, 0\nvolume.shapes.1.radius = 1\nlight.range = 5\n",
+      ),
+      "place the lamp as an object apart",
+    ),
+    (
+      String::from("[placement.zaton.kit]\nentity = medkit\nposition = 0, 0, 0\nvolume.shapes.1.radius = 1\n"),
+      "is an item, a creature, a box or a smart terrain",
     ),
     (
       String::from("[placement.zaton.barrel]\nentity = barrel\nposition = 0, 0, 0\n"),
-      "only a ladder is read with its level",
+      "is neither a ladder nor a volume",
     ),
   ] {
     let (_, issues): (LevelContents, Vec<String>) = read_level_contents(&text, "zaton", &game);
@@ -298,7 +317,7 @@ light = { range = 6, bone = bone_lamp }
 
 #[test]
 fn turns_a_box_with_its_object_and_by_its_own_rotation() {
-  let GamePlacements { placements, parts, .. } = place(&read(
+  let volumes: Vec<LevelVolume> = read(
     "\
 [placement.zaton.gate]
 entity = space_restrictor
@@ -316,12 +335,9 @@ entity = space_restrictor
 position = 0, 0, 0
 volume.shapes.1 = { size = [1, 1, 20], rotation = [30, 0, 0] }
 ",
-  ));
-  let graph: WorldGraph = graph();
-  let level: Option<&GraphLevel> = graph.find_level("zaton");
-  let volumes: Arc<LevelVolumes> =
-    SpawnVolumes::of_placements(&placements, &parts.volumes).get(level.map(|level| level.id));
-  let is_inside = |index: usize, x: f32, y: f32, z: f32| volumes.get_volumes()[index].contains(Vec3::new(x, y, z));
+  )
+  .create_volumes("zaton", &LevelContents::default());
+  let is_inside = |index: usize, x: f32, y: f32, z: f32| volumes[index].contains(Vec3::new(x, y, z));
   let (gate, pole, ramp): (usize, usize, usize) = (0, 1, 2);
 
   assert!(is_inside(gate, 4.0, 0.0, 10.0), "its far end is to the left");
@@ -379,14 +395,18 @@ fn moves_and_removes_a_placement_by_a_patch_of_a_later_layer() {
 
   assert_eq!(loader.finish().count_failures(), 0);
 
-  let GamePlacements { placements, parts, .. } = place(&definitions);
+  let GamePlacements { placements, .. } = place(&definitions);
   let positions: Vec<(&str, Vec3)> = placements
     .iter()
     .map(|placement| (placement.key.as_str(), placement.position))
     .collect();
 
   assert_eq!(positions, [("zaton.old_camp", Vec3::new(4.0, 5.0, 6.0))]);
-  assert_eq!(parts.volumes.len(), 1, "what the patch does not name stays");
+  assert_eq!(
+    definitions.create_volumes("zaton", &LevelContents::default()).len(),
+    1,
+    "what the patch does not name stays"
+  );
 }
 
 #[test]

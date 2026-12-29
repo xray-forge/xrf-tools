@@ -96,6 +96,18 @@ impl WrittenDefinition {
     self.parts.is_empty()
   }
 
+  /// Returns whether the definition itself, not a part under a header of its own, writes the field `name` or a field
+  /// within it.
+  pub fn has_field(&self, name: &str) -> bool {
+    self
+      .parts
+      .iter()
+      .filter(|part| part.name.is_empty())
+      .flat_map(|part| &part.lines)
+      .filter_map(|line| line.strip_prefix(name))
+      .any(|rest| rest.starts_with(['.', ' ']))
+  }
+
   /// Returns the reasons the game would refuse the definition, one for each refused field; empty when it reads.
   pub fn get_issues(&self) -> &[String] {
     &self.issues

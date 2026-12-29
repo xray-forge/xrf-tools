@@ -42,7 +42,6 @@ impl LogicTick {
     let facts: Vec<FactId> = api.context.facts.take_changed();
     let state_machines: Vec<StateMachineInstanceId> = api.context.state_machines.take_changed();
     let definitions: &StateMachineDefinitions = api.context.state_machine_definitions;
-    let records = api.context.objects.get_records();
     let facts = facts
       .into_iter()
       .map(|fact| WorldChange::new(WorldRead::Fact(fact.get_number())));
@@ -61,13 +60,10 @@ impl LogicTick {
     let lives = life_changes
       .iter()
       .map(|creature| WorldChange::of_object(WorldRead::Life, *creature));
-    // One whose object is gone from the game wakes nothing, as it has no name left; nothing releases one in play.
-    let volumes = volume_events.iter().filter_map(|told| {
-      Some(WorldChange::of_object(
-        WorldRead::of_volume(&records.get(told.volume)?.name),
-        told.volume,
-      ))
-    });
+    // By its placement, as the volumes of a level that was left are gone from the game.
+    let volumes = volume_events
+      .iter()
+      .map(|told| WorldChange::of_object(WorldRead::of_volume(told.placement.get_name()), told.volume));
 
     Self {
       number: api.get_tick(),

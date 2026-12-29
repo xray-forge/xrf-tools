@@ -23,6 +23,11 @@ fn spells_a_key_as_a_definitions_name() {
   assert_eq!(key(Some("zaton"), "zat_b12-key_1"), "zaton.zat_b12-key_1");
   assert_eq!(key(Some("Zaton"), "Meshes\\brkbl#0.ogf"), "zaton.meshes_brkbl_0_ogf");
   assert_eq!(key(None, "\u{444}ire 1"), "_ire_1");
+  assert_eq!(
+    PlacementKey::new(Some("zaton"), "yard").expect("a name").get_name(),
+    "yard"
+  );
+  assert_eq!(PlacementKey::new(None, "yard").expect("a name").get_name(), "yard");
   assert!(PlacementKey::new(Some("zaton"), "").is_err());
 }
 

@@ -121,13 +121,14 @@ The server owns the save file around the body, its origin and the digest check.
   and its links to others. `create_graph` joins the levels' own graphs into the world's, in the order of their names,
   and each link to the vertices nearest to its two ends. So a level's file names no other level.
 - `LevelContents` (`spawn/level/`) is what definitions read with a level put there: its patrols, and the objects that
-  exist only while it is played, with the ladders they are. `GameLevelState` holds that of the played level alone. The
-  files of a level hold only definitions of that level, of the kinds that `LevelContents` reads. They may name the
+  exist only while it is played, with their ladders and volumes. `GameLevelState` holds that of the played level alone.
+  The files of a level hold only definitions of that level, of the kinds that `LevelContents` reads. They may name the
   entities of the whole game, so `LevelContents::read` takes its `GameDefinitions`.
 - An object of one level is a row of the registry as any other, with `ObjectRecord::is_level_scoped` set.
   `GameWorldStart::place` makes those of the actor's level after the objects of the whole world. Entering a level
-  releases those of the level left and makes its own, so a save holds those of the played level alone. Only a ladder may
-  be one, and it may be nothing else.
+  releases those of the level left and makes its own, so a save holds those of the played level alone. A ladder is
+  always one, and a volume either one or an object of the whole world, as its file says. What offline life needs is
+  never one: an item, a creature, a box of items, a smart terrain.
 - `GameWorldStart` (`spawn/`) is the world of a new game: its graph, what each level contains, as start squads stand on
   patrols of all of them, and the objects placed there. `set_actor` makes the player a creature of another entity, which
   the player's movement, condition and accuracy are then read from.

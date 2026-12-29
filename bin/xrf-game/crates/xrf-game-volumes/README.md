@@ -8,10 +8,10 @@ quest zone, a smart terrain, an anomaly's field, a camp. X-Ray calls the object 
 ## Shapes
 
 A placement whose object has a volume has a `VolumePart`: balls and boxes in the object's own space. A `placement`
-definition writes one as a `VolumeDefinition`, each shape a ball of a `radius` or a box of a `size`. `SpawnVolumes`
-takes those of every level at the game's start and `VolumeShape::place` moves them into the world, as they never move in
-play. A box flat along a side holds nothing and is dropped. Ladders and smart covers are no volumes: the player's
-climbing and stalkers' covers own them.
+definition writes one as a `VolumeDefinition`, each shape a ball of a `radius` or a box of a `size`.
+`LevelVolume::place` moves its shapes into the world as its level is entered, as they never move in play. A box flat
+along a side holds nothing and is dropped. Ladders and smart covers are no volumes: the player's climbing and stalkers'
+covers own them.
 
 `LevelVolumes` puts the volumes of a level in cells of 16 m seen from above. A creature is tested against the volumes of
 its own cell alone, so the cost follows the number of creatures online and not the size of the level.
@@ -24,7 +24,10 @@ its own cell alone, so the cost follows the number of creatures online and not t
    each that `Exited`, then for each that `Entered`.
 
 A creature that goes offline or leaves the level exits what it was in. A dead body online stays inside. A volume whose
-object was released holds nobody.
+object was released holds nobody, so leaving a level ends every stay in its volumes.
+
+An occupant and an event carry the volume's placement key beside its object, so what waits for the volume by its name
+wakes even when the object went with its level.
 
 ## Saves
 

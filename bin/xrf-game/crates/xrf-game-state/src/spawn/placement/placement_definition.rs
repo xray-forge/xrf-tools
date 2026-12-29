@@ -8,7 +8,7 @@ use xrf_game_lighting::LightPart;
 use xrf_game_movement::{LadderPart, MovementLadder};
 use xrf_game_objects::{EntityName, ObjectSwitching, Placement, PlacementKey};
 use xrf_game_simulation::CharacterPart;
-use xrf_game_volumes::VolumeDefinition;
+use xrf_game_volumes::{LevelVolume, VolumeDefinition};
 use xrf_math::glam::Vec3;
 use xrf_visual::ObjectLight;
 
@@ -48,7 +48,8 @@ pub struct PlacementDefinition {
   /// Lines of its own config, in place of its entity's custom data file, such as `"[logic]", "cfg = scripts\x.ltx"`. A
   /// section without a line, as `"[none]"`, keeps that file out.
   pub custom_data: Vec<String>,
-  /// Volume the object has. Rules and state machines ask for it by the object's own name, without the level.
+  /// Volume the object has. Rules and state machines ask for it by the object's own name, without the level, and find
+  /// nobody inside while another level is played.
   pub volume: Option<VolumeDefinition>,
 }
 
@@ -72,6 +73,16 @@ impl PlacementDefinition {
       .ladder
       .as_ref()
       .map(|ladder| ladder.create_ladder(key, self.position, self.get_direction()))
+  }
+
+  /// Creates the volume it has, as the object `key`, if any.
+  pub(crate) fn create_volume(&self, key: PlacementKey) -> Option<LevelVolume> {
+    LevelVolume::place(
+      key,
+      self.position,
+      self.get_direction(),
+      &self.volume.as_ref()?.create_part(),
+    )
   }
 
   /// Creates the placement of the object `name` on `level` of `graph`, at the level's vertex nearest to it.

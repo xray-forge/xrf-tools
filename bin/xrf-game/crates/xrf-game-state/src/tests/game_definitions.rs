@@ -1,12 +1,13 @@
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::BTreeMap;
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_expression::Select;
 use xrf_game_simulation::{SquadDescription, SquadSize};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
-use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::definition_fixtures::{read_definitions, read_level_contents};
 use crate::spawn::game_definitions::GameDefinitions;
+use crate::spawn::level::level_contents::LevelContents;
 
 fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(GameDefinitions::list_kinds(), &[DefinitionLayer { files }]);
@@ -142,10 +143,17 @@ fn fails_a_creature_naming_a_health_nothing_declares() {
 fn tells_of_each_volume_that_no_level_has_with_the_closest_name() {
   let definitions: GameDefinitions = read_definitions(
     "\
+[entity.space_restrictor]
+
+[placement.jupiter.jup_yard]
+entity = space_restrictor
+position = 0, 0, 0
+volume.shapes.1.radius = 1
+
 [fact.seen]
 
 [rule.seen]
-if = in_volume(actor, Zat_Yard) or in_volume(actor, zat_yrad)
+if = in_volume(actor, Zat_Yard) or in_volume(actor, zat_yrad) or in_volume(actor, jup_yard)
 do.1 = { action = set_fact, fact = seen }
 
 [state_machine.quest]
@@ -155,9 +163,15 @@ states.open.transitions.done = { if = in_volume(actor, qqqqqqqqqqqq), to = done 
 states.done.final = true
 ",
   );
+  let (contents, issues): (LevelContents, Vec<String>) = read_level_contents(
+    "[placement.zaton.zat_yard]\nentity = space_restrictor\nposition = 0, 0, 0\nvolume.shapes.1.radius = 1\n",
+    "zaton",
+    &definitions,
+  );
 
+  assert!(issues.is_empty(), "{issues:?}");
   assert_eq!(
-    definitions.list_unknown_volumes(&BTreeSet::from([String::from("zat_yard")])),
+    definitions.list_unknown_volumes([&contents]),
     [
       "[rule.seen] asks for the volume 'zat_yrad', which no level has; did you mean 'zat_yard'?",
       "[state_machine.quest] asks for the volume 'qqqqqqqqqqqq', which no level has",

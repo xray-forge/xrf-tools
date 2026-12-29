@@ -14143,7 +14143,7 @@
             },
             {
               "name": "volume",
-              "about": "Volume the object has. Rules and state machines ask for it by the object's own name, without the level.",
+              "about": "Volume the object has. Rules and state machines ask for it by the object's own name, without the level, and find nobody inside while another level is played.",
               "shape": "part",
               "part": "volume",
               "optional": true,

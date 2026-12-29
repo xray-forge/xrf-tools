@@ -20,6 +20,7 @@ use xrf_game_script::{
   StateMachineDefinition, StateMachineDefinitions, WorldRead,
 };
 use xrf_game_simulation::SquadDescription;
+use xrf_game_volumes::LevelVolume;
 use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition};
 use xrf_text::EditDistance;
 
@@ -145,9 +146,23 @@ impl GameDefinitions {
     placed
   }
 
-  /// Returns a line for each volume that a rule or a state machine names and that is not among `known`, the lowercase
-  /// names of those placed.
-  pub fn list_unknown_volumes(&self, known: &BTreeSet<String>) -> Vec<String> {
+  /// Creates the volumes of `level`: those of the whole world's objects on it, and those of its own `contents`.
+  pub fn create_volumes(&self, level: &str, contents: &LevelContents) -> Vec<LevelVolume> {
+    self
+      .placements
+      .create_volumes(level)
+      .chain(contents.placements.create_volumes(level))
+      .collect()
+  }
+
+  /// Returns a line for each volume that a rule or a state machine names and that neither the whole world nor any of
+  /// `levels`, the contents of them all, places.
+  pub fn list_unknown_volumes<'a>(&'a self, levels: impl IntoIterator<Item = &'a LevelContents>) -> Vec<String> {
+    let known: BTreeSet<&str> = levels
+      .into_iter()
+      .flat_map(|contents| contents.placements.list_volumes())
+      .chain(self.placements.list_volumes())
+      .collect();
     let rules = Self::list_rule_conditions(&self.rules).map(|(name, condition)| (format!("rule.{name}"), condition));
     let state_machines = Self::list_transition_conditions(&self.state_machines)
       .map(|(name, condition)| (format!("state_machine.{name}"), condition));
@@ -163,7 +178,7 @@ impl GameDefinitions {
       })
       .filter(|(_, volume)| !known.contains(volume.as_ref()))
       .map(
-        |(name, volume)| match EditDistance::find_closest(&volume, known.iter().map(String::as_str)) {
+        |(name, volume)| match EditDistance::find_closest(&volume, known.iter().copied()) {
           Some(closest) => {
             format!("[{name}] asks for the volume '{volume}', which no level has; did you mean '{closest}'?")
           }

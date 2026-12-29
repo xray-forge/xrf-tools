@@ -3,7 +3,6 @@ use std::sync::Arc;
 use xrf_game_definition::{DefinitionKind, DefinitionLoader};
 use xrf_game_graph::{GamePatrols, WorldGraph};
 use xrf_game_movement::MovementLadder;
-use xrf_game_objects::Placements;
 
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_placements::GamePlacements;
@@ -54,8 +53,8 @@ impl LevelContents {
     kind == PatrolKind::NAME
   }
 
-  /// Creates the placements of its objects on the vertices of `graph`, logging those left out.
-  pub(crate) fn place(&self, graph: &WorldGraph) -> Placements {
+  /// Places its objects on the vertices of `graph`, logging those left out.
+  pub(crate) fn place(&self, graph: &WorldGraph) -> GamePlacements {
     let mut placed: GamePlacements = GamePlacements::default();
 
     self.placements.place(graph, &mut placed);
@@ -64,6 +63,6 @@ impl LevelContents {
       log::warn!("Level: {line}");
     }
 
-    placed.placements
+    placed
   }
 }

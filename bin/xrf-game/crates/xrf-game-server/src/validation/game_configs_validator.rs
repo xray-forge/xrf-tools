@@ -3,8 +3,7 @@ use std::time::{Duration, Instant};
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssue, ConfigSource, Severity};
-use xrf_game_state::{GameConfigCheck, GameDefinitions, GamePlacements, GameWorldStart, LevelContents};
-use xrf_game_volumes::SpawnVolumes;
+use xrf_game_state::{GameConfigCheck, GameDefinitions, GameWorldStart, LevelContents};
 use xrf_game_xray_definition_import::XraySectionCheck;
 use xrf_ltx::{LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
 use xrf_ltx_inspect::{LtxRootReader, LtxSourceLocation};
@@ -53,12 +52,14 @@ impl GameConfigsValidator {
       Ok(configs) => configs,
       Err(error @ (XrfError::Syntax { .. } | XrfError::Invalid { .. } | XrfError::NotFound { .. })) => {
         let definitions: GameDefinitionFiles<GameDefinitions> = GameDefinitionFiles::read(files, None)?;
+        let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
+          GameDefinitionFiles::read_levels(files, &definitions.definitions)?;
         let refusal: Finding = Finding::failure(Self::create_rule(Self::RESOLVE_CHECK)?, None, error.to_string());
 
         return Ok(Report::new(vec![
           Self::judge(Self::RESOLVE_CHECK, started.elapsed(), vec![refusal])?,
-          Self::report_definitions(files, &definitions)?,
-          Self::report_world(files, &definitions.definitions, None)?,
+          Self::report_definitions(files, &definitions, &levels)?,
+          Self::report_world(files, &definitions.definitions, &levels.definitions, None)?,
         ]));
       }
       Err(error) => return Err(error),
@@ -66,6 +67,8 @@ impl GameConfigsValidator {
     let resolved: CheckReport = Self::judge(Self::RESOLVE_CHECK, started.elapsed(), Vec::new())?;
     let definitions: GameDefinitionFiles<GameDefinitions> =
       GameDefinitionFiles::read(files, Some(configs.get_system()))?;
+    let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
+      GameDefinitionFiles::read_levels(files, &definitions.definitions)?;
     let mut checks: Vec<GameConfigCheck> = GameConfigCheck::run_all(
       &configs,
       &GameTreeVisualSource::new(files.search()?),
@@ -79,8 +82,13 @@ impl GameConfigsValidator {
     let mut reports: Vec<CheckReport> = vec![resolved];
 
     reports.extend(Self::report_checks(&configs, &checks)?);
-    reports.push(Self::report_definitions(files, &definitions)?);
-    reports.push(Self::report_world(files, &definitions.definitions, Some(&configs))?);
+    reports.push(Self::report_definitions(files, &definitions, &levels)?);
+    reports.push(Self::report_world(
+      files,
+      &definitions.definitions,
+      &levels.definitions,
+      Some(&configs),
+    )?);
 
     Ok(Report::new(reports))
   }
@@ -90,9 +98,8 @@ impl GameConfigsValidator {
   fn report_definitions(
     files: &GameFileSystem,
     definitions: &GameDefinitionFiles<GameDefinitions>,
+    levels: &GameDefinitionFiles<BTreeMap<String, LevelContents>>,
   ) -> XrfResult<CheckReport> {
-    let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
-      GameDefinitionFiles::read_levels(files, &definitions.definitions)?;
     let unread: Vec<String> = files.list_unread_levels(&definitions.definitions.levels)?;
     let rule: RuleId = Self::create_rule(Self::DEFINITIONS_CHECK)?;
     let findings: Vec<Finding> = definitions
@@ -118,11 +125,12 @@ impl GameConfigsValidator {
   }
 
   /// Reports the world: the graphs of its levels, why a new game cannot start in it, the placements of `definitions` on
-  /// a level that it lacks, and the volumes that rules and state machines name and no placement has. `configs` are
-  /// `None` when they do not resolve, and then no game starts.
+  /// a level that it lacks, and the volumes that rules and state machines name and neither those nor the `contents` of
+  /// its levels have. `configs` are `None` when they do not resolve, and then no game starts.
   fn report_world(
     files: &GameFileSystem,
     definitions: &GameDefinitions,
+    contents: &BTreeMap<String, LevelContents>,
     configs: Option<&GameConfigs>,
   ) -> XrfResult<CheckReport> {
     let started: Instant = Instant::now();
@@ -146,12 +154,7 @@ impl GameConfigsValidator {
 
     match files.read_world_graph(&definitions.levels) {
       Ok(graph) => {
-        let GamePlacements {
-          placements,
-          parts,
-          left_out,
-        } = definitions.place(&graph);
-        let volumes: SpawnVolumes = SpawnVolumes::of_placements(&placements, &parts.volumes);
+        let left_out: Vec<String> = definitions.place(&graph).left_out;
 
         if let Some(configs) = configs
           && let Err(refusal) = GameWorldStart::place(graph, BTreeMap::new(), definitions, configs)
@@ -161,7 +164,7 @@ impl GameConfigsValidator {
 
         findings.extend(
           definitions
-            .list_unknown_volumes(volumes.get_names())
+            .list_unknown_volumes(contents.values())
             .into_iter()
             .chain(left_out)
             .map(|issue| Finding::warning(rule.clone(), None, issue)),

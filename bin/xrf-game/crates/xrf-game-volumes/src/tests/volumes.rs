@@ -1,13 +1,10 @@
 //! Step of the volumes: who enters and exits, across cells, loads and objects that go.
 
-use std::sync::Arc;
-
 use xrf_game_graph::LevelId;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, PlacementKey};
 use xrf_math::glam::Vec3;
 
 use crate::level::level_volume::LevelVolume;
-use crate::level::level_volumes::LevelVolumes;
 use crate::level::volume_index::VolumeIndex;
 use crate::occupancy::volume_event::VolumeEvent;
 use crate::occupancy::volume_event_kind::VolumeEventKind;
@@ -36,10 +33,10 @@ impl Scene {
 
     Self {
       objects: ObjectRegistry::default(),
-      index: VolumeIndex::new(Arc::new(LevelVolumes::new(vec![
+      index: VolumeIndex::new(vec![
         create("yard", Vec3::ZERO, 30.0),
         create("house", Vec3::new(28.0, 0.0, 0.0), 5.0),
-      ]))),
+      ]),
       occupants: VolumeOccupants::default(),
     }
   }
@@ -87,11 +84,7 @@ impl Scene {
     events
       .iter()
       .map(|told| {
-        let name: &str = self
-          .objects
-          .get_records()
-          .get(told.volume)
-          .map_or("gone", |record| &record.name);
+        let name: &str = told.placement.get_name();
 
         match told.kind {
           VolumeEventKind::Entered => format!("+{name}"),
@@ -134,7 +127,7 @@ fn leaves_out_a_volume_whose_object_is_not_there_or_is_gone() {
 
   scene.objects.release(yard);
 
-  assert_eq!(scene.step(&[walker]), ["-gone"]);
+  assert_eq!(scene.step(&[walker]), ["-yard"], "named though it is gone");
 
   // A load brings the yard back under another id.
   scene.add("yard", "space_restrictor", Some(key("yard")));

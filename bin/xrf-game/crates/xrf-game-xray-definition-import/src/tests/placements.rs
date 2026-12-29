@@ -39,6 +39,10 @@ class = O_CLMBL
 class = SPC_RS_S
 custom_data = scripts\\camp.ltx
 
+[quest_zone]
+class = SPC_RS_S
+story_id = quest
+
 [lights_hanging_lamp]
 class = SO_HLAMP
 
@@ -175,6 +179,11 @@ fn lamp_object(name: &str, lamp: AlifeObjectHangingLamp) -> AlifeObject {
 /// objects.
 fn import(placed: SpawnPlacedObjects) -> (String, Vec<String>) {
   import_file(placed, "placements/shore.ltx")
+}
+
+/// Imports `placed` as [`import`] does, and returns the text of what is read with the level alone.
+fn import_level(placed: SpawnPlacedObjects) -> (String, Vec<String>) {
+  import_file(placed, "levels/shore/placements.ltx")
 }
 
 /// Imports `placed` as [`import`] does, and returns the text of the file `path`.
@@ -361,7 +370,7 @@ fn writes_a_ladder_into_the_files_read_with_its_level() {
       create_climable(cuboid.clone()),
     )])
   };
-  let (text, notes) = import_file(ladder(), "levels/shore/placements.ltx");
+  let (text, notes) = import_level(ladder());
 
   assert_eq!(
     text.trim_end(),
@@ -369,6 +378,46 @@ fn writes_a_ladder_into_the_files_read_with_its_level() {
   );
   assert!(notes.is_empty(), "{notes:?}");
   assert_eq!(import(ladder()).0, "", "nothing in the files of the whole world");
+}
+
+#[test]
+fn keeps_for_the_whole_world_the_volumes_that_offline_life_or_a_script_finds() {
+  let create = |name: &str, section: &str, custom_data: &str| {
+    let mut volume: AlifeObject = object(name, custom_data);
+
+    volume.header.section = String::from(section);
+    *volume.inherited.get_shapes_mut().expect("a restrictor has them") = vec![Shape::Sphere(Sphere {
+      center: Vector3d::ZERO,
+      radius: 5.0,
+    })];
+
+    volume
+  };
+  let list = |(text, _): (String, Vec<String>)| -> Vec<String> {
+    text
+      .lines()
+      .filter(|line| line.starts_with('['))
+      .map(String::from)
+      .collect()
+  };
+  let volumes = || {
+    placed(vec![
+      create("camp", "smart_terrain", ""),
+      create("field", "space_restrictor", ""),
+      create("quest", "quest_zone", ""),
+      create("spot", "space_restrictor", "[story_object]\nstory_id = spot"),
+    ])
+  };
+
+  assert_eq!(
+    list(import(volumes())),
+    [
+      "[placement.shore.camp]",
+      "[placement.shore.quest]",
+      "[placement.shore.spot]"
+    ]
+  );
+  assert_eq!(list(import_level(volumes())), ["[placement.shore.field]"]);
 }
 
 #[test]
@@ -397,15 +446,22 @@ fn writes_shapes_and_a_climbable_without_a_run() {
 
     yard
   };
-  let (text, notes) = import(placed(vec![
-    create_yard("a_yard", vec![ball.clone(), flat, cuboid, turned]),
-    create_yard("b_mirrored", vec![mirrored]),
-    create_yard("c_skewed", vec![skewed]),
-    object_of("e_pole", "climable_object", create_climable(ball)),
-  ]));
+  let yards = || {
+    placed(vec![
+      create_yard(
+        "a_yard",
+        vec![ball.clone(), flat.clone(), cuboid.clone(), turned.clone()],
+      ),
+      create_yard("b_mirrored", vec![mirrored.clone()]),
+      create_yard("c_skewed", vec![skewed.clone()]),
+      object_of("e_pole", "climable_object", create_climable(ball.clone())),
+    ])
+  };
+  let (text, notes) = import_level(yards());
+  let (pole, _) = import(yards());
   let placements: Vec<&str> = text.trim_end().split("\n\n").collect();
-  let [yard, mirrored, _, pole] = placements[..] else {
-    panic!("four placements: {text}");
+  let [yard, mirrored, _] = placements[..] else {
+    panic!("three placements: {text}");
   };
 
   assert_eq!(

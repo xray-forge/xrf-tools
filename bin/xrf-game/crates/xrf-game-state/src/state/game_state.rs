@@ -11,9 +11,7 @@ use xrf_game_movement::{
   Mover, WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
-use xrf_game_objects::{
-  ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, Placements, TeleportCause,
-};
+use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::WeaponHolder;
@@ -27,6 +25,7 @@ use crate::phase::resolve_system::ResolveSystem;
 use crate::phase::simulate_system::SimulateSystem;
 use crate::phase::think_system::ThinkSystem;
 use crate::script::resolved_hooks::ResolvedHooks;
+use crate::spawn::game_placements::GamePlacements;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_command::GameCommand;
 use crate::state::game_command_kind::GameCommandKind;
@@ -183,13 +182,13 @@ impl GameState {
     self.world.objects.take_offline_except(self.world.player);
     self.world.objects.release_level_objects();
 
-    let placements: Placements = self.level.contents.place(&self.static_data.graph);
+    let placed: GamePlacements = self.level.contents.place(&self.static_data.graph);
 
     self
       .static_data
       .entities
-      .place_level_objects(&mut self.world.objects, &placements);
-    self.caches.custom_data_mut().enter_level(&placements);
+      .place_level_objects(&mut self.world.objects, &placed);
+    self.caches.custom_data_mut().enter_level(&placed.placements);
     self.world.stores.enter_level();
     self.reset_view();
 

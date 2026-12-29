@@ -11,7 +11,8 @@ use crate::state::game_state::GameState;
 
 /// Subscribed read of the objects of `level` that come online once the player jumps there, so the view can warm them.
 ///
-/// It lists unheld objects with a visual within A-Life's online distance of the arrival point. The key is the graph
+/// It lists unheld objects with a visual within A-Life's online distance of the arrival point. Those of the level alone
+/// are not among them, as they are made only when it is entered. The key is the graph
 /// vertex the player stands on; the objects' visuals cannot change while they stay offline.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameArrivalModelRead {

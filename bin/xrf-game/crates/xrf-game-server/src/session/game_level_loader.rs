@@ -9,7 +9,7 @@ use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_navigation::Crowd;
 use xrf_game_serialization::StateHasher;
 use xrf_game_state::{GameLevelMap, GameLevelState, LevelContents};
-use xrf_game_volumes::{SpawnVolumes, VolumeIndex};
+use xrf_game_volumes::{LevelVolume, VolumeIndex};
 use xrf_level_source::{LevelCollisionForm, LevelCollisionFormPart, SelectedLevel};
 use xrf_navigation_mesh::NavigationMesh;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
@@ -28,7 +28,6 @@ use crate::session::derived_physics::DerivedPhysics;
 pub(crate) struct GameLevelLoader {
   host: Arc<GameHost>,
   graph: Arc<WorldGraph>,
-  volumes: Arc<SpawnVolumes>,
 }
 
 impl GameLevelLoader {
@@ -39,8 +38,8 @@ impl GameLevelLoader {
   /// Level parts the physics read depends on.
   const PHYSICS_DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelCollisionFormPart>()];
 
-  pub(crate) fn new(host: Arc<GameHost>, graph: Arc<WorldGraph>, volumes: Arc<SpawnVolumes>) -> Self {
-    Self { host, graph, volumes }
+  pub(crate) fn new(host: Arc<GameHost>, graph: Arc<WorldGraph>) -> Self {
+    Self { host, graph }
   }
 
   pub(crate) fn get_host(&self) -> &Arc<GameHost> {
@@ -80,6 +79,8 @@ impl GameLevelLoader {
     map: GameLevelMap,
     contents: LevelContents,
   ) -> GameLevelState {
+    let volumes: Vec<LevelVolume> = self.host.get_definitions().create_volumes(&level.name, &contents);
+
     GameLevelState {
       name: level.name.clone(),
       physics,
@@ -89,7 +90,7 @@ impl GameLevelLoader {
       crowd: Crowd::default(),
       identity: map.identity,
       contents,
-      volumes: VolumeIndex::new(self.volumes.get(Some(level.id))),
+      volumes: VolumeIndex::new(volumes),
       entered: 0,
     }
   }

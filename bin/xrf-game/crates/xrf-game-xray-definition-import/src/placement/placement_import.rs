@@ -43,8 +43,8 @@ impl PlacementImport {
   /// Bit of `eTraderFlagInfiniteAmmo`, which keeps the ammo of whoever carries it from running out.
   const INFINITE_AMMO_FLAG: u32 = 1;
 
-  /// Reads each object of `spawn` whose section is one of `entities` into a file of its level: a ladder into the one
-  /// that is read with the level, any other into the whole world's. An object left out is noted, and so is what a
+  /// Reads each object of `spawn` whose section is one of `entities` into a file of its level: the one that is read
+  /// with the level ([`Self::is_level_scoped`]), or the whole world's. An object left out is noted, and so is what a
   /// placement cannot say.
   pub(crate) fn read_all(
     spawn: &XraySpawn,
@@ -68,16 +68,16 @@ impl PlacementImport {
       let level: Option<&str> = level.and_then(|level| levels.get(&level)).map(String::as_str);
 
       match Self::read(object, level, entities, notes) {
-        Ok((_, key, _)) if keys.contains(&key) => {
+        Ok((_, key, _, _)) if keys.contains(&key) => {
           notes.push(DefinitionImportNote::of_section(
             name,
             &format!("is left out: another object takes the name [placement.{key}]"),
           ));
         }
-        Ok((level, key, placement)) => {
+        Ok((level, key, placement, is_level_scoped)) => {
           keys.insert(key.clone());
           files
-            .entry((level, Self::is_level_scoped(&object.inherited)))
+            .entry((level, is_level_scoped))
             .or_default()
             .insert(key, placement);
         }
@@ -102,7 +102,7 @@ impl PlacementImport {
       .collect()
   }
 
-  /// Reads the placement of `object` on `level`, with the level and the key.
+  /// Reads the placement of `object` on `level`, with the level, the key, and whether it is read with that level.
   ///
   /// # Errors
   ///
@@ -112,7 +112,7 @@ impl PlacementImport {
     level: Option<&'l str>,
     entities: &EntitySections<'_>,
     notes: &mut Vec<DefinitionImportNote>,
-  ) -> Result<(&'l str, PlacementKey, WrittenDefinition), String> {
+  ) -> Result<(&'l str, PlacementKey, WrittenDefinition, bool), String> {
     let level: &str = level.ok_or("it stands on no level")?;
     let key: PlacementKey = PlacementKey::new(Some(level), &object.header.name).map_err(|error| error.to_string())?;
     let entity: &EntitySection<'_> = entities
@@ -145,7 +145,9 @@ impl PlacementImport {
 
     Self::note_name(object, &header, &key, &entity.class, notes);
 
-    Ok((level, key, placement))
+    let is_level_scoped: bool = Self::is_level_scoped(&placement, entity);
+
+    Ok((level, key, placement, is_level_scoped))
   }
 
   /// Writes the placement of `object`, of the header `header`.
@@ -255,9 +257,14 @@ impl PlacementImport {
     (!is_given).then_some(visual)
   }
 
-  /// Returns whether an object exists only while its level is played, as a ladder does.
-  fn is_level_scoped(inherited: &AlifeObjectInherited) -> bool {
-    matches!(inherited, AlifeObjectInherited::CseAlifeObjectClimable(climable) if Self::read_ladder(climable).is_some())
+  /// Returns whether the object of `placement`, of `entity`, exists only while its level is played: a
+  /// ladder, and a volume that is no smart terrain. A volume with a story id, its own or its entity's, stays for the
+  /// whole world, as scripts find it by that from every level.
+  fn is_level_scoped(placement: &WrittenDefinition, entity: &EntitySection<'_>) -> bool {
+    let has_story_id: bool = placement.has_field("story_id") || entity.section.get("story_id").is_some();
+
+    placement.has_field("ladder")
+      || (placement.has_field("volume") && !has_story_id && entity.class != AlifeClass::SeSmartTerrain)
   }
 
   /// Returns the sides of the ladder in the first shape of `climable`; `None` when that is no box, or one with less

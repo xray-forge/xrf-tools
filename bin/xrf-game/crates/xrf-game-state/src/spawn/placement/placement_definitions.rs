@@ -9,6 +9,7 @@ use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPart};
 use xrf_game_movement::MovementLadder;
 use xrf_game_objects::{EntityName, ObjectVisual, Placement, PlacementKey};
 use xrf_game_simulation::CharacterPart;
+use xrf_game_volumes::LevelVolume;
 use xrf_game_weapons::{DefinedWeapon, WeaponDefinitions};
 use xrf_math::glam::Vec3;
 use xrf_visual::ObjectLight;
@@ -78,7 +79,7 @@ impl PlacementDefinitions {
   }
 
   /// Reads the placements that `loader` has in the files of `level` alone, beside those of the whole world in
-  /// `definitions`. Only a ladder is read with its level.
+  /// `definitions`. Only ladders and volumes are read with their level.
   pub(crate) fn read_level(loader: &mut DefinitionLoader, level: &str, definitions: &GameDefinitions) -> Self {
     let placements: BTreeMap<String, PlacementDefinition> = loader.read();
 
@@ -97,7 +98,7 @@ impl PlacementDefinitions {
         Some(_) => {}
       }
 
-      Self::check_level_scope(loader, name, placement, &definitions.entities);
+      Self::check_level_scope(loader, name, placement, definitions);
       Self::check(
         loader,
         name,
@@ -165,6 +166,25 @@ impl PlacementDefinitions {
       .collect()
   }
 
+  /// Creates the volumes of the objects on `level`, in the order of their names.
+  pub(crate) fn create_volumes(&self, level: &str) -> impl Iterator<Item = LevelVolume> {
+    self.placements.iter().filter_map(move |(name, placement)| {
+      let (_, own_name) =
+        DefinitionLevels::split_name(name).filter(|(on, _)| *on == level && placement.volume.is_some())?;
+
+      placement.create_volume(PlacementKey::new(Some(level), own_name).ok()?)
+    })
+  }
+
+  /// Lists the names of the objects that have a volume, without their levels.
+  pub(crate) fn list_volumes(&self) -> impl Iterator<Item = &str> {
+    self
+      .placements
+      .iter()
+      .filter(|(_, placement)| placement.volume.is_some())
+      .filter_map(|(name, _)| Some(DefinitionLevels::split_name(name)?.1))
+  }
+
   /// Lists the lights of the objects, each with the name of its level and of the object.
   pub fn list_lights(&self) -> impl Iterator<Item = (&str, &str, ObjectLight)> {
     self.placements.iter().filter_map(|(name, placement)| {
@@ -174,39 +194,45 @@ impl PlacementDefinitions {
     })
   }
 
-  /// Reports a placement in the files of a level that is no ladder, a ladder with parts not yet read with a
-  /// level, and one whose entity, of `entities`, offline life needs on every level.
+  /// Reports a placement in the files of a level that is neither a ladder nor a volume, one that gives light, which is
+  /// drawn of the whole world's alone, and one whose entity, of `definitions`, offline life needs on every level.
   fn check_level_scope(
     loader: &mut DefinitionLoader,
     name: &str,
     placement: &PlacementDefinition,
-    entities: &GameEntities,
+    definitions: &GameDefinitions,
   ) {
-    if placement.ladder.is_none() {
+    if placement.ladder.is_none() && placement.volume.is_none() {
       loader.push_definition_failure::<PlacementDefinition>(
         name,
-        "is no ladder, and only a ladder is read with its level: put it in a file under definitions\\placements\\",
+        "is neither a ladder nor a volume, and only those are read with a level: put it in a file under \
+         definitions\\placements\\",
       );
 
       return;
     }
 
-    if placement.visual.is_some() || placement.light.is_some() || placement.volume.is_some() {
+    if placement.light.is_some() {
       loader.push_failure::<PlacementDefinition>(
         name,
-        "ladder",
-        "is read with its level, so its placement takes no visual, light or volume: place those as an object apart",
+        "light",
+        "is not read with a level: place the lamp as an object apart, in a file under definitions\\placements\\",
       );
     }
 
-    if entities
-      .get(&EntityName::new(placement.entity.get_name()))
-      .is_some_and(|entity| entity.creature.is_some() || entity.is_inventory_box || entity.is_smart_terrain)
+    let entity: EntityName = EntityName::new(placement.entity.get_name());
+
+    if definitions.items.get(&entity).is_some()
+      || definitions
+        .entities
+        .get(&entity)
+        .is_some_and(|entity| entity.creature.is_some() || entity.is_inventory_box || entity.is_smart_terrain)
     {
       loader.push_failure::<PlacementDefinition>(
         name,
         "entity",
-        "is a creature, a box or a smart terrain, which is there on every level, and a ladder is there on its own alone",
+        "is an item, a creature, a box or a smart terrain, which is there on every level: put it in a file under \
+         definitions\\placements\\",
       );
     }
   }

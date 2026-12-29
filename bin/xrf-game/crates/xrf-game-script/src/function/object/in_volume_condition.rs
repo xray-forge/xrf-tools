@@ -24,10 +24,6 @@ impl GameCondition for InVolumeCondition {
   }
 
   fn holds(&self, context: &GameQueryContext<'_>, subject: ObjectId) -> bool {
-    context
-      .volumes
-      .list_volumes(subject)
-      .filter_map(|volume| context.objects.get_records().get(volume))
-      .any(|record| record.name.eq_ignore_ascii_case(&self.volume))
+    context.volumes.is_inside(subject, &self.volume)
   }
 }

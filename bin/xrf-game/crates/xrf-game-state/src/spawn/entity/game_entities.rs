@@ -4,10 +4,11 @@ use xrf_game_alife::AlifePart;
 use xrf_game_config::{ConfigIssue, ConfigIssues, ConfigSource, SectionNames, Severity};
 use xrf_game_contract::EntityReferences;
 use xrf_game_definition::{DefinitionKind, DefinitionLoader, DefinitionReference};
-use xrf_game_objects::{EntityName, ObjectBox, ObjectId, ObjectRegistry, ObjectSwitching, Placements};
+use xrf_game_objects::{EntityName, ObjectBox, ObjectId, ObjectRegistry, ObjectSwitching};
 use xrf_game_simulation::SimulationCreature;
 
 use crate::spawn::entity::entity_definition::EntityDefinition;
+use crate::spawn::game_placements::GamePlacements;
 
 /// Entities of a tree's definitions, by name, with those that systems look up.
 #[derive(Clone, Debug, Default, Serialize)]
@@ -151,12 +152,18 @@ impl GameEntities {
     }
   }
 
-  /// Adds the objects of `placements`, those of the level entered, to `objects`, each with the rows of its entity. One
-  /// whose key or story id another object has is logged and left out.
-  pub(crate) fn place_level_objects(&self, objects: &mut ObjectRegistry, placements: &Placements) {
-    for placement in placements.iter() {
+  /// Adds the objects `placed`, those of the level entered, to `objects`, each with the rows of its entity and its
+  /// visual. One whose key or story id another object has is logged and left out.
+  pub(crate) fn place_level_objects(&self, objects: &mut ObjectRegistry, placed: &GamePlacements) {
+    for placement in placed.placements.iter() {
       match objects.create_level_object(placement) {
-        Some(id) => self.fill(objects, id, placement.switching),
+        Some(id) => {
+          self.fill(objects, id, placement.switching);
+
+          if let Some(visual) = placed.parts.visuals.get(&placement.key) {
+            objects.set_visual(id, visual.clone());
+          }
+        }
         None => log::warn!(
           "[placement.{}] is left out: another object has its key or story id",
           placement.key

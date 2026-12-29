@@ -6,7 +6,7 @@ use crate::shape::volume_shape::VolumeShape;
 
 /// Volumes of one level, in a grid seen from above, so that finding those at a point tests only the ones near it.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct LevelVolumes {
+pub(crate) struct LevelVolumes {
   volumes: Vec<LevelVolume>,
   /// Indexes of the volumes that may reach into each cell.
   cells: HashMap<(i32, i32), Vec<usize>>,
@@ -21,7 +21,7 @@ impl LevelVolumes {
   /// Most cells to list a volume in: a square of 1 km. One spawn entry with an absurd size must not fill the memory.
   const MOST_CELLS: i64 = 64 * 64;
 
-  pub fn new(volumes: Vec<LevelVolume>) -> Self {
+  pub(crate) fn new(volumes: Vec<LevelVolume>) -> Self {
     let mut cells: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
     let mut wide: Vec<usize> = Vec::new();
 
@@ -53,12 +53,12 @@ impl LevelVolumes {
   }
 
   /// Returns every volume, each at its index.
-  pub fn get_volumes(&self) -> &[LevelVolume] {
+  pub(crate) fn get_volumes(&self) -> &[LevelVolume] {
     &self.volumes
   }
 
   /// Returns the indexes of the volumes that `point` is inside of, each once.
-  pub fn list_at(&self, point: Vec3) -> impl Iterator<Item = usize> {
+  pub(crate) fn list_at(&self, point: Vec3) -> impl Iterator<Item = usize> {
     self
       .cells
       .get(&Self::find_cell(point))

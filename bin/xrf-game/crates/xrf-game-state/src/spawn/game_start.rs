@@ -23,7 +23,7 @@ use xrf_game_simulation::{
   SimulationCharacters, SimulationConfig, SimulationConfigParts, SimulationStart, SimulationStartReport, SmartSpawn,
 };
 use xrf_game_sound::MaterialSoundsConfig;
-use xrf_game_volumes::SpawnVolumes;
+use xrf_game_volumes::LevelVolume;
 use xrf_game_weapons::WeaponDefinitions;
 
 use crate::script::resolved_hooks::ResolvedHooks;
@@ -58,8 +58,8 @@ pub struct GameStart {
   /// Level the actor stands on, where the game starts.
   pub(crate) level: String,
   pub(crate) graph_level: Option<LevelId>,
-  /// Volumes of every level, such as quest zones.
-  pub volumes: Arc<SpawnVolumes>,
+  /// Volumes of the level, such as quest zones.
+  pub volumes: Vec<LevelVolume>,
   pub(crate) player_config: GamePlayerConfig,
   /// Values of the facts that do not start at their default.
   pub(crate) world_facts: WorldFacts,
@@ -127,8 +127,8 @@ impl GameStart {
         GameWorldStart {
           graph,
           mut contents,
-          placed: GamePlacements { placements, parts, .. },
-          level_placements,
+          placed: GamePlacements { placements, .. },
+          level_placed,
           mut objects,
           player,
           level,
@@ -213,17 +213,15 @@ impl GameStart {
       clock.factor
     );
 
-    let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_placements(&placements, &parts.volumes));
-
     ConfigIssueLog {
       target: module_path!(),
       subject: "World logic",
     }
-    .warn(definitions.list_unknown_volumes(volumes.get_names()).iter());
+    .warn(definitions.list_unknown_volumes(contents.values()).iter());
 
     let mut custom_data: GameCustomData = GameCustomData::of_placements(&placements, &definitions.entities, configs);
 
-    custom_data.enter_level(&level_placements);
+    custom_data.enter_level(&level_placed.placements);
 
     let simulation: SimulationConfig = Self::read_simulation(configs, definitions, &graph, &placements);
 
@@ -357,11 +355,14 @@ impl GameStart {
     let death_motions: CreatureDeathMotions =
       Self::read_death_motions(configs.get_system(), &definitions.entities, &creatures.locomotions);
 
+    let contents: LevelContents = contents.remove(&level.id).unwrap_or_default();
+    let volumes: Vec<LevelVolume> = definitions.create_volumes(&level.name, &contents);
+
     Ok(Self {
       objects,
       player,
       graph,
-      contents: contents.remove(&level.id).unwrap_or_default(),
+      contents,
       alife: settings,
       clock,
       hooks,

@@ -53,6 +53,11 @@ impl PlacementKey {
   pub fn as_str(&self) -> &str {
     &self.0
   }
+
+  /// Returns the object's own name, without its level.
+  pub fn get_name(&self) -> &str {
+    self.0.split_once('.').map_or(&*self.0, |(_, name)| name)
+  }
 }
 
 impl Borrow<str> for PlacementKey {

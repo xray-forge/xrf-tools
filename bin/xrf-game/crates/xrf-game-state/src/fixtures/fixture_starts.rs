@@ -3,7 +3,7 @@
 
 use xrf_collections::BTreeMap;
 use xrf_game_graph::{GraphLevel, WorldGraph};
-use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, Placements};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{graph_named, record};
@@ -125,7 +125,7 @@ pub fn world_start() -> GameWorldStart {
     graph,
     contents: BTreeMap::new(),
     placed: GamePlacements::default(),
-    level_placements: Placements::default(),
+    level_placed: GamePlacements::default(),
     objects,
     player,
     level,

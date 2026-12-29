@@ -30,7 +30,11 @@ impl Volumes {
       rows.extend(
         index
           .list_at(objects, *position)
-          .map(|volume| VolumeOccupant { creature, volume }),
+          .map(|(volume, placement)| VolumeOccupant {
+            creature,
+            volume,
+            placement: placement.clone(),
+          }),
       );
     }
 

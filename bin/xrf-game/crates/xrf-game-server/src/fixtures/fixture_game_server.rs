@@ -90,11 +90,7 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
   // The session and its state share one level name, as an opening reads both from the world.
   state.level.name.clone_from(&level);
 
-  let levels: GameLevelLoader = GameLevelLoader::new(
-    Arc::clone(&host.game),
-    Arc::clone(&state.static_data.graph),
-    Arc::default(),
-  );
+  let levels: GameLevelLoader = GameLevelLoader::new(Arc::clone(&host.game), Arc::clone(&state.static_data.graph));
   let mut session: GameSession = GameSession {
     save_context: Arc::new(save_context(&state.static_data)),
     state,

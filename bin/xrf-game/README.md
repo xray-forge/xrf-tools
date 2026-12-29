@@ -188,8 +188,8 @@ start, and its error lists every failure.
 Definition files are every `.ltx` under the tree's `definitions` directory, written as
 [xrf-game-definition](crates/xrf-game-definition/README.md) describes. Those in `levels/<level>/` are read with that
 level alone. They hold its `patrol` definitions, and the `placement` of each object that exists only while the level is
-played, which today is a ladder. Neither may stand in another file. The game reads each of these kinds only from
-definition files:
+played: a ladder or a volume. A patrol and a ladder may stand in no other file, while a volume in another one exists for
+the whole game. The game reads each of these kinds only from definition files:
 
 | Kind                                                         | Defines                                                            | Read by                                                     |
 | ------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------- |

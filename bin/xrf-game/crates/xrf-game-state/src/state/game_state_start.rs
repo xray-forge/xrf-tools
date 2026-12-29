@@ -58,7 +58,7 @@ impl GameState {
     } = parts;
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
-    let volumes: VolumeIndex = VolumeIndex::new(start.volumes.get(start.graph_level));
+    let volumes: VolumeIndex = VolumeIndex::new(start.volumes);
     let navigation: NavigationConfig = NavigationConfig {
       locomotion: start.creatures.locomotions,
     };

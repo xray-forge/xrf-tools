@@ -34,6 +34,7 @@ impl ScriptObjectEvent {
       creature: who,
       volume,
       kind,
+      ..
     } = *told;
 
     Self {

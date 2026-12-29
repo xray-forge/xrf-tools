@@ -21,12 +21,14 @@ impl VolumeOccupants {
 
   /// Returns the volumes that `creature` is inside of, in id order.
   pub fn list_volumes(&self, creature: ObjectId) -> impl Iterator<Item = ObjectId> {
-    let start: usize = self.rows.partition_point(|row| row.creature < creature);
+    self.list_rows(creature).map(|row| row.volume)
+  }
 
-    self.rows[start..]
-      .iter()
-      .take_while(move |row| row.creature == creature)
-      .map(|row| row.volume)
+  /// Returns whether `creature` is inside a volume whose object has the `name`, in any case.
+  pub fn is_inside(&self, creature: ObjectId, name: &str) -> bool {
+    self
+      .list_rows(creature)
+      .any(|row| row.placement.get_name().eq_ignore_ascii_case(name))
   }
 
   /// Returns the creatures inside `volume`, in id order.
@@ -53,6 +55,15 @@ impl VolumeOccupants {
     events.extend(Self::list_missing(&self.rows, &previous, VolumeEventKind::Entered));
   }
 
+  /// Returns the rows of `creature`.
+  fn list_rows(&self, creature: ObjectId) -> impl Iterator<Item = &VolumeOccupant> {
+    let start: usize = self.rows.partition_point(|row| row.creature < creature);
+
+    self.rows[start..]
+      .iter()
+      .take_while(move |row| row.creature == creature)
+  }
+
   /// Returns an event of `kind` for each of `rows` that is not among the sorted `others`.
   fn list_missing(
     rows: &[VolumeOccupant],
@@ -65,6 +76,7 @@ impl VolumeOccupants {
       .map(move |row| VolumeEvent {
         creature: row.creature,
         volume: row.volume,
+        placement: row.placement.clone(),
         kind,
       })
   }

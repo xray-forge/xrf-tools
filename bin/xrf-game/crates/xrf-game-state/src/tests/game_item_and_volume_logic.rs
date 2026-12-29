@@ -10,13 +10,14 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectTransfer, PlacementKey};
 use xrf_game_script::{LogicFiring, LogicSource};
 use xrf_game_serialization::StateReadNote;
-use xrf_game_volumes::{LevelVolume, LevelVolumes, VolumeIndex, VolumeShape};
+use xrf_game_volumes::{LevelVolume, VolumeIndex, VolumeShape};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::add_shooter;
-use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::definition_fixtures::{read_definitions, read_level_contents};
 use crate::fixtures::fixture_states::{
-  SPAWN_LEVEL, player_control, player_id, record, state, static_data_mut, world_command,
+  ARRIVAL, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, give_travel_graph, next_level, player_control, player_id, record, state,
+  static_data_mut, world_command,
 };
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_command::GameCommand;
@@ -24,6 +25,7 @@ use crate::state::game_control::GameControl;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
+use crate::state::level::game_level_entry::GameLevelEntry;
 
 const TICK: Duration = Duration::from_millis(10);
 
@@ -114,13 +116,13 @@ fn zone_key() -> PlacementKey {
 }
 
 fn create_volumes() -> VolumeIndex {
-  VolumeIndex::new(Arc::new(LevelVolumes::new(vec![LevelVolume {
+  VolumeIndex::new(vec![LevelVolume {
     placement: zone_key(),
     shapes: vec![VolumeShape::Sphere {
       center: ZONE_AT,
       radius: 5.0,
     }],
-  }])))
+  }])
 }
 
 fn go(place: Vec3) -> GameCommand {
@@ -203,6 +205,122 @@ fn a_quest_waits_for_an_item_and_a_volume_without_a_time() {
   assert_eq!(
     game.world.objects.get_records().get(volume).map(|record| &*record.name),
     Some("test_zone")
+  );
+}
+
+/// The volume goes with its level before the step that tells of the exit, and still wakes what waits by its name.
+#[test]
+fn wakes_what_waits_for_leaving_a_volume_when_its_level_is_left() {
+  let (mut game, _) = open();
+  let GameDefinitions { state_machines, .. } = read_definitions(
+    "\
+[state_machine.quest]
+initial = away
+autostart = true
+states.away.transitions.inside = { if = in_volume(actor, test_zone), to = inside }
+states.inside.transitions.left = { if = not in_volume(actor, test_zone), to = left }
+states.left.final = true
+",
+  );
+
+  static_data_mut(&mut game).state_machines = state_machines;
+  give_travel_graph(&mut game);
+
+  let zone: ObjectId = game
+    .world
+    .objects
+    .find_by_placement("shore.test_zone")
+    .expect("the zone");
+  let mut record: ObjectRecord = game.world.objects.get_records().get(zone).expect("its record").clone();
+
+  game.world.objects.release(zone);
+  record.is_level_scoped = true;
+  game
+    .world
+    .objects
+    .create(record, Some(*LEVEL))
+    .expect("an id for the zone");
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  stepper.step([go(ZONE_AT)]).expect("a step");
+  step(&mut stepper, 2);
+  assert_eq!(find_state(&stepper), "inside");
+
+  stepper
+    .step([world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+      Some(*NEXT_LEVEL),
+      None,
+    ))))])
+    .expect("a step");
+
+  assert_eq!(
+    stepper.get_state().world.objects.find_by_placement("shore.test_zone"),
+    None
+  );
+  assert_eq!(find_state(&stepper), "left");
+}
+
+/// Both levels have a volume of one name, so the player only swaps one for the other.
+#[test]
+fn finds_the_volumes_of_the_level_entered_by_their_names() {
+  let (mut game, _) = open();
+  let definitions: GameDefinitions = read_definitions("[entity.space_restrictor]");
+  let (contents, issues) = read_level_contents(
+    &format!(
+      "[placement.hilltop.test_zone]\nentity = space_restrictor\nposition = {}, {}, {}\nvisual = fire\n\
+       volume.shapes.1.radius = 5\n",
+      ARRIVAL.x, ARRIVAL.y, ARRIVAL.z
+    ),
+    "hilltop",
+    &definitions,
+  );
+
+  assert!(issues.is_empty(), "{issues:?}");
+  give_travel_graph(&mut game);
+
+  let mut entry: GameLevelEntry = next_level(Some(*NEXT_LEVEL), None);
+
+  entry.level.volumes = VolumeIndex::new(definitions.create_volumes("hilltop", &contents));
+  entry.level.contents = contents;
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+  let list_places = |stepper: &LoopStepper<GameState>| -> Vec<String> {
+    stepper
+      .get_state()
+      .world
+      .stores
+      .volumes
+      .get_rows()
+      .iter()
+      .filter(|row| row.creature == player_id())
+      .map(|row| row.placement.to_string())
+      .collect()
+  };
+
+  stepper.step([go(ZONE_AT)]).expect("a step");
+  step(&mut stepper, 2);
+  assert_eq!(list_places(&stepper), ["shore.test_zone"]);
+
+  stepper
+    .step([world_command(GameWorldCommand::ReplaceLevel(Box::new(entry)))])
+    .expect("a step");
+
+  let objects = &stepper.get_state().world.objects;
+  let zone: ObjectId = objects.find_by_placement("hilltop.test_zone").expect("the zone");
+
+  assert_eq!(list_places(&stepper), ["hilltop.test_zone"]);
+  assert_eq!(
+    objects.get_visuals().get(zone).map(|visual| &*visual.name),
+    Some("fire")
+  );
+  assert!(
+    stepper
+      .get_state()
+      .world
+      .stores
+      .volumes
+      .is_inside(player_id(), "test_zone")
   );
 }
 

@@ -843,6 +843,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       vec![VolumeOccupant {
         creature: walker_id(),
         volume: ObjectId::of_index(2),
+        placement: PlacementKey::new(Some("shore"), "yard").expect("a key"),
       }],
       &mut Vec::new(),
     );

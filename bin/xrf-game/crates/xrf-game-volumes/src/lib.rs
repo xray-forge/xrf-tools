@@ -13,8 +13,6 @@ mod tests;
 pub use crate::definition::volume_definition::VolumeDefinition;
 pub use crate::definition::volume_shape_definition::VolumeShapeDefinition;
 pub use crate::level::level_volume::LevelVolume;
-pub use crate::level::level_volumes::LevelVolumes;
-pub use crate::level::spawn_volumes::SpawnVolumes;
 pub use crate::level::volume_index::VolumeIndex;
 pub use crate::occupancy::volume_event::VolumeEvent;
 pub use crate::occupancy::volume_event_kind::VolumeEventKind;

@@ -142,7 +142,7 @@ fn keeps_what_the_level_of_the_actor_contains_and_not_the_others() {
 
   let key: PlacementKey = PlacementKey::new(Some(&world.level.name), "stairs").expect("a key");
 
-  world.level_placements = world.contents[&world.level.id].place(&world.graph);
+  world.level_placed = world.contents[&world.level.id].place(&world.graph);
 
   let level: String = world.level.name.clone();
   let configs: TextConfigSource = TextConfigSource::new(SYSTEM, &[]);

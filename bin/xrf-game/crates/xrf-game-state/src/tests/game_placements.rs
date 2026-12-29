@@ -276,9 +276,7 @@ fn places_the_objects_of_the_actors_level_alone_after_those_of_the_world() {
     })
     .collect();
   let GameWorldStart {
-    objects,
-    level_placements,
-    ..
+    objects, level_placed, ..
   } = GameWorldStart::place(graph, contents, &definitions, &TextConfigSource::new(SYSTEM, &[])).expect("starts");
   let stairs: ObjectId = objects.find_by_placement("zaton.stairs").expect("placed");
 
@@ -290,5 +288,5 @@ fn places_the_objects_of_the_actors_level_alone_after_those_of_the_world() {
       .is_some_and(|record| record.is_level_scoped)
   );
   assert_eq!(objects.find_by_placement("jupiter.stairs"), None);
-  assert_eq!(level_placements.len(), 1);
+  assert_eq!(level_placed.placements.len(), 1);
 }
