@@ -20,11 +20,12 @@ impl Inventory<'_> {
   ///
   /// Refuses everything that `check_search` refuses, and a move the guard refuses.
   pub fn check_search_move(
+    self,
     scene: InventoryScene<'_>,
     search: HolderSearch,
   ) -> Result<SearchedHolder, InventoryRefusal> {
     let InventoryScene { registry, world, hooks } = scene;
-    let found: SearchedHolder = Self::check_search(registry, world, search)?;
+    let found: SearchedHolder = self.check_search(registry, world, search)?;
 
     if !(hooks.before_search.get())(registry, search.owner, search.holder) {
       return Err(InventoryRefusal::SearchRefused);
@@ -36,20 +37,21 @@ impl Inventory<'_> {
   /// Returns the searched holder if its owner may search it now by the game's rule. No hook runs, so it can tell which
   /// searches to offer.
   ///
-  /// The owner must be alive and keep an inventory. The holder must be an open inventory box, or a dead stalker or
-  /// trader, within `SEARCH_REACH` of an owner with an eye. A dead monster keeps no inventory and is never searched.
+  /// The owner must be alive and keep an inventory. The holder must be an open inventory box, or a dead stalker,
+  /// within `SEARCH_REACH` of an owner with an eye. A dead monster keeps no inventory and is never searched.
   ///
   /// # Errors
   ///
   /// Refuses an owner that is dead or keeps no inventory, any other holder, a closed box, and a holder out of reach.
   pub fn check_search(
+    self,
     registry: &ObjectRegistry,
     world: &dyn InventoryWorld,
     search: HolderSearch,
   ) -> Result<SearchedHolder, InventoryRefusal> {
     let HolderSearch { owner, holder } = search;
 
-    Self::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    self.require_owner(registry, owner)?;
 
     if !registry.is_alive(owner) {
       return Err(InventoryRefusal::OwnerDead);
@@ -58,7 +60,7 @@ impl Inventory<'_> {
     let found: SearchedHolder = match registry.get_boxes().get(holder) {
       Some(ObjectBox { is_closed: true, .. }) => return Err(InventoryRefusal::Closed),
       Some(row) => SearchedHolder::Box { can_take: row.can_take },
-      None if holder != owner && Self::find_owner(registry, holder).is_some() && !registry.is_alive(holder) => {
+      None if holder != owner && self.find_owner(registry, holder).is_some() && !registry.is_alive(holder) => {
         SearchedHolder::Body
       }
       None => return Err(InventoryRefusal::NotSearchable),

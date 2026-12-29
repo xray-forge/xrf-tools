@@ -120,6 +120,7 @@ impl GameState {
         metabolism: start.player_config.metabolism,
         inventory: start.inventory,
         items: start.items,
+        creature_types: start.creatures.types,
         creature_shapes: start.creatures.shapes,
         configs: Some(configs),
         weapons,

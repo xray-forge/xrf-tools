@@ -1,6 +1,5 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
-use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_owner::InventoryOwner;
 use crate::inventory::inventory_refusal::InventoryRefusal;
@@ -26,7 +25,7 @@ impl InventoryMut<'_> {
     search: HolderSearch,
     item: ObjectId,
   ) -> Result<Option<ItemPlace>, InventoryRefusal> {
-    Inventory::check_search_move(scene.get(), search)?;
+    self.get().check_search_move(scene.get(), search)?;
 
     if scene.registry.get_parent(item) != Some(search.holder) {
       return Err(InventoryRefusal::NotHeld);
@@ -45,7 +44,7 @@ impl InventoryMut<'_> {
   /// Refuses everything that `Inventory::check_search_move` refuses. If no item could be taken, returns the refusal of
   /// the first.
   pub fn take_all_from(&mut self, scene: InventorySceneMut<'_>, search: HolderSearch) -> Result<(), InventoryRefusal> {
-    Inventory::check_search_move(scene.get(), search)?;
+    self.get().check_search_move(scene.get(), search)?;
 
     // The list is copied first, because each item taken leaves the holder's list.
     let items: Vec<ObjectId> = self.get().get_held_items(scene.registry, search.holder).collect();
@@ -83,7 +82,7 @@ impl InventoryMut<'_> {
     item: ObjectId,
   ) -> Result<(), InventoryRefusal> {
     let HolderSearch { owner, holder } = search;
-    let found: SearchedHolder = Inventory::check_search_move(scene.get(), search)?;
+    let found: SearchedHolder = self.get().check_search_move(scene.get(), search)?;
 
     if scene.registry.get_parent(item) != Some(owner) {
       return Err(InventoryRefusal::NotHeld);

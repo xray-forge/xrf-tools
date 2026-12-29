@@ -171,7 +171,7 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
   ) -> Result<Option<ItemPlace>, InventoryRefusal> {
     let read: Inventory<'_> = self.get();
-    let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    let kind: InventoryOwner = self.get().require_owner(registry, owner)?;
 
     // An object without an item section is refused before its holder is checked.
     read.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
@@ -211,7 +211,7 @@ impl<'a> InventoryMut<'a> {
     owner: ObjectId,
     section: &str,
   ) -> Result<ObjectId, InventoryRefusal> {
-    let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    let kind: InventoryOwner = self.get().require_owner(registry, owner)?;
     let class: &ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?;
     let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
     let item: ObjectId = registry
@@ -265,7 +265,7 @@ impl<'a> InventoryMut<'a> {
   /// Places every item of `owner` that has no place yet, in the registry's order, and returns how many it placed. The
   /// actor takes the first slotted one in hand.
   pub fn place_held(&mut self, registry: &ObjectRegistry, owner: ObjectId) -> usize {
-    let Some(kind): Option<InventoryOwner> = Inventory::find_owner(registry, owner) else {
+    let Some(kind): Option<InventoryOwner> = self.get().find_owner(registry, owner) else {
       return 0;
     };
     let read: Inventory<'_> = self.get();
@@ -305,7 +305,7 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
     place: ItemPlace,
   ) -> Result<(), InventoryRefusal> {
-    let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    let kind: InventoryOwner = self.get().require_owner(registry, owner)?;
 
     if registry.get_parent(item) != Some(owner) {
       return Err(InventoryRefusal::NotHeld);
@@ -374,7 +374,7 @@ impl<'a> InventoryMut<'a> {
   /// Refuses an owner without an inventory, an empty slot, and a slot whose item cannot be taken in hand
   /// (`slot_active_N`).
   pub fn activate(&mut self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Result<u8, InventoryRefusal> {
-    Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    self.get().require_owner(registry, owner)?;
 
     if slot == 0 || self.get().get_active_slot(owner) == slot {
       self.stores.active.remove(owner);

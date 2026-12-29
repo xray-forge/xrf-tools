@@ -13,6 +13,7 @@ impl GameState {
   /// is refused.
   pub(crate) fn find_searchable_holders(&self, searcher: ObjectId) -> Vec<GameSearchableHolder> {
     let objects: &ObjectRegistry = &self.world.objects;
+    let inventory: Inventory<'_> = self.get_inventory();
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
       bodies: &self.world.stores.character_bodies,
       level: &self.level,
@@ -22,15 +23,16 @@ impl GameState {
       .get_online()
       .iter()
       .filter_map(|(holder, _)| {
-        Inventory::check_search(
-          objects,
-          &world,
-          HolderSearch {
-            owner: searcher,
-            holder,
-          },
-        )
-        .ok()?;
+        inventory
+          .check_search(
+            objects,
+            &world,
+            HolderSearch {
+              owner: searcher,
+              holder,
+            },
+          )
+          .ok()?;
 
         Some(GameSearchableHolder {
           holder,

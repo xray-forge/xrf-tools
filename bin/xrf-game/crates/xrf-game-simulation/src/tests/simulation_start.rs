@@ -1,6 +1,9 @@
+use std::sync::LazyLock;
+
 use xray_spawn::ClsId;
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
+use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_game_graph::{GamePatrols, GraphVertexId, LevelId, WorldGraph};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
@@ -15,6 +18,10 @@ use crate::start::ring_formation::RingFormation;
 use crate::start::simulation_start::SimulationStart;
 use crate::start::simulation_start_report::SimulationStartReport;
 use crate::tests::config_source::TextSource;
+
+static CREATURE_TYPES: LazyLock<CreatureTypes> = LazyLock::new(|| {
+  CreatureTypes::new(["sim_a", "sim_b", "boss"].map(|section| (String::from(section), CreatureType::Stalker)))
+});
 
 const SYSTEM: &str = concat!(
   "[stalker_novice]\nclass = ON_OFF_S\nfaction = stalker\nnpc_random = sim_a, sim_b, sim_b\nnpc_in_squad = 2, 3\n",
@@ -66,6 +73,7 @@ fn no_characters<'a>(characters: &'a Characters, hooks: &'a CharacterHooks) -> S
   SimulationCharacters {
     characters,
     hooks,
+    creature_types: &CREATURE_TYPES,
     engine: XrayEngine::Extended,
     seed: 0,
   }

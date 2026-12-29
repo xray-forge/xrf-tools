@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xray_spawn::ClsId;
-use xrf_game_contract::{MovementInputState, ViewState};
+use xrf_game_contract::{CreatureType, MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, ObjectTeleports, ObjectVisual};
@@ -45,6 +45,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     motion: None,
     bones: None,
     visual: (index != 2).then(|| Arc::from("crate")),
+    creature_type: None,
     class: ClsId::OPhysS,
   }
 }
@@ -52,6 +53,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
 fn dog(index: u32, x: f32) -> GamePose {
   GamePose {
     visual: Some(Arc::from("dog")),
+    creature_type: Some(CreatureType::Monster),
     class: ClsId::SmDogS,
     ..pose(index, x, None)
   }
@@ -205,6 +207,7 @@ fn draws_a_creature_created_in_play_in_the_visual_its_pose_wears() {
   let revision: u64 = read(&provider, None).get_revision();
   let created: GamePose = GamePose {
     visual: Some(Arc::from("monsters\\dog\\dog_weak")),
+    creature_type: Some(CreatureType::Monster),
     class: ClsId::SmDogS,
     ..pose(5, 2.0, None)
   };

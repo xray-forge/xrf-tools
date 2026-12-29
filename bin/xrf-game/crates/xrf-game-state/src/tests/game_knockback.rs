@@ -31,11 +31,11 @@ use crate::state::game_world_command::GameWorldCommand;
 const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
 
 const CREATURES: &str = "\
-[creature.stalker]\nbody = stalker\n[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n\
-[creature.boar]\nbody = boar\nattack = boar\n[creature_body.boar]\nheight = 1\nradius = 0.4\nmass = 250\n\
+[creature.stalker]\ntype = stalker\nbody = stalker\n[creature.actor]\ntype = actor\nbody = stalker\n[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n\
+[creature.boar]\ntype = monster\nbody = boar\nattack = boar\n[creature_body.boar]\nheight = 1\nradius = 0.4\nmass = 250\n\
 [creature_attack.boar.strikes]\n1.hit.power = 0.1\n1.hit.impulse = 1800\n1.hit.direction = 0, 1, 2\n\
 1.reach.distance = 3\n1.reach.min_yaw = -1\n1.reach.max_yaw = 1\n1.reach.min_pitch = -1\n1.reach.max_pitch = 1\n\
-[creature.dog]\nbody = dog\nattack = dog\n[creature_body.dog]\nheight = 0.8\nradius = 0.3\nmass = 40\n\
+[creature.dog]\ntype = monster\nbody = dog\nattack = dog\n[creature_body.dog]\nheight = 0.8\nradius = 0.3\nmass = 40\n\
 [creature_attack.dog.jump]\ndelay = 5\nspeed_factor = 1.5\nmin_distance = 2\nmax_distance = 7\nmax_angle = 0.6\n\
 max_height = 2\nstrike_distance = 1.7\nhit.power = 0.1\nhit.impulse = 100\nhit.direction = 0, 0, 1\n";
 

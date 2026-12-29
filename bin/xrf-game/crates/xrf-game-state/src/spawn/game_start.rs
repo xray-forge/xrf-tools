@@ -6,7 +6,7 @@ use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
 use xrf_game_alife::AlifeSettings;
-use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits};
+use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureKind};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs};
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
@@ -93,7 +93,7 @@ pub struct GameStart {
   pub(crate) items: Arc<ItemDefinitions>,
   /// Weapon definitions by section.
   pub(crate) weapons: Arc<WeaponDefinitions>,
-  /// Inventories, holding the supplies of stalkers and traders. Places stay empty until the owners come online.
+  /// Inventories, holding the supplies of stalkers. Places stay empty until the owners come online.
   pub(crate) inventory_stores: InventoryStores,
   /// Death loot rules from `managers\drop_manager.ltx`.
   pub(crate) death_loot: DeathLootConfig,
@@ -152,7 +152,7 @@ impl GameStart {
     let attributes: AttributeRegistry = AttributeRegistry::default();
     let effects: EffectDefinitions = definitions.effects.clone();
     let creatures: GameCreatures = definitions.creatures.clone();
-    let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
+    let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &creatures.types, &mut issues);
     let items: Arc<ItemDefinitions> = Arc::clone(&definitions.items);
     let mut inventory_stores: InventoryStores = InventoryStores::default();
     let death_loot: DeathLootConfig = GameStartConfigs::read_death_loot(configs, &mut issues);
@@ -231,6 +231,7 @@ impl GameStart {
     let picker: SimulationCharacters<'_> = SimulationCharacters {
       characters: &characters,
       hooks: &hooks.characters,
+      creature_types: &creatures.types,
       engine,
       seed,
     };
@@ -327,7 +328,7 @@ impl GameStart {
 
     log::info!("The configs give {named} of the new game's objects their story ids, beside those placed with one");
 
-    let gaits: CreatureGaits = Self::read_gaits(&creatures.locomotions);
+    let gaits: CreatureGaits = Self::read_gaits(&creatures);
     let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &creatures.locomotions);
 
     Ok(Self {
@@ -415,19 +416,21 @@ impl GameStart {
     simulation
   }
 
-  /// Returns the walking and running speeds of every creature section in `locomotion`.
-  fn read_gaits(locomotion: &BTreeMap<String, LocomotionSettings>) -> CreatureGaits {
+  /// Returns the body kind and speeds of every walking section of `creatures` whose type has motions.
+  fn read_gaits(creatures: &GameCreatures) -> CreatureGaits {
     CreatureGaits::new(
-      locomotion
+      creatures
+        .locomotions
         .iter()
-        .map(|(section, settings)| {
-          (
+        .filter_map(|(section, settings)| {
+          Some((
             section.clone(),
             CreatureGait {
+              kind: CreatureKind::of_type(creatures.types.get(section)?)?,
               walk_speed: settings.max_walk_speed,
               run_speed: settings.max_run_speed,
             },
-          )
+          ))
         })
         .collect(),
     )

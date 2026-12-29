@@ -10,6 +10,7 @@ heal. The `creature` definition of a section names one of each, so many creature
 
 ```ltx
 [creature.boar_normal]
+type = monster
 health = boar
 immunities = boar_immunities_normal
 

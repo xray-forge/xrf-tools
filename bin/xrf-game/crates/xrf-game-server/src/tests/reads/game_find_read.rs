@@ -6,7 +6,7 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, StoryId};
 use xrf_game_state::GameState;
-use xrf_game_state::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, player_id, record, state};
+use xrf_game_state::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, record, state};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_server::wait_line;
@@ -144,31 +144,29 @@ fn lists_the_actors_level_nearest_first_then_the_other_levels_in_id_order() {
   let report: GameFindReport = find(state, "stalker", 200);
   let ids: Vec<ObjectId> = list_ids(&report);
 
-  // The actor's section is `stalker` too, so it is found with the stalkers.
-  assert_eq!(ids.len(), 52);
-  // Stalker 0 stands at the actor's place, so the lower id comes first.
+  assert_eq!(ids.len(), 51);
   assert_eq!(
     ids[..4],
     [
       ObjectId::of_index(0),
-      player_id(),
       ObjectId::of_index(1),
-      ObjectId::of_index(2)
+      ObjectId::of_index(2),
+      ObjectId::of_index(3)
     ]
   );
   assert_eq!(ids.last(), Some(&far));
   assert!(
-    report.rows[..51]
+    report.rows[..50]
       .iter()
       .all(|row| row.is_on_actor_level && row.distance_m.is_some())
   );
   assert!(
-    report.rows[2..51]
+    report.rows[..50]
       .windows(2)
       .all(|pair| pair[0].distance_m <= pair[1].distance_m)
   );
-  assert!(report.rows[3].is_online, "stalker 2 is online");
-  assert!(!report.rows[2].is_online);
+  assert!(report.rows[2].is_online, "stalker 2 is online");
+  assert!(!report.rows[1].is_online);
 }
 
 #[test]
@@ -176,16 +174,16 @@ fn bounds_the_rows_and_says_how_many_more_matched() {
   let ten: GameFindReport = find(field().state, "stalker", 10);
 
   assert_eq!(ten.rows.len(), 10);
-  assert_eq!(ten.more_matched, 42);
+  assert_eq!(ten.more_matched, 41);
   assert_eq!(
     ten.describe().last().map(String::as_str),
-    Some("42 more matched: ask for more rows, as find stalker <count>")
+    Some("41 more matched: ask for more rows, as find stalker <count>")
   );
 
   let none: GameFindReport = find(field().state, "stalker", 0);
 
   assert!(none.rows.is_empty());
-  assert_eq!(none.more_matched, 52);
+  assert_eq!(none.more_matched, 51);
 }
 
 #[test]

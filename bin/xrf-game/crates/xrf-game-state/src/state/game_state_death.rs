@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_config::ConfigFile;
+use xrf_game_contract::CreatureType;
 use xrf_game_death::{DeathLoot, DeathLootPlan, DeathLootScene, LootMake};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::LoopTime;
@@ -25,12 +25,7 @@ impl GameState {
       .map(|death| death.creature)
       .filter(|body| {
         *body != self.world.player
-          && self
-            .world
-            .objects
-            .get_records()
-            .get(*body)
-            .is_some_and(|record| record.class == ClsId::AiStlS)
+          && self.static_data.creature_types.find(&self.world.objects, *body) == Some(CreatureType::Stalker)
       })
       .collect();
 

@@ -1,6 +1,4 @@
-use xray_spawn::AlifeClass;
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_inventory::InventoryOwner;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::{GameInventoryModelRead, GameState};
@@ -32,7 +30,7 @@ impl GameRead for GameInventoryRead {
       return GameInventoryReport::default();
     };
 
-    if InventoryOwner::of_class(AlifeClass::from_cls_id(&record.class)).is_none() {
+    if state.get_inventory().find_owner(objects, owner).is_none() {
       return GameInventoryReport::default();
     }
 

@@ -705,6 +705,7 @@ impl LoopState for GameState {
             motion: self.world.stores.animation.motions.get(id).cloned(),
             bones: self.find_fallen_bones(id),
             visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
+            creature_type: self.find_creature_type(id),
             class: record.class.clone(),
           })
         })

@@ -3,14 +3,14 @@ use std::time::{Duration, Instant};
 
 use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
-use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
+use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits, CreatureKind};
+use xrf_game_contract::{CreatureType, MovementAction, MovementHeading, MovementInputKind};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, LoopSession, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementError, MovementInput, WalkMode, WalkStance};
 use xrf_game_objects::{
-  ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports, ObjectVisual, TeleportCause,
-  TeleportKind,
+  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports, ObjectVisual,
+  TeleportCause, TeleportKind,
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
@@ -583,6 +583,7 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
     gaits: Arc::new(CreatureGaits::new(BTreeMap::from([(
       String::from("stalker"),
       CreatureGait {
+        kind: CreatureKind::Stalker,
         walk_speed: 1.1,
         run_speed: 3.0,
       },
@@ -596,6 +597,10 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
     let id: ObjectId = objects
       .create(record(String::from(name), class, position), Some(level))
       .expect("a free slot");
+
+    if name != "box" {
+      objects.set_creature(id, ObjectCreature { health: 1.0 });
+    }
 
     if let Some(visual) = visual {
       assert!(objects.set_visual(id, ObjectVisual::of_name(visual).expect("a visual")));
@@ -628,12 +633,14 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
       GameArrivalObject {
         id: near,
         visual: Arc::from("actors\\stalker"),
+        creature_type: Some(CreatureType::Stalker),
         class: ClsId::AiStlS,
         is_animated: true,
       },
       GameArrivalObject {
         id: still,
         visual: Arc::from("equipments\\box"),
+        creature_type: None,
         class: ClsId::SInvBox,
         is_animated: false,
       },

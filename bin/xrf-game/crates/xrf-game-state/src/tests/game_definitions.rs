@@ -57,7 +57,7 @@ fn warns_of_an_outfit_with_no_armour_and_of_armour_no_outfit_is() {
 fn warns_of_a_creature_section_nothing_defines_and_of_immunities_with_no_health() {
   let system: ConfigFile = ConfigFile::parse(
     "system.ltx",
-    "[boar]\nclass = SM_BOARW\n[crow]\nclass = AI_CROW\n[dog]\nclass = SM_DOG_S\n[medkit]\nclass = II_MEDKI\n",
+    "[boar]\nclass = SM_BOARW\n[crow]\nclass = AI_CROW\n[dog]\nclass = SM_DOG_S\n[barman]\nclass = AI_TRD_S\n[medkit]\nclass = II_MEDKI\n",
   )
   .expect("the configs");
   let define = |text: &str| -> (Option<ConfigIssue>, Vec<String>) {
@@ -71,17 +71,24 @@ fn warns_of_a_creature_section_nothing_defines_and_of_immunities_with_no_health(
 
     (definitions.creatures.check_sections(&system), issues)
   };
-  let some: &str = "[hit_immunities.thick]\n[creature.boar]\nimmunities = thick\n[creature.crow]\n";
+  let some: &str =
+    "[hit_immunities.thick]\n[creature.boar]\ntype = monster\nimmunities = thick\n[creature.crow]\ntype = critter\n";
   let (warning, issues) = define(some);
   let warning: ConfigIssue = warning.expect("a warning");
 
   assert_eq!(warning.section.as_deref(), Some("dog"));
-  assert!(warning.message.contains("1 of the 3 creature sections"), "{warning}");
+  assert!(warning.message.contains("2 of the 4 creature sections"), "{warning}");
   assert_eq!(
     issues,
     ["creatures.ltx:2: warning: [creature.boar]: names immunities and no health, so nothing harms it"]
   );
-  assert_eq!(define(&format!("{some}[creature.dog]\n")).0, None);
+  assert_eq!(
+    define(&format!(
+      "{some}[creature.dog]\ntype = monster\n[creature.barman]\ntype = stalker\n"
+    ))
+    .0,
+    None
+  );
 }
 
 #[test]
@@ -89,14 +96,14 @@ fn fails_a_creature_naming_a_health_nothing_declares() {
   let (definitions, issues) = read(
     vec![DefinitionSource {
       path: String::from("creatures.ltx"),
-      bytes: b"[creature.boar]\nhealth = boar\n".to_vec(),
+      bytes: b"[creature.boar]\ntype = monster\nhealth = boar\n".to_vec(),
     }],
     None,
   );
 
   assert!(definitions.creatures.healths.is_empty());
   assert_eq!(issues.len(), 1, "{issues:?}");
-  assert!(issues[0].starts_with("creatures.ltx:2: "), "{issues:?}");
+  assert!(issues[0].starts_with("creatures.ltx:3: "), "{issues:?}");
 }
 
 #[test]

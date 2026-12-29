@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use xray_spawn::ClsId;
 use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
-use xrf_game_contract::{MovementInputState, ViewState};
+use xrf_game_contract::{CreatureType, MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports};
@@ -54,6 +54,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         motion,
         bones: None,
         visual: visual.map(Arc::from),
+        creature_type: Some(CreatureType::Monster),
         class: ClsId::SmDogS,
       }],
       level_entered: 0,
@@ -134,6 +135,7 @@ fn names_a_creature_coming_online_the_model_it_walks_as() {
   let arriving: GameArrivalObject = GameArrivalObject {
     id: ObjectId::of_index(0),
     visual: Arc::from("creature"),
+    creature_type: Some(CreatureType::Monster),
     class: ClsId::SmDogS,
     is_animated: true,
   };

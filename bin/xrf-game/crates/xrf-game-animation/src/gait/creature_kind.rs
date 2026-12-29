@@ -1,10 +1,12 @@
-use xray_spawn::{AlifeClass, ClsId};
+use serde::Serialize;
+use xrf_game_contract::CreatureType;
 use xrf_game_serialization::StateSerialize;
 
 use crate::motion::creature_cycle::CreatureCycle;
 
 /// Kind of an animated body. A stalker animates its legs, torso and head separately, and a monster its whole body.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, StateSerialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, StateSerialize)]
+#[serde(rename_all = "snake_case")]
 pub enum CreatureKind {
   #[state(tag = 0)]
   Stalker,
@@ -86,12 +88,12 @@ impl CreatureKind {
     }
   }
 
-  /// Returns the kind of a creature of server class `class`, or `None` for anything but a stalker or monster.
-  pub fn of_class(class: &ClsId) -> Option<Self> {
-    match AlifeClass::from_cls_id(class) {
-      AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => Some(Self::Stalker),
-      AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster => Some(Self::Monster),
-      _ => None,
+  /// Returns the kind of a creature of `type`, or `None` for anything but a stalker or monster.
+  pub const fn of_type(r#type: CreatureType) -> Option<Self> {
+    match r#type {
+      CreatureType::Stalker => Some(Self::Stalker),
+      CreatureType::Monster => Some(Self::Monster),
+      CreatureType::Actor | CreatureType::Critter | CreatureType::Phantom => None,
     }
   }
 }

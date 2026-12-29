@@ -1,5 +1,6 @@
-use xray_spawn::{AlifeClass, ClsId};
+use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
+use xrf_game_contract::CreatureType;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
@@ -21,15 +22,14 @@ impl GameState {
   /// # Errors
   ///
   /// Returns an error, creating nothing, without configs, a player or a free id, and for a section without a visual or
-  /// a known monster or stalker class.
+  /// a known class, or defined as neither a monster nor a stalker.
   pub(crate) fn spawn(&mut self, command: &GameSpawnCommand) -> Result<ObjectId, GameSpawnError> {
     let section: &str = &command.section;
     let (class, creature): (ClsId, SimulationCreature) = self.read_spawned(section)?;
-    let alife_class: AlifeClass = AlifeClass::from_cls_id(&class);
 
     if !matches!(
-      alife_class,
-      AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster | AlifeClass::SeStalker
+      self.static_data.creature_types.get(section),
+      Some(CreatureType::Monster | CreatureType::Stalker)
     ) {
       return Err(GameSpawnError::NotCreature {
         section: String::from(section),

@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use serde::Serialize;
 use xrf_collections::HashMap;
+use xrf_game_contract::CreatureTypes;
 
 use crate::inventory::inventory_slot::InventorySlot;
 
@@ -14,6 +17,9 @@ pub struct InventoryConfig {
   /// Carry weight, in kilograms, of each owner section that gives one in place of `max_weight` (`inv_max_weight`,
   /// `CInventoryOwner::Load`). Stalkers of some trees have up to 10,000,000.
   pub owner_weights: HashMap<String, f32>,
+  /// Type of each creature section, which decides who keeps an inventory.
+  #[serde(skip)]
+  pub creature_types: Arc<CreatureTypes>,
 }
 
 impl InventoryConfig {
@@ -51,7 +57,7 @@ impl InventoryConfig {
 }
 
 impl Default for InventoryConfig {
-  /// Creates fourteen slots and a carry weight of 35 kg.
+  /// Creates fourteen slots and a carry weight of 35 kg, for no owners.
   ///
   /// The slots of the bolt and the scripted animation are persistent. Those of the outfit, detector, torch, helmet and
   /// backpack are never in hand.
@@ -70,6 +76,7 @@ impl Default for InventoryConfig {
       slots,
       max_weight: 35.0,
       owner_weights: HashMap::new(),
+      creature_types: Arc::default(),
     }
   }
 }

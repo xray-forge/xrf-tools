@@ -52,10 +52,6 @@ impl CrateBorder {
     ],
     exceptions: &[
       BorderException {
-        name: "xrf-game-animation",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
         name: "xrf-game-ballistics",
         uses: &["xray-gamemtl"],
       },
@@ -69,10 +65,6 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-game-death",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-health",
         uses: &["xray-spawn"],
       },
       BorderException {
@@ -101,7 +93,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-game-server",
-        uses: &["xray-chunk", "xray-gamemtl", "xray-level", "xray-sound", "xray-spawn"],
+        uses: &["xray-chunk", "xray-gamemtl", "xray-level", "xray-sound"],
       },
       BorderException {
         name: "xrf-game-simulation",
@@ -209,6 +201,10 @@ impl CrateBorder {
         uses: &["xray-spawn"],
       },
       BorderException {
+        name: "xrf-game-animation",
+        uses: &["xray-spawn"],
+      },
+      BorderException {
         name: "xrf-game-ballistics",
         uses: &["xray-level"],
       },
@@ -221,11 +217,19 @@ impl CrateBorder {
         uses: &["xray-spawn"],
       },
       BorderException {
+        name: "xrf-game-health",
+        uses: &["xray-spawn"],
+      },
+      BorderException {
         name: "xrf-game-movement",
         uses: &["xray-level", "xray-spawn"],
       },
       BorderException {
         name: "xrf-game-navigation",
+        uses: &["xray-spawn"],
+      },
+      BorderException {
+        name: "xrf-game-server",
         uses: &["xray-spawn"],
       },
       BorderException {

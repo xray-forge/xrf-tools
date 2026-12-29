@@ -131,6 +131,10 @@ npc = 0.5
 [box]
 class = O_INVBOX
 immunities_sect = boar_immunities
+
+[barman]
+class = AI_TRD_S
+visual = barman
 ";
 
 #[test]
@@ -160,6 +164,7 @@ fn writes_what_creatures_share_once_and_names_it_for_most_of_them() {
     read("creatures/creatures.ltx"),
     "\
 [creature.boar_template]
+type = monster
 health = boar_template
 body = boar
 perception = boar
@@ -169,6 +174,7 @@ locomotion = boar
 immunities = boar_immunities
 
 [creature.boar_normal]
+type = monster
 health = boar
 body = boar
 perception = boar
@@ -178,6 +184,7 @@ locomotion = boar
 immunities = boar_immunities
 
 [creature.boar_strong]
+type = monster
 health = boar
 body = boar
 perception = boar
@@ -187,14 +194,17 @@ locomotion = boar
 immunities = missing
 
 [creature.actor]
+type = actor
 health = lost
 body = lost
 immunities = boar_immunities
 
 [creature.lost]
+type = monster
 perception = lost
 
 [creature.stalker]
+type = stalker
 perception = stalker
 stagger = stalker
 locomotion = stalker
@@ -353,6 +363,7 @@ turn_rate = 3.1415927
   assert_eq!(
     import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
     [
+      "[barman]: has X-Ray's trader class, so no creature is written; give it a stalker's class",
       "[boar_attacks] stand_attack_1: is not eleven numbers, so it is left out",
       "[actor_condition] power_hit_part: is missing, so it is written as 0.5",
       "[actor] damage: names [lost_damage], which is missing, so it is left out",

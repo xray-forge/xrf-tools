@@ -11,8 +11,8 @@ data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 - A new holder gets the item through the registry's `transfer`, so it goes online or offline with its holder.
 - Places exist while the item is online. An owner going offline loses its items' places, as the engine clears their
   client data; `place_online` restores them when it returns.
-- **Owners** are the actor, stalkers and traders. The actor always uses its belt. A stalker carries up to its section's
-  `inv_max_weight` (else `[inventory]` `max_weight`) and never puts an outfit or PDA in its slots.
+- **Owners** are the actor and stalkers, by their creature type. The actor always uses its belt. A stalker carries up to
+  its section's `inv_max_weight` (else `[inventory]` `max_weight`) and never puts an outfit or PDA in its slots.
 
 ## Moving items
 
@@ -44,8 +44,8 @@ slot. Giving an item is no inventory command and goes through `InventoryMut::giv
 
 ## Searching
 
-- A living owner may search an inventory box that is not closed, or a dead stalker or trader. Monsters keep no
-  inventory, so their bodies are never searched.
+- A living owner may search an inventory box that is not closed, or a dead stalker. Monsters keep no inventory, so their
+  bodies are never searched.
 - An owner with eyes searches within `SEARCH_REACH` (3 m between the two objects).
 - A moved item leaves its old place and follows its new holder online or offline. An item taken out is placed as a take;
   an item put in goes to a body's ruck, or to no place in a box.
@@ -126,17 +126,17 @@ picture.sheet.row = 0
 - `class` (the X-Ray class that makes it), `weight` and `cost` are required, and `box_size` for ammo, which alone takes
   it.
 - Slots count from 1. An item with no `slot` and no `is_belt` is kept in the ruck.
-- `gear` is what worn gear and belt artefacts give, `picture` how screens draw it, an artefact in the
-  light of its `light_color`. An item with no picture, or with `is_listed` off, is on no list of items.
-- The rest of the game names an item by its config section. The name of a definition is the section with underscores
-  for its dots.
+- `gear` is what worn gear and belt artefacts give, `picture` how screens draw it, an artefact in the light of its
+  `light_color`. An item with no picture, or with `is_listed` off, is on no list of items.
+- The rest of the game names an item by its config section. The name of a definition is the section with underscores for
+  its dots.
 - The protection of an outfit or helmet is in its `[armor.<name>]` ([xrf-game-health](../xrf-game-health/README.md)).
 - The ammo of a weapon is in its `[weapon.<name>]`. The game adds it by section (`with_ammo_classes`), for supplies.
 - Item sections without a definition give one warning with their number (`check_sections`).
 - `ItemDefinitions::fill_made` gives an item made during play the rows its class would start with: new condition, its
   visual, a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
-- `ItemDefinitions::fill_placed` gives an item of a new game the same rows, with the values its `ItemPart` tells:
-  its wear, the rounds left in an ammo box, or the magazine and addons of a weapon.
+- `ItemDefinitions::fill_placed` gives an item of a new game the same rows, with the values its `ItemPart` tells: its
+  wear, the rounds left in an ammo box, or the magazine and addons of a weapon.
 
 ## Configs
 

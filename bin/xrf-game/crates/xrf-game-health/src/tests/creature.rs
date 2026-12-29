@@ -1,9 +1,10 @@
-use xrf_game_contract::HitKind;
+use xrf_game_contract::{CreatureType, HitKind};
 use xrf_game_definition::DefinitionIssues;
 
 use crate::config::health_configs::HealthConfigs;
 use crate::definition::bone_hit_scale::BoneHitScale;
 use crate::definition::creature_condition::CreatureCondition;
+use crate::definition::creature_health_definition::CreatureHealthDefinition;
 use crate::definition::defined_creature::DefinedCreature;
 use crate::definition::hit_immunities::HitImmunities;
 use crate::definition::skin_armor::SkinArmor;
@@ -49,12 +50,13 @@ fn takes_every_kind_whole_but_what_immunities_name() {
 #[test]
 fn defaults_a_health_left_out_to_what_a_creature_starts_with() {
   let (healths, issues) = read_healths("[creature_health.plain]\n");
-  let plain: DefinedCreature = healths.find("plain", None).expect("read");
+  let plain: DefinedCreature = healths.find(CreatureType::Monster, "plain", None).expect("read");
 
   assert!(issues.is_empty(), "{issues:?}");
-  assert_eq!(plain, DefinedCreature::default());
-  assert!(healths.find("missing", None).is_none());
-  assert!(healths.find("plain", Some("missing")).is_none());
+  assert_eq!(*plain.health, CreatureHealthDefinition::default());
+  assert_eq!(*plain.immunities, HitImmunities::default());
+  assert!(healths.find(CreatureType::Monster, "missing", None).is_none());
+  assert!(healths.find(CreatureType::Monster, "plain", Some("missing")).is_none());
 }
 
 #[test]

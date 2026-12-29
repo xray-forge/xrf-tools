@@ -4,6 +4,7 @@ use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::HashMap;
 use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
+use xrf_game_contract::CreatureType;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_server::GameConfigs;
 use xrf_game_state::{GameArrivalObject, GamePose, GameSpawn};
@@ -103,17 +104,20 @@ impl GameObjectVisuals {
       return None;
     }
 
-    self.find_class_stand(pose.id, &pose.class)
+    self.find_free_stand(pose.id, pose.creature_type, &pose.class)
   }
 
-  /// Returns the presentation of object `id` of class `cls_id` when online and not held, or `None` for an undrawn
-  /// class.
-  fn find_class_stand(&self, id: ObjectId, cls_id: &ClsId) -> Option<GameDrawnStand> {
-    let class: AlifeClass = AlifeClass::from_cls_id(cls_id);
-
-    if class.is_creature() {
+  /// Returns the presentation of object `id` when online and not held: a creature's by `creature_type`, any other's by
+  /// `class`. `None` for an undrawn class.
+  fn find_free_stand(
+    &self,
+    id: ObjectId,
+    creature_type: Option<CreatureType>,
+    class: &ClsId,
+  ) -> Option<GameDrawnStand> {
+    if let Some(r#type) = creature_type {
       return Some(GameDrawnStand {
-        idle: CreatureKind::of_class(cls_id),
+        idle: CreatureKind::of_type(r#type),
         group: None,
         mobility: WorldObjectMobility::Movable,
       });
@@ -121,7 +125,7 @@ impl GameObjectVisuals {
 
     let group: RenderSpawnGroup = match self.get_mark(id) {
       Some(mark) => mark.group,
-      None => GameSpawnMark::get_plain_group(&class)?,
+      None => GameSpawnMark::get_plain_group(&AlifeClass::from_cls_id(class))?,
     };
 
     Some(GameDrawnStand {
@@ -134,7 +138,7 @@ impl GameObjectVisuals {
   /// Returns the model of an object that comes online where a jump arrives, as the object provider will name it, or
   /// `None` for an undrawn one.
   pub(crate) fn name_arrival(&self, object: &GameArrivalObject) -> Option<WorldObjectModel> {
-    let stand: GameDrawnStand = self.find_class_stand(object.id, &object.class)?;
+    let stand: GameDrawnStand = self.find_free_stand(object.id, object.creature_type, &object.class)?;
 
     Some(WorldObjectModel {
       visual: Arc::clone(&object.visual),

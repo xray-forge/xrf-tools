@@ -1,5 +1,6 @@
 use xrf_game_behaviour::{CreatureAttackKind, CreaturePerceptionKind, CreatureStaggerKind};
 use xrf_game_collision::CreatureBodyKind;
+use xrf_game_contract::CreatureType;
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_health::{CreatureHealthKind, HitImmunitiesKind};
 use xrf_game_navigation::CreatureLocomotionKind;
@@ -10,6 +11,8 @@ use crate::spawn::creature_kind::CreatureKind;
 #[derive(Clone, Debug, Definition)]
 #[definition(kind = CreatureKind)]
 pub struct CreatureDefinition {
+  /// Type of the creature, by which systems choose their rules for it.
+  pub(crate) r#type: CreatureType,
   /// Health, bleeding and healing; without it, nothing harms the creature.
   pub(crate) health: Option<DefinitionReference<CreatureHealthKind>>,
   /// Multiplier of each kind of hit; without it, every hit counts in full.

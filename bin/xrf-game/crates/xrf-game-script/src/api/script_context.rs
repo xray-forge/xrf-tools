@@ -1,4 +1,4 @@
-use xrf_game_contract::CreatureRequests;
+use xrf_game_contract::{CreatureRequests, CreatureTypes};
 use xrf_game_facts::{FactDefinitions, WorldFacts};
 use xrf_game_inventory::ItemDefinitions;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -34,6 +34,8 @@ pub struct ScriptContext<'w> {
   /// Functions scripts set on objects.
   pub callbacks: &'w mut ScriptCallbacks,
   pub hooks: &'w ScriptHooks,
+  /// Type of each creature section, which picks the guards and listeners of an object.
+  pub creature_types: &'w CreatureTypes,
   /// Definitions of the objects scripts can create.
   pub items: &'w ItemDefinitions,
   pub tick: u64,

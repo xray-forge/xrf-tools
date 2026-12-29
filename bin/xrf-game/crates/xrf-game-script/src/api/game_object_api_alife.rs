@@ -1,4 +1,5 @@
-use xray_spawn::{AlifeClass, ClsId};
+use xray_spawn::ClsId;
+use xrf_game_contract::CreatureType;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 
@@ -28,13 +29,8 @@ impl GameObjectApi<'_> {
     Some(id)
   }
 
-  /// Returns the server class of object `id`; `None` when it does not exist.
-  pub(crate) fn get_class(&self, id: ObjectId) -> Option<AlifeClass> {
-    self
-      .context
-      .objects
-      .get_records()
-      .get(id)
-      .map(|record| AlifeClass::from_cls_id(&record.class))
+  /// Returns the type of creature `id`; `None` for an object that does not exist or is no creature.
+  pub(crate) fn get_creature_type(&self, id: ObjectId) -> Option<CreatureType> {
+    self.context.creature_types.find(self.context.objects, id)
   }
 }

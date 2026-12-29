@@ -1,5 +1,5 @@
-use xray_spawn::AlifeClass;
 use xrf_game_config::ConfigReader;
+use xrf_game_contract::CreatureType;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry, ObjectTrader, ObjectVisual};
 
 use crate::character::simulation_characters::SimulationCharacters;
@@ -7,7 +7,7 @@ use crate::character::simulation_characters::SimulationCharacters;
 /// Settings of a section for a creature created from it, by a new game's squad or a spawn command.
 ///
 /// They are the visual it has until a specific character sets another (`CSE_ALifeDynamicObjectVisual`) and, for a
-/// stalker or trader, the profile its character is chosen from (`CSE_ALifeTraderAbstract`).
+/// stalker, the profile its character is chosen from (`CSE_ALifeTraderAbstract`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SimulationCreature {
   pub visual: Option<ObjectVisual>,
@@ -38,10 +38,9 @@ impl SimulationCreature {
 
   /// Makes the created object `id` a creature of this section, with full health and the section's visual.
   ///
-  /// A stalker or trader also becomes a trader of its profile with a specific character chosen by `characters`, as
-  /// X-Ray's `STATE_Read` does for a new object. A stalker's trader row reloads without using ammo
-  /// (`ObjectTrader::is_made_infinite_ammo`). The error says why no character was chosen; the creature is created
-  /// anyway.
+  /// A stalker also gets a trader row of its profile with a specific character chosen by `characters`, as
+  /// X-Ray's `STATE_Read` does for a new object. Only a stalker's weapons reload without using ammo, as the constructor
+  /// of `CSE_ALifeHumanStalker` sets. The error says why no character was chosen; the creature is created anyway.
   pub fn make(
     &self,
     objects: &mut ObjectRegistry,
@@ -59,11 +58,7 @@ impl SimulationCreature {
       objects.set_visual(id, visual.clone());
     }
 
-    let Some(class) = objects
-      .get_records()
-      .get(id)
-      .map(|record| AlifeClass::from_cls_id(&record.class))
-      .filter(ObjectTrader::is_of_class)
+    let Some(r#type @ (CreatureType::Actor | CreatureType::Stalker)) = characters.creature_types.find(objects, id)
     else {
       return Ok(());
     };
@@ -75,7 +70,7 @@ impl SimulationCreature {
         character: None,
         rank: None,
         reputation: None,
-        is_infinite_ammo: ObjectTrader::is_made_infinite_ammo(&class),
+        is_infinite_ammo: r#type == CreatureType::Stalker,
       },
     );
 

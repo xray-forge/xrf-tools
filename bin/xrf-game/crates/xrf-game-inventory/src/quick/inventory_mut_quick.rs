@@ -1,6 +1,5 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
-use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_definition::ItemDefinition;
@@ -23,7 +22,7 @@ impl InventoryMut<'_> {
   ) -> Result<(), InventoryRefusal> {
     let QuickSlotChange { slot, section } = change;
 
-    Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    self.get().require_owner(registry, owner)?;
 
     let index: usize = QuickSlots::find_index(slot).ok_or(InventoryRefusal::NoQuickSlot)?;
 

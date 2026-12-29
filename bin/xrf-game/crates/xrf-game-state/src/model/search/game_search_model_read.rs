@@ -30,15 +30,17 @@ impl GameSearchModelRead {
     };
 
     state.world.objects.is_online(self.holder)
-      && Inventory::check_search(
-        &state.world.objects,
-        &world,
-        HolderSearch {
-          owner: self.owner,
-          holder: self.holder,
-        },
-      )
-      .is_ok()
+      && state
+        .get_inventory()
+        .check_search(
+          &state.world.objects,
+          &world,
+          HolderSearch {
+            owner: self.owner,
+            holder: self.holder,
+          },
+        )
+        .is_ok()
   }
 }
 

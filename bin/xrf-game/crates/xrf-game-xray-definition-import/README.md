@@ -76,8 +76,9 @@ Noted:
 
 ## Creatures
 
-Every section whose class makes a creature gives a `[creature.<section>]` in `creatures/creatures.ltx`, which refers to
-its parts:
+Every section whose class makes a creature gives a `[creature.<section>]` in `creatures/creatures.ltx`. Its `type` comes
+from the class: `actor`, `stalker`, `monster`, `phantom`, or `critter` for a crow. X-Ray's own trader class (`AI_TRD_S`)
+gives none and is noted, so make such a section a stalker. The definition refers to its parts:
 
 - `[creature_health.<name>]` in `creatures/health.ltx`, for one that names an `immunities_sect` and whose condition
   section (`condition_sect`, else the section itself) holds `health_hit_part`: its condition, the bones of its `damage`

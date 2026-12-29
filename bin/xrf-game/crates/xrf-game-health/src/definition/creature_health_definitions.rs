@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
-use xrf_game_contract::BoneGroupCheck;
+use xrf_game_contract::{BoneGroupCheck, CreatureType};
 use xrf_game_definition::DefinitionLoader;
 
 use crate::definition::creature_health_definition::CreatureHealthDefinition;
@@ -36,10 +36,11 @@ impl CreatureHealthDefinitions {
     }
   }
 
-  /// Returns the creature with `health` and `immunities`, or `None` if either is not defined, which its loader reports.
-  /// Without immunities it takes every kind of hit in full.
-  pub fn find(&self, health: &str, immunities: Option<&str>) -> Option<DefinedCreature> {
+  /// Returns the creature of `type` with `health` and `immunities`, or `None` if either is not defined, which its
+  /// loader reports. Without immunities it takes every kind of hit in full.
+  pub fn find(&self, r#type: CreatureType, health: &str, immunities: Option<&str>) -> Option<DefinedCreature> {
     Some(DefinedCreature {
+      r#type,
       health: Arc::clone(self.healths.get(health)?),
       immunities: match immunities {
         Some(immunities) => Arc::clone(self.immunities.get(immunities)?),

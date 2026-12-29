@@ -36,6 +36,7 @@ naming it. A creature that names none is no obstacle.
 
 ```ltx
 [creature.dog_normal]
+type = monster
 body = dog
 
 [creature_body.dog]

@@ -88,7 +88,7 @@ fn check(
   hooks: &InventoryHooks,
   search: HolderSearch,
 ) -> Result<SearchedHolder, InventoryRefusal> {
-  Inventory::check_search_move(
+  inventory().get().check_search_move(
     InventoryScene {
       registry,
       world: &BLIND,
@@ -318,7 +318,7 @@ fn an_owner_with_an_eye_searches_only_within_reach() {
 
     assert!(registry.teleport_to(holder, place, TeleportCause::Pose));
 
-    Inventory::check_search_move(
+    inventory().get().check_search_move(
       InventoryScene {
         registry: &registry,
         world: &world,

@@ -1,5 +1,4 @@
-use xray_spawn::AlifeClass;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_owner::InventoryOwner;
@@ -115,7 +114,7 @@ impl<'a> Inventory<'a> {
   /// For the actor, the outfit and backpack count in full and belt artefacts by their condition. For a stalker only the
   /// outfit counts, by its own key.
   pub fn get_extra_weight(self, registry: &ObjectRegistry, owner: ObjectId) -> f32 {
-    match Self::find_owner(registry, owner) {
+    match self.find_owner(registry, owner) {
       Some(InventoryOwner::Actor) => registry
         .get_children(owner)
         .iter()
@@ -153,7 +152,7 @@ impl<'a> Inventory<'a> {
   /// Returns the number of artefacts the belt of `owner` holds (`BeltWidth`). The outfit gives it for the actor, and it
   /// is 0 for everyone else.
   pub fn get_belt_width(self, registry: &ObjectRegistry, owner: ObjectId) -> u32 {
-    if Self::find_owner(registry, owner) != Some(InventoryOwner::Actor) {
+    if self.find_owner(registry, owner) != Some(InventoryOwner::Actor) {
       return 0;
     }
 
@@ -238,7 +237,7 @@ impl<'a> Inventory<'a> {
     owner: ObjectId,
     item: ObjectId,
   ) -> Result<InventoryOwner, InventoryRefusal> {
-    let kind: InventoryOwner = Self::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    let kind: InventoryOwner = self.require_owner(registry, owner)?;
     let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
 
     if !definition.can_take {
@@ -254,10 +253,25 @@ impl<'a> Inventory<'a> {
     Ok(kind)
   }
 
-  /// Returns the kind of `owner` by its class, or `None` for an object that keeps no inventory.
-  pub fn find_owner(registry: &ObjectRegistry, owner: ObjectId) -> Option<InventoryOwner> {
-    let record: &ObjectRecord = registry.get_records().get(owner)?;
+  /// Returns the kind of `owner`, which must keep an inventory.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an object that keeps none.
+  pub(crate) fn require_owner(
+    self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+  ) -> Result<InventoryOwner, InventoryRefusal> {
+    self.find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)
+  }
 
-    InventoryOwner::of_class(AlifeClass::from_cls_id(&record.class))
+  /// Returns the kind of `owner` by its creature type, or `None` for an object that keeps no inventory.
+  pub fn find_owner(self, registry: &ObjectRegistry, owner: ObjectId) -> Option<InventoryOwner> {
+    self
+      .config
+      .creature_types
+      .find(registry, owner)
+      .and_then(InventoryOwner::of_type)
   }
 }

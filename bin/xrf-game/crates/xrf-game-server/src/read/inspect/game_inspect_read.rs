@@ -1,8 +1,7 @@
-use xray_spawn::AlifeClass;
 use xrf_game_animation::CreatureMotion;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_health::Health;
-use xrf_game_inventory::{Inventory, InventoryOwner};
+use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::GameState;
@@ -83,7 +82,7 @@ impl GameInspectRead {
       ammo: objects.get_ammo().get(id).copied(),
       weapon: objects.get_weapons().get(id).copied(),
       place: inventory.get_place(id),
-      inventory: InventoryOwner::of_class(AlifeClass::from_cls_id(&record.class)).map(|_| GameInspectInventory {
+      inventory: inventory.find_owner(objects, id).map(|_| GameInspectInventory {
         active_slot: inventory.get_active_slot(id),
         weight_kg: inventory.get_weight(objects, id),
         max_weight_kg: state.get_load(id).max_carry,

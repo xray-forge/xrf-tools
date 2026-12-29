@@ -26,11 +26,13 @@ const STEP: Duration = Duration::from_millis(10);
 static LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(0, "shore"));
 
 const STALKER: CreatureGait = CreatureGait {
+  kind: CreatureKind::Stalker,
   walk_speed: 1.1,
   run_speed: 3.0,
 };
 
 const DOG: CreatureGait = CreatureGait {
+  kind: CreatureKind::Monster,
   walk_speed: 1.45,
   run_speed: 6.5,
 };
@@ -56,6 +58,15 @@ fn motions() -> FixtureMotions {
 }
 
 fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
+  let id: ObjectId = place(objects, section, class);
+
+  objects.set_creature(id, ObjectCreature { health: 1.0 });
+
+  id
+}
+
+/// Creates an online object without a creature row.
+fn place(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
   let id: ObjectId = objects
     .create(
       ObjectRecord {
@@ -73,7 +84,6 @@ fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId
     )
     .expect("an id");
 
-  objects.set_creature(id, ObjectCreature { health: 1.0 });
   objects.bring_online(id, 0);
 
   id
@@ -254,10 +264,10 @@ fn chooses_the_cycle_by_speed_and_begins_it_when_it_changes() {
 
 #[test]
 fn plays_a_monster_at_its_speed_over_its_sections() {
-  let walking: (CreatureCycle, f32) = CreatureMotions::choose_cycle(CreatureKind::Monster, &DOG, 1.45);
-  let slow: (CreatureCycle, f32) = CreatureMotions::choose_cycle(CreatureKind::Monster, &DOG, 0.29);
-  let running: (CreatureCycle, f32) = CreatureMotions::choose_cycle(CreatureKind::Monster, &DOG, 5.2);
-  let stalker: (CreatureCycle, f32) = CreatureMotions::choose_cycle(CreatureKind::Stalker, &STALKER, 2.5);
+  let walking: (CreatureCycle, f32) = CreatureMotions::choose_cycle(&DOG, 1.45);
+  let slow: (CreatureCycle, f32) = CreatureMotions::choose_cycle(&DOG, 0.29);
+  let running: (CreatureCycle, f32) = CreatureMotions::choose_cycle(&DOG, 5.2);
+  let stalker: (CreatureCycle, f32) = CreatureMotions::choose_cycle(&STALKER, 2.5);
 
   assert_eq!(walking, (CreatureCycle::Walk, 1.0));
   // The dog moves at a fifth of its walking speed, so its rate is 0.2 plus 0.5.
@@ -285,7 +295,7 @@ fn leaves_out_what_does_not_walk_and_forgets_what_goes_offline() {
   let mut motions: FixtureMotions = motions();
   let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS);
   let unknown: ObjectId = create(&mut objects, "snork", ClsId::SmDogS);
-  let item: ObjectId = create(&mut objects, "stalker", ClsId::WpAk74);
+  let item: ObjectId = place(&mut objects, "stalker", ClsId::AiStlS);
 
   step(&mut motions, &mut objects, 0);
 

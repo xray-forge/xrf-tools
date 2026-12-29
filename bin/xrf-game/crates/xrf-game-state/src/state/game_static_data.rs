@@ -12,6 +12,7 @@ use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::{CreatureShape, CreatureShapes};
 use xrf_game_config::ConfigSource;
+use xrf_game_contract::CreatureTypes;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::FactDefinitions;
@@ -46,6 +47,8 @@ pub struct GameStaticData {
   pub(crate) inventory: InventoryConfig,
   /// Item sections as the inventory reads them, shared with scripts' objects.
   pub items: Arc<ItemDefinitions>,
+  /// Type of each creature, by section.
+  pub creature_types: Arc<CreatureTypes>,
   /// Shape of each creature for collisions.
   pub creature_shapes: Arc<CreatureShapes>,
   /// Configs of the run, used by visuals' user data and spawns. `None` for a game opened without them; its visuals then

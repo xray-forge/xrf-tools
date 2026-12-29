@@ -1,12 +1,13 @@
 //! Choice of traders' characters, on both engines.
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use xray_spawn::ClsId;
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
 use xrf_math::glam::Vec3;
 use xrf_random::RandomStream;
@@ -14,6 +15,9 @@ use xrf_random::RandomStream;
 use crate::character::character_hooks::{CharacterChooser, CharacterHooks};
 use crate::character::character_pick::CharacterPick;
 use crate::character::simulation_characters::SimulationCharacters;
+
+static CREATURE_TYPES: LazyLock<CreatureTypes> =
+  LazyLock::new(|| CreatureTypes::new([(String::from("sim_stalker"), CreatureType::Stalker)]));
 
 const CHARACTERS: &str = r#"<xml>
   <specific_character id="story" no_random="1">
@@ -94,6 +98,7 @@ fn pick(profile: &str, count: usize, engine: XrayEngine, seed: u64) -> Vec<Optio
   let picker: SimulationCharacters<'_> = SimulationCharacters {
     characters: &characters,
     hooks: &hooks,
+    creature_types: &CREATURE_TYPES,
     engine,
     seed,
   };
@@ -125,6 +130,7 @@ fn gives_a_pinned_profile_its_character_with_its_rank_and_counts_it_used() {
   let picker: SimulationCharacters<'_> = SimulationCharacters {
     characters: &characters,
     hooks: &hooks,
+    creature_types: &CREATURE_TYPES,
     engine: XrayEngine::Extended,
     seed: 7,
   };
@@ -199,6 +205,7 @@ fn draws_the_rank_from_the_characters_range_unless_the_spawn_gives_one() {
   let picker: SimulationCharacters<'_> = SimulationCharacters {
     characters: &characters,
     hooks: &hooks,
+    creature_types: &CREATURE_TYPES,
     engine: XrayEngine::Extended,
     seed: 5,
   };
@@ -242,6 +249,7 @@ fn keeps_a_character_the_spawn_names_without_counting_it() {
   let picker: SimulationCharacters<'_> = SimulationCharacters {
     characters: &characters,
     hooks: &hooks,
+    creature_types: &CREATURE_TYPES,
     engine: XrayEngine::Extended,
     seed: 0,
   };
@@ -266,6 +274,7 @@ fn says_why_a_trader_picks_nothing() {
   let picker: SimulationCharacters<'_> = SimulationCharacters {
     characters: &characters,
     hooks: &hooks,
+    creature_types: &CREATURE_TYPES,
     engine: XrayEngine::Extended,
     seed: 0,
   };

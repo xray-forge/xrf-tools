@@ -28,7 +28,6 @@ xray-chunk = { workspace = true }
 xray-gamemtl = { workspace = true }
 xray-level = { workspace = true }
 xray-sound = { workspace = true }
-xray-spawn = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-cache = { workspace = true }
 xrf-character = { workspace = true }
@@ -88,6 +87,7 @@ xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
+xray-spawn = { workspace = true }
 xrf-game-attributes = { workspace = true }
 xrf-game-effects = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }

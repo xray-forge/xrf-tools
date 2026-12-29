@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
-use xray_spawn::AlifeClass;
-use xrf_game_contract::Hit;
+use xrf_game_contract::{CreatureType, Hit};
 use xrf_game_hooks::{Hook, HookKind, HookListing};
 
 use crate::api::game_object_api::GameObjectApi;
@@ -11,7 +10,7 @@ use crate::api::game_object_api::GameObjectApi;
 /// It may rewrite the hit in place, and refuses it by returning `false`, as the engine returns before `ApplyScriptHit`.
 pub type BeforeHitGuard = dyn Fn(&mut GameObjectApi<'_>, &mut Hit) -> bool + Send + Sync;
 
-/// Before-hit guards by the class of the creature hit, under the global names the engine calls: the actor's
+/// Before-hit guards by the type of the creature hit, under the global names the engine calls: the actor's
 /// (`Actor.cpp:686`), a stalker's (`ai_stalker_fire.cpp:413`) and a monster's (`base_monster.cpp:474`).
 ///
 /// Each lets every hit through until a script replaces it.
@@ -35,13 +34,13 @@ impl Default for BeforeHitGuards {
 }
 
 impl BeforeHitGuards {
-  /// Returns the guard for a creature of `class`; `None` for other classes.
-  pub(crate) fn find(&self, class: AlifeClass) -> Option<&Hook<BeforeHitGuard>> {
-    match class {
-      AlifeClass::SeActor | AlifeClass::ClearSkySeActor => Some(&self.actor),
-      AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => Some(&self.stalker),
-      AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster => Some(&self.monster),
-      _ => None,
+  /// Returns the guard for a creature of `type`; `None` for a type the engine calls none for.
+  pub(crate) fn find(&self, r#type: CreatureType) -> Option<&Hook<BeforeHitGuard>> {
+    match r#type {
+      CreatureType::Actor => Some(&self.actor),
+      CreatureType::Stalker => Some(&self.stalker),
+      CreatureType::Monster => Some(&self.monster),
+      CreatureType::Critter | CreatureType::Phantom => None,
     }
   }
 

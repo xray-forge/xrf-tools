@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_animation::CreatureKind;
+use xrf_game_contract::CreatureType;
 use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_game_state::GamePose;
 use xrf_math::glam::Vec3;
@@ -43,6 +44,13 @@ fn pose(id: ObjectId, visual: Option<&str>, class: ClsId) -> GamePose {
     motion: None,
     bones: None,
     visual: visual.map(Arc::from),
+    creature_type: match class {
+      ClsId::SActor => Some(CreatureType::Actor),
+      ClsId::AiStlS => Some(CreatureType::Stalker),
+      ClsId::SmDogS => Some(CreatureType::Monster),
+      ClsId::AiCrow => Some(CreatureType::Critter),
+      _ => None,
+    },
     class,
   }
 }

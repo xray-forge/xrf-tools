@@ -1,8 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::AlifeClass;
-use xrf_game_contract::Hit;
+use xrf_game_contract::{CreatureType, Hit};
 use xrf_game_hooks::Hook;
 use xrf_game_movement::MoverEvent;
 use xrf_game_objects::ObjectId;
@@ -28,8 +27,8 @@ impl GameObjectApi<'_> {
 
     for mut hit in hits {
       let guard: Option<&Hook<BeforeHitGuard>> = self
-        .get_class(hit.target)
-        .and_then(|class: AlifeClass| guards.find(class))
+        .get_creature_type(hit.target)
+        .and_then(|r#type: CreatureType| guards.find(r#type))
         .filter(|guard| !guard.is_default());
 
       if let Some(guard) = guard {
@@ -58,10 +57,7 @@ impl GameObjectApi<'_> {
     }
 
     for told in events {
-      let is_actor: bool = matches!(
-        self.get_class(told.mover),
-        Some(AlifeClass::SeActor | AlifeClass::ClearSkySeActor)
-      );
+      let is_actor: bool = self.get_creature_type(told.mover) == Some(CreatureType::Actor);
       let Some(listener) = listeners.find(&told.event).filter(|_| is_actor) else {
         continue;
       };

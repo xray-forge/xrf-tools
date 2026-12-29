@@ -20,10 +20,18 @@ These never belong here:
 `EffectKind` and `ItemKind` are markers for definition kinds that two systems refer to. The type their definitions read
 into stays in the system that reads it.
 
+## Creatures
+
+- `CreatureType` is what a creature is: the actor, a stalker, a monster, a critter or a phantom. Its definition gives
+  it, and each system chooses its own rules by it: the motions that animate the body, who keeps an inventory, whose rank
+  weakens hits, which hit guard a script may replace.
+- `CreatureTypes` holds the type of each creature section. The game state reads it once and shares it with the systems,
+  so all of them agree on what an object is.
+
 Normal dependencies are limited to `xrf-game-objects` for ids, `xrf-game-serialization` for the paths the
-`StateSerialize` derive writes, `xrf-game-definition` for the kinds, `xrf-math` and `serde`. The crate never depends on
-`xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xrf-game-hooks` or any system crate. Like `xrf-game-attributes`,
-it is a vocabulary crate, and no vocabulary crate depends on another.
+`StateSerialize` derive writes, `xrf-game-definition` for the kinds and `CreatureType`, `xrf-math` and `serde`. The
+crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xrf-game-hooks` or any system crate. Like
+`xrf-game-attributes`, it is a vocabulary crate, and no vocabulary crate depends on another.
 
 ## Intent
 
@@ -49,18 +57,18 @@ it is a vocabulary crate, and no vocabulary crate depends on another.
 ## Movement
 
 - `MovementCapabilities` lists what a creature's body may do in a step: move at all, run, sprint and jump. The game
-  state builds it from the body's limits, such as stamina. The default permits all four, so a
-  mover without a stamina row never tires.
-- `StaminaExertion` passes the exertion of a body over a tick from movement to vitals. It holds the
-  `StaminaActivity` over the tick's game seconds (X-Ray `ConditionWalk` and `ConditionStand`) and whether the body
-  jumped (`ConditionJump`). `of_creature` returns a tick of standing over no game time, which costs nothing.
+  state builds it from the body's limits, such as stamina. The default permits all four, so a mover without a stamina
+  row never tires.
+- `StaminaExertion` passes the exertion of a body over a tick from movement to vitals. It holds the `StaminaActivity`
+  over the tick's game seconds (X-Ray `ConditionWalk` and `ConditionStand`) and whether the body jumped
+  (`ConditionJump`). `of_creature` returns a tick of standing over no game time, which costs nothing.
 - `StaminaActivity` is standing, walking with accelerate held, running or sprinting. Standing also covers being in the
   air and anything else not on foot.
 
 ## View
 
-- `PlayerLens` holds the vertical field of view (`FIELD_OF_VIEW`, 67.5 degrees) and the near-plane distance (`NEAR`,
-  0.2 m). Presentation draws with it, and movement shortens a lean by it.
+- `PlayerLens` holds the vertical field of view (`FIELD_OF_VIEW`, 67.5 degrees) and the near-plane distance (`NEAR`, 0.2
+  m). Presentation draws with it, and movement shortens a lean by it.
 
 ## Combat
 
@@ -71,12 +79,12 @@ it is a vocabulary crate, and no vocabulary crate depends on another.
   - each pellet's speed, power, impulse, range and piercing, with the round's factors applied;
   - the weapon's chance to hit the player from far away.
 - `Hit` is damage a creature takes, as the X-Ray `SHit`. It names the target, the object that caused it, the weapon if
-  any, the bone hit (none when no bone), the hit kind, the power, the armour piercing, and the direction and impulse
-  it pushes with.
+  any, the bone hit (none when no bone), the hit kind, the power, the armour piercing, and the direction and impulse it
+  pushes with.
 - `ViewState` is the extra turn that recoil gives a creature's view beyond its controller's heading. It is game state,
   so a kick changes aim without presentation. Presentation only interpolates it between ticks.
-- `HitKind` lists the X-Ray hit types in engine order. Each kind selects the immunity that weakens it. Its
-  methods return whether it scales by bone, opens wounds and takes health.
+- `HitKind` lists the X-Ray hit types in engine order. Each kind selects the immunity that weakens it. Its methods
+  return whether it scales by bone, opens wounds and takes health.
 
 ## Rules
 

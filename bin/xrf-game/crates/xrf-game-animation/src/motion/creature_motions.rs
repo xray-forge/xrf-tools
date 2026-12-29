@@ -51,12 +51,17 @@ impl CreatureMotions {
     let AnimationStores { motions, corpses } = stores;
 
     for (id, _) in objects.get_online().iter() {
+      // Most online objects are items and props, so the creature's row is asked for before its section's gait.
+      let Some(creature) = objects.get_creatures().get(id) else {
+        continue;
+      };
       let Some(record) = objects.get_records().get(id) else {
         continue;
       };
-      let Some((kind, gait)) = config.find_gait(&record.class, &record.section) else {
+      let Some(gait) = config.gaits.get(&record.section) else {
         continue;
       };
+      let kind: CreatureKind = gait.kind;
       let current: Option<&CreatureMotion> = motions.get(id).filter(|motion| motion.kind == kind);
       let lead: Option<MotionLead> = find_lead(id);
 
@@ -79,11 +84,7 @@ impl CreatureMotions {
         continue;
       }
 
-      if objects
-        .get_creatures()
-        .get(id)
-        .is_some_and(|creature| !creature.is_alive())
-      {
+      if !creature.is_alive() {
         if current.is_none_or(|motion| !motion.cycle.is_death()) {
           let motion: CreatureMotion = match corpses.remove(id).filter(|motion| motion.kind == kind) {
             Some(fallen) => fallen,
@@ -106,7 +107,7 @@ impl CreatureMotions {
       let (cycle, rate): (CreatureCycle, f32) = match lead {
         Some(MotionLead::Stagger(motion)) => (CreatureCycle::Stagger(motion), 1.0),
         Some(MotionLead::Stand | MotionLead::Hold) => (CreatureCycle::Idle, 1.0),
-        None => Self::choose_cycle(kind, gait, find_speed(id)),
+        None => Self::choose_cycle(gait, find_speed(id)),
       };
 
       match current {
@@ -156,12 +157,12 @@ impl CreatureMotions {
       .map_or_else(|| Arc::from(kind.get_death_motion()), Arc::clone)
   }
 
-  /// Returns the cycle and rate of a creature of `kind` and `gait` that moves at `speed` metres a second.
+  /// Returns the cycle and rate of a creature of `gait` that moves at `speed` metres a second.
   ///
   /// It stands below [`Self::STANDING_SPEED`], walks up to the middle of its walking and running speeds, and runs above
   /// it. A stalker plays at rate 1. A monster plays at its speed divided by the section's, plus
   /// [`Self::SLOW_MONSTER_RATE`] where that is below [`Self::SLOW_MONSTER_RATE`] (`CControlAnimationBase`).
-  pub fn choose_cycle(kind: CreatureKind, gait: &CreatureGait, speed: f32) -> (CreatureCycle, f32) {
+  pub fn choose_cycle(gait: &CreatureGait, speed: f32) -> (CreatureCycle, f32) {
     let cycle: CreatureCycle = if speed < Self::STANDING_SPEED {
       CreatureCycle::Idle
     } else if speed < f32::midpoint(gait.walk_speed, gait.run_speed) {
@@ -169,7 +170,7 @@ impl CreatureMotions {
     } else {
       CreatureCycle::Run
     };
-    let rate: f32 = match (kind, &cycle) {
+    let rate: f32 = match (gait.kind, &cycle) {
       (CreatureKind::Monster, CreatureCycle::Walk) => speed / gait.walk_speed,
       (CreatureKind::Monster, CreatureCycle::Run) => speed / gait.run_speed,
       _ => 1.0,

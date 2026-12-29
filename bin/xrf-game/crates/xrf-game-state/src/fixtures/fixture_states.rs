@@ -13,14 +13,16 @@ use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
-use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
+use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits, CreatureKind};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
 use xrf_game_body::BodyModelCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_collision::{Obstacles, ShellCache};
-use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, ViewState};
+use xrf_game_contract::{
+  CreatureType, CreatureTypes, MovementAction, MovementInputKind, MovementInputState, ViewState,
+};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::WorldFacts;
@@ -79,6 +81,7 @@ use crate::time::game_time::GameTime;
 /// Stalker who walks and runs at the game's own speeds.
 const WALKER_DEFINITIONS: &str = "\
 [creature.stalker]
+type = stalker
 locomotion = stalker
 
 [creature_locomotion.stalker]
@@ -90,6 +93,7 @@ turn_rate = 3.1415927
 /// Stalker who hears weapons at ten times their strength.
 const LISTENER_DEFINITIONS: &str = "\
 [creature.stalker]
+type = stalker
 perception = stalker
 
 [creature_perception.stalker]
@@ -268,11 +272,17 @@ pub fn loaded_rifle(fire_mode: Option<i8>) -> GameWeaponModel {
   }
 }
 
-/// Creates the record of an object `name` of `class` in section `stalker` at `position`, facing `+z` on vertex 0 of
-/// both graphs and switched by distance.
+/// Creates the record of an object `name` of `class` at `position`, facing `+z` on vertex 0 of both graphs and switched
+/// by distance. Its section is `actor` or `stalker` for those classes, and else the class's name.
 pub fn record(name: String, class: ClsId, position: Vec3) -> ObjectRecord {
+  let section: String = match class {
+    ClsId::SActor => String::from("actor"),
+    ClsId::AiStlS => String::from("stalker"),
+    _ => class.get_class_name().to_lowercase(),
+  };
+
   ObjectRecord {
-    section: String::from("stalker"),
+    section,
     name,
     class,
     position,
@@ -327,6 +337,10 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
 
   assert_eq!(player, Some(player_id()));
 
+  let creature_types: Arc<CreatureTypes> = Arc::new(CreatureTypes::new([
+    (String::from("actor"), CreatureType::Actor),
+    (String::from("stalker"), CreatureType::Stalker),
+  ]));
   let mut state: GameState = GameState {
     world: GameWorld {
       objects,
@@ -348,8 +362,12 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       movement: MovementConfig::default(),
       stamina: StaminaConfig::default(),
       metabolism: MetabolismConfig::default(),
-      inventory: InventoryConfig::default(),
+      inventory: InventoryConfig {
+        creature_types: Arc::clone(&creature_types),
+        ..InventoryConfig::default()
+      },
       items: Arc::default(),
+      creature_types,
       creature_shapes: Arc::default(),
       configs: None,
       weapons: Arc::default(),
@@ -488,6 +506,7 @@ pub fn patrol_state() -> GameState {
     gaits: Arc::new(CreatureGaits::new(BTreeMap::from([(
       String::from("stalker"),
       CreatureGait {
+        kind: CreatureKind::Stalker,
         walk_speed: 1.1,
         run_speed: 3.0,
       },

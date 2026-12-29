@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use xray_spawn::ClsId;
 use xrf_game_animation::CreatureMotion;
+use xrf_game_contract::CreatureType;
 use xrf_game_loop::LoopBlend;
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_math::glam::{Mat4, Vec3};
@@ -28,7 +29,9 @@ pub struct GamePose {
   /// Visual of the object (`ObjectRegistry::get_visuals`), the same one a creature's body is hit in; `None` without
   /// one.
   pub visual: Option<Arc<str>>,
-  /// Class of the record, which selects the body a creature animates and how presentation places the object.
+  /// Type of a creature, which selects the body it animates; `None` for other objects.
+  pub creature_type: Option<CreatureType>,
+  /// Class of the record, which selects how presentation places an object that is no creature.
   pub class: ClsId,
 }
 

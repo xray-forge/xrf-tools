@@ -31,6 +31,7 @@ the creatures that name it. A creature that names none attacks with a firearm.
 
 ```ltx
 [creature.dog_normal]
+type = monster
 attack = dog
 
 [creature_attack.dog.strikes]
@@ -76,6 +77,7 @@ A `creature_stagger` definition sets this for the creatures that name it. A crea
 
 ```ltx
 [creature.dog_normal]
+type = monster
 stagger = dog
 
 [creature_stagger.dog]
@@ -131,6 +133,7 @@ that name it notice and remember. A creature that names none notices nothing.
 
 ```ltx
 [creature.dog_normal]
+type = monster
 perception = dog
 
 [creature_perception.dog.hearing]

@@ -1,9 +1,9 @@
-use xray_spawn::AlifeClass;
+use xrf_game_contract::CreatureType;
 
 /// Kind of an inventory's owner, X-Ray's `CInventoryOwner`.
 ///
-/// The actor has a belt and takes items at any weight. A stalker or trader has no outfit or PDA in its slots, and takes
-/// only what its weight allows.
+/// The actor has a belt and takes items at any weight. A stalker has no outfit or PDA in its slots, and takes only what
+/// its weight allows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InventoryOwner {
   Actor,
@@ -11,12 +11,12 @@ pub enum InventoryOwner {
 }
 
 impl InventoryOwner {
-  /// Returns the owner kind of `class`, or `None` for a class without an inventory, such as a box or a monster.
-  pub fn of_class(class: AlifeClass) -> Option<Self> {
-    match class {
-      AlifeClass::SeActor | AlifeClass::ClearSkySeActor => Some(Self::Actor),
-      AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker | AlifeClass::CseAlifeTrader => Some(Self::Stalker),
-      _ => None,
+  /// Returns the owner kind of a creature of `type`, or `None` for one that keeps no inventory, such as a monster.
+  pub(crate) const fn of_type(r#type: CreatureType) -> Option<Self> {
+    match r#type {
+      CreatureType::Actor => Some(Self::Actor),
+      CreatureType::Stalker => Some(Self::Stalker),
+      CreatureType::Monster | CreatureType::Critter | CreatureType::Phantom => None,
     }
   }
 }

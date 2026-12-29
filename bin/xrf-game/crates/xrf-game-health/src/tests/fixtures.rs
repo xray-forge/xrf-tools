@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames};
+use xrf_game_contract::CreatureType;
 use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 
 use crate::config::creature_visual_config::CreatureVisualConfig;
@@ -146,12 +147,22 @@ pub(crate) fn configs() -> HealthConfigs {
     "{armor_issues:?} {issues:?}"
   );
 
-  let creatures: DefinedCreatures = DefinedCreatures::new(["stalker", "actor", "boar", "dog"].map(|name| {
-    (
-      String::from(name),
-      healths.find(name, Some("creature")).expect("the health and immunities"),
-    )
-  }));
+  let creatures: DefinedCreatures = DefinedCreatures::new(
+    [
+      ("stalker", CreatureType::Stalker),
+      ("actor", CreatureType::Actor),
+      ("boar", CreatureType::Monster),
+      ("dog", CreatureType::Monster),
+    ]
+    .map(|(name, r#type)| {
+      (
+        String::from(name),
+        healths
+          .find(r#type, name, Some("creature"))
+          .expect("the health and immunities"),
+      )
+    }),
+  );
   let ranks: RankImmunity = RankImmunity::read(
     &mut system()
       .read_section(RankImmunity::SECTION, &mut ConfigIssues::default())

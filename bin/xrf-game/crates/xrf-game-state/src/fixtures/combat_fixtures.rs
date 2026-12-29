@@ -38,9 +38,14 @@ class = WP_AK74
 [ammo_5.45x39_ap]
 ";
 
-/// Stalker section of every fixture creature, which takes every hit whole.
+/// Sections of the fixtures' player and stalkers, which take every hit whole.
 pub const STALKER_DEFINITIONS: &str = "\
 [creature.stalker]
+type = stalker
+health = stalker
+
+[creature.actor]
+type = actor
 health = stalker
 
 [creature_health.stalker]

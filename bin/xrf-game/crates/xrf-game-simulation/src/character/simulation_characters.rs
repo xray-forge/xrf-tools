@@ -1,5 +1,6 @@
 use xrf_character::{CharacterProfile, CharacterRange, Characters, SpecificCharacter};
 use xrf_engine_target::XrayEngine;
+use xrf_game_contract::CreatureTypes;
 use xrf_game_objects::{ObjectCharacter, ObjectId, ObjectRegistry, ObjectVisual};
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -15,6 +16,8 @@ use crate::character::character_pick::CharacterPick;
 pub struct SimulationCharacters<'a> {
   pub characters: &'a Characters,
   pub hooks: &'a CharacterHooks,
+  /// Type of each creature section, which decides who has a character.
+  pub creature_types: &'a CreatureTypes,
   pub engine: XrayEngine,
   pub seed: u64,
 }

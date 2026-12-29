@@ -24,7 +24,7 @@ impl<'a> Inventory<'a> {
       .usage
       .as_ref();
 
-    Self::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    self.require_owner(registry, owner)?;
 
     match registry.get_parent(item) {
       Some(holder) if holder == owner => {}

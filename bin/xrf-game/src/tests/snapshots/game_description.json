@@ -9819,6 +9819,49 @@
           "about": "Creature definition; each part is a definition that several creatures can share.",
           "fields": [
             {
+              "name": "type",
+              "about": "Type of the creature, by which systems choose their rules for it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "actor",
+                    "stalker",
+                    "monster",
+                    "critter",
+                    "phantom"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "actor",
+                    "about": "The player's creature."
+                  },
+                  {
+                    "name": "stalker",
+                    "about": "Human with a character, an inventory and firearms, a trader included."
+                  },
+                  {
+                    "name": "monster",
+                    "about": "Beast or mutant that attacks with its body."
+                  },
+                  {
+                    "name": "critter",
+                    "about": "Small ambient animal, such as a crow, which neither fights nor carries anything."
+                  },
+                  {
+                    "name": "phantom",
+                    "about": "Apparition that rushes the player and vanishes on contact."
+                  }
+                ]
+              },
+              "default": null,
+              "required": true
+            },
+            {
               "name": "health",
               "about": "Health, bleeding and healing; without it, nothing harms the creature.",
               "shape": "value",

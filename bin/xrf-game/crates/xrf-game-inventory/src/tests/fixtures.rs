@@ -1,6 +1,7 @@
 use std::sync::{Arc, LazyLock};
 
 use xray_spawn::ClsId;
+use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 
@@ -210,7 +211,14 @@ impl TestInventory {
 
 pub(crate) fn inventory() -> TestInventory {
   TestInventory {
-    config: InventoryConfig::default(),
+    config: InventoryConfig {
+      creature_types: Arc::new(CreatureTypes::new([
+        (String::from("actor"), CreatureType::Actor),
+        (String::from("stalker"), CreatureType::Stalker),
+        (String::from("boar"), CreatureType::Monster),
+      ])),
+      ..InventoryConfig::default()
+    },
     items: items(),
     stores: InventoryStores::default(),
   }

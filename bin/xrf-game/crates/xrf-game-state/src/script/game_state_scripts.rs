@@ -52,12 +52,13 @@ impl GameState {
       killed: &mut stores.health.killed,
       callbacks: &mut self.script_callbacks,
       hooks: &self.hooks.scripts,
+      creature_types: &self.static_data.creature_types,
       items: &self.static_data.items,
       tick,
     })
   }
 
-  /// Returns `hits` as the before-hit guards of their targets' classes leave them, without those a guard refused.
+  /// Returns `hits` as the before-hit guards of their targets' types leave them, without those a guard refused.
   pub(crate) fn guard_hits(&mut self, hits: Vec<Hit>, tick: u64) -> Vec<Hit> {
     self.open_scripts(tick).guard_hits(hits)
   }

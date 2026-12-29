@@ -37,7 +37,7 @@ impl<'a> Inventory<'a> {
     owner: ObjectId,
     slot: u8,
   ) -> Result<ObjectId, InventoryRefusal> {
-    Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    self.require_owner(registry, owner)?;
 
     let section: &str = self.get_quick_section(owner, slot)?;
 

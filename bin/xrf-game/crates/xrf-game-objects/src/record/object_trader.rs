@@ -1,7 +1,6 @@
-use xray_spawn::AlifeClass;
 use xrf_game_serialization::StateSerialize;
 
-/// Trader row of stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).
+/// Trader row of stalkers and the actor (`CSE_ALifeTraderAbstract`): who they are, not whether they trade.
 #[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct ObjectTrader {
   /// Spawn profile (`character_profile`) the specific character is picked from.
@@ -19,22 +18,4 @@ pub struct ObjectTrader {
 impl ObjectTrader {
   /// X-Ray's value of an unset rank or reputation (`-type_max(int)`).
   pub const NO_VALUE: i32 = -i32::MAX;
-
-  /// Returns whether a new trader of `class` has infinite ammo: only a stalker, as the constructor of
-  /// `CSE_ALifeHumanStalker` sets.
-  pub fn is_made_infinite_ammo(class: &AlifeClass) -> bool {
-    matches!(class, AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker)
-  }
-
-  /// Returns whether objects of `class` have a trader row: stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).
-  pub fn is_of_class(class: &AlifeClass) -> bool {
-    matches!(
-      class,
-      AlifeClass::SeStalker
-        | AlifeClass::ClearSkySeStalker
-        | AlifeClass::CseAlifeTrader
-        | AlifeClass::SeActor
-        | AlifeClass::ClearSkySeActor
-    )
-  }
 }

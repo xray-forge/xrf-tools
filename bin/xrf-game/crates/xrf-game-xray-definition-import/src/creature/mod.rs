@@ -11,6 +11,7 @@ pub(crate) mod creature_part;
 pub(crate) mod creature_perception_import;
 pub(crate) mod creature_sections;
 pub(crate) mod creature_stagger_import;
+pub(crate) mod creature_type_import;
 pub(crate) mod hit_immunities_import;
 pub(crate) mod imported_creature;
 pub(crate) mod shared_definitions;

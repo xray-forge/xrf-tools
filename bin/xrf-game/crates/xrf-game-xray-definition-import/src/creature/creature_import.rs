@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use xray_spawn::AlifeClass;
+use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
@@ -15,6 +15,7 @@ use crate::creature::creature_part::{CreaturePart, CreaturePartReader};
 use crate::creature::creature_perception_import::CreaturePerceptionImport;
 use crate::creature::creature_sections::CreatureSections;
 use crate::creature::creature_stagger_import::CreatureStaggerImport;
+use crate::creature::creature_type_import::CreatureTypeImport;
 use crate::creature::hit_immunities_import::HitImmunitiesImport;
 use crate::creature::imported_creature::ImportedCreature;
 use crate::creature::shared_definitions::SharedDefinitions;
@@ -77,7 +78,10 @@ impl<'a> CreatureImport<'a> {
     config: &'a ConfigReader<'a>,
     notes: &'a mut Vec<DefinitionImportNote>,
   ) -> Vec<DefinitionText> {
-    let objects: ObjectSections<'a> = ObjectSections::read(config, AlifeClass::is_creature, notes);
+    Self::note_traders(config, notes);
+
+    let objects: ObjectSections<'a> =
+      ObjectSections::read(config, |class| CreatureTypeImport::read(class).is_some(), notes);
     let mut sections: CreatureSections<'a> = CreatureSections::new(config, notes);
     let mut import: Self = Self {
       creatures: Vec::new(),
@@ -89,6 +93,23 @@ impl<'a> CreatureImport<'a> {
     }
 
     import.write(&mut sections)
+  }
+
+  /// Notes each section of X-Ray's own trader class, which no creature type stands for.
+  fn note_traders(config: &ConfigReader<'_>, notes: &mut Vec<DefinitionImportNote>) {
+    for (name, section) in config.get_system() {
+      let is_trader: bool = section
+        .get("class")
+        .and_then(|class| ClsId::from_class_name(class.trim()))
+        .is_some_and(|class| AlifeClass::from_cls_id(&class) == AlifeClass::CseAlifeTrader);
+
+      if is_trader {
+        notes.push(DefinitionImportNote::of_section(
+          name,
+          "has X-Ray's trader class, so no creature is written; give it a stalker's class",
+        ));
+      }
+    }
   }
 
   /// Lists the parts creatures are made of, each with its reader.
@@ -129,6 +150,9 @@ impl<'a> CreatureImport<'a> {
 
   /// Reads one creature. Its shared definitions take the name of its health, or else its own.
   fn read(&mut self, sections: &mut CreatureSections<'a>, object: &ObjectSection<'a>) {
+    let Some(r#type) = CreatureTypeImport::read(&object.alife_class) else {
+      return;
+    };
     let section: ConfigSection<'a> = object.section;
 
     section.skip(&Self::CONFIG_KEYS);
@@ -159,6 +183,7 @@ impl<'a> CreatureImport<'a> {
 
     self.creatures.push(ImportedCreature {
       name: object.definition_name.clone(),
+      r#type,
       immunities: section.get("immunities_sect").filter(|_| has_health).map(str::trim),
       parts,
     });
@@ -181,6 +206,8 @@ impl<'a> CreatureImport<'a> {
 
     for creature in &self.creatures {
       let mut writer: DefinitionWriter = DefinitionWriter::new::<CreatureDefinition>();
+
+      writer.write("type", creature.r#type);
 
       for ((part, names), index) in self.parts.iter().zip(&names).zip(&creature.parts) {
         if let Some(index) = index {

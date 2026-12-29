@@ -21,14 +21,15 @@ pub const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
 /// Place of the walker, eight metres ahead of the player.
 pub const WALKER: Vec3 = Vec3::new(0.0, 0.0, 38.0);
 
-/// Creates the shapes creatures fall with: a stalker's, 1.8 m tall and 80 kg.
+/// Creates the shapes the player and stalkers fall with, 1.8 m tall and 80 kg.
 ///
 /// # Panics
 ///
 /// Panics when the shapes cannot be read.
 pub fn creature_shapes() -> Arc<CreatureShapes> {
   read_definitions(
-    "[creature.stalker]\nbody = stalker\n[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n",
+    "[creature.stalker]\ntype = stalker\nbody = stalker\n[creature.actor]\ntype = actor\nbody = stalker\n\
+     [creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n",
   )
   .creatures
   .shapes

@@ -1,6 +1,5 @@
-use xray_spawn::AlifeClass;
 use xrf_game_attributes::{AttributeId, AttributeValues};
-use xrf_game_contract::{Hit, HitKind};
+use xrf_game_contract::{CreatureType, Hit, HitKind};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 
 use crate::config::creature_visual_config::CreatureVisualConfig;
@@ -20,7 +19,7 @@ impl<'a> Health<'a> {
   /// Returns the model that weighs the hits on creature `id` now, or `None` for an object without a creature row or
   /// definition, whose hits are dropped.
   ///
-  /// Rank and visual apply to stalker classes only, as in X-Ray's `CAI_Stalker`. The outfit and helmet from `equipment`
+  /// Rank and visual apply to stalkers only, as in X-Ray's `CAI_Stalker`. The outfit and helmet from `equipment`
   /// apply to any creature that wears one.
   pub fn get_damage_model(
     &self,
@@ -32,7 +31,7 @@ impl<'a> Health<'a> {
 
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let creature: &'a DefinedCreature = self.get_configs().get(&record.section)?;
-    let is_stalker: bool = AlifeClass::from_cls_id(&record.class) == AlifeClass::SeStalker;
+    let is_stalker: bool = creature.r#type == CreatureType::Stalker;
     let visual: Option<&'a CreatureVisualConfig> = is_stalker
       .then(|| objects.get_visuals().get(id))
       .flatten()
