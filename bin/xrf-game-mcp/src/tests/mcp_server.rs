@@ -336,30 +336,6 @@ fn holds_the_start_it_enumerates_from_as_the_game_describes_it() {
 }
 
 #[test]
-fn enumerates_a_starts_difficulty_by_the_values_the_game_describes() {
-  let listed: Vec<String> = describe_start()
-    .arguments
-    .into_iter()
-    .find(|argument| argument.name == "difficulty")
-    .expect("the start takes a difficulty")
-    .possible_values;
-
-  assert!(!listed.is_empty());
-  assert_eq!(find_enum("game_start", "/properties/difficulty/enum"), listed);
-
-  let own: McpTools = McpTools::new(None, true);
-  let difficulty: &Value = own
-    .list()
-    .as_array()
-    .and_then(|tools| tools.iter().find(|tool| tool["name"] == "game_start"))
-    .map(|tool| &tool["inputSchema"]["properties"]["difficulty"])
-    .expect("game_start takes a difficulty");
-
-  assert_eq!(difficulty.get("enum"), None);
-  assert_eq!(difficulty["maxLength"], json!(GameLaunch::LONGEST_NAME));
-}
-
-#[test]
 fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alone() {
   let missing: String =
     GameHelpChild::describe(Path::new("no-such-game.exe"), GameHelpChild::WAIT).expect_err("no game is built");
@@ -878,9 +854,15 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
     ),
     (
       "game_start",
-      "/properties/difficulty",
+      "/properties/difficulties",
+      "maxItems",
+      GameLaunch::MOST_DIFFICULTIES as f64,
+    ),
+    (
+      "game_start",
+      "/properties/difficulties/items",
       "maxLength",
-      GameLaunch::LONGEST_NAME as f64,
+      GameLaunch::LONGEST_DIFFICULTY as f64,
     ),
     (
       "game_start",

@@ -147,8 +147,6 @@ mark = filled
 speed = 550
 distance = 200
 hit_power = 0.31
-novice_hit_power = 0.2
-stalker_hit_power = 0.3
 impulse = 100
 
 [weapon.wpn_ak74.dispersion]
@@ -227,6 +225,7 @@ reload.early_end = 0.1
 
   for note in [
     "[wpn_ak74] ammo_class: 'ammo_lost' is no ammo section, so it is left out",
+    "[wpn_ak74] hit_power: differs by difficulty, and the hardest one's 0.31 is written for all",
     "[wpn_ak74] fire_modes: '0' is no count of shots, so it is left out",
     "[wpn_ak74] scope_name: of [scope_lost] is missing, so no addon is written of it",
     "[wpn_ak74]: takes the addon 'wpn_addon_lost', which is no item, so it is left out",

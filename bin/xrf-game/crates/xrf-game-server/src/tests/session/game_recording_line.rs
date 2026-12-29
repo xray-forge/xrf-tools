@@ -3,15 +3,16 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, MovementInputKind, MovementLean, WeaponCommand};
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementLean, WeaponCommand};
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::EntityName;
+use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::fixtures::fixture_states::{control_command, world_command};
 use xrf_game_state::{
-  GameAttackCommand, GameBlastCommand, GameControl, GameControlCommand, GameKnockdownCommand, GameLaunchCommand,
-  GameSpawnCommand, GameTimeCommand, GameWorldCommand,
+  DifficultyCommand, GameAttackCommand, GameBlastCommand, GameControl, GameControlCommand, GameKnockdownCommand,
+  GameLaunchCommand, GameSpawnCommand, GameTimeCommand, GameWorldCommand,
 };
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
@@ -23,7 +24,7 @@ use crate::session::record::game_replay::GameReplay;
 
 const HEADER: &str = concat!(
   r#"{"kind":"header","version":1,"world":"0123456789abcdef","seed":7,"#,
-  r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100}"#
+  r#""rules":{"difficulties":{"gameplay":{"preset":"stalker"}}},"mode":"walk","tick_rate":100}"#
 );
 
 fn line(command: GameRecordedCommand) -> GameRecordingLine {
@@ -126,7 +127,15 @@ fn forms() -> Vec<GameRecordedCommand> {
       owner: 982,
       entity: EntityName::new("medkit"),
     },
-    GameWorldCommand::SetDifficulty(Difficulty::Veteran),
+    GameWorldCommand::ChangeDifficulty(DifficultyCommand::SetPreset {
+      difficulty: String::from("gameplay"),
+      preset: String::from("veteran"),
+    }),
+    GameWorldCommand::ChangeDifficulty(DifficultyCommand::SetValue {
+      difficulty: String::from("my_mod.survival"),
+      path: String::from("damage_dealt"),
+      value: String::from("0.9"),
+    }),
   ];
 
   inventory
@@ -197,11 +206,17 @@ fn every_command_form_round_trips_through_a_line() {
     r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":"noclip"}}}"#
   );
   assert_eq!(
-    serde_json::to_string(&line(world_command(GameWorldCommand::SetDifficulty(
-      Difficulty::Veteran
+    serde_json::to_string(&line(world_command(GameWorldCommand::ChangeDifficulty(
+      DifficultyCommand::SetPreset {
+        difficulty: String::from("gameplay"),
+        preset: String::from("veteran"),
+      }
     ))))
     .expect("a line"),
-    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"set_difficulty":"veteran"}}}}"#
+    concat!(
+      r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"change_difficulty":"#,
+      r#"{"set_preset":{"difficulty":"gameplay","preset":"veteran"}}}}}}"#
+    )
   );
 
   let file: PathBuf = write_recording("forms", &[HEADER, r#"{"kind":"end","tick":10}"#]);
@@ -236,7 +251,7 @@ fn refuses_a_line_with_a_field_no_line_has() {
   let refused: [&str; 6] = [
     concat!(
       r#"{"kind":"header","version":1,"world":"0123456789abcdef","seed":7,"#,
-      r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100,"build":"x"}"#
+      r#""rules":{"difficulties":{"gameplay":{"preset":"stalker"}}},"mode":"walk","tick_rate":100,"build":"x"}"#
     ),
     r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","note":1}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"weapon":"reload"},"by":"key"}}}}"#,
@@ -271,13 +286,13 @@ fn refuses_a_header_without_rules_at_its_line() {
   for (name, header, why) in [
     (
       "no-rules",
-      HEADER.replace(r#""rules":{"difficulty":"stalker"},"#, ""),
+      HEADER.replace(r#""rules":{"difficulties":{"gameplay":{"preset":"stalker"}}},"#, ""),
       "missing field `rules`",
     ),
     (
-      "unknown-difficulty",
-      HEADER.replace(r#""stalker""#, r#""legend""#),
-      "unknown variant `legend`",
+      "no-preset",
+      HEADER.replace(r#""preset":"stalker""#, ""),
+      "missing field `preset`",
     ),
   ] {
     let refusal: String = read_refusal(name, &[&header, r#"{"kind":"end","tick":10}"#]);
@@ -291,14 +306,14 @@ fn refuses_a_header_without_rules_at_its_line() {
 
   xrf_fs::remove_file(&file).expect("the recording is removed");
 
-  assert_eq!(replay.get_header().rules.difficulty, Difficulty::Stalker);
+  assert_eq!(replay.get_header().rules, choose_presets(&[("gameplay", "stalker")]));
 }
 
 #[test]
 fn reads_the_fields_a_header_names_and_refuses_a_digest_holding_another_count_of_values() {
   let named: &str = concat!(
     r#"{"kind":"header","version":1,"world":"0123456789abcdef","seed":7,"#,
-    r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100,"fields":["tick","level.entered"]}"#
+    r#""rules":{"difficulties":{"gameplay":{"preset":"stalker"}}},"mode":"walk","tick_rate":100,"fields":["tick","level.entered"]}"#
   );
   // The values 1 and 2 as little-endian 32-bit words in URL-safe Base64.
   let valued: &str = r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","fields":"AQAAAAIAAAA"}"#;

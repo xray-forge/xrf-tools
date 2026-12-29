@@ -2,6 +2,7 @@ use std::fs::{self, DirEntry};
 use std::path::{Path, PathBuf};
 
 use xray_spawn::AlifeClass;
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_game_config::ConfigFile;
@@ -13,6 +14,7 @@ use xrf_ltx_project::LtxProject;
 
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
+use crate::difficulty::difficulty_import::DifficultyImport;
 use crate::entity::entity_import::EntityImport;
 use crate::entity::entity_sections::EntitySections;
 use crate::entity::imported_references::ImportedReferences;
@@ -97,7 +99,9 @@ impl XrayDefinitionImport {
         notes: &mut notes,
       };
 
-      texts.push(import.read_all(drops));
+      let (loot_counts, names): (DefinitionText, BTreeSet<&str>) = import.read_all(drops);
+
+      texts.extend([loot_counts, DifficultyImport::read_all(&names)]);
     }
 
     let mut graphs: Vec<LevelGraphFile> = Vec::new();

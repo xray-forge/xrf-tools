@@ -113,7 +113,7 @@ impl GameState {
           time,
           WeaponsContext {
             configs: &self.static_data.weapons,
-            difficulty: self.rules.difficulty,
+            damage_dealt: self.difficulty.damage_dealt,
             player: *player,
             commands: &commands,
             stores: weapons,

@@ -5,13 +5,13 @@ use clap::Parser;
 use clap::error::ErrorKind;
 use serde_json::{Value, json};
 use xrf_collections::BTreeMap;
-use xrf_game_contract::Difficulty;
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::MovementMode;
 use xrf_game_objects::EntityName;
 use xrf_game_platform::PlatformDisplay;
 use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
-use xrf_game_state::{GameRules, NewGame, NewGameOptions};
+use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
+use xrf_game_state::{NewGame, NewGameOptions};
 use xrf_game_wire::GameLaunch;
 use xrf_testing::{GeneratedResources, SnapshotFile};
 
@@ -475,38 +475,28 @@ fn starts_no_game_without_the_verb_and_with_it_the_seed_named() {
 }
 
 #[test]
-fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them() {
-  for (words, seed) in [
-    (vec!["start", "7", "veteran"], Some(7)),
-    (vec!["start", "veteran"], None),
-    (vec!["start", "VETERAN"], None),
-  ] {
-    let request: GameLoadRequest = windowed(&[["xrf-game"].as_slice(), &words, &["--root", "r"]].concat())
-      .read_request()
-      .expect("the start reads")
-      .expect("a game starts");
-
-    assert_eq!(
-      request.game,
-      GameLoadSource::New(NewGameOptions {
-        seed,
-        difficulty: Some(Difficulty::Veteran),
-        ..NewGameOptions::default()
-      }),
-      "{words:?}"
-    );
-  }
-
+fn refuses_a_start_by_the_words_the_console_refuses() {
   for (words, refusal) in [
-    (["start", "seven"], "seed is a whole number, not 'seven'"),
-    (["start", "hard"], "seed is a whole number, not 'hard'"),
+    (vec!["start", "seven"], "seed is a whole number, not 'seven'"),
+    (
+      vec!["start", "--difficulty", "veteran"],
+      "'veteran' does not name a difficulty and its preset: write <difficulty>:<preset>",
+    ),
+    (
+      vec![
+        "start",
+        "--difficulty",
+        "gameplay:novice",
+        "--difficulty",
+        "gameplay:master",
+      ],
+      "the difficulty 'gameplay' is given two presets",
+    ),
   ] {
     assert_eq!(refuse(&words), refusal, "{words:?}");
   }
 
-  // A word after the seed can only be a difficulty, which clap itself checks.
-  assert_eq!(refuse_parse(&["start", "7", "hard"]), ErrorKind::InvalidValue);
-  assert_eq!(refuse_parse(&["start", "veteran", "7"]), ErrorKind::InvalidValue);
+  assert_eq!(refuse_parse(&["start", "7", "veteran"]), ErrorKind::UnknownArgument);
 }
 
 #[test]
@@ -528,6 +518,10 @@ fn starts_a_new_game_with_all_its_options_choose_and_a_bare_start_with_nothing_c
       "bandit",
       "--loadout",
       "rich",
+      "--difficulty",
+      "gameplay:veteran",
+      "--difficulty",
+      "my_mod.survival:hard",
       "--fact",
       "hired",
       "--fact",
@@ -537,6 +531,7 @@ fn starts_a_new_game_with_all_its_options_choose_and_a_bare_start_with_nothing_c
       game: Some(String::from("arena")),
       actor: Some(EntityName::new("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
+      difficulties: choose_presets(&[("gameplay", "veteran"), ("my_mod.survival", "hard")]).difficulties,
       facts: BTreeMap::from([
         (String::from("hired"), String::from("true")),
         (String::from("level"), String::from("3")),
@@ -552,7 +547,8 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
     "game/arguments-replay.jsonl",
     concat!(
       r#"{"kind":"header","version":1,"world":"0123456789abcdef","seed":7,"#,
-      r#""rules":{"difficulty":"veteran"},"actor":"bandit","loadout":{"named":"rich"},"facts":{"hired":"true"},"mode":"walk","tick_rate":100}"#
+      r#""rules":{"difficulties":{"gameplay":{"preset":"veteran"}}},"actor":"bandit","#,
+      r#""loadout":{"named":"rich"},"facts":{"hired":"true"},"mode":"walk","tick_rate":100}"#
     ),
   )
   .expect("the recording is written");
@@ -570,9 +566,7 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
     request.game,
     GameLoadSource::Recorded(NewGame {
       seed: 7,
-      rules: GameRules {
-        difficulty: Difficulty::Veteran
-      },
+      rules: choose_presets(&[("gameplay", "veteran")]),
       actor: Some(EntityName::new("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
       facts: BTreeMap::from([(String::from("hired"), String::from("true"))]),
@@ -731,8 +725,8 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
   assert_eq!(
     read_launch(
       json!({
-        "root": "r", "game": "default", "seed": 7, "difficulty": "master", "mode": "fly", "record": "-b.jsonl",
-        "paused": true
+        "root": "r", "game": "default", "seed": 7, "difficulties": ["gameplay:master"], "mode": "fly",
+        "record": "-b.jsonl", "paused": true
       }),
       false
     ),
@@ -742,7 +736,7 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
         options: NewGameOptions {
           game: Some(String::from("default")),
           seed: Some(7),
-          difficulty: Some(Difficulty::Master),
+          difficulties: choose_presets(&[("gameplay", "master")]).difficulties,
           ..NewGameOptions::default()
         },
         record: Some(PathBuf::from("-b.jsonl")),
@@ -752,21 +746,6 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
       window: window.clone(),
     })
   );
-  // A difficulty may stand without a seed.
-  assert!(matches!(
-    read_launch(json!({ "root": "r", "game": "default", "difficulty": "novice" }), false),
-    GameLaunchRun::Windowed(GameWindowedPlan {
-      start: GameWindowedStart::Start {
-        options: NewGameOptions {
-          seed: None,
-          difficulty: Some(Difficulty::Novice),
-          ..
-        },
-        ..
-      },
-      ..
-    })
-  ));
   assert_eq!(
     read_launch(json!({ "root": "r", "load": "-q.xrfgs", "window_input": "off" }), false),
     GameLaunchRun::Windowed(GameWindowedPlan {

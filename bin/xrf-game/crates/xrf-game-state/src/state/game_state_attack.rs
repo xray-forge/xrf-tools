@@ -11,9 +11,8 @@ impl GameState {
   /// Orders creature `command.attacker` to attack its target from this tick, or ends its attack when the command names
   /// no target.
   ///
-  /// An attacker that is not a monster becomes a firearm holder if it was none; its shots have the master difficulty's
-  /// power, as those of every holder but the player. Ending an attack releases the trigger and leaves the hands as they
-  /// are.
+  /// An attacker that is not a monster becomes a firearm holder if it was none; no difficulty scales its shots, as it
+  /// does those of the player. Ending an attack releases the trigger and leaves the hands as they are.
   ///
   /// # Errors
   ///

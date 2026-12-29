@@ -87,8 +87,8 @@ armor_piercing = 0.65
   one that may load a round at a time (`reload.is_by_round`), and `double_barrel`.
 - A mode is `single`, `automatic` or the number of shots in a burst. A new weapon starts in the last.
 - Angles are in degrees and rates in rounds a minute. `zoom_recoil` holds only the values that differ while aiming.
-- `hit_power` applies at the hardest difficulty and for every holder but the player. An easier difficulty may have its
-  own.
+- `hit_power` is the damage of a shot, the same for every holder. What the player deals is multiplied by the game's
+  `damage_dealt`.
 - `addons` has a slot for a `scope`, a `silencer` and a `grenade_launcher`. A slot lists the items that fit, numbered
   from 1, with their picture's offset from the weapon's in inventory cells. `is_built_in` marks a fixed addon, which
   leaves no room for others, and a slot left out takes nothing. `is_scope_own_model` marks a scope with a separate
@@ -132,7 +132,7 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 - **Firing** runs at the configured rate, or at the burst rate within a burst. A shot wears the weapon by the round's
   `wear_factor` and may misfire by its condition. A jammed weapon clicks until a reload clears it.
 - **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye.
-  The player's hit power is that of the game's `Difficulty`, and every other holder's is the master's.
+  Its power is the weapon's times the round's, and for the player also times `WeaponsContext::damage_dealt`.
 - **Dispersion** is the weapon's base, widened by wear, plus the holder's own share. Aiming fixes the share to
   `disp_aim`. Otherwise turning, speed, moving fast, standing, crouching and buckshot scale `disp_base`. The crosshair
   eases toward the sum over `dispersion.crosshair_time`, but a shot uses the sum itself.

@@ -26,6 +26,7 @@ use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_volumes::LevelVolume;
 use xrf_game_weapons::WeaponDefinitions;
 
+use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::spawn::config::game_alife_config::GameAlifeConfig;
 use crate::spawn::config::game_player_config::GamePlayerConfig;
@@ -106,6 +107,8 @@ pub struct GameStart {
   pub(crate) death_loot: DeathLootConfig,
   /// Counts of what the dead drop.
   pub(crate) loot_counts: Arc<LootCountsDefinitions>,
+  /// Difficulties that the tree defines.
+  pub(crate) difficulties: Arc<DifficultyDefinitions>,
   /// Body release rules from `managers\release_body_manager.ltx`.
   pub(crate) body_release: BodyReleaseConfig,
   /// Custom data of every object, for rules that read it in play.
@@ -405,6 +408,7 @@ impl GameStart {
       inventory_stores,
       death_loot,
       loot_counts: Arc::clone(&definitions.loot_counts),
+      difficulties: Arc::clone(&definitions.difficulties),
       body_release,
       custom_data,
       characters,

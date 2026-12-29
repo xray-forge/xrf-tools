@@ -51,6 +51,18 @@ fn writes_the_counts_of_stalker_as_the_default_and_what_the_others_count_otherwi
      [loot_counts.master]\ncounts.ammo_5_45x39_fmj.min = 0\ncounts.bread.min = 0\n\
      counts.medkit = { min = 0, max = 1 }\n"
   );
+  assert_eq!(
+    import
+      .files
+      .iter()
+      .find(|file| file.path == "game/difficulties.ltx")
+      .map(|file| file.text.replace("\r\n", "\n"))
+      .as_deref(),
+    Some(
+      "[difficulty.gameplay]\ndefault = stalker\npresets.novice.death_loot = novice\n\
+       presets.stalker.death_loot = default\npresets.veteran.death_loot = veteran\npresets.master.death_loot = master\n"
+    )
+  );
   assert_eq!(import.issues.count_failures(), 0, "{:?}", import.issues);
 
   let notes: Vec<String> = import
@@ -126,7 +138,12 @@ fn reads_the_counts_of_a_tree_through_its_includes_and_parents_and_stops_at_what
   let files: Vec<(String, String)> =
     import_tree("definition-import/loot-counts-none", &[("configs/other.ltx", "")]).expect("imported");
 
-  assert_eq!(find(files), None);
+  assert!(
+    !files
+      .iter()
+      .any(|(path, _)| path == "game/difficulties.ltx" || path == "items/loot_counts.ltx"),
+    "no drops, so neither counts nor a difficulty: {files:?}"
+  );
 
   let error: String = import_tree(
     "definition-import/loot-counts-broken",

@@ -2,7 +2,6 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandValues};
 use xrf_game_console::ConsoleReply;
-use xrf_game_contract::Difficulty;
 use xrf_game_loop::GameLoop;
 use xrf_game_server::fixtures::fixture_saves::save_context;
 use xrf_game_server::{
@@ -123,21 +122,15 @@ fn run_lent(
   )
 }
 
-/// Lists every line the player's screens and keys send: the main menu's buttons, New game at each difficulty and at
-/// none, the menu key's switches, and the saves window's save, load and deletion.
+/// Lists every line the player's screens and keys send: the main menu's buttons, the menu
+/// key's switches, and the saves window's save, load and deletion.
 pub fn list_screen_lines() -> Vec<String> {
   let menu: Vec<String> = [true, false]
     .into_iter()
-    .flat_map(|is_over_game| {
-      Difficulty::ALL
-        .map(Some)
-        .into_iter()
-        .chain([None])
-        .flat_map(move |difficulty| GameMainMenu::create_items(is_over_game, difficulty))
-    })
+    .flat_map(GameMainMenu::create_items)
     .filter_map(|item| match item.ask {
       UiMainMenuAsk::Line(line) => Some(line),
-      UiMainMenuAsk::Saves | UiMainMenuAsk::Difficulty => None,
+      UiMainMenuAsk::Saves => None,
     })
     .collect();
   let switches: [Result<String, CommandRefusal>; 3] =

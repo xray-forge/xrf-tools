@@ -41,6 +41,7 @@ pub(crate) mod game_state_control;
 pub(crate) mod game_state_corpses;
 pub(crate) mod game_state_creatures;
 pub(crate) mod game_state_death;
+pub(crate) mod game_state_difficulty;
 pub(crate) mod game_state_emit_event;
 pub(crate) mod game_state_enter_state;
 pub(crate) mod game_state_fallen;

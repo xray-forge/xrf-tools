@@ -2,8 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::CreatureType;
-use xrf_game_death::{DeathLoot, DeathLootPlan, DeathLootScene, LootMake};
-use xrf_game_definition::DefinitionChoice;
+use xrf_game_death::{DeathLoot, DeathLootPlan, DeathLootScene, LootCountsDefinitions, LootMake};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry};
@@ -45,7 +44,8 @@ impl GameState {
     self.apply_death_loot(body, &plan, tick);
   }
 
-  /// Plans the loot of `body` from its community, level and custom data, at the game's difficulty.
+  /// Plans the loot of `body` from its community, level and custom data, by the counts that the game's difficulty
+  /// names.
   fn plan_death_loot(&mut self, body: ObjectId, tick: u64) -> DeathLootPlan {
     let objects: &ObjectRegistry = &self.world.objects;
     let Some(record) = objects.get_records().get(body) else {
@@ -70,7 +70,11 @@ impl GameState {
         objects,
         config: &self.static_data.death_loot,
         loot_counts: &self.static_data.loot_counts,
-        counts_name: self.rules.difficulty.get_name(),
+        counts_name: self
+          .difficulty
+          .death_loot
+          .as_ref()
+          .map_or(LootCountsDefinitions::DEFAULT, |counts| counts.get_name()),
         item_types: self.static_data.items.get_types(),
         body,
         community,

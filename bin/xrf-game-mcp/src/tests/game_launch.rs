@@ -137,24 +137,11 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
       }),
   );
 
-  let difficulties: Vec<String> = pinned
-    .launch
-    .verbs
-    .iter()
-    .find(|verb| verb.name == GameLaunch::START_VERB)
-    .and_then(|verb| verb.arguments.iter().find(|argument| argument.name == "difficulty"))
-    .map(|argument| argument.possible_values.clone())
-    .unwrap_or_default();
-
-  assert!(!difficulties.is_empty(), "the game lists its difficulties");
-
-  launches.extend(difficulties.into_iter().flat_map(|difficulty| {
-    [None, Some(7)].map(|seed| GameLaunch {
-      seed,
-      difficulty: Some(difficulty.clone()),
-      ..GameLaunch::new("r", "default")
-    })
-  }));
+  launches.push(GameLaunch {
+    seed: Some(7),
+    difficulties: vec![String::from("gameplay:veteran"), String::from("my_mod.survival:hard")],
+    ..GameLaunch::new("r", "default")
+  });
 
   for launch in &launches {
     let line: Vec<String> = launch.create_command_line();

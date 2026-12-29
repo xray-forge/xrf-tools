@@ -5,6 +5,7 @@ use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_serialization::{StateKeys, StateReadNote, StateSerialize, StateWriter};
 use xrf_game_world::GameWorld;
 
+use crate::difficulty::difficulty_values::DifficultyValues;
 use crate::phase::game_channels::GameChannels;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
@@ -23,6 +24,8 @@ impl GameState {
       world,
       progress,
       rules,
+      // Joined from the choices in the rules at the start, a load and each change.
+      difficulty: _,
       // Read from the tree at the game's start and never written in play; a load reads it again.
       static_data: _,
       // Read from the tree on demand, always with the same result, so a load keeps the entries.
@@ -84,7 +87,7 @@ impl GameState {
     GameSaved {
       world: self.world.clone(),
       progress: self.progress.clone(),
-      rules: self.rules,
+      rules: self.rules.clone(),
       level: GameSavedLevel {
         graph_level: self.level.graph_level,
         entered: self.level.entered,
@@ -119,8 +122,8 @@ impl GameState {
   ///
   /// # Errors
   ///
-  /// Returns an error, with the state and the physics world unchanged, when the save is of another graph level or the
-  /// physics world refuses a saved walker.
+  /// Returns an error, with the state and the physics world unchanged, when the save is of another graph level, chooses
+  /// a difficulty that the definitions do not take, or the physics world refuses a saved walker.
   pub fn load_saved(&mut self, saved: GameSaved) -> XrfResult<()> {
     if saved.level.graph_level != self.level.graph_level {
       let graph: &WorldGraph = &self.static_data.graph;
@@ -143,6 +146,11 @@ impl GameState {
       },
     } = saved;
 
+    let difficulty: DifficultyValues = self
+      .static_data
+      .join_difficulties(&rules.difficulties)
+      .map_err(|error| XrfError::invalid(format!("The save cannot be played by these definitions: {error}")))?;
+
     // Saved walkers are placed first, so a refused one leaves the old state intact.
     if let Err(error) = Movement::rebind(
       &mut self.level.physics,
@@ -159,6 +167,7 @@ impl GameState {
     self.level.obstacles.release(&mut self.level.physics);
     self.progress = progress;
     self.rules = rules;
+    self.difficulty = difficulty;
     self.level.entered = entered;
     self.level.volumes.forget_objects();
     self.channels = GameChannels::default();

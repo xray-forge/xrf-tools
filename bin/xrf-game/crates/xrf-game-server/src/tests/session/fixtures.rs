@@ -13,6 +13,8 @@ use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_graph::{GraphVertexId, WorldGraphBuilder};
 use xrf_game_movement::{MovementCamera, MovementMode};
+use xrf_game_state::fixtures::definition_fixtures::read_definitions;
+use xrf_game_state::fixtures::difficulty_fixtures::DIFFICULTIES;
 use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, SEED, START, SYSTEM, world_start};
 use xrf_game_state::fixtures::fixture_states::{fixture_visuals, floor_geometry};
 use xrf_game_state::{GameRules, GameStateDigest, GameWorldStart, NewGame};
@@ -82,6 +84,26 @@ impl OpeningTree {
         has_level: false,
       },
     )
+  }
+
+  /// Returns the tree with the fixtures' difficulties as its definitions.
+  pub(crate) fn with_difficulties(self) -> Self {
+    let Self {
+      root,
+      host,
+      recordings,
+      pool,
+      stages,
+    } = self;
+    let host: GameHost = Arc::into_inner(host).expect("no game holds the host yet");
+
+    Self {
+      root,
+      host: Arc::new(host.with_definitions(read_definitions(DIFFICULTIES))),
+      recordings,
+      pool,
+      stages,
+    }
   }
 
   /// Writes and mounts the tree `name` with the level files `files`.

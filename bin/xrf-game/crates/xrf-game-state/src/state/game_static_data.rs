@@ -29,6 +29,10 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
 use xrf_physics::CharacterControllerSettings;
 
+use crate::difficulty::difficulty_choice::DifficultyChoice;
+use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
+use crate::difficulty::difficulty_error::DifficultyError;
+use crate::difficulty::difficulty_values::DifficultyValues;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::placement::placement_lights::PlacementLights;
 
@@ -110,6 +114,8 @@ pub struct GameStaticData {
   pub(crate) death_loot: DeathLootConfig,
   /// Counts of what the dead drop.
   pub(crate) loot_counts: Arc<LootCountsDefinitions>,
+  /// Difficulties known to the game; its rules keep what is chosen of each.
+  pub difficulties: Arc<DifficultyDefinitions>,
   /// Cap on corpses, and how long and how near the player they stay.
   pub(crate) body_release: BodyReleaseConfig,
   /// Specific characters and profiles, used to make creatures in play and to find a dead stalker's community.
@@ -131,6 +137,18 @@ impl GameStaticData {
       .with(&*self.world_rules)
       .with(&*self.state_machines)
       .with(&*self.graph)
+  }
+
+  /// Joins the values that `choices` give, by the game's definitions.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for what the definitions do not take.
+  pub(crate) fn join_difficulties(
+    &self,
+    choices: &BTreeMap<String, DifficultyChoice>,
+  ) -> Result<DifficultyValues, DifficultyError> {
+    self.difficulties.join(choices, self.facts.get_definition_names())
   }
 
   /// Returns whether a rule or a state machine waits for `event`.

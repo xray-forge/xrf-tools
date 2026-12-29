@@ -52,6 +52,7 @@ use xrf_navigation_mesh::NavigationMesh;
 use xrf_navigation_mesh::fixtures::FloorPlan;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
+use crate::difficulty::difficulty_values::DifficultyValues;
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
@@ -362,6 +363,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       emitted_events: Vec::new(),
     },
     rules: GameRules::default(),
+    difficulty: DifficultyValues::default(),
     static_data: Arc::new(GameStaticData {
       movement: MovementConfig::default(),
       stamina: StaminaConfig::default(),
@@ -436,6 +438,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       material_sounds: MaterialSoundsConfig::default(),
       death_loot: DeathLootConfig::default(),
       loot_counts: Arc::default(),
+      difficulties: Arc::default(),
       body_release: BodyReleaseConfig::default(),
       characters: Arc::default(),
       engine: XrayEngine::default(),

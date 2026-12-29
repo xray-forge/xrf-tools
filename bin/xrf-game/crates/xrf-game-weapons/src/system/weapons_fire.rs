@@ -148,7 +148,8 @@ impl Weapons<'_> {
   ///
   /// The dispersion is that of the weapon at `condition`, already worn by this shot, plus the holder's share and not
   /// the crosshair's eased value (`GetFireDispersion`). The factors of the round scale the weapon's speed, impulse,
-  /// range and hit power at the holder's difficulty. The weapon's factor scales the round's piercing.
+  /// range and hit power, the last also multiplied by what the holder deals. The weapon's factor scales the round's
+  /// piercing.
   fn fire_trace(
     &self,
     hand: &WeaponHand,
@@ -167,7 +168,7 @@ impl Weapons<'_> {
       aim: context.shooter.aim,
       dispersion: Self::get_weapon_dispersion(ballistics, ammo, condition) + self.dispersion.holder,
       speed: ballistics.bullet_speed * ammo.speed_factor,
-      power: ballistics.get_hit_power(self.difficulty) * ammo.hit_factor,
+      power: ballistics.hit_power * ammo.hit_factor * self.damage_dealt,
       impulse: ballistics.hit_impulse * ammo.impulse_factor,
       range: ballistics.fire_distance * ammo.distance_factor,
       armor_piercing: ammo.armor_piercing * ballistics.armor_piercing_factor,

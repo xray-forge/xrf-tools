@@ -1,5 +1,5 @@
 use xrf_collections::OrderedMap;
-use xrf_game_contract::{Difficulty, Shot, SoundCue, ViewState, WeaponCommand};
+use xrf_game_contract::{Shot, SoundCue, ViewState, WeaponCommand};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, Store};
 
@@ -12,7 +12,8 @@ use crate::state::weapon_stores::WeaponStores;
 /// Data that a step of the firearms reads and writes, with the events, sounds and shots it produces.
 pub struct WeaponsContext<'a> {
   pub configs: &'a WeaponConfigs,
-  pub difficulty: Difficulty,
+  /// Multiplier of the hit power of the player's shots.
+  pub damage_dealt: f32,
   pub player: ObjectId,
   /// Commands for each creature in this step, in order. Commands to a creature that is no holder are ignored.
   pub commands: &'a OrderedMap<ObjectId, Vec<WeaponCommand>>,

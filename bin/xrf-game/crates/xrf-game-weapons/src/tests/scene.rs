@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::{HashMap, OrderedMap};
-use xrf_game_contract::{Difficulty, Shot, SoundCue, SoundKind, ViewState, WeaponCommand};
+use xrf_game_contract::{Shot, SoundCue, SoundKind, ViewState, WeaponCommand};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
@@ -37,7 +37,7 @@ pub(crate) struct Scene {
   shots: Vec<Shot>,
   kicks: Vec<ViewState>,
   pub(crate) shooter: WeaponShooter,
-  pub(crate) difficulty: Difficulty,
+  pub(crate) damage_dealt: f32,
   pub(crate) player: ObjectId,
   time: LoopTime,
 }
@@ -74,7 +74,7 @@ impl Scene {
       shots: Vec::new(),
       kicks: Vec::new(),
       shooter: WeaponShooter::default(),
-      difficulty: Difficulty::default(),
+      damage_dealt: 1.0,
       player,
       time: LoopTime::new(Self::STEP),
     }
@@ -169,7 +169,7 @@ impl Scene {
       &self.time,
       WeaponsContext {
         configs: &self.configs,
-        difficulty: self.difficulty,
+        damage_dealt: self.damage_dealt,
         player: self.player,
         commands: &self.commands,
         stores: &mut self.stores,

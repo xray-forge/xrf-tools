@@ -153,17 +153,17 @@ the `metadata` stored in the PNG's `xrf-game` text chunk.
 `GameLaunch` has one field per game command-line value a bridge may pass:
 
 `root`, `game` (the name of a new game's definition), `load`, `mode` (`fly` or `walk`, `GameLaunchMode`), `seed`,
-`difficulty` (a name the game lists), `replay`, `record`, `paused`, `fast_forward`, `exit_at_end`, `save_every`,
-`no_cache`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`, `GameLaunchWindowInput`),
-`draw_hidden`, `offscreen` and `development`.
+`difficulties` (a list of `difficulty:preset`), `replay`, `record`, `paused`, `fast_forward`, `exit_at_end`,
+`save_every`, `no_cache`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`,
+`GameLaunchWindowInput`), `draw_hidden`, `offscreen` and `development`.
 
 - Unset fields take the game's defaults. The exception is `draw_hidden`: a windowed game gets `--draw-hidden` unless it
   is `false`.
 - Development options (`mode`, `paused`) are written only when set.
 - `development` writes `--development` when true and `--no-development` when false, on windowed command lines only.
   Unset, the game runs at its build's default level.
-- The verb follows the fields: `replay <file>` for `replay`, else `load <file>` for `load`, else
-  `start [seed] [difficulty]` for `game`. With none, the bare command line opens the menu.
+- The verb follows the fields: `replay <file>` for `replay`, else `load <file>` for `load`, else `start [seed]` for
+  `game`. With none, the bare command line opens the menu.
 - `is_headless` selects `verify <file>`: a replay fast-forwarded to its end with no window, settings or endpoint. Only
   the bridge sets it; no tool argument reads it, so `game_start` never requests it.
 
@@ -172,7 +172,9 @@ the `metadata` stored in the PNG's `xrf-game` text chunk.
 - an empty text, a path over 1,024 characters or a name over 128;
 - a seed above 2^53 - 1;
 - a `save_every` above 1,000,000 ticks;
+- more than 64 difficulties, or one over 128 characters;
 - more than 64 settings, or one over 512 characters;
+- a `difficulties` entry not in `difficulty:preset` form;
 - a `set` entry not in `path=value` form.
 
 The game alone decides which options combine. It refuses a contradiction (`replay` with `game`, `verify` with `preset`)
@@ -195,7 +197,7 @@ shutdown is stuck at and exits with code 1.
 `GameLaunch::create_command_line` writes the verb, then each option as one `--name=value` word, then the level and
 `--mcp` for a windowed game, then `--` and the verb's own values. The game therefore starts from an argument list, never
 through a shell, and a value starting with a dash stays a value. A field the verb takes no value for is written as an
-option of its own name (`--seed=7` beside `load`, `--difficulty=veteran` beside `replay`), which the game refuses.
+option of its own name (`--seed=7` beside `load`), which the game refuses.
 
 ## Attach file
 

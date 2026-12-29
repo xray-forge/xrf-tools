@@ -1,10 +1,10 @@
 use std::fmt::{Display, Formatter, Result};
 
 use xrf_collections::BTreeMap;
-use xrf_game_contract::Difficulty;
-use xrf_game_definition::DefinitionChoice;
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_objects::EntityName;
+
+use crate::difficulty::difficulty_choice::DifficultyChoice;
 
 /// What the one who starts a new game chooses of it: the menu, a console line, a script or code. The rest comes from
 /// its definition.
@@ -14,7 +14,8 @@ pub struct NewGameOptions {
   pub game: Option<String>,
   /// Seed of every random draw; from the clock when left out.
   pub seed: Option<u64>,
-  pub difficulty: Option<Difficulty>,
+  /// What the game plays of each difficulty, by the difficulty's name; its default preset when nothing names one.
+  pub difficulties: BTreeMap<String, DifficultyChoice>,
   /// Entity the player plays; the actor placed when nothing names one.
   pub actor: Option<EntityName>,
   /// Items the player starts with; its entity's own loadout when nothing names one.
@@ -29,14 +30,16 @@ impl NewGameOptions {
 
   /// Fills what is left out from `defaults`, all but the definition's name.
   pub(crate) fn or(self, defaults: &Self) -> Self {
+    let mut difficulties: BTreeMap<String, DifficultyChoice> = defaults.difficulties.clone();
     let mut facts: BTreeMap<String, String> = defaults.facts.clone();
 
+    difficulties.extend(self.difficulties);
     facts.extend(self.facts);
 
     Self {
       game: self.game,
       seed: self.seed.or(defaults.seed),
-      difficulty: self.difficulty.or(defaults.difficulty),
+      difficulties,
       actor: self.actor.or_else(|| defaults.actor.clone()),
       loadout: self.loadout.or_else(|| defaults.loadout.clone()),
       facts,
@@ -44,7 +47,7 @@ impl NewGameOptions {
   }
 }
 
-/// Writes what is chosen, as `a new game 'arena' with seed 7 at difficulty veteran`.
+/// Writes what is chosen, as `a new game 'arena' with seed 7, with the difficulties gameplay = veteran`.
 impl Display for NewGameOptions {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
     formatter.write_str("a new game")?;
@@ -57,8 +60,14 @@ impl Display for NewGameOptions {
       write!(formatter, " with seed {seed}")?;
     }
 
-    if let Some(difficulty) = self.difficulty {
-      write!(formatter, " at difficulty {}", difficulty.get_name())?;
+    if !self.difficulties.is_empty() {
+      let difficulties: Vec<String> = self
+        .difficulties
+        .iter()
+        .map(|(difficulty, choice)| format!("{difficulty} = {choice}"))
+        .collect();
+
+      write!(formatter, ", with the difficulties {}", difficulties.join(", "))?;
     }
 
     if let Some(actor) = &self.actor {

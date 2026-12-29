@@ -62,19 +62,19 @@ fn refuses_an_addon_where_one_is_built_in_and_one_that_is_no_item() {
       "wear.first_shot = 0.001\n",
       "wear.first_shot = 0.001\naddons.scope.is_built_in = true\n"
     ),
-    ["weapons.ltx:34: failure: [weapon.wpn_ak74] addons.scope.is_built_in: leaves no room for what `fits` lists"]
+    ["weapons.ltx:32: failure: [weapon.wpn_ak74] addons.scope.is_built_in: leaves no room for what `fits` lists"]
   );
   assert_eq!(
     change("fits.1.item = wpn_addon_silencer", "fits.1.item = wpn_addon_silenser"),
     [
-      "weapons.ltx:37: failure: [weapon.wpn_ak74] addons.silencer.fits.1.item: nothing declares \
+      "weapons.ltx:35: failure: [weapon.wpn_ak74] addons.silencer.fits.1.item: nothing declares \
        [entity.wpn_addon_silenser]; did you mean 'wpn_addon_silencer'?"
     ]
   );
   assert_eq!(
     change("fits.1.item = wpn_addon_silencer", "fits.1.item = ammo_5_45x39_ap"),
     [
-      "weapons.ltx:37: failure: [weapon.wpn_ak74] addons.silencer.fits.1.item: names 'ammo_5_45x39_ap', an entity \
+      "weapons.ltx:35: failure: [weapon.wpn_ak74] addons.silencer.fits.1.item: names 'ammo_5_45x39_ap', an entity \
        that is no item"
     ]
   );
@@ -85,7 +85,7 @@ fn refuses_a_hud_nothing_defines_and_a_layer_with_nothing_to_play() {
   assert_eq!(
     change("hud = wpn_ak74_hud", "hud = wpn_ak47_hud"),
     [
-      "weapons.ltx:40: failure: [weapon.wpn_ak74] hud: nothing declares [weapon_hud.wpn_ak47_hud]; did you mean \
+      "weapons.ltx:38: failure: [weapon.wpn_ak74] hud: nothing declares [weapon_hud.wpn_ak47_hud]; did you mean \
        'wpn_ak74_hud'?"
     ]
   );

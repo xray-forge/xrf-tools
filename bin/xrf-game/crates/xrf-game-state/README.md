@@ -37,10 +37,23 @@ The kinds have two families, split by effect rather than sender.
   key and firearm commands to its `CreatureRequests`, and an `InventoryCommand` to its inventory. A command that names
   no object, or needs an intent the creature lacks, fails with `GameError::Control` and changes nothing.
 - `GameWorldCommand` changes the world directly: the player's pose and noclip, game time, a patrol, a level, a spawn, an
-  attack order, a throw or a blast, a given item, the difficulty, a fact.
+  attack order, a throw or a blast, a given item, a difficulty, a fact.
 
 A recording line holds either family. Every type in a line rejects unknown fields, so a line in another format is
 refused with its line number.
+
+## Difficulties
+
+A difficulty (`difficulty/`) is a definition with named presets of values. No difficulty, preset or name of one stands
+in code. `DifficultyValues` declares every value that a preset may set, each read by one system: the state hands
+`damage_dealt` to the weapons and `death_loot` to the death.
+
+- `GameRules::difficulties` is what a game plays: for each difficulty a `DifficultyChoice`, the name of a preset with
+  the values set by hand over it. It is saved, digested and named in a recording's header.
+- `GameState::difficulty` holds the values joined of every choice. They are derived, so they are never saved: a start, a
+  load and a `DifficultyCommand` join them again, before anything else changes.
+- A preset keeps its written fields (`DefinitionFields`), and the join reads them with the values set by hand under the
+  one schema. A value by hand is therefore held to the bounds and names of a definition.
 
 ## Tick phases
 

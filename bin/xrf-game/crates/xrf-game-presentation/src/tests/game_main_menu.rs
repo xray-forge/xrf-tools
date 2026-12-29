@@ -1,11 +1,9 @@
-//! Main menu: Start and New game use the difficulty its button names, and leave it to the definitions until one is
-//! chosen.
+//! Main menu: its buttons, and Start and New game, which leave everything to the tree's definitions.
 
 use std::sync::Arc;
 
 use xrf_game_command::CommandDeclaration;
 use xrf_game_console::ConsoleReply;
-use xrf_game_contract::Difficulty;
 use xrf_game_overlay::OverlayImages;
 use xrf_game_server::{GameServerEffect, GameStartCommand};
 use xrf_game_ui::{UiMainMenuAsk, UiMainMenuItem};
@@ -39,32 +37,15 @@ fn fill(menu: &mut GameMainMenu, is_over_game: bool) -> Filled {
   }
 }
 
-fn step_difficulty(menu: &mut GameMainMenu) {
-  menu.lend().0.ask(UiMainMenuAsk::Difficulty);
-
-  assert!(menu.take_asked(false).is_empty(), "the button sends no line");
-}
-
 #[test]
-fn leaves_the_difficulty_to_the_definitions_until_its_button_steps_to_one() {
+fn starts_the_default_new_game_from_a_menu_without_a_game_and_over_one() {
   let mut menu: GameMainMenu = GameMainMenu::default();
 
   for (is_over_game, labels) in [
-    (
-      false,
-      vec!["Start", "Difficulty: default", "Load last save", "Saves", "Quit"],
-    ),
+    (false, vec!["Start", "Load last save", "Saves", "Quit"]),
     (
       true,
-      vec![
-        "Resume",
-        "New game",
-        "Difficulty: default",
-        "Load last save",
-        "Saves",
-        "Stop game",
-        "Quit",
-      ],
+      vec!["Resume", "New game", "Load last save", "Saves", "Stop game", "Quit"],
     ),
   ] {
     assert_eq!(
@@ -75,42 +56,20 @@ fn leaves_the_difficulty_to_the_definitions_until_its_button_steps_to_one() {
       }
     );
   }
-
-  for name in ["novice", "stalker", "veteran", "master"] {
-    step_difficulty(&mut menu);
-
-    let filled: Filled = fill(&mut menu, false);
-
-    assert_eq!(filled.start, format!("start {name}"));
-    assert_eq!(filled.labels[1], format!("Difficulty: {name}"));
-  }
-
-  step_difficulty(&mut menu);
-
-  assert_eq!(fill(&mut menu, false).start, "start", "past the hardest none is chosen");
 }
 
 #[test]
-fn runs_its_start_through_the_console_at_the_difficulty_named() {
-  let mut menu: GameMainMenu = GameMainMenu::default();
+fn runs_its_start_through_the_console_choosing_nothing() {
   let mut console: GameConsole = console();
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
+  let start: String = fill(&mut GameMainMenu::default(), false).start;
+  let ConsoleReply::Now(answer) = run_line(&mut console, None, &camera_manager, &start) else {
+    panic!("'{start}' answers at once");
+  };
 
-  for difficulty in [None, Some(Difficulty::Novice), Some(Difficulty::Stalker)] {
-    let start: String = fill(&mut menu, false).start;
-    let ConsoleReply::Now(answer) = run_line(&mut console, None, &camera_manager, &start) else {
-      panic!("'{start}' answers at once");
-    };
-
-    assert!(!answer.is_failed, "{start}: {answer:?}");
-    assert!(
-      matches!(
-        console.take_server_effects().as_slice(),
-        [GameServerEffect::Start { options }] if options.difficulty == difficulty && options.game.is_none()
-      ),
-      "{start}"
-    );
-
-    step_difficulty(&mut menu);
-  }
+  assert!(!answer.is_failed, "{start}: {answer:?}");
+  assert!(matches!(
+    console.take_server_effects().as_slice(),
+    [GameServerEffect::Start { options }] if options.difficulties.is_empty() && options.game.is_none()
+  ));
 }

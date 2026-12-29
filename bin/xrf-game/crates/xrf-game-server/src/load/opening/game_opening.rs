@@ -122,7 +122,7 @@ impl<P: GameLoadParts> GameOpening<P> {
     };
 
     if let Some(host) = host.clone() {
-      let request: GameSessionRequest = GameSessionRequest::resolve(request, &host.game.get_definitions().new_games)?;
+      let request: GameSessionRequest = GameSessionRequest::resolve(request, host.game.get_definitions())?;
       let files: GameWorldFiles = progress.run(GameLoadStage::World, || {
         pool.install(|| GameWorldFiles::read(host.game.get_file_system(), host.game.get_definitions()))
       })?;
@@ -137,7 +137,7 @@ impl<P: GameLoadParts> GameOpening<P> {
     let configs: GameConfigs = tree.open_configs()?;
     let definitions: GameDefinitions =
       GameDefinitionFiles::read(&tree, Some(configs.get_system()))?.into_definitions()?;
-    let request: XrfResult<GameSessionRequest> = GameSessionRequest::resolve(request, &definitions.new_games);
+    let request: XrfResult<GameSessionRequest> = GameSessionRequest::resolve(request, &definitions);
     let ((materials, parts), files) = pool.join(
       || {
         xrf_profiler::scope!("load host");

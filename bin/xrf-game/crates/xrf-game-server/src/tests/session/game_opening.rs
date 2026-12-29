@@ -6,15 +6,15 @@ use std::sync::Arc;
 use xray_gamemtl::GameMtlFile;
 use xray_level::LevelCformFile;
 use xrf_collections::BTreeMap;
-use xrf_game_contract::Difficulty;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_objects::{EntityName, ObjectPlace};
 use xrf_game_save::{SaveFile, SaveRead};
+use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::fixtures::fixture_digests::assert_pinned;
 use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, OPENED, OPENED_FIELDS, SEED, START, world_start};
-use xrf_game_state::{GameRules, GameState, GameStateDigests, NewGame, NewGameDefinitions, NewGameOptions};
+use xrf_game_state::{GameDefinitions, GameRules, GameState, GameStateDigests, NewGame, NewGameOptions};
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
 
@@ -63,9 +63,7 @@ fn names_the_new_game_whole_in_a_recordings_header_and_reads_it_back() {
     actor: Some(EntityName::new("bandit")),
     loadout: Some(LoadoutChoice::Items(Vec::new())),
     facts: BTreeMap::from([(String::from("hired"), String::from("true"))]),
-    ..new_game(GameRules {
-      difficulty: Difficulty::Veteran,
-    })
+    ..new_game(choose_presets(&[("gameplay", "veteran")]))
   };
   let header: GameRecordingHeader = GameRecordingHeader::of(
     &GameSessionRequest {
@@ -99,7 +97,7 @@ fn settles_a_save_as_a_new_game_of_its_seed_and_player() {
         recording: None,
         is_paused: false,
       },
-      &NewGameDefinitions::default(),
+      &GameDefinitions::default(),
     )
   };
   let settled: GameSessionRequest = settle(GameLoadSource::Saved {
@@ -158,29 +156,27 @@ fn opens_a_replay_of_its_recording_at_the_same_digest() {
 
 #[test]
 fn records_a_new_games_difficulty_in_its_header_and_replays_at_it() {
-  let tree: OpeningTree = OpeningTree::write("difficulty-recorded");
-  let file: PathBuf = tree.get_recording("veteran");
-  let veteran: GameRules = GameRules {
-    difficulty: Difficulty::Veteran,
-  };
+  let tree: OpeningTree = OpeningTree::write("difficulty-recorded").with_difficulties();
+  let file: PathBuf = tree.get_recording("master");
+  let master: GameRules = choose_presets(&[("gameplay", "master"), ("my_mod.survival", "hard")]);
   let recorded: String = {
     let session: GameSession = tree
       .open(
         &GameSessionRequest {
-          game: new_game(veteran),
+          game: new_game(master.clone()),
           ..request(Some(GameRecordingRequest::Record(file.clone())))
         },
         world_start(),
       )
-      .expect("the veteran's game opens");
+      .expect("the master's game opens");
 
-    assert_eq!(session.state.rules, veteran);
+    assert_eq!(session.state.rules, master);
 
     digest(&session)
   };
   let header: GameRecordingHeader = GameReplay::read_header(&file).expect("the header reads");
 
-  assert_eq!(header.rules, veteran);
+  assert_eq!(header.rules, master);
   assert_ne!(recorded, OPENED, "the difficulty is digested");
 
   let replayed: GameSession = tree
@@ -193,31 +189,29 @@ fn records_a_new_games_difficulty_in_its_header_and_replays_at_it() {
     )
     .expect("the replay opens");
 
-  assert_eq!(replayed.state.rules, veteran);
+  assert_eq!(replayed.state.rules, master);
   assert_eq!(digest(&replayed), recorded);
 }
 
 #[test]
 fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from() {
-  let tree: OpeningTree = OpeningTree::write("from-save-rules");
-  let veteran: GameRules = GameRules {
-    difficulty: Difficulty::Veteran,
-  };
+  let tree: OpeningTree = OpeningTree::write("from-save-rules").with_difficulties();
+  let master: GameRules = choose_presets(&[("gameplay", "master"), ("my_mod.survival", "hard")]);
   let saved: SaveRead = {
     let session: GameSession = tree
       .open(
         &GameSessionRequest {
-          game: new_game(veteran),
+          game: new_game(master.clone()),
           ..request(None)
         },
         world_start(),
       )
-      .expect("the veteran's game opens");
+      .expect("the master's game opens");
     let codec: GameSaveCodec = GameSaveCodec {
       context: Arc::clone(&session.save_context),
     };
     let bytes: Vec<u8> = codec
-      .encode(session.tick, &session.state, "veteran")
+      .encode(session.tick, &session.state, "master")
       .expect("the save writes");
 
     SaveRead {
@@ -250,8 +244,8 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
     )
   };
 
-  assert_eq!(header.rules, veteran);
-  assert_eq!(replayed(&file).expect("the replay opens").state.rules, veteran);
+  assert_eq!(header.rules, master);
+  assert_eq!(replayed(&file).expect("the replay opens").state.rules, master);
 
   let copy: PathBuf = tree.get_recording("from-save-stalker");
   let text: String = xrf_fs::read_to_string(&file).expect("the recording reads");
@@ -259,8 +253,8 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
   xrf_fs::write(
     &copy,
     text.replacen(
-      r#""rules":{"difficulty":"veteran"}"#,
-      r#""rules":{"difficulty":"stalker"}"#,
+      r#""gameplay":{"preset":"master"}"#,
+      r#""gameplay":{"preset":"stalker"}"#,
       1,
     ),
   )
@@ -271,8 +265,9 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
   assert!(
     refusal.contains(&format!(
       concat!(
-        r#"line 1 of the recording '{}' names the rules {{"difficulty":"stalker"}}, "#,
-        r#"and the game it opens plays by {{"difficulty":"veteran"}}"#
+        r#"line 1 of the recording '{}' names the rules {{"difficulties":{{"gameplay":{{"preset":"stalker"}},"#,
+        r#""my_mod.survival":{{"preset":"hard"}}}}}}, and the game it opens plays by {{"difficulties":{{"#,
+        r#""gameplay":{{"preset":"master"}},"my_mod.survival":{{"preset":"hard"}}}}}}"#
       ),
       copy.display()
     )),

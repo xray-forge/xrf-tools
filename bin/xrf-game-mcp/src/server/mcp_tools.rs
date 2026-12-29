@@ -84,10 +84,6 @@ impl McpTools {
     let mut tools: Vec<Value> = OWN.as_array().cloned().unwrap_or_default();
     let mut exposed: Vec<McpExposedTool> = Vec::new();
 
-    if let Some(described) = described {
-      Self::enumerate_start(&mut tools, described);
-    }
-
     let read: Option<McpReadTool> = described.and_then(|described| McpReadTool::of(&described.description.reads));
 
     tools.extend(read.as_ref().map(McpReadTool::create_tool));
@@ -155,39 +151,6 @@ impl McpTools {
   /// Returns the tool name of an exposed `call`: `game_pose` for `pose`.
   fn name_exposed(call: &str) -> String {
     format!("game_{call}")
-  }
-
-  /// Adds the values the game's `start` verb lists, such as `difficulty`, as enums to `game_start`'s schema.
-  ///
-  /// A property without listed values stays bounded text that the game validates.
-  fn enumerate_start(tools: &mut [Value], described: &GameDescribed) {
-    let Some(start) = described
-      .description
-      .launch
-      .verbs
-      .iter()
-      .find(|verb| verb.name == GameLaunch::START_VERB)
-    else {
-      return;
-    };
-    let Some(properties) = tools
-      .iter_mut()
-      .find(|tool| tool["name"] == "game_start")
-      .and_then(|tool| tool.pointer_mut("/inputSchema/properties"))
-      .and_then(Value::as_object_mut)
-    else {
-      return;
-    };
-
-    for argument in start
-      .arguments
-      .iter()
-      .filter(|argument| !argument.possible_values.is_empty())
-    {
-      if let Some(property) = properties.get_mut(&argument.name) {
-        property["enum"] = json!(argument.possible_values);
-      }
-    }
   }
 
   /// Creates the tool of an exposed `command` from its help line, input schema and answer schema, if any.
@@ -312,9 +275,9 @@ impl McpTools {
           so loads settle and game_capture works. Pass `draw_hidden` false only for a run that a person watches as a \
           player would. Pass `offscreen` true to open no window, for a check on its own or a machine without a \
           desktop; everything else works the same, captures included.\n\nRefused before a game starts:\n- values past \
-          their bounds;\n- `replay` with `load`, `game`, `mode`, `seed` or `difficulty`, which the recording gives, \
-          or with `record` naming the same file;\n- `load` with `game`, `seed` or `difficulty`, which the save \
-          gives;\n- `seed`, `difficulty`, `record` or `paused` without `game`, `load` or `replay`;\n- `fast_forward` \
+          their bounds;\n- `replay` with `load`, `game`, `mode`, `seed` or `difficulties`, which the recording gives, \
+          or with `record` naming the same file;\n- `load` with `game`, `seed` or `difficulties`, which the save \
+          gives;\n- `seed`, `difficulties`, `record` or `paused` without `game`, `load` or `replay`;\n- `fast_forward` \
           without `replay`.\n\nTo check that a recording replays to its digests, use game_verify_replay.",
         "inputSchema": {
           "type": "object",
@@ -342,13 +305,14 @@ impl McpTools {
               "maximum": GameLaunch::MOST_SEED,
               "description": "Seed of the new game; the same seed starts the same game. From the clock by default"
             },
-            "difficulty": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": GameLaunch::LONGEST_NAME,
-              "description": "Difficulty of the new game, one that the game lists for its `start`; the game's own by \
-                default. A save keeps it, and game_console `rules difficulty <difficulty>` changes it in a running \
-                game"
+            "difficulties": {
+              "type": "array",
+              "maxItems": GameLaunch::MOST_DIFFICULTIES,
+              "items": { "type": "string", "maxLength": GameLaunch::LONGEST_DIFFICULTY },
+              "description": "Presets of the new game's difficulties, each as `difficulty:preset`, such as \
+                `gameplay:veteran`. The tree's definitions declare both. A difficulty left out is at the new game's \
+                own preset. A save keeps them. In a running game, game_console `rules difficulty` lists them, and \
+                `rules difficulty <difficulty> <preset>` changes one"
             },
             "replay": path("Recording to replay on this tree, with its own new game, seed and mode"),
             "record": path("File to record the session to, created anew. With `replay`, the replay is recorded again \

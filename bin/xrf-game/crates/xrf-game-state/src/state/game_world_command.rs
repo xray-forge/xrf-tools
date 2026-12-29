@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_contract::Difficulty;
 use xrf_game_movement::MovementCamera;
 use xrf_game_navigation::PatrolCommand;
 use xrf_game_objects::EntityName;
 
+use crate::difficulty::difficulty_command::DifficultyCommand;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_blast_command::GameBlastCommand;
 use crate::state::game_emit_event_command::GameEmitEventCommand;
@@ -47,8 +47,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Give { owner: u64, entity: EntityName },
   /// Gives a creature a loadout, in place of what it holds or beside it.
   GiveLoadout(GameLoadoutCommand),
-  /// Changes the game's difficulty from the next ticks on, as X-Ray's options menu does in play; saves keep it.
-  SetDifficulty(Difficulty),
+  /// Changes a difficulty of the game from the next ticks on, as X-Ray's options menu does in play; saves keep it.
+  ChangeDifficulty(DifficultyCommand),
   /// Sets the fact named `fact` to the value its text writes, `true` for a boolean without one.
   SetFact { fact: String, value: Option<String> },
   /// Makes a state machine enter a state on the next tick, whatever state it is in.
@@ -77,7 +77,7 @@ impl<L> GameWorldCommand<L> {
         entity: entity.clone(),
       },
       Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command.clone()),
-      Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(*difficulty),
+      Self::ChangeDifficulty(command) => GameWorldCommand::ChangeDifficulty(command.clone()),
       Self::SetFact { fact, value } => GameWorldCommand::SetFact {
         fact: fact.clone(),
         value: value.clone(),
@@ -107,7 +107,7 @@ impl<L> GameWorldCommand<L> {
       Self::Blast(command) => GameWorldCommand::Blast(command),
       Self::Give { owner, entity } => GameWorldCommand::Give { owner, entity },
       Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command),
-      Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),
+      Self::ChangeDifficulty(command) => GameWorldCommand::ChangeDifficulty(command),
       Self::SetFact { fact, value } => GameWorldCommand::SetFact { fact, value },
       Self::EnterState(command) => GameWorldCommand::EnterState(command),
       Self::EmitEvent(command) => GameWorldCommand::EmitEvent(command),

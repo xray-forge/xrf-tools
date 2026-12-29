@@ -75,7 +75,7 @@ impl GameSession {
       start,
       GameStateParts {
         seed: request.game.seed,
-        rules: request.game.rules,
+        rules: request.game.rules.clone(),
         camera,
         mode: request.mode,
         configs: Arc::<GameConfigs>::clone(host.get_configs()),
@@ -125,7 +125,7 @@ impl GameSession {
 
     // Checked only at the start, as a later load sets the rules of its own save.
     if let (Some(replay), Some(GameRecordingRequest::Replay { file, .. })) = (&replay, &request.recording) {
-      replay.get_header().check_rules(file, state.rules)?;
+      replay.get_header().check_rules(file, &state.rules)?;
     }
 
     let mut recorder: Option<GameRecorder> = recording

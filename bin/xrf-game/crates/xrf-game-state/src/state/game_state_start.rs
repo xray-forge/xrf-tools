@@ -18,6 +18,7 @@ use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_job::parallel::ThreadPool;
 
+use crate::difficulty::difficulty_values::DifficultyValues;
 use crate::phase::game_channels::GameChannels;
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::spawn::entity::game_entities::GameEntities;
@@ -41,11 +42,12 @@ impl GameState {
   ///
   /// # Errors
   ///
-  /// Returns an internal error when the game has no record of its player.
+  /// Returns an invalid error for a difficulty, a preset or a value of one in the rules that the definitions do not
+  /// take, or an internal error when the game has no record of its player.
   pub fn of_start(start: GameStart, parts: GameStateParts<'_>) -> XrfResult<Self> {
     let GameStateParts {
       seed,
-      rules,
+      mut rules,
       camera,
       mode,
       configs,
@@ -56,6 +58,13 @@ impl GameState {
       map,
       pool,
     } = parts;
+
+    start.difficulties.complete(&mut rules.difficulties);
+
+    let difficulty: DifficultyValues = start
+      .difficulties
+      .join(&rules.difficulties, start.facts.get_definition_names())
+      .map_err(|error| XrfError::invalid(format!("the game cannot start: {error}")))?;
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
     let volumes: VolumeIndex = VolumeIndex::new(start.volumes);
@@ -108,6 +117,7 @@ impl GameState {
         emitted_events: Vec::new(),
       },
       rules,
+      difficulty,
       static_data: Arc::new(GameStaticData {
         movement: MovementConfig {
           modes: MovementModes {
@@ -150,6 +160,7 @@ impl GameState {
         material_sounds: start.material_sounds,
         death_loot: start.death_loot,
         loot_counts: start.loot_counts,
+        difficulties: start.difficulties,
         body_release: start.body_release,
         characters: start.characters,
         engine: start.engine,

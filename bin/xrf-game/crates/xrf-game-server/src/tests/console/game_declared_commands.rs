@@ -1,5 +1,4 @@
 use xrf_game_command::{CommandDeclaration, CommandKind, CommandNoArguments, CommandValues};
-use xrf_game_contract::Difficulty;
 use xrf_game_navigation::PatrolRouteType;
 
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
@@ -153,11 +152,11 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   }
 
   for seed in [Some(0), Some(7), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
-    for difficulty in Difficulty::ALL.map(Some).into_iter().chain([None]) {
+    for difficulties in [vec!["gameplay:veteran", "my_mod.survival:hard"], Vec::new()] {
       for actor in [Some("bandit"), None] {
         read_back::<GameStartCommand>(&GameStartArguments {
           seed,
-          difficulty,
+          difficulties: difficulties.iter().copied().map(String::from).collect(),
           actor: actor.map(String::from),
           facts: vec![String::from("hired"), String::from("level:3")],
           ..GameStartArguments::default()
@@ -166,8 +165,17 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     }
   }
 
-  for difficulty in Difficulty::ALL.map(Some).into_iter().chain([None]) {
-    read_back::<GameRulesDifficultyCommand>(&GameRulesDifficultyArguments { difficulty });
+  for (difficulty, preset, value) in [
+    (Some("my_mod.survival"), Some("damage_dealt"), Some("0.9")),
+    (Some("my_mod.survival"), Some("hard"), None),
+    (Some("gameplay"), None, None),
+    (None, None, None),
+  ] {
+    read_back::<GameRulesDifficultyCommand>(&GameRulesDifficultyArguments {
+      difficulty: difficulty.map(String::from),
+      preset: preset.map(String::from),
+      value: value.map(String::from),
+    });
   }
 
   for name in [Some("first light"), Some("quicksave_1"), None] {

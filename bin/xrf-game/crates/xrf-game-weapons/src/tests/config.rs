@@ -1,4 +1,3 @@
-use xrf_game_contract::Difficulty;
 use xrf_game_objects::EntityName;
 use xrf_math::Vector2d;
 use xrf_math::glam::Vec3;
@@ -191,19 +190,17 @@ fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
   assert!(rifle.list_addon_bones().iter().all(|it| !it.is_visible));
 }
 
-// A difficulty without its own hit power uses the master's. The factors of the round scale the weapon's values.
+// The factors of the round scale the weapon's values.
 #[test]
 fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   let configs: WeaponConfigs = configs();
   let ballistics: &WeaponBallistics = &configs.get(&EntityName::new(RIFLE)).expect("read").ballistics;
 
   assert!((ballistics.dispersion_base - 0.5_f32.to_radians()).abs() < 1e-6);
-  assert_eq!(ballistics.hit_powers, [0.6, 0.4, 0.5, 0.6]);
-  assert_eq!(ballistics.get_hit_power(Difficulty::Stalker), 0.4);
-  assert_eq!(ballistics.get_hit_power(Difficulty::Master), 0.6);
+  assert_eq!(ballistics.hit_power, 0.6);
   assert_eq!(ballistics.bullet_speed, 900.0);
   assert_eq!(ballistics.armor_piercing_factor, 1.5);
-  assert_eq!(ballistics.hit_probability, 0.8, "the novice's at every difficulty");
+  assert_eq!(ballistics.hit_probability, 0.8);
   assert_eq!(ballistics.holder_factors.base, 2.0);
   assert_eq!(ballistics.holder_factors.buckshot, 1.0, "no buckshot factor given");
   assert_eq!(

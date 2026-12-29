@@ -1,8 +1,9 @@
 use xrf_collections::OrderedMap;
-use xrf_game_contract::{Difficulty, EntityKind};
+use xrf_game_contract::EntityKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_inventory::LoadoutKind;
 
+use crate::spawn::new_game::new_game_difficulty_definition::NewGameDifficultyDefinition;
 use crate::spawn::new_game::new_game_fact_definition::NewGameFactDefinition;
 use crate::spawn::new_game::new_game_kind::NewGameKind;
 
@@ -11,8 +12,8 @@ use crate::spawn::new_game::new_game_kind::NewGameKind;
 #[derive(Clone, Debug, Definition, Eq, PartialEq)]
 #[definition(kind = NewGameKind)]
 pub struct NewGameDefinition {
-  /// Difficulty, `stalker` without one.
-  pub difficulty: Option<Difficulty>,
+  /// Presets of difficulties, each under a name of its own. A difficulty left out starts at its default preset.
+  pub difficulties: OrderedMap<String, NewGameDifficultyDefinition>,
   /// Entity the player plays, a creature of the type `actor`, in place of the one placed. `system.ltx` needs its
   /// section, as `[actor]` is, for its visual, character, movement and condition.
   pub actor: Option<DefinitionReference<EntityKind>>,

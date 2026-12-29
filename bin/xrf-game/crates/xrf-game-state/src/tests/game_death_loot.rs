@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_contract::{Difficulty, ItemType};
+use xrf_game_contract::ItemType;
 use xrf_game_death::{
   DeathLootConfig, DeathLootPlan, LootCountDefinition, LootCountsDefinition, LootCountsDefinitions,
 };
@@ -9,6 +9,8 @@ use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectTrader};
 use xrf_math::glam::Vec3;
 
+use crate::difficulty::difficulty_command::DifficultyCommand;
+use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::entity::entity_definition::EntityDefinition;
@@ -46,7 +48,7 @@ ammo_test = 1
 medkit = 1
 ";
 
-/// Counts by name of an item each. Two medkits and 45 rounds, and four medkits without ammo at the master difficulty.
+/// Counts by name of an item each. Two medkits and 45 rounds, and four medkits without ammo as the master's.
 const COUNTS: [(&str, [(&str, u16); 2]); 2] = [
   (LootCountsDefinitions::DEFAULT, [(AMMO, 45), (MEDKIT, 2)]),
   ("master", [(AMMO, 0), (MEDKIT, 4)]),
@@ -192,10 +194,17 @@ fn a_dead_stalker_keeps_its_medkit_wears_its_rifle_loses_its_pda_and_takes_its_c
 }
 
 #[test]
-fn a_dead_stalker_takes_the_drops_counted_at_the_games_difficulty() {
+fn a_dead_stalker_takes_the_drops_counted_as_the_games_difficulty_names() {
   let mut scene: Body = Body::new();
 
-  scene.game.rules.difficulty = Difficulty::Master;
+  scene.game = with_difficulties(scene.game, DIFFICULTIES);
+  scene
+    .game
+    .change_difficulty(DifficultyCommand::SetPreset {
+      difficulty: String::from("gameplay"),
+      preset: String::from("master"),
+    })
+    .expect("a preset");
   scene.game.leave_body_loot(scene.body, 7);
 
   assert_eq!(

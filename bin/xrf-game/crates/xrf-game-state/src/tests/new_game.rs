@@ -1,12 +1,12 @@
 //! New games settled from their definitions and what a start chooses, and the creature the player plays.
 
 use xrf_collections::BTreeMap;
-use xrf_game_contract::Difficulty;
 use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_objects::{EntityName, ObjectVisual};
 
 use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, choose_presets};
 use crate::fixtures::fixture_starts::world_start;
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -51,7 +51,7 @@ type = integer
 default = 1
 
 [new_game.default]
-difficulty = veteran
+difficulties.survival = { difficulty = my_mod.survival, preset = hard }
 facts.hired.fact = hired
 
 [new_game.bandits]
@@ -71,10 +71,14 @@ visual = actors\\bandit
 visual = monsters\\wolf
 ";
 
+/// Reads [`GAMES`] with the fixtures' difficulties.
+fn read_games() -> GameDefinitions {
+  read_definitions(&format!("{DIFFICULTIES}{GAMES}"))
+}
+
 fn resolve(definitions: &GameDefinitions, options: NewGameOptions) -> NewGame {
   definitions
-    .new_games
-    .resolve(NewGameOptions {
+    .resolve_new_game(NewGameOptions {
       seed: Some(7),
       ..options
     })
@@ -120,15 +124,13 @@ fn settles_a_new_game_of_nothing_chosen_and_nothing_defined_as_the_usual_one() {
 
 #[test]
 fn gives_what_a_start_leaves_out_as_the_default_or_the_named_definition_has_it() {
-  let definitions: GameDefinitions = read_definitions(GAMES);
+  let definitions: GameDefinitions = read_games();
 
   assert_eq!(
     resolve(&definitions, NewGameOptions::default()),
     NewGame {
       seed: 7,
-      rules: GameRules {
-        difficulty: Difficulty::Veteran
-      },
+      rules: choose_presets(&[("gameplay", "stalker"), ("my_mod.survival", "hard")]),
       actor: None,
       loadout: None,
       facts: BTreeMap::from([(String::from("hired"), String::from("true"))]),
@@ -144,7 +146,7 @@ fn gives_what_a_start_leaves_out_as_the_default_or_the_named_definition_has_it()
     ),
     NewGame {
       seed: 7,
-      rules: GameRules::default(),
+      rules: choose_presets(&[("gameplay", "stalker"), ("my_mod.survival", "normal")]),
       actor: Some(EntityName::new("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
       facts: BTreeMap::from([(String::from("level"), String::from("3"))]),
@@ -155,10 +157,10 @@ fn gives_what_a_start_leaves_out_as_the_default_or_the_named_definition_has_it()
 #[test]
 fn prefers_what_a_start_chooses_over_the_definition_and_adds_its_facts() {
   let game: NewGame = resolve(
-    &read_definitions(GAMES),
+    &read_games(),
     NewGameOptions {
       game: text("bandits"),
-      difficulty: Some(Difficulty::Master),
+      difficulties: choose_presets(&[("gameplay", "master")]).difficulties,
       actor: Some(EntityName::new("actor")),
       loadout: Some(LoadoutChoice::Items(Vec::new())),
       facts: BTreeMap::from([
@@ -173,9 +175,7 @@ fn prefers_what_a_start_chooses_over_the_definition_and_adds_its_facts() {
     game,
     NewGame {
       seed: 7,
-      rules: GameRules {
-        difficulty: Difficulty::Master
-      },
+      rules: choose_presets(&[("gameplay", "master"), ("my_mod.survival", "normal")]),
       actor: Some(EntityName::new("actor")),
       loadout: Some(LoadoutChoice::Items(Vec::new())),
       facts: BTreeMap::from([
@@ -185,7 +185,7 @@ fn prefers_what_a_start_chooses_over_the_definition_and_adds_its_facts() {
     }
   );
   assert_eq!(
-    resolve(&read_definitions(GAMES), NewGameOptions::from(game.clone())),
+    resolve(&read_games(), NewGameOptions::from(game.clone())),
     NewGame {
       facts: game.facts.clone(),
       ..game
@@ -209,9 +209,8 @@ fn settles_the_default_game_by_its_name_where_no_definition_declares_it() {
 
 #[test]
 fn refuses_a_new_game_that_no_definition_declares_naming_the_closest() {
-  let refusal: String = read_definitions(GAMES)
-    .new_games
-    .resolve(NewGameOptions {
+  let refusal: String = read_games()
+    .resolve_new_game(NewGameOptions {
       game: text("bandit"),
       ..NewGameOptions::default()
     })
@@ -225,9 +224,45 @@ fn refuses_a_new_game_that_no_definition_declares_naming_the_closest() {
 }
 
 #[test]
+fn refuses_a_preset_that_a_start_or_a_definition_names_and_the_difficulty_has_not() {
+  let refuse = |difficulty: &str, preset: &str| -> String {
+    read_games()
+      .resolve_new_game(NewGameOptions {
+        difficulties: choose_presets(&[(difficulty, preset)]).difficulties,
+        ..NewGameOptions::default()
+      })
+      .expect_err("refused")
+      .to_string()
+  };
+
+  assert!(refuse("gameplay", "hard").contains("difficulty 'gameplay' has no preset 'hard'"));
+  assert!(refuse("economy", "hard").contains("no definition declares a difficulty 'economy'"));
+
+  let issues: Vec<String> = list_issues(&format!("{DIFFICULTIES}{GAMES}").replace("preset = hard", "preset = hrd"));
+
+  assert_eq!(issues.len(), 1, "{issues:?}");
+  assert!(
+    issues[0].contains("difficulties.survival.preset: is 'hrd', which is no preset of the difficulty"),
+    "{issues:?}"
+  );
+
+  let issues: Vec<String> = list_issues(&format!("{DIFFICULTIES}{GAMES}").replace(
+    "facts.hired",
+    "difficulties.twice = { difficulty = my_mod.survival, preset = easy }\nfacts.hired",
+  ));
+
+  assert!(
+    issues
+      .iter()
+      .any(|issue| issue.contains("difficulties.twice.difficulty: has a preset on another line already")),
+    "{issues:?}"
+  );
+}
+
+#[test]
 fn reports_a_definition_that_plays_no_actor_or_gives_a_fact_a_value_it_does_not_take() {
   let issues: Vec<String> = list_issues(
-    &GAMES
+    &format!("{DIFFICULTIES}{GAMES}")
       .replace("actor = bandit", "actor = wolf")
       .replace("value = 3", "value = many"),
   );
@@ -244,7 +279,7 @@ fn reports_a_definition_that_plays_no_actor_or_gives_a_fact_a_value_it_does_not_
 
 #[test]
 fn plays_another_actor_on_the_place_of_the_worlds_own_and_refuses_what_is_none() {
-  let definitions: GameDefinitions = read_definitions(GAMES);
+  let definitions: GameDefinitions = read_games();
   let configs: TextConfigSource = TextConfigSource::new(SYSTEM, &[]);
   let mut start: GameWorldStart = world_start();
   let place = start

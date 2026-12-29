@@ -398,7 +398,7 @@ impl WeaponImport<'_> {
   }
 
   fn write_bullet(&mut self) {
-    // Ordered from the hardest difficulty: master, veteran, stalker, novice.
+    // A value for each difficulty, from the hardest.
     let powers: Vec<f32> = self
       .section
       .get("hit_power")
@@ -406,27 +406,21 @@ impl WeaponImport<'_> {
       .split(',')
       .map(|power| power.trim().parse::<f32>().unwrap_or(0.0))
       .collect();
-    let master: f32 = powers.first().copied().unwrap_or(0.0);
+    let power: f32 = powers.first().copied().unwrap_or(0.0);
 
     self.write_required("speed", "bullet_speed", 0.0);
     self.write_required("distance", "fire_distance", 0.0);
 
     if self.section.get("hit_power").is_none() {
       self.note("hit_power", "is missing, so it is written as 0");
+    } else if powers.iter().any(|other| *other != power) {
+      self.note(
+        "hit_power",
+        format!("differs by difficulty, and the hardest one's {power} is written for all"),
+      );
     }
 
-    self.weapon.write("hit_power", master);
-
-    for (field, index) in [
-      ("novice_hit_power", 3),
-      ("stalker_hit_power", 2),
-      ("veteran_hit_power", 1),
-    ] {
-      if let Some(power) = powers.get(index).filter(|power| **power != master) {
-        self.weapon.write(field, power);
-      }
-    }
-
+    self.weapon.write("hit_power", power);
     self.write_required("impulse", "hit_impulse", 0.0);
     self.write_optional("armor_piercing_factor", "ap_modifier", 1.0);
     // X-Ray has a key for each difficulty but always uses the novice's (`CWeapon::hit_probability`).

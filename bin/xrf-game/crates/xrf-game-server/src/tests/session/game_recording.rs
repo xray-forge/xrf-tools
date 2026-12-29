@@ -11,6 +11,7 @@ use xrf_game_loop::{
 };
 use xrf_game_movement::MovementMode;
 use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
+use xrf_game_state::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use xrf_game_state::fixtures::fixture_states::{
   NEXT_LEVEL, STEP, give_travel_graph, next_level, player_control, player_id, press, record as fixture_record,
   static_data_mut, walking_state, world_command,
@@ -19,8 +20,8 @@ use xrf_game_state::fixtures::fixture_walks::{
   WALK_TICKS, Walked, begun_commands_at, commands_at, walk, walk_taking, walking_stepper,
 };
 use xrf_game_state::{
-  GameCommand, GameCommandKind, GameCommandSource, GameControl, GameControlCommand, GamePauseReason, GameRules,
-  GameState, GameStateDigest, GameStateDigests, GameTimeCommand, GameWorldCommand,
+  DifficultyCommand, GameCommand, GameCommandKind, GameCommandSource, GameControl, GameControlCommand, GamePauseReason,
+  GameRules, GameState, GameStateDigest, GameStateDigests, GameTimeCommand, GameWorldCommand,
 };
 use xrf_testing::GeneratedResources;
 
@@ -835,6 +836,51 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
 
   xrf_fs::remove_file(&timed).expect("the recording is removed");
   xrf_fs::remove_file(&plain).expect("the recording is removed");
+}
+
+fn difficult_stepper() -> LoopStepper<GameState> {
+  LoopStepper::new(STEP, with_difficulties(walking_state(), DIFFICULTIES))
+}
+
+fn harder_walk_at(tick: u64) -> Vec<GameCommand> {
+  let mut commands: Vec<GameCommand> = commands_at(tick);
+  let difficulty: String = String::from("my_mod.survival");
+
+  match tick {
+    300 => commands.push(world_command(GameWorldCommand::ChangeDifficulty(
+      DifficultyCommand::SetPreset {
+        difficulty,
+        preset: String::from("hard"),
+      },
+    ))),
+    800 => commands.push(world_command(GameWorldCommand::ChangeDifficulty(
+      DifficultyCommand::SetValue {
+        difficulty,
+        path: String::from("damage_dealt"),
+        value: String::from("0.65"),
+      },
+    ))),
+    _ => {}
+  }
+
+  commands
+}
+
+#[test]
+fn records_changes_of_a_difficulty_and_replays_them_to_every_digest_and_value() {
+  let file: PathBuf = recording_file("harder");
+  let played: LoopStepper<GameState> = record_over(&file, difficult_stepper(), harder_walk_at);
+  let recorded: Lines = read_lines(&file);
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
+  let replayed: LoopStepper<GameState> = step_over(difficult_stepper(), recorded.log.into(), &mut check);
+
+  assert_eq!(played.get_state().difficulty.damage_dealt, 0.65);
+  assert_eq!(check.get_parted_at(), None);
+  assert_eq!(check.count_matched(), recorded.digests.len());
+  assert_eq!(replayed.get_state().rules, played.get_state().rules);
+  assert_eq!(replayed.get_state().difficulty, played.get_state().difficulty);
+
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 fn refused_walk_at(tick: u64) -> Vec<GameCommand> {

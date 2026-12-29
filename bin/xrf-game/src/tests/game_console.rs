@@ -172,12 +172,11 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 9 kinds by 2, hud's 3 parts by 2, view debug's 29, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 34 actions, crash's 4 kinds, travel's and preload's 2 levels each, rules difficulty's 4, and the 51
-  // verbs of the alife, camera, facts, inventory, log, logic, music, patrol, saves, settings, time, timings, weapon and
-  // weather groups.
+  // bind's 34 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 52 verbs of the alife, camera,
+  // facts, inventory, log, logic, music, patrol, rules, saves, settings, time, timings, weapon and weather groups.
   assert_eq!(
     lines.len(),
-    18 + 6 + 29 + 22 + 2 + 5 * 2 + 34 + 4 + 2 * 2 + 4 + 51,
+    18 + 6 + 29 + 22 + 2 + 5 * 2 + 34 + 4 + 2 * 2 + 52,
     "{lines:?}"
   );
   // Those lines would crash the test.

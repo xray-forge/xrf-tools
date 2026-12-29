@@ -42,7 +42,7 @@ fn shows_each_sections_values_in_a_column_and_copies_everything() {
   *panel.get_about_mut() = DevtoolsAbout {
     sections: vec![DevtoolsAboutSection {
       title: String::from("Game"),
-      rows: vec![row("Level", "zaton"), row("Difficulty", "veteran")],
+      rows: vec![row("Level", "zaton"), row("Difficulties", "gameplay = veteran")],
     }],
     text: String::from("Game\n  Level: zaton\n"),
   };
@@ -59,7 +59,7 @@ fn shows_each_sections_values_in_a_column_and_copies_everything() {
   };
 
   find("Game");
-  assert_eq!(find("zaton").x, find("veteran").x);
+  assert_eq!(find("zaton").x, find("gameplay = veteran").x);
 
   let copy: egui::Pos2 = find("Copy all") + egui::vec2(4.0, 4.0);
   let press = |pressed: bool| egui::Event::PointerButton {

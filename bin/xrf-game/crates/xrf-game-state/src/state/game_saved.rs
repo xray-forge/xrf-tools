@@ -47,8 +47,9 @@ impl GameSaved {
   }
 
   /// Fits a save that was read to the game of `static_data`, whose definitions may have changed since as `changes`
-  /// tells, and returns a line for each part that no longer fits and is dropped or moved. Changed rules and state
-  /// machines are evaluated on the next tick, and objects on a changed level take its nearest graph vertices.
+  /// tells, and returns a line for each part that no longer fits and is dropped, moved or added. Changed rules and
+  /// state machines are evaluated on the next tick, objects on a changed level take its nearest graph vertices, and a
+  /// difficulty that the save lacks starts at its default preset.
   ///
   /// Prove the save by its digest before this, and put it in place ([`GameState::load_saved`]) after.
   ///
@@ -70,6 +71,14 @@ impl GameSaved {
 
     world_rules.reconcile(&static_data.world_rules, &changed_facts, changes);
     dropped.extend(state_machines.reconcile(&static_data.state_machines, &changed_facts, changes));
+
+    let added: Vec<&str> = static_data.difficulties.complete(&mut self.rules.difficulties);
+
+    dropped.extend(
+      added
+        .into_iter()
+        .map(|difficulty| format!("the save lacks the difficulty '{difficulty}', which starts at its default preset")),
+    );
 
     let moved: usize = self.world.objects.reconcile(&static_data.graph, changes);
 

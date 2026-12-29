@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::CreatureBodyDefinition;
@@ -25,6 +26,8 @@ use xrf_game_volumes::LevelVolume;
 use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition};
 use xrf_text::EditDistance;
 
+use crate::difficulty::difficulty_definition::DifficultyDefinition;
+use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
 use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
@@ -33,8 +36,10 @@ use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::level::level_contents::LevelContents;
 use crate::spawn::level::level_definition::LevelDefinition;
 use crate::spawn::level::level_definitions::LevelDefinitions;
+use crate::spawn::new_game::new_game::NewGame;
 use crate::spawn::new_game::new_game_definition::NewGameDefinition;
 use crate::spawn::new_game::new_game_definitions::NewGameDefinitions;
+use crate::spawn::new_game::new_game_options::NewGameOptions;
 use crate::spawn::patrol::patrol_definition::PatrolDefinition;
 use crate::spawn::placement::placement_definition::PlacementDefinition;
 use crate::spawn::placement::placement_definitions::PlacementDefinitions;
@@ -48,6 +53,7 @@ pub struct GameDefinitions {
   pub weapons: Arc<WeaponDefinitions>,
   pub armors: Arc<ArmorDefinitions>,
   pub loot_counts: Arc<LootCountsDefinitions>,
+  pub difficulties: Arc<DifficultyDefinitions>,
   pub creatures: GameCreatures,
   pub entities: Arc<GameEntities>,
   pub facts: Arc<FactDefinitions>,
@@ -88,6 +94,7 @@ impl GameDefinitions {
     let armors: ArmorDefinitions =
       ArmorDefinitions::read(loader, &entities.list_references(|entity| entity.armor.as_ref()));
     let loot_counts: LootCountsDefinitions = LootCountsDefinitions::read(loader, items.get_types());
+    let difficulties: DifficultyDefinitions = DifficultyDefinitions::read(loader);
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &AttributeRegistry::default());
     let creatures: GameCreatures = GameCreatures::read(loader, &entities, items.get_types());
     // Read after those, as a fact may name a definition of any of them.
@@ -97,7 +104,7 @@ impl GameDefinitions {
     let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(loader, &facts, &events);
     let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &events, &state_machines);
 
-    let new_games: NewGameDefinitions = NewGameDefinitions::read(loader, &creatures.types, &facts);
+    let new_games: NewGameDefinitions = NewGameDefinitions::read(loader, &creatures.types, &difficulties, &facts);
     let levels: LevelDefinitions = LevelDefinitions::read(loader);
     let placements: PlacementDefinitions =
       PlacementDefinitions::read(loader, &entities, &items, &weapons, &creatures.types);
@@ -123,6 +130,7 @@ impl GameDefinitions {
       weapons: Arc::new(weapons),
       armors: Arc::new(armors),
       loot_counts: Arc::new(loot_counts),
+      difficulties: Arc::new(difficulties),
       creatures,
       entities: Arc::new(entities),
       facts: Arc::new(facts),
@@ -138,6 +146,25 @@ impl GameDefinitions {
   /// Returns the names of every definition, which those read with a level may name.
   pub fn get_names(&self) -> &DefinitionNames {
     self.facts.get_definition_names()
+  }
+
+  /// Settles the new game that `options` choose, with what they leave out as the definition they name has it, and each
+  /// difficulty named by neither at its default preset.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error for a new game, a difficulty or a preset that no definition declares, and for values of
+  /// difficulties that do not read.
+  pub fn resolve_new_game(&self, options: NewGameOptions) -> XrfResult<NewGame> {
+    let mut game: NewGame = self.new_games.resolve(options)?;
+
+    self.difficulties.complete(&mut game.rules.difficulties);
+    self
+      .difficulties
+      .join(&game.rules.difficulties, self.get_names())
+      .map_err(|error| XrfError::invalid(format!("the new game cannot start: {error}")))?;
+
+    Ok(game)
   }
 
   /// Places the objects of the whole world in the levels of `graph`, with a line for each of their levels that it
@@ -256,6 +283,7 @@ impl GameDefinitions {
       .with::<CreatureInventoryDefinition>()
       .with::<LoadoutDefinition>()
       .with::<LootCountsDefinition>()
+      .with::<DifficultyDefinition>()
       .with::<FactDefinition>()
       .with::<EventDefinition>()
       .with::<StateMachineDefinition>()

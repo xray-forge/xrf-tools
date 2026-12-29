@@ -1,28 +1,18 @@
 use std::path::PathBuf;
 
 use clap::Args;
-use clap::builder::PossibleValuesParser;
-use xrf_game_command::CommandKind;
-use xrf_game_contract::Difficulty;
 
 use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 use crate::arguments::game_window_arguments::GameWindowArguments;
 
-/// Arguments of `start [seed] [difficulty]`, read as the words of the console's `start`
-/// (`GameLaunchPlan::read`). A difficulty may therefore stand without a seed (`start veteran`).
+/// Arguments of `start [seed]`. The seed is read as the word of the console's `start`, and each option as the argument
+/// it takes by name (`GameLaunchPlan::read`).
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameStartArguments {
   /// Simulation seed. The same seed starts the same game; without one, a new seed is made and logged.
   #[arg(value_name = "SEED")]
   pub seed: Option<String>,
-  /// Difficulty of the new game, kept in its saves. Without one, it is the new game's own, stalker by default.
-  #[arg(
-    value_name = "DIFFICULTY",
-    value_parser = PossibleValuesParser::new(CommandKind::of_choice::<Difficulty>().list_values()),
-    ignore_case = true
-  )]
-  pub difficulty: Option<String>,
   /// Definition of the new game, which gives what the command line leaves out; the one named `default` without it.
   #[arg(long, value_name = "NEW_GAME")]
   pub game: Option<String>,
@@ -32,6 +22,10 @@ pub struct GameStartArguments {
   /// Loadout the player starts with, by the name of its definition, in place of its entity's own.
   #[arg(long, value_name = "LOADOUT")]
   pub loadout: Option<String>,
+  /// Preset of a difficulty, as `gameplay:veteran`, kept in the game's saves. May be repeated, once for each
+  /// difficulty. A difficulty not named is at the new game's own preset, else at its default one.
+  #[arg(long, value_name = "DIFFICULTY:PRESET")]
+  pub difficulty: Vec<String>,
   /// Fact the game starts with, as `fact` or `fact:value`. May be repeated.
   #[arg(long, value_name = "FACT")]
   pub fact: Vec<String>,

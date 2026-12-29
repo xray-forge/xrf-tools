@@ -61,8 +61,8 @@ A command is a unit struct implementing `CommandDeclaration`:
 whole, real, text, point, supplied list and rest of line.
 
 A line gives arguments by their places. One of a single word may also be given by its name, anywhere in the line
-(`start difficulty=veteran`), and one marked `is_named` only so. A command that takes the rest of its line reads by
-place alone. A built line writes a name only where the place would not do.
+(`start seed=7`), and one marked `is_named` only so. A command that takes the rest of its line reads by place alone. A
+built line writes a name only where the place would not do.
 
 Real and point bounds are `CommandRealBounds`. Each end is a `CommandRealEnd`: closed, open, or undeclared. An
 undeclared end is limited only by the type's own range and is never mentioned in refusals, help or schema. An open bound
@@ -116,9 +116,8 @@ let _ = Step::create_release_line(&StepArguments { ticks: None });
 The signature writes the console's `help` line and listings (`format_help`, `describe`) and the bridge's tool schema
 (`create_schema`).
 
-A unit enum becomes a choice of the names serde uses for it, taken from its own `Deserialize`, so `Difficulty` declares
-its values once. Words match in any ASCII case and are stored as serde names them (`draw SQUADS`); JSON must match
-exactly.
+A unit enum becomes a choice of the names serde uses for it, taken from its own `Deserialize`, so the enum declares its
+values once. Words match in any ASCII case and are stored as serde names them (`draw SQUADS`); JSON must match exactly.
 
 A supplied list (`#[argument(supplied = ..)]`, `CommandKind::Supplied`) is a word from a list only the host knows at run
 time. The model names the list (`levels`) and the host fills it. `hold_supplied` checks read values against the list the

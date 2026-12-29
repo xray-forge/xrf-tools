@@ -1,3 +1,4 @@
+mod difficulties;
 mod game_attack;
 mod game_bodies;
 mod game_body_release;

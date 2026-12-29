@@ -61,7 +61,8 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
 - `[weapon.<section>]` in `weapons/firearms.ltx`: how every section whose class is a rifle, pistol or shotgun fires,
   loads, wears and jams. Angles stay in degrees and rates in rounds a minute.
   - `fire_modes` become `single`, `automatic` (-1) or the shots of a burst.
-  - `hit_power` lists the hardest difficulty first; an easier one is written only where it differs.
+  - `hit_power` lists a value for each difficulty, the hardest first, of which that one is written, with a note where
+    they differ.
   - Down the sights (`zoom_cam_*`), only what differs from the hip is written.
   - Its addons are read as [xrf-weapon](../../../../crates/xrf-weapon/README.md) reads them: a status of 1 is written as
     `is_built_in`, and a status of 2 as the items that fit, with a scope for each section in `scopes_sect`. Offsets
@@ -161,6 +162,14 @@ missing. The other sections of the file are not imported, as the game reads them
 
 A missing section is noted. What is no item is noted once and left out. A count that is neither one whole number nor two
 is noted, and none drop. A file that does not read stops the import.
+
+## Difficulty
+
+X-Ray has one difficulty of four fixed levels. A tree with the loot counts above gives them as the presets `novice`,
+`stalker`, `veteran` and `master` of `[difficulty.gameplay]`, in `game/difficulties.ltx`, with `stalker` the default. A
+preset takes the loot counts of its name, or the default ones where none were written. None sets `damage_dealt`: X-Ray
+scales no damage as a whole, only the `hit_power` of a weapon, which is imported as one value. Another difficulty may
+therefore set it.
 
 ## Levels
 

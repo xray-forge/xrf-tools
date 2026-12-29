@@ -1,4 +1,4 @@
-use xrf_game_contract::{Difficulty, Shot, ShotAim, WeaponCommand};
+use xrf_game_contract::{Shot, ShotAim, WeaponCommand};
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
 
@@ -27,7 +27,7 @@ fn fire_once(scene: &mut Scene) -> Vec<Shot> {
   scene.take_shots()
 }
 
-// The rifle's stalker hit power is 0.4 and its armour piercing factor 1.5. The armour-piercing round scales hit by 1.1,
+// The rifle's hit power is 0.6 and its armour piercing factor 1.5. The armour-piercing round scales hit by 1.1,
 // speed by 1.05 and range by 1.2, and pierces at 0.3.
 #[test]
 fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
@@ -52,7 +52,7 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
   assert_eq!((shot.weapon, shot.shooter), (rifle, scene.player));
   assert_eq!(shot.aim, aim, "it leaves the holder's eye along its view");
   assert_eq!(shot.ammo, EntityName::new("ammo_5.45x39_ap"));
-  assert!((shot.power - 0.44).abs() < 1e-6);
+  assert!((shot.power - 0.66).abs() < 1e-6);
   assert!((shot.speed - 945.0).abs() < 1e-3);
   assert!((shot.range - 720.0).abs() < 1e-3);
   assert!((shot.armor_piercing - 0.45).abs() < 1e-6);
@@ -68,12 +68,12 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
   );
 }
 
-// The rifle's hit power is 0.5 for the veteran and 0.6 for the master. The armour-piercing round scales both by 1.1.
+// The rifle's hit power is 0.6, which the armour-piercing round scales by 1.1.
 #[test]
-fn the_player_fires_at_the_games_difficulty_and_every_other_holder_at_the_masters() {
+fn multiplies_what_the_player_deals_and_no_other_holder() {
   let mut scene: Scene = Scene::new();
 
-  scene.difficulty = Difficulty::Veteran;
+  scene.damage_dealt = 0.5;
 
   let stalker: ObjectId = scene.add_holder("stalker");
 
@@ -109,8 +109,8 @@ fn the_player_fires_at_the_games_difficulty_and_every_other_holder_at_the_master
   };
 
   assert_eq!(shots.len(), 2, "one round each");
-  assert!((power(scene.player) - 0.55).abs() < 1e-6, "the player at the veteran's");
-  assert!((power(stalker) - 0.66).abs() < 1e-6, "the stalker at the master's");
+  assert!((power(scene.player) - 0.33).abs() < 1e-6, "half for the player");
+  assert!((power(stalker) - 0.66).abs() < 1e-6, "the whole for the stalker");
 }
 
 #[test]

@@ -12,10 +12,10 @@ impl LoopModelRead<GameState> for GameRulesModelRead {
   type Key = GameRules;
 
   fn find_key(&self, state: &GameState) -> GameRules {
-    state.rules
+    state.rules.clone()
   }
 
   fn build(&self, state: &GameState) -> GameRules {
-    state.rules
+    state.rules.clone()
   }
 }

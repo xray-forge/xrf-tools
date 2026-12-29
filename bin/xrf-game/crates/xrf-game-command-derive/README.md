@@ -37,7 +37,7 @@ The field type gives the argument kind:
   - With `supplied = ..`, the word must come from a list the host names at run time, such as `"levels"`.
   - With `rest`, the argument takes the rest of the line as written. It must be the last argument and cannot repeat.
 - Any other type marked `choice` must be a unit enum. The argument is a choice of its variants as serde reads them, so
-  the enum declares its values once (`Difficulty`).
+  the enum declares its values once (`GameLogLevel`).
 
 Any argument also accepts these keys:
 

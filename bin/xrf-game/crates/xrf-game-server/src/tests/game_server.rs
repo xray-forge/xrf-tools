@@ -2,9 +2,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_contract::Difficulty;
 use xrf_game_loop::{LoopFrame, LoopPace, LoopState};
 use xrf_game_movement::MovementMode;
+use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::{GameFrame, GamePauseReason, GameRules, NewGameOptions};
 use xrf_testing::GeneratedResources;
 
@@ -240,10 +240,10 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
 
 #[test]
 fn tells_the_rules_the_running_game_is_played_by() {
-  let rules: GameRules = GameRules {
-    difficulty: Difficulty::Master,
-  };
-  let server: GameServer<ShownParts> = create_played_server_with("rules", &[], |session| session.state.rules = rules);
+  let rules: GameRules = choose_presets(&[("gameplay", "master")]);
+  let server: GameServer<ShownParts> = create_played_server_with("rules", &[], |session| {
+    session.state.rules.clone_from(&rules);
+  });
   let deadline: Instant = Instant::now() + WAIT;
 
   while simulation(&server).get_rules().is_none() {

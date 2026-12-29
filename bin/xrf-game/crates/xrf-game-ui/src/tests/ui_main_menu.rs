@@ -10,7 +10,6 @@ fn create_menu(is_over_game: bool) -> UiMainMenu {
   menu.set_items(
     vec![
       UiMainMenuItem::new("Start", "start"),
-      UiMainMenuItem::difficulty("Difficulty: stalker"),
       UiMainMenuItem::saves("Saves"),
       UiMainMenuItem::new("Quit", "quit"),
     ],
@@ -56,15 +55,11 @@ fn asks_what_a_button_clicked_asks() {
   buttons.sort();
 
   // Each label is followed by its hinted line.
-  assert_eq!(buttons, ["Difficulty: stalker", "Quit quit", "Saves", "Start start"]);
+  assert_eq!(buttons, ["Quit quit", "Saves", "Start start"]);
   assert_eq!(
     fixtures::click(show, "Quit quit"),
     [UiMainMenuAsk::Line(String::from("quit"))]
   );
   assert_eq!(fixtures::click(show, "Saves"), [UiMainMenuAsk::Saves]);
-  assert_eq!(
-    fixtures::click(show, "Difficulty: stalker"),
-    [UiMainMenuAsk::Difficulty]
-  );
   assert!(menu.borrow_mut().take_asked().is_empty(), "taken once");
 }

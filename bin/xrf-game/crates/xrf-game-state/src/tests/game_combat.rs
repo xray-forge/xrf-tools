@@ -14,7 +14,9 @@ use xrf_game_sound::{MaterialSoundSet, MaterialSoundTable};
 use xrf_game_weapons::WeaponEventKind;
 use xrf_math::glam::Vec3;
 
+use crate::difficulty::difficulty_command::DifficultyCommand;
 use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack};
+use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use crate::fixtures::fixture_states::{
   edit_inventory, player_control, player_id, press, static_data_mut, world_command,
 };
@@ -348,6 +350,55 @@ fn fire_twice() -> (Vec<Shot>, ViewState) {
     .expect("the player's view");
 
   (shots, view)
+}
+
+#[test]
+fn a_change_of_difficulty_scales_the_players_next_shot() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = with_difficulties(armed_state(), DIFFICULTIES);
+
+    arm(&mut game, (player_id(), 30));
+
+    game
+  });
+  // The rifle is drawn.
+  stepper.run([], 60);
+
+  let mut fire = |presses: Vec<GameCommand>| -> f32 {
+    let mut events: Vec<GameEvent> = stepper.run(
+      presses
+        .into_iter()
+        .chain([player_control(GameControl::Weapon(WeaponCommand::Fire {
+          is_down: true,
+        }))]),
+      1,
+    );
+
+    events.extend(stepper.run(
+      [player_control(GameControl::Weapon(WeaponCommand::Fire {
+        is_down: false,
+      }))],
+      100,
+    ));
+
+    events
+      .iter()
+      .find_map(|event| match event {
+        GameEvent::Shot(shot) => Some(shot.power),
+        _ => None,
+      })
+      .expect("a shot")
+  };
+  let normal: f32 = fire(Vec::new());
+  let brutal: f32 = fire(vec![world_command(GameWorldCommand::ChangeDifficulty(
+    DifficultyCommand::SetPreset {
+      difficulty: String::from("my_mod.survival"),
+      preset: String::from("brutal"),
+    },
+  ))]);
+
+  assert!(normal > 0.0);
+  assert_eq!(brutal, normal * 0.5);
 }
 
 #[test]

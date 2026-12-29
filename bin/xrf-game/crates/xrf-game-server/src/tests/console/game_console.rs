@@ -7,16 +7,16 @@ use xrf_collections::BTreeMap;
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_contract::Difficulty;
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace};
+use xrf_game_state::fixtures::difficulty_fixtures::{DIFFICULTIES, choose_presets, with_difficulties};
 use xrf_game_state::fixtures::fixture_states::{
   CommandSources, NEXT_LEVEL, STALKERS, next_level, player_id, record, state, world_command,
 };
 use xrf_game_state::{
-  GameCommand, GameCommandKind, GameCommandSource, GamePauseReason, GameRules, GameState, GameTimeCommand,
-  GameWorldCommand, NewGameOptions,
+  GameCommand, GameCommandKind, GameCommandSource, GamePauseReason, GameState, GameTimeCommand, GameWorldCommand,
+  NewGameOptions,
 };
 
 use crate::console::commands::play::game_stop_command::GameStopCommand;
@@ -70,30 +70,50 @@ fn starts_a_game_by_its_seed_or_a_clock_seed_and_stops_it_as_effects() {
 }
 
 #[test]
-fn starts_a_game_at_the_difficulty_named_after_its_seed_or_alone() {
+fn starts_a_game_at_the_preset_of_each_difficulty_named_and_refuses_a_word_that_names_none() {
   let mut played: ServerConsole = ServerConsole::default();
 
   assert_eq!(
-    played.run("start 7 veteran"),
+    played.run("start 7 difficulties=gameplay:veteran difficulties=my_mod.survival:hard"),
     ConsoleAnswer::succeed(vec![String::from(
-      "Starting a new game with seed 7 at difficulty veteran"
+      "Starting a new game with seed 7, with the difficulties gameplay = veteran, my_mod.survival = hard"
     )])
   );
-  assert!(played.run("start MASTER").lines[0].ends_with(" at difficulty master"));
-  assert!(played.run("start 7 hard").is_failed);
 
-  let started: Vec<(Option<u64>, Option<Difficulty>)> = played
+  for (line, refusal) in [
+    (
+      "start difficulties=veteran",
+      "'veteran' does not name a difficulty and its preset: write <difficulty>:<preset>",
+    ),
+    (
+      "start difficulties=gameplay:veteran difficulties=gameplay:master",
+      "the difficulty 'gameplay' is given two presets",
+    ),
+    ("start 7 veteran", "'veteran' is past what start takes"),
+  ] {
+    let answer: ConsoleAnswer = played.run(line);
+
+    assert!(answer.is_failed, "{line}");
+    assert!(answer.lines.concat().starts_with(refusal), "{line}: {answer:?}");
+  }
+
+  let started: Vec<NewGameOptions> = played
     .take_effects()
     .into_iter()
     .filter_map(|effect| match effect {
-      GameServerEffect::Start { options } => Some((options.seed, options.difficulty)),
+      GameServerEffect::Start { options } => Some(options),
       _ => None,
     })
     .collect();
 
-  assert_eq!(started.len(), 2, "{started:?}");
-  assert_eq!(started[0], (Some(7), Some(Difficulty::Veteran)));
-  assert_eq!(started[1].1, Some(Difficulty::Master));
+  assert_eq!(
+    started,
+    [NewGameOptions {
+      seed: Some(7),
+      difficulties: choose_presets(&[("gameplay", "veteran"), ("my_mod.survival", "hard")]).difficulties,
+      ..NewGameOptions::default()
+    }]
+  );
 }
 
 #[test]
@@ -123,7 +143,7 @@ fn starts_a_game_with_everything_a_line_chooses_by_name_and_with_nothing_chosen(
     NewGameOptions {
       game: Some(String::from("arena")),
       seed: Some(7),
-      difficulty: None,
+      difficulties: BTreeMap::new(),
       actor: Some(EntityName::new("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
       facts: BTreeMap::from([
@@ -142,10 +162,10 @@ fn starts_a_game_with_everything_a_line_chooses_by_name_and_with_nothing_chosen(
 }
 
 #[test]
-fn shows_and_sets_the_running_games_difficulty_through_the_loop() {
+fn shows_the_running_games_difficulties_and_changes_them_through_the_loop() {
   let mut idle: ServerConsole = ServerConsole::default();
 
-  for line in ["rules", "rules difficulty", "rules difficulty veteran"] {
+  for line in ["rules", "rules difficulty", "rules difficulty gameplay master"] {
     assert_eq!(
       idle.run(line),
       ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'"),
@@ -153,37 +173,99 @@ fn shows_and_sets_the_running_games_difficulty_through_the_loop() {
     );
   }
 
+  let mut played: ServerConsole = ServerConsole::over(with_difficulties(state(), DIFFICULTIES));
+
+  for (line, lines) in [
+    (
+      "rules",
+      vec![
+        "rules difficulty gameplay = stalker",
+        "rules difficulty my_mod.survival = normal",
+      ],
+    ),
+    (
+      "rules difficulty my_mod.survival hard",
+      vec!["rules difficulty my_mod.survival = hard"],
+    ),
+    (
+      "rules difficulty my_mod.survival damage_dealt 0.9",
+      vec!["rules difficulty my_mod.survival damage_dealt = 0.9"],
+    ),
+    (
+      "rules difficulty",
+      vec![
+        "rules difficulty gameplay = stalker",
+        "rules difficulty my_mod.survival = hard (damage_dealt = 0.9 by hand)",
+      ],
+    ),
+    (
+      "rules difficulty my_mod.survival",
+      vec![
+        "rules difficulty my_mod.survival = hard",
+        "  damage_dealt = 0.9 (by hand)",
+        "presets: story, easy, normal, hard, brutal",
+      ],
+    ),
+    (
+      "rules difficulty gameplay",
+      vec![
+        "rules difficulty gameplay = stalker",
+        "  death_loot = default",
+        "presets: stalker, master",
+      ],
+    ),
+  ] {
+    assert_eq!(
+      wait_line(&mut played.ask(line)),
+      ConsoleAnswer::succeed(lines.into_iter().map(String::from).collect()),
+      "{line}"
+    );
+  }
+
+  for (line, refusal) in [
+    (
+      "rules difficulty survival",
+      "no definition declares a difficulty 'survival'",
+    ),
+    (
+      "rules difficulty my_mod.survival hrd",
+      "Not taken: difficulty 'my_mod.survival' has no preset 'hrd'; did you mean 'hard'?",
+    ),
+    (
+      "rules difficulty my_mod.survival damage_dealt much",
+      "Not taken: difficulty value 'damage_dealt': ",
+    ),
+    (
+      "rules difficulty preset=hard",
+      "A preset or a value needs the difficulty it is of",
+    ),
+    (
+      "rules difficulty my_mod.survival value=0.5",
+      "A value needs its path, which stands in place of the preset",
+    ),
+  ] {
+    let refused: ConsoleAnswer = wait_line(&mut played.ask(line));
+
+    assert!(refused.is_failed, "{line}");
+    assert!(refused.lines[0].starts_with(refusal), "{line}: {refused:?}");
+  }
+
+  assert!(played.run("rules dificulty").lines[0].ends_with("did you mean 'rules difficulty'?"));
+}
+
+#[test]
+fn says_that_a_game_whose_definitions_declare_no_difficulty_has_none() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
 
-  assert_eq!(
-    wait_line(&mut played.ask("rules difficulty")).lines,
-    ["rules difficulty = stalker"]
-  );
-  assert_eq!(
-    wait_line(&mut played.ask("rules difficulty veteran")),
-    ConsoleAnswer::succeed(vec![String::from("rules difficulty = veteran")])
-  );
-  assert_eq!(
-    played
-      .server
-      .get_loop()
-      .snapshot(|stepper| stepper.get_state().rules)
-      .recv_timeout(WAIT)
-      .expect("the loop answers"),
-    GameRules {
-      difficulty: Difficulty::Veteran
-    }
-  );
-  assert_eq!(
-    wait_line(&mut played.ask("rules difficulty")).lines,
-    ["rules difficulty = veteran"]
-  );
-  assert_eq!(
-    wait_line(&mut played.ask("rules")).lines,
-    ["rules difficulty = veteran"]
-  );
-  assert!(played.run("rules difficulty hard").is_failed);
-  assert!(played.run("rules dificulty").lines[0].ends_with("did you mean 'rules difficulty'?"));
+  for line in ["rules", "rules difficulty"] {
+    assert_eq!(
+      wait_line(&mut played.ask(line)),
+      ConsoleAnswer::succeed(vec![String::from(
+        "No definition declares a difficulty, so the game has no rules to change"
+      )]),
+      "{line}"
+    );
+  }
 }
 
 #[test]
@@ -196,11 +278,7 @@ fn refuses_a_start_with_an_unknown_argument_a_seed_that_is_no_number_or_extra_wo
     ("start actor=bandit actor=stalker", "actor is given twice"),
     ("start seven", "seed is a whole number, not 'seven'"),
     ("start -1", "seed is -1, past its bounds 0 to 9007199254740991"),
-    (
-      "start 7 more",
-      "'more' is no difficulty: one of novice, stalker, veteran, master",
-    ),
-    ("start 7 veteran more", "'more' is past what start takes"),
+    ("start 7 more", "'more' is past what start takes"),
   ] {
     let answer: ConsoleAnswer = played.run(line);
 
@@ -726,7 +804,7 @@ fn says_a_time_or_rules_command_is_not_taken_while_a_recorded_session_replays() 
     ..LoopSession::default()
   });
 
-  for line in ["time factor 3", "time 22:00", "rules difficulty veteran"] {
+  for line in ["time factor 3", "time 22:00", "rules difficulty gameplay master"] {
     let refused: ConsoleAnswer = played.run(line);
 
     assert!(refused.is_failed, "{refused:?}");
@@ -738,10 +816,7 @@ fn says_a_time_or_rules_command_is_not_taken_while_a_recorded_session_replays() 
 
   // A read changes nothing, so it answers during a replay.
   assert!(!wait_line(&mut played.ask("time")).is_failed);
-  assert_eq!(
-    wait_line(&mut played.ask("rules difficulty")).lines,
-    ["rules difficulty = stalker"]
-  );
+  assert!(!wait_line(&mut played.ask("rules difficulty")).is_failed);
 }
 
 #[test]

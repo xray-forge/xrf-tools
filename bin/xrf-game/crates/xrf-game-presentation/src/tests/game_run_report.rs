@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use xrf_env_flags::{EnvFlagKind, EnvFlagReading};
-use xrf_game_contract::Difficulty;
 use xrf_game_server::GameFlowStage;
 use xrf_game_settings::{GamePreset, GameSettingEntry};
+use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_renderer_contract::{RenderBackend, RenderDeviceReport, RenderDlssAvailability};
 
 use crate::fixtures::fixture_run::create_run_info;
@@ -66,7 +66,7 @@ fn tells_where_the_game_last_stood_and_the_settings_unlike_the_presets() {
     state.game = Some(GameRunGame {
       level: String::from("zaton"),
       seed: 7,
-      difficulty: Some(Difficulty::Veteran),
+      rules: Some(choose_presets(&[("gameplay", "veteran"), ("my_mod.survival", "hard")])),
       tick: Some(266),
       record: Some(PathBuf::from("walk.jsonl")),
       replay: None,
@@ -96,7 +96,7 @@ fn tells_where_the_game_last_stood_and_the_settings_unlike_the_presets() {
       "State: playing",
       "Level: zaton",
       "Seed: 7",
-      "Difficulty: veteran",
+      "Difficulties: gameplay = veteran, my_mod.survival = hard",
       "Tick: 266",
       "Recording: walk.jsonl"
     ]

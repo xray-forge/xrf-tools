@@ -5,19 +5,34 @@ use xrf_game_state::{GameRules, GameState};
 use crate::console::commands::rules::game_rules_difficulty_command::GameRulesDifficultyCommand;
 use crate::read::game_read::GameRead;
 
-/// Read of `rules`: every rule of the running game, one per line.
+/// Read of `rules`, and of `rules difficulty` alone: every rule of the running game, one per line.
 pub(crate) struct GameRulesRead;
+
+impl GameRulesRead {
+  /// Answer for a game whose definitions declare no difficulty.
+  pub(crate) const NO_DIFFICULTY: &'static str =
+    "No definition declares a difficulty, so the game has no rules to change";
+}
 
 impl GameRead for GameRulesRead {
   type Report = GameRules;
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameRules {
-    stepper.get_state().rules
+    stepper.get_state().rules.clone()
   }
 
   fn describe(rules: GameRules) -> ConsoleAnswer {
-    let GameRules { difficulty } = rules;
+    let GameRules { difficulties } = rules;
 
-    ConsoleAnswer::succeed(vec![GameRulesDifficultyCommand::describe_value(difficulty)])
+    if difficulties.is_empty() {
+      return ConsoleAnswer::succeed(vec![String::from(Self::NO_DIFFICULTY)]);
+    }
+
+    ConsoleAnswer::succeed(
+      difficulties
+        .iter()
+        .map(|(difficulty, choice)| GameRulesDifficultyCommand::describe_choice(difficulty, choice))
+        .collect(),
+    )
   }
 }

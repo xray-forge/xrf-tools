@@ -43,7 +43,7 @@ impl DefinitionPart for Preset {
     Values::read(reader)?;
 
     Some(Self {
-      written: reader.list_fields(),
+      written: reader.list_fields().into_declared::<Values>(),
     })
   }
 }
@@ -132,6 +132,35 @@ fn sets_a_field_that_the_part_leaves_out() {
 
   assert_eq!((values.rain, values.effect), (None, None));
   assert_eq!(values.winds, Some(Winds { north: 2.0, south: 1.0 }));
+}
+
+#[test]
+fn leaves_out_a_field_that_a_load_only_warns_of_so_the_kept_ones_still_read() {
+  let (written, names, issues) = load("![climate.zone]\npresets.mild.snow = 1\n");
+  let written: DefinitionFields = written.expect("the preset");
+
+  assert_eq!(
+    issues,
+    ["mod.ltx:2: warning: [climate.zone] presets.mild.snow: nothing reads it"]
+  );
+  assert!(!written.contains("snow"));
+  assert_eq!(written.read::<Values>(&names).expect("values").rain, Some(0.5));
+}
+
+#[test]
+fn merges_the_fields_of_another_part_over_its_own() {
+  let (written, names, _) = load("");
+  let mut written: DefinitionFields = written.expect("the preset");
+  let mut other: DefinitionFields = DefinitionFields::default();
+
+  other.set("rain", "0.7");
+  other.set("winds.north", "2");
+  written.merge(&other);
+
+  let values: Values = written.read(&names).expect("values");
+
+  assert_eq!(values.rain, Some(0.7));
+  assert_eq!(values.winds, Some(Winds { north: 2.0, south: 0.4 }));
 }
 
 #[test]

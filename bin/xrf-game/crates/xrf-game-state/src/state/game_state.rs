@@ -19,6 +19,7 @@ use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::Vec3;
 
+use crate::difficulty::difficulty_values::DifficultyValues;
 use crate::phase::act_system::ActSystem;
 use crate::phase::game_channels::GameChannels;
 use crate::phase::resolve_system::ResolveSystem;
@@ -47,8 +48,8 @@ use crate::state::level::game_level_state::GameLevelState;
 /// Root of the game systems the loop steps. It routes each command to its system, steps the systems in fixed phases,
 /// and builds each system's context from its fields.
 ///
-/// Data lives for the game (`world`, `progress`, `rules`, `static_data`, `caches`, the movement layers, `hooks`,
-/// `script_callbacks`), for the played level (`level`) or for one tick (`channels`).
+/// Data lives for the game (`world`, `progress`, `rules`, `difficulty`, `static_data`, `caches`, the movement layers,
+/// `hooks`, `script_callbacks`), for the played level (`level`) or for one tick (`channels`).
 ///
 /// A new system adds its stores to `GameStores` and to its `forget`, a command route in `apply` and its hooks to
 /// `ResolvedHooks`. It also adds a variant and a step arm to its phase, its place in `SYSTEMS` and its name in
@@ -61,6 +62,8 @@ pub struct GameState {
   pub progress: GameProgress,
   /// Rules of the game. Only a world command or a load changes them, never a step.
   pub rules: GameRules,
+  /// Values of the difficulties that the rules choose, joined again whenever they change.
+  pub difficulty: DifficultyValues,
   /// Configs read at the start, shared with the session's save context; no step writes them.
   pub static_data: Arc<GameStaticData>,
   /// Data read from the tree on demand; cold and warm caches step alike.
@@ -346,11 +349,10 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
       },
-      GameWorldCommand::SetDifficulty(difficulty) => {
-        self.rules.difficulty = difficulty;
-
-        LoopOutcome::Taken
-      }
+      GameWorldCommand::ChangeDifficulty(command) => match self.change_difficulty(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Difficulty(error)),
+      },
       GameWorldCommand::SetFact { fact, value } => {
         match self
           .progress
@@ -617,6 +619,8 @@ impl LoopState for GameState {
       logic_trace,
       // The run's threads.
       pool: _,
+      // Of definitions, which name no object.
+      difficulty: _,
     } = self;
 
     static_data.entities.fill_made(objects, lifecycle.get_created());

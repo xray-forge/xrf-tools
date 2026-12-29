@@ -1,4 +1,3 @@
-use xrf_game_contract::Difficulty;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, RowMut, Store};
@@ -36,8 +35,8 @@ pub struct Weapons<'a> {
   pub(crate) dispersion: WeaponDispersion,
   /// View direction of the holder at the last step, from which the turning of the view is measured.
   pub(crate) view: Vec3,
-  /// Difficulty whose hit power the holder's shots use.
-  pub(crate) difficulty: Difficulty,
+  /// Multiplier of the hit power of the holder's shots.
+  pub(crate) damage_dealt: f32,
   /// Camera recoil of the holder while it climbs or relaxes.
   pub(crate) recoil: Option<WeaponRecoil>,
 }
@@ -56,12 +55,11 @@ impl<'a> Weapons<'a> {
   /// shots and recoil. Adds the events, their sounds and the shots to the context, and turns the view of a holder that
   /// has one.
   ///
-  /// The player's shots use the hit power of the game's difficulty. Every other holder's use the master's, as X-Ray's
-  /// NPCs do (`fvHitPower[egdMaster]`).
+  /// The hit power of the player's shots is multiplied by `damage_dealt` of the context, and no other holder's is.
   pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
     let WeaponsContext {
       configs,
-      difficulty,
+      damage_dealt,
       player,
       commands,
       stores: WeaponStores { now, holders, items },
@@ -91,7 +89,7 @@ impl<'a> Weapons<'a> {
           items: &mut *items,
           dispersion: holder.dispersion,
           view: holder.view,
-          difficulty: if id == player { difficulty } else { Difficulty::Master },
+          damage_dealt: if id == player { damage_dealt } else { 1.0 },
           recoil: holder.recoil.take(),
         };
         let mut context: HolderContext<'_> = HolderContext {

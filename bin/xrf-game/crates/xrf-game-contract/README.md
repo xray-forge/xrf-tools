@@ -87,12 +87,6 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
 - `HitKind` lists the X-Ray hit types in engine order. Each kind selects the immunity that weakens it. Its methods
   return whether it scales by bone, opens wounds and takes health.
 
-## Rules
-
-- `Difficulty` is the game difficulty, novice to master (`ESingleGameDifficulty`). The state saves it among its
-  game-wide rules. Weapons read it for the hit power of the player's shots; everyone else's shots use master power.
-  The state names a stalker's loot counts by it. `get_index` numbers it as the engine does.
-
 ## Sound
 
 - `SoundCue` is a sound that an object makes. Creatures nearby hear it in the same tick, and presentation plays it. It

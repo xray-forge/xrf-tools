@@ -133,7 +133,8 @@ parameters. The derive makes none: such a part implements `DefinitionPart` itsel
 
 A part whose values change in play implements `DefinitionPart` itself too, and keeps its fields as written
 (`DefinitionReader::list_fields`). With one of them set to another text, `DefinitionFields::read` reads them again under
-the same schema, so a change made in play is refused for the same reasons as one in a file.
+the same schema, so a change made in play is refused for the same reasons as one in a file. `into_declared` leaves out
+what no field declares, which a load only warns of.
 
 The loader is given every kind it will read (`DefinitionKinds`), as the parts of a kind tell where a name ends.
 

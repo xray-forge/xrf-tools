@@ -31,8 +31,11 @@ impl LootCountsImport<'_> {
 
   /// Writes the counts of `drops`, those of a difficulty but the default one only where they differ from it. An item
   /// that the default one counts and another does not, for want of its section too, is counted 0 there.
-  pub(crate) fn read_all(mut self, drops: &ConfigFile) -> DefinitionText {
+  ///
+  /// Returns the file with the names of the counts written.
+  pub(crate) fn read_all(mut self, drops: &ConfigFile) -> (DefinitionText, BTreeSet<&'static str>) {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
+    let mut names: BTreeSet<&'static str> = BTreeSet::new();
     let mut unknown: BTreeSet<String> = BTreeSet::new();
     let mut read = |section: &str| -> BTreeMap<String, (u16, u16)> {
       let Some(counts) = drops.get_ltx().section(section) else {
@@ -50,6 +53,7 @@ impl LootCountsImport<'_> {
 
     if !default.is_empty() {
       text.push(LootCountsDefinitions::DEFAULT, &Self::write(&default));
+      names.insert(LootCountsDefinitions::DEFAULT);
     }
 
     for (section, name) in Self::SECTIONS {
@@ -63,10 +67,11 @@ impl LootCountsImport<'_> {
 
       if !counts.is_empty() {
         text.push(name, &Self::write(&counts));
+        names.insert(name);
       }
     }
 
-    text
+    (text, names)
   }
 
   /// Returns the least and the greatest count of each item of `counts`, by the item's name. What does not read is noted

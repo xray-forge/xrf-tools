@@ -9,18 +9,9 @@ pub struct WeaponBullet {
   /// Greatest flight distance.
   #[field(min = 0, unit = "metres")]
   pub distance: f32,
-  /// Share of health a hit takes, at the hardest difficulty and for every holder but the player.
+  /// Share of health a hit takes. What the player deals is multiplied by the game's difficulty.
   #[field(min = 0)]
   pub hit_power: f32,
-  /// Hit power of the player at the easiest difficulty. Defaults to `hit_power`.
-  #[field(min = 0)]
-  pub novice_hit_power: Option<f32>,
-  /// Hit power of the player at the second difficulty. Defaults to `hit_power`.
-  #[field(min = 0)]
-  pub stalker_hit_power: Option<f32>,
-  /// Hit power of the player at the third difficulty. Defaults to `hit_power`.
-  #[field(min = 0)]
-  pub veteran_hit_power: Option<f32>,
   /// Impulse of a hit.
   #[field(min = 0)]
   pub impulse: f32,

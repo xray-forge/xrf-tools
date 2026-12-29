@@ -15,7 +15,7 @@ impl CommandValues {
   /// An optional or repeated argument that does not fit a word is skipped when a later argument takes that word, as
   /// `draw on` skips the kind. A word no argument takes is refused by the first that could have taken it.
   ///
-  /// An argument of one word may also be given by its name, anywhere in the line (`difficulty=veteran`), and is then
+  /// An argument of one word may also be given by its name, anywhere in the line (`seed=7`), and is then
   /// not read by its place. A line whose command takes the rest of it is read by place alone.
   ///
   /// # Errors

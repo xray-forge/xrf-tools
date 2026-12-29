@@ -1,4 +1,4 @@
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_definition::DefinitionLoader;
@@ -7,6 +7,8 @@ use xrf_game_inventory::LoadoutChoice;
 use xrf_game_objects::EntityName;
 use xrf_text::EditDistance;
 
+use crate::difficulty::difficulty_choice::DifficultyChoice;
+use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
 use crate::spawn::new_game::new_game::NewGame;
 use crate::spawn::new_game::new_game_definition::NewGameDefinition;
 use crate::spawn::new_game::new_game_options::NewGameOptions;
@@ -23,10 +25,37 @@ impl NewGameDefinitions {
 
   /// Reads every new game of `loader`.
   ///
-  /// It is a failure to name an entity that is no `actor` by `types`, or a value that its fact in `facts` does not
-  /// take.
-  pub(crate) fn read(loader: &mut DefinitionLoader, types: &CreatureTypes, facts: &FactDefinitions) -> Self {
+  /// It is a failure to name an entity that is no `actor` by `types`, a preset that its difficulty in `difficulties`
+  /// has not, one difficulty twice, or a value that its fact in `facts` does not take.
+  pub(crate) fn read(
+    loader: &mut DefinitionLoader,
+    types: &CreatureTypes,
+    difficulties: &DifficultyDefinitions,
+    facts: &FactDefinitions,
+  ) -> Self {
     let definitions: BTreeMap<String, NewGameDefinition> = loader.read();
+
+    for (name, definition) in &definitions {
+      let mut named: BTreeSet<&str> = BTreeSet::new();
+
+      for (line, chosen) in &definition.difficulties {
+        if !named.insert(chosen.difficulty.get_name()) {
+          loader.push_failure::<NewGameDefinition>(
+            name,
+            &format!("difficulties.{line}.difficulty"),
+            "has a preset on another line already",
+          );
+        }
+
+        // A difficulty that nothing declares is reported as a reference already.
+        if let Ok(difficulty) = difficulties.get(chosen.difficulty.get_name())
+          && let Err(message) = DifficultyDefinitions::check_preset(difficulty, &chosen.preset)
+        {
+          loader.push_failure::<NewGameDefinition>(name, &format!("difficulties.{line}.preset"), message);
+        }
+      }
+    }
+
     let games: BTreeMap<String, NewGameOptions> = definitions
       .into_iter()
       .map(|(name, definition)| (name, Self::create_options(definition)))
@@ -58,7 +87,7 @@ impl NewGameDefinitions {
   /// # Errors
   ///
   /// Returns an invalid error for a name that no definition declares, but [`Self::DEFAULT`].
-  pub fn resolve(&self, options: NewGameOptions) -> XrfResult<NewGame> {
+  pub(crate) fn resolve(&self, options: NewGameOptions) -> XrfResult<NewGame> {
     let defaults: Option<&NewGameOptions> = match &options.game {
       Some(name) if name != Self::DEFAULT => Some(self.games.get(name).ok_or_else(|| {
         let closest: String = EditDistance::find_closest(name, self.games.keys().map(String::as_str))
@@ -83,7 +112,7 @@ impl NewGameDefinitions {
 
   fn create_options(definition: NewGameDefinition) -> NewGameOptions {
     let NewGameDefinition {
-      difficulty,
+      difficulties,
       actor,
       loadout,
       facts,
@@ -92,7 +121,15 @@ impl NewGameDefinitions {
     NewGameOptions {
       game: None,
       seed: None,
-      difficulty,
+      difficulties: difficulties
+        .into_values()
+        .map(|line| {
+          (
+            String::from(line.difficulty.get_name()),
+            DifficultyChoice::new(line.preset),
+          )
+        })
+        .collect(),
       actor: actor.map(|actor| EntityName::new(actor.get_name())),
       loadout: loadout.map(|loadout| LoadoutChoice::Named(String::from(loadout.get_name()))),
       facts: facts

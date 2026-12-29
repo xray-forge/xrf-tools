@@ -45,7 +45,7 @@ impl GameRecorder {
   pub(crate) fn open(mut file: GameRecordingFile, codec: GameSaveCodec, state: &GameState) -> XrfResult<Self> {
     let fields: Vec<String> = GameStateDigests::of(0, state).list_fields();
 
-    file.write_header(fields.clone(), state.rules)?;
+    file.write_header(fields.clone(), state.rules.clone())?;
 
     Ok(Self {
       file,

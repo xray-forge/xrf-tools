@@ -165,19 +165,14 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
 
   let start: &GameLaunchVerbDescription = find("start");
 
-  assert_eq!(names(&start.arguments), ["seed", "difficulty"]);
+  assert_eq!(names(&start.arguments), ["seed"]);
   assert_eq!(
     start
       .arguments
       .iter()
       .map(|argument| argument.is_required)
       .collect::<Vec<bool>>(),
-    [false, false]
-  );
-  // The difficulty's values are its serde names, as the console's choice lists them.
-  assert_eq!(
-    start.arguments[1].possible_values,
-    ["novice", "stalker", "veteran", "master"]
+    [false]
   );
   assert!(!start.about.is_empty());
 

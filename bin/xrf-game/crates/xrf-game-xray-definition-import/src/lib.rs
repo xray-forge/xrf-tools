@@ -4,6 +4,7 @@ pub(crate) mod armor;
 pub(crate) mod check;
 pub(crate) mod consumable;
 pub(crate) mod creature;
+pub(crate) mod difficulty;
 pub(crate) mod entity;
 pub(crate) mod fact;
 pub(crate) mod import;

@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use xrf_build_info::BuildInfo;
 use xrf_env_flags::EnvFlagReading;
-use xrf_game_definition::DefinitionChoice;
 use xrf_game_server::GameFlowStage;
+use xrf_game_state::GameRules;
 use xrf_renderer_contract::RenderDeviceReport;
 use xrf_units::format_duration;
 
@@ -107,13 +107,21 @@ impl GameRunReport {
     section
       .with("Level", game.level.clone())
       .with("Seed", game.seed.to_string())
-      .with(
-        "Difficulty",
-        game.difficulty.map(|difficulty| String::from(difficulty.get_name())),
-      )
+      .with("Difficulties", game.rules.as_ref().and_then(Self::format_difficulties))
       .with("Tick", game.tick.map(|tick| tick.to_string()))
       .with("Recording", Self::format_path(game.record.as_ref()))
       .with("Replay", Self::format_path(game.replay.as_ref()))
+  }
+
+  /// Returns each difficulty with what the game plays of it, as `gameplay = veteran`; `None` for a game without one.
+  fn format_difficulties(rules: &GameRules) -> Option<String> {
+    let difficulties: Vec<String> = rules
+      .difficulties
+      .iter()
+      .map(|(difficulty, choice)| format!("{difficulty} = {choice}"))
+      .collect();
+
+    (!difficulties.is_empty()).then(|| difficulties.join(", "))
   }
 
   fn describe_settings(settings: &GameRunSettings) -> GameRunReportSection {

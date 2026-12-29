@@ -4,13 +4,13 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopObserver, LoopStepper};
 use xrf_game_objects::ObjectId;
+use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::fixtures::fixture_starts::world_start;
 use xrf_game_state::fixtures::fixture_states::{STEP, world_command};
 use xrf_game_state::fixtures::fixture_walks::walk_begun_at;
-use xrf_game_state::{GameCommand, GameRules, GameState, GameStateDigest, GameWorldCommand};
+use xrf_game_state::{DifficultyCommand, GameCommand, GameRules, GameState, GameStateDigest, GameWorldCommand};
 
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
@@ -186,20 +186,23 @@ fn replays_the_walk_with_its_state_saved_and_loaded_back_every_70_ticks() {
   assert_eq!(verdict.matched, DIGESTS);
 }
 
-/// A command changes the difficulty during the walk, but the header names the one it started with.
+/// A command changes a difficulty during the walk, but the header names the preset it started with.
 #[test]
-fn replays_a_walk_recorded_at_the_veterans_difficulty_by_the_rules_its_header_names() {
-  let tree: OpeningTree = OpeningTree::write("run-veteran");
-  let file: PathBuf = tree.get_recording("veteran");
-  let veteran: GameRules = GameRules {
-    difficulty: Difficulty::Veteran,
-  };
+fn replays_a_walk_recorded_at_chosen_presets_by_the_rules_its_header_names() {
+  let tree: OpeningTree = OpeningTree::write("run-difficulties").with_difficulties();
+  let file: PathBuf = tree.get_recording("hard");
+  let hard: GameRules = choose_presets(&[("gameplay", "stalker"), ("my_mod.survival", "hard")]);
 
-  record(&tree, &file, veteran, |player, tick| {
+  record(&tree, &file, hard.clone(), |player, tick| {
     let mut commands: Vec<GameCommand> = walk_begun_at(player, tick);
 
     if tick == CHANGED_AT + 50 {
-      commands.push(world_command(GameWorldCommand::SetDifficulty(Difficulty::Master)));
+      commands.push(world_command(GameWorldCommand::ChangeDifficulty(
+        DifficultyCommand::SetPreset {
+          difficulty: String::from("gameplay"),
+          preset: String::from("master"),
+        },
+      )));
     }
 
     commands
@@ -215,18 +218,20 @@ fn replays_a_walk_recorded_at_the_veterans_difficulty_by_the_rules_its_header_na
       },
     )
   };
-  let verdict: GameReplayVerdict = replayed(header.rules).expect("the replay runs to its verdict");
+  let verdict: GameReplayVerdict = replayed(header.rules.clone()).expect("the replay runs to its verdict");
   let refusal: String = replayed(GameRules::default())
     .err()
     .map(|error| error.to_string())
     .unwrap_or_default();
 
-  assert_eq!(header.rules, veteran);
+  assert_eq!(header.rules, hard);
   assert_eq!(verdict.parted_at, None);
   assert_eq!(verdict.matched, DIGESTS);
   assert!(
-    refusal
-      .contains(r#"names the rules {"difficulty":"veteran"}, and the game it opens plays by {"difficulty":"stalker"}"#),
+    refusal.contains(concat!(
+      r#""my_mod.survival":{"preset":"hard"}}}, and the game it opens plays by "#,
+      r#"{"difficulties":{"gameplay":{"preset":"stalker"},"my_mod.survival":{"preset":"normal"}}}"#
+    )),
     "{refusal}"
   );
 }

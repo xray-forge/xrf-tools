@@ -331,7 +331,7 @@ impl GameSimulation {
 
   /// Returns the rules the game is played by; `None` until the loop published them.
   pub fn get_rules(&self) -> Option<GameRules> {
-    self.rules.get_latest().map(|latest| latest.model)
+    self.rules.get_latest().map(|latest| latest.model.clone())
   }
 
   /// Returns the recording the game writes or replays; `None` for a live game.

@@ -9,7 +9,7 @@ use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext, Blast};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
-use xrf_game_contract::{Difficulty, ItemType, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
+use xrf_game_contract::{ItemType, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
   ActiveEffect, ActiveEffects, EffectDefinition, EffectDefinitions, EffectDuration, EffectId, EffectStacking,
 };
@@ -37,6 +37,7 @@ use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 
+use crate::difficulty::difficulty_choice::DifficultyChoice;
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_falls::fallen_stepper;
@@ -92,7 +93,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "b38723a993329b1e";
+const PINNED: &str = "6f848c948eded518";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -159,7 +160,7 @@ const PINNED_FIELDS: &str = "
   progress.transfers e754364a
   progress.life_changes e754364a
   progress.emitted_events e754364a
-  rules.difficulty 27d9dcee
+  rules.difficulties e754364a
   level.graph_level 8535f0dc
   level.entered ec8a6283
 ";
@@ -336,7 +337,8 @@ fn moves_with_each_part_of_the_state() {
         life_changes: _,
         emitted_events: _,
       },
-    rules: GameRules { difficulty: _ },
+    rules: GameRules { difficulties: _ },
+    difficulty: _,
     static_data: _,
     caches: _,
     level:
@@ -453,8 +455,11 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
         .reconcile(&definitions.state_machines, &[], &changes);
     },
   );
-  moves(&["rules.difficulty"], |game| {
-    game.apply(world_command(GameWorldCommand::SetDifficulty(Difficulty::Master)));
+  moves(&["rules.difficulties"], |game| {
+    game
+      .rules
+      .difficulties
+      .insert(String::from("gameplay"), DifficultyChoice::new("master"));
   });
   moves(&["world.objects.records"], |game| {
     game

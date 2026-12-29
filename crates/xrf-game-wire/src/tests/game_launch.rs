@@ -97,31 +97,31 @@ fn makes_each_typed_field_the_option_it_names() {
 }
 
 #[test]
-fn writes_a_starts_difficulty_after_its_seed_in_the_consoles_order() {
-  for (arguments, values) in [
-    (
-      json!({ "root": "r", "game": "default", "seed": 7, "difficulty": "veteran" }),
-      vec!["7", "veteran"],
-    ),
-    (
-      json!({ "root": "r", "game": "default", "difficulty": "veteran" }),
-      vec!["veteran"],
-    ),
-  ] {
-    let started: GameLaunch = launch(arguments.clone());
-    let line: Vec<String> = started.create_command_line();
-
-    assert_eq!(started.check(), None, "{arguments}");
-    assert_eq!(line[line.len() - values.len()..], values, "{arguments}: {line:?}");
-    assert!(!line.iter().any(|word| word.starts_with("--difficulty")), "{line:?}");
-  }
-
+fn writes_each_difficulty_as_an_option_whatever_the_verb() {
   assert_eq!(
-    launch(json!({ "root": "r", "load": "q.xrfgs", "difficulty": "veteran" })).create_command_line(),
+    launch(json!({
+      "root": "r", "game": "default", "seed": 7, "difficulties": ["gameplay:veteran", "my_mod.survival:hard"]
+    }))
+    .create_command_line(),
+    [
+      "start",
+      "--root=r",
+      "--game=default",
+      "--difficulty=gameplay:veteran",
+      "--difficulty=my_mod.survival:hard",
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "7"
+    ]
+  );
+  // The game refuses it with a save.
+  assert_eq!(
+    launch(json!({ "root": "r", "load": "q.xrfgs", "difficulties": ["gameplay:veteran"] })).create_command_line(),
     [
       "load",
       "--root=r",
-      "--difficulty=veteran",
+      "--difficulty=gameplay:veteran",
       "--draw-hidden",
       "--mcp",
       "--",
@@ -377,6 +377,7 @@ fn refuses_each_value_past_its_bound() {
   let long_name: String = "n".repeat(GameLaunch::LONGEST_NAME + 1);
   let long_set: String = format!("view.x={}", "1".repeat(GameLaunch::LONGEST_SET));
   let many_sets: Vec<String> = vec![String::from("view.x=1"); GameLaunch::MOST_SETS + 1];
+  let many_difficulties: Vec<String> = vec![String::from("a:b"); GameLaunch::MOST_DIFFICULTIES + 1];
 
   for (arguments, refusal) in [
     (json!({ "root": "", "game": "l" }), "'root' is empty".to_owned()),
@@ -395,12 +396,20 @@ fn refuses_each_value_past_its_bound() {
     ),
     (json!({ "root": "r", "game": "" }), "'game' is empty".to_owned()),
     (
-      json!({ "root": "r", "game": "l", "difficulty": long_name }),
-      "'difficulty' is 129 characters long, past the 128".to_owned(),
+      json!({ "root": "r", "game": "l", "difficulties": [format!("{long_name}:{long_name}")] }),
+      "a 'difficulties' entry is 259 characters long, past the 128".to_owned(),
     ),
     (
-      json!({ "root": "r", "game": "l", "difficulty": " " }),
-      "'difficulty' is empty".to_owned(),
+      json!({ "root": "r", "game": "l", "difficulties": many_difficulties }),
+      "'difficulties' holds 65 entries, past the 64".to_owned(),
+    ),
+    (
+      json!({ "root": "r", "game": "l", "difficulties": ["veteran"] }),
+      "'difficulties' entry 'veteran' is not difficulty:preset".to_owned(),
+    ),
+    (
+      json!({ "root": "r", "game": "l", "difficulties": ["gameplay: "] }),
+      "'difficulties' entry 'gameplay: ' is not difficulty:preset".to_owned(),
     ),
     (
       json!({ "root": "r", "replay": "a.jsonl", "save_every": GameLaunch::MOST_SAVE_EVERY + 1 }),
@@ -428,7 +437,7 @@ fn refuses_each_value_past_its_bound() {
     ),
     (
       json!({ "root": "r", "game": "l", "set": many_sets }),
-      "'set' holds 65 settings, past the 64".to_owned(),
+      "'set' holds 65 entries, past the 64".to_owned(),
     ),
     (
       json!({ "root": "r", "game": "l", "set": [long_set] }),

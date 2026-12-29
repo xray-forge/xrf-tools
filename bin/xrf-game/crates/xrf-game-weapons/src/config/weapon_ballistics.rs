@@ -1,5 +1,4 @@
 use serde::Serialize;
-use xrf_game_contract::Difficulty;
 
 use crate::definition::holder_dispersion_factors::HolderDispersionFactors;
 use crate::definition::weapon_bullet::WeaponBullet;
@@ -13,8 +12,8 @@ pub struct WeaponBallistics {
   pub dispersion_base: f32,
   /// Multiple of the base added at full wear.
   pub dispersion_condition_factor: f32,
-  /// Hit power for the novice, stalker, veteran and master difficulties.
-  pub hit_powers: [f32; 4],
+  /// Hit power, before the factors of the round and of the holder.
+  pub hit_power: f32,
   /// Impulse of a hit.
   pub hit_impulse: f32,
   /// Greatest flight distance of a bullet, in metres.
@@ -25,7 +24,7 @@ pub struct WeaponBallistics {
   pub crosshair_inertion: f32,
   /// Factor on the armour piercing of the rounds.
   pub armor_piercing_factor: f32,
-  /// Chance, from 0 to 1, that a round meeting the player from afar hits, at every difficulty.
+  /// Chance, from 0 to 1, that a round meeting the player from afar hits.
   pub hit_probability: f32,
   pub holder_factors: HolderDispersionFactors,
 }
@@ -35,7 +34,7 @@ impl Default for WeaponBallistics {
     Self {
       dispersion_base: 0.0,
       dispersion_condition_factor: 0.0,
-      hit_powers: [0.0; 4],
+      hit_power: 0.0,
       hit_impulse: 0.0,
       fire_distance: 0.0,
       bullet_speed: 0.0,
@@ -53,17 +52,10 @@ impl WeaponBallistics {
 
   /// Creates the ballistics of a weapon from its bullet and dispersion definitions.
   pub fn of_definition(bullet: &WeaponBullet, dispersion: &WeaponDispersionDefinition) -> Self {
-    let master: f32 = bullet.hit_power;
-
     Self {
       dispersion_base: dispersion.base.to_radians(),
       dispersion_condition_factor: dispersion.worn_factor,
-      hit_powers: [
-        bullet.novice_hit_power.unwrap_or(master),
-        bullet.stalker_hit_power.unwrap_or(master),
-        bullet.veteran_hit_power.unwrap_or(master),
-        master,
-      ],
+      hit_power: bullet.hit_power,
       hit_impulse: bullet.impulse,
       fire_distance: bullet.distance,
       bullet_speed: bullet.speed,
@@ -72,10 +64,5 @@ impl WeaponBallistics {
       hit_probability: bullet.hit_probability,
       holder_factors: dispersion.holder.clone(),
     }
-  }
-
-  /// Returns the hit power at `difficulty`.
-  pub fn get_hit_power(&self, difficulty: Difficulty) -> f32 {
-    self.hit_powers[difficulty.get_index()]
   }
 }

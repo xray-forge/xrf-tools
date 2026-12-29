@@ -25,7 +25,7 @@ counts.medkit = { min = 0, max = 1 }
 
 The one named `default` counts what the others leave out, so a table lists only the items it counts otherwise, and
 `min = 0` alone stops an item from dropping. An item that neither counts never drops. The caller names the table, and
-one that nothing declares counts as the default does. The game takes the one named after its difficulty, and reports a
+one that nothing declares counts as the default does. The game takes the one that its difficulties name, and reports a
 tree that names drops without a default table.
 
 Two files hold a `[keep_items]` section, and it means a different thing in each:

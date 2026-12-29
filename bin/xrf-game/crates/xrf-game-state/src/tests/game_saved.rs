@@ -3,14 +3,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_contract::{Difficulty, MovementAction, MovementInputKind};
+use xrf_game_contract::{MovementAction, MovementInputKind};
 use xrf_game_graph::{GraphVertex, LevelId, WorldGraphBuilder};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_movement::{MovementInput, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectRecord};
-use xrf_game_serialization::{StateEncoder, StateKeys, StateReadNote, StateSerialize, StateWriter};
+use xrf_game_serialization::{StateEncoder, StateKeyChanges, StateKeys, StateReadNote, StateSerialize, StateWriter};
 use xrf_math::glam::Vec3;
 
+use crate::difficulty::difficulty_command::DifficultyCommand;
+use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, choose_presets, with_difficulties};
 use crate::fixtures::fixture_states::{
   LEVEL, NEXT_LEVEL, next_level, patrol_state, player_control, player_id, record, squad_state, state, static_data_mut,
   travel_state, walking_state, world_command,
@@ -112,60 +114,196 @@ fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
   );
 }
 
-#[test]
-fn loads_the_rules_a_game_was_saved_with() {
-  let mut game: GameState = squad_state();
+/// Creates a game of the fixtures' difficulties.
+fn difficult_state() -> GameState {
+  with_difficulties(squad_state(), DIFFICULTIES)
+}
 
-  game.rules.difficulty = Difficulty::Veteran;
+fn save(game: &GameState) -> Vec<u8> {
+  game
+    .take_saved()
+    .encode(&game.static_data.get_state_keys())
+    .expect("a save")
+}
 
-  let keys: StateKeys<'_> = game.static_data.get_state_keys();
-  let body: Vec<u8> = game.take_saved().encode(&keys).expect("a save");
-  let mut loading: GameState = squad_state();
-  let (saved, notes): (GameSaved, Vec<StateReadNote>) = loading.read_saved(&body).expect("a body");
+/// Loads `body` into `game` as a load does, and returns the lines of what no longer fits.
+fn load(game: &mut GameState, body: &[u8]) -> Result<Vec<String>, String> {
+  let (mut saved, notes): (GameSaved, Vec<StateReadNote>) = game.read_saved(body).expect("a body");
 
   assert!(notes.is_empty(), "{notes:?}");
 
-  loading.load_saved(saved).expect("loaded");
+  let lines: Vec<String> = saved.reconcile(&game.static_data, &StateKeyChanges::default());
 
-  assert_eq!(loading.rules.difficulty, Difficulty::Veteran);
-  assert_eq!(GameStateDigest::of(0, &loading), GameStateDigest::of(0, &game));
+  game
+    .load_saved(saved)
+    .map(|()| lines)
+    .map_err(|error| error.to_string())
 }
 
 #[test]
-fn keeps_through_a_save_the_difficulty_a_world_command_sets_moving_only_its_field() {
-  let base: GameStateDigests = GameStateDigests::of(0, &squad_state());
-  let mut game: GameState = squad_state();
+fn keeps_through_a_save_the_preset_and_the_value_that_world_commands_set_moving_only_their_field() {
+  let base: GameStateDigests = GameStateDigests::of(0, &difficult_state());
+  let mut game: GameState = difficult_state();
 
-  assert!(matches!(
-    game.apply(world_command(GameWorldCommand::SetDifficulty(Difficulty::Veteran))),
-    LoopOutcome::Taken
-  ));
+  for command in [
+    DifficultyCommand::SetPreset {
+      difficulty: String::from("gameplay"),
+      preset: String::from("master"),
+    },
+    DifficultyCommand::SetValue {
+      difficulty: String::from("my_mod.survival"),
+      path: String::from("damage_dealt"),
+      value: String::from("0.65"),
+    },
+  ] {
+    assert!(matches!(
+      game.apply(world_command(GameWorldCommand::ChangeDifficulty(command))),
+      LoopOutcome::Taken
+    ));
+  }
+
+  assert_eq!(game.difficulty.damage_dealt, 0.65);
 
   let moved: GameStateDigests = GameStateDigests::of(0, &game);
 
-  assert_eq!(game.rules.difficulty, Difficulty::Veteran);
   assert_ne!(moved.whole, base.whole);
-  assert_eq!(moved.fields.find_differences(&base.fields), ["rules.difficulty"]);
+  assert_eq!(moved.fields.find_differences(&base.fields), ["rules.difficulties"]);
 
-  let keys: StateKeys<'_> = game.static_data.get_state_keys();
-  let body: Vec<u8> = game.take_saved().encode(&keys).expect("a save");
-  let mut loading: GameState = squad_state();
-  let (saved, notes): (GameSaved, Vec<StateReadNote>) = loading.read_saved(&body).expect("a body");
+  let mut loading: GameState = difficult_state();
 
-  assert!(notes.is_empty(), "{notes:?}");
-
-  loading.load_saved(saved).expect("loaded");
-
-  assert_eq!(loading.rules.difficulty, Difficulty::Veteran);
+  assert_eq!(load(&mut loading, &save(&game)), Ok(Vec::new()));
+  assert_eq!(loading.rules, game.rules);
+  assert_eq!(loading.difficulty, game.difficulty);
   assert_eq!(GameStateDigests::of(0, &loading).whole, moved.whole);
+}
+
+#[test]
+fn refuses_a_change_of_difficulty_that_does_not_read_and_keeps_what_was_played() {
+  let mut game: GameState = difficult_state();
+  let rules: GameRules = game.rules.clone();
+  let LoopOutcome::Refused(refusal) = game.apply(world_command(GameWorldCommand::ChangeDifficulty(
+    DifficultyCommand::SetValue {
+      difficulty: String::from("my_mod.survival"),
+      path: String::from("damage_dealt"),
+      value: String::from("much"),
+    },
+  ))) else {
+    panic!("the value is taken");
+  };
+
+  assert!(
+    refusal.to_string().starts_with("difficulty value 'damage_dealt'"),
+    "{refusal}"
+  );
+  assert_eq!(game.rules, rules);
+  assert_eq!(game.difficulty.damage_dealt, 1.0);
+}
+
+#[test]
+fn loads_a_save_into_changed_difficulties_with_their_new_values_or_refuses_it_naming_what_is_gone() {
+  let mut game: GameState = difficult_state();
+
+  game
+    .change_difficulty(DifficultyCommand::SetPreset {
+      difficulty: String::from("my_mod.survival"),
+      preset: String::from("hard"),
+    })
+    .expect("a preset");
+
+  let body: Vec<u8> = save(&game);
+  let mut rebalanced: GameState = with_difficulties(
+    squad_state(),
+    &DIFFICULTIES.replace("presets.hard.damage_dealt = 0.8", "presets.hard.damage_dealt = 0.7"),
+  );
+
+  assert_eq!(load(&mut rebalanced, &body), Ok(Vec::new()));
+  assert_eq!(rebalanced.difficulty.damage_dealt, 0.7);
+
+  for (from, to, refusal) in [
+    (
+      "presets.hard",
+      "presets.harsh",
+      "difficulty 'my_mod.survival' has no preset 'hard'",
+    ),
+    (
+      "difficulty.my_mod.survival",
+      "difficulty.endurance",
+      "no definition declares a difficulty 'my_mod.survival'",
+    ),
+  ] {
+    let mut other: GameState = with_difficulties(squad_state(), &DIFFICULTIES.replace(from, to));
+    let digest: GameStateDigest = GameStateDigest::of(0, &other);
+    let error: String = load(&mut other, &body).expect_err("refused");
+
+    assert!(error.contains(refusal), "{error}");
+    assert_eq!(GameStateDigest::of(0, &other), digest, "nothing changes");
+  }
+}
+
+#[test]
+fn refuses_a_save_whose_value_set_by_hand_no_longer_reads_or_belongs_to_another_difficulty() {
+  let mut game: GameState = difficult_state();
+
+  game
+    .change_difficulty(DifficultyCommand::SetValue {
+      difficulty: String::from("gameplay"),
+      path: String::from("death_loot"),
+      value: String::from("master"),
+    })
+    .expect("a value");
+
+  let body: Vec<u8> = save(&game);
+
+  for (definitions, refusal) in [
+    (
+      DIFFICULTIES
+        .replace("[loot_counts.master]\n", "")
+        .replace("death_loot = master", "death_loot = default"),
+      "difficulty value 'death_loot': nothing declares [loot_counts.master]",
+    ),
+    (
+      String::from(
+        "[loot_counts.default]\n[loot_counts.master]\n[difficulty.gameplay]\ndefault = stalker\n\
+         presets.stalker.damage_dealt = 1\n[difficulty.my_mod.survival]\ndefault = normal\n\
+         presets.normal.death_loot = default\n",
+      ),
+      "difficulty 'gameplay' cannot set 'death_loot', which is a value of 'my_mod.survival'",
+    ),
+  ] {
+    let mut other: GameState = with_difficulties(squad_state(), &definitions);
+    let digest: GameStateDigest = GameStateDigest::of(0, &other);
+    let error: String = load(&mut other, &body).expect_err("refused");
+
+    assert!(error.contains(refusal), "{error}");
+    assert_eq!(GameStateDigest::of(0, &other), digest, "nothing changes");
+  }
+}
+
+#[test]
+fn starts_a_difficulty_that_a_save_lacks_at_its_default_with_a_note() {
+  let body: Vec<u8> = save(&with_difficulties(
+    squad_state(),
+    "[difficulty.my_mod.survival]\ndefault = hard\npresets.hard.damage_dealt = 0.8\n",
+  ));
+  let mut game: GameState = difficult_state();
+
+  assert_eq!(
+    load(&mut game, &body),
+    Ok(vec![String::from(
+      "the save lacks the difficulty 'gameplay', which starts at its default preset"
+    )])
+  );
+  assert_eq!(
+    game.rules,
+    choose_presets(&[("gameplay", "stalker"), ("my_mod.survival", "hard")])
+  );
+  assert_eq!(game.difficulty.damage_dealt, 0.8);
 }
 
 /// Such a save was written before the game kept its rules.
 #[test]
-fn reads_a_save_without_rules_at_the_stalkers_difficulty_noting_the_default() {
-  let mut game: GameState = squad_state();
-
-  game.rules.difficulty = Difficulty::Master;
+fn reads_a_save_without_rules_as_one_of_no_difficulty_noting_the_default() {
+  let mut game: GameState = difficult_state();
 
   let keys: StateKeys<'_> = game.static_data.get_state_keys();
   let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
@@ -188,7 +326,6 @@ fn reads_a_save_without_rules_at_the_stalkers_difficulty_noting_the_default() {
   let (saved, notes): (GameSaved, Vec<StateReadNote>) = game.read_saved(&body).expect("a body");
 
   assert_eq!(saved.rules, GameRules::default());
-  assert_eq!(saved.rules.difficulty, Difficulty::Stalker);
   assert_eq!(
     notes,
     [StateReadNote::Defaulted {

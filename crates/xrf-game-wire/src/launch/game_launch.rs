@@ -13,7 +13,7 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 /// are written only when set, so a release run refuses only what was asked for.
 ///
 /// [`Self::check`] bounds the values before a process starts. The game alone decides which options go together, which
-/// ones a run's level takes and which difficulty names exist; it refuses a start by exiting with
+/// ones a run's level takes and which difficulties and presets exist; it refuses a start by exiting with
 /// [`Self::USAGE_EXIT_CODE`] and the reason on standard error. The game starts from an argument list, never through a
 /// shell ([`Self::create_command_line`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -30,9 +30,10 @@ pub struct GameLaunch {
   pub mode: Option<GameLaunchMode>,
   /// Seed of the new game; taken from the clock when unset.
   pub seed: Option<u64>,
-  /// Difficulty of the new game, by a name that the game's description lists for `start`; the game's
-  /// default when unset. The game checks the name.
-  pub difficulty: Option<String>,
+  /// Presets of the new game's difficulties, each as `difficulty:preset` (`--difficulty`). One not named is at the
+  /// new game's own preset. The game checks the names.
+  #[serde(default)]
+  pub difficulties: Vec<String>,
   /// Recording to replay, which gives the new game, seed and mode. It is passed to `replay`, or to `verify` in a
   /// headless run.
   pub replay: Option<String>,
@@ -84,14 +85,20 @@ impl GameLaunch {
   /// of the game's window input. The console line `log level xrf_game::control debug` shows it.
   pub const LOG_TARGET: &'static str = "xrf_game::control";
 
-  /// Verb that starts a new `game`. The game's description lists its arguments, with the difficulty names.
+  /// Verb that starts a new `game`. The game's description lists its arguments.
   pub const START_VERB: &'static str = "start";
 
   /// Maximum path length in characters, for root, load, replay and record.
   pub const LONGEST_PATH: usize = 1_024;
 
-  /// Maximum length in characters of a new game's, difficulty or preset name.
+  /// Maximum length in characters of a new game's or a game preset's name.
   pub const LONGEST_NAME: usize = 128;
+
+  /// Maximum number of difficulties that one start names a preset of.
+  pub const MOST_DIFFICULTIES: usize = 64;
+
+  /// Maximum length of one difficulty with its preset in characters, that of a word of the console's `start`.
+  pub const LONGEST_DIFFICULTY: usize = 128;
 
   /// Maximum number of settings in one start.
   pub const MOST_SETS: usize = 64;
@@ -137,14 +144,13 @@ impl GameLaunch {
   }
 
   /// Returns the reason the values are out of bounds: an empty or overlong text, a seed above [`Self::MOST_SEED`],
-  /// `save_every` above [`Self::MOST_SAVE_EVERY`], too many settings, or one not in `path=value` form. `None` when
-  /// valid. The game checks whether the options go together.
+  /// `save_every` above [`Self::MOST_SAVE_EVERY`], too many difficulties or settings, or one not in its form. `None`
+  /// when valid. The game checks whether the options go together.
   pub fn check(&self) -> Option<String> {
     Self::check_text("root", &self.root, Self::LONGEST_PATH)
       .or_else(|| {
         [
           ("game", self.game.as_deref(), Self::LONGEST_NAME),
-          ("difficulty", self.difficulty.as_deref(), Self::LONGEST_NAME),
           ("load", self.load.as_deref(), Self::LONGEST_PATH),
           ("replay", self.replay.as_deref(), Self::LONGEST_PATH),
           ("record", self.record.as_deref(), Self::LONGEST_PATH),
@@ -170,6 +176,7 @@ impl GameLaunch {
             )
           })
       })
+      .or_else(|| self.check_difficulties())
       .or_else(|| self.check_sets())
   }
 
@@ -180,9 +187,9 @@ impl GameLaunch {
   /// order that ends with the run's level and, for a windowed game, `--mcp`, which serves the bridge over the standard
   /// streams.
   ///
-  /// The verb's own values follow `--`, so a value starting with a dash stays a value. For `start` they are the
-  /// seed and the difficulty, where an unset seed is left out. A field the verb takes no value for is written as
-  /// the option of its name (`--seed=7` with `load`), which the game refuses.
+  /// The verb's own values follow `--`, so a value starting with a dash stays a value. For `start` it is the
+  /// seed, if set. A field the verb takes no value for is written as the option of its name (`--seed=7` with `load`),
+  /// which the game refuses.
   pub fn create_command_line(&self) -> Vec<String> {
     let verb: GameLaunchVerb = GameLaunchVerb::of(self);
     let mut line: Vec<String> = verb.get_name().map(String::from).into_iter().collect();
@@ -212,9 +219,8 @@ impl GameLaunch {
     );
     line.extend(
       self
-        .difficulty
+        .difficulties
         .iter()
-        .filter(|_| verb != GameLaunchVerb::Start)
         .map(|difficulty| format!("--difficulty={difficulty}")),
     );
     line.extend(self.preset.iter().map(|preset| format!("--preset={preset}")));
@@ -245,12 +251,7 @@ impl GameLaunch {
 
     let values: Vec<String> = match verb {
       GameLaunchVerb::Menu => Vec::new(),
-      GameLaunchVerb::Start => self
-        .seed
-        .iter()
-        .map(u64::to_string)
-        .chain(self.difficulty.iter().cloned())
-        .collect(),
+      GameLaunchVerb::Start => self.seed.iter().map(u64::to_string).collect(),
       GameLaunchVerb::Load => self.load.iter().cloned().collect(),
       GameLaunchVerb::Replay | GameLaunchVerb::Verify => self.replay.iter().cloned().collect(),
     };
@@ -269,31 +270,54 @@ impl GameLaunch {
     self.draw_hidden.unwrap_or(!self.is_headless && !self.is_offscreen)
   }
 
+  /// Returns the reason the difficulties are invalid: too many, one too long, or one that is not `difficulty:preset`.
+  /// `None` when valid.
+  fn check_difficulties(&self) -> Option<String> {
+    Self::check_entries(
+      "difficulties",
+      &self.difficulties,
+      Self::MOST_DIFFICULTIES,
+      Self::LONGEST_DIFFICULTY,
+    )
+    .or_else(|| {
+      self
+        .difficulties
+        .iter()
+        .find(|entry| {
+          !entry
+            .split_once(':')
+            .is_some_and(|(difficulty, preset)| !difficulty.trim().is_empty() && !preset.trim().is_empty())
+        })
+        .map(|entry| format!("'difficulties' entry '{entry}' is not difficulty:preset, as gameplay:veteran"))
+    })
+  }
+
   /// Returns the reason the run settings are invalid: too many, one too long, or one that is not `path=value` with a
   /// path, the form of `--set`. `None` when valid.
   fn check_sets(&self) -> Option<String> {
-    if self.sets.len() > Self::MOST_SETS {
+    Self::check_entries("set", &self.sets, Self::MOST_SETS, Self::LONGEST_SET).or_else(|| {
+      self
+        .sets
+        .iter()
+        .find(|entry| !entry.split_once('=').is_some_and(|(path, _)| !path.trim().is_empty()))
+        .map(|entry| format!("'set' entry '{entry}' is not path=value, as view.shadows.resolution=2048"))
+    })
+  }
+
+  /// Returns the reason the `entries` of the field `name` are too many, or one is too long. `None` when valid.
+  fn check_entries(name: &str, entries: &[String], most: usize, longest: usize) -> Option<String> {
+    if entries.len() > most {
       return Some(format!(
-        "'set' holds {} settings, past the {} one start may set",
-        self.sets.len(),
-        Self::MOST_SETS
+        "'{name}' holds {} entries, past the {most} one start may name",
+        entries.len()
       ));
     }
 
-    self.sets.iter().find_map(|set| {
-      let length: usize = set.chars().count();
-
-      if length > Self::LONGEST_SET {
-        return Some(format!(
-          "a 'set' entry is {length} characters long, past the {}",
-          Self::LONGEST_SET
-        ));
-      }
-
-      let is_named: bool = set.split_once('=').is_some_and(|(path, _)| !path.trim().is_empty());
-
-      (!is_named).then(|| format!("'set' entry '{set}' is not path=value, as view.shadows.resolution=2048"))
-    })
+    entries
+      .iter()
+      .map(|entry| entry.chars().count())
+      .find(|length| *length > longest)
+      .map(|length| format!("a '{name}' entry is {length} characters long, past the {longest}"))
   }
 
   /// Returns the reason `value` of the field `name` is invalid: blank or longer than `longest` characters. `None` when
@@ -314,7 +338,7 @@ impl GameLaunch {
 enum GameLaunchVerb {
   /// No verb, which opens the window on the menu.
   Menu,
-  /// `start [seed] [difficulty]`.
+  /// `start [seed]`.
   Start,
   /// `load <file>`.
   Load,

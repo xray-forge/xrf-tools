@@ -32,6 +32,37 @@ impl DefinitionFields {
     self.fields.insert(path.into(), LtxValue::Text(text.into()));
   }
 
+  /// Sets every field of `other`, in place of what these hold at its path.
+  pub fn merge(&mut self, other: &Self) {
+    self
+      .fields
+      .extend(other.fields.iter().map(|(path, value)| (path.clone(), value.clone())));
+  }
+
+  /// Leaves out the fields that `T` does not declare. A load only warns of them, and [`read`](Self::read) refuses
+  /// them.
+  #[must_use]
+  pub fn into_declared<T: DefinitionPart>(mut self) -> Self {
+    let written: BTreeMap<String, LtxValue> = self.fields.clone();
+    let find_text = |path: &str| -> Option<String> {
+      match written.get(path)? {
+        LtxValue::Text(text) => Some(text.clone()),
+        _ => None,
+      }
+    };
+
+    self
+      .fields
+      .retain(|path, _| T::describe().find_field(path, &find_text).is_ok());
+
+    self
+  }
+
+  /// Returns whether a field is set at `path`.
+  pub fn contains(&self, path: &str) -> bool {
+    self.fields.contains_key(path)
+  }
+
   /// Returns each field's path and value, by path.
   pub fn iter(&self) -> impl Iterator<Item = (&str, &LtxValue)> {
     self.fields.iter().map(|(path, value)| (path.as_str(), value))

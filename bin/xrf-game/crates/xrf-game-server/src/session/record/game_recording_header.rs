@@ -114,12 +114,12 @@ impl GameRecordingHeader {
   /// # Errors
   ///
   /// Returns an invalid error naming both when the rules differ.
-  pub(crate) fn check_rules(&self, file: &Path, rules: GameRules) -> XrfResult<()> {
-    if self.rules != rules {
+  pub(crate) fn check_rules(&self, file: &Path, rules: &GameRules) -> XrfResult<()> {
+    if self.rules != *rules {
       return Err(XrfError::invalid(format!(
         "line 1 of the recording '{}' names the rules {}, and the game it opens plays by {}",
         file.display(),
-        Self::format_rules(self.rules),
+        Self::format_rules(&self.rules),
         Self::format_rules(rules)
       )));
     }
@@ -128,8 +128,8 @@ impl GameRecordingHeader {
   }
 
   /// Formats `rules` as in a header line.
-  fn format_rules(rules: GameRules) -> String {
-    serde_json::to_string(&rules).unwrap_or_else(|_| format!("{rules:?}"))
+  fn format_rules(rules: &GameRules) -> String {
+    serde_json::to_string(rules).unwrap_or_else(|_| format!("{rules:?}"))
   }
 
   /// Checks that the recording was made in the world of `graph`: on the same levels, joined the same way.

@@ -23,8 +23,8 @@ The game takes a verb and its own arguments. With no verb it opens on its [menu]
 | Command                                  | Runs                                                                                                                      |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `xrf-game [window options]`              | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                             |
-| `xrf-game start [seed] [difficulty]`     | A [new game](#a-new-game). `--game <name>` starts another than the default one.                                           |
-| `xrf-game load <file>`                   | A game from a save file, with the save's seed and difficulty.                                                             |
+| `xrf-game start [seed]`                  | A [new game](#a-new-game). `--game <name>` starts another than the default one.                                           |
+| `xrf-game load <file>`                   | A game from a save file, with the save's seed and difficulties.                                                           |
 | `xrf-game replay <file>`                 | A recording replayed in the window, with its seed and mode, then played on.                                               |
 | `xrf-game verify <file>`                 | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                                    |
 | `xrf-game console [file\|-]`             | [Console lines](#console-without-a-window) from a file or standard input, with no window.                                 |
@@ -103,13 +103,13 @@ The whole command line is checked before the run starts. These are refused:
 
 ### A new game
 
-A new game has a seed, a difficulty, the creature the player plays, the items it starts with and the facts it starts
-with. The menu, the console, the command line and code may each choose any of them. What they leave out comes from the
-tree's definitions:
+A new game has a seed, a preset of each [difficulty](#difficulties), the creature the player plays, the items it starts
+with and the facts it starts with. The menu, the console, the command line and code may each choose any of them. What
+they leave out comes from the tree's definitions:
 
 ```ini
 [new_game.default]
-difficulty = veteran
+difficulties.gameplay = { difficulty = gameplay, preset = veteran }
 
 [new_game.bandit]
 actor = actor_bandit
@@ -118,15 +118,45 @@ facts.known.fact = met_bandits
 ```
 
 - The one named `default` is what the menu starts, and gives what a start naming no other leaves out. `game` names
-  another. A tree needs none: a new game is then at the difficulty stalker, played as the actor placed, with its own
-  loadout.
-- The console takes the same by name, in any order: `start game=bandit difficulty=master facts=met_bandits`. Any
-  argument may be given so; the seed and difficulty also by their places, as in `start 7 veteran`.
+  another. A tree needs none: a new game is then at the default preset of each difficulty, played as the actor placed,
+  with its own loadout.
+- The console takes the same by name, in any order: `start game=bandit difficulties=gameplay:master facts=met_bandits`.
+  The seed may also stand alone, as in `start 7`. The command line has an option for each (`--difficulty`, `--fact`).
 - It starts in the one world that the tree's definitions make: their levels, joined, with everything placed there.
 - An actor is an entity whose creature is of the type `actor`. It needs its section in `system.ltx`, as `[actor]` is,
   for its visual, character, movement and condition. It stands where the tree places its actor.
 - A name that nothing declares, or a value a fact does not take, stops the start and says so.
-- The menu leaves the difficulty to the definition too, until its button names one.
+- The menu chooses nothing, so its Start and New game play what the definitions say.
+
+### Difficulties
+
+A tree defines its difficulties, as many as it likes, each with presets to choose from:
+
+```ini
+[difficulty.gameplay]
+default = stalker
+presets.stalker.death_loot = default
+presets.master.death_loot = master
+
+[difficulty.my_mod.survival]
+default = normal
+presets.normal.damage_dealt = 1
+presets.hard.damage_dealt = 0.8
+```
+
+| Value          | Is                                                                                            | Left out  |
+| -------------- | --------------------------------------------------------------------------------------------- | --------- |
+| `damage_dealt` | What the damage of the player's shots is multiplied by.                                       | 1         |
+| `death_loot`   | The [loot counts](crates/xrf-game-death/README.md) of what a dead stalker drops, by its name. | `default` |
+
+- A tree may define no difficulty at all. A preset has at least one value.
+- Only one difficulty may set a value; two that do fail the load.
+- A game plays one preset of each difficulty. Saves keep its name, so a rebalanced preset reaches the games played at
+  it.
+- `rules difficulty <difficulty> <path> <value>` sets one value by hand over the preset. Saves keep it too, and choosing
+  a preset of that difficulty drops it.
+- A save that names a difficulty or a preset that is gone, or a value that no longer reads, is refused and says which. A
+  difficulty that the save lacks starts at its default preset, with a note.
 
 ### Console without a window
 
@@ -304,8 +334,8 @@ Common commands; `help` lists all of them:
 
 | Command                                      | Effect                                                                            |
 | -------------------------------------------- | --------------------------------------------------------------------------------- |
-| `start [seed] [difficulty]`, `stop`          | Start a [new game](#a-new-game) (stopping the current one), or return to no game. |
-| `rules difficulty [difficulty]`              | Show or set the running game's difficulty, which its saves keep.                  |
+| `start [seed]`, `stop`                       | Start a [new game](#a-new-game) (stopping the current one), or return to no game. |
+| `rules difficulty [difficulty] [preset]`     | Show the running game's [difficulties](#difficulties), or choose a preset of one. |
 | `travel <level>`                             | Move the actor to another level, as X-Ray's `jump_to_level` does.                 |
 | `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last save.     |
 | `saves`, `saves delete <name>`               | List the saves, or delete one with its backup.                                    |
@@ -374,10 +404,8 @@ In tools mode, a left click on the view selects the object under the cursor in t
 game and Quit; with no game, Start and Quit. With no game the menu is always shown; while a level loads, it is hidden
 and `menu` is refused.
 
-Each button runs a console line, shown as its hint. Difficulty, beside Start and New game, instead sets the difficulty
-of the game they start (`start difficulty=<difficulty>`): that of the [new game's definition](#a-new-game) until
-clicked, then each one in turn. A game that fails to open returns to the menu and shows the error. Tools mode hides the
-menu window; the drawer and F10 still work over it.
+Each button runs a console line, shown as its hint. A game that fails to open returns to the menu and shows the error.
+Tools mode hides the menu window; the drawer and F10 still work over it.
 
 ## Window input
 
@@ -554,8 +582,9 @@ platforms. The format stays at version 1, with no compatibility promise until th
 
 **Recording.** `--record` writes one JSON value per line, in this order. A crash loses at most one second.
 
-1. A header: format version, the whole [new game](#a-new-game) (seed, rules such as the difficulty, actor, loadout and
-   facts), the fingerprint of the world's graph, mode, tick rate, and the state's fields such as `world.stores.intents`.
+1. A header: format version, the whole [new game](#a-new-game) (seed, rules such as the presets of difficulties, actor,
+   loadout and facts), the fingerprint of the world's graph, mode, tick rate, and the state's fields such as
+   `world.stores.intents`.
 2. The full save the game opened from, when started with `load`.
 3. Each command with its tick, a state digest every 100 ticks with a 32-bit value per field, and each load (F9, `load`,
    the Saves window) with the full save it installed. Ticks continue from a loaded save's.

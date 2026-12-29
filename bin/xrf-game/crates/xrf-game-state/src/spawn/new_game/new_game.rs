@@ -36,13 +36,13 @@ impl NewGame {
   }
 }
 
-/// Settles what `options` leave out: the usual difficulty, and a seed from the clock.
+/// Settles the seed, from the clock when `options` leave it out.
 impl From<NewGameOptions> for NewGame {
   fn from(options: NewGameOptions) -> Self {
     let NewGameOptions {
       game: _,
       seed,
-      difficulty,
+      difficulties,
       actor,
       loadout,
       facts,
@@ -50,9 +50,7 @@ impl From<NewGameOptions> for NewGame {
 
     Self {
       seed: seed.unwrap_or_else(Self::create_seed),
-      rules: GameRules {
-        difficulty: difficulty.unwrap_or_default(),
-      },
+      rules: GameRules { difficulties },
       actor,
       loadout,
       facts,
@@ -65,7 +63,7 @@ impl From<NewGame> for NewGameOptions {
   fn from(game: NewGame) -> Self {
     let NewGame {
       seed,
-      rules: GameRules { difficulty },
+      rules: GameRules { difficulties },
       actor,
       loadout,
       facts,
@@ -74,7 +72,7 @@ impl From<NewGame> for NewGameOptions {
     Self {
       game: None,
       seed: Some(seed),
-      difficulty: Some(difficulty),
+      difficulties,
       actor,
       loadout,
       facts,

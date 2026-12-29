@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod body;
+pub(crate) mod difficulty;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
 pub(crate) mod hit;
@@ -14,6 +15,14 @@ pub(crate) mod state;
 mod tests;
 pub(crate) mod time;
 
+pub use crate::difficulty::difficulty_choice::DifficultyChoice;
+pub use crate::difficulty::difficulty_command::DifficultyCommand;
+pub use crate::difficulty::difficulty_definition::DifficultyDefinition;
+pub use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
+pub use crate::difficulty::difficulty_error::DifficultyError;
+pub use crate::difficulty::difficulty_kind::DifficultyKind;
+pub use crate::difficulty::difficulty_preset::DifficultyPreset;
+pub use crate::difficulty::difficulty_values::DifficultyValues;
 pub use crate::model::arrival::game_arrival_model::GameArrivalModel;
 pub use crate::model::arrival::game_arrival_model_read::GameArrivalModelRead;
 pub use crate::model::arrival::game_arrival_object::GameArrivalObject;
@@ -49,6 +58,7 @@ pub use crate::spawn::level::level_link_definition::LevelLinkDefinition;
 pub use crate::spawn::new_game::new_game::NewGame;
 pub use crate::spawn::new_game::new_game_definition::NewGameDefinition;
 pub use crate::spawn::new_game::new_game_definitions::NewGameDefinitions;
+pub use crate::spawn::new_game::new_game_difficulty_definition::NewGameDifficultyDefinition;
 pub use crate::spawn::new_game::new_game_fact_definition::NewGameFactDefinition;
 pub use crate::spawn::new_game::new_game_kind::NewGameKind;
 pub use crate::spawn::new_game::new_game_options::NewGameOptions;

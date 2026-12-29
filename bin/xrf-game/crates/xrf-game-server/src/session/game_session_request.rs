@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use xrf_game_movement::MovementMode;
 use xrf_game_objects::EntityName;
 use xrf_game_save::{SaveHeader, SaveRead};
-use xrf_game_state::{GameRules, NewGame, NewGameDefinitions};
+use xrf_game_state::{GameDefinitions, GameRules, NewGame};
 
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
@@ -30,10 +30,10 @@ impl GameSessionRequest {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a new game that no definition declares.
-  pub(crate) fn resolve(request: &GameLoadRequest, definitions: &NewGameDefinitions) -> XrfResult<Self> {
+  /// Returns an invalid error for a new game, a difficulty or a preset that no definition declares.
+  pub(crate) fn resolve(request: &GameLoadRequest, definitions: &GameDefinitions) -> XrfResult<Self> {
     let (game, saved): (NewGame, Option<Arc<SaveRead>>) = match &request.game {
-      GameLoadSource::New(options) => (definitions.resolve(options.clone())?, None),
+      GameLoadSource::New(options) => (definitions.resolve_new_game(options.clone())?, None),
       GameLoadSource::Recorded(game) => (game.clone(), None),
       GameLoadSource::Saved { name: _, read } => (Self::create_saved_start(&read.file.header), Some(Arc::clone(read))),
     };

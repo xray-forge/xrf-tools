@@ -166,21 +166,6 @@
             "flag": false,
             "required": false,
             "availability": "release"
-          },
-          {
-            "name": "difficulty",
-            "help": "Difficulty of the new game, kept in its saves. Without one, it is the new game's own, stalker by default",
-            "value_name": "DIFFICULTY",
-            "possible_values": [
-              "novice",
-              "stalker",
-              "veteran",
-              "master"
-            ],
-            "default": null,
-            "flag": false,
-            "required": false,
-            "availability": "release"
           }
         ],
         "options": [
@@ -208,6 +193,16 @@
             "name": "loadout",
             "help": "Loadout the player starts with, by the name of its definition, in place of its entity's own",
             "value_name": "LOADOUT",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "difficulty",
+            "help": "Preset of a difficulty, as `gameplay:veteran`, kept in the game's saves. May be repeated, once for each difficulty. A difficulty not named is at the new game's own preset, else at its default one",
+            "value_name": "DIFFICULTY:PRESET",
             "possible_values": [],
             "default": null,
             "flag": false,
@@ -2708,20 +2703,28 @@
       },
       {
         "name": "rules difficulty",
-        "about": "shows or sets the difficulty of the running game, as X-Ray's g_game_difficulty. It changes the hit power of the player's shots and the item counts of dead stalkers, and saves keep it",
+        "about": "shows the difficulties of the running game or the values of one, picks its preset, as X-Ray's g_game_difficulty, or sets one of its values by hand. A preset drops the values set by hand, and saves keep both",
         "availability": "release",
-        "usage": "[difficulty]",
+        "usage": "[difficulty] [preset] [value]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "difficulty": {
-              "description": "Difficulty of the running game from the next tick; shows the current one by default",
-              "enum": [
-                "novice",
-                "stalker",
-                "veteran",
-                "master"
-              ],
+              "description": "Difficulty of the running game, by the name of its definition; every one of them by default",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "preset": {
+              "description": "Preset to play from the next tick, or the path of a value to set when one follows; shows the difficulty by default",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "value": {
+              "description": "Value to set by hand over the preset, written as in a definition",
+              "maxLength": 128,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -2887,9 +2890,9 @@
       },
       {
         "name": "start",
-        "about": "starts a new game, on the level its actor is placed on. It stops any running game. Whatever is left out comes from the new game's definition, else it is a seed from the clock, the difficulty stalker and the actor placed",
+        "about": "starts a new game, on the level its actor is placed on. It stops any running game. Whatever is left out comes from the new game's definition, else it is a seed from the clock, each difficulty at its default preset and the actor placed",
         "availability": "release",
-        "usage": "[seed] [difficulty] [game=<game>] [actor=<actor>] [loadout=<loadout>] [facts=<fact>[:<value>]...]",
+        "usage": "[seed] [game=<game>] [actor=<actor>] [loadout=<loadout>] [difficulties=<difficulty>:<preset>...] [facts=<fact>[:<value>]...]",
         "input": {
           "additionalProperties": false,
           "properties": {
@@ -2899,15 +2902,14 @@
               "minLength": 1,
               "type": "string"
             },
-            "difficulty": {
-              "description": "Difficulty of the new game, kept in its saves",
-              "enum": [
-                "novice",
-                "stalker",
-                "veteran",
-                "master"
-              ],
-              "type": "string"
+            "difficulties": {
+              "description": "Preset of a difficulty, once for each difficulty; the game's saves keep them",
+              "items": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
             },
             "facts": {
               "description": "Fact the game starts with, as fact or fact:value, once for each",
@@ -11611,6 +11613,85 @@
       ]
     },
     {
+      "name": "difficulty",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Difficulty of the game, a set of values that are chosen together. Two difficulties never set the same value.",
+          "fields": [
+            {
+              "name": "default",
+              "about": "Preset of a game that chooses none.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "presets",
+              "about": "Its presets by name, each with its values, in the order a menu lists them.",
+              "shape": "map",
+              "part": "presets",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "presets"
+          ],
+          "container": "map",
+          "about": "Values that difficulties set, each for the system that reads it. The game's are those of every preset chosen, with the ones set by hand over them.",
+          "fields": [
+            {
+              "name": "damage_dealt",
+              "about": "Multiplier of the hit power of the player's shots.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1.0",
+              "required": false
+            },
+            {
+              "name": "death_loot",
+              "about": "Counts of what dead stalkers drop. Those named `default` count what they leave out, and everything without them.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "loot_counts",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "effect",
       "parts": [
         {
@@ -13785,40 +13866,10 @@
           "about": "Way to start a new game. The one named `default` is what the menu starts, and gives what a start naming no other leaves out. The game starts on the level of its actor. Whoever starts a game may choose any of it otherwise.",
           "fields": [
             {
-              "name": "difficulty",
-              "about": "Difficulty, `stalker` without one.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "enum": [
-                    "novice",
-                    "stalker",
-                    "veteran",
-                    "master"
-                  ],
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": null,
-                "words": [
-                  {
-                    "name": "novice",
-                    "about": "The easiest."
-                  },
-                  {
-                    "name": "stalker",
-                    "about": "The usual one."
-                  },
-                  {
-                    "name": "veteran",
-                    "about": "Harder than usual."
-                  },
-                  {
-                    "name": "master",
-                    "about": "The hardest."
-                  }
-                ]
-              },
+              "name": "difficulties",
+              "about": "Presets of difficulties, each under a name of its own. A difficulty left out starts at its default preset.",
+              "shape": "map",
+              "part": "difficulties",
               "default": null,
               "required": false
             },
@@ -13859,6 +13910,46 @@
               "part": "facts",
               "default": null,
               "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "difficulties"
+          ],
+          "container": "map",
+          "about": "Preset that a new game starts one difficulty at.",
+          "fields": [
+            {
+              "name": "difficulty",
+              "about": "Difficulty to choose for.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "difficulty",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "preset",
+              "about": "One of its presets.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "variants": null
@@ -16461,7 +16552,7 @@
             },
             {
               "name": "hit_power",
-              "about": "Share of health a hit takes, at the hardest difficulty and for every holder but the player.",
+              "about": "Share of health a hit takes. What the player deals is multiplied by the game's difficulty.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -16474,54 +16565,6 @@
               },
               "default": null,
               "required": true
-            },
-            {
-              "name": "novice_hit_power",
-              "about": "Hit power of the player at the easiest difficulty. Defaults to `hit_power`.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "stalker_hit_power",
-              "about": "Hit power of the player at the second difficulty. Defaults to `hit_power`.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "veteran_hit_power",
-              "about": "Hit power of the player at the third difficulty. Defaults to `hit_power`.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
             },
             {
               "name": "impulse",

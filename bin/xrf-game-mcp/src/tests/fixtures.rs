@@ -173,16 +173,6 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
         "flag": false,
         "required": false,
         "availability": "release"
-      },
-      {
-        "name": "difficulty",
-        "help": "Difficulty of the new game, kept in its saves. Without one, it is the new game's own, stalker by default",
-        "value_name": "DIFFICULTY",
-        "possible_values": ["novice", "stalker", "veteran", "master"],
-        "default": null,
-        "flag": false,
-        "required": false,
-        "availability": "release"
       }
     ],
     "options": []
