@@ -89,7 +89,7 @@ impl StaticInstancedMesh {
       });
 
       for list in self.batch.list_draw_lists(self.passes) {
-        writer.capacities[list] += written.clusters.count;
+        writer.capacities.put(list, written.clusters.count);
       }
     }
   }

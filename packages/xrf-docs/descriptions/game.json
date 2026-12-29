@@ -6254,7 +6254,7 @@
       },
       {
         "name": "view.grass.foliage.shadow_strength",
-        "about": "Share of the sunlight that tree leaves block for what stands behind them.",
+        "about": "Share of the sunlight that swaying trees, trunks and leaves alike, block for what stands behind them.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -6263,8 +6263,8 @@
         "words": [],
         "unset": null,
         "defaults": {
-          "high": "0.8",
-          "ultra": "0.8"
+          "high": "0.85",
+          "ultra": "0.85"
         }
       },
       {

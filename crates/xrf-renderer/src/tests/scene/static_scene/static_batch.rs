@@ -10,7 +10,10 @@ use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 fn keeps_each_batchs_draw_list_at_its_place_among_every_batch() {
   for (index, batch) in StaticBatch::list().enumerate() {
     assert_eq!(batch.get_index() as usize, index, "{batch:?}");
-    assert_eq!(StaticBatch::new(batch.layout, batch.class, batch.material_type), batch);
+    assert_eq!(
+      StaticBatch::new(batch.layout, batch.class, batch.material_type).with_sway(batch.is_swaying),
+      batch
+    );
   }
 }
 
@@ -19,15 +22,18 @@ fn lists_every_combination_a_surface_can_stand_in_once() {
   for layout in StaticLayout::ALL {
     for class in StaticClass::ALL {
       for material_type in StaticMaterialType::ALL {
-        let listed: usize = StaticBatch::list()
+        let listed: Vec<bool> = StaticBatch::list()
           .filter(|batch| (batch.layout, batch.class, batch.material_type) == (layout, class, material_type))
-          .count();
+          .map(|batch| batch.is_swaying)
+          .collect();
+        let expected: &[bool] = match (layout, class, material_type) {
+          _ if !material_type.is_drawn_in(layout, class) => &[],
+          (.., StaticMaterialType::Foliage) => &[true],
+          (StaticLayout::Tree, StaticClass::Opaque, _) => &[false, true],
+          _ => &[false],
+        };
 
-        assert_eq!(
-          listed,
-          usize::from(material_type.is_drawn_in(layout, class)),
-          "{layout:?} {class:?} {material_type:?}"
-        );
+        assert_eq!(listed, expected, "{layout:?} {class:?} {material_type:?}");
       }
     }
   }
@@ -71,37 +77,76 @@ fn draws_a_terrain_by_its_own_batch_on_the_levels_geometry_alone() {
   );
 }
 
-// A swaying tree's cut-out leaves have their own batch, drawn alone by a shadow map that keeps foliage apart; a wreck
-// stored as a tree, a trunk and a fence count as solid.
+// A swaying tree casts into the shadows' foliage layer whole, its trunk with its leaves, while a wreck stored as a tree
+// and a fence stand still and cast a full shadow.
 #[test]
-fn draws_a_swaying_trees_cut_outs_as_foliage_and_nothing_else() {
-  let dress = |class: StaticClass, is_still: bool, layout: StaticLayout| -> StaticBatch {
-    let dressed: StaticSurfaceUse = StaticSurfaceUse {
+fn casts_a_swaying_tree_whole_apart_from_what_stands_still() {
+  let dress = |class: StaticClass, material_type: StaticMaterialType, is_still: bool, layout: StaticLayout| {
+    StaticSurfaceUse {
       surface: 0,
       class,
-      material_type: StaticMaterialType::Standard,
+      material_type,
       is_still,
       passes: 0,
-    };
-
-    StaticBatch::new(layout, class, dressed.get_material_type(layout))
+    }
+    .get_batch(layout)
   };
-  let leaves: StaticBatch = dress(StaticClass::CutOut, false, StaticLayout::Tree);
+  let (standard, parallax): (StaticMaterialType, StaticMaterialType) =
+    (StaticMaterialType::Standard, StaticMaterialType::Parallax);
 
-  assert_eq!(leaves.material_type, StaticMaterialType::Foliage);
-  assert!(ShadowCasters::Foliage.has(leaves) && ShadowCasters::Swaying.has(leaves) && ShadowCasters::All.has(leaves));
-  assert!(!ShadowCasters::Solid.has(leaves) && !ShadowCasters::SwayingSolid.has(leaves));
-
-  for (solid, is_tree) in [
-    (dress(StaticClass::CutOut, true, StaticLayout::Tree), true),
-    (dress(StaticClass::Opaque, false, StaticLayout::Tree), true),
-    (dress(StaticClass::CutOut, false, StaticLayout::Baked), false),
+  for (batch, material_type, is_swaying) in [
+    (
+      dress(StaticClass::CutOut, standard, false, StaticLayout::Tree),
+      StaticMaterialType::Foliage,
+      true,
+    ),
+    (
+      dress(StaticClass::CutOut, parallax, false, StaticLayout::Tree),
+      StaticMaterialType::Foliage,
+      true,
+    ),
+    (
+      dress(StaticClass::Opaque, standard, false, StaticLayout::Tree),
+      standard,
+      true,
+    ),
+    (
+      dress(StaticClass::Opaque, parallax, false, StaticLayout::Tree),
+      parallax,
+      true,
+    ),
+    (
+      dress(StaticClass::Opaque, standard, true, StaticLayout::Tree),
+      standard,
+      false,
+    ),
+    (
+      dress(StaticClass::CutOut, standard, true, StaticLayout::Tree),
+      standard,
+      false,
+    ),
+    (
+      dress(StaticClass::CutOut, standard, false, StaticLayout::Baked),
+      standard,
+      false,
+    ),
+    (
+      dress(StaticClass::Opaque, standard, false, StaticLayout::Model),
+      standard,
+      false,
+    ),
+    (
+      dress(StaticClass::Water, standard, false, StaticLayout::Tree),
+      standard,
+      false,
+    ),
   ] {
-    assert_eq!(solid.material_type, StaticMaterialType::Standard, "{solid:?}");
-    assert!(
-      !ShadowCasters::Foliage.has(solid) && ShadowCasters::Solid.has(solid),
-      "{solid:?}"
+    assert_eq!(
+      (batch.material_type, batch.is_swaying),
+      (material_type, is_swaying),
+      "{batch:?}"
     );
-    assert_eq!(ShadowCasters::SwayingSolid.has(solid), is_tree, "{solid:?}");
+    assert_eq!(ShadowCasters::Swaying.has(batch), is_swaying, "{batch:?}");
+    assert_eq!(ShadowCasters::Static.has(batch), !is_swaying, "{batch:?}");
   }
 }

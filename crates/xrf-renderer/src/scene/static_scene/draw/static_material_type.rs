@@ -15,14 +15,14 @@ pub(crate) enum StaticMaterialType {
   /// Bumped surface marched by its height: the engines' steep parallax, or parallax occlusion in its place or on a
   /// surface the engines leave flat.
   Parallax,
-  /// Cut-out branches and leaves of a swaying tree, lit as foliage; their shadows let some sun through.
+  /// Cut-out branches and leaves of a swaying tree, lit as foliage.
   Foliage,
 }
 
 impl StaticMaterialType {
   pub(crate) const ALL: [Self; 4] = [Self::Standard, Self::Terrain, Self::Parallax, Self::Foliage];
 
-  /// Returns whether a surface of this type can have `class` on `layout`, which decides the batches in
+  /// Returns whether a surface of this type can have `class` on `layout`, which with its mobility decides the batches in
   /// `StaticBatch::ALL`.
   ///
   /// - Standard fits every combination.

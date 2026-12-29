@@ -17,8 +17,8 @@ const PLANT_OFFSET_MOST: f32 = 0.04;
 // a leaf is thinner than a map's texel, so a lit-or-not comparison would flicker as it sways.
 const PLANT_THROUGH_DEPTH: f32 = 1.2;
 
-// First layer of the cascades' foliage, one a cascade (`SunShadowMaps::FOLIAGE_FROM`). These hold only the trees'
-// leaves, and a cascade's own layer only what casts a full shadow.
+// First layer of the cascades' foliage, one a cascade (`SunShadowMaps::FOLIAGE_FROM`). These hold only the swaying
+// trees, trunks and leaves alike, and a cascade's own layer only what casts a full shadow.
 const FOLIAGE_LAYERS: u32 = 4u;
 
 // Layer of a cascade without a translucent layer, `ShadowUniform::NO_LAYER`.

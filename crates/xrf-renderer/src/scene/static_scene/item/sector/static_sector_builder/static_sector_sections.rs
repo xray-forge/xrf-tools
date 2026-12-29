@@ -91,7 +91,7 @@ impl StaticSectorBuilder<'_> {
     );
 
     for list in batch.list_draw_lists(passes) {
-      self.writer.capacities[list] += written.clusters.count;
+      self.writer.capacities.put(list, written.clusters.count);
     }
 
     if class == StaticClass::Sorted {
@@ -124,7 +124,7 @@ impl StaticSectorBuilder<'_> {
           vertex_count: description.geometry.vertex_count,
           surface,
           is_cut_out: class == StaticClass::CutOut,
-          is_foliage: false,
+          is_swaying: false,
           first_density: 0,
         },
         &self.sector.baked,

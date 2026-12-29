@@ -6,10 +6,10 @@ use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSpl
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::{
-  BAND_PASSES, BAND_WAIT_MOST, BANDED_FROM, BANDS, CascadeOffer, CascadeRequest, CascadeSplit, KEPT_PASSES, KEPT_SEED,
-  LandedCasters, LevelShadows, NEAR_BLEND, NEAR_BLENDED, PREFETCH_HOLD, SEEN_GRID, SEEN_SHARES, STATIC_PASSES,
-  SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SWEEP_MOST, SWEEP_SLICES, SWEEP_TURNS, SeenPoint, WHOLE_PASSES,
-  WHOLE_SEEDS,
+  BAND_PASSES, BAND_WAIT_MOST, BANDED_FROM, BANDS, COPY_PASSES, COPY_SEED, CascadeOffer, CascadeRequest, CascadeSplit,
+  CompositionOffer, FOLIAGE_PASSES, FOLIAGE_SEEDS, LandedCasters, LevelShadows, NEAR_BLEND, NEAR_BLENDED,
+  PREFETCH_HOLD, SEEN_GRID, SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWEEP_MOST, SWEEP_SLICES, SWEEP_TURNS,
+  SeenPoint, SplitOffer, WHOLE_PASSES, WHOLE_SEEDS,
 };
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
@@ -104,7 +104,7 @@ impl LevelShadows {
           .map(|landed| landed.casters),
         |since| scene.is_movable_changed_since(since, |sphere| drawn.reaches(sphere)),
       );
-      let offer: Option<CascadeOffer> = Self::offer_split(
+      let SplitOffer { draw, composition } = Self::offer_split(
         index,
         cascade,
         frame,
@@ -115,15 +115,17 @@ impl LevelShadows {
         scheduler,
       );
 
-      // Opaque dynamic casters are drawn whenever the cascade they land in draws, and translucent ones on their cadence
-      // or once that draw is at a new fit; each kind is offered as a job for its cost.
-      let is_refitted: bool = offer
+      // Opaque dynamic casters are drawn whenever the map they land in is composed, and translucent ones on their
+      // cadence or once the cascade is drawn at a new fit; each kind is offered as a job for its cost.
+      let is_composed: bool =
+        composition.is_some() || draw.as_ref().is_some_and(|offer| cascade.is_composed_by(offer.draw));
+      let is_refitted: bool = draw
         .as_ref()
         .is_some_and(|offer| offer.fit.version != cascade.drawn_fit.version);
       let is_translucent_drawn: bool = is_refitted || self.cadence.is_due(index, cascade.drawn_translucent);
 
       for landed in self.dynamic.iter().filter(|landed| {
-        is_translucent_drawn && landed.is_translucent_in(index) || offer.is_some() && landed.is_opaque_in(index)
+        is_translucent_drawn && landed.is_translucent_in(index) || is_composed && landed.is_opaque_in(index)
       }) {
         scheduler.offer(TimeSliceJob::new_now(
           std::slice::from_ref(&landed.casters.passes[index]),
@@ -132,17 +134,15 @@ impl LevelShadows {
         ));
       }
 
-      self.offers.extend(offer);
+      let is_static_offered: bool = draw.as_ref().is_some_and(|offer| offer.draw == CascadeDraw::Static);
+
+      self.offers.extend(draw);
+      self.composition_offers.extend(composition);
 
       if index >= BANDED_FROM {
         cascade
           .band
           .get_or_insert_with(|| ViewBinding::new(device, view_layout));
-
-        let is_static_offered: bool = self
-          .offers
-          .last()
-          .is_some_and(|offer| offer.index == index && offer.draw == CascadeDraw::Static);
 
         if !is_static_offered && Self::offer_band(index, cascade, frame, scheduler) {
           self.band_offers.push(index);
@@ -262,18 +262,17 @@ impl LevelShadows {
       CascadeRequest {
         draw: CascadeDraw::Full,
         fit,
-        is_urgent: cascade.has_drawn_moving,
+        is_now: Self::is_drawn_now(index, cascade, frame.settings.is_staggered, cascade.has_drawn_moving),
         held_for: None,
-        is_cached_while_waiting: false,
       },
     ))
   }
 
-  /// Offers the draw of a cascade keeping a static layer, as [`CascadeSplitState::choose`] chooses it.
+  /// Offers what a cascade keeping a static layer draws, as [`CascadeSplitState`] decides it.
   ///
-  /// It draws over its static layer at that layer's fit while the layer holds, else it draws a new one at the cascade's
-  /// fit. Changed opaque dynamic casters (`has_moving`) are drawn at once. Where the cascade's own draw waits, its kept
-  /// layer's copy with them over it is offered in its place.
+  /// Its trees are drawn at its static layer's fit while the layer holds, else with a new one at the cascade's fit. Its
+  /// map is composed at once when its opaque dynamic casters changed (`has_moving`), over the static layer it shows,
+  /// unless a new one is drawn into it at once.
   fn offer_split(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -283,14 +282,18 @@ impl LevelShadows {
       is_dynamic_current,
     }: CascadeSplit,
     scheduler: &mut TimeSliceScheduler,
-  ) -> Option<CascadeOffer> {
+  ) -> SplitOffer {
     let scene = frame.scene;
     let current: SunCascade = cascade.cascade;
     let static_fit: SunCascade = cascade.static_fit;
     let is_changed: bool = cascade.drawn_static.is_some_and(|contents| {
       let frustum: CameraFrustum = static_fit.view.get_frustum();
+      // Until a layer drawn ahead shows, the map shows the box of the one before it.
+      let shown: Option<CameraFrustum> = cascade.is_swapped().then(|| cascade.drawn_fit.view.get_frustum());
 
-      scene.is_changed_since(contents, |sphere| frustum.reaches(sphere))
+      scene.is_changed_since(contents, |sphere| {
+        frustum.reaches(sphere) || shown.as_ref().is_some_and(|shown| shown.reaches(sphere))
+      })
     });
     // The nearest is always drawn at once, so asking ahead would only draw it more often.
     let is_ahead: bool = index > 0;
@@ -304,7 +307,7 @@ impl LevelShadows {
       Self::expect_redraw(index, stray, scheduler);
     }
 
-    // Trees kept only near the camera's view are drawn again before it turns or moves past them.
+    // Trees drawn only near the camera's view are drawn again before it turns or moves past them.
     let received_for: Option<u32> = cascade
       .received
       .as_mut()
@@ -324,7 +327,7 @@ impl LevelShadows {
     let state: CascadeSplitState = CascadeSplitState {
       has_moving,
       has_drawn_moving: cascade.has_drawn_moving,
-      is_kept: cascade.is_kept,
+      has_shown_static: cascade.shown_static.is_some(),
       is_dynamic_current,
       is_held,
       is_changed,
@@ -336,10 +339,18 @@ impl LevelShadows {
       sweep: cascade.sway_sweep.map(|(_, next)| next),
       due,
     };
+    let is_dynamic_due: bool = state.is_dynamic_due();
+    let compose = |scheduler: &mut TimeSliceScheduler| CompositionOffer {
+      index,
+      ticket: scheduler.offer(Self::get_composition_job(index)),
+    };
     let Some((draw, is_urgent)) = state.choose() else {
       cascade.turn.rest();
 
-      return None;
+      return SplitOffer {
+        draw: None,
+        composition: is_dynamic_due.then(|| compose(scheduler)),
+      };
     };
 
     // A new sweep keeps the start its cadence gave it, which paces its slices.
@@ -347,19 +358,30 @@ impl LevelShadows {
       cascade.sway_sweep = Some((started, 0));
     }
 
-    Some(Self::offer(
+    let is_now: bool = Self::is_drawn_now(
       index,
       cascade,
-      frame,
-      scheduler,
-      CascadeRequest {
-        draw,
-        fit: draw.get_fit(current, static_fit, cascade.drawn_fit),
-        is_urgent: is_urgent || received_for == Some(0),
-        held_for: held_for.into_iter().chain(received_for).min(),
-        is_cached_while_waiting: state.is_cached_while_waiting(),
-      },
-    ))
+      frame.settings.is_staggered,
+      is_urgent || received_for == Some(0),
+    );
+    // A new static layer drawn at once counts its copy as its own.
+    let is_composed_apart: bool = is_dynamic_due && !(is_now && draw == CascadeDraw::Static);
+
+    SplitOffer {
+      draw: Some(Self::offer(
+        index,
+        cascade,
+        frame,
+        scheduler,
+        CascadeRequest {
+          draw,
+          fit: draw.get_fit(current, static_fit),
+          is_now,
+          held_for: held_for.into_iter().chain(received_for).min(),
+        },
+      )),
+      composition: is_composed_apart.then(|| compose(scheduler)),
+    }
   }
 
   /// Announces a cascade's redraw for the next frame once its map holds for one more (`stray`).
@@ -371,10 +393,7 @@ impl LevelShadows {
     }
   }
 
-  /// Offers the draw a cascade asks for (`request`), at once when `is_drawn_now` says so, else within its stagger and
-  /// before its map stops holding.
-  ///
-  /// A waiting draw's kept layer copy is offered at once beside it when it is drawn in its place.
+  /// Offers the draw a cascade asks for (`request`): at once, or within its stagger and before its map stops holding.
   fn offer(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -383,13 +402,10 @@ impl LevelShadows {
     CascadeRequest {
       draw,
       fit,
-      is_urgent,
+      is_now,
       held_for,
-      is_cached_while_waiting,
     }: CascadeRequest,
   ) -> CascadeOffer {
-    let is_now: bool = Self::is_drawn_now(index, cascade, frame.settings.is_staggered, is_urgent);
-
     cascade.turn.offer(
       scheduler,
       Self::get_cascade_job(index, draw, is_now).with_hard_deadline(held_for),
@@ -400,8 +416,6 @@ impl LevelShadows {
       draw,
       fit,
       contents: frame.scene.get_contents(),
-      cached: (!is_now && is_cached_while_waiting)
-        .then(|| scheduler.offer(Self::get_cascade_job(index, CascadeDraw::Cached, true))),
     }
   }
 
@@ -418,16 +432,16 @@ impl LevelShadows {
 
   /// Creates the job of a cascade's `draw`: at once when `is_now`, else within `2^index` frames.
   ///
-  /// A run of a sweep's slices costs its share of a whole redraw of the trees.
+  /// A run of a sweep's slices costs its share of a whole redraw of the trees. The one copy a layer drawn ahead takes to
+  /// show, beside the trees, is left out.
   pub(crate) fn get_cascade_job(index: usize, draw: CascadeDraw, is_now: bool) -> TimeSliceJob {
     let (passes, seed, units): (&'static [&'static str], f32, f32) = match draw {
       CascadeDraw::Full => (&WHOLE_PASSES[index], WHOLE_SEEDS[index], 1.0),
       CascadeDraw::Static => (&STATIC_PASSES[index], WHOLE_SEEDS[index], 1.0),
-      CascadeDraw::Swaying => (&SWAY_PASSES[index], SWAY_SEEDS[index], 1.0),
-      CascadeDraw::Cached => (&KEPT_PASSES[index], KEPT_SEED, 1.0),
+      CascadeDraw::Swaying => (&FOLIAGE_PASSES[index], FOLIAGE_SEEDS[index], 1.0),
       CascadeDraw::Banded(first, last) => (
-        &SWAY_PASSES[index],
-        SWAY_SEEDS[index],
+        &FOLIAGE_PASSES[index],
+        FOLIAGE_SEEDS[index],
         last.saturating_sub(first) as f32 / SWEEP_SLICES as f32,
       ),
     };
@@ -437,6 +451,11 @@ impl LevelShadows {
     } else {
       TimeSliceJob::new_waiting(passes, seed, units, 1 << index)
     }
+  }
+
+  /// Creates the job of composing a cascade's map for its dynamic casters, whose own draws are jobs of their kinds.
+  pub(crate) fn get_composition_job(index: usize) -> TimeSliceJob {
+    TimeSliceJob::new_now(&COPY_PASSES[index], COPY_SEED, 1.0)
   }
 
   /// Returns the slice cascade `index`'s sweep draws up to on `frame`, from slice `first` towards those its interval
@@ -462,8 +481,8 @@ impl LevelShadows {
   ///
   /// It starts once the fit has strayed past `PREFETCH_HOLD` of what the static layer holds, at that fit, and restarts
   /// when the fit strays as far again or the scene changes under it. It offers nothing while the static layer holds
-  /// well or must be redrawn whole.
-  fn offer_band(
+  /// well or must be redrawn whole, nor while the map still shows the layer it would draw into.
+  pub(crate) fn offer_band(
     index: usize,
     cascade: &mut ShadowCascadeView,
     frame: &ShadowFrame<'_>,
@@ -473,7 +492,7 @@ impl LevelShadows {
     let current: SunCascade = cascade.cascade;
     let is_static_drawn: bool = cascade.drawn_static.is_some() && current.is_held_by(&cascade.static_fit);
 
-    if !is_static_drawn || current.is_held_within(&cascade.static_fit, PREFETCH_HOLD) {
+    if !is_static_drawn || cascade.is_swapped() || current.is_held_within(&cascade.static_fit, PREFETCH_HOLD) {
       cascade.prefetch = None;
 
       return false;

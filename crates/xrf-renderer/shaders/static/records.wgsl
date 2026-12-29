@@ -63,12 +63,14 @@ const PLACE_FIRST_PERSON: u32 = 0x40000000u;
 const PLACE_BONES: u32 = 0x3fffffffu;
 
 // Batch ranges in `StaticBatch::ALL`'s order: first the batches the G-buffer draws and shadows cast, then the water's
-// up to `WATER_BATCH_END`, then the translucent, wall mark and strictly sorted translucent ones.
-const DEFERRED_BATCH_COUNT: u32 = 14u;
-const WATER_BATCH_END: u32 = 17u;
-// Vertex layouts in `StaticLayout`'s order, and the index of the trees'.
+// up to `WATER_BATCH_END`, then the translucent, wall mark and strictly sorted translucent ones. The trees that sway in
+// the wind are the deferred ones from `SWAYING_BATCH_START` up to `SWAYING_BATCH_END`.
+const DEFERRED_BATCH_COUNT: u32 = 16u;
+const WATER_BATCH_END: u32 = 19u;
+const SWAYING_BATCH_START: u32 = 9u;
+const SWAYING_BATCH_END: u32 = 12u;
+// Number of vertex layouts (`StaticLayout`).
 const LAYOUT_COUNT: u32 = 3u;
-const TREE_LAYOUT: u32 = 1u;
 
 // Surface passes in `StaticSurfacePass`'s order, the refractive glass and then the distortion. Each layout has a draw
 // list for each, after every batch's.

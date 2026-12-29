@@ -6,7 +6,7 @@ use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::draw::slot::static_written_slot::StaticWrittenSlot;
-use crate::scene::static_scene::draw::static_batch::StaticBatch;
+use crate::scene::static_scene::draw::static_list_capacities::StaticListCapacities;
 use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
 use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
 use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
@@ -56,7 +56,8 @@ pub(crate) struct StaticSceneWriter<'a> {
   pub sorted_runs: Vec<StaticSortedRun>,
   /// World bounding spheres of its section clusters and own-pass meshes, with the parts each brings into sight.
   pub sights: Vec<StaticSightSphere>,
-  pub capacities: [u32; StaticBatch::LIST_COUNT],
+  /// Entries of the visible list its clusters may need.
+  pub capacities: StaticListCapacities,
 }
 
 impl<'a> StaticSceneWriter<'a> {

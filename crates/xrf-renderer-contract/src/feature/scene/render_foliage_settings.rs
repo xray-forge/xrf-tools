@@ -47,7 +47,7 @@ pub struct RenderFoliageSettings {
   /// Share of the sun's colour kept by the light that shines through leaves and grass; 0 leaves it grey.
   #[setting(min = 0, max = 1)]
   pub sss_color: f32,
-  /// Share of the sunlight that tree leaves block for what stands behind them.
+  /// Share of the sunlight that swaying trees, trunks and leaves alike, block for what stands behind them.
   #[setting(min = 0, max = 1)]
   pub shadow_strength: f32,
 }
@@ -69,7 +69,7 @@ impl Default for RenderFoliageSettings {
       trees_bend: 0.5,
       sss_intensity: 0.6,
       sss_color: 0.75,
-      shadow_strength: 0.8,
+      shadow_strength: 0.85,
     }
   }
 }
@@ -79,7 +79,7 @@ impl RenderFoliageSettings {
     self.mode == RenderFoliageMode::FlowField
   }
 
-  /// Returns the share of the sun that leaves block, from 0 to 1; NaN gives 1.
+  /// Returns the share of the sun that swaying trees block, from 0 to 1; NaN gives 1.
   pub fn get_shadow_strength(&self) -> f32 {
     if self.shadow_strength.is_nan() {
       1.0

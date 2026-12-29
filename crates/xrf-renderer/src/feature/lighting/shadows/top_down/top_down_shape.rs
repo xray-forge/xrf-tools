@@ -56,7 +56,7 @@ impl TopDownShape {
   /// The level's own surface, which puddles are placed on, half a metre a texel.
   ///
   /// It reaches past the farthest puddles, so its edge never shows, and steps by 64 texels, so the static level never
-  /// shifts in it. Trees are left out, so the ground under their crowns is kept.
+  /// shifts in it. Trees that sway are left out, so the ground under their crowns is kept.
   pub(crate) const LEVEL_SURFACE: Self = Self {
     label: "level surface",
     draw_pass: "level surface",

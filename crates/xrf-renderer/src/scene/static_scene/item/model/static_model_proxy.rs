@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec3, Vec4};
 
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
-use crate::scene::static_scene::draw::static_batch::StaticBatch;
+use crate::scene::static_scene::draw::static_list_capacities::StaticListCapacities;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
@@ -38,12 +38,12 @@ pub(crate) struct StaticModelProxy {
 
 impl StaticModelProxy {
   /// Returns the entries of each visible list that one object of this model may need.
-  pub(crate) fn count_capacities(&self) -> [u32; StaticBatch::LIST_COUNT] {
-    let mut capacities: [u32; StaticBatch::LIST_COUNT] = [0; StaticBatch::LIST_COUNT];
+  pub(crate) fn count_capacities(&self) -> StaticListCapacities {
+    let mut capacities: StaticListCapacities = StaticListCapacities::default();
 
     for slot in &self.slots {
       for list in slot.batch.list_draw_lists(slot.passes) {
-        capacities[list] += slot.clusters;
+        capacities.put(list, slot.clusters);
       }
     }
 

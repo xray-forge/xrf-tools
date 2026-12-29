@@ -38,7 +38,7 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * Toolbar popover for the grass, its shadows, the leaves' shadows and the light through leaves.
+ * Toolbar popover for the grass, its shadows, the trees' shadows and the light through leaves.
  *
  * Its reset keeps the foliage's motion, which the Wind popover owns.
  */
@@ -113,7 +113,7 @@ export function LevelGrassAction({
         onSet={set}
       />
 
-      <EditorPopoverGroupSection label={"Leaves' shadows"}>
+      <EditorPopoverGroupSection label={"Trees' shadows"}>
         <RenderSettingEntries
           settings={RENDER_FOLIAGE_SETTINGS}
           names={LEVEL_FOLIAGE_SHADOW_KEYS}

@@ -179,14 +179,19 @@ fn run(
   Some(answers.chunks(2).map(|case| case[0].truncate()).collect())
 }
 
-/// Creates a depth map with a layer cleared to each of `depths`, and its comparison sampler, bound as in `layout`.
+/// Creates the sun's shadow maps with a layer cleared to each of `depths`, and their comparison sampler, bound as in
+/// `layout`.
 fn create_maps(
   device: &wgpu::Device,
   encoder: &mut wgpu::CommandEncoder,
   layout: &wgpu::BindGroupLayout,
   depths: &[f32],
 ) -> wgpu::BindGroup {
-  let maps: SunShadowMaps = SunShadowMaps::new_static(device, 8, depths.len() as u32);
+  let maps: SunShadowMaps = SunShadowMaps::new(
+    device,
+    8,
+    (depths.len() as u32).saturating_sub(SunShadowMaps::TRANSLUCENT_FROM),
+  );
 
   for (layer, depth) in maps.layers.iter().zip(depths) {
     encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

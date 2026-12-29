@@ -9,7 +9,6 @@ use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::draw::slot::static_written_slot::StaticWrittenSlot;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
-use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 use crate::scene::static_scene::geometry::geometry_clusters::GeometryClusters;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
@@ -42,7 +41,7 @@ impl StaticSectorBuilder<'_> {
       return;
     };
     let layout: StaticLayout = StaticSector::get_instance_layout(geometry);
-    let batch: StaticBatch = StaticBatch::new(layout, class, dressed.get_material_type(layout));
+    let batch: StaticBatch = dressed.get_batch(layout);
     let base: StaticGeometryBase = self.writer.put_geometry(layout, source);
     let info: StaticSlotInfo = StaticSlotInfo {
       sector,
@@ -88,7 +87,7 @@ impl StaticSectorBuilder<'_> {
           vertex_count: geometry.vertex_count,
           surface,
           is_cut_out: class == StaticClass::CutOut,
-          is_foliage: batch.material_type == StaticMaterialType::Foliage,
+          is_swaying: batch.is_swaying,
           first_density: 0,
         },
         &self.sector.instances[mesh as usize],

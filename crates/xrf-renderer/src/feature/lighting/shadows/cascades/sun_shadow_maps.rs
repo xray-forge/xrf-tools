@@ -3,7 +3,7 @@ use xrf_renderer_contract::RENDER_MAX_SHADOW_CASCADES;
 /// Layers of the sun's cascades, each a square of reversed depth seen from the sun.
 ///
 /// The maps the sun samples hold a layer per cascade, then the foliage layers, then the nearest cascades' translucent
-/// layers. The static and kept layers use the type too, and are copied into them.
+/// layers. The static layers use the type too, and are copied into them.
 pub(crate) struct SunShadowMaps {
   pub resolution: u32,
   /// View of every layer, as the sun samples them.
@@ -15,8 +15,7 @@ pub(crate) struct SunShadowMaps {
 impl SunShadowMaps {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 
-  /// First foliage layer, one for each cascade: the trees' leaves alone, drawn whenever the cascade's map draws its
-  /// trees, at the same fit.
+  /// First foliage layer, one for each cascade: the swaying trees alone, trunks and leaves, at the cascade's own fit.
   ///
   /// The map itself then holds only what hides the sun whole.
   pub(crate) const FOLIAGE_FROM: u32 = RENDER_MAX_SHADOW_CASCADES as u32;
@@ -42,25 +41,14 @@ impl SunShadowMaps {
     self.layers.len() as u32 - Self::TRANSLUCENT_FROM
   }
 
-  /// Creates `layers` static layers, copied into the maps, or restored band by band with a draw.
+  /// Creates `layers` static layers, copied into the maps.
   pub(crate) fn new_static(device: &wgpu::Device, resolution: u32, layers: u32) -> Self {
     Self::create(
       device,
       resolution,
       layers,
       "sun static shadow maps",
-      wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::TEXTURE_BINDING,
-    )
-  }
-
-  /// Creates `layers` kept layers, which hold the trees over a static layer's copy between their draws.
-  pub(crate) fn new_kept(device: &wgpu::Device, resolution: u32, layers: u32) -> Self {
-    Self::create(
-      device,
-      resolution,
-      layers,
-      "sun kept shadow maps",
-      wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+      wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
     )
   }
 

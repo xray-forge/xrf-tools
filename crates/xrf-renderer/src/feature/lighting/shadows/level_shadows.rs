@@ -24,51 +24,32 @@ mod level_shadows_record;
 
 /// Passes of each cascade in the timings, in the order a job lists them.
 ///
-/// They are a whole draw with its foliage layer; a static layer drawn, copied in, and the trees' trunks and leaves
-/// drawn over; the copy with the trees alone; a kept layer's copy; and a band of the next static layer.
+/// They are a whole draw with its foliage layer; a static layer drawn and copied in, with the foliage layer; the foliage
+/// layer alone; the copy with the dynamic casters drawn over it, which name their own passes; and a band of the next
+/// static layer. A job's cost is learned by its first pass, so no two kinds of job share one.
 static WHOLE_PASSES: [[&str; 2]; RENDER_MAX_SHADOW_CASCADES] = [
   ["sun shadow 0", "sun shadow foliage 0"],
   ["sun shadow 1", "sun shadow foliage 1"],
   ["sun shadow 2", "sun shadow foliage 2"],
   ["sun shadow 3", "sun shadow foliage 3"],
 ];
-static STATIC_PASSES: [[&str; 4]; RENDER_MAX_SHADOW_CASCADES] = [
-  [
-    "sun shadow static 0",
-    "sun shadow copy 0",
-    "sun shadow sway 0",
-    "sun shadow foliage 0",
-  ],
-  [
-    "sun shadow static 1",
-    "sun shadow copy 1",
-    "sun shadow sway 1",
-    "sun shadow foliage 1",
-  ],
-  [
-    "sun shadow static 2",
-    "sun shadow copy 2",
-    "sun shadow sway 2",
-    "sun shadow foliage 2",
-  ],
-  [
-    "sun shadow static 3",
-    "sun shadow copy 3",
-    "sun shadow sway 3",
-    "sun shadow foliage 3",
-  ],
+static STATIC_PASSES: [[&str; 3]; RENDER_MAX_SHADOW_CASCADES] = [
+  ["sun shadow static 0", "sun shadow copy 0", "sun shadow foliage 0"],
+  ["sun shadow static 1", "sun shadow copy 1", "sun shadow foliage 1"],
+  ["sun shadow static 2", "sun shadow copy 2", "sun shadow foliage 2"],
+  ["sun shadow static 3", "sun shadow copy 3", "sun shadow foliage 3"],
 ];
-static SWAY_PASSES: [[&str; 3]; RENDER_MAX_SHADOW_CASCADES] = [
-  ["sun shadow sway 0", "sun shadow copy 0", "sun shadow foliage 0"],
-  ["sun shadow sway 1", "sun shadow copy 1", "sun shadow foliage 1"],
-  ["sun shadow sway 2", "sun shadow copy 2", "sun shadow foliage 2"],
-  ["sun shadow sway 3", "sun shadow copy 3", "sun shadow foliage 3"],
+static FOLIAGE_PASSES: [[&str; 1]; RENDER_MAX_SHADOW_CASCADES] = [
+  ["sun shadow foliage 0"],
+  ["sun shadow foliage 1"],
+  ["sun shadow foliage 2"],
+  ["sun shadow foliage 3"],
 ];
-static KEPT_PASSES: [[&str; 1]; RENDER_MAX_SHADOW_CASCADES] = [
-  ["sun shadow kept 0"],
-  ["sun shadow kept 1"],
-  ["sun shadow kept 2"],
-  ["sun shadow kept 3"],
+static COPY_PASSES: [[&str; 1]; RENDER_MAX_SHADOW_CASCADES] = [
+  ["sun shadow copy 0"],
+  ["sun shadow copy 1"],
+  ["sun shadow copy 2"],
+  ["sun shadow copy 3"],
 ];
 static BAND_PASSES: [[&str; 1]; RENDER_MAX_SHADOW_CASCADES] = [
   ["sun shadow band 0"],
@@ -77,11 +58,11 @@ static BAND_PASSES: [[&str; 1]; RENDER_MAX_SHADOW_CASCADES] = [
   ["sun shadow band 3"],
 ];
 
-/// Milliseconds of each cascade's whole draw and of its trees over its static layer, before the timer has measured one.
+/// Milliseconds of each cascade's whole draw and of its trees alone, before the timer has measured one.
 const WHOLE_SEEDS: [f32; RENDER_MAX_SHADOW_CASCADES] = [0.35, 0.45, 0.7, 1.0];
-const SWAY_SEEDS: [f32; RENDER_MAX_SHADOW_CASCADES] = [0.12, 0.15, 0.25, 0.35];
-/// Milliseconds of a kept layer's copy, before the timer has measured one.
-const KEPT_SEED: f32 = 0.12;
+const FOLIAGE_SEEDS: [f32; RENDER_MAX_SHADOW_CASCADES] = [0.12, 0.15, 0.25, 0.35];
+/// Milliseconds of a static layer's copy, before the timer has measured one.
+const COPY_SEED: f32 = 0.12;
 
 /// Margin the sun's pass keeps a point off a map's edge, as a share of the map (`EDGE` in `common/sun_shadow.wgsl`).
 const SUN_SHADOW_EDGE: f32 = 0.02;
@@ -116,7 +97,7 @@ pub(crate) const SWEEP_MOST: u32 = SWEEP_SLICES / 2;
 /// Turns of each cascade's sweep, as a period in frames and an offset.
 ///
 /// They are spread so a frame draws two cascades' runs, larger ones, rather than four, and pays each draw's cull and
-/// restore half as often.
+/// pass half as often.
 pub(crate) const SWEEP_TURNS: [(u64, u64); RENDER_MAX_SHADOW_CASCADES] = [(1, 0), (2, 1), (4, 0), (4, 2)];
 /// Share of a static layer's margin past which its next is drawn ahead.
 const PREFETCH_HOLD: f32 = 0.5;
@@ -127,22 +108,33 @@ pub(crate) const RENEW_AHEAD: u32 = RENDER_MAX_SHADOW_CASCADES as u32 - 2;
 /// Count of static layers: one for each cascade, and a second for each drawn ahead.
 const STATIC_LAYERS: u32 = (2 * RENDER_MAX_SHADOW_CASCADES - BANDED_FROM) as u32;
 
-/// A cascade's draw offered this frame: its index, draw, fit and scene contents, and the ticket of its kept layer's
-/// copy, drawn in its place while it waits.
+/// A cascade's draw offered this frame: its index, draw, fit and scene contents.
 struct CascadeOffer {
   index: usize,
   draw: CascadeDraw,
   fit: SunCascade,
   contents: usize,
-  cached: Option<TimeSliceTicket>,
 }
 
-/// A cascade drawn this frame: its index, its draw, and its cut's slot of the shadow culls when it is culled.
+/// The composition of a cascade's map offered this frame, for its dynamic casters alone: its index and ticket.
+struct CompositionOffer {
+  index: usize,
+  ticket: TimeSliceTicket,
+}
+
+/// What a cascade keeping a static layer offers this frame: the draw of its still casters and trees, and the
+/// composition of its map.
+struct SplitOffer {
+  draw: Option<CascadeOffer>,
+  composition: Option<CompositionOffer>,
+}
+
+/// A cascade drawn this frame: its index, its draw, and its cut's slot of the shadow culls.
 #[derive(Clone, Copy)]
 struct CascadeDue {
   index: usize,
   draw: CascadeDraw,
-  slot: Option<u32>,
+  slot: u32,
 }
 
 /// A band of a far cascade's next static layer drawn this frame: its cascade, its index in `BANDS`, its static layer,
@@ -155,14 +147,13 @@ struct BandDue {
   slot: u32,
 }
 
-/// The draw a cascade asks for: its kind and fit, whether it must be drawn at once, the frames its map still holds when
-/// that is ending, and whether its kept layer's copy is drawn while it waits.
+/// The draw a cascade asks for: its kind and fit, whether it is offered at once, and the frames its map still holds when
+/// that is ending.
 struct CascadeRequest {
   draw: CascadeDraw,
   fit: SunCascade,
-  is_urgent: bool,
+  is_now: bool,
   held_for: Option<u32>,
-  is_cached_while_waiting: bool,
 }
 
 /// State of the dynamic casters for a cascade keeping a static layer: whether any land in it, and whether its map still
@@ -204,8 +195,8 @@ struct SeenPoint {
 /// changed. The casters are split by how often they move:
 ///
 /// - still casters go into the static layer;
-/// - trees are drawn over its copy at the sway's interval, and their leaves into the foliage layer;
-/// - opaque dynamic casters (movable objects) are drawn over a kept layer when they change;
+/// - trees that sway go into a foliage layer of their own, at the sway's interval;
+/// - opaque dynamic casters (movable objects) are drawn into the map, over the static layer's copy, when they change;
 /// - translucent dynamic casters (the grass's cards) go into a layer of their own, skipping the frames that
 ///   still leave it drawn 60 times a second.
 #[derive(Default)]
@@ -214,23 +205,21 @@ pub(crate) struct LevelShadows {
   maps: Option<SunShadowMaps>,
   /// Static layers, held while any cascade is drawn and the trees sway or dynamic casters cast.
   statics: Option<SunShadowMaps>,
-  /// Kept layers of the cascades opaque dynamic casters reach, held while they cast.
-  ///
-  /// Each holds its static layer with the trees as last drawn, so the casters can be redrawn between the trees'
-  /// redraws.
-  kept: Option<SunShadowMaps>,
   values: ShadowUniform,
   /// Turn of the sun, which each cascade's map is drawn ahead of.
   sun: SunMotion,
   /// Frames each cascade's translucent layer is drawn on.
   cadence: TranslucentCadence,
   cascades: Vec<ShadowCascadeView>,
-  /// Cascade draws offered this frame, and the cascades whose bands are.
+  /// Cascade draws and compositions offered this frame, and the cascades whose bands are.
   offers: Vec<CascadeOffer>,
+  composition_offers: Vec<CompositionOffer>,
   band_offers: Vec<usize>,
   /// Cascades and bands this frame draws, as `commit_cascades` took them.
   due: Vec<CascadeDue>,
   bands: Vec<BandDue>,
+  /// Cascades whose map this frame composes: its static layer's copy with the opaque dynamic casters drawn over it.
+  composed: Vec<usize>,
   /// Cascades whose translucent layer this frame draws.
   translucents: Vec<usize>,
   /// Dynamic casters of this frame by kind, and the cascades they land in.
@@ -245,12 +234,6 @@ impl LevelShadows {
   pub(crate) fn reuse_resources(&mut self, last: Self) {
     self.maps = last.maps;
     self.statics = last.statics;
-    self.kept = last.kept;
-  }
-
-  /// Returns whether any opaque dynamic casters land in a cascade this frame.
-  fn has_moving(&self, index: usize) -> bool {
-    self.dynamic.iter().any(|landed| landed.is_opaque_in(index))
   }
 
   /// Lists the opaque dynamic casters landing in a cascade this frame, in the order they were offered.
@@ -262,28 +245,17 @@ impl LevelShadows {
       .map(|landed| landed.casters)
   }
 
-  /// Returns the view of each cascade that draws `kind`'s opaque dynamic casters this frame, over a static or kept
-  /// layer.
+  /// Returns the view of each cascade that draws `kind`'s opaque dynamic casters into its map this frame.
   pub(crate) fn get_drawn_cascades(&self, kind: DrawableKind) -> [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] {
     let mut drawn: [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
 
-    for CascadeDue { index, draw, .. } in &self.due {
-      if *draw != CascadeDraw::Full && self.list_landed(*index).any(|casters| casters.kind == kind) {
-        drawn[*index] = Some(self.cascades[*index].drawn_fit.view);
+    for &index in &self.composed {
+      if self.list_landed(index).any(|casters| casters.kind == kind) {
+        drawn[index] = Some(self.cascades[index].drawn_fit.view);
       }
     }
 
     drawn
-  }
-
-  /// Returns the `kept` layer the trees of `draw` go into, when dynamic casters land in the cascade (`has_moving`).
-  ///
-  /// Returns `None` when they go straight into its map, or the draw puts no trees over a layer.
-  pub(crate) fn get_kept_target<T: Copy>(draw: CascadeDraw, kept: Option<T>, has_moving: bool) -> Option<T> {
-    match draw {
-      CascadeDraw::Static | CascadeDraw::Swaying | CascadeDraw::Banded(..) => kept.filter(|_| has_moving),
-      CascadeDraw::Full | CascadeDraw::Cached => None,
-    }
   }
 
   /// Returns whether any of a kind's casters' `bounds` reaches one of the `fits` a cascade may draw at, by the same
@@ -364,7 +336,6 @@ impl LevelShadows {
   fn make_maps(&mut self, device: &wgpu::Device, resolution: u32, translucents: u32) {
     self.maps = Some(SunShadowMaps::new(device, resolution, translucents));
     self.statics = None;
-    self.kept = None;
 
     for (index, cascade) in self.cascades.iter_mut().enumerate() {
       cascade.forget_map(index);
@@ -375,7 +346,6 @@ impl LevelShadows {
   fn release(&mut self) {
     self.maps = None;
     self.statics = None;
-    self.kept = None;
 
     for (index, cascade) in self.cascades.iter_mut().enumerate() {
       cascade.release(index);
@@ -388,6 +358,10 @@ impl ViewFeature for LevelShadows {
   fn abandon_frame(&mut self) {
     for due in std::mem::take(&mut self.due) {
       self.cascades[due.index].abandon();
+    }
+
+    for index in std::mem::take(&mut self.composed) {
+      self.cascades[index].abandon();
     }
 
     for band in std::mem::take(&mut self.bands) {

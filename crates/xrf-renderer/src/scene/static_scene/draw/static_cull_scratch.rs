@@ -2,6 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_renderer_core::FrameEncoder;
 
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
+use crate::scene::static_scene::draw::static_list_capacities::StaticListCapacities;
 use crate::scene::static_scene::draw::static_region::StaticRegion;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 
@@ -16,9 +17,9 @@ pub(crate) struct StaticCullScratch {
   /// Initial late draw arguments, copied into a camera cull's own before it runs.
   pub late_template: wgpu::Buffer,
   /// Entries of the visible list each draw list may need: its clusters, once per place that draws them.
-  capacities: [u32; StaticBatch::LIST_COUNT],
+  capacities: StaticListCapacities,
   /// Capacities the regions and templates were last written for.
-  written: Option<[u32; StaticBatch::LIST_COUNT]>,
+  written: Option<StaticListCapacities>,
   /// Entries in the visible list, and in the candidate list.
   list_capacity: u32,
 }
@@ -64,7 +65,7 @@ impl StaticCullScratch {
       ),
       args_template: buffer("static draw arguments template", Self::ARGS_SIZE, template),
       late_template: buffer("static late draw arguments template", Self::LATE_SIZE, template),
-      capacities: [0; StaticBatch::LIST_COUNT],
+      capacities: StaticListCapacities::default(),
       written: None,
       list_capacity: 0,
     }
@@ -72,14 +73,9 @@ impl StaticCullScratch {
 
   /// Fails when an item's clusters would grow the visible list, times `MOST_LIST_COPIES`, past the device's storage
   /// binding limit. Called before the item allocates anything.
-  pub(crate) fn check_capacities(&self, device: &wgpu::Device, added: &[u32; StaticBatch::LIST_COUNT]) -> XrfResult {
+  pub(crate) fn check_capacities(&self, device: &wgpu::Device, added: &StaticListCapacities) -> XrfResult {
     let limits: wgpu::Limits = device.limits();
-    let entries: u64 = self
-      .capacities
-      .iter()
-      .zip(added)
-      .map(|(total, added)| u64::from(*total) + u64::from(*added))
-      .sum();
+    let entries: u64 = self.capacities.count_entries() + added.count_entries();
     let region: u64 =
       (entries.max(1) * Self::ENTRY_BYTES).next_multiple_of(u64::from(limits.min_storage_buffer_offset_alignment));
     let bytes: u64 = region * Self::MOST_LIST_COPIES;
@@ -95,17 +91,13 @@ impl StaticCullScratch {
   }
 
   /// Adds an item's clusters to each draw list's capacity.
-  pub(crate) fn add_capacities(&mut self, capacities: &[u32; StaticBatch::LIST_COUNT]) {
-    for (total, added) in self.capacities.iter_mut().zip(capacities) {
-      *total += added;
-    }
+  pub(crate) fn add_capacities(&mut self, capacities: &StaticListCapacities) {
+    self.capacities.add(capacities);
   }
 
   /// Subtracts an item's clusters from each draw list's capacity.
-  pub(crate) fn remove_capacities(&mut self, capacities: &[u32; StaticBatch::LIST_COUNT]) {
-    for (total, removed) in self.capacities.iter_mut().zip(capacities) {
-      *total -= removed;
-    }
+  pub(crate) fn remove_capacities(&mut self, capacities: &StaticListCapacities) {
+    self.capacities.remove(capacities);
   }
 
   /// Rewrites the regions and templates when the capacities changed since the last write.
@@ -137,7 +129,7 @@ impl StaticCullScratch {
     let mut args: Vec<u32> = Vec::with_capacity(StaticBatch::LIST_COUNT * 4 + 8);
     let mut late: Vec<u32> = Vec::with_capacity(StaticBatch::LIST_COUNT * 4 + 4);
 
-    for capacity in self.capacities {
+    for capacity in self.capacities.iter() {
       regions.push(StaticRegion { base, capacity });
       // Each visible cluster is one instance, whose index finds its entry. The late draw's first instance is set after
       // the early phase has counted its own.

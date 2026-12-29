@@ -4,7 +4,7 @@ use xrf_renderer_contract::{RenderModel, RenderObject, StaticModelMobility, Stat
 use xrf_renderer_core::{FrameEncoder, ProxyHandle, Span};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
-use crate::scene::static_scene::draw::static_batch::StaticBatch;
+use crate::scene::static_scene::draw::static_list_capacities::StaticListCapacities;
 use crate::scene::static_scene::item::model::static_model_skin::StaticModelSkin;
 use crate::scene::static_scene::item::object::static_object_bones::StaticObjectBones;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
@@ -40,7 +40,7 @@ impl StaticScene {
       )));
     };
     let slots: Vec<u32> = proxy.slots.iter().map(|it| it.slot).collect();
-    let capacities: [u32; StaticBatch::LIST_COUNT] = proxy.count_capacities();
+    let capacities: StaticListCapacities = proxy.count_capacities();
     let sphere: Vec4 = proxy.sphere;
     let vertex_start: u32 = proxy.vertex_start;
     let model_skin: Option<StaticModelSkin> = proxy.skin;

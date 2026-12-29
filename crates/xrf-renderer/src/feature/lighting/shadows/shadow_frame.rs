@@ -14,7 +14,7 @@ pub(crate) struct ShadowFrame<'a> {
   pub settings: &'a RenderShadowSettings,
   /// Direction the sun's light travels in.
   pub sun_direction: Vec3,
-  /// Share of the sun the trees' leaves take (`RenderFoliageSettings::get_shadow_strength`).
+  /// Share of the sun the swaying trees take (`RenderFoliageSettings::get_shadow_strength`).
   pub foliage_strength: f32,
   /// Whether the sun lights anything; one without colour, as between the sun and the moon, casts no shadow.
   pub is_sunlit: bool,

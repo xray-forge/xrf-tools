@@ -109,7 +109,7 @@ const SCENE_NO_INSTANCE: u32 = 0xffffffffu;
 // Custom index of the grass cards' top-level instance (`GrassCards::INSTANCE`), past any of the scene's. A hit on a
 // card carries it as its record.
 //
-// The masks select the scene's instances without the trees' leaves (`StaticTrace::SOLID_MASK`), the leaves
+// The masks select the scene's instances without the swaying trees (`StaticTrace::SOLID_MASK`), the trees
 // (`StaticTrace::FOLIAGE_MASK`), and both. `SCENE_MASK_CARD_SHADOWS` meets the cards while the grass casts its shadows
 // (`GrassCards::SHADOW_MASK`), and `SCENE_MASK_CARD_REFLECTIONS` whenever they are traced
 // (`GrassCards::REFLECTION_MASK`).
@@ -188,8 +188,8 @@ fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
 // Grass cards that cast shadows stop `trace_grass.shadow_strength` of it, once for any number of cards, as the
 // cascades' maps do.
 //
-// The trees' leaves stop the ray only with `is_foliage_met`. A caller sets it for the share of a pixel's rays equal to
-// the light the leaves take, which matches the maps on average and spares the other rays from crossing a crown leaf by
+// The swaying trees stop the ray only with `is_foliage_met`. A caller sets it for the share of a pixel's rays equal to
+// the light the trees take, which matches the maps on average and spares the other rays from crossing a crown leaf by
 // leaf.
 fn trace_scene_lit(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32,
   is_foliage_met: bool) -> f32 {
@@ -528,7 +528,7 @@ fn shade_scene_hit(
 // Returns the share of the sun that reaches a traced point: the cascades' where one covers it, sampled along `normal`.
 //
 // Past them it is a ray's towards the sun, which ignores the cut-out geometry at `passed`. A hash of the point decides
-// whether that ray meets the leaves (`trace_scene_lit`).
+// whether that ray meets a swaying tree (`trace_scene_lit`).
 fn scene_sun_lit(position: vec3<f32>, normal: vec3<f32>, to_sun: vec3<f32>, cone: SceneCone, passed: u32) -> f32 {
   if (is_sun_mapped(trace_sun_shadows, position)) {
     return sun_shadow(trace_sun_maps_cascades, trace_sun_compare,

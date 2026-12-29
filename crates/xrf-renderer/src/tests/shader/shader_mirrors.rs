@@ -1,5 +1,7 @@
 //! WGSL declarations that repeat Rust ones, checked against Rust: constants, flags and the sizes they set.
 
+use std::ops::Range;
+
 use xrf_material::XraySurfaceEmission;
 use xrf_renderer_contract::{RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderDebugView, StaticLayout};
 use xrf_renderer_core::{ShaderAddressSpace, ShaderLayoutVerifier};
@@ -97,6 +99,8 @@ fn the_cull_counts_batches_as_rust_does() {
   let library: ShaderLibrary = ShaderLibrary::default();
   let deferred_count: u32 = get_constant(&library, "static/cull", "DEFERRED_BATCH_COUNT");
   let water_end: u32 = get_constant(&library, "static/cull", "WATER_BATCH_END");
+  let swaying: Range<u32> = get_constant(&library, "static/cull", "SWAYING_BATCH_START")
+    ..get_constant(&library, "static/cull", "SWAYING_BATCH_END");
 
   for batch in StaticBatch::list() {
     let index: u32 = batch.get_index();
@@ -107,6 +111,7 @@ fn the_cull_counts_batches_as_rust_does() {
       batch.class == StaticClass::Water,
       "{batch:?}"
     );
+    assert_eq!(swaying.contains(&index), batch.is_swaying, "{batch:?}");
   }
 
   assert_eq!(
@@ -116,10 +121,6 @@ fn the_cull_counts_batches_as_rust_does() {
   assert_eq!(
     get_constant(&library, "static/cull", "SURFACE_PASS_COUNT"),
     StaticSurfacePass::COUNT as u32
-  );
-  assert_eq!(
-    get_constant(&library, "static/cull", "TREE_LAYOUT"),
-    StaticLayout::Tree.get_index() as u32
   );
 }
 

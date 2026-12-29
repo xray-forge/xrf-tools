@@ -98,7 +98,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
       gusts: 0.0,
       minSpeed: 0.1,
       mode: "sway",
-      shadowStrength: 0.8,
+      shadowStrength: 0.85,
       sssColor: 0.75,
       sssIntensity: 0.6,
       treesBend: 0.5,
@@ -1094,7 +1094,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
         ],
       },
       shadowStrength: {
-        about: "Share of the sunlight that tree leaves block for what stands behind them.",
+        about: "Share of the sunlight that swaying trees, trunks and leaves alike, block for what stands behind them.",
         isInteger: false,
         isTuning: false,
         kind: "number",
@@ -3857,7 +3857,7 @@ export type RenderFoliageSettings = {
   sssIntensity: number | null;
   /** Share of the sun's colour kept by the light that shines through leaves and grass; 0 leaves it grey. */
   sssColor: number | null;
-  /** Share of the sunlight that tree leaves block for what stands behind them. */
+  /** Share of the sunlight that swaying trees, trunks and leaves alike, block for what stands behind them. */
   shadowStrength: number | null;
 };
 

@@ -24,7 +24,7 @@ pub(crate) struct ShadowUniform {
   pub translucent_layers: UVec4,
   /// Share of the sun a translucent caster takes.
   pub translucent_strength: f32,
-  /// Share of the sun the trees' leaves take.
+  /// Share of the sun the swaying trees take.
   pub foliage_strength: f32,
   pub _pad: [u32; 2],
 }

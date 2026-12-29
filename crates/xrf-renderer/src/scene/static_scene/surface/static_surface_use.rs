@@ -2,6 +2,7 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer_contract::StaticLayout;
 use xrf_visual::SectorSurface;
 
+use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
@@ -43,15 +44,24 @@ impl StaticSurfaceUse {
       .map(|plan| Self::new(surface, plan.class, plan.material_type, plan.flags))
   }
 
-  /// Returns the material type on a mesh of `layout`. A cut-out surface on a swaying tree is always foliage, since a
-  /// leaf is never marched by height.
+  /// Returns whether the wind sways it on a mesh of `layout`.
   ///
   /// A tree that stands still is another model stored as a tree, such as a vehicle or a wreck.
-  pub(crate) fn get_material_type(&self, layout: StaticLayout) -> StaticMaterialType {
-    if layout == StaticLayout::Tree && self.class == StaticClass::CutOut && !self.is_still {
+  pub(crate) fn is_swaying(&self, layout: StaticLayout) -> bool {
+    layout == StaticLayout::Tree && !self.is_still
+  }
+
+  /// Returns the batch it is drawn in on a mesh of `layout`.
+  ///
+  /// A cut-out surface on a swaying tree is always foliage, since a leaf is never marched by height.
+  pub(crate) fn get_batch(&self, layout: StaticLayout) -> StaticBatch {
+    let is_swaying: bool = self.is_swaying(layout);
+    let material_type: StaticMaterialType = if is_swaying && self.class == StaticClass::CutOut {
       StaticMaterialType::Foliage
     } else {
       self.material_type
-    }
+    };
+
+    StaticBatch::new(layout, self.class, material_type).with_sway(is_swaying)
   }
 }

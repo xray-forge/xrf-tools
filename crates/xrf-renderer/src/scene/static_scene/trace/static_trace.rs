@@ -82,8 +82,8 @@ impl StaticTrace {
 
   /// Transform of an instance whose geometry is already in renderer space.
   pub(crate) const IDENTITY: [f32; 12] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-  /// Instance masks of solid geometry (`SCENE_MASK_SOLID`) and of tree leaves (`SCENE_MASK_FOLIAGE`), which a ray they
-  /// do not shade leaves out.
+  /// Instance masks of solid geometry (`SCENE_MASK_SOLID`) and of the swaying trees (`SCENE_MASK_FOLIAGE`), which a ray
+  /// they do not shade leaves out.
   pub(crate) const SOLID_MASK: u8 = 0x01;
   pub(crate) const FOLIAGE_MASK: u8 = 0x08;
 

@@ -90,7 +90,7 @@ export function formatGrassShadowCascades(cascades: number): string {
 }
 
 /**
- * Formats the share of light that the shadows of grass or leaves block.
+ * Formats the share of light that the shadows of grass or trees block.
  */
 export function formatGrassShadowStrength(strength: number): string {
   return formatPercent(strength);
@@ -250,12 +250,12 @@ export const RENDER_FOLIAGE_SETTINGS: TRenderSettings<TRenderFoliageSettings> = 
       label: "Mode",
       options: RENDER_FOLIAGE_MODE_OPTIONS,
     },
-    // The Grass popover heads it "Leaves' shadows".
+    // The Grass popover heads it "Trees' shadows".
     shadowStrength: {
       control: ERenderSettingControl.SLIDER,
       entryLabel: "Strength",
       format: formatGrassShadowStrength,
-      label: "Leaves' shadow strength",
+      label: "Trees' shadow strength",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.shadowStrength, 0.05),
     },
     // The Grass popover heads these two "Light through leaves".

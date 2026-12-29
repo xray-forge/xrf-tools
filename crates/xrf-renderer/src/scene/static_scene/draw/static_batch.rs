@@ -4,29 +4,30 @@ use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
-/// One indirect draw a frame: every visible cluster of one layout, blending class and material type.
+/// One indirect draw a frame: every visible cluster of one layout, blending class, material type and mobility.
 ///
-/// Only combinations a surface can have are batches (`StaticMaterialType::is_drawn_in`), listed by
-/// [`StaticBatch::ALL`].
+/// Only combinations a surface can have are batches, listed by [`StaticBatch::ALL`].
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct StaticBatch {
   pub layout: StaticLayout,
   pub class: StaticClass,
   pub material_type: StaticMaterialType,
+  /// Whether the wind sways it: a tree's trunk, branches and leaves, not a wreck stored as a tree.
+  pub is_swaying: bool,
 }
 
 impl StaticBatch {
   /// Every batch, in draw list order.
   ///
-  /// The batches drawn into the G-buffer come first, layout by layout, then each other class over all layouts in
-  /// `StaticClass` order, starting with water. The cull reads a batch's class from this order (`DEFERRED_BATCH_COUNT`,
-  /// `WATER_BATCH_END`).
+  /// The batches drawn into the G-buffer come first, layout by layout with the swaying ones last in theirs, then each
+  /// other class over all layouts in `StaticClass` order, starting with water. The cull reads a batch's class and
+  /// mobility from this order (`DEFERRED_BATCH_COUNT`, `WATER_BATCH_END`, `SWAYING_BATCH_START`, `SWAYING_BATCH_END`).
   pub(crate) const ALL: [Self; Self::COUNT] = Self::take_arranged();
 
   pub(crate) const COUNT: usize = Self::ARRANGED.1;
 
-  /// Number of combinations of layout, class and material type, drawn or not.
-  const COMBINATIONS: usize = StaticLayout::COUNT * StaticClass::ALL.len() * StaticMaterialType::ALL.len();
+  /// Number of combinations of layout, class, material type and mobility, drawn or not.
+  const COMBINATIONS: usize = StaticLayout::COUNT * StaticClass::ALL.len() * StaticMaterialType::ALL.len() * 2;
 
   /// The batches in [`Self::ALL`]'s order, padded to every combination, with their count.
   const ARRANGED: ([Self; Self::COMBINATIONS], usize) = Self::arrange();
@@ -37,38 +38,43 @@ impl StaticBatch {
   /// Size of one draw list's indirect arguments in bytes.
   pub(crate) const ARGS_BYTES: u64 = size_of::<wgpu::util::DrawIndirectArgs>() as u64;
 
-  /// Batch index by layout, class and material type, or [`Self::UNLISTED`] for a combination never drawn.
-  const INDICES: [[[u8; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; StaticLayout::COUNT] =
+  /// Batch index by layout, class, material type and mobility, or [`Self::UNLISTED`] for a combination never drawn.
+  const INDICES: [[[[u8; 2]; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; StaticLayout::COUNT] =
     Self::index_all();
 
   /// Value in [`Self::INDICES`] of a combination [`Self::ALL`] does not list.
   const UNLISTED: u8 = u8::MAX;
 
-  const fn of(layout: StaticLayout, class: StaticClass, material_type: StaticMaterialType) -> Self {
-    Self {
-      layout,
-      class,
-      material_type,
-    }
+  /// Batch that pads the arrays the lists are built in.
+  const PADDING: Self = Self {
+    layout: StaticLayout::Baked,
+    class: StaticClass::Opaque,
+    material_type: StaticMaterialType::Standard,
+    is_swaying: false,
+  };
+
+  /// Returns whether a surface can have this combination.
+  ///
+  /// Only a tree's deferred surfaces sway, and its cut-out ones are foliage exactly when they do.
+  const fn is_drawn(self) -> bool {
+    let is_foliage: bool = matches!(self.material_type, StaticMaterialType::Foliage);
+
+    self.material_type.is_drawn_in(self.layout, self.class)
+      && if self.is_swaying {
+        matches!(self.layout, StaticLayout::Tree) && (matches!(self.class, StaticClass::Opaque) || is_foliage)
+      } else {
+        !is_foliage
+      }
   }
 
   const fn arrange() -> ([Self; Self::COMBINATIONS], usize) {
-    let mut batches: [Self; Self::COMBINATIONS] =
-      [Self::of(StaticLayout::Baked, StaticClass::Opaque, StaticMaterialType::Standard); Self::COMBINATIONS];
+    let mut batches: [Self; Self::COMBINATIONS] = [Self::PADDING; Self::COMBINATIONS];
     let mut count: usize = 0;
     let mut layout: usize = 0;
 
     while layout < StaticLayout::COUNT {
-      let mut class: usize = 0;
-
-      while class < StaticClass::ALL.len() {
-        if StaticClass::ALL[class].is_deferred() {
-          count = Self::arrange_types(&mut batches, count, StaticLayout::ALL[layout], StaticClass::ALL[class]);
-        }
-
-        class += 1;
-      }
-
+      count = Self::arrange_deferred(&mut batches, count, StaticLayout::ALL[layout], false);
+      count = Self::arrange_deferred(&mut batches, count, StaticLayout::ALL[layout], true);
       layout += 1;
     }
 
@@ -79,7 +85,13 @@ impl StaticBatch {
         let mut layout: usize = 0;
 
         while layout < StaticLayout::COUNT {
-          count = Self::arrange_types(&mut batches, count, StaticLayout::ALL[layout], StaticClass::ALL[class]);
+          count = Self::arrange_types(
+            &mut batches,
+            count,
+            StaticLayout::ALL[layout],
+            StaticClass::ALL[class],
+            false,
+          );
           layout += 1;
         }
       }
@@ -93,18 +105,48 @@ impl StaticBatch {
     (batches, count)
   }
 
-  /// Appends each material type drawn in `class` on `layout` after the first `count`, and returns the new count.
+  /// Appends the batches drawn into the G-buffer on `layout`, swaying or not, after the first `count`, and returns the
+  /// new count.
+  const fn arrange_deferred(
+    batches: &mut [Self; Self::COMBINATIONS],
+    mut count: usize,
+    layout: StaticLayout,
+    is_swaying: bool,
+  ) -> usize {
+    let mut class: usize = 0;
+
+    while class < StaticClass::ALL.len() {
+      if StaticClass::ALL[class].is_deferred() {
+        count = Self::arrange_types(batches, count, layout, StaticClass::ALL[class], is_swaying);
+      }
+
+      class += 1;
+    }
+
+    count
+  }
+
+  /// Appends each material type drawn in `class` on `layout`, swaying or not, after the first `count`, and returns the
+  /// new count.
   const fn arrange_types(
     batches: &mut [Self; Self::COMBINATIONS],
     mut count: usize,
     layout: StaticLayout,
     class: StaticClass,
+    is_swaying: bool,
   ) -> usize {
     let mut material_type: usize = 0;
 
     while material_type < StaticMaterialType::ALL.len() {
-      if StaticMaterialType::ALL[material_type].is_drawn_in(layout, class) {
-        batches[count] = Self::of(layout, class, StaticMaterialType::ALL[material_type]);
+      let batch: Self = Self {
+        layout,
+        class,
+        material_type: StaticMaterialType::ALL[material_type],
+        is_swaying,
+      };
+
+      if batch.is_drawn() {
+        batches[count] = batch;
         count += 1;
       }
 
@@ -115,8 +157,7 @@ impl StaticBatch {
   }
 
   const fn take_arranged() -> [Self; Self::COUNT] {
-    let mut all: [Self; Self::COUNT] =
-      [Self::of(StaticLayout::Baked, StaticClass::Opaque, StaticMaterialType::Standard); Self::COUNT];
+    let mut all: [Self; Self::COUNT] = [Self::PADDING; Self::COUNT];
     let mut index: usize = 0;
 
     while index < Self::COUNT {
@@ -127,32 +168,52 @@ impl StaticBatch {
     all
   }
 
-  const fn index_all() -> [[[u8; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; StaticLayout::COUNT] {
-    let mut indices = [[[Self::UNLISTED; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; StaticLayout::COUNT];
+  const fn index_all() -> [[[[u8; 2]; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; StaticLayout::COUNT] {
+    let mut indices =
+      [[[[Self::UNLISTED; 2]; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; StaticLayout::COUNT];
     let mut index: usize = 0;
 
     while index < Self::ALL.len() {
       let batch: Self = Self::ALL[index];
 
-      indices[batch.layout.get_index()][batch.class.get_index()][batch.material_type.get_index()] = index as u8;
+      indices[batch.layout.get_index()][batch.class.get_index()][batch.material_type.get_index()]
+        [batch.is_swaying as usize] = index as u8;
       index += 1;
     }
 
     indices
   }
 
-  /// Returns the batch of `class` on `layout` with `material_type`'s shading, or with the standard shading where that
-  /// type is not drawn (`StaticMaterialType::is_drawn_in`).
+  /// Returns the batch of `class` on `layout` with `material_type`'s shading, or with the standard shading where
+  /// that type is not drawn (`StaticMaterialType::is_drawn_in`).
   ///
   /// For example, a terrain blender on a mesh that is not the level's own geometry shows its base without its layers.
   pub(crate) fn new(layout: StaticLayout, class: StaticClass, material_type: StaticMaterialType) -> Self {
-    if material_type.is_drawn_in(layout, class) {
-      return Self::of(layout, class, material_type);
+    let batch: Self = Self {
+      layout,
+      class,
+      material_type,
+      is_swaying: matches!(material_type, StaticMaterialType::Foliage),
+    };
+
+    if batch.is_drawn() {
+      return batch;
     }
 
     log::warn!("No {layout:?} {class:?} batch shades a {material_type:?} surface; it is drawn as a standard one");
 
-    Self::of(layout, class, StaticMaterialType::Standard)
+    Self {
+      material_type: StaticMaterialType::Standard,
+      is_swaying: false,
+      ..batch
+    }
+  }
+
+  /// Returns the batch as swaying when `is_swaying`, or unchanged where nothing of its kind sways.
+  pub(crate) fn with_sway(self, is_swaying: bool) -> Self {
+    let swayed: Self = Self { is_swaying, ..self };
+
+    if swayed.is_drawn() { swayed } else { self }
   }
 
   /// Returns the byte offset of a draw list's indirect arguments, by the list's index.
@@ -167,7 +228,8 @@ impl StaticBatch {
 
   /// Returns the batch's index in [`Self::ALL`], which is also its draw list's.
   pub(crate) fn get_index(self) -> u32 {
-    let index: u8 = Self::INDICES[self.layout.get_index()][self.class.get_index()][self.material_type.get_index()];
+    let index: u8 = Self::INDICES[self.layout.get_index()][self.class.get_index()][self.material_type.get_index()]
+      [usize::from(self.is_swaying)];
 
     assert!(
       index != Self::UNLISTED,

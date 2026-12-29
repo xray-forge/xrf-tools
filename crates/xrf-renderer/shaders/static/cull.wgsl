@@ -23,7 +23,7 @@ const VIEW_RECEIVED: u32 = 1u;
 const VIEW_FINEST: u32 = 2u;
 // Top-down map of the level's water, which keeps only water.
 const VIEW_WATER: u32 = 4u;
-// Movable rows only, drawn every frame over a kept cascade. Every other shadow view leaves them out, since a kept view
+// Movable rows only, drawn over a cascade's static layer. Every other shadow view leaves them out, since a kept view
 // is not told of transform updates.
 const VIEW_MOVABLE: u32 = 8u;
 
@@ -87,9 +87,12 @@ fn casts_into_view(sphere: vec4<f32>, far: vec4<f32>) -> bool {
   return true;
 }
 
-// Returns whether a `VIEW_RECEIVED` view with far plane `far` drops a caster at `sphere`. Only trees are dropped.
+// Returns whether a `VIEW_RECEIVED` view with far plane `far` drops a caster at `sphere`. Only swaying trees are
+// dropped: what stands still is kept over several frames, whatever layout stores it.
 fn is_tree_unreceived(slot: Slot, sphere: vec4<f32>, far: vec4<f32>) -> bool {
-  return slot.vertex_layout == TREE_LAYOUT && !casts_into_view(sphere, far);
+  let is_swaying: bool = slot.batch >= SWAYING_BATCH_START && slot.batch < SWAYING_BATCH_END;
+
+  return is_swaying && !casts_into_view(sphere, far);
 }
 
 // Returns a sphere's share of the screen as the engine weighs it, `r / d²`. An orthographic view gets a value above

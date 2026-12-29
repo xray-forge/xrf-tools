@@ -109,13 +109,13 @@ fn a_cascade_s_layer_outlasts_its_map_only_at_the_same_fit() {
   moved.version += 1;
 
   cascade.drawn_translucent = drawn;
-  cascade.note_drawn(CascadeDraw::Swaying, held, 1, at(1.0), (false, false));
+  cascade.note_drawn(CascadeDraw::Swaying, held, 1, at(1.0));
   assert_eq!(
     cascade.drawn_translucent, drawn,
     "its trees drawn again at the same fit"
   );
 
-  cascade.note_drawn(CascadeDraw::Static, moved, 1, at(1.0), (false, false));
+  cascade.note_drawn(CascadeDraw::Static, moved, 1, at(1.0));
   assert_eq!(cascade.drawn_translucent, None, "its map drawn at a new fit");
 
   cascade.drawn_translucent = drawn;

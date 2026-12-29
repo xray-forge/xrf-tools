@@ -15,8 +15,6 @@ pub(crate) struct ShadowCascadeView {
   pub cascade: SunCascade,
   pub view: ViewBinding,
   /// View of its dynamic casters over its whole map, at the fit that holds.
-  ///
-  /// The translucent ones always use it, and the opaque ones when the cascade's own view covers only a band.
   pub dynamic_view: ViewBinding,
   /// Fit version and scene contents when its map was last drawn; `None` before the first draw.
   pub drawn: Option<(u64, usize)>,
@@ -34,16 +32,12 @@ pub(crate) struct ShadowCascadeView {
   /// Whether its map holds opaque dynamic casters (movable objects) where they stood when drawn; it is drawn again once
   /// none lands in it, so none stays behind.
   pub has_drawn_moving: bool,
-  /// Whether its kept layer holds the static layer and trees its map was last drawn from, for frames that draw only its
-  /// dynamic casters.
-  pub is_kept: bool,
-  /// Movable changes of the scene and kinds of opaque dynamic casters at their last draw over its static or kept layer;
-  /// `None` when it drew none.
+  /// Movable changes of the scene and kinds of opaque dynamic casters at their last draw over its static layer; `None`
+  /// when it drew none.
   ///
-  /// They are drawn again over the kept layer once either changes.
+  /// They are drawn again over the static layer once either changes.
   pub drawn_dynamic: Option<(usize, Vec<DrawableKind>)>,
-  /// Views its trees were last drawn for, when they were drawn only near the camera's view: with a swaying cascade, or
-  /// into its kept layer.
+  /// Views its trees were last drawn for, when they were drawn only near the camera's view, as in a swaying cascade.
   pub received: Option<ReceivedViews>,
   /// Level time a sweep of the trees' sway started at and its next slice, while one runs.
   pub sway_sweep: Option<(LevelTime, u32)>,
@@ -52,7 +46,8 @@ pub(crate) struct ShadowCascadeView {
   pub static_layer: u32,
   pub drawn_static: Option<usize>,
   pub static_fit: SunCascade,
-  /// Static layer its map was last drawn over; `None` when the map was drawn whole.
+  /// Static layer its map was last drawn over, held unchanged for its dynamic casters to be drawn over it again; `None`
+  /// when the map was drawn whole.
   pub shown_static: Option<u32>,
   /// Next static layer, while it is drawn ahead, with the view of its bands.
   pub prefetch: Option<ShadowPrefetch>,
@@ -72,7 +67,6 @@ impl ShadowCascadeView {
       stray: CascadeStray::default(),
       turn: TimeSliceTurn::default(),
       has_drawn_moving: false,
-      is_kept: false,
       drawn_dynamic: None,
       received: None,
       sway_sweep: None,
@@ -86,22 +80,11 @@ impl ShadowCascadeView {
   }
 
   /// Records this frame's `draw` at `fit`, with the scene's `contents` and the sway's `time`.
-  ///
-  /// `has_moving` tells whether dynamic casters land in it, and `has_kept` whether kept layers exist.
-  pub(crate) fn note_drawn(
-    &mut self,
-    draw: CascadeDraw,
-    fit: SunCascade,
-    contents: usize,
-    time: LevelTime,
-    (has_moving, has_kept): (bool, bool),
-  ) {
+  pub(crate) fn note_drawn(&mut self, draw: CascadeDraw, fit: SunCascade, contents: usize, time: LevelTime) {
     self.drawn = Some((fit.version, contents));
 
-    // A kept layer's copy shows the trees as last drawn, so their interval runs on from that draw. A sweep's interval
-    // runs from its start, once its last slice is drawn.
     match draw {
-      CascadeDraw::Cached => {}
+      // A sweep's interval runs from its start, once its last slice is drawn.
       CascadeDraw::Banded(_, last) => {
         let started: LevelTime = self.sway_sweep.map_or(time, |(started, _)| started);
 
@@ -111,17 +94,10 @@ impl ShadowCascadeView {
           self.drawn_at = started;
         }
       }
-      _ => {
+      CascadeDraw::Full | CascadeDraw::Static | CascadeDraw::Swaying => {
         self.drawn_at = time;
         self.sway_sweep = None;
       }
-    }
-
-    // A kept layer's copy still shows the static layer under it, not one swapped in since.
-    match draw {
-      CascadeDraw::Cached => {}
-      CascadeDraw::Full => self.shown_static = None,
-      _ => self.shown_static = Some(self.static_layer),
     }
 
     if self.drawn_fit.version != fit.version {
@@ -130,14 +106,37 @@ impl ShadowCascadeView {
     }
 
     self.drawn_fit = fit;
-    self.has_drawn_moving = draw != CascadeDraw::Full && has_moving;
-    self.is_kept = draw != CascadeDraw::Full && has_kept && has_moving;
 
-    if draw == CascadeDraw::Static {
-      self.drawn_static = Some(contents);
-      self.static_fit = fit;
-      self.prefetch = None;
+    match draw {
+      CascadeDraw::Full => {
+        self.shown_static = None;
+        self.has_drawn_moving = false;
+        self.drawn_dynamic = None;
+      }
+      CascadeDraw::Static => {
+        self.drawn_static = Some(contents);
+        self.static_fit = fit;
+        self.prefetch = None;
+      }
+      CascadeDraw::Swaying | CascadeDraw::Banded(..) => {}
     }
+  }
+
+  /// Returns whether its map must be composed again beside `draw`, whose static layer it does not show yet.
+  pub(crate) fn is_composed_by(&self, draw: CascadeDraw) -> bool {
+    match draw {
+      CascadeDraw::Static => true,
+      CascadeDraw::Swaying => self.shown_static != Some(self.static_layer),
+      CascadeDraw::Full | CascadeDraw::Banded(..) => false,
+    }
+  }
+
+  /// Records that its map was composed: `static_layer` copied in, with the dynamic casters of `kinds` drawn over it as
+  /// the scene's movable changes (`contents`) had them.
+  pub(crate) fn note_composed(&mut self, static_layer: u32, contents: usize, kinds: Vec<DrawableKind>) {
+    self.shown_static = Some(static_layer);
+    self.has_drawn_moving = !kinds.is_empty();
+    self.drawn_dynamic = self.has_drawn_moving.then_some((contents, kinds));
   }
 
   /// Follows its fit's stray from `drawn_fit` once a frame and returns the frames its map still holds, when that is
@@ -170,14 +169,12 @@ impl ShadowCascadeView {
     self.forget_static(index);
   }
 
-  /// Forgets this frame's draw, for a frame that was not submitted, with its static layer, kept layer and dynamic
-  /// casters.
+  /// Forgets this frame's draw, for a frame that was not submitted, with its static layer and dynamic casters.
   pub(crate) fn abandon(&mut self) {
     self.drawn = None;
     self.drawn_translucent = None;
     self.drawn_static = None;
     self.shown_static = None;
-    self.is_kept = false;
     self.drawn_dynamic = None;
     self.received = None;
     self.sway_sweep = None;
@@ -195,7 +192,6 @@ impl ShadowCascadeView {
     self.drawn_static = None;
     self.shown_static = None;
     self.prefetch = None;
-    self.is_kept = false;
     self.drawn_dynamic = None;
     self.received = None;
     self.sway_sweep = None;

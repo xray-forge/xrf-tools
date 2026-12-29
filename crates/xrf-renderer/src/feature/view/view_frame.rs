@@ -24,7 +24,7 @@ pub(crate) struct ViewFrame {
   /// baked hemisphere's strength.
   pub switches: Vec4,
   pub shadow_settings: RenderShadowSettings,
-  /// Share of the sunlight blocked by tree leaves (`RenderFoliageSettings::get_shadow_strength`).
+  /// Share of the sunlight blocked by swaying trees (`RenderFoliageSettings::get_shadow_strength`).
   pub foliage_shadow_strength: f32,
   /// Whether static surfaces draw as wireframe, which also leaves out translucent surfaces and plants.
   pub is_wireframe: bool,

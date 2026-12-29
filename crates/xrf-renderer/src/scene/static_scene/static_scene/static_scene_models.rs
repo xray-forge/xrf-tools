@@ -100,7 +100,7 @@ impl StaticScene {
             vertex_count,
             surface,
             is_cut_out,
-            is_foliage: false,
+            is_swaying: false,
             first_density: 0,
           },
           &densities,

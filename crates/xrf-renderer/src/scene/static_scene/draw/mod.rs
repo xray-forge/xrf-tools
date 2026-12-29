@@ -3,6 +3,7 @@ pub(crate) mod static_batch;
 pub(crate) mod static_class;
 pub(crate) mod static_cull_scratch;
 pub(crate) mod static_impostor_pick;
+pub(crate) mod static_list_capacities;
 pub(crate) mod static_material_type;
 pub(crate) mod static_pick;
 pub(crate) mod static_region;

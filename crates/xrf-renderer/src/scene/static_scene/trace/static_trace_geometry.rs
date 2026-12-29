@@ -17,8 +17,8 @@ pub(crate) struct StaticTraceGeometry {
   pub surface: u32,
   /// Whether texels at or below the surface's alpha reference are holes for a ray.
   pub is_cut_out: bool,
-  /// Whether it is a swaying tree's leaves (`StaticMaterialType::Foliage`), which a sun ray may leave out.
-  pub is_foliage: bool,
+  /// Whether it is part of a swaying tree (`StaticBatch::is_swaying`), which a sun ray may leave out.
+  pub is_swaying: bool,
   /// Density word of its first triangle (`StaticTraceDensity`); zero when not cut out.
   pub first_density: u32,
 }
@@ -26,7 +26,7 @@ pub(crate) struct StaticTraceGeometry {
 impl StaticTraceGeometry {
   /// Returns the ray mask of its instances.
   pub(crate) const fn get_mask(&self) -> u8 {
-    if self.is_foliage {
+    if self.is_swaying {
       StaticTrace::FOLIAGE_MASK
     } else {
       StaticTrace::SOLID_MASK

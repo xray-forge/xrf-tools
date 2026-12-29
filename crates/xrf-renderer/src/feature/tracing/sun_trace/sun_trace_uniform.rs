@@ -19,12 +19,12 @@ pub(crate) struct SunTraceUniform {
   /// Offset of each pixel's noise this frame, each way.
   pub noise_x: f32,
   pub noise_y: f32,
-  /// Share of the sun the trees' leaves take.
+  /// Share of the sun the swaying trees take.
   pub foliage_strength: f32,
 }
 
 impl SunTraceUniform {
-  /// Creates the uniform for the view space direction `to_sun` and the noise's `frame`. The trees' leaves take
+  /// Creates the uniform for the view space direction `to_sun` and the noise's `frame`. The swaying trees take
   /// `foliage_strength` of the sun.
   pub(crate) fn new(to_sun: Vec4, frame: u32, foliage_strength: f32) -> Self {
     let [noise_x, noise_y] = NoiseTurn::get_r2(frame, NoiseTurn::FRAMES);
