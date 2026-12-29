@@ -1,9 +1,10 @@
-//! New game from a tree's definitions and spawn: the objects that the definitions place, the start built from them, and
-//! their ladders, custom data and supplies.
+//! New game from a tree's definitions and spawn: the objects and patrols that the definitions place, the start
+//! built from them, and their ladders, custom data and supplies.
 
 pub(crate) mod config;
 pub(crate) mod creature_definition;
 pub(crate) mod creature_kind;
+pub(crate) mod definition_levels;
 pub(crate) mod entity;
 pub(crate) mod game_creatures;
 pub(crate) mod game_custom_data;
@@ -17,6 +18,7 @@ pub(crate) mod game_start_characters;
 pub(crate) mod game_start_parts;
 pub(crate) mod game_supplies;
 pub(crate) mod new_game;
+pub(crate) mod patrol;
 pub(crate) mod placed_custom_data;
 pub(crate) mod placement;
 pub(crate) mod placement_parts;

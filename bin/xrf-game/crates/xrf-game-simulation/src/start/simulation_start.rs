@@ -1,7 +1,7 @@
 use xrf_collections::{BTreeMap, HashSet};
 use xrf_game_expression::{ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
-use xrf_game_graph::{GamePatrols, LevelId, WorldGraph};
+use xrf_game_graph::{GamePatrol, GamePatrols, LevelId, WorldGraph};
 use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
@@ -17,7 +17,7 @@ use crate::start::simulation_start_report::SimulationStartReport;
 ///
 /// Each is assigned to its smart terrain, with its drawn members at its spawn point. Ids follow X-Ray: a squad, its
 /// members, then the next squad. Draws use the game seed and the squad's id, so a seed always gives the same start. A
-/// missing spawn patrol places the squad at its smart terrain with an issue, where vanilla aborts.
+/// missing patrol places the squad at its smart terrain with an issue, where vanilla aborts.
 pub struct SimulationStart<'a> {
   pub config: &'a SimulationConfig,
   pub graph: &'a WorldGraph,
@@ -100,7 +100,7 @@ impl SimulationStart<'_> {
         Some(place) => place,
         None => {
           report.issues.push(format!(
-            "Squad [{section}] spawns at patrol '{name}', which the spawn lacks; it spawns at its smart terrain"
+            "Squad [{section}] spawns at patrol '{name}', which no level has; it spawns at its smart terrain"
           ));
           smart_place
         }
@@ -210,13 +210,14 @@ impl SimulationStart<'_> {
     })
   }
 
-  /// Returns the first point of patrol `name` (`patrol(name):point(0)`).
+  /// Returns the first point of patrol `name` (`patrol(name):point(0)`), at its level's nearest vertex.
   fn find_patrol_point(&self, name: &str) -> Option<SimulationPlace> {
-    let point = self.patrols.get(name)?.get_points().first()?;
+    let patrol: &GamePatrol = self.patrols.get(name)?;
+    let position: Vec3 = patrol.get_points().first()?.position;
 
     Some(SimulationPlace {
-      position: point.position,
-      game_vertex: point.game_vertex,
+      position,
+      game_vertex: self.graph.find_nearest_on_level(patrol.get_level(), position),
     })
   }
 

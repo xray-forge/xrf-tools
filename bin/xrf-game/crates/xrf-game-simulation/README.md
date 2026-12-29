@@ -61,8 +61,8 @@ visual, and for a stalker a trader row with a specific character. A `made` callb
 object takes an id; the game gives supplies there.
 
 Ids come from `ObjectRegistry::create` in order: a squad, its members, the next squad. Random draws use the game seed
-and squad id, so a seed always starts the same game. Unlike vanilla, a missing spawn patrol places the squad at its
-smart with an issue instead of aborting.
+and squad id, so a seed always starts the same game. Unlike vanilla, a missing patrol places the squad at its smart with
+an issue instead of aborting.
 
 Not implemented yet: member names, team and squad numbers, and smart population counts.
 

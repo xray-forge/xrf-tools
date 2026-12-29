@@ -2,7 +2,7 @@
 //! Opening the same configs and spawn from a tree gives the same game.
 
 use uuid::{Uuid, uuid};
-use xrf_game_graph::{GamePatrols, GraphLevel, WorldGraph};
+use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
@@ -131,11 +131,7 @@ pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
 
   GameSpawnStart {
     name: String::from(SPAWN),
-    spawn: GameSpawn {
-      guid,
-      graph,
-      patrols: GamePatrols::default(),
-    },
+    spawn: GameSpawn { guid, graph },
     placed: GamePlacements::default(),
     objects,
     player,

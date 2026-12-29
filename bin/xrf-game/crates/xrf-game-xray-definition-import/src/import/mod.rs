@@ -9,3 +9,4 @@ pub(crate) mod definition_text;
 pub(crate) mod object_section;
 pub(crate) mod object_sections;
 pub(crate) mod xray_definition_import;
+pub(crate) mod xray_spawn;

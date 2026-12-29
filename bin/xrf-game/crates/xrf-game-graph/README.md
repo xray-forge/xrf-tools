@@ -1,7 +1,8 @@
 # xrf-game-graph
 
 The world graph (X-Ray's `CGameGraph`) and the patrol paths. Both are built once at a new game and never change during
-it, so systems share one copy. Neither knows the file it came from: `xrf-game-xray-world-import` reads X-Ray's.
+it, so systems share one copy. Neither knows the file it came from: `xrf-game-xray-world-import` reads X-Ray's graph,
+and definitions give the patrols.
 
 ## World graph
 
@@ -9,8 +10,8 @@ The world graph is a few thousand vertices across all levels, joined by edges. O
 actor's level has its navigation mesh loaded.
 
 - `WorldGraphBuilder` takes levels, vertices and one-way edges from any source, and `build` checks them: levels that
-  share a name, a vertex on an unknown level or at no finite place, and an edge to an unknown vertex or of no
-  finite length are refused.
+  share a name, a vertex on an unknown level or at no finite place, and an edge to an unknown vertex or of no finite
+  length are refused.
 - `LevelId` names a level by its place in the order added, together with a hash of the level's name. A save holds the
   name, so levels may come in another order when it is read.
 - `GraphVertexId` names a vertex by its place in the order added. A save holds that number, and the graph's fingerprint
@@ -25,8 +26,9 @@ actor's level has its navigation mesh loaded.
 
 ## Patrols
 
-`GamePatrols` holds the patrol paths by name, such as story squad spawn points. A `GamePatrol` holds its points in order
-(position, graph vertex), and each point's weighted links to the points reachable from it.
+`GamePatrols` holds the patrol paths by name, such as story squad spawn points. A `GamePatrol` holds the level it lies
+on, its points in order, and each point's weighted links to the points reachable from it. A point has the name that
+scripts read its instructions from and the flags that pair it with points of another patrol, and nothing reads them yet.
 
 `GamePatrolBuilder` takes the points and links, and `GamePatrols::add` checks them: a name already taken, a link to or
 from a point the patrol lacks, a point at no finite place, and a weight that is negative or not finite are refused.

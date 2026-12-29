@@ -1,17 +1,19 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
+use xrf_game_graph::GamePatrols;
 use xrf_game_objects::{EntityName, ObjectRegistry, PlacementKey, Placements};
 use xrf_game_simulation::SimulationCreature;
 
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::placement_parts::PlacementParts;
 
-/// Objects that definitions place in the levels of a world graph, with their parts.
+/// Objects that definitions place in the levels of a world graph, with their parts, and the patrols there.
 #[derive(Debug, Default)]
 pub struct GamePlacements {
   pub placements: Placements,
   pub parts: PlacementParts,
-  /// Why placements are left out, a line for each level that the graph lacks and for each other one.
+  pub patrols: GamePatrols,
+  /// Why placements and patrols are left out, a line for each level that the graph lacks and for each other one.
   pub left_out: Vec<String>,
 }
 

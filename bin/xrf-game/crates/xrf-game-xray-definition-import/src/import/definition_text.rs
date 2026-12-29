@@ -1,3 +1,6 @@
+use std::borrow::Borrow;
+
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_definition::WrittenDefinition;
 use xrf_ltx::Ltx;
@@ -23,6 +26,21 @@ impl DefinitionText {
       definitions: 0,
       issues: Vec::new(),
     }
+  }
+
+  /// Creates the file `<directory>/<level>.ltx` of `definitions`, by the names they take.
+  pub(crate) fn of_level(
+    directory: &str,
+    level: &str,
+    definitions: &BTreeMap<impl Borrow<str>, WrittenDefinition>,
+  ) -> Self {
+    let mut text: Self = Self::new(format!("{directory}/{level}.ltx"));
+
+    for (name, definition) in definitions {
+      text.push(name.borrow(), definition);
+    }
+
+    text
   }
 
   pub(crate) fn is_empty(&self) -> bool {

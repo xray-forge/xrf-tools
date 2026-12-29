@@ -82,7 +82,7 @@ fn graph() -> WorldGraph {
 
 /// Places what `definitions` place, none of it left out.
 fn place(definitions: &GameDefinitions) -> GamePlacements {
-  let placed: GamePlacements = definitions.placements.place(&graph());
+  let placed: GamePlacements = definitions.place(&graph());
 
   assert!(placed.left_out.is_empty(), "{:?}", placed.left_out);
 
@@ -274,7 +274,6 @@ entity = medkit
 position = 0, 0, 0
 ",
   )
-  .placements
   .place(&graph());
 
   assert_eq!(

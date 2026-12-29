@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_graph::{GamePatrol, GamePatrolLink, GamePatrolPoint, LevelId};
+use xrf_game_graph::{GamePatrol, GamePatrolLink, GamePatrolPoint};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
@@ -18,7 +18,7 @@ use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 
-/// Goal source and game loop system that walks creatures along spawn patrols, one point at a time at their walking
+/// Goal source and game loop system that walks creatures along patrols, one point at a time at their walking
 /// speed (`CPatrolPathManager`).
 ///
 /// A creature starts at the nearest point. At each point it reaches it draws the next link by weight, never straight
@@ -175,7 +175,6 @@ impl PatrolRoutes {
     let PatrolCommandContext {
       config,
       patrols,
-      graph,
       stores,
       objects,
       player,
@@ -203,7 +202,6 @@ impl PatrolRoutes {
       PatrolCommandContext {
         config,
         patrols,
-        graph,
         stores: &mut *stores,
         objects,
         player,
@@ -306,28 +304,19 @@ impl PatrolRoutes {
     id: ObjectId,
     patrol: &str,
   ) -> Result<(&'a GamePatrol, &'a ObjectRecord), PatrolError> {
-    let PatrolCommandContext {
-      patrols,
-      graph,
-      objects,
-      ..
-    } = *context;
+    let PatrolCommandContext { patrols, objects, .. } = *context;
     let object: u64 = id.get_raw();
     let game_patrol: &GamePatrol = patrols.get(patrol).ok_or_else(|| PatrolError::PatrolNotFound {
       patrol: String::from(patrol),
     })?;
-    let first: &GamePatrolPoint = game_patrol
-      .get_points()
-      .first()
-      .ok_or_else(|| PatrolError::PatrolEmpty {
-        patrol: String::from(patrol),
-      })?;
-    let level: Option<LevelId> = first
-      .game_vertex
-      .and_then(|vertex| graph.get_vertex(vertex))
-      .map(|vertex| vertex.level);
 
-    if level.is_none() || level != objects.get_level(id) {
+    if game_patrol.get_points().is_empty() {
+      return Err(PatrolError::PatrolEmpty {
+        patrol: String::from(patrol),
+      });
+    }
+
+    if objects.get_level(id) != Some(game_patrol.get_level()) {
       return Err(PatrolError::OtherLevel {
         object,
         patrol: String::from(patrol),

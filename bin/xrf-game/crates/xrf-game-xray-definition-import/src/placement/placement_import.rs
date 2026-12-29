@@ -1,13 +1,11 @@
-use xray_chunk::ChunkReader;
 use xray_spawn::{
-  AlifeClass, AlifeObject, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectTraderAbstract, Shape, SpawnFile,
+  AlifeClass, AlifeObject, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectTraderAbstract, Shape,
   SpawnPlacedObject, SpawnPlacedObjects,
 };
 use xrf_collections::{BTreeMap, HashMap};
-use xrf_error::XrfResult;
 use xrf_game_alife::AlifeSwitching;
 use xrf_game_definition::{DefinitionChoice, DefinitionPart, DefinitionWriter, WrittenDefinition};
-use xrf_game_objects::{EntityName, ObjectTrader, ObjectVisual, PlacementKey};
+use xrf_game_objects::{ObjectTrader, ObjectVisual, PlacementKey};
 use xrf_game_simulation::SimulationCreature;
 use xrf_game_state::PlacementDefinition;
 use xrf_ltx::Section;
@@ -19,6 +17,7 @@ use crate::entity::entity_sections::EntitySections;
 use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::import::xray_spawn::XraySpawn;
 use crate::placement::custom_data_import::CustomDataImport;
 use crate::placement::placed_item_import::PlacedItemImport;
 use crate::placement::volume_import::VolumeImport;
@@ -39,27 +38,15 @@ impl PlacementImport {
   /// Bit of `eTraderFlagInfiniteAmmo`, which keeps the ammo of whoever carries it from running out.
   const INFINITE_AMMO_FLAG: u32 = 1;
 
-  /// Reads the placed objects of the spawn file `bytes`.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the file's chunks do not read.
-  pub(crate) fn read_spawn(bytes: Vec<u8>) -> XrfResult<SpawnPlacedObjects> {
-    SpawnFile::read_objects_from_chunks(&ChunkReader::from_vec(bytes)?.read_children()?)
-  }
-
-  /// Reads each object of `placed` whose section is one of `entities` into the file of its level. An object left out is
+  /// Reads each object of `spawn` whose section is one of `entities` into the file of its level. An object left out is
   /// noted, and so is what a placement cannot say.
   pub(crate) fn read_all(
-    placed: SpawnPlacedObjects,
+    spawn: &XraySpawn,
     entities: &EntitySections<'_>,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> Vec<DefinitionText> {
-    let levels: HashMap<u8, String> = placed
-      .levels
-      .into_iter()
-      .map(|level| (level.id, String::from(EntityName::new(&level.name).as_str())))
-      .collect();
+    let placed: &SpawnPlacedObjects = &spawn.objects;
+    let levels: HashMap<u8, String> = spawn.list_level_names();
     let mut files: BTreeMap<&str, BTreeMap<PlacementKey, WrittenDefinition>> = BTreeMap::new();
 
     for skipped in &placed.skipped {
@@ -92,15 +79,7 @@ impl PlacementImport {
 
     files
       .into_iter()
-      .map(|(level, placements)| {
-        let mut text: DefinitionText = DefinitionText::new(format!("{}/{level}.ltx", Self::DIRECTORY));
-
-        for (key, placement) in &placements {
-          text.push(key.as_str(), placement);
-        }
-
-        text
-      })
+      .map(|(level, placements)| DefinitionText::of_level(Self::DIRECTORY, level, &placements))
       .collect()
   }
 

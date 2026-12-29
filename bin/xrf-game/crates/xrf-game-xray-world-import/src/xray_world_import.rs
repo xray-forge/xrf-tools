@@ -1,15 +1,9 @@
 use xray_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xray_level::{LevelAiFile, LevelAiGrid, LevelAiNode, LevelAiNodes};
-use xray_spawn::{
-  GameVertexId, Patrol, PatrolLink, PatrolPoint, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnPatrolsChunk,
-  U32Bytes,
-};
+use xray_spawn::{SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, U32Bytes};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_graph::{
-  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphVertex, GraphVertexId, LevelId,
-  WorldGraph, WorldGraphBuilder,
-};
+use xrf_game_graph::{GraphEdge, GraphVertex, GraphVertexId, LevelId, WorldGraph, WorldGraphBuilder};
 use xrf_game_state::GameSpawn;
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_navigation_mesh::{WalkableCell, WalkableHeightfield};
@@ -22,11 +16,11 @@ impl XrayWorldImport {
   /// when the same map gives other cells.
   pub const AI_MAP_REVISION: u32 = 1;
 
-  /// Reads the world graph and the patrols of a spawn file. Its objects are imported once, as definitions.
+  /// Reads the world graph of a spawn file. Its objects and patrols are imported once, as definitions.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file's chunks do not read, or its graph or patrols contradict themselves.
+  /// Returns an error when the file's chunks do not read, or its graph contradicts itself.
   pub fn read_spawn(bytes: Vec<u8>) -> XrfResult<GameSpawn> {
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
 
@@ -35,9 +29,6 @@ impl XrayWorldImport {
         .read_xr::<SpawnHeaderChunk>()?
         .guid,
       graph: Self::create_graph(&SpawnFile::read_graphs_from_chunks(&chunks)?)?,
-      patrols: Self::create_patrols(
-        &ChunkReader::find_required_by_id(&chunks, SpawnPatrolsChunk::CHUNK_ID)?.read_xr::<SpawnPatrolsChunk>()?,
-      )?,
     })
   }
 
@@ -148,43 +139,5 @@ impl XrayWorldImport {
     }
 
     builder.build()
-  }
-
-  /// Creates the patrols of a spawn's patrols chunk.
-  pub(crate) fn create_patrols(chunk: &SpawnPatrolsChunk) -> XrfResult<GamePatrols> {
-    let mut patrols: GamePatrols = GamePatrols::default();
-
-    for Patrol { name, points, links } in &chunk.patrols {
-      let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
-
-      for point in points {
-        patrol.add_point(Self::create_patrol_point(point));
-      }
-
-      for PatrolLink { index, links } in links {
-        for (to, weight) in links {
-          patrol.add_link(
-            *index,
-            GamePatrolLink {
-              to: *to,
-              weight: *weight,
-            },
-          );
-        }
-      }
-
-      patrols.add(name.clone(), patrol)?;
-    }
-
-    Ok(patrols)
-  }
-
-  fn create_patrol_point(point: &PatrolPoint) -> GamePatrolPoint {
-    GamePatrolPoint {
-      name: point.name.clone(),
-      position: Vec3::from(&point.position),
-      game_vertex: (point.game_vertex_id != GameVertexId::NONE)
-        .then(|| GraphVertexId::of_index(point.game_vertex_id.0)),
-    }
   }
 }

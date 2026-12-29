@@ -38,7 +38,7 @@ impl GameSpawnStart {
     configs: &dyn ConfigSource,
   ) -> XrfResult<Self> {
     let started: Instant = Instant::now();
-    let placed: GamePlacements = definitions.placements.place(&spawn.graph);
+    let placed: GamePlacements = definitions.place(&spawn.graph);
 
     for line in &placed.left_out {
       log::warn!("Spawn '{name}': {line}");
@@ -58,11 +58,12 @@ impl GameSpawnStart {
       })?;
 
     log::info!(
-      "Spawn '{name}' places {} objects, {} on the actor's level '{}', on a graph of {} vertices and {} edges, \
+      "Spawn '{name}' places {} objects, {} on the actor's level '{}', and {} patrols, on a graph of {} vertices and {} edges, \
        created in {created:.1?}",
       objects.get_records().len(),
       objects.count_on_level(level.id),
       level.name,
+      placed.patrols.len(),
       spawn.graph.len(),
       spawn.graph.count_edges()
     );

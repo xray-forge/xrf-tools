@@ -49,7 +49,7 @@ pub struct GameStart {
   pub(crate) player: ObjectId,
   /// Game graph of the spawn, shared with the level loader and the game's static data.
   pub graph: Arc<WorldGraph>,
-  /// Patrol paths of the spawn.
+  /// Patrol paths of the levels.
   pub(crate) patrols: GamePatrols,
   /// A-Life settings from `[alife]`.
   pub(crate) alife: AlifeSettings,
@@ -128,8 +128,14 @@ impl GameStart {
     let GameStartParts {
       spawn:
         GameSpawnStart {
-          spawn: GameSpawn { graph, patrols, .. },
-          placed: GamePlacements { placements, parts, .. },
+          spawn: GameSpawn { graph, .. },
+          placed:
+            GamePlacements {
+              placements,
+              parts,
+              patrols,
+              ..
+            },
           mut objects,
           player,
           level,

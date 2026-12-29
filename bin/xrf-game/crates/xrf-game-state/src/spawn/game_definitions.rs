@@ -10,6 +10,7 @@ use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionType};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
 use xrf_game_expression::Condition;
 use xrf_game_facts::{FactDefinition, FactDefinitions};
+use xrf_game_graph::WorldGraph;
 use xrf_game_health::{ArmorDefinition, ArmorDefinitions, CreatureHealthDefinition, HitImmunities};
 use xrf_game_inventory::{CreatureInventoryDefinition, ItemDefinition, ItemDefinitions, LoadoutDefinition};
 use xrf_game_navigation::CreatureLocomotionDefinition;
@@ -26,8 +27,11 @@ use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_creatures::GameCreatures;
+use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::new_game::new_game_definition::NewGameDefinition;
 use crate::spawn::new_game::new_game_definitions::NewGameDefinitions;
+use crate::spawn::patrol::patrol_definition::PatrolDefinition;
+use crate::spawn::patrol::patrol_definitions::PatrolDefinitions;
 use crate::spawn::placement::placement_definition::PlacementDefinition;
 use crate::spawn::placement::placement_definitions::PlacementDefinitions;
 
@@ -47,6 +51,7 @@ pub struct GameDefinitions {
   pub rules: Arc<RuleDefinitions>,
   pub new_games: NewGameDefinitions,
   pub placements: PlacementDefinitions,
+  pub patrols: PatrolDefinitions,
 }
 
 impl GameDefinitions {
@@ -84,6 +89,7 @@ impl GameDefinitions {
     let new_games: NewGameDefinitions = NewGameDefinitions::read(loader, &creatures.types, &facts);
     let placements: PlacementDefinitions =
       PlacementDefinitions::read(loader, &entities, &items, &weapons, &creatures.types);
+    let patrols: PatrolDefinitions = PatrolDefinitions::read(loader);
 
     state_machines.check_started(loader, &rules);
     EventChecks {
@@ -113,7 +119,18 @@ impl GameDefinitions {
       rules: Arc::new(rules),
       new_games,
       placements,
+      patrols,
     }
+  }
+
+  /// Places the objects and the patrols in the levels of `graph`, with a line for each level of theirs that it lacks.
+  pub fn place(&self, graph: &WorldGraph) -> GamePlacements {
+    let mut placed: GamePlacements = GamePlacements::default();
+
+    self.placements.place(graph, &mut placed);
+    self.patrols.place(graph, &mut placed);
+
+    placed
   }
 
   /// Returns a line for each volume that a rule or a state machine names and that is not among `known`, the lowercase
@@ -213,6 +230,7 @@ impl GameDefinitions {
       .with::<RuleDefinition>()
       .with::<NewGameDefinition>()
       .with::<PlacementDefinition>()
+      .with::<PatrolDefinition>()
   }
 
   /// Warns of a firearm without a weapon, of ammo without rounds and of worn armour without protection, and of an

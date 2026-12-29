@@ -3,10 +3,7 @@ use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use xrf_collections::{BTreeMap, HashMap};
-use xrf_game_graph::{
-  GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphVertex, GraphVertexId, LevelId, WorldGraph,
-  WorldGraphBuilder,
-};
+use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
@@ -49,34 +46,16 @@ pub(crate) static LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(0, "n
 /// Level of the patrol `far`.
 pub(crate) static OTHER_LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(1, "far"));
 
-/// Creates a graph of one vertex on [`LEVEL`] and one on [`OTHER_LEVEL`].
-pub(crate) fn graph() -> WorldGraph {
-  let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
-
-  for name in ["near", "far"] {
-    let level: LevelId = builder.add_level(name, &format!("level_{name}"));
-
-    builder.add_vertex(GraphVertex {
-      level,
-      level_point: Vec3::ZERO,
-      game_point: Vec3::ZERO,
-      kind: [0; 4],
-    });
-  }
-
-  builder.build().expect("the test graph builds")
-}
-
-/// Adds patrol `name` of points at `positions` on graph vertex `game_vertex`, linked by the `(from, to)` pairs of
+/// Adds patrol `name` of points at `positions` on `level`, linked by the `(from, to)` pairs of
 /// `links`, each weighing 1.
-fn add_patrol(patrols: &mut GamePatrols, name: &str, positions: &[Vec3], game_vertex: u32, links: &[(u32, u32)]) {
-  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
+fn add_patrol(patrols: &mut GamePatrols, name: &str, positions: &[Vec3], level: LevelId, links: &[(u32, u32)]) {
+  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::new(level);
 
-  for (index, position) in positions.iter().enumerate() {
+  for position in positions {
     patrol.add_point(GamePatrolPoint {
-      name: format!("wp{index:02}"),
       position: *position,
-      game_vertex: Some(GraphVertexId::of_index(game_vertex)),
+      name: None,
+      flags: 0,
     });
   }
 
@@ -108,26 +87,26 @@ pub(crate) fn patrols() -> GamePatrols {
       Vec3::new(10.0, 2.0, 10.0),
       Vec3::new(0.0, 0.0, 10.0),
     ],
-    0,
+    *LEVEL,
     &[(0, 1), (1, 2), (2, 3), (3, 0)],
   );
   add_patrol(
     &mut patrols,
     "fork",
     &[origin, Vec3::new(10.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 10.0)],
-    0,
+    *LEVEL,
     &[(0, 1), (0, 2), (1, 0), (2, 0)],
   );
   add_patrol(
     &mut patrols,
     "line",
     &[origin, Vec3::new(10.0, 0.0, 0.0), Vec3::new(20.0, 0.0, 0.0)],
-    0,
+    *LEVEL,
     &[(0, 1), (1, 0), (1, 2), (2, 1)],
   );
-  add_patrol(&mut patrols, "lone", &[Vec3::new(5.0, 0.0, 0.0)], 0, &[]);
-  add_patrol(&mut patrols, "empty", &[], 0, &[]);
-  add_patrol(&mut patrols, "far", &[origin], 1, &[]);
+  add_patrol(&mut patrols, "lone", &[Vec3::new(5.0, 0.0, 0.0)], *LEVEL, &[]);
+  add_patrol(&mut patrols, "empty", &[], *LEVEL, &[]);
+  add_patrol(&mut patrols, "far", &[origin], *OTHER_LEVEL, &[]);
 
   patrols
 }
@@ -257,7 +236,6 @@ pub(crate) struct World {
   pub(crate) time: LoopTime,
   pub(crate) config: NavigationConfig,
   pub(crate) patrols: GamePatrols,
-  pub(crate) graph: WorldGraph,
   pub(crate) mesh: NavigationMesh,
   pub(crate) stores: NavigationStores,
   /// Velocity of each creature at its last step.
@@ -285,7 +263,6 @@ impl World {
       time: LoopTime::new(Duration::from_millis(10)),
       config: config(),
       patrols: patrols(),
-      graph: graph(),
       mesh: create_ground(),
       stores: NavigationStores::default(),
       velocities: HashMap::default(),
@@ -307,7 +284,6 @@ impl World {
       PatrolCommandContext {
         config: &self.config,
         patrols: &self.patrols,
-        graph: &self.graph,
         stores: &mut self.stores,
         objects: &self.objects,
         player: self.player,

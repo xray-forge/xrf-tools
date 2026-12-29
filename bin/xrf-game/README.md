@@ -200,7 +200,7 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 | `creature_locomotion`                                        | How a creature moves                                               | [xrf-game-navigation](crates/xrf-game-navigation/README.md) |
 | `armor`                                                      | The protection of an outfit or helmet                              | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `new_game`                                                   | A way to start a [new game](#a-new-game)                           | [xrf-game-state](crates/xrf-game-state/README.md)           |
-| `entity`, `placement`                                        | What an object is; an object placed in a level                     | [xrf-game-state](crates/xrf-game-state/README.md)           |
+| `entity`, `placement`, `patrol`                              | What an object is; an object placed in a level; a path in one      | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds          | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
 
 `xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs and spawn
@@ -316,7 +316,7 @@ Common commands; `help` lists all of them:
 | `logic stats [text]`                         | Show how often rules and state machines were triggered, evaluated and fired.      |
 | `facts test <condition>`                     | Show whether a condition holds, with the value of each part of it.                |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                          |
-| `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it.         |
+| `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a patrol; without a patrol, stop it.               |
 | `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.            |
 | `knockdown <id> [forward] [up]`              | Knock a creature or the player down, in m/s; it gets up again.                    |
 | `stagger <id>`                               | Have a creature stagger as if hits wore it down.                                  |

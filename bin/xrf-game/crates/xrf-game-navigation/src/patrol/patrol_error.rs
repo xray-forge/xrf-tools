@@ -38,7 +38,7 @@ pub enum PatrolError {
     object: u64,
     entity: EntityName,
   },
-  /// No spawn patrol has the name.
+  /// No patrol has the name.
   PatrolNotFound {
     patrol: String,
   },

@@ -104,9 +104,9 @@ impl GameConfigsValidator {
     Self::judge(Self::DEFINITIONS_CHECK, definitions.elapsed, findings)
   }
 
-  /// Reports the volumes that rules and state machines name and no placement has, the placements of `definitions` on a
-  /// level that a spawn lacks, and why a new game cannot start there. `configs` are `None` when they do not resolve,
-  /// and then no game does. The check is skipped, with a warning, for a tree that has no spawn.
+  /// Reports the volumes that rules and state machines name and no placement has, the placements and patrols of
+  /// `definitions` on a level that a spawn lacks, and why a new game cannot start there. `configs` are `None` when they
+  /// do not resolve, and then no game does. The check is skipped, with a warning, for a tree that has no spawn.
   ///
   /// The placements are of one world. So a spawn that no new game starts in is only warned of when it is of another.
   fn report_volumes(
@@ -145,7 +145,8 @@ impl GameConfigsValidator {
             placements,
             parts,
             left_out,
-          } = definitions.placements.place(&spawn.graph);
+            ..
+          } = definitions.place(&spawn.graph);
           let volumes: SpawnVolumes = SpawnVolumes::of_placements(&placements, &parts.volumes);
 
           if let Some(configs) = configs

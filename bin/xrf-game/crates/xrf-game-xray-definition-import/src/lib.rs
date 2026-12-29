@@ -8,6 +8,7 @@ pub(crate) mod entity;
 pub(crate) mod fact;
 pub(crate) mod import;
 pub(crate) mod item;
+pub(crate) mod patrol;
 pub(crate) mod placement;
 pub(crate) mod weapon;
 

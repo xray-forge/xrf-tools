@@ -288,7 +288,6 @@ impl GameState {
         let context: PatrolCommandContext<'_> = PatrolCommandContext {
           config: &self.static_data.navigation,
           patrols: &self.static_data.patrols,
-          graph: &self.static_data.graph,
           stores: &mut self.world.stores.navigation,
           objects: &self.world.objects,
           player: self.world.player,

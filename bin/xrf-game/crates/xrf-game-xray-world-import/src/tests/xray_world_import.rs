@@ -1,9 +1,9 @@
 use uuid::Uuid;
 use xray_spawn::{
   GameVertexId, GraphEdge as SpawnGraphEdge, GraphHeader, GraphLevel as SpawnGraphLevel,
-  GraphVertex as SpawnGraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk, SpawnPatrolsChunk, U32Bytes,
+  GraphVertex as SpawnGraphVertex, SpawnGraphsChunk, U32Bytes,
 };
-use xrf_game_graph::{GamePatrol, GamePatrolLink, GraphEdge, GraphVertexId, WorldGraph};
+use xrf_game_graph::{GraphEdge, GraphVertexId, WorldGraph};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 
@@ -55,30 +55,6 @@ fn graphs() -> SpawnGraphsChunk {
 
   graphs.derive_layout().expect("the test graph lays out");
   graphs
-}
-
-fn point(name: &str, x: f32) -> PatrolPoint {
-  PatrolPoint {
-    name: String::from(name),
-    position: Vector3d::new(x, 2.0, 3.0),
-    flags: 0,
-    level_vertex_id: 40,
-    game_vertex_id: GameVertexId(7),
-  }
-}
-
-fn import_patrol(points: Vec<PatrolPoint>, links: Vec<PatrolLink>) -> GamePatrol {
-  XrayWorldImport::create_patrols(&SpawnPatrolsChunk {
-    patrols: vec![Patrol {
-      name: String::from("walk"),
-      points,
-      links,
-    }],
-  })
-  .expect("the patrols read")
-  .get("walk")
-  .expect("the patrol by its name")
-  .clone()
 }
 
 #[test]
@@ -141,48 +117,4 @@ fn refuses_levels_that_share_an_id_and_a_vertex_on_no_level() {
   let error: String = XrayWorldImport::create_graph(&stray).expect_err("refused").to_string();
 
   assert!(error.contains("Game vertex 1 lies on level 9"), "{error}");
-}
-
-#[test]
-fn keeps_a_patrols_points_in_order_and_each_points_weighted_links() {
-  let patrol: GamePatrol = import_patrol(
-    vec![point("wp00", 1.0), point("wp01", 5.0), point("wp02", 9.0)],
-    vec![
-      PatrolLink {
-        index: 0,
-        links: vec![(1, 1.0), (2, 0.5)],
-      },
-      PatrolLink {
-        index: 2,
-        links: vec![(0, 1.0)],
-      },
-    ],
-  );
-
-  assert_eq!(patrol.get_points().len(), 3);
-  assert_eq!(patrol.get_points()[1].name, "wp01");
-  assert_eq!(patrol.get_points()[1].position, Vec3::new(5.0, 2.0, 3.0));
-  assert_eq!(patrol.get_points()[1].game_vertex, Some(GraphVertexId::of_index(7)));
-  assert_eq!(
-    patrol.get_links(0),
-    [
-      GamePatrolLink { to: 1, weight: 1.0 },
-      GamePatrolLink { to: 2, weight: 0.5 }
-    ]
-  );
-  assert!(patrol.get_links(1).is_empty(), "a dead end");
-  assert_eq!(patrol.get_links(2), [GamePatrolLink { to: 0, weight: 1.0 }]);
-}
-
-#[test]
-fn names_no_vertex_for_a_point_off_the_graph() {
-  let patrol: GamePatrol = import_patrol(
-    vec![PatrolPoint {
-      game_vertex_id: GameVertexId::NONE,
-      ..point("wp00", 1.0)
-    }],
-    Vec::new(),
-  );
-
-  assert_eq!(patrol.get_points()[0].game_vertex, None);
 }

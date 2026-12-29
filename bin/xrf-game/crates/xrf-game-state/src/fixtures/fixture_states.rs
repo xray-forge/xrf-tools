@@ -502,18 +502,14 @@ pub fn follow_patrol() -> PatrolCommand {
 /// living creature walking at 1.1 m/s, and stalker 1 is online.
 pub fn patrol_state() -> GameState {
   let mut state: GameState = state();
-  let point = |name: &str, x: f32, z: f32| GamePatrolPoint {
-    name: String::from(name),
+  let point = |x: f32, z: f32| GamePatrolPoint {
     position: Vec3::new(x, 0.0, z),
-    game_vertex: Some(GraphVertexId::of_index(0)),
+    name: None,
+    flags: 0,
   };
-  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
+  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::new(LevelId::new(0, "shore"));
 
-  for point in [
-    point("wp00", 2.0, 20.0),
-    point("wp01", 2.0, 26.0),
-    point("wp02", -3.0, 24.0),
-  ] {
+  for point in [point(2.0, 20.0), point(2.0, 26.0), point(-3.0, 24.0)] {
     patrol.add_point(point);
   }
 

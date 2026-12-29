@@ -3,7 +3,7 @@
 use uuid::Uuid;
 use xrf_error::XrfResult;
 use xrf_game_alife::{AlifePart, AlifeScheduleRule, AlifeSwitching};
-use xrf_game_graph::{GamePatrols, LevelId};
+use xrf_game_graph::LevelId;
 use xrf_game_objects::{
   EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectScheduleKind, ObjectSwitching,
   ObjectTrader, ObjectVisual, Placement, PlacementKey, Placements,
@@ -76,7 +76,6 @@ fn start(placements: &[(&str, &str)], system: &str) -> XrfResult<GameSpawnStart>
   let spawn: GameSpawn = GameSpawn {
     guid: Uuid::nil(),
     graph: graph_named("zaton", "jupiter"),
-    patrols: GamePatrols::default(),
   };
 
   GameSpawnStart::of_spawn("camp", spawn, &definitions, &TextConfigSource::new(system, &[]))

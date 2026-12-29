@@ -58,8 +58,8 @@ music - shows the current music track and its position, or the wait for the next
 noclip - switches between walking and flying through everything
 panel [name] [on|off] - lists the developer panels. With a name, opens or closes that panel; switches by default
 patrol - lists its commands: list, walk
-  patrol list [count] - lists the spawn patrols of the actor's level and their points, nearest first: 50 by default and at most 200
-  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
+  patrol list [count] - lists the patrols of the actor's level and their points, nearest first: 50 by default and at most 200
+  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
 pause [on|off] - pauses the game's ticks or resumes them; switches by default, as Escape and Pause do. Drawing goes on while paused, and a running step stops where it is
 preload <level> - loads another level of the game graph while the game goes on, and keeps it beside the current one. It replaces the level preloaded before
 quit - quits the game
@@ -324,14 +324,14 @@ switch: on, off
 
 > help patrol
 patrol - lists its commands: list, walk
-  patrol list [count] - lists the spawn patrols of the actor's level and their points, nearest first: 50 by default and at most 200
-  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
+  patrol list [count] - lists the patrols of the actor's level and their points, nearest first: 50 by default and at most 200
+  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
 
 > help patrol list
-patrol list [count] - lists the spawn patrols of the actor's level and their points, nearest first: 50 by default and at most 200
+patrol list [count] - lists the patrols of the actor's level and their points, nearest first: 50 by default and at most 200
 
 > help patrol walk
-patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
+patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
 route: stop, continue
 
 > help pause

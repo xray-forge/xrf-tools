@@ -8,7 +8,7 @@ use crate::patrol::patrol_route_type::PatrolRouteType;
 /// Place of a creature on the patrol it follows (`CPatrolPathManager`).
 #[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct PatrolRoute {
-  /// Name of the spawn patrol.
+  /// Name of the patrol.
   pub patrol: Arc<str>,
   /// Index of the point walked to.
   pub point: u32,

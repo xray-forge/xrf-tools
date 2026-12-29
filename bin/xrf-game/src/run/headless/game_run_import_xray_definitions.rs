@@ -46,15 +46,18 @@ impl GameRunImportXrayDefinitions {
     let mut output: StdoutLock<'_> = io::stdout().lock();
 
     if spawn.is_none() {
-      writeln!(output, "The tree has no spawn, so no object is placed")?;
+      writeln!(
+        output,
+        "The tree has no spawn, so no object is placed and no patrol laid"
+      )?;
     }
 
     Self::write_report(&import, directory, &mut output)?;
 
-    for other in import.list_other_placements(directory)? {
+    for other in import.list_other_level_files(directory)? {
       writeln!(
         output,
-        "Left {} as it was, whose objects are placed too",
+        "Left {} as it was, which the game reads too",
         directory.join(other).display()
       )?;
     }

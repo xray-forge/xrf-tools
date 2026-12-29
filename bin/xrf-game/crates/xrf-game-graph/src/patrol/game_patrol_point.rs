@@ -1,12 +1,13 @@
 use xrf_math::glam::Vec3;
 
-use crate::graph::graph_vertex_id::GraphVertexId;
-
-/// Point of a patrol: level position and graph vertex.
+/// Point of a patrol.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GamePatrolPoint {
-  pub name: String,
+  /// Position in the patrol's level.
   pub position: Vec3,
-  /// Vertex of the world graph, or `None` for a point off the graph.
-  pub game_vertex: Option<GraphVertexId>,
+  /// Name that scripts read what to do there from, such as `wp00|a=guard`; `None` for one that only numbers it.
+  pub name: Option<String>,
+  /// Bits that pair the point with points of another patrol, such as those to look at from here
+  /// (`CPatrolPoint::flags`).
+  pub flags: u32,
 }

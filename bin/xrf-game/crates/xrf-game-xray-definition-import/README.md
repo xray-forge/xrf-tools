@@ -168,7 +168,7 @@ names. It says only what its entity does not:
 - its custom data as a list of lines, without comments.
 
 The spawn's graph vertices, level vertices and numeric ids are not imported, as the game finds the ground and the vertex
-by position. Neither are its graph and patrols, which the game reads from the spawn file.
+by position. Neither is its graph, which the game reads from the spawn file.
 
 Noted and left out: an object on no level, without an entity, held by another, that does not read, with a value that the
 game refuses, or with a name that another has or that is a part of a placement; custom data with a quote or that does
@@ -186,6 +186,22 @@ An object of a spawn never reads the custom data file of its section, so one wit
 
 The definitions place one world. An import of another spawn leaves the files of levels it does not write, and says so,
 since they may be written by hand.
+
+## Patrols
+
+Every patrol path of the spawn gives a `[patrol.<level>.<name>]` in `patrols/<level>.ltx`:
+
+- each point's position, and its links by the numbers of the points, counted from 1. Weights are written only for a
+  point whose links are not all alike;
+- a point's name where it does more than number it, as `wp00|a=guard`, and its flags as the numbers of the bits set.
+
+The level is the one of the points that stand on the ground. A spawn does not say on which level a patrol lies that has
+none, such as the path of a helicopter. It goes to the level of every other patrol whose name starts with the same word,
+as `zat_`, with a note, and is left out when there is no such level.
+
+Noted and left out: a patrol with points on two levels, with a weight below 0, or with a name that another has; a link
+that leads to its own point. A name that a definition spells otherwise is noted, since squads and scripts find a patrol
+by it.
 
 ## Info portions
 

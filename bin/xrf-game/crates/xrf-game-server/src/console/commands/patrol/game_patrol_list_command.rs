@@ -15,14 +15,14 @@ pub(crate) struct GamePatrolListArguments {
   pub(crate) count: Option<usize>,
 }
 
-/// `patrol list [count]`: lists the spawn patrols of the actor's level with their points, nearest first. Development
+/// `patrol list [count]`: lists the patrols of the actor's level with their points, nearest first. Development
 /// runs only.
 pub(crate) struct GamePatrolListCommand;
 
 impl CommandDeclaration for GamePatrolListCommand {
   const NAME: &'static str = "list";
   const GROUP: Option<&'static str> = Some(GamePatrolCommands::PATROL);
-  const ABOUT: &'static str = "lists the spawn patrols of the actor's level and their points, nearest first: 50 by \
+  const ABOUT: &'static str = "lists the patrols of the actor's level and their points, nearest first: 50 by \
     default and at most 200";
 
   type Availability = Development;

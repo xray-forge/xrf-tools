@@ -2594,7 +2594,7 @@
       },
       {
         "name": "patrol list",
-        "about": "lists the spawn patrols of the actor's level and their points, nearest first: 50 by default and at most 200",
+        "about": "lists the patrols of the actor's level and their points, nearest first: 50 by default and at most 200",
         "availability": "development",
         "usage": "[count]",
         "input": {
@@ -2614,7 +2614,7 @@
       },
       {
         "name": "patrol walk",
-        "about": "walks an online creature of the level along a spawn patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands",
+        "about": "walks an online creature of the level along a patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands",
         "availability": "development",
         "usage": "<id> [patrol] [continue|stop]",
         "input": {
@@ -13734,6 +13734,123 @@
               "value": {
                 "schema": {
                   "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "patrol",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Points of a level that creatures walk between, look at or start on.",
+          "fields": [
+            {
+              "name": "points",
+              "about": "Points of the patrol. A squad that starts on it starts on the first.",
+              "shape": "records",
+              "part": "points",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "points"
+          ],
+          "container": "list",
+          "about": "Point of a patrol.",
+          "fields": [
+            {
+              "name": "position",
+              "about": "Position in the level.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "links",
+              "about": "Points it leads to, by their numbers. A walker goes on to any of them but the one it came from.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "link_weights",
+              "about": "How likely a walker takes each of the links, in the order of `links`. Without them all are alike.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "name",
+              "about": "Name that scripts read what to do there from, such as `wp00|a=guard`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "flags",
+              "about": "Numbers that pair it with points of another patrol that have one of them: a guard's `_walk` point with those of its `_look` patrol to look at from there.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "maximum": 31.0,
+                  "minimum": 0.0,
+                  "type": "integer"
                 },
                 "unit": null,
                 "reference": null,

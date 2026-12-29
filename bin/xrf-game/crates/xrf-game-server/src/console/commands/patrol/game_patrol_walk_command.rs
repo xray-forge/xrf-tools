@@ -20,7 +20,7 @@ pub(crate) struct GamePatrolWalkArguments {
   pub(crate) route: Option<PatrolRouteType>,
 }
 
-/// `patrol walk <id> [patrol] [continue|stop]`, X-Ray's `set_patrol_path`: walks a creature along a spawn patrol, or
+/// `patrol walk <id> [patrol] [continue|stop]`, X-Ray's `set_patrol_path`: walks a creature along a patrol, or
 /// stops its walk when only an id is given. Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GamePatrolWalkCommand;
 
@@ -61,7 +61,7 @@ impl GamePatrolWalkCommand {
 impl CommandDeclaration for GamePatrolWalkCommand {
   const NAME: &'static str = "walk";
   const GROUP: Option<&'static str> = Some(GamePatrolCommands::PATROL);
-  const ABOUT: &'static str = "walks an online creature of the level along a spawn patrol, from the nearest point. At \
+  const ABOUT: &'static str = "walks an online creature of the level along a patrol, from the nearest point. At \
     a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a \
     patrol, stops the creature's walk where it stands";
 

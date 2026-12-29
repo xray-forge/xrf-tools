@@ -10,8 +10,8 @@ use xrf_game_objects::{EntityName, ObjectVisual, Placement, PlacementKey};
 use xrf_game_simulation::CharacterPart;
 use xrf_game_weapons::{DefinedWeapon, WeaponDefinitions};
 use xrf_math::glam::Vec3;
-use xrf_text::EditDistance;
 
+use crate::spawn::definition_levels::DefinitionLevels;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::placement::placement_definition::PlacementDefinition;
@@ -38,7 +38,7 @@ impl PlacementDefinitions {
     let mut smart_terrains: BTreeMap<&str, &str> = BTreeMap::new();
 
     for (name, placement) in &placements {
-      if Self::split_name(name).is_none() {
+      if DefinitionLevels::split_name(name).is_none() {
         loader.push_definition_failure::<PlacementDefinition>(
           name,
           "is not named by its level and one name of its own, as [placement.zaton.old_camp] is; that name is none of \
@@ -59,7 +59,7 @@ impl PlacementDefinitions {
       let entity: EntityName = EntityName::new(placement.entity.get_name());
 
       if entities.get_smart_terrains().contains(&entity)
-        && let Some((_, own_name)) = Self::split_name(name)
+        && let Some((_, own_name)) = DefinitionLevels::split_name(name)
         && let Some(other) = smart_terrains.insert(own_name, name)
       {
         loader.push_failure::<PlacementDefinition>(
@@ -81,24 +81,16 @@ impl PlacementDefinitions {
     Self { placements }
   }
 
-  /// Places the objects in the levels of `graph`. Those on a level that it lacks are left out, with a line for the
-  /// level.
-  pub fn place(&self, graph: &WorldGraph) -> GamePlacements {
-    let levels: BTreeMap<String, &GraphLevel> = graph
-      .get_levels()
-      .iter()
-      .map(|level| (String::from(EntityName::new(&level.name).as_str()), level))
-      .collect();
-    let mut unknown_levels: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut placed: GamePlacements = GamePlacements::default();
+  /// Adds the objects in the levels of `graph` to `placed`. Those on a level that it lacks are left out, with a line
+  /// for the level.
+  pub(crate) fn place(&self, graph: &WorldGraph, placed: &mut GamePlacements) {
+    let mut levels: DefinitionLevels<'_> = DefinitionLevels::new(graph);
 
     for (name, definition) in &self.placements {
-      let Some((level_name, own_name)) = Self::split_name(name) else {
+      let Some((level_name, own_name)) = DefinitionLevels::split_name(name) else {
         continue;
       };
-      let Some(level) = levels.get(level_name) else {
-        *unknown_levels.entry(level_name).or_default() += 1;
-
+      let Some(level): Option<&GraphLevel> = levels.find(level_name) else {
         continue;
       };
       let added: XrfResult<PlacementKey> =
@@ -116,27 +108,7 @@ impl PlacementDefinitions {
       }
     }
 
-    placed.left_out.extend(
-      unknown_levels
-        .into_iter()
-        .map(|(level, count)| Self::describe_unknown_level(graph, level, count)),
-    );
-
-    placed
-  }
-
-  /// Splits the `name` of a placement into its level's and its own; `None` when it is not of those two.
-  fn split_name(name: &str) -> Option<(&str, &str)> {
-    name.split_once('.').filter(|(_, own_name)| !own_name.contains('.'))
-  }
-
-  /// Describes the `count` placements on `level`, which `graph` lacks.
-  fn describe_unknown_level(graph: &WorldGraph, level: &str, count: usize) -> String {
-    let closest: String = EditDistance::find_closest(level, graph.get_levels().iter().map(|known| known.name.as_str()))
-      .map(|closest| format!("; did you mean '{closest}'?"))
-      .unwrap_or_default();
-
-    format!("[placement.{level}.*] is left out, {count} in all: the world graph has no level '{level}'{closest}")
+    placed.left_out.extend(levels.describe_unknown::<PlacementDefinition>());
   }
 
   /// Reports what the `item` part tells that `item` and its `weapon` have no place for.

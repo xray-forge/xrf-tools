@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use xray_spawn::{AlifeClass, SpawnPlacedObjects};
+use xray_spawn::AlifeClass;
 use xrf_dialog::DialogPartners;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
@@ -21,7 +21,9 @@ use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_sections::ObjectSections;
+use crate::import::xray_spawn::XraySpawn;
 use crate::item::item_import::ItemImport;
+use crate::patrol::patrol_import::PatrolImport;
 use crate::placement::placement_import::PlacementImport;
 use crate::weapon::ammo_import::AmmoImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
@@ -38,8 +40,8 @@ pub struct XrayDefinitionImport {
 }
 
 impl XrayDefinitionImport {
-  /// Reads the definitions of the tree of `search`, whose resolved `system.ltx` is `system`, and the placements of the
-  /// spawn file `spawn`; `None` places nothing. A kind without definitions gives no file.
+  /// Reads the definitions of the tree of `search`, whose resolved `system.ltx` is `system`, and the placements and
+  /// patrols of the spawn file `spawn`; `None` gives none. A kind without definitions gives no file.
   ///
   /// # Errors
   ///
@@ -48,21 +50,17 @@ impl XrayDefinitionImport {
     Self::read(
       system,
       &InfoPortionImport::read_listed(search, system.get_ltx()),
-      spawn.map(PlacementImport::read_spawn).transpose()?,
+      spawn.map(XraySpawn::read).transpose()?.as_ref(),
     )
   }
 
-  /// Reads the definitions of `config`, of the info portions of `partners` and of the objects `placed`, as
+  /// Reads the definitions of `config`, of the info portions of `partners` and of `spawn`, as
   /// [`Self::read_tree`] does.
   ///
   /// # Errors
   ///
   /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
-  pub(crate) fn read(
-    config: &ConfigFile,
-    partners: &DialogPartners,
-    placed: Option<SpawnPlacedObjects>,
-  ) -> XrfResult<Self> {
+  pub(crate) fn read(config: &ConfigFile, partners: &DialogPartners, spawn: Option<&XraySpawn>) -> XrfResult<Self> {
     let reader: ConfigReader<'_> = ConfigReader::new(config.get_ltx());
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let mut references: ImportedReferences = ImportedReferences::default();
@@ -83,8 +81,9 @@ impl XrayDefinitionImport {
     notes.extend(reader.list_unread());
     texts.push(InfoPortionImport::read_all(partners, &mut notes));
 
-    if let Some(placed) = placed {
-      texts.extend(PlacementImport::read_all(placed, &entities, &mut notes));
+    if let Some(spawn) = spawn {
+      texts.extend(PlacementImport::read_all(spawn, &entities, &mut notes));
+      texts.extend(PatrolImport::read_all(spawn, &mut notes));
     }
 
     let issues: Vec<&str> = texts
@@ -134,28 +133,31 @@ impl XrayDefinitionImport {
     loader.finish()
   }
 
-  /// Lists the files of placements under `directory`, a tree's `definitions`, that this import does not write, such as
-  /// those of another spawn's levels or written by hand. The game reads them too.
+  /// Lists the files of placements and patrols under `directory`, a tree's `definitions`, that this import does not
+  /// write, such as those of another spawn's levels or written by hand. The game reads them too.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the directory of placements does not read.
-  pub fn list_other_placements(&self, directory: &Path) -> XrfResult<Vec<String>> {
-    let placements: PathBuf = directory.join(PlacementImport::DIRECTORY);
-
-    if !placements.is_dir() {
-      return Ok(Vec::new());
-    }
-
+  /// Returns an IO error when a directory of them does not read.
+  pub fn list_other_level_files(&self, directory: &Path) -> XrfResult<Vec<String>> {
     let mut others: Vec<String> = Vec::new();
 
-    for entry in fs::read_dir(placements)? {
-      let name: PathBuf = PathBuf::from(entry?.file_name());
-      let path: String = format!("{}/{}", PlacementImport::DIRECTORY, name.display());
+    for kind in [PatrolImport::DIRECTORY, PlacementImport::DIRECTORY] {
+      let files: PathBuf = directory.join(kind);
 
-      if name.extension().is_some_and(|extension| extension == "ltx") && self.files.iter().all(|file| file.path != path)
-      {
-        others.push(path);
+      if !files.is_dir() {
+        continue;
+      }
+
+      for entry in fs::read_dir(files)? {
+        let name: PathBuf = PathBuf::from(entry?.file_name());
+        let path: String = format!("{kind}/{}", name.display());
+
+        if name.extension().is_some_and(|extension| extension == "ltx")
+          && self.files.iter().all(|file| file.path != path)
+        {
+          others.push(path);
+        }
       }
     }
 

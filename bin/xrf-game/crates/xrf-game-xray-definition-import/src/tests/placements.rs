@@ -17,8 +17,10 @@ use xrf_math::{Affine3d, Sphere, Vector3d};
 
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::xray_definition_import::XrayDefinitionImport;
+use crate::import::xray_spawn::XraySpawn;
 use crate::placement::placed_item_import::PlacedItemImport;
 use crate::placement::placement_import::PlacementImport;
+use crate::tests::fixtures::create_spawn;
 
 const SYSTEM: &str = "\
 [space_restrictor]
@@ -164,8 +166,9 @@ fn lamp(base: &AlifeObjectAbstract, light_flags: u16) -> AlifeObjectInherited {
 /// objects.
 fn import(placed: SpawnPlacedObjects) -> (String, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("the config reads");
+  let spawn: XraySpawn = create_spawn(placed, Vec::new());
   let import: XrayDefinitionImport =
-    XrayDefinitionImport::read(&config, &DialogPartners::default(), Some(placed)).expect("imported");
+    XrayDefinitionImport::read(&config, &DialogPartners::default(), Some(&spawn)).expect("imported");
   let notes: Vec<String> = import
     .notes
     .iter()

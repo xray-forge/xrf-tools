@@ -1,5 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 
+use crate::graph::level_id::LevelId;
 use crate::patrol::game_patrol::GamePatrol;
 use crate::patrol::game_patrol_link::GamePatrolLink;
 use crate::patrol::game_patrol_point::GamePatrolPoint;
@@ -8,8 +9,9 @@ use crate::patrol::game_patrol_point::GamePatrolPoint;
 ///
 /// Points are numbered from 0 in the order added. Links are added in any order, and those out of one point keep the
 /// order they were added in.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct GamePatrolBuilder {
+  level: LevelId,
   points: Vec<GamePatrolPoint>,
   links: Vec<AddedLink>,
 }
@@ -22,6 +24,15 @@ struct AddedLink {
 }
 
 impl GamePatrolBuilder {
+  /// Starts a patrol on `level` without points.
+  pub const fn new(level: LevelId) -> Self {
+    Self {
+      level,
+      points: Vec::new(),
+      links: Vec::new(),
+    }
+  }
+
   pub fn add_point(&mut self, point: GamePatrolPoint) {
     self.points.push(point);
   }
@@ -38,7 +49,11 @@ impl GamePatrolBuilder {
   /// Returns an error naming the first point at no finite place, or link that joins no point or has no finite weight
   /// from 0.
   pub(super) fn build(self, name: &str) -> XrfResult<GamePatrol> {
-    let Self { points, links: added } = self;
+    let Self {
+      level,
+      points,
+      links: added,
+    } = self;
     let count: usize = points.len();
 
     if let Some(index) = points.iter().position(|point| !point.position.is_finite()) {
@@ -67,6 +82,6 @@ impl GamePatrolBuilder {
       links[from as usize].push(link);
     }
 
-    Ok(GamePatrol { points, links })
+    Ok(GamePatrol { level, points, links })
   }
 }

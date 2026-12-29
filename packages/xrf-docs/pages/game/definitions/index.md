@@ -33,6 +33,9 @@ burn = 0.1
 - Loadouts, spawns, scripts and the console name an entity, never its item or creature.
 - A `placement` puts an item, a box of items, a prop, a ladder or a volume in a level of every new game. Its name is the
   level's and one of its own: `[placement.zaton.old_camp]`. A rule then asks `in_volume(actor, old_camp)`.
+- A `patrol` lays a path in a level, and is named the same way: `[patrol.zaton.camp_walk]`. Squads start on its first
+  point, and `patrol walk` in the console sends a creature along it. Its points are numbered from 1, and each lists the
+  points it leads to: `points.1 = { position = [10, 0, 5], links = [2] }`.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
 - A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
   numbered from 1 with no gap.

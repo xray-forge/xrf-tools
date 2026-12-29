@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_alife::AlifeSettings;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
-use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphVertexId};
+use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, LevelId};
 use xrf_game_loop::{LoopSpans, LoopStepper};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
@@ -224,10 +224,12 @@ impl CrowdScene {
     };
     configs.patrols = GamePatrols::default();
 
+    let level: LevelId = configs.graph.get_levels()[0].id;
+
     for (index, route) in routes.iter().enumerate() {
       configs
         .patrols
-        .add(Self::name_route(index), Self::render_patrol(index, route))
+        .add(Self::name_route(index), Self::render_patrol(level, index, route))
         .expect("the crowd's patrol builds");
     }
   }
@@ -245,15 +247,15 @@ impl CrowdScene {
     }
   }
 
-  /// Renders a closed patrol of points on the ground of `route`, the crowd's route `index`.
-  fn render_patrol(index: usize, route: &CrowdRoute) -> GamePatrolBuilder {
-    let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
+  /// Renders a closed patrol on `level`, of points on the ground of `route`, the crowd's route `index`.
+  fn render_patrol(level: LevelId, index: usize, route: &CrowdRoute) -> GamePatrolBuilder {
+    let mut patrol: GamePatrolBuilder = GamePatrolBuilder::new(level);
 
     for point in 0..Self::POINTS {
       patrol.add_point(GamePatrolPoint {
-        name: format!("wp{point:02}"),
         position: Self::pick_place(route, index as u32 * Self::POINTS + point, 5),
-        game_vertex: Some(GraphVertexId::of_index(0)),
+        name: None,
+        flags: 0,
       });
       patrol.add_link(
         point,
