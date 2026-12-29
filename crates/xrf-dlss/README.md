@@ -1,14 +1,14 @@
 # xrf-dlss
 
 NVIDIA DLSS super resolution and ray reconstruction for the renderer's views, through NGX on wgpu's Vulkan and D3D12
-backends. [xrf-renderer](../xrf-renderer/README.md) starts its devices through this crate and resolves a view with an
+backends. [xrf-renderer](../xrf-renderer/README.md) starts it on its devices and resolves a view with an
 upscaler or a ray reconstructor instead of its own upscaling.
 
 ## The `sdk` feature
 
 A build includes DLSS when `sdk` is on and the target is x86-64 Windows or Linux, the targets NGX's static library ships
-for. Every other build has the same types without DLSS, so code using them still compiles: `DlssInstance` starts plain
-devices, and `DlssTask::get` always returns `None`. `Dlss::IS_BUILT` says which build it is. The renderer's `dlss`
+for. Every other build has the same types without DLSS, so code using them still compiles: `DlssInstance` makes a plain
+instance, and `DlssTask::get` always returns `None`. `Dlss::IS_BUILT` says which build it is. The renderer's `dlss`
 feature, which the editor and the game enable, turns `sdk` on.
 
 Building with it needs NVIDIA's DLSS SDK (`DLSS_SDK`), the Vulkan headers (`VULKAN_SDK`) and libclang (`LIBCLANG_PATH`).
@@ -23,13 +23,16 @@ The NGX glue is derived from dlss_wgpu (MIT OR Apache-2.0, `LICENSE-dlss_wgpu-MI
 
 ## Start DLSS on a device
 
-NGX needs its extensions before the device exists, so the wgpu instance is created through `DlssInstance`. Vulkan
-extensions that other code needs, such as NVIDIA Reflex's, are the last argument:
+NGX needs its Vulkan extensions before the instance and the device exist, so the wgpu instance is created through
+`DlssInstance`, and a Vulkan device is opened with those it lists, by `VulkanDevices` of
+[xrf-renderer-core](../xrf-renderer-core/README.md):
 
 ```rust,ignore
 let instance = DlssInstance::new(descriptor, true, Some(runtime_directory));
 let adapter = pollster::block_on(instance.instance.request_adapter(&options))?;
-let (device, queue, dlss) = instance.request_device(&adapter, &device_descriptor, &[])?;
+let extensions = instance.list_device_extensions(&adapter);
+let (device, queue) = VulkanDevices::open(&adapter, &device_descriptor, &[&extensions])?;
+let dlss = instance.start(&adapter, &device, &queue);
 
 // Other start-up work here runs while NGX starts.
 if let Some(dlss) = dlss.get() {
@@ -48,8 +51,8 @@ if let Some(dlss) = dlss.get() {
 - `DlssInstance::new` prepares for DLSS only when asked to and when the descriptor's one backend is Vulkan or, on
   Windows, D3D12. Its last argument is the directory the application ships NGX's runtime libraries in:
   `Dlss::RUNTIME_LIBRARY` and ray reconstruction's beside it. NGX searches nowhere else, not even the SDK's directory.
-- `request_device` returns at once with a `DlssTask`, because NGX takes about a second to start on its own thread. Only
-  a failure to create the device is an error.
+- `start` returns at once with a `DlssTask`, because NGX takes about a second to start on its own thread. It starts
+  nothing on a Vulkan device opened without the extensions. A D3D12 device needs none and is opened as any other.
 - `DlssTask::get` waits for the start and returns `None`, with a log line, when the GPU or driver has no DLSS. Dropping
   the task waits too.
 - `DlssTask::release_dropped`, called every frame, releases the features that views dropped once the GPU has finished

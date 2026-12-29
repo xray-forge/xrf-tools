@@ -171,6 +171,9 @@ A buffer that grows is replaced, so whatever binds it compares `get_generation` 
   threads list its extensions at once, and wgpu then reports no Vulkan.
 - `RenderGpu` names a GPU by its PCI vendor and device IDs, written `10de:2684` in settings. `GpuAdapters::find` returns
   that GPU's adapter where it can do the work, and `request_automatic` the instance's own pick.
+- `VulkanDevices::open` opens a Vulkan device with extensions beyond wgpu's own, each group only where the adapter has
+  it whole. What needs them, such as `xrf-dlss` and `xrf-reflex`, names its group and then asks the device whether it
+  has it.
 - `RayQueryDevice::request` starts a windowless device that traces rays in compute shaders, for tools such as
   `xrf-level-compiler`. It tries D3D12 first where `dxc` names `dxcompiler.dll`, then Vulkan; on Apple platforms, Metal
   only.

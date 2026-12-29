@@ -4,6 +4,7 @@ use std::time::Duration;
 use wgpu::{Backend, Backends, TextureFormat, TextureUsages};
 use xrf_error::XrfResult;
 use xrf_math::glam::Mat4;
+use xrf_renderer_core::VulkanDevices;
 use xrf_testing::TestSkip;
 
 use crate::dlss::Dlss;
@@ -49,11 +50,19 @@ impl DlssDevice {
       .ok();
     let started: Option<Self> = adapter
       .and_then(|adapter| {
-        instance
-          .request_device(&adapter, &wgpu::DeviceDescriptor::default(), &[])
-          .ok()
+        let descriptor: wgpu::DeviceDescriptor<'_> = wgpu::DeviceDescriptor::default();
+        let (device, queue) = if backend == Backend::Vulkan {
+          VulkanDevices::open(&adapter, &descriptor, &[&instance.list_device_extensions(&adapter)]).ok()
+        } else {
+          pollster::block_on(adapter.request_device(&descriptor)).ok()
+        }?;
+
+        Some(Self {
+          task: instance.start(&adapter, &device, &queue),
+          device,
+          queue,
+        })
       })
-      .map(|(device, queue, task)| Self { device, queue, task })
       .filter(|started| started.task.get().is_some());
 
     if started.is_none() {

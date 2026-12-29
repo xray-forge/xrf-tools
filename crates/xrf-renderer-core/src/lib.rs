@@ -21,6 +21,8 @@ pub use crate::alloc::{
   BufferInit, FrameEncoder, Span, SpanAllocator, SpanBuffer, SpanGrowth, SpanGrowthPlan, SpanLane, SpanWrites,
   StagedLane, StagedLanes, StagedPiece, StagingBuffer, StagingLane, UploadContext, UploadRing, UploadSlice,
 };
+#[cfg(not(target_vendor = "apple"))]
+pub use crate::device::VulkanDevices;
 pub use crate::device::{
   GpuAdapters, GpuErrorScopes, GpuInstanceFlags, GpuInstances, RayQueryDevice, RayQueryDeviceDescriptor, RenderGpu,
 };

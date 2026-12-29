@@ -14,7 +14,8 @@ error, and the renderer paces the frames itself.
 
 Vulkan asks for more before it paces anything:
 
-- Open the device with every one of `Reflex::list_vulkan_extensions()`.
+- Open the device with every one of `Reflex::list_vulkan_extensions()`, as `VulkanDevices::open` of
+  [xrf-renderer-core](../xrf-renderer-core/README.md) does.
 - Configure each surface with `Reflex::configure` in place of `wgpu::Surface::configure`, since its swapchain must be
   created for low latency. On other APIs the two are the same.
 

@@ -3,6 +3,7 @@
   reason = "opts into wgpu's experimental ray queries, which wgpu marks unsafe"
 )]
 
+#[cfg(not(target_vendor = "apple"))]
 use std::ffi::CStr;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
@@ -12,6 +13,8 @@ use xrf_error::{XrfError, XrfResult};
 #[cfg(not(target_vendor = "apple"))]
 use xrf_reflex::Reflex;
 use xrf_renderer_contract::{RenderBackend, RenderBackendAvailability, RenderGpuDescription};
+#[cfg(not(target_vendor = "apple"))]
+use xrf_renderer_core::VulkanDevices;
 use xrf_renderer_core::{GpuAdapters, GpuInstanceFlags, GpuInstances, RenderGpu};
 
 use crate::context::gpu_instance_use::GpuInstanceUse;
@@ -256,13 +259,33 @@ impl GpuContext {
     Ok((instance, adapter))
   }
 
-  /// Returns the extensions a Vulkan device is opened with beyond wgpu's own, those of NVIDIA Reflex.
-  fn list_device_extensions() -> &'static [&'static CStr] {
+  /// Opens a device on `adapter`, on Vulkan with the extensions of NVIDIA Reflex and of DLSS where it has them.
+  fn open_device(
+    instance: &DlssInstance,
+    adapter: &wgpu::Adapter,
+    descriptor: &wgpu::DeviceDescriptor<'_>,
+  ) -> Result<(wgpu::Device, wgpu::Queue), wgpu::RequestDeviceError> {
     #[cfg(not(target_vendor = "apple"))]
-    return Reflex::list_vulkan_extensions();
+    if adapter.get_info().backend == wgpu::Backend::Vulkan {
+      let reflex: &[&'static CStr] = Reflex::list_vulkan_extensions();
+      let dlss: Vec<&'static CStr> = instance.list_device_extensions(adapter);
+      let opened: XrfResult<(wgpu::Device, wgpu::Queue)> = VulkanDevices::open(adapter, descriptor, &[reflex, &dlss])
+        .or_else(|error| {
+          log::warn!("The Vulkan device opens without DLSS: {error}");
+
+          VulkanDevices::open(adapter, descriptor, &[reflex])
+        });
+
+      match opened {
+        Ok(opened) => return Ok(opened),
+        Err(error) => log::warn!("The Vulkan device opens without Reflex: {error}"),
+      }
+    }
 
     #[cfg(target_vendor = "apple")]
-    &[]
+    let _ = instance;
+
+    pollster::block_on(adapter.request_device(descriptor))
   }
 
   /// Returns the adapter's info, or an error when it lacks a required feature or limit.
@@ -323,28 +346,28 @@ impl GpuContext {
       dlss.and_then(|directory| read_file_version(&directory.join(Dlss::RUNTIME_LIBRARY)));
 
     let ray_query: wgpu::Features = get_ray_query_features(adapter.features());
-    let (device, queue, dlss) = instance
-      .request_device(
-        &adapter,
-        &wgpu::DeviceDescriptor {
-          label: Some("xrf-renderer"),
-          required_features: REQUIRED_FEATURES | (OPTIONAL_FEATURES & adapter.features()) | ray_query,
-          required_limits: get_required_limits(adapter.limits()),
-          experimental_features: if ray_query.is_empty() {
-            wgpu::ExperimentalFeatures::disabled()
-          } else {
-            // SAFETY: ray queries are the only experimental feature requested, and only when the adapter has them;
-            // wgpu's own validation stands between them and the driver as for any other feature.
-            unsafe { wgpu::ExperimentalFeatures::enabled() }
-          },
-          memory_hints: wgpu::MemoryHints::Manual {
-            suballocated_device_memory_block_size: Self::MEMORY_BLOCK..Self::MEMORY_BLOCK,
-          },
-          ..Default::default()
+    let (device, queue) = Self::open_device(
+      &instance,
+      &adapter,
+      &wgpu::DeviceDescriptor {
+        label: Some("xrf-renderer"),
+        required_features: REQUIRED_FEATURES | (OPTIONAL_FEATURES & adapter.features()) | ray_query,
+        required_limits: get_required_limits(adapter.limits()),
+        experimental_features: if ray_query.is_empty() {
+          wgpu::ExperimentalFeatures::disabled()
+        } else {
+          // SAFETY: ray queries are the only experimental feature requested, and only when the adapter has them;
+          // wgpu's own validation stands between them and the driver as for any other feature.
+          unsafe { wgpu::ExperimentalFeatures::enabled() }
         },
-        Self::list_device_extensions(),
-      )
-      .map_err(|error| XrfError::internal(format!("Failed to start the GPU '{}': {error}", info.name)))?;
+        memory_hints: wgpu::MemoryHints::Manual {
+          suballocated_device_memory_block_size: Self::MEMORY_BLOCK..Self::MEMORY_BLOCK,
+        },
+        ..Default::default()
+      },
+    )
+    .map_err(|error| XrfError::internal(format!("Failed to start the GPU '{}': {error}", info.name)))?;
+    let dlss: DlssTask = instance.start(&adapter, &device, &queue);
 
     let lost: Arc<OnceLock<String>> = Arc::default();
     let told: Arc<OnceLock<String>> = Arc::clone(&lost);

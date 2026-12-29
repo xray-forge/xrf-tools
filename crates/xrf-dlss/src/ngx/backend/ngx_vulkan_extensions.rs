@@ -2,7 +2,7 @@ use std::ffi::CStr;
 use std::sync::MutexGuard;
 use std::{ptr, slice};
 
-use wgpu::hal::vulkan::{CreateDeviceCallbackArgs, CreateInstanceCallbackArgs};
+use wgpu::hal::vulkan::CreateInstanceCallbackArgs;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::ngx::bindings::*;
@@ -10,7 +10,7 @@ use crate::ngx::ngx_application::NgxApplication;
 use crate::ngx::ngx_result::NgxResult;
 use crate::ngx::sdk::ngx_lock::NgxLock;
 
-/// Vulkan extensions NGX needs, added to an instance or device while wgpu creates it.
+/// Vulkan extensions NGX needs of an instance and of a device.
 pub(crate) struct NgxVulkanExtensions;
 
 impl NgxVulkanExtensions {
@@ -55,29 +55,28 @@ impl NgxVulkanExtensions {
     Ok(true)
   }
 
-  /// Adds the device extensions super resolution needs, and ray reconstruction's when the adapter has them all.
+  /// Returns the device extensions super resolution needs, and ray reconstruction's when the adapter has them all.
   ///
-  /// Returns whether the adapter has super resolution's; when it does not, nothing is added.
-  pub(crate) fn add_to_device(
+  /// Returns none when the adapter lacks one of super resolution's.
+  pub(crate) fn list_supported(
     application: &NgxApplication,
-    args: &mut CreateDeviceCallbackArgs<'_, '_, '_>,
     adapter: &wgpu::hal::vulkan::Adapter,
-  ) -> XrfResult<bool> {
+  ) -> XrfResult<Vec<&'static CStr>> {
     let has = |names: &[&'static CStr]| {
       names
         .iter()
         .all(|name| adapter.physical_device_capabilities().supports_extension(name))
     };
-    let required: Vec<&'static CStr> =
+    let mut extensions: Vec<&'static CStr> =
       Self::list_for_device(application, adapter, NVSDK_NGX_Feature_NVSDK_NGX_Feature_SuperSampling)?;
 
-    if !has(&required) {
+    if !has(&extensions) {
       log::info!(
         "DLSS is unavailable: the Vulkan adapter lacks {}",
-        Self::list_missing(&required, |name| has(&[name]))
+        Self::list_missing(&extensions, |name| has(&[name]))
       );
 
-      return Ok(false);
+      return Ok(Vec::new());
     }
 
     let reconstructing: Vec<&'static CStr> = Self::list_for_device(
@@ -87,13 +86,24 @@ impl NgxVulkanExtensions {
     )
     .unwrap_or_default();
 
-    Self::add_unique(args.extensions, required);
-
     if has(&reconstructing) {
-      Self::add_unique(args.extensions, reconstructing);
+      Self::add_unique(&mut extensions, reconstructing);
     }
 
-    Ok(true)
+    Ok(extensions)
+  }
+
+  /// Returns whether `device`, opened on `adapter`, has every extension super resolution needs.
+  pub(crate) fn has_enabled(
+    application: &NgxApplication,
+    adapter: &wgpu::hal::vulkan::Adapter,
+    device: &wgpu::hal::vulkan::Device,
+  ) -> bool {
+    Self::list_for_device(application, adapter, NVSDK_NGX_Feature_NVSDK_NGX_Feature_SuperSampling).is_ok_and(|names| {
+      names
+        .iter()
+        .all(|name| device.enabled_device_extensions().contains(name))
+    })
   }
 
   /// Returns the instance extensions NGX needs for `feature`.

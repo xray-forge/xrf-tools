@@ -10,7 +10,6 @@ path = "src/lib.rs"
 
 [dependencies]
 log = { workspace = true }
-pollster = { workspace = true }
 wgpu = { workspace = true }
 xrf-error = { workspace = true }
 xrf-math = { workspace = true }
@@ -27,6 +26,8 @@ bindgen = { version = "0.73.2", optional = true }
 cc = { version = "1.4.5", optional = true }
 
 [dev-dependencies]
+pollster = { workspace = true }
+xrf-renderer-core = { workspace = true }
 xrf-testing = { workspace = true }
 
 [features]
