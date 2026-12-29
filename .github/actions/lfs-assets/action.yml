@@ -1,17 +1,26 @@
 name: LFS assets
 description: >
-  Replaces the Git LFS pointers a checkout leaves with the files they name (the renderer's water
-  maps), so tests and packages read the real bytes. The objects come from a cache keyed on the LFS object list, so a
-  run downloads them from LFS only when that list changes, sparing the repository's LFS bandwidth.
+  Replaces the Git LFS pointers a checkout leaves in the given directories with the files they name, so tests, packages
+  and the site read the real bytes. The objects come from a cache keyed on their list, so a run downloads them from LFS
+  only when that list changes, sparing the repository's LFS bandwidth.
+
+inputs:
+  include:
+    description: >
+      Directories to fetch, separated by commas. A job names only those it reads: every other ref downloads a changed
+      list again in each job until main caches it.
+    required: true
 
 runs:
   using: composite
   steps:
     - name: List the LFS objects
       shell: bash
+      env:
+        INCLUDE: ${{ inputs.include }}
       run: |
         mkdir -p target
-        git lfs ls-files --long | cut -d ' ' -f 1 | sort > target/lfs-objects.txt
+        git lfs ls-files --long --include="$INCLUDE" | cut -d ' ' -f 1 | sort > target/lfs-objects.txt
 
     - name: Restore the LFS objects
       id: restore
@@ -20,10 +29,12 @@ runs:
         path: .git/lfs
         key: lfs-assets-${{ runner.os }}-${{ hashFiles('target/lfs-objects.txt') }}
 
-    # Fetches only the objects the cache did not hold, then writes every LFS file into the tree.
+    # Fetches only the objects the cache did not hold, then writes the files into the tree.
     - name: Pull the LFS files
       shell: bash
-      run: git lfs pull
+      env:
+        INCLUDE: ${{ inputs.include }}
+      run: git lfs pull --include="$INCLUDE"
 
     # Saved only from main, which every branch's restore falls back to.
     - name: Save the LFS objects

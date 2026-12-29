@@ -209,7 +209,8 @@ Every task that runs `fetch-sdks` or packs an archive also needs Node.js.
 
 The renderer's water and rain maps (`crates/xrf-renderer/assets/water`, `assets/rain`) are stored in Git LFS and
 compiled into the renderer. Install Git LFS before cloning (`git lfs install`), or run `git lfs pull` after. Without it
-the tree holds pointer files in their place, and the renderer's build refuses them.
+the tree holds pointer files in their place, and the renderer's build refuses them. The images and videos of the
+documentation site (`packages/xrf-docs/public/images`) are in Git LFS too, and `build-docs` refuses pointers as well.
 
 On Linux `xrf-audio` builds against the ALSA headers (`libasound2-dev` on Debian and Ubuntu), and `fetch-sdks` unpacks
 archives with `unzip`. Install both.

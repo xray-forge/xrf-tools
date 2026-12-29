@@ -2,6 +2,8 @@
 
 XRF Tools is a set of open-source programs for S.T.A.L.K.E.R. games on the X-Ray 1.6 engine.
 
+![Pixel art of a scrap heap among poplars under a stormy evening sky](/images/xrf-tools-banner.webp)
+
 | Program            | Purpose                                                               | Platforms      |
 | ------------------ | --------------------------------------------------------------------- | -------------- |
 | [CLI](/cli/)       | Check, convert, pack and build game files from a terminal or a script | Windows, Linux |

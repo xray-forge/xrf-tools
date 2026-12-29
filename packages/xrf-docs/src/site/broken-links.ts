@@ -17,7 +17,7 @@ export interface IBrokenLink {
 const SITE_ORIGIN: string = "https://site.invalid";
 
 /**
- * Finds the links and images that name a missing page, file or heading of the site.
+ * Finds the links, images and videos that name a missing page, file or heading of the site.
  *
  * Links to other sites are not checked.
  *
@@ -44,11 +44,11 @@ function readTargets(page: ISitePage): Array<string> {
   const links: Array<string | undefined> = page.document
     .querySelectorAll("a[href]")
     .map((element) => element.getAttribute("href"));
-  const images: Array<string | undefined> = page.document
-    .querySelectorAll("img[src]")
-    .map((element) => element.getAttribute("src"));
+  const media: Array<string | undefined> = page.document
+    .querySelectorAll("img, video, source")
+    .flatMap((element) => [element.getAttribute("src"), element.getAttribute("poster")]);
 
-  return [...new Set([...links, ...images].filter((target) => target !== undefined))];
+  return [...new Set([...links, ...media].filter((target) => target !== undefined))];
 }
 
 interface ILinkContext {

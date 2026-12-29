@@ -22,6 +22,11 @@ jobs:
         with:
           ref: main
 
+      # The site's images and videos are in Git LFS.
+      - uses: ./.github/actions/lfs-assets
+        with:
+          include: packages/xrf-docs
+
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: package.json

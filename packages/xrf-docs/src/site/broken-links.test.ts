@@ -29,13 +29,14 @@ describe("findBrokenLinks", () => {
     expect(findBrokenLinks(site, "/docs/")).toEqual([]);
   });
 
-  it("reports a missing page, heading and image, and a path outside the site", () => {
+  it("reports a missing page, heading, image and video, and a path outside the site", () => {
     const site: ISite = createSite({
       "cli/index.html": `
         <a href="/docs/cli/none">page</a>
         <a href="/docs/game/#none">heading</a>
         <a href="/cli/">no base</a>
         <img src="/docs/none.png">
+        <video src="/docs/none.mp4" poster="/docs/none.webp"></video>
       `,
       "game/index.html": "",
     });
@@ -45,6 +46,8 @@ describe("findBrokenLinks", () => {
       { page: "cli/", href: "/docs/game/#none", reason: "no such heading" },
       { page: "cli/", href: "/cli/", reason: "outside /docs/" },
       { page: "cli/", href: "/docs/none.png", reason: "no such page or file" },
+      { page: "cli/", href: "/docs/none.mp4", reason: "no such page or file" },
+      { page: "cli/", href: "/docs/none.webp", reason: "no such page or file" },
     ]);
   });
 });

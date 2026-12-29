@@ -30,7 +30,7 @@ XRF Editor, the Windows desktop application, provides focused workspaces for:
 - parsing, editing, building, and checking translations;
 - validating assembled `gamedata` trees.
 
-<img src="https://xray-forge.github.io/xrf-book/images/xrf-editor-main-window.png" alt="XRF Editor main window">
+<img src=".github/assets/xrf-editor-levels.webp" alt="XRF Editor: the list of tools, then flights over five levels in the level viewer">
 
 ### Command-line interface
 

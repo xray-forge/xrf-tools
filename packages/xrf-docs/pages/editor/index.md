@@ -2,6 +2,21 @@
 
 The editor is a Windows desktop application for browsing and editing X-Ray game files.
 
+<div>
+  <video
+    autoplay
+    loop
+    muted
+    playsinline
+    oncanplay="this.controls = true"
+    width="1272"
+    height="716"
+    poster="/images/xrf-editor-levels.webp"
+    src="/images/xrf-editor-levels.mp4"
+    aria-label="The list of tools, then flights over five levels in the level viewer"
+  ></video>
+</div>
+
 ## Tools
 
 | Files            | What you can do                                                  |

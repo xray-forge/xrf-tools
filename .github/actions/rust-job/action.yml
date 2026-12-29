@@ -37,6 +37,8 @@ runs:
 
     # Every build here may compile the renderer, which embeds these files and refuses a pointer in their place.
     - uses: ./.github/actions/lfs-assets
+      with:
+        include: bin,crates
 
     - uses: ./.github/actions/pinned-toolchain
 

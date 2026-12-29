@@ -9,6 +9,7 @@ import { writeSearchIndex } from "#/search/search-index";
 import { type ISearchRecord, readSearchRecords } from "#/search/search-record";
 import { findUnreachableRecords } from "#/search/unreachable-records";
 import { findBrokenLinks } from "#/site/broken-links";
+import { findLfsPointers } from "#/site/lfs-pointers";
 import { type ISite, readSite } from "#/site/site-page";
 
 const ROOT: string = resolve(import.meta.dirname, "..");
@@ -22,6 +23,8 @@ failOnAny(
   "Broken links",
   findBrokenLinks(site, siteData.base).map(({ href, page, reason }) => `/${page} -> ${href}: ${reason}`)
 );
+
+failOnAny("Files not fetched from Git LFS, run `git lfs pull`", await findLfsPointers(outDir, site.files));
 
 const records: Array<ISearchRecord> = site.pages.flatMap(readSearchRecords);
 
