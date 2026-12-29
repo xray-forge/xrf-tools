@@ -16,6 +16,7 @@ use crate::data::lights::light_motion::LightMotion;
 use crate::data::lights::light_source::LightSource;
 use crate::data::lights::light_volumetric::LightVolumetric;
 use crate::data::lights::lights_description::LightsDescription;
+use crate::data::lights::object_light::ObjectLight;
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
@@ -36,12 +37,6 @@ pub struct LightsPacker<'a> {
 }
 
 impl<'a> LightsPacker<'a> {
-  /// Script binder of a signal rocket (`bind_signal_light.script`), which turns its lamp off until a scripted launch.
-  const SIGNAL_LIGHT_BINDING: &'static str = "bind_signal_light.init";
-
-  /// Vanilla section of a signal rocket, used when there are no configs to read a binder from.
-  const SIGNAL_LIGHT_SECTION: &'static str = "lights_signal_light";
-
   /// Projector of a spot that names none (`r2_rendertarget.cpp`).
   const DEFAULT_PROJECTOR: &'static str = "lights\\lights_spot01";
 
@@ -129,82 +124,74 @@ impl<'a> LightsPacker<'a> {
     }
   }
 
-  /// Adds a lamp's main light on its bone, and its ambient light when the lamp has one (`CHangingLamp::net_Spawn`).
-  ///
-  /// A lamp the engine does not spawn on R2, a broken one and a signal rocket add nothing.
+  /// Adds a lamp's light, if it gives any ([`ObjectLight::of_lamp`]).
   pub(crate) fn add_lamp(
     &mut self,
     object: &AlifeObject,
     lamp: &AlifeObjectHangingLamp,
     pose_visual: &mut dyn FnMut(&str) -> Option<Arc<VisualRestPose>>,
   ) {
-    let section: Option<&Section> = self.find_section(&object.header.section);
-
-    if !lamp.is_spawned_on_r2() || lamp.health <= 0.0 || self.is_signal_rocket(object, section) {
-      return;
+    if let Some(light) = ObjectLight::of_lamp(object, lamp, self.find_section(&object.header.section)) {
+      self.add_object_light(&light, pose_visual);
     }
+  }
 
-    let visual: Option<Arc<VisualRestPose>> = object.inherited.get_visual().and_then(pose_visual);
+  /// Adds the light of a placed object on its bone, and its ambient light when it has one. `pose_visual` returns the
+  /// rest pose of a visual, as in [`Self::add_objects`].
+  pub fn add_object_light(
+    &mut self,
+    light: &ObjectLight,
+    pose_visual: &mut dyn FnMut(&str) -> Option<Arc<VisualRestPose>>,
+  ) {
+    let visual: Option<Arc<VisualRestPose>> = light.visual.as_deref().and_then(pose_visual);
     let pose: Option<&VisualRestPose> = visual.as_deref();
-    let object_transform: VisualTransform =
-      VisualTransform::of_spawn(&object.header.position, &object.header.direction);
-    let main: VisualTransform = Self::place_on_bone(&object_transform, pose, &lamp.light_bone);
-    let ambient: VisualTransform = if lamp.light_ambient_bone.eq_ignore_ascii_case(&lamp.light_bone) {
-      main.clone()
-    } else {
-      Self::place_on_bone(&object_transform, pose, &lamp.light_ambient_bone)
-    };
-    let color: [f32; 3] = Self::unpack_color(lamp.main_color, lamp.main_brightness);
-    let animator: Option<u32> = self.find_animator(&lamp.color_animator);
-    let is_spot: bool = lamp.is_spot();
-    let projector: Option<u32> = is_spot.then(|| {
-      self.find_projector(if lamp.light_texture.is_empty() {
+    let object_transform: VisualTransform = VisualTransform::of_spawn(&light.position, &light.direction);
+    let main: VisualTransform = Self::place_on_bone(&object_transform, pose, &light.bone);
+    let color: [f32; 3] = light.color.map(|channel| channel * light.brightness);
+    let animator: Option<u32> = self.find_animator(&light.animation);
+    let projector: Option<u32> = (light.kind == LightKind::Spot).then(|| {
+      self.find_projector(if light.projector.is_empty() {
         Self::DEFAULT_PROJECTOR
       } else {
-        &lamp.light_texture
+        &light.projector
       })
     });
 
     self.lights.push(LightDescription {
-      kind: if is_spot { LightKind::Spot } else { LightKind::Point },
+      kind: light.kind,
       position: main.c,
       direction: Self::get_direction(&main),
       right: main.i,
       color,
-      range: lamp.main_range,
+      range: light.range,
       range_jitter: 0.0,
-      cone: lamp.spot_cone_angle.min(Self::MAX_CONE),
-      near: lamp.virtual_size,
+      cone: light.cone.min(Self::MAX_CONE),
+      near: light.near,
       projector,
       animator,
-      animator_scale: lamp.main_brightness / 255.0,
-      is_shadowed: section
-        .and_then(|it| it.get_bool("shadow"))
-        .unwrap_or_else(|| lamp.casts_shadow()),
+      animator_scale: light.brightness / 255.0,
+      is_shadowed: light.is_shadowed,
       source: LightSource::Lamp,
-      volumetric: Some(LightVolumetric {
-        is_asked: lamp.is_volumetric(),
-        quality: lamp.volumetric_quality,
-        intensity: lamp.volumetric_intensity,
-        distance: lamp.volumetric_distance,
-      }),
+      volumetric: Some(light.volumetric.clone()),
     });
 
-    if lamp.has_point_ambient() {
+    if let Some(ambient) = &light.ambient {
+      let place: VisualTransform = Self::place_on_bone(&object_transform, pose, &ambient.bone);
+
       self.lights.push(LightDescription {
         kind: LightKind::Point,
-        position: ambient.c,
-        direction: Self::get_direction(&ambient),
-        right: ambient.i,
-        color: color.map(|channel| channel * lamp.ambient_power),
-        range: lamp.ambient_radius,
+        position: place.c,
+        direction: Self::get_direction(&place),
+        right: place.i,
+        color: color.map(|channel| channel * ambient.power),
+        range: ambient.range,
         range_jitter: 0.0,
         cone: 0.0,
         near: 0.0,
         projector: None,
         animator,
-        animator_scale: lamp.main_brightness / 255.0 * lamp.ambient_power,
-        is_shadowed: section.and_then(|it| it.get_bool("ambient_shadow")).unwrap_or(false),
+        animator_scale: light.brightness / 255.0 * ambient.power,
+        is_shadowed: ambient.is_shadowed,
         source: LightSource::Lamp,
         // The extended engine asks for the ambient light's shafts by the section's `ambient_volumetric`, which its
         // forcing overrides; the vanilla engine never does. Neither sets their values.
@@ -363,17 +350,6 @@ impl<'a> LightsPacker<'a> {
     });
   }
 
-  /// Returns whether a lamp is a signal rocket, by its section's script binder, or by the vanilla section without
-  /// configs.
-  fn is_signal_rocket(&self, object: &AlifeObject, section: Option<&Section>) -> bool {
-    match self.sections {
-      Some(_) => section
-        .and_then(|it| it.get("script_binding"))
-        .is_some_and(|binding| binding.trim().eq_ignore_ascii_case(Self::SIGNAL_LIGHT_BINDING)),
-      None => object.header.section == Self::SIGNAL_LIGHT_SECTION,
-    }
-  }
-
   /// Finds the section of a spawned object; the reference does not borrow the packer.
   fn find_section(&self, name: &str) -> Option<&'a Section> {
     self.sections?.section(name)
@@ -433,10 +409,5 @@ impl<'a> LightsPacker<'a> {
   /// Mirroring a transform negates the `x` and `y` of its third axis, so negating the axis gives the converted `k`.
   fn get_direction(transform: &VisualTransform) -> Vector3d {
     Vector3d::new(-transform.k.x, -transform.k.y, -transform.k.z)
-  }
-
-  /// Converts an `ARGB` colour to `RGB` in `[0, 1]` times `brightness`, `Fcolor(color)` without the alpha.
-  fn unpack_color(color: u32, brightness: f32) -> [f32; 3] {
-    [16, 8, 0].map(|shift| ((color >> shift) & 0xFF) as f32 / 255.0 * brightness)
   }
 }

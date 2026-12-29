@@ -1,14 +1,12 @@
 use std::sync::Arc;
 
 use xray_spawn::AlifeObjectItemArtefact;
-use xrf_collections::HashMap;
 use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
 use xrf_game_contract::CreatureType;
-use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, Placements};
+use xrf_game_objects::{ObjectId, ObjectRegistry, Placements};
 use xrf_game_server::GameConfigs;
 use xrf_game_state::{GameArrivalObject, GameEntities, GamePose};
-use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_world::{WorldObjectMobility, WorldObjectModel};
@@ -16,6 +14,7 @@ use xrf_world::{WorldObjectMobility, WorldObjectModel};
 use crate::visual::game_drawn_stand::GameDrawnStand;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
+use crate::visual::game_released_objects::GameReleasedObjects;
 use crate::visual::game_spawn_mark::GameSpawnMark;
 
 /// Rules for drawing online objects, the same for spawned and created ones.
@@ -67,11 +66,7 @@ impl GameObjectVisuals {
     entities: &GameEntities,
     configs: &GameConfigs,
   ) -> Self {
-    // Its lists name objects as X-Ray's spawn does, and a placement's name is spelt as a definition's.
-    let released: HashMap<String, LevelSpawnRelease> = LevelSpawnRelease::read_new_game(configs.get_project())
-      .into_iter()
-      .map(|(name, release)| (String::from(EntityName::new(&name).as_str()), release))
-      .collect();
+    let released: GameReleasedObjects = GameReleasedObjects::read(configs);
     let sections: &Ltx = configs.get_system().get_ltx();
     let marks: Vec<GameSpawnMark> = placements
       .iter()
@@ -81,8 +76,7 @@ impl GameObjectVisuals {
         objects.get_visuals().get(id)?;
 
         let group: RenderSpawnGroup = RenderSpawnGroup {
-          is_released: LevelSpawnRelease::find(&released, &placement.name, objects.get_boxes().get(id).is_some())
-            .is_some(),
+          is_released: released.contains(&placement.name, objects.get_boxes().get(id).is_some()),
           is_detector_hidden: sections
             .section(entities.get_section(&placement.entity))
             .is_some_and(AlifeObjectItemArtefact::is_detector_hidden),

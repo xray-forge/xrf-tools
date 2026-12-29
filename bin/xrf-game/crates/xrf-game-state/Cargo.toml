@@ -41,6 +41,7 @@ xrf-game-graph = { workspace = true }
 xrf-game-health = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-inventory = { workspace = true }
+xrf-game-lighting = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-movement = { workspace = true }
 xrf-game-navigation = { workspace = true }

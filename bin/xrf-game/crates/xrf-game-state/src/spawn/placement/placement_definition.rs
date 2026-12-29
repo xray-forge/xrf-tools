@@ -4,11 +4,13 @@ use xrf_game_contract::EntityKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::ItemPart;
+use xrf_game_lighting::LightPart;
 use xrf_game_movement::LadderPart;
 use xrf_game_objects::{EntityName, ObjectSwitching, Placement, PlacementKey};
 use xrf_game_simulation::CharacterPart;
 use xrf_game_volumes::VolumeDefinition;
 use xrf_math::glam::Vec3;
+use xrf_visual::ObjectLight;
 
 use crate::spawn::placement::placement_kind::PlacementKind;
 use crate::spawn::story_object::StoryObject;
@@ -38,6 +40,8 @@ pub struct PlacementDefinition {
   pub item: ItemPart,
   /// Who the actor or stalker it is is, where its entity does not say.
   pub character: CharacterPart,
+  /// Light it gives, as a lamp does. It is made with the level and stays where the object was placed.
+  pub light: Option<LightPart>,
   /// Ladder it is.
   pub ladder: Option<LadderPart>,
   /// Lines of its own config, in place of its entity's custom data file, such as `"[logic]", "cfg = scripts\x.ltx"`. A
@@ -48,6 +52,19 @@ pub struct PlacementDefinition {
 }
 
 impl PlacementDefinition {
+  /// Returns the turn about the axes in radians.
+  fn get_direction(&self) -> Vec3 {
+    self.rotation.map(f32::to_radians)
+  }
+
+  /// Creates the light it gives, if any.
+  pub(crate) fn create_light(&self) -> Option<ObjectLight> {
+    self
+      .light
+      .as_ref()
+      .map(|light| light.create_light(self.position, self.get_direction(), self.visual.as_deref()))
+  }
+
   /// Creates the placement of the object `name` on `level` of `graph`, at the level's vertex nearest to it.
   ///
   /// # Errors
@@ -61,7 +78,7 @@ impl PlacementDefinition {
       entity: EntityName::new(self.entity.get_name()),
       name: String::from(name),
       position: self.position,
-      direction: self.rotation.map(f32::to_radians),
+      direction: self.get_direction(),
       game_vertex: graph.find_nearest_on_level(level.id, self.position),
       switching: self.switching.map(ObjectSwitching::from),
       custom_data: (!self.custom_data.is_empty()).then(|| self.custom_data.join("\n")),

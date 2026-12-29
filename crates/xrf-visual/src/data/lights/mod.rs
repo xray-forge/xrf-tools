@@ -8,3 +8,5 @@ pub(crate) mod light_motion;
 pub(crate) mod light_source;
 pub(crate) mod light_volumetric;
 pub(crate) mod lights_description;
+pub(crate) mod object_ambient_light;
+pub(crate) mod object_light;

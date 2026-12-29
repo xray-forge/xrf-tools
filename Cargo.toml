@@ -168,6 +168,7 @@ xrf-game-graph = { path = "bin/xrf-game/crates/xrf-game-graph" }
 xrf-game-health = { path = "bin/xrf-game/crates/xrf-game-health" }
 xrf-game-hooks = { path = "bin/xrf-game/crates/xrf-game-hooks" }
 xrf-game-inventory = { path = "bin/xrf-game/crates/xrf-game-inventory" }
+xrf-game-lighting = { path = "bin/xrf-game/crates/xrf-game-lighting" }
 xrf-game-loop = { path = "bin/xrf-game/crates/xrf-game-loop" }
 xrf-game-movement = { path = "bin/xrf-game/crates/xrf-game-movement" }
 xrf-game-navigation = { path = "bin/xrf-game/crates/xrf-game-navigation" }

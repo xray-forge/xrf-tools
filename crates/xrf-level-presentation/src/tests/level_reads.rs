@@ -15,9 +15,11 @@ use xrf_level_source::{
   LevelSurfacesPart, LevelTexturesPart, SelectedLevel,
 };
 use xrf_ltx::{Ltx, LtxStandardDialect};
+use xrf_math::Vector3d;
 use xrf_session::{SessionId, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayInputRecord, XrayMountMode, XrayRoots, XrayVfs, XrayVfsHost};
+use xrf_visual::{LightKind, LightVolumetric, LightsDescription, ObjectLight};
 use xrf_world::{WorldLevelRead, WorldLevelSource};
 
 use crate::render::{LevelAudio, LevelRenderSource};
@@ -164,4 +166,40 @@ fn leaves_the_ai_map_unread_when_asked_to() {
       .expect("nothing is read")
       .is_none()
   );
+}
+
+#[test]
+fn lights_the_lamps_it_is_given_and_keeps_them_for_a_later_snapshot() {
+  let lamp: ObjectLight = ObjectLight {
+    position: Vector3d::new(1.0, 2.0, 3.0),
+    direction: Vector3d::ZERO,
+    visual: None,
+    kind: LightKind::Point,
+    color: [1.0; 3],
+    brightness: 1.0,
+    range: 5.0,
+    bone: String::new(),
+    animation: String::new(),
+    cone: 0.0,
+    near: 0.1,
+    projector: String::new(),
+    is_shadowed: false,
+    volumetric: LightVolumetric {
+      is_asked: false,
+      quality: 1.0,
+      intensity: 1.0,
+      distance: 1.0,
+    },
+    ambient: None,
+  };
+  let source: LevelRenderSource = open_level().with_lamps(Arc::from([lamp]));
+  let later: LevelRenderSource = source.follow(Arc::clone(source.get_level()));
+
+  for source in [source, later] {
+    let lights: LightsDescription = source.read_lights().expect("the lights");
+
+    assert_eq!(lights.lights.len(), 1);
+    // The engine's z is the renderer's negated.
+    assert_eq!(lights.lights[0].position, Vector3d::new(1.0, 2.0, -3.0));
+  }
 }

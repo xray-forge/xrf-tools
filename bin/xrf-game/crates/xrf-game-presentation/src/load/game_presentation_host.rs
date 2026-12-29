@@ -10,12 +10,16 @@ use xrf_renderer_host::ShaderOverrides;
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::sound::game_sound::GameSound;
+use crate::visual::game_lamps::GameLamps;
+use crate::visual::game_released_objects::GameReleasedObjects;
 
-/// Presentation's data that outlives each game and level: the audio server, the shader overrides and the item catalog.
+/// Presentation's data that outlives each game and level: the audio server, the shader overrides, the item catalog and
+/// the lamps of every level.
 pub struct GamePresentationHost {
   audio: LevelAudio,
   shader_overrides: BTreeMap<String, String>,
   items: Arc<GameItemCatalog>,
+  lamps: GameLamps,
 }
 
 impl GamePresentationHost {
@@ -51,6 +55,7 @@ impl GamePresentationHost {
       audio,
       shader_overrides,
       items: Arc::new(catalog),
+      lamps: GameLamps::new(&definitions.placements, &GameReleasedObjects::read(configs)),
     })
   }
 
@@ -66,6 +71,11 @@ impl GamePresentationHost {
   /// Returns the tree's item catalog.
   pub fn get_items(&self) -> &Arc<GameItemCatalog> {
     &self.items
+  }
+
+  /// Returns the lamps of every level.
+  pub(crate) fn get_lamps(&self) -> &GameLamps {
+    &self.lamps
   }
 
   /// Returns the tree's shader overrides, by module name.

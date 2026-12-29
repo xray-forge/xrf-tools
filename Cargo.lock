@@ -10759,6 +10759,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-game-lighting"
+version = "0.1.0"
+dependencies = [
+ "xrf-game-definition",
+ "xrf-math",
+ "xrf-visual",
+]
+
+[[package]]
 name = "xrf-game-loop"
 version = "0.1.0"
 dependencies = [
@@ -11171,6 +11180,7 @@ dependencies = [
  "xrf-game-health",
  "xrf-game-hooks",
  "xrf-game-inventory",
+ "xrf-game-lighting",
  "xrf-game-loop",
  "xrf-game-movement",
  "xrf-game-navigation",
@@ -11352,6 +11362,7 @@ dependencies = [
  "xrf-game-facts",
  "xrf-game-health",
  "xrf-game-inventory",
+ "xrf-game-lighting",
  "xrf-game-navigation",
  "xrf-game-objects",
  "xrf-game-simulation",
@@ -11362,6 +11373,7 @@ dependencies = [
  "xrf-math",
  "xrf-testing",
  "xrf-vfs",
+ "xrf-visual",
  "xrf-weapon",
 ]
 

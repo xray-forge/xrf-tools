@@ -125,9 +125,9 @@ fn placed(objects: Vec<AlifeObject>) -> SpawnPlacedObjects {
   }
 }
 
-/// Creates the packet of a hanging lamp with `light_flags` over `base`.
-fn lamp(base: &AlifeObjectAbstract, light_flags: u16) -> AlifeObjectInherited {
-  AlifeObjectInherited::CseAlifeObjectHangingLamp(Box::new(AlifeObjectHangingLamp {
+/// Creates the packet of a hanging lamp with `light_flags` over `base`, orange and as wide as a quarter turn.
+fn lamp(base: &AlifeObjectAbstract, light_flags: u16) -> AlifeObjectHangingLamp {
+  AlifeObjectHangingLamp {
     base: AlifeObjectDynamicVisual {
       base: base.clone(),
       visual_name: String::from("lamp"),
@@ -138,28 +138,37 @@ fn lamp(base: &AlifeObjectAbstract, light_flags: u16) -> AlifeObjectInherited {
       flags: 0,
       source_id: u16::MAX,
     },
-    main_color: 0,
-    main_brightness: 0.0,
-    color_animator: String::new(),
-    main_range: 0.0,
+    main_color: 0xFFFF_3300,
+    main_brightness: 0.5,
+    color_animator: String::from("light\\idle"),
+    main_range: 6.0,
     light_flags,
     startup_animation: String::new(),
     fixed_bones: String::new(),
     health: 1.0,
-    virtual_size: 0.0,
-    ambient_radius: 0.0,
-    ambient_power: 0.0,
+    virtual_size: 0.1,
+    ambient_radius: 2.0,
+    ambient_power: 0.25,
     ambient_texture: String::new(),
-    light_texture: String::new(),
-    light_bone: String::new(),
-    spot_cone_angle: 0.0,
+    light_texture: String::from("lights\\spot"),
+    light_bone: String::from("bone_lamp"),
+    spot_cone_angle: std::f32::consts::FRAC_PI_2,
     glow_texture: String::new(),
     glow_radius: 0.0,
-    light_ambient_bone: String::new(),
-    volumetric_quality: 0.0,
-    volumetric_intensity: 0.0,
-    volumetric_distance: 0.0,
-  }))
+    light_ambient_bone: String::from("bone_omni"),
+    volumetric_quality: 1.0,
+    volumetric_intensity: 0.5,
+    volumetric_distance: 1.0,
+  }
+}
+
+/// Creates the lamp `name` of the packet `lamp`.
+fn lamp_object(name: &str, lamp: AlifeObjectHangingLamp) -> AlifeObject {
+  object_of(
+    name,
+    "lights_hanging_lamp",
+    AlifeObjectInherited::CseAlifeObjectHangingLamp(Box::new(lamp)),
+  )
 }
 
 /// Imports `placed` with the sections of [`SYSTEM`], and returns the text of its level's file and the notes about
@@ -362,16 +371,10 @@ fn writes_shapes_ladders_and_the_models_of_props() {
     create_yard("c_skewed", vec![skewed]),
     object_of("d_ladder", "climable_object", create_climable(cuboid)),
     object_of("e_pole", "climable_object", create_climable(ball)),
-    object_of(
-      "f_lamp",
-      "lights_hanging_lamp",
-      lamp(&get_base(), AlifeObjectHangingLamp::FLAG_R2),
-    ),
-    object_of("g_dark_lamp", "lights_hanging_lamp", lamp(&get_base(), 0)),
   ]));
   let placements: Vec<&str> = text.trim_end().split("\n\n").collect();
-  let [yard, mirrored, _, ladder, pole, lamp, dark_lamp] = placements[..] else {
-    panic!("seven placements: {text}");
+  let [yard, mirrored, _, ladder, pole] = placements[..] else {
+    panic!("five placements: {text}");
   };
 
   assert_eq!(
@@ -386,8 +389,6 @@ fn writes_shapes_ladders_and_the_models_of_props() {
   );
   assert!(ladder.ends_with("ladder.size = 8, 10, 12"), "{ladder}");
   assert!(!pole.contains("ladder.size"), "{pole}");
-  assert!(lamp.ends_with("visual = lamp"), "{lamp}");
-  assert!(!dark_lamp.contains("visual"), "{dark_lamp}");
   assert_eq!(
     notes,
     [
@@ -681,5 +682,69 @@ fn leaves_out_only_the_objects_that_the_game_would_refuse() {
   assert!(
     notes[1].starts_with("[Volume]: is left out: [placement.shore.volume] would be a part of a placement"),
     "{notes:?}"
+  );
+}
+
+#[test]
+fn writes_the_light_of_a_lamp_that_x_ray_lights() {
+  const R2: u16 = AlifeObjectHangingLamp::FLAG_R2;
+
+  let create = |light_flags: u16| lamp(&get_base(), light_flags);
+  let (text, notes) = import(placed(vec![
+    lamp_object("a_dark", create(0)),
+    lamp_object(
+      "b_broken",
+      AlifeObjectHangingLamp {
+        health: 0.0,
+        ..create(R2)
+      },
+    ),
+    lamp_object("c_point", create(R2)),
+    lamp_object(
+      "d_short",
+      AlifeObjectHangingLamp {
+        main_range: 0.0,
+        ..create(R2)
+      },
+    ),
+    lamp_object(
+      "e_spot",
+      create(
+        R2 | AlifeObjectHangingLamp::FLAG_SPOT
+          | AlifeObjectHangingLamp::FLAG_CAST_SHADOW
+          | AlifeObjectHangingLamp::FLAG_POINT_AMBIENT
+          | AlifeObjectHangingLamp::FLAG_VOLUMETRIC,
+      ),
+    ),
+  ]));
+  let lamps: Vec<&str> = text
+    .trim_end()
+    .split("\n\n")
+    .map(|lamp| {
+      lamp
+        .split_once("position = 0, 0, 0")
+        .expect("a position")
+        .1
+        .trim_start()
+    })
+    .collect();
+
+  assert_eq!(
+    lamps,
+    [
+      "",
+      "visual = lamp",
+      "visual = lamp\nlight.color = 1, 0.2, 0\nlight.intensity = 0.5\nlight.range = 6\nlight.bone = bone_lamp\n\
+       light.animation = light\\idle",
+      "visual = lamp",
+      "visual = lamp\nlight.type = spot\nlight.color = 1, 0.2, 0\nlight.intensity = 0.5\nlight.range = 6\nlight.bone = \
+       bone_lamp\nlight.animation = light\\idle\nlight.cone_angle = 90\nlight.projector = lights\\spot\n\
+       light.casts_shadows = true\nlight.shafts.intensity = 0.5\nlight.ambient.intensity = 0.25\nlight.ambient.range = \
+       2\nlight.ambient.bone = bone_omni",
+    ]
+  );
+  assert_eq!(
+    notes,
+    ["[placement.shore.d_short] light: is left out: its lamp has no range, no cone or a brightness below 0"]
   );
 }

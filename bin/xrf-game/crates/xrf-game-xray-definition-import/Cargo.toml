@@ -30,6 +30,7 @@ xrf-game-effects = { workspace = true }
 xrf-game-facts = { workspace = true }
 xrf-game-health = { workspace = true }
 xrf-game-inventory = { workspace = true }
+xrf-game-lighting = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-simulation = { workspace = true }
@@ -39,6 +40,7 @@ xrf-item = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
 xrf-vfs = { workspace = true }
+xrf-visual = { workspace = true }
 xrf-weapon = { workspace = true }
 
 [dev-dependencies]

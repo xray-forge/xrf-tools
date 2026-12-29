@@ -19,6 +19,7 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::xray_spawn::XraySpawn;
 use crate::placement::custom_data_import::CustomDataImport;
+use crate::placement::light_import::LightImport;
 use crate::placement::placed_item_import::PlacedItemImport;
 use crate::placement::volume_import::VolumeImport;
 
@@ -161,6 +162,7 @@ impl PlacementImport {
     }
 
     PlacedItemImport::write(&mut placement, header, inherited, entity.section, notes);
+    LightImport::write(&mut placement, header, object, entity.section, notes);
     VolumeImport::write(&mut placement, header, inherited, notes);
 
     if let Some(trader) = inherited.get_trader() {

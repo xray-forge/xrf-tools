@@ -740,6 +740,7 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 - [xrf-game-death](crates/xrf-game-death/README.md): death loot and corpse release.
 - [xrf-game-sound](crates/xrf-game-sound/README.md): footstep, jump and landing sounds.
 - [xrf-game-volumes](crates/xrf-game-volumes/README.md): who is inside each zone of a level.
+- [xrf-game-lighting](crates/xrf-game-lighting/README.md): the lights of placed objects, such as lamps.
 - [xrf-game-script](crates/xrf-game-script/README.md): script functions and data, rules and state machines.
 
 **Behaviour**

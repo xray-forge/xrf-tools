@@ -14016,6 +14016,15 @@
               "required": false
             },
             {
+              "name": "light",
+              "about": "Light it gives, as a lamp does. It is made with the level and stays where the object was placed.",
+              "shape": "part",
+              "part": "light",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
               "name": "ladder",
               "about": "Ladder it is.",
               "shape": "part",
@@ -14192,6 +14201,339 @@
                 "words": []
               },
               "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "light"
+          ],
+          "container": "single",
+          "about": "Light that a placed object gives, such as a lamp's.",
+          "fields": [
+            {
+              "name": "type",
+              "about": "Where it goes.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "point",
+                    "spot"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "point",
+                    "about": "All around."
+                  },
+                  {
+                    "name": "spot",
+                    "about": "Into a cone along the third axis of its bone."
+                  }
+                ]
+              },
+              "default": "point",
+              "required": false
+            },
+            {
+              "name": "color",
+              "about": "Red, green and blue. An animation replaces it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "maximum": 1.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1, 1, 1",
+              "required": false
+            },
+            {
+              "name": "intensity",
+              "about": "Factor of its colour.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "range",
+              "about": "Distance that it reaches.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "bone",
+              "about": "Bone of the object's visual that it hangs on. Without one it is at the object's own place.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "animation",
+              "about": "Colour animation of `lanims.xr` that it plays, such as `light\\light_galogen_idle`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "cone_angle",
+              "about": "Whole angle of a spot's cone.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 120.0,
+                  "type": "number"
+                },
+                "unit": "degrees",
+                "reference": null,
+                "words": []
+              },
+              "default": "120",
+              "required": false
+            },
+            {
+              "name": "near_plane",
+              "about": "Distance from a spot at which its light starts.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.1",
+              "required": false
+            },
+            {
+              "name": "projector",
+              "about": "Texture that a spot casts, in place of the round one it has.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "casts_shadows",
+              "about": "Whether it casts shadows.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "shafts",
+              "about": "Shafts it draws in the air.",
+              "shape": "part",
+              "part": "light.shafts",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "ambient",
+              "about": "Second light, all around.",
+              "shape": "part",
+              "part": "light.ambient",
+              "optional": true,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "light.shafts"
+          ],
+          "container": "single",
+          "about": "Shafts of light in the air around a light.",
+          "fields": [
+            {
+              "name": "quality",
+              "about": "Share of the full number of steps they are drawn with.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "intensity",
+              "about": "Factor of their brightness.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "distance",
+              "about": "Share of the light's range that they reach.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "light.ambient"
+          ],
+          "container": "single",
+          "about": "Second light of an object, a point of the first one's colour, such as the glow around a spot.",
+          "fields": [
+            {
+              "name": "bone",
+              "about": "Bone of the object's visual that it hangs on. Without one it is at the object's own place.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "intensity",
+              "about": "Share of the first light's brightness.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "range",
+              "about": "Distance that it reaches.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "casts_shadows",
+              "about": "Whether it casts shadows.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
               "required": false
             }
           ],

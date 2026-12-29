@@ -10,6 +10,7 @@ use xrf_game_objects::{EntityName, ObjectVisual, Placement, PlacementKey};
 use xrf_game_simulation::CharacterPart;
 use xrf_game_weapons::{DefinedWeapon, WeaponDefinitions};
 use xrf_math::glam::Vec3;
+use xrf_visual::ObjectLight;
 
 use crate::spawn::definition_levels::DefinitionLevels;
 use crate::spawn::entity::game_entities::GameEntities;
@@ -42,7 +43,7 @@ impl PlacementDefinitions {
         loader.push_definition_failure::<PlacementDefinition>(
           name,
           "is not named by its level and one name of its own, as [placement.zaton.old_camp] is; that name is none of \
-           'character', 'item', 'ladder' and 'volume', which are parts of a placement",
+           'character', 'item', 'ladder', 'light' and 'volume', which are parts of a placement",
         );
       }
 
@@ -72,6 +73,12 @@ impl PlacementDefinitions {
       Self::check_item(loader, name, placement, items.get(&entity), weapons.get(&entity));
       Self::check_character(loader, name, placement, creatures.get(&entity));
       Self::check_ladder(loader, name, placement, items.get(&entity).is_some());
+      Self::check_light(
+        loader,
+        name,
+        placement,
+        items.get(&entity).is_some() || creatures.get(&entity).is_some(),
+      );
       Self::check_switching(loader, name, placement);
       Self::check_visual(loader, name, placement);
       Self::check_custom_data(loader, name, placement);
@@ -109,6 +116,15 @@ impl PlacementDefinitions {
     }
 
     placed.left_out.extend(levels.describe_unknown::<PlacementDefinition>());
+  }
+
+  /// Lists the lights of the objects, each with the name of its level and of the object.
+  pub fn list_lights(&self) -> impl Iterator<Item = (&str, &str, ObjectLight)> {
+    self.placements.iter().filter_map(|(name, placement)| {
+      let (level, own_name) = DefinitionLevels::split_name(name)?;
+
+      Some((level, own_name, placement.create_light()?))
+    })
   }
 
   /// Reports what the `item` part tells that `item` and its `weapon` have no place for.
@@ -216,6 +232,38 @@ impl PlacementDefinitions {
 
     if ladder.size.to_array().iter().filter(|side| **side == 0.0).count() > 1 {
       loader.push_failure::<PlacementDefinition>(name, "ladder.size", "needs two sides above 0, its run and its width");
+    }
+  }
+
+  /// Reports a light on what is carried or walks, which would leave it behind, and a bone where there is no visual.
+  fn check_light(loader: &mut DefinitionLoader, name: &str, placement: &PlacementDefinition, is_moved: bool) {
+    let Some(light) = &placement.light else {
+      return;
+    };
+
+    if is_moved {
+      loader.push_failure::<PlacementDefinition>(
+        name,
+        "light",
+        format!(
+          "is on '{}', an item or a creature, which would leave it behind",
+          placement.entity.get_name()
+        ),
+      );
+    }
+
+    if placement.visual.is_none() {
+      let bones = [
+        ("light.bone", light.bone.as_ref()),
+        (
+          "light.ambient.bone",
+          light.ambient.as_ref().and_then(|ambient| ambient.bone.as_ref()),
+        ),
+      ];
+
+      for (field, _) in bones.into_iter().filter(|(_, bone)| bone.is_some()) {
+        loader.push_failure::<PlacementDefinition>(name, field, "is a bone of the visual, and it has none");
+      }
     }
   }
 

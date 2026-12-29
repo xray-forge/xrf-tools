@@ -110,12 +110,13 @@ the file again. It returns `None` for a visual without a bind pose. `VisualMotio
 
 ## Levels
 
-- `SectorPacker` packs everything one sector reaches into one buffer: baked geometry, instance groups of placed
-  visuals with their detail bands, and impostors. An unreadable visual is recorded as a `SectorSkip` and does not fail
-  the sector.
+- `SectorPacker` packs everything one sector reaches into one buffer: baked geometry, instance groups of placed visuals
+  with their detail bands, and impostors. An unreadable visual is recorded as a `SectorSkip` and does not fail the
+  sector.
 - `DetailsPacker` packs a level's grass: its detail models, and each planted slot with the collision triangles under it.
 - `LightsPacker` collects a level's lights: hanging lamps on their bones, idle lights of zones, trail lights of
-  artefacts, and the level file's own lights except the sun. Colour animations come from `lanims.xr`.
+  artefacts, and the level file's own lights except the sun. A host that places its own lamps gives them as
+  `ObjectLight`s. Colour animations come from `lanims.xr`.
 - `HemiEstimator` estimates the hemisphere lighting of an object from the level's collision and lights.
 
 ## Checks

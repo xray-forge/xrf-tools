@@ -164,6 +164,8 @@ names. It says only what its entity does not:
   weapon's come from its update packet, as X-Ray reads them;
 - `character`: an actor's or a stalker's profile that its section does not name, and its own character, rank or
   reputation;
+- `light`, for a lamp that X-Ray lights with its R2 renderer: a broken one and a signal rocket, which a script lights,
+  get none. The `shadow` and `ambient_shadow` of its section replace its own;
 - `ladder` and `volume`, from its shapes: whole sides, and a turn in degrees. A smart cover's shape gives no volume;
 - its custom data as a list of lines, without comments.
 
@@ -174,9 +176,10 @@ Noted and left out: an object on no level, without an entity, held by another, t
 game refuses, or with a name that another has or that is a part of a placement; custom data with a quote or that does
 not parse; a shape with no inside; a ladder without a run and a width. So one odd object never stops an import.
 
-Noted alone: a skewed box, with how far a corner moves; a smart terrain or a volume whose name changes, since squads and
-rules find one by it; more rounds than a box or a magazine holds; a box that is closed or takes nothing; a creature hurt
-or dead; ammo that runs out where it does not here, or the other way round; ammo of a weapon that is not its first type.
+Noted alone: a lamp whose light the game could not draw, as one of no range; a skewed box, with how far a corner moves;
+a smart terrain or a volume whose name changes, since squads and rules find one by it; more rounds than a box or a
+magazine holds; a box that is closed or takes nothing; a creature hurt or dead; ammo that runs out where it does not
+here, or the other way round; ammo of a weapon that is not its first type.
 
 Not imported, and not noted: money, whether a body can be searched, the upgrades of an item, an addon that a weapon has
 no place for, and where a level changer leads.

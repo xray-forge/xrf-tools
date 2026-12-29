@@ -1,11 +1,12 @@
 use std::time::Instant;
 
 use xray_light_anim::LightAnimFile;
+use xray_spawn::AlifeObjectInherited;
 use xrf_ltx::Ltx;
 use xrf_material::XrayTextureScope;
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
-use xrf_visual::{LightsDescription, LightsPacker};
+use xrf_visual::{LightsDescription, LightsPacker, ObjectLight};
 
 use crate::level::SelectedLevel;
 use crate::parts::{LevelSpawnPart, LevelSpawnVisualsPart, LevelTextureReference, PackedLevelLights};
@@ -34,16 +35,17 @@ impl SessionPart for LevelLightsPart {
 impl LevelLightsPart {
   /// Packs the open level's lights, recording their inputs.
   ///
-  /// Without a readable spawn only the level's own lights remain. Without configs zones are unlit and lamps keep their
-  /// spawn flags.
+  /// `lamps` replace those of the spawn; `None` takes the spawn's. Without a readable spawn only they and the level's
+  /// own lights remain. Without configs zones are unlit and lamps keep their spawn flags.
   pub fn pack(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
     sections: Option<&Ltx>,
+    lamps: Option<&[ObjectLight]>,
   ) -> PackedLevelLights {
     current
       .parts
-      .record_read::<Self, _>(search, |search| Self::pack_recorded(current, search, sections))
+      .record_read::<Self, _>(search, |search| Self::pack_recorded(current, search, sections, lamps))
   }
 
   /// Packs the lights from what `search` reads.
@@ -51,6 +53,7 @@ impl LevelLightsPart {
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
     sections: Option<&Ltx>,
+    lamps: Option<&[ObjectLight]>,
   ) -> PackedLevelLights {
     let started: Instant = Instant::now();
     let animations: Option<LightAnimFile> = search
@@ -64,14 +67,23 @@ impl LevelLightsPart {
       packer = packer.with_sections(sections);
     }
 
-    match LevelSpawnPart::get(current, search) {
-      Ok(spawn) => LevelSpawnVisualsPart::with_reader(current, search, |visuals| {
-        packer.add_objects(spawn.list_kept(), &mut |name| {
-          visuals.get(name).ok().and_then(|it| it.rest.clone())
-        });
-      }),
-      Err(error) => LevelReport::missing_spawned_lights(&current.source, &error),
-    }
+    LevelSpawnVisualsPart::with_reader(current, search, |visuals| {
+      let mut pose_visual = |name: &str| visuals.get(name).ok().and_then(|it| it.rest.clone());
+
+      for lamp in lamps.into_iter().flatten() {
+        packer.add_object_light(lamp, &mut pose_visual);
+      }
+
+      match LevelSpawnPart::get(current, search) {
+        Ok(spawn) => packer.add_objects(
+          spawn.list_kept().filter(|object| {
+            lamps.is_none() || !matches!(object.inherited, AlifeObjectInherited::CseAlifeObjectHangingLamp(_))
+          }),
+          &mut pose_visual,
+        ),
+        Err(error) => LevelReport::missing_spawned_lights(&current.source, &error),
+      }
+    });
 
     if let Some(lights) = current.level.lights.as_ref() {
       packer.add_level_lights(&lights.lights);

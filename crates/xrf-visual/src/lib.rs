@@ -23,6 +23,8 @@ pub use crate::data::lights::light_motion::LightMotion;
 pub use crate::data::lights::light_source::LightSource;
 pub use crate::data::lights::light_volumetric::LightVolumetric;
 pub use crate::data::lights::lights_description::LightsDescription;
+pub use crate::data::lights::object_ambient_light::ObjectAmbientLight;
+pub use crate::data::lights::object_light::ObjectLight;
 pub use crate::data::sector::impostor::sector_impostor_group::SectorImpostorGroup;
 pub use crate::data::sector::impostor::sector_impostors::SectorImpostors;
 pub use crate::data::sector::instance::sector_instance_group::SectorInstanceGroup;

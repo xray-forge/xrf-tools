@@ -12,7 +12,9 @@ use xrf_game_objects::{
   ObjectBox, ObjectId, ObjectItem, ObjectRegistry, ObjectSwitching, ObjectVisual, Placement, PlacementKey, StoryId,
 };
 use xrf_game_volumes::{LevelVolumes, SpawnVolumes, VolumePartShape};
+use xrf_math::Vector3d;
 use xrf_math::glam::{Mat3, Vec3};
+use xrf_visual::ObjectLight;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -218,6 +220,34 @@ ladder.size = 1, 4, 0.5
 }
 
 #[test]
+fn lists_the_lights_where_their_objects_are_placed() {
+  let definitions: GameDefinitions = read(
+    "\
+[placement.jupiter.dark]
+entity = barrel
+position = 0, 0, 0
+
+[placement.zaton.lamp]
+entity = barrel
+position = 1, 2, 3
+rotation = 0, 90, 0
+visual = lamp
+light = { range = 6, bone = bone_lamp }
+",
+  );
+  let lights: Vec<(&str, &str, ObjectLight)> = definitions.placements.list_lights().collect();
+  let [(level, name, light)] = &lights[..] else {
+    panic!("one light: {lights:?}");
+  };
+
+  assert_eq!((*level, *name), ("zaton", "lamp"));
+  assert_eq!(light.position, Vector3d::new(1.0, 2.0, 3.0));
+  assert_eq!(light.direction, Vector3d::new(0.0, FRAC_PI_2, 0.0));
+  assert_eq!(light.visual.as_deref(), Some("lamp"));
+  assert_eq!((light.bone.as_str(), light.range), ("bone_lamp", 6.0));
+}
+
+#[test]
 fn turns_a_box_with_its_object_and_by_its_own_rotation() {
   let GamePlacements { placements, parts, .. } = place(&read(
     "\
@@ -370,6 +400,7 @@ ladder.size = 1, 4, 0
 entity = launcher
 position = 0, 0, 0
 item.rounds = 1
+light.range = 1
 
 [placement.zaton.zone]
 entity = space_restrictor
@@ -377,6 +408,7 @@ position = 0, 0, 0
 item.condition = 0.5
 custom_data = \"[logic\"
 switching = group
+light = { range = 1, bone = lamp }
 ladder.size = 0, 4, 0
 volume.shapes.1 = { radius = 1, rotation = [0, 90, 0] }
 volume.shapes.2 = { radius = 1, size = [1, 1, 1] }
@@ -397,6 +429,8 @@ volume.shapes.3 = { center = [1, 1, 1] }
     "[placement.zaton.rifle] ladder: is on 'wpn_ak74', an item, which could be taken away",
     "[placement.zaton.zone] ladder.size: needs two sides above 0",
     "[placement.zaton.zone] switching: is for a squad",
+    "[placement.zaton.launcher] light: is on 'launcher', an item or a creature",
+    "[placement.zaton.zone] light.bone: is a bone of the visual, and it has none",
     "volume.shapes.1.rotation: is for a box",
     "[placement.zaton.gear] visual: names no model",
     "[placement.zaton.gear] custom_data: gives a story id: write it as the placement's story_id",
@@ -408,5 +442,5 @@ volume.shapes.3 = { center = [1, 1, 1] }
     assert!(issues.iter().any(|issue| issue.contains(told)), "{told}: {issues:#?}");
   }
 
-  assert_eq!(issues.len(), 19, "{issues:#?}");
+  assert_eq!(issues.len(), 21, "{issues:#?}");
 }

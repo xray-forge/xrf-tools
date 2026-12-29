@@ -25,8 +25,8 @@ use xrf_session::{SessionPartId, SessionSnapshot};
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{
-  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorAttributes, SectorPackage, SectorPacker, SectorSize,
-  VisualPackage, VisualPoser,
+  AnimatedSkeleton, HemiEstimator, LightsDescription, ObjectLight, SectorAttributes, SectorPackage, SectorPacker,
+  SectorSize, VisualPackage, VisualPoser,
 };
 use xrf_world::{
   WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldSound, WorldSoundSink,
@@ -69,6 +69,8 @@ pub struct LevelRenderSource {
   audio: LevelAudio,
   /// Whether the level's AI map is read, for the debug views that show it.
   has_ai_map: bool,
+  /// Lamps in place of the spawn's; `None` draws the spawn's.
+  lamps: Option<Arc<[ObjectLight]>>,
   /// Launched builds of the snapshot's parts.
   inputs: LevelInputs,
 }
@@ -103,6 +105,7 @@ impl LevelRenderSource {
       textures: Arc::new(resolver),
       audio,
       has_ai_map: true,
+      lamps: None,
       inputs: LevelInputs::new(),
     }
   }
@@ -111,6 +114,14 @@ impl LevelRenderSource {
   pub fn without_ai_map(self) -> Self {
     Self {
       has_ai_map: false,
+      ..self
+    }
+  }
+
+  /// Lights the level with `lamps` in place of those of its spawn, for a game that places its own.
+  pub fn with_lamps(self, lamps: Arc<[ObjectLight]>) -> Self {
+    Self {
+      lamps: Some(lamps),
       ..self
     }
   }
@@ -159,6 +170,7 @@ impl LevelRenderSource {
       textures: Arc::clone(&self.textures),
       audio: self.audio.clone(),
       has_ai_map: self.has_ai_map,
+      lamps: self.lamps.clone(),
       inputs: LevelInputs::new(),
     }
   }
@@ -376,6 +388,7 @@ impl WorldLevelSource for LevelRenderSource {
         level,
         search,
         Self::read_sections(level, search).as_deref(),
+        self.lamps.as_deref(),
       ))
     })?;
 
