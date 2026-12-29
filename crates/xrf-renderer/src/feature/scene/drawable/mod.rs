@@ -6,5 +6,4 @@ pub(crate) mod draw;
 pub(crate) mod drawable_kind;
 pub(crate) mod drawable_kind_traced;
 pub(crate) mod drawable_kinds;
-pub(crate) mod drawable_trace_instance;
 pub(crate) mod movable;

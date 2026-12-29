@@ -2,13 +2,13 @@ use xrf_math::glam::UVec4;
 use xrf_renderer_contract::RenderViewOptions;
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, StorageArray};
 
-use crate::feature::scene::ai_map::ai_map_field::AiMapField;
-use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::feature::scene::ai_map::ai_map_parameters::AiMapParameters;
 use crate::feature::scene::ai_map::ai_map_pass::AiMapPass;
-use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::scene::level::ai_map::ai_map_field::AiMapField;
+use crate::scene::level::ai_map::ai_map_level::AiMapLevel;
+use crate::scene::level::ai_map::ai_map_uniform::AiMapUniform;
 
 /// View's state for showing the level's AI map over the ground.
 #[derive(Default)]

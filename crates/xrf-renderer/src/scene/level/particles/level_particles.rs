@@ -7,8 +7,7 @@ use xrf_job::parallel::prelude::*;
 use xrf_material::{XraySurfaceDraw, XraySurfaceSampler};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::{
-  ParticleBounds, ParticleCollider, ParticleEffectInstance, ParticleEngineProfile, ParticleLibrary, ParticleObject,
-  ParticleUpdateContext,
+  ParticleBounds, ParticleCollider, ParticleEngineProfile, ParticleLibrary, ParticleObject, ParticleUpdateContext,
 };
 use xrf_renderer_contract::{
   CameraFrustum, CameraView, EngineSpace, PlacedEffect, RenderAssetSource, RenderEmitter, RenderParticleDefinitions,
@@ -16,11 +15,9 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::{BufferInit, ProxyHandle, ProxyStore};
 
-use crate::feature::effects::particles::particles_view::ParticlesView;
 use crate::frame::frame_task::FrameTask;
-use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
-use crate::scene::level::particles::particle_sprite::ParticleSprite;
+use crate::scene::level::particles::particle_effect_draw::ParticleEffectDraw;
 use crate::scene::level::particles::particle_surface::ParticleSurface;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
 use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
@@ -65,15 +62,6 @@ struct ParticleStep {
   finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>,
   report: RenderParticlesReport,
   time: f32,
-}
-
-/// Effect a view draws: its distance from the eye, its surface index and record, and the sprites that fill its quads.
-struct DrawnEffect<'a> {
-  distance_squared: f32,
-  effect: &'a ParticleEffectInstance,
-  surface: u32,
-  drawing: &'a ParticleSurface,
-  sprite: &'a ParticleSprite,
 }
 
 /// Totals of the frames since the last report.
@@ -382,85 +370,29 @@ impl LevelParticles {
     self.report.frames += 1;
   }
 
-  /// Fills a view's quads with the effects in its camera, far to near, after `settle`; none while the view draws no
-  /// particles.
-  ///
-  /// A first-person effect is always filled where the view has a `first_person` lens, which can see outside the
-  /// camera's frustum, and skipped where it has none.
-  pub(crate) fn fill(
-    &self,
-    view: &CameraView,
-    first_person: Option<FirstPersonLens>,
-    options: &RenderViewOptions,
-    into: &mut ParticlesView,
-  ) {
-    into.clear();
+  /// Returns every placed effect that has a surface, with how it draws, after `settle`.
+  pub(crate) fn list_effects(&self) -> impl Iterator<Item = ParticleEffectDraw<'_>> {
+    debug_assert!(self.step.is_none(), "a running step holds the emitters");
 
-    let Some(level) = self.systems.as_ref() else {
-      return;
-    };
+    self.systems.iter().flat_map(|systems| {
+      self.emitters.as_slice().iter().flat_map(|emitter| {
+        emitter
+          .objects
+          .iter()
+          .flat_map(|object| object.get_instance().get_effects())
+          .filter_map(|effect| {
+            let definition: usize = std::ptr::from_ref(effect.get_definition()) as usize;
+            let surface_index: u32 = *systems.surface_of.get(&definition)?;
 
-    if !options.show.is_particled || !options.mode.is_lit {
-      return;
-    }
-
-    let eye: Vec3 = EngineSpace::mirror(view.position);
-    let frustum: CameraFrustum = view.get_frustum();
-    let world_sprite: ParticleSprite = ParticleSprite::new(view);
-    let first_person_sprite: Option<ParticleSprite> =
-      first_person.map(|lens| ParticleSprite::new_first_person(view, lens));
-    let mut drawn: Vec<DrawnEffect<'_>> = Vec::new();
-
-    for (is_first_person, effect) in self.emitters.as_slice().iter().flat_map(|emitter| {
-      emitter
-        .objects
-        .iter()
-        .flat_map(|object| object.get_instance().get_effects())
-        .map(move |effect| (emitter.is_first_person, effect))
-    }) {
-      let sprite: &ParticleSprite = match (is_first_person, &first_person_sprite) {
-        (false, _) => &world_sprite,
-        (true, Some(sprite)) => sprite,
-        (true, None) => continue,
-      };
-      let Some(&surface) = level
-        .surface_of
-        .get(&(std::ptr::from_ref(effect.get_definition()) as usize))
-      else {
-        continue;
-      };
-      let drawing: &ParticleSurface = &level.surfaces[surface as usize];
-      let is_drawing: bool = drawing.blend.is_some() || drawing.is_distorting;
-
-      if is_drawing
-        && !effect.get_pool().is_empty()
-        && (is_first_person || Self::is_in_view(&frustum, effect.get_bounds()))
-      {
-        let (center, _) = effect.get_bounds().get_sphere();
-
-        drawn.push(DrawnEffect {
-          distance_squared: center.distance_squared(eye),
-          effect,
-          surface,
-          drawing,
-          sprite,
-        });
-      }
-    }
-
-    // Sorted far to near, as `mapSorted` draws blended effects and `mapDistort` distorting ones.
-    drawn.sort_by(|a, b| b.distance_squared.total_cmp(&a.distance_squared));
-
-    for DrawnEffect {
-      effect,
-      surface,
-      drawing,
-      sprite,
-      ..
-    } in drawn
-    {
-      into.push_effect(sprite, effect, surface, drawing);
-    }
+            Some(ParticleEffectDraw {
+              effect,
+              surface: &systems.surfaces[surface_index as usize],
+              surface_index,
+              is_first_person: emitter.is_first_person,
+            })
+          })
+      })
+    })
   }
 
   /// Returns the records of the surfaces, read by each view's particle pass.
@@ -498,7 +430,7 @@ impl LevelParticles {
   }
 
   /// Returns whether engine-space bounds are inside a renderer-space frustum.
-  fn is_in_view(frustum: &CameraFrustum, bounds: ParticleBounds) -> bool {
+  pub(crate) fn is_in_view(frustum: &CameraFrustum, bounds: ParticleBounds) -> bool {
     let (center, radius) = bounds.get_sphere();
 
     frustum.reaches(EngineSpace::mirror(center).extend(radius))

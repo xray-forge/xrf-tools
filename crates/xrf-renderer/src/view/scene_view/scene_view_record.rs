@@ -9,6 +9,7 @@ use crate::feature::lighting::direct_light_recorded::DirectLightRecorded;
 use crate::feature::lighting::lights::draw::light_buffers::LightBuffers;
 use crate::feature::lighting::lights::draw::light_draw_inputs::LightDrawInputs;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
+use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::sun::direct_light_inputs::DirectLightInputs;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
@@ -43,6 +44,7 @@ use crate::scene::level::level_scene::LevelScene;
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::readied_frame::ReadiedFrame;
 use crate::view::record::scene_recorded::SceneRecorded;
+use crate::view::render_scene::RenderScene;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {
@@ -93,7 +95,7 @@ impl SceneView {
   /// Returns the sun's visibility at each pixel.
   fn add_direct_light<'a>(
     &'a self,
-    scene: &'a LevelScene,
+    atlas: LightShadowAtlas<'a>,
     GraphDeclaration {
       graph,
       bindings,
@@ -119,7 +121,7 @@ impl SceneView {
       GraphDeclaration::new(graph, bindings, runtime),
       record,
       LightDrawInputs {
-        atlas: scene.light_shadows.get_atlas(),
+        atlas,
         buffers,
         wet,
         contact: direct.contact,
@@ -253,7 +255,7 @@ impl SceneView {
   /// The light faces are recorded only by the first view that draws the scene this frame, as `frame` tells.
   pub(super) fn record_shadows<'a>(
     &'a self,
-    scene: &'a LevelScene,
+    scene: &'a RenderScene,
     GraphDeclaration {
       graph,
       bindings,
@@ -318,7 +320,7 @@ impl SceneView {
   /// and their combine, the ray reconstruction guides, a copy of the frame before the water, and the water.
   pub(super) fn record_lighting<'a>(
     &'a self,
-    scene: &'a LevelScene,
+    RenderScene { level, light_shadows }: &'a RenderScene,
     GraphDeclaration {
       graph,
       bindings,
@@ -330,12 +332,13 @@ impl SceneView {
     rings: GraphTexture,
   ) -> LightingRecorded {
     let ViewRecord { handles, statics, .. } = record;
+    let atlas: LightShadowAtlas<'a> = light_shadows.get_atlas();
     let nearest_depth: Option<GraphTexture> = *nearest_depth;
     // Every kind's part of the scene trace, even of kinds that are not ready, because the trace's shaders bind it.
     let mut kinds_traced: Vec<DrawableKindTraced> = Vec::new();
 
-    if let Some(trace) = ViewTlasFeature::get_scene_trace(scene, record.passes) {
-      for kind in DrawableKindSource::list(&self.features.grass, &self.features.movable, scene, record.passes) {
+    if let Some(trace) = ViewTlasFeature::get_scene_trace(level, record.passes) {
+      for kind in DrawableKindSource::list(&self.features.grass, &self.features.movable, level, record.passes) {
         kinds_traced.extend(kind.add_trace(
           GraphDeclaration::new(graph, bindings, runtime),
           record,
@@ -347,14 +350,15 @@ impl SceneView {
 
     // Scene trace, used by RTAO, the reflections and the water.
     let traced: Option<TracedScene<'_>> = self.features.view_tlas.add_scene_trace(
-      scene,
+      level,
       GraphDeclaration::new(graph, bindings, runtime),
       record,
       &self.features.lights,
+      atlas,
       &kinds_traced,
     );
     let sun_seen: GraphTexture = self.add_direct_light(
-      scene,
+      atlas,
       GraphDeclaration::new(graph, bindings, runtime),
       record,
       traced,
@@ -378,13 +382,13 @@ impl SceneView {
     self.features.grass.add_slot_light(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
-      scene.grass.get_level(),
+      level.grass.get_level(),
       handles.light,
     );
     self.stages.scene.add_ai_map(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
-      scene.ai_map.as_ref(),
+      level.ai_map.as_ref(),
       handles.light,
     );
     let reflection_probe: &ReflectionProbeCube = &self.features.reflection_probe;

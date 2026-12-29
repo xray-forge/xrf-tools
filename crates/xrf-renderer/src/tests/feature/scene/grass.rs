@@ -1,10 +1,10 @@
 use crate::feature::scene::grass::build::grass_build_size::GrassBuildSize;
 use crate::feature::scene::grass::grass_view::GrassView;
-use crate::feature::scene::grass::level::grass_level::GrassLevel;
 use crate::feature::scene::grass::wind::grass_wind::GrassWind;
 use crate::feature::scene::wind::foliage_motion::FoliageMotion;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
+use crate::scene::level::grass::grass_level::GrassLevel;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::frame_at;
 

@@ -21,6 +21,7 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::compute_grid::ComputeGrid;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::level::grass::grass_level::GrassLevel;
 
 /// Entry points in dispatch order. Before the frame's depth, planting ranks the ring's stale cells and plants the
 /// nearest. After it, culling and sorting run over every current cell.
@@ -73,9 +74,6 @@ pub(crate) struct GrassPass {
 impl GrassPass {
   /// Threads in a planting workgroup.
   pub(crate) const WORKGROUP: u32 = 64;
-
-  /// Bytes of one indexed indirect draw.
-  pub(crate) const DRAW_BYTES: u64 = 20;
 
   /// # Errors
   ///
@@ -327,7 +325,7 @@ impl GrassPass {
 
     for model in 0..draws.models {
       pass.set_immediates(0, bytemuck::bytes_of(&model));
-      pass.draw_indexed_indirect(draws.args, u64::from(model) * Self::DRAW_BYTES);
+      pass.draw_indexed_indirect(draws.args, u64::from(model) * GrassLevel::DRAW_BYTES);
     }
   }
 

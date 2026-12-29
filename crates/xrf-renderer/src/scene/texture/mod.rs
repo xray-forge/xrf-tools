@@ -8,6 +8,7 @@ pub(crate) mod sequence;
 pub(crate) mod sky_texture_requests;
 pub(crate) mod staged_level;
 pub(crate) mod staged_texture;
+pub(crate) mod texel;
 pub(crate) mod texture_cache;
 pub(crate) mod texture_role;
 pub(crate) mod weather_texture_cache;

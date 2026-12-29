@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::{PassParameters, StorageArray, StorageArrayMut};
 
-use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
+use crate::scene::level::grass::grass_model_record::GrassModelRecord;
 
 /// Bindings of the grass's colour pass: the detail models, and each one's average colour with the share of its texture
 /// that is solid.

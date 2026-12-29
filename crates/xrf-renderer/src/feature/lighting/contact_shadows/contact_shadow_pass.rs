@@ -4,8 +4,8 @@ use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 use crate::feature::lighting::contact_shadows::contact_shadow_parameters::ContactShadowParameters;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::texture::texel::create_texel;
 
 /// Marches a ray towards the sun over the frame's depth from every drawn pixel, or from one of each two by two at half
 /// size.

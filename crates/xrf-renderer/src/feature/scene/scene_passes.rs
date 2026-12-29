@@ -91,7 +91,6 @@ impl ScenePasses {
   #[cfg(test)]
   pub(crate) fn declare_shaders(modules: &mut GeneratedModules) -> XrfResult<()> {
     use crate::feature::scene::ai_map::ai_map_parameters::AiMapParameters;
-    use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
     use crate::feature::scene::calibration::calibration_parameters::CalibrationParameters;
     use crate::feature::scene::calibration::calibration_uniform::CalibrationUniform;
     use crate::feature::scene::grass::build::grass_planting_parameters::GrassPlantingParameters;
@@ -104,7 +103,6 @@ impl ScenePasses {
     use crate::feature::scene::grass::draw::grass_draw_parameters::GrassDrawParameters;
     use crate::feature::scene::grass::draw::grass_occlusion_parameters::GrassOcclusionParameters;
     use crate::feature::scene::grass::grass_uniform::GrassUniform;
-    use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
     use crate::feature::scene::grass::slots::grass_slot_light_parameters::GrassSlotLightParameters;
     use crate::feature::scene::grass::slots::grass_slot_light_uniform::GrassSlotLightUniform;
     use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
@@ -118,6 +116,8 @@ impl ScenePasses {
     use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
     use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
     use crate::feature::scene::statics::draw::static_impostor_parameters::StaticImpostorParameters;
+    use crate::scene::level::ai_map::ai_map_uniform::AiMapUniform;
+    use crate::scene::level::grass::grass_model_record::GrassModelRecord;
 
     modules
       .declare::<GrassModelRecord>()

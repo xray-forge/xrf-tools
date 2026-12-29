@@ -14,18 +14,15 @@ use xrf_renderer_contract::{
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::{LoadWorkers, StagingReservation};
 
-use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
-use crate::feature::lighting::shadows::atlas::light_shadow_needs::LightShadowNeeds;
-use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::level_time::LevelTime;
 use crate::frame::time_slicing::time_slice::TimeSlice;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
+use crate::scene::level::ai_map::ai_map_level::AiMapLevel;
+use crate::scene::level::grass::level_grass::LevelGrass;
 use crate::scene::level::level_clock::LevelClock;
-use crate::scene::level::level_grass::LevelGrass;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_geometry_staging::LevelGeometryStaging;
@@ -35,7 +32,6 @@ use crate::scene::level::load::level_sector_staging::LevelSectorStaging;
 use crate::scene::level::load::level_staging_trim::LevelStagingTrim;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::level_particles::LevelParticles;
-use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
@@ -68,8 +64,6 @@ pub(crate) struct LevelScene {
   pub environments: (u64, Vec<String>),
   clock: LevelClock,
   pub lights: LevelLights,
-  /// Shadow faces of the lights, shared by every view.
-  pub light_shadows: LevelLightShadows,
   pub particles: LevelParticles,
   /// Milliseconds spent adding the last sector.
   sector_time: f32,
@@ -127,7 +121,6 @@ impl LevelScene {
   /// Creates the scene of `source` on its first frame, with its clock started at `opened` (`RenderSceneFrame::opened`).
   pub(crate) fn new(
     device: &wgpu::Device,
-    view_layout: &wgpu::BindGroupLayout,
     source: Arc<dyn RenderLevelSource>,
     workers: LoadWorkers,
     opened: Instant,
@@ -141,7 +134,6 @@ impl LevelScene {
       ai_map: None,
       staged_ai_map: LevelPartStaging::default(),
       lights: LevelLights::new(),
-      light_shadows: LevelLightShadows::new(device, view_layout),
       particles: LevelParticles::new(device),
       statics,
       trace: None,
@@ -330,8 +322,8 @@ impl LevelScene {
 
   /// Starts the frame's step from the actor's view, once, before any view prepares.
   ///
-  /// Starts the particle step on `pool`, which [`Self::settle`] joins, counting an effect as in view when any of
-  /// `frustums` reaches it. Also advances the wetness by the rain at the actor.
+  /// Starts the particle step on `pool`, which `LevelParticles::settle` joins, counting an effect as in view when any
+  /// of `frustums` reaches it. Also advances the wetness by the rain at the actor.
   pub(crate) fn begin_frame(
     &mut self,
     actor: &CameraView,
@@ -346,32 +338,6 @@ impl LevelScene {
       .particles
       .start_simulation(actor, frustums, options, self.engine_time, pool);
     self.wetness.advance(lighting, &options.features.rain, time);
-  }
-
-  /// Settles the shadow faces every view asked for, the driving view's first, and joins the particle step.
-  ///
-  /// Runs after every view has prepared its frame and before any finishes it, since each view then fills its particle
-  /// quads.
-  pub(crate) fn settle<'a>(&mut self, views: impl IntoIterator<Item = &'a SceneAsks>) {
-    let lights: Vec<&LightAsks> = views.into_iter().map(|asks| &asks.lights).collect();
-
-    {
-      xrf_profiler::scope!("settle light shadows");
-
-      self.light_shadows.settle(&lights, &self.lights, &self.statics);
-    }
-
-    self.particles.settle();
-  }
-
-  /// Offers `scheduler` the shadow faces that still need a draw this frame.
-  pub(crate) fn offer_shadows(&mut self, scheduler: &mut TimeSliceScheduler) {
-    self.light_shadows.offer(scheduler);
-  }
-
-  /// Forgets the shadow faces drawn this frame, when the frame was not submitted.
-  pub(crate) fn abandon_shadows(&mut self) {
-    self.light_shadows.abandon_frame();
   }
 
   /// Moves the scene to this frame's time on the frame clock, until the world's frame sets how long the level has
@@ -411,23 +377,6 @@ impl LevelScene {
   /// Reports the loading progress of the level, scene `id`.
   pub(crate) fn describe_load(&self, id: RenderSceneId, textures: &TextureCache) -> RenderLoadReport {
     self.load.describe(id, &self.texture_slots, textures)
-  }
-
-  /// Makes the light shadow atlases of a level opening under its host's cover ahead on its loader threads, so its first
-  /// drawn frame finds them.
-  pub(crate) fn stage_light_shadows(&mut self, device: &wgpu::Device) {
-    if !self.is_drawing_skipped() {
-      return;
-    }
-
-    self.light_shadows.stage_maps(
-      device,
-      &self.workers,
-      LightShadowNeeds {
-        is_swaying: !self.statics.list_swaying().is_empty(),
-        is_casting: self.grass.is_staged() || self.grass.get_level().is_some(),
-      },
-    );
   }
 
   /// Returns whether everything the level opens with is resident.

@@ -1,11 +1,11 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, StorageValue, UniformBinding};
 
+use crate::feature::effects::particles::particle_vertex::ParticleVertex;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
-use crate::scene::level::particles::particle_vertex::ParticleVertex;
 
 /// Bindings of the particle draws: the quads' corners, the effects' surfaces, the lighting, exposure and sun cascades
 /// that light sprites covering the scene, and the scene's depth they fade against.

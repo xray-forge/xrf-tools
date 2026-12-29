@@ -6,7 +6,6 @@ use xrf_renderer_core::{FrameEncoder, ProxyAllocator, UploadContext};
 use xrf_testing::TestSkip;
 
 use crate::context::gpu_requirements::can_trace;
-use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::tracing::view_tlas::view_tlas_contents::ViewTlasContents;
 use crate::feature::tracing::view_tlas::view_tlas_feature::ViewTlasFeature;
 use crate::feature::view::view_feature::ViewFeature;
@@ -14,6 +13,7 @@ use crate::frame::frame_upload::FrameUpload;
 use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;
+use crate::scene::static_scene::trace::drawable_trace_instance::DrawableTraceInstance;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;

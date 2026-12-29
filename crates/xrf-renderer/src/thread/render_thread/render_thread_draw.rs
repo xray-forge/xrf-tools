@@ -271,7 +271,7 @@ impl RenderThread {
         viewport
           .get_shown_scene()
           .and_then(|scene| self.scenes.get(&scene))
-          .is_none_or(|scene| !scene.is_drawing_skipped())
+          .is_none_or(|scene| !scene.level.is_drawing_skipped())
       })
       .filter_map(|viewport| {
         Some(WindowViewport {
@@ -499,7 +499,7 @@ impl RenderThread {
     for recorder in recorders {
       if let Some(scene) = self.scenes.get_mut(&recorder.scene) {
         self.time_slicer.set_owner(TimeSliceOwner::View(recorder.view));
-        scene.offer_shadows(&mut self.time_slicer);
+        scene.light_shadows.offer(&mut self.time_slicer);
       }
     }
 
@@ -519,7 +519,7 @@ impl RenderThread {
         continue;
       };
 
-      view.commit_time_sliced(scene, encoder, &self.time_slicer);
+      view.commit_time_sliced(&scene.level, encoder, &self.time_slicer);
     }
 
     for recorder in recorders {
@@ -551,7 +551,7 @@ impl RenderThread {
         continue;
       };
 
-      view.finish_shadow_culls(scene, &gpu.context.device, encoder);
+      view.finish_shadow_culls(&scene.level, &gpu.context.device, encoder);
     }
   }
 

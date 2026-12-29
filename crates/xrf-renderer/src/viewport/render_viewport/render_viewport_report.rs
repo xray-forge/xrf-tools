@@ -12,6 +12,7 @@ use crate::frame::timing::frame_summary::FrameSummary;
 use crate::frame::timing::presented_frame::PresentedFrame;
 use crate::frame::view_id::ViewId;
 use crate::scene::level::level_scene::LevelScene;
+use crate::view::render_scene::RenderScene;
 use crate::view::scene_view::SceneView;
 use crate::view::view_reports::ViewReports;
 use crate::viewport::reported_graph::ReportedGraph;
@@ -45,7 +46,7 @@ impl RenderViewport {
     &mut self,
     now: Instant,
     memory: Option<&RenderMemoryReport>,
-    scenes: &mut HashMap<RenderSceneId, LevelScene>,
+    scenes: &mut HashMap<RenderSceneId, RenderScene>,
     ReportedGraph {
       timer,
       composition,
@@ -59,7 +60,7 @@ impl RenderViewport {
     let shown: Option<(&mut LevelScene, &mut SceneView)> = self
       .shown
       .as_mut()
-      .and_then(|shown| Some((scenes.get_mut(&shown.scene)?, &mut *shown.view)));
+      .and_then(|shown| Some((&mut scenes.get_mut(&shown.scene)?.level, &mut *shown.view)));
     let (reports, sector_time): (Option<ViewReports>, f32) = match shown {
       Some((scene, view)) => {
         let is_driving: bool = scene.get_driver() == Some(self.id);

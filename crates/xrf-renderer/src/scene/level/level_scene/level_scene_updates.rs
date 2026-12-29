@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xrf_renderer_contract::{RenderLevelPart, RenderModelFailure, RenderSceneUpdate};
 
-use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::time_slicing::time_slice::TimeSlice;
+use crate::scene::level::ai_map::ai_map_level::AiMapLevel;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::load::level_posted_sector::LevelPostedSector;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;

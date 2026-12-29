@@ -5,7 +5,7 @@ use xrf_renderer_contract::{RenderLevelHit, RenderPick, RenderSceneId};
 
 use super::RenderViewport;
 use crate::frame::readback::frame_capture::{CaptureReply, FrameCapture};
-use crate::scene::level::level_scene::LevelScene;
+use crate::view::render_scene::RenderScene;
 use crate::viewport::capture::capture_in_flight::CaptureInFlight;
 use crate::viewport::capture::pending_screenshot::PendingScreenshot;
 use crate::viewport::pick::drawn_pick::DrawnPick;
@@ -88,7 +88,7 @@ impl RenderViewport {
   /// Replies to the picks and captures whose readbacks completed, and advances the running long job.
   ///
   /// A pick is resolved in the scene shown, looked up in `scenes`.
-  pub(crate) fn answer_readbacks(&mut self, scenes: &HashMap<RenderSceneId, LevelScene>) {
+  pub(crate) fn answer_readbacks(&mut self, scenes: &HashMap<RenderSceneId, RenderScene>) {
     self.answer_picks(scenes);
     self.answer_captures();
     self.poll_jobs();
@@ -112,14 +112,14 @@ impl RenderViewport {
     }
   }
 
-  fn answer_picks(&mut self, scenes: &HashMap<RenderSceneId, LevelScene>) {
+  fn answer_picks(&mut self, scenes: &HashMap<RenderSceneId, RenderScene>) {
     let in_flight: Vec<PickInFlight> = std::mem::take(&mut self.picks_in_flight);
 
     for entry in in_flight {
       let Some((scene, level)) = self
         .shown
         .as_ref()
-        .and_then(|shown| Some((scenes.get(&shown.scene)?, &shown.view)))
+        .and_then(|shown| Some((&scenes.get(&shown.scene)?.level, &shown.view)))
       else {
         entry.pick.miss(entry.frame);
 

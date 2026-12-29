@@ -7,8 +7,8 @@ use crate::feature::lighting::bitmask::vbao::vbao_parameters::VbaoParameters;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::texture::texel::create_texel;
 
 /// Visibility-bitmask search at half the frame's size: searched, accumulated into the view's histories, then filtered
 /// into what combine reads.

@@ -1,23 +1,18 @@
 use std::path::Path;
 
-use crate::tests::layers::layer_exception::LayerException;
 use crate::tests::layers::module_layers::ModuleLayers;
 use crate::tests::layers::module_use::ModuleUse;
 use crate::tests::layers::source_file::SourceFile;
 
 const LAYERS: ModuleLayers = ModuleLayers {
   order: &["device", "scene", "window"],
-  exceptions: &[LayerException {
-    file: "scene/level.rs",
-    uses: &["window"],
-  }],
 };
 
 /// Every allowed kind of use, with nothing else.
 fn list_files() -> Vec<SourceFile> {
   vec![
     SourceFile::new("device/buffer.rs", "use crate::device::queue::Queue;"),
-    SourceFile::new("scene/level.rs", "use crate::window::Window;"),
+    SourceFile::new("scene/level.rs", "use crate::device::Device;"),
     SourceFile::new("scene/mod.rs", "mod level;"),
     SourceFile::new(
       "window.rs",
@@ -67,14 +62,6 @@ fn refuses_a_use_of_a_module_above() {
 }
 
 #[test]
-fn refuses_an_excepted_use_from_another_file() {
-  assert_eq!(
-    list_problems_with("scene/model.rs", "use crate::window::Window;"),
-    ["scene/model.rs:1 uses window, a layer above scene: move the code to its layer, or pass in what it needs."]
-  );
-}
-
-#[test]
 fn refuses_a_module_without_a_place() {
   assert_eq!(
     list_problems_with("sound/voice.rs", "use crate::window::Window;"),
@@ -97,23 +84,13 @@ fn refuses_a_path_that_hides_its_module() {
 }
 
 #[test]
-fn refuses_an_entry_nothing_needs() {
-  let idle: &str = "scene/level.rs no longer needs its exception for window: remove it.";
+fn refuses_a_module_of_the_order_that_is_gone() {
   let mut files: Vec<SourceFile> = list_files();
-
-  files[1] = SourceFile::new("scene/level.rs", "use crate::device::Device;");
-  assert_eq!(LAYERS.list_problems(&files), [idle]);
-
-  files.remove(1);
-  assert_eq!(LAYERS.list_problems(&files), [idle]);
 
   files.retain(|it| it.get_module() != "device");
   assert_eq!(
     LAYERS.list_problems(&files),
-    [
-      "device is in the order, but the crate has no such module: remove it.",
-      idle,
-    ]
+    ["device is in the order, but the crate has no such module: remove it."]
   );
 }
 

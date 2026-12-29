@@ -10,6 +10,7 @@ use xrf_renderer_core::{
 use crate::feature::effects::display_blend::display_blend_parameters::DisplayBlendParameters;
 use crate::feature::effects::particles::particle_batch::ParticleBatch;
 use crate::feature::effects::particles::particle_parameters::ParticleParameters;
+use crate::feature::effects::particles::particle_vertex::ParticleVertex;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
@@ -25,7 +26,6 @@ use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
-use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;

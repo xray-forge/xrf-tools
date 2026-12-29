@@ -10,8 +10,8 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_with;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::texture::texel::create_texel;
 
 /// Lights a viewport's G-buffer with the sun, through its cascades or its traced shadow, into the frame's light.
 ///

@@ -86,19 +86,19 @@ flowchart TB
     finishNode["finish: lights, particle quads, present"] --> recordNode["record: scene, shadows, lighting, post"]
   end
   viewNode --> decideNode
-  prepareNode -- "SceneAsks" --> settleNode["LevelScene::settle: every view's asks, once"]
+  prepareNode -- "LightAsks" --> settleNode["RenderScene::settle: every view's lights, once"]
   settleNode --> finishNode
   recordNode --> frameGraph["FrameGraph: compile, execute (xrf-renderer-core)"]
   frameGraph --> windowPass["Window pass: present, overlays"]
 ```
 
-A scene (`LevelScene`) holds a level's content and is shared by every view of it. Each viewport draws the scene through
-a view (`SceneView`), once per frame:
+A scene (`RenderScene`) holds a level's content (`LevelScene`) with its lights' shadows, and is shared by every view of
+it. Each viewport draws the scene through a view (`SceneView`), once per frame:
 
 1. **Decide.** The view prepares its exposure and temporal resolve first, and stores what the resolve decided (the
    noise frame, whether DLSS reconstructs rays) in `ViewFrame`, which every other unit reads.
 2. **Prepare.** Every unit sets up its frame from its settings, the scene, the weather and `ViewFrame`. The view reports
-   what it needs from the scene (`SceneAsks`: the lights it sees).
+   the lights it sees (`LightAsks`).
 3. **Settle.** Once every view of a scene has prepared, the scene settles all their asks at once: the shadow faces each
    view wants, the driving view's casters, and the joined particle step.
 4. **Finish.** Each view writes its lights, fills its particle quads and readies its present from the settled scene.
@@ -109,6 +109,9 @@ a view (`SceneView`), once per frame:
 The window pass then presents each view's image.
 
 ### How the code is organised
+
+A module uses only itself and those below it, lowest first: `context`, `shader`, `asset`, `frame`, `lighting`, `scene`,
+`pass`, `feature`, `view`, `capture`, `viewport`, `window`, `thread`. A test in `xrf-testing` holds the order.
 
 A view's units are grouped by how much of the frame they draw in:
 
@@ -126,7 +129,7 @@ Their passes are built once for every view and grouped the same way; each holds 
 | `src/feature/view/`    | What a unit answers (`ViewFeature`) and is handed (`ViewPrepare`, `ViewFrame`, `LevelPasses`)   |
 | `src/pass/`            | What passes are built from: the pipeline source, the view binding, the top-down maps' shift     |
 | `src/scene/level/`     | The scene's own state, shared by its views                                                      |
-| `src/view/`            | A viewport's view of a scene: composes the units, which import nothing of it                    |
+| `src/view/`            | The scene with its lights' shadows, and each view of it: composes the units below               |
 
 ### Where a feature plugs in
 

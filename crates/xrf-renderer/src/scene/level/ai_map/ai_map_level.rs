@@ -2,8 +2,8 @@ use xrf_math::glam::{UVec4, Vec4};
 use xrf_renderer_contract::RenderLevelAiMap;
 use xrf_renderer_core::BufferInit;
 
-use crate::feature::scene::ai_map::ai_map_field::AiMapField;
-use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
+use crate::scene::level::ai_map::ai_map_field::AiMapField;
+use crate::scene::level::ai_map::ai_map_uniform::AiMapUniform;
 
 /// Level's AI map for the debug views: a grid of cells naming their runs of nodes, and each node's height, covers and
 /// missing links.

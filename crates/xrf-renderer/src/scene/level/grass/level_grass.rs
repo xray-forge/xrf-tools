@@ -4,8 +4,8 @@ use xrf_collections::BTreeSet;
 use xrf_renderer_contract::{RenderAssetSource, RenderLevelDetails};
 use xrf_streaming::LoadWorkers;
 
-use crate::feature::scene::grass::level::grass_level::GrassLevel;
-use crate::feature::scene::grass::level::grass_textures::GrassTextures;
+use crate::scene::level::grass::grass_level::GrassLevel;
+use crate::scene::level::grass::grass_textures::GrassTextures;
 use crate::scene::level::load::level_part_staging::LevelPartStaging;
 use crate::scene::texture::texture_cache::TextureCache;
 

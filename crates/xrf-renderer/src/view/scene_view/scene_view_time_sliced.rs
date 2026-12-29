@@ -6,10 +6,10 @@ use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
-use crate::frame::level_time::LevelTime;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::static_scene::StaticScene;
+use crate::view::render_scene::RenderScene;
 use crate::view::scene_features::SceneFeatures;
 use crate::view::scene_view::SceneView;
 
@@ -142,20 +142,16 @@ impl SceneView {
   /// this view's shadow culls.
   pub(crate) fn commit_scene_shadows(
     &mut self,
-    scene: &mut LevelScene,
+    RenderScene { level, light_shadows }: &mut RenderScene,
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     scheduler: &TimeSliceScheduler,
   ) {
-    let time: LevelTime = scene.get_time();
     let casters: Vec<DynamicCasters> = Self::list_sun_casters(&self.features);
-    let LevelScene {
-      statics, light_shadows, ..
-    } = scene;
     let frame: ShadowFrame<'_> = ShadowFrame::of(
       &self.shared,
-      statics,
-      ShadowSway::of(statics, &self.features.wind, time),
+      &level.statics,
+      ShadowSway::of(&level.statics, &self.features.wind, level.get_time()),
       &casters,
     );
 

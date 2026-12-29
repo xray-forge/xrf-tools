@@ -5,6 +5,7 @@ use xrf_renderer_core::{
   GraphTextureDescriptor,
 };
 
+use crate::feature::page::helper_marks_pass::HelperMarksPass;
 use crate::feature::page::present_marks::PresentMarks;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_mark_draw::StaticMarkDraw;
@@ -18,7 +19,6 @@ use crate::scene::level::page::helpers::level_helper_icon::LevelHelperIcon;
 use crate::scene::level::page::helpers::level_helper_object::LevelHelperObject;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
-use crate::scene::level::page::helpers::view::helper_marks_pass::HelperMarksPass;
 use crate::scene::level::page::helpers::view::helper_part::HelperPart;
 use crate::scene::level::page::helpers::view::helper_part_draws::HelperPartDraws;
 use crate::scene::level::page::helpers::view::helper_sources::HelperSources;

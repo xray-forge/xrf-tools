@@ -10,9 +10,9 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::volumetric::shaft_inputs::ShaftInputs;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::scene::level::level_scene::LevelScene;
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::scene_output::SceneOutput;
+use crate::view::render_scene::RenderScene;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {
@@ -22,7 +22,7 @@ impl SceneView {
   /// The finished frame, the image shown and the mip-chain bloom are written into `output`.
   pub(super) fn record_post<'a>(
     &'a self,
-    scene: &'a LevelScene,
+    scene: &'a RenderScene,
     GraphDeclaration {
       graph,
       bindings,
@@ -79,7 +79,7 @@ impl SceneView {
           self.features.particles.add_passes(
             GraphDeclaration::new(&mut *graph, bindings, runtime),
             layer,
-            scene.particles.get_surfaces(),
+            scene.level.particles.get_surfaces(),
           );
         }
 

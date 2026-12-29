@@ -1,6 +1,6 @@
 use xrf_renderer_core::{PassParameters, StorageArray};
 
-use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
+use crate::scene::level::grass::grass_model_record::GrassModelRecord;
 
 /// Bindings of the cards' draw into a shadow map beside the textures (`grass/card_shadow`).
 #[derive(Clone, Copy, PassParameters)]

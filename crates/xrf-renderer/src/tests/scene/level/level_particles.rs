@@ -212,7 +212,7 @@ fn fills_first_person_effects_by_the_view_s_lens_and_the_world_s_by_its_frustum(
       &pool,
     );
     particles.settle();
-    particles.fill(view, FirstPersonLens::of(view, lens), &options, &mut filled);
+    filled.fill(&particles, view, FirstPersonLens::of(view, lens), &options);
 
     filled.get_drawn()
   };

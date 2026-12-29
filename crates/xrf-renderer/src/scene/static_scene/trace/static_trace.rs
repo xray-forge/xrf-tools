@@ -4,9 +4,9 @@ use xrf_collections::{HashMap, VecDeque};
 use xrf_renderer_contract::RenderModel;
 use xrf_renderer_core::{BufferInit, ProxyHandle};
 
-use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::frame::frame_upload::FrameUpload;
 use crate::scene::static_scene::static_scene::StaticScene;
+use crate::scene::static_scene::trace::drawable_trace_instance::DrawableTraceInstance;
 use crate::scene::static_scene::trace::static_trace::trace_blas::TraceBlas;
 use crate::scene::static_scene::trace::static_trace::trace_inputs::TraceInputs;
 use crate::scene::static_scene::trace::static_trace::trace_pending_build::TracePendingBuild;

@@ -6,9 +6,8 @@ use xrf_renderer_contract::{RenderLevelDetails, read_pods};
 use xrf_renderer_core::BufferInit;
 use xrf_visual::{DetailsDescription, VisualSection};
 
-use crate::feature::scene::grass::grass_pass::GrassPass;
-use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
-use crate::feature::scene::grass::level::grass_textures::GrassTextures;
+use crate::scene::level::grass::grass_model_record::GrassModelRecord;
+use crate::scene::level::grass::grass_textures::GrassTextures;
 
 /// Level's grass on the GPU, made once: the slot grid, the planted slots with their triangle bins, the dither, the
 /// models with their vertices, and the buffers each frame counts and draws them by.
@@ -44,6 +43,9 @@ pub(crate) struct GrassLevel {
 }
 
 impl GrassLevel {
+  /// Bytes of one indexed indirect draw.
+  pub(crate) const DRAW_BYTES: u64 = size_of::<wgpu::util::DrawIndexedIndirectArgs>() as u64;
+
   /// Creates the grass of `details`, whose models sample `textures`.
   pub(crate) fn new(device: &wgpu::Device, details: &RenderLevelDetails, textures: GrassTextures) -> Self {
     let description: &DetailsDescription = &details.package.description;
@@ -133,7 +135,7 @@ impl GrassLevel {
     let cursors: wgpu::Buffer = storage("grass cursors", &vec![0; model_count.max(1) as usize * 4], counted);
     let args: wgpu::Buffer = storage(
       "grass draw arguments",
-      &vec![0; (u64::from(model_count.max(1)) * GrassPass::DRAW_BYTES) as usize],
+      &vec![0; (u64::from(model_count.max(1)) * Self::DRAW_BYTES) as usize],
       wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::INDIRECT,
     );
     // The draws read the arenas as vertices, and the cards' passes as storage (`GrassCards`).

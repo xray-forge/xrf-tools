@@ -7,6 +7,7 @@ use xrf_renderer_core::{
 };
 
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
+use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::feature::scene::drawable::drawable_kind_traced::DrawableKindTraced;
 use crate::feature::scene::grass::trace::traced_grass::TracedGrass;
 use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
@@ -431,9 +432,9 @@ impl ViewTlasFeature {
     scene.trace.as_ref().filter(|_| passes.tracing.scene_trace.is_traced())
   }
 
-  /// Returns the parameters every consumer binds to trace the level's geometry this frame, with the parts of the
-  /// drawable `kinds`. Returns `None` when the view traces no rays, or without the grass's part, whose bindings the
-  /// trace's shaders name.
+  /// Returns the parameters every consumer binds to trace the level's geometry this frame, with its lights' shadow
+  /// atlas and the parts of the drawable `kinds`. Returns `None` when the view traces no rays, or without the grass's
+  /// part, whose bindings the trace's shaders name.
   pub(crate) fn add_scene_trace<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -444,6 +445,7 @@ impl ViewTlasFeature {
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
     lights: &'a LightsFeature,
+    atlas: LightShadowAtlas<'a>,
     kinds: &[DrawableKindTraced],
   ) -> Option<TracedScene<'a>> {
     let grass: Option<TracedGrass> = kinds.iter().find_map(DrawableKindTraced::get_grass);
@@ -481,17 +483,13 @@ impl ViewTlasFeature {
           trace_surfaces: StorageArray::new(statics.surfaces),
           trace_lights: StorageArray::new(bindings.import_buffer(&mut *graph, "light records", &lights.record_buffer)),
           trace_light_view: runtime.push_uniform(&lights.uniform),
-          trace_shadow_atlas: bindings.import_view(
-            &mut *graph,
-            "light shadow atlas",
-            scene.light_shadows.get_atlas().view,
-          ),
+          trace_shadow_atlas: bindings.import_view(&mut *graph, "light shadow atlas", atlas.view),
           trace_shadow_translucents: bindings.import_view(
             &mut *graph,
             "light shadow translucent atlas",
-            scene.light_shadows.get_atlas().translucents,
+            atlas.translucents,
           ),
-          trace_shadow_sampler: scene.light_shadows.get_atlas().sampler,
+          trace_shadow_sampler: atlas.sampler,
           trace_sun_maps: lit.sun_maps,
           trace_sun_shadows: lit.shadows,
           trace_sun_compare: lit.shadow_compare,

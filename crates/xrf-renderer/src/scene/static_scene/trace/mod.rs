@@ -1,3 +1,4 @@
+pub(crate) mod drawable_trace_instance;
 pub(crate) mod static_trace;
 pub(crate) mod static_trace_density;
 pub(crate) mod static_trace_geometry;

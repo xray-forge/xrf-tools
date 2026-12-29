@@ -1,6 +1,7 @@
 use xrf_error::XrfResult;
 
 use crate::feature::effects::effect_passes::EffectPasses;
+use crate::feature::effects::particles::particle_vertex::ParticleVertex;
 use crate::feature::image::image_passes::ImagePasses;
 use crate::feature::image::present::present_parameters::PresentParameters;
 use crate::feature::image::present::present_uniform::PresentUniform;
@@ -15,7 +16,6 @@ use crate::pass::toroidal_scroll::toroidal_scroll_parameters::ToroidalScrollPara
 use crate::pass::toroidal_scroll::toroidal_scroll_uniform::ToroidalScrollUniform;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
-use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::shader::generated_modules::GeneratedModules;
 use crate::window::backdrop::backdrop_uniform::BackdropUniform;
 

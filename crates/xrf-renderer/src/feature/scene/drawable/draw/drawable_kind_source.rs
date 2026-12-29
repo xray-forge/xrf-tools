@@ -2,16 +2,16 @@ use xrf_renderer_core::GraphDeclaration;
 
 use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
 use crate::feature::scene::drawable::drawable_kind_traced::DrawableKindTraced;
-use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::drawable::movable::movable_view::MovableView;
 use crate::feature::scene::grass::cards::grass_card_handles::GrassCardHandles;
+use crate::feature::scene::grass::grass_source::GrassSource;
 use crate::feature::scene::grass::grass_view::GrassView;
-use crate::feature::scene::grass::level::grass_source::GrassSource;
 use crate::feature::scene::grass::trace::grass_trace_source::GrassTraceSource;
 use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::static_scene::StaticScene;
+use crate::scene::static_scene::trace::drawable_trace_instance::DrawableTraceInstance;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
 /// Drawable kind beside the static scene as a view finds it each frame, before it is readied. The scene group draws it

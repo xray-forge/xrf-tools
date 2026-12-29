@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBinding};
 
-use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
+use crate::scene::level::ai_map::ai_map_uniform::AiMapUniform;
 
 /// Bindings of the AI map's view: the frame's depth, the map's cells and nodes, and the field shown.
 #[derive(Clone, Copy, PassParameters)]

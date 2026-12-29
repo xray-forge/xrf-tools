@@ -82,7 +82,7 @@ impl RenderThread {
 
     for recorder in recorders {
       if let Some(scene) = self.scenes.get_mut(&recorder.scene) {
-        scene.abandon_shadows();
+        scene.light_shadows.abandon_frame();
       }
     }
 

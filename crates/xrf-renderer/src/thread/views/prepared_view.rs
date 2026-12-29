@@ -1,7 +1,7 @@
 use xrf_renderer_contract::{RenderRect, RenderSceneId, RenderViewOptions};
 
+use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::frame::view_id::ViewId;
-use crate::scene::level::scene_asks::SceneAsks;
 use crate::thread::views::readied_view::ReadiedView;
 
 /// View prepared this frame that waits for its scene to settle the requests of all views.
@@ -11,7 +11,7 @@ use crate::thread::views::readied_view::ReadiedView;
 pub(crate) struct PreparedView {
   pub id: ViewId,
   pub scene: RenderSceneId,
-  pub asks: SceneAsks,
+  pub asks: LightAsks,
   pub options: RenderViewOptions,
   pub output: RenderRect,
   /// Device pixels per CSS pixel of the viewport's layout, which scales the overlays.

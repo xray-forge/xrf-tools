@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 
-use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
+use crate::scene::static_scene::trace::drawable_trace_instance::DrawableTraceInstance;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
 /// Contents of a view's top level this frame.

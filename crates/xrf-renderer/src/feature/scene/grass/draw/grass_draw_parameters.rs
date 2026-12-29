@@ -1,8 +1,8 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::{PassParameters, StorageArray, UniformBinding};
 
-use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
 use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
+use crate::scene::level::grass::grass_model_record::GrassModelRecord;
 
 /// Bindings of the grass's draw beside the textures (`grass/grass`): the sorted items, the models and the sway.
 #[derive(Clone, Copy, PassParameters)]

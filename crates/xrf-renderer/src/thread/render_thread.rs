@@ -20,7 +20,6 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_clock::FrameClock;
 use crate::frame::timing::pacing::frame_pacer::FramePacer;
 use crate::frame::timing::pacing::undrawn_pacer::UndrawnPacer;
-use crate::scene::level::level_scene::LevelScene;
 use crate::scene::streaming_pool::StreamingPool;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::shader::shader_watcher::ShaderWatcher;
@@ -35,6 +34,7 @@ use crate::thread::queue::render_hosts::RenderHosts;
 use crate::thread::queue::render_link::RenderLink;
 use crate::thread::retry_backoff::RetryBackoff;
 use crate::thread::views::reopening_scenes::ReopeningScenes;
+use crate::view::render_scene::RenderScene;
 use crate::view::scene_view::SceneView;
 use crate::viewport::render_viewport::RenderViewport;
 
@@ -117,7 +117,7 @@ pub(crate) struct RenderThread {
   viewports: BTreeMap<RenderViewportId, RenderViewport>,
   /// Scenes the world streams, shared by the viewports that show them; a scene the world released stays while a
   /// viewport shows it.
-  scenes: HashMap<RenderSceneId, LevelScene>,
+  scenes: HashMap<RenderSceneId, RenderScene>,
   /// Scenes shown when the GPU was released, held back until they are complete again.
   reopening: ReopeningScenes,
   /// Retains that keep the GPU started while no viewport draws.
@@ -392,7 +392,7 @@ impl RenderThread {
     let is_scene_covered: bool = viewport
       .get_shown_scene()
       .and_then(|scene| self.scenes.get(&scene))
-      .is_some_and(LevelScene::is_covered);
+      .is_some_and(|scene| scene.level.is_covered());
 
     is_scene_covered || viewport.get_shown_view().is_some_and(SceneView::is_faded_out)
   }

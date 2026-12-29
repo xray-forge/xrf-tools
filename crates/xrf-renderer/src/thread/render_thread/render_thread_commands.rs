@@ -219,7 +219,7 @@ impl RenderThread {
   fn describe_scene_load(&self, id: RenderSceneId) -> Option<RenderLoadReport> {
     let running: &RunningGpu = self.running.as_ref()?;
 
-    Some(self.scenes.get(&id)?.describe_load(id, &running.gpu.textures))
+    Some(self.scenes.get(&id)?.level.describe_load(id, &running.gpu.textures))
   }
 
   /// Returns the memory held on the running GPU at the given `detail`, or `None` while no GPU runs.
@@ -256,6 +256,8 @@ impl RenderThread {
 
   /// Returns the scene a viewport shows, if any.
   fn get_shown_scene(&self, viewport: RenderViewportId) -> Option<&LevelScene> {
-    self.scenes.get(&self.viewports.get(&viewport)?.get_shown_scene()?)
+    let id: RenderSceneId = self.viewports.get(&viewport)?.get_shown_scene()?;
+
+    self.scenes.get(&id).map(|scene| &scene.level)
   }
 }

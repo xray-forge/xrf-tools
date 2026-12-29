@@ -10,6 +10,7 @@ use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
+use crate::feature::page::helper_marks_pass::HelperMarksPass;
 use crate::feature::page::pick_pass::PickPass;
 use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
@@ -30,14 +31,13 @@ use crate::frame::view_time::ViewTime;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_prepare::LevelPrepare;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::page::helpers::view::helper_marks_pass::HelperMarksPass;
-use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::readied_frame::ReadiedFrame;
 use crate::view::record::scene_output::SceneOutput;
 use crate::view::record::scene_recorded::SceneRecorded;
+use crate::view::render_scene::RenderScene;
 use crate::view::scene_features::SceneFeatures;
 use crate::view::view_audit::ViewAudit;
 use crate::view::view_pick::ViewPick;
@@ -56,7 +56,7 @@ mod scene_view_time_sliced;
 /// Scene as drawn by one viewport: its frame values (`ViewFrame`), targets and units, which keep their own state
 /// between frames.
 ///
-/// The scene (`LevelScene`) is shared by all its views and passed in. The view prepares its frame from the scene and
+/// The scene (`RenderScene`) is shared by all its views and passed in. The view prepares its frame from the scene and
 /// records it into the frame's graph.
 pub(crate) struct SceneView {
   /// Values every unit reads this frame.
@@ -180,13 +180,13 @@ impl SceneView {
   /// Sizes the targets to the viewport and prepares every unit in dependency order: the resolve, the weather and sky,
   /// the lighting, the scene, the view's own units, then the lighting's stage.
   ///
-  /// Returns the requests to the scene, which settles those of all views before `finish_prepare`.
+  /// Returns the lights the view asks for, which the scene settles for all views before `finish_prepare`.
   pub(crate) fn prepare(
     &mut self,
     scene: &LevelScene,
     encoder: &mut FrameEncoder,
     frame: &ViewPrepare<'_>,
-  ) -> SceneAsks {
+  ) -> LightAsks {
     xrf_profiler::scope!("prepare view");
 
     let (width, height) = frame.drawn;
@@ -230,7 +230,7 @@ impl SceneView {
     self.prepare_view(scene, encoder, frame, &level);
     self.stages.lighting.prepare(frame, &self.shared);
 
-    SceneAsks { lights }
+    lights
   }
 
   /// Returns whether this frame's [`Self::prepare`] recreated the targets at a new size.
@@ -238,28 +238,26 @@ impl SceneView {
     self.is_resized
   }
 
-  /// Writes the lights and fills the particle quads after the scene settled all views' requests (`LevelScene::settle`);
-  /// [`Self::finish_present`] follows.
+  /// Writes the lights and fills the particle quads after the scene settled all views' requests
+  /// (`RenderScene::settle`); [`Self::finish_present`] follows.
   pub(crate) fn finish_prepare(
     &mut self,
-    scene: &LevelScene,
+    RenderScene { level, light_shadows }: &RenderScene,
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     options: &RenderViewOptions,
-    asks: &SceneAsks,
+    asks: &LightAsks,
   ) {
     xrf_profiler::scope!("finish view");
 
     self
       .features
       .lights
-      .write_lights(&mut *encoder, &scene.lights, &scene.light_shadows, &asks.lights);
-    scene.particles.fill(
-      &self.shared.camera,
-      self.shared.first_person,
-      options,
-      &mut self.features.particles,
-    );
+      .write_lights(&mut *encoder, &level.lights, light_shadows, asks);
+    self
+      .features
+      .particles
+      .fill(&level.particles, &self.shared.camera, self.shared.first_person, options);
     self.features.particles.upload(device, &mut *encoder);
   }
 
@@ -372,7 +370,7 @@ impl SceneView {
   /// output.
   pub(crate) fn record<'a>(
     &'a self,
-    scene: &'a LevelScene,
+    scene: &'a RenderScene,
     GraphDeclaration {
       graph,
       bindings,
@@ -396,7 +394,7 @@ impl SceneView {
       ViewTargetHandles::import(&mut *graph, &mut *bindings, targets, uses, &passes.stand_ins.flat);
     let statics: StaticSceneHandles = self.features.statics.import(
       GraphDeclaration::new(graph, bindings, runtime),
-      &scene.statics,
+      &scene.level.statics,
       self.features.wind.get_uniform(),
     )?;
     let mut record: ViewRecord<'a> = ViewRecord {
@@ -424,7 +422,8 @@ impl SceneView {
       .sky
       .add_irradiance_pass(GraphDeclaration::new(graph, bindings, runtime), record);
 
-    let drawn: SceneRecorded<'a> = self.record_scene(scene, GraphDeclaration::new(graph, bindings, runtime), record);
+    let drawn: SceneRecorded<'a> =
+      self.record_scene(&scene.level, GraphDeclaration::new(graph, bindings, runtime), record);
 
     graph.begin_group("shadows");
 

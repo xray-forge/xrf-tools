@@ -23,6 +23,7 @@ use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
 use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
 use crate::thread::gpu::kept_pipelines::KeptPipelines;
 use crate::thread::gpu::running_gpu::RunningGpu;
+use crate::view::render_scene::RenderScene;
 use crate::view::scene_view::SceneView;
 use crate::view::view_settle::ViewSettle;
 use crate::viewport::render_viewport::RenderViewport;
@@ -125,9 +126,9 @@ impl RenderThread {
     let own: Instant = self.clock.tick(wall);
     let paced: Option<Instant> = self.viewports.values().find_map(|viewport| {
       let time: Duration = viewport.get_sequence()?.get_time()?;
-      let scene: &LevelScene = self.scenes.get(&viewport.get_shown_scene()?)?;
+      let scene: &RenderScene = self.scenes.get(&viewport.get_shown_scene()?)?;
 
-      scene.get_instant(time)
+      scene.level.get_instant(time)
     });
     let now: Instant = paced.unwrap_or(own);
     let delta: Duration = now.saturating_duration_since(self.drawn_at);
@@ -135,7 +136,7 @@ impl RenderThread {
     self.drawn_at = now;
 
     for scene in self.scenes.values_mut() {
-      scene.set_now(now);
+      scene.level.set_now(now);
     }
 
     (now, delta)
@@ -148,7 +149,12 @@ impl RenderThread {
       return;
     };
 
-    if running.is_level_cache_saved || !self.scenes.values().any(|scene| scene.is_ready(&running.gpu.textures)) {
+    if running.is_level_cache_saved
+      || !self
+        .scenes
+        .values()
+        .any(|scene| scene.level.is_ready(&running.gpu.textures))
+    {
       return;
     }
 
@@ -178,7 +184,7 @@ impl RenderThread {
           .get_world()
           .scene
           .and_then(|scene| self.scenes.get(&scene))
-          .map(|scene| Arc::clone(&scene.source) as Arc<dyn RenderAssetSource>),
+          .map(|scene| Arc::clone(&scene.level.source) as Arc<dyn RenderAssetSource>),
         is_clouded: viewport.get_options().show.is_clouded,
       };
       let sequence: Option<RenderViewSequenceCapture> = viewport
@@ -213,7 +219,7 @@ impl RenderThread {
     let mut feedback: HashMap<RenderSceneId, RenderSceneFeedback> = self
       .scenes
       .iter_mut()
-      .map(|(id, scene)| (*id, scene.take_feedback()))
+      .map(|(id, scene)| (*id, scene.level.take_feedback()))
       .collect();
 
     Self::mark_skeletons(&mut feedback, self.viewports.values());
@@ -245,7 +251,7 @@ impl RenderThread {
     xrf_profiler::scope!("begin frame");
 
     let frame_rate: RenderFrameRate = self.get_frame_rate();
-    let is_loading: bool = self.scenes.values().any(LevelScene::is_loading);
+    let is_loading: bool = self.scenes.values().any(|scene| scene.level.is_loading());
     let running: &mut RunningGpu = self.running.as_mut()?;
     let mut encoder: FrameEncoder = running.begin_encoder();
     let times: Vec<GraphTaggedTime> = running.runtime.timer.take_tagged();
@@ -310,10 +316,10 @@ impl RenderThread {
 
     for (id, frame) in scene_frames.drain() {
       let is_kept: bool = !frame.is_released && !shown.contains(&id);
-      let scene: &mut LevelScene = self.scenes.entry(id).or_insert_with(|| {
+      let scene: &mut RenderScene = self.scenes.entry(id).or_insert_with(|| {
         xrf_profiler::scope!("new scene");
 
-        LevelScene::new(
+        RenderScene::new(
           &gpu.context.device,
           &gpu.view_layout,
           Arc::clone(&frame.source),
@@ -325,11 +331,11 @@ impl RenderThread {
 
       // Swept at once: a travel releases the level left, so what goes makes room for the next one, under its cover. A
       // preloaded level let go in play has no cover.
-      self.is_sweep_due |= frame.is_released && !scene.is_released();
+      self.is_sweep_due |= frame.is_released && !scene.level.is_released();
 
       // Assets the scene requests while advancing load at its level's priority.
       gpu.textures.ask_as(&workers, |textures| {
-        scene.advance(
+        scene.level.advance(
           FrameUpload {
             device: &gpu.context.device,
             queue: &gpu.context.queue,
@@ -347,13 +353,13 @@ impl RenderThread {
       }
 
       // No view is left to do it as it stops casting them.
-      if scene.is_released() && !drawn.contains(&id) {
+      if scene.level.is_released() && !drawn.contains(&id) {
         scene.light_shadows.release_maps();
       }
 
       // Created when a view starts tracing and dropped when none does.
       if traced.contains(&id) || (is_kept && !traced.is_empty()) {
-        scene.update_trace(
+        scene.level.update_trace(
           FrameUpload {
             device: &gpu.context.device,
             queue: &gpu.context.queue,
@@ -362,7 +368,7 @@ impl RenderThread {
           &mut self.time_slicer,
         );
       } else {
-        scene.drop_trace();
+        scene.level.drop_trace();
       }
     }
 
@@ -409,7 +415,7 @@ impl RenderThread {
 
         continue;
       };
-      let Some(scene) = self.scenes.get(&asked) else {
+      let Some(RenderScene { level: scene, .. }) = self.scenes.get(&asked) else {
         continue;
       };
       let is_held: bool = self.reopening.is_held(asked);
@@ -444,7 +450,7 @@ impl RenderThread {
       viewport
         .get_shown_scene()
         .and_then(|scene| self.scenes.get(&scene))
-        .is_some_and(|scene| !scene.is_drawing_skipped())
+        .is_some_and(|scene| !scene.level.is_drawing_skipped())
     };
 
     runtime
@@ -553,7 +559,7 @@ impl RenderThread {
     let scene_slots: Vec<(RenderSceneId, HashSet<u32>)> = self
       .scenes
       .iter()
-      .map(|(id, scene)| (*id, scene.list_texture_slots().collect()))
+      .map(|(id, scene)| (*id, scene.level.list_texture_slots().collect()))
       .collect();
 
     for slot in scene_slots.iter().flat_map(|(_, slots)| slots) {
@@ -562,9 +568,9 @@ impl RenderThread {
 
     let released: Vec<StreamingPoolCandidate<RenderSceneId, Option<Instant>, 2>> = scene_slots
       .iter()
-      .filter(|(id, _)| self.scenes[id].is_released())
+      .filter(|(id, _)| self.scenes[id].level.is_released())
       .map(|(id, slots)| {
-        let scene: &LevelScene = &self.scenes[id];
+        let scene: &LevelScene = &self.scenes[id].level;
         let own: u64 = gpu
           .textures
           .count_bytes(slots.iter().filter(|slot| samplers[*slot] == 1));
@@ -580,7 +586,7 @@ impl RenderThread {
 
     self
       .geometry_pool
-      .hold(self.scenes.values().map(LevelScene::get_sector_bytes).sum());
+      .hold(self.scenes.values().map(|scene| scene.level.get_sector_bytes()).sum());
     self.texture_pool.hold(gpu.textures.count_held());
     let held: HashMap<RenderSceneId, [u64; 2]> = released
       .iter()
@@ -626,7 +632,7 @@ impl RenderThread {
     let environments: HashSet<u32> = self
       .scenes
       .values()
-      .flat_map(LevelScene::list_environment_slots)
+      .flat_map(|scene| scene.level.list_environment_slots())
       .collect();
 
     gpu.textures.retain(&sampled, &mut self.texture_pool, is_short);
@@ -710,7 +716,7 @@ impl RenderThread {
       );
 
       if let Some(id) = viewport.get_shown_scene()
-        && let Some(scene) = self.scenes.get(&id)
+        && let Some(RenderScene { level: scene, .. }) = self.scenes.get(&id)
       {
         let load: RenderLoadReport = scene.describe_load(id, &gpu.textures);
         // A view that does not exist yet, because its window was hidden since the scene appeared, has no cut to settle.

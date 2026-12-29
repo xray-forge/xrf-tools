@@ -1,6 +1,6 @@
 use xrf_renderer_contract::RenderTextureFiltering;
 
-use crate::pass::build::texel::create_texel;
+use crate::scene::texture::texel::create_texel;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
 

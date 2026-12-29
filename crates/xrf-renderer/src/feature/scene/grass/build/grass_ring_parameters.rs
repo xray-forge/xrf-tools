@@ -2,8 +2,8 @@ use xrf_math::glam::Vec4;
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, StorageArrayMut, UniformBinding};
 
 use crate::feature::scene::grass::grass_uniform::GrassUniform;
-use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
+use crate::scene::level::grass::grass_model_record::GrassModelRecord;
 
 /// Bindings of a view's ring for every grass pass (`grass/ring`, `grass/puddles`): the level's models, the ring
 /// (`GrassBuild`), the planting's settings, and this frame's puddles.

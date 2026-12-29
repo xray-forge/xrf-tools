@@ -15,6 +15,7 @@ use crate::capture::capture_shot::CaptureShot;
 use crate::capture::object::object_capture_look::ObjectCaptureLook;
 use crate::capture::object::object_shot::ObjectShot;
 use crate::capture::sequence::sequence_job::SequenceJob;
+use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -26,7 +27,6 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::pass::view::view_motion::ViewMotion;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::page::helpers::view::helper_sources::HelperSources;
-use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
@@ -145,7 +145,7 @@ impl RenderThread {
       let is_driving: bool = view
         .scene
         .and_then(|scene| self.scenes.get(&scene))
-        .is_some_and(|scene| scene.get_driver() == Some(view.id.get_viewport()));
+        .is_some_and(|scene| scene.level.get_driver() == Some(view.id.get_viewport()));
 
       (!is_driving, view.id.is_capture())
     });
@@ -183,7 +183,7 @@ impl RenderThread {
           })
           .collect();
 
-        scene.begin_frame(
+        scene.level.begin_frame(
           &Self::get_camera_view(viewport, rect),
           frustums,
           viewport.get_options(),
@@ -216,7 +216,9 @@ impl RenderThread {
       let Some(viewport) = self.viewports.get_mut(&id.get_viewport()) else {
         continue;
       };
-      let scene: Option<&LevelScene> = scene_id.and_then(|scene| self.scenes.get(&scene));
+      let scene: Option<&LevelScene> = scene_id
+        .and_then(|scene| self.scenes.get(&scene))
+        .map(|scene| &scene.level);
 
       self.time_slicer.set_owner(TimeSliceOwner::View(*id));
 
@@ -268,7 +270,7 @@ impl RenderThread {
 
       if let (Some(view), Some(scene)) = (view, self.scenes.get(&scene_id)) {
         view.finish_prepare(scene, &gpu.context.device, &mut *encoder, &options, &asks);
-        view.finish_present(scene, &gpu.textures, &options, (output, scale));
+        view.finish_present(&scene.level, &gpu.textures, &options, (output, scale));
       }
 
       let Some(mut frame) = frame else {
@@ -301,12 +303,13 @@ impl RenderThread {
       settled.push(view.scene);
 
       if let Some(scene) = self.scenes.get_mut(&view.scene) {
-        scene.settle(
-          prepared
-            .iter()
-            .filter(|asking| asking.scene == view.scene)
-            .map(|asking| &asking.asks),
-        );
+        let asks: Vec<&LightAsks> = prepared
+          .iter()
+          .filter(|asking| asking.scene == view.scene)
+          .map(|asking| &asking.asks)
+          .collect();
+
+        scene.settle(&asks);
       }
     }
   }
@@ -361,6 +364,7 @@ impl RenderThread {
       let Some(scene) = viewport
         .get_shown_scene()
         .and_then(|scene| self.scenes.get(&scene))
+        .map(|scene| &scene.level)
         .filter(|scene| scene.is_drawing_skipped())
       else {
         continue;
@@ -596,7 +600,7 @@ impl RenderThread {
       weather_rate: world.clock_rate,
     };
 
-    let asks: SceneAsks = Self::prepare_scene_view(work, scene, &mut *view_state, binding, &framing);
+    let asks: LightAsks = Self::prepare_scene_view(work, scene, &mut *view_state, binding, &framing);
     let frame: Option<ReadiedView> = Self::ready_pick(work, id, view_state, &mut pick, &framing, scale);
     let prepared: PreparedView = PreparedView {
       id,
@@ -673,7 +677,7 @@ impl RenderThread {
       Self::get_view_lighting(&options, world);
     let lighting: Cow<'_, RenderLighting> = shot.apply_lighting(lighting);
 
-    let asks: SceneAsks = Self::prepare_scene_view(
+    let asks: LightAsks = Self::prepare_scene_view(
       work,
       scene,
       &mut *view_state,
@@ -721,7 +725,7 @@ impl RenderThread {
     view_state: &mut SceneView,
     binding: &ViewBinding,
     framing: &SceneViewFraming<'_>,
-  ) -> SceneAsks {
+  ) -> LightAsks {
     let gpu: &mut GpuState = &mut *work.gpu;
     let shaders: &ShaderLibrary = work.shaders;
     let encoder: &mut FrameEncoder = &mut *work.encoder;
@@ -812,10 +816,10 @@ impl RenderThread {
     phases.load += loading.elapsed();
 
     let preparing: Instant = Instant::now();
-    let asks: SceneAsks = {
+    let asks: LightAsks = {
       xrf_profiler::scope!("prepare");
 
-      let asks: SceneAsks = view_state.prepare(
+      let asks: LightAsks = view_state.prepare(
         scene,
         encoder,
         &ViewPrepare {

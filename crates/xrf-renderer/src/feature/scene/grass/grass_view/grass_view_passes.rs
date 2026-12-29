@@ -13,9 +13,8 @@ use crate::feature::scene::grass::draw::grass_dispatch::GrassDispatch;
 use crate::feature::scene::grass::draw::grass_draw_parameters::GrassDrawParameters;
 use crate::feature::scene::grass::draw::grass_draws::GrassDraws;
 use crate::feature::scene::grass::draw::grass_occlusion_parameters::GrassOcclusionParameters;
+use crate::feature::scene::grass::grass_source::GrassSource;
 use crate::feature::scene::grass::grass_view::GrassView;
-use crate::feature::scene::grass::level::grass_level::GrassLevel;
-use crate::feature::scene::grass::level::grass_source::GrassSource;
 use crate::feature::scene::grass::slots::grass_slot_light_parameters::GrassSlotLightParameters;
 use crate::feature::scene::grass::slots::grass_slot_light_pass::GrassSlotLightPass;
 use crate::feature::scene::grass::trace::grass_trace_source::GrassTraceSource;
@@ -24,6 +23,7 @@ use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::level::grass::grass_level::GrassLevel;
 
 impl GrassView {
   /// Plants the ring's stale cells of `level` ahead of the frame's depth. Returns what the cull, the cards and the draw

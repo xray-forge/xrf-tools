@@ -6,8 +6,8 @@ use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_particles::{Particle, ParticleEffectInstance};
 use xrf_renderer_contract::{CameraView, EngineSpace};
 
+use crate::feature::effects::particles::particle_vertex::ParticleVertex;
 use crate::pass::view::first_person_lens::FirstPersonLens;
-use crate::scene::level::particles::particle_vertex::ParticleVertex;
 
 /// Quad builder for an effect's particles (`CParticleEffect::ParticleRenderStream`).
 ///

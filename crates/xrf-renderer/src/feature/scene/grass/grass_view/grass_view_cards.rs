@@ -5,7 +5,6 @@ use xrf_renderer_core::{
 
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
-use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::grass::build::grass_planting::GrassPlanting;
 use crate::feature::scene::grass::cards::grass_card_dispatch::GrassCardDispatch;
 use crate::feature::scene::grass::cards::grass_card_draw::GrassCardDraw;
@@ -15,10 +14,11 @@ use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCard
 use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::feature::scene::grass::cards::grass_cards_parameters::GrassCardsParameters;
 use crate::feature::scene::grass::cards::grass_shadow_casters::GrassShadowCasters;
+use crate::feature::scene::grass::grass_source::GrassSource;
 use crate::feature::scene::grass::grass_view::GrassView;
 use crate::feature::scene::grass::grass_view_frame::GrassViewFrame;
-use crate::feature::scene::grass::level::grass_level::GrassLevel;
-use crate::feature::scene::grass::level::grass_source::GrassSource;
+use crate::scene::level::grass::grass_level::GrassLevel;
+use crate::scene::static_scene::trace::drawable_trace_instance::DrawableTraceInstance;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
 impl GrassView {

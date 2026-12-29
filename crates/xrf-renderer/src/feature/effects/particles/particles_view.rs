@@ -1,7 +1,5 @@
 use std::ops::Range;
 
-use xrf_math::glam::{Mat4, Vec3};
-use xrf_particles::ParticleEffectInstance;
 use xrf_renderer_core::{
   FrameEncoder, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, StorageArray, StorageValue,
 };
@@ -10,20 +8,18 @@ use crate::feature::effects::over_scene::add_over_scene;
 use crate::feature::effects::particles::particle_batch::ParticleBatch;
 use crate::feature::effects::particles::particle_parameters::ParticleParameters;
 use crate::feature::effects::particles::particle_pass::ParticlePass;
+use crate::feature::effects::particles::particle_vertex::ParticleVertex;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::targets::screen_tiles::ScreenTiles;
-use crate::scene::level::particles::particle_blend::ParticleBlend;
-use crate::scene::level::particles::particle_sprite::ParticleSprite;
-use crate::scene::level::particles::particle_surface::ParticleSurface;
-use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::scene::texture::texture_cache::TextureCache;
+
+mod particles_view_fill;
 
 /// Initial capacity of the vertex buffer in quads, doubled when exceeded.
 const INITIAL_QUADS: u64 = 4096;
 
-/// Particles of a level as one view draws them: its camera's effect quads, far to near, filled each frame by
-/// `LevelParticles::fill`.
+/// Particles of a level as one view draws them: its camera's effect quads, far to near, filled each frame by `fill`.
 #[derive(Default)]
 pub(crate) struct ParticlesView {
   vertices: Vec<ParticleVertex>,
@@ -46,91 +42,6 @@ pub(crate) struct ParticlesView {
 impl ParticlesView {
   /// Bytes of one quad in the vertex buffer.
   const QUAD_BYTES: u64 = ParticleVertex::CORNERS as u64 * size_of::<ParticleVertex>() as u64;
-
-  /// Forgets last frame's quads.
-  pub(crate) fn clear(&mut self) {
-    self.vertices.clear();
-    self.batches.clear();
-    self.blended_tiles = ScreenTiles::default();
-    self.distortion_runs.clear();
-    self.distortion_tiles = ScreenTiles::default();
-    self.distortion_slots.clear();
-    self.drawn = 0;
-  }
-
-  /// Appends an effect's quads as `sprite` faces them: to a batch of its blend where `drawing` blends, and to a
-  /// distortion run where it distorts and a quad reaches the screen.
-  pub(crate) fn push_effect(
-    &mut self,
-    sprite: &ParticleSprite,
-    effect: &ParticleEffectInstance,
-    surface: u32,
-    drawing: &ParticleSurface,
-  ) {
-    let (blend, is_distorting): (Option<ParticleBlend>, bool) = (drawing.blend, drawing.is_distorting);
-    let first: u32 = self.vertices.len() as u32 / ParticleVertex::CORNERS;
-
-    sprite.push(effect, surface, &mut self.vertices);
-
-    let end: u32 = self.vertices.len() as u32 / ParticleVertex::CORNERS;
-
-    if let Some(blend) = blend {
-      self.cover_blended(sprite.get_view_projection(), first..end);
-
-      match self.batches.last_mut() {
-        Some(last) if last.blend == blend && last.first + last.count == first => last.count = end - last.first,
-        _ => self.batches.push(ParticleBatch {
-          blend,
-          first,
-          count: end - first,
-        }),
-      }
-    }
-
-    if is_distorting && self.cover_distortion(sprite.get_view_projection(), first..end) {
-      match self.distortion_runs.last_mut() {
-        Some(last) if last.end == first => last.end = end,
-        _ => self.distortion_runs.push(first..end),
-      }
-
-      if !self.distortion_slots.contains(&drawing.record.distortion) {
-        self.distortion_slots.push(drawing.record.distortion);
-      }
-    }
-
-    self.drawn += 1;
-  }
-
-  /// Marks the tiles the box around `quads` may touch on the screen of `view_projection`.
-  fn cover_blended(&mut self, view_projection: Mat4, quads: Range<u32>) {
-    let corners: Range<usize> =
-      (quads.start * ParticleVertex::CORNERS) as usize..(quads.end * ParticleVertex::CORNERS) as usize;
-    let (low, high): (Vec3, Vec3) = self.vertices[corners]
-      .iter()
-      .fold((Vec3::MAX, Vec3::MIN), |(low, high), corner| {
-        (low.min(corner.position), high.max(corner.position))
-      });
-
-    if low.cmple(high).all() {
-      self.blended_tiles.cover_box(view_projection, low, high);
-    }
-  }
-
-  /// Marks the tiles `quads` touch on the screen of `view_projection`, and returns whether any does.
-  fn cover_distortion(&mut self, view_projection: Mat4, quads: Range<u32>) -> bool {
-    let corners: usize = ParticleVertex::CORNERS as usize;
-    let mut tiles: ScreenTiles = ScreenTiles::default();
-
-    for quad in self.vertices[quads.start as usize * corners..quads.end as usize * corners].chunks_exact(corners) {
-      let points: [Vec3; 4] = std::array::from_fn(|corner| quad[corner].position);
-
-      tiles.cover_hull(view_projection, &points);
-    }
-
-    self.distortion_tiles.cover_tiles(&tiles);
-
-    !tiles.is_empty()
-  }
 
   /// Returns the number of effects drawn this frame.
   pub(crate) fn get_drawn(&self) -> u32 {

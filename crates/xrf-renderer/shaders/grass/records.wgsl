@@ -1,7 +1,7 @@
 #import "generated/structs"
 
-// Grass records, as `feature/scene/grass/level/grass_level.rs` writes them. `GrassParams` is declared in
-// `feature/scene/grass/grass_uniform.rs`, and `GrassModel` in `feature/scene/grass/level/grass_model_record.rs`.
+// Grass records, as `scene/level/grass/grass_level.rs` writes them. `GrassParams` is declared in
+// `feature/scene/grass/grass_uniform.rs`, and `GrassModel` in `scene/level/grass/grass_model_record.rs`.
 
 // Steps of a packed ground normal's `x` and of its `z`.
 const GROUND_NORMAL_STEPS: u32 = 1024u;

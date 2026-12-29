@@ -17,8 +17,8 @@ use crate::feature::tracing::scene_trace::requests::trace_request_parameters::Tr
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::texture::texel::create_texel;
 
 /// Stochastic screen-space reflections, at the size their quality sets.
 ///
