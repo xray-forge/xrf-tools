@@ -1,8 +1,7 @@
 # Decompile a level
 
-[`xray-level decompile`](/cli/xray-level/decompile) turns a compiled level back into a scene that the SDK's Level Editor
-opens. Use it to change a level whose sources you do not have, then [build and compile it](/cli/guides/build-level). An
-outdoor level [needs some preparation](#prepare-an-outdoor-level-for-compiling) before that.
+[`xray-level decompile`](/cli/xray-level/decompile) turns a compiled level back into a scene that the SDK's Level Editor opens. Use
+it to change a level whose sources you do not have, then [build and compile it](/cli/guides/build-level).
 
 You need the level as files on disk, in the `gamedata` directory it belongs to. A level that is still in an archive has
 to be [unpacked](/start/game-files#unpack-a-game) first. To decompile everything in `gamedata` at once, see
@@ -25,10 +24,15 @@ The name of the `.level` file becomes the name of the level. The command writes:
 | `rawdata/levels/zaton.level.xrf.json`         | A record of where everything came from              |
 | `rawdata/objects/levels/zaton/*.object`       | The geometry, each object with a record of its own  |
 | `gamedata/textures/lod/lod_*.dds`, `*_nm.dds` | Images of distant trees, if the level has any       |
+| `gamedata/textures/det/det_*.dds`             | Textures of the grass, if the level has any         |
+| `gamedata/textures/terrain/terrain_*.dds`     | The terrain image, if only the level has it         |
 
-::: warning The tree images go beside `rawdata`
-In this example that is the `gamedata` you decompile from, which gets new files in `textures/lod`. The build looks for
-them there, together with the textures of the grass. To keep `gamedata` as it is, decompile next to a copy of it.
+::: warning Textures go to the `gamedata` beside `rawdata`
+In this example that is the `gamedata` you decompile from, which gets new files in `textures`. The build looks for them
+there. Textures of the game that are already there stay as they are, also with `--force`. This includes the terrain image of an
+earlier run: delete it if the level has a new one. To write somewhere else, name a directory with
+[`--textures`](/cli/xray-level/decompile#textures), and give the same one to
+[the build and the compile](/cli/guides/build-level#textures-outside-gamedata).
 :::
 
 ## What comes back
@@ -46,13 +50,18 @@ A compiled level no longer holds everything its author made, so parts of the sce
 | Breakable glass and boards    | `zaton_breakable_<N>`; one that nothing places is `zaton_unplaced_breakable_<N>`          |
 | Everything the spawn places   | Spawn elements, zones with their shapes, patrol paths                                     |
 | Lights, glows, sounds, fog    | The same                                                                                  |
-| Grass, `level.details`        | Only with a [library that has its models](#keep-the-grass)                                |
+| Grass, `level.details`        | One object for each model, `zaton_detail_<N>`, planted as in the level                    |
 
+- A compiled level does not name the textures of its grass. The command cuts them out of `build_details.dds`, the image
+  that holds them all, and gives them new names. One new texture can hold several kinds of grass.
+- The original games keep the image of the terrain only in the level. The command copies it to `textures`, where the
+  compile looks for it.
 - Wall marks come back as wall marks. The copies the compiler baked into the geometry are left out, or a new build would
   draw them twice.
 - If a sector draws nothing but trees, the scene has no sectors and portals at all. The record names the empty sectors.
 - Entities of a kind the command cannot read are left out with a warning, and the record gives the reason for each. This
   concerns some multiplayer items, and entities in the format of Shadow of Chernobyl or Clear Sky.
+- Whatever is left out, the last lines of the output count it by the file it came from.
 - If `gamemtl.xr` has no material for occluders, as in Clear Sky, the level's `level.hom` stays out of the scene.
 
 ### Surface materials
@@ -74,29 +83,7 @@ xrf-cli xray-level decompile ./gamedata/levels/zaton --dest ./rawdata/levels/zat
 
 Objects of the library that the command finds in the geometry come back as placed objects, not as part of a sector. They
 are copied to `rawdata/objects`, so the scene opens without the library. Geometry that matches no object of the library
-stays in the sectors.
-
-## Prepare an outdoor level for compiling
-
-Two things of an outdoor level do not come back with the scene.
-[`xray-gamedata decompile`](/cli/guides/gamedata-sources) takes care of both by itself, so it is the easier way for such
-a level.
-
-### Keep the grass
-
-A compiled level does not say which textures its grass uses. The command finds out by looking for the same grass models
-in the library. **Without a library that has them, the scene has no grass**, and the output only says that some things
-were refused. The record, `zaton.level.xrf.json`, names each of them with the reason.
-
-If you have no such library and do not want to change the grass, copy `level.details` and `build_details.dds` from the
-original level to the one you compile.
-
-### Supply the terrain image
-
-The original games keep the image of the terrain only in the level, such as
-`levels/jupiter/terrain/terrain_jupiter.dds`. The compile looks for it in `textures` and stops with "has no image" if it
-is not there. Copy the file to `textures/terrain` of the `gamedata` you compile with. Leave out the file ending in
-`_lm.dds`, which holds only light.
+stays in the sectors. Grass and trees that the library has get their original names too, instead of new objects.
 
 ## Choose the spawn
 

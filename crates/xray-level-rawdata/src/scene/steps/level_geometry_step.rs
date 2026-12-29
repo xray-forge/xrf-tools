@@ -1,12 +1,10 @@
 use xray_level::{
   LevelCformFile, LevelFile, LevelGeomFile, LevelGeomSource, LevelHomFile, LevelSomFile, LevelWallmarksFile,
 };
-use xray_object_rawdata::ProvenanceSidecar;
 use xray_ogf::OgfFile;
 use xray_shaders::ShaderCompilerFile;
 use xrf_collections::BTreeMap;
-use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_error::XrfResult;
 use xrf_job::JobHandle;
 
 use crate::details::level_detail_library::LevelDetailLibrary;
@@ -245,20 +243,10 @@ impl LevelGeometryStep {
         continue;
       }
 
-      let object: Vec<u8> = xrf_fs::read(path)
-        .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
-      let thumbnail: Option<Vec<u8>> =
-        xrf_fs::read(path.with_extension(LevelSceneLibraryFile::THUMBNAIL_EXTENSION)).ok();
+      let file: LevelSceneLibraryFile = LevelSceneLibraryFile::read_from_path(reference, path)?;
 
-      objects.push(LevelSceneLibraryObject {
-        reference: reference.clone(),
-        digest: ProvenanceSidecar::get_digest_hex(&object),
-      });
-      files.push(LevelSceneLibraryFile {
-        reference: reference.clone(),
-        object,
-        thumbnail,
-      });
+      objects.push(file.get_record());
+      files.push(file);
     }
 
     let record: LevelSceneInstances = LevelSceneInstances {

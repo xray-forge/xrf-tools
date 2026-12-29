@@ -20,4 +20,5 @@ pub(crate) mod level_scene_texture_file;
 pub(crate) mod level_scene_texture_write;
 pub(crate) mod level_scene_write;
 pub(crate) mod level_source_file;
+pub(crate) mod level_terrain_images;
 pub(crate) mod steps;

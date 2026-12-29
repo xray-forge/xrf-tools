@@ -8,8 +8,8 @@ use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 /// Textures a build merges into its atlases, taken from memory first (a decompile's own), else read as `.dds` from the
 /// textures source.
 ///
-/// A held texture standing in for a library object's own ([`LevelSceneTextureFile::is_library`]) is used only when the
-/// source lacks it.
+/// A held texture standing in for the original ([`LevelSceneTextureFile::is_stand_in`]) is used only when the source
+/// lacks it.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct LevelBuildTextures<'a> {
   source: Option<&'a dyn FileSource>,
@@ -40,7 +40,7 @@ impl<'a> LevelBuildTextures<'a> {
     };
 
     if let Some(held) = self.held.iter().find(|held| held.name.eq_ignore_ascii_case(name)) {
-      if held.is_library
+      if held.is_stand_in
         && let Some(source) = self.source
         && let Some(bytes) = source.read(&path)?
       {

@@ -65,10 +65,21 @@ impl LevelDetailLibrary {
   }
 
   /// Compiles `object` as `EDetail` exports it and adds it, or holds the failure for [`Self::record_uncompiled`].
+  ///
+  /// Of two roots' objects with one reference the first counts, since the scene can hold only one.
   pub(crate) fn add(&mut self, entry: &LevelObjectLibraryEntry, object: &EditableObjectFile) {
+    if self
+      .sources
+      .iter()
+      .any(|source| source.reference.eq_ignore_ascii_case(&entry.reference))
+    {
+      return;
+    }
+
     match ObjectCompiler::build_detail_model(object, &DetailParameters::default()) {
       Ok(model) => self.sources.push(LevelDetailSource {
         reference: entry.reference.clone(),
+        path: entry.path.clone(),
         model,
       }),
       Err(error) => self.uncompiled.push(LevelDetailUncompiled {
@@ -90,33 +101,28 @@ impl LevelDetailLibrary {
   /// can have moved to those of `stored`.
   pub(crate) fn find(&self, stored: &DetailModel) -> Option<LevelDetailMatch<'_>> {
     self.sources.iter().find_map(|source| {
-      let LevelDetailSource {
-        reference,
-        model: source,
-      } = source;
-      let is_same_shape: bool = source.indices == stored.indices
-        && source.vertices.len() == stored.vertices.len()
-        && source
+      let model: &DetailModel = &source.model;
+      let is_same_shape: bool = model.indices == stored.indices
+        && model.vertices.len() == stored.vertices.len()
+        && model
           .vertices
           .iter()
           .zip(&stored.vertices)
           .all(|(source, stored)| source.position == stored.position);
 
-      if is_same_shape {
-        Self::fit(reference, source, stored)
-      } else {
-        None
-      }
+      if is_same_shape { Self::fit(source, stored) } else { None }
     })
   }
 
-  /// Matches `source` when the coordinates of `stored` are its own remapped into an atlas, unturned or else turned.
+  /// Matches the model of `source` when the coordinates of `stored` are its own remapped into an atlas, unturned or else
+  /// turned.
   ///
   /// A remap is `scale * source + offset` on each axis, with `u` and `v` swapped for a turned texture.
-  fn fit<'a>(reference: &'a str, source: &'a DetailModel, stored: &DetailModel) -> Option<LevelDetailMatch<'a>> {
+  fn fit<'a>(source: &'a LevelDetailSource, stored: &DetailModel) -> Option<LevelDetailMatch<'a>> {
     [false, true].into_iter().find_map(|is_rotated| {
       let pairs = |axis: usize| -> Vec<LevelDetailRemapPair> {
         source
+          .model
           .vertices
           .iter()
           .zip(&stored.vertices)
@@ -155,8 +161,9 @@ impl LevelDetailLibrary {
       };
 
       Some(LevelDetailMatch {
-        reference,
-        source,
+        reference: &source.reference,
+        path: &source.path,
+        source: &source.model,
         place,
       })
     })

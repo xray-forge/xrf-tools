@@ -23,7 +23,7 @@ pub struct LevelDecompileRequest {
   pub destination: PathBuf,
   /// Root the scene's objects are written under, by default `<rawdata>/objects`.
   pub objects: Option<PathBuf>,
-  /// Game textures root the objects' textures are written under, by default `<rawdata>/../gamedata/textures`.
+  /// Game textures root the scene's textures are written under, by default `<rawdata>/../gamedata/textures`.
   pub textures: Option<PathBuf>,
   /// Name of the game spawn in `gamedata/spawns` that replaces the entities of `level.spawn`, by default `all` where it
   /// exists.
@@ -56,9 +56,9 @@ impl LevelDecompileRequest {
   /// Returns an error when the destination is not a `.level` file.
   pub fn get_options(&self) -> XrfResult<LevelDecompileOptions> {
     Ok(LevelDecompileOptions {
-      name: self.get_level_name()?,
       surfaces: self.surfaces,
       libraries: self.libraries.clone(),
+      ..LevelDecompileOptions::new(self.get_level_name()?)
     })
   }
 

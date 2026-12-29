@@ -18,6 +18,7 @@ use crate::provenance::level_scene_file::LevelSceneFile;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_geometry::LevelSceneGeometry;
 use crate::provenance::level_scene_inference::LevelSceneInference;
+use crate::provenance::level_scene_library_object::LevelSceneLibraryObject;
 use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::scene::level_decompile_options::LevelDecompileOptions;
 use crate::scene::level_scene_decompile::LevelSceneDecompile;
@@ -38,11 +39,13 @@ pub(crate) struct LevelSceneDraft {
   inferred: Vec<LevelSceneInference>,
   pub(crate) findings: Vec<LevelSceneFinding>,
   pub(crate) objects: Vec<LevelDecompiledObject>,
-  /// Library objects the scene places by reference, to copy beside its objects.
+  /// Library objects the scene places or plants by reference, to copy beside its objects.
   pub(crate) library: Vec<LevelSceneLibraryFile>,
   /// Textures the objects need for the Build.
   pub(crate) textures: Vec<LevelSceneTextureFile>,
   pub(crate) geometry: Option<LevelSceneGeometry>,
+  /// Record of the library objects the details plant.
+  pub(crate) detail_objects: Vec<LevelSceneLibraryObject>,
   /// Identity of the level's AI map, if it has one.
   pub(crate) ai_map: Option<LevelAiIdentity>,
   /// Names of the entities replaced by objects, from which the Build exports them again.
@@ -114,6 +117,7 @@ impl LevelSceneDraft {
       library: Vec::new(),
       textures: Vec::new(),
       geometry: None,
+      detail_objects: Vec::new(),
       ai_map: None,
       folded_entities: Vec::new(),
       game_spawn,
@@ -196,6 +200,7 @@ impl LevelSceneDraft {
         findings: self.findings,
         game_spawn: self.game_spawn.map(|root| root.record),
         geometry: self.geometry,
+        detail_objects: self.detail_objects,
         ai_map: self.ai_map,
         ..LevelSceneProvenance::new(options.name.clone())
       },

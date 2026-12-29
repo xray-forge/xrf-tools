@@ -593,7 +593,7 @@ fn names_the_strips_of_a_library_trees_impostor_for_it() -> XrfResult {
     decompiled
       .textures
       .iter()
-      .map(|texture| (texture.name.clone(), texture.is_library))
+      .map(|texture| (texture.name.clone(), texture.is_stand_in))
       .collect()
   };
   let alone: LevelGeometryDecompile = decompile_from(&level((0, 1)), visuals(), None, None, None, Some(&atlas))?;
@@ -673,7 +673,7 @@ fn names_the_strips_of_a_library_trees_impostor_for_it() -> XrfResult {
   );
   assert!(
     !LevelSceneTextureFile {
-      is_library: false,
+      is_stand_in: false,
       ..decompiled.textures[0].clone()
     }
     .is_held_at(&path),

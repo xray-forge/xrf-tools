@@ -25,6 +25,7 @@ use crate::scene::level_scene_draft::LevelSceneDraft;
 use crate::scene::level_scene_listing::LevelSceneListing;
 use crate::scene::level_scene_sources::LevelSceneSources;
 use crate::scene::level_scene_write::LevelSceneWrite;
+use crate::scene::level_terrain_images::LevelTerrainImages;
 use crate::scene::steps::level_ai_map_step::LevelAiMapStep;
 use crate::scene::steps::level_bundle_step::LevelBundleStep;
 use crate::scene::steps::level_companion_step::LevelCompanionStep;
@@ -225,6 +226,8 @@ impl LevelSceneDecompiler {
 
   /// Decompiles the level of `request`, writes its scene, objects and textures, and reports them.
   ///
+  /// The textures include the level's terrain images ([`LevelTerrainImages`]), which a compile of the scene needs.
+  ///
   /// # Errors
   ///
   /// Returns an error when the request does not resolve, the decompile fails or is cancelled, a link is refused by the
@@ -239,7 +242,12 @@ impl LevelSceneDecompiler {
     scene_outputs.ensure_free(request.is_forced)?;
     object_outputs.ensure_free(request.is_forced)?;
 
-    let decompiled: LevelSceneDecompile = Self::decompile_with(request.read_sources()?, &options, job)?;
+    let mut decompiled: LevelSceneDecompile = Self::decompile_with(request.read_sources()?, &options, job)?;
+
+    decompiled
+      .textures
+      .extend(LevelTerrainImages::read_from_directory(source)?);
+
     // Resolved before anything is removed or written, so a name that leaves its root refuses the whole run.
     let written_scene: Vec<PathBuf> = decompiled.get_written_scene_paths(destination)?;
     let written_objects: Vec<PathBuf> = decompiled.get_written_object_paths(&objects)?;

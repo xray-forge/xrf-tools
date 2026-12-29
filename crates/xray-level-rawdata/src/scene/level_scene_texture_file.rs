@@ -11,10 +11,11 @@ pub struct LevelSceneTextureFile {
   pub name: String,
   /// Bytes of the DDS file.
   pub bytes: Vec<u8>,
-  /// Whether it replaces a library object's own texture, such as a library tree's impostor strip cut from the level.
+  /// Whether it stands in for a texture of the game or the library, such as a library tree's impostor strip cut from the
+  /// level.
   ///
-  /// A textures root that holds the library's own keeps it.
-  pub is_library: bool,
+  /// A textures root that holds the original keeps it.
+  pub is_stand_in: bool,
 }
 
 impl LevelSceneTextureFile {
@@ -30,9 +31,9 @@ impl LevelSceneTextureFile {
     Self::get_named_path(textures_root, &self.name)
   }
 
-  /// Returns whether `path` already holds the library's own texture, which a write keeps.
+  /// Returns whether `path` already holds the original texture, which a write keeps.
   pub(crate) fn is_held_at(&self, path: &Path) -> bool {
-    self.is_library && path.exists()
+    self.is_stand_in && path.exists()
   }
 
   /// Returns the path of the texture `name` under `textures_root`, as the editor resolves `$game_textures$`.

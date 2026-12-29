@@ -46,15 +46,31 @@ The command runs four steps, `geometry`, `light`, `details` and `ai`. It checks 
 missing file stops it at once and not after minutes of work.
 
 ::: tip Levels without grass or an AI map
-Underground levels often have no grass, and multiplayer levels no AI map. A decompiled level can also have
-[lost its grass](/cli/guides/decompile-level#keep-the-grass). The compile then stops with "The details step needs
-build.details". Name the steps the level has:
+Underground levels often have no grass, and multiplayer levels no AI map. The compile then stops with "The details step
+needs build.details" or "The ai step needs build.aimap". Name the steps the level has:
 
 ```powershell
 xrf-cli xray-level compile ./compiled/levels/labx8 --gamedata ./gamedata --steps geometry,light,ai
 ```
 
 :::
+
+### Textures outside `gamedata`
+
+If you decompiled the level with [`--textures`](/cli/xray-level/decompile#textures), give both commands the same directory:
+
+```powershell
+xrf-cli xray-level build ./rawdata/levels/zaton.level `
+  --dest ./compiled/levels/zaton --game-materials ./gamedata/gamemtl.xr --textures ./level-textures
+
+xrf-cli xray-level compile ./compiled/levels/zaton --gamedata ./gamedata --textures ./level-textures
+```
+
+The build reads textures from that directory only, so it must hold every texture of the grass and the distant trees. The
+compile looks there first and then in `gamedata`.
+
+The build may say that it did not find `shaders.xr` beside the textures. It then does not check the shaders of breakable
+glass and boards. The result is the same.
 
 ## Check the result
 
@@ -103,13 +119,13 @@ fits.
 
 ## If a command refuses the scene
 
-| Message or cause                                       | What to do                                                                              |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| "name the game materials to build it"                  | Add `--game-materials` with the path of `gamemtl.xr`                                    |
-| A step needs `shaders_xrlc.xr` or a `.thm`             | Name the game's `gamedata` with `--gamedata`                                            |
-| A terrain texture "has no image"                       | [Copy it from the original level](/cli/guides/decompile-level#supply-the-terrain-image) |
-| "already holds what this run writes"                   | Add `--force`, or write to another directory                                            |
-| A part belongs to another scene, or a group is damaged | Open the scene in the Level Editor and save it, then build again                        |
-| More than 128 distant tree images                      | Leave out `--sdk-impostor-atlas`, which sets the SDK's limit                            |
+| Message or cause                                       | What to do                                                                                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| "name the game materials to build it"                  | Add `--game-materials` with the path of `gamemtl.xr`                                                                                  |
+| A step needs `shaders_xrlc.xr` or a `.thm`             | Name the game's `gamedata` with `--gamedata`                                                                                          |
+| A terrain texture "has no image"                       | Copy `terrain/terrain_*.dds` of the original level to `textures/terrain`, or [decompile the level](/cli/guides/decompile-level) again |
+| "already holds what this run writes"                   | Add `--force`, or write to another directory                                                                                          |
+| A part belongs to another scene, or a group is damaged | Open the scene in the Level Editor and save it, then build again                                                                      |
+| More than 128 distant tree images                      | Leave out `--sdk-impostor-atlas`, which sets the SDK's limit                                                                          |
 
 [Level compilers](/cli/guides/level-compilers) explains the steps, the quality and the use of the graphics card.

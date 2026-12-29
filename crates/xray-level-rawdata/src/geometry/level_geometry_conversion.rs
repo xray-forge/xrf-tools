@@ -337,7 +337,10 @@ impl LevelGeometryConversion {
       let is_library: bool = decompile.trees.iter().any(|tree| tree.reference == reference);
 
       for texture in impostor.into_textures(&reference)? {
-        decompile.textures.push(LevelSceneTextureFile { is_library, ..texture });
+        decompile.textures.push(LevelSceneTextureFile {
+          is_stand_in: is_library,
+          ..texture
+        });
       }
     }
 

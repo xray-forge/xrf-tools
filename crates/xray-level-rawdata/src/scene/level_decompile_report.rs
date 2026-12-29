@@ -24,9 +24,9 @@ pub struct LevelDecompileReport {
   pub game_spawn: Option<LevelDecompileGameSpawn>,
   /// Root the scene's objects were written under.
   pub objects_root: String,
-  /// Game textures root the objects' textures were written under.
+  /// Game textures root the textures were written under.
   pub textures_root: String,
-  /// Number of textures the objects need.
+  /// Number of textures that a build and compile of the scene need, the terrain images among them.
   pub textures: usize,
   /// Parts and objects of an earlier decompile that this forced one removed.
   pub removed: Vec<String>,

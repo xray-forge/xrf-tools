@@ -150,7 +150,7 @@ export function XrayLevelDecompilerTool(): ReactElement {
       <PathFormRow
         isDisabled={isRunning}
         label={"Textures root"}
-        description={"Where the trees' impostor strips go; empty for gamedata\\textures beside the rawdata"}
+        description={"Where the images of trees, grass and terrain go; empty for gamedata\\textures beside the rawdata"}
         field={textures}
       />
 
@@ -170,7 +170,7 @@ export function XrayLevelDecompilerTool(): ReactElement {
         }
         values={libraries}
         addLabel={"Add library"}
-        emptyLabel={"No library: details are left out"}
+        emptyLabel={"No library: every object is made from the level"}
         placeholder={"C:\\SDK\\editors\\rawdata\\objects"}
         isDisabled={isRunning}
         onChange={setLibraries}

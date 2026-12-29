@@ -11,6 +11,7 @@ use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_game_spawn::LevelSceneGameSpawn;
 use crate::provenance::level_scene_geometry::LevelSceneGeometry;
 use crate::provenance::level_scene_inference::LevelSceneInference;
+use crate::provenance::level_scene_library_object::LevelSceneLibraryObject;
 use crate::provenance::level_scene_source::LevelSceneSource;
 
 /// Sidecar of a decompiled scene, `<name>.level.xrf.json`: the compiled files read, the files written, and the choices
@@ -31,6 +32,9 @@ pub struct LevelSceneProvenance {
   /// Static geometry, `None` when the level's directory had no `level.geom`.
   #[serde(default)]
   pub geometry: Option<LevelSceneGeometry>,
+  /// Library objects the details plant, copied beside the scene's objects.
+  #[serde(default)]
+  pub detail_objects: Vec<LevelSceneLibraryObject>,
   /// Identity of the AI map, `None` when the level had none.
   ///
   /// A compile of the scene keeps it while the map's graph is unchanged, so a game spawn built against the level still
@@ -53,6 +57,7 @@ impl LevelSceneProvenance {
       findings: Vec::new(),
       game_spawn: None,
       geometry: None,
+      detail_objects: Vec::new(),
       ai_map: None,
     }
   }

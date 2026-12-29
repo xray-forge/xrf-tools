@@ -117,9 +117,9 @@ export type LevelDecompileReport = {
   gameSpawn: LevelDecompileGameSpawn | null;
   /** Root the scene's objects were written under. */
   objectsRoot: string;
-  /** Game textures root the objects' textures were written under. */
+  /** Game textures root the textures were written under. */
   texturesRoot: string;
-  /** Number of textures the objects need. */
+  /** Number of textures that a build and compile of the scene need, the terrain images among them. */
   textures: number;
   /** Parts and objects of an earlier decompile that this forced one removed. */
   removed: Array<string>;
@@ -142,7 +142,7 @@ export type LevelDecompileRequest = {
   destination: string;
   /** Root the scene's objects are written under, by default `<rawdata>/objects`. */
   objects: string | null;
-  /** Game textures root the objects' textures are written under, by default `<rawdata>/../gamedata/textures`. */
+  /** Game textures root the scene's textures are written under, by default `<rawdata>/../gamedata/textures`. */
   textures: string | null;
   /**
    * Name of the game spawn in `gamedata/spawns` that replaces the entities of `level.spawn`, by default `all` where it
@@ -360,7 +360,8 @@ export enum ELevelSceneInference {
   TREE_MODELS = "treeModels",
   /**
    * Each detail model comes back as the first library object, by path, that draws its geometry, at the level's scale
-   * range and flags.
+   * range and flags. One that none draws comes back as `<level>_detail_<N>`, with the part of the atlas it draws from
+   * as its texture.
    *
    * The tool takes a density of 0.3, a density factor of 1 and no base texture, colour indices or snap objects, and
    * the slots' light is zeroed, as the Build does before lighting.

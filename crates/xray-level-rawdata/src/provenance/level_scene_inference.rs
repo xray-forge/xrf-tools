@@ -67,7 +67,8 @@ pub enum LevelSceneInference {
   /// impostor after a rebuild.
   TreeModels,
   /// Each detail model comes back as the first library object, by path, that draws its geometry, at the level's scale
-  /// range and flags.
+  /// range and flags. One that none draws comes back as `<level>_detail_<N>`, with the part of the atlas it draws from
+  /// as its texture.
   ///
   /// The tool takes a density of 0.3, a density factor of 1 and no base texture, colour indices or snap objects, and
   /// the slots' light is zeroed, as the Build does before lighting.

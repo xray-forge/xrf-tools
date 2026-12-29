@@ -216,10 +216,19 @@ options' text. Unknown game types, and a map texture not named after the level, 
 
 ### Detail objects
 
-`level.details` keeps each detail model's geometry but not its object. A model is matched against the library objects
-under `detail\`, by positions, indices and remapped texture coordinates. A model without a match is a finding and its
-corners plant nothing; where none matches, there is no part. The slots' light is zeroed, as the Build zeroes it before
-lighting. With the SDK's objects, all 14 of `mp_darkvalley`'s models come back.
+`level.details` keeps each detail model's geometry but neither its object nor its texture's name. A model is matched
+against the library objects under `detail\`, by positions, indices and remapped texture coordinates, and the object is
+copied beside the scene's. The texture of a match is cut from the atlas.
+
+A model without a match comes back as the level's own object `levels\<name>\<name>_detail_<N>`
+(`LevelDetailRestoration`). Its texture is the smallest power-of-two cell of the atlas around the model's coordinates. It
+takes in neighbours where a model reaches outside its texture, and models that draw from overlapping cells share one, so
+one texture can hold several kinds of grass. With `is_restoring_details` off, as for
+the asset pipeline, which keeps the level's own files, or without an atlas that reads, the model is a finding and its
+corners plant nothing.
+
+The slots' light is zeroed, as the Build zeroes it before lighting. Decompiled without a library and built again,
+`jupiter`, `pripyat`, `zaton` and `mp_darkvalley` give every shipped model and slot, with the same picture on each model.
 
 ### AI map
 
@@ -236,13 +245,14 @@ leaves a decompile that looks authored:
 1. the sidecars: the scene's `<name>.level.xrf.json` (`LevelSceneProvenance`) and each object's;
 2. the objects;
 3. the library copies, skipping files that already hold them;
-4. the textures, except a library object's own that the textures root holds;
+4. the textures, except an original of the game or the library that the textures root holds;
 5. the scene.
 
 It follows links below the roots; `write_to_path_with` takes a link policy instead (the CLI's `--refuse-links`).
 `into_rawdata_files` returns the same files in memory.
 
-`LevelSceneDecompiler::decompile_to_path` works on the same files:
+`LevelSceneDecompiler::decompile_to_path` works on the same files, and on the level's terrain images
+(`terrain/*.dds`), which a compile needs among the textures (`LevelTerrainImages`):
 
 - Unforced, it refuses an existing scene or level object before it reads the level, and an existing library copy or
   texture before it writes. Names are compared without case.
@@ -320,7 +330,7 @@ A multi-use object is written once in its own space, with a reference per placem
 
 - `build.details` holds only the planted objects, with their coordinates moved into the atlas and the slots' light
   zeroed (`EDetailManager::Export`).
-- `build_details.dds` is their textures merged by the editor's packer, 256 to 1024 a side, DXT1 with mips and
+- `build_details.dds` is their textures merged by the editor's packer, 256 a side and up, past its 1024 to 4096, DXT1 with mips and
   transparent cut-out pixels.
 - `build.aimap` is each node packed again over the box around every node (`ESceneAIMapTool::Export`).
 

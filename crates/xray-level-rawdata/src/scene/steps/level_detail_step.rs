@@ -6,15 +6,17 @@ use crate::details::level_detail_atlas::LevelDetailAtlas;
 use crate::details::level_detail_conversion::LevelDetailConversion;
 use crate::details::level_detail_decompile::LevelDetailDecompile;
 use crate::details::level_detail_library::LevelDetailLibrary;
+use crate::details::level_detail_sources::LevelDetailSources;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_inference::LevelSceneInference;
 use crate::scene::level_decompile_options::LevelDecompileOptions;
 use crate::scene::level_scene_draft::LevelSceneDraft;
+use crate::scene::level_scene_library_file::LevelSceneLibraryFile;
 use crate::scene::level_scene_sources::LevelSceneSources;
 use crate::scene::steps::level_scene_step::LevelSceneStep;
 
 /// Decompiles the level's details ([`LevelDetailConversion`]) into the detail object tool, its models found in the
-/// object libraries and their textures cut from the atlas `build_details.dds`.
+/// object libraries or restored from the level, and their textures cut from the atlas `build_details.dds`.
 pub(crate) struct LevelDetailStep;
 
 impl LevelSceneStep for LevelDetailStep {
@@ -22,7 +24,7 @@ impl LevelSceneStep for LevelDetailStep {
 
   fn decompile(
     sources: &mut LevelSceneSources,
-    _options: &LevelDecompileOptions,
+    options: &LevelDecompileOptions,
     draft: &mut LevelSceneDraft,
   ) -> XrfResult {
     let Some(file) = sources.take_read(LevelDetailsFile::FILE_NAME, LevelDetailsFile::read_from_bytes)? else {
@@ -37,9 +39,26 @@ impl LevelSceneStep for LevelDetailStep {
 
     // Recorded only when the level has details to match.
     library.record_uncompiled(&mut draft.object_library);
-    let decompile: LevelDetailDecompile = LevelDetailConversion::decompile(&file, &library, atlas.as_ref())?;
+    let decompile: LevelDetailDecompile = LevelDetailConversion::decompile(LevelDetailSources {
+      file: &file,
+      library: &library,
+      atlas: atlas.as_ref(),
+      restored_name: options.is_restoring_details.then_some(options.name.as_str()),
+    })?;
+
+    // Copied as the placed objects are, so the scene builds without the library.
+    for (reference, path) in &decompile.library {
+      let file: LevelSceneLibraryFile = LevelSceneLibraryFile::read_from_path(reference, path)?;
+
+      draft.detail_objects.push(file.get_record());
+
+      if !draft.library.iter().any(|copy| copy.reference == *reference) {
+        draft.library.push(file);
+      }
+    }
 
     draft.findings.extend(decompile.findings);
+    draft.objects.extend(decompile.objects);
     draft.textures.extend(decompile.textures);
     draft.infer_if(decompile.tool.is_some(), &[LevelSceneInference::DetailObjects]);
 

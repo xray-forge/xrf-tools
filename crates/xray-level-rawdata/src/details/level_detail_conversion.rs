@@ -1,20 +1,25 @@
+use std::path::PathBuf;
+
 use xray_chunk::ChunkLayout;
 use xray_editable_level::{EditableDetailHeader, EditableDetailObject, EditableDetailObjectTool};
 use xray_level::{DetailModel, LevelDetailsFile, LevelDetailsLight, LevelDetailsSlot};
 use xrf_bytes::FormatWidth;
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
 
 use crate::build::level_build_details::LevelBuildDetails;
 use crate::details::level_detail_atlas::LevelDetailAtlas;
 use crate::details::level_detail_decompile::LevelDetailDecompile;
-use crate::details::level_detail_library::LevelDetailLibrary;
 use crate::details::level_detail_match::LevelDetailMatch;
+use crate::details::level_detail_restoration::LevelDetailRestoration;
+use crate::details::level_detail_sources::LevelDetailSources;
+use crate::geometry::level_decompiled_object::LevelDecompiledObject;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 
 /// Converts `level.details` back to the detail object tool (`EDetailManager`): each model as the library object drawing
-/// it, and the slots as stored, with their light zeroed.
+/// it or an object of the level, and the slots as stored, with their light zeroed.
 pub(crate) struct LevelDetailConversion;
 
 impl LevelDetailConversion {
@@ -22,57 +27,75 @@ impl LevelDetailConversion {
   /// compiled level does not keep it.
   pub(crate) const DEFAULT_DENSITY: f32 = 0.3;
 
-  /// Decompiles `file` into the detail tool, matching each model in `library`.
+  /// Decompiles the level's details into the detail tool, matching each model in the library.
   ///
-  /// A model the library lacks is refused and plants nothing, since `level.details` does not name its texture. With no
-  /// model found there is no tool, as the Build refuses an empty one.
+  /// A model the library lacks is restored from the level where the sources name it ([`LevelDetailRestoration`]), else
+  /// refused, and then plants nothing. With no model left there is no tool, as the Build refuses an empty one.
   ///
-  /// With `atlas`, the found objects' textures are cut from it. A texture that does not cut is refused, and a build
-  /// then needs the library's own.
+  /// The found objects' textures are cut from the atlas. A texture that does not cut is refused, and a build then needs
+  /// the library's own.
   ///
   /// # Errors
   ///
-  /// Returns an error when the found objects are more than the tool's header can count.
-  pub(crate) fn decompile(
-    file: &LevelDetailsFile,
-    library: &LevelDetailLibrary,
-    atlas: Option<&LevelDetailAtlas>,
-  ) -> XrfResult<LevelDetailDecompile> {
+  /// Returns an error when the objects are more than the tool's header can count, or a restored texture does not encode.
+  pub(crate) fn decompile(sources: LevelDetailSources<'_>) -> XrfResult<LevelDetailDecompile> {
+    let LevelDetailSources {
+      file,
+      library,
+      atlas,
+      restored_name,
+    } = sources;
+    let matches: Vec<Option<LevelDetailMatch<'_>>> = file.objects.iter().map(|model| library.find(model)).collect();
+    let found: Vec<LevelDetailMatch<'_>> = matches.iter().flatten().copied().collect();
+    let missing: BTreeMap<usize, &DetailModel> = file
+      .objects
+      .iter()
+      .enumerate()
+      .filter(|(number, _)| matches[*number].is_none())
+      .collect();
     let mut findings: Vec<LevelSceneFinding> = Vec::new();
-    let mut objects: Vec<EditableDetailObject> = Vec::new();
-    let mut found: Vec<LevelDetailMatch<'_>> = Vec::new();
-    // Index of each model among the tool's objects, `None` where it was not found.
+    let mut textures: Vec<LevelSceneTextureFile> =
+      atlas.map_or_else(Vec::new, |atlas| Self::cut_textures(atlas, &found, &mut findings));
+    let mut restoration: LevelDetailRestoration = match (restored_name, atlas) {
+      (Some(name), Some(atlas)) => LevelDetailRestoration::restore(name, &missing, atlas, &found)?,
+      _ => LevelDetailRestoration::default(),
+    };
+    let library: BTreeMap<String, PathBuf> = found
+      .iter()
+      .map(|object| (String::from(object.reference), object.path.to_path_buf()))
+      .collect();
+    let mut entries: Vec<EditableDetailObject> = Vec::new();
+    let mut objects: Vec<LevelDecompiledObject> = Vec::new();
+    // Index of each model among the tool's objects, `None` where it did not come back.
     let places: Vec<Option<u8>> = file
       .objects
       .iter()
       .enumerate()
-      .map(|(index, model)| match library.find(model) {
-        Some(object) => {
-          objects.push(Self::get_object(object.reference, model));
-          found.push(object);
-          u8::try_from(objects.len() - 1).ok()
+      .map(|(number, model)| {
+        match (&matches[number], restoration.objects.remove(&number)) {
+          (Some(object), _) => entries.push(Self::get_object(object.reference, model)),
+          (None, Some(Ok(object))) => {
+            entries.push(Self::get_object(&object.reference, model));
+            objects.push(object);
+          }
+          (None, refused) => {
+            findings.push(Self::refuse(number, model, refused.and_then(Result::err)));
+
+            return None;
+          }
         }
-        None => {
-          findings.push(LevelSceneFinding {
-            file: String::from(LevelDetailsFile::FILE_NAME),
-            object: format!("detail object {index}"),
-            reason: format!(
-              "No library detail object draws its {} vertices and {} triangles; the level keeps only its place in the \
-               atlas, not its texture, so its corners plant nothing",
-              model.vertices.len(),
-              model.get_triangles_count()
-            ),
-          });
-          None
-        }
+
+        u8::try_from(entries.len() - 1).ok()
       })
       .collect();
-    let textures: Vec<LevelSceneTextureFile> =
-      atlas.map_or_else(Vec::new, |atlas| Self::cut_textures(atlas, &found, &mut findings));
 
-    if objects.is_empty() {
+    textures.append(&mut restoration.textures);
+
+    if entries.is_empty() {
       return Ok(LevelDetailDecompile {
         tool: None,
+        library,
+        objects,
         textures,
         findings,
       });
@@ -101,13 +124,13 @@ impl LevelDetailConversion {
         flags: EditableDetailObjectTool::OBJECTS_DRAW,
         header: EditableDetailHeader {
           version: file.header.version,
-          object_count: u32::narrow(objects.len(), "A detail tool's object count")?,
+          object_count: u32::narrow(entries.len(), "A detail tool's object count")?,
           offset_x: file.header.offset_x,
           offset_z: file.header.offset_z,
           size_x: file.header.size_x,
           size_z: file.header.size_z,
         },
-        objects,
+        objects: entries,
         color_indices: Vec::new(),
         bbox: Self::get_bounds(file),
         slots,
@@ -116,6 +139,8 @@ impl LevelDetailConversion {
         snap_objects: Vec::new(),
         layout: ChunkLayout::default(),
       }),
+      library,
+      objects,
       textures,
       findings,
     })
@@ -175,7 +200,22 @@ impl LevelDetailConversion {
     textures
   }
 
-  /// Returns the tool's entry for library object `reference`, with the scale range and flags of `model`.
+  /// Returns the finding of the level's detail object `number`, which `model` draws and no object stands for.
+  fn refuse(number: usize, model: &DetailModel, error: Option<XrfError>) -> LevelSceneFinding {
+    LevelSceneFinding {
+      file: String::from(LevelDetailsFile::FILE_NAME),
+      object: format!("detail object {number}"),
+      reason: format!(
+        "No library detail object draws its {} vertices and {} triangles, and it was not restored from the level{}, so \
+         its corners plant nothing",
+        model.vertices.len(),
+        model.get_triangles_count(),
+        error.map_or_else(String::new, |error| format!(" ({error})"))
+      ),
+    }
+  }
+
+  /// Returns the tool's entry for object `reference`, with the scale range and flags of `model`.
   fn get_object(reference: &str, model: &DetailModel) -> EditableDetailObject {
     EditableDetailObject::new(reference, model.min_scale, model.max_scale, model.flags)
   }

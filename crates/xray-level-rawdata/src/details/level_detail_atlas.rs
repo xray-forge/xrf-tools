@@ -4,6 +4,8 @@ use xrf_image::RgbaImage;
 
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::build::level_build_details::LevelBuildDetails;
+use crate::details::level_detail_cell::LevelDetailCell;
+use crate::details::level_detail_cell_span::LevelDetailCellSpan;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 
 /// Detail atlas of a level, `build_details.dds`: the planted objects' textures merged by
@@ -14,7 +16,7 @@ pub(crate) struct LevelDetailAtlas {
 
 impl LevelDetailAtlas {
   /// Largest distance of a place's corner or size from a whole pixel, for single-precision rounding.
-  const PIXEL_TOLERANCE: f32 = 0.05;
+  pub(crate) const PIXEL_TOLERANCE: f32 = 0.05;
 
   /// Reads `build_details.dds` at its full size.
   ///
@@ -27,6 +29,21 @@ impl LevelDetailAtlas {
     })
   }
 
+  /// Returns the width and height in pixels.
+  pub(crate) fn get_size(&self) -> (u32, u32) {
+    self.image.dimensions()
+  }
+
+  /// Returns the pixels that `place` covers, or `None` where they are not whole pixels inside the atlas.
+  pub(crate) fn get_cell(&self, place: &LevelBuildAtlasPlace) -> Option<LevelDetailCell> {
+    let (width, height) = self.get_size();
+
+    Some(LevelDetailCell {
+      x: Self::get_span(place.offset.x, place.scale.x, width)?,
+      y: Self::get_span(place.offset.y, place.scale.y, height)?,
+    })
+  }
+
   /// Cuts texture `name` back out of the atlas at `place`, unturned and at the size it spans there.
   ///
   /// It is encoded as the atlas is, and stands in for the library object's own texture.
@@ -35,14 +52,12 @@ impl LevelDetailAtlas {
   ///
   /// Returns an error when the place is not whole pixels inside the atlas, or the texture does not encode.
   pub(crate) fn cut(&self, name: &str, place: &LevelBuildAtlasPlace) -> XrfResult<LevelSceneTextureFile> {
-    let (atlas_width, atlas_height) = self.image.dimensions();
-    let (x, y) = Self::get_span(place.offset.x, place.scale.x, atlas_width)
-      .zip(Self::get_span(place.offset.y, place.scale.y, atlas_height))
-      .ok_or_else(|| {
-        XrfError::invalid(format!(
-          "Texture '{name}' stands at no whole pixels inside the {atlas_width} by {atlas_height} detail atlas"
-        ))
-      })?;
+    let (atlas_width, atlas_height) = self.get_size();
+    let LevelDetailCell { x, y } = self.get_cell(place).ok_or_else(|| {
+      XrfError::invalid(format!(
+        "Texture '{name}' stands at no whole pixels inside the {atlas_width} by {atlas_height} detail atlas"
+      ))
+    })?;
     let (width, height) = if place.is_rotated {
       (y.length, x.length)
     } else {
@@ -62,18 +77,18 @@ impl LevelDetailAtlas {
     Ok(LevelSceneTextureFile {
       name: String::from(name),
       bytes: LevelBuildDetails::encode(&texture)?,
-      is_library: true,
+      is_stand_in: true,
     })
   }
 
   /// Returns the pixels covered along a side of `size`, or `None` unless both ends are whole pixels inside it and the
   /// span is not empty.
-  fn get_span(offset: f32, scale: f32, size: u32) -> Option<LevelDetailAtlasSpan> {
+  fn get_span(offset: f32, scale: f32, size: u32) -> Option<LevelDetailCellSpan> {
     let start: u32 = Self::get_pixels(offset, size)?;
     let length: u32 = Self::get_pixels(scale, size)?;
 
     (length > 0 && u64::from(start) + u64::from(length) <= u64::from(size))
-      .then_some(LevelDetailAtlasSpan { start, length })
+      .then_some(LevelDetailCellSpan { start, length })
   }
 
   /// Converts a fraction of `size` to whole pixels, or returns `None` when it is not within rounding of a whole number.
@@ -83,11 +98,4 @@ impl LevelDetailAtlas {
 
     (whole >= 0.0 && (pixels - whole).abs() <= Self::PIXEL_TOLERANCE).then_some(whole as u32)
   }
-}
-
-/// Pixels a place covers along one side of the atlas.
-#[derive(Clone, Copy)]
-struct LevelDetailAtlasSpan {
-  start: u32,
-  length: u32,
 }

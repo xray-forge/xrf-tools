@@ -316,7 +316,7 @@ fn refuses_a_name_that_would_leave_its_root_and_writes_nothing() -> XrfResult {
     texture.textures.push(LevelSceneTextureFile {
       name: String::from(name),
       bytes: vec![0],
-      is_library: false,
+      is_stand_in: false,
     });
     object.library.push(LevelSceneLibraryFile {
       reference: String::from(name),
@@ -451,7 +451,7 @@ fn a_write_that_fails_part_way_leaves_no_file() -> XrfResult {
   decompiled.textures.push(LevelSceneTextureFile {
     name: "n".repeat(UNSTAGEABLE_NAME_LENGTH - ".dds".len()),
     bytes: vec![0],
-    is_library: false,
+    is_stand_in: false,
   });
 
   assert!(
@@ -631,6 +631,40 @@ fn writes_a_scene_for_a_front_end_and_nothing_once_cancelled() -> XrfResult {
       .any(|progress| progress.detail.as_deref() == Some("Ways and spawn points")),
     "the last step is reported by name"
   );
+
+  Ok(())
+}
+
+#[test]
+fn writes_the_terrain_image_among_the_textures_unless_they_hold_it() -> XrfResult {
+  let level: PathBuf = level_directory("terrain", 10.0)?;
+  let output: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "terrain_out"))?;
+  let textures: PathBuf = output.join("textures");
+  let request: LevelDecompileRequest = LevelDecompileRequest {
+    source: level.clone(),
+    destination: output.join("levels").join("test_level.level"),
+    textures: Some(textures.clone()),
+    ..LevelDecompileRequest::default()
+  };
+
+  xrf_fs::create_dir_all(level.join("terrain"))?;
+  xrf_fs::create_dir_all(textures.join("terrain"))?;
+  xrf_fs::write(level.join("terrain/terrain_test.dds"), b"image")?;
+  xrf_fs::write(level.join("terrain/terrain_test_LM.dds"), b"light")?;
+  xrf_fs::write(level.join("terrain/terrain_held.dds"), b"image")?;
+  xrf_fs::write(level.join("terrain/notes.txt"), b"notes")?;
+  xrf_fs::write(textures.join("terrain/terrain_held.dds"), b"the game's")?;
+
+  let report: LevelDecompileReport = LevelSceneDecompiler::decompile_to_path(&request, &JobHandle::inert())?;
+
+  assert_eq!(report.textures, 2);
+  assert_eq!(xrf_fs::read(textures.join("terrain/terrain_test.dds"))?, b"image");
+  assert_eq!(
+    xrf_fs::read(textures.join("terrain/terrain_held.dds"))?,
+    b"the game's",
+    "the game's own image is kept"
+  );
+  assert!(!textures.join("terrain/terrain_test_LM.dds").exists());
 
   Ok(())
 }

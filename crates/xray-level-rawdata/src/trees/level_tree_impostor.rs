@@ -14,7 +14,7 @@ pub(crate) struct LevelTreeImpostor {
 impl LevelTreeImpostor {
   /// Encodes the strips as the textures of the model `reference` ([`LevelLodStrip::encode`]).
   ///
-  /// They are marked as the model's own; mark them [`LevelSceneTextureFile::is_library`] for a library tree.
+  /// They are marked as the model's own; mark them [`LevelSceneTextureFile::is_stand_in`] for a library tree.
   ///
   /// # Errors
   ///
@@ -26,12 +26,12 @@ impl LevelTreeImpostor {
       LevelSceneTextureFile {
         bytes: LevelLodStrip::encode(&self.color)?,
         name: name.clone(),
-        is_library: false,
+        is_stand_in: false,
       },
       LevelSceneTextureFile {
         bytes: LevelLodStrip::encode(&self.normal)?,
         name: name + LevelLodStrip::NORMAL_SUFFIX,
-        is_library: false,
+        is_stand_in: false,
       },
     ])
   }

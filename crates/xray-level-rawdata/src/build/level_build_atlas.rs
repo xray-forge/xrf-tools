@@ -16,10 +16,11 @@ pub(crate) struct LevelBuildAtlas {
 }
 
 impl LevelBuildAtlas {
-  /// Detail atlas sizes of `EDetailManager::Export`, 256 to 1024 a side.
+  /// Detail atlas sizes of `EDetailManager::Export`, 256 a side and up, past its limit of 1024: levels of later editors
+  /// ship atlases to 4096.
   pub(crate) const DETAIL_SIZES: LevelBuildAtlasSizes = LevelBuildAtlasSizes {
     smallest: (256, 256),
-    largest: (1024, 1024),
+    largest: (4096, 4096),
   };
 
   /// Impostor atlas sizes of the SDK's Build, one strip to 2048 a side.

@@ -21,7 +21,7 @@ pub struct LevelSceneDecompile {
   pub scene: EditableLevelScene,
   pub provenance: LevelSceneProvenance,
   pub objects: Vec<LevelSceneObjectFile>,
-  /// Library objects the scene places by reference, to copy beside its objects.
+  /// Library objects the scene places or plants by reference, to copy beside its objects.
   pub library: Vec<LevelSceneLibraryFile>,
   pub textures: Vec<LevelSceneTextureFile>,
 }

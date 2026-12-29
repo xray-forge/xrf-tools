@@ -6,6 +6,7 @@ use xray_level_rawdata::{LevelDecompileReport, LevelDecompileRequest, LevelScene
 use xrf_cli_core::arguments::{InputArgument, JobsArgument, LinkPolicyArgument};
 use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
+use xrf_collections::BTreeMap;
 use xrf_output::OutputOptions;
 
 /// Decompiles a compiled level's directory into a Level Editor scene, with a provenance sidecar beside it.
@@ -36,8 +37,8 @@ impl GenericCommand for DecompileCommand {
         "Decompile a compiled level into an SDK Level Editor scene (.level and its parts), with a .level.xrf.json \
           provenance sidecar. The scene has the parts the build passes through (particles, sounds, sound \
           environments, fog volumes, wall marks, patrol paths, respawn points, environment modifiers and entity \
-          spawns), the level's glows and lights, its sectors and portals, and its static geometry as one .object per \
-          sector",
+          spawns), the level's glows and lights, its sectors and portals, its grass, and its static geometry as one \
+          .object per sector",
       )
       .arg(
         Arg::new("dest")
@@ -63,9 +64,10 @@ impl GenericCommand for DecompileCommand {
       .arg(
         Arg::new("textures")
           .help(
-            "Game textures root ($game_textures$) to write the textures the build needs into, such as the impostor \
-              strips of tree models under lod/. By default, gamedata/textures beside the destination's rawdata \
-              directory, as the SDK lays out editors/rawdata and editors/gamedata",
+            "Game textures root ($game_textures$) to write the textures the build and compile need into: the impostor \
+              strips of tree models under lod/, the grass textures under det/ and the terrain image under terrain/. \
+              A texture of the game or the library that is already there is kept, also with --force. By default, gamedata/textures \
+              beside the destination's rawdata directory, as the SDK lays out editors/rawdata and editors/gamedata",
           )
           .long("textures")
           .value_parser(value_parser!(PathBuf)),
@@ -106,8 +108,8 @@ impl GenericCommand for DecompileCommand {
           .help(
             "Object library root, such as an SDK's rawdata/objects. Its objects found in the static geometry, and its \
               trees found as tree models, are placed by reference and copied beside the scene's objects. The level's \
-              detail models are looked up in it, and the shader pairs of its surfaces decide between compiler shaders \
-              that fit equally. Repeatable",
+              grass models are looked up in it, and come back as objects of the level where it lacks them. The \
+              shader pairs of its surfaces decide between compiler shaders that fit equally. Repeatable",
           )
           .long("library")
           .action(ArgAction::Append)
@@ -245,12 +247,31 @@ impl DecompileCommand {
       );
     }
 
+    if report.textures > 0 {
+      xrf_output::info!(
+        output,
+        "Textures: {} that a build and compile of the scene need, under {}; those of the game or the library already \
+         there are kept",
+        report.textures,
+        report.textures_root
+      );
+    }
+
     if !report.findings.is_empty() {
+      let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+
+      for finding in &report.findings {
+        *counts.entry(&finding.file).or_default() += 1;
+      }
+
       xrf_output::warning!(
         output,
-        "Refused {} things the scene cannot hold as read, each named in the sidecar with its reason: what the scene \
-         left out, or kept another way",
-        report.findings.len()
+        "Left out, or kept another way, as the scene cannot hold it: {}. The sidecar names each with its reason",
+        counts
+          .iter()
+          .map(|(file, count)| format!("{count} of {file}"))
+          .collect::<Vec<_>>()
+          .join(", ")
       );
     }
 

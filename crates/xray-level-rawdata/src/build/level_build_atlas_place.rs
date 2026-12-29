@@ -17,4 +17,11 @@ impl LevelBuildAtlasPlace {
 
     (self.scale.x * u + self.offset.x, self.scale.y * v + self.offset.y)
   }
+
+  /// Moves a coordinate in the atlas back into the texture, undoing [`Self::remap`]; the scale must not be zero.
+  pub(crate) fn restore(&self, u: f32, v: f32) -> (f32, f32) {
+    let (u, v) = ((u - self.offset.x) / self.scale.x, (v - self.offset.y) / self.scale.y);
+
+    if self.is_rotated { (v, u) } else { (u, v) }
+  }
 }

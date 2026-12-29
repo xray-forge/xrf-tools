@@ -17,15 +17,19 @@ pub struct LevelDecompileOptions {
   ///
   /// The shader pairs of their surfaces also break ties between compiler shaders that fit.
   pub libraries: Vec<PathBuf>,
+  /// Whether a detail model that no library object draws comes back as an object of the level, its texture cut from the
+  /// level's atlas. Otherwise it is refused.
+  pub is_restoring_details: bool,
 }
 
 impl LevelDecompileOptions {
-  /// Creates options for the level `name` with inferred surfaces and no object library.
+  /// Creates options for the level `name` with inferred surfaces, no object library and restored details.
   pub fn new(name: impl Into<String>) -> Self {
     Self {
       name: name.into(),
       surfaces: LevelSurfaces::default(),
       libraries: Vec::new(),
+      is_restoring_details: true,
     }
   }
 }

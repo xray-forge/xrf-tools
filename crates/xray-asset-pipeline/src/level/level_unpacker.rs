@@ -222,7 +222,11 @@ impl LevelUnpacker<'_> {
         game_materials: Some(game_materials.clone()),
         compiler_shaders: Some(compiler_shaders.clone()),
       },
-      &LevelDecompileOptions::new(name),
+      &LevelDecompileOptions {
+        // The level's own files give its details back exactly.
+        is_restoring_details: false,
+        ..LevelDecompileOptions::new(name)
+      },
       self.job,
     )?;
 
