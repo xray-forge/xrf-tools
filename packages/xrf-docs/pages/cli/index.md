@@ -41,6 +41,8 @@ Two of the [options every command takes](/cli/shared-options) write a report of 
 - [`--json`](/cli/shared-options#json) writes it to standard output and moves other messages to standard error;
 - [`--report <PATH>`](/cli/shared-options#report) writes it to a file.
 
+[Use the CLI in scripts](/cli/guides/reports) shows what a report contains and how to read it.
+
 ### Exit codes
 
 | Code | Meaning                                           |

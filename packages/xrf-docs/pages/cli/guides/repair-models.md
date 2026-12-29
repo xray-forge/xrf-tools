@@ -1,0 +1,83 @@
+# Inspect and repair models
+
+The [`ogf`](/cli/ogf/) commands show what a model is made of, and change its references without touching its geometry.
+To change the geometry, [decompile the model](/cli/guides/model-sources).
+
+## See what a model uses
+
+```powershell
+xrf-cli ogf info ./gamedata/meshes/dynamics/balon/bidon.ogf
+```
+
+```txt
+Version: 4, model type: 10, shader id: 0
+Bones: 2
+[0] name: link
+[1] name: joint1
+[1] parent: link
+OGF children (1):
+[0] texture name: prop\prop_bidon
+[0] shader name: models\model
+```
+
+The output has the textures, shaders, bones and motion files of the model, and who made it.
+
+## Check models
+
+```powershell
+xrf-cli ogf verify ./gamedata/meshes --root ./gamedata
+```
+
+The command reads one model or all models of a directory, checks their geometry and bounds, and looks for their
+textures. [`--root`](/cli/ogf/verify#root) adds a place to look for textures, which you need for a model outside
+`gamedata`.
+
+It exits with code 3 if a model is damaged. Add `--verbose` to see each finding.
+
+## Change a texture
+
+Use this after you move or rename a texture:
+
+```powershell
+xrf-cli ogf patch-texture-refs ./gamedata/meshes/my_bidon.ogf `
+  --from 'prop\prop_bidon' --to 'prop\my_bidon'
+```
+
+Names have backslashes and no file ending. `--from` must be the whole name; if the model does not have it, the error
+lists the ones it has. Every part of the model that uses the texture is changed.
+
+Other models may use the texture too. [Check the gamedata](/cli/guides/check-gamedata) to find those you missed.
+
+## Change the motion files
+
+A model lists the `.omf` files with its motions. This replaces the whole list:
+
+```powershell
+xrf-cli ogf patch-motion-refs ./wpn_ak74_hud.ogf `
+  --refs 'dynamics\weapons\wpn_ak74\wpn_ak74_hud_animation'
+```
+
+Leave out `.omf`. Repeat `--refs` for several files, in the order the engine should look through them. A name that ends
+in `\*.omf` stands for all motion files of a directory.
+
+The model must have such a list already; the command cannot add one.
+
+::: tip The model is changed in place
+
+Both commands replace the file you name. Write to another one with `--dest`, or add `--dry-run` to see the result first.
+If anything other than the references would change, they write nothing.
+
+:::
+
+## Remove leftover bytes
+
+Some models of Anomaly and Call of Chernobyl have bytes that the engine never reads, such as text at the end of the
+file. [`gamedata verify`](/cli/guides/gamedata-rules#meshes) reports them as `meshes.chunk-residue`. To remove them:
+
+```powershell
+xrf-cli ogf fix ./gamedata/meshes --dry-run
+xrf-cli ogf fix ./gamedata/meshes
+```
+
+The models look and move as before. Models without such bytes are not touched. A model that the command cannot repair
+safely is named and left as it is, and the exit code is then 1, although the others were repaired.

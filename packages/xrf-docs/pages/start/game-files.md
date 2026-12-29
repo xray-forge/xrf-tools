@@ -26,14 +26,14 @@ an archive, which is how most mods change a game.
 ## Unpack a game
 
 This needs the [CLI](/start/installation) and several gigabytes of free space. Give it the directory with the game's
-archives and a new directory for the files:
+archives and a directory for the files:
 
 ```powershell
-xrf-cli archive unpack C:\Games\stalker --dest C:\Work\gamedata
+xrf-cli archive unpack C:\Games\stalker --dest C:\Work
 ```
 
-The archives are only read. Add [`--dry-run`](/cli/archive/unpack#dry-run) to see what would be written without writing
-it.
+The files come out in `C:\Work\gamedata`. The archives are only read. Add [`--dry-run`](/cli/archive/unpack#dry-run) to
+see what would be written without writing it.
 
 ## Check the files
 
