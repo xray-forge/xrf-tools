@@ -29,6 +29,8 @@ use crate::tests::support::test_log::TestLog;
 pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
   static SHARED: OnceLock<Result<GpuContext, String>> = OnceLock::new();
 
+  TestLog::note_test();
+
   let context: Option<GpuContext> = accept(SHARED.get_or_init(start).clone(), what);
 
   if let Some(reason) = context.as_ref().and_then(GpuContext::describe_loss) {
@@ -40,6 +42,8 @@ pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
 
 /// Returns a context as `create_test_context` does, on a device no other test uses.
 pub(crate) fn create_own_test_context(what: &str) -> Option<GpuContext> {
+  TestLog::note_test();
+
   accept(start(), what)
 }
 
