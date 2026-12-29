@@ -19,6 +19,7 @@ use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInsta
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::frame::frame_upload::FrameUpload;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::scene::static_scene::item::sector::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;
@@ -27,6 +28,7 @@ use crate::scene::texture::texture_cache::TextureCache;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::scene::static_scene::sector_fixture::{create_large_sector, create_sector};
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_readback::read_mapped;
 use crate::tests::support::test_sectors::add_sector;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
@@ -507,12 +509,7 @@ fn run_probes_through(
     usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
     mapped_at_creation: false,
   });
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("trace probe readback"),
-    size: answer_bytes,
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "trace probe readback", answer_bytes);
 
   queue.write_buffer(&rays, 0, bytemuck::cast_slice(probes));
 
@@ -659,16 +656,14 @@ fn run_probes_through(
 
   encoder.copy_buffer_to_buffer(&answers, 0, &readback, 0, answer_bytes);
   queue.submit([encoder.finish().0]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let bytes: Vec<u8> = readback.slice(..).get_mapped_range().unwrap().to_vec();
+  let answered: Vec<Answer> = read_mapped(device, &readback);
 
   if let Some(error) = pollster::block_on(scope.pop()) {
     panic!("The probe does not validate: {error}");
   }
 
-  bytemuck::cast_slice(&bytes).to_vec()
+  answered
 }
 
 #[test]

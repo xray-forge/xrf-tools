@@ -21,6 +21,7 @@ use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::camera_uniform::CameraUniform;
@@ -30,6 +31,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
+use crate::tests::support::test_readback::read_mapped;
 use crate::tests::support::test_source::EmptySource;
 use crate::thread::gpu::gpu_state::GpuState;
 
@@ -224,12 +226,8 @@ fn stand_movable(gpu: &mut GpuState, height: f32) -> StaticScene {
 
 fn read_middle(device: &wgpu::Device, queue: &wgpu::Queue, maps: &SunShadowMaps) -> f32 {
   let row_bytes: u32 = RESOLUTION * 4;
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("movable shadow test depth"),
-    size: u64::from(row_bytes * RESOLUTION),
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer =
+    GpuReadback::create_buffer(device, "movable shadow test depth", u64::from(row_bytes * RESOLUTION));
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
   encoder.copy_texture_to_buffer(
@@ -249,10 +247,8 @@ fn read_middle(device: &wgpu::Device, queue: &wgpu::Queue, maps: &SunShadowMaps)
     },
   );
   queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let texels: Vec<f32> = bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec();
+  let texels: Vec<f32> = read_mapped(device, &readback);
 
   texels[(RESOLUTION * RESOLUTION / 2 + RESOLUTION / 2) as usize]
 }

@@ -10,6 +10,7 @@ use crate::feature::image::resolve::fsr::fsr_pass::FsrPass;
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 use crate::feature::image::resolve::fsr::targets::fsr_targets::FsrTargets;
 use crate::feature::image::resolve::temporal_jitter::TemporalJitter;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
@@ -17,6 +18,7 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_half::{decode_half, encode_half};
+use crate::tests::support::test_readback::read_mapped;
 
 /// FSR over a small square frame of linear light, sampled each frame at its jitter as a drawn scene is.
 pub(crate) struct TestFsr {
@@ -215,12 +217,8 @@ impl TestFsr {
   fn read_texture(&self, texture: &wgpu::Texture) -> Vec<u8> {
     let device: &wgpu::Device = &self.context.device;
     let row: u32 = Self::DISPLAY * texture.format().block_copy_size(None).unwrap();
-    let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-      label: Some("fsr test readback"),
-      size: u64::from(row * Self::DISPLAY),
-      usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-      mapped_at_creation: false,
-    });
+    let readback: wgpu::Buffer =
+      GpuReadback::create_buffer(device, "fsr test readback", u64::from(row * Self::DISPLAY));
     let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
     encoder.copy_texture_to_buffer(
@@ -236,9 +234,7 @@ impl TestFsr {
       texture.size(),
     );
     self.context.queue.submit([encoder.finish()]);
-    readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-    device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-    readback.slice(..).get_mapped_range().unwrap().to_vec()
+    read_mapped(device, &readback)
   }
 }

@@ -6,11 +6,13 @@ use crate::feature::tracing::reflections::draw::denoiser_tile_mask::DenoiserTile
 use crate::feature::tracing::reflections::draw::reflection_pass::ReflectionPass;
 use crate::feature::tracing::reflections::draw::reflection_stage::ReflectionStage;
 use crate::feature::tracing::reflections::trace::denoiser_tile_list::DenoiserTileList;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::build::screen_tiles::ScreenTiles;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::shader::fixtures::{get_constant, get_float_constant, get_vector_constant};
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_readback::read_mapped;
 
 /// Targets of a stage as the probe tells them apart: at the traced size, the average's, the frame's.
 const TRACED: f32 = 0.0;
@@ -170,12 +172,11 @@ fn fs_test_shade() -> @location(0) vec4<f32> {{
     mask.create_view(&Default::default()),
     target.create_view(&Default::default()),
   );
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: None,
-    size: u64::from(width * height * TEXEL_BYTES),
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(
+    device,
+    "denoiser tiles test readback",
+    u64::from(width * height * TEXEL_BYTES),
+  );
   let group: wgpu::BindGroup = device.create_bind_group(&wgpu::BindGroupDescriptor {
     label: None,
     layout: &mark.get_bind_group_layout(0),
@@ -244,10 +245,8 @@ fn fs_test_shade() -> @location(0) vec4<f32> {{
     },
   );
   queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let shaded: Vec<u16> = bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec();
+  let shaded: Vec<u16> = read_mapped(device, &readback);
 
   if let Some(error) = pollster::block_on(scope.pop()) {
     panic!("The denoiser's tile mask does not draw: {error}");

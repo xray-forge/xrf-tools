@@ -5,11 +5,13 @@ use wgpu::util::DeviceExt;
 use xrf_math::glam::{Vec3, Vec4};
 
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_cover::create_test_cover;
 use crate::tests::support::test_depth_pyramid::TestDepthLevel;
+use crate::tests::support::test_readback::read_mapped;
 
 /// Creates the bind group a probe reads beside its cases, for its shader's layout.
 type CreateProbeGroup<'a> =
@@ -136,12 +138,7 @@ fn run(
     usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
     mapped_at_creation: false,
   });
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("gpu probe readback"),
-    size: bytes,
-    usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "gpu probe readback", bytes);
 
   queue.write_buffer(&buffer, 0, bytemuck::cast_slice(&data));
 
@@ -172,10 +169,8 @@ fn run(
 
   encoder.copy_buffer_to_buffer(&buffer, 0, &readback, 0, bytes);
   queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let answers: Vec<Vec4> = bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec();
+  let answers: Vec<Vec4> = read_mapped(device, &readback);
 
   if let Some(error) = pollster::block_on(scope.pop()) {
     panic!("The {module} probe does not validate: {error}");

@@ -38,6 +38,7 @@ use crate::scene::level::level_grass::LevelGrass;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::{create_own_test_context, create_test_context, wait_for_readbacks};
+use crate::tests::support::test_readback::read_buffer;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_time::frame_at;
 use crate::tests::support::test_workers::create_workers;
@@ -338,7 +339,7 @@ struct StoodCards {
 impl StoodCards {
   fn read(context: &GpuContext, grass: &GrassView) -> Self {
     let vertices: &wgpu::Buffer = &grass.get_cards().expect("cards stand").vertices;
-    let bytes: Vec<u8> = read_buffer(context, vertices);
+    let bytes: Vec<u8> = read_buffer(&context.device, &context.queue, vertices.slice(..));
     let triangles: Vec<[[f32; 3]; 3]> = bytemuck::pod_collect_to_vec(&bytes);
     let laid_out: Vec<bool> = triangles.iter().map(|[first, ..]| !first[0].is_nan()).collect();
     let held: usize = laid_out.iter().filter(|is_held| **is_held).count();
@@ -370,25 +371,6 @@ impl StoodCards {
 
     Self { laid_out, standing }
   }
-}
-
-fn read_buffer(context: &GpuContext, buffer: &wgpu::Buffer) -> Vec<u8> {
-  let readback: wgpu::Buffer = context.device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("grass test readback"),
-    size: buffer.size(),
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
-  let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
-
-  encoder.copy_buffer_to_buffer(buffer, 0, &readback, 0, buffer.size());
-  context.queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
-
-  let bytes: Vec<u8> = readback.slice(..).get_mapped_range().unwrap().to_vec();
-
-  bytes
 }
 
 #[test]

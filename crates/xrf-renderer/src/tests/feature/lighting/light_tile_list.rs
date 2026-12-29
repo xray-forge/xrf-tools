@@ -11,6 +11,7 @@ use crate::feature::lighting::lights::lights_pass::LightsPass;
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
 use crate::feature::lighting::lights::tiles::light_tile_list::LightTileList;
 use crate::feature::lighting::lights::tiles::light_tile_list_parameters::LightTileListParameters;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::screen_tiles::ScreenTiles;
 use crate::pass::level_passes::LevelPasses;
@@ -19,6 +20,7 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
+use crate::tests::support::test_readback::read_mapped;
 use crate::thread::gpu::gpu_state::GpuState;
 
 // Clusters 100 pixels a side, which tiles of 16 do not divide.
@@ -79,12 +81,7 @@ fn list_tiles(gpu: &mut GpuState, shaders: &ShaderLibrary, counts: &[u32], depth
       usage: wgpu::BufferUsages::STORAGE,
     },
   );
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("light tile test readback"),
-    size: args_bytes + tiles_bytes,
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "light tile test readback", args_bytes + tiles_bytes);
   let passes: LevelPasses<'_> = gpu.get_level_passes(shaders);
   let mut runtime: GraphRuntime = GraphRuntime::new(device, queue);
   let mut graph: FrameGraph<'_> = FrameGraph::new();
@@ -145,10 +142,8 @@ fn list_tiles(gpu: &mut GpuState, shaders: &ShaderLibrary, counts: &[u32], depth
     .commands;
 
   queue.submit(commands);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let words: Vec<u32> = bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec();
+  let words: Vec<u32> = read_mapped(device, &readback);
   let (args, tiles): (&[u32], &[u32]) = words.split_at(LightTileList::RESET.len());
   let listed: usize = args[1] as usize;
   let unique: BTreeSet<(u32, u32)> = tiles[..listed]

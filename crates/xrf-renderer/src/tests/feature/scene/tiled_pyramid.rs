@@ -2,10 +2,12 @@
 
 use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
 use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_depth_pyramid::{TestDepthLevel, reduce_reference};
+use crate::tests::support::test_readback::read_mapped;
 
 /// Every texel has its own nonzero depth, except a share of sky texels where `HAS_SKY`. A farthest-depth pyramid's has
 /// no sky, since a level of zeros would read as never written.
@@ -174,12 +176,8 @@ fn draw_depth(
     cache: None,
   });
   let row_bytes: u32 = (size.0 * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("tiled pyramid depth readback"),
-    size: u64::from(row_bytes * size.1),
-    usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer =
+    GpuReadback::create_buffer(device, "tiled pyramid depth readback", u64::from(row_bytes * size.1));
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
   {
@@ -219,10 +217,8 @@ fn draw_depth(
     depth.size(),
   );
   queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let rows: Vec<f32> = bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec();
+  let rows: Vec<f32> = read_mapped(device, &readback);
   let texels: Vec<f32> = rows
     .chunks((row_bytes / 4) as usize)
     .flat_map(|row| row[..size.0 as usize].iter().copied())
@@ -304,12 +300,7 @@ fn count_differing(size: (u32, u32), reduction: PyramidReduction) -> Option<u32>
     usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
     mapped_at_creation: false,
   });
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("tiled pyramid readback"),
-    size: 4,
-    usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "tiled pyramid readback", 4);
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
   let depth_view: wgpu::TextureView = depth.create_view(&Default::default());
   let mut entries: Vec<(u32, wgpu::BindingResource<'_>)> = vec![(0, wgpu::BindingResource::TextureView(&depth_view))];
@@ -353,10 +344,8 @@ fn count_differing(size: (u32, u32), reduction: PyramidReduction) -> Option<u32>
   );
   encoder.copy_buffer_to_buffer(&differing, 0, &readback, 0, 4);
   queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let count: u32 = bytemuck::cast_slice::<u8, u32>(&readback.slice(..).get_mapped_range().unwrap())[0];
+  let count: u32 = read_mapped(device, &readback)[0];
 
   if let Some(error) = pollster::block_on(scope.pop()) {
     panic!("The {reduction:?} pyramid's reduction does not validate: {error}");

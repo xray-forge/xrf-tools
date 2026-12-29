@@ -8,6 +8,7 @@ use crate::feature::weather::water::draw::water_depth_drawn_parameters::WaterDep
 use crate::feature::weather::water::indirect::water_indirect_args::WaterIndirectArgs;
 use crate::feature::weather::water::indirect::water_indirect_pass::WaterIndirectPass;
 use crate::feature::weather::water::water_uniform::WaterUniform;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
 use crate::frame::targets::view_targets::ViewTargets;
@@ -15,6 +16,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::shader::fixtures::get_constant;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_readback::read_mapped;
 
 /// A row of half float texels is a whole number of a copy's row alignment.
 const FRAME: (u32, u32) = (32, 8);
@@ -107,16 +109,12 @@ fn draw_frame(context: &GpuContext, water_at: Option<f32>) -> WaterFrameRead {
   let pipeline: Option<wgpu::RenderPipeline> = water_at.map(|at| create_depth_pipeline(device, &layout, at));
   let targets: ViewTargets = ViewTargets::new(device, FRAME.0, FRAME.1);
   let mut runtime: GraphRuntime = GraphRuntime::new(device, queue);
-  let read_buffer = |label: &str, size: u64| -> wgpu::Buffer {
-    device.create_buffer(&wgpu::BufferDescriptor {
-      label: Some(label),
-      size,
-      usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-      mapped_at_creation: false,
-    })
-  };
-  let args_read: wgpu::Buffer = read_buffer("water indirect read", WaterIndirectArgs::BYTES);
-  let copy_read: wgpu::Buffer = read_buffer("scene before water read", u64::from(FRAME.0 * FRAME.1 * TEXEL_BYTES));
+  let args_read: wgpu::Buffer = GpuReadback::create_buffer(device, "water indirect read", WaterIndirectArgs::BYTES);
+  let copy_read: wgpu::Buffer = GpuReadback::create_buffer(
+    device,
+    "scene before water read",
+    u64::from(FRAME.0 * FRAME.1 * TEXEL_BYTES),
+  );
   let extent: wgpu::Extent3d = wgpu::Extent3d {
     width: FRAME.0,
     height: FRAME.1,
@@ -226,15 +224,9 @@ fn draw_frame(context: &GpuContext, water_at: Option<f32>) -> WaterFrameRead {
     queue.submit(commands);
   }
 
-  args_read.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  copy_read.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
-
-  let args: Vec<u32> = bytemuck::cast_slice(&args_read.slice(..).get_mapped_range().unwrap()).to_vec();
-
   WaterFrameRead {
-    args: [args[0], args[1], args[2], args[3]],
-    copy: bytemuck::cast_slice(&copy_read.slice(..).get_mapped_range().unwrap()).to_vec(),
+    args: read_mapped(device, &args_read)[0],
+    copy: read_mapped(device, &copy_read),
   }
 }
 

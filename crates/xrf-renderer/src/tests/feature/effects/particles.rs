@@ -14,6 +14,7 @@ use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDec
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::lighting::unit::light_units::LightUnits;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
@@ -29,6 +30,7 @@ use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
 use crate::tests::support::test_half::decode_half;
+use crate::tests::support::test_readback::read_mapped;
 use crate::thread::gpu::gpu_state::GpuState;
 
 const LEVELS: [Option<RenderLightLevel>; 4] = [
@@ -352,12 +354,7 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
     queue.submit(commands);
   }
 
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("particles test readback"),
-    size: 8,
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "particles test readback", 8);
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
   encoder.copy_texture_to_buffer(
@@ -369,10 +366,8 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
     wgpu::Extent3d::default(),
   );
   queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let texel: [u16; 4] = bytemuck::pod_read_unaligned(&readback.slice(..).get_mapped_range().unwrap());
+  let texel: [u16; 4] = read_mapped(device, &readback)[0];
 
   Vec3::new(decode_half(texel[0]), decode_half(texel[1]), decode_half(texel[2]))
 }

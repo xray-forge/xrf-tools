@@ -19,6 +19,7 @@ use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::view::record::view_record::ViewRecord;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
@@ -32,6 +33,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
+use crate::tests::support::test_readback::{read_buffer, read_mapped};
 use crate::tests::support::test_source::EmptySource;
 use crate::thread::gpu::gpu_state::GpuState;
 
@@ -212,27 +214,13 @@ fn draw_views(
     queue.submit(commands);
   }
 
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("static culls test counts"),
-    size: 16,
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
-  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-
   let args: &wgpu::Buffer = views
     .last()
     .and_then(|view| view.statics.get_camera_args())
     .expect("the last view culled");
+  let stats: u64 = StaticCullScratch::STATS_OFFSET;
 
-  encoder.copy_buffer_to_buffer(args, StaticCullScratch::STATS_OFFSET, &readback, 0, 16);
-  queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
-
-  let counts: [u32; 4] = bytemuck::pod_read_unaligned(&readback.slice(..).get_mapped_range().unwrap());
-
-  counts
+  read_buffer(device, queue, args.slice(stats..stats + 16))[0]
 }
 
 fn cull_shadow(
@@ -317,12 +305,11 @@ fn cull_shadows(
     queue.submit(commands);
   }
 
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("static culls test shadow counts"),
-    size: 16 * u64::from(culls.get_count()),
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(
+    device,
+    "static culls test shadow counts",
+    16 * u64::from(culls.get_count()),
+  );
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
   for slot in 0..culls.get_count() {
@@ -336,10 +323,8 @@ fn cull_shadows(
   }
 
   queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let counts: Vec<u32> = bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec();
+  let counts: Vec<u32> = read_mapped(device, &readback);
 
   counts.chunks(4).map(|cut| cut[0]).collect()
 }

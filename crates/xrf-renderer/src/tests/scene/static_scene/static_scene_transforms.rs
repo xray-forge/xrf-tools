@@ -17,6 +17,7 @@ use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_readback::read_buffer;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
 
@@ -105,47 +106,25 @@ pub(crate) fn stand(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut Fr
   }
 }
 
-fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer, offset: u64, size: u64) -> Vec<u8> {
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("static scene transforms readback"),
-    size,
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
-  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-
-  encoder.copy_buffer_to_buffer(buffer, offset, &readback, 0, size);
-  queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
-
-  let bytes: Vec<u8> = readback.slice(..).get_mapped_range().unwrap().to_vec();
-
-  bytes
-}
-
 fn read_movable(device: &wgpu::Device, queue: &wgpu::Queue, scene: &mut StaticScene) -> (StaticPlace, [Vec4; 3]) {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   scene.prepare_draws(device, &mut encoder);
   queue.submit([encoder.finish().0]);
 
-  let place: u32 = scene.list_movable().next().unwrap().1.place.get_offset();
   let size: u64 = size_of::<StaticPlace>() as u64;
-  let place: StaticPlace = bytemuck::pod_read_unaligned(&read_back(
+  let offset: u64 = u64::from(scene.list_movable().next().unwrap().1.place.get_offset()) * size;
+  let place: StaticPlace = read_buffer(
     device,
     queue,
-    scene.geometry.places.get_buffer(),
-    u64::from(place) * size,
-    size,
-  ));
-  let rows: [Vec4; 3] = bytemuck::pod_read_unaligned(&read_back(
+    scene.geometry.places.get_buffer().slice(offset..offset + size),
+  )[0];
+  let bones: u64 = u64::from(place.skin.x) * 16;
+  let rows: [Vec4; 3] = read_buffer(
     device,
     queue,
-    scene.geometry.bones.get_buffer(),
-    u64::from(place.skin.x) * 16,
-    48,
-  ));
+    scene.geometry.bones.get_buffer().slice(bones..bones + 48),
+  )[0];
 
   (place, rows)
 }

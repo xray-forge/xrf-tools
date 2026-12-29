@@ -5,9 +5,11 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::FrameEncoder;
 
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_readback::read_mapped;
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
@@ -78,12 +80,7 @@ fn draw_ui_overlay(running: &RunningGpu, ui_overlay: &ViewportUiOverlay) -> [[u8
   });
   // Rows padded to the copy alignment.
   let row: u32 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: None,
-    size: u64::from(row * SIZE),
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "starting gpu test readback", u64::from(row * SIZE));
   let view: wgpu::TextureView = texture.create_view(&Default::default());
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
@@ -133,10 +130,8 @@ fn draw_ui_overlay(running: &RunningGpu, ui_overlay: &ViewportUiOverlay) -> [[u8
   let (commands, _): (wgpu::CommandBuffer, StagingBelt) = encoder.finish();
 
   running.gpu.context.queue.submit([commands]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let pixels: Vec<u8> = readback.slice(..).get_mapped_range().unwrap().to_vec();
+  let pixels: Vec<u8> = read_mapped(device, &readback);
   let at = |x: u32| -> [u8; 4] {
     let index: usize = ((SIZE / 2) * row + x * 4) as usize;
 

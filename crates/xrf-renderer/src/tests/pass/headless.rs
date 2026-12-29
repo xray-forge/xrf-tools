@@ -2,6 +2,7 @@ use xrf_math::glam;
 use xrf_renderer_contract::{CameraFrame, CameraJumps, RenderRect};
 use xrf_renderer_core::{FrameEncoder, PipelineCache};
 
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
@@ -9,6 +10,7 @@ use crate::pass::window::grid_pass::GridPass;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
+use crate::tests::support::test_readback::read_mapped;
 
 const SIZE: u32 = 64;
 
@@ -72,12 +74,7 @@ fn draws_sky_over_ground_offscreen() {
     view_formats: &[],
     texture_binding_view_dimension: None,
   });
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: None,
-    size: u64::from(SIZE * SIZE * 4),
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "headless test readback", u64::from(SIZE * SIZE * 4));
   let view: wgpu::TextureView = texture.create_view(&Default::default());
 
   {
@@ -120,10 +117,8 @@ fn draws_sky_over_ground_offscreen() {
     },
   );
   context.queue.submit([encoder.finish().0]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let pixels: Vec<u8> = readback.slice(..).get_mapped_range().unwrap().to_vec();
+  let pixels: Vec<u8> = read_mapped(device, &readback);
   let at = |x: u32, y: u32| -> [u8; 3] {
     let index: usize = ((y * SIZE + x) * 4) as usize;
 

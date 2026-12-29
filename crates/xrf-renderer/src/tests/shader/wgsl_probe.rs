@@ -3,8 +3,10 @@
 
 use xrf_math::glam::Vec4;
 
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_readback::read_mapped;
 
 /// Compute entry with each case's two vectors as `probe.first` and `probe.second`, writing `ANSWER`.
 const PROBE: &str = r"
@@ -54,12 +56,7 @@ pub(crate) fn run_wgsl_probe(module: &str, answer: &str, cases: &[(Vec4, Vec4)])
     usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
     mapped_at_creation: false,
   });
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("wgsl probe readback"),
-    size: bytes,
-    usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "wgsl probe readback", bytes);
 
   queue.write_buffer(&buffer, 0, bytemuck::cast_slice(&data));
 
@@ -83,10 +80,8 @@ pub(crate) fn run_wgsl_probe(module: &str, answer: &str, cases: &[(Vec4, Vec4)])
 
   encoder.copy_buffer_to_buffer(&buffer, 0, &readback, 0, bytes);
   queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let answered: Vec<Vec4> = bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec();
+  let answered: Vec<Vec4> = read_mapped(device, &readback);
 
   if let Some(error) = pollster::block_on(scope.pop()) {
     panic!("The probe of `{module}` does not validate: {error}");

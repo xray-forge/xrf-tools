@@ -7,6 +7,7 @@ pub(crate) mod test_half;
 pub(crate) mod test_libraries;
 pub(crate) mod test_log;
 pub(crate) mod test_random;
+pub(crate) mod test_readback;
 pub(crate) mod test_sectors;
 pub(crate) mod test_source;
 pub(crate) mod test_textures;

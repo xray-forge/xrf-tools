@@ -24,6 +24,7 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_half::encode_half;
+use crate::tests::support::test_readback::read_buffer;
 
 const SIZE: u32 = 64;
 /// Brightness of each quarter of a place relative to the place.
@@ -156,25 +157,11 @@ impl<'a> MeteredPlace<'a> {
   }
 
   fn read_scale(&self) -> f32 {
-    let device: &wgpu::Device = &self.context.device;
-    let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-      label: Some("test exposure scale"),
-      size: 4,
-      usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-      mapped_at_creation: false,
-    });
-    let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-
-    encoder.copy_buffer_to_buffer(&self.exposure.state, 0, &readback, 0, 4);
-    self.context.queue.submit([encoder.finish()]);
-    readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-    device
-      .poll(wgpu::PollType::wait_indefinitely())
-      .expect("the GPU finishes");
-
-    let scale: f32 = bytemuck::pod_read_unaligned(&readback.slice(..).get_mapped_range().expect("mapped"));
-
-    scale
+    read_buffer(
+      &self.context.device,
+      &self.context.queue,
+      self.exposure.state.slice(..4),
+    )[0]
   }
 
   fn draw(&self, format: wgpu::TextureFormat, colours: [f32; 4]) -> wgpu::TextureView {

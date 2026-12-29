@@ -1,18 +1,19 @@
 use xrf_renderer_core::UploadContext;
 
 use crate::context::gpu_context::GpuContext;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::staged_texture::StagedTexture;
 use crate::tests::support::test_context::{create_own_test_context, create_test_context};
+use crate::tests::support::test_readback::read_mapped;
 
 fn read_level(context: &GpuContext, texture: &wgpu::Texture, level: u32, size: (u32, u32)) -> Vec<u8> {
   let row: u32 = (size.0 * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
-  let readback: wgpu::Buffer = context.device.create_buffer(&wgpu::BufferDescriptor {
-    label: None,
-    size: u64::from(row * size.1 * 2),
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(
+    &context.device,
+    "staged texture test readback",
+    u64::from(row * size.1 * 2),
+  );
   let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
 
   encoder.copy_texture_to_buffer(
@@ -37,10 +38,8 @@ fn read_level(context: &GpuContext, texture: &wgpu::Texture, level: u32, size: (
     },
   );
   context.queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  let mapped: Vec<u8> = readback.slice(..).get_mapped_range().unwrap().to_vec();
+  let mapped: Vec<u8> = read_mapped(&context.device, &readback);
 
   mapped
     .chunks(row as usize)

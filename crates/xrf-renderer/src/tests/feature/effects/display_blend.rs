@@ -9,6 +9,7 @@ use xrf_renderer_core::{
 use crate::feature::effects::display_blend::display_blend_parameters::DisplayBlendParameters;
 use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
@@ -18,6 +19,7 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
+use crate::tests::support::test_readback::read_mapped;
 use crate::thread::gpu::gpu_state::GpuState;
 
 // The rows are no multiple of a workgroup's; a row takes the 512 bytes a copy aligns to.
@@ -122,12 +124,7 @@ fn lay(gpu: &GpuState, shaders: &ShaderLibrary, drawn_in: &[((u32, u32), [u16; 4
   queue.submit(commands);
 
   let row: u32 = SIZE.0 * size_of::<[u16; 4]>() as u32;
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("blend test readback"),
-    size: u64::from(row * SIZE.1),
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
+  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "blend test readback", u64::from(row * SIZE.1));
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
   encoder.copy_texture_to_buffer(
@@ -143,10 +140,8 @@ fn lay(gpu: &GpuState, shaders: &ShaderLibrary, drawn_in: &[((u32, u32), [u16; 4
     extent,
   );
   queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
-  bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec()
+  read_mapped(device, &readback)
 }
 
 fn list_changed(texels: &Texels) -> BTreeSet<(u32, u32)> {
