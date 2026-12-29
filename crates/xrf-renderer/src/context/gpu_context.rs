@@ -149,7 +149,14 @@ impl GpuContext {
   }
 
   /// Loses the device on purpose. Direct3D 12 removes it as after a hang, and any other API has it destroyed.
+  ///
+  /// A software adapter finishes its work first: Direct3D's (WARP) draws on after its removal, and crashes once what it
+  /// draws with is released.
   pub(crate) fn lose(&self) {
+    if self.adapter.get_info().device_type == wgpu::DeviceType::Cpu {
+      let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+    }
+
     if !GpuRemoval::remove(&self.device) {
       self.device.destroy();
     }
