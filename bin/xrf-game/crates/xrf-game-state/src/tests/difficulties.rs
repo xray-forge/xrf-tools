@@ -2,6 +2,8 @@
 
 use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionLoader;
+use xrf_game_health::{HealthOverrides, HitImmunityOverrides};
+use xrf_game_objects::ObjectId;
 
 use crate::difficulty::difficulty_choice::DifficultyChoice;
 use crate::difficulty::difficulty_command::DifficultyCommand;
@@ -117,6 +119,34 @@ fn drops_the_values_set_by_hand_of_the_difficulty_whose_preset_is_chosen_alone()
 }
 
 #[test]
+fn sets_how_the_player_takes_hits_and_keeps_its_own_values_for_what_is_left_out() {
+  let player: ObjectId = ObjectId::of_index(3);
+  let get = |commands: &[DifficultyCommand]| play(commands).expect("played").1.get_health_overrides(player);
+
+  assert_eq!(get(&[]), HealthOverrides::new(player));
+  assert_eq!(
+    get(&[
+      value("gameplay", "damage_taken", "0.5"),
+      value("gameplay", "immunities.burn", "0.3"),
+      value("gameplay", "killing_hit_threshold", "0.2"),
+      value("gameplay", "last_chance_health", "0.1"),
+      value("gameplay", "invulnerable_time", "0.5"),
+    ]),
+    HealthOverrides {
+      creature: player,
+      damage_taken: 0.5,
+      immunities: HitImmunityOverrides {
+        burn: Some(0.3),
+        ..HitImmunityOverrides::default()
+      },
+      killing_hit_threshold: Some(0.2),
+      last_chance_health: Some(0.1),
+      invulnerable_time: Some(0.5),
+    }
+  );
+}
+
+#[test]
 fn refuses_what_no_definition_declares_and_a_value_that_does_not_read_or_belongs_to_another() {
   for (command, refusal) in [
     (
@@ -138,6 +168,14 @@ fn refuses_what_no_definition_declares_and_a_value_that_does_not_read_or_belongs
     (
       value("my_mod.survival", "damage_delt", "1"),
       "difficulty value 'damage_delt': nothing reads it; did you mean 'damage_dealt'?",
+    ),
+    (
+      value("gameplay", "immunities.brun", "1"),
+      "difficulty value 'immunities.brun': nothing reads it; did you mean 'burn'?",
+    ),
+    (
+      value("gameplay", "immunities.burn", "-1"),
+      "difficulty value 'immunities.burn': is -1, and takes a number from 0",
     ),
     (
       value("gameplay", "death_loot", "mastr"),

@@ -92,7 +92,8 @@ inventory and loadout:
   section (`condition_sect`, else the section itself) holds `health_hit_part`: its condition, the bones of its `damage`
   section as a zone for each pair of scales they share, and a monster's hide. Hunger and the limp are the actor's alone.
 - `[hit_immunities.<section>]` in `creatures/immunities.ltx`: each `immunities_sect` a creature names. Those that only
-  visuals name stay in the configs, where the game still reads them.
+  visuals name stay in the configs, where the game still reads them. The actor names none when the
+  [difficulty](#difficulty) gives its immunities.
 - `[creature_body.<name>]` in `creatures/bodies.ltx`: the capsule of its first box (`ph_box0_center`, `ph_box0_size`),
   as wide as the box is narrow, and its mass.
 - `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: its hearing, a monster's when it
@@ -165,11 +166,16 @@ is noted, and none drop. A file that does not read stops the import.
 
 ## Difficulty
 
-X-Ray has one difficulty of four fixed levels. A tree with the loot counts above gives them as the presets `novice`,
-`stalker`, `veteran` and `master` of `[difficulty.gameplay]`, in `game/difficulties.ltx`, with `stalker` the default. A
-preset takes the loot counts of its name, or the default ones where none were written. None sets `damage_dealt`: X-Ray
-scales no damage as a whole, only the `hit_power` of a weapon, which is imported as one value. Another difficulty may
-therefore set it.
+X-Ray has one difficulty of four fixed levels. They become the presets `novice`, `stalker`, `veteran` and `master` of
+`[difficulty.gameplay]`, in `game/difficulties.ltx`, with `stalker` the default. A preset takes what the tree has of:
+
+- the loot counts of its name, or the default ones where none were written;
+- the player's immunities, from `[actor_immunities_gd_<preset>]`, in place of the actor's `immunities_sect`;
+- the player's last chance, from `[actor_thd_gd_<preset>]`, where 0 or no section spares nobody.
+
+A tree that lacks the immunities of any preset gives them to none, and the import notes the missing ones. A tree with
+none of the three gives no difficulty. No preset sets `damage_dealt` or `damage_taken`: X-Ray scales no damage as a
+whole, only the `hit_power` of a weapon, which is imported as one value. Another difficulty may therefore set them.
 
 ## Levels
 

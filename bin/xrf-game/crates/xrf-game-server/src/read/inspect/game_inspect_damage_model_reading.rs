@@ -38,10 +38,12 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub(crate) wounds: Vec<GameInspectWoundReading<'a>>,
   /// Factor of a stalker's rank on every hit; null for a creature without rank.
   pub(crate) rank_factor: Option<f32>,
-  /// Source of the immunities: `visual` or `creature`.
+  /// Source of the immunities: `visual`, `creature`, or `difficulty` for a player whose game sets some of them.
   pub(crate) immunities_source: &'static str,
   /// Factor on hits of each kind, by the kind's name.
   pub(crate) immunities: BTreeMap<&'static str, f32>,
+  /// Multiplier of every hit after armour and immunity, by the difficulty; 1 for every creature but the player.
+  pub(crate) damage_taken: f32,
   /// Armour of every bone the protection does not name; null without bone protection.
   pub(crate) bone_armor_default: Option<f32>,
   /// Armour of each bone the protection names, in lower case; null without bone protection.
@@ -81,12 +83,9 @@ impl<'a> GameInspectDamageModelReading<'a> {
         .map(GameInspectWoundReading::of)
         .collect(),
       rank_factor: model.rank_factor,
-      immunities_source: if model.is_visual_immunities {
-        "visual"
-      } else {
-        "creature"
-      },
+      immunities_source: GameInspectDamageModel::get_source_name(model.immunities_source),
       immunities: model.immunities.list().into_iter().collect(),
+      damage_taken: model.damage_taken,
       bone_armor_default: model
         .protections
         .as_ref()

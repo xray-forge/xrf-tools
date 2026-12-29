@@ -12,6 +12,8 @@ use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::equipment::worn_armor::WornArmor;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_harm::CreatureHarm;
+use crate::hit::health_overrides::HealthOverrides;
+use crate::hit::hit_immunities_source::HitImmunitiesSource;
 use crate::hooks::health_hooks::HealthHitModifier;
 use crate::system::health::Health;
 
@@ -20,7 +22,7 @@ impl<'a> Health<'a> {
   /// definition, whose hits are dropped.
   ///
   /// Rank and visual apply to stalkers only, as in X-Ray's `CAI_Stalker`. The outfit and helmet from `equipment`
-  /// apply to any creature that wears one.
+  /// apply to any creature that wears one. The overrides of a creature stand over its own values and its visual's.
   pub fn get_damage_model(
     &self,
     id: ObjectId,
@@ -36,10 +38,16 @@ impl<'a> Health<'a> {
       .then(|| objects.get_visuals().get(id))
       .flatten()
       .and_then(|visual| self.get_visuals().get(&visual.name));
-    let visual_immunities: Option<&'a HitImmunities> = visual.and_then(|visual| visual.immunities.as_deref());
+    let overrides: HealthOverrides = self.get_overrides(id);
+    let (immunities, source): (HitImmunities, HitImmunitiesSource) =
+      match visual.and_then(|visual| visual.immunities.as_deref()) {
+        Some(immunities) => (*immunities, HitImmunitiesSource::Visual),
+        None => (*creature.immunities, HitImmunitiesSource::Creature),
+      };
 
     Some(CreatureDamageModel {
       creature,
+      condition: overrides.apply(&creature.health.condition),
       rank_factor: is_stalker.then(|| {
         let rank: Option<i32> = objects.get_traders().get(id).and_then(|trader| trader.rank);
 
@@ -53,8 +61,13 @@ impl<'a> Health<'a> {
       .into_iter()
       .filter_map(|(item, is_helmet)| self.find_worn_armor(item?, is_helmet, objects))
       .collect(),
-      immunities: visual_immunities.unwrap_or(&creature.immunities),
-      is_visual_immunities: visual_immunities.is_some(),
+      immunities: overrides.immunities.apply(&immunities),
+      immunities_source: if overrides.immunities.is_empty() {
+        source
+      } else {
+        HitImmunitiesSource::Overrides
+      },
+      damage_taken: overrides.damage_taken,
       spared_until: self.get_spared_until(id),
       last_hit: self.get_last_hit(id),
     })
@@ -64,7 +77,8 @@ impl<'a> Health<'a> {
   /// `CBaseMonster::Hit`, `CEntityCondition::ConditionHit`).
   ///
   /// The power is weakened in this order: rank, bone armour or hide against a bullet, outfit, helmet
-  /// (`HitOutfitEffect`), and immunity with the creature's modifiers. The `modify` hook then changes it.
+  /// (`HitOutfitEffect`), immunity with the creature's modifiers, and the damage taken that the game may override. The
+  /// `modify` hook then changes it.
   ///
   /// A radiation hit loses the radiation protection from modifiers before the immunity applies, and gives only
   /// radiation. For any other hit the health lost is the power times the condition's share and the bone's hit scale.
@@ -117,6 +131,7 @@ impl<'a> Health<'a> {
     }
 
     power *= values.get_current(Self::get_immunity(kind), model.immunities.get(kind));
+    power *= model.damage_taken;
     power = modify(objects, hit, power);
 
     let scales: BoneHitScale = health.hit_scales.get(hit.bone.as_deref());

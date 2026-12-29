@@ -22,9 +22,9 @@ impl UiMainMenuView {
   /// Space between the column and the edge of its backing, in points.
   const MARGIN: f32 = 16.0;
 
-  /// Least and most height of the difficulties, in points, past which they scroll. Between them they end at the view's
-  /// edge, since a column past it would be moved up.
-  const DIFFICULTIES_HEIGHT: (f32, f32) = (40.0, 240.0);
+  /// Least height of the difficulties, in points. They end at the view's edge and scroll there, since a taller column
+  /// would be moved up.
+  const MIN_DIFFICULTIES_HEIGHT: f32 = 40.0;
 
   /// Opacity of the black laid over a paused game.
   const DIM: u8 = 160;
@@ -83,11 +83,10 @@ impl UiMainMenuView {
   fn show_difficulties(ui: &mut egui::Ui, difficulties: &[UiMainMenuDifficulty], asked: &mut Vec<UiMainMenuAsk>) {
     ui.separator();
 
-    let (least, most): (f32, f32) = Self::DIFFICULTIES_HEIGHT;
     // From where the column hangs, not from where it is, which a column too high would have moved.
     let above: f32 = ui.cursor().top() - ui.min_rect().top() + 2.0 * Self::MARGIN;
     let left: f32 = ui.ctx().content_rect().height() * (1.0 - Self::TOP) - above;
-    let height: f32 = left.clamp(least, most);
+    let height: f32 = left.max(Self::MIN_DIFFICULTIES_HEIGHT);
 
     egui::ScrollArea::vertical()
       .max_height(height)

@@ -3,7 +3,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::HitKind;
 use xrf_game_health::{
   ArmorBullets, ArmorDefinition, ArmorPlate, ArmorProtection, ArmorWear, BoneProtections, CreatureCondition,
-  CreatureWounds, HitImmunities, SkinArmor,
+  CreatureWounds, HitImmunities, HitImmunitiesSource, SkinArmor,
 };
 use xrf_game_objects::{EntityName, ObjectId};
 
@@ -32,7 +32,8 @@ fn stalker() -> GameInspectDamageModel {
     },
     rank_factor: Some(0.9),
     immunities: HitImmunities::default(),
-    is_visual_immunities: true,
+    immunities_source: HitImmunitiesSource::Visual,
+    damage_taken: 1.0,
     protections: Some(BoneProtections::default()),
     skin: None,
     armors: Vec::new(),
@@ -137,6 +138,47 @@ fn tells_a_stalkers_condition_last_chance_wounds_rank_immunities_and_armour() {
 }
 
 #[test]
+fn tells_a_last_chance_by_the_health_it_leaves() {
+  let describe = |killing_hit_threshold: f32, last_chance_health: f32| -> String {
+    let model: GameInspectDamageModel = GameInspectDamageModel {
+      condition: CreatureCondition {
+        killing_hit_threshold,
+        last_chance_health,
+        ..stalker().condition
+      },
+      ..stalker()
+    };
+
+    model.describe().remove(0)
+  };
+
+  assert!(describe(0.0, 0.1).contains("last chance above 0.00: left at 0.10"));
+  assert!(
+    describe(0.2, 0.0).contains("no last chance"),
+    "it leaves none, so it dies"
+  );
+}
+
+#[test]
+fn tells_what_a_difficulty_sets_for_the_player() {
+  let model: GameInspectDamageModel = GameInspectDamageModel {
+    immunities_source: HitImmunitiesSource::Overrides,
+    damage_taken: 0.8,
+    ..stalker()
+  };
+
+  assert_eq!(
+    model.describe()[5..7],
+    ["immunities (difficulty): all whole", "damage taken (difficulty) ×0.80"]
+  );
+
+  let reading: Value = serde_json::to_value(GameInspectDamageModelReading::of(&model)).expect("serialized");
+
+  assert_eq!(reading["immunitiesSource"], json!("difficulty"));
+  assert_eq!(reading["damageTaken"], json!(0.8_f32));
+}
+
+#[test]
 fn counts_bones_by_armour_and_lists_weakened_immunities_a_few_to_a_line() {
   let file: ConfigFile = ConfigFile::parse(
     "system.ltx",
@@ -175,7 +217,7 @@ fn tells_a_monsters_hide_and_reads_it_for_agents() {
   let monster: GameInspectDamageModel = GameInspectDamageModel {
     condition: CreatureCondition::default(),
     rank_factor: None,
-    is_visual_immunities: false,
+    immunities_source: HitImmunitiesSource::Creature,
     protections: None,
     skin: Some(SkinArmor {
       armor: 0.2,

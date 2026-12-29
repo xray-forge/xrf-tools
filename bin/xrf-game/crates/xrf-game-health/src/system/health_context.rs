@@ -10,12 +10,15 @@ use crate::config::health_configs::HealthConfigs;
 use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_death::CreatureDeath;
+use crate::hit::health_overrides::HealthOverrides;
 use crate::hooks::health_hooks::HealthHooks;
 use crate::state::health_stores::HealthStores;
 
 /// Data that a health step reads and writes, with the game time it covers.
 pub struct HealthContext<'a> {
   pub configs: &'a HealthConfigs,
+  /// Values that one creature, such as the player, takes its hits by in place of its own.
+  pub overrides: Option<HealthOverrides>,
   pub visuals: &'a CreatureVisualConfigs,
   pub stores: &'a mut HealthStores,
   pub registry: &'a AttributeRegistry,

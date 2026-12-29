@@ -83,6 +83,55 @@ fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
   assert!(deaths[0].weapon.is_some(), "by the stalker's rifle");
 }
 
+/// Has a stalker shoot the player of a game at `preset` of a difficulty, and returns the health each hit took and the
+/// health left.
+fn shoot_player_at(preset: &str) -> (Vec<f32>, f32) {
+  const DEFINITIONS: &str = "[difficulty.a]\ndefault = whole\npresets.whole.damage_taken = 1\n\
+     presets.half = { damage_taken = 0.5, immunities.fire_wound = 0.5 }\n\
+     presets.lucky = { killing_hit_threshold = 0.2, last_chance_health = 0.1, invulnerable_time = 60 }\n";
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = with_difficulties(armed_state(), DEFINITIONS);
+    let stalker: ObjectId = add_shooter(&mut game);
+
+    arm(&mut game, (stalker, 30));
+
+    (game, stalker)
+  });
+
+  stepper.step([world_command(GameWorldCommand::ChangeDifficulty(
+    DifficultyCommand::SetPreset {
+      difficulty: String::from("a"),
+      preset: String::from(preset),
+    },
+  ))]);
+
+  let lost: Vec<f32> = attack(&mut stepper, stalker)
+    .iter()
+    .filter_map(|event| match event {
+      GameEvent::Damage(damage) if damage.hit.target == player_id() => Some(damage.lost),
+      _ => None,
+    })
+    .collect();
+  let objects = &stepper.get_state().world.objects;
+
+  (
+    lost,
+    objects.get_creatures().get(player_id()).expect("the player").health,
+  )
+}
+
+#[test]
+fn a_difficulty_scales_the_hits_on_the_player_and_gives_it_a_last_chance() {
+  let (whole, dead): (Vec<f32>, f32) = shoot_player_at("whole");
+  let (half, _): (Vec<f32>, f32) = shoot_player_at("half");
+  let (lucky, left): (Vec<f32>, f32) = shoot_player_at("lucky");
+
+  assert!(dead <= 0.0, "{dead}");
+  assert!((half[0] - whole[0] * 0.25).abs() < 1e-6, "{half:?} of {whole:?}");
+  assert_eq!(lucky[0], whole[0], "a last chance weakens no hit");
+  assert_eq!(left, 0.1, "the second hit would have killed: {lucky:?}");
+}
+
 #[test]
 fn a_stalker_whose_magazine_is_empty_reloads_from_what_it_carries_before_it_fires() {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {

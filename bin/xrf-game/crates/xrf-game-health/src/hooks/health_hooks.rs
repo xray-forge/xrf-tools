@@ -4,14 +4,14 @@ use xrf_game_contract::Hit;
 use xrf_game_hooks::{Hook, HookKind, HookListing};
 use xrf_game_objects::ObjectRegistry;
 
-/// Hit power modifier. It takes the registry, the hit and its power after armour and immunity, and returns the power
-/// the creature takes. The condition's share and the bone's scale apply afterwards.
+/// Hit power modifier. It takes the registry, the hit and its power after armour, immunity and the damage taken, and
+/// returns the power the creature takes. The condition's share and the bone's scale apply afterwards.
 pub type HealthHitModifier = dyn Fn(&ObjectRegistry, &Hit, f32) -> f32 + Send + Sync;
 
 /// Script hooks of health. Each holds a default that keeps the game's own numbers until a script replaces it.
 #[derive(Clone, Debug)]
 pub struct HealthHooks {
-  /// Power of a hit after armour and immunity, where X-Ray calls `_G.CBeforeHitAfterCalcs`.
+  /// Power of a hit after armour, immunity and the damage taken, where X-Ray calls `_G.CBeforeHitAfterCalcs`.
   pub after_hit_calcs: Hook<HealthHitModifier>,
 }
 

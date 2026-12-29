@@ -5,7 +5,8 @@ pub(crate) struct ImportedCreature<'a> {
   pub(crate) name: String,
   /// Text of its type.
   pub(crate) r#type: &'static str,
-  /// Creature's `immunities_sect`; `None` for a creature without health.
+  /// Creature's `immunities_sect`; `None` for a creature without health and for the player of a tree whose difficulties
+  /// give them.
   pub(crate) immunities: Option<&'a str>,
   /// Index of its definition of each part among those read, in the order of the parts; `None` for a missing part.
   pub(crate) parts: Vec<Option<usize>>,

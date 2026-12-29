@@ -5,7 +5,7 @@ use xrf_game_behaviour::{StaggerContext, Staggers};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::Hit;
 use xrf_game_effects::{Effects, EffectsContext};
-use xrf_game_health::{CreatureVisualConfigs, Health, HealthContext};
+use xrf_game_health::{CreatureVisualConfigs, Health, HealthContext, HealthOverrides};
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{MovementEvent, MovementMode};
 use xrf_game_objects::ObjectId;
@@ -112,6 +112,7 @@ impl GameState {
         // one given its body in play.
         let bodies: &CreatureBodies = &self.world.stores.bodies;
         let targets = self.channels.hits.get().iter().filter_map(|hit| bodies.get(hit.target));
+        let overrides: HealthOverrides = self.get_health_overrides();
         let visuals: &CreatureVisualConfigs = self
           .caches
           .get_health_visuals(self.static_data.configs.as_deref(), targets);
@@ -120,6 +121,7 @@ impl GameState {
           time,
           HealthContext {
             configs: &self.static_data.health,
+            overrides: Some(overrides),
             visuals,
             stores: &mut self.world.stores.health,
             registry: &self.static_data.attributes,

@@ -21,6 +21,7 @@ use crate::creature::creature_type_import::CreatureTypeImport;
 use crate::creature::hit_immunities_import::HitImmunitiesImport;
 use crate::creature::imported_creature::ImportedCreature;
 use crate::creature::shared_definitions::SharedDefinitions;
+use crate::difficulty::difficulty_import::DifficultyImport;
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
@@ -191,10 +192,16 @@ impl<'a> CreatureImport<'a> {
       .zip(&parts)
       .any(|(part, index)| part.field == Self::HEALTH && index.is_some());
 
+    // Each difficulty gives the player its immunities, over those the actor names (`CActor::OnDifficultyChanged`).
+    let is_immune_by_difficulty: bool = r#type == "actor" && DifficultyImport::has_immunities(sections);
+
     self.creatures.push(ImportedCreature {
       name: object.definition_name.clone(),
       r#type,
-      immunities: section.get("immunities_sect").filter(|_| has_health).map(str::trim),
+      immunities: section
+        .get("immunities_sect")
+        .filter(|_| has_health && !is_immune_by_difficulty)
+        .map(str::trim),
       parts,
     });
   }

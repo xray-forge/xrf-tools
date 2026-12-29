@@ -46,7 +46,7 @@ refused with its line number.
 
 A difficulty (`difficulty/`) is a definition with named presets of values. No difficulty, preset or name of one stands
 in code. `DifficultyValues` declares every value that a preset may set, each read by one system: the state hands
-`damage_dealt` to the weapons and `death_loot` to the death.
+`damage_dealt` to the weapons, `death_loot` to the death, and the rest to health, as the overrides of the player.
 
 - `GameRules::difficulties` is what a game plays: for each difficulty a `DifficultyChoice`, the name of a preset with
   the values set by hand over it. It is saved, digested and named in a recording's header.

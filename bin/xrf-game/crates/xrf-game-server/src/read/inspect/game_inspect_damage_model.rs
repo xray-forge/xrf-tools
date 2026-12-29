@@ -1,6 +1,6 @@
 use xrf_game_health::{
   ArmorBullets, BoneProtections, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds, HitImmunities,
-  SkinArmor,
+  HitImmunitiesSource, SkinArmor,
 };
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
@@ -14,8 +14,9 @@ pub(crate) struct GameInspectDamageModel {
   /// Factor of a stalker's rank; `None` for a creature without rank.
   pub(crate) rank_factor: Option<f32>,
   pub(crate) immunities: HitImmunities,
-  /// Whether `immunities` come from the visual instead of the creature.
-  pub(crate) is_visual_immunities: bool,
+  pub(crate) immunities_source: HitImmunitiesSource,
+  /// Multiplier of every hit after armour and immunity, by the difficulty; 1 for every creature but the player.
+  pub(crate) damage_taken: f32,
   /// Bone armour of a stalker's visual; `None` without one.
   pub(crate) protections: Option<BoneProtections>,
   /// Hide of a monster; `None` for a creature without one.
@@ -37,10 +38,11 @@ impl GameInspectDamageModel {
   /// Copies `model` and the open `wounds`, with the armour's entities from `objects`.
   pub(crate) fn of(model: &CreatureDamageModel<'_>, objects: &ObjectRegistry, wounds: Option<&CreatureWounds>) -> Self {
     Self {
-      condition: model.creature.health.condition.clone(),
+      condition: model.condition.clone(),
       rank_factor: model.rank_factor,
-      immunities: *model.immunities,
-      is_visual_immunities: model.is_visual_immunities,
+      immunities: model.immunities,
+      immunities_source: model.immunities_source,
+      damage_taken: model.damage_taken,
       protections: model.protections.cloned(),
       skin: model.creature.health.skin,
       armors: model
@@ -64,7 +66,7 @@ impl GameInspectDamageModel {
     let condition: &CreatureCondition = &self.condition;
     let mut first: String = format!("hit share {:.2}, ", condition.health_share);
 
-    if condition.killing_hit_threshold > 0.0 {
+    if condition.last_chance_health > 0.0 {
       first.push_str(&format!(
         "last chance above {:.2}: left at {:.2} for {} ms",
         condition.killing_hit_threshold,
@@ -88,6 +90,10 @@ impl GameInspectDamageModel {
     }
 
     lines.extend(self.describe_immunities());
+
+    if (self.damage_taken - 1.0).abs() > f32::EPSILON {
+      lines.push(format!("damage taken (difficulty) ×{:.2}", self.damage_taken));
+    }
 
     if let Some(protections) = &self.protections {
       match Self::describe_bones(
@@ -176,13 +182,18 @@ impl GameInspectDamageModel {
     ]
   }
 
+  /// Returns the word for the source of the immunities. Only difficulties override a creature's.
+  pub(crate) fn get_source_name(source: HitImmunitiesSource) -> &'static str {
+    match source {
+      HitImmunitiesSource::Creature => "creature",
+      HitImmunitiesSource::Visual => "visual",
+      HitImmunitiesSource::Overrides => "difficulty",
+    }
+  }
+
   /// Describes the source of the immunities and each factor other than 1, a few to a line.
   fn describe_immunities(&self) -> Vec<String> {
-    let source: &str = if self.is_visual_immunities {
-      "visual"
-    } else {
-      "creature"
-    };
+    let source: &str = Self::get_source_name(self.immunities_source);
     let weakened: Vec<String> = self
       .immunities
       .list()

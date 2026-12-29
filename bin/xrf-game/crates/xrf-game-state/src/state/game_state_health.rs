@@ -1,5 +1,5 @@
 use xrf_game_contract::MovementCapabilities;
-use xrf_game_health::{CreatureDamageModel, CreatureLimp, Health, HealthStores};
+use xrf_game_health::{CreatureDamageModel, CreatureLimp, Health, HealthOverrides, HealthStores};
 use xrf_game_objects::ObjectId;
 use xrf_game_vitals::Stamina;
 use xrf_game_world::{Online, Store};
@@ -13,9 +13,15 @@ impl GameState {
   pub fn get_health(&self) -> Health<'_> {
     Health::new(
       &self.static_data.health,
+      Some(self.get_health_overrides()),
       self.caches.peek_health_visuals(),
       &self.world.stores.health,
     )
+  }
+
+  /// Returns the values that the difficulties set for how the player takes hits.
+  pub(crate) fn get_health_overrides(&self) -> HealthOverrides {
+    self.difficulty.get_health_overrides(self.world.player)
   }
 
   /// Updates the limp of each online creature from the health and stamina the tick left it ([`Health::limp`]).

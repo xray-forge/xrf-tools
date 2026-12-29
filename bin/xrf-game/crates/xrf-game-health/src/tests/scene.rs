@@ -21,6 +21,7 @@ use crate::definition::creature_limp::CreatureLimp;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_death::CreatureDeath;
+use crate::hit::health_overrides::HealthOverrides;
 use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::state::health_stores::HealthStores;
 use crate::system::health::Health;
@@ -32,6 +33,7 @@ use crate::wound::creature_wounds::CreatureWounds;
 
 pub(crate) struct Scene {
   configs: HealthConfigs,
+  pub(crate) overrides: Option<HealthOverrides>,
   visuals: CreatureVisualConfigs,
   pub(crate) stores: HealthStores,
   registry: AttributeRegistry,
@@ -54,6 +56,7 @@ impl Scene {
   pub(crate) fn new() -> Self {
     Self {
       configs: configs(),
+      overrides: None,
       visuals: CreatureVisualConfigs::default(),
       stores: HealthStores::default(),
       registry: AttributeRegistry::default(),
@@ -105,13 +108,13 @@ impl Scene {
   }
 
   pub(crate) fn get_damage_model(&self, id: ObjectId) -> CreatureDamageModel<'_> {
-    Health::new(&self.configs, &self.visuals, &self.stores)
+    Health::new(&self.configs, self.overrides, &self.visuals, &self.stores)
       .get_damage_model(id, &self.objects, &self.equipment)
       .expect("a model")
   }
 
   pub(crate) fn get_wounds(&self, id: ObjectId) -> Option<&CreatureWounds> {
-    Health::new(&self.configs, &self.visuals, &self.stores).get_wounds(id)
+    Health::new(&self.configs, self.overrides, &self.visuals, &self.stores).get_wounds(id)
   }
 
   fn create(&mut self, entity: &str) -> ObjectId {
@@ -177,6 +180,15 @@ impl Scene {
       .replace(Arc::new(move |_: &ObjectRegistry, _: &Hit, _: f32| -> f32 { power }) as Arc<HealthHitModifier>);
   }
 
+  pub(crate) fn raise_hit_power(&mut self, amount: f32) {
+    self
+      .hooks
+      .after_hit_calcs
+      .replace(
+        Arc::new(move |_: &ObjectRegistry, _: &Hit, power: f32| -> f32 { power + amount }) as Arc<HealthHitModifier>,
+      );
+  }
+
   pub(crate) fn get_attribute(&self, id: ObjectId, attribute: AttributeId) -> f32 {
     AttributeValues::new(&self.registry, self.attributes.get(id)).get_value(attribute)
   }
@@ -228,6 +240,7 @@ impl Scene {
       &self.time,
       HealthContext {
         configs: &self.configs,
+        overrides: self.overrides,
         visuals: &self.visuals,
         stores: &mut self.stores,
         registry: &self.registry,

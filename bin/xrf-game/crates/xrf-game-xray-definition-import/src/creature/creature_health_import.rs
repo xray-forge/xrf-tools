@@ -111,16 +111,32 @@ impl CreatureHealthImport {
       health.write(field, value);
     }
 
-    for (field, key, scale, fallback) in [
-      ("killing_hit_threshold", "killing_hit_treshold", 1.0, 0.0),
-      ("last_chance_health", "last_chance_health", 1.0, 0.0),
-      // The config gives milliseconds, the definition takes seconds.
-      ("invulnerable_time", "invulnerable_time", 1000.0, 0.0),
-      ("bleeding_factor", "bleed_speed_k", 1.0, 1.0),
-      ("health_restore_rate", "health_restore_v", 1.0, 0.0),
-    ] {
-      health.write(field, condition.get_f32(key).map_or(fallback, |value| value / scale));
+    for (field, value) in Self::read_last_chance(Some(condition)) {
+      health.write(field, value);
     }
+
+    for (field, key, fallback) in [
+      ("bleeding_factor", "bleed_speed_k", 1.0),
+      ("health_restore_rate", "health_restore_v", 0.0),
+    ] {
+      health.write(field, condition.get_f32(key).unwrap_or(fallback));
+    }
+  }
+
+  /// Reads the fields of the last chance from `section`. A key left out is 0, as is every key without a section, and a
+  /// health of 0 spares nobody.
+  pub(crate) fn read_last_chance(section: Option<ConfigSection<'_>>) -> [(&'static str, f32); 3] {
+    [
+      ("killing_hit_threshold", "killing_hit_treshold", 1.0),
+      ("last_chance_health", "last_chance_health", 1.0),
+      // The config gives milliseconds, the definition takes seconds.
+      ("invulnerable_time", "invulnerable_time", 1000.0),
+    ]
+    .map(|(field, key, scale)| {
+      let value: Option<f32> = section.and_then(|section| section.get_f32(key));
+
+      (field, value.unwrap_or_default() / scale)
+    })
   }
 
   /// Reads the hunger and limp of `condition`, named `name`.

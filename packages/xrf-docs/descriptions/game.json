@@ -11672,6 +11672,79 @@
               "required": false
             },
             {
+              "name": "damage_taken",
+              "about": "Multiplier of the power of every hit the player takes, after armour and immunity.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1.0",
+              "required": false
+            },
+            {
+              "name": "immunities",
+              "about": "Factors on the hits the player takes, by kind of hit: 1 takes it whole, 0 not at all. A kind left out keeps the player's own.",
+              "shape": "part",
+              "part": "presets.name.immunities",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "killing_hit_threshold",
+              "about": "Health above which a hit that would kill the player spares them instead. The player's own without it, as for the two below.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "last_chance_health",
+              "about": "Health a spared player is left with. Keep it at or below the threshold, or the next killing hit spares them again.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "invulnerable_time",
+              "about": "Time a spared player takes no harm.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "death_loot",
               "about": "Counts of what dead stalkers drop. Those named `default` count what they leave out, and everything without them.",
               "shape": "value",
@@ -11681,6 +11754,160 @@
                 },
                 "unit": null,
                 "reference": "loot_counts",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "presets.name.immunities"
+          ],
+          "container": "single",
+          "about": "Factors on the power of a hit, by the kind of the hit, that stand in for a creature's own: 1 takes it whole, 0 not at all. A kind left out keeps the creature's.",
+          "fields": [
+            {
+              "name": "burn",
+              "about": "Factor for fire.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "shock",
+              "about": "Factor for electricity.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "chemical_burn",
+              "about": "Factor for acid and gas.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "radiation",
+              "about": "Factor for radiation.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "telepatic",
+              "about": "Factor for psychic hits.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "wound",
+              "about": "Factor for claws, teeth and blades.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "fire_wound",
+              "about": "Factor for bullets.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "strike",
+              "about": "Factor for blows and falls.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "explosion",
+              "about": "Factor for explosions.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
                 "words": []
               },
               "default": null,

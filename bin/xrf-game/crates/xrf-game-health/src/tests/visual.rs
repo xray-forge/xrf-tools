@@ -6,6 +6,7 @@ use crate::config::bone_protections::BoneProtections;
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
+use crate::hit::hit_immunities_source::HitImmunitiesSource;
 use crate::tests::fixtures::{VEST_VISUAL, visual};
 use crate::tests::scene::{Scene, bullet};
 
@@ -114,7 +115,7 @@ fn tells_what_weighs_a_creatures_hits() {
   let model: CreatureDamageModel<'_> = scene.get_damage_model(stalker);
 
   assert!(model.rank_factor.is_some());
-  assert!(model.is_visual_immunities);
+  assert_eq!(model.immunities_source, HitImmunitiesSource::Visual);
   assert_near(model.immunities.get(HitKind::FireWound), 0.25);
   assert_near(model.protections.expect("the vest").get_armor(Some("bip01_spine")), 0.3);
   assert_eq!(model.spared_until, None);
@@ -122,7 +123,7 @@ fn tells_what_weighs_a_creatures_hits() {
   let model: CreatureDamageModel<'_> = scene.get_damage_model(boar);
 
   assert_eq!((model.rank_factor, model.protections), (None, None));
-  assert!(!model.is_visual_immunities);
+  assert_eq!(model.immunities_source, HitImmunitiesSource::Creature);
   assert_near(model.immunities.get(HitKind::FireWound), 0.5);
   assert!(model.creature.health.skin.is_some());
 }

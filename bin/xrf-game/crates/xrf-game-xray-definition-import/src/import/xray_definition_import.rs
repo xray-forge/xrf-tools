@@ -14,6 +14,7 @@ use xrf_ltx_project::LtxProject;
 
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
+use crate::creature::creature_sections::CreatureSections;
 use crate::difficulty::difficulty_import::DifficultyImport;
 use crate::entity::entity_import::EntityImport;
 use crate::entity::entity_sections::EntitySections;
@@ -89,20 +90,27 @@ impl XrayDefinitionImport {
     let entities: EntitySections<'_> = EntitySections::read(&reader, &mut notes);
 
     texts.extend(EntityImport::read_all(&entities, &references));
-    notes.extend(reader.take_malformed());
-    notes.extend(reader.list_unread());
     texts.push(InfoPortionImport::read_all(&files.partners, &mut notes));
+
+    let mut loot_names: BTreeSet<&str> = BTreeSet::new();
 
     if let Some(drops) = &files.drops {
       let import: LootCountsImport<'_> = LootCountsImport {
         items: &items,
         notes: &mut notes,
       };
-
       let (loot_counts, names): (DefinitionText, BTreeSet<&str>) = import.read_all(drops);
 
-      texts.extend([loot_counts, DifficultyImport::read_all(&names)]);
+      texts.push(loot_counts);
+      loot_names = names;
     }
+
+    texts.push(DifficultyImport::read_all(
+      &mut CreatureSections::new(&reader, &mut notes),
+      &loot_names,
+    ));
+    notes.extend(reader.take_malformed());
+    notes.extend(reader.list_unread());
 
     let mut graphs: Vec<LevelGraphFile> = Vec::new();
 

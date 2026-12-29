@@ -59,8 +59,10 @@ fn writes_the_counts_of_stalker_as_the_default_and_what_the_others_count_otherwi
       .map(|file| file.text.replace("\r\n", "\n"))
       .as_deref(),
     Some(
-      "[difficulty.gameplay]\ndefault = stalker\npresets.novice.death_loot = novice\n\
-       presets.stalker.death_loot = default\npresets.veteran.death_loot = veteran\npresets.master.death_loot = master\n"
+      "[difficulty.gameplay]\ndefault = stalker\n\n[difficulty.gameplay.presets.novice]\ndeath_loot = novice\n\n\
+       [difficulty.gameplay.presets.stalker]\ndeath_loot = default\n\n\
+       [difficulty.gameplay.presets.veteran]\ndeath_loot = veteran\n\n\
+       [difficulty.gameplay.presets.master]\ndeath_loot = master\n"
     )
   );
   assert_eq!(import.issues.count_failures(), 0, "{:?}", import.issues);

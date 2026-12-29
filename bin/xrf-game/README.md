@@ -144,10 +144,15 @@ presets.normal.damage_dealt = 1
 presets.hard.damage_dealt = 0.8
 ```
 
-| Value          | Is                                                                                            | Left out  |
-| -------------- | --------------------------------------------------------------------------------------------- | --------- |
-| `damage_dealt` | What the damage of the player's shots is multiplied by.                                       | 1         |
-| `death_loot`   | The [loot counts](crates/xrf-game-death/README.md) of what a dead stalker drops, by its name. | `default` |
+| Value                   | Is                                                                                                                 | Left out         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| `damage_dealt`          | What the damage of the player's shots is multiplied by.                                                            | 1                |
+| `damage_taken`          | What every hit on the player is multiplied by, after armour and immunity.                                          | 1                |
+| `immunities.<kind>`     | The factor on the player's hits of one kind, such as `burn` or `fire_wound`: 1 takes them whole, 0 not at all.     | the player's own |
+| `killing_hit_threshold` | The health above which a hit that would kill the player spares them.                                               | the player's own |
+| `last_chance_health`    | The health a spared player is left with. Keep it at or below the threshold, or each killing hit spares them again. | the player's own |
+| `invulnerable_time`     | The seconds a spared player takes no harm.                                                                         | the player's own |
+| `death_loot`            | The [loot counts](crates/xrf-game-death/README.md) of what a dead stalker drops, by its name.                      | `default`        |
 
 - A tree may define no difficulty at all. A preset has at least one value.
 - Only one difficulty may set a value; two that do fail the load.

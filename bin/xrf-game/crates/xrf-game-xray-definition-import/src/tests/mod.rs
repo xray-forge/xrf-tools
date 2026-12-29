@@ -1,6 +1,7 @@
 mod armor;
 mod consumables;
 mod creatures;
+mod difficulties;
 mod entities;
 mod facts;
 mod fixtures;

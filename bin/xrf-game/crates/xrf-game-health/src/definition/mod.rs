@@ -21,4 +21,5 @@ pub(crate) mod defined_creature;
 pub(crate) mod defined_creatures;
 pub(crate) mod hit_immunities;
 pub(crate) mod hit_immunities_kind;
+pub(crate) mod hit_immunity_overrides;
 pub(crate) mod skin_armor;
