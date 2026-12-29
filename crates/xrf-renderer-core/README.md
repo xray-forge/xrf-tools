@@ -105,6 +105,7 @@ for one view's mean milliseconds per pass, or `take_tagged` for every frame. `be
 (`GraphOwner::View`) the following passes belong to.
 
 - A merged render pass is timed as one, its passes' names joined.
+- The first timed frame creates the timer's three query sets, of which Apple GPUs allow a process 32.
 - Without `TIMESTAMP_QUERY` nothing is timed. Without timestamps inside encoders, only render and compute passes are.
 - With `xrf-profiler`'s `tracy` feature, timed passes also appear as GPU zones in a Tracy capture.
 

@@ -15,9 +15,12 @@ use crate::graph::timing::timer_slot::TimerSlot;
 ///
 /// Each encode group writes into its own range of the query set, so groups still record in parallel. Stamps are read
 /// back without waiting, up to [`Self::SLOTS`] frames at once.
+///
+/// The query sets are created by the first timed frame, since Apple GPUs allow a process only 32 and wgpu loses the
+/// device at the next.
 pub struct GraphTimer {
   place: Option<StampPlace>,
-  /// Readback slots; empty when the device writes no timestamps.
+  /// Readback slots; empty until a frame is timed.
   slots: Vec<TimerSlot>,
   /// Stamps a slot can hold.
   capacity: u32,
@@ -50,7 +53,7 @@ impl GraphTimer {
 
     Self {
       place,
-      slots: place.map_or_else(Vec::new, |_| Self::create_slots(device, Self::CAPACITY)),
+      slots: Vec::new(),
       capacity: Self::CAPACITY,
       period: queue.get_timestamp_period(),
       is_enabled: false,
@@ -139,12 +142,12 @@ impl GraphTimer {
     let place: StampPlace = self.place.filter(|_| self.is_enabled && !passes.is_empty())?;
     let total: u32 = passes.iter().map(|passes| place.count_stamps(*passes)).sum();
 
-    if total > self.capacity {
+    if self.slots.is_empty() || total > self.capacity {
       if !self.slots.iter().all(|slot| slot.is_at(TimerSlot::IDLE)) {
         return None;
       }
 
-      self.capacity = total.next_power_of_two();
+      self.capacity = self.capacity.max(total.next_power_of_two());
       self.slots = Self::create_slots(device, self.capacity);
     }
 

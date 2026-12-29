@@ -23,7 +23,8 @@ use crate::tests::support::test_log::TestLog;
 ///
 /// # Panics
 ///
-/// Panics with the reason once the shared device is lost, as nothing can draw on it again.
+/// Panics with the reason once the shared device is lost, as nothing can draw on it again. The test that lost it is
+/// named by wgpu's error in the log (`TestLog`).
 #[track_caller]
 pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
   static SHARED: OnceLock<Result<GpuContext, String>> = OnceLock::new();
@@ -31,7 +32,7 @@ pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
   let context: Option<GpuContext> = accept(SHARED.get_or_init(start).clone(), what);
 
   if let Some(reason) = context.as_ref().and_then(GpuContext::describe_loss) {
-    panic!("The tests' shared GPU device was lost: {reason}");
+    panic!("Another test lost the shared GPU device, named by wgpu's error in this run's output: {reason}");
   }
 
   context

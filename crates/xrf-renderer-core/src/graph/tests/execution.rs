@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use xrf_testing::TestSkip;
 
 use crate::graph::tests::fixtures::{COLOR, color_texture, load};
-use crate::graph::timing::StampPlace;
+use crate::graph::timing::{GraphTimer, StampPlace};
 use crate::graph::{
   FrameGraph, GraphBindings, GraphBufferAccess, GraphBufferDescriptor, GraphColorAttachment, GraphCompileOptions,
   GraphOwner, GraphRuntime, GraphTextureAccess, GraphTextureDescriptor,
@@ -92,6 +92,11 @@ fn executes_a_graph_and_reads_back_what_it_drew() {
     runtime.pool.get_texture_count(),
     1,
     "the second frame reuses the first frame's texture"
+  );
+  assert_eq!(
+    device.get_internal_counters().hal.query_sets.read(),
+    0,
+    "an untimed frame takes no query set"
   );
 
   readback.slice(..).map_async(wgpu::MapMode::Read, |_| {});
@@ -228,6 +233,10 @@ fn times_each_pass_and_render_pass_on_the_gpu() {
     .collect();
 
   assert_eq!(names, list_timed(&device));
+  assert_eq!(
+    device.get_internal_counters().hal.query_sets.read(),
+    GraphTimer::SLOTS.cast_signed()
+  );
 }
 
 #[test]
