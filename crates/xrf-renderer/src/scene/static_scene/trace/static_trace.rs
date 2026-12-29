@@ -211,21 +211,24 @@ impl StaticTrace {
   ///
   /// An instance in `swayed` uses the structure given there, which is swayed in the tree's own space, so its transform
   /// stays the same.
-  pub(crate) fn fill_tlas(&self, tlas: &mut wgpu::Tlas, swayed: &HashMap<u32, &wgpu::Blas>) {
-    for index in 0..tlas.get().len() {
-      tlas[index] = self.listed_instances.get(index).map(|instance| {
-        let blas: &wgpu::Blas = swayed
-          .get(&(index as u32))
-          .copied()
-          .unwrap_or_else(|| Self::find_blas(&self.sectors, &self.models, instance.structure));
-
-        Self::create_instance(blas, instance, index as u32)
-      });
+  pub(crate) fn fill_tlas(&self, tlas: &mut wgpu::Tlas, swayed: &HashMap<u32, wgpu::Blas>) {
+    for index in 0..tlas.get().len() as u32 {
+      self.fill_instance(tlas, index, swayed.get(&index));
     }
 
     if self.listed_instances.is_empty() {
       tlas[0] = Some(Self::create_placeholder_instance(&self.placeholder));
     }
+  }
+
+  /// Fills one instance of a top level that holds this listing, with its own structure or the one it is `swayed` by.
+  pub(crate) fn fill_instance(&self, tlas: &mut wgpu::Tlas, index: u32, swayed: Option<&wgpu::Blas>) {
+    tlas[index as usize] = self.listed_instances.get(index as usize).map(|instance| {
+      let blas: &wgpu::Blas =
+        swayed.unwrap_or_else(|| Self::find_blas(&self.sectors, &self.models, instance.structure));
+
+      Self::create_instance(blas, instance, index)
+    });
   }
 
   /// Takes the structures a loader thread created for a sector just added, so the next update does not create them.

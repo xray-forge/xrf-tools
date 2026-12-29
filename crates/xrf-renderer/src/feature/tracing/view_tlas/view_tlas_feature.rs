@@ -42,9 +42,12 @@ pub(crate) struct ViewTlasFeature {
 struct ViewTlas {
   tlas: wgpu::Tlas,
   key: u64,
-  /// Version of the scene's trace when it holds that trace's instances alone, `None` with swaying trees or drawable
-  /// kinds.
-  still_version: Option<u64>,
+  /// Version of the scene's trace its instances were filled at.
+  version: u64,
+  /// Number of its instances, the scene's and the drawable kinds'.
+  instances: usize,
+  /// Whether it holds the scene's instances alone, without swaying trees or drawable kinds.
+  is_still: bool,
   /// Whether a submitted frame built its contents. Until then each frame's graph builds them.
   is_built: bool,
   swayed: Vec<SwayedInstance>,
@@ -59,6 +62,13 @@ struct SwayedInstance {
   index: u32,
   geometry: StaticTraceGeometry,
   blas: wgpu::Blas,
+}
+
+impl SwayedInstance {
+  /// Returns the structure of each instance of `swayed` by its index in the top level.
+  fn map_structures(swayed: &[Self]) -> HashMap<u32, wgpu::Blas> {
+    swayed.iter().map(|it| (it.index, it.blas.clone())).collect()
+  }
 }
 
 impl ViewTlasFeature {
@@ -105,18 +115,23 @@ impl ViewTlasFeature {
     }: &ViewTlasContents<'_>,
   ) {
     let chosen: Vec<StaticTraceSwaying> = Self::choose(trace.get_swaying(), camera, sway_amplitude);
-    let still_version: Option<u64> = (chosen.is_empty() && kinds.is_empty()).then(|| trace.get_version());
+    let version: u64 = trace.get_version();
+    let is_still: bool = chosen.is_empty() && kinds.is_empty();
 
-    if still_version.is_some()
+    if is_still
       && self
         .trace
         .as_ref()
-        .is_some_and(|held| held.is_built && held.still_version == still_version)
+        .is_some_and(|held| held.is_built && held.is_still && held.version == version)
     {
       return;
     }
 
     let previous: Option<ViewTlas> = self.trace.take();
+    let last_swayed: HashMap<u32, wgpu::Blas> = previous
+      .as_ref()
+      .map(|trace| SwayedInstance::map_structures(&trace.swayed))
+      .unwrap_or_default();
     // A structure fits only the size it was created for, and a sector streamed into another's place may start its trees
     // at the same index. The whole geometry is therefore the key.
     let mut kept: HashMap<(u32, StaticTraceGeometry), wgpu::Blas> = previous
@@ -156,6 +171,12 @@ impl ViewTlasFeature {
     // Scene instances first, then the drawable kinds'.
     let scene_instances: usize = trace.get_instance_count();
     let instances: usize = scene_instances + kinds.len();
+    // Number of instances the kept top level holds already, filled from this very listing. An empty listing is filled
+    // anew for its placeholder.
+    let listed: Option<usize> = previous
+      .as_ref()
+      .filter(|trace| trace.tlas.get().len() >= instances && trace.version == version && scene_instances > 0)
+      .map(|trace| trace.instances);
     let (mut tlas, key, slot_buffer, vertices) = match previous {
       Some(trace) if trace.tlas.get().len() >= instances => (trace.tlas, trace.key, trace.slots, trace.vertices),
       Some(trace) => (
@@ -191,9 +212,27 @@ impl ViewTlasFeature {
 
     encoder.write_buffer(&slot_buffer, 0, bytemuck::cast_slice(&slots));
 
-    let replaced: HashMap<u32, &wgpu::Blas> = swayed.iter().map(|it| (it.index, &it.blas)).collect();
+    let replaced: HashMap<u32, wgpu::Blas> = SwayedInstance::map_structures(&swayed);
 
-    trace.fill_tlas(&mut tlas, &replaced);
+    match listed {
+      // Thousands of instances stay as they are, and only the trees that began or stopped swaying change.
+      Some(listed) => {
+        for &index in last_swayed.keys().filter(|&index| !replaced.contains_key(index)) {
+          trace.fill_instance(&mut tlas, index, None);
+        }
+
+        for (&index, blas) in &replaced {
+          if last_swayed.get(&index) != Some(blas) {
+            trace.fill_instance(&mut tlas, index, Some(blas));
+          }
+        }
+
+        for index in instances..listed {
+          tlas[index] = None;
+        }
+      }
+      None => trace.fill_tlas(&mut tlas, &replaced),
+    }
 
     for (index, kind) in kinds.iter().enumerate() {
       tlas[scene_instances + index] = Some(wgpu::TlasInstance::new(
@@ -209,7 +248,9 @@ impl ViewTlasFeature {
     self.trace = Some(ViewTlas {
       tlas,
       key,
-      still_version,
+      version,
+      instances,
+      is_still,
       is_built: false,
       swayed,
       slots: slot_buffer,
@@ -223,6 +264,22 @@ impl ViewTlasFeature {
   #[cfg(test)]
   pub(crate) fn is_build_due(&self) -> bool {
     self.trace.as_ref().is_some_and(|trace| !trace.is_built)
+  }
+
+  /// Returns the top level as last filled.
+  #[cfg(test)]
+  pub(crate) fn get_tlas(&self) -> Option<&wgpu::Tlas> {
+    self.trace.as_ref().map(|trace| &trace.tlas)
+  }
+
+  /// Returns the structure of each swaying instance by its index in the top level.
+  #[cfg(test)]
+  pub(crate) fn map_swayed(&self) -> HashMap<u32, wgpu::Blas> {
+    self
+      .trace
+      .as_ref()
+      .map(|trace| SwayedInstance::map_structures(&trace.swayed))
+      .unwrap_or_default()
   }
 
   /// Declares the sway of the chosen trees and the builds of their structures and the view's top level, unless it is

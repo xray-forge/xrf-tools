@@ -1,7 +1,8 @@
+use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_visual::{
-  SectorDescription, SectorGeometry, SectorPackage, SectorSection, SectorSurface, VisualBounds, VisualClusters,
-  VisualDrawRange, VisualSection,
+  SectorDescription, SectorGeometry, SectorInstanceGroup, SectorPackage, SectorSection, SectorSurface, VisualBounds,
+  VisualClusters, VisualDrawRange, VisualSection,
 };
 
 /// Creates sector `sector` of two sections: a ground quad two metres across at the origin, and a triangle five metres
@@ -48,6 +49,46 @@ pub(crate) fn create_large_sector(sector: u32, triangles: u32) -> SectorPackage 
       count: triangles * 3,
     }],
   )
+}
+
+/// Creates the sector of [`create_sector`] with its mesh also standing as a tree at each of `places`.
+pub(crate) fn create_sector_with_trees(sector: u32, places: &[Vec3]) -> SectorPackage {
+  let SectorPackage {
+    mut description,
+    mut buffer,
+  } = create_sector(sector);
+  let mut put = |values: &[f32]| -> VisualSection {
+    let byte_offset: u32 = buffer.len() as u32;
+
+    buffer.extend_from_slice(bytemuck::cast_slice(values));
+
+    VisualSection {
+      byte_offset,
+      byte_length: buffer.len() as u32 - byte_offset,
+    }
+  };
+  let transforms: Vec<f32> = places
+    .iter()
+    .flat_map(|place| Mat4::from_translation(*place).to_cols_array())
+    .collect();
+
+  description.instances.push(SectorInstanceGroup {
+    surface: description.sections[0].surface.clone(),
+    drawables: Vec::new(),
+    // Four components of texture coordinates mark a tree.
+    geometry: SectorGeometry {
+      uv_components: 4,
+      ..description.geometry.clone()
+    },
+    instance_count: places.len() as u32,
+    transforms: put(&transforms),
+    hemi: put(&[1.0, 0.0].repeat(places.len())),
+    impostors: None,
+    progressive: None,
+  });
+  description.buffer_length = buffer.len() as u32;
+
+  SectorPackage { description, buffer }
 }
 
 /// Returns the extent of the `positions` that `indices` use, as the packer measures a section.
