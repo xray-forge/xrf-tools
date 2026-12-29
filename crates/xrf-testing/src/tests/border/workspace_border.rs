@@ -28,7 +28,11 @@ impl CrateBorder {
       "xrf-units",
     ],
     test_support: &["xrf-bench", "xrf-testing"],
-    importers: &["xrf-archive", "xrf-game-xray-definition-import", "xrf-game-xray-world-import"],
+    importers: &[
+      "xrf-archive",
+      "xrf-game-xray-definition-import",
+      "xrf-game-xray-world-import",
+    ],
     tools: &[
       "xrf-archive-pack",
       "xrf-asset-pipeline",

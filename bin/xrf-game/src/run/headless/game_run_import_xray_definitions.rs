@@ -3,8 +3,8 @@ use std::path::Path;
 
 use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
-use xrf_game_xray_definition_import::XrayDefinitionImport;
 use xrf_game_server::GameFileSystem;
+use xrf_game_xray_definition_import::XrayDefinitionImport;
 
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
@@ -24,7 +24,8 @@ impl GameRunImportXrayDefinitions {
   /// the game does not take, or a file exists without `is_forced`; and when a file or the output cannot be written.
   pub(crate) fn run(tree: &GameTreeOptions, directory: &Path, is_forced: bool) -> XrfResult<GameExit> {
     let files: GameFileSystem = GameFileSystem::mount(&tree.read_root()?)?;
-    let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(&files.search()?, files.open_configs()?.get_system())?;
+    let import: XrayDefinitionImport =
+      XrayDefinitionImport::read_tree(&files.search()?, files.open_configs()?.get_system())?;
 
     import.write(directory, is_forced)?;
 

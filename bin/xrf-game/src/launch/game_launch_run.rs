@@ -77,7 +77,9 @@ impl GameLaunchRun {
   pub fn is_attended(&self) -> bool {
     match self {
       Self::Windowed(plan) => plan.is_attended(),
-      Self::Verify { .. } | Self::Console(_) | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions { .. } => false,
+      Self::Verify { .. } | Self::Console(_) | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions { .. } => {
+        false
+      }
     }
   }
 }
