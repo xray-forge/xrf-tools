@@ -1,6 +1,5 @@
 //! Loading of imported definitions as the game does it.
 
-use xrf_dialog::DialogPartners;
 use xrf_game_behaviour::{
   AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
   MemoryCapacity, MonsterJump, MonsterStrike, SoundFactors, StaggerPart, StrikeHit,
@@ -19,6 +18,7 @@ use xrf_game_weapons::WeaponDefinition;
 use xrf_math::glam::Vec3;
 use xrf_weapon::WeaponAddons;
 
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
@@ -69,7 +69,7 @@ fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefin
 fn import(system: &str) -> (XrayDefinitionImport, GameDefinitions, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", system).expect("the configs");
   let import: XrayDefinitionImport =
-    XrayDefinitionImport::read(&config, &DialogPartners::default(), None).expect("imported");
+    XrayDefinitionImport::read(&config, &XrayConfigFiles::default(), None).expect("imported");
   let files: Vec<DefinitionSource> = import
     .files
     .iter()

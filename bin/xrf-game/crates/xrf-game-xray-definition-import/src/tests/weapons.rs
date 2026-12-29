@@ -1,7 +1,7 @@
-use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::DefinitionIssue;
 
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
@@ -115,7 +115,7 @@ fn text(import: &XrayDefinitionImport, path: &str) -> String {
 fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
   let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
-    &DialogPartners::default(),
+    &XrayConfigFiles::default(),
     None,
   )
   .expect("imported");

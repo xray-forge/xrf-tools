@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_ltx::{Ltx, LtxResolution};
 
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
@@ -159,7 +159,7 @@ fn writes_what_creatures_share_once_and_names_it_for_most_of_them() {
           .expect("the config"),
       )),
     ),
-    &DialogPartners::default(),
+    &XrayConfigFiles::default(),
     None,
   )
   .expect("imported");
@@ -226,8 +226,7 @@ locomotion = stalker
     read("creatures/loadouts.ltx"),
     "\
 [loadout.lost]
-items.boar_leg.item = boar_leg
-items.boar_leg.chance = 0.3
+items.boar_leg = { item = boar_leg, chance = 0.3 }
 "
   );
   assert_eq!(

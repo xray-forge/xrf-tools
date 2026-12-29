@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
-use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_testing::GeneratedTree;
 
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 #[test]
@@ -16,7 +16,7 @@ fn replaces_a_file_already_there_only_when_forced() {
   let system: ConfigFile =
     ConfigFile::parse("system.ltx", "[bread]\nclass = S_FOOD\nuse_sound = eat\n").expect("the config");
   let import: XrayDefinitionImport =
-    XrayDefinitionImport::read(&system, &DialogPartners::default(), None).expect("imported");
+    XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), None).expect("imported");
   let read = || std::fs::read_to_string(root.join("items/consumables.ltx")).expect("the file");
 
   assert!(import.write(&root, false).is_err());
@@ -34,7 +34,7 @@ fn refuses_values_the_game_does_not_take_and_tells_each_of_every_file() {
     "[vest]\nclass = E_STLK\ninv_weight = -1\nhit_fraction_actor = 2\nfire_wound_param_1 = 0.4\nfire_wound_param_2 = 0\n",
   )
   .expect("the config");
-  let error: String = XrayDefinitionImport::read(&system, &DialogPartners::default(), None)
+  let error: String = XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), None)
     .expect_err("refused")
     .to_string();
 
@@ -52,7 +52,7 @@ fn keeps_the_quotes_of_a_text_that_would_read_as_a_comment() {
   let system: ConfigFile =
     ConfigFile::parse("system.ltx", "[bread]\nclass = S_FOOD\ndescription = \"one; two\"\n").expect("the config");
   let import: XrayDefinitionImport =
-    XrayDefinitionImport::read(&system, &DialogPartners::default(), None).expect("the import");
+    XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), None).expect("the import");
 
   assert!(
     import.files[0].text.contains("description = \"one; two\""),

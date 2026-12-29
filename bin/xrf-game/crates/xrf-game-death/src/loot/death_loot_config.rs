@@ -1,11 +1,9 @@
 use serde::Serialize;
 use xrf_collections::{BTreeSet, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
-use xrf_game_contract::Difficulty;
 use xrf_game_objects::EntityName;
 
 use crate::loot::death_drop::DeathDrop;
-use crate::loot::drop_count::DropCount;
 
 /// Loot rules from `managers\drop_manager.ltx` and the files it includes, as xrf-engine's `DropConfig` reads them.
 ///
@@ -23,8 +21,6 @@ pub struct DeathLootConfig {
   drops: HashMap<String, Vec<DeathDrop>>,
   /// Every section of numbers read as multipliers.
   multipliers: HashMap<String, HashMap<EntityName, f32>>,
-  /// Count bounds by difficulty index (`item_count_<difficulty>`).
-  counts: HashMap<usize, HashMap<EntityName, DropCount>>,
 }
 
 impl DeathLootConfig {
@@ -34,6 +30,8 @@ impl DeathLootConfig {
   const KEPT_SECTION: &'static str = "keep_items";
   const AMMO_SECTION: &'static str = "ammo_sections";
   const DEPENDENCY_SECTION: &'static str = "item_dependence";
+
+  /// Start of the names of the sections that count drops, which definitions do here (`LootCountsDefinition`).
   const COUNT_PREFIX: &'static str = "item_count_";
 
   /// Multipliers for a level without its own section.
@@ -44,7 +42,7 @@ impl DeathLootConfig {
     let mut config: Self = Self::default();
     let names: Vec<&str> = file.get_section_names().collect();
 
-    for name in names {
+    for name in names.into_iter().filter(|name| !name.starts_with(Self::COUNT_PREFIX)) {
       let Some(mut section) = file.read_section(name, issues) else {
         continue;
       };
@@ -64,13 +62,7 @@ impl DeathLootConfig {
             );
           }
         }
-        _ => match name.strip_prefix(Self::COUNT_PREFIX).map(str::parse::<usize>) {
-          Some(Ok(difficulty)) => {
-            config.counts.insert(difficulty, Self::read_counts(&mut section));
-          }
-          Some(Err(_)) => section.push_issue("names no difficulty index"),
-          None => config.read_numbers(&mut section),
-        },
+        _ => config.read_numbers(&mut section),
       }
     }
 
@@ -98,25 +90,16 @@ impl DeathLootConfig {
     self.drops.get(community).map_or(&[], Vec::as_slice)
   }
 
-  /// Returns the count of `entity` that a drop makes at `difficulty` on `level`, or `None` for an item without a count
-  /// at that difficulty (`readIniDropCountByLevel`).
-  ///
-  /// The bounds of `item_count_<index>` are multiplied by the level's value, or by that of the `default` section for a
-  /// level without one. An item missing from the level's section has a count of 0.
-  pub fn find_count(&self, difficulty: Difficulty, level: &str, entity: &EntityName) -> Option<DropCount> {
-    let count: &DropCount = self.counts.get(&difficulty.get_index())?.get(entity)?;
-    let multiplier: f32 = self
+  /// Returns the multiplier of the count of `entity` on `level`, that of the `default` section for a level without one.
+  /// An item missing from the level's section has 0 (`readIniDropCountByLevel`).
+  pub fn get_multiplier(&self, level: &str, entity: &EntityName) -> f32 {
+    self
       .multipliers
       .get(level)
       .or_else(|| self.multipliers.get(Self::DEFAULT_LEVEL))
       .and_then(|multipliers| multipliers.get(entity))
       .copied()
-      .unwrap_or(0.0);
-
-    Some(DropCount {
-      min: count.min * multiplier,
-      max: count.max * multiplier,
-    })
+      .unwrap_or(0.0)
   }
 
   /// Returns the number of items in `[keep_items]`.
@@ -127,11 +110,6 @@ impl DeathLootConfig {
   /// Returns the number of sections with drops or multipliers.
   pub fn count_sections(&self) -> usize {
     self.drops.len()
-  }
-
-  /// Returns the number of difficulties with counts.
-  pub fn count_difficulties(&self) -> usize {
-    self.counts.len()
   }
 
   /// Reads a section of numbers as both drops and multipliers.
@@ -153,27 +131,5 @@ impl DeathLootConfig {
 
     self.drops.insert(String::from(section.get_name()), drops);
     self.multipliers.insert(String::from(section.get_name()), multipliers);
-  }
-
-  /// Reads the count bounds of a difficulty, `min` or `min, max`.
-  fn read_counts(section: &mut ConfigReader<'_, '_>) -> HashMap<EntityName, DropCount> {
-    let mut counts: HashMap<EntityName, DropCount> = HashMap::default();
-
-    for key in section.get_keys() {
-      let text: &str = section.get_text(key).unwrap_or_default();
-      let bounds: Vec<Option<f32>> = text.split(',').map(|part| part.trim().parse::<f32>().ok()).collect();
-
-      match bounds.as_slice() {
-        [Some(min)] => {
-          counts.insert(EntityName::new(key), DropCount { min: *min, max: *min });
-        }
-        [Some(min), Some(max)] => {
-          counts.insert(EntityName::new(key), DropCount { min: *min, max: *max });
-        }
-        _ => section.push_key(key, format!("'{text}' is no count, nor two")),
-      }
-    }
-
-    counts
   }
 }

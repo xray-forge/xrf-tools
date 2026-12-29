@@ -52,6 +52,7 @@ impl DefinitionWriter {
       text: value.to_string(),
       is_default: false,
       is_split: false,
+      is_in_record: false,
     };
     let path: String = field.get_path();
     let find_text = |path: &str| -> Option<String> {
@@ -73,6 +74,9 @@ impl DefinitionWriter {
         }
 
         field.is_split = schema.shape.is_split();
+        field.is_in_record = path
+          .rsplit_once('.')
+          .is_some_and(|(holder, _)| self.schema.is_record(holder));
         field.is_default = matches!(schema.presence, DefinitionPresence::Default(default)
           if schema.shape.is_same(default, &field.text));
       }

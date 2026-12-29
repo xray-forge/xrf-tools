@@ -10593,6 +10593,7 @@ dependencies = [
  "xrf-collections",
  "xrf-game-config",
  "xrf-game-contract",
+ "xrf-game-definition",
  "xrf-game-graph",
  "xrf-game-hooks",
  "xrf-game-objects",
@@ -10600,6 +10601,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-math",
  "xrf-random",
+ "xrf-text",
  "xrf-units",
 ]
 
@@ -11355,6 +11357,7 @@ dependencies = [
  "xrf-game-collision",
  "xrf-game-config",
  "xrf-game-contract",
+ "xrf-game-death",
  "xrf-game-definition",
  "xrf-game-effects",
  "xrf-game-facts",

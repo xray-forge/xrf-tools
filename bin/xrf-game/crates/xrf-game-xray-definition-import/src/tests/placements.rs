@@ -9,7 +9,6 @@ use xray_spawn::{
   SpawnPlacedObject, SpawnPlacedObjects, SpawnSkippedObject,
 };
 use xrf_collections::HashMap;
-use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_state::PlacementDefinition;
@@ -18,6 +17,7 @@ use xrf_ltx::Section;
 use xrf_math::{Affine3d, Sphere, Vector3d};
 
 use crate::import::definition_import_note::DefinitionImportNote;
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 use crate::import::xray_spawn::XraySpawn;
 use crate::placement::placed_item_import::PlacedItemImport;
@@ -218,7 +218,7 @@ fn import_level(placed: SpawnPlacedObjects) -> (String, Vec<String>) {
 fn import_file(spawn: &XraySpawn, path: &str) -> (String, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("the config reads");
   let import: XrayDefinitionImport =
-    XrayDefinitionImport::read(&config, &DialogPartners::default(), Some(spawn)).expect("imported");
+    XrayDefinitionImport::read(&config, &XrayConfigFiles::default(), Some(spawn)).expect("imported");
   let notes: Vec<String> = import
     .notes
     .iter()

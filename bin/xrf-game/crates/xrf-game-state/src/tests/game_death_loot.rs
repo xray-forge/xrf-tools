@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{Difficulty, ItemType};
-use xrf_game_death::{DeathLootConfig, DeathLootPlan};
+use xrf_game_death::{
+  DeathLootConfig, DeathLootPlan, LootCountDefinition, LootCountsDefinition, LootCountsDefinitions,
+};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectTrader};
 use xrf_math::glam::Vec3;
@@ -30,17 +32,10 @@ const AMMO: &str = "ammo_test";
 /// Of community `stalker`.
 const CHARACTER: &str = "sim_stalker_test";
 
-/// Always drops two medkits and 45 rounds at stalker difficulty, and four medkits without ammo at master.
+/// Always drops as many medkits and rounds as are counted.
 const DROP_MANAGER: &str = "\
 [ammo_sections]
 ammo_test
-
-[item_count_1]
-ammo_test = 45, 45
-medkit = 2
-
-[item_count_3]
-medkit = 4
 
 [default]
 ammo_test = 1
@@ -50,6 +45,12 @@ medkit = 1
 ammo_test = 1
 medkit = 1
 ";
+
+/// Counts by name of an item each. Two medkits and 45 rounds, and four medkits without ammo at the master difficulty.
+const COUNTS: [(&str, [(&str, u16); 2]); 2] = [
+  (LootCountsDefinitions::DEFAULT, [(AMMO, 45), (MEDKIT, 2)]),
+  ("master", [(AMMO, 0), (MEDKIT, 4)]),
+];
 
 struct Body {
   game: GameState,
@@ -85,6 +86,15 @@ impl Body {
       (EntityName::new(AMMO), ammo),
     ]));
     configs.death_loot = DeathLootConfig::read(&file, &mut issues);
+    configs.loot_counts = Arc::new(LootCountsDefinitions::new(COUNTS.map(|(name, counts)| {
+      let counts: LootCountsDefinition = LootCountsDefinition {
+        counts: counts
+          .map(|(item, min)| (String::from(item), LootCountDefinition { min, max: None }))
+          .into(),
+      };
+
+      (String::from(name), counts)
+    })));
     configs.characters = fixture_states::characters(
       &format!(
         "<xml><specific_character id=\"{CHARACTER}\"><class>sim</class><community>stalker</community>\

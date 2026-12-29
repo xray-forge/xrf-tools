@@ -180,6 +180,24 @@ impl DefinitionSchema {
     }
   }
 
+  /// Returns whether the part at `path` is a record of a list or a named part of a map.
+  pub(crate) fn is_record(&self, path: &str) -> bool {
+    let Some((name, rest)) = path.split_once('.') else {
+      return false;
+    };
+    let Some(field) = self.fields.iter().find(|field| field.name == name) else {
+      return false;
+    };
+
+    match field.shape {
+      DefinitionShape::Part(part) => part().is_record(rest),
+      DefinitionShape::Records(part) | DefinitionShape::Map(part) | DefinitionShape::OrderedMap(part) => {
+        rest.split_once('.').is_none_or(|(_, rest)| part().is_record(rest))
+      }
+      DefinitionShape::Value(_) | DefinitionShape::List(_) | DefinitionShape::NamedValues(_) => false,
+    }
+  }
+
   /// Returns the parts around the field at `path` that exist only through their written fields, the outermost first.
   ///
   /// These are the parts that may be left out, the records of lists and the parts of maps.

@@ -1,7 +1,7 @@
 //! Loot plan of a dead stalker.
 
 use xrf_game_config::ConfigFile;
-use xrf_game_contract::{Difficulty, ItemTypes};
+use xrf_game_contract::ItemTypes;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -9,12 +9,14 @@ use crate::loot::death_loot::DeathLoot;
 use crate::loot::death_loot_config::DeathLootConfig;
 use crate::loot::death_loot_plan::DeathLootPlan;
 use crate::loot::death_loot_scene::DeathLootScene;
+use crate::loot::loot_counts_definitions::LootCountsDefinitions;
 use crate::loot::loot_make::LootMake;
-use crate::tests::fixtures::{config, create, item_types};
+use crate::tests::fixtures::{LOOT_COUNTS, config, create, item_types, read_loot_counts};
 
 struct Body {
   objects: ObjectRegistry,
   item_types: ItemTypes,
+  loot_counts: LootCountsDefinitions,
   body: ObjectId,
   rifle: ObjectId,
   ammo: ObjectId,
@@ -40,6 +42,7 @@ impl Body {
     Self {
       objects,
       item_types: item_types(),
+      loot_counts: read_loot_counts(LOOT_COUNTS).0,
       body,
       rifle,
       ammo,
@@ -61,11 +64,12 @@ impl Body {
     let mut scene: DeathLootScene<'_> = DeathLootScene {
       objects: &self.objects,
       config,
+      loot_counts: &self.loot_counts,
+      counts_name: LootCountsDefinitions::DEFAULT,
       item_types: &self.item_types,
       body: self.body,
       community: Some("stalker"),
       level: "shore",
-      difficulty: Difficulty::Stalker,
       custom_data: None,
     };
 

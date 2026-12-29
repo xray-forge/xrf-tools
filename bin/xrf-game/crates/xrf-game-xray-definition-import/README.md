@@ -152,6 +152,16 @@ Noted and not written: a slot below 0 other than -1; `eat_max_power` and `apply_
 model; a booster without a duration; the use of a section that can never be used or has no effect, such as a template
 that others inherit.
 
+## Loot counts
+
+`managers\drop_manager.ltx` gives `items/loot_counts.ltx`. Its `[item_count_1]`, for the difficulty `stalker`, becomes
+`[loot_counts.default]`; `[item_count_0]`, `_2` and `_3` become `novice`, `veteran` and `master`, which list only what
+they count otherwise. An item that one of them does not count is written with 0, as is every item when its section is
+missing. The other sections of the file are not imported, as the game reads them of the config.
+
+A missing section is noted. What is no item is noted once and left out. A count that is neither one whole number nor two
+is noted, and none drop. A file that does not read stops the import.
+
 ## Levels
 
 Every level of the spawn's graph gives a `[level.<name>]` in `levels/<level>.ltx`, and its part of the graph in

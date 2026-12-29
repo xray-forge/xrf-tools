@@ -4,6 +4,7 @@ use xrf_random::RandomStream;
 
 use crate::loot::death_loot_plan::DeathLootPlan;
 use crate::loot::death_loot_scene::DeathLootScene;
+use crate::loot::drop_count::DropCount;
 use crate::loot::loot_make::LootMake;
 use crate::loot::loot_wear::LootWear;
 
@@ -80,15 +81,16 @@ impl DeathLoot {
         continue;
       }
 
-      let Some(bounds) = scene.config.find_count(scene.difficulty, scene.level, &drop.entity) else {
+      let Some(bounds) = scene.loot_counts.find(scene.counts_name, &drop.entity) else {
         log::debug!(
-          "Death loot drops no '{}' for community '{community}': difficulty {:?} counts none",
+          "Death loot drops no '{}' for community '{community}': [loot_counts.{}] counts none",
           drop.entity,
-          scene.difficulty
+          scene.counts_name
         );
 
         continue;
       };
+      let bounds: DropCount = bounds.scale(scene.config.get_multiplier(scene.level, &drop.entity));
       // The Lua code is `math.ceil(math.random(min, max))`. LuaJIT draws it as `floor(d * (max - min + 1)) + min`.
       let drawn: f64 =
         ((random.next_f64() * f64::from(bounds.max - bounds.min + 1.0)).floor() + f64::from(bounds.min)).ceil();

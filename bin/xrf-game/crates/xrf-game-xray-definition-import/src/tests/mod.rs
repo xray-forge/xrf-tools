@@ -7,6 +7,7 @@ mod fixtures;
 mod items;
 mod levels;
 mod loading;
+mod loot_counts;
 mod patrols;
 mod placements;
 mod weapons;

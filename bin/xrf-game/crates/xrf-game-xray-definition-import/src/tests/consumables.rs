@@ -1,14 +1,14 @@
-use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_ltx::Ltx;
 
 use crate::import::definition_import_file::DefinitionImportFile;
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 fn import(system: &str) -> XrayDefinitionImport {
   XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", system).expect("the config"),
-    &DialogPartners::default(),
+    &XrayConfigFiles::default(),
     None,
   )
   .expect("imported")

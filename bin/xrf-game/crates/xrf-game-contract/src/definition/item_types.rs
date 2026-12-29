@@ -23,4 +23,9 @@ impl ItemTypes {
   pub fn get(&self, entity: &EntityName) -> Option<ItemType> {
     self.entities.get(entity).copied()
   }
+
+  /// Returns the entity of every item, in no order.
+  pub fn list_entities(&self) -> impl Iterator<Item = &EntityName> {
+    self.entities.keys()
+  }
 }

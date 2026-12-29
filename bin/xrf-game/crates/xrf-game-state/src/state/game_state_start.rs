@@ -149,6 +149,7 @@ impl GameState {
         sound_table: Arc::new(sound_table),
         material_sounds: start.material_sounds,
         death_loot: start.death_loot,
+        loot_counts: start.loot_counts,
         body_release: start.body_release,
         characters: start.characters,
         engine: start.engine,

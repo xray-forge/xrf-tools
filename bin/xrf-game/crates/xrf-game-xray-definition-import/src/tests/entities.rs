@@ -1,6 +1,6 @@
-use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
@@ -52,7 +52,7 @@ class = AI_SPGRP
 fn import(path: &str) -> String {
   let config: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("the config reads");
 
-  XrayDefinitionImport::read(&config, &DialogPartners::default(), None)
+  XrayDefinitionImport::read(&config, &XrayConfigFiles::default(), None)
     .expect("the import reads")
     .files
     .into_iter()
@@ -105,7 +105,7 @@ fn notes_a_section_that_takes_the_name_of_one_of_another_group() {
     "[noah.box]\nclass = AI_CROW\n[noah_box]\nclass = O_DSTR_S\n[tea.old]\nclass = S_FOOD\n[tea_old]\nclass = S_FOOD\n",
   )
   .expect("the config reads");
-  let notes: Vec<String> = XrayDefinitionImport::read(&config, &DialogPartners::default(), None)
+  let notes: Vec<String> = XrayDefinitionImport::read(&config, &XrayConfigFiles::default(), None)
     .expect("the import reads")
     .notes
     .iter()

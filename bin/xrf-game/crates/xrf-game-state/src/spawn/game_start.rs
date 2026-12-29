@@ -10,7 +10,7 @@ use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, Crea
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs};
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
-use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
+use xrf_game_death::{BodyReleaseConfig, DeathLootConfig, LootCountsDefinitions};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_game_graph::{GamePatrols, LevelId, WorldGraph};
@@ -104,6 +104,8 @@ pub struct GameStart {
   pub(crate) inventory_stores: InventoryStores,
   /// Death loot rules from `managers\drop_manager.ltx`.
   pub(crate) death_loot: DeathLootConfig,
+  /// Counts of what the dead drop.
+  pub(crate) loot_counts: Arc<LootCountsDefinitions>,
   /// Body release rules from `managers\release_body_manager.ltx`.
   pub(crate) body_release: BodyReleaseConfig,
   /// Custom data of every object, for rules that read it in play.
@@ -175,15 +177,23 @@ impl GameStart {
     let items: Arc<ItemDefinitions> = Arc::clone(&definitions.items);
     let mut inventory_stores: InventoryStores = InventoryStores::default();
     let death_loot: DeathLootConfig = GameStartConfigs::read_death_loot(configs, &mut issues);
+
+    if death_loot.count_sections() > 0 && !definitions.loot_counts.has_default() {
+      issues.push_file(
+        DeathLootConfig::FILE,
+        "names drops, but nothing declares [loot_counts.default], so the dead drop only what another table counts",
+      );
+    }
+
     let body_release: BodyReleaseConfig = GameStartConfigs::read_body_release(configs, &mut issues);
 
     definitions.creatures.log();
     definitions.entities.log();
     log::info!(
-      "Death loot: {} items kept, {} sections of drops or multipliers, counts for {} difficulties",
+      "Death loot: {} items kept, {} sections of drops or multipliers, {} tables of counts",
       death_loot.count_kept(),
       death_loot.count_sections(),
-      death_loot.count_difficulties()
+      definitions.loot_counts.count()
     );
     log::info!(
       "Body release: past {} corpses, those lain {:?} beyond {} m of the player go",
@@ -394,6 +404,7 @@ impl GameStart {
       weapons: Arc::clone(&definitions.weapons),
       inventory_stores,
       death_loot,
+      loot_counts: Arc::clone(&definitions.loot_counts),
       body_release,
       custom_data,
       characters,

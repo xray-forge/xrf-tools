@@ -2,7 +2,6 @@ use std::fs::{self, DirEntry};
 use std::path::{Path, PathBuf};
 
 use xray_spawn::AlifeClass;
-use xrf_dialog::DialogPartners;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_game_config::ConfigFile;
@@ -23,10 +22,12 @@ use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_sections::ObjectSections;
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_spawn::XraySpawn;
 use crate::item::item_import::ItemImport;
 use crate::level::level_graph_file::LevelGraphFile;
 use crate::level::level_import::LevelImport;
+use crate::loot::loot_counts_import::LootCountsImport;
 use crate::patrol::patrol_import::PatrolImport;
 use crate::placement::placement_import::PlacementImport;
 use crate::weapon::ammo_import::AmmoImport;
@@ -50,12 +51,12 @@ impl XrayDefinitionImport {
   ///
   /// # Errors
   ///
-  /// Returns an error listing every value the game would refuse, when a list of what a new game takes away does not
-  /// read, or when a file's text cannot be formatted.
+  /// Returns an error listing every value the game would refuse, when a list of what a new game takes away or of what
+  /// the dead drop does not read, or when a file's text cannot be formatted.
   pub fn read_tree(project: &LtxProject, system: &ConfigFile, spawn: Option<Vec<u8>>) -> XrfResult<Self> {
     Self::read(
       system,
-      &InfoPortionImport::read_listed(project.search(), system.get_ltx()),
+      &XrayConfigFiles::read(project, system.get_ltx())?,
       spawn
         .map(|bytes| XraySpawn::read(bytes, LevelSpawnRelease::read_new_game(project)?))
         .transpose()?
@@ -63,13 +64,13 @@ impl XrayDefinitionImport {
     )
   }
 
-  /// Reads the definitions of `config`, of the info portions of `partners` and of `spawn`, as
+  /// Reads the definitions of `config`, of the other `files` and of `spawn`, as
   /// [`Self::read_tree`] does.
   ///
   /// # Errors
   ///
   /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
-  pub(crate) fn read(config: &ConfigFile, partners: &DialogPartners, spawn: Option<&XraySpawn>) -> XrfResult<Self> {
+  pub(crate) fn read(config: &ConfigFile, files: &XrayConfigFiles, spawn: Option<&XraySpawn>) -> XrfResult<Self> {
     let reader: ConfigReader<'_> = ConfigReader::new(config.get_ltx());
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let mut references: ImportedReferences = ImportedReferences::default();
@@ -88,7 +89,16 @@ impl XrayDefinitionImport {
     texts.extend(EntityImport::read_all(&entities, &references));
     notes.extend(reader.take_malformed());
     notes.extend(reader.list_unread());
-    texts.push(InfoPortionImport::read_all(partners, &mut notes));
+    texts.push(InfoPortionImport::read_all(&files.partners, &mut notes));
+
+    if let Some(drops) = &files.drops {
+      let import: LootCountsImport<'_> = LootCountsImport {
+        items: &items,
+        notes: &mut notes,
+      };
+
+      texts.push(import.read_all(drops));
+    }
 
     let mut graphs: Vec<LevelGraphFile> = Vec::new();
 

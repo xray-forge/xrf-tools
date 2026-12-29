@@ -1,6 +1,6 @@
-use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
@@ -65,7 +65,7 @@ strike_protection = 0
 fn writes_a_plate_for_each_armour_and_what_hits_wear() {
   let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
-    &DialogPartners::default(),
+    &XrayConfigFiles::default(),
     None,
   )
   .expect("imported");

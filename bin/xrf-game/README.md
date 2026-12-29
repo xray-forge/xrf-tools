@@ -198,6 +198,7 @@ object in another one exists for the whole game. The game reads each of these ki
 | `rule`                                                       | What the world does when something happens                         | [xrf-game-script](crates/xrf-game-script/README.md)         |
 | `item`                                                       | An inventory item, except how it fires or protects                 | [xrf-game-inventory](crates/xrf-game-inventory/README.md)   |
 | `creature_inventory`, `loadout`                              | How a creature carries items; the items it starts with or is given | [xrf-game-inventory](crates/xrf-game-inventory/README.md)   |
+| `loot_counts`                                                | How many of each item the dead drop                                | [xrf-game-death](crates/xrf-game-death/README.md)           |
 | `creature`, `creature_health`, `hit_immunities`              | A creature, naming its other parts; its health and immunities      | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `creature_body`                                              | A creature's body                                                  | [xrf-game-collision](crates/xrf-game-collision/README.md)   |
 | `creature_perception`, `creature_stagger`, `creature_attack` | What a creature senses, and how it staggers and attacks            | [xrf-game-behaviour](crates/xrf-game-behaviour/README.md)   |

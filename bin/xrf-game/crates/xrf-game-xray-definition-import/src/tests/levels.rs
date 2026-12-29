@@ -4,7 +4,6 @@ use std::path::PathBuf;
 
 use uuid::Uuid;
 use xray_spawn::{GameVertexId, GraphEdge, GraphLevel, GraphVertex, SpawnPlacedObjects, U32Bytes};
-use xrf_dialog::DialogPartners;
 use xrf_error::XrfResult;
 use xrf_game_config::ConfigFile;
 use xrf_game_graph::{LevelGraph, LevelGraphEdge, LevelGraphVertex};
@@ -14,6 +13,7 @@ use xrf_testing::GeneratedTree;
 
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 use crate::import::xray_spawn::XraySpawn;
 use crate::level::level_graph_file::LevelGraphFile;
@@ -72,7 +72,7 @@ fn spawn() -> XraySpawn {
 fn import(spawn: &XraySpawn) -> XrfResult<XrayDefinitionImport> {
   let system: ConfigFile = ConfigFile::parse("system.ltx", "")?;
 
-  XrayDefinitionImport::read(&system, &DialogPartners::default(), Some(spawn))
+  XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), Some(spawn))
 }
 
 fn refuse(spawn: &XraySpawn) -> String {

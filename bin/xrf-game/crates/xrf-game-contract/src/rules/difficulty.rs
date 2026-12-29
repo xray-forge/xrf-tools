@@ -4,8 +4,8 @@ use xrf_game_serialization::StateSerialize;
 
 /// Difficulty of the game (`ESingleGameDifficulty`), kept in saves and changeable during play.
 ///
-/// It selects the hit power of the player's shots, while everyone else's use the master's. It also selects the range
-/// that the counts of a dead stalker's drops are drawn from.
+/// It selects the hit power of the player's shots, while everyone else's use the master's. It also names the loot
+/// counts of dead stalkers.
 #[derive(
   Clone, Copy, Debug, Default, DefinitionChoice, PartialEq, Eq, Hash, Serialize, Deserialize, StateSerialize,
 )]
@@ -35,8 +35,7 @@ impl Difficulty {
     Self::ALL.get(self.get_index() + 1).copied()
   }
 
-  /// Returns the index, from 0 for novice to 3 for master, as in `ESingleGameDifficulty` and in the
-  /// `item_count_<index>` sections of `drop_manager.ltx`.
+  /// Returns the index, from 0 for novice to 3 for master, as in `ESingleGameDifficulty`.
   pub fn get_index(self) -> usize {
     match self {
       Self::Novice => 0,

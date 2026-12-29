@@ -1,6 +1,6 @@
-use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 
+use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
@@ -93,7 +93,7 @@ class = O_PHYS_S
 fn writes_what_every_item_section_says_a_file_for_each_group_of_types() {
   let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
-    &DialogPartners::default(),
+    &XrayConfigFiles::default(),
     None,
   )
   .expect("imported");
@@ -266,7 +266,7 @@ burn_immunity = 0.1
 ",
     )
     .expect("the config"),
-    &DialogPartners::default(),
+    &XrayConfigFiles::default(),
     None,
   )
   .expect("imported");

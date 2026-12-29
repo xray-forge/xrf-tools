@@ -13,7 +13,7 @@ use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition,
 use xrf_game_collision::{CreatureShape, CreatureShapes};
 use xrf_game_config::ConfigSource;
 use xrf_game_contract::CreatureTypes;
-use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
+use xrf_game_death::{BodyReleaseConfig, DeathLootConfig, LootCountsDefinitions};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::FactDefinitions;
 use xrf_game_graph::WorldGraph;
@@ -108,6 +108,8 @@ pub struct GameStaticData {
   pub(crate) material_sounds: MaterialSoundsConfig,
   /// Items a dead stalker's body keeps and items its community drops.
   pub(crate) death_loot: DeathLootConfig,
+  /// Counts of what the dead drop.
+  pub(crate) loot_counts: Arc<LootCountsDefinitions>,
   /// Cap on corpses, and how long and how near the player they stay.
   pub(crate) body_release: BodyReleaseConfig,
   /// Specific characters and profiles, used to make creatures in play and to find a dead stalker's community.

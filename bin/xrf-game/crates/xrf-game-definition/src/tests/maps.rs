@@ -132,6 +132,10 @@ fn writes_parts_by_their_names_and_reads_them_back() {
   let mut text: String = String::new();
 
   writer.finish().write("a", &mut text);
+  assert!(
+    text.contains("states.opened = { sound = click, hours = 3 }\n"),
+    "{text}"
+  );
   assert_eq!(load(&text, ""), load(DOOR, ""), "{text}");
 }
 

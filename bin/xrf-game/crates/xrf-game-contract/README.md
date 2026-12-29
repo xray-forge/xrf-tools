@@ -91,7 +91,7 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
 
 - `Difficulty` is the game difficulty, novice to master (`ESingleGameDifficulty`). The state saves it among its
   game-wide rules. Weapons read it for the hit power of the player's shots; everyone else's shots use master power.
-  Death reads it for the counts of a stalker's drops. `get_index` numbers it as the engine and `drop_manager.ltx` do.
+  The state names a stalker's loot counts by it. `get_index` numbers it as the engine does.
 
 ## Sound
 

@@ -6,11 +6,27 @@ Loot of dead stalkers, and the release of their bodies. The rules follow xrf-eng
 
 ## Loot
 
-`DeathLootConfig::read` reads the kept items (`[keep_items]`), the ammo sections (`[ammo_sections]`), the items a held
-weapon allows to drop (`[item_dependence]`), and the item count bounds per difficulty (`item_count_<n>`). Every other
-section of numbers is a community's drops or a level's multipliers. A level without its own section uses `[default]`,
-and an item missing from the level's section counts 0. A tree without the file leaves inventories alone and drops
-nothing.
+`DeathLootConfig::read` reads the kept items (`[keep_items]`), the ammo sections (`[ammo_sections]`) and the items a
+held weapon allows to drop (`[item_dependence]`). It skips the counts (`[item_count_<n>]`), which only
+`import-xray-definitions` reads. Every other section of numbers is a community's drops or a level's multipliers. A level
+without its own section uses `[default]`, and an item missing from the level's section counts 0. A tree without the file
+leaves inventories alone and drops nothing.
+
+How many of an item drop is a definition, `loot_counts`:
+
+```ltx
+[loot_counts.default]
+counts.medkit.min = 1
+counts.ammo_9x18_fmj = { min = 10, max = 30 }
+
+[loot_counts.master]
+counts.medkit = { min = 0, max = 1 }
+```
+
+The one named `default` counts what the others leave out, so a table lists only the items it counts otherwise, and
+`min = 0` alone stops an item from dropping. An item that neither counts never drops. The caller names the table, and
+one that nothing declares counts as the default does. The game takes the one named after its difficulty, and reports a
+tree that names drops without a default table.
 
 Two files hold a `[keep_items]` section, and it means a different thing in each:
 
@@ -31,9 +47,9 @@ markers, `[keep_items]` and `[dont_spawn_loot]`.
    Every kept weapon except grenades wears down to 40–80% condition. `[keep_items]` in the body's custom data keeps the
    whole inventory.
 
-2. **Community drops:** each item whose required weapon the body still holds draws a count between the level's
-   bounds. Ammo makes all its rounds on a single chance; other items roll a chance each. `[dont_spawn_loot]` in the
-   custom data drops nothing.
+2. **Community drops:** each item whose required weapon the body still holds draws a count between the bounds times
+   the level's multiplier. Ammo makes all its rounds on a single chance; other items roll a chance each.
+   `[dont_spawn_loot]` in the custom data drops nothing.
 
 Draws come from a stream the caller passes in, in held-item and key order, so a death's loot is stable for a seed.
 Scripts can change the result through the `death.loot` modifier hook, which receives the plan before it applies.

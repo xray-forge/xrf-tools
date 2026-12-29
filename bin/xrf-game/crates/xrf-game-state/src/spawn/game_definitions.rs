@@ -6,6 +6,7 @@ use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition,
 use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, SectionNames};
 use xrf_game_contract::ItemType;
+use xrf_game_death::{LootCountsDefinition, LootCountsDefinitions};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionNames, DefinitionType};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
 use xrf_game_expression::Condition;
@@ -46,6 +47,7 @@ pub struct GameDefinitions {
   pub items: Arc<ItemDefinitions>,
   pub weapons: Arc<WeaponDefinitions>,
   pub armors: Arc<ArmorDefinitions>,
+  pub loot_counts: Arc<LootCountsDefinitions>,
   pub creatures: GameCreatures,
   pub entities: Arc<GameEntities>,
   pub facts: Arc<FactDefinitions>,
@@ -85,6 +87,7 @@ impl GameDefinitions {
 
     let armors: ArmorDefinitions =
       ArmorDefinitions::read(loader, &entities.list_references(|entity| entity.armor.as_ref()));
+    let loot_counts: LootCountsDefinitions = LootCountsDefinitions::read(loader, items.get_types());
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &AttributeRegistry::default());
     let creatures: GameCreatures = GameCreatures::read(loader, &entities, items.get_types());
     // Read after those, as a fact may name a definition of any of them.
@@ -119,6 +122,7 @@ impl GameDefinitions {
       items: Arc::new(items),
       weapons: Arc::new(weapons),
       armors: Arc::new(armors),
+      loot_counts: Arc::new(loot_counts),
       creatures,
       entities: Arc::new(entities),
       facts: Arc::new(facts),
@@ -251,6 +255,7 @@ impl GameDefinitions {
       .with::<CreatureLocomotionDefinition>()
       .with::<CreatureInventoryDefinition>()
       .with::<LoadoutDefinition>()
+      .with::<LootCountsDefinition>()
       .with::<FactDefinition>()
       .with::<EventDefinition>()
       .with::<StateMachineDefinition>()
