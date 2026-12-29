@@ -3,7 +3,7 @@ use xrf_renderer_core::{FrameGraph, GraphBindings, GraphBuffer, GraphCompileOpti
 use crate::context::gpu_context::GpuContext;
 use crate::feature::weather::water::reflection::water_visibility::WaterVisibility;
 use crate::feature::weather::water::reflection::water_visibility_hold::WaterVisibilityHold;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
 
 fn submit_copy(context: &GpuContext, runtime: &mut GraphRuntime, visibility: &WaterVisibility) {
   let mut graph: FrameGraph<'_> = FrameGraph::new();
@@ -25,7 +25,7 @@ fn submit_copy(context: &GpuContext, runtime: &mut GraphRuntime, visibility: &Wa
 fn read_back(context: &GpuContext, runtime: &mut GraphRuntime, visibility: &mut WaterVisibility) {
   submit_copy(context, runtime, visibility);
   visibility.request();
-  context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+  wait_for_readbacks(context);
   visibility.take_readback();
 }
 

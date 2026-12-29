@@ -1,3 +1,5 @@
+#[cfg(test)]
+use std::cell::RefCell;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
@@ -11,6 +13,12 @@ const RECORDED: u8 = 1;
 const MAPPING: u8 = 2;
 const MAPPED: u8 = 3;
 const FAILED: u8 = 4;
+
+#[cfg(test)]
+thread_local! {
+  /// States of the copies this thread requested.
+  static REQUESTED: RefCell<Vec<Arc<AtomicU8>>> = const { RefCell::new(Vec::new()) };
+}
 
 /// GPU-to-CPU copy buffer read without waiting: it is mapped once a later poll reports its frame done, then read and
 /// freed.
@@ -87,10 +95,24 @@ impl GpuReadback {
       let state: Arc<AtomicU8> = Arc::clone(&self.state);
 
       self.state.store(MAPPING, Ordering::Release);
+
+      #[cfg(test)]
+      REQUESTED.with_borrow_mut(|requested| requested.push(Arc::clone(&self.state)));
+
       self.buffer.slice(..).map_async(wgpu::MapMode::Read, move |result| {
         state.store(if result.is_ok() { MAPPED } else { FAILED }, Ordering::Release);
       });
     }
+  }
+
+  /// Returns whether a copy this thread requested is still pending.
+  #[cfg(test)]
+  pub(crate) fn is_any_pending() -> bool {
+    REQUESTED.with_borrow_mut(|requested| {
+      requested.retain(|state| state.load(Ordering::Acquire) == MAPPING);
+
+      !requested.is_empty()
+    })
   }
 
   /// Reads the copied bytes and frees the buffer, or returns `None` while the copy is pending.

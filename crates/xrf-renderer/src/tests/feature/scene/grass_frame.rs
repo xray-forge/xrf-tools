@@ -37,7 +37,7 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_grass::LevelGrass;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::{create_own_test_context, create_test_context};
+use crate::tests::support::test_context::{create_own_test_context, create_test_context, wait_for_readbacks};
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_time::frame_at;
 use crate::tests::support::test_workers::create_workers;
@@ -314,7 +314,7 @@ impl GrassFrames {
     for frame in 0..MOST_FRAMES {
       self.draw(context, grass, level, frame, true);
       // The cards' capacity follows what they asked for, read back once the frame is done.
-      context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+      wait_for_readbacks(context);
 
       if !grass.is_card_rebuilt() {
         return;

@@ -6,7 +6,7 @@ use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDec
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
 
 fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &mut ExposureFeature, adapted: f32) {
   let state: ExposureState = ExposureState {
@@ -31,7 +31,6 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
     return;
   };
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
-  let wait = || device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
   let engine: RenderViewOptions = RenderViewOptions::default();
   let mut physical: RenderViewOptions = RenderViewOptions::default();
 
@@ -45,7 +44,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
 
   // Read back by the switch to the engine's light.
   copy_out(device, queue, &mut exposure, metered);
-  wait();
+  wait_for_readbacks(&context);
   exposure.prepare(queue, &engine, false, now);
 
   assert_eq!(
@@ -57,7 +56,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
   copy_out(device, queue, &mut exposure, metered);
   exposure.prepare(queue, &engine, false, now);
   exposure.prepare(queue, &physical, false, now);
-  wait();
+  wait_for_readbacks(&context);
 
   let decided: ExposureDecisions = exposure.prepare(queue, &physical, false, now);
 
@@ -66,7 +65,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
 
   // Copied out under linear lighting since.
   copy_out(device, queue, &mut exposure, metered);
-  wait();
+  wait_for_readbacks(&context);
 
   let decided: ExposureDecisions = exposure.prepare(queue, &physical, false, now);
 

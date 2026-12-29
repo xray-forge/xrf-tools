@@ -15,7 +15,7 @@ use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
 use crate::view::scene_view::SceneView;
 use crate::view::view_id::ViewId;
 use crate::viewport::render_viewport::RenderViewport;
@@ -124,10 +124,7 @@ fn draw_frame(job: &mut CaptureJob, context: &GpuContext, is_covered: bool) {
 
   context.queue.submit([encoder.finish()]);
   job.advance(kept);
-  context
-    .device
-    .poll(wgpu::PollType::wait_indefinitely())
-    .expect("the GPU to finish");
+  wait_for_readbacks(context);
   job.poll();
 }
 

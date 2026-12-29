@@ -5,7 +5,7 @@ use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy, RenderRect};
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
 
 const WIDTH: u32 = 3;
 const HEIGHT: u32 = 2;
@@ -82,10 +82,7 @@ fn hands_its_copy_over_unread_for_another_thread_to_convert() {
   };
   let capture: FrameCapture = capture_red(&context);
 
-  context
-    .device
-    .poll(wgpu::PollType::wait_indefinitely())
-    .expect("the GPU to finish");
+  wait_for_readbacks(&context);
 
   let copy: RenderCaptureCopy = capture.take().expect("it is back");
 
@@ -119,10 +116,7 @@ fn a_copy_dropped_unread_leaves_the_device_drawing() {
   for _ in 0..2 {
     let capture: FrameCapture = capture_red(&context);
 
-    context
-      .device
-      .poll(wgpu::PollType::wait_indefinitely())
-      .expect("the GPU to finish");
+    wait_for_readbacks(&context);
     drop(capture.take().expect("it is back"));
   }
 }
@@ -161,10 +155,7 @@ fn reads_a_frame_drawn_apart_as_its_present_wrote_it() {
     .encode(&mut encoder, &picture, wgpu::TextureAspect::All);
   context.queue.submit([encoder.finish()]);
   capture.request();
-  context
-    .device
-    .poll(wgpu::PollType::wait_indefinitely())
-    .expect("the GPU to finish");
+  wait_for_readbacks(&context);
 
   let read: RenderCapture = capture.take().expect("it is back").read().expect("the copy reads");
 

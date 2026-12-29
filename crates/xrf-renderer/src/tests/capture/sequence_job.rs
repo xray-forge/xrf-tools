@@ -9,7 +9,7 @@ use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
 use crate::viewport::render_viewport::RenderViewport;
 
 const SEQUENCE: RenderSequenceCapture = RenderSequenceCapture {
@@ -229,10 +229,7 @@ fn its_viewport_draws_no_picture_while_it_waits_for_frames_back() {
     "its frames on their way back are full"
   );
 
-  context
-    .device
-    .poll(wgpu::PollType::wait_indefinitely())
-    .expect("the GPU to finish");
+  wait_for_readbacks(&context);
   viewport.get_sequence_mut().expect("a frame is left to draw").poll();
 
   assert!(viewport.is_drawing_own_picture());

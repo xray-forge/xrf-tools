@@ -1,9 +1,12 @@
 use std::sync::OnceLock;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::RenderBackend;
 use xrf_testing::GpuRequirement;
 
 use crate::context::gpu_context::GpuContext;
+use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::tests::support::test_libraries::checkout_dxc;
 
 /// Returns the headless context every test of the process shares, on the first backend of the platform that starts, as
@@ -25,6 +28,31 @@ pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
 /// Returns a context as `create_test_context` does, on a device no other test uses.
 pub(crate) fn create_own_test_context(what: &str) -> Option<GpuContext> {
   accept(start(), what)
+}
+
+/// Waits until the GPU is done and every `GpuReadback` this thread requested is back.
+///
+/// A wait for the GPU alone is not enough on the shared device: any thread's poll or submit may take this thread's
+/// callbacks, and run them only after the wait returns.
+#[track_caller]
+pub(crate) fn wait_for_readbacks(context: &GpuContext) {
+  const LIMIT: Duration = Duration::from_secs(10);
+
+  let started: Instant = Instant::now();
+
+  loop {
+    context
+      .device
+      .poll(wgpu::PollType::wait_indefinitely())
+      .expect("the GPU to finish");
+
+    if !GpuReadback::is_any_pending() {
+      return;
+    }
+
+    assert!(started.elapsed() < LIMIT, "a copy is not back after {LIMIT:?}");
+    thread::yield_now();
+  }
 }
 
 /// Starts a context, or returns every backend's reason when none starts.

@@ -7,7 +7,7 @@ use crate::capture::record::record_job::RecordJob;
 use crate::capture::record::record_shot::RecordShot;
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
 
 // Odd width, so the copy's rows are padded.
 const SIZE: (u32, u32) = (17, 8);
@@ -76,10 +76,7 @@ fn submit(job: &mut RecordJob, context: &GpuContext, presented: &Presented, now:
 
 // Waits on the GPU, as if a later frame came, and polls for the copy.
 fn settle(job: &mut RecordJob, context: &GpuContext) {
-  context
-    .device
-    .poll(wgpu::PollType::wait_indefinitely())
-    .expect("the GPU to finish");
+  wait_for_readbacks(context);
   job.poll();
 }
 
