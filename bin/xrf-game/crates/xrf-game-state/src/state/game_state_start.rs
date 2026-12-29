@@ -20,6 +20,7 @@ use xrf_job::parallel::ThreadPool;
 
 use crate::phase::game_channels::GameChannels;
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
+use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_progress::GameProgress;
@@ -87,7 +88,7 @@ impl GameState {
     );
     let GameLevelVisuals { skeletons, shells } = visuals;
     let body_models: BodyModelCache = Self::read_body_models(&start.objects, skeletons, materials, pool);
-    let shells: ShellCache = Self::read_shells(&start.objects, shells, pool);
+    let shells: ShellCache = Self::read_shells(&start.objects, &start.entities, shells, pool);
     let mut state: Self = Self {
       world: GameWorld {
         objects: start.objects,
@@ -122,6 +123,7 @@ impl GameState {
         items: start.items,
         creature_types: start.creatures.types,
         creature_shapes: start.creatures.shapes,
+        entities: start.entities,
         configs: Some(configs),
         weapons,
         ballistics: start.ballistics,
@@ -229,13 +231,18 @@ impl GameState {
 
   /// Creates the shell cache over `visuals`. Visuals of online props are read at once on `pool`, and later ones are
   /// read ahead there.
-  fn read_shells(objects: &ObjectRegistry, visuals: Arc<dyn ShellSource>, pool: &Arc<ThreadPool>) -> ShellCache {
+  fn read_shells(
+    objects: &ObjectRegistry,
+    entities: &GameEntities,
+    visuals: Arc<dyn ShellSource>,
+    pool: &Arc<ThreadPool>,
+  ) -> ShellCache {
     let started: Instant = Instant::now();
     let mut shells: ShellCache = ShellCache::new(visuals).with_pool(Arc::clone(pool));
 
     pool.install(|| {
       xrf_profiler::scope!("load shells");
-      Obstacles::prefetch(objects, &mut shells);
+      Obstacles::prefetch(objects, entities.get_solids(), &mut shells);
     });
 
     log::info!(

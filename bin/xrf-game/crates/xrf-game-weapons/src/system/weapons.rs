@@ -122,7 +122,7 @@ impl<'a> Weapons<'a> {
       });
     }
 
-    Self::choose_sounds(configs, &events[first..], objects, random, time.tick, cues);
+    Self::choose_sounds(configs, &events[first..], player, objects, random, time.tick, cues);
   }
 
   /// Returns the configs with the lifetime of the step, so a caller may hold one while it changes the hand.

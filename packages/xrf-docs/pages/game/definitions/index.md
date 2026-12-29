@@ -24,13 +24,16 @@ burn = 0.1
 - A header is the kind, then the definition's own name: lowercase letters, digits, `_` and `-`. Dots group names, as in
   `[fact.jup_b32.found]`.
 - An item that protects or fires is two definitions of one name: its `item`, and its `armor` or `weapon`.
+- What a level places or play makes, a door, a smart terrain or a squad, is an `entity`. An item or a creature needs one
+  only for what its own definition does not say, such as its story id.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
 - A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
   numbered from 1 with no gap.
 - A record may stand on one line in braces, where a list, a position or a colour needs square brackets. The two lines
   `bullets.plates.1.bones = bip01_spine, bip01_spine1` and `bullets.plates.1.armor = 0.3` mean the same.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
-  `robbed and item_count(actor, medkit) >= 2`. The game's functions are under [Script functions](../script-functions.md).
+  `robbed and item_count(actor, medkit) >= 2`. The game's functions are under
+  [Script functions](../script-functions.md).
 - `;` and `//` start a comment. A text holding either stands in quotes, and so does one starting with `[` or `{`.
 - A header starting with `!` changes a definition that another file declares: `![armor.my_vest]`. Without the mark, a
   second definition of one name is refused. Under it a line sets a field, `!weight` unsets one, and `>` and `<` add to a

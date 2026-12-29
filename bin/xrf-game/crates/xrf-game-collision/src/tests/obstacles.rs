@@ -4,6 +4,7 @@ use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 
 use xray_spawn::ClsId;
+use xrf_collections::HashSet;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual,
@@ -26,6 +27,7 @@ struct Scene {
   obstacles: Obstacles,
   shells: ShellCache,
   creatures: CreatureShapes,
+  solids: HashSet<String>,
   physics: PhysicsWorld,
 }
 
@@ -55,6 +57,7 @@ impl Scene {
       obstacles: Obstacles::default(),
       shells: ShellCache::new(Arc::new(FixtureShells::of_fixture())),
       creatures: CreatureShapes::new(["stalker", "actor"].map(|section| (String::from(section), Arc::clone(&man)))),
+      solids: HashSet::from_iter([String::from("prop")]),
       physics: PhysicsWorld::new().expect("a world"),
     }
   }
@@ -78,8 +81,8 @@ impl Scene {
       .expect("expect the object created")
   }
 
-  fn add(&mut self, class: ClsId, visual: &str, position: Vec3) -> ObjectId {
-    let id: ObjectId = Self::create(&mut self.objects, "prop", class, position);
+  fn add(&mut self, section: &str, visual: &str, position: Vec3) -> ObjectId {
+    let id: ObjectId = Self::create(&mut self.objects, section, ClsId::OPhysS, position);
 
     self
       .objects
@@ -109,6 +112,7 @@ impl Scene {
       player: self.player,
       shells: &mut self.shells,
       creatures: &self.creatures,
+      solids: &self.solids,
       physics: &mut self.physics,
     });
   }
@@ -124,7 +128,7 @@ impl Scene {
 #[test]
 fn stands_a_box_still_in_its_visuals_shell_where_its_record_puts_it() {
   let mut scene: Scene = Scene::new();
-  let id: ObjectId = scene.add(ClsId::SInvBox, FixtureShells::CRATE, Vec3::new(4.0, 0.0, 2.0));
+  let id: ObjectId = scene.add("prop", FixtureShells::CRATE, Vec3::new(4.0, 0.0, 2.0));
 
   scene.sync();
 
@@ -141,8 +145,8 @@ fn stands_a_box_still_in_its_visuals_shell_where_its_record_puts_it() {
 #[test]
 fn turns_a_props_shell_by_the_heading_its_record_holds() {
   let mut scene: Scene = Scene::new();
-  let along_x: ObjectId = scene.add(ClsId::OPhysS, FixtureShells::PLANK, Vec3::new(0.0, 0.0, 0.0));
-  let turned: ObjectId = scene.add(ClsId::OPhysS, FixtureShells::PLANK, Vec3::new(10.0, 0.0, 0.0));
+  let along_x: ObjectId = scene.add("prop", FixtureShells::PLANK, Vec3::new(0.0, 0.0, 0.0));
+  let turned: ObjectId = scene.add("prop", FixtureShells::PLANK, Vec3::new(10.0, 0.0, 0.0));
 
   scene.objects.move_to(
     turned,
@@ -163,7 +167,7 @@ fn turns_a_props_shell_by_the_heading_its_record_holds() {
 #[test]
 fn removes_an_items_obstacle_once_it_is_held_and_stands_it_again_once_dropped() {
   let mut scene: Scene = Scene::new();
-  let item: ObjectId = scene.add(ClsId::SFood, FixtureShells::CRATE, Vec3::ZERO);
+  let item: ObjectId = scene.add("prop", FixtureShells::CRATE, Vec3::ZERO);
 
   scene.objects.set_item(item, ObjectItem { condition: 1.0 });
   scene.sync();
@@ -254,10 +258,10 @@ fn lists_the_bodies_within_reach_of_any_point_by_how_far_each_reaches() {
 }
 
 #[test]
-fn stands_neither_the_player_nor_an_object_of_a_class_without_a_shell_nor_a_visual_that_gives_none() {
+fn stands_neither_the_player_nor_an_object_that_is_not_solid_nor_a_visual_that_gives_none() {
   let mut scene: Scene = Scene::new();
-  let zone: ObjectId = scene.add(ClsId::ZRadio, FixtureShells::CRATE, Vec3::ZERO);
-  let missing: ObjectId = scene.add(ClsId::OPhysS, "physics\\missing", Vec3::ZERO);
+  let zone: ObjectId = scene.add("zone", FixtureShells::CRATE, Vec3::ZERO);
+  let missing: ObjectId = scene.add("prop", "physics\\missing", Vec3::ZERO);
 
   scene.sync();
 

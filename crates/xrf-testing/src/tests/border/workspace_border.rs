@@ -65,7 +65,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-game-collision",
-        uses: &["xray-ogf", "xray-skeleton", "xray-spawn"],
+        uses: &["xray-ogf", "xray-skeleton"],
       },
       BorderException {
         name: "xrf-game-inventory",
@@ -106,14 +106,6 @@ impl CrateBorder {
       BorderException {
         name: "xrf-game-state",
         uses: &["xray-gamemtl", "xray-level", "xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-tools",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-weapons",
-        uses: &["xray-spawn"],
       },
       BorderException {
         name: "xrf-icon-renderer",
@@ -217,6 +209,10 @@ impl CrateBorder {
         uses: &["xray-spawn"],
       },
       BorderException {
+        name: "xrf-game-collision",
+        uses: &["xray-spawn"],
+      },
+      BorderException {
         name: "xrf-game-death",
         uses: &["xray-spawn"],
       },
@@ -241,7 +237,15 @@ impl CrateBorder {
         uses: &["xray-ogf", "xray-skeleton"],
       },
       BorderException {
+        name: "xrf-game-tools",
+        uses: &["xray-spawn"],
+      },
+      BorderException {
         name: "xrf-game-volumes",
+        uses: &["xray-spawn"],
+      },
+      BorderException {
+        name: "xrf-game-weapons",
         uses: &["xray-spawn"],
       },
       BorderException {

@@ -1,4 +1,7 @@
-use xray_spawn::{AlifeObject, AlifeObjectAbstract, SpawnId, SpawnPacketHeader, SpawnPlacedObject, SpawnPlacedObjects};
+use xray_spawn::{
+  AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, SpawnId, SpawnPacketHeader, SpawnPlacedObject,
+  SpawnPlacedObjects,
+};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
@@ -15,6 +18,12 @@ pub(crate) struct PlacementImport;
 impl PlacementImport {
   /// Most skipped objects to log one by one.
   const LOGGED_SKIPS: usize = 5;
+
+  /// Bit of `flSwitchOnline`, which lets an object go online.
+  const ONLINE_FLAG: u32 = 1 << 1;
+
+  /// Bit of `flSwitchOffline`, which lets an object go offline.
+  const OFFLINE_FLAG: u32 = 1 << 2;
 
   /// Creates the placements of the objects in `placed` over `graph`, in the file's order, and their parts. Objects that
   /// did not read are logged and left out.
@@ -103,10 +112,25 @@ impl PlacementImport {
       game_vertex: placed
         .and_then(AlifeObjectAbstract::get_game_vertex_id)
         .map(|id| GraphVertexId::of_index(id.0)),
-      switching: placed.map_or(ObjectSwitching::Never, |placed| {
-        ObjectSwitching::of_class(object.inherited.get_class(), placed.flags)
+      switching: placed.map_or(Some(ObjectSwitching::Never), |placed| {
+        Self::read_switching(&object.inherited, placed.flags)
       }),
       custom_data: placed.map(|placed| placed.custom_data.clone()),
+    }
+  }
+
+  /// Returns the switching that the `flags` of an object hold it to; `None` for one that may go online and offline, so
+  /// its entity decides. A smart cover goes online and never offline whatever its flags (`CSE_SmartCover`), so its
+  /// entity decides too.
+  const fn read_switching(inherited: &AlifeObjectInherited, flags: u32) -> Option<ObjectSwitching> {
+    if matches!(inherited, AlifeObjectInherited::SeSmartCover(_)) {
+      None
+    } else if flags & Self::ONLINE_FLAG == 0 {
+      Some(ObjectSwitching::AlwaysOffline)
+    } else if flags & Self::OFFLINE_FLAG == 0 {
+      Some(ObjectSwitching::AlwaysOnline)
+    } else {
+      None
     }
   }
 

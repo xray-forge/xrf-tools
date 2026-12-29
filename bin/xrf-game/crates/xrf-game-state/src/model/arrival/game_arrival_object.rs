@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_contract::CreatureType;
 use xrf_game_objects::ObjectId;
 
@@ -12,7 +11,6 @@ pub struct GameArrivalObject {
   pub visual: Arc<str>,
   /// Type of a creature; `None` for other objects.
   pub creature_type: Option<CreatureType>,
-  pub class: ClsId,
   /// Whether the object plays motions once online, so its skin is animated.
   pub is_animated: bool,
 }

@@ -1,4 +1,4 @@
-use xray_spawn::{AlifeClass, ClsId};
+use xray_spawn::ClsId;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_serialization::StateKeyChanges;
 use xrf_math::glam::Vec3;
@@ -800,7 +800,7 @@ fn creates_an_object_in_play_named_by_its_slot_of_no_placement_where_it_is_put()
       game_vertex: Some(GraphVertexId::of_index(4)),
       placement: None,
       story_id: None,
-      switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(&ClsId::WpAk74), ObjectSwitching::CREATED_FLAGS),
+      switching: ObjectSwitching::ByDistance,
     })
   );
   assert_eq!(registry.get_place(created), Some(place));

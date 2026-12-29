@@ -10,6 +10,8 @@ use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
 use crate::fixtures::text_config_source::TextConfigSource;
+use crate::spawn::entity::entity_definition::EntityDefinition;
+use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
@@ -230,7 +232,7 @@ fn the_same_seed_body_and_tick_wear_the_rifle_the_same() {
 }
 
 #[test]
-fn custom_data_its_section_names_keeps_a_body_as_it_was_and_drops_nothing() {
+fn custom_data_its_entity_names_keeps_a_body_as_it_was_and_drops_nothing() {
   let mut scene: Body = Body::new();
   let before: BodyHeld = scene.held();
   let condition: Option<f32> = scene
@@ -240,12 +242,19 @@ fn custom_data_its_section_names_keeps_a_body_as_it_was_and_drops_nothing() {
     .get_items()
     .get(scene.rifle)
     .map(|item| item.condition);
-  let configs: TextConfigSource = TextConfigSource::new(
-    "[stalker]\ncustom_data = misc\\keep.ltx\n",
-    &[("misc\\keep.ltx", "[keep_items]\n[dont_spawn_loot]\n")],
-  );
+  let configs: TextConfigSource = TextConfigSource::new("", &[("misc\\keep.ltx", "[keep_items]\n[dont_spawn_loot]\n")]);
+  let entities: GameEntities = GameEntities::new([(
+    String::from("stalker"),
+    EntityDefinition {
+      custom_data: Some(String::from("misc\\keep.ltx")),
+      ..EntityDefinition::default()
+    },
+  )]);
 
-  scene.game.caches.set_custom_data(GameCustomData::new([], &configs));
+  scene
+    .game
+    .caches
+    .set_custom_data(GameCustomData::new([], &Arc::new(entities), &configs));
   scene.game.leave_body_loot(scene.body, 7);
 
   assert_eq!(scene.held(), before);

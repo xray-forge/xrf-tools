@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_contract::{SoundCue, SoundKind};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::RandomStreams;
@@ -15,10 +14,11 @@ impl Weapons<'_> {
   pub const SOUND_HEIGHT: f32 = 1.5;
 
   /// Picks the sounds of `events`, one of each layer, from the position of the weapon's holder. The weapon and `tick`
-  /// address each draw.
+  /// address each draw. The weapons of `player` use the player's own sounds.
   pub(crate) fn choose_sounds(
     configs: &WeaponConfigs,
     events: &[WeaponEvent],
+    player: ObjectId,
     objects: &ObjectRegistry,
     random: &mut RandomStreams,
     tick: u64,
@@ -28,10 +28,12 @@ impl Weapons<'_> {
       let Some(config) = configs.get(&event.section) else {
         continue;
       };
-      let is_player: bool = Self::is_actor(objects, event.owner);
       let position: Vec3 = Self::get_holder_position(objects, event.owner) + Vec3::Y * Self::SOUND_HEIGHT;
 
-      for layer in config.sounds.find_played(event.kind, config.kind, is_player) {
+      for layer in config
+        .sounds
+        .find_played(event.kind, config.kind, event.owner == player)
+      {
         let index: usize = Self::draw_below(random.next(Self::SOUND_DOMAIN, event.weapon, tick), layer.files.len());
 
         if let Some(file) = layer.files.get(index) {
@@ -45,14 +47,6 @@ impl Weapons<'_> {
         }
       }
     }
-  }
-
-  /// Returns whether `holder` is the actor, whose weapons use the player's own sounds.
-  fn is_actor(objects: &ObjectRegistry, holder: ObjectId) -> bool {
-    objects
-      .get_records()
-      .get(holder)
-      .is_some_and(|record| record.class == ClsId::SActor)
   }
 
   /// Returns the sound kind of an event. Every action but a shot counts as handling the weapon.

@@ -1,5 +1,4 @@
 use serde::Serialize;
-use xray_spawn::ClsId;
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
@@ -60,13 +59,13 @@ impl LevelSpawnRelease {
     released
   }
 
-  /// Returns why a new game releases the object `name` of `class`, by its name in `released`. An inventory box is only
-  /// ever removed, never replaced.
-  pub fn find(released: &HashMap<String, Self>, name: &str, class: &ClsId) -> Option<Self> {
+  /// Returns why a new game releases the object `name`, by its name in `released`. An inventory box is only ever
+  /// removed, never replaced.
+  pub fn find(released: &HashMap<String, Self>, name: &str, is_inventory_box: bool) -> Option<Self> {
     released
       .get(name)
       .copied()
-      .filter(|release| *release != Self::ReplaceItems || *class != ClsId::SInvBox)
+      .filter(|release| *release != Self::ReplaceItems || !is_inventory_box)
   }
 
   /// Lists the keys of `section` in `ltx`; empty when the section is missing.

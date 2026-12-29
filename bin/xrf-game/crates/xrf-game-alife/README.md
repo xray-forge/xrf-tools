@@ -6,14 +6,14 @@ rules of X-Ray's A-Life that affect play, but not its stalls and faults.
 `Alife::step` keeps no state. Its `AlifeContext` provides:
 
 - `AlifeSettings`: the `[alife]` settings, read once at game start and never written.
-- `AlifeState`: the time to the next update, the schedule's position and the last update's reports. The game world
-  owns and saves it.
+- `AlifeState`: the time to the next update, the schedule's position and the last update's reports. The game world owns
+  and saves it.
 - The object registry, the A-Life hooks, the current graph level, the actor's position and the event destination.
 
 ## Settings
 
-`AlifeSettings::read` reads `[alife]` from `configs/alife.ltx`. X-Ray requires every key, so a missing or invalid key
-is logged as an issue and takes Call of Pripyat's value:
+`AlifeSettings::read` reads `[alife]` from `configs/alife.ltx`. X-Ray requires every key, so a missing or invalid key is
+logged as an issue and takes Call of Pripyat's value:
 
 | Key                            | Meaning                                                                            |
 | ------------------------------ | ---------------------------------------------------------------------------------- |
@@ -22,14 +22,21 @@ is logged as an issue and takes Call of Pripyat's value:
 | `schedule_min`, `schedule_max` | The update interval, spaced as X-Ray's scheduler does (265 ms in Call of Pripyat). |
 | `process_time`                 | Not read. X-Ray compares microseconds with seconds, so it never limits anything.   |
 
+## What an entity decides
+
+`AlifePart` is the `alife` part of an `entity` definition: when the entity is online (`AlifeSwitching`) and the rule
+that updates it offline (`AlifeScheduleRule`). `AlifePart::fill` gives both to an object that is placed or made in play,
+and a placement may choose another switching.
+
 ## Switching
 
 Once per update, `AlifeSwitch::sweep` checks every object on the current level that nothing holds, in id order:
 
 - An offline object within the online distance goes online; an online object beyond the offline distance goes offline.
   Between the two nothing changes, so objects at the edge do not flicker.
-- Some objects only ever go online, wherever they are: zones, smart terrains, level changers, breakables, climbables,
-  smart covers, dead creatures and empty ammo boxes. Others only go offline, and some never switch.
+- Some objects only ever go online, wherever they are: dead creatures, empty ammo boxes and those of an entity whose
+  `alife.switching` is `always_online`, which the X-Ray import sets for zones, smart terrains, level changers,
+  breakables, climbables and smart covers. Others only go offline, and some never switch.
 - Held objects follow their holder.
 - A squad switches by its nearest member: online when any member is within the online distance, offline when all are
   beyond the offline distance. Its members switch with it and are never checked alone. Empty squads stay as they are.
@@ -48,11 +55,11 @@ Not implemented yet: objects on other levels going offline on a level change.
 Each update, `AlifeSchedule::update` updates a fixed number of offline objects across all levels: `objects_per_update`,
 10 where the tree sets none, as in Call of Pripyat.
 
-- Stalkers, monsters, smart terrains and squads can be scheduled.
-- An object needs an update while it is offline and not a squad member: a creature when alive and under A-Life
-  control, a smart terrain when under A-Life control, a squad always.
-- The walk continues in id order from where the last one stopped, wraps at most once, and never takes an object twice
-  in one update.
+- An object whose entity has an `alife.schedule` can be scheduled: stalkers, monsters, smart terrains and squads.
+- An object needs an update while it is offline and not a squad member: a creature when alive and under A-Life control,
+  a smart terrain when under A-Life control, a squad always.
+- The walk continues in id order from where the last one stopped, wraps at most once, and never takes an object twice in
+  one update.
 
 With many objects, each waits its turn, as in X-Ray. The walk runs on the loop thread without a wall-time budget.
 

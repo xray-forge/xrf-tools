@@ -2,6 +2,7 @@ use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_ltx::Ltx;
 
+use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 fn import(system: &str) -> XrayDefinitionImport {
@@ -13,10 +14,16 @@ fn import(system: &str) -> XrayDefinitionImport {
 }
 
 fn text(import: &XrayDefinitionImport) -> String {
-  assert_eq!(import.files.len(), 1);
-  assert_eq!(import.files[0].path, "items/consumables.ltx");
+  let items: Vec<&DefinitionImportFile> = import
+    .files
+    .iter()
+    .filter(|file| !file.path.starts_with("entities/"))
+    .collect();
 
-  import.files[0].text.replace("\r\n", "\n")
+  assert_eq!(items.len(), 1);
+  assert_eq!(items[0].path, "items/consumables.ltx");
+
+  items[0].text.replace("\r\n", "\n")
 }
 
 #[test]
@@ -225,9 +232,16 @@ changes.1 = { attribute = health, amount = 0.5 }
 }
 
 #[test]
-fn gives_no_file_of_configs_with_no_item() {
+fn gives_no_file_of_items_of_configs_with_no_item() {
+  let import: XrayDefinitionImport = import("[esc_lamp]\nclass = O_PHYS_S\n");
+
   assert_eq!(
-    import("[esc_lamp]\nclass = O_PHYS_S\n"),
-    XrayDefinitionImport::default()
+    import
+      .files
+      .iter()
+      .map(|file| file.path.as_str())
+      .collect::<Vec<&str>>(),
+    ["entities/props.ltx"]
   );
+  assert!(import.notes.is_empty());
 }

@@ -63,7 +63,7 @@ pub(crate) fn placement(name: &str) -> Placement {
     position: Vec3::new(1.0, 2.0, 3.0),
     direction: Vec3::ZERO,
     game_vertex: Some(GraphVertexId::of_index(0)),
-    switching: ObjectSwitching::AlwaysOnline,
+    switching: Some(ObjectSwitching::AlwaysOnline),
     custom_data: None,
   }
 }

@@ -24,4 +24,3 @@ pub use crate::render::{
 };
 pub use crate::report::LevelPresentationReport;
 pub use crate::sound::{LevelSoundReport, SequenceSoundFrame, SequenceSoundTee};
-pub use crate::spawn::LevelSpawnCategory;

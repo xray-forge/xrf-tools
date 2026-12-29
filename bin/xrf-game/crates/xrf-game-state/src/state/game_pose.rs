@@ -1,7 +1,6 @@
 use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_animation::CreatureMotion;
 use xrf_game_contract::CreatureType;
 use xrf_game_loop::LoopBlend;
@@ -31,8 +30,6 @@ pub struct GamePose {
   pub visual: Option<Arc<str>>,
   /// Type of a creature, which selects the body it animates; `None` for other objects.
   pub creature_type: Option<CreatureType>,
-  /// Class of the record, which selects how presentation places an object that is no creature.
-  pub class: ClsId,
 }
 
 impl GamePose {

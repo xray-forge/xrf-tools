@@ -12130,6 +12130,171 @@
       ]
     },
     {
+      "name": "entity",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Entity definition: the parts of an object that the world places or play makes. An item or a creature needs one only for what its own definition does not say.",
+          "fields": [
+            {
+              "name": "is_solid",
+              "about": "Whether the shell of its model stands in the way of others, as an item's always does.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "is_smart_terrain",
+              "about": "Whether it is a smart terrain, which the custom data of its placement configures.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "alife",
+              "about": "When A-Life has it online, and what updates it offline.",
+              "shape": "part",
+              "part": "alife",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "custom_data",
+              "about": "Config file of its custom data, under `configs`. A placement with a text of its own uses that instead.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "story_id",
+              "about": "Name that scripts know its object by, unless its custom data gives one. Only one object has it at a time.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "alife"
+          ],
+          "container": "single",
+          "about": "How A-Life treats an entity: when it is online, and what updates it while it is not.",
+          "fields": [
+            {
+              "name": "switching",
+              "about": "When the entity is online. A placement may choose otherwise.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "by_distance",
+                    "always_online",
+                    "always_offline",
+                    "group"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "by_distance",
+                    "about": "Online near the player, offline far away."
+                  },
+                  {
+                    "name": "always_online",
+                    "about": "Online however far the player is."
+                  },
+                  {
+                    "name": "always_offline",
+                    "about": "Never online."
+                  },
+                  {
+                    "name": "group",
+                    "about": "Online with its members, as a squad."
+                  }
+                ]
+              },
+              "default": "by_distance",
+              "required": false
+            },
+            {
+              "name": "schedule",
+              "about": "Rule that updates the entity offline. Without it, nothing does.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "creature",
+                    "smart_terrain",
+                    "group"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "creature",
+                    "about": "Updated while alive, as a stalker or a monster."
+                  },
+                  {
+                    "name": "smart_terrain",
+                    "about": "Always updated, as a smart terrain."
+                  },
+                  {
+                    "name": "group",
+                    "about": "Updated in place of its members, as a squad."
+                  }
+                ]
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "event",
       "parts": [
         {

@@ -1,11 +1,9 @@
-use xray_spawn::{AlifeClass, ClsId};
-use xrf_collections::BTreeMap;
+use xray_spawn::ClsId;
+use xrf_collections::{BTreeMap, HashSet};
 use xrf_game_expression::{ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
 use xrf_game_graph::{GamePatrols, LevelId, WorldGraph};
-use xrf_game_objects::{
-  ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, TeleportCause,
-};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -28,6 +26,8 @@ pub struct SimulationStart<'a> {
   /// Values of the facts that the conditions of `config` read.
   pub facts: FactValues<'a>,
   pub characters: &'a SimulationCharacters<'a>,
+  /// Sections of the smart terrains.
+  pub smart_terrains: &'a HashSet<String>,
   pub seed: u64,
 }
 
@@ -51,7 +51,7 @@ impl SimulationStart<'_> {
     let smarts: BTreeMap<String, ObjectId> = objects
       .get_records()
       .iter()
-      .filter(|(_, record)| AlifeClass::from_cls_id(&record.class) == AlifeClass::SeSmartTerrain)
+      .filter(|(_, record)| self.smart_terrains.contains(&record.section))
       .map(|(id, record)| (record.name.clone(), id))
       .collect();
     let mut report: SimulationStartReport = SimulationStartReport::default();
@@ -167,7 +167,7 @@ impl SimulationStart<'_> {
     Ok(())
   }
 
-  /// Creates an object of `section` and `class` at `place`, scheduled by its class as X-Ray does.
+  /// Creates an object of `section` and `class` at `place`.
   fn create_object(
     &self,
     objects: &mut ObjectRegistry,
@@ -175,20 +175,7 @@ impl SimulationStart<'_> {
     class: &ClsId,
     place: SimulationPlace,
   ) -> Option<ObjectId> {
-    let id: ObjectId = objects.create_in_play(section, class, self.place_of(place, Vec3::ZERO))?;
-
-    if let Some(kind) = ObjectScheduleKind::of_class(AlifeClass::from_cls_id(class)) {
-      objects.set_schedule(
-        id,
-        ObjectSchedule {
-          kind,
-          direct_control: true,
-          updated: None,
-        },
-      );
-    }
-
-    Some(id)
+    objects.create_in_play(section, class, self.place_of(place, Vec3::ZERO))
   }
 
   /// Chooses the spawn point of squad `id` (`create_npc`'s `spawn_point`).

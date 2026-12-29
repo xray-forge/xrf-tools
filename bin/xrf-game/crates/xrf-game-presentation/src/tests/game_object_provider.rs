@@ -46,7 +46,6 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     bones: None,
     visual: (index != 2).then(|| Arc::from("crate")),
     creature_type: None,
-    class: ClsId::OPhysS,
   }
 }
 
@@ -54,7 +53,6 @@ fn dog(index: u32, x: f32) -> GamePose {
   GamePose {
     visual: Some(Arc::from("dog")),
     creature_type: Some(CreatureType::Monster),
-    class: ClsId::SmDogS,
     ..pose(index, x, None)
   }
 }
@@ -208,7 +206,6 @@ fn draws_a_creature_created_in_play_in_the_visual_its_pose_wears() {
   let created: GamePose = GamePose {
     visual: Some(Arc::from("monsters\\dog\\dog_weak")),
     creature_type: Some(CreatureType::Monster),
-    class: ClsId::SmDogS,
     ..pose(5, 2.0, None)
   };
 
@@ -225,12 +222,11 @@ fn draws_a_creature_created_in_play_in_the_visual_its_pose_wears() {
 }
 
 #[test]
-fn draws_an_item_made_in_play_static_where_it_lies_in_its_classs_group() {
+fn draws_an_item_made_in_play_static_where_it_lies_in_the_games_group() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let dropped: GamePose = GamePose {
     visual: Some(Arc::from("dynamics\\weapons\\wpn_ak74\\wpn_ak74")),
-    class: ClsId::WpAk74,
     ..pose(5, 2.0, None)
   };
 
@@ -245,7 +241,7 @@ fn draws_an_item_made_in_play_static_where_it_lies_in_its_classs_group() {
   assert_eq!(lying.objects[0].mobility, WorldObjectMobility::Static);
   assert_eq!(
     lying.objects[0].group.map(|group| group.category),
-    Some(RenderSpawnCategory::Weapons)
+    Some(RenderSpawnCategory::Props)
   );
   assert_eq!(lying.objects[0].transform.w_axis.truncate(), Vec3::new(2.0, 0.0, 0.0));
 
@@ -387,7 +383,6 @@ fn frames_every_online_object_in_the_visual_it_wears_spawn_placed_or_made_in_pla
     framed(made).visual.as_deref(),
     Some("dynamics\\weapons\\wpn_ak74\\wpn_ak74")
   );
-  assert_eq!(framed(made).class, ClsId::WpAk74);
   assert_eq!(framed(placed).visual, framed(made).visual);
 }
 

@@ -13,6 +13,7 @@ mod game_custom_data;
 mod game_damage_model;
 mod game_death_loot;
 mod game_definitions;
+mod game_entities;
 mod game_expressions;
 mod game_facts;
 mod game_item_and_volume_logic;

@@ -51,7 +51,7 @@ impl ObjectRecord {
       game_vertex: placement.game_vertex,
       placement: Some(placement.key.clone()),
       story_id: placement.story_id.clone(),
-      switching: placement.switching,
+      switching: placement.switching.unwrap_or_default(),
     }
   }
 }

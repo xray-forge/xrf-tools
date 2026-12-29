@@ -23,7 +23,7 @@ fn create_placement(name: &str, level: Option<LevelId>) -> Placement {
     position: Vec3::new(100.0, 0.0, 0.0),
     direction: Vec3::ZERO,
     game_vertex: None,
-    switching: ObjectSwitching::AlwaysOnline,
+    switching: Some(ObjectSwitching::AlwaysOnline),
     custom_data: None,
   }
 }

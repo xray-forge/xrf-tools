@@ -9,13 +9,15 @@ the saved one did, although saves hold no physics bodies.
 | Object                                                             | Obstacle                                                   |
 | ------------------------------------------------------------------ | ---------------------------------------------------------- |
 | Living creature                                                    | A kinematic capsule where its record stands.               |
-| Item, inventory box, or physics-shell object that nothing holds    | A static body in its visual's shell, turned by its angles. |
+| Item or solid object that nothing holds                            | A static body in its visual's shell, turned by its angles. |
 | The player, the dead, those off their feet, and held items         | Nothing.                                                   |
 | Zones and restrictors                                              | Nothing.                                                   |
 | An object whose visual gives no shell, or an item made during play | Nothing.                                                   |
 
-Physics-shell objects are the classes that hold one in X-Ray: physics, breakable and skeleton objects, lamps, cars,
-helicopters, mounted guns and search lights. Inventory boxes are obstacles too, although X-Ray gives them no shell.
+A solid object is one whose section is in `ObstaclesContext::solids`, which the caller fills from the `is_solid` of the
+entity definitions. The X-Ray import sets it for the classes that hold a physics shell there: physics, breakable and
+skeleton objects, lamps, cars, helicopters, mounted guns and search lights. Inventory boxes get it too, although X-Ray
+gives them no shell.
 
 ## Usage
 

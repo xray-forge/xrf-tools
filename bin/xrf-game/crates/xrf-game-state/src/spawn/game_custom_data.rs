@@ -4,11 +4,12 @@ use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigSource};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, Placements, StoryId};
 
+use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::placed_custom_data::PlacedCustomData;
 use crate::spawn::story_object::StoryObject;
 
 /// Custom data of every object, as `CSE_ALifeObject::spawn_ini` finds it: the placed object's own text, else the file
-/// its section names under `custom_data`.
+/// its entity names.
 ///
 /// Files are read at the start, so rules touch no file in play. A placed object's text is parsed on first use and then
 /// shared; since it depends only on the placement, the time of parsing does not matter.
@@ -18,76 +19,59 @@ pub(crate) struct GameCustomData {
   placed: HashMap<PlacementKey, PlacedCustomData>,
   /// Texts parsed so far: the config, or the parse error.
   parsed: HashMap<PlacementKey, Result<Arc<ConfigFile>, Arc<str>>>,
-  /// Custom data file path by section.
-  sections: HashMap<String, String>,
-  /// Story id by the section that gives one.
-  story_ids: HashMap<String, StoryId>,
+  /// Entities, which name the files and give story ids.
+  entities: Arc<GameEntities>,
   /// Files by path, each read once: the config, or the read error.
   files: HashMap<String, Result<Arc<ConfigFile>, String>>,
 }
 
 impl GameCustomData {
-  /// Section key naming the custom data file of objects created from the section.
-  const SECTION_KEY: &'static str = "custom_data";
-
-  /// Keeps the custom data of the objects of `placements`, and reads the section files as [`Self::new`] does.
-  pub(crate) fn of_placements(placements: &Placements, configs: &dyn ConfigSource) -> Self {
+  /// Keeps the custom data of the objects of `placements`, and reads the files of `entities` as [`Self::new`] does.
+  pub(crate) fn of_placements(
+    placements: &Placements,
+    entities: &Arc<GameEntities>,
+    configs: &dyn ConfigSource,
+  ) -> Self {
     let placed = placements
       .iter()
       .filter_map(|placement| Some((placement.key.clone(), PlacedCustomData::of_placement(placement)?)));
 
-    Self::new(placed, configs)
+    Self::new(placed, entities, configs)
   }
 
-  /// Keeps the texts of `placed` objects, unparsed, and reads each file named by a section of `system.ltx` once.
+  /// Keeps the texts of `placed` objects, unparsed, and reads each file that one of `entities` names once.
   ///
   /// A file that does not read is logged at debug level and kept as its error for the rule that needs it, because a
-  /// tree may name files for sections no object uses.
+  /// tree may name files for entities no object is of.
   pub(crate) fn new(
     placed: impl IntoIterator<Item = (PlacementKey, PlacedCustomData)>,
+    entities: &Arc<GameEntities>,
     configs: &dyn ConfigSource,
   ) -> Self {
-    let system: &ConfigFile = configs.get_system();
-    let mut sections: HashMap<String, String> = HashMap::default();
-    let mut story_ids: HashMap<String, StoryId> = HashMap::default();
     let mut files: HashMap<String, Result<Arc<ConfigFile>, String>> = HashMap::default();
 
-    for name in system.get_section_names() {
-      let Some(section) = system.get_ltx().section(name) else {
-        continue;
-      };
-
-      if let Some(story_id) = section.get(StoryObject::KEY).and_then(StoryObject::create_story_id) {
-        story_ids.insert(String::from(name), story_id);
-      }
-
-      let Some(path) = section
-        .get(Self::SECTION_KEY)
-        .map(str::trim)
-        .filter(|path| !path.is_empty())
-      else {
-        continue;
-      };
-      files.entry(String::from(path)).or_insert_with(|| {
+    for (section, path) in entities
+      .iter()
+      .filter_map(|(section, entity)| Some((section, entity.custom_data.as_ref()?)))
+    {
+      files.entry(path.clone()).or_insert_with(|| {
         configs.read_file(path).map(Arc::new).map_err(|error| {
-          log::debug!("Custom data file '{path}' of section '{name}' does not read: {error}");
+          log::debug!("Custom data file '{path}' of entity '{section}' does not read: {error}");
 
           error.to_string()
         })
       });
-      sections.insert(String::from(name), String::from(path));
     }
 
     Self {
       placed: placed.into_iter().collect(),
       parsed: HashMap::default(),
-      sections,
-      story_ids,
+      entities: Arc::clone(entities),
       files,
     }
   }
 
-  /// Returns the custom data of `record`: its own text, parsed on first use, else its section's file. `None` when it
+  /// Returns the custom data of `record`: its own text, parsed on first use, else its entity's file. `None` when it
   /// has none or the text does not parse.
   pub(crate) fn get(&mut self, record: &ObjectRecord) -> Option<Arc<ConfigFile>> {
     match record.placement.as_ref().and_then(|key| self.get_placed(key)) {
@@ -114,12 +98,12 @@ impl GameCustomData {
     Some(parsed.clone())
   }
 
-  /// Returns the path of the custom data file `section` names, if any.
+  /// Returns the path of the custom data file that the entity of `section` names, if any.
   pub(crate) fn find_section_path(&self, section: &str) -> Option<&str> {
-    self.sections.get(section).map(String::as_str)
+    self.entities.get(section)?.custom_data.as_deref()
   }
 
-  /// Returns the file at `path`, or its read error; `None` for a path no section names.
+  /// Returns the file at `path`, or its read error; `None` for a path no entity names.
   pub(crate) fn find_file(&self, path: &str) -> Option<Result<&Arc<ConfigFile>, &str>> {
     self.files.get(path).map(|read| read.as_ref().map_err(String::as_str))
   }
@@ -129,7 +113,7 @@ impl GameCustomData {
     self.find_file(self.find_section_path(section)?)?.ok()
   }
 
-  /// Names those of `ids` in `objects` that have no story id by what their configs give, and returns how many got one.
+  /// Names those of `ids` in `objects` that have no story id by what their entities give, and returns how many got one.
   ///
   /// An object whose story id another has is logged and left without one.
   pub(crate) fn give_story_ids(&self, objects: &mut ObjectRegistry, ids: &[ObjectId]) -> usize {
@@ -158,8 +142,8 @@ impl GameCustomData {
     given
   }
 
-  /// Returns the story id that the configs give the object of `record`: the custom data file of its section, else the
-  /// section itself (`registerObjectStoryLinks`).
+  /// Returns the story id that its entity gives the object of `record`: the one in the custom data file, else its own
+  /// (`registerObjectStoryLinks`).
   ///
   /// A placed object's own text replaces the file, even without a name in it, and that name is in the placement.
   fn find_story_id(&self, record: &ObjectRecord) -> Option<StoryId> {
@@ -172,10 +156,10 @@ impl GameCustomData {
       .flatten()
       .and_then(|file| StoryObject::read_story_id(file));
 
-    of_file.or_else(|| self.story_ids.get(&record.section).cloned())
+    of_file.or_else(|| StoryObject::create_story_id(self.entities.get(&record.section)?.story_id.as_deref()?))
   }
 
-  /// Drops the parsed texts, keeping the texts themselves and the section files.
+  /// Drops the parsed texts, keeping the texts themselves and the files.
   pub(crate) fn clear(&mut self) {
     self.parsed.clear();
   }

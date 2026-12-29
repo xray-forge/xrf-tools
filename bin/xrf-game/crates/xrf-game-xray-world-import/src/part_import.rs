@@ -1,8 +1,6 @@
 use xray_spawn::{AlifeObject, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectTraderAbstract, Shape};
 use xrf_game_movement::LadderPart;
-use xrf_game_objects::{
-  ObjectBox, ObjectCreature, ObjectSchedule, ObjectScheduleKind, ObjectTrader, ObjectVisual, PlacementKey,
-};
+use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectTrader, ObjectVisual, PlacementKey};
 use xrf_game_state::PlacementParts;
 use xrf_math::glam::Vec3;
 
@@ -16,7 +14,8 @@ impl PartImport {
   /// Trader flag of infinite ammo (`eTraderFlagInfiniteAmmo`).
   const INFINITE_AMMO_FLAG: u32 = 1;
 
-  /// Adds the parts of `object`, placed under `key`, to `parts`. A ladder without a box is logged and gets none.
+  /// Adds the parts of `object`, placed under `key`, to `parts`. A ladder without a box is logged and gets none, and a
+  /// lamp that stands only in X-Ray's oldest renderer gets no model.
   pub(crate) fn add_parts(parts: &mut PlacementParts, key: &PlacementKey, object: &AlifeObject) {
     let inherited: &AlifeObjectInherited = &object.inherited;
 
@@ -24,7 +23,10 @@ impl PartImport {
       parts.volumes.insert(key.clone(), volume);
     }
 
-    if let Some(visual) = inherited.get_visual().and_then(ObjectVisual::of_name) {
+    let is_drawn: bool =
+      !matches!(inherited, AlifeObjectInherited::CseAlifeObjectHangingLamp(lamp) if !lamp.is_spawned_on_r2());
+
+    if is_drawn && let Some(visual) = inherited.get_visual().and_then(ObjectVisual::of_name) {
       parts.visuals.insert(key.clone(), visual);
     }
 
@@ -45,10 +47,6 @@ impl PartImport {
       parts.traders.insert(key.clone(), Self::read_trader(trader));
     }
 
-    if let Some(schedule) = Self::read_schedule(inherited) {
-      parts.schedules.insert(key.clone(), schedule);
-    }
-
     match inherited {
       AlifeObjectInherited::CseAlifeInventoryBox(inventory_box) => {
         parts.boxes.insert(
@@ -65,12 +63,6 @@ impl PartImport {
         }
         None => log::warn!("Ladder '{}' left out: its climbable has no box", object.header.name),
       },
-      AlifeObjectInherited::SeSmartTerrain(_) => {
-        parts.smart_terrains.insert(key.clone());
-      }
-      AlifeObjectInherited::CseAlifeObjectHangingLamp(lamp) if lamp.is_spawned_on_r2() => {
-        parts.lamps.insert(key.clone());
-      }
       _ => {}
     }
   }
@@ -85,14 +77,6 @@ impl PartImport {
       reputation: read_value(trader.reputation),
       is_infinite_ammo: trader.trader_flags & Self::INFINITE_AMMO_FLAG != 0,
     }
-  }
-
-  fn read_schedule(inherited: &AlifeObjectInherited) -> Option<ObjectSchedule> {
-    Some(ObjectSchedule {
-      kind: ObjectScheduleKind::of_class(inherited.get_class())?,
-      direct_control: inherited.get_abstract()?.direct_control != 0,
-      updated: None,
-    })
   }
 
   /// Returns the ladder in the first shape of `climable`; `None` when that is no box.

@@ -575,7 +575,8 @@ impl LoopState for GameState {
         },
       // Game-wide, not keyed by objects.
       rules: _,
-      // Read from the tree, not keyed by objects; the inventory below places items by its configs.
+      // Read from the tree, not keyed by objects; its entities complete the objects created, and the inventory below
+      // places items by its configs.
       static_data,
       // Read from the tree by visual, section or placement key, not keyed by objects. Its custom data names the objects
       // created.
@@ -608,6 +609,7 @@ impl LoopState for GameState {
       pool: _,
     } = self;
 
+    static_data.entities.fill_made(objects, lifecycle.get_created());
     caches
       .custom_data_mut()
       .give_story_ids(objects, lifecycle.get_created());
@@ -710,7 +712,6 @@ impl LoopState for GameState {
             bones: self.find_fallen_bones(id),
             visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
             creature_type: self.find_creature_type(id),
-            class: record.class.clone(),
           })
         })
         .collect(),

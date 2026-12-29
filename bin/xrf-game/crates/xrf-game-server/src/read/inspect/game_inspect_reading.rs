@@ -56,7 +56,7 @@ pub struct GameInspectReading<'a> {
   pub(crate) volumes: &'a GameInspectRelatives,
   /// Creatures inside the object's own volume.
   pub(crate) occupants: &'a GameInspectRelatives,
-  /// Schedule row kind: `creature`, `smartZone` or `group`; null when A-Life never updates the object offline.
+  /// Schedule row kind: `creature`, `smartTerrain` or `group`; null when A-Life never updates the object offline.
   pub(crate) schedule_kind: Option<&'static str>,
   /// Whether a script controls the object directly; null without a schedule row.
   pub(crate) is_directly_controlled: Option<bool>,
@@ -157,7 +157,7 @@ impl<'a> GameInspectReading<'a> {
   fn name_schedule(kind: ObjectScheduleKind) -> &'static str {
     match kind {
       ObjectScheduleKind::Creature => "creature",
-      ObjectScheduleKind::SmartZone => "smartZone",
+      ObjectScheduleKind::SmartZone => "smartTerrain",
       ObjectScheduleKind::Group => "group",
     }
   }

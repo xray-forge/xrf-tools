@@ -44,6 +44,7 @@ impl GameState {
         is_fallen: &|id| self.world.stores.is_fallen(id),
         shells: self.caches.shells_mut(),
         creatures: &self.static_data.creature_shapes,
+        solids: self.static_data.entities.get_solids(),
         physics: &mut self.level.physics,
       }),
       ActSystem::Knockdowns => {

@@ -3,6 +3,7 @@
 pub(crate) mod armor;
 pub(crate) mod consumable;
 pub(crate) mod creature;
+pub(crate) mod entity;
 pub(crate) mod fact;
 pub(crate) mod import;
 pub(crate) mod item;

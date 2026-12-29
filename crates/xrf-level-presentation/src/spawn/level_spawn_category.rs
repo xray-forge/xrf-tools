@@ -28,10 +28,9 @@ impl LevelSpawnCategory {
     }
   }
 
-  /// Returns the draw category of `class`, for an object made in play without a packet.
-  ///
-  /// `None` for classes that are not drawn, and for a hanging lamp, whose packet decides.
-  pub fn of_class(class: &AlifeClass) -> Option<Self> {
+  /// Returns the draw category of `class`; `None` for classes that are not drawn, and for a hanging lamp, whose packet
+  /// decides.
+  fn of_class(class: &AlifeClass) -> Option<Self> {
     match class {
       AlifeClass::CseAlifeObjectPhysic
       | AlifeClass::CseAlifeObjectBreakable

@@ -1,5 +1,5 @@
 use xrf_collections::HashSet;
-use xrf_game_objects::{PlacementKey, Placements};
+use xrf_game_objects::Placements;
 
 /// Smart terrain placed by the spawn, with its name and the custom data that configures it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -9,11 +9,11 @@ pub struct SmartSpawn {
 }
 
 impl SmartSpawn {
-  /// Lists those of `placements` that `smart_terrains` names, in the order placed.
-  pub fn of_placements(placements: &Placements, smart_terrains: &HashSet<PlacementKey>) -> Vec<Self> {
+  /// Lists those of `placements` of one of the sections `smart_terrains`, in the order placed.
+  pub fn of_placements(placements: &Placements, smart_terrains: &HashSet<String>) -> Vec<Self> {
     placements
       .iter()
-      .filter(|placement| smart_terrains.contains(&placement.key))
+      .filter(|placement| smart_terrains.contains(&placement.section))
       .map(|placement| Self {
         name: placement.name.clone(),
         custom_data: placement.custom_data.clone().unwrap_or_default(),

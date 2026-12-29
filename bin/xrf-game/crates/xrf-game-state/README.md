@@ -120,11 +120,14 @@ The server owns the save file around the body, its origin and the digest check.
 - `GameSpawnStart` (`spawn/`) is a read spawn as a new game places it. `set_actor` makes the player a creature of
   another section, which the player's movement, condition and accuracy are then read from.
 - `GameSpawn::create_objects` makes its objects. An item starts from its definition, as one made in play does, changed
-  by its own part. The other starting rows come from the `PlacementParts`: visuals, boxes, creatures, traders and
-  schedules. A placed item without a definition gets no item row.
-- An object without a story id of its own takes the one its config section gives: in `[story_object]` of the section's
-  custom data file, else under the section's `story_id`. A new game's objects are named at its start, and those created
-  in play by the end of their step. Of two objects with one story id the first keeps it, and the other is logged.
+  by its own part, and every object gets its switching and schedule from its entity. The other starting rows come from
+  the `PlacementParts`: visuals, boxes, creatures and traders. A placed item without a definition gets no item row.
+- `GameEntities` (`spawn/entity/`) holds the `entity` definitions by section: whether an object is solid or a smart
+  terrain, how A-Life treats it, its custom data file and its story id. An object made in play is filled from it by the
+  end of its step. Each part is declared by the crate that reads it, and only the definition itself is declared here.
+- An object without a story id of its own takes the one its entity gives: in `[story_object]` of the entity's custom
+  data file, else its `story_id`. A new game's objects are named at its start, and those created in play by the end of
+  their step. Of two objects with one story id the first keeps it, and the other is logged.
 - `GameStart::read` builds the start from it, a `ConfigSource`, pre-read characters (`GameStartCharacters`), the engine
   and the seed (`GameStartParts`).
 - `GameState::of_start` builds the state from the start and `GameStateParts`: the player's camera and mode, the level's

@@ -30,8 +30,10 @@ use crate::script::resolved_hooks::ResolvedHooks;
 use crate::spawn::config::game_alife_config::GameAlifeConfig;
 use crate::spawn::config::game_player_config::GamePlayerConfig;
 use crate::spawn::config::game_start_configs::GameStartConfigs;
+use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_custom_data::GameCustomData;
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_ladders::GameLadders;
 use crate::spawn::game_spawn::GameSpawn;
 use crate::spawn::game_spawn_start::GameSpawnStart;
@@ -71,6 +73,8 @@ pub struct GameStart {
   pub(crate) blasts: BlastConfigs,
   /// Creatures the tree defines.
   pub(crate) creatures: GameCreatures,
+  /// Entities by section.
+  pub(crate) entities: Arc<GameEntities>,
   /// Hit settings of every creature section.
   pub(crate) health: HealthConfigs,
   /// Attributes creatures have.
@@ -180,7 +184,12 @@ impl GameStart {
       log::warn!("Creatures: {issue}");
     }
 
+    if let Some(issue) = definitions.entities.check_sections(configs.get_system()) {
+      log::warn!("Entities: {issue}");
+    }
+
     definitions.creatures.log();
+    definitions.entities.log();
     log::info!(
       "Death loot: {} items kept, {} sections of drops or multipliers, counts for {} difficulties",
       death_loot.count_kept(),
@@ -227,8 +236,9 @@ impl GameStart {
     }
     .warn(definitions.list_unknown_volumes(volumes.get_names()).iter());
 
-    let mut custom_data: GameCustomData = GameCustomData::of_placements(&spawn.placements, configs);
-    let simulation: SimulationConfig = Self::read_simulation(configs, &definitions.facts, &spawn);
+    let mut custom_data: GameCustomData =
+      GameCustomData::of_placements(&spawn.placements, &definitions.entities, configs);
+    let simulation: SimulationConfig = Self::read_simulation(configs, definitions, &spawn);
     let GameSpawn {
       placements,
       graph,
@@ -310,6 +320,7 @@ impl GameStart {
       patrols: &patrols,
       facts: FactValues::new(&definitions.facts, &world_facts),
       characters: &picker,
+      smart_terrains: definitions.entities.get_smart_terrains(),
       seed,
     }
     .create(&mut objects, &mut |objects: &mut ObjectRegistry, member: ObjectId| {
@@ -350,9 +361,12 @@ impl GameStart {
     .warn(report.issues.iter());
 
     let created: Vec<ObjectId> = objects.get_records().iter().map(|(id, _)| id).collect();
+
+    definitions.entities.fill_made(&mut objects, &created);
+
     let named: usize = custom_data.give_story_ids(&mut objects, &created);
 
-    log::info!("The configs give {named} of the new game's objects their story ids, beside those placed with one");
+    log::info!("The entities give {named} of the new game's objects their story ids, beside those placed with one");
 
     let gaits: CreatureGaits = Self::read_gaits(&creatures);
     let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &creatures.locomotions);
@@ -375,6 +389,7 @@ impl GameStart {
       ballistics,
       blasts,
       creatures,
+      entities: Arc::clone(&definitions.entities),
       health,
       attributes,
       effects,
@@ -425,9 +440,9 @@ impl GameStart {
     ResolvedHooks::resolve(&ScriptModule::default())
   }
 
-  /// Reads the simulation configs for the levels and smart terrains of `spawn`, with conditions over `facts`, logging
-  /// their counts and issues.
-  fn read_simulation(configs: &dyn ConfigSource, facts: &FactDefinitions, spawn: &GameSpawn) -> SimulationConfig {
+  /// Reads the simulation configs for the levels and smart terrains of `spawn`, with conditions over the facts of
+  /// `definitions`, logging their counts and issues.
+  fn read_simulation(configs: &dyn ConfigSource, definitions: &GameDefinitions, spawn: &GameSpawn) -> SimulationConfig {
     let started: Instant = Instant::now();
     let levels: Vec<String> = spawn
       .graph
@@ -437,9 +452,9 @@ impl GameStart {
       .collect();
     let simulation: SimulationConfig = SimulationConfig::read(SimulationConfigParts {
       configs,
-      facts,
+      facts: &definitions.facts,
       levels: &levels,
-      smarts: &SmartSpawn::of_placements(&spawn.placements, &spawn.parts.smart_terrains),
+      smarts: &SmartSpawn::of_placements(&spawn.placements, definitions.entities.get_smart_terrains()),
     });
 
     log::info!(

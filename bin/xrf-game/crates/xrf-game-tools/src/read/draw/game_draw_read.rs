@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
-use xrf_collections::BTreeSet;
+use xrf_collections::{BTreeSet, HashSet};
 use xrf_game_alife::AlifeStatus;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_graph::LevelId;
@@ -48,14 +47,14 @@ impl GameDrawRead {
       .collect()
   }
 
-  /// Reads smart terrain positions on `level`.
-  fn read_smarts(objects: &ObjectRegistry, level: LevelId) -> Vec<Vec3> {
+  /// Reads the positions on `level` of the smart terrains, the objects of the sections `smart_terrains`.
+  fn read_smarts(objects: &ObjectRegistry, smart_terrains: &HashSet<String>, level: LevelId) -> Vec<Vec3> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
 
     objects
       .get_level_objects(level)
       .filter_map(|id| records.get(id))
-      .filter(|record| record.class == ClsId::SmrtTrrn)
+      .filter(|record| smart_terrains.contains(&record.section))
       .map(|record| record.position)
       .collect()
   }
@@ -114,7 +113,7 @@ impl GameRead for GameDrawRead {
         .map(|level| Self::read_squads(objects, level))
         .unwrap_or_default(),
       smarts: on_level(is_drawn(GameDrawKind::Smarts))
-        .map(|level| Self::read_smarts(objects, level))
+        .map(|level| Self::read_smarts(objects, state.static_data.entities.get_smart_terrains(), level))
         .unwrap_or_default(),
       switch: is_drawn(GameDrawKind::Switch)
         .then(|| {

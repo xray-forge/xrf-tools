@@ -8,34 +8,28 @@ use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{record, state};
 use crate::fixtures::text_config_source::TextConfigSource;
+use crate::spawn::entity::entity_definition::EntityDefinition;
+use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::placed_custom_data::PlacedCustomData;
 use crate::state::game_state::GameState;
 
-/// Two sections share a file, one names a missing file and one names none.
-const SYSTEM: &str = "\
-[stalker]
-custom_data = misc\\default_custom_data.ltx
+/// Files and story ids of the entities by section: two share a file, one names a missing file and one names none.
+const ENTITIES: &[(&str, Option<&str>, Option<&str>)] = &[
+  ("stalker", Some("misc\\default_custom_data.ltx"), None),
+  ("stalker_quiet", Some("misc\\default_custom_data.ltx"), None),
+  ("stalker_lost", Some("misc\\missing.ltx"), None),
+  ("stalker_plain", None, None),
+  ("noah", Some("misc\\noah.ltx"), Some("noah_of_the_section")),
+  ("noah_guard", Some("misc\\default_custom_data.ltx"), Some("noah_guard")),
+  (
+    "noah_guard_quiet",
+    Some("misc\\default_custom_data.ltx"),
+    Some("noah_guard"),
+  ),
+];
 
-[stalker_quiet]:stalker
-
-[stalker_lost]
-custom_data = misc\\missing.ltx
-
-[stalker_plain]
-
-[noah]
-custom_data = misc\\noah.ltx
-story_id = noah_of_the_section
-
-[noah_guard]
-custom_data = misc\\default_custom_data.ltx
-story_id = noah_guard
-
-[noah_guard_quiet]:noah_guard
-";
-
-/// Files that the sections of [`SYSTEM`] name.
+/// Files that [`ENTITIES`] name.
 const FILES: &[(&str, &str)] = &[
   ("misc\\default_custom_data.ltx", "[dont_spawn_loot]"),
   ("misc\\noah.ltx", "[story_object]\nstory_id = noah_of_the_file\n"),
@@ -52,7 +46,17 @@ fn key(name: &str) -> PlacementKey {
 }
 
 fn read() -> GameCustomData {
-  let configs: TextConfigSource = TextConfigSource::new(SYSTEM, FILES);
+  let configs: TextConfigSource = TextConfigSource::new("", FILES);
+  let entities: GameEntities = GameEntities::new(ENTITIES.iter().map(|(section, custom_data, story_id)| {
+    (
+      String::from(*section),
+      EntityDefinition {
+        custom_data: custom_data.map(String::from),
+        story_id: story_id.map(String::from),
+        ..EntityDefinition::default()
+      },
+    )
+  }));
   let placed = [(KEEPING, "[keep_items]\n"), (BROKEN, "[twice]\n[twice]\n")].map(|(name, text)| {
     (
       key(name),
@@ -63,7 +67,7 @@ fn read() -> GameCustomData {
     )
   });
 
-  GameCustomData::new(placed, &configs)
+  GameCustomData::new(placed, &Arc::new(entities), &configs)
 }
 
 fn created(section: &str) -> ObjectRecord {
@@ -81,7 +85,7 @@ fn placed(name: &str) -> ObjectRecord {
 }
 
 #[test]
-fn a_created_object_takes_the_file_its_section_names_inherited_or_not_read_once_at_the_start() {
+fn a_created_object_takes_the_file_its_entity_names_read_once_at_the_start() {
   let mut custom_data: GameCustomData = read();
 
   for section in ["stalker", "stalker_quiet"] {
@@ -106,7 +110,7 @@ fn a_created_object_takes_the_file_its_section_names_inherited_or_not_read_once_
 }
 
 #[test]
-fn objects_take_the_story_id_of_their_sections_file_else_of_the_section_one_object_each() {
+fn objects_take_the_story_id_of_their_entitys_file_else_of_the_entity_one_object_each() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let own_text: ObjectRecord = ObjectRecord {
     section: String::from("noah"),

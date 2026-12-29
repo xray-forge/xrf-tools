@@ -28,6 +28,8 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
 use xrf_physics::CharacterControllerSettings;
 
+use crate::spawn::entity::game_entities::GameEntities;
+
 /// Configs the game reads from the tree at its start, left out of saves and digests because a load reads them again.
 ///
 /// The state shares them with its save context through an `Arc`, so no step writes them; data read on demand is in
@@ -51,6 +53,8 @@ pub struct GameStaticData {
   pub creature_types: Arc<CreatureTypes>,
   /// Shape of each creature for collisions.
   pub creature_shapes: Arc<CreatureShapes>,
+  /// Entities by section: the solid props, the smart terrains and how A-Life treats each.
+  pub entities: Arc<GameEntities>,
   /// Configs of the run, used by visuals' user data and spawns. `None` for a game opened without them; its visuals then
   /// change no hit and it spawns nothing.
   #[serde(skip)]

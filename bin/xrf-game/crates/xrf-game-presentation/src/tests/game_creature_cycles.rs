@@ -3,7 +3,6 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xray_spawn::ClsId;
 use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_game_contract::{CreatureType, MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopStepper};
@@ -55,7 +54,6 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         bones: None,
         visual: visual.map(Arc::from),
         creature_type: Some(CreatureType::Monster),
-        class: ClsId::SmDogS,
       }],
       level_entered: 0,
       graph_level: None,
@@ -136,11 +134,10 @@ fn names_a_creature_coming_online_the_model_it_walks_as() {
     id: ObjectId::of_index(0),
     visual: Arc::from("creature"),
     creature_type: Some(CreatureType::Monster),
-    class: ClsId::SmDogS,
     is_animated: true,
   };
 
-  assert_eq!(visuals.name_arrival(&arriving), Some(online));
+  assert_eq!(visuals.name_arrival(&arriving), online);
 }
 
 #[test]

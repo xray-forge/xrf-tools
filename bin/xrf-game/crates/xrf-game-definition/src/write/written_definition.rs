@@ -91,6 +91,11 @@ impl WrittenDefinition {
     (is_kept && line.len() <= Self::WIDTH).then_some(line)
   }
 
+  /// Returns whether every field is at its default, so nothing is written but the header.
+  pub fn is_empty(&self) -> bool {
+    self.parts.is_empty()
+  }
+
   /// Returns the reasons the game would refuse the definition, one for each refused field; empty when it reads.
   pub fn get_issues(&self) -> &[String] {
     &self.issues

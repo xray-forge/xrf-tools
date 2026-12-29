@@ -1,6 +1,7 @@
 mod armor;
 mod consumables;
 mod creatures;
+mod entities;
 mod facts;
 mod items;
 mod loading;

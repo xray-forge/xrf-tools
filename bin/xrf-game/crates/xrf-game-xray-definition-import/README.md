@@ -110,6 +110,22 @@ their first creature.
 Milliseconds become seconds. Noted: a missing key that X-Ray requires, a missing section that is referred to, and a box
 of no size.
 
+## Entities
+
+What an object's class says to X-Ray, and the `custom_data` and `story_id` of its section, give an `[entity.<section>]`,
+in the file of its group: `entities/creatures.ltx`, `items.ltx`, `props.ltx`, `squads.ltx` or `zones.ltx`, the last with
+every place, such as a smart terrain, a cover or a ladder:
+
+- `is_solid` for the classes with a physics shell, and for inventory boxes;
+- `is_smart_terrain` for smart terrains;
+- `alife.switching` for zones, covers, smart terrains, level changers, breakables and ladders, which stay online, and
+  for squads, which switch with their members;
+- `alife.schedule` for stalkers, monsters, smart terrains and squads, which are updated offline.
+
+A section whose class makes an item or a creature gets an entity only when it says something its own definition does
+not. Every other section with a known class gets one, even an empty one, so the game can tell a section without an
+entity from one with nothing to say. The keys of these sections that nothing reads are not noted.
+
 ## Food and medicine
 
 Every section of class `S_FOOD` also gives, after its item:

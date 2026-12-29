@@ -82,7 +82,6 @@ fn frame() -> LoopFrame<GameFrame> {
     bones: None,
     visual: Some(Arc::from("crate")),
     creature_type: None,
-    class: ClsId::OPhysS,
   };
 
   LoopFrame {

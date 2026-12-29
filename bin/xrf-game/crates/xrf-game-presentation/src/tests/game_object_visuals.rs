@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_animation::CreatureKind;
 use xrf_game_contract::CreatureType;
 use xrf_game_objects::{ObjectId, ObjectTeleports};
@@ -34,7 +33,7 @@ fn player() -> ObjectId {
   ObjectId::of_index(0)
 }
 
-fn pose(id: ObjectId, visual: Option<&str>, class: ClsId) -> GamePose {
+fn pose(id: ObjectId, visual: Option<&str>, creature_type: Option<CreatureType>) -> GamePose {
   GamePose {
     id,
     position: Vec3::ZERO,
@@ -44,14 +43,7 @@ fn pose(id: ObjectId, visual: Option<&str>, class: ClsId) -> GamePose {
     motion: None,
     bones: None,
     visual: visual.map(Arc::from),
-    creature_type: match class {
-      ClsId::SActor => Some(CreatureType::Actor),
-      ClsId::AiStlS => Some(CreatureType::Stalker),
-      ClsId::SmDogS => Some(CreatureType::Monster),
-      ClsId::AiCrow => Some(CreatureType::Critter),
-      _ => None,
-    },
-    class,
+    creature_type,
   }
 }
 
@@ -61,7 +53,7 @@ fn drawn(pose: &GamePose) -> Option<GameObjectVisual> {
 
 #[test]
 fn draws_a_creature_movable_in_the_visual_its_pose_wears_resting_in_its_kinds_idle() {
-  let dog: GamePose = pose(ObjectId::of_index(4), Some(DOG), ClsId::SmDogS);
+  let dog: GamePose = pose(ObjectId::of_index(4), Some(DOG), Some(CreatureType::Monster));
   let drawn_dog: GameObjectVisual = drawn(&dog).expect("the dog is drawn");
 
   assert_eq!(&*drawn_dog.visual, DOG);
@@ -70,7 +62,7 @@ fn draws_a_creature_movable_in_the_visual_its_pose_wears_resting_in_its_kinds_id
   assert_eq!(drawn_dog.mobility, WorldObjectMobility::Movable);
   assert_eq!(drawn_dog.pose.as_deref(), Some(GameIdlePoses::MONSTER));
   assert_eq!(
-    drawn(&pose(ObjectId::of_index(5), Some(NOVICE), ClsId::AiStlS))
+    drawn(&pose(ObjectId::of_index(5), Some(NOVICE), Some(CreatureType::Stalker)))
       .and_then(|drawn| drawn.pose)
       .as_deref(),
     Some(GameIdlePoses::STALKER)
@@ -79,84 +71,51 @@ fn draws_a_creature_movable_in_the_visual_its_pose_wears_resting_in_its_kinds_id
   let crow: GameObjectVisual = drawn(&pose(
     ObjectId::of_index(6),
     Some("monsters\\crow\\crow"),
-    ClsId::AiCrow,
+    Some(CreatureType::Critter),
   ))
   .expect("the crow is drawn");
 
   assert_eq!((crow.mobility, crow.pose), (WorldObjectMobility::Movable, None));
-  assert!(drawn(&pose(ObjectId::of_index(7), None, ClsId::AiStlS)).is_none());
+  assert!(drawn(&pose(ObjectId::of_index(7), None, Some(CreatureType::Stalker))).is_none());
 }
 
 #[test]
-fn stands_anything_else_static_in_its_classs_group() {
-  let rifle: GameObjectVisual = drawn(&pose(ObjectId::of_index(4), Some(RIFLE), ClsId::WpAk74)).expect("drawn");
-
-  assert_eq!(rifle.mobility, WorldObjectMobility::Static);
-  assert_eq!(rifle.pose, None);
-  assert_eq!(
-    rifle.group,
-    Some(RenderSpawnGroup {
-      category: RenderSpawnCategory::Weapons,
-      ..PROP
-    })
-  );
-  assert_eq!(
-    drawn(&pose(ObjectId::of_index(5), Some(CRATE), ClsId::OPhysS)).and_then(|drawn| drawn.group),
-    Some(PROP)
-  );
-  // The level viewer does not draw restrictors.
-  assert!(drawn(&pose(ObjectId::of_index(6), Some(DOG), ClsId::SpcRsS)).is_none());
-  // A hanging lamp is drawn only when its placement says so.
-  assert!(drawn(&pose(ObjectId::of_index(7), Some(CRATE), ClsId::SoHLamp)).is_none());
-}
-
-#[test]
-fn stands_a_marked_spawn_object_in_its_marks_group() {
+fn stands_anything_else_static_in_the_games_one_group_unless_marked() {
   let crate_id: ObjectId = ObjectId::of_index(3);
-  let lamp_id: ObjectId = ObjectId::of_index(4);
   let released: RenderSpawnGroup = RenderSpawnGroup {
     is_released: true,
     ..PROP
   };
-  let lamp: RenderSpawnGroup = RenderSpawnGroup {
-    category: RenderSpawnCategory::Lamps,
-    ..PROP
-  };
-  let object_visuals: GameObjectVisuals = GameObjectVisuals::new([
-    GameSpawnMark {
-      id: crate_id,
-      group: released,
-    },
-    GameSpawnMark {
-      id: lamp_id,
-      group: lamp,
-    },
-  ]);
+  let object_visuals: GameObjectVisuals = GameObjectVisuals::new([GameSpawnMark {
+    id: crate_id,
+    group: released,
+  }]);
+  let get_drawn = |id: ObjectId, visual: Option<&str>| object_visuals.get_drawn(&pose(id, visual, None), player());
+  let rifle: GameObjectVisual = get_drawn(ObjectId::of_index(4), Some(RIFLE)).expect("drawn");
 
+  assert_eq!(rifle.mobility, WorldObjectMobility::Static);
+  assert_eq!(rifle.pose, None);
+  assert_eq!(rifle.group, Some(PROP));
   assert_eq!(
-    object_visuals
-      .get_drawn(&pose(crate_id, Some(CRATE), ClsId::OPhysS), player())
-      .and_then(|drawn| drawn.group),
+    get_drawn(crate_id, Some(CRATE)).and_then(|drawn| drawn.group),
     Some(released)
   );
-  assert_eq!(
-    object_visuals
-      .get_drawn(&pose(lamp_id, Some(CRATE), ClsId::SoHLamp), player())
-      .map(|drawn| (drawn.group, drawn.mobility)),
-    Some((Some(lamp), WorldObjectMobility::Static))
+  assert!(
+    get_drawn(ObjectId::of_index(5), None).is_none(),
+    "a place has no visual"
   );
-  assert_eq!(object_visuals.count_marks(), 2);
+  assert_eq!(object_visuals.count_marks(), 1);
 }
 
 #[test]
 fn draws_nothing_a_holder_carries() {
-  for (id, class) in [
-    (ObjectId::of_index(3), ClsId::WpAk74),
-    (ObjectId::of_index(4), ClsId::SmDogS),
+  for (id, creature_type) in [
+    (ObjectId::of_index(3), None),
+    (ObjectId::of_index(4), Some(CreatureType::Monster)),
   ] {
     let held: GamePose = GamePose {
       holder: Some(ObjectId::of_index(0)),
-      ..pose(id, Some(RIFLE), class)
+      ..pose(id, Some(RIFLE), creature_type)
     };
 
     assert!(drawn(&held).is_none());
@@ -166,7 +125,7 @@ fn draws_nothing_a_holder_carries() {
 #[test]
 fn draws_no_player_seen_in_first_person() {
   // The actor's body has a visual, but the view draws only its hands.
-  assert!(drawn(&pose(player(), Some(NOVICE), ClsId::SActor)).is_none());
+  assert!(drawn(&pose(player(), Some(NOVICE), Some(CreatureType::Actor))).is_none());
 }
 
 #[test]
@@ -179,42 +138,6 @@ fn rests_each_kind_of_creature_in_its_cycle_one_shared_cycle_a_kind() {
     &poses.get(CreatureKind::Monster),
     &poses.get(CreatureKind::Monster)
   ));
-}
-
-#[test]
-fn marks_a_spawn_object_only_where_its_group_is_not_its_classs() {
-  let id: ObjectId = ObjectId::of_index(3);
-  let physic: AlifeClass = AlifeClass::from_cls_id(&ClsId::OPhysS);
-  let lamp: AlifeClass = AlifeClass::from_cls_id(&ClsId::SoHLamp);
-  let artefact: RenderSpawnGroup = RenderSpawnGroup {
-    category: RenderSpawnCategory::Items,
-    is_released: false,
-    is_detector_hidden: true,
-  };
-  let on_r2: RenderSpawnGroup = RenderSpawnGroup {
-    category: RenderSpawnCategory::Lamps,
-    ..PROP
-  };
-
-  // A crate in its class's group needs no mark; a released one does.
-  assert_eq!(GameSpawnMark::of_group(id, PROP, &physic), None);
-  assert!(
-    GameSpawnMark::of_group(
-      id,
-      RenderSpawnGroup {
-        is_released: true,
-        ..PROP
-      },
-      &physic
-    )
-    .is_some()
-  );
-  // A hidden artefact, and a lamp spawned on R2, whose class has no group.
-  assert!(GameSpawnMark::of_group(id, artefact, &AlifeClass::from_cls_id(&ClsId::Artefact)).is_some());
-  assert_eq!(
-    GameSpawnMark::of_group(id, on_r2, &lamp),
-    Some(GameSpawnMark { id, group: on_r2 })
-  );
 }
 
 #[test]
@@ -234,7 +157,7 @@ fn gives_no_mark_to_another_object_of_the_same_slot() {
   assert!(marks.get_mark(next).is_none());
   assert_eq!(
     marks
-      .get_drawn(&pose(next, Some(CRATE), ClsId::OPhysS), player())
+      .get_drawn(&pose(next, Some(CRATE), None), player())
       .and_then(|drawn| drawn.group),
     Some(PROP)
   );

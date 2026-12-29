@@ -21,8 +21,9 @@ impl GameConfigCheck {
   /// Section of the player's creature in the games of X-Ray.
   const ACTOR_SECTION: &'static str = "actor";
 
-  /// Checks the weapons, with their hands' model read through `skeletons`, and the item and creature sections
-  /// `definitions` leave undefined, and the creatures that new games are played as.
+  /// Checks the weapons, with their hands' model read through `skeletons`, the item, creature and entity sections that
+  /// `definitions` leave undefined, the custom data files of the entities, and the creatures that new games are played
+  /// as.
   pub fn run_all(
     configs: &dyn ConfigSource,
     skeletons: &dyn SkeletonSource,
@@ -45,6 +46,13 @@ impl GameConfigCheck {
         if let Some(issue) = definitions.creatures.check_player(configs.get_system()) {
           issues.push(issue);
         }
+      }),
+      Self::run("entities", |issues| {
+        if let Some(issue) = definitions.entities.check_sections(configs.get_system()) {
+          issues.push(issue);
+        }
+
+        definitions.entities.check_custom_data(configs, issues);
       }),
       Self::run("new games", |issues| {
         for actor in definitions

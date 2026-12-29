@@ -59,7 +59,7 @@ impl GameArrivalPreload {
       .model
       .objects
       .iter()
-      .filter_map(|object| visuals.name_arrival(object))
+      .map(|object| visuals.name_arrival(object))
       .filter(|model| self.preloaded.insert(model.clone()))
       .collect();
 

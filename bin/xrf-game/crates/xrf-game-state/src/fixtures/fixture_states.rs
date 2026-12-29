@@ -55,6 +55,8 @@ use crate::fixtures::definition_fixtures::read_definitions;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
 use crate::script::resolved_hooks::ResolvedHooks;
+use crate::spawn::entity::entity_definition::EntityDefinition;
+use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_caches::GameCaches;
@@ -392,6 +394,22 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       items: Arc::default(),
       creature_types,
       creature_shapes: Arc::default(),
+      entities: Arc::new(GameEntities::new([
+        (
+          ClsId::SInvBox.get_class_name().to_lowercase(),
+          EntityDefinition {
+            is_solid: true,
+            ..EntityDefinition::default()
+          },
+        ),
+        (
+          ClsId::SmrtTrrn.get_class_name().to_lowercase(),
+          EntityDefinition {
+            is_smart_terrain: true,
+            ..EntityDefinition::default()
+          },
+        ),
+      ])),
       configs: None,
       weapons: Arc::default(),
       ballistics: BallisticsConfig::default(),

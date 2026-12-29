@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use xray_spawn::{AlifeObject, SpawnFile, SpawnLevelObjects};
+use xray_spawn::{AlifeObject, ClsId, SpawnFile, SpawnLevelObjects};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
@@ -73,7 +73,8 @@ impl LevelSpawnPart {
       .iter()
       .enumerate()
       .filter_map(|(index, object)| {
-        LevelSpawnRelease::find(&released, &object.header.name, &object.clsid).map(|release| (index, release))
+        LevelSpawnRelease::find(&released, &object.header.name, object.clsid == ClsId::SInvBox)
+          .map(|release| (index, release))
       })
       .collect();
 

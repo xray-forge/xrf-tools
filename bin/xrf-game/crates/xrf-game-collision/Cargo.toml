@@ -18,7 +18,6 @@ log = { workspace = true }
 serde = { workspace = true }
 xray-ogf = { workspace = true, optional = true }
 xray-skeleton = { workspace = true }
-xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-definition = { workspace = true }
@@ -30,6 +29,7 @@ xrf-visual = { workspace = true }
 
 [dev-dependencies]
 xray-ogf = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-game-graph = { workspace = true }
 
 [features]

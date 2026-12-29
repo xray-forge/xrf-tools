@@ -20,6 +20,8 @@ use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, Weap
 use xrf_text::EditDistance;
 
 use crate::spawn::creature_definition::CreatureDefinition;
+use crate::spawn::entity::entity_definition::EntityDefinition;
+use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::new_game::new_game_definition::NewGameDefinition;
 use crate::spawn::new_game::new_game_definitions::NewGameDefinitions;
@@ -33,6 +35,7 @@ pub struct GameDefinitions {
   pub weapons: Arc<WeaponDefinitions>,
   pub armors: Arc<ArmorDefinitions>,
   pub creatures: GameCreatures,
+  pub entities: Arc<GameEntities>,
   pub facts: Arc<FactDefinitions>,
   pub events: Arc<EventDefinitions>,
   pub state_machines: Arc<StateMachineDefinitions>,
@@ -61,6 +64,7 @@ impl GameDefinitions {
     let armors: ArmorDefinitions = ArmorDefinitions::read(loader, &sections);
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &AttributeRegistry::default());
     let creatures: GameCreatures = GameCreatures::read(loader, &sections);
+    let entities: GameEntities = GameEntities::read(loader, &sections);
     // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
     let events: EventDefinitions = EventDefinitions::read(loader, &facts);
@@ -90,6 +94,7 @@ impl GameDefinitions {
       weapons: Arc::new(weapons),
       armors: Arc::new(armors),
       creatures,
+      entities: Arc::new(entities),
       facts: Arc::new(facts),
       events: Arc::new(events),
       state_machines: Arc::new(state_machines),
@@ -138,6 +143,7 @@ impl GameDefinitions {
   /// Lists every kind [`Self::read`] reads, for its loader and for the docs.
   pub fn list_kinds() -> DefinitionKinds {
     DefinitionKinds::default()
+      .with::<EntityDefinition>()
       .with::<ItemDefinition>()
       .with::<WeaponDefinition>()
       .with::<AmmoDefinition>()

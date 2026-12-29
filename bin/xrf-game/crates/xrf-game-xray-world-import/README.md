@@ -8,18 +8,20 @@ world graph and patrol paths.
 
 - **Placements:** every object that reads is a placement keyed by its level and name, in the file's order. Its story id
   comes from the `[story_object]` section of its own custom data, and its holder's spawn id becomes the holder's key.
-  Neither spawn ids nor the file's numeric story ids leave this crate. Two objects sharing a key or a story id refuse the
-  file, and objects that do not read are logged and left out. What every object has (section, name, class, position,
+  Neither spawn ids nor the file's numeric story ids leave this crate. Two objects sharing a key or a story id refuse
+  the file, and objects that do not read are logged and left out. What every object has (section, name, class, position,
   facing, graph vertex, switching and custom data) is a field of the placement.
-- **Parts:** what only some objects have goes into `PlacementParts` by placement key: volumes, ladders, smart terrains,
-  drawn lamps, visuals, and what boxes, creatures, traders and scheduled objects start with. Only this crate knows which
-  X-Ray class has which, and no packet leaves it.
+- **Parts:** what only some objects have goes into `PlacementParts` by placement key: volumes, ladders, visuals, and
+  what boxes, creatures and traders start with. Only this crate knows which X-Ray class has which, and no packet leaves
+  it. A hanging lamp that X-Ray does not spawn with its R2 renderer gets no visual.
+- **Switching:** a placement chooses one only where the packet's flags keep the object from going online or offline.
+  Otherwise its entity definition decides.
 - **Items:** an item's part (`ItemPart`) tells how it differs from a new one, and its definition gives the rest. This
   crate reads no definitions, so every item's visual and every ammo box's rounds are parts, even when its definition
   says the same.
 - **Graph:** vertices keep the file's order, so a vertex's id is its index in the file. The file's level numbers are
-  replaced by the graph's own `LevelId`s. The cross tables, which map
-  level nodes to vertices, are not kept, since offline objects do not need them. `WorldGraphBuilder` checks the rest.
+  replaced by the graph's own `LevelId`s. The cross tables, which map level nodes to vertices, are not kept, since
+  offline objects do not need them. `WorldGraphBuilder` checks the rest.
 - **Patrols:** a point on no graph vertex says so with `None`, where the file holds the largest number. `GamePatrols`
   checks the rest.
 - **Ground:** the AI map nodes the file names under objects, vertices and points are not kept. The level finds the

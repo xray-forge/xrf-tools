@@ -1,9 +1,8 @@
 use std::time::{Duration, Instant};
 
-use xray_spawn::ClsId;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssues, ConfigSource};
-use xrf_game_contract::CreatureType;
+use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_graph::GraphLevel;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_simulation::SimulationCreature;
@@ -24,17 +23,18 @@ pub struct GameSpawnStart {
 }
 
 impl GameSpawnStart {
-  /// Creates the start of a new game from `spawn` named `name`, whose items `definitions` describe. Logs its contents
+  /// Creates the start of a new game from `spawn` named `name`, whose objects `definitions` describe. Logs its contents
   /// and how long its objects took to create.
   ///
   /// # Errors
   ///
-  /// Returns an error for a spawn without an actor, or an actor on no level of the spawn's graph.
+  /// Returns an error for a spawn without an actor by its creature definition, or an actor on no level of the spawn's
+  /// graph.
   pub fn of_spawn(name: &str, spawn: GameSpawn, definitions: &GameDefinitions) -> XrfResult<Self> {
     let started: Instant = Instant::now();
-    let objects: ObjectRegistry = spawn.create_objects(&definitions.items);
+    let objects: ObjectRegistry = spawn.create_objects(definitions);
     let created: Duration = started.elapsed();
-    let player: ObjectId = Self::find_player(&objects, name)?;
+    let player: ObjectId = Self::find_player(&objects, &definitions.creatures.types, name)?;
     let level: GraphLevel = objects
       .get_level(player)
       .and_then(|id| spawn.graph.get_level(id))
@@ -100,17 +100,17 @@ impl GameSpawnStart {
     Ok(())
   }
 
-  /// Returns the player among `objects`: the actor of spawn `name`.
+  /// Returns the player among `objects`: the creature of spawn `name` that is an actor by `creature_types`.
   ///
   /// # Errors
   ///
   /// Returns an invalid error when the spawn holds no actor.
-  fn find_player(objects: &ObjectRegistry, name: &str) -> XrfResult<ObjectId> {
+  fn find_player(objects: &ObjectRegistry, creature_types: &CreatureTypes, name: &str) -> XrfResult<ObjectId> {
     objects
-      .get_records()
+      .get_creatures()
       .iter()
-      .find(|(_, record)| record.class == ClsId::SActor)
       .map(|(id, _)| id)
+      .find(|id| creature_types.find(objects, *id) == Some(CreatureType::Actor))
       .ok_or_else(|| {
         XrfError::invalid(format!(
           "spawn '{name}' holds no actor, so the game has no level to start on"

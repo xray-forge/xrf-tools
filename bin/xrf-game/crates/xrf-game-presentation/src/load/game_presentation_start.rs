@@ -51,7 +51,7 @@ impl GamePresentationStart {
     let object_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&start.spawn, &start.objects, configs);
 
     log::info!(
-      "{} placed objects marked beyond their class",
+      "{} placed objects marked as released or hidden until detected",
       object_visuals.count_marks()
     );
 

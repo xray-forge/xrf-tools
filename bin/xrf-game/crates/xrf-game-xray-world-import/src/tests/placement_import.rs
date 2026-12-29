@@ -2,20 +2,19 @@
 
 use uuid::Uuid;
 use xray_spawn::{
-  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectDynamicVisual,
+  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectClimable, AlifeObjectDynamic, AlifeObjectDynamicVisual,
   AlifeObjectHangingLamp, AlifeObjectInherited, AlifeObjectItem, AlifeObjectItemWeapon, AlifeObjectShape,
-  AlifeObjectSkeleton, AlifeObjectSpaceRestrictor, AlifeObjectTraderAbstract, AlifeSmartTerrain, AlifeSmartZone, ClsId,
-  GameVertexId, GraphLevel as SpawnGraphLevel, Shape, SpawnId, SpawnPacketHeader, SpawnPlacedObject,
-  SpawnPlacedObjects, SpawnSkippedObject,
+  AlifeObjectSkeleton, AlifeObjectSmartCover, AlifeObjectSpaceRestrictor, AlifeObjectTraderAbstract, AlifeSmartCover,
+  AlifeSmartTerrain, AlifeSmartZone, ClsId, GameVertexId, GraphLevel as SpawnGraphLevel, Shape, SpawnId,
+  SpawnPacketHeader, SpawnPlacedObject, SpawnPlacedObjects, SpawnSkippedObject,
 };
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::HashMap;
 use xrf_game_definition::DefinitionKey;
 use xrf_game_graph::{GraphVertexId, WorldGraph, WorldGraphBuilder};
 use xrf_game_inventory::ItemPart;
 use xrf_game_movement::LadderPart;
 use xrf_game_objects::{
-  ObjectSchedule, ObjectScheduleKind, ObjectSwitching, ObjectTrader, ObjectVisual, ObjectWeapon, Placement,
-  PlacementKey, Placements, StoryId,
+  ObjectSwitching, ObjectTrader, ObjectVisual, ObjectWeapon, Placement, PlacementKey, Placements, StoryId,
 };
 use xrf_game_state::PlacementParts;
 use xrf_game_volumes::{VolumePart, VolumePartShape};
@@ -210,12 +209,64 @@ fn takes_what_every_object_has_out_of_its_packet() {
   assert_eq!(door.position, Vec3::new(1.0, 2.0, 3.0));
   assert_eq!(door.direction, Vec3::new(0.1, 0.2, 0.3));
   assert_eq!(door.game_vertex, Some(GraphVertexId::of_index(0)));
-  assert_eq!(door.switching, ObjectSwitching::AlwaysOnline);
+  assert_eq!(
+    door.switching, None,
+    "free to go online and offline, so its entity decides"
+  );
   assert_eq!(door.custom_data.as_deref(), Some("[logic]"));
 
   assert_eq!(point.game_vertex, None);
-  assert_eq!(point.switching, ObjectSwitching::Never);
+  assert_eq!(point.switching, Some(ObjectSwitching::Never));
   assert_eq!(point.custom_data, None);
+}
+
+#[test]
+fn holds_an_object_to_the_switching_of_its_flags_unless_a_smart_cover() {
+  const ONLINE: u32 = 1 << 1;
+  const OFFLINE: u32 = 1 << 2;
+
+  let names: [&str; 4] = ["free", "kept_online", "kept_offline", "cover"];
+  let mut file: SpawnPlacedObjects = placed(names.map(|name| object(name, "")).into());
+
+  for (placed, flags) in file.objects.iter_mut().zip([ONLINE | OFFLINE, ONLINE, OFFLINE, 0]) {
+    let base: &mut AlifeObjectAbstract = placed
+      .object
+      .inherited
+      .get_abstract_mut()
+      .expect("a restrictor has one");
+
+    base.flags = flags;
+
+    if placed.object.header.name == "cover" {
+      placed.object.inherited = AlifeObjectInherited::SeSmartCover(Box::new(AlifeSmartCover {
+        base: AlifeObjectSmartCover {
+          base: AlifeObjectDynamic { base: base.clone() },
+          shape: Vec::new(),
+          description: String::new(),
+          hold_position_time: 0.0,
+          enter_min_enemy_distance: 0.0,
+          exit_min_enemy_distance: 0.0,
+          is_combat_cover: 0,
+          can_fire: 0,
+        },
+        last_description: String::new(),
+        loopholes: Vec::new(),
+      }));
+    }
+  }
+
+  assert_eq!(
+    import(file)
+      .iter()
+      .map(|placement| placement.switching)
+      .collect::<Vec<Option<ObjectSwitching>>>(),
+    [
+      None,
+      Some(ObjectSwitching::AlwaysOnline),
+      Some(ObjectSwitching::AlwaysOffline),
+      None
+    ]
+  );
 }
 
 #[test]
@@ -309,17 +360,7 @@ fn gives_each_class_its_parts_and_no_volume_to_a_ladder() {
           half_size: Vec3::new(4.0, 5.0, 6.0),
         },
       )]),
-      smart_terrains: HashSet::from_iter([key("smart")]),
-      lamps: HashSet::from_iter([key("lamp")]),
-      visuals: HashMap::from_iter(["lamp", "dark_lamp"].map(|name| (key(name), visual.clone()))),
-      schedules: HashMap::from_iter([(
-        key("smart"),
-        ObjectSchedule {
-          kind: ObjectScheduleKind::SmartZone,
-          direct_control: false,
-          updated: None,
-        },
-      )]),
+      visuals: HashMap::from_iter([(key("lamp"), visual)]),
       ..PlacementParts::default()
     }
   );

@@ -1,4 +1,4 @@
-use xray_spawn::{AlifeClass, ClsId};
+use xray_spawn::ClsId;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_graph::{GraphVertexId, LevelId, WorldGraph};
 use xrf_game_serialization::{StateKeyChanges, StateSerialize};
@@ -154,6 +154,17 @@ impl ObjectRegistry {
     }
 
     self.schedules.insert(id, schedule);
+
+    true
+  }
+
+  /// Sets how `id` switches online and offline; `false` when it does not exist.
+  pub fn set_switching(&mut self, id: ObjectId, switching: ObjectSwitching) -> bool {
+    let Some(record) = self.records.get_mut(id) else {
+      return false;
+    };
+
+    record.switching = switching;
 
     true
   }
@@ -363,7 +374,7 @@ impl ObjectRegistry {
   /// Creates an object of `section` and its `class` at `place`, as `alife():create` does; `None` once all slots are
   /// used or retired.
   ///
-  /// It has no placement and no story id, is named by section and slot, switches by its class, and starts offline and
+  /// It has no placement and no story id, is named by section and slot, switches by distance, and starts offline and
   /// unheld. The caller sets its concern rows.
   pub fn create_in_play(&mut self, section: &str, class: &ClsId, place: ObjectPlace) -> Option<ObjectId> {
     let id: ObjectId = self.create(
@@ -376,7 +387,7 @@ impl ObjectRegistry {
         game_vertex: place.game_vertex,
         placement: None,
         story_id: None,
-        switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(class), ObjectSwitching::CREATED_FLAGS),
+        switching: ObjectSwitching::ByDistance,
       },
       place.level,
     )?;

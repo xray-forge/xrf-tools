@@ -2,11 +2,12 @@ use std::sync::LazyLock;
 
 use xray_spawn::ClsId;
 use xrf_character::Characters;
+use xrf_collections::HashSet;
 use xrf_engine_target::XrayEngine;
 use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_game_graph::{GamePatrols, GraphVertexId, LevelId, WorldGraph};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
 use crate::character::character_hooks::CharacterHooks;
@@ -18,6 +19,10 @@ use crate::start::ring_formation::RingFormation;
 use crate::start::simulation_start::SimulationStart;
 use crate::start::simulation_start_report::SimulationStartReport;
 use crate::tests::config_source::TextSource;
+
+/// Sections of the smart terrains.
+static SMART_TERRAINS: LazyLock<HashSet<String>> =
+  LazyLock::new(|| HashSet::from_iter([String::from("smart_terrain")]));
 
 static CREATURE_TYPES: LazyLock<CreatureTypes> = LazyLock::new(|| {
   CreatureTypes::new(["sim_a", "sim_b", "boss"].map(|section| (String::from(section), CreatureType::Stalker)))
@@ -98,6 +103,7 @@ fn start(config: &SimulationConfig, seed: u64) -> Started {
     patrols: &GamePatrols::default(),
     facts: FactValues::new(&FactDefinitions::default(), &WorldFacts::default()),
     characters: &no_characters(&characters, &hooks),
+    smart_terrains: &SMART_TERRAINS,
     seed,
   }
   .create(&mut objects, &mut |_, _| Vec::new());
@@ -121,7 +127,6 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
 
   assert_eq!(squad.name, "stalker_novice0002");
   assert_eq!(squad.class, ClsId::OnOffS);
-  assert_eq!(squad.switching, ObjectSwitching::Group);
   assert_eq!(squad.position, Vec3::new(50.0, 0.0, 0.0));
   assert_eq!(squad.game_vertex, Some(GraphVertexId::of_index(3)));
   assert_eq!(
@@ -131,10 +136,6 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
       .and_then(|group| group.smart),
     Some(ObjectId::of_index(1))
   );
-  assert_eq!(
-    objects.get_schedules().get(ObjectId::of_index(2)).map(|row| row.kind),
-    Some(ObjectScheduleKind::Group)
-  );
 
   let ring: RingFormation = RingFormation { count: members.len() };
 
@@ -142,7 +143,6 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
     let record: &ObjectRecord = objects.get_records().get(member).expect("the member");
 
     assert!(record.section == "sim_a" || record.section == "sim_b");
-    assert_eq!(record.switching, ObjectSwitching::ByDistance);
     // Members stand around the squad's point, on its game vertex and level node.
     assert_eq!(record.position, squad.position + ring.get_offset(index));
     assert_eq!(record.game_vertex, squad.game_vertex);
@@ -151,7 +151,6 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
       objects.get_members().get(member).map(|row| row.group),
       Some(ObjectId::of_index(2))
     );
-    assert!(!objects.needs_update(member));
   }
 }
 
@@ -267,6 +266,7 @@ fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
     patrols: &GamePatrols::default(),
     facts: FactValues::new(&FactDefinitions::default(), &WorldFacts::default()),
     characters: &no_characters(&characters, &hooks),
+    smart_terrains: &SMART_TERRAINS,
     seed: 0,
   }
   .create(&mut objects, &mut supply);
@@ -299,6 +299,7 @@ fn reports_a_start_squad_whose_smart_the_spawn_lacks() {
     patrols: &GamePatrols::default(),
     facts: FactValues::new(&FactDefinitions::default(), &WorldFacts::default()),
     characters: &no_characters(&characters, &hooks),
+    smart_terrains: &SMART_TERRAINS,
     seed: 0,
   }
   .create(&mut objects, &mut |_, _| Vec::new());

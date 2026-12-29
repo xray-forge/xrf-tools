@@ -634,14 +634,12 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
         id: near,
         visual: Arc::from("actors\\stalker"),
         creature_type: Some(CreatureType::Stalker),
-        class: ClsId::AiStlS,
         is_animated: true,
       },
       GameArrivalObject {
         id: still,
         visual: Arc::from("equipments\\box"),
         creature_type: None,
-        class: ClsId::SInvBox,
         is_animated: false,
       },
     ]

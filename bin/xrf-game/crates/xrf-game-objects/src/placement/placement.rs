@@ -26,8 +26,8 @@ pub struct Placement {
   pub direction: Vec3,
   /// Game graph vertex; `None` off the graph.
   pub game_vertex: Option<GraphVertexId>,
-  /// Online and offline switching.
-  pub switching: ObjectSwitching,
+  /// Online and offline switching in place of its entity's; `None` keeps that.
+  pub switching: Option<ObjectSwitching>,
   /// Text of its own config; `None` for a class without any.
   pub custom_data: Option<String>,
 }

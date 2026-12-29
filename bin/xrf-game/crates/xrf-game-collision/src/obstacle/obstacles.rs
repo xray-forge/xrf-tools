@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
-use xrf_collections::BTreeMap;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_collections::{BTreeMap, HashSet};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstacleShape, PhysicsWorld, StillBody};
 
@@ -16,8 +15,8 @@ use crate::shell::shell_cache::ShellCache;
 /// Obstacles the player collides with besides the level, synced from the object registry before anything moves each
 /// step.
 ///
-/// A living creature is a kinematic capsule. An item or a prop of a shell-holding class that nothing holds is a static
-/// body in its visual's shell. The player, the dead, those knocked down and held items are not obstacles.
+/// A living creature is a kinematic capsule. An item or a solid prop that nothing holds is a static body in its
+/// visual's shell. The player, the dead, those knocked down and held items are not obstacles.
 ///
 /// The bodies live in the level's physics, which no save or digest holds, so they always follow from the registry
 /// alone.
@@ -30,21 +29,6 @@ pub struct Obstacles {
 }
 
 impl Obstacles {
-  /// Classes other than items that hold a physics shell in X-Ray (`CPhysicsShellHolder`), and inventory boxes, which
-  /// X-Ray gives none.
-  const PROP_CLASSES: &'static [ClsId] = &[
-    ClsId::OPhysS,
-    ClsId::ODstrS,
-    ClsId::OBrkbl,
-    ClsId::PSkelet,
-    ClsId::SoHLamp,
-    ClsId::ScrptCar,
-    ClsId::CHlcpS,
-    ClsId::WSTMGun,
-    ClsId::OSearch,
-    ClsId::SInvBox,
-  ];
-
   /// Returns the character creature `id` is launched as, passing through its own obstacle, or `None` for one without a
   /// form.
   pub fn find_character(
@@ -70,6 +54,7 @@ impl Obstacles {
       is_fallen,
       shells,
       creatures,
+      solids,
       physics,
     } = context;
 
@@ -78,7 +63,7 @@ impl Obstacles {
     let sweep: u64 = self.sweeps;
 
     for (id, _) in objects.get_online().iter() {
-      let Some(stand) = Self::find_stand(id, objects, creatures) else {
+      let Some(stand) = Self::find_stand(id, objects, creatures, solids) else {
         continue;
       };
 
@@ -146,12 +131,12 @@ impl Obstacles {
 
   /// Reads the shell of every online prop's visual into `shells` on the current thread pool, so the first steps read
   /// none.
-  pub fn prefetch(objects: &ObjectRegistry, shells: &mut ShellCache) {
+  pub fn prefetch(objects: &ObjectRegistry, solids: &HashSet<String>, shells: &mut ShellCache) {
     shells.prefetch(
       objects
         .get_online()
         .iter()
-        .filter_map(|(id, _)| Self::find_prop_visual(id, objects))
+        .filter_map(|(id, _)| Self::find_prop_visual(id, objects, solids))
         .map(|visual| &**visual),
     );
   }
@@ -188,6 +173,7 @@ impl Obstacles {
     id: ObjectId,
     objects: &'a ObjectRegistry,
     creatures: &CreatureShapes,
+    solids: &HashSet<String>,
   ) -> Option<ObstacleStand<'a>> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
 
@@ -199,26 +185,29 @@ impl Obstacles {
     }
 
     Some(ObstacleStand::Prop {
-      visual: Self::find_prop_visual(id, objects)?,
+      visual: Self::find_prop_visual(id, objects, solids)?,
       position: record.position,
       direction: record.direction,
     })
   }
 
-  /// Returns the visual of object `id` when it is a prop, online or not: an item or an object of a shell-holding class
-  /// that nothing holds.
-  pub fn find_prop_visual(id: ObjectId, objects: &ObjectRegistry) -> Option<&Arc<str>> {
+  /// Returns the visual of object `id` when it is a prop, online or not: an item or an object of one of the sections
+  /// `solids` that nothing holds.
+  pub fn find_prop_visual<'a>(
+    id: ObjectId,
+    objects: &'a ObjectRegistry,
+    solids: &HashSet<String>,
+  ) -> Option<&'a Arc<str>> {
     if objects.get_parent(id).is_some() || objects.get_creatures().get(id).is_some() {
       return None;
     }
 
-    let record: &ObjectRecord = objects.get_records().get(id)?;
-    let is_prop: bool = objects.get_items().get(id).is_some() || Self::PROP_CLASSES.contains(&record.class);
+    // Most objects have no visual, so it is asked for before the section.
+    let visual: &ObjectVisual = objects.get_visuals().get(id)?;
+    let is_prop: bool =
+      objects.get_items().get(id).is_some() || solids.contains(&objects.get_records().get(id)?.section);
 
-    is_prop
-      .then(|| objects.get_visuals().get(id))
-      .flatten()
-      .map(|visual| &visual.name)
+    is_prop.then_some(&visual.name)
   }
 
   /// Creates the body of object `id` where `stand` places it, or logs why the world refuses it and returns `None`.

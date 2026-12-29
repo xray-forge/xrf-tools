@@ -11,6 +11,7 @@ use xrf_vfs::XraySearch;
 
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
+use crate::entity::entity_import::EntityImport;
 use crate::fact::info_portion_import::InfoPortionImport;
 use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_file::DefinitionImportFile;
@@ -59,6 +60,7 @@ impl XrayDefinitionImport {
 
     texts.extend([armor, ammo, firearms, huds]);
     texts.extend(CreatureImport::read_all(&reader, &mut notes));
+    texts.extend(EntityImport::read_all(&reader));
     notes.extend(reader.take_malformed());
     notes.extend(reader.list_unread());
     texts.push(InfoPortionImport::read_all(partners, &mut notes));

@@ -1,8 +1,8 @@
 use uuid::Uuid;
 use xrf_game_graph::{GamePatrols, WorldGraph};
-use xrf_game_inventory::ItemDefinitions;
 use xrf_game_objects::{ObjectRegistry, PlacementKey, Placements};
 
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::placement_parts::PlacementParts;
 
 /// Tree spawn read in one pass: its identity, placements and their parts, game graph and patrol paths.
@@ -16,9 +16,9 @@ pub struct GameSpawn {
 }
 
 impl GameSpawn {
-  /// Creates the objects of a new game, each with the rows its parts give. An item starts as a new one of its
-  /// definition in `items`, changed by its own part.
-  pub fn create_objects(&self, items: &ItemDefinitions) -> ObjectRegistry {
+  /// Creates the objects of a new game, each with the rows that its entity and its item in `definitions` give, changed
+  /// by what its placement chooses.
+  pub fn create_objects(&self, definitions: &GameDefinitions) -> ObjectRegistry {
     let parts: &PlacementParts = &self.parts;
     let mut objects: ObjectRegistry = ObjectRegistry::of_placements(&self.placements);
 
@@ -28,7 +28,10 @@ impl GameSpawn {
         continue;
       };
 
-      items.fill_placed(&mut objects, id, &parts.items.get(key).copied().unwrap_or_default());
+      definitions.entities.fill(&mut objects, id, placement.switching);
+      definitions
+        .items
+        .fill_placed(&mut objects, id, &parts.items.get(key).copied().unwrap_or_default());
 
       if let Some(visual) = parts.visuals.get(key) {
         objects.set_visual(id, visual.clone());
@@ -44,10 +47,6 @@ impl GameSpawn {
 
       if let Some(trader) = parts.traders.get(key) {
         objects.set_trader(id, trader.clone());
-      }
-
-      if let Some(schedule) = parts.schedules.get(key) {
-        objects.set_schedule(id, *schedule);
       }
     }
 
