@@ -45,7 +45,8 @@ All reports have the same frame:
 
 ### Reports of `xray-gamedata verify`
 
-`result.status` is the outcome, and `result.checks` has one entry for each check, with a list of `findings`:
+`result.status` is the outcome: `passed`, `failed`, or `incomplete` or `error` if a check could not finish.
+`result.checks` has one entry for each check, with its own `status` and a list of `findings`:
 
 ```json
 {
@@ -56,8 +57,8 @@ All reports have the same frame:
 }
 ```
 
-`ruleId` is the name of the [rule](/cli/guides/gamedata-rules), and `subject` the file it concerns. Use these two in
-scripts, not the message, whose wording can change.
+A `severity` of `warning` does not fail the check. `ruleId` is the name of the [rule](/cli/guides/gamedata-rules), and
+`subject` the file it concerns. Use these two in scripts, not the message, whose wording can change.
 
 ## Limit the load
 

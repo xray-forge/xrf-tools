@@ -46,17 +46,21 @@ The command replaces the file at `--dest` without asking.
 
 :::
 
-The source must be a `.dds` file.
+The source must be a `.dds` file, and the result is always one, whatever the ending of `--dest`.
 
 ## Crop a part
 
 ```powershell
 xrf-cli dds crop ./gamedata/textures/ui/ui_icon_equipment.dds --dest ./icon.png `
-  --x 1000 --y 0 --width 250 --height 100
+  --x 250 --y 250 --width 250 --height 100
 ```
 
-Positions are in pixels from the top left. Write a `.png` to edit the part further: it keeps the pixels exactly. Any
-other ending writes a compressed `.dds`.
+This is the icon of the AK-74 in Call of Pripyat. Positions are in pixels from the top left. For an inventory icon,
+multiply the `inv_grid_x`, `inv_grid_y`, `inv_grid_width` and `inv_grid_height` of the item by 50.
+[Inspect its section](/cli/guides/inspect-configs) to see them.
+
+If the file exists, the command stops; [`--force`](/cli/dds/crop#force) replaces it. Write a `.png` to edit the part
+further: it keeps the pixels exactly. Any other ending writes a compressed `.dds`.
 
 To make the part fit a place of another size, name that size too:
 

@@ -30,11 +30,17 @@ Below them, each file has the archive or directory it comes from in brackets.
 what a mod replaces:
 
 ```powershell
-xrf-cli xray-gamedata list C:\Games\Anomaly --prefix textures --shadowed
+xrf-cli xray-gamedata list C:\Games\Anomaly --prefix configs --shadowed
 ```
 
-Being hidden is not an error. It is how patches and mods work. The command warns only about two files of one path in the
-same place, because then nothing decides which of them counts.
+```txt
+2 entry(ies) are shadowed:
+  configs\axr_options.ltx hidden in [C:\Games\Anomaly\db\configs\configs.db0 (archive)]
+  configs\cache_dbg.ltx hidden in [C:\Games\Anomaly\db\configs\configs.db0 (archive)]
+```
+
+The place in brackets is where the hidden file is, not the one that replaces it. Being hidden is not an error. It is how patches and mods work. The command warns only about two files of one path in the
+same place, because then nothing decides which of them counts. The archives of Anomaly itself have a few such files.
 
 ## Get the whole list
 

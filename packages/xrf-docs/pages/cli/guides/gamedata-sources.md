@@ -28,9 +28,10 @@ You can also name the directory of an installed game, whose archives are read to
 | Any other file                          | The same file                                                                             |
 
 Before it writes a source, the command builds the file back from it. A file that would not come out the same is kept
-compiled, and the report says why. This happens to a level whose textures have no `.thm`, for example. So `rawdata`
-always holds everything. The grass of a level is kept compiled too, because the level does not say which textures it
-uses.
+compiled, and the report says why. This happens to a level whose textures have no `.thm`, for example, also when you
+exclude `textures`. So `rawdata`
+always holds everything. The grass of a level is kept compiled too, so its light is not made again and stays exactly as
+it was. To edit the grass, [decompile the level alone](/cli/guides/decompile-level).
 
 [Decompile a level](/cli/guides/decompile-level#what-comes-back) explains what a level's scene looks like.
 
@@ -74,7 +75,8 @@ Compiled ./rawdata into ./compiled: 1 file(s) written, 0 unchanged, 3 up to date
 
 Parts of a level are rebuilt on their own too. After you move a spawn element, the light stays as it was baked.
 
-To build even less, name levels or kinds of files. The rest is left as it is, and files that are out of date are listed:
+To build even less, name levels or kinds of files. The rest is left as it is. If any of it is out of date,
+the command lists it and exits with code 3:
 
 ```powershell
 xrf-cli xray-gamedata compile ./rawdata --dest ./compiled --profile dev --levels zaton,jupiter

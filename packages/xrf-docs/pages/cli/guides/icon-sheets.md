@@ -13,18 +13,27 @@ xrf-cli sprite unpack-equipment ./gamedata/textures/ui/ui_icon_equipment.dds `
   --system-ltx ./gamedata/configs/system.ltx --dest ./icons
 ```
 
-Each icon is written to a file named after the section of its item, such as `wpn_ak74.dds`. After your changes, put them
-together:
+Each icon is written to a file named after the section of its item, such as `wpn_ak74.dds`. Files from an earlier run
+are replaced without asking, so do not run it again over your changes. After them, put the icons together:
 
 ```powershell
 xrf-cli sprite pack-equipment ./icons --system-ltx ./gamedata/configs/system.ltx `
   --dest ./gamedata/textures/ui/ui_icon_equipment.dds --strict
 ```
 
-- This replaces the sheet. Keep a copy of the old one.
 - You can save an icon as `.png`. If there is a `.png` and a `.dds` of the same name, the `.png` is used.
 - An icon of another size is scaled to fit its place, without changing its proportions.
 - With `--strict`, nothing is written if an icon is missing. Without it, the place of a missing icon stays empty.
+- If a warning says that two items claim a slot with different icons, they share one place. Change the icons of both.
+
+::: warning The sheet has only marked items
+
+`pack-equipment` replaces the sheet at `--dest` with a new one that has only the items [marked](#mark-the-items) in the
+configs. All other icons are lost. Keep a copy of the old sheet, and mark every item before you unpack it.
+
+To change a few icons and keep the rest, [draw them from models](/cli/guides/draw-icons#make-a-sheet-for-other-games).
+
+:::
 
 ### Mark the items
 
@@ -40,7 +49,8 @@ inv_grid_height = 2
 ```
 
 The numbers are cells of 50 by 50 pixels. The configs of the original games do not have the mark, so without changes the
-commands find no icons in them. The mark does not affect the game.
+commands find no icons in them. Sections that inherit from a marked one are marked too. The mark does not affect the
+game.
 
 ### Check for overlaps
 
@@ -50,8 +60,8 @@ Before you move or enlarge an icon, check that its new place is free:
 xrf-cli sprite verify-equipment ./gamedata/configs/system.ltx
 ```
 
-It exits with code 3 if two icons share a part of their places. Several items with exactly the same place are allowed,
-as variants of a weapon often have.
+It exits with code 3 if two marked icons share a part of their places. Several items with exactly the same place are
+allowed, as variants of a weapon often have.
 
 ## Other pictures of the interface
 
@@ -73,7 +83,9 @@ xrf-cli sprite pack-description ./gamedata/configs/ui/textures_descr/ui_actor_up
   --base ./pictures --dest ./gamedata/textures --strict
 ```
 
-- Here a picture must have exactly the size of its place. To scale one,
+- Here a picture must be a `.dds` file with exactly the size of its place. To scale one,
   [crop it to fit](/cli/guides/convert-textures#crop-a-part).
+- `--base` is the `textures` directory. If it is wrong, the first command reports `Unpacked 0 sprite(s)`.
+- `pack-description` replaces the sheets, so keep a copy of them.
 - Name `--dest` in both commands. Without it, they write to the directory they read from.
 - To work on one sheet only, add `--file` with its name, such as `ui_actor_weapons`.

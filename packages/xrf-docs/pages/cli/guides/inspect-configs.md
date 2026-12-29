@@ -27,11 +27,21 @@ xrf-cli ltx inspect ./gamedata/configs --dltx --section wpn_ak74
 In this example, two patches change the weapon, and its cost is the one from `mod_system_xxx.ltx`.
 
 The game starts reading from several files, such as `system.ltx`. If more than one of them leads to a section of this
-name, the command shows the first and names the others. Choose one with `--entry`:
+name, the command shows the first in alphabetical order, which is often not the one you want, and names the others:
+
+```txt
+2 entry points declare '[wpn_ak74]'; showing the first. Others: system.ltx
+[wpn_ak74] resolved from plugins\actor_effects.ltx (dltx)
+```
+
+Weapons, items and characters come from `system.ltx`. Choose it with `--entry`:
 
 ```powershell
+xrf-cli ltx inspect ./gamedata/configs --dltx --section wpn_ak74 --entry system.ltx
 xrf-cli ltx inspect C:\Games\Anomaly --dltx --section wpn_ak74 --entry configs\system.ltx
 ```
+
+The name starts from the directory you give the command, so it has `configs\` for an installed game.
 
 ## Find every place it is written
 

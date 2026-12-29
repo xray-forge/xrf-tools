@@ -13,9 +13,12 @@ xrf-cli icon render ./gamedata/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.ogf `
 `--columns` and `--rows` are the size of the icon in cells of the inventory. The background is transparent. An ending of
 `.dds` writes a texture for the game instead of a picture.
 
+If a file exists, the commands on this page stop. `--force` replaces it.
+
 | To                                | Use                                                                                             |
 | --------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Turn the model                    | `--yaw`, `--pitch` and `--roll`, in degrees                                                     |
+| Change the space around it        | [`--margin`](/cli/icon/render#margin)                                                           |
 | Change the light                  | [`--look`](/cli/icon/render#look): `neutral`, `warm` or `dark-metal`                            |
 | Leave out a part, such as a scope | [`--hide-bone`](/cli/icon/render#hide-bone), with the name of its bone                          |
 | Change the number of pixels       | [`--density`](/cli/icon/render#density), 200 for each cell by default                           |
@@ -47,13 +50,14 @@ xrf-cli icon render-sheet ./gamedata --source directory --dest ./ui_icon_equipme
 ```
 
 ```txt
-Making a sheet of 186 slots, 50 pixels a cell
-6 slots drawn from models
-177 slots kept from the sheet there was
-3 slots empty
+Making a sheet of 179 slots, 50 pixels a cell
+Kept what the slot of novice_outfit, mp_players_rukzak showed, as their models differ
+174 slots drawn from models
+5 slots kept from the sheet there was
 ```
 
-Every icon stays in its place, so the configs do not change. An item without a model keeps its old icon. `--section` and
+Every icon stays in its place, so the configs do not change. An item without a model keeps its old icon, and so do items
+that share one place but have different models. `--section` and
 `--category` draw only some items and keep the others.
 
 - Keep a copy of the original sheet. The next run starts from the one in `gamedata`.
@@ -79,8 +83,8 @@ rim_intensity = 5
 
 `inv_icon_render = none` keeps the icon the item has.
 
-The XRF game draws the items that have this field from their models. The commands do the same when you add
-`--use-config`:
+The XRF game reads these fields. It also draws the items without one from their models, unless its settings say to use
+the sheet. The commands read the fields only when you add `--use-config`, and then leave out the items with `none`:
 
 ```powershell
 xrf-cli icon render-items ./gamedata --source directory --dest ./icons --use-config
@@ -88,17 +92,17 @@ xrf-cli icon render-items ./gamedata --source directory --dest ./icons --use-con
 
 ### Settings
 
-| Setting                                           | Value                                                         |
-| ------------------------------------------------- | ------------------------------------------------------------- |
-| `visual`                                          | Another model to draw                                         |
-| `hide_bones`                                      | Bones to leave out, separated by commas                       |
-| `yaw`, `pitch`, `roll`, `field_of_view`, `margin` | The same as the options of `icon render`                      |
-| `look`                                            | `neutral`, `warm` or `dark_metal`                             |
-| `key_angle`, `key_elevation`                      | The direction of the main light, in degrees                   |
-| `key_intensity`, `key_color`                      | Its strength, and its colour as three numbers from 0 to 1     |
-| `fill_*`, `rim_*`                                 | The same for the soft light and for the light along the edges |
-| `contrast`, `saturation`, `sharpness`             | Changes to the finished picture                               |
-| `reflections`, `ambient_intensity`, `bounce`      | Light from the surroundings                                   |
+| Setting                                           | Value                                                                 |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `visual`                                          | Another model to draw                                                 |
+| `hide_bones`                                      | Bones to leave out, separated by commas                               |
+| `yaw`, `pitch`, `roll`, `field_of_view`, `margin` | The same as the options of `icon render`, where the fourth is `--fov` |
+| `look`                                            | `neutral`, `warm` or `dark_metal`                                     |
+| `key_angle`, `key_elevation`                      | The direction of the main light, in degrees                           |
+| `key_intensity`, `key_color`                      | Its strength, and its colour as three numbers from 0 to 1             |
+| `fill_*`, `rim_*`                                 | The same for the soft light and for the light along the edges         |
+| `contrast`, `saturation`, `sharpness`             | Changes to the finished picture                                       |
+| `reflections`, `ambient_intensity`, `bounce`      | Light from the surroundings                                           |
 
 Settings that you leave out have their usual value for that kind of item. The editor's Icon panel shows the effect of
 each at once, and copies the result as a section.

@@ -4,6 +4,8 @@ An `.omf` file holds the motions of a model, such as the shots and reloads of a 
 as `anm_shots`. The [`omf`](/cli/xray-omf/) commands select, rename and copy motions, which you need when you use the
 motions of one weapon for another. They cannot change the movement itself.
 
+These commands replace a file at `--dest` without asking.
+
 ## List the motions
 
 ```powershell
@@ -44,15 +46,20 @@ Write the old and new names to a JSON file:
 xrf-cli xray-omf rename-motions ./shared.omf --dest ./wpn_ak74_hud_animation.omf --map ./names.json
 ```
 
+The command says how many motions it renamed. If there are fewer than you listed, an old name in the JSON
+file is wrong.
+
 Motions that are not in the file keep their names. Add [`--strict`](/cli/xray-omf/rename-motions#strict) if every motion
 should be in it. Then change the names in the configs too.
 
 ## Copy a motion
 
 ```powershell
-xrf-cli xray-omf duplicate-motion ./wpn_hand_pm_hud_animation.omf `
-  --from pm_idle --to pm_idle_bore --play-once
+xrf-cli xray-omf duplicate-motion ./wpn_hand_my_pistol_hud_animation.omf `
+  --from my_pistol_idle --to my_pistol_idle_bore --play-once
 ```
+
+The new name must not be in the file yet.
 
 ::: tip This command changes the file you name
 

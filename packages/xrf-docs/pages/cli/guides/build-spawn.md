@@ -18,30 +18,40 @@ Built .\all.spawn from zaton, jupiter, pripyat, labx8, jupiter_underground: 6464
 ```
 
 `gamedata` needs `configs/game_levels.ltx` and, for each level, the files `level.ai`, `level.spawn` and `level.game`. To
-replace the game's own file, leave out `--dest` and add `--force`. Keep a copy of the old one.
+replace the game's own file, leave out `--dest` and add `--force`. Keep a copy of the old one, because saved games need
+it.
 
 For Anomaly, add [`--dltx`](/cli/guides/dltx-patches).
 
 ::: warning Saved games
 
-A new spawn makes saved games unusable, because they belong to the old one. If nothing in the levels changed, the result
-is the same file as before, and saved games still load.
+A saved game only loads with the spawn it was made with. The first build makes all earlier saved games unusable, even if
+you changed nothing, because it differs from the file of the original game. If you build again and nothing in the levels
+changed, the result is the same file, and saved games still load.
 
 :::
 
 ## Build some levels
 
-Name the levels, for example to test one that you made:
+Name the levels, for example to test ones that you made:
 
 ```powershell
-xrf-cli xray-spawn build ./gamedata --levels zaton,jupiter,pripyat,labx8 --dest ./test.spawn
+xrf-cli xray-spawn build ./gamedata --levels my_level,my_lab --dest ./test.spawn
 ```
 
-All levels that these lead to must be built too. If an exit leads to another one, the command stops and names it.
+They must be listed in `configs/game_levels.ltx`, and one of them must have the player. All levels that these lead to
+must be built too, or the command stops:
 
-- [`--levels-root`](/cli/xray-spawn/build#levels-root) reads the levels from another directory, such as the one where
-  you [compiled them](/cli/guides/build-level).
-- [`--start`](/cli/xray-spawn/build#start) puts the player on another level at the start.
+```txt
+Level changer jup_level_changer_0001 on level jupiter leads to level jupiter_underground, which is not built
+```
+
+The original levels of Call of Pripyat all lead to each other, so build them together.
+
+- [`--levels-root`](/cli/xray-spawn/build#levels-root) reads the levels from another directory, such as the one where you
+  [compiled them](/cli/guides/build-level).
+- [`--start`](/cli/xray-spawn/build#start) puts the player on another level at the start. It must be one of the levels you
+  build.
 
 ## Warnings and errors
 

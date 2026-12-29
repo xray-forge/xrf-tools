@@ -15,6 +15,7 @@ xrf-cli dialog list ./gamedata --source directory --profile zat_b33_stalker_snag
 
 ```txt
 zat_b33_stalker_snag_about_cache_dialog (configs\gameplay\dialogs_zaton.xml, 17 phrases, start of zat_b33_stalker_snag): -
+zat_b33_stalker_snag_share_package_dialog (configs\gameplay\dialogs_zaton.xml, 45 phrases, actor dialog of zat_b33_stalker_snag): Here's the container.
 zat_b33_stalker_snag_refuse_task (configs\gameplay\dialogs_zaton.xml, 9 phrases, actor dialog of zat_b33_stalker_snag): About that container...
 actor_break_dialog (configs\gameplay\dialogs.xml, 1 phrases, actor dialog of zat_b33_stalker_snag, with info global_dialogs): Laters.
 Profile 'zat_b33_stalker_snag' (zat_b33_stalker_snag) offers 4 dialogs
@@ -25,7 +26,8 @@ player can have with the NPC: the one the NPC starts, the ones the player can ch
 adds for everyone. The command does not know what happened in a game, so it cannot say which of them are offered at a
 moment.
 
-Without `--profile`, it lists all dialogs.
+Without `--profile`, it lists all dialogs. If a text is missing in the language, its name is shown instead, such as
+`zat_b33_stalker_snag_refuse_task_0`. Without `--language`, the first language that the files have is used.
 
 ## Read one dialog
 
@@ -36,12 +38,13 @@ xrf-cli dialog inspect ./gamedata --source directory --dialog zat_b33_stalker_sn
 Each phrase is a line with its number, its text, the phrases that can follow, and what it checks and does:
 
 ```txt
-  [0] - -> 1, 2, 3 | give_info zat_b33_stalker_snag_setup
-  [1] - -> 11 | dont_has_info zat_b33_safe_container; dont_has_info zat_b52_reputation_task_open
   [3] - -> 31 | has_info zat_b52_reputation_task_open
+  [1] - -> 11 | dont_has_info zat_b33_safe_container; dont_has_info zat_b52_reputation_task_open
+  [0] - -> 1, 2, 3 | give_info zat_b33_stalker_snag_setup
 ```
 
-A phrase shown as `-` has no text. If several files have a dialog of this name, the first counts, as in the game. Read
+These are three of its 17 phrases. They are in the order of the file, but the dialog always starts at phrase `0`. A
+phrase shown as `-` has no text. If several files have a dialog of this name, the first counts, as in the game. Read
 another with [`--file`](/cli/dialog/inspect#file).
 
 ## Find where a quest is mentioned
@@ -61,6 +64,7 @@ Info portion 'zat_b3_tech_drink_first_time': given 0, taken 0, checked 2
 No dialog gives 'zat_b3_tech_drink_first_time'; scripts, logic and tasks may still give it
 Function 'give_toolkit_1': 2 references
   configs\gameplay\dialogs_jupiter.xml jup_b217_stalker_tech_instruments [11] action dialogs_zaton.give_toolkit_1
+  configs\gameplay\dialogs_zaton.xml zat_b3_stalker_tech_instruments [11] action dialogs_zaton.give_toolkit_1
 ```
 
 - Each line has the file, the dialog and the phrase in brackets.
@@ -77,7 +81,8 @@ xrf-cli dialog info ./gamedata --source directory --strict
 ```
 
 This counts dialogs, phrases and links, and finds files that do not read and elements that a dialog cannot have. Without
-[`--strict`](/cli/dialog/info#strict), these are only warnings, because the engine tolerates most of them.
+[`--strict`](/cli/dialog/info#strict), these are only warnings, because the engine tolerates most of them. With it, they
+give exit code 3. The output has only their number; add `--verbose` to see each.
 
 It does not check that characters, functions and texts exist. The [`dialogs`](/cli/guides/gamedata-rules#dialogs) check
 of `xray-gamedata verify` does.

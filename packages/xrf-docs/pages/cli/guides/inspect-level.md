@@ -74,7 +74,22 @@ Reading the materials beneath compiled level levels\zaton
 917 surfaces over 19358587 square metres, 52% of it on collision faces of 24 materials
 ```
 
-The report lists each surface with its shader, textures, area and materials. Two results are normal:
+The [report](/cli/guides/reports) has an entry in `surfaces` for each surface:
+
+```json
+{
+  "shader": "effects\\lightplanes",
+  "textures": ["glow\\glow_galogen"],
+  "area": 20.24,
+  "materials": [
+    { "name": "materials\\tin", "share": 0.9 },
+    { "name": "materials\\metal", "share": 0.1 }
+  ],
+  "uncoveredShare": 0.6
+}
+```
+
+Here 60% of the surface lies on no collision, and nine tenths of the rest lie on tin. Two results are normal:
 
 - part of a surface lies on no collision: foliage, grass and the land beyond the playable area have none;
 - the material is `default`: the author of the level did not choose one.
@@ -100,6 +115,8 @@ Against linear 0.03 to 0.9: 95 dark, 230 within, 0 bright; median albedo 0.057, 
 - A texture counts as `dark` or `bright` by its median pixel, so a highlight or a black border does not decide it.
 - The coarse spread says how far apart the light and dark parts of a texture are, in stops. Light and shade painted into
   the texture make it wider, and so does a texture that holds several unlike materials.
+- The report has an entry in `textures` for each texture. Its `albedo` has the `verdict`, `dark`, `within` or `bright`,
+  and the `median`.
 - Glass, water, glows and other blended or self-lit surfaces are left out. So are detail textures and the models that
   the spawn places.
 

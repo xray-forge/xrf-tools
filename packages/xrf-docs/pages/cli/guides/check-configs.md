@@ -9,7 +9,13 @@ mistakes in them, and [`ltx format`](/cli/ltx/format) gives them all the same la
 xrf-cli ltx verify ./gamedata/configs
 ```
 
-The command reads every config as the game does, and exits with code 3 if it finds a problem. Add
+```txt
+Ltx unreadable entry in './gamedata/configs\creatures\m_boss.ltx' : Invalid error: Failed to inherit unknown section [m_controller_normal] when reading ltx file (creatures\m_boss.ltx)
+Ltx scheme error in './gamedata/configs\weapons.ltx' [wpn_example] cost : Invalid value, unsigned 32 bit number is expected, got '-5'
+Check failed: 2 finding(s)
+```
+
+The command reads every config with the files it includes, and exits with code 3 if it finds a problem. Add
 [`--verbose`](/cli/shared-options#verbose) to see the rule of each finding:
 
 | Rule              | Found when                                                                                                                                               |
@@ -18,6 +24,10 @@ The command reads every config as the game does, and exits with code 3 if it fin
 | `ltx.inheritance` | A section inherits from one that comes later, which stops the game                                                                                       |
 | `ltx.scheme`      | A value does not fit [the schema](#describe-a-section-with-a-schema) of its section, or the schema does not exist                                        |
 | `ltx.dialect`     | Only with [`--dltx`](/cli/guides/dltx-patches), which Anomaly needs. A patch or a parent has no effect, such as a patch of a section that does not exist |
+
+A file that no other file includes is read by itself. If it is left over and the game never opens it, its sections may
+inherit from ones that it cannot find, as in the first line above. Such a finding does not concern the game.
+[List the files](/cli/guides/inspect-configs#list-the-files) to see what includes a file.
 
 An `#include` of a file that does not exist is not reported, although it stops the game.
 
@@ -31,8 +41,8 @@ and sounds.
 xrf-cli ltx format ./gamedata/configs
 ```
 
-This rewrites the files that are not formatted. To see which they are without changing them, for example before a
-commit, add `--check`. It exits with code 3 if there are any:
+This rewrites the `.ltx` files that are not formatted. Name an `.ini` file itself to format it. To see which they are
+without changing them, for example before a commit, add `--check`. It exits with code 3 if there are any:
 
 ```powershell
 xrf-cli ltx format ./gamedata/configs --check
@@ -44,7 +54,11 @@ Format issues with 567/1944 files in 175 ms
 Check failed: 567 finding(s)
 ```
 
-Configs in archives cannot be rewritten. The command names them, so that you know they were not formatted.
+If a file has a syntax error, the command stops there and does not name the file. The files before it are already
+formatted. Run `ltx verify` to find the error, correct it and format again.
+
+Configs in archives cannot be rewritten. If you name an installed game, the command lists them, so that you know they
+were not formatted.
 
 ## Describe a section with a schema
 

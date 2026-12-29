@@ -16,6 +16,8 @@ xrf-cli externs export ./src/engine/declarations --dest ./externs.html
 Exported 938 externs to './externs.html'.
 ```
 
+An existing file is replaced. If the number is 0, the directory has no declarations: check its path.
+
 The ending of the file chooses the format, or [`--format`](/cli/externs/export#format) does:
 
 | Format | Use it to                                                             |

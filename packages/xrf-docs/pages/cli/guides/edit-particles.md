@@ -21,7 +21,7 @@ group explosions\campfire_boar_grill
 
 `list` finds effects and groups by a part of their name. `inspect` needs the whole name, and shows everything about it.
 
-To find what uses a texture, a shader or an effect:
+To find what uses a texture, a shader or an effect, give its whole name, with the directory:
 
 ```powershell
 xrf-cli xray-particle find ./gamedata/particles.xr --texture pfx\pfx_splash_02
@@ -36,7 +36,28 @@ Unpack the file to text:
 xrf-cli xray-particle unpack ./gamedata/particles.xr --dest ./particles
 ```
 
-Change `effects.ltx` or `groups.ltx` in the new directory, then check it and pack it again:
+If the directory exists, the command stops. `--force` replaces it, with all your changes in it.
+
+In `effects.ltx`, an effect is a section with its name, and more sections with the same name and an ending:
+
+```ini
+[explosions\effects\campfire_boar_grill_sparks]
+name = explosions\effects\campfire_boar_grill_sparks
+max_particles = 20
+
+[explosions\effects\campfire_boar_grill_sparks.sprite]
+shader_name = particles\alpha_add
+texture_name = pfx\pfx_ani-fire01.bmp
+```
+
+`.sprite` has the texture and the shader, `.frame` the frames of an animated texture, and `.action.0`, `.action.1` and
+so on say how the particles appear, move and vanish. To add an effect, copy all its sections, and change the name in
+their headers and in the field `name`.
+
+If you rename or delete an effect, change the groups that play it too. No check reports a group whose effect is missing;
+`xray-particle find --effect` finds the groups.
+
+Change `effects.ltx` or `groups.ltx`, then check the directory and pack it again:
 
 ```powershell
 xrf-cli xray-particle verify ./particles --unpacked

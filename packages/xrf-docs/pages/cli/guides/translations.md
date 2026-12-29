@@ -26,21 +26,23 @@ xrf-cli translation parse C:\Games\Anomaly --language eng --dest ./translations
 xrf-cli translation parse C:\Games\Anomaly --language rus --dest ./translations
 ```
 
+The second import ends like this:
+
 ```txt
-Updating ./translations\ui_st_mm.json
-Read 1 file(s), 77 entries as 'rus' in 3 ms
-Sources: 0 created, 1 updated, 0 unchanged, 0 skipped
-Entries: 77 inserted, 0 filled, 0 unchanged, 0 placeholder(s) added
+Read 136 file(s), 25135 entries as 'rus' in 1.1 s
+Sources: 0 created, 136 updated, 0 unchanged, 4 skipped
+Entries: 25133 inserted, 0 filled, 0 unchanged, 1167 placeholder(s) added
 ```
 
 The texts are read from `configs/text/<language>`, in the game's archives too. Read them from another place with
 [`--prefix`](/cli/translation/parse#prefix). If the path has no `configs/text`, the command reads all of its XML files,
 so you can also name a directory with nothing but the texts of one language.
 
-- The second import adds its language to the same files.
-- If a text is already there and differs, it is kept and counted as a conflict.
+- The second import adds its language to the same files. A placeholder is a `null` for a text that this language does
+  not have.
+- If a text is already there and differs, it is kept, and the command says how many differed.
   [`--force`](/cli/translation/parse#force) replaces it.
-- A file that does not read is skipped with a warning.
+- A file that does not read is skipped. Add `--verbose` to see which ones and why.
 - [`--dry-run`](/cli/translation/parse#dry-run) shows what an import would do.
 
 ## Add a language
@@ -51,6 +53,8 @@ translators see what is left:
 ```powershell
 xrf-cli translation initialize ./translations
 ```
+
+This changes the files in place and adds all eight languages.
 
 ## Check the texts
 
@@ -65,7 +69,7 @@ Verified translation files in 0 ms, 4 checked, 2 missing, 0 the game would refus
 
 A missing text is only a warning, because the game shows its name instead. Add
 [`--strict`](/cli/translation/verify#strict) to require all of them. These problems always fail the check, with exit
-code 3:
+code 3. Add `--verbose` to see the files and texts of the last two:
 
 | Rule                                  | Found when                                                                               |
 | ------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -76,17 +80,21 @@ code 3:
 
 ## Build the files for the game
 
+Name each language that you have translated:
+
 ```powershell
-xrf-cli translation build ./translations --dest ./gamedata/configs/text
+xrf-cli translation build ./translations --dest ./gamedata/configs/text --language ukr
 ```
 
-This writes `configs/text/<language>/<file>.xml` for every language. Build only one with `--language ukr`. `--dest` must
-be outside the directory with the JSON files.
+This writes `configs/text/ukr/<file>.xml` for each JSON file and replaces files of the same name without asking. Without
+`--language`, it writes all eight languages, also those without a single text. `--dest` must be outside the directory
+with the JSON files.
 
 - A text that is not translated is written as its name.
 - Directories inside `translations` are for your own order. The game looks for all files directly in the directory of
   the language, so the build puts them there.
-- The build stops at a text that the game could not show or read, and names it.
+- The build stops at a text that the game could not show or read, and names it. Nothing is written then.
+- Two files with a text of the same name do not stop the build. Check the texts first to find them.
 
 The fonts of the game decide the encoding: `eng`, `rus` and `ukr` are written as Windows-1251, `pol` as Windows-1250 and
 the others as Windows-1252.

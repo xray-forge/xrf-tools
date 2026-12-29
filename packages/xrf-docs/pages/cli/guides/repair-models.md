@@ -29,10 +29,19 @@ xrf-cli xray-ogf verify ./gamedata/meshes --root ./gamedata
 ```
 
 The command reads one model or all models of a directory, checks their geometry and bounds, and looks for their
-textures. [`--root`](/cli/xray-ogf/verify#root) adds a place to look for textures, which you need for a model outside
-`gamedata`.
+textures. [`--root`](/cli/xray-ogf/verify#root) adds a place to look for textures, which you need for a mod that uses
+textures of the game.
 
-It exits with code 3 if a model is damaged. Add `--verbose` to see each finding.
+A model must be in a directory `meshes` with a directory `textures` beside it, as in `my_mod/meshes` and
+`my_mod/textures`. Otherwise its textures are not looked for, even with `--root`, and the check does not pass.
+`my_mod/textures` can be empty.
+
+The exit code is 3 if a model is damaged or does not read, and 1 if a texture is missing or the bounds are wrong. Add
+`--verbose` to see each finding:
+
+```txt
+failure [ogf.textures.missing] dynamics/vehicles/btr/veh_btr_script_u_01.ogf#0: 'veh\veh_BTR' does not resolve under ./gamedata
+```
 
 ## Change a texture
 
@@ -80,5 +89,6 @@ xrf-cli xray-ogf fix ./gamedata/meshes --dry-run
 xrf-cli xray-ogf fix ./gamedata/meshes
 ```
 
-The models look and move as before. Models without such bytes are not touched. A model that the command cannot repair
+The second command changes the models in place, so keep a copy. They look and move as before. Models without such bytes
+are not touched. A model that the command cannot repair
 safely is named and left as it is, and the exit code is then 1, although the others were repaired.
