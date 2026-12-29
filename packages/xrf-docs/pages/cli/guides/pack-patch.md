@@ -5,7 +5,8 @@ stay as they are. [`archive pack-patch`](/cli/archive/pack-patch) finds these fi
 
 ## Pack the changes in a game
 
-If you made the changes in the `gamedata` directory of an installed game, name the game:
+If you made the changes in the `gamedata` directory of an installed game, name the directory of the game, the one with
+`fsgame.ltx`:
 
 ```powershell
 xrf-cli archive pack-patch C:\Games\Anomaly --dest ./patch --name mypatch
@@ -42,18 +43,37 @@ xrf-cli archive pack-patch C:\Games\Anomaly --dry-run --report ./changes.json
 ```
 
 Limit the comparison with `--include configs`, `--ignore configs\debug` or `--exclude-extension '*.txt'`. Each can be
-repeated.
+repeated. Unlike [`archive pack`](/cli/guides/pack-archives#files-that-are-left-out), a patch also gets notes and other
+files that the game does not need, so look for them in the list.
 
 Files count as the same when their size and checksum are. To compare their contents too, add
 [`--verify-payload`](/cli/archive/pack-patch#verify-payload).
 
 ## Install the patch
 
-Copy the archives to a directory that the game loads after its own archives, usually `db\patches`. The game's
-`fsgame.ltx` lists these directories: a later one comes before an earlier one.
+Copy the archives to the directory the game has for patches: `db\patches` in Anomaly, `patches` in Call of Pripyat. For
+another game, look for `$arch_dir_patches$` in its `fsgame.ltx`. That file lists the directories in the order the game
+reads them, and of two files with one path, the game uses the one it reads last.
 
-- A file in the player's `gamedata` directory still comes before the same file in a patch. If players may have one, tell
-  them to delete it.
-- A patch cannot remove a file of the game, only replace it.
+Then check that the game would use the file from the patch:
 
-To see which file wins after you installed it, [list the game's files](/cli/guides/find-files).
+```powershell
+xrf-cli gamedata list C:\Games\Anomaly --prefix configs\system.ltx --shadowed
+```
+
+```txt
+  configs\system.ltx [C:\Games\Anomaly\db\patches\mypatch.db (archive)]
+1 entry(ies) are shadowed:
+  configs\system.ltx hidden in [C:\Games\Anomaly\db\configs\configs.db0 (archive)]
+```
+
+If it names another file, the reason is one of these:
+
+- Another patch in the same directory has the file too. The archive whose name comes last in the alphabet wins, so give
+  yours a later name.
+- An archive in a directory that the game reads later has the file, such as one in Anomaly's `db\addons`.
+- The file is in the `gamedata` directory of the game, which always comes before a patch. This is so in the game you
+  made the patch from. If players may have such a file, tell them to delete it.
+
+A patch cannot remove a file of the game, only replace it. [Find where a file comes from](/cli/guides/find-files)
+explains the list.

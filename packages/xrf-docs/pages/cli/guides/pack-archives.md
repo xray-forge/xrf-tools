@@ -20,9 +20,37 @@ Size: 14.8 MB source, 4.12 MB written
   so on. An archive holds up to 1900 MB; [`--max-size`](/cli/archive/pack#max-size) sets a lower limit.
 - Files of the kinds the engine expects compressed are compressed, and the others stored as they are.
   [`--store`](/cli/archive/pack#store) compresses nothing.
-- Files that belong to editors and sources, and archives inside `gamedata`, are skipped. Add
-  [`--no-skip-list`](/cli/archive/pack#no-skip-list) to pack them.
+- Some files are left out, and only their number is printed, as "skipped". See
+  [which ones](#files-that-are-left-out) before you publish a mod.
 - `--dest` cannot be inside `gamedata`, because the next run would pack the archives too.
+
+## Files that are left out
+
+The command leaves out the same files as xrCompress. That suits the original games, but a mod can need some of these
+files, such as its own terrain textures. Packing gives no warning when it leaves them out.
+
+| Files                            | Left out                                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Textures                         | All in `textures/lod` and `textures/det`                                                            |
+| Terrain, `textures/terrain`      | `terrain_*`, except `.thm` files and names that end in `_mask`                                      |
+| Normal maps                      | Files whose name ends in `_nmap`, except `water_flowing_nmap`                                       |
+| By extension                     | `.txt`, `.tga`, `.smf`, `.old`, `.rc`, `.sln`, `.vcproj`, and extensions that start with `~` or `_` |
+| Left over from compiling a level | `build.aimap`, `build.cform`, `build.details`, `build.prj` and `do_light.ltx`                       |
+| Archives inside `gamedata`       | All                                                                                                 |
+
+`--verbose` names each file that is left out:
+
+```txt
+Skipped: textures\terrain\terrain_escape_lod_textures.dds (skip list)
+```
+
+If the mod needs one of them, pack everything with [`--no-skip-list`](/cli/archive/pack#no-skip-list), and leave out
+yourself what players do not need:
+
+```powershell
+xrf-cli archive pack ./gamedata --dest ./db --name gamedata `
+  --no-skip-list --exclude-extension '*.txt'
+```
 
 ## Pack a part of the files
 

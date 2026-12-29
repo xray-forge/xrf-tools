@@ -28,14 +28,20 @@ With `--format bc7`, the result is more exact but loads only in renderers for Di
 
 ## 2. Name it in the descriptor
 
-The engine does not look for `_bump` files by itself. It reads the name from the `.thm` beside the texture:
+The engine does not look for `_bump` files by itself. It reads the name from the `.thm` beside the texture. If the
+texture has one, change it:
 
 ```powershell
 xrf-cli thm set-field ./gamedata/textures/wall/wall.thm --bump-mode use --bump-name 'wall\wall_bump'
 ```
 
-The name is relative to `textures`, with backslashes and without an ending. If the texture has no `.thm` yet,
-[create one](/cli/guides/texture-descriptors#create-a-descriptor).
+If it has none, [create it](/cli/guides/texture-descriptors#create-a-descriptor) with the same options:
+
+```powershell
+xrf-cli thm write ./gamedata/textures/wall/wall.dds --bump-mode use --bump-name 'wall\wall_bump'
+```
+
+The name is relative to `textures`, with backslashes and without an ending.
 
 ## 3. Check it
 

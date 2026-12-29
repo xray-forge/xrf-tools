@@ -45,11 +45,13 @@ xrf-cli thm set-field ./gamedata/textures/wall --detail-scale 4
 ```
 
 ```txt
-Dry run, nothing written; descriptors that would change: 8, already as named: 0, skipped: 0
+Dry run, nothing written; descriptors that would change: 9, already as named: 0, skipped: 0
 ```
 
-The files are changed in place, so try it with `--dry-run` first. These options are used most; the
-[reference](/cli/thm/set-field) has all of them:
+The files are changed in place, so try it with `--dry-run` first. A directory includes the descriptors of its bump maps,
+such as `wall_border_01_bump.thm`. Name single files to change something that bump maps must keep, such as `--format`.
+
+These options are used most; the [reference](/cli/thm/set-field) has all of them:
 
 | To change                                   | Use                               |
 | ------------------------------------------- | --------------------------------- |
