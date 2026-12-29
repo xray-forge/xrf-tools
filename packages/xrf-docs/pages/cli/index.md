@@ -26,7 +26,8 @@ xrf-cli archive pack --help
 xrf-cli gamedata verify ./gamedata
 ```
 
-The [exit code](#exit-codes) tells whether the check passed.
+The [exit code](#exit-codes) tells whether the check passed. [Check gamedata](/cli/guides/check-gamedata) shows how to
+read what it finds.
 
 Many groups also have a `verify` command for their own kind of file, such as [`ltx verify`](/cli/ltx/verify) for
 configs.
