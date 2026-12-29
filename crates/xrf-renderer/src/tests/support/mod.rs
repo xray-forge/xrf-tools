@@ -5,6 +5,7 @@ pub(crate) mod test_fsr;
 pub(crate) mod test_gpu;
 pub(crate) mod test_half;
 pub(crate) mod test_libraries;
+pub(crate) mod test_log;
 pub(crate) mod test_random;
 pub(crate) mod test_sectors;
 pub(crate) mod test_source;

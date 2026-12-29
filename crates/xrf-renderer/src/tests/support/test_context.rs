@@ -8,6 +8,7 @@ use xrf_testing::GpuRequirement;
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::tests::support::test_libraries::checkout_dxc;
+use crate::tests::support::test_log::TestLog;
 
 /// Returns the headless context every test of the process shares, on the first backend of the platform that starts, as
 /// the application does, with D3D12 compiling through the checkout's DXC.
@@ -19,10 +20,21 @@ use crate::tests::support::test_libraries::checkout_dxc;
 ///
 /// Without an adapter it returns `None` after reporting that the test skipped `what`, or fails where the run requires a
 /// GPU.
+///
+/// # Panics
+///
+/// Panics with the reason once the shared device is lost, as nothing can draw on it again.
+#[track_caller]
 pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
   static SHARED: OnceLock<Result<GpuContext, String>> = OnceLock::new();
 
-  accept(SHARED.get_or_init(start).clone(), what)
+  let context: Option<GpuContext> = accept(SHARED.get_or_init(start).clone(), what);
+
+  if let Some(reason) = context.as_ref().and_then(GpuContext::describe_loss) {
+    panic!("The tests' shared GPU device was lost: {reason}");
+  }
+
+  context
 }
 
 /// Returns a context as `create_test_context` does, on a device no other test uses.
@@ -57,6 +69,8 @@ pub(crate) fn wait_for_readbacks(context: &GpuContext) {
 
 /// Starts a context, or returns every backend's reason when none starts.
 fn start() -> Result<GpuContext, String> {
+  TestLog::install();
+
   let mut findings: Vec<String> = Vec::new();
 
   for backend in RenderBackend::ALL.iter().copied() {
