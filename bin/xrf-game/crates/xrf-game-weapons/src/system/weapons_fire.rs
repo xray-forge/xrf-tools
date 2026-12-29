@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use xrf_game_contract::Shot;
-use xrf_game_objects::{ObjectItem, ObjectWeapon};
+use xrf_game_objects::{EntityName, ObjectItem, ObjectWeapon};
 
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
@@ -27,7 +27,7 @@ impl Weapons<'_> {
     context: &mut HolderContext<'_>,
   ) {
     let configs: &WeaponConfigs = self.share_configs();
-    let Some(config) = configs.get(&hand.section) else {
+    let Some(config) = configs.get(&hand.entity) else {
       return;
     };
     let queue: i8 = config.get_queue_size(self.get_item_or_new(hand.item, config).fire_mode);
@@ -122,11 +122,10 @@ impl Weapons<'_> {
       return is_misfired;
     };
     let configs: &WeaponConfigs = self.share_configs();
-    let section: &str = config
-      .ammo_classes
-      .get(usize::from(row.ammo_type))
-      .map_or("", String::as_str);
-    let ammo: Cow<'_, AmmoDefinition> = configs.get_ammo(section);
+    let Some(entity) = config.get_loaded_ammo(row.ammo_type) else {
+      return is_misfired;
+    };
+    let ammo: Cow<'_, AmmoDefinition> = configs.get_ammo(entity);
 
     // X-Ray plays `CWeaponShotEffector` only on the actor's camera, so a holder without a view has no recoil.
     if context.view.is_some() {
@@ -140,7 +139,7 @@ impl Weapons<'_> {
     context.objects.set_item(hand.item, ObjectItem { condition: worn });
 
     // A jammed shot still leaves: `FireTrace` runs before the jam stops the weapon.
-    self.fire_trace(hand, config, section, &ammo, worn, context);
+    self.fire_trace(hand, config, entity, &ammo, worn, context);
 
     is_misfired
   }
@@ -154,7 +153,7 @@ impl Weapons<'_> {
     &self,
     hand: &WeaponHand,
     config: &WeaponConfig,
-    section: &str,
+    entity: &EntityName,
     ammo: &AmmoDefinition,
     condition: f32,
     context: &mut HolderContext<'_>,
@@ -164,7 +163,7 @@ impl Weapons<'_> {
     context.shots.push(Shot {
       weapon: hand.item,
       shooter: context.holder,
-      ammo: String::from(section),
+      ammo: entity.clone(),
       aim: context.shooter.aim,
       dispersion: Self::get_weapon_dispersion(ballistics, ammo, condition) + self.dispersion.holder,
       speed: ballistics.bullet_speed * ammo.speed_factor,

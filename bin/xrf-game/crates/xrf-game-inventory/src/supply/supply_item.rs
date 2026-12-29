@@ -1,10 +1,11 @@
 use serde::Serialize;
+use xrf_game_objects::EntityName;
 
-/// Line of a `[spawn]` section: an item section made `count` times, each with `probability`
+/// Line of a `[spawn]` section: an item made `count` times, each with `probability`
 /// (`CSE_ALifeObject::spawn_supplies`). Condition and addon flags are not kept.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SupplyItem {
-  pub section: String,
+  pub entity: EntityName,
   pub count: u32,
   pub probability: f32,
 }
@@ -12,13 +13,13 @@ pub struct SupplyItem {
 impl SupplyItem {
   const PROBABILITY_KEY: &'static str = "prob=";
 
-  /// Reads the line `section = value`. The count is the first comma item, and the probability follows `prob=`. A
+  /// Reads the line `key = value`. The count is the first comma item, and the probability follows `prob=`. A
   /// missing or zero value of either counts as 1.
-  pub fn of_line(section: &str, value: &str) -> Self {
+  pub fn of_line(key: &str, value: &str) -> Self {
     let probability: f32 = Self::read_after(value, Self::PROBABILITY_KEY).unwrap_or(0.0);
 
     Self {
-      section: section.to_owned(),
+      entity: EntityName::new(key),
       count: Self::read_count(value),
       probability: if probability == 0.0 { 1.0 } else { probability },
     }

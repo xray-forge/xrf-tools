@@ -10350,7 +10350,6 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
- "xray-spawn",
  "xrf-audio",
  "xrf-build-info",
  "xrf-cache",
@@ -10409,7 +10408,6 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "xray-spawn",
  "xrf-error",
  "xrf-game-config",
  "xrf-game-definition",
@@ -10427,7 +10425,6 @@ name = "xrf-game-animation"
 version = "0.1.0"
 dependencies = [
  "serde",
- "xray-spawn",
  "xrf-collections",
  "xrf-error",
  "xrf-game-contract",
@@ -10479,7 +10476,6 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "xray-spawn",
  "xrf-collections",
  "xrf-error",
  "xrf-game-contract",
@@ -10501,7 +10497,6 @@ dependencies = [
  "log",
  "xray-ogf",
  "xray-skeleton",
- "xray-spawn",
  "xrf-collections",
  "xrf-error",
  "xrf-game-graph",
@@ -10523,7 +10518,6 @@ dependencies = [
  "serde",
  "xray-ogf",
  "xray-skeleton",
- "xray-spawn",
  "xrf-collections",
  "xrf-error",
  "xrf-game-definition",
@@ -10596,7 +10590,6 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "xray-spawn",
  "xrf-collections",
  "xrf-game-config",
  "xrf-game-contract",
@@ -10722,7 +10715,6 @@ name = "xrf-game-health"
 version = "0.1.0"
 dependencies = [
  "serde",
- "xray-spawn",
  "xrf-collections",
  "xrf-game-attributes",
  "xrf-game-config",
@@ -10751,7 +10743,6 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "xray-spawn",
  "xrf-collections",
  "xrf-game-config",
  "xrf-game-contract",
@@ -10806,7 +10797,6 @@ dependencies = [
  "serde",
  "xray-gamemtl",
  "xray-level",
- "xray-spawn",
  "xrf-collections",
  "xrf-error",
  "xrf-game-config",
@@ -10827,7 +10817,6 @@ version = "0.1.0"
 dependencies = [
  "libm",
  "serde",
- "xray-spawn",
  "xrf-collections",
  "xrf-game-contract",
  "xrf-game-definition",
@@ -10846,7 +10835,8 @@ name = "xrf-game-objects"
 version = "0.1.0"
 dependencies = [
  "libm",
- "xray-spawn",
+ "serde",
+ "serde_json",
  "xrf-collections",
  "xrf-error",
  "xrf-game-graph",
@@ -10972,7 +10962,6 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "xray-spawn",
  "xrf-collections",
  "xrf-error",
  "xrf-game-contract",
@@ -10997,7 +10986,6 @@ name = "xrf-game-serialization"
 version = "0.1.0"
 dependencies = [
  "uuid",
- "xray-spawn",
  "xrf-collections",
  "xrf-error",
  "xrf-game-serialization-derive",
@@ -11025,7 +11013,6 @@ dependencies = [
  "xray-gamemtl",
  "xray-level",
  "xray-sound",
- "xray-spawn",
  "xrf-build-info",
  "xrf-cache",
  "xrf-character",
@@ -11110,7 +11097,6 @@ dependencies = [
 name = "xrf-game-simulation"
 version = "0.1.0"
 dependencies = [
- "xray-spawn",
  "xrf-character",
  "xrf-collections",
  "xrf-engine-target",
@@ -11219,7 +11205,6 @@ dependencies = [
  "png",
  "serde",
  "serde_json",
- "xray-spawn",
  "xrf-audio",
  "xrf-audio-scene",
  "xrf-cache",
@@ -11291,7 +11276,6 @@ name = "xrf-game-volumes"
 version = "0.1.0"
 dependencies = [
  "log",
- "xray-spawn",
  "xrf-collections",
  "xrf-game-graph",
  "xrf-game-objects",
@@ -11305,7 +11289,6 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "xray-spawn",
  "xrf-collections",
  "xrf-error",
  "xrf-game-config",
@@ -11337,7 +11320,6 @@ dependencies = [
 name = "xrf-game-world"
 version = "0.1.0"
 dependencies = [
- "xray-spawn",
  "xrf-collections",
  "xrf-error",
  "xrf-game-objects",
@@ -11366,6 +11348,7 @@ dependencies = [
  "xrf-game-health",
  "xrf-game-inventory",
  "xrf-game-navigation",
+ "xrf-game-objects",
  "xrf-game-state",
  "xrf-game-weapons",
  "xrf-item",

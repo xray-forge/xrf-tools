@@ -69,10 +69,10 @@ do.1 = { action = set_fact, fact = medic_died }
   - `when.every`, in seconds of play, first after that time.
 - **What tells of its changes** is a `WorldRead`: a fact, the state of a state machine (`in_state`), who holds how many
   of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
-  function says by `get_read` whether its answer is one of them, never changes (`section`), or changes without telling
+  function says by `get_read` whether its answer is one of them, never changes (`entity`), or changes without telling
   (`health`). A rule or a transition that waits by an `if` with the last kind is refused, as it could miss its moment.
-- **Its events** are the game's own, which script callbacks hear too, and those that definitions declare. The game's
-  own come once each (`src/event/`):
+- **Its events** are the game's own, which script callbacks hear too, and those that definitions declare. The game's own
+  come once each (`src/event/`):
 
   | Event                             | Happens when                                 | Also names |
   | --------------------------------- | -------------------------------------------- | ---------- |
@@ -105,17 +105,17 @@ do.1 = { action = set_fact, fact = medic_died }
   might end the round, nothing can tell before play: then at most `LogicEvent::MAX_EMITTED` events wait for the next
   tick, further actions emit none, and the log names the rule that ran last.
 
-- **Whom an event concerns.** Its `if` and its actions name them by role, as in `if = subject == guide and killer ==
-actor`: `subject` in each of the game's own, and those of the table. A rule that names a role its event does not have
-  is refused, and no fact may have the name of one.
+- **Whom an event concerns.** Its `if` and its actions name them by role, as in
+  `if = subject == guide and killer == actor`: `subject` in each of the game's own, and those of the table. A rule that
+  names a role its event does not have is refused, and no fact may have the name of one.
 - **`LogicStep`** runs once a tick. It fixes what the tick woke first, then runs the rules one by one in name order,
   each evaluated on what those before it left, and after them the state machines. Two rules that wait for one fact, and
   each clear it, therefore give one reward.
 - **A fact a rule sets** wakes rules on the next tick, never in the same one.
 - **`RuleStates`** is saved: the rules the game has met, those that have run, and those whose `if` holds. A load runs
-  nothing again, nor does a rule that ran before its definition gained `once`. A rule whose definition changed since
-  the save, or that of a fact it reads, is evaluated once more: a corrected condition runs it, and one that held and
-  still holds does not.
+  nothing again, nor does a rule that ran before its definition gained `once`. A rule whose definition changed since the
+  save, or that of a fact it reads, is evaluated once more: a corrected condition runs it, and one that held and still
+  holds does not.
 - **`LogicTrace`** keeps for tools, outside saves and digests, the latest runs of rules and state machines: what woke
   each, each term of its condition, and whether each action was done. For each rule and transition it also counts how
   often it was triggered, evaluated and fired (`LogicStats`), and keeps why the latest event did not fire it.
@@ -189,8 +189,8 @@ states.done.final = true
 
 `ScriptHooks::resolve` binds a module's functions to typed fields once at game start and refuses an unknown name, a
 wrong shape (`ScriptFunction`) or an unknown callback kind. It holds the before-hit guards, the actor's jump and landing
-listeners, the global callbacks and the binder classes. The systems' own hooks stay in their crates, and
-`ResolvedHooks` in [xrf-game-state](../xrf-game-state/README.md) joins both.
+listeners, the global callbacks and the binder classes. The systems' own hooks stay in their crates, and `ResolvedHooks`
+in [xrf-game-state](../xrf-game-state/README.md) joins both.
 
 `ScriptCallbacks` holds the functions scripts set on single objects. They are not saved, so a load clears them.
 

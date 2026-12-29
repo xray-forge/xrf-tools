@@ -13,7 +13,7 @@ impl fmt::Display for GameLaunchError {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self {
       Self::NoMover { creature } => write!(formatter, "object {creature} is no online creature to launch"),
-      Self::NeverStaggers { creature } => write!(formatter, "object {creature} never staggers by its section"),
+      Self::NeverStaggers { creature } => write!(formatter, "object {creature} never staggers by its entity"),
     }
   }
 }

@@ -5,7 +5,7 @@ use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, WeaponCommand};
 use xrf_game_health::{HealthConfigs, RankImmunity};
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
 use xrf_game_loop::{LoopOutcome, LoopState};
-use xrf_game_objects::{ObjectCreature, ObjectId};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_script::{BinderUpdate, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue};
 use xrf_game_vitals::StaminaConfig;
 
@@ -28,6 +28,9 @@ use crate::state::game_static_data::GameStaticData;
 const MEDKIT: &str = "medkit";
 
 const DEFINITIONS: &str = "\
+[entity.medkit]
+item = medkit
+
 [item.medkit]
 type = consumable
 weight = 0.1
@@ -74,7 +77,9 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
     .set_value(0.5, &config);
 
   let (mut inventory, objects) = edit_inventory(&mut game);
-  let held: ObjectId = inventory.give(objects, player_id(), MEDKIT).expect("given");
+  let held: ObjectId = inventory
+    .give(objects, player_id(), &EntityName::new(MEDKIT))
+    .expect("given");
 
   (game, held)
 }
@@ -177,7 +182,9 @@ fn a_stalker_no_controller_drives_uses_an_item_too() {
     game.world.objects.set_creature(stalker, ObjectCreature { health: 0.5 });
 
     let (mut inventory, objects) = edit_inventory(&mut game);
-    let medkit: ObjectId = inventory.give(objects, stalker, MEDKIT).expect("given");
+    let medkit: ObjectId = inventory
+      .give(objects, stalker, &EntityName::new(MEDKIT))
+      .expect("given");
 
     assert!(
       game.world.stores.intents.get(stalker).is_none(),
@@ -272,7 +279,7 @@ fn a_quick_slot_uses_the_medkit_it_names_at_the_next_tick_and_is_refused_once_no
 
   stepper.step([player_control(GameControl::Inventory(InventoryCommand::SetQuick {
     slot: 1,
-    section: Some(String::from(MEDKIT)),
+    entity: Some(EntityName::new(MEDKIT)),
   }))]);
 
   let events: Vec<GameEvent> = stepper.step([use_quick()]);

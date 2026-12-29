@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use xrf_game_contract::ItemType;
 use xrf_game_devtools::{DevtoolsItems, DevtoolsItemsRequest};
+use xrf_game_objects::EntityName;
 use xrf_game_presentation::{GameCatalogItem, GameFrameTimes, GameItemCatalog};
 use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
@@ -18,6 +19,7 @@ use crate::tests::fixtures::create_lent;
 
 fn catalog() -> Arc<GameItemCatalog> {
   Arc::new(GameItemCatalog::of(vec![GameCatalogItem {
+    entity: EntityName::new("medkit"),
     item: Item {
       section: String::from("medkit"),
       category: ItemCategory::Medicine,

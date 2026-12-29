@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_contract::{Shot, WeaponCommand};
 use xrf_game_objects::ObjectId;
 
@@ -7,7 +6,7 @@ use crate::tests::scene::Scene;
 
 fn armed_pair() -> (Scene, [ObjectId; 2]) {
   let mut scene: Scene = Scene::new();
-  let holders: [ObjectId; 2] = [0, 1].map(|_| scene.add_holder("stalker", ClsId::AiStlS));
+  let holders: [ObjectId; 2] = [0, 1].map(|_| scene.add_holder("stalker"));
 
   for holder in holders {
     let rifle: ObjectId = scene.give_to(holder, RIFLE);

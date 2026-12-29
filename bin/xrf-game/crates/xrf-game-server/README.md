@@ -77,7 +77,7 @@ check and for a game's start. A start refuses any failure in them, and names eve
 
 A `GameLoadRequest` asks for a new game by its `NewGameOptions`, for the game a recording names, or for a save. Once the
 tree's definitions are read, `GameSessionRequest::resolve` settles it. A save starts as a new game of its spawn, seed
-and player's section, and its body then replaces the rest. The load opens the session on the run's host in two calls:
+and player's entity, and its body then replaces the rest. The load opens the session on the run's host in two calls:
 
 1. `GameSpawnStart::of_spawn` creates the objects of the spawn read by `GameFileSystem::read_spawn`, with the host's
    definitions, and `set_actor` the player when the game chooses one.

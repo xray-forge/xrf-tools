@@ -1,14 +1,33 @@
 use serde::Serialize;
 use xrf_game_alife::AlifePart;
-use xrf_game_definition::Definition;
+use xrf_game_contract::{EntityKind, ItemKind};
+use xrf_game_definition::{Definition, DefinitionReference};
+use xrf_game_health::ArmorKind;
+use xrf_game_inventory::{CreatureInventoryKind, LoadoutKind};
+use xrf_game_weapons::{AmmoKind, WeaponDefinitionKind};
 
-use crate::spawn::entity::entity_kind::EntityKind;
+use crate::spawn::creature_kind::CreatureKind;
 
-/// Entity definition: the parts of an object that the world places or play makes. An item or a creature needs one only
-/// for what its own definition does not say.
+/// Entity: what an object that the world places or play makes is. It combines the parts that systems declare, and
+/// several entities may share one.
 #[derive(Clone, Debug, Default, Definition, Eq, PartialEq, Serialize)]
 #[definition(kind = EntityKind)]
 pub struct EntityDefinition {
+  /// Item it is; without it, nobody carries the object.
+  pub item: Option<DefinitionReference<ItemKind>>,
+  /// Firearm it is.
+  pub weapon: Option<DefinitionReference<WeaponDefinitionKind>>,
+  /// Rounds it is a box of.
+  pub ammo: Option<DefinitionReference<AmmoKind>>,
+  /// Protection it gives when worn.
+  pub armor: Option<DefinitionReference<ArmorKind>>,
+  /// Creature it is; without it, the object neither lives nor moves.
+  pub creature: Option<DefinitionReference<CreatureKind>>,
+  /// How it carries items; without it, the object holds none and nobody searches its body.
+  pub inventory: Option<DefinitionReference<CreatureInventoryKind>>,
+  /// Items it starts with, beside those of its character and of its place in the world. A new game may choose other
+  /// items for the player.
+  pub loadout: Option<DefinitionReference<LoadoutKind>>,
   /// Whether the shell of its model stands in the way of others, as an item's always does.
   #[field(default = false)]
   pub is_solid: bool,

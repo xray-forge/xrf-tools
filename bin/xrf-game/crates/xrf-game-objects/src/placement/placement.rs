@@ -1,9 +1,9 @@
-use xray_spawn::ClsId;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_math::glam::Vec3;
 
 use crate::placement::placement_key::PlacementKey;
 use crate::placement::story_id::StoryId;
+use crate::record::entity_name::EntityName;
 use crate::record::object_switching::ObjectSwitching;
 
 /// Object that the world places in a new game, with its position and facing in engine space.
@@ -16,11 +16,10 @@ pub struct Placement {
   pub story_id: Option<StoryId>,
   /// Placement of the object that holds it.
   pub holder: Option<PlacementKey>,
-  /// Config section the object is built from.
-  pub section: String,
+  /// Entity the object is made from.
+  pub entity: EntityName,
   /// Name given by the level, as written there.
   pub name: String,
-  pub class: ClsId,
   pub position: Vec3,
   /// Angles about the axes, in radians.
   pub direction: Vec3,
@@ -28,6 +27,6 @@ pub struct Placement {
   pub game_vertex: Option<GraphVertexId>,
   /// Online and offline switching in place of its entity's; `None` keeps that.
   pub switching: Option<ObjectSwitching>,
-  /// Text of its own config; `None` for a class without any.
+  /// Text of its own config; `None` for an object without any.
   pub custom_data: Option<String>,
 }

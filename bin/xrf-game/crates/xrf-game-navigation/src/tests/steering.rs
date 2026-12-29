@@ -1,6 +1,5 @@
 use std::f32::consts::FRAC_PI_2;
 
-use xray_spawn::ClsId;
 use xrf_game_contract::MovementHeading;
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
 use xrf_math::glam::Vec3;
@@ -14,11 +13,11 @@ use crate::planning::path_request::PathRequest;
 use crate::steering::steering_output::SteeringOutput;
 use crate::tests::fixtures::{LEVEL, World, create};
 
-/// A tick of 10 ms at the 2.5 radians a second of the dog's section.
+/// A tick of 10 ms at the 2.5 radians a second of the dog's entity.
 const TURN: f32 = 0.025;
 
 fn create_dog(world: &mut World, y: f32) -> ObjectId {
-  let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, Vec3::ZERO, *LEVEL);
+  let dog: ObjectId = create(&mut world.objects, "dog", Vec3::ZERO, *LEVEL);
   let place: ObjectPlace = world.objects.get_place(dog).expect("a place");
 
   world.objects.teleport_to(

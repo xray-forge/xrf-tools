@@ -5,12 +5,12 @@ use crate::api::game_query_context::GameQueryContext;
 use crate::function::expression::game_function_read::GameFunctionRead;
 use crate::function::game_value_query::GameValueQuery;
 
-/// Name of the section an object was made from, such as `wpn_ak74`.
+/// Name of the entity an object is made from, such as `wpn_ak74`.
 #[derive(Clone, Copy, Debug, Definition)]
-pub struct SectionQuery {}
+pub struct EntityQuery {}
 
-impl GameValueQuery for SectionQuery {
-  const NAME: &'static str = "section";
+impl GameValueQuery for EntityQuery {
+  const NAME: &'static str = "entity";
 
   type Subject = ObjectId;
 
@@ -25,6 +25,6 @@ impl GameValueQuery for SectionQuery {
       .objects
       .get_records()
       .get(subject)
-      .map(|record| record.section.clone())
+      .map(|record| record.entity.to_string())
   }
 }

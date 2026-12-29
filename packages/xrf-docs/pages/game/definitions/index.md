@@ -6,6 +6,10 @@ every kind of definition the game reads and every field of each.
 ## Writing one
 
 ```ltx
+[entity.my_vest]
+item = my_vest
+armor = my_vest
+
 [item.my_vest]
 type = outfit
 category = outfits_light
@@ -23,9 +27,10 @@ burn = 0.1
 
 - A header is the kind, then the definition's own name: lowercase letters, digits, `_` and `-`. Dots group names, as in
   `[fact.jup_b32.found]`.
-- An item that protects or fires is two definitions of one name: its `item`, and its `armor` or `weapon`.
-- What a level places or play makes, a door, a smart terrain or a squad, is an `entity`. An item or a creature needs one
-  only for what its own definition does not say, such as its story id.
+- Everything a level places or play makes is an `entity`: a vest, a stalker, a door, a smart terrain or a squad. An
+  entity names the definitions that say what it is: its `item`, its `armor`, `weapon` or `ammo`, or its `creature`, and
+  the `inventory` and `loadout` it carries. Several entities may name the same one.
+- Loadouts, spawns, scripts and the console name an entity, never its item or creature.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
 - A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
   numbered from 1 with no gap.

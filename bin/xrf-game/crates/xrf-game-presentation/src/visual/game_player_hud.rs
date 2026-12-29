@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use xrf_game_movement::MovementMode;
+use xrf_game_objects::EntityName;
 use xrf_game_state::GameFrame;
 use xrf_game_weapons::{
   HudMotion, WeaponBoneVisibility, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig,
@@ -66,12 +67,12 @@ impl GamePlayerHud {
     }
   }
 
-  /// Adds the muzzle effects of a shot by the weapon `key` of `section`, fired at the loop's time `at` (`OnShot`,
+  /// Adds the muzzle effects of a shot by the weapon `key` of `entity`, fired at the loop's time `at` (`OnShot`,
   /// `FireTrace`).
   ///
   /// The flame follows the muzzle and the smoke stays where it started. The flash's colour and range vary by their
   /// spreads. A weapon whose HUD has no fire point only pushes the grass.
-  pub(crate) fn shoot(&self, section: &str, key: u64, at: Duration) {
+  pub(crate) fn shoot(&self, entity: &EntityName, key: u64, at: Duration) {
     self
       .muzzle
       .lock()
@@ -79,7 +80,7 @@ impl GamePlayerHud {
       .grass_shots
       .push(key);
 
-    let Some(config) = self.weapons.get(section) else {
+    let Some(config) = self.weapons.get(entity) else {
       return;
     };
     let Some(fire_point) = self
@@ -186,7 +187,7 @@ impl GamePlayerHud {
     self.hands.visual.as_ref()?;
 
     let hand: &WeaponHand = &frame.hand.as_ref()?.hand;
-    let config: &WeaponConfig = self.weapons.get(&hand.section)?;
+    let config: &WeaponConfig = self.weapons.get(&hand.entity)?;
 
     Some((hand, config, self.weapons.get_hud(&config.hud)?))
   }

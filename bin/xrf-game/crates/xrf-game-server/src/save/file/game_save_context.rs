@@ -19,7 +19,7 @@ pub struct GameSaveContext {
 
 impl GameSaveContext {
   /// Creates the context of a session started from `spawn` of `spawn_guid` with `static_data`, read for a player of
-  /// section `actor`, run by `build`.
+  /// entity `actor`, run by `build`.
   pub(crate) fn new(
     spawn: String,
     spawn_guid: Uuid,
@@ -45,7 +45,7 @@ impl GameSaveContext {
     &self.spawn
   }
 
-  /// Returns the section of the player's creature, whose settings the session's static data has.
+  /// Returns the entity of the player's creature, whose settings the session's static data has.
   pub(crate) fn get_actor(&self) -> &str {
     &self.actor
   }

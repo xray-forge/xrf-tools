@@ -14,7 +14,7 @@ pub struct InventoryStores {
   pub places: Store<ItemEntry, Online>,
   /// Slot in hand of each owner. An owner with empty hands has no row.
   pub active: Store<u8, Online>,
-  /// Quick slots of each owner that names a section in one. They are kept offline, as the actor's save keeps them.
+  /// Quick slots of each owner that names an item in one. They are kept offline, as the actor's save keeps them.
   pub quick: Store<QuickSlots, Persistent>,
   /// Number of placements made, which orders the belt and the ruck.
   pub placements: u64,

@@ -7,7 +7,6 @@ use std::time::{Duration, Instant};
 
 use xray_gamemtl::GameMtlFile;
 use xray_level::{LevelCformFace, LevelCformGeometry};
-use xray_spawn::ClsId;
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
@@ -35,7 +34,9 @@ use xrf_game_inventory::{CreatureInventories, CreatureInventoryDefinition, Inven
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
 use xrf_game_navigation::{Crowd, NavigationConfig, PatrolCommand, PatrolRouteType};
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
+use xrf_game_objects::{
+  EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
+};
 use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
@@ -82,6 +83,9 @@ use crate::time::game_time::GameTime;
 
 /// Stalker who walks and runs at the game's own speeds.
 const WALKER_DEFINITIONS: &str = "\
+[entity.stalker]
+creature = stalker
+
 [creature.stalker]
 type = stalker
 locomotion = stalker
@@ -94,6 +98,9 @@ turn_rate = 3.1415927
 
 /// Stalker who hears weapons at ten times their strength.
 const LISTENER_DEFINITIONS: &str = "\
+[entity.stalker]
+creature = stalker
+
 [creature.stalker]
 type = stalker
 perception = stalker
@@ -257,7 +264,7 @@ pub fn holds_player(objects: &ObjectRegistry, level: LevelId) -> bool {
 /// Returns an AK-74 drawn and idle in a frame, without dispersion.
 pub fn drawn_rifle() -> GameHandFrame {
   GameHandFrame {
-    hand: WeaponHand::new(ObjectId::of_index(7), String::from("wpn_ak74")),
+    hand: WeaponHand::new(ObjectId::of_index(7), EntityName::new("wpn_ak74")),
     now: 0,
     dispersion: 0.0,
   }
@@ -268,25 +275,18 @@ pub fn loaded_rifle(fire_mode: Option<i8>) -> GameWeaponModel {
   GameWeaponModel {
     rounds: 27,
     magazine_size: 30,
-    ammo: Some(String::from("ammo_5.45x39_fmj")),
+    ammo: Some(EntityName::new("ammo_5.45x39_fmj")),
     carried: 90,
     fire_mode,
   }
 }
 
-/// Creates the record of an object `name` of `class` at `position`, facing `+z` on vertex 0 of both graphs and switched
-/// by distance. Its section is `actor` or `stalker` for those classes, and else the class's name.
-pub fn record(name: String, class: ClsId, position: Vec3) -> ObjectRecord {
-  let section: String = match class {
-    ClsId::SActor => String::from("actor"),
-    ClsId::AiStlS => String::from("stalker"),
-    _ => class.get_class_name().to_lowercase(),
-  };
-
+/// Creates the record of an object `name` of `entity` at `position`, facing `+z` on vertex 0 of both graphs and
+/// switched by distance.
+pub fn record(name: String, entity: &str, position: Vec3) -> ObjectRecord {
   ObjectRecord {
-    section,
+    entity: EntityName::new(entity),
     name,
-    class,
     position,
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(0)),
@@ -325,7 +325,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
     objects.create(
       record(
         format!("stalker_{index}"),
-        ClsId::AiStlS,
+        "stalker",
         Vec3::new(0.0, 0.0, f32::from(index) * 20.0),
       ),
       Some(*LEVEL),
@@ -333,15 +333,15 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
   }
 
   let player: Option<ObjectId> = objects.create(
-    record(String::from("actor"), ClsId::SActor, Vec3::new(-500.0, 0.0, -500.0)),
+    record(String::from("actor"), "actor", Vec3::new(-500.0, 0.0, -500.0)),
     Some(*SPAWN_LEVEL),
   );
 
   assert_eq!(player, Some(player_id()));
 
   let creature_types: Arc<CreatureTypes> = Arc::new(CreatureTypes::new([
-    (String::from("actor"), CreatureType::Actor),
-    (String::from("stalker"), CreatureType::Stalker),
+    (EntityName::new("actor"), CreatureType::Actor),
+    (EntityName::new("stalker"), CreatureType::Stalker),
   ]));
   let mut state: GameState = GameState {
     world: GameWorld {
@@ -367,7 +367,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       inventory: InventoryConfig {
         creatures: Arc::new(CreatureInventories::new([
           (
-            String::from("actor"),
+            EntityName::new("actor"),
             Arc::new(CreatureInventoryDefinition {
               max_weight: 35.0,
               is_weight_limited: false,
@@ -378,7 +378,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
             }),
           ),
           (
-            String::from("stalker"),
+            EntityName::new("stalker"),
             Arc::new(CreatureInventoryDefinition {
               max_weight: 35.0,
               is_weight_limited: true,
@@ -396,14 +396,14 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       creature_shapes: Arc::default(),
       entities: Arc::new(GameEntities::new([
         (
-          ClsId::SInvBox.get_class_name().to_lowercase(),
+          EntityName::new("inventory_box"),
           EntityDefinition {
             is_solid: true,
             ..EntityDefinition::default()
           },
         ),
         (
-          ClsId::SmrtTrrn.get_class_name().to_lowercase(),
+          EntityName::new("smart_terrain"),
           EntityDefinition {
             is_smart_terrain: true,
             ..EntityDefinition::default()
@@ -545,7 +545,7 @@ pub fn patrol_state() -> GameState {
   };
   configs.animation = AnimationConfig {
     gaits: Arc::new(CreatureGaits::new(BTreeMap::from([(
-      String::from("stalker"),
+      EntityName::new("stalker"),
       CreatureGait {
         kind: CreatureKind::Stalker,
         walk_speed: 1.1,
@@ -603,9 +603,8 @@ pub fn squad_state() -> GameState {
   let objects: &mut ObjectRegistry = &mut state.world.objects;
   let squad: Option<ObjectId> = objects.create(
     ObjectRecord {
-      section: String::from("squad"),
       switching: ObjectSwitching::Group,
-      ..record(String::from("squad"), ClsId::OnOffS, Vec3::new(0.0, 0.0, 20.0))
+      ..record(String::from("squad"), "squad", Vec3::new(0.0, 0.0, 20.0))
     },
     Some(*LEVEL),
   );

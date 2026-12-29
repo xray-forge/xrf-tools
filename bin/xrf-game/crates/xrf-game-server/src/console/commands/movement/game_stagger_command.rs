@@ -19,7 +19,7 @@ pub(crate) struct GameStaggerCommand;
 
 impl CommandDeclaration for GameStaggerCommand {
   const NAME: &'static str = "stagger";
-  const ABOUT: &'static str = "makes an online creature stagger as if hits wore it down, if its section defines how. \
+  const ABOUT: &'static str = "makes an online creature stagger as if hits wore it down, if its entity defines how. \
     The player never staggers";
 
   type Availability = Development;

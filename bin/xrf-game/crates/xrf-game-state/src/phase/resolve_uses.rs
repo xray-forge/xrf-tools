@@ -63,7 +63,7 @@ impl GameState {
     let used: ItemUse = held.use_item(objects, &hooks.inventory, user, item)?;
     let put: Vec<EffectId> = static_data
       .items
-      .get(&used.section)
+      .get(&used.entity)
       .and_then(|definition| definition.usage.as_ref())
       .map(|usage| &usage.effects[..])
       .unwrap_or_default()
@@ -75,7 +75,7 @@ impl GameState {
       EffectApplication {
         target: user,
         effects: &put,
-        source: &used.section,
+        source: used.entity.as_str(),
       },
       EffectsContext {
         definitions: &static_data.effects,

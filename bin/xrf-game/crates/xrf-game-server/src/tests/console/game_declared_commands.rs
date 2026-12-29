@@ -210,7 +210,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   for owner in [Some(40), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
     read_back::<GameInventoryCommand>(&GameInventoryArguments { owner });
     read_back::<GameInventoryGiveCommand>(&GameInventoryGiveArguments {
-      section: String::from("wpn_ak74"),
+      entity: String::from("wpn_ak74"),
       owner,
     });
 
@@ -248,10 +248,10 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     for slot in [1, 4] {
       read_back::<GameInventoryQuickUseCommand>(&GameInventoryQuickUseArguments { slot, owner });
 
-      for section in ["bread", "none"] {
+      for entity in ["bread", "none"] {
         read_back::<GameInventoryQuickSlotCommand>(&GameInventoryQuickSlotArguments {
           slot,
-          section: String::from(section),
+          entity: String::from(entity),
           owner,
         });
       }
@@ -266,7 +266,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   }
 
   read_back::<GameSpawnCommand>(&GameSpawnArguments {
-    section: String::from("bloodsucker_normal"),
+    entity: String::from("bloodsucker_normal"),
   });
   read_back::<GameTravelCommand>(&GameTravelArguments {
     level: String::from("hilltop"),

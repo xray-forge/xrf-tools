@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_game_objects::EntityName;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Quat, Vec3};
 use xrf_physics::{ObstacleMotion, ObstaclePlace, ObstacleShape};
@@ -20,7 +21,7 @@ pub(crate) enum ObstacleStand<'a> {
     direction: Vec3,
   },
   Creature {
-    section: &'a str,
+    entity: &'a EntityName,
     position: Vec3,
   },
 }
@@ -35,7 +36,7 @@ impl ObstacleStand<'_> {
   pub(crate) fn is_form_of(&self, form: &ObstacleForm) -> bool {
     match (self, form) {
       (Self::Prop { visual, .. }, ObstacleForm::Prop { visual: stood }) => **visual == *stood,
-      (Self::Creature { section, .. }, ObstacleForm::Creature { section: stood }) => *section == stood,
+      (Self::Creature { entity, .. }, ObstacleForm::Creature { entity: stood }) => *entity == stood,
       _ => false,
     }
   }
@@ -46,8 +47,8 @@ impl ObstacleStand<'_> {
       Self::Prop { visual, .. } => ObstacleForm::Prop {
         visual: Arc::clone(visual),
       },
-      Self::Creature { section, .. } => ObstacleForm::Creature {
-        section: String::from(section),
+      Self::Creature { entity, .. } => ObstacleForm::Creature {
+        entity: (*entity).clone(),
       },
     }
   }
@@ -77,11 +78,11 @@ impl ObstacleStand<'_> {
 
   /// Returns the shape of the body, reading a prop's shell the first time its visual stands.
   ///
-  /// Returns `None` for a visual without a shell, which the cache logs once, or a creature section without a form.
+  /// Returns `None` for a visual without a shell, which the cache logs once, or a creature without a form.
   pub(crate) fn find_shape(&self, shells: &mut ShellCache, creatures: &CreatureShapes) -> Option<ObstacleShape> {
     match self {
       Self::Prop { visual, .. } => shells.find_or_read(visual).ok().cloned(),
-      Self::Creature { section, .. } => creatures.find(section).map(|shape| shape.obstacle.clone()),
+      Self::Creature { entity, .. } => creatures.find(entity).map(|shape| shape.obstacle.clone()),
     }
   }
 

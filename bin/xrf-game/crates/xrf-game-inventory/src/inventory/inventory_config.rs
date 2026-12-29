@@ -12,7 +12,7 @@ use crate::loadout::loadouts::Loadouts;
 pub struct InventoryConfig {
   /// Slots, starting with slot 1. Slot 0 is no slot (`NO_ACTIVE_SLOT`).
   pub slots: Vec<InventorySlot>,
-  /// Inventory of each creature section that has one. No other creature keeps items.
+  /// Inventory of each creature that has one, by entity. No other creature keeps items.
   pub creatures: Arc<CreatureInventories>,
   pub loadouts: Arc<Loadouts>,
 }

@@ -544,7 +544,7 @@
             "type": "integer"
           },
           "text": {
-            "description": "find: Id, or part of a name, section, class, placement key or story id, ignoring case. Must not be blank; state_machines: Part of the names of the state machines; every one without it",
+            "description": "find: Id, or part of a name, entity, placement key or story id, ignoring case. Must not be blank; state_machines: Part of the names of the state machines; every one without it",
             "maxLength": 200,
             "type": "string"
           },

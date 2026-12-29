@@ -1,8 +1,9 @@
 use std::sync::LazyLock;
 
-use xray_spawn::ClsId;
 use xrf_game_graph::{GraphVertexId, LevelId};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching};
+use xrf_game_objects::{
+  EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
+};
 use xrf_math::glam::Vec3;
 
 /// Id of the test level, followed by that of another level.
@@ -17,9 +18,8 @@ pub(crate) fn id(index: u32) -> ObjectId {
 /// Creates an object `x` metres along `+x` from the actor at the origin.
 pub(crate) fn object(x: f32, switching: ObjectSwitching) -> ObjectRecord {
   ObjectRecord {
-    section: String::from("stalker"),
+    entity: EntityName::new("stalker"),
     name: String::from("stalker"),
-    class: ClsId::AiStlS,
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(0)),

@@ -1,5 +1,5 @@
 use xrf_game_inventory::InventoryMut;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_weapons::HolderInventory;
 
 /// Firearms' access to the inventories of their holders.
@@ -22,11 +22,11 @@ impl HolderInventory for GameHolderInventory<'_> {
       .collect()
   }
 
-  fn get_box_size(&self, section: &str) -> Option<u16> {
-    self.inventory.items.get(section).and_then(|item| item.box_size)
+  fn get_box_size(&self, entity: &EntityName) -> Option<u16> {
+    self.inventory.items.get(entity).and_then(|item| item.box_size)
   }
 
-  fn give(&mut self, objects: &mut ObjectRegistry, holder: ObjectId, section: &str) -> Option<ObjectId> {
-    self.inventory.give(objects, holder, section).ok()
+  fn give(&mut self, objects: &mut ObjectRegistry, holder: ObjectId, entity: &EntityName) -> Option<ObjectId> {
+    self.inventory.give(objects, holder, entity).ok()
   }
 }

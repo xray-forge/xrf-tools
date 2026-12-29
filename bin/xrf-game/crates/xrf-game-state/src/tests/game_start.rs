@@ -12,6 +12,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses, LoadoutChoice, LoadoutItem};
 use xrf_game_movement::{MovementCamera, MovementMode};
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
@@ -21,10 +22,11 @@ use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, SPAWN_GUID, START, SYSTEM, spawn_start};
-use crate::fixtures::fixture_states::fixture_visuals;
+use crate::fixtures::fixture_states::{fixture_visuals, record};
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::spawn::game_definitions::GameDefinitions;
+use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::spawn::game_start::GameStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
 use crate::spawn::game_start_parts::GameStartParts;
@@ -36,6 +38,14 @@ use crate::state::level::game_level_map::GameLevelMap;
 
 /// A player who starts with the loadout `poor`, and a loadout that a new game may choose.
 const LOADOUTS: &str = "\
+[entity.bread]
+item = bread
+
+[entity.actor]
+creature = actor
+inventory = actor
+loadout = poor
+
 [item.bread]
 type = consumable
 weight = 0.3
@@ -52,17 +62,16 @@ items.bread = { item = bread, count = 3 }
 
 [creature.actor]
 type = actor
-inventory = actor
-loadout = poor
 ";
 
 fn read_start(
+  spawn: GameSpawnStart,
   configs: &TextConfigSource,
   definitions: &GameDefinitions,
   loadout: Option<LoadoutChoice>,
 ) -> XrfResult<GameStart> {
   GameStart::read(GameStartParts {
-    spawn: spawn_start(SPAWN_GUID),
+    spawn,
     configs,
     definitions,
     characters: GameStartCharacters {
@@ -79,7 +88,7 @@ fn read_start(
 
 fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRanges>) -> GameState {
   let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(system, &[]));
-  let start: GameStart = read_start(&configs, definitions, None).expect("the start reads");
+  let start: GameStart = read_start(spawn_start(SPAWN_GUID), &configs, definitions, None).expect("the start reads");
 
   GameState::of_start(
     start,
@@ -130,11 +139,11 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
   let mut state: GameState = start(
     system,
     &GameDefinitions {
-      items: Arc::new(ItemDefinitions::new([(String::from("bread"), bread)])),
-      weapons: Arc::new(read_weapon_definitions(
+      items: Arc::new(ItemDefinitions::new([(EntityName::new("bread"), bread)])),
+      weapons: read_weapon_definitions(
         &ConfigFile::parse("system.ltx", system).expect("parsed"),
         &format!("{rifle}{RIFLE_HUD}"),
-      )),
+      ),
       ..GameDefinitions::default()
     },
     Arc::clone(&sounds),
@@ -152,7 +161,7 @@ fn starts_the_player_with_its_own_loadout_or_the_one_a_new_game_chooses() {
   let configs: TextConfigSource = TextConfigSource::new(SYSTEM, &[]);
   let definitions: GameDefinitions = read_definitions(LOADOUTS);
   let count = |loadout: Option<LoadoutChoice>| -> Result<usize, String> {
-    read_start(&configs, &definitions, loadout)
+    read_start(spawn_start(SPAWN_GUID), &configs, &definitions, loadout)
       .map(|start| start.objects.get_children(start.player).len())
       .map_err(|error| error.to_string())
   };
@@ -162,7 +171,7 @@ fn starts_the_player_with_its_own_loadout_or_the_one_a_new_game_chooses() {
   assert_eq!(count(Some(LoadoutChoice::Named(String::from("rich")))), Ok(bare + 3));
   assert_eq!(
     count(Some(LoadoutChoice::Items(vec![LoadoutItem {
-      section: String::from("bread"),
+      entity: EntityName::new("bread"),
       count: 5,
     }]))),
     Ok(bare + 5)
@@ -174,4 +183,34 @@ fn starts_the_player_with_its_own_loadout_or_the_one_a_new_game_chooses() {
     refusal.contains("the player cannot start with the loadout 'lost': no definition declares the loadout"),
     "{refusal}"
   );
+}
+
+#[test]
+fn fills_a_box_with_the_loadout_of_its_entity() {
+  let definitions: GameDefinitions = read_definitions(&format!(
+    "{LOADOUTS}
+[entity.crate]
+inventory = crate
+loadout = rich
+
+[entity.empty_crate]
+inventory = crate
+
+[creature_inventory.crate]
+max_weight = 100
+"
+  ));
+  let mut spawn: GameSpawnStart = spawn_start(SPAWN_GUID);
+  let mut place = |entity: &str| -> ObjectId {
+    spawn
+      .objects
+      .create(record(String::from(entity), entity, START), Some(spawn.level.id))
+      .expect("a box")
+  };
+  let [filled, empty]: [ObjectId; 2] = ["crate", "empty_crate"].map(&mut place);
+  let start: GameStart =
+    read_start(spawn, &TextConfigSource::new(SYSTEM, &[]), &definitions, None).expect("the start reads");
+
+  assert_eq!(start.objects.get_children(filled).len(), 3);
+  assert!(start.objects.get_children(empty).is_empty());
 }

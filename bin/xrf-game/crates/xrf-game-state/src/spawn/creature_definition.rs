@@ -3,7 +3,6 @@ use xrf_game_collision::CreatureBodyKind;
 use xrf_game_contract::CreatureType;
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_health::{CreatureHealthKind, HitImmunitiesKind};
-use xrf_game_inventory::{CreatureInventoryKind, LoadoutKind};
 use xrf_game_navigation::CreatureLocomotionKind;
 
 use crate::spawn::creature_kind::CreatureKind;
@@ -28,9 +27,4 @@ pub struct CreatureDefinition {
   pub(crate) attack: Option<DefinitionReference<CreatureAttackKind>>,
   /// Movement and turning speeds; without it, the creature stays in place. Unused for the player.
   pub(crate) locomotion: Option<DefinitionReference<CreatureLocomotionKind>>,
-  /// How it carries items; without it, the creature holds none and nobody searches its body.
-  pub(crate) inventory: Option<DefinitionReference<CreatureInventoryKind>>,
-  /// Items it starts with, beside those of its character and of its place in the world. A new game may choose other
-  /// items for the player.
-  pub(crate) loadout: Option<DefinitionReference<LoadoutKind>>,
 }

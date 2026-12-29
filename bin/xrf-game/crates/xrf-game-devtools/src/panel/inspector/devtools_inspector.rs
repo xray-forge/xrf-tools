@@ -9,7 +9,7 @@ pub struct DevtoolsInspector {
   pub picked: Option<String>,
   /// Reason no object shows, or a note that the last one is gone; `None` while one shows.
   pub absent: Option<String>,
-  /// Identity: id, name, section, class, ids and switching.
+  /// Identity: id, name, entity, ids and switching.
   pub object: Vec<String>,
   /// Placement: position, angles, level and graph vertices.
   pub place: Vec<String>,

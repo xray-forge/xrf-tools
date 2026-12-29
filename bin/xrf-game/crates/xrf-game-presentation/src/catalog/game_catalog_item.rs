@@ -1,17 +1,20 @@
 use xrf_game_contract::ItemType;
+use xrf_game_objects::EntityName;
 use xrf_icon_renderer::IconRenderConfig;
 use xrf_item::Item;
 
 /// Item of the catalog, with everything a screen shows of it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameCatalogItem {
-  /// Category, icon and fitting addons of the item.
+  /// Entity whose objects are the item.
+  pub entity: EntityName,
+  /// Config section, category, icon and fitting addons of the item.
   pub item: Item,
   /// Drawing of its icon from a model, or `None` when its configs forbid it.
   pub render: Option<IconRenderConfig>,
   /// Type of the item, by which systems choose their rules for it.
   pub r#type: ItemType,
-  /// Name in the tree's language, or the section when there is none.
+  /// Name in the tree's language, or the entity when there is none.
   pub name: String,
   /// Lines of its description in the tree's language; empty for none.
   pub description: Vec<String>,

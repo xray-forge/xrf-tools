@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, HashSet};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstacleShape, PhysicsWorld, StillBody};
 
@@ -37,7 +37,7 @@ impl Obstacles {
     objects: &ObjectRegistry,
     id: ObjectId,
   ) -> Option<CharacterControllerSettings> {
-    let shape: &CreatureShape = creatures.find(&objects.get_records().get(id)?.section)?;
+    let shape: &CreatureShape = creatures.find(&objects.get_records().get(id)?.entity)?;
 
     Some(shape.to_character(self.find(id).and_then(|entry| entry.obstacle)))
   }
@@ -131,7 +131,7 @@ impl Obstacles {
 
   /// Reads the shell of every online prop's visual into `shells` on the current thread pool, so the first steps read
   /// none.
-  pub fn prefetch(objects: &ObjectRegistry, solids: &HashSet<String>, shells: &mut ShellCache) {
+  pub fn prefetch(objects: &ObjectRegistry, solids: &HashSet<EntityName>, shells: &mut ShellCache) {
     shells.prefetch(
       objects
         .get_online()
@@ -168,18 +168,18 @@ impl Obstacles {
   }
 
   /// Returns the form and place of online object `id` now, or `None` for one that is no obstacle: neither a prop nor a
-  /// living creature whose section has a form.
+  /// living creature whose entity has a form.
   fn find_stand<'a>(
     id: ObjectId,
     objects: &'a ObjectRegistry,
     creatures: &CreatureShapes,
-    solids: &HashSet<String>,
+    solids: &HashSet<EntityName>,
   ) -> Option<ObstacleStand<'a>> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
 
     if let Some(creature) = objects.get_creatures().get(id) {
-      return (creature.is_alive() && creatures.find(&record.section).is_some()).then_some(ObstacleStand::Creature {
-        section: &record.section,
+      return (creature.is_alive() && creatures.find(&record.entity).is_some()).then_some(ObstacleStand::Creature {
+        entity: &record.entity,
         position: record.position,
       });
     }
@@ -191,21 +191,21 @@ impl Obstacles {
     })
   }
 
-  /// Returns the visual of object `id` when it is a prop, online or not: an item or an object of one of the sections
+  /// Returns the visual of object `id` when it is a prop, online or not: an item or an object of one of the entities
   /// `solids` that nothing holds.
   pub fn find_prop_visual<'a>(
     id: ObjectId,
     objects: &'a ObjectRegistry,
-    solids: &HashSet<String>,
+    solids: &HashSet<EntityName>,
   ) -> Option<&'a Arc<str>> {
     if objects.get_parent(id).is_some() || objects.get_creatures().get(id).is_some() {
       return None;
     }
 
-    // Most objects have no visual, so it is asked for before the section.
+    // Most objects have no visual, so it is asked for before the entity.
     let visual: &ObjectVisual = objects.get_visuals().get(id)?;
     let is_prop: bool =
-      objects.get_items().get(id).is_some() || solids.contains(&objects.get_records().get(id)?.section);
+      objects.get_items().get(id).is_some() || solids.contains(&objects.get_records().get(id)?.entity);
 
     is_prop.then_some(&visual.name)
   }

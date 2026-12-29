@@ -147,26 +147,41 @@ fn checks_the_definition_files_whether_or_not_the_configs_resolve() {
 }
 
 #[test]
-fn warns_of_an_item_section_nothing_defines_at_its_header() {
+fn warns_of_a_section_without_an_entity_or_its_item_at_its_header() {
   let configs: (&str, &str) = ("configs/system.ltx", "[actor]\n[medkit]\nclass = II_FOOD\n");
-  let define = |name: &str| format!("[item.{name}]\ntype = consumable\nweight = 0.1\ncost = 10\n");
   let undefined: Report = validate("undefined", &[configs]).expect("the tree is checked");
   let misspelt: Report =
-    validate("misspelt", &[configs, ("definitions/items.ltx", &define("medkti"))]).expect("the tree is checked");
-  let defined: Report =
-    validate("defined", &[configs, ("definitions/items.ltx", &define("medkit"))]).expect("the tree is checked");
+    validate("misspelt", &[configs, ("definitions/items.ltx", "[entity.medkti]\n")]).expect("the tree is checked");
+  let bare: Report =
+    validate("bare", &[configs, ("definitions/items.ltx", "[entity.medkit]\n")]).expect("the tree is checked");
+  let defined: Report = validate(
+    "defined",
+    &[
+      configs,
+      (
+        "definitions/items.ltx",
+        "[entity.medkit]\nitem = medkit\n[item.medkit]\ntype = consumable\nweight = 1\ncost = 1\n",
+      ),
+    ],
+  )
+  .expect("the tree is checked");
 
   for report in [&undefined, &misspelt] {
-    let items: &CheckReport = check(report, "items");
+    let entities: &CheckReport = check(report, "entities");
 
-    assert_eq!(items.status(), Status::Passed);
+    assert_eq!(entities.status(), Status::Passed);
     assert!(
-      has(items, "configs\\system.ltx:2", "[medkit]: has no item definition"),
-      "{items:?}"
+      has(entities, "configs\\system.ltx:2", "[medkit]: has no entity definition"),
+      "{entities:?}"
     );
   }
 
-  assert!(check(&defined, "items").findings().is_empty());
+  assert!(has(
+    check(&bare, "entities"),
+    "configs\\system.ltx:2",
+    "[medkit]: has no item definition"
+  ));
+  assert!(check(&defined, "entities").findings().is_empty());
 }
 
 #[test]

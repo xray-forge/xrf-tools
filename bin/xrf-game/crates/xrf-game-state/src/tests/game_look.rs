@@ -6,12 +6,11 @@ use std::time::Duration;
 
 use xray_gamemtl::GameMtlFile;
 use xray_level::{LevelCformFace, LevelCformGeometry};
-use xray_spawn::ClsId;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{HolderSearch, InventoryCommand, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{LoopState, LoopTime};
-use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
+use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
@@ -34,7 +33,7 @@ fn game_in(physics: PhysicsWorld) -> GameState {
   let mut game: GameState = state_in(physics);
 
   static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new([(
-    String::from(ITEM),
+    EntityName::new(ITEM),
     ItemDefinition::new(ItemType::Firearm),
   )]));
   game
@@ -51,14 +50,14 @@ fn game() -> GameState {
 }
 
 /// Unturned, so a body's fixture box is a metre up and a metre along `+z`.
-fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> ObjectId {
+fn create(game: &mut GameState, entity: &str, position: Vec3) -> ObjectId {
   let objects: &mut ObjectRegistry = &mut game.world.objects;
   let id: ObjectId = objects
     .create(
       ObjectRecord {
-        section: String::from(section),
+        entity: EntityName::new(entity),
         direction: Vec3::ZERO,
-        ..record(String::from("object"), class, position)
+        ..record(String::from("object"), entity, position)
       },
       Some(*LEVEL),
     )
@@ -70,11 +69,11 @@ fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> 
 }
 
 fn item(game: &mut GameState, position: Vec3) -> ObjectId {
-  create(game, ITEM, ClsId::WpAk74, position)
+  create(game, ITEM, position)
 }
 
 fn stalker(game: &mut GameState, health: f32, position: Vec3) -> ObjectId {
-  let id: ObjectId = create(game, "stalker", ClsId::AiStlS, position);
+  let id: ObjectId = create(game, "stalker", position);
   let mut events: Vec<GameEvent> = Vec::new();
 
   game.world.objects.set_creature(id, ObjectCreature { health });
@@ -98,7 +97,7 @@ fn stalker(game: &mut GameState, health: f32, position: Vec3) -> ObjectId {
 }
 
 fn inventory_box(game: &mut GameState, position: Vec3) -> ObjectId {
-  let id: ObjectId = create(game, "inventory_box", ClsId::SInvBox, position);
+  let id: ObjectId = create(game, "inventory_box", position);
 
   game.world.objects.set_box(id, ObjectBox::default());
 
@@ -162,7 +161,7 @@ fn skips_held_untakeable_and_far_off_ray_items() {
   let held: ObjectId = item(&mut game, Vec3::new(0.0, 0.0, 1.0));
 
   game.world.objects.transfer(held, Some(player_id()), 0);
-  create(&mut game, "crate", ClsId::WpAk74, Vec3::new(0.0, 0.0, 1.0));
+  create(&mut game, "crate", Vec3::new(0.0, 0.0, 1.0));
   item(&mut game, Vec3::new(1.2, 0.0, 1.0));
 
   assert_eq!(looked_at(&game), None);

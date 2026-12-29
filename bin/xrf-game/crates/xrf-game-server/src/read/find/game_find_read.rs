@@ -1,7 +1,7 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_graph::LevelId;
 use xrf_game_loop::LoopStepper;
-use xrf_game_objects::{IdMap, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{EntityName, IdMap, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
 
@@ -11,7 +11,7 @@ use crate::read::find::game_find_report::GameFindReport;
 use crate::read::find::game_find_row::GameFindRow;
 use crate::read::game_read::GameRead;
 
-/// Read of objects on any level whose name, section, class, placement key or story id contains `text`, ignoring ASCII
+/// Read of objects on any level whose name, entity, placement key or story id contains `text`, ignoring ASCII
 /// case, or whose id it is. Lists up to `rows`: those on the actor's level first, nearest first, then the rest by id.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameFindRead {
@@ -29,13 +29,18 @@ impl GameFindRead {
   /// Maximum length of the text, in characters.
   pub const MOST_TEXT_CHARS: usize = 200;
 
-  /// Returns whether object `id` matches `needle` by name, section, class, placement key or story id, ignoring ASCII
-  /// case, or is the object `asked`.
-  fn is_match(id: ObjectId, record: &ObjectRecord, needle: &str, asked: Option<ObjectId>) -> bool {
+  /// Returns whether object `id` matches `needle` by name, entity, placement key or story id, ignoring ASCII case, or
+  /// is the object `asked`. `entity` is `needle` as an entity's name spells it.
+  pub(crate) fn is_match(
+    id: ObjectId,
+    record: &ObjectRecord,
+    needle: &str,
+    entity: &EntityName,
+    asked: Option<ObjectId>,
+  ) -> bool {
     asked == Some(id)
       || Self::holds(&record.name, needle)
-      || Self::holds(&record.section, needle)
-      || Self::holds(record.class.get_class_name(), needle)
+      || Self::holds(record.entity.as_str(), entity.as_str())
       || record
         .placement
         .as_ref()
@@ -63,8 +68,7 @@ impl GameFindRead {
     Some(GameFindRow {
       id,
       name: record.name.clone(),
-      section: record.section.clone(),
-      class: record.class.get_class_name(),
+      entity: record.entity.clone(),
       placement: record.placement.as_ref().map(ToString::to_string),
       story_id: record.story_id.as_ref().map(ToString::to_string),
       level: state
@@ -96,12 +100,13 @@ impl GameRead for GameFindRead {
       .filter(|_| actor_level.is_some())
       .map(|record| record.position);
     let needle: &str = self.text.trim();
+    let entity: EntityName = EntityName::new(needle);
     let asked: Option<ObjectId> = needle.parse::<u64>().ok().and_then(ObjectId::of_raw);
     let mut near: Vec<GameAlifeNear> = Vec::new();
     let mut elsewhere: Vec<ObjectId> = Vec::new();
 
     for (id, record) in records.iter() {
-      if !Self::is_match(id, record, needle, asked) {
+      if !Self::is_match(id, record, needle, &entity, asked) {
         continue;
       }
 

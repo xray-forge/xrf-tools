@@ -1,12 +1,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{
-  ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
+  EntityName, ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
   ObjectSwitching, ObjectTrader, ObjectWeapon, PlacementKey, StoryId,
 };
 use xrf_game_state::GameState;
@@ -41,21 +40,17 @@ fn create_field() -> (GameState, Added) {
   let mut create = |record: ObjectRecord| objects.create(record, Some(*LEVEL)).expect("a free slot");
   let smart: ObjectId = create(record(
     String::from("zat_smart"),
-    ClsId::AiStlS,
+    "stalker",
     Vec3::new(5_000.0, 0.0, 0.0),
   ));
   let squad: ObjectId = create(ObjectRecord {
     switching: ObjectSwitching::Group,
-    ..record(String::from("zat_squad"), ClsId::AiStlS, Vec3::new(4_000.0, 0.0, 0.0))
+    ..record(String::from("zat_squad"), "stalker", Vec3::new(4_000.0, 0.0, 0.0))
   });
-  let member: ObjectId = create(record(
-    String::from("zat_member"),
-    ClsId::AiStlS,
-    Vec3::new(30.0, 0.0, 0.0),
-  ));
+  let member: ObjectId = create(record(String::from("zat_member"), "stalker", Vec3::new(30.0, 0.0, 0.0)));
   let item: ObjectId = create(ObjectRecord {
-    section: String::from("ammo_9x18_fmj"),
-    ..record(String::from("zat_ammo"), ClsId::AmmoS, Vec3::new(30.0, 0.0, 0.0))
+    entity: EntityName::new("ammo_9x18_fmj"),
+    ..record(String::from("zat_ammo"), "ammo_test", Vec3::new(30.0, 0.0, 0.0))
   });
 
   assert!(objects.join_group(squad, member));
@@ -122,7 +117,7 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
   );
   assert_eq!(
     member.describe_summary(),
-    format!("{} zat_member: stalker, class AI_STL_S", added.member)
+    format!("{} zat_member: stalker", added.member)
   );
   assert_eq!(
     member.describe_relations(),
@@ -143,7 +138,7 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
       "carries 0.0 of 35.0 kg, empty hands"
     ]
   );
-  assert_eq!(member.describe_health(), ["no creature section: hits dropped"]);
+  assert_eq!(member.describe_health(), ["no creature: hits dropped"]);
 
   let walking: GameInspectObject = GameInspectObject {
     motion: Some(CreatureMotion::begin(
@@ -213,7 +208,7 @@ fn resolves_a_slot_to_the_object_standing_in_it_now_and_finds_none_by_an_id_let_
   let created: ObjectId = state
     .world
     .objects
-    .create(record(String::from("zat_new"), ClsId::AiStlS, Vec3::ZERO), Some(*LEVEL))
+    .create(record(String::from("zat_new"), "stalker", Vec3::ZERO), Some(*LEVEL))
     .expect("a free slot");
 
   assert_eq!(created.get_index(), added.item.get_index());
@@ -249,7 +244,7 @@ fn finds_an_object_by_its_placement_key_before_a_story_id_of_the_same_text() {
         ObjectRecord {
           placement: Some(PlacementKey::new(None, name).expect("a key")),
           story_id: Some(StoryId::new(story_id)),
-          ..record(String::from(name), ClsId::AiStlS, Vec3::ZERO)
+          ..record(String::from(name), "stalker", Vec3::ZERO)
         },
         Some(*LEVEL),
       )

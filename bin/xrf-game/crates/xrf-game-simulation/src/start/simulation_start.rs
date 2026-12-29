@@ -1,9 +1,8 @@
-use xray_spawn::ClsId;
 use xrf_collections::{BTreeMap, HashSet};
 use xrf_game_expression::{ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
 use xrf_game_graph::{GamePatrols, LevelId, WorldGraph};
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
+use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -26,8 +25,8 @@ pub struct SimulationStart<'a> {
   /// Values of the facts that the conditions of `config` read.
   pub facts: FactValues<'a>,
   pub characters: &'a SimulationCharacters<'a>,
-  /// Sections of the smart terrains.
-  pub smart_terrains: &'a HashSet<String>,
+  /// Entities of the smart terrains.
+  pub smart_terrains: &'a HashSet<EntityName>,
   pub seed: u64,
 }
 
@@ -51,7 +50,7 @@ impl SimulationStart<'_> {
     let smarts: BTreeMap<String, ObjectId> = objects
       .get_records()
       .iter()
-      .filter(|(_, record)| self.smart_terrains.contains(&record.section))
+      .filter(|(_, record)| self.smart_terrains.contains(&record.entity))
       .map(|(id, record)| (record.name.clone(), id))
       .collect();
     let mut report: SimulationStartReport = SimulationStartReport::default();
@@ -88,14 +87,10 @@ impl SimulationStart<'_> {
       .config
       .get_squad(section)
       .ok_or_else(|| String::from("has no squad section that reads"))?;
-    let class: &ClsId = self
-      .config
-      .get_class(section)
-      .ok_or_else(|| String::from("has no class"))?;
     let smart_place: SimulationPlace =
       Self::find_place(objects, smart).ok_or_else(|| String::from("stands at a smart terrain with no game vertex"))?;
     let id: ObjectId = self
-      .create_object(objects, section, class, smart_place)
+      .create_object(objects, section, smart_place)
       .ok_or_else(|| String::from("found no free id"))?;
     // A squad exists and is assigned to its smart terrain from its creation, even without members.
     objects.form_group(id, Some(smart));
@@ -117,15 +112,14 @@ impl SimulationStart<'_> {
     let ring: RingFormation = RingFormation { count: members.len() };
 
     for (index, member) in members.into_iter().enumerate() {
-      let (Some(member_class), Some(creature)) = (self.config.get_class(member), self.config.get_creature(member))
-      else {
+      let Some(creature) = self.config.get_creature(member) else {
         continue;
       };
       let member_place: SimulationPlace = SimulationPlace {
         position: place.position + ring.get_offset(index),
         ..place
       };
-      let Some(member_id) = self.create_object(objects, member, member_class, member_place) else {
+      let Some(member_id) = self.create_object(objects, member, member_place) else {
         report
           .issues
           .push(format!("Squad [{section}]'s member [{member}] found no free id"));
@@ -167,15 +161,9 @@ impl SimulationStart<'_> {
     Ok(())
   }
 
-  /// Creates an object of `section` and `class` at `place`.
-  fn create_object(
-    &self,
-    objects: &mut ObjectRegistry,
-    section: &str,
-    class: &ClsId,
-    place: SimulationPlace,
-  ) -> Option<ObjectId> {
-    objects.create_in_play(section, class, self.place_of(place, Vec3::ZERO))
+  /// Creates an object of the entity that `section` names at `place`.
+  fn create_object(&self, objects: &mut ObjectRegistry, section: &str, place: SimulationPlace) -> Option<ObjectId> {
+    objects.create_in_play(&EntityName::new(section), self.place_of(place, Vec3::ZERO))
   }
 
   /// Chooses the spawn point of squad `id` (`create_npc`'s `spawn_point`).

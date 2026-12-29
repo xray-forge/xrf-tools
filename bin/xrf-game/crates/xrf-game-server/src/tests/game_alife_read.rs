@@ -1,6 +1,5 @@
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_state::GameState;
@@ -23,21 +22,18 @@ fn stepped_field() -> LoopStepper<GameState> {
   let objects: &mut ObjectRegistry = &mut field.world.objects;
   let smart: ObjectId = create(
     objects,
-    record(String::from("zat_smart"), ClsId::AiStlS, Vec3::new(5_000.0, 0.0, 0.0)),
+    record(String::from("zat_smart"), "stalker", Vec3::new(5_000.0, 0.0, 0.0)),
   );
   let squad: ObjectId = create(
     objects,
     ObjectRecord {
       switching: ObjectSwitching::Group,
-      ..record(String::from("zat_squad"), ClsId::AiStlS, Vec3::new(4_000.0, 0.0, 0.0))
+      ..record(String::from("zat_squad"), "stalker", Vec3::new(4_000.0, 0.0, 0.0))
     },
   );
 
   for (name, x) in [("zat_member_a", 30.0), ("zat_member_b", 50.0)] {
-    let member: ObjectId = create(
-      objects,
-      record(String::from(name), ClsId::AiStlS, Vec3::new(x, 0.0, 0.0)),
-    );
+    let member: ObjectId = create(objects, record(String::from(name), "stalker", Vec3::new(x, 0.0, 0.0)));
 
     assert!(objects.join_group(squad, member));
   }
@@ -64,7 +60,7 @@ fn reads_the_online_objects_nearest_the_player_the_nearest_first_the_player_left
     lists.objects.iter().all(|object| object.since == 0),
     "online since the first update"
   );
-  assert_eq!(lists.objects[0].section, "stalker");
+  assert_eq!(lists.objects[0].entity.as_str(), "stalker");
 
   let state: &GameState = stepper.get_state();
 

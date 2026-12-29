@@ -17,7 +17,7 @@ impl Inventory<'_> {
   ///
   /// # Errors
   ///
-  /// Refuses an owner without an inventory, a loadout nothing declares, and one with a section that makes no item.
+  /// Refuses an owner without an inventory, a loadout nothing declares, and one with an entity that makes no item.
   pub fn check_loadout(
     self,
     registry: &ObjectRegistry,
@@ -32,7 +32,7 @@ impl Inventory<'_> {
       .resolve(choice)
       .ok_or(InventoryRefusal::NoLoadout)?;
 
-    if loadout.items.iter().any(|item| self.items.get(&item.section).is_none()) {
+    if loadout.items.iter().any(|item| self.items.get(&item.entity).is_none()) {
       return Err(InventoryRefusal::NoLoadoutItem);
     }
 

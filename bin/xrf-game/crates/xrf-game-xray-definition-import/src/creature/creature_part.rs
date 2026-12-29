@@ -9,11 +9,13 @@ use crate::import::config_section::ConfigSection;
 pub(crate) type CreaturePartReader =
   fn(&mut CreatureSections<'_>, &str, ConfigSection<'_>, &AlifeClass) -> Option<WrittenDefinition>;
 
-/// Part of a creature, whose definition creatures with an equal part share.
+/// Part of a creature or of its entity, whose definition those with an equal part share.
 #[derive(Debug)]
 pub(crate) struct CreaturePart {
-  /// Field of a creature that names the part.
+  /// Field that names the part.
   pub(crate) field: &'static str,
+  /// Whether the entity names the part, and not the creature.
+  pub(crate) is_of_entity: bool,
   /// File for the part's definitions.
   pub(crate) path: &'static str,
   pub(crate) read: CreaturePartReader,

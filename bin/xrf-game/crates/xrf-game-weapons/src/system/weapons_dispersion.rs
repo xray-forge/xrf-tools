@@ -33,7 +33,7 @@ impl Weapons<'_> {
     let Some(hand) = self.hand.as_ref() else {
       return;
     };
-    let Some(config) = configs.get(&hand.section) else {
+    let Some(config) = configs.get(&hand.entity) else {
       return;
     };
     let condition: f32 = context
@@ -45,8 +45,8 @@ impl Weapons<'_> {
       .objects
       .get_weapons()
       .get(hand.item)
-      .and_then(|row| config.ammo_classes.get(usize::from(row.ammo_type)))
-      .map(|section| configs.get_ammo(section).into_owned())
+      .and_then(|row| config.get_loaded_ammo(row.ammo_type))
+      .map(|entity| configs.get_ammo(entity).into_owned())
       .unwrap_or_default();
     let holder: f32 = Self::get_shooter_dispersion(
       configs.get_accuracy(),

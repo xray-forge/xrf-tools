@@ -41,7 +41,7 @@ Options go after the verb. The window options go with the menu, `start`, `load` 
 | `--no-cache`              | all that read a tree      | Neither reads nor writes the game's caches, whatever the settings say.                                                          |
 | `--mode walk\|fly`        | menu, `start`, `load`     | Walks on the level collision (default) or flies a free camera. Development runs only.                                           |
 | `--game <name>`           | `start`                   | The [new game's](#a-new-game) definition; the one named `default` without it.                                                   |
-| `--actor <section>`       | `start`                   | The creature to play.                                                                                                           |
+| `--actor <entity>`        | `start`                   | The creature to play.                                                                                                           |
 | `--loadout <name>`        | `start`                   | The items the player starts with.                                                                                               |
 | `--fact <fact>[:<value>]` | `start`                   | A fact the game starts with; true without a value. Repeatable.                                                                  |
 | `--record <file>`         | `start`, `load`           | Records the started or loaded game. See [Recording and replay](#recording-and-replay).                                          |
@@ -74,8 +74,7 @@ reads, script functions and kinds of definition, with what each takes, mostly as
 
 The documentation site has a page for every verb, group of console commands, group of settings and kind of
 [definition file](#definition-files), and one each for the environment variables, the bridge's reads and the script
-functions.
-The site writes them from the description in `packages/xrf-docs/descriptions/game.json`, which
+functions. The site writes them from the description in `packages/xrf-docs/descriptions/game.json`, which
 `cargo make generate-docs` regenerates with `xrf-game help --json`. A test fails when it is out of date.
 
 ### Exit codes
@@ -121,11 +120,11 @@ facts.known.fact = met_bandits
 
 - The one named `default` is what the menu starts, and gives what a start naming no other leaves out. `game` names
   another. A tree needs none: a new game is then from the spawn `all`, at the difficulty stalker, played as the spawn's
-  own actor with its creature's loadout.
+  own actor with its own loadout.
 - The console takes the same by name, in any order: `start game=bandit difficulty=master facts=met_bandits`. Any
   argument may be given so; the spawn, seed and difficulty also by their places, as in `start all 7 veteran`.
-- An actor is a creature of the type `actor`. It needs its section in `system.ltx`, as `[actor]` is, for its visual,
-  character, movement and condition. It stands where the spawn has its own actor.
+- An actor is an entity whose creature is of the type `actor`. It needs its section in `system.ltx`, as `[actor]` is,
+  for its visual, character, movement and condition. It stands where the spawn has its own actor.
 - A name that nothing declares, or a value a fact does not take, stops the start and says so.
 - The menu leaves the difficulty to the definition too, until its button names one.
 
@@ -149,9 +148,11 @@ every issue in one run. It checks in this order:
 
 1. `configs`: `system.ltx` resolves;
 2. `weapons`: the hands' motions and the actor's accuracy;
-3. `items`: every item section has a definition;
-4. `definitions`: the definition files;
-5. `volumes`: each spawn of the tree has the volumes that rules and state machines name. A tree with no spawn skips it,
+3. `entities`: every section that X-Ray makes an object of has an entity, and the custom data files of the entities
+   read;
+4. `new games`: the actors that new games are played as;
+5. `definitions`: the definition files;
+6. `volumes`: each spawn of the tree has the volumes that rules and state machines name. A tree with no spawn skips it,
    with a warning.
 
 ```text
@@ -159,7 +160,8 @@ configs\creatures\actor.ltx:41: failure: [actor] disp_base: 'steady' is no numbe
 definitions\items\consumables.ltx:12: warning: [effect.medkit] durration: nothing reads it; did you mean 'duration'?
 configs: passed, 0 failures, 0 warnings, 43.7ms
 weapons: failed, 1 failures, 0 warnings, 14.0ms
-items: passed, 0 failures, 0 warnings, 2.4ms
+entities: passed, 0 failures, 0 warnings, 2.4ms
+new games: passed, 0 failures, 0 warnings, 0.1ms
 definitions: passed, 0 failures, 1 warnings, 0.3ms
 volumes: passed, 0 failures, 0 warnings, 90.2ms
 ```
@@ -242,8 +244,8 @@ missing.
   Passable faces such as bushes do not block it. The target is found at the tick that takes the press.
 - **Searching** opens a window with your items beside the holder's, with take, put and take-all buttons. It closes when
   the holder is out of reach.
-- **Quick slots** each name an item section. Using one takes the first item of that section with uses left, from the
-  belt first, then the ruck. Console `inventory quick_slot <1-4> <section|none>` sets a slot.
+- **Quick slots** each name the entity of an item. Using one takes the first item of that entity with uses left, from
+  the belt first, then the ruck. Console `inventory quick_slot <1-4> <entity|none>` sets a slot.
 - **Mouse buttons** are named `mouse1` to `mouse5` (left, right, middle, back, forward) in bindings.
 - **Your own bindings** override the tree's keys. Console `bind <action> <key>` sets one, and `second` after the key
   sets the action's second key. The settings file keeps only your overrides (`input.bindings`,
@@ -255,10 +257,10 @@ The HUD shows on the actor's own view, never over the menu or a loading screen:
 
 - **Bottom left:** health (marked while bleeding), stamina, satiety and radiation bars, with active effects, their
   stacks and seconds left above them.
-- **Bottom centre:** the quick slots, each with its number, section and how many you carry.
+- **Bottom centre:** the quick slots, each with its number, entity and how many you carry.
 - **With a firearm drawn:** the crosshair from `[hud_cursor]`, widened by current dispersion and hidden while aiming.
-  Bottom right shows loaded and carried rounds, the fire mode (`A` for automatic, else shots per pull) and the ammo
-  section.
+  Bottom right shows loaded and carried rounds, the fire mode (`A` for automatic, else shots per pull) and the ammo's
+  entity.
 
 Console `weapon` prints the drawn weapon's state, recoil included, between two ticks. Its verbs (`weapon fire`,
 `weapon reload`) act like the matching keys.
@@ -293,7 +295,7 @@ Common commands; `help` lists all of them:
 | `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last save.     |
 | `saves`, `saves delete <name>`               | List the saves, or delete one with its backup.                                    |
 | `status`, `alife`, `hooks`                   | Show the game, A-Life or the script hooks.                                        |
-| `find <text> [count]`                        | Find objects by name, section, class, placement key, story id or id.              |
+| `find <text> [count]`                        | Find objects by name, entity, placement key, story id or id.                      |
 | `inspect <object>`                           | Open the inspector on an object, by id, placement key or story id.                |
 | `camera goto <object>`                       | Fly the [free camera](#free-camera) to an object, named as for `inspect`.         |
 | `facts list [text]`                          | List the facts this game has set, or those whose name contains a text.            |
@@ -343,7 +345,7 @@ The menu bar runs console lines:
 | `weather`   | Day and weather, cycle and effect controls, pause and step, time of day and time factor.                                 |
 | `inspector` | One object as the registry holds it; for a creature, also what weighs its hits and what it remembers.                    |
 | `audio`     | Audio settings (volumes, background share), listener, voices, music track choice, ambient channels, mixer and acoustics. |
-| `items`     | Every item section by category with its picture, a filter, and a button that gives up to 100 to the player.              |
+| `items`     | Every item by category with its picture, a filter, and a button that gives up to 100 to the player.                      |
 | `paths`     | Creatures sent somewhere: their progress, who sends each, and who is in its way. Click a row to inspect it.              |
 | `falls`     | Creatures knocked down, dead or worn by hits: the state of each and how near it is to staggering.                        |
 | `cache`     | Whether caching is on, the folder, its size and last prune, and what each store read, derived, wrote and holds.          |

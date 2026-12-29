@@ -34,7 +34,7 @@ impl GameInspectDamageModel {
   /// Items on one line of a wrapped list.
   const ITEMS_PER_LINE: usize = 4;
 
-  /// Copies `model` and the open `wounds`, with the armour's sections from `objects`.
+  /// Copies `model` and the open `wounds`, with the armour's entities from `objects`.
   pub(crate) fn of(model: &CreatureDamageModel<'_>, objects: &ObjectRegistry, wounds: Option<&CreatureWounds>) -> Self {
     Self {
       condition: model.creature.health.condition.clone(),
@@ -46,7 +46,7 @@ impl GameInspectDamageModel {
       armors: model
         .armors
         .iter()
-        .map(|armor| GameInspectArmor::of(armor, objects))
+        .filter_map(|armor| GameInspectArmor::of(armor, objects))
         .collect(),
       spared_until: model.spared_until,
       last_attacker: model.last_hit.map(|hit| hit.owner),
@@ -106,7 +106,7 @@ impl GameInspectDamageModel {
       let label: String = format!(
         "{} {} at {:.2}, armour",
         armor.get_kind(),
-        armor.section,
+        armor.entity,
         armor.condition
       );
       let bullets: &ArmorBullets = &armor.definition.bullets;

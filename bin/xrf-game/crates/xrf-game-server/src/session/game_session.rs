@@ -94,7 +94,12 @@ impl GameSession {
       },
     )?;
     // Read before a save replaces the objects, as the static data is of the player the session starts with.
-    let actor: String = String::from(state.world.objects.get_section(state.world.player));
+    let actor: String = state
+      .world
+      .objects
+      .get_entity(state.world.player)
+      .map(ToString::to_string)
+      .unwrap_or_default();
     let save_context: Arc<GameSaveContext> = Arc::new(GameSaveContext::new(
       request.game.spawn.clone(),
       spawn_guid,

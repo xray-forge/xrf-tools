@@ -6,10 +6,10 @@ use crate::function::creature::launch_action::LaunchAction;
 use crate::function::creature::set_health_action::SetHealthAction;
 use crate::function::creature::stagger_action::StaggerAction;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
+use crate::function::object::entity_query::EntityQuery;
 use crate::function::object::in_volume_condition::InVolumeCondition;
 use crate::function::object::item_count_query::ItemCountQuery;
 use crate::function::object::position_query::PositionQuery;
-use crate::function::object::section_query::SectionQuery;
 use crate::function::world::add_fact_action::AddFactAction;
 use crate::function::world::emit_event_action::EmitEventAction;
 use crate::function::world::in_state_condition::InStateCondition;
@@ -32,7 +32,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_value::<HealthQuery>(),
       GameFunctionDeclaration::of_value::<ItemCountQuery>(),
       GameFunctionDeclaration::of_value::<PositionQuery>(),
-      GameFunctionDeclaration::of_value::<SectionQuery>(),
+      GameFunctionDeclaration::of_value::<EntityQuery>(),
       GameFunctionDeclaration::of_action::<AddFactAction>(),
       GameFunctionDeclaration::of_action::<EmitEventAction>(),
       GameFunctionDeclaration::of_action::<GiveLoadoutAction>(),

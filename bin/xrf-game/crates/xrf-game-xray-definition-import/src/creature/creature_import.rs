@@ -21,6 +21,7 @@ use crate::creature::creature_type_import::CreatureTypeImport;
 use crate::creature::hit_immunities_import::HitImmunitiesImport;
 use crate::creature::imported_creature::ImportedCreature;
 use crate::creature::shared_definitions::SharedDefinitions;
+use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
 use crate::import::definition_import_note::DefinitionImportNote;
@@ -31,7 +32,7 @@ use crate::import::object_sections::ObjectSections;
 /// Import of every creature section, with the definitions creatures share.
 pub(crate) struct CreatureImport<'a> {
   creatures: Vec<ImportedCreature<'a>>,
-  /// Parts creatures are made of, in the order they are written.
+  /// Parts of creatures and of their entities, in the order they are written.
   parts: Vec<CreaturePart>,
 }
 
@@ -70,8 +71,10 @@ impl<'a> CreatureImport<'a> {
   ];
 
   /// Reads every section of `config` whose class makes a creature. Sections with an equal part share its definition.
+  /// Each creature is added to `references`, with its inventory and loadout.
   pub(crate) fn read_all(
     config: &'a ConfigReader<'a>,
+    references: &mut ImportedReferences,
     notes: &'a mut Vec<DefinitionImportNote>,
   ) -> Vec<DefinitionText> {
     Self::note_traders(config, notes);
@@ -88,7 +91,7 @@ impl<'a> CreatureImport<'a> {
       import.read(&mut sections, object);
     }
 
-    import.write(&mut sections)
+    import.write(&mut sections, references)
   }
 
   /// Notes each section of X-Ray's own trader class, which no creature type stands for.
@@ -108,13 +111,18 @@ impl<'a> CreatureImport<'a> {
     }
   }
 
-  /// Lists the parts creatures are made of, each with its reader.
+  /// Lists the parts of creatures and of their entities, each with its reader.
   fn list_parts() -> Vec<CreaturePart> {
     let create = |field: &'static str, path: &'static str, read: CreaturePartReader| CreaturePart {
       field,
+      is_of_entity: false,
       path,
       read,
       definitions: SharedDefinitions::default(),
+    };
+    let create_of_entity = |field: &'static str, path: &'static str, read: CreaturePartReader| CreaturePart {
+      is_of_entity: true,
+      ..create(field, path, read)
     };
 
     vec![
@@ -141,12 +149,12 @@ impl<'a> CreatureImport<'a> {
         "creatures/locomotion.ltx",
         |sections, name, section, _| CreatureLocomotionImport::read(sections, name, section),
       ),
-      create(
+      create_of_entity(
         "inventory",
         "creatures/inventories.ltx",
         |sections, _, section, class| CreatureInventoryImport::read(sections, section, class),
       ),
-      create("loadout", "creatures/loadouts.ltx", CreatureLoadoutImport::read),
+      create_of_entity("loadout", "creatures/loadouts.ltx", CreatureLoadoutImport::read),
     ]
   }
 
@@ -191,8 +199,8 @@ impl<'a> CreatureImport<'a> {
     });
   }
 
-  /// Writes the creatures and the definitions they name, one file for each kind.
-  fn write(self, sections: &mut CreatureSections<'_>) -> Vec<DefinitionText> {
+  /// Writes the creatures and the definitions that they and their entities name, one file for each kind.
+  fn write(self, sections: &mut CreatureSections<'_>, references: &mut ImportedReferences) -> Vec<DefinitionText> {
     let mut creatures: DefinitionText = DefinitionText::new("creatures/creatures.ltx");
     let mut immunities: DefinitionText = DefinitionText::new("creatures/immunities.ltx");
     let mut written: BTreeSet<Cow<'_, str>> = BTreeSet::new();
@@ -209,11 +217,14 @@ impl<'a> CreatureImport<'a> {
     for creature in &self.creatures {
       let mut writer: DefinitionWriter = DefinitionWriter::new::<CreatureDefinition>();
 
+      references.add(&creature.name, "creature", &creature.name);
       writer.write("type", creature.r#type);
 
       for ((part, names), index) in self.parts.iter().zip(&names).zip(&creature.parts) {
-        if let Some(index) = index {
-          writer.write(part.field, &names[*index]);
+        match index {
+          Some(index) if part.is_of_entity => references.add(&creature.name, part.field, &names[*index]),
+          Some(index) => writer.write(part.field, &names[*index]),
+          None => {}
         }
       }
 

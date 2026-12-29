@@ -1,10 +1,9 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{ItemType, ItemTypes};
 use xrf_game_graph::{GraphVertexId, LevelId};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_math::glam::Vec3;
 
@@ -70,7 +69,7 @@ pub(crate) fn item_types() -> ItemTypes {
       ("af_medusa", ItemType::Artefact),
       ("grenade_f1", ItemType::Grenade),
     ]
-    .map(|(section, r#type)| (String::from(section), r#type)),
+    .map(|(section, r#type)| (EntityName::new(section), r#type)),
   )
 }
 
@@ -89,14 +88,13 @@ pub(crate) fn config() -> DeathLootConfig {
   config
 }
 
-/// Creates an object of `section` and `class` at the origin, held by `holder` if given.
-pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, holder: Option<ObjectId>) -> ObjectId {
+/// Creates an object of `entity` at the origin, held by `holder` if given.
+pub(crate) fn create(objects: &mut ObjectRegistry, entity: &str, holder: Option<ObjectId>) -> ObjectId {
   let id: ObjectId = objects
     .create(
       ObjectRecord {
-        section: String::from(section),
-        name: String::from(section),
-        class,
+        entity: EntityName::new(entity),
+        name: String::from(entity),
         position: Vec3::ZERO,
         direction: Vec3::Z,
         game_vertex: Some(GraphVertexId::of_index(1)),

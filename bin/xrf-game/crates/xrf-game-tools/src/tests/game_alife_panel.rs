@@ -78,7 +78,7 @@ fn shows_the_running_games_answer_as_lines_and_tables_and_its_age() {
     [String::from("stalker"), String::from("stalker_0")],
     "the nearest online object first, the player left out"
   );
-  assert!(alife.objects.format_lines()[0].starts_with("id  section  name"));
+  assert!(alife.objects.format_lines()[0].starts_with("id  entity   name"));
   assert!(alife.objects.format_lines()[0].ends_with("m  since"));
   assert!(alife.squads.is_empty(), "the field holds no squad");
 

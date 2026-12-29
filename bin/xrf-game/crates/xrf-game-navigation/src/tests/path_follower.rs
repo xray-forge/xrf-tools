@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::{Vec3, Vec3Swizzles};
 use xrf_navigation_mesh::NavigationMesh;
@@ -8,7 +7,7 @@ use crate::goal::move_status::MoveStatus;
 use crate::path::path_follower::PathFollower;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, draw_ground, walk_to};
 
-/// A tick of 10 ms at the 2.5 m/s² of the dog's section.
+/// A tick of 10 ms at the 2.5 m/s² of the dog's entity.
 const CHANGE: f32 = 0.025;
 
 const WALK: f32 = 1.45;
@@ -26,7 +25,7 @@ struct Walk {
 impl Walk {
   fn new(mesh: NavigationMesh, start: Vec3, goal: MoveGoal) -> Self {
     let mut world: World = World::on(mesh);
-    let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, *LEVEL);
+    let dog: ObjectId = create(&mut world.objects, "dog", start, *LEVEL);
 
     Self {
       world,

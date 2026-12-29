@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
-use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames};
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::CreatureType;
+use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
 use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_objects::EntityName;
 
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::health_configs::HealthConfigs;
@@ -156,7 +158,7 @@ pub(crate) fn configs() -> HealthConfigs {
     ]
     .map(|(name, r#type)| {
       (
-        String::from(name),
+        EntityName::new(name),
         healths
           .find(r#type, name, Some("creature"))
           .expect("the health and immunities"),
@@ -172,10 +174,10 @@ pub(crate) fn configs() -> HealthConfigs {
   HealthConfigs::new(Arc::new(creatures), ranks, Arc::new(armors))
 }
 
-/// Reads the armour in `definitions`, and returns it with the issues.
+/// Reads the armour in `definitions`, each worn by an entity of its name, and returns it with the issues.
 pub(crate) fn read_armors(definitions: &str) -> (ArmorDefinitions, DefinitionIssues) {
   let mut loader: DefinitionLoader = load(definitions);
-  let armors: ArmorDefinitions = ArmorDefinitions::read(&mut loader, &SectionNames::of_system(Some(&system())));
+  let armors: ArmorDefinitions = ArmorDefinitions::read(&mut loader, &refer_to_all(definitions));
 
   (armors, loader.finish())
 }

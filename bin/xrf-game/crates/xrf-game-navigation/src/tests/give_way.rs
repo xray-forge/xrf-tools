@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_navigation_mesh::NavigationMesh;
@@ -22,7 +21,7 @@ fn create_rooms() -> World {
 }
 
 fn dog(world: &mut World, position: Vec3) -> ObjectId {
-  create(&mut world.objects, "dog", ClsId::SmDogS, position, *LEVEL)
+  create(&mut world.objects, "dog", position, *LEVEL)
 }
 
 fn walk(world: &mut World, walkers: &[(ObjectId, MoveGoal)], ids: &[ObjectId], ticks: usize) -> f32 {
@@ -120,8 +119,7 @@ fn presses_into_nobody_it_walks_straight_at() {
   let (_, mesh) = FloorPlan::new(24, 1, |_, _| Some(0.0)).place(Vec2::ZERO, 0.7).build();
   let mut world: World = World::on(mesh);
   let [west, east]: [Vec3; 2] = [Vec3::new(1.0, 0.0, 0.35), Vec3::new(15.0, 0.0, 0.35)];
-  let ids: [ObjectId; 2] =
-    [west, east].map(|position| create(&mut world.objects, "stalker", ClsId::AiStlS, position, *LEVEL));
+  let ids: [ObjectId; 2] = [west, east].map(|position| create(&mut world.objects, "stalker", position, *LEVEL));
 
   world.move_player(Vec3::new(50.0, 0.0, 50.0));
 
@@ -198,15 +196,8 @@ fn backs_off_to_another_place_where_its_own_lies_past_one_with_no_room() {
   let mut world: World = World::on(create_field(Vec3::ZERO, 16, 11, |column, row| {
     (column <= 10 || row == 5).then_some(0.0)
   }));
-  let [entering, leaving]: [ObjectId; 2] = [12.0, 14.0].map(|x| {
-    create(
-      &mut world.objects,
-      "giant",
-      ClsId::SmGiant,
-      Vec3::new(x, 0.0, 5.0),
-      *LEVEL,
-    )
-  });
+  let [entering, leaving]: [ObjectId; 2] =
+    [12.0, 14.0].map(|x| create(&mut world.objects, "giant", Vec3::new(x, 0.0, 5.0), *LEVEL));
   let goal: MoveGoal = walk_to(Vec3::new(2.0, 0.0, 5.0), 1.5);
 
   world.move_player(Vec3::new(1.0, 0.0, 1.0));

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 use xrf_game_alife::{AlifeScheduleReport, AlifeStatus, AlifeSwitchReport};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::read::alife::game_alife_lists::GameAlifeLists;
 use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
@@ -38,7 +38,7 @@ fn names_distances_in_metres_and_ids_as_inspect_takes_them() {
     lists: Some(GameAlifeLists {
       objects: vec![GameAlifeNearObject {
         id,
-        section: String::from("stalker"),
+        entity: EntityName::new("stalker"),
         name: String::from("zat_stalker"),
         distance: 12.5,
         since: 40,
@@ -59,7 +59,7 @@ fn names_distances_in_metres_and_ids_as_inspect_takes_them() {
     reading["lists"]["objects"][0],
     json!({
       "id": id.get_raw(),
-      "section": "stalker",
+      "entity": "stalker",
       "name": "zat_stalker",
       "distanceM": 12.5,
       "onlineSinceTick": 40,

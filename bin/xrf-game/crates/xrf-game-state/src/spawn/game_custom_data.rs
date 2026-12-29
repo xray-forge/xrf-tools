@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigSource};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, Placements, StoryId};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, Placements, StoryId};
 
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::placed_custom_data::PlacedCustomData;
@@ -50,13 +50,13 @@ impl GameCustomData {
   ) -> Self {
     let mut files: HashMap<String, Result<Arc<ConfigFile>, String>> = HashMap::default();
 
-    for (section, path) in entities
+    for (name, path) in entities
       .iter()
-      .filter_map(|(section, entity)| Some((section, entity.custom_data.as_ref()?)))
+      .filter_map(|(name, entity)| Some((name, entity.custom_data.as_ref()?)))
     {
       files.entry(path.clone()).or_insert_with(|| {
         configs.read_file(path).map(Arc::new).map_err(|error| {
-          log::debug!("Custom data file '{path}' of entity '{section}' does not read: {error}");
+          log::debug!("Custom data file '{path}' of entity '{name}' does not read: {error}");
 
           error.to_string()
         })
@@ -76,7 +76,7 @@ impl GameCustomData {
   pub(crate) fn get(&mut self, record: &ObjectRecord) -> Option<Arc<ConfigFile>> {
     match record.placement.as_ref().and_then(|key| self.get_placed(key)) {
       Some(parsed) => parsed.ok(),
-      None => self.find_section(&record.section).cloned(),
+      None => self.find_entity_file(&record.entity).cloned(),
     }
   }
 
@@ -98,9 +98,9 @@ impl GameCustomData {
     Some(parsed.clone())
   }
 
-  /// Returns the path of the custom data file that the entity of `section` names, if any.
-  pub(crate) fn find_section_path(&self, section: &str) -> Option<&str> {
-    self.entities.get(section)?.custom_data.as_deref()
+  /// Returns the path of the custom data file that `entity` names, if any.
+  pub(crate) fn find_entity_path(&self, entity: &EntityName) -> Option<&str> {
+    self.entities.get(entity)?.custom_data.as_deref()
   }
 
   /// Returns the file at `path`, or its read error; `None` for a path no entity names.
@@ -108,9 +108,9 @@ impl GameCustomData {
     self.files.get(path).map(|read| read.as_ref().map_err(String::as_str))
   }
 
-  /// Returns the custom data file of `section`; `None` when it names none or the file does not read.
-  pub(crate) fn find_section(&self, section: &str) -> Option<&Arc<ConfigFile>> {
-    self.find_file(self.find_section_path(section)?)?.ok()
+  /// Returns the custom data file of `entity`; `None` when it names none or the file does not read.
+  pub(crate) fn find_entity_file(&self, entity: &EntityName) -> Option<&Arc<ConfigFile>> {
+    self.find_file(self.find_entity_path(entity)?)?.ok()
   }
 
   /// Names those of `ids` in `objects` that have no story id by what their entities give, and returns how many got one.
@@ -131,8 +131,8 @@ impl GameCustomData {
 
       if let Some(other) = objects.find_by_story_id(story_id.as_str()) {
         log::warn!(
-          "Object {id} of section [{}] gets no story id, as object {other} already has its '{story_id}'",
-          record.section
+          "Object {id} of entity '{}' gets no story id, as object {other} already has its '{story_id}'",
+          record.entity
         );
       } else if objects.set_story_id(*id, story_id) {
         given += 1;
@@ -152,11 +152,11 @@ impl GameCustomData {
       .as_ref()
       .is_some_and(|key| self.placed.contains_key(key));
     let of_file: Option<StoryId> = (!has_own_text)
-      .then(|| self.find_section(&record.section))
+      .then(|| self.find_entity_file(&record.entity))
       .flatten()
       .and_then(|file| StoryObject::read_story_id(file));
 
-    of_file.or_else(|| StoryObject::create_story_id(self.entities.get(&record.section)?.story_id.as_deref()?))
+    of_file.or_else(|| StoryObject::create_story_id(self.entities.get(&record.entity)?.story_id.as_deref()?))
   }
 
   /// Drops the parsed texts, keeping the texts themselves and the files.

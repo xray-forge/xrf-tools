@@ -4,7 +4,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_contract::Difficulty;
 use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_inventory::LoadoutChoice;
-use xrf_game_objects::ObjectVisual;
+use xrf_game_objects::{EntityName, ObjectVisual};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_starts::{SPAWN_GUID, spawn_start};
@@ -17,6 +17,20 @@ use crate::state::game_rules::GameRules;
 
 /// Two creatures to play and a wolf, with a default new game and one for bandits.
 const GAMES: &str = "\
+[entity.actor]
+creature = actor
+inventory = human
+
+[entity.bandit]
+creature = bandit
+inventory = human
+
+[entity.wolf]
+creature = wolf
+
+[creature_inventory.human]
+max_weight = 50
+
 [creature.actor]
 type = actor
 
@@ -134,7 +148,7 @@ fn gives_what_a_start_leaves_out_as_the_default_or_the_named_definition_has_it()
       spawn: String::from("camp"),
       seed: 7,
       rules: GameRules::default(),
-      actor: text("bandit"),
+      actor: Some(EntityName::new("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
       facts: BTreeMap::from([(String::from("level"), String::from("3"))]),
     }
@@ -149,7 +163,7 @@ fn prefers_what_a_start_chooses_over_the_definition_and_adds_its_facts() {
       game: text("bandits"),
       spawn: text("all"),
       difficulty: Some(Difficulty::Master),
-      actor: text("actor"),
+      actor: Some(EntityName::new("actor")),
       loadout: Some(LoadoutChoice::Items(Vec::new())),
       facts: BTreeMap::from([
         (String::from("hired"), String::from("true")),
@@ -167,7 +181,7 @@ fn prefers_what_a_start_chooses_over_the_definition_and_adds_its_facts() {
       rules: GameRules {
         difficulty: Difficulty::Master
       },
-      actor: text("actor"),
+      actor: Some(EntityName::new("actor")),
       loadout: Some(LoadoutChoice::Items(Vec::new())),
       facts: BTreeMap::from([
         (String::from("hired"), String::from("true")),
@@ -233,10 +247,10 @@ fn plays_another_actor_on_the_place_of_the_spawns_own_and_refuses_what_is_none()
     .position;
 
   start
-    .set_actor("bandit", &definitions, &configs)
+    .set_actor(&EntityName::new("bandit"), &definitions, &configs)
     .expect("a bandit plays");
 
-  assert_eq!(start.objects.get_section(start.player), "bandit");
+  assert_eq!(start.objects.get_entity(start.player), Some(&EntityName::new("bandit")));
   assert_eq!(
     start
       .objects
@@ -258,15 +272,15 @@ fn plays_another_actor_on_the_place_of_the_spawns_own_and_refuses_what_is_none()
   for (actor, refusal) in [
     (
       "wolf",
-      "the player cannot be 'wolf': no creature definition gives it the type 'actor'",
+      "the player cannot be 'wolf': no entity of that name is a creature of the type 'actor'",
     ),
     (
       "nobody",
-      "the player cannot be 'nobody': no creature definition gives it the type 'actor'",
+      "the player cannot be 'nobody': no entity of that name is a creature of the type 'actor'",
     ),
   ] {
     let error: String = start
-      .set_actor(actor, &definitions, &configs)
+      .set_actor(&EntityName::new(actor), &definitions, &configs)
       .expect_err("refused")
       .to_string();
 
@@ -274,7 +288,11 @@ fn plays_another_actor_on_the_place_of_the_spawns_own_and_refuses_what_is_none()
   }
 
   let error: String = spawn_start(SPAWN_GUID)
-    .set_actor("bandit", &definitions, &TextConfigSource::new("[actor]\n", &[]))
+    .set_actor(
+      &EntityName::new("bandit"),
+      &definitions,
+      &TextConfigSource::new("[actor]\n", &[]),
+    )
     .expect_err("no section")
     .to_string();
 

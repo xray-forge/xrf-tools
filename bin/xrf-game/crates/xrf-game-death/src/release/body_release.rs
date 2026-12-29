@@ -26,7 +26,7 @@ impl BodyRelease {
         objects
           .get_records()
           .get(*item)
-          .is_some_and(|record| loot.is_kept(&record.section))
+          .is_some_and(|record| loot.is_kept(&record.entity))
       })
   }
 

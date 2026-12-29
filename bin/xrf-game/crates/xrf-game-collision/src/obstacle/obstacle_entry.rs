@@ -32,8 +32,8 @@ impl ObstacleEntry {
         position: self.position,
         direction: self.direction,
       },
-      ObstacleForm::Creature { section } => ObstacleStand::Creature {
-        section,
+      ObstacleForm::Creature { entity } => ObstacleStand::Creature {
+        entity,
         position: self.position,
       },
     };

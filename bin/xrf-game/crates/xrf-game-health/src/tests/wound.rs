@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_attributes::AttributeId;
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::ObjectId;
@@ -160,7 +159,7 @@ fn regains_health_unwounded_and_leaves_the_whole_and_the_dead_alone() {
   let hurt: ObjectId = scene.add_stalker(50);
   let whole: ObjectId = scene.add_stalker(50);
   let dead: ObjectId = scene.add_stalker(50);
-  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
+  let boar: ObjectId = scene.add("boar");
 
   scene.set_health(hurt, 0.5);
   scene.set_health(dead, 0.0);
@@ -196,7 +195,7 @@ fn closes_a_wound_kind_by_kind() {
 #[test]
 fn a_bullet_the_hide_stops_opens_no_wound() {
   let mut scene: Scene = Scene::new();
-  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
+  let boar: ObjectId = scene.add("boar");
   let stopped: CreatureDamage = scene.step(&[bullet(boar, None, 1.0, 0.2)]).remove(0);
 
   assert!(stopped.lost > 0.0);

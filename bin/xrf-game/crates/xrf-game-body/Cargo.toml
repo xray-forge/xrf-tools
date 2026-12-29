@@ -30,7 +30,6 @@ xrf-visual = { workspace = true }
 
 [dev-dependencies]
 xray-ogf = { workspace = true }
-xray-spawn = { workspace = true }
 xrf-game-graph = { workspace = true }
 
 [features]

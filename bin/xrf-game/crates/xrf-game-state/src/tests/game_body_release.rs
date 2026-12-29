@@ -1,7 +1,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_game_death::BodyReleaseConfig;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, StoryId};
@@ -31,7 +30,7 @@ fn dead(game: &mut GameState, ahead: f32) -> ObjectId {
     .position;
   let body: ObjectId = objects
     .create(
-      record(String::from("dead"), ClsId::AiStlS, standing + Vec3::Z * ahead),
+      record(String::from("dead"), "stalker", standing + Vec3::Z * ahead),
       Some(*LEVEL),
     )
     .expect("an id");

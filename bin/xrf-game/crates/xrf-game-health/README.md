@@ -6,7 +6,7 @@ gives the same damage.
 ## Creature definitions
 
 Two kinds of definition ([xrf-game-definition](../xrf-game-definition/README.md)) say how creatures take hits, bleed and
-heal. The `creature` definition of a section names one of each, so many creatures may share them.
+heal. A `creature` definition names one of each, so many creatures may share them.
 
 ```ltx
 [creature.boar_normal]
@@ -55,7 +55,7 @@ Nothing harms a creature that names no health, such as a crow.
 
 ## Armour definitions
 
-The protection of an outfit or helmet is an `armor` definition with the name of its item.
+The protection of an outfit or helmet is an `armor` definition, which the entity of the item refers to.
 
 ```ltx
 [armor.stalker_outfit]
@@ -77,7 +77,7 @@ fire_wound = 0.015
   and a bone under two plates are failures.
 - `protection` is taken off every other kind of hit, and `wear` is the condition lost to a hit of power 1. A kind left
   out is 0, so armour without `wear` never wears.
-- An outfit or helmet without armour gives a warning, and so does armour of any other item.
+- An outfit or helmet without armour gives a warning, and so does an entity with armour and any other item.
 
 ## Hits
 
@@ -106,8 +106,8 @@ condition.
 
 - Against bullets, a bone without armour takes the whole hit; otherwise the rule above applies, `piercing_scale` being
   the AP scale, or bands of piercing where the armour gives `bullets.piercing_bands`.
-- Against other kinds, the hit loses the protection times the condition: in full for strikes, wounds and explosions,
-  and a tenth of it for the rest.
+- Against other kinds, the hit loses the protection times the condition: in full for strikes, wounds and explosions, and
+  a tenth of it for the rest.
 - Each piece wears by the power reaching it times its `wear` to the hit kind, before the next hit.
 
 ## Wounds
@@ -129,8 +129,8 @@ Going offline forgets all wounds.
 
 An online creature limps once its health falls below `limp.begin` or its stamina below `limping_power_begin`. It stops
 once both are above their end thresholds (`limp.end`, `limping_power_end`), as X-Ray's single latch does. A limping
-creature has a row in `HealthStores::limping`, and can walk but not run. Call `Health::limp` after the tick changed
-both health and stamina.
+creature has a row in `HealthStores::limping`, and can walk but not run. Call `Health::limp` after the tick changed both
+health and stamina.
 
 ## Applying health
 
@@ -152,8 +152,8 @@ both health and stamina.
 
 Each creature's attribute row ([xrf-game-attributes](../xrf-game-attributes/README.md)) adjusts its hits and rates:
 effect modifiers change its immunities, radiation protection, health restore and wound healing rates. Stored radiation
-harms the creature and decays by its `radiation_rate`; the tick's radiation hits add to it afterwards. Stored
-satiety feeds or starves it.
+harms the creature and decays by its `radiation_rate`; the tick's radiation hits add to it afterwards. Stored satiety
+feeds or starves it.
 
 ## Damage model
 

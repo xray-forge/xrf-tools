@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::ObjectId;
 use xrf_game_serialization::StateHasher;
@@ -87,8 +86,8 @@ fn weighs_a_novice_more_and_a_head_four_times() {
 #[test]
 fn stops_weak_rounds_at_a_monster_hide() {
   let mut scene: Scene = Scene::new();
-  let weak: ObjectId = scene.add("boar", ClsId::SmBoarW);
-  let strong: ObjectId = scene.add("boar", ClsId::SmBoarW);
+  let weak: ObjectId = scene.add("boar");
+  let strong: ObjectId = scene.add("boar");
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(weak, None, 1.0, 0.2), bullet(strong, None, 1.0, 0.6)]);
 
   // The hide's fraction or the share past its armour applies first, then the immunity and the condition's half.
@@ -131,7 +130,7 @@ fn leaves_a_killed_creature_at_its_last_chance_and_takes_nothing_more_from_the_d
 #[test]
 fn spares_a_creature_its_last_chance() {
   let mut scene: Scene = Scene::new();
-  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
+  let boar: ObjectId = scene.add("boar");
   let killing: Hit = bullet(boar, None, 100.0, 1.0);
 
   scene.step(std::slice::from_ref(&killing));
@@ -149,7 +148,7 @@ fn spares_a_creature_its_last_chance() {
 #[test]
 fn digests_a_spared_creature() {
   let mut scene: Scene = Scene::new();
-  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
+  let boar: ObjectId = scene.add("boar");
   let unspared: u64 = StateHasher::hash_of(&scene.stores);
 
   scene.step(&[bullet(boar, None, 100.0, 1.0)]);
@@ -177,7 +176,7 @@ fn hands_the_hook_the_weakened_power() {
 fn takes_no_health_for_radiation_or_from_objects_without_a_creature_section() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
-  let unknown: ObjectId = scene.add("box", ClsId::SInvBox);
+  let unknown: ObjectId = scene.add("box");
   let radiation: Hit = Hit {
     kind: HitKind::Radiation,
     ..bullet(stalker, None, 1.0, 0.0)
@@ -192,7 +191,7 @@ fn takes_no_health_for_radiation_or_from_objects_without_a_creature_section() {
 #[test]
 fn limps_below_one_health_until_above_another() {
   let mut scene: Scene = Scene::new();
-  let actor: ObjectId = scene.add("actor", ClsId::SActor);
+  let actor: ObjectId = scene.add("actor");
   let stalker: ObjectId = scene.add_stalker(0);
 
   for (health, is_limping) in [(0.15, false), (0.09, true), (0.15, true), (0.21, false), (0.15, false)] {
@@ -208,7 +207,7 @@ fn limps_below_one_health_until_above_another() {
 #[test]
 fn limps_from_either_condition_until_both_recover() {
   let mut scene: Scene = Scene::new();
-  let actor: ObjectId = scene.add("actor", ClsId::SActor);
+  let actor: ObjectId = scene.add("actor");
 
   for (health, stamina, is_limping) in [
     (0.15, 1.0, false),

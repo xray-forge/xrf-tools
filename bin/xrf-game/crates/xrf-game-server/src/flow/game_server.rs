@@ -190,7 +190,7 @@ impl<P: GameLoadParts> GameServer<P> {
     self.simulation.as_ref().filter(|simulation| {
       !self.is_loading()
         && simulation.get_save_context().get_spawn() == origin.spawn
-        && simulation.get_save_context().get_actor() == header.player.section
+        && simulation.get_save_context().get_actor() == header.player.entity
         && simulation.get_level() == origin.level.name
     })
   }

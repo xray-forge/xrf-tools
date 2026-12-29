@@ -67,7 +67,7 @@ impl GameState {
     let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(
       &*configs,
       &start.weapons,
-      start.objects.get_section(start.player),
+      start.entities.get_object_section(&start.objects, start.player),
       &*visuals.skeletons,
       &mut weapon_issues,
     ));

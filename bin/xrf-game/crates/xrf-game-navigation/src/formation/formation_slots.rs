@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_collections::BTreeMap;
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
@@ -99,7 +99,7 @@ impl FormationSlots {
   /// Gives `followers` of `commander` new slots of the default formation at `tick`, in order, releasing the ones it
   /// had.
   ///
-  /// Only a living, online, unheld creature whose section has movement settings takes a slot. Those left when the slots
+  /// Only a living, online, unheld creature whose entity has movement settings takes a slot. Those left when the slots
   /// run out stand. Each is sent to its slot at the next step.
   pub fn assign(commander: ObjectId, followers: &[ObjectId], context: FormationContext<'_>, tick: u64) {
     let FormationContext {
@@ -166,24 +166,24 @@ impl FormationSlots {
     }
   }
 
-  /// Returns whether `id` may take a slot: a living, online, unheld creature whose section has settings in
+  /// Returns whether `id` may take a slot: a living, online, unheld creature whose entity has settings in
   /// `locomotion`.
-  fn can_follow(locomotion: &BTreeMap<String, LocomotionSettings>, objects: &ObjectRegistry, id: ObjectId) -> bool {
+  fn can_follow(locomotion: &BTreeMap<EntityName, LocomotionSettings>, objects: &ObjectRegistry, id: ObjectId) -> bool {
     objects.is_alive(id)
       && objects.is_online(id)
       && objects.get_parent(id).is_none()
       && Self::find_settings(locomotion, objects, id).is_some()
   }
 
-  /// Returns the settings of `id`'s section in `locomotion`, or `None` without them.
+  /// Returns the settings of `id`'s entity in `locomotion`, or `None` without them.
   fn find_settings<'a>(
-    locomotion: &'a BTreeMap<String, LocomotionSettings>,
+    locomotion: &'a BTreeMap<EntityName, LocomotionSettings>,
     objects: &ObjectRegistry,
     id: ObjectId,
   ) -> Option<&'a LocomotionSettings> {
     objects
       .get_records()
       .get(id)
-      .and_then(|record: &ObjectRecord| locomotion.get(&record.section))
+      .and_then(|record: &ObjectRecord| locomotion.get(&record.entity))
   }
 }

@@ -100,7 +100,7 @@ impl Perception {
         Some(Listener {
           id,
           position: record.position,
-          perception: definitions.get(&record.section)?,
+          perception: definitions.get(&record.entity)?,
         })
       })
       .collect()

@@ -2,7 +2,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
-use xray_spawn::ClsId;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_movement::MovementCamera;
@@ -33,14 +32,14 @@ fn field() -> Field {
       ObjectRecord {
         placement: Some(PlacementKey::new(Some("shore"), "pda").expect("a key")),
         story_id: Some(StoryId::new("lost_pda")),
-        ..record(String::from("pda"), ClsId::Artefact, Vec3::new(999.0, 0.0, 999.0))
+        ..record(String::from("pda"), "af_medusa", Vec3::new(999.0, 0.0, 999.0))
       },
       Some(*LEVEL),
     )
     .expect("a slot");
   let far: ObjectId = objects
     .create(
-      record(String::from("stalker_far"), ClsId::AiStlS, Vec3::new(0.0, 0.0, 5.0)),
+      record(String::from("stalker_far"), "stalker", Vec3::new(0.0, 0.0, 5.0)),
       Some(*NEXT_LEVEL),
     )
     .expect("a slot");

@@ -2,6 +2,7 @@ use xray_spawn::AlifeClass;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::AmmoDefinition;
 
+use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_section::ConfigSection;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_sections::ObjectSections;
@@ -24,14 +25,15 @@ impl AmmoImport {
     ("wear_factor", "impair"),
   ];
 
-  /// Reads every ammo section of `items`.
-  pub(crate) fn read_all(items: &ObjectSections<'_>) -> DefinitionText {
+  /// Reads every ammo section of `items`, and adds each to `references`.
+  pub(crate) fn read_all(items: &ObjectSections<'_>, references: &mut ImportedReferences) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
 
     for item in items
       .iter()
       .filter(|item| item.alife_class == AlifeClass::CseAlifeItemAmmo)
     {
+      references.add(&item.definition_name, "ammo", &item.definition_name);
       text.push(&item.definition_name, &Self::read(item.section));
     }
 

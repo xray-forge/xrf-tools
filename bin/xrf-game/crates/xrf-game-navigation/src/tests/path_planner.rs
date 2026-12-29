@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
@@ -15,7 +14,7 @@ use crate::planning::path_request::PathRequest;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, draw_ground, walk_to};
 
 fn dog(world: &mut World, position: Vec3) -> ObjectId {
-  create(&mut world.objects, "dog", ClsId::SmDogS, position, *LEVEL)
+  create(&mut world.objects, "dog", position, *LEVEL)
 }
 
 fn list_waiting(world: &World, dogs: &[ObjectId]) -> Vec<ObjectId> {

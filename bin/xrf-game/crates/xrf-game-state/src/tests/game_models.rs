@@ -2,11 +2,10 @@
 
 use std::fmt::Debug;
 
-use xray_spawn::ClsId;
 use xrf_game_contract::WeaponCommand;
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopModelRead;
-use xrf_game_objects::{ObjectBox, ObjectId, ObjectPlace, ObjectRecord};
+use xrf_game_objects::{EntityName, ObjectBox, ObjectId, ObjectPlace, ObjectRecord};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
@@ -135,14 +134,14 @@ impl Models {
   }
 }
 
-fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> ObjectId {
+fn create(game: &mut GameState, entity: &str, position: Vec3) -> ObjectId {
   let id: ObjectId = game
     .world
     .objects
     .create(
       ObjectRecord {
-        section: String::from(section),
-        ..record(String::from("held"), class, position)
+        entity: EntityName::new(entity),
+        ..record(String::from("held"), entity, position)
       },
       Some(*LEVEL),
     )
@@ -219,9 +218,9 @@ fn a_take_a_drop_and_a_search_move_the_inventory_and_search_keys_and_an_unmoved_
   let (mut stepper, (lying, holder, boxed)): (SyncTestStepper, (ObjectId, ObjectId, ObjectId)) =
     SyncTestStepper::new_with(|| {
       let mut game: GameState = armed_state();
-      let lying: ObjectId = create(&mut game, "wpn_ak74", ClsId::WpAk74, Vec3::new(0.0, 0.0, 1.0));
-      let holder: ObjectId = create(&mut game, "inventory_box", ClsId::SInvBox, Vec3::new(0.0, 0.0, 1.0));
-      let boxed: ObjectId = create(&mut game, "ammo_5.45x39_fmj", ClsId::AmmoS, Vec3::new(0.0, 0.0, 1.0));
+      let lying: ObjectId = create(&mut game, "wpn_ak74", Vec3::new(0.0, 0.0, 1.0));
+      let holder: ObjectId = create(&mut game, "inventory_box", Vec3::new(0.0, 0.0, 1.0));
+      let boxed: ObjectId = create(&mut game, "ammo_5.45x39_fmj", Vec3::new(0.0, 0.0, 1.0));
 
       game.world.objects.set_box(holder, ObjectBox::default());
       game.world.objects.transfer(boxed, Some(holder), 0);

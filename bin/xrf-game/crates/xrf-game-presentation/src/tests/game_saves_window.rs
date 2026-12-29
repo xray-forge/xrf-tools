@@ -37,7 +37,7 @@ fn write_save(store: &SaveStore, name: &str) {
       },
       player: SavePlayer {
         name: String::new(),
-        section: String::from("actor"),
+        entity: String::from("actor"),
         health: 1.0,
       },
       seed: 0,

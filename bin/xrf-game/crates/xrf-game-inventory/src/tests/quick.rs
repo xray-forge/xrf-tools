@@ -1,6 +1,6 @@
 //! Quick slots: the item each one finds and uses.
 
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRegistry};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
@@ -33,10 +33,10 @@ fn holding_two_flasks() -> (ObjectRegistry, TestInventory, ObjectId, [ObjectId; 
   (registry, inventory, owner, flasks)
 }
 
-fn set(slot: u8, section: Option<&str>) -> InventoryCommand {
+fn set(slot: u8, entity: Option<&str>) -> InventoryCommand {
   InventoryCommand::SetQuick {
     slot,
-    section: section.map(String::from),
+    entity: entity.map(EntityName::new),
   }
 }
 
@@ -71,7 +71,7 @@ fn a_quick_slot_uses_the_first_of_its_section_with_a_use_left_until_none_is() {
     Err(InventoryRefusal::NoneCarried)
   );
   assert_eq!(
-    inventory.get().count_section(&registry, owner, FLASK),
+    inventory.get().count_items(&registry, owner, &EntityName::new(FLASK)),
     2,
     "kept once drunk"
   );

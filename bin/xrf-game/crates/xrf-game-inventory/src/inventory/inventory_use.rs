@@ -10,7 +10,7 @@ impl<'a> Inventory<'a> {
   ///
   /// # Errors
   ///
-  /// Refuses an item that is missing, has no item section, is not held by the owner, is not eatable or is spent, and an
+  /// Refuses an object that is missing, is no item, is not held by the owner, is not eatable or is spent, and an
   /// owner that is dead or keeps no inventory.
   pub fn check_use(
     self,

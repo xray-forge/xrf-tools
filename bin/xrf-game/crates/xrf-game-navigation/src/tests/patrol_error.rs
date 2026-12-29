@@ -1,6 +1,5 @@
-use xray_spawn::ClsId;
 use xrf_game_graph::GraphVertexId;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
 use crate::patrol::patrol_command::PatrolCommand;
@@ -13,9 +12,8 @@ fn create_knife(world: &mut World) -> ObjectId {
     .objects
     .create(
       ObjectRecord {
-        section: String::from("wpn_knife"),
+        entity: EntityName::new("wpn_knife"),
         name: String::from("knife"),
-        class: ClsId::WpKnife,
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
         game_vertex: Some(GraphVertexId::of_index(0)),
@@ -43,14 +41,14 @@ fn follow(object: u64, patrol: &str) -> PatrolCommand {
 #[test]
 fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   let mut world: World = World::new();
-  let stalker: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
-  let squad: ObjectId = create(&mut world.objects, "squad", ClsId::OnOffS, Vec3::ZERO, *LEVEL);
+  let stalker: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *LEVEL);
+  let squad: ObjectId = create(&mut world.objects, "squad", Vec3::ZERO, *LEVEL);
   let knife: ObjectId = create_knife(&mut world);
-  let offline: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
-  let dead: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
-  let held: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
-  let ghost: ObjectId = create(&mut world.objects, "ghost", ClsId::AiStlS, Vec3::ZERO, *LEVEL);
-  let away: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, *OTHER_LEVEL);
+  let offline: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *LEVEL);
+  let dead: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *LEVEL);
+  let held: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *LEVEL);
+  let ghost: ObjectId = create(&mut world.objects, "ghost", Vec3::ZERO, *LEVEL);
+  let away: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *OTHER_LEVEL);
   let player: u64 = world.player.get_raw();
   let led_offline: ObjectId = create_squad(&mut world.objects, &[offline, stalker]);
 
@@ -96,7 +94,7 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
       follow(raw(ghost), "loop"),
       PatrolError::NoSpeed {
         object: raw(ghost),
-        section: String::from("ghost"),
+        entity: EntityName::new("ghost"),
       },
     ),
     (
@@ -156,10 +154,10 @@ fn says_why_in_the_words_a_console_shows() {
   assert_eq!(
     PatrolError::NoSpeed {
       object: 7,
-      section: String::from("ghost"),
+      entity: EntityName::new("ghost"),
     }
     .to_string(),
-    "object 7's section [ghost] gives no walking speed"
+    "object 7's entity [ghost] gives no walking speed"
   );
   assert_eq!(
     PatrolError::OtherLevel {

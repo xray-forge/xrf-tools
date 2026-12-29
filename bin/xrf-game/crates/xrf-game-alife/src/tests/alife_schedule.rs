@@ -65,7 +65,7 @@ fn passes_over_objects_that_need_no_update_as_it_reaches_them() {
   objects.set_schedule(
     id(4),
     ObjectSchedule {
-      kind: ObjectScheduleKind::SmartZone,
+      kind: ObjectScheduleKind::SmartTerrain,
       direct_control: false,
       updated: None,
     },

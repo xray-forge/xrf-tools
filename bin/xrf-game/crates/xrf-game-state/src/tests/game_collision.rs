@@ -1,6 +1,5 @@
 //! Online props and living creatures stop the walking player.
 
-use xray_spawn::ClsId;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_contract::MovementAction;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectVisual};
@@ -16,11 +15,11 @@ const WALK_TICKS: u64 = 200;
 
 const AHEAD: Vec3 = Vec3::new(0.0, 0.0, 2.0);
 
-fn add(game: &mut GameState, name: &str, class: ClsId, position: Vec3, visual: Option<&str>) -> ObjectId {
+fn add(game: &mut GameState, name: &str, entity: &str, position: Vec3, visual: Option<&str>) -> ObjectId {
   let id: ObjectId = game
     .world
     .objects
-    .create(record(String::from(name), class, position), Some(*LEVEL))
+    .create(record(String::from(name), entity, position), Some(*LEVEL))
     .expect("the object created");
 
   if let Some(visual) = visual.and_then(ObjectVisual::of_name) {
@@ -57,7 +56,7 @@ fn stops_the_player_at_an_inventory_box_it_cannot_step_onto() {
   let feet: Vec3 = walk(|| {
     let mut game: GameState = walking_state();
 
-    add(&mut game, "box", ClsId::SInvBox, AHEAD, Some(FixtureShells::CRATE));
+    add(&mut game, "box", "inventory_box", AHEAD, Some(FixtureShells::CRATE));
 
     game
   });
@@ -70,7 +69,7 @@ fn stops_the_player_at_an_inventory_box_it_cannot_step_onto() {
 fn stops_the_player_at_an_item_lying_on_the_floor_and_lets_it_pass_once_the_item_is_carried() {
   let item_ahead = |is_carried: bool| {
     let mut game: GameState = walking_state();
-    let item: ObjectId = add(&mut game, "crate", ClsId::SFood, AHEAD, Some(FixtureShells::CRATE));
+    let item: ObjectId = add(&mut game, "crate", "bread", AHEAD, Some(FixtureShells::CRATE));
 
     game.world.objects.set_item(item, ObjectItem { condition: 1.0 });
 
@@ -92,7 +91,7 @@ fn stops_the_player_at_an_item_lying_on_the_floor_and_lets_it_pass_once_the_item
 fn stops_the_player_at_a_living_stalker_and_lets_it_pass_a_dead_one() {
   let stalker_at = |health: f32| {
     let mut game: GameState = walking_state();
-    let stalker: ObjectId = add(&mut game, "guard", ClsId::AiStlS, AHEAD, None);
+    let stalker: ObjectId = add(&mut game, "guard", "stalker", AHEAD, None);
 
     game.world.objects.set_creature(stalker, ObjectCreature { health });
     static_data_mut(&mut game).creature_shapes = creature_shapes();
@@ -116,10 +115,7 @@ fn stops_the_player_between_two_living_stalkers_closer_than_it_fits() {
       let id: ObjectId = game
         .world
         .objects
-        .create(
-          record(String::from(name), ClsId::AiStlS, AHEAD.with_x(aside)),
-          Some(*LEVEL),
-        )
+        .create(record(String::from(name), "stalker", AHEAD.with_x(aside)), Some(*LEVEL))
         .expect("the stalker created");
 
       game.world.objects.set_creature(id, ObjectCreature { health: 1.0 });

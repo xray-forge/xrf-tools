@@ -4,7 +4,6 @@ use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
 use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
@@ -297,7 +296,7 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
   field
     .world
     .objects
-    .create(record(String::from("smart"), ClsId::SmrtTrrn, smart), Some(*LEVEL))
+    .create(record(String::from("smart"), "smart_terrain", smart), Some(*LEVEL))
     .expect("an id");
 
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);

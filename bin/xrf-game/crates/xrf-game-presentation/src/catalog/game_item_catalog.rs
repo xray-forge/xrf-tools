@@ -3,6 +3,7 @@ use std::time::Instant;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_inventory::{ItemDefinition, ItemPicture, ItemPicturePlace};
+use xrf_game_objects::EntityName;
 use xrf_game_server::GameConfigs;
 use xrf_game_state::GameDefinitions;
 use xrf_icon_renderer::{IconRenderConfig, ModelShape};
@@ -20,10 +21,10 @@ use crate::catalog::game_item_category::GameItemCategory;
 /// It is read once per tree and never by the loop. It holds no pixels: `GameItemIcons` decodes the pictures.
 #[derive(Debug, Default)]
 pub struct GameItemCatalog {
-  /// Items by category, then name, then section.
+  /// Items by category, then name, then entity.
   items: Vec<GameCatalogItem>,
-  /// Index of each item in `items`, by section.
-  sections: HashMap<String, usize>,
+  /// Index of each item in `items`, by entity.
+  indexes: HashMap<EntityName, usize>,
   /// Layout of the tree's inventory sheet, which the icons on it are cut by.
   sheet: ItemIconSheet,
 }
@@ -50,7 +51,7 @@ impl GameItemCatalog {
     let strings: TranslationTable =
       TranslationTable::read_in(search, &format!("{}{language}", Self::TEXT_DIRECTORY), &language).unwrap_or_else(
         |error| {
-          log::warn!("The '{language}' string tables do not read, so items show their sections: {error}");
+          log::warn!("The '{language}' string tables do not read, so items show their entities: {error}");
 
           TranslationTable::default()
         },
@@ -97,13 +98,14 @@ impl GameItemCatalog {
       .items
       .iter()
       .filter(|(_, definition)| definition.is_listed)
-      .filter_map(|(section, definition)| {
+      .filter_map(|(entity, definition)| {
         let item: Item = Item {
-          addons: definitions.weapons.get(section).map(|weapon| weapon.addons.clone()),
-          ..Self::read_item(section, definition, has_file)?
+          addons: definitions.weapons.get(entity).map(|weapon| weapon.addons.clone()),
+          ..Self::read_item(definitions.entities.get_section(entity), definition, has_file)?
         };
 
         Some(GameCatalogItem {
+          entity: entity.clone(),
           render: Self::read_render(ltx, &item, find_shape),
           item,
           r#type: definition.r#type,
@@ -112,7 +114,7 @@ impl GameItemCatalog {
             .as_deref()
             .and_then(|id| strings.get(id))
             .and_then(|text| GameCatalogItem::split_text(text).into_iter().next())
-            .unwrap_or_else(|| section.to_owned()),
+            .unwrap_or_else(|| entity.to_string()),
           description: definition
             .description
             .as_deref()
@@ -126,10 +128,10 @@ impl GameItemCatalog {
       .collect();
 
     items.sort_by(|left, right| {
-      (left.item.category, left.name.to_lowercase(), &left.item.section).cmp(&(
+      (left.item.category, left.name.to_lowercase(), &left.entity).cmp(&(
         right.item.category,
         right.name.to_lowercase(),
-        &right.item.section,
+        &right.entity,
       ))
     });
 
@@ -138,15 +140,15 @@ impl GameItemCatalog {
 
   /// Creates a catalog of `items`, which must be in listing order.
   pub fn of(items: Vec<GameCatalogItem>) -> Self {
-    let sections: HashMap<String, usize> = items
+    let indexes: HashMap<EntityName, usize> = items
       .iter()
       .enumerate()
-      .map(|(index, item)| (item.item.section.clone(), index))
+      .map(|(index, item)| (item.entity.clone(), index))
       .collect();
 
     Self {
       items,
-      sections,
+      indexes,
       sheet: ItemIconSheet::default(),
     }
   }
@@ -161,9 +163,9 @@ impl GameItemCatalog {
     &self.items
   }
 
-  /// Returns the item of `section`, or `None` when the catalog does not list it.
-  pub(crate) fn get(&self, section: &str) -> Option<&GameCatalogItem> {
-    self.sections.get(section).and_then(|index| self.items.get(*index))
+  /// Returns the item of `entity`, or `None` when the catalog does not list it.
+  pub(crate) fn get(&self, entity: &EntityName) -> Option<&GameCatalogItem> {
+    self.indexes.get(entity).and_then(|index| self.items.get(*index))
   }
 
   /// Reads how `ltx` draws `item`'s icon from a model, or `None` when it forbids that.

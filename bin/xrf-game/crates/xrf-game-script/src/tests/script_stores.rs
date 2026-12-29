@@ -1,8 +1,7 @@
 //! Digest, order and lifetime of the script stores' rows.
 
-use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_serialization::StateHasher;
 use xrf_math::glam::Vec3;
 
@@ -116,9 +115,8 @@ fn keeps_rows_offline_and_forgets_them_on_release() {
 
 fn record() -> ObjectRecord {
   ObjectRecord {
-    section: String::from("stalker"),
+    entity: EntityName::new("stalker"),
     name: String::from("stalker_0001"),
-    class: ClsId::AiStlS,
     position: Vec3::ZERO,
     direction: Vec3::Z,
     game_vertex: None,

@@ -1,5 +1,3 @@
-use xray_spawn::ClsId;
-
 use crate::config::simulation_config::SimulationConfig;
 use crate::config::simulation_config_parts::SimulationConfigParts;
 use crate::smart::smart_spawn::SmartSpawn;
@@ -89,7 +87,7 @@ fn reads_start_squads_level_by_level_in_the_engines_line_order_skipping_a_level_
     .map(|start| format!("{}@{}", start.squad, start.smart))
     .collect();
 
-  // `vault` has no section. Vanilla stopped there and never reached `hilltop`.
+  // `vault` has no entity. Vanilla stopped there and never reached `hilltop`.
   assert_eq!(
     start,
     vec![
@@ -149,9 +147,6 @@ fn reads_smarts_from_custom_data_or_their_cfg_and_keeps_what_does_not_read_as_is
   // Squads come from the respawns and the start. Members and sections that are missing are issues.
   assert!(config.get_squad("bandit_novice").is_some());
   assert!(config.get_squad("absent_squad").is_none());
-  assert_eq!(config.get_class("bandit_novice"), Some(&ClsId::OnOffS));
-  assert_eq!(config.get_class("sim_bandit"), Some(&ClsId::AiStlS));
-  assert_eq!(config.get_class("missing_bandit"), None);
 
   let issues: String = issues_of(&config);
 

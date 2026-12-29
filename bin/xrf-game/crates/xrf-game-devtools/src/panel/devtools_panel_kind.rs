@@ -20,7 +20,7 @@ pub enum DevtoolsPanelKind {
   Graphics,
   /// One object of the registry, picked in the view, from an A-Life row or by `inspect`.
   Inspector,
-  /// Every item section by category, with pictures and a button that gives it to the player.
+  /// Every item by category, with pictures and a button that gives it to the player.
   Items,
   /// Creatures sent somewhere: their progress, who moves each and who is in its way.
   Paths,

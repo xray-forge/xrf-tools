@@ -1,12 +1,13 @@
 use serde::Serialize;
+use xrf_game_objects::EntityName;
 
 use crate::supply::supply_item::SupplyItem;
 
-/// Line of a `[spawn_loadout]` section, of which an owner gets one at random: an item section and, for a weapon,
+/// Line of a `[spawn_loadout]` section, of which an owner gets one at random: an item and, for a weapon,
 /// `boxes` boxes of its ammo type (`CSE_ALifeObject::spawn_supplies`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SupplyLoadout {
-  pub section: String,
+  pub entity: EntityName,
   pub boxes: u32,
   /// Index into the weapon's `ammo_class` (`ammo_type=`).
   pub ammo_type: usize,
@@ -19,11 +20,11 @@ impl SupplyLoadout {
   const AMMO_TYPE_KEY: &'static str = "ammo_type=";
   const LEVEL_KEY: &'static str = "level=";
 
-  /// Reads the line `section = value`: the box count as for `[spawn]`, the ammo type after `ammo_type=`, and the levels
+  /// Reads the line `key = value`: the box count as for `[spawn]`, the ammo type after `ammo_type=`, and the levels
   /// where the value has `level=`.
-  pub fn of_line(section: &str, value: &str) -> Self {
+  pub fn of_line(key: &str, value: &str) -> Self {
     Self {
-      section: section.to_owned(),
+      entity: EntityName::new(key),
       boxes: SupplyItem::read_count(value),
       ammo_type: SupplyItem::read_after(value, Self::AMMO_TYPE_KEY).map_or(0, |index| index.max(0.0) as usize),
       levels: value.contains(Self::LEVEL_KEY).then(|| value.to_owned()),

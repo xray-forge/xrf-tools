@@ -1,7 +1,7 @@
 //! Lines of the `inventory` read.
 
 use xrf_game_inventory::ItemPlace;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::{GameInventoryModel, GameItemModel, GameQuickModel};
 
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
@@ -14,7 +14,7 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
       items: vec![
         GameItemModel {
           id: ObjectId::of_raw(12).expect("an id"),
-          section: String::from("wpn_ak74"),
+          entity: EntityName::new("wpn_ak74"),
           place: Some(ItemPlace::Slot(3)),
           weight_kg: 3.2,
           uses_left: None,
@@ -22,7 +22,7 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
         },
         GameItemModel {
           id: ObjectId::of_raw(13).expect("an id"),
-          section: String::from("bread"),
+          entity: EntityName::new("bread"),
           place: Some(ItemPlace::Ruck),
           weight_kg: 0.3,
           uses_left: Some(2),
@@ -32,7 +32,7 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
       active_slot: 3,
       quick: vec![GameQuickModel {
         slot: 1,
-        section: String::from("bread"),
+        entity: EntityName::new("bread"),
         count: 1,
       }],
       weight_kg: 3.2,

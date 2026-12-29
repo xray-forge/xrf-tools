@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_serialization::StateKeyChanges;
 use xrf_math::glam::Vec3;
@@ -8,6 +7,7 @@ use crate::id::object_id::ObjectId;
 use crate::id::object_table::ObjectTable;
 use crate::placement::placement_key::PlacementKey;
 use crate::placement::story_id::StoryId;
+use crate::record::entity_name::EntityName;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
@@ -763,8 +763,8 @@ fn needs_updating_offline_by_kind_control_and_health() {
   schedule(&mut registry, 0, ObjectScheduleKind::Creature, true, Some(0.7));
   schedule(&mut registry, 1, ObjectScheduleKind::Creature, true, Some(0.000_05));
   schedule(&mut registry, 2, ObjectScheduleKind::Creature, false, Some(0.7));
-  schedule(&mut registry, 3, ObjectScheduleKind::SmartZone, true, None);
-  schedule(&mut registry, 4, ObjectScheduleKind::SmartZone, false, None);
+  schedule(&mut registry, 3, ObjectScheduleKind::SmartTerrain, true, None);
+  schedule(&mut registry, 4, ObjectScheduleKind::SmartTerrain, false, None);
   schedule(&mut registry, 5, ObjectScheduleKind::Group, false, None);
   schedule(&mut registry, 6, ObjectScheduleKind::Creature, true, Some(0.7));
   registry.bring_online(id(6), 0);
@@ -786,15 +786,14 @@ fn creates_an_object_in_play_named_by_its_slot_of_no_placement_where_it_is_put()
     game_vertex: Some(GraphVertexId::of_index(4)),
   };
   let created: ObjectId = registry
-    .create_in_play("wpn_ak74", &ClsId::WpAk74, place)
+    .create_in_play(&EntityName::new("wpn_ak74"), place)
     .expect("a free id");
 
   assert_eq!(
     registry.get_records().get(created),
     Some(&ObjectRecord {
-      section: String::from("wpn_ak74"),
+      entity: EntityName::new("wpn_ak74"),
       name: String::from("wpn_ak740012"),
-      class: ClsId::WpAk74,
       position: place.position,
       direction: place.direction,
       game_vertex: Some(GraphVertexId::of_index(4)),
@@ -825,7 +824,7 @@ fn tells_of_each_change_of_holder_in_order_until_taken() {
   let mut registry: ObjectRegistry = registry_of(3);
   let transfer = |object: u32, from: Option<u32>, to: Option<u32>| ObjectTransfer {
     object: id(object),
-    section: record().section,
+    entity: record().entity,
     from: from.map(id),
     to: to.map(id),
   };

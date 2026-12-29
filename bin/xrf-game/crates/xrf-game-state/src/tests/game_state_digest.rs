@@ -2,7 +2,6 @@ use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
@@ -20,8 +19,9 @@ use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
 use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{
-  ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry,
-  ObjectSchedule, ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual, PlacementKey, TeleportCause,
+  EntityName, ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord,
+  ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual, PlacementKey,
+  TeleportCause,
 };
 use xrf_game_script::{
   CallbackKind, CallbackSet, LogicEvent, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue,
@@ -92,12 +92,12 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "56a9fc1e0805d43f";
+const PINNED: &str = "4cedd5d23d0bd0de";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
   tick 1d5ea25e
-  world.objects.records 4af48eb2
+  world.objects.records b629e256
   world.objects.creatures e754364a
   world.objects.ammo e754364a
   world.objects.items e754364a
@@ -473,7 +473,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     |game| {
       let placed: ObjectRecord = ObjectRecord {
         placement: Some(PlacementKey::new(Some("shore"), "door").expect("a key")),
-        ..record(String::from("door"), ClsId::OPhysS, Vec3::ZERO)
+        ..record(String::from("door"), "physic_object", Vec3::ZERO)
       };
 
       game.world.objects.create(placed, Some(*LEVEL)).expect("an id");
@@ -579,7 +579,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     ],
     |game| {
       let items: ItemDefinitions =
-        ItemDefinitions::new([(String::from("wpn_test"), ItemDefinition::new(ItemType::Firearm))]);
+        ItemDefinitions::new([(EntityName::new("wpn_test"), ItemDefinition::new(ItemType::Firearm))]);
 
       let player: ObjectId = game.world.player;
 
@@ -589,7 +589,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       let (mut inventory, objects) = edit_inventory(game);
 
       inventory
-        .give(objects, player, "wpn_test")
+        .give(objects, player, &EntityName::new("wpn_test"))
         .expect("the player takes a given item");
     },
   );
@@ -707,7 +707,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     let shot: Shot = Shot {
       weapon: game.world.player,
       shooter: game.world.player,
-      ammo: String::from("ammo"),
+      ammo: EntityName::new("ammo"),
       aim: ShotAim {
         origin: Vec3::new(0.0, 1.0, 0.0),
         direction: Vec3::Y,
@@ -850,7 +850,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   moves(&["progress.transfers"], |game| {
     game.progress.transfers.push(ObjectTransfer {
       object: ObjectId::of_index(2),
-      section: String::from("medkit"),
+      entity: EntityName::new("medkit"),
       from: None,
       to: Some(walker_id()),
     });

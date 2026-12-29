@@ -54,15 +54,9 @@ pub struct GameInspectObject {
 }
 
 impl GameInspectObject {
-  /// Describes the object on one line: id, name, section and class.
+  /// Describes the object on one line: id, name and entity.
   pub(crate) fn describe_summary(&self) -> String {
-    format!(
-      "{} {}: {}, class {}",
-      self.id,
-      self.record.name,
-      self.record.section,
-      self.record.class.get_class_name()
-    )
+    format!("{} {}: {}", self.id, self.record.name, self.record.entity)
   }
 
   /// Describes the identity: summary, id slot and generation, placement and story id, switching and online state.
@@ -160,7 +154,7 @@ impl GameInspectObject {
     };
     let kind: &str = match schedule.kind {
       ObjectScheduleKind::Creature => "a creature",
-      ObjectScheduleKind::SmartZone => "a smart terrain",
+      ObjectScheduleKind::SmartTerrain => "a smart terrain",
       ObjectScheduleKind::Group => "a squad",
     };
     let control: &str = if schedule.direct_control {
@@ -233,7 +227,7 @@ impl GameInspectObject {
   pub fn describe_health(&self) -> Vec<String> {
     match (&self.creature, &self.damage_model) {
       (None, _) => Vec::new(),
-      (Some(_), None) => vec![String::from("no creature section: hits dropped")],
+      (Some(_), None) => vec![String::from("no creature: hits dropped")],
       (Some(_), Some(model)) => model.describe(),
     }
   }

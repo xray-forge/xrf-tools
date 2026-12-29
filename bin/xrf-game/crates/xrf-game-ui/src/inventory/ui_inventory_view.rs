@@ -68,7 +68,7 @@ impl UiInventoryView {
 
   /// Paints the items in a striped grid, one a row, with the buttons each allows.
   ///
-  /// The section shows under the name when they differ, and the details show on hover.
+  /// The entity shows under the name when they differ, and the details show on hover.
   fn show_items(ui: &mut egui::Ui, inventory: &UiInventory, actions: &mut Vec<UiInventoryAction>) {
     if inventory.items.is_empty() {
       ui.label("Nothing carried");
@@ -96,8 +96,8 @@ impl UiInventoryView {
               ui.set_width(Self::NAME_WIDTH);
               ui.add(egui::Label::new(&item.name).truncate());
 
-              if item.section != item.name {
-                ui.add(egui::Label::new(egui::RichText::new(&item.section).small().weak()).truncate());
+              if item.entity != item.name {
+                ui.add(egui::Label::new(egui::RichText::new(&item.entity).small().weak()).truncate());
               }
             })
             .response
@@ -139,7 +139,7 @@ impl UiInventoryView {
         {
           clicked = Some(UiInventoryAction::SetQuick {
             slot,
-            section: item.section.clone(),
+            entity: item.entity.clone(),
           });
         }
       }

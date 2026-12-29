@@ -47,7 +47,7 @@ impl Staggers {
       .objects
       .get_records()
       .get(id)
-      .and_then(|record| context.definitions.get(&record.section))
+      .and_then(|record| context.definitions.get(&record.entity))
     else {
       return;
     };

@@ -1,6 +1,6 @@
 use xrf_collections::OrderedMap;
 use xrf_game_contract::Hit;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
 
 use crate::knockback::body_build::BodyBuild;
@@ -13,8 +13,8 @@ pub struct KnockbackContext<'a> {
   /// Creatures to knock down regardless of hits, each with a velocity change in m/s.
   pub asked: &'a OrderedMap<ObjectId, Vec3>,
   pub knockdown: KnockdownContext<'a>,
-  /// Returns the build of a creature section.
-  pub get_build: &'a dyn Fn(&str) -> BodyBuild,
+  /// Returns the build of the creatures of an entity, or of a man for `None`.
+  pub get_build: &'a dyn Fn(Option<&EntityName>) -> BodyBuild,
   /// Returns the ragdoll part that holds a creature's bone of the given name.
   pub find_part: &'a dyn Fn(ObjectId, &str) -> Option<usize>,
 }

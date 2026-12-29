@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{CreatureRequests, Hit};
 use xrf_game_inventory::Inventory;
-use xrf_game_objects::ObjectRegistry;
+use xrf_game_objects::{EntityName, ObjectRegistry};
 use xrf_game_world::{Online, Store};
 
 use crate::attack::attack_order::AttackOrder;
@@ -12,8 +12,8 @@ use crate::monster::creature_attack_definition::CreatureAttackDefinition;
 
 /// Input and output of an attack step.
 pub struct AttackContext<'a> {
-  /// Body attacks by creature section; a section without one attacks with a firearm.
-  pub definitions: &'a BTreeMap<String, Arc<CreatureAttackDefinition>>,
+  /// Body attacks of creatures by entity; a creature without one attacks with a firearm.
+  pub definitions: &'a BTreeMap<EntityName, Arc<CreatureAttackDefinition>>,
   /// Orders of the attackers, removed when they end.
   pub orders: &'a mut Store<AttackOrder, Online>,
   /// Life, position and firearm rounds of every object.

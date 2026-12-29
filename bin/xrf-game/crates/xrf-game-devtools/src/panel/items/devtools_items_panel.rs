@@ -5,7 +5,7 @@ use crate::panel::items::devtools_items::DevtoolsItems;
 use crate::panel::items::devtools_items_request::DevtoolsItemsRequest;
 
 /// Items panel, a spawner: the categories beside the items of the chosen one, under a filter, a count and a switch
-/// between names and sections.
+/// between names and entities.
 ///
 /// Each row has a picture, the name, the brief and a Give button, with the details as its tooltip. A filter lists
 /// matches from every category. Only rows in view are drawn, so a list of thousands stays cheap.
@@ -17,8 +17,8 @@ pub struct DevtoolsItemsPanel {
   filter: String,
   /// Number of items each Give gives.
   count: u32,
-  /// Whether rows are titled by section instead of name.
-  is_sections: bool,
+  /// Whether rows are titled by entity instead of name.
+  is_entities: bool,
 }
 
 impl Default for DevtoolsItemsPanel {
@@ -28,7 +28,7 @@ impl Default for DevtoolsItemsPanel {
       category: 0,
       filter: String::new(),
       count: 1,
-      is_sections: false,
+      is_entities: false,
     }
   }
 }
@@ -68,7 +68,7 @@ impl DevtoolsItemsPanel {
     size * scale
   }
 
-  /// Returns the indices of the listed items: the chosen category's, or every item whose name or section matches the
+  /// Returns the indices of the listed items: the chosen category's, or every item whose name or entity matches the
   /// filter.
   fn find_listed(&self) -> Vec<usize> {
     let filter: String = self.filter.trim().to_lowercase();
@@ -80,25 +80,25 @@ impl DevtoolsItemsPanel {
       .enumerate()
       .filter(|(_, item)| match filter.is_empty() {
         true => item.category == self.category,
-        false => item.name.to_lowercase().contains(&filter) || item.section.to_lowercase().contains(&filter),
+        false => item.name.to_lowercase().contains(&filter) || item.entity.to_lowercase().contains(&filter),
       })
       .map(|(index, _)| index)
       .collect()
   }
 
-  /// Draws the filter, the count and the names-or-sections switch.
+  /// Draws the filter, the count and the names-or-entities switch.
   fn show_controls(&mut self, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
       ui.label("Filter");
       ui.add(
         egui::TextEdit::singleline(&mut self.filter)
           .font(egui::TextStyle::Monospace)
-          .hint_text("name or section")
+          .hint_text("name or entity")
           .desired_width(200.0),
       );
       ui.label("Count");
       ui.add(egui::DragValue::new(&mut self.count).range(1..=Self::MOST));
-      ui.checkbox(&mut self.is_sections, "Sections");
+      ui.checkbox(&mut self.is_entities, "Entities");
     });
   }
 
@@ -139,7 +139,7 @@ impl DevtoolsItemsPanel {
     let mut drawn: Vec<usize> = Vec::new();
     let items: &DevtoolsItems = &self.items;
     let count: u32 = self.count;
-    let is_sections: bool = self.is_sections;
+    let is_entities: bool = self.is_entities;
 
     ui.vertical(|ui| {
       ui.label(format!("{} listed", listed.len()));
@@ -154,7 +154,7 @@ impl DevtoolsItemsPanel {
 
             drawn.push(index);
 
-            if Self::show_row(ui, item, is_sections, items.give_refusal.as_deref()) {
+            if Self::show_row(ui, item, is_entities, items.give_refusal.as_deref()) {
               asked = Some(DevtoolsItemsRequest::Give { item: index, count });
             }
           }
@@ -168,11 +168,11 @@ impl DevtoolsItemsPanel {
 
   /// Draws one row and returns whether its Give was clicked. The other name comes last under the title, so a narrow row
   /// cuts it rather than the weight or cost.
-  fn show_row(ui: &mut egui::Ui, item: &DevtoolsItem, is_sections: bool, refusal: Option<&str>) -> bool {
+  fn show_row(ui: &mut egui::Ui, item: &DevtoolsItem, is_entities: bool, refusal: Option<&str>) -> bool {
     let weak: egui::Color32 = ui.visuals().weak_text_color();
-    let (title, other): (&str, &str) = match is_sections {
-      true => (&item.section, &item.name),
-      false => (&item.name, &item.section),
+    let (title, other): (&str, &str) = match is_entities {
+      true => (&item.entity, &item.name),
+      false => (&item.name, &item.entity),
     };
     let under: String = match other == title {
       true => item.brief.clone(),
@@ -205,7 +205,7 @@ impl DevtoolsItemsPanel {
     );
 
     row.response.on_hover_ui(|ui| {
-      ui.label(format!("[{}]", item.section));
+      ui.label(format!("[{}]", item.entity));
 
       for line in &item.details {
         ui.label(line);

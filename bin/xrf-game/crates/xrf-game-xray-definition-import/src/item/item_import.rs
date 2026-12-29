@@ -6,6 +6,7 @@ use xrf_item::{ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSheet}
 
 use crate::consumable::consumable_effect::ConsumableEffect;
 use crate::consumable::consumable_import::ConsumableImport;
+use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
@@ -39,8 +40,12 @@ impl<'a> ItemImport<'a> {
   /// Smallest share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
   const LEAST_POWER_LOSS: f32 = 0.0001;
 
-  /// Reads every item of `items` into one file for each group of types.
-  pub(crate) fn read_all(items: &ObjectSections<'a>, notes: &mut Vec<DefinitionImportNote>) -> Vec<DefinitionText> {
+  /// Reads every item of `items` into one file for each group of types, and adds each to `references`.
+  pub(crate) fn read_all(
+    items: &ObjectSections<'a>,
+    references: &mut ImportedReferences,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> Vec<DefinitionText> {
     let mut texts: BTreeMap<ItemFile, DefinitionText> = BTreeMap::new();
 
     for ObjectSection {
@@ -81,6 +86,7 @@ impl<'a> ItemImport<'a> {
         Vec::new()
       };
 
+      references.add(definition_name, "item", definition_name);
       text.push(definition_name, &item.finish());
 
       for effect in effects {

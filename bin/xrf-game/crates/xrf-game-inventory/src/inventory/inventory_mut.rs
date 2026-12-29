@@ -1,5 +1,4 @@
-use xray_spawn::ClsId;
-use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry, TeleportCause};
+use xrf_game_objects::{EntityName, ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
@@ -159,8 +158,8 @@ impl<'a> InventoryMut<'a> {
 
         self.get().check_use(scene.registry, owner, item).map(|_| ask(item))
       }
-      InventoryCommand::SetQuick { slot, section } => self
-        .set_quick(scene.registry, owner, QuickSlotChange { slot, section })
+      InventoryCommand::SetQuick { slot, entity } => self
+        .set_quick(scene.registry, owner, QuickSlotChange { slot, entity })
         .map(|()| None),
       InventoryCommand::UseQuick { slot } => {
         let item: ObjectId = self.get().find_quick_item(scene.registry, owner, slot)?;
@@ -177,7 +176,7 @@ impl<'a> InventoryMut<'a> {
   ///
   /// # Errors
   ///
-  /// Refuses an item held by another or forbidden by its section, an owner without an inventory, and an item too heavy
+  /// Refuses an item held by another or forbidden by its entity, an owner without an inventory, and an item too heavy
   /// for an owner limited by weight.
   pub fn take(
     &mut self,
@@ -188,7 +187,7 @@ impl<'a> InventoryMut<'a> {
     let read: Inventory<'_> = self.get();
     let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
 
-    // An object without an item section is refused before its holder is checked.
+    // An object that is no item is refused before its holder is checked.
     read.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
 
     match registry.get_parent(item) {
@@ -212,26 +211,28 @@ impl<'a> InventoryMut<'a> {
     )
   }
 
-  /// Creates a new item of `section` in the hands of `owner` and returns it, as `alife():create` with a parent does.
+  /// Creates a new item of `entity` in the hands of `owner` and returns it, as `alife():create` with a parent does.
   ///
   /// [`ItemDefinitions::fill_made`] fills its rows. The item of an online owner is online and placed as by
   /// [`Self::take`], and that of an offline owner has no place until the owner comes online.
   ///
   /// # Errors
   ///
-  /// Refuses a section that makes no inventory item, an owner without an inventory, and a registry out of ids.
+  /// Refuses an entity that makes no inventory item, an owner without an inventory, and a registry out of ids.
   pub fn give(
     &mut self,
     registry: &mut ObjectRegistry,
     owner: ObjectId,
-    section: &str,
+    entity: &EntityName,
   ) -> Result<ObjectId, InventoryRefusal> {
     let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
-    let class: ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?;
+
+    if self.items.get(entity).is_none() {
+      return Err(InventoryRefusal::NoItem);
+    }
+
     let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
-    let item: ObjectId = registry
-      .create_in_play(section, &class, place)
-      .ok_or(InventoryRefusal::NoItem)?;
+    let item: ObjectId = registry.create_in_play(entity, place).ok_or(InventoryRefusal::NoItem)?;
 
     self.items.fill_made(registry, item);
     registry.transfer(item, Some(owner), self.tick);
@@ -243,22 +244,22 @@ impl<'a> InventoryMut<'a> {
     Ok(item)
   }
 
-  /// Creates `rounds` rounds of ammo `section` in the hands of `owner` and returns the boxes, as X-Ray's
+  /// Creates `rounds` rounds of ammo `entity` in the hands of `owner` and returns the boxes, as X-Ray's
   /// `spawnAmmoForObject`. The boxes hold `box_size` rounds each, and the last one the rest.
   ///
   /// # Errors
   ///
-  /// Refuses as [`Self::give`] does, and a section without a box size.
+  /// Refuses as [`Self::give`] does, and an entity without a box size.
   pub fn give_rounds(
     &mut self,
     registry: &mut ObjectRegistry,
     owner: ObjectId,
-    section: &str,
+    entity: &EntityName,
     rounds: u16,
   ) -> Result<Vec<ObjectId>, InventoryRefusal> {
     let box_size: u16 = self
       .items
-      .get(section)
+      .get(entity)
       .and_then(|definition| definition.box_size)
       .filter(|size| *size > 0)
       .ok_or(InventoryRefusal::NoItem)?;
@@ -267,7 +268,7 @@ impl<'a> InventoryMut<'a> {
 
     while left > 0 {
       let held: u16 = left.min(box_size);
-      let item: ObjectId = self.give(registry, owner, section)?;
+      let item: ObjectId = self.give(registry, owner, entity)?;
 
       registry.set_ammo(item, ObjectAmmo { rounds: held });
       boxes.push(item);

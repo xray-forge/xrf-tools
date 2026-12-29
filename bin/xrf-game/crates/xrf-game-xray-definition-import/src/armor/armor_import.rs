@@ -2,6 +2,7 @@ use xray_spawn::AlifeClass;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_health::ArmorDefinition;
 
+use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
 use crate::import::definition_import_note::DefinitionImportNote;
@@ -35,10 +36,11 @@ impl ArmorImport<'_> {
     "explosion",
   ];
 
-  /// Reads every outfit and helmet of `items`.
+  /// Reads every outfit and helmet of `items`, and adds each to `references`.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
+    references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
@@ -65,6 +67,7 @@ impl ArmorImport<'_> {
       }
       .read(config);
 
+      references.add(definition_name, "armor", definition_name);
       text.push(definition_name, &armor);
     }
 

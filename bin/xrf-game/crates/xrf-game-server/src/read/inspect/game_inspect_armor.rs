@@ -1,29 +1,26 @@
 use xrf_game_health::{ArmorDefinition, WornArmor};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 /// Outfit or helmet an inspected creature wears.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameInspectArmor {
   pub(crate) item: ObjectId,
-  pub(crate) section: String,
+  pub(crate) entity: EntityName,
   pub(crate) condition: f32,
   pub(crate) is_helmet: bool,
   pub(crate) definition: ArmorDefinition,
 }
 
 impl GameInspectArmor {
-  /// Copies `armor`, with its section from `objects`.
-  pub(crate) fn of(armor: &WornArmor<'_>, objects: &ObjectRegistry) -> Self {
-    Self {
+  /// Copies `armor`, with its entity from `objects`; `None` for an item without a record.
+  pub(crate) fn of(armor: &WornArmor<'_>, objects: &ObjectRegistry) -> Option<Self> {
+    Some(Self {
       item: armor.item,
-      section: objects
-        .get_records()
-        .get(armor.item)
-        .map_or_else(String::new, |record| record.section.clone()),
+      entity: objects.get_entity(armor.item)?.clone(),
       condition: armor.condition,
       is_helmet: armor.is_helmet,
       definition: armor.definition.clone(),
-    }
+    })
   }
 
   /// Returns the kind of the item: `helmet` or `outfit`.

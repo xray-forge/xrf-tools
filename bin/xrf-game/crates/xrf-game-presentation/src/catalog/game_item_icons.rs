@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
+use xrf_game_objects::EntityName;
 use xrf_game_overlay::OverlayImages;
 use xrf_game_settings::GameItemPictureSource;
 use xrf_icon_renderer::ModelFiles;
@@ -29,10 +30,10 @@ pub struct GameItemIcons {
   catalog: Option<Arc<GameItemCatalog>>,
   /// Requested look of the pictures; a change starts them over.
   request: GameItemIconsRequest,
-  /// Pictures from the tree; sections sharing one share its lease.
+  /// Pictures from the tree; items sharing one share its lease.
   held: GamePictures<ItemIcon>,
-  /// Pictures drawn from models, by section.
-  drawn: GamePictures<String>,
+  /// Pictures drawn from models, by entity.
+  drawn: GamePictures<EntityName>,
 }
 
 impl GameItemIcons {
@@ -41,7 +42,7 @@ impl GameItemIcons {
   /// The call also requests the picture and keeps it alive, so call it in every build that draws it.
   pub fn find_uri(&self, listed: &GameCatalogItem) -> Option<&str> {
     Self::is_drawn(listed, self.request.source)
-      .then(|| self.drawn.find_uri(&listed.item.section))
+      .then(|| self.drawn.find_uri(&listed.entity))
       .flatten()
       .or_else(|| self.held.find_uri(&listed.item.icon))
   }
@@ -106,7 +107,7 @@ impl GameItemIcons {
     source: GameItemIconsSource<'_>,
     request: GameItemIconsRequest,
     view: &GameView,
-  ) -> Option<GamePictureLoader<String>> {
+  ) -> Option<GamePictureLoader<EntityName>> {
     if !source
       .catalog
       .get_items()
@@ -128,10 +129,10 @@ impl GameItemIcons {
       shaders: GameIconDrawer::hash_shaders(source.shader_overrides),
     };
 
-    GamePictureLoader::start("xrf-item-drawings", move |section: &String| {
+    GamePictureLoader::start("xrf-item-drawings", move |entity: &EntityName| {
       drawings
-        .draw(section)
-        .inspect_err(|error| log::info!("The item '{section}' shows its tree's picture, as it is not drawn: {error}"))
+        .draw(entity)
+        .inspect_err(|error| log::info!("The item '{entity}' shows its tree's picture, as it is not drawn: {error}"))
         .ok()
     })
   }

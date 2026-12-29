@@ -1,4 +1,4 @@
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
 
 use crate::hit::bullet_hit_outcome::BulletHitOutcome;
@@ -9,8 +9,8 @@ use crate::target::bullet_target::BulletTarget;
 pub struct BulletHit {
   pub weapon: ObjectId,
   pub owner: ObjectId,
-  /// The round's ammo section.
-  pub ammo: String,
+  /// Entity of the round's box.
+  pub ammo: EntityName,
   /// Body part hit; `None` for a level face.
   pub target: Option<BulletTarget>,
   pub point: Vec3,

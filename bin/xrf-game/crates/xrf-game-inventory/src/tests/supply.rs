@@ -1,5 +1,5 @@
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::supply::supply_item::SupplyItem;
@@ -42,7 +42,7 @@ fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
     .get_children(owner)
     .iter()
     .filter_map(|child| registry.get_records().get(*child))
-    .map(|record| record.section.clone())
+    .map(|record| record.entity.to_string())
     .collect();
 
   held.sort();
@@ -67,7 +67,7 @@ fn reads_loadouts_spawn_lines_and_the_character_switch() {
   assert_eq!(
     read.loadouts[0][0],
     SupplyLoadout {
-      section: String::from("wpn_ak74"),
+      entity: EntityName::new("wpn_ak74"),
       boxes: 2,
       ammo_type: 1,
       levels: None,
@@ -79,12 +79,12 @@ fn reads_loadouts_spawn_lines_and_the_character_switch() {
     read.items,
     vec![
       SupplyItem {
-        section: String::from("bandage"),
+        entity: EntityName::new("bandage"),
         count: 3,
         probability: 0.5,
       },
       SupplyItem {
-        section: String::from("medkit"),
+        entity: EntityName::new("medkit"),
         count: 1,
         probability: 1.0,
       },
@@ -110,7 +110,7 @@ fn gives_a_loadout_weapon_with_its_ammo_type_and_every_sure_spawn_line() {
       String::from(PDA),
       String::from(RIFLE),
     ],
-    "an unknown section is left out"
+    "an unknown item is left out"
   );
 }
 

@@ -1,7 +1,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_game_attributes::{
   AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributeChange,
   CreatureAttributes, ModifierOperation,
@@ -10,8 +9,8 @@ use xrf_game_contract::{Hit, HitKind};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectItem, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader,
-  ObjectVisual,
+  EntityName, ObjectCreature, ObjectId, ObjectItem, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching,
+  ObjectTrader, ObjectVisual,
 };
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_math::glam::Vec3;
@@ -70,8 +69,8 @@ impl Scene {
     }
   }
 
-  pub(crate) fn add(&mut self, section: &str, class: ClsId) -> ObjectId {
-    let id: ObjectId = self.create(section, class);
+  pub(crate) fn add(&mut self, entity: &str) -> ObjectId {
+    let id: ObjectId = self.create(entity);
 
     self.objects.set_creature(id, ObjectCreature { health: 1.0 });
     self.objects.bring_online(id, 0);
@@ -80,8 +79,8 @@ impl Scene {
   }
 
   pub(crate) fn wear(&mut self, wearer: ObjectId, outfit: Option<&str>, helmet: Option<&str>) -> SceneWorn {
-    let mut create = |section: &str| {
-      let item: ObjectId = self.create(section, ClsId::EStlk);
+    let mut create = |entity: &str| {
+      let item: ObjectId = self.create(entity);
 
       self.objects.set_item(item, ObjectItem { condition: 1.0 });
 
@@ -115,14 +114,13 @@ impl Scene {
     Health::new(&self.configs, &self.visuals, &self.stores).get_wounds(id)
   }
 
-  fn create(&mut self, section: &str, class: ClsId) -> ObjectId {
+  fn create(&mut self, entity: &str) -> ObjectId {
     self
       .objects
       .create(
         ObjectRecord {
-          section: String::from(section),
-          name: String::from(section),
-          class,
+          entity: EntityName::new(entity),
+          name: String::from(entity),
           position: Default::default(),
           direction: Default::default(),
           game_vertex: Some(GraphVertexId::of_index(0)),
@@ -136,7 +134,7 @@ impl Scene {
   }
 
   pub(crate) fn add_stalker(&mut self, rank: i32) -> ObjectId {
-    let id: ObjectId = self.add("stalker", ClsId::AiStlS);
+    let id: ObjectId = self.add("stalker");
 
     self.objects.set_trader(
       id,

@@ -3,7 +3,6 @@
 
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigFile, ConfigIssues};
@@ -12,7 +11,7 @@ use xrf_game_graph::GraphVertexId;
 use xrf_game_health::{HealthConfigs, RankImmunity};
 use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon, TeleportCause,
+  EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon, TeleportCause,
 };
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_math::glam::Vec3;
@@ -29,7 +28,7 @@ use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Sections of a rifle and its two ammo types.
+/// Entities of a rifle and its two ammo types.
 const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
@@ -39,8 +38,15 @@ class = WP_AK74
 [ammo_5.45x39_ap]
 ";
 
-/// Sections of the fixtures' player and stalkers, which take every hit whole.
+/// Entities of the fixtures' player and stalkers, which take every hit whole.
 pub const STALKER_DEFINITIONS: &str = "\
+[entity.stalker]
+creature = stalker
+
+[entity.actor]
+creature = actor
+inventory = actor
+
 [creature.stalker]
 type = stalker
 health = stalker
@@ -50,11 +56,43 @@ type = actor
 health = stalker
 
 [creature_health.stalker]
+
+[creature_inventory.actor]
+max_weight = 50
 ";
 
-/// Rifle firing 600 rounds a minute with the sound [`SHOT`], and its two ammo types, for a `system.ltx` with their
-/// sections. Its HUD is [`RIFLE_HUD`] or a test's own.
+/// Rifle firing 600 rounds a minute with the sound [`SHOT`], and its two ammo types, with their entities and items for
+/// a `system.ltx` with their sections. Its HUD is [`RIFLE_HUD`] or a test's own.
 pub const RIFLE_DEFINITIONS: &str = "\
+[entity.wpn_ak74]
+item = wpn_ak74
+weapon = wpn_ak74
+
+[entity.ammo_5_45x39_fmj]
+item = ammo_5_45x39_fmj
+ammo = ammo_5_45x39_fmj
+
+[entity.ammo_5_45x39_ap]
+item = ammo_5_45x39_ap
+ammo = ammo_5_45x39_ap
+
+[item.wpn_ak74]
+type = firearm
+weight = 3
+cost = 1
+
+[item.ammo_5_45x39_fmj]
+type = ammo
+weight = 0.3
+cost = 1
+box_size = 30
+
+[item.ammo_5_45x39_ap]
+type = ammo
+weight = 0.3
+cost = 1
+box_size = 30
+
 [weapon.wpn_ak74]
 kind = magazined
 ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
@@ -164,13 +202,13 @@ fn arm_game(mut game: GameState) -> GameState {
   );
   configs.items = Arc::new(
     ItemDefinitions::new([
-      (String::from("wpn_ak74"), rifle),
-      (String::from("ammo_5.45x39_fmj"), ammo.clone()),
-      (String::from("ammo_5.45x39_ap"), ammo),
+      (EntityName::new("wpn_ak74"), rifle),
+      (EntityName::new("ammo_5.45x39_fmj"), ammo.clone()),
+      (EntityName::new("ammo_5.45x39_ap"), ammo),
     ])
     .with_ammo_classes(
-      "wpn_ak74",
-      vec![String::from("ammo_5.45x39_fmj"), String::from("ammo_5.45x39_ap")],
+      &EntityName::new("wpn_ak74"),
+      vec![EntityName::new("ammo_5.45x39_fmj"), EntityName::new("ammo_5.45x39_ap")],
     ),
   );
   game.caches.enter_level(fixture_visuals());
@@ -197,7 +235,9 @@ fn arm_game(mut game: GameState) -> GameState {
 /// Gives `owner` the rifle in hand, loaded with `rounds`.
 pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
   let (mut inventory, objects) = edit_inventory(game);
-  let rifle: ObjectId = inventory.give(objects, owner, "wpn_ak74").expect("given");
+  let rifle: ObjectId = inventory
+    .give(objects, owner, &EntityName::new("wpn_ak74"))
+    .expect("given");
 
   game.world.objects.set_weapon(
     rifle,
@@ -232,7 +272,7 @@ pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
     .create(
       ObjectRecord {
         direction: Vec3::ZERO,
-        ..record(String::from("shooter"), ClsId::AiStlS, Vec3::new(aside, -1.5, 4.0))
+        ..record(String::from("shooter"), "stalker", Vec3::new(aside, -1.5, 4.0))
       },
       Some(*LEVEL),
     )

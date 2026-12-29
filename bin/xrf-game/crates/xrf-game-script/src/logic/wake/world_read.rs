@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_definition::DefinitionReference;
 use xrf_game_facts::{FactDefinitions, FactKind};
+use xrf_game_objects::EntityName;
 
 /// Part of the world that tells when it changes. A condition reads it, a change is told by it, and what waits is found
 /// by it, so nothing waits for a change that nobody tells.
@@ -11,8 +12,8 @@ pub enum WorldRead {
   Fact(u32),
   /// State of the state machine of this name.
   StateMachine(Arc<str>),
-  /// Who holds how many items of this name, in lowercase.
-  Items(Arc<str>),
+  /// Who holds how many items of this entity.
+  Items(EntityName),
   /// Who is inside the volume of this name, in lowercase.
   Volume(Arc<str>),
   /// Which creatures are alive.
@@ -33,11 +34,6 @@ impl WorldRead {
 
   pub(crate) fn of_state_machine(name: &str) -> Self {
     Self::StateMachine(Arc::from(name))
-  }
-
-  /// Creates the read of the items of `name`, which X-Ray writes in any case.
-  pub(crate) fn of_items(name: &str) -> Self {
-    Self::Items(Arc::from(name.to_ascii_lowercase()))
   }
 
   /// Creates the read of the volume `name`, which a level writes in any case.

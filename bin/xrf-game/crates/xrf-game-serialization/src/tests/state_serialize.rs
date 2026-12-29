@@ -1,6 +1,5 @@
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_math::glam::Vec3;
 
 use crate::digest::digest_writer::DigestWriter;
@@ -385,8 +384,6 @@ struct Wires {
   position: Vec3,
   controller: StateHandle<u32>,
   elapsed: Duration,
-  #[state(required)]
-  class: ClsId,
 }
 
 /// The expected bytes are the name table, the value's length, then each field's header and value on its own line.
@@ -412,7 +409,6 @@ fn writes_each_wire_form_as_the_bytes_a_save_holds() {
     position: Vec3::new(1.0, -2.0, 0.5),
     controller: StateHandle::Bound(17),
     elapsed: Duration::from_micros(1_500_250),
-    class: ClsId::SActor,
   }
   .write(&mut encoder);
 
@@ -421,9 +417,9 @@ fn writes_each_wire_form_as_the_bytes_a_save_holds() {
   assert_eq!(
     bytes,
     b"\
-    \x15\x05count\x06offset\x06weight\x05ratio\x05label\x05saved\x06effect\x03psy\x06stance\x09Crouching\x05depth\
-    \x06is_low\x06places\x04Pair\x04Ruck\x08position\x0acontroller\x07elapsed\x07seconds\x0bnanoseconds\x05class\
-    \x59\
+    \x14\x05count\x06offset\x06weight\x05ratio\x05label\x05saved\x06effect\x03psy\x06stance\x09Crouching\x05depth\
+    \x06is_low\x06places\x04Pair\x04Ruck\x08position\x0acontroller\x07elapsed\x07seconds\x0bnanoseconds\
+    \x50\
     \x00\xac\x02\
     \x04\x05\
     \x09\x00\x00\xc0\x3f\
@@ -435,7 +431,6 @@ fn writes_each_wire_form_as_the_bytes_a_save_holds() {
     \x33\x07\x02\x03\x0d\x07\x01\x01\x0e\
     \x3f\x0d\x03\x00\x00\x80\x3f\x00\x00\x00\xc0\x00\x00\x00\x3f\
     \x40\x01\
-    \x47\x08\x48\x01\x4c\x90\xeb\xc4\xee\x01\
-    \x53\x07S_ACTOR"
+    \x47\x08\x48\x01\x4c\x90\xeb\xc4\xee\x01"
   );
 }

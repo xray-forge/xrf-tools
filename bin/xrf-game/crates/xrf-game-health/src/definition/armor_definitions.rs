@@ -1,23 +1,24 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
-use xrf_game_config::SectionNames;
-use xrf_game_contract::BoneGroupCheck;
+use xrf_game_contract::{BoneGroupCheck, EntityReferences};
 use xrf_game_definition::DefinitionLoader;
+use xrf_game_objects::EntityName;
 
 use crate::definition::armor_definition::ArmorDefinition;
+use crate::definition::armor_kind::ArmorKind;
 
-/// Outfits and helmets of a game by section, read once with its definitions.
+/// Outfits and helmets of a game by entity, read once with its definitions.
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(transparent)]
 pub struct ArmorDefinitions {
-  armors: BTreeMap<String, ArmorDefinition>,
+  armors: BTreeMap<EntityName, ArmorDefinition>,
 }
 
 impl ArmorDefinitions {
-  /// Reads every armour of `loader`. `sections` gives the sections of the items.
+  /// Reads every armour of `loader`. `references` are those of the entities.
   ///
   /// Reports a failure for a plate over no bone, and for a bone under two plates.
-  pub fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
+  pub fn read(loader: &mut DefinitionLoader, references: &EntityReferences<ArmorKind>) -> Self {
     let armors: BTreeMap<String, ArmorDefinition> = loader.read::<ArmorDefinition>();
 
     for (name, armor) in &armors {
@@ -28,18 +29,20 @@ impl ArmorDefinitions {
       .run::<ArmorDefinition>(loader, armor.bullets.plates.iter().map(|plate| plate.bones.as_slice()));
     }
 
+    references.check_used(loader, &armors);
+
     Self {
-      armors: sections.key_by_section(armors),
+      armors: references.key_by_entity(&armors),
     }
   }
 
-  /// Returns the armour of `section`, or `None` for a section that is no outfit or helmet.
-  pub fn get(&self, section: &str) -> Option<&ArmorDefinition> {
-    self.armors.get(section)
+  /// Returns the armour of `entity`, or `None` for an entity that is no outfit or helmet.
+  pub fn get(&self, entity: &EntityName) -> Option<&ArmorDefinition> {
+    self.armors.get(entity)
   }
 
-  /// Returns the section of every armour.
-  pub fn list_sections(&self) -> impl Iterator<Item = &str> {
-    self.armors.keys().map(String::as_str)
+  /// Returns the entity of every armour.
+  pub fn list_entities(&self) -> impl Iterator<Item = &EntityName> {
+    self.armors.keys()
   }
 }

@@ -7,7 +7,7 @@ use crate::hit::last_hit::LastHit;
 /// Everything that weighs the hits on one creature now, and the last of them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CreatureDamageModel<'a> {
-  /// Health and immunity definitions of the creature's section.
+  /// Health and immunity definitions of the creature's entity.
   pub creature: &'a DefinedCreature,
   /// Rank factor on every hit of a stalker. `None` for a creature without ranks.
   pub rank_factor: Option<f32>,

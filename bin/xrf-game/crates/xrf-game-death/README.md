@@ -38,7 +38,7 @@ markers, `[keep_items]` and `[dont_spawn_loot]`.
 Draws come from a stream the caller passes in, in held-item and key order, so a death's loot is stable for a seed.
 Scripts can change the result through the `death.loot` modifier hook, which receives the plan before it applies.
 
-The caller applies the plan: it releases items, sets conditions, and creates the new items, boxing ammo by its section's
+The caller applies the plan: it releases items, sets conditions, and creates the new items, boxing ammo by its item's
 `box_size`.
 
 Not modelled: the `dont_spawn_loot` line of a logic section, and the marking of items a dying stalker drops.

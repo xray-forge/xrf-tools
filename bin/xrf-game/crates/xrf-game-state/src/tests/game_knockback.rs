@@ -1,6 +1,5 @@
 //! Monsters shove and leap at the player, and blasts throw everyone in reach.
 
-use xray_spawn::ClsId;
 use xrf_game_ballistics::BlastConfigs;
 use xrf_game_behaviour::{AttackJump, AttackOrder};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
@@ -31,6 +30,8 @@ use crate::state::game_world_command::GameWorldCommand;
 const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
 
 const CREATURES: &str = "\
+[entity.stalker]\ncreature = stalker\n[entity.actor]\ncreature = actor\ninventory = actor\n[entity.boar]\ncreature = boar\n[entity.dog]\ncreature = dog\n\
+[creature_inventory.actor]\nmax_weight = 50\n\
 [creature.stalker]\ntype = stalker\nbody = stalker\n[creature.actor]\ntype = actor\nbody = stalker\n[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n\
 [creature.boar]\ntype = monster\nbody = boar\nattack = boar\n[creature_body.boar]\nheight = 1\nradius = 0.4\nmass = 250\n\
 [creature_attack.boar.strikes]\n1.hit.power = 0.1\n1.hit.impulse = 1800\n1.hit.direction = 0, 1, 2\n\
@@ -43,7 +44,7 @@ const CONFIGS: &str =
   "[gas]\nblast = 1\nblast_r = 6\nblast_impulse = 1500\nup_throw_factor = 1\nhit_type_blast = explosion\n";
 
 /// The monster stands `distance` in front of the player and faces it.
-fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
+fn monster_state(entity: &str, distance: f32) -> (GameState, ObjectId) {
   let mut state: GameState = patrol_state();
   let configs: ConfigFile = ConfigFile::parse("system.ltx", CONFIGS).expect("the configs");
   let eye: Vec3 = PLAYER + Vec3::Y * WalkMode::default().get_eye_height(WalkStance::Standing);
@@ -68,9 +69,8 @@ fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
     .objects
     .create(
       ObjectRecord {
-        section: String::from(section),
         direction: ObjectPlace::get_facing(Vec3::NEG_Z),
-        ..record(String::from(section), ClsId::SmBoarW, PLAYER + Vec3::Z * distance)
+        ..record(String::from(entity), entity, PLAYER + Vec3::Z * distance)
       },
       level,
     )

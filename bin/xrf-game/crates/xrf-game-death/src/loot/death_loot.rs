@@ -1,5 +1,5 @@
 use xrf_game_contract::ItemType;
-use xrf_game_objects::{ObjectId, ObjectRecord};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord};
 use xrf_random::RandomStream;
 
 use crate::loot::death_loot_plan::DeathLootPlan;
@@ -68,7 +68,7 @@ impl DeathLoot {
   /// Makes the drops of the body's community (`createCorpseReleaseItems`). An item that depends on held items drops
   /// only while the body still holds one of them.
   ///
-  /// The count is drawn between the bounds for the level. All rounds of an ammo section share one chance, and every
+  /// The count is drawn between the bounds for the level. All rounds of one ammo share one chance, and every
   /// other item has a separate chance.
   fn make_drops(scene: &DeathLootScene<'_>, random: &mut RandomStream, plan: &mut DeathLootPlan) {
     let Some(community) = scene.community else {
@@ -76,14 +76,14 @@ impl DeathLoot {
     };
 
     for drop in scene.config.get_drops(community) {
-      if drop.chance <= 0.0 || !Self::is_dependency_held(scene, &plan.released, &drop.section) {
+      if drop.chance <= 0.0 || !Self::is_dependency_held(scene, &plan.released, &drop.entity) {
         continue;
       }
 
-      let Some(bounds) = scene.config.find_count(scene.difficulty, scene.level, &drop.section) else {
+      let Some(bounds) = scene.config.find_count(scene.difficulty, scene.level, &drop.entity) else {
         log::debug!(
           "Death loot drops no '{}' for community '{community}': difficulty {:?} counts none",
-          drop.section,
+          drop.entity,
           scene.difficulty
         );
 
@@ -98,10 +98,10 @@ impl DeathLoot {
         continue;
       }
 
-      if scene.config.is_ammo(&drop.section) {
+      if scene.config.is_ammo(&drop.entity) {
         if random.chance(drop.chance) {
           plan.made.push(LootMake::Rounds {
-            section: drop.section.clone(),
+            entity: drop.entity.clone(),
             rounds: count,
           });
         }
@@ -113,17 +113,17 @@ impl DeathLoot {
 
       if made > 0 {
         plan.made.push(LootMake::Items {
-          section: drop.section.clone(),
+          entity: drop.entity.clone(),
           count: made,
         });
       }
     }
   }
 
-  /// Returns whether `section` may drop: it depends on nothing, or on a section the body still holds
+  /// Returns whether `entity` may drop: it depends on nothing, or on an entity the body still holds
   /// (`checkItemDependentDrops`).
-  fn is_dependency_held(scene: &DeathLootScene<'_>, released: &[ObjectId], section: &str) -> bool {
-    let Some(dependencies) = scene.config.get_dependencies(section) else {
+  fn is_dependency_held(scene: &DeathLootScene<'_>, released: &[ObjectId], entity: &EntityName) -> bool {
+    let Some(dependencies) = scene.config.get_dependencies(entity) else {
       return true;
     };
 
@@ -134,7 +134,7 @@ impl DeathLoot {
             .objects
             .get_records()
             .get(*item)
-            .is_some_and(|record| dependencies.contains(&record.section))
+            .is_some_and(|record| dependencies.contains(&record.entity))
       })
   }
 
@@ -146,7 +146,7 @@ impl DeathLoot {
   /// The types come from definitions and not from xrf-engine's section lists, so a PDA goes unless `[keep_items]` names
   /// it, as does an item that nothing defines.
   fn find_fate(scene: &DeathLootScene<'_>, record: &ObjectRecord) -> LootFate {
-    let r#type: ItemType = scene.item_types.get(&record.section).unwrap_or(ItemType::Miscellaneous);
+    let r#type: ItemType = scene.item_types.get(&record.entity).unwrap_or(ItemType::Miscellaneous);
 
     match r#type {
       ItemType::Binoculars => LootFate::Released,
@@ -158,7 +158,7 @@ impl DeathLoot {
       | ItemType::Detector
       | ItemType::Outfit
       | ItemType::Helmet => LootFate::Kept,
-      ItemType::Ammo | ItemType::Miscellaneous if scene.config.is_kept(&record.section) => LootFate::Kept,
+      ItemType::Ammo | ItemType::Miscellaneous if scene.config.is_kept(&record.entity) => LootFate::Kept,
       ItemType::Ammo | ItemType::Miscellaneous => LootFate::Released,
     }
   }

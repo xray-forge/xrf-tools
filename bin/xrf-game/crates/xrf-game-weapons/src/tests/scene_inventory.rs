@@ -1,6 +1,7 @@
-use xray_spawn::ClsId;
 use xrf_collections::HashMap;
-use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{
+  EntityName, ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
+};
 
 use crate::inventory::holder_inventory::HolderInventory;
 
@@ -9,12 +10,12 @@ use crate::inventory::holder_inventory::HolderInventory;
 #[derive(Debug, Default)]
 pub(crate) struct SceneInventory {
   hands: HashMap<ObjectId, ObjectId>,
-  box_sizes: HashMap<String, u16>,
+  box_sizes: HashMap<EntityName, u16>,
   pub(crate) tick: u64,
 }
 
 impl SceneInventory {
-  pub(crate) fn new(box_sizes: HashMap<String, u16>) -> Self {
+  pub(crate) fn new(box_sizes: HashMap<EntityName, u16>) -> Self {
     Self {
       box_sizes,
       ..Self::default()
@@ -39,18 +40,17 @@ impl HolderInventory for SceneInventory {
     objects.get_children(holder).to_vec()
   }
 
-  fn get_box_size(&self, section: &str) -> Option<u16> {
-    self.box_sizes.get(section).copied()
+  fn get_box_size(&self, entity: &EntityName) -> Option<u16> {
+    self.box_sizes.get(entity).copied()
   }
 
-  fn give(&mut self, objects: &mut ObjectRegistry, holder: ObjectId, section: &str) -> Option<ObjectId> {
-    let rounds: u16 = self.get_box_size(section)?;
+  fn give(&mut self, objects: &mut ObjectRegistry, holder: ObjectId, entity: &EntityName) -> Option<ObjectId> {
+    let rounds: u16 = self.get_box_size(entity)?;
     let place: ObjectPlace = objects.get_place(holder)?;
     let item: ObjectId = objects.create(
       ObjectRecord {
-        section: String::from(section),
-        name: String::from(section),
-        class: ClsId::AmmoS,
+        entity: entity.clone(),
+        name: entity.to_string(),
         position: place.position,
         direction: place.direction,
         game_vertex: place.game_vertex,

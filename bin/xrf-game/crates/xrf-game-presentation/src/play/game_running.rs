@@ -448,7 +448,7 @@ impl GameRunning {
           if is_present && event.owner == player && matches!(event.kind, WeaponEventKind::Shot { .. }) =>
         {
           self.player_hud.shoot(
-            &event.section,
+            &event.entity,
             event.weapon.get_raw(),
             simulation.get_loop().get_snapshots().get_time_of(told.tick),
           );

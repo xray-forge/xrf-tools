@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_objects::EntityName;
 
 use crate::item::item_place::ItemPlace;
 
@@ -31,8 +32,8 @@ pub enum InventoryCommand {
   /// Uses `item`, eating or drinking it (`GEG_PLAYER_ITEM_EAT`). The inventory only checks the use. The game applies it
   /// and its effects at the next tick.
   Use { item: u64 },
-  /// Assigns `section` to quick slot `slot`, numbered from 1 as its key, or empties the slot for `None`.
-  SetQuick { slot: u8, section: Option<String> },
+  /// Assigns `entity` to quick slot `slot`, numbered from 1 as its key, or empties the slot for `None`.
+  SetQuick { slot: u8, entity: Option<EntityName> },
   /// Uses the item that quick slot `slot` finds at the time of the tick, as `Use` does (`kQUICK_USE_1` to
   /// `kQUICK_USE_4`).
   UseQuick { slot: u8 },

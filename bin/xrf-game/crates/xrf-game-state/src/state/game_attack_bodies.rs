@@ -4,7 +4,7 @@ use xrf_game_behaviour::{AttackBodies, AttackGait, Stagger};
 use xrf_game_collision::{CreatureShapes, Obstacles};
 use xrf_game_movement::{Leap, MovementMode, Mover};
 use xrf_game_navigation::LocomotionSettings;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerSettings, PhysicsWorld};
@@ -16,7 +16,7 @@ pub(crate) struct GameAttackBodies<'a> {
   pub(crate) tick: u64,
   pub(crate) objects: &'a ObjectRegistry,
   pub(crate) creatures: &'a CreatureShapes,
-  pub(crate) locomotion: &'a BTreeMap<String, LocomotionSettings>,
+  pub(crate) locomotion: &'a BTreeMap<EntityName, LocomotionSettings>,
   pub(crate) obstacles: &'a Obstacles,
   pub(crate) physics: &'a PhysicsWorld,
 }
@@ -28,7 +28,7 @@ impl GameAttackBodies<'_> {
       .objects
       .get_records()
       .get(id)
-      .and_then(|record| self.locomotion.get(&record.section))
+      .and_then(|record| self.locomotion.get(&record.entity))
       .is_some_and(|settings| settings.is_running(speed))
   }
 }

@@ -5,7 +5,7 @@ use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_part::ItemPart;
 
 impl ItemDefinitions {
-  /// Fills the rows of `item`, just created from an item section, and returns whether it is an inventory item.
+  /// Fills the rows of `item`, just created, and returns whether it is an inventory item.
   ///
   /// The item gets full condition (`CSE_ALifeInventoryItem`) and the visual of its definition (`CSE_ALifeItem`). An
   /// ammo box is full (`CSE_ALifeItemAmmo`), and a weapon has an empty magazine and no addons (`CSE_ALifeItemWeapon`).
@@ -21,7 +21,7 @@ impl ItemDefinitions {
     let Some(definition): Option<&ItemDefinition> = registry
       .get_records()
       .get(item)
-      .and_then(|record| self.get(&record.section))
+      .and_then(|record| self.get(&record.entity))
     else {
       return false;
     };

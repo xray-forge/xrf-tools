@@ -1,35 +1,56 @@
 use xrf_collections::BTreeMap;
 use xrf_game_config::SectionNames;
+use xrf_game_contract::{EntityReferences, ItemTypes};
 use xrf_game_definition::DefinitionLoader;
+use xrf_game_objects::EntityName;
 use xrf_weapon::{WEAPON_ADDON_KINDS, WeaponAddonKind};
 
 use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::ammo_kind::AmmoKind;
 use crate::definition::defined_weapon::DefinedWeapon;
 use crate::definition::weapon_addon_slot_definition::WeaponAddonSlotDefinition;
 use crate::definition::weapon_definition::WeaponDefinition;
+use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 use crate::definition::weapon_kind::WeaponKind;
 
-/// Firearms, rounds and huds of a game. Firearms and rounds are found by section, huds by name.
+/// Firearms, rounds and huds of a game. Firearms and rounds are found by entity, huds by name.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponDefinitions {
-  weapons: BTreeMap<String, DefinedWeapon>,
-  ammo: BTreeMap<String, AmmoDefinition>,
+  weapons: BTreeMap<EntityName, DefinedWeapon>,
+  ammo: BTreeMap<EntityName, AmmoDefinition>,
   huds: BTreeMap<String, WeaponHudDefinition>,
 }
 
 impl WeaponDefinitions {
-  /// Reads every weapon, round and hud of `loader`. `sections` gives the sections of the weapons and rounds.
+  /// Reads every weapon, round and hud of `loader`, by the entities that refer to them in `weapon_references` and
+  /// `ammo_references`. Addons are named by the config sections that `sections` gives.
   ///
-  /// Reports a failure for each weapon that takes no ammo, loads a magazine one round at a time or takes an addon where
-  /// one is built in, and for each sound layer without files.
-  pub fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
+  /// Reports a failure for each weapon that takes no ammo or an entity without rounds, loads a magazine one round at a
+  /// time, takes an addon where one is built in or one that is no item by `types`, and for each sound layer without
+  /// files.
+  pub fn read(
+    loader: &mut DefinitionLoader,
+    weapon_references: &EntityReferences<WeaponDefinitionKind>,
+    ammo_references: &EntityReferences<AmmoKind>,
+    types: &ItemTypes,
+    sections: &SectionNames,
+  ) -> Self {
     let weapons: BTreeMap<String, WeaponDefinition> = loader.read::<WeaponDefinition>();
-    let ammo: BTreeMap<String, AmmoDefinition> = loader.read::<AmmoDefinition>();
+    let named_ammo: BTreeMap<String, AmmoDefinition> = loader.read::<AmmoDefinition>();
+    let ammo: BTreeMap<EntityName, AmmoDefinition> = ammo_references.key_by_entity(&named_ammo);
 
     for (name, weapon) in &weapons {
       if weapon.ammo.is_empty() {
         loader.push_failure::<WeaponDefinition>(name, "ammo", "is missing, so it has nothing to fire");
+      }
+
+      for reference in &weapon.ammo {
+        let entity: EntityName = EntityName::new(reference.get_name());
+
+        if loader.is_declared(reference) && !ammo.contains_key(&entity) {
+          loader.push_failure::<WeaponDefinition>(name, "ammo", format!("names '{entity}', an entity without rounds"));
+        }
       }
 
       for entry in WEAPON_ADDON_KINDS {
@@ -41,6 +62,18 @@ impl WeaponDefinitions {
             &format!("addons.{}.is_built_in", Self::get_slot_name(entry.kind)),
             "leaves no room for what `fits` lists",
           );
+        }
+
+        for (index, fit) in slot.fits.iter().enumerate() {
+          let entity: EntityName = EntityName::new(fit.item.get_name());
+
+          if loader.is_declared(&fit.item) && types.get(&entity).is_none() {
+            loader.push_failure::<WeaponDefinition>(
+              name,
+              &format!("addons.{}.fits.{}.item", Self::get_slot_name(entry.kind), index + 1),
+              format!("names '{entity}', an entity that is no item"),
+            );
+          }
         }
       }
 
@@ -68,25 +101,29 @@ impl WeaponDefinitions {
       }
     }
 
-    Self {
-      weapons: sections
-        .key_by_section(weapons)
-        .into_iter()
-        .map(|(section, definition)| {
-          let weapon: DefinedWeapon = DefinedWeapon {
-            ammo_classes: definition
-              .ammo
-              .iter()
-              .map(|ammo| String::from(sections.get_section(ammo.get_name())))
-              .collect(),
-            addons: definition.addons.to_addons(sections),
-            definition,
-          };
+    weapon_references.check_used(loader, &weapons);
+    ammo_references.check_used(loader, &named_ammo);
 
-          (section, weapon)
-        })
-        .collect(),
-      ammo: sections.key_by_section(ammo),
+    let weapons: BTreeMap<String, DefinedWeapon> = weapons
+      .into_iter()
+      .map(|(name, definition)| {
+        let weapon: DefinedWeapon = DefinedWeapon {
+          ammo_classes: definition
+            .ammo
+            .iter()
+            .map(|ammo| EntityName::new(ammo.get_name()))
+            .collect(),
+          addons: definition.addons.to_addons(sections),
+          definition,
+        };
+
+        (name, weapon)
+      })
+      .collect();
+
+    Self {
+      weapons: weapon_references.key_by_entity(&weapons),
+      ammo,
       huds: loader.read::<WeaponHudDefinition>(),
     }
   }
@@ -100,18 +137,18 @@ impl WeaponDefinitions {
     }
   }
 
-  /// Returns the firearm of `section`, or `None` for a section that is no supported firearm.
-  pub fn get(&self, section: &str) -> Option<&DefinedWeapon> {
-    self.weapons.get(section)
+  /// Returns the firearm of `entity`, or `None` for an entity that is no supported firearm.
+  pub fn get(&self, entity: &EntityName) -> Option<&DefinedWeapon> {
+    self.weapons.get(entity)
   }
 
-  /// Returns every firearm by section.
-  pub const fn get_weapons(&self) -> &BTreeMap<String, DefinedWeapon> {
+  /// Returns every firearm by entity.
+  pub const fn get_weapons(&self) -> &BTreeMap<EntityName, DefinedWeapon> {
     &self.weapons
   }
 
-  /// Returns every round by section.
-  pub const fn get_ammo(&self) -> &BTreeMap<String, AmmoDefinition> {
+  /// Returns every round by entity.
+  pub const fn get_ammo(&self) -> &BTreeMap<EntityName, AmmoDefinition> {
     &self.ammo
   }
 

@@ -8,7 +8,7 @@ pub enum ObjectScheduleKind {
   Creature,
   /// Updated while offline and directly controlled, as a smart terrain.
   #[state(tag = 1)]
-  SmartZone,
+  SmartTerrain,
   /// Updated while offline, in place of its members, as a squad.
   #[state(tag = 2)]
   Group,

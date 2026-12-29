@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 /// Inventory access that firearms need: the item in a holder's hand, the items carried and new ammo boxes.
 ///
@@ -11,10 +11,10 @@ pub trait HolderInventory {
   /// Returns every item `holder` carries, in the order its boxes are searched (`CInventory::GetAny`).
   fn list_items(&self, objects: &ObjectRegistry, holder: ObjectId) -> Vec<ObjectId>;
 
-  /// Returns the rounds in a full box of ammo `section` (`box_size`), or `None` for a section without boxes.
-  fn get_box_size(&self, section: &str) -> Option<u16>;
+  /// Returns the rounds in a full box of ammo `entity` (`box_size`), or `None` for an entity without boxes.
+  fn get_box_size(&self, entity: &EntityName) -> Option<u16>;
 
-  /// Creates a full box of ammo `section` in the hands of `holder`, as X-Ray's `CWeapon::SpawnAmmo`. The weapons then
+  /// Creates a full box of ammo `entity` in the hands of `holder`, as X-Ray's `CWeapon::SpawnAmmo`. The weapons then
   /// set its rounds. Returns `None` where no box can be made.
-  fn give(&mut self, objects: &mut ObjectRegistry, holder: ObjectId, section: &str) -> Option<ObjectId>;
+  fn give(&mut self, objects: &mut ObjectRegistry, holder: ObjectId, entity: &EntityName) -> Option<ObjectId>;
 }

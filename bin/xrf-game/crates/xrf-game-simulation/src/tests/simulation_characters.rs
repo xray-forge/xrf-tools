@@ -2,13 +2,12 @@
 
 use std::sync::{Arc, LazyLock};
 
-use xray_spawn::ClsId;
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_contract::{CreatureType, CreatureTypes};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
 use xrf_math::glam::Vec3;
 use xrf_random::RandomStream;
 
@@ -17,7 +16,7 @@ use crate::character::character_pick::CharacterPick;
 use crate::character::simulation_characters::SimulationCharacters;
 
 static CREATURE_TYPES: LazyLock<CreatureTypes> =
-  LazyLock::new(|| CreatureTypes::new([(String::from("sim_stalker"), CreatureType::Stalker)]));
+  LazyLock::new(|| CreatureTypes::new([(EntityName::new("sim_stalker"), CreatureType::Stalker)]));
 
 const CHARACTERS: &str = r#"<xml>
   <specific_character id="story" no_random="1">
@@ -60,9 +59,8 @@ fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>)
   let id: ObjectId = objects
     .create(
       ObjectRecord {
-        section: String::from("sim_stalker"),
+        entity: EntityName::new("sim_stalker"),
         name: String::new(),
-        class: ClsId::AiStlS,
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
         game_vertex: None,

@@ -1,11 +1,11 @@
 use xrf_game_inventory::ItemPlace;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 
 /// Item held by an owner or a box, as the inventory and search windows and the `inventory` command show it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameItemModel {
   pub id: ObjectId,
-  pub section: String,
+  pub entity: EntityName,
   /// Place of the item; `None` for an item in a box.
   pub place: Option<ItemPlace>,
   pub weight_kg: f32,

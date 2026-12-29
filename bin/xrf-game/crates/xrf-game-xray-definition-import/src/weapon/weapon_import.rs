@@ -5,6 +5,7 @@ use xrf_game_definition::{DefinitionChoice, DefinitionWriter, WrittenDefinition}
 use xrf_game_weapons::{WeaponDefinition, WeaponKind};
 use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponAddons};
 
+use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
@@ -38,10 +39,12 @@ impl WeaponImport<'_> {
   /// Vertical first-person field of view at a share of one, in degrees.
   const LENS_DEGREES: f32 = 83.0;
 
-  /// Reads every firearm of `items`, returning the names of their hud sections and the file.
+  /// Reads every firearm of `items`, returning the names of their hud sections and the file, and adds each to
+  /// `references`.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
+    references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> (BTreeSet<String>, DefinitionText) {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
@@ -75,6 +78,7 @@ impl WeaponImport<'_> {
       }
       .read(config, items, &mut huds);
 
+      references.add(definition_name, "weapon", definition_name);
       text.push(definition_name, &weapon);
     }
 

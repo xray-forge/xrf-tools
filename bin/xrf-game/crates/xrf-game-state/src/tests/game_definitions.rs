@@ -1,6 +1,8 @@
-use xrf_collections::BTreeSet;
-use xrf_game_config::{ConfigFile, ConfigIssue};
+use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_expression::Select;
+use xrf_game_simulation::{SquadDescription, SquadSize};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -13,108 +15,111 @@ fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefin
   (definitions, loader.finish().iter().map(ToString::to_string).collect())
 }
 
-#[test]
-fn warns_of_a_firearm_with_no_fire_and_of_a_weapon_no_item_is() {
-  let (_, issues) = read(
+/// Returns the text of each issue of `definitions`, in a file `game.ltx`.
+fn list_issues(definitions: &str) -> Vec<String> {
+  read(
     vec![DefinitionSource {
-      path: String::from("weapons.ltx"),
-      bytes: format!("[item.wpn_ak47]\ntype = firearm\nweight = 3\ncost = 1\n\n{RIFLE_DEFINITIONS}{RIFLE_HUD}")
-        .into_bytes(),
+      path: String::from("game.ltx"),
+      bytes: definitions.as_bytes().to_vec(),
     }],
     None,
-  );
-
-  assert_eq!(
-    issues,
-    [
-      "weapons.ltx:1: warning: [item.wpn_ak47]: is a firearm with no weapon definition, so it does not fire",
-      "weapons.ltx:6: warning: [weapon.wpn_ak74]: is no item's, so nothing in the game fires by it",
-    ]
-  );
-}
-
-#[test]
-fn warns_of_an_outfit_with_no_armour_and_of_armour_no_outfit_is() {
-  let (_, issues) = read(
-    vec![DefinitionSource {
-      path: String::from("outfits.ltx"),
-      bytes: b"[item.vest]\ntype = outfit\nweight = 3\ncost = 1\nslot = 7\n[armor.coat]\nbullets.hit_fraction = 1\n"
-        .to_vec(),
-    }],
-    None,
-  );
-
-  assert_eq!(
-    issues,
-    [
-      "outfits.ltx:1: warning: [item.vest]: is an outfit or helmet with no armor definition, so it protects from nothing",
-      "outfits.ltx:6: warning: [armor.coat]: is no outfit's or helmet's, so nothing in the game is protected by it",
-    ]
-  );
-}
-
-#[test]
-fn warns_of_a_creature_section_nothing_defines_and_of_immunities_with_no_health() {
-  let system: ConfigFile = ConfigFile::parse(
-    "system.ltx",
-    "[boar]\nclass = SM_BOARW\n[crow]\nclass = AI_CROW\n[dog]\nclass = SM_DOG_S\n[barman]\nclass = AI_TRD_S\n[medkit]\nclass = II_MEDKI\n",
   )
-  .expect("the configs");
-  let define = |text: &str| -> (Option<ConfigIssue>, Vec<String>) {
-    let (definitions, issues) = read(
-      vec![DefinitionSource {
-        path: String::from("creatures.ltx"),
-        bytes: text.as_bytes().to_vec(),
-      }],
-      Some(&system),
-    );
+  .1
+}
 
-    (definitions.creatures.check_sections(&system), issues)
-  };
-  let some: &str =
-    "[hit_immunities.thick]\n[creature.boar]\ntype = monster\nimmunities = thick\n[creature.crow]\ntype = critter\n";
-  let (warning, issues) = define(some);
-  let warning: ConfigIssue = warning.expect("a warning");
+#[test]
+fn warns_of_a_firearm_with_no_weapon_and_of_a_weapon_nobody_holds() {
+  let armed: String = format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}");
 
-  assert_eq!(warning.section.as_deref(), Some("dog"));
-  assert!(warning.message.contains("2 of the 4 creature sections"), "{warning}");
+  assert_eq!(list_issues(&armed), Vec::<String>::new());
   assert_eq!(
-    issues,
-    ["creatures.ltx:2: warning: [creature.boar]: names immunities and no health, so nothing harms it"]
-  );
-  assert_eq!(
-    define(&format!(
-      "{some}[creature.dog]\ntype = monster\n[creature.barman]\ntype = stalker\n"
-    ))
-    .0,
-    None
+    list_issues(&armed.replace(
+      "[entity.wpn_ak74]\nitem = wpn_ak74\nweapon = wpn_ak74\n",
+      "[entity.wpn_ak47]\nitem = wpn_ak74\n[entity.wpn_ak74]\nweapon = wpn_ak74\n"
+    )),
+    [
+      "game.ltx:1: warning: [entity.wpn_ak47]: is a firearm and names no weapon, so it does not fire",
+      "game.ltx:3: warning: [entity.wpn_ak74]: names a weapon and is no item that fires, so nobody fires it",
+    ]
   );
 }
 
 #[test]
-fn warns_of_a_player_without_an_inventory() {
-  let system: ConfigFile = ConfigFile::parse("system.ltx", "[actor]\nclass = S_ACTOR\n").expect("the configs");
-  let check = |text: &str| -> Option<ConfigIssue> {
-    let (definitions, issues) = read(
-      vec![DefinitionSource {
-        path: String::from("creatures.ltx"),
-        bytes: text.as_bytes().to_vec(),
-      }],
-      Some(&system),
-    );
+fn warns_of_an_outfit_with_no_armor_and_of_an_armor_nobody_wears() {
+  assert_eq!(
+    list_issues(
+      "[entity.vest]\nitem = vest\n[entity.coat]\narmor = coat\n\
+       [item.vest]\ntype = outfit\nweight = 3\ncost = 1\nslot = 7\n[armor.coat]\nbullets.hit_fraction = 1\n"
+    ),
+    [
+      "game.ltx:1: warning: [entity.vest]: is an outfit or helmet and names no armor, so it protects from nothing",
+      "game.ltx:3: warning: [entity.coat]: names an armor and is no outfit or helmet, so nobody wears it",
+    ]
+  );
+}
 
-    assert_eq!(issues, Vec::<String>::new());
+#[test]
+fn warns_of_immunities_with_no_health_and_of_a_creature_no_entity_is() {
+  assert_eq!(
+    list_issues(
+      "[entity.boar]\ncreature = boar\n[hit_immunities.thick]\n[creature.boar]\ntype = monster\nimmunities = thick\n\
+       [creature.crow]\ntype = critter\n"
+    ),
+    [
+      "game.ltx:4: warning: [creature.boar]: names immunities and no health, so nothing harms it",
+      "game.ltx:7: warning: [creature.crow]: is named by no entity, so nothing in the game is made with it",
+    ]
+  );
+}
 
-    definitions.creatures.check_player(&system)
-  };
+#[test]
+fn warns_of_an_actor_and_of_a_loadout_without_an_inventory() {
+  let actor: &str = "[creature.actor]\ntype = actor\n[creature_inventory.actor]\nmax_weight = 50\n[loadout.rich]\n";
 
   assert_eq!(
-    check("[creature.actor]\ntype = actor\n").and_then(|issue| issue.section),
-    Some(String::from("actor"))
+    list_issues(&format!(
+      "[entity.actor]\ncreature = actor\n[entity.box]\nloadout = rich\n{actor}"
+    )),
+    [
+      "game.ltx:1: warning: [entity.actor]: is an actor and names no inventory, so the player holds no items",
+      "game.ltx:3: warning: [entity.box]: names a loadout and no inventory, so it starts with nothing",
+    ]
   );
   assert_eq!(
-    check("[creature_inventory.actor]\nmax_weight = 50\n[creature.actor]\ntype = actor\ninventory = actor\n"),
-    None
+    list_issues(&format!(
+      "[entity.actor]\ncreature = actor\ninventory = actor\nloadout = rich\n{actor}"
+    )),
+    Vec::<String>::new()
+  );
+}
+
+#[test]
+fn refuses_two_entities_of_one_name_and_warns_of_one_with_dots_under_its_own() {
+  assert_eq!(
+    list_issues("[entity.my.vest]\n[entity.my_vest]\n"),
+    [
+      "game.ltx:2: failure: [entity.my_vest]: is the same entity as [entity.my.vest], since a dot in its name counts as '_'"
+    ]
+  );
+  assert_eq!(
+    list_issues("[entity.my.hero]\ncreature = hero\n[creature.hero]\ntype = actor\n"),
+    ["game.ltx:1: warning: [entity.my.hero]: is an actor and names no inventory, so the player holds no items"]
+  );
+}
+
+#[test]
+fn warns_of_a_condition_that_counts_an_entity_that_is_no_item() {
+  assert_eq!(
+    list_issues(
+      "[entity.door]\nis_solid = true\n[fact.seen]\n\
+       [rule.seen]\nif = item_count(actor, door) > 0\ndo.1 = { action = set_fact, fact = seen }\n\
+       [state_machine.quest]\ninitial = open\nautostart = true\n\
+       states.open.transitions.done = { if = item_count(actor, door) > 0, to = done }\nstates.done.final = true\n"
+    ),
+    [
+      "game.ltx:4: warning: [rule.seen]: counts 'door', an entity that is no item, so the count stays 0",
+      "game.ltx:7: warning: [state_machine.quest]: counts 'door', an entity that is no item, so the count stays 0",
+    ]
   );
 }
 
@@ -123,14 +128,14 @@ fn fails_a_creature_naming_a_health_nothing_declares() {
   let (definitions, issues) = read(
     vec![DefinitionSource {
       path: String::from("creatures.ltx"),
-      bytes: b"[creature.boar]\ntype = monster\nhealth = boar\n".to_vec(),
+      bytes: b"[entity.boar]\ncreature = boar\n[creature.boar]\ntype = monster\nhealth = boar\n".to_vec(),
     }],
     None,
   );
 
   assert!(definitions.creatures.healths.is_empty());
   assert_eq!(issues.len(), 1, "{issues:?}");
-  assert!(issues[0].starts_with("creatures.ltx:3: "), "{issues:?}");
+  assert!(issues[0].starts_with("creatures.ltx:5: "), "{issues:?}");
 }
 
 #[test]
@@ -156,6 +161,66 @@ states.done.final = true
     [
       "[rule.seen] asks for the volume 'zat_yrad', which no level has; did you mean 'zat_yard'?",
       "[state_machine.quest] asks for the volume 'qqqqqqqqqqqq', which no level has",
+    ]
+  );
+}
+
+#[test]
+fn tells_of_each_squad_without_an_entity_and_of_each_member_that_is_no_creature() {
+  let definitions: GameDefinitions = read_definitions(
+    "[entity.patrol]\n[entity.crate]\n[entity.bandit]\ncreature = bandit\n[creature.bandit]\ntype = stalker\n",
+  );
+  let squad = |section: &str, members: [&str; 2], random: &str| -> (String, SquadDescription) {
+    (
+      String::from(section),
+      SquadDescription {
+        section: String::from(section),
+        faction: String::from("bandit"),
+        members: members.map(String::from).to_vec(),
+        random_members: vec![String::from(random)],
+        size: SquadSize::default(),
+        spawn_point: Select { cases: Vec::new() },
+        target: None,
+        behaviour: String::from("bandit"),
+        always_walk: false,
+        always_arrived: false,
+      },
+    )
+  };
+  let squads: BTreeMap<String, SquadDescription> = BTreeMap::from([
+    squad("patrol", ["bandit", "crate"], "lost"),
+    squad("raid", ["bandit", "crate"], "bandit"),
+  ]);
+
+  assert_eq!(
+    definitions.list_idle_squads(&squads),
+    [
+      "squad [raid] has no entity, so it is never updated offline",
+      "squad member [crate] has no entity that is a creature, so it does nothing",
+      "squad member [lost] has no entity that is a creature, so it does nothing",
+    ]
+  );
+}
+
+#[test]
+fn warns_of_a_weapon_on_another_item_and_of_ammo_with_only_its_item_or_its_rounds() {
+  let armed: String = format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}");
+  let bread: &str = "[item.bread]\ntype = consumable\nweight = 0.3\ncost = 1\n";
+
+  assert_eq!(
+    list_issues(&format!(
+      "[entity.club]\nitem = bread\nweapon = wpn_ak74\n{armed}{bread}"
+    )),
+    ["game.ltx:1: warning: [entity.club]: names a weapon and is no item that fires, so nobody fires it"]
+  );
+  assert_eq!(
+    list_issues(
+      "[entity.shells]\nitem = shells\n[entity.powder]\nammo = shells\n\
+       [item.shells]\ntype = ammo\nweight = 1\ncost = 1\nbox_size = 10\n[ammo.shells]\n"
+    ),
+    [
+      "game.ltx:1: warning: [entity.shells]: is ammo and names no rounds, so no weapon takes it",
+      "game.ltx:3: warning: [entity.powder]: names rounds and is no ammo, so nobody carries a box of them",
     ]
   );
 }

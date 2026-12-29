@@ -1,9 +1,8 @@
 use std::sync::{Arc, LazyLock};
 
-use xray_spawn::ClsId;
 use xrf_game_contract::ItemType;
 use xrf_game_graph::{GraphVertexId, LevelId};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 
 use crate::creature::creature_inventories::CreatureInventories;
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
@@ -35,9 +34,9 @@ pub(crate) const BACKPACK: &str = "itm_backpack";
 /// Artefact for the belt, adding 2 kg.
 pub(crate) const ARTEFACT: &str = "af_medusa";
 /// Box of 30 rounds that weighs 0.3 kg full, the rifle's first ammo.
-pub(crate) const AMMO: &str = "ammo_5.45x39_fmj";
+pub(crate) const AMMO: &str = "ammo_5_45x39_fmj";
 /// Second ammo of the rifle, in boxes of the same size.
-pub(crate) const SECOND_AMMO: &str = "ammo_5.45x39_ap";
+pub(crate) const SECOND_AMMO: &str = "ammo_5_45x39_ap";
 /// PDA, which never goes in a stalker's slot.
 pub(crate) const PDA: &str = "device_pda";
 /// Quest item of 9 kg that no owner can take.
@@ -49,7 +48,7 @@ pub(crate) const BREAD: &str = "bread";
 /// Flask with one use, kept once drunk.
 pub(crate) const FLASK: &str = "flask";
 
-/// Model of the section `RIFLE`.
+/// Model of the entity `RIFLE`.
 pub(crate) const RIFLE_VISUAL: &str = "dynamics\\weapons\\wpn_ak74\\wpn_ak74";
 
 pub(crate) fn items() -> Arc<ItemDefinitions> {
@@ -62,18 +61,18 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
 
   let items: ItemDefinitions = ItemDefinitions::new([
     (
-      String::from(RIFLE),
+      EntityName::new(RIFLE),
       ItemDefinition {
         visual: Some(String::from(RIFLE_VISUAL)),
         ..slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.0)
       },
     ),
     (
-      String::from(SECOND_RIFLE),
+      EntityName::new(SECOND_RIFLE),
       slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.5),
     ),
     (
-      String::from(OUTFIT),
+      EntityName::new(OUTFIT),
       ItemDefinition {
         gear: ItemGear {
           belt_width: 2,
@@ -85,7 +84,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       },
     ),
     (
-      String::from(CLOSED_OUTFIT),
+      EntityName::new(CLOSED_OUTFIT),
       ItemDefinition {
         gear: ItemGear {
           is_helmet_allowed: false,
@@ -96,11 +95,11 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       },
     ),
     (
-      String::from(HELMET),
+      EntityName::new(HELMET),
       slotted(ItemType::Helmet, InventoryConfig::HELMET_SLOT, 1.0),
     ),
     (
-      String::from(BACKPACK),
+      EntityName::new(BACKPACK),
       ItemDefinition {
         gear: ItemGear {
           carry_weight: 5.0,
@@ -110,7 +109,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       },
     ),
     (
-      String::from(ARTEFACT),
+      EntityName::new(ARTEFACT),
       ItemDefinition {
         weight: 1.0,
         is_belt: true,
@@ -123,7 +122,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       },
     ),
     (
-      String::from(AMMO),
+      EntityName::new(AMMO),
       ItemDefinition {
         weight: 0.3,
         box_size: Some(30),
@@ -131,7 +130,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       },
     ),
     (
-      String::from(SECOND_AMMO),
+      EntityName::new(SECOND_AMMO),
       ItemDefinition {
         weight: 0.3,
         box_size: Some(30),
@@ -139,15 +138,15 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       },
     ),
     (
-      String::from(BOLT),
+      EntityName::new(BOLT),
       slotted(ItemType::Bolt, InventoryConfig::BOLT_SLOT, 0.1),
     ),
     (
-      String::from(PDA),
+      EntityName::new(PDA),
       slotted(ItemType::Miscellaneous, InventoryConfig::PDA_SLOT, 0.1),
     ),
     (
-      String::from(BREAD),
+      EntityName::new(BREAD),
       ItemDefinition {
         weight: 0.3,
         usage: Some(ItemUsage {
@@ -160,7 +159,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       },
     ),
     (
-      String::from(FLASK),
+      EntityName::new(FLASK),
       ItemDefinition {
         weight: 0.5,
         usage: Some(ItemUsage {
@@ -173,7 +172,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       },
     ),
     (
-      String::from(STATUE),
+      EntityName::new(STATUE),
       ItemDefinition {
         weight: 9.0,
         can_take: false,
@@ -183,7 +182,10 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
     ),
   ]);
 
-  Arc::new(items.with_ammo_classes(RIFLE, vec![String::from(AMMO), String::from(SECOND_AMMO)]))
+  Arc::new(items.with_ammo_classes(
+    &EntityName::new(RIFLE),
+    vec![EntityName::new(AMMO), EntityName::new(SECOND_AMMO)],
+  ))
 }
 
 /// Rows of the inventory with the configs they need.
@@ -220,7 +222,7 @@ pub(crate) fn inventory() -> TestInventory {
     config: InventoryConfig {
       creatures: Arc::new(CreatureInventories::new([
         (
-          String::from("actor"),
+          EntityName::new("actor"),
           Arc::new(CreatureInventoryDefinition {
             max_weight: 35.0,
             is_weight_limited: false,
@@ -231,7 +233,7 @@ pub(crate) fn inventory() -> TestInventory {
           }),
         ),
         (
-          String::from("stalker"),
+          EntityName::new("stalker"),
           Arc::new(CreatureInventoryDefinition {
             max_weight: 35.0,
             is_weight_limited: true,
@@ -242,7 +244,7 @@ pub(crate) fn inventory() -> TestInventory {
           }),
         ),
         (
-          String::from("boar"),
+          EntityName::new("boar"),
           Arc::new(CreatureInventoryDefinition {
             max_weight: 35.0,
             is_weight_limited: true,
@@ -260,11 +262,10 @@ pub(crate) fn inventory() -> TestInventory {
   }
 }
 
-pub(crate) fn record(section: &str, class: ClsId) -> ObjectRecord {
+pub(crate) fn record(entity: &str) -> ObjectRecord {
   ObjectRecord {
-    section: String::from(section),
-    name: String::from(section),
-    class,
+    entity: EntityName::new(entity),
+    name: String::from(entity),
     position: Default::default(),
     direction: Default::default(),
     game_vertex: Some(GraphVertexId::of_index(0)),
@@ -274,23 +275,23 @@ pub(crate) fn record(section: &str, class: ClsId) -> ObjectRecord {
   }
 }
 
-/// Creates an object of `section` and `class` on level 0.
-pub(crate) fn create(registry: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
+/// Creates an object of `entity` and `class` on level 0.
+pub(crate) fn create(registry: &mut ObjectRegistry, entity: &str) -> ObjectId {
   registry
-    .create(record(section, class), Some(LevelId::new(0, "shore")))
+    .create(record(entity), Some(LevelId::new(0, "shore")))
     .expect("created")
 }
 
 /// Creates an online actor.
 pub(crate) fn actor(registry: &mut ObjectRegistry) -> ObjectId {
-  let owner: ObjectId = create(registry, "actor", ClsId::SActor);
+  let owner: ObjectId = create(registry, "actor");
 
   online(registry, owner)
 }
 
 /// Creates an online stalker.
 pub(crate) fn stalker(registry: &mut ObjectRegistry) -> ObjectId {
-  let owner: ObjectId = create(registry, "stalker", ClsId::AiStlS);
+  let owner: ObjectId = create(registry, "stalker");
 
   online(registry, owner)
 }
@@ -302,11 +303,11 @@ fn online(registry: &mut ObjectRegistry, owner: ObjectId) -> ObjectId {
   owner
 }
 
-/// Creates an item of `section` with its class from [`items`].
-pub(crate) fn item(registry: &mut ObjectRegistry, section: &str) -> ObjectId {
-  let class: ClsId = items().get_class(section).expect("an item section");
+/// Creates an item of `entity`, one of [`items`].
+pub(crate) fn item(registry: &mut ObjectRegistry, entity: &str) -> ObjectId {
+  assert!(items().get(&EntityName::new(entity)).is_some(), "'{entity}' is an item");
 
-  create(registry, section, class)
+  create(registry, entity)
 }
 
 /// Default hooks, which allow every use and search.

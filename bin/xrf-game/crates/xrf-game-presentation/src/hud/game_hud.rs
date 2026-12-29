@@ -66,7 +66,10 @@ impl GameHud {
         None => format!("{}/{}", weapon.rounds, weapon.carried),
       };
 
-      hud.readout = [Some(rounds), weapon.ammo.clone()].into_iter().flatten().collect();
+      hud.readout = [Some(rounds), weapon.ammo.as_ref().map(ToString::to_string)]
+        .into_iter()
+        .flatten()
+        .collect();
     }
 
     if let Some(condition) = condition {
@@ -93,9 +96,9 @@ impl GameHud {
     }
   }
 
-  /// Formats a quick slot as its number, its section and the count held.
+  /// Formats a quick slot as its number, its entity and the count held.
   pub(crate) fn format_quick(quick: &GameQuickModel) -> String {
-    format!("{} {} x{}", quick.slot, quick.section, quick.count)
+    format!("{} {} x{}", quick.slot, quick.entity, quick.count)
   }
 
   /// Creates the condition's bars, marking health while the bleeding exceeds [`Self::BLEEDING_SHOWN`].

@@ -1,3 +1,4 @@
+mod entity_name;
 mod fixtures;
 mod id_map;
 mod object_digest;

@@ -24,5 +24,9 @@ xrf-math = { workspace = true }
 [dev-dependencies]
 xrf-game-command = { workspace = true }
 
+[features]
+# Entities that refer to a text's definitions, for a dependent crate's tests. Nothing in a normal build turns this on.
+fixtures = []
+
 [lints]
 workspace = true

@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_game_contract::Difficulty;
 use xrf_game_movement::MovementCamera;
 use xrf_game_navigation::PatrolCommand;
+use xrf_game_objects::EntityName;
 
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_blast_command::GameBlastCommand;
@@ -42,8 +43,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Stagger(u64),
   /// Sets off a blast at a position.
   Blast(GameBlastCommand),
-  /// Creates a new item of `section` held by `owner`, as a script's `alife():create` with a parent.
-  Give { owner: u64, section: String },
+  /// Creates a new item of `entity` held by `owner`, as a script's `alife():create` with a parent.
+  Give { owner: u64, entity: EntityName },
   /// Gives a creature a loadout, in place of what it holds or beside it.
   GiveLoadout(GameLoadoutCommand),
   /// Changes the game's difficulty from the next ticks on, as X-Ray's options menu does in play; saves keep it.
@@ -71,9 +72,9 @@ impl<L> GameWorldCommand<L> {
       Self::Knockdown(command) => GameWorldCommand::Knockdown(*command),
       Self::Stagger(creature) => GameWorldCommand::Stagger(*creature),
       Self::Blast(command) => GameWorldCommand::Blast(command.clone()),
-      Self::Give { owner, section } => GameWorldCommand::Give {
+      Self::Give { owner, entity } => GameWorldCommand::Give {
         owner: *owner,
-        section: section.clone(),
+        entity: entity.clone(),
       },
       Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command.clone()),
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(*difficulty),
@@ -104,7 +105,7 @@ impl<L> GameWorldCommand<L> {
       Self::Knockdown(command) => GameWorldCommand::Knockdown(command),
       Self::Stagger(creature) => GameWorldCommand::Stagger(creature),
       Self::Blast(command) => GameWorldCommand::Blast(command),
-      Self::Give { owner, section } => GameWorldCommand::Give { owner, section },
+      Self::Give { owner, entity } => GameWorldCommand::Give { owner, entity },
       Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command),
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),
       Self::SetFact { fact, value } => GameWorldCommand::SetFact { fact, value },

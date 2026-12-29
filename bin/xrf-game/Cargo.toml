@@ -79,7 +79,6 @@ xrf-streaming = { workspace = true }
 
 [dev-dependencies]
 egui = { workspace = true }
-xray-spawn = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-devtools = { workspace = true }
 xrf-game-hooks = { workspace = true }

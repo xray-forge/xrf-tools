@@ -1,22 +1,23 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
+use xrf_game_objects::EntityName;
 
 use crate::gait::creature_gait::CreatureGait;
 
-/// Gait of every creature section that walks, read once at a game's start and shared.
+/// Gait of every creature that walks, by entity, read once at a game's start and shared.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct CreatureGaits {
-  sections: BTreeMap<String, CreatureGait>,
+  entities: BTreeMap<EntityName, CreatureGait>,
 }
 
 impl CreatureGaits {
-  pub fn new(sections: BTreeMap<String, CreatureGait>) -> Self {
-    Self { sections }
+  pub fn new(entities: BTreeMap<EntityName, CreatureGait>) -> Self {
+    Self { entities }
   }
 
-  /// Returns the gait of creature section `section`, or `None` for one that does not walk.
-  pub fn get(&self, section: &str) -> Option<&CreatureGait> {
-    self.sections.get(section)
+  /// Returns the gait of creatures of `entity`, or `None` for one that does not walk.
+  pub fn get(&self, entity: &EntityName) -> Option<&CreatureGait> {
+    self.entities.get(entity)
   }
 }

@@ -1,9 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_world::{Online, Persistent, Store};
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{
@@ -136,8 +135,7 @@ impl FallScene {
     let id: ObjectId = self
       .objects
       .create_in_play(
-        "stalker",
-        &ClsId::AiStlS,
+        &EntityName::new("stalker"),
         ObjectPlace {
           position,
           ..self.objects.get_place(player_id()).expect("a place")

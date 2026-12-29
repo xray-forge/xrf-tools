@@ -2,7 +2,6 @@ use std::f32::consts::PI;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_graph::{
   GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphVertex, GraphVertexId, LevelId, WorldGraph,
@@ -10,7 +9,7 @@ use xrf_game_graph::{
 };
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
+  EntityName, ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
 };
 use xrf_math::glam::{Vec3, Vec3Swizzles};
 use xrf_navigation_mesh::NavigationMesh;
@@ -178,27 +177,20 @@ pub(crate) fn config() -> NavigationConfig {
 
   NavigationConfig {
     locomotion: Arc::new(BTreeMap::from([
-      (String::from("stalker"), create(1.1, 3.0, 4.0, PI, 0.35)),
-      (String::from("dog"), create(1.45, 6.5, 2.5, 2.5, 0.3)),
-      (String::from("giant"), create(1.3, 4.0, 4.0, 2.5, 0.6)),
+      (EntityName::new("stalker"), create(1.1, 3.0, 4.0, PI, 0.35)),
+      (EntityName::new("dog"), create(1.45, 6.5, 2.5, 2.5, 0.3)),
+      (EntityName::new("giant"), create(1.3, 4.0, 4.0, 2.5, 0.6)),
     ])),
   }
 }
 
-/// Creates an online living creature of `section` and `class` at `position` on `level` in `objects`.
-pub(crate) fn create(
-  objects: &mut ObjectRegistry,
-  section: &str,
-  class: ClsId,
-  position: Vec3,
-  level: LevelId,
-) -> ObjectId {
+/// Creates an online living creature of `entity` and `class` at `position` on `level` in `objects`.
+pub(crate) fn create(objects: &mut ObjectRegistry, entity: &str, position: Vec3, level: LevelId) -> ObjectId {
   let id: ObjectId = objects
     .create(
       ObjectRecord {
-        section: String::from(section),
-        name: String::from(section),
-        class,
+        entity: EntityName::new(entity),
+        name: String::from(entity),
         position,
         direction: Vec3::ZERO,
         game_vertex: Some(GraphVertexId::of_index(0)),
@@ -221,9 +213,8 @@ pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -
   let squad: ObjectId = objects
     .create(
       ObjectRecord {
-        section: String::from("squad"),
+        entity: EntityName::new("squad"),
         name: String::from("squad"),
-        class: ClsId::OnOffS,
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
         game_vertex: Some(GraphVertexId::of_index(0)),
@@ -286,7 +277,7 @@ impl World {
   /// ten milliseconds.
   pub(crate) fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
-    let player: ObjectId = create(&mut objects, "actor", ClsId::SActor, Vec3::ZERO, *LEVEL);
+    let player: ObjectId = create(&mut objects, "actor", Vec3::ZERO, *LEVEL);
 
     Self {
       objects,

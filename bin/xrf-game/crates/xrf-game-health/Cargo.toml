@@ -28,7 +28,7 @@ xrf-game-world = { workspace = true }
 xrf-random = { workspace = true }
 
 [dev-dependencies]
-xray-spawn = { workspace = true }
+xrf-game-contract = { workspace = true, features = ["fixtures"] }
 xrf-game-graph = { workspace = true }
 xrf-math = { workspace = true }
 

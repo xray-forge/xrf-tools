@@ -2,9 +2,8 @@
 
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_graph::LevelId;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, PlacementKey};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, PlacementKey};
 use xrf_math::glam::Vec3;
 
 use crate::level::level_volume::LevelVolume;
@@ -45,11 +44,10 @@ impl Scene {
     }
   }
 
-  fn add(&mut self, name: &str, class: ClsId, placement: Option<PlacementKey>) -> ObjectId {
+  fn add(&mut self, name: &str, entity: &str, placement: Option<PlacementKey>) -> ObjectId {
     let record: ObjectRecord = ObjectRecord {
-      section: String::from(name),
+      entity: EntityName::new(entity),
       name: String::from(name),
-      class,
       position: Vec3::ZERO,
       direction: Vec3::ZERO,
       game_vertex: None,
@@ -107,10 +105,10 @@ impl Scene {
 fn tells_once_of_each_volume_entered_and_exited() {
   let mut scene: Scene = Scene::new();
 
-  scene.add("yard", ClsId::SpcRsS, Some(key("yard")));
-  scene.add("house", ClsId::SpcRsS, Some(key("house")));
+  scene.add("yard", "space_restrictor", Some(key("yard")));
+  scene.add("house", "space_restrictor", Some(key("house")));
 
-  let walker: ObjectId = scene.add("walker", ClsId::AiStlS, None);
+  let walker: ObjectId = scene.add("walker", "stalker", None);
 
   assert_eq!(scene.step_at(walker, -40.0), Vec::<String>::new());
   assert_eq!(scene.step_at(walker, -20.0), ["+yard"]);
@@ -127,8 +125,8 @@ fn tells_once_of_each_volume_entered_and_exited() {
 #[test]
 fn leaves_out_a_volume_whose_object_is_not_there_or_is_gone() {
   let mut scene: Scene = Scene::new();
-  let yard: ObjectId = scene.add("yard", ClsId::SpcRsS, Some(key("yard")));
-  let walker: ObjectId = scene.add("walker", ClsId::AiStlS, None);
+  let yard: ObjectId = scene.add("yard", "space_restrictor", Some(key("yard")));
+  let walker: ObjectId = scene.add("walker", "stalker", None);
 
   // The house has no object in this game.
   assert_eq!(scene.step_at(walker, 28.0), ["+yard"]);
@@ -138,7 +136,7 @@ fn leaves_out_a_volume_whose_object_is_not_there_or_is_gone() {
   assert_eq!(scene.step(&[walker]), ["-gone"]);
 
   // A load brings the yard back under another id.
-  scene.add("yard", ClsId::SpcRsS, Some(key("yard")));
+  scene.add("yard", "space_restrictor", Some(key("yard")));
 
   assert_eq!(scene.step(&[walker]), Vec::<String>::new());
   scene.index.forget_objects();

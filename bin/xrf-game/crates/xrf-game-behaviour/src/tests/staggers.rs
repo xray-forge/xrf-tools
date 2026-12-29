@@ -7,7 +7,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_math::glam::Vec3;
 
@@ -43,7 +43,7 @@ fn read(text: &str) -> (BTreeMap<String, Arc<CreatureStaggerDefinition>>, Vec<St
 
 struct Room {
   scene: Scene,
-  definitions: BTreeMap<String, Arc<CreatureStaggerDefinition>>,
+  definitions: BTreeMap<EntityName, Arc<CreatureStaggerDefinition>>,
   staggers: Store<Stagger, Online>,
   random: RandomStreams,
 }
@@ -52,7 +52,11 @@ impl Room {
   fn new() -> Self {
     Self {
       scene: Scene::new(),
-      definitions: read(DEFINITIONS).0,
+      definitions: read(DEFINITIONS)
+        .0
+        .into_iter()
+        .map(|(name, stagger)| (EntityName::new(&name), stagger))
+        .collect(),
       staggers: Store::default(),
       random: RandomStreams::new(7),
     }

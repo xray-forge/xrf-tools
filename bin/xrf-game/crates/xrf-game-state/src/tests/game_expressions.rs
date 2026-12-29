@@ -8,13 +8,13 @@ use xrf_game_expression::{
   ExpressionRoleEntity, ExpressionScope,
 };
 use xrf_game_facts::{FactDefinition, FactDefinitions};
-use xrf_game_inventory::ItemDefinition;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{GameAction, GameExpressionFunctions, GameObjectApi, SetHealthAction};
 use xrf_random::RandomAddress;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
 use crate::fixtures::fixture_states::static_data_mut;
+use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::state::game_state::GameState;
 
 /// A stalker that holds one rifle, in a game with the fact `guide` that holds an entity.
@@ -23,12 +23,12 @@ fn game() -> (GameState, ObjectId) {
   let stalker: ObjectId = add_shooter(&mut game);
   let mut loader: DefinitionLoader = DefinitionLoader::new(
     DefinitionKinds::default()
-      .with::<ItemDefinition>()
+      .with::<EntityDefinition>()
       .with::<FactDefinition>(),
     &[DefinitionLayer {
       files: vec![DefinitionSource {
         path: String::from("definitions.ltx"),
-        bytes: b"[item.wpn_ak74]\n[item.medkit]\n[fact.guide]\ntype = entity\n".to_vec(),
+        bytes: b"[entity.wpn_ak74]\n[entity.medkit]\n[fact.guide]\ntype = entity\n".to_vec(),
       }],
     }],
   );
@@ -105,8 +105,8 @@ fn refuses_an_action_a_value_no_condition_compares_and_an_item_nothing_declares(
       "'set_health' changes the game, which a condition only reads (character 1)",
     ),
     (
-      "section(actor) == wpn_ak74",
-      "'section' answers what no condition compares (character 1)",
+      "entity(actor) == wpn_ak74",
+      "'entity' answers what no condition compares (character 1)",
     ),
     (
       "is_alve(actor)",
@@ -114,7 +114,7 @@ fn refuses_an_action_a_value_no_condition_compares_and_an_item_nothing_declares(
     ),
     (
       "item_count(actor, medkt) > 0",
-      "'item_count' argument 'item': nothing declares [item.medkt]; did you mean 'medkit'? (character 19)",
+      "'item_count' argument 'item': nothing declares [entity.medkt]; did you mean 'medkit'? (character 19)",
     ),
     (
       "item_count(actor) > 0",

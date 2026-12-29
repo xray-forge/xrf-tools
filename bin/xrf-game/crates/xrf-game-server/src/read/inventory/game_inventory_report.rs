@@ -35,10 +35,10 @@ impl GameInventoryReport {
       lines.push(String::from("It holds nothing"));
     }
 
-    let sections: usize = inventory
+    let entities: usize = inventory
       .items
       .iter()
-      .map(|item| item.section.len())
+      .map(|item| item.entity.as_str().len())
       .max()
       .unwrap_or_default();
     // Ids with a generation pass six digits, so the column widens to the longest.
@@ -54,9 +54,9 @@ impl GameInventoryReport {
       let uses: String = item.describe_uses().map(|uses| format!("  {uses}")).unwrap_or_default();
 
       format!(
-        "{:>ids$}  {:sections$}  {:<7}  {:>6.2} kg{uses}",
+        "{:>ids$}  {:entities$}  {:<7}  {:>6.2} kg{uses}",
         item.id.get_raw(),
-        item.section,
+        item.entity,
         item.describe_place(),
         item.weight_kg
       )
@@ -65,7 +65,7 @@ impl GameInventoryReport {
       inventory
         .quick
         .iter()
-        .map(|quick| format!("Quick slot {}: {} x{}", quick.slot, quick.section, quick.count)),
+        .map(|quick| format!("Quick slot {}: {} x{}", quick.slot, quick.entity, quick.count)),
     );
 
     Ok(lines)

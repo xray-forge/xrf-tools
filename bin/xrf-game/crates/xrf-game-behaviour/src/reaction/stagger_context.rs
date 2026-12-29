@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 use xrf_game_contract::Hit;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, Store};
 
 use crate::reaction::creature_stagger_definition::CreatureStaggerDefinition;
@@ -10,8 +10,8 @@ use crate::reaction::stagger::Stagger;
 
 /// Input and output of a stagger step.
 pub struct StaggerContext<'a> {
-  /// Stagger definitions by creature section; a creature without one never staggers.
-  pub definitions: &'a BTreeMap<String, Arc<CreatureStaggerDefinition>>,
+  /// Stagger definitions of creatures by entity; a creature without one never staggers.
+  pub definitions: &'a BTreeMap<EntityName, Arc<CreatureStaggerDefinition>>,
   /// Hits of the tick, already taken from health.
   pub hits: &'a [Hit],
   /// Creatures requested to stagger, regardless of their hits.

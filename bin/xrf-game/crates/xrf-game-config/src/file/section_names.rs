@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use xrf_collections::{BTreeMap, BTreeSet, HashMap};
+use xrf_collections::HashMap;
 use xrf_ltx::fold_section_name;
 
 use crate::file::config_file::ConfigFile;
@@ -57,26 +57,5 @@ impl SectionNames {
       .get(name)
       .and_then(|sections| sections.first())
       .map_or(name, String::as_str)
-  }
-
-  /// Returns `definitions`, given by name, under every section each is for.
-  pub fn key_by_section<T: Clone>(&self, definitions: BTreeMap<String, T>) -> BTreeMap<String, T> {
-    let mut keyed: BTreeMap<String, T> = BTreeMap::new();
-    let mut taken: BTreeSet<&str> = BTreeSet::new();
-
-    for (name, sections) in &self.dotted {
-      if let Some(definition) = definitions.get(name) {
-        keyed.extend(sections.iter().map(|section| (section.clone(), definition.clone())));
-        taken.insert(name);
-      }
-    }
-
-    keyed.extend(
-      definitions
-        .into_iter()
-        .filter(|(name, _)| !taken.contains(name.as_str())),
-    );
-
-    keyed
   }
 }

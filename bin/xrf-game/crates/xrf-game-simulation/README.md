@@ -14,8 +14,8 @@ from each tree.
 - **Start squads** (`StartSquad`) from `simulation.ltx`: vanilla's `[start_position_<level>]` sections in graph order,
   one line per squad and its smarts. Trees without them keep a section per smart, one line per squad and its count.
 - **Squad sections** (`SquadDescription`, from `squad_descr*.ltx`): faction, fixed and weighted random members with
-  their count, spawn point, script target and behaviour. Each squad and member section's class and visual and
-  `character_profile` are read too (`SimulationCreature`).
+  their count, spawn point, script target and behaviour. Each squad's and member's visual and `character_profile` are
+  read too (`SimulationCreature`).
 - **Behaviour weights** (`SquadBehaviour`, from `squad_behaviours.ltx`) and **simulation object props**
   (`SimulationProps`, from `simulation_objects_props.ltx`, with the `sim_avail` condlist).
 - **Smart terrains** (`SmartConfig`, from custom data or the smart's `cfg` file): kind, squad count, population
@@ -28,9 +28,9 @@ that has it.
 Section lines follow engine order: X-Ray's `CInifile` sorts keys and keeps each once. Vanilla Zaton writes 37 start
 lines with repeated keys, so it starts with 33 squads.
 
-Unreadable entries, such as a missing squad or member section, an unknown class, an invalid condlist or a missing smart
-`cfg`, become issues (`get_issues`) and are skipped; the game logs them. Unlike vanilla, levels without a start section
-are skipped instead of stopping, and a smart's `respawn_radius` is used instead of a constant.
+Unreadable entries, such as a missing squad or member section, an invalid condlist or a missing smart `cfg`, become
+issues (`get_issues`) and are skipped; the game logs them. Unlike vanilla, levels without a start section are skipped
+instead of stopping, and a smart's `respawn_radius` is used instead of a constant.
 
 ## Condlists
 

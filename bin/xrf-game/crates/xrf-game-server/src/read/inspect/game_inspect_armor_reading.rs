@@ -12,8 +12,8 @@ pub(crate) struct GameInspectArmorReading<'a> {
   pub(crate) item: u64,
   /// `outfit` or `helmet`.
   pub(crate) kind: &'static str,
-  /// Item section.
-  pub(crate) section: &'a str,
+  /// Item entity.
+  pub(crate) entity: &'a str,
   /// Condition of the item, which scales its protections and armour.
   pub(crate) condition: f32,
   /// Power taken off each kind of hit at full condition.
@@ -40,7 +40,7 @@ impl<'a> GameInspectArmorReading<'a> {
     Self {
       item: armor.item.get_raw(),
       kind: armor.get_kind(),
-      section: &armor.section,
+      entity: armor.entity.as_str(),
       condition: armor.condition,
       protection: armor.definition.protection.list().into_iter().collect(),
       hit_fraction: bullets.hit_fraction,

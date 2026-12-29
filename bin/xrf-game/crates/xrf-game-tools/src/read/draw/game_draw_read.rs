@@ -5,7 +5,7 @@ use xrf_game_alife::AlifeStatus;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_graph::LevelId;
 use xrf_game_loop::LoopStepper;
-use xrf_game_objects::{IdMap, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{EntityName, IdMap, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_server::{GameCreatureFallsRead, GameCreaturePathsRead, GameRead};
 use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
@@ -47,14 +47,14 @@ impl GameDrawRead {
       .collect()
   }
 
-  /// Reads the positions on `level` of the smart terrains, the objects of the sections `smart_terrains`.
-  fn read_smarts(objects: &ObjectRegistry, smart_terrains: &HashSet<String>, level: LevelId) -> Vec<Vec3> {
+  /// Reads the positions on `level` of the smart terrains, the objects of the entities `smart_terrains`.
+  fn read_smarts(objects: &ObjectRegistry, smart_terrains: &HashSet<EntityName>, level: LevelId) -> Vec<Vec3> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
 
     objects
       .get_level_objects(level)
       .filter_map(|id| records.get(id))
-      .filter(|record| smart_terrains.contains(&record.section))
+      .filter(|record| smart_terrains.contains(&record.entity))
       .map(|record| record.position)
       .collect()
   }

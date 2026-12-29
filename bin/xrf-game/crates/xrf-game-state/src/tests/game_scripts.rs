@@ -6,11 +6,11 @@ use std::time::Duration;
 use xrf_game_contract::{CreatureRequests, Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
 use xrf_game_movement::{MovementEvent, MovementInput};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_script::{
-  BeforeHitGuard, BinderUpdate, CallbackKind, GameAction, GameCondition, GameObjectApi, GameValueQuery, HealthQuery,
-  IsAliveCondition, KnockDownAction, LaunchAction, MovementListener, PositionQuery, ScriptBinder, ScriptCallback,
-  ScriptEvent, ScriptFunction, ScriptModule, ScriptValue, SectionQuery, SetHealthAction, StaggerAction,
+  BeforeHitGuard, BinderUpdate, CallbackKind, EntityQuery, GameAction, GameCondition, GameObjectApi, GameValueQuery,
+  HealthQuery, IsAliveCondition, KnockDownAction, LaunchAction, MovementListener, PositionQuery, ScriptBinder,
+  ScriptCallback, ScriptEvent, ScriptFunction, ScriptModule, ScriptValue, SetHealthAction, StaggerAction,
 };
 use xrf_game_weapons::WeaponMisfireModifier;
 use xrf_game_world::{Persistent, Store};
@@ -167,7 +167,9 @@ fn a_guard_creates_a_weapon_and_reads_its_id_and_position_at_once() {
       let target: ObjectId = hit.target;
 
       if api.get_value(target, "created").is_none() {
-        let created: ObjectId = api.create("wpn_ak74", Vec3::new(1.0, 2.0, 3.0)).expect("a rifle");
+        let created: ObjectId = api
+          .create(&EntityName::new("wpn_ak74"), Vec3::new(1.0, 2.0, 3.0))
+          .expect("a rifle");
         let at: Vec3 = PositionQuery {}
           .find(&api.get_query_context(), created)
           .expect("its position");
@@ -518,7 +520,7 @@ fn runs_each_declared_function_on_a_creature_and_refuses_an_object_that_is_none(
   let (mut game, stalker): (GameState, ObjectId) = scripted(&ScriptModule::default());
   let up: Vec3 = Vec3::new(0.0, 4.0, 0.0);
   let mut api: GameObjectApi<'_> = game.open_scripts(0);
-  let rifle: ObjectId = api.create("wpn_ak74", Vec3::ZERO).expect("a rifle");
+  let rifle: ObjectId = api.create(&EntityName::new("wpn_ak74"), Vec3::ZERO).expect("a rifle");
 
   assert!(SetHealthAction { health: 0.5 }.run(&mut api, stalker));
   assert_eq!(HealthQuery {}.find(&api.get_query_context(), stalker), Some(0.5));
@@ -527,7 +529,7 @@ fn runs_each_declared_function_on_a_creature_and_refuses_an_object_that_is_none(
   assert!(StaggerAction {}.run(&mut api, stalker));
 
   assert_eq!(
-    SectionQuery {}.find(&api.get_query_context(), rifle).as_deref(),
+    EntityQuery {}.find(&api.get_query_context(), rifle).as_deref(),
     Some("wpn_ak74")
   );
   assert!(!IsAliveCondition {}.holds(&api.get_query_context(), rifle));

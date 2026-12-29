@@ -1,7 +1,6 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits, CreatureKind};
 use xrf_game_contract::{CreatureType, MovementAction, MovementHeading, MovementInputKind};
@@ -9,8 +8,8 @@ use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, LoopSession, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementError, MovementInput, WalkMode, WalkStance};
 use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports, ObjectVisual,
-  TeleportCause, TeleportKind,
+  EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
+  ObjectVisual, TeleportCause, TeleportKind,
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
@@ -531,7 +530,7 @@ fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_ente
       .create(
         ObjectRecord {
           switching,
-          ..record(String::from(name), ClsId::AiStlS, position)
+          ..record(String::from(name), "stalker", position)
         },
         Some(level),
       )
@@ -581,7 +580,7 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
 
   static_data_mut(&mut game).animation = AnimationConfig {
     gaits: Arc::new(CreatureGaits::new(BTreeMap::from([(
-      String::from("stalker"),
+      EntityName::new("stalker"),
       CreatureGait {
         kind: CreatureKind::Stalker,
         walk_speed: 1.1,
@@ -593,9 +592,9 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
 
   let objects: &mut ObjectRegistry = &mut game.world.objects;
   let mut place = |name: &str, position: Vec3, level: LevelId, visual: Option<&str>| {
-    let class: ClsId = if name == "box" { ClsId::SInvBox } else { ClsId::AiStlS };
+    let entity: &str = if name == "box" { "inventory_box" } else { "stalker" };
     let id: ObjectId = objects
-      .create(record(String::from(name), class, position), Some(level))
+      .create(record(String::from(name), entity, position), Some(level))
       .expect("a free slot");
 
     if name != "box" {

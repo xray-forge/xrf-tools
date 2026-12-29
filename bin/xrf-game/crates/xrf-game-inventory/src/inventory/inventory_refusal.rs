@@ -3,7 +3,7 @@ use std::fmt::{Display, Formatter, Result};
 /// Reason why the inventory refused a change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InventoryRefusal {
-  /// Object is gone, or its section makes no inventory item.
+  /// Object is gone, or its entity makes no inventory item.
   NoItem,
   /// Owner keeps no inventory.
   NoOwner,
@@ -11,7 +11,7 @@ pub enum InventoryRefusal {
   HeldElsewhere,
   /// Item is not held by the owner.
   NotHeld,
-  /// Section of the item forbids taking it (`can_take`).
+  /// Definition of the item forbids taking it (`can_take`).
   CannotTake,
   /// Item is beyond pickup reach, or the searched holder beyond search reach, of an owner with an eye.
   OutOfReach,
@@ -51,11 +51,11 @@ pub enum InventoryRefusal {
   NoQuickSlot,
   /// Quick slot is empty.
   QuickSlotEmpty,
-  /// No item of the quick slot's section with a use left is on the belt or in the ruck.
+  /// No item of the quick slot's entity with a use left is on the belt or in the ruck.
   NoneCarried,
   /// No definition declares the loadout.
   NoLoadout,
-  /// Section in the loadout makes no inventory item.
+  /// Entity in the loadout makes no inventory item.
   NoLoadoutItem,
 }
 
@@ -64,7 +64,7 @@ impl Display for InventoryRefusal {
     formatter.write_str(match self {
       Self::NoItem => "it is no inventory item",
       Self::NoLoadout => "no definition declares the loadout",
-      Self::NoLoadoutItem => "it lists a section that makes no item",
+      Self::NoLoadoutItem => "it lists an entity that makes no item",
       Self::NoOwner => "its holder keeps no inventory",
       Self::HeldElsewhere => "another holds it",
       Self::NotHeld => "it is not held there",

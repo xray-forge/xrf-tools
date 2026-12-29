@@ -17,7 +17,7 @@ use xrf_game_graph::{GamePatrols, LevelId, WorldGraph};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{Inventory, InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions, SupplyList};
 use xrf_game_navigation::LocomotionSettings;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_script::{EventDefinitions, RuleDefinitions, ScriptModule, StateMachineDefinitions};
 use xrf_game_simulation::{
   SimulationCharacters, SimulationConfig, SimulationConfigParts, SimulationStart, SimulationStartReport, SmartSpawn,
@@ -73,9 +73,9 @@ pub struct GameStart {
   pub(crate) blasts: BlastConfigs,
   /// Creatures the tree defines.
   pub(crate) creatures: GameCreatures,
-  /// Entities by section.
+  /// Entities by name.
   pub(crate) entities: Arc<GameEntities>,
-  /// Hit settings of every creature section.
+  /// Hit settings of every creature, by entity.
   pub(crate) health: HealthConfigs,
   /// Attributes creatures have.
   pub(crate) attributes: AttributeRegistry,
@@ -89,15 +89,15 @@ pub struct GameStart {
   pub(crate) world_rules: Arc<RuleDefinitions>,
   /// State machines of the world's logic that the tree defines.
   pub(crate) state_machines: Arc<StateMachineDefinitions>,
-  /// Walking and running speeds of each walking creature section, by which its motions are chosen.
+  /// Walking and running speeds of each walking creature, by entity, by which its motions are chosen.
   pub(crate) gaits: CreatureGaits,
-  /// Death motions of each walking creature section.
+  /// Death motions of each walking creature, by entity.
   pub(crate) death_motions: CreatureDeathMotions,
   /// Carrying rules from `[inventory]`.
   pub(crate) inventory: InventoryConfig,
-  /// Item definitions by section.
+  /// Item definitions by entity.
   pub(crate) items: Arc<ItemDefinitions>,
-  /// Weapon definitions by section.
+  /// Weapon definitions by entity.
   pub(crate) weapons: Arc<WeaponDefinitions>,
   /// Inventories, holding what creatures start with. Places stay empty until the owners come online.
   pub(crate) inventory_stores: InventoryStores,
@@ -149,7 +149,8 @@ impl GameStart {
     let graph_level: Option<LevelId> = Some(level.id);
     let mut issues: ConfigIssues = ConfigIssues::default();
     let GameAlifeConfig { settings, clock } = GameAlifeConfig::read(configs, &mut issues);
-    let player_config: GamePlayerConfig = GamePlayerConfig::read(configs, objects.get_section(player), &mut issues);
+    let actor: &str = definitions.entities.get_object_section(&objects, player);
+    let player_config: GamePlayerConfig = GamePlayerConfig::read(configs, actor, &mut issues);
     let world_facts: WorldFacts = Self::create_facts(&definitions.facts, &facts)?;
     let material_sounds: MaterialSoundsConfig = GameStartConfigs::read_material_sounds(configs, &mut issues);
     let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
@@ -172,19 +173,7 @@ impl GameStart {
     let death_loot: DeathLootConfig = GameStartConfigs::read_death_loot(configs, &mut issues);
     let body_release: BodyReleaseConfig = GameStartConfigs::read_body_release(configs, &mut issues);
 
-    if let Some(issue) = items.check_sections(configs.get_system()) {
-      log::warn!("Items: {issue}");
-    }
-
-    if let Some(issue) = definitions.creatures.check_sections(configs.get_system()) {
-      log::warn!("Creatures: {issue}");
-    }
-
-    if let Some(issue) = definitions.creatures.check_player(configs.get_system()) {
-      log::warn!("Creatures: {issue}");
-    }
-
-    if let Some(issue) = definitions.entities.check_sections(configs.get_system()) {
+    for issue in definitions.entities.check_sections(configs.get_system()) {
       log::warn!("Entities: {issue}");
     }
 
@@ -369,7 +358,8 @@ impl GameStart {
     log::info!("The entities give {named} of the new game's objects their story ids, beside those placed with one");
 
     let gaits: CreatureGaits = Self::read_gaits(&creatures);
-    let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &creatures.locomotions);
+    let death_motions: CreatureDeathMotions =
+      Self::read_death_motions(configs.get_system(), &definitions.entities, &creatures.locomotions);
 
     Ok(Self {
       objects,
@@ -474,21 +464,26 @@ impl GameStart {
       subject: "Simulation",
     }
     .warn(simulation.get_issues().iter());
+    ConfigIssueLog {
+      target: module_path!(),
+      subject: "Squads",
+    }
+    .warn(definitions.list_idle_squads(simulation.get_squads()).iter());
 
     simulation
   }
 
-  /// Returns the body kind and speeds of every walking section of `creatures` whose type has motions.
+  /// Returns the body kind and speeds of every walking entity of `creatures` whose type has motions.
   fn read_gaits(creatures: &GameCreatures) -> CreatureGaits {
     CreatureGaits::new(
       creatures
         .locomotions
         .iter()
-        .filter_map(|(section, settings)| {
+        .filter_map(|(entity, settings)| {
           Some((
-            section.clone(),
+            entity.clone(),
             CreatureGait {
-              kind: CreatureKind::of_type(creatures.types.get(section)?)?,
+              kind: CreatureKind::of_type(creatures.types.get(entity)?)?,
               walk_speed: settings.max_walk_speed,
               run_speed: settings.max_run_speed,
             },
@@ -498,30 +493,32 @@ impl GameStart {
     )
   }
 
-  /// Returns the death motions of each creature section in `locomotion`, from its `random_death_animations`.
+  /// Returns the death motions of each of `entities` in `locomotion`, from the `random_death_animations` of its
+  /// config section.
   fn read_death_motions(
     system: &ConfigFile,
-    locomotion: &BTreeMap<String, LocomotionSettings>,
+    entities: &GameEntities,
+    locomotion: &BTreeMap<EntityName, LocomotionSettings>,
   ) -> CreatureDeathMotions {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let death_motions: CreatureDeathMotions = CreatureDeathMotions::new(
       locomotion
         .keys()
-        .filter_map(|section| {
+        .filter_map(|entity| {
           let motions: Vec<Arc<str>> = system
-            .read_section(section, &mut issues)?
+            .read_section(entities.get_section(entity), &mut issues)?
             .read_names(CreatureDeathMotions::RANDOM_KEY)
             .into_iter()
             .map(Arc::from)
             .collect();
 
-          (!motions.is_empty()).then(|| (section.clone(), motions))
+          (!motions.is_empty()).then(|| (entity.clone(), motions))
         })
         .collect(),
     );
 
     log::info!(
-      "{} of {} walking creature sections name death motions",
+      "{} of {} walking creatures name death motions",
       death_motions.len(),
       locomotion.len()
     );

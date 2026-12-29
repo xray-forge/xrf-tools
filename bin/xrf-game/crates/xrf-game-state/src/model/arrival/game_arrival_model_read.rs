@@ -54,7 +54,7 @@ impl LoopModelRead<GameState> for GameArrivalModelRead {
             id,
             visual: Arc::clone(&objects.get_visuals().get(id)?.name),
             creature_type: state.find_creature_type(id),
-            is_animated: state.static_data.animation.gaits.get(&record.section).is_some(),
+            is_animated: state.static_data.animation.gaits.get(&record.entity).is_some(),
           })
         })
         .collect(),

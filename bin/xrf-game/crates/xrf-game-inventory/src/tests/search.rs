@@ -1,7 +1,6 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use xray_spawn::ClsId;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
@@ -37,7 +36,7 @@ fn owner(registry: &mut ObjectRegistry) -> ObjectId {
 }
 
 fn inventory_box(registry: &mut ObjectRegistry, row: ObjectBox) -> ObjectId {
-  let holder: ObjectId = create(registry, "inventory_box", ClsId::SInvBox);
+  let holder: ObjectId = create(registry, "inventory_box");
 
   registry.set_box(holder, row);
   registry.bring_online(holder, 0);
@@ -70,13 +69,13 @@ fn take_all_from(search: HolderSearch) -> InventoryCommand {
   }
 }
 
-fn fill(registry: &mut ObjectRegistry, holder: ObjectId, sections: &[&str]) -> Vec<ObjectId> {
-  sections
+fn fill(registry: &mut ObjectRegistry, holder: ObjectId, entities: &[&str]) -> Vec<ObjectId> {
+  entities
     .iter()
-    .map(|section| {
-      let held: ObjectId = item(registry, section);
+    .map(|entity| {
+      let held: ObjectId = item(registry, entity);
 
-      assert!(registry.transfer(held, Some(holder), 0), "{section} is held");
+      assert!(registry.transfer(held, Some(holder), 0), "{entity} is held");
 
       held
     })
@@ -264,8 +263,8 @@ fn searches_only_open_boxes_and_the_dead_by_a_living_owner() {
   );
   let alive: ObjectId = body(&mut registry, 0.5);
   let dead: ObjectId = body(&mut registry, 0.0);
-  let dog: ObjectId = create(&mut registry, "dog", ClsId::SmDogS);
-  let boar: ObjectId = create(&mut registry, "boar", ClsId::SmBoarW);
+  let dog: ObjectId = create(&mut registry, "dog");
+  let boar: ObjectId = create(&mut registry, "boar");
   let search = |holder: ObjectId| HolderSearch { owner: living, holder };
 
   registry.set_creature(dog, ObjectCreature { health: 0.0 });

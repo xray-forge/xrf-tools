@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigIssues, ConfigSource};
+use xrf_game_objects::EntityName;
 use xrf_game_weapons::{HandsMotions, HudMotion, WeaponConfigs, WeaponDefinitions, WeaponHudConfig, WeaponState};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, arm, armed_state};
@@ -33,7 +34,7 @@ fn configs(text: &str) -> TextConfigSource {
   TextConfigSource::new(text, &[])
 }
 
-fn definitions(configs: &TextConfigSource) -> WeaponDefinitions {
+fn definitions(configs: &TextConfigSource) -> Arc<WeaponDefinitions> {
   read_weapon_definitions(configs.get_system(), &format!("{RIFLE_DEFINITIONS}{HUD}"))
 }
 
@@ -102,7 +103,7 @@ fn asks_for_the_hands_models_skeleton_once_and_reads_the_firearms() {
     &mut ConfigIssues::default(),
   );
 
-  assert!(weapons.get("wpn_ak74").is_some());
+  assert!(weapons.get(&EntityName::new("wpn_ak74")).is_some());
   assert_eq!(skeletons.count_reads(), 1);
 }
 

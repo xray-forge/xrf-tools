@@ -17,7 +17,7 @@ pub(crate) struct GameInventoryQuickUseArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory quick_use <1-4> [owner]`, the action of the `quick_use_N` keys: uses an item of the quick slot's section.
+/// `inventory quick_use <1-4> [owner]`, the action of the `quick_use_N` keys: uses an item of the quick slot's entity.
 /// Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameInventoryQuickUseCommand;
 
@@ -25,7 +25,7 @@ impl CommandDeclaration for GameInventoryQuickUseCommand {
   const NAME: &'static str = "quick_use";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "uses the item of a quick slot at the next tick, as its quick_use key does: the first \
-    one of the section with a use left, from the belt, then the ruck";
+    one of the entity with a use left, from the belt, then the ruck";
 
   type Availability = Development;
   type Arguments = GameInventoryQuickUseArguments;

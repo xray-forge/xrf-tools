@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_graph::{GraphVertexId, LevelId};
-use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry, ObjectWeapon};
+use xrf_game_objects::{EntityName, ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry, ObjectWeapon};
 use xrf_math::glam::Vec3;
 
 use crate::inventory::inventory_config::InventoryConfig;
@@ -183,7 +182,10 @@ fn give_leaves_an_offline_owners_item_unplaced_until_it_comes_online() {
 
   registry.take_offline(owner);
 
-  let rifle: ObjectId = inventory.edit().give(&mut registry, owner, RIFLE).expect("given");
+  let rifle: ObjectId = inventory
+    .edit()
+    .give(&mut registry, owner, &EntityName::new(RIFLE))
+    .expect("given");
 
   assert_eq!(registry.get_parent(rifle), Some(owner));
   assert!(!registry.is_online(rifle));
@@ -325,14 +327,20 @@ fn give_makes_a_held_online_item_in_its_sections_visual_and_a_full_ammo_box() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
-  let rifle: ObjectId = inventory.edit().give(&mut registry, owner, RIFLE).expect("given");
-  let ammo: ObjectId = inventory.edit().give(&mut registry, owner, AMMO).expect("given");
+  let rifle: ObjectId = inventory
+    .edit()
+    .give(&mut registry, owner, &EntityName::new(RIFLE))
+    .expect("given");
+  let ammo: ObjectId = inventory
+    .edit()
+    .give(&mut registry, owner, &EntityName::new(AMMO))
+    .expect("given");
 
   assert_eq!(registry.get_parent(rifle), Some(owner));
   assert!(registry.is_online(rifle));
   assert_eq!(inventory.get().get_place(rifle), Some(RIFLE_PLACE));
   assert_eq!(registry.get_ammo().get(ammo).map(|it| it.rounds), Some(30));
-  // The visual comes from the section, as in `CSE_ALifeItem`. The section of the ammo box names none.
+  // The visual comes from the entity, as in `CSE_ALifeItem`. The entity of the ammo box names none.
   assert_eq!(
     registry.get_visuals().get(rifle).map(|it| &*it.name),
     Some(RIFLE_VISUAL)
@@ -346,22 +354,24 @@ fn give_makes_a_held_online_item_in_its_sections_visual_and_a_full_ammo_box() {
   assert_eq!(registry.get_weapons().get(rifle).map(|it| it.rounds), Some(0));
   assert!(registry.get_weapons().get(ammo).is_none());
   assert_eq!(
-    inventory.edit().give(&mut registry, owner, "esc_lamp"),
+    inventory
+      .edit()
+      .give(&mut registry, owner, &EntityName::new("esc_lamp")),
     Err(InventoryRefusal::NoItem)
   );
 }
 
 #[test]
-fn a_made_item_is_filled_as_its_class_constructs_one_and_anything_else_left_alone() {
+fn a_made_item_is_filled_as_a_new_one_and_anything_else_left_alone() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let items: Arc<ItemDefinitions> = items();
   let rifle: ObjectId = item(&mut registry, RIFLE);
   let ammo: ObjectId = item(&mut registry, AMMO);
-  let lamp: ObjectId = create(&mut registry, "esc_lamp", ClsId::OPhysS);
+  let lamp: ObjectId = create(&mut registry, "esc_lamp");
 
   assert!(items.fill_made(&mut registry, rifle));
   assert!(items.fill_made(&mut registry, ammo));
-  assert!(!items.fill_made(&mut registry, lamp), "no item section makes it");
+  assert!(!items.fill_made(&mut registry, lamp), "it is no item");
 
   assert_eq!(
     registry.get_items().get(rifle).map(|it| it.condition),
@@ -381,8 +391,8 @@ fn a_made_item_is_filled_as_its_class_constructs_one_and_anything_else_left_alon
 fn a_placed_item_is_a_new_one_changed_only_by_what_its_part_tells() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let items: Arc<ItemDefinitions> = items();
-  let [worn, new, half, full]: [ObjectId; 4] = [RIFLE, RIFLE, AMMO, AMMO].map(|section| item(&mut registry, section));
-  let lamp: ObjectId = create(&mut registry, "esc_lamp", ClsId::OPhysS);
+  let [worn, new, half, full]: [ObjectId; 4] = [RIFLE, RIFLE, AMMO, AMMO].map(|entity| item(&mut registry, entity));
+  let lamp: ObjectId = create(&mut registry, "esc_lamp");
   let loaded: ObjectWeapon = ObjectWeapon {
     rounds: 7,
     ..ObjectWeapon::NEW
@@ -401,10 +411,7 @@ fn a_placed_item_is_a_new_one_changed_only_by_what_its_part_tells() {
   assert!(items.fill_placed(&mut registry, new, &half_part));
   assert!(items.fill_placed(&mut registry, half, &half_part));
   assert!(items.fill_placed(&mut registry, full, &ItemPart::default()));
-  assert!(
-    !items.fill_placed(&mut registry, lamp, &half_part),
-    "no item section makes it"
-  );
+  assert!(!items.fill_placed(&mut registry, lamp, &half_part), "it is no item");
 
   let get_condition = |id: ObjectId| registry.get_items().get(id).map(|it| it.condition);
 
@@ -428,7 +435,7 @@ fn give_rounds_boxes_rounds_by_box_size_the_last_box_holding_the_rest() {
   let owner: ObjectId = actor(&mut registry);
   let boxes: Vec<ObjectId> = inventory
     .edit()
-    .give_rounds(&mut registry, owner, AMMO, 75)
+    .give_rounds(&mut registry, owner, &EntityName::new(AMMO), 75)
     .expect("given");
   let rounds: Vec<Option<u16>> = boxes
     .iter()
@@ -438,11 +445,15 @@ fn give_rounds_boxes_rounds_by_box_size_the_last_box_holding_the_rest() {
   assert_eq!(rounds, vec![Some(30), Some(30), Some(15)]);
   assert!(boxes.iter().all(|ammo| registry.get_parent(*ammo) == Some(owner)));
   assert_eq!(
-    inventory.edit().give_rounds(&mut registry, owner, AMMO, 0),
+    inventory
+      .edit()
+      .give_rounds(&mut registry, owner, &EntityName::new(AMMO), 0),
     Ok(Vec::new())
   );
   assert_eq!(
-    inventory.edit().give_rounds(&mut registry, owner, RIFLE, 10),
+    inventory
+      .edit()
+      .give_rounds(&mut registry, owner, &EntityName::new(RIFLE), 10),
     Err(InventoryRefusal::NoItem)
   );
 }

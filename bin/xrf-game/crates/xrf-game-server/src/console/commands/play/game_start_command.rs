@@ -3,6 +3,7 @@ use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Com
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_inventory::LoadoutChoice;
+use xrf_game_objects::EntityName;
 use xrf_game_state::{NewGame, NewGameOptions};
 
 use crate::console::game_server_effect::GameServerEffect;
@@ -24,7 +25,7 @@ pub struct GameStartArguments {
   /// Definition of the new game, which gives what the line leaves out; the one named default without it
   #[argument(named)]
   pub game: Option<String>,
-  /// Section of the creature to play, one defined as an actor
+  /// Entity to play, a creature of the type actor
   #[argument(named)]
   pub actor: Option<String>,
   /// Loadout the player starts with, by the name of its definition
@@ -48,7 +49,7 @@ impl From<GameStartArguments> for NewGameOptions {
       spawn: arguments.spawn,
       seed: arguments.seed,
       difficulty: arguments.difficulty,
-      actor: arguments.actor,
+      actor: arguments.actor.map(|actor| EntityName::new(&actor)),
       loadout: arguments.loadout.map(LoadoutChoice::Named),
       facts: arguments
         .facts

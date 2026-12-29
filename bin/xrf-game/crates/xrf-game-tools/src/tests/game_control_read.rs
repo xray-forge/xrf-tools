@@ -6,7 +6,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value, json};
-use xray_spawn::ClsId;
 use xrf_audio::{AudioGains, AudioSceneReport};
 use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
@@ -275,7 +274,7 @@ fn collect_number_names(object: &Map<String, Value>, names: &mut Vec<String>) {
 
 fn find_unitless(reading: &Value) -> Vec<String> {
   const UNITS: [&str; 10] = ["Us", "Ms", "M", "S", "Deg", "Bytes", "Px", "PerS", "PerSecond", "Kg"];
-  // A memory section's `bytes` is a unit by itself.
+  // A memory entity's `bytes` is a unit by itself.
   const BARE_UNITS: [&str; 1] = ["bytes"];
   // Counts, indexes and ids by name.
   const REPORT_COUNTS: [&str; 33] = [
@@ -942,7 +941,7 @@ fn answers_an_alife_read_with_as_many_rows_as_asked() {
   for index in 0..250 {
     objects
       .create(
-        record(format!("crowd_{index}"), ClsId::AiStlS, Vec3::new(1.0, 0.0, 0.0)),
+        record(format!("crowd_{index}"), "stalker", Vec3::new(1.0, 0.0, 0.0)),
         Some(*LEVEL),
       )
       .expect("a free slot");

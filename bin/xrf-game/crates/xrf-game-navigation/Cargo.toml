@@ -29,7 +29,6 @@ xrf-navigation-mesh = { workspace = true }
 xrf-random = { workspace = true }
 
 [dev-dependencies]
-xray-spawn = { workspace = true }
 xrf-navigation-mesh = { workspace = true, features = ["fixtures"] }
 
 [lints]

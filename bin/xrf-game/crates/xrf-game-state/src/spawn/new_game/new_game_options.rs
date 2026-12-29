@@ -4,6 +4,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_contract::Difficulty;
 use xrf_game_definition::DefinitionChoice;
 use xrf_game_inventory::LoadoutChoice;
+use xrf_game_objects::EntityName;
 
 /// What the one who starts a new game chooses of it: the menu, a console line, a script or code. The rest comes from
 /// its definition.
@@ -16,9 +17,9 @@ pub struct NewGameOptions {
   /// Seed of every random draw; from the clock when left out.
   pub seed: Option<u64>,
   pub difficulty: Option<Difficulty>,
-  /// Section of the creature the player plays; the spawn's own actor when nothing names one.
-  pub actor: Option<String>,
-  /// Items the player starts with; its creature's own loadout when nothing names one.
+  /// Entity the player plays; the spawn's own actor when nothing names one.
+  pub actor: Option<EntityName>,
+  /// Items the player starts with; its entity's own loadout when nothing names one.
   pub loadout: Option<LoadoutChoice>,
   /// Facts by name, each with its value as a definition writes it. They add to those of the definition.
   pub facts: BTreeMap<String, String>,

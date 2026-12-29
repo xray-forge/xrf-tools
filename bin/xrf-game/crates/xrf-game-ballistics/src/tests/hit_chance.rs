@@ -1,7 +1,7 @@
 //! Checks whom a bullet may miss by its weapon's chance, and from what distance.
 
 use xrf_game_contract::Shot;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_serialization::{StateEncoder, StateKeys, StateReadMode, StateReadNote, StateReader, StateSerialize};
 use xrf_math::glam::Vec3;
 
@@ -152,6 +152,8 @@ fn a_save_keeps_a_bullets_chance_and_one_without_it_hits_for_certain() {
     weapon: ObjectId,
     #[state(required)]
     owner: ObjectId,
+    #[state(required)]
+    ammo: EntityName,
   }
 
   let encode = |write: &dyn Fn(&mut StateEncoder<'_>)| -> Vec<u8> {
@@ -176,6 +178,7 @@ fn a_save_keeps_a_bullets_chance_and_one_without_it_hits_for_certain() {
   let older: Older = Older {
     weapon: bullet.weapon,
     owner: bullet.owner,
+    ammo: bullet.ammo,
   };
   let saved: Vec<u8> = encode(&|encoder| older.write(encoder));
   let (read, notes): (Bullet, Vec<StateReadNote>) = decode(&saved, StateReadMode::Tolerant);

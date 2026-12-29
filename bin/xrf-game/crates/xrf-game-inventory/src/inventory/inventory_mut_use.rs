@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, ObjectItem, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRegistry};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_mut::InventoryMut;
@@ -11,7 +11,7 @@ impl InventoryMut<'_> {
   /// Takes one use of `item` by `owner`, if the `inventory.use` guard allows it (`CEatableItem::UseBy`).
   ///
   /// The condition of the item falls to the uses left. A spent item that its definition removes is released
-  /// (`CInventory::Eat`). The caller applies the effects of the section returned.
+  /// (`CInventory::Eat`). The caller applies the effects of the entity returned.
   ///
   /// # Errors
   ///
@@ -31,10 +31,10 @@ impl InventoryMut<'_> {
     }
 
     let left: u8 = usage.take_use(self.get().get_uses_left(registry, item));
-    let section: String = registry
+    let entity: EntityName = registry
       .get_records()
       .get(item)
-      .map(|record| record.section.clone())
+      .map(|record| record.entity.clone())
       .ok_or(InventoryRefusal::NoItem)?;
     let is_spent: bool = left == 0;
 
@@ -55,7 +55,7 @@ impl InventoryMut<'_> {
     Ok(ItemUse {
       owner,
       item,
-      section,
+      entity,
       sound: usage.sound,
       is_spent,
     })

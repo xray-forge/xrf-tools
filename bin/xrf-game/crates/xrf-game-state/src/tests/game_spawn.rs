@@ -3,14 +3,13 @@
 use std::sync::Arc;
 
 use uuid::Uuid;
-use xray_spawn::ClsId;
 use xrf_collections::HashMap;
 use xrf_game_alife::{AlifePart, AlifeScheduleRule, AlifeSwitching};
 use xrf_game_contract::ItemType;
 use xrf_game_graph::{GamePatrols, WorldGraph};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPart};
 use xrf_game_objects::{
-  ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
+  EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
   ObjectSwitching, ObjectTrader, ObjectVisual, Placement, PlacementKey, Placements,
 };
 use xrf_math::glam::Vec3;
@@ -29,16 +28,15 @@ fn visual(name: &str) -> ObjectVisual {
   ObjectVisual::of_name(name).expect("a model")
 }
 
-/// Creates the placement `name` of `section` off the graph.
-fn placement(name: &str, section: &str, class: ClsId) -> Placement {
+/// Creates the placement `name` of `entity` off the graph.
+fn placement(name: &str, entity: &str) -> Placement {
   Placement {
     key: key(name),
     level: None,
     story_id: None,
     holder: None,
-    section: String::from(section),
+    entity: EntityName::new(entity),
     name: String::from(name),
-    class,
     position: Vec3::ZERO,
     direction: Vec3::ZERO,
     game_vertex: None,
@@ -69,14 +67,14 @@ fn creates_items_and_entities_from_their_definitions_and_every_other_row_from_th
   };
 
   for placed in [
-    placement("bread_new", "bread", ClsId::SFood),
-    placement("bread_old", "bread", ClsId::SFood),
-    placement("noah", "stalker", ClsId::AiStlS),
-    placement("safe", "inventory_box", ClsId::SInvBox),
-    placement("yard", "space_restrictor", ClsId::SpcRsS),
+    placement("bread_new", "bread"),
+    placement("bread_old", "bread"),
+    placement("noah", "stalker"),
+    placement("safe", "inventory_box"),
+    placement("yard", "space_restrictor"),
     Placement {
       switching: Some(ObjectSwitching::AlwaysOffline),
-      ..placement("yard_closed", "space_restrictor", ClsId::SpcRsS)
+      ..placement("yard_closed", "space_restrictor")
     },
   ] {
     placements.add(placed).expect("a key of its own");
@@ -103,7 +101,7 @@ fn creates_items_and_entities_from_their_definitions_and_every_other_row_from_th
     patrols: GamePatrols::default(),
   };
   let items: ItemDefinitions = ItemDefinitions::new([(
-    String::from("bread"),
+    EntityName::new("bread"),
     ItemDefinition {
       visual: Some(String::from("bread")),
       ..ItemDefinition::new(ItemType::Consumable)
@@ -127,9 +125,9 @@ fn creates_items_and_entities_from_their_definitions_and_every_other_row_from_th
         },
       ),
     ]
-    .map(|(section, alife)| {
+    .map(|(entity, alife)| {
       (
-        String::from(section),
+        EntityName::new(entity),
         EntityDefinition {
           alife,
           ..EntityDefinition::default()
@@ -137,11 +135,12 @@ fn creates_items_and_entities_from_their_definitions_and_every_other_row_from_th
       )
     }),
   );
-  let objects: ObjectRegistry = spawn.create_objects(&GameDefinitions {
+  let definitions: GameDefinitions = GameDefinitions {
     items: Arc::new(items),
     entities: Arc::new(entities),
     ..GameDefinitions::default()
-  });
+  };
+  let objects: ObjectRegistry = spawn.create_objects(&definitions);
   let [new, old, noah, safe, yard, closed_yard]: [ObjectId; 6] = [0, 1, 2, 3, 4, 5].map(ObjectId::of_index);
 
   assert_eq!(
@@ -170,12 +169,19 @@ fn creates_items_and_entities_from_their_definitions_and_every_other_row_from_th
     ],
     "as the entity says, unless the placement chooses"
   );
+  assert_eq!(
+    spawn.describe_undeclared(&definitions).as_deref(),
+    Some(
+      "3 placements name an entity that nothing declares, so their objects do nothing; the first is 'bread_new' of \
+       'bread'"
+    )
+  );
 }
 
 #[test]
 fn completes_what_play_makes_by_its_entity_and_leaves_what_was_placed() {
   let entities: GameEntities = GameEntities::new([(
-    String::from("squad"),
+    EntityName::new("squad"),
     EntityDefinition {
       alife: AlifePart {
         switching: AlifeSwitching::Group,
@@ -189,16 +195,16 @@ fn completes_what_play_makes_by_its_entity_and_leaves_what_was_placed() {
   placements
     .add(Placement {
       switching: Some(ObjectSwitching::AlwaysOnline),
-      ..placement("placed", "squad", ClsId::OnOffS)
+      ..placement("placed", "squad")
     })
     .expect("a key of its own");
 
   let mut objects: ObjectRegistry = ObjectRegistry::of_placements(&placements);
   let placed: ObjectId = ObjectId::of_index(0);
   let place: ObjectPlace = objects.get_place(placed).expect("the place of an object");
-  let [squad, plain]: [ObjectId; 2] = ["squad", "bread"].map(|section| {
+  let [squad, plain]: [ObjectId; 2] = ["squad", "bread"].map(|entity| {
     objects
-      .create_in_play(section, &ClsId::OnOffS, place)
+      .create_in_play(&EntityName::new(entity), place)
       .expect("a free id")
   });
 

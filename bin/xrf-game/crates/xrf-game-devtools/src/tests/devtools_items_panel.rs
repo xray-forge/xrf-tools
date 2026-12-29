@@ -15,8 +15,8 @@ struct Drawn {
 impl Drawn {
   fn new() -> Self {
     let mut panel: DevtoolsItemsPanel = DevtoolsItemsPanel::default();
-    let item = |section: &str, category: usize, name: &str, cells: [u32; 2]| DevtoolsItem {
-      section: String::from(section),
+    let item = |entity: &str, category: usize, name: &str, cells: [u32; 2]| DevtoolsItem {
+      entity: String::from(entity),
       category,
       name: String::from(name),
       brief: String::from("1.00 kg, 10 RU"),
@@ -130,7 +130,7 @@ fn puts_the_brief_before_the_other_name_and_never_repeats_the_title() {
   assert!(drawn.has_text("1.00 kg, 10 RU  wpn_ak74"));
   assert!(
     drawn.has_text("1.00 kg, 10 RU"),
-    "an untranslated name shows its section once"
+    "an untranslated name shows its entity once"
   );
 }
 

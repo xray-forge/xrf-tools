@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::gait::creature_gait::CreatureGait;
@@ -13,7 +13,7 @@ use crate::motion::creature_motions_context::CreatureMotionsContext;
 use crate::motion::motion_lead::MotionLead;
 use crate::state::animation_stores::AnimationStores;
 
-/// Loop system that chooses the cycle of each online stalker and monster whose section walks, and keeps its start and
+/// Loop system that chooses the cycle of each online stalker and monster whose entity walks, and keeps its start and
 /// rate.
 ///
 /// The cycle follows from the speed over the step or from the death motion, so presentation and hits sample the same
@@ -51,14 +51,14 @@ impl CreatureMotions {
     let AnimationStores { motions, corpses } = stores;
 
     for (id, _) in objects.get_online().iter() {
-      // Most online objects are items and props, so the creature's row is asked for before its section's gait.
+      // Most online objects are items and props, so the creature's row is asked for before its entity's gait.
       let Some(creature) = objects.get_creatures().get(id) else {
         continue;
       };
       let Some(record) = objects.get_records().get(id) else {
         continue;
       };
-      let Some(gait) = config.gaits.get(&record.section) else {
+      let Some(gait) = config.gaits.get(&record.entity) else {
         continue;
       };
       let kind: CreatureKind = gait.kind;
@@ -90,7 +90,7 @@ impl CreatureMotions {
             Some(fallen) => fallen,
             None => {
               let cycle: CreatureCycle =
-                CreatureCycle::Death(Self::choose_death(config, kind, &record.section, seed, id, time.tick));
+                CreatureCycle::Death(Self::choose_death(config, kind, &record.entity, seed, id, time.tick));
 
               CreatureMotion::begin(kind, cycle, time.tick, 1.0)
             }
@@ -125,17 +125,17 @@ impl CreatureMotions {
     }
   }
 
-  /// Returns the death motion of creature `id` that dies at `tick`: one of its section's, drawn evenly
+  /// Returns the death motion of creature `id` that dies at `tick`: one of its entity's, drawn evenly
   /// (`rnd_motion::motion`, `Random.randI(0, size)`), else the one of its kind.
   fn choose_death(
     config: &AnimationConfig,
     kind: CreatureKind,
-    section: &str,
+    entity: &EntityName,
     seed: u64,
     id: ObjectId,
     tick: u64,
   ) -> Arc<str> {
-    let motions: &[Arc<str>] = config.deaths.get(section);
+    let motions: &[Arc<str>] = config.deaths.get(entity);
 
     if motions.is_empty() {
       return Arc::from(kind.get_death_motion());
@@ -160,7 +160,7 @@ impl CreatureMotions {
   /// Returns the cycle and rate of a creature of `gait` that moves at `speed` metres a second.
   ///
   /// It stands below [`Self::STANDING_SPEED`], walks up to the middle of its walking and running speeds, and runs above
-  /// it. A stalker plays at rate 1. A monster plays at its speed divided by the section's, plus
+  /// it. A stalker plays at rate 1. A monster plays at its speed divided by the entity's, plus
   /// [`Self::SLOW_MONSTER_RATE`] where that is below [`Self::SLOW_MONSTER_RATE`] (`CControlAnimationBase`).
   pub fn choose_cycle(gait: &CreatureGait, speed: f32) -> (CreatureCycle, f32) {
     let cycle: CreatureCycle = if speed < Self::STANDING_SPEED {

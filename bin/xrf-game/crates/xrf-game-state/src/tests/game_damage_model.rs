@@ -2,7 +2,7 @@
 
 use xrf_game_health::{CreatureDamageModel, HealthConfigs, RankImmunity};
 use xrf_game_inventory::{InventoryConfig, InventoryMut, ItemPlace};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, armed_state};
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -12,6 +12,10 @@ use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 
 const DEFINITIONS: &str = "\
+[entity.vest_outfit]
+item = vest_outfit
+armor = vest_outfit
+
 [item.vest_outfit]
 type = outfit
 weight = 0
@@ -39,7 +43,9 @@ fn weighs_a_creatures_hits_by_the_outfit_it_wears_and_never_by_one_it_carries() 
   configs.items = definitions.items;
 
   let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);
-  let outfit: ObjectId = inventory.give(objects, player, OUTFIT).expect("given to the ruck");
+  let outfit: ObjectId = inventory
+    .give(objects, player, &EntityName::new(OUTFIT))
+    .expect("given to the ruck");
   let list_armors = |game: &GameState| -> Vec<ObjectId> {
     let model: CreatureDamageModel<'_> = game.get_damage_model(player).expect("a creature");
 

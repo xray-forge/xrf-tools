@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use serde::Serialize;
+use xrf_game_objects::EntityName;
 
 use crate::config::rank_immunity::RankImmunity;
 use crate::definition::armor_definition::ArmorDefinition;
@@ -25,14 +26,14 @@ impl HealthConfigs {
     }
   }
 
-  /// Returns the armour of an outfit or helmet of `section`, or `None` for any other section.
-  pub fn get_armor(&self, section: &str) -> Option<&ArmorDefinition> {
-    self.armors.get(section)
+  /// Returns the armour of an outfit or helmet of `entity`, or `None` for any other entity.
+  pub fn get_armor(&self, entity: &EntityName) -> Option<&ArmorDefinition> {
+    self.armors.get(entity)
   }
 
-  /// Returns the creature of `section`, or `None` for any other section.
-  pub fn get(&self, section: &str) -> Option<&DefinedCreature> {
-    self.creatures.get(section)
+  /// Returns the creature of `entity`, or `None` for any other entity.
+  pub fn get(&self, entity: &EntityName) -> Option<&DefinedCreature> {
+    self.creatures.get(entity)
   }
 
   /// Returns the rank factors on the hits stalkers take.

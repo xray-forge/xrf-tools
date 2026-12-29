@@ -18,7 +18,7 @@ impl From<AlifeScheduleRule> for ObjectScheduleKind {
   fn from(rule: AlifeScheduleRule) -> Self {
     match rule {
       AlifeScheduleRule::Creature => Self::Creature,
-      AlifeScheduleRule::SmartTerrain => Self::SmartZone,
+      AlifeScheduleRule::SmartTerrain => Self::SmartTerrain,
       AlifeScheduleRule::Group => Self::Group,
     }
   }

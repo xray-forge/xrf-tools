@@ -104,7 +104,7 @@ impl Weapons<'_> {
     let configs: &WeaponConfigs = self.share_configs();
 
     if hand.needs_reload
-      && let Some(config) = configs.get(&hand.section)
+      && let Some(config) = configs.get(&hand.entity)
     {
       self.reload_magazine(hand, config, context);
     }
@@ -143,9 +143,9 @@ impl Weapons<'_> {
 
     if self.is_unlimited(context, config, hand.item) {
       if row.rounds > 0
-        && let Some(section) = config.ammo_classes.get(usize::from(loaded))
+        && let Some(entity) = config.get_loaded_ammo(loaded)
       {
-        self.unload(context, section, row.rounds, true);
+        self.unload(context, entity, row.rounds, true);
       }
 
       context.objects.set_weapon(
@@ -175,8 +175,8 @@ impl Weapons<'_> {
     }
 
     if row.rounds > 0 && ammo_type != loaded {
-      if let Some(section) = config.ammo_classes.get(usize::from(loaded)) {
-        self.unload(context, section, row.rounds, false);
+      if let Some(entity) = config.get_loaded_ammo(loaded) {
+        self.unload(context, entity, row.rounds, false);
       }
 
       row.rounds = 0;
@@ -215,9 +215,9 @@ impl Weapons<'_> {
 
       if row.rounds > 0
         && next != row.ammo_type
-        && let Some(section) = config.ammo_classes.get(usize::from(row.ammo_type))
+        && let Some(entity) = config.get_loaded_ammo(row.ammo_type)
       {
-        self.unload(context, section, row.rounds, is_unlimited);
+        self.unload(context, entity, row.rounds, is_unlimited);
         row.rounds = 0;
       }
 

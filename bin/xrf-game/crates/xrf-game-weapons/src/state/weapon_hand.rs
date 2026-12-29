@@ -1,4 +1,4 @@
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_serialization::StateSerialize;
 
 use crate::state::weapon_motion_play::WeaponMotionPlay;
@@ -11,8 +11,9 @@ use crate::state::weapon_state::WeaponState;
 pub struct WeaponHand {
   #[state(required)]
   pub item: ObjectId,
-  /// Section of the weapon, which names its config.
-  pub section: String,
+  /// Entity of the weapon, which names its config.
+  #[state(required)]
+  pub entity: EntityName,
   #[state(required)]
   pub state: WeaponState,
   pub motion: Option<WeaponMotionPlay>,
@@ -43,10 +44,10 @@ pub struct WeaponHand {
 
 impl WeaponHand {
   /// Creates the state of a weapon just taken in hand, before it is shown.
-  pub fn new(item: ObjectId, section: String) -> Self {
+  pub fn new(item: ObjectId, entity: EntityName) -> Self {
     Self {
       item,
-      section,
+      entity,
       state: WeaponState::Showing,
       motion: None,
       is_pending: false,

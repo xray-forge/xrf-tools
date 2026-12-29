@@ -1,10 +1,9 @@
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use xray_spawn::ClsId;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, StoryId};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, StoryId};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, record, state};
 use xrf_math::glam::Vec3;
@@ -28,10 +27,10 @@ fn field() -> Field {
   let artefact: ObjectId = objects
     .create(
       ObjectRecord {
-        section: String::from("af_medusa"),
+        entity: EntityName::new("af_medusa"),
         ..record(
           String::from("medusa_on_the_bridge"),
-          ClsId::Artefact,
+          "af_medusa",
           Vec3::new(30.0, 0.0, 0.0),
         )
       },
@@ -40,17 +39,17 @@ fn field() -> Field {
     .expect("a slot");
   let far: ObjectId = objects
     .create(
-      record(String::from("stalker_far"), ClsId::AiStlS, Vec3::new(0.0, 0.0, 5.0)),
+      record(String::from("stalker_far"), "stalker", Vec3::new(0.0, 0.0, 5.0)),
       Some(*NEXT_LEVEL),
     )
     .expect("a slot");
   let trader: ObjectId = objects
     .create(
       ObjectRecord {
-        section: String::from("zat_trader"),
+        entity: EntityName::new("zat_trader"),
         placement: Some(PlacementKey::new(Some("hilltop"), "trader").expect("a key")),
         story_id: Some(StoryId::new("zat_a2_barman")),
-        ..record(String::from("trader"), ClsId::AiStlS, Vec3::new(9.0, 1.0, 9.0))
+        ..record(String::from("trader"), "stalker", Vec3::new(9.0, 1.0, 9.0))
       },
       Some(*NEXT_LEVEL),
     )
@@ -107,19 +106,14 @@ fn finds_by_name_ignoring_case_nearest_the_actor_first() {
 }
 
 #[test]
-fn finds_by_section_class_placement_key_story_id_and_id() {
+fn finds_by_entity_placement_key_story_id_and_id() {
   let Field { artefact, trader, .. } = field();
 
-  assert_eq!(
-    list_ids(&find(field().state, "AF_Medusa", 50)),
-    [artefact],
-    "by section"
-  );
-  assert_eq!(list_ids(&find(field().state, "artefact", 50)), [artefact], "by class");
+  assert_eq!(list_ids(&find(field().state, "AF_Medusa", 50)), [artefact], "by entity");
   assert_eq!(
     list_ids(&find(field().state, &artefact.to_string(), 50)),
     [artefact],
-    "by id, which no name, section, class, key or story id holds"
+    "by id, which no name, entity, key or story id holds"
   );
 
   let told: GameFindReport = find(field().state, "A2_barman", 50);
@@ -134,7 +128,6 @@ fn finds_by_section_class_placement_key_story_id_and_id() {
   assert_eq!(told.rows[0].placement.as_deref(), Some("hilltop.trader"));
   assert!(!told.rows[0].is_on_actor_level && told.rows[0].distance_m.is_none());
   assert_eq!(told.rows[0].story_id.as_deref(), Some("zat_a2_barman"));
-  assert_eq!(told.rows[0].class, "AI_STL_S");
   assert!(find(field().state, "no_such_thing", 50).rows.is_empty());
 }
 
@@ -202,8 +195,8 @@ fn writes_the_report_in_camel_case_every_field_present_positions_and_distances_i
   assert_eq!(
     keys(near),
     [
-      "class",
       "distanceM",
+      "entity",
       "id",
       "isOnActorLevel",
       "isOnline",
@@ -211,7 +204,6 @@ fn writes_the_report_in_camel_case_every_field_present_positions_and_distances_i
       "name",
       "placement",
       "positionM",
-      "section",
       "storyId"
     ]
   );
@@ -231,7 +223,19 @@ fn answers_the_console_a_row_a_line_from_the_running_game() {
   assert_eq!(
     answer,
     ConsoleAnswer::succeed(vec![format!(
-      "{artefact} medusa_on_the_bridge: af_medusa, class ARTEFACT, online, 30.0 m off"
+      "{artefact} medusa_on_the_bridge: af_medusa, online, 30.0 m off"
     )])
   );
+}
+
+#[test]
+fn finds_an_entity_by_the_spelling_of_configs_and_by_its_own() {
+  let record: ObjectRecord = record(String::from("rounds"), "ammo_5.45x39_fmj", Vec3::ZERO);
+  let is_found =
+    |text: &str| GameFindRead::is_match(ObjectId::of_index(1), &record, text, &EntityName::new(text), None);
+
+  assert!(is_found("ammo_5.45"));
+  assert!(is_found("Ammo_5_45X39"));
+  assert!(is_found("ROUND"));
+  assert!(!is_found("ammo_9"));
 }

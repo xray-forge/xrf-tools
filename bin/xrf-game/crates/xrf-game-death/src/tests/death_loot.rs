@@ -1,6 +1,5 @@
 //! Loot plan of a dead stalker.
 
-use xray_spawn::ClsId;
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::{Difficulty, ItemTypes};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -26,17 +25,17 @@ struct Body {
 impl Body {
   fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
-    let body: ObjectId = create(&mut objects, "stalker", ClsId::AiStlS, None);
-    let rifle: ObjectId = create(&mut objects, "wpn_ak74", ClsId::WpAk74, Some(body));
-    let ammo: ObjectId = create(&mut objects, "ammo_5.45x39_fmj", ClsId::AmmoS, Some(body));
-    let pda: ObjectId = create(&mut objects, "device_pda", ClsId::DPda, Some(body));
-    let binoculars: ObjectId = create(&mut objects, "wpn_binoc", ClsId::WpBinoc, Some(body));
+    let body: ObjectId = create(&mut objects, "stalker", None);
+    let rifle: ObjectId = create(&mut objects, "wpn_ak74", Some(body));
+    let ammo: ObjectId = create(&mut objects, "ammo_5.45x39_fmj", Some(body));
+    let pda: ObjectId = create(&mut objects, "device_pda", Some(body));
+    let binoculars: ObjectId = create(&mut objects, "wpn_binoc", Some(body));
 
-    create(&mut objects, "device_pda_quest", ClsId::DPda, Some(body));
-    create(&mut objects, "bolt", ClsId::IIBolt, Some(body));
-    create(&mut objects, "medkit", ClsId::SFood, Some(body));
-    create(&mut objects, "af_medusa", ClsId::Artefact, Some(body));
-    create(&mut objects, "grenade_f1", ClsId::GF1S, Some(body));
+    create(&mut objects, "device_pda_quest", Some(body));
+    create(&mut objects, "bolt", Some(body));
+    create(&mut objects, "medkit", Some(body));
+    create(&mut objects, "af_medusa", Some(body));
+    create(&mut objects, "grenade_f1", Some(body));
 
     Self {
       objects,
@@ -95,7 +94,7 @@ fn releases_ammo_a_pda_and_binoculars_wears_the_rifle_and_keeps_the_rest() {
 #[test]
 fn wears_a_weapon_keep_items_names_as_any_kept_weapon() {
   let mut body: Body = Body::new();
-  let quest: ObjectId = create(&mut body.objects, "wpn_ak74_quest", ClsId::WpAk74, Some(body.body));
+  let quest: ObjectId = create(&mut body.objects, "wpn_ak74_quest", Some(body.body));
   let plan: DeathLootPlan = body.plan(&config(), |_| ());
 
   assert!(!plan.released.contains(&quest));
@@ -111,11 +110,11 @@ fn drops_ammo_for_a_held_weapon_alone_and_nothing_a_level_multiplies_away() {
   let plan: DeathLootPlan = body.plan(&config(), |_| ());
 
   // The rifle's rounds drop and the pistol's do not. Shore multiplies medkits to none, and bandages have a chance of 0.
-  let [LootMake::Rounds { section, rounds }] = plan.made.as_slice() else {
+  let [LootMake::Rounds { entity, rounds }] = plan.made.as_slice() else {
     panic!("one ammo drop: {:?}", plan.made);
   };
 
-  assert_eq!(section, "ammo_5.45x39_fmj");
+  assert_eq!(entity.as_str(), "ammo_5_45x39_fmj");
   assert!((10..=30).contains(rounds), "{rounds}");
 }
 

@@ -1,6 +1,7 @@
 //! A spawn that cannot be built creates nothing.
 
 use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_objects::EntityName;
 
 use crate::fixtures::fixture_states::{state, world_command};
 use crate::state::game_error::GameError;
@@ -16,7 +17,7 @@ fn refuses_a_spawn_with_no_configs_to_read_its_section_from() {
 
   assert_eq!(
     state.apply(world_command(GameWorldCommand::Spawn(GameSpawnCommand {
-      section: String::from("dog_weak"),
+      entity: EntityName::new("stalker"),
     }))),
     LoopOutcome::Refused(GameError::Spawn(GameSpawnError::NoConfigs))
   );

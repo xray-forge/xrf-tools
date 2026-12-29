@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_graph::GraphLevel;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_simulation::SimulationCreature;
 
 use crate::spawn::game_definitions::GameDefinitions;
@@ -55,6 +55,10 @@ impl GameSpawnStart {
       spawn.graph.count_edges()
     );
 
+    if let Some(undeclared) = spawn.describe_undeclared(definitions) {
+      log::warn!("Spawn '{name}': {undeclared}");
+    }
+
     Ok(Self {
       name: name.to_owned(),
       spawn,
@@ -64,14 +68,19 @@ impl GameSpawnStart {
     })
   }
 
-  /// Makes the player a new creature of section `actor`, on the place where the spawn has its own. The same section
+  /// Makes the player a new creature of the entity `actor`, on the place where the spawn has its own. The same entity
   /// leaves it as the spawn placed it.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a creature that is no actor by its definition, or without a section in `system.ltx`.
-  pub fn set_actor(&mut self, actor: &str, definitions: &GameDefinitions, configs: &dyn ConfigSource) -> XrfResult<()> {
-    if self.objects.get_section(self.player) == actor {
+  /// Returns an invalid error for an entity that is no actor, or without a section in `system.ltx`.
+  pub fn set_actor(
+    &mut self,
+    actor: &EntityName,
+    definitions: &GameDefinitions,
+    configs: &dyn ConfigSource,
+  ) -> XrfResult<()> {
+    if self.objects.get_entity(self.player) == Some(actor) {
       return Ok(());
     }
 
@@ -79,14 +88,14 @@ impl GameSpawnStart {
 
     if r#type != Some(CreatureType::Actor) {
       return Err(XrfError::invalid(format!(
-        "the player cannot be '{actor}': no creature definition gives it the type 'actor'"
+        "the player cannot be '{actor}': no entity of that name is a creature of the type 'actor'"
       )));
     }
 
     let mut issues: ConfigIssues = ConfigIssues::default();
     let creature: SimulationCreature = configs
       .get_system()
-      .require_section(actor, &mut issues)
+      .require_section(definitions.entities.get_section(actor), &mut issues)
       .map(|mut section| SimulationCreature::read(&mut section))
       .ok_or_else(|| {
         XrfError::invalid(format!(
@@ -94,7 +103,7 @@ impl GameSpawnStart {
         ))
       })?;
 
-    self.objects.set_section(self.player, String::from(actor));
+    self.objects.set_entity(self.player, actor.clone());
     creature.set_rows(&mut self.objects, self.player, r#type);
 
     Ok(())

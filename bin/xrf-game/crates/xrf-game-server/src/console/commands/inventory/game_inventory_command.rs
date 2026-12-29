@@ -20,7 +20,7 @@ pub(crate) struct GameInventoryCommand;
 
 impl CommandDeclaration for GameInventoryCommand {
   const NAME: &'static str = GameInventoryCommands::INVENTORY;
-  const ABOUT: &'static str = "lists the items of an owner, the player by default: the id, section, place and weight \
+  const ABOUT: &'static str = "lists the items of an owner, the player by default: the id, entity, place and weight \
     of each, and the carried weight against the limit";
 
   type Availability = Development;

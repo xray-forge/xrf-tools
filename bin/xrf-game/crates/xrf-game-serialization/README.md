@@ -34,7 +34,6 @@ The crate implements `StateSerialize` for these types it does not own:
 | `()`, `Duration`                                            | A struct: empty, or `seconds` and `nanoseconds` |
 | `Option`, `Vec`, arrays, `BTreeSet`, `BTreeMap`             | A variant, or a sequence of items or entries    |
 | `Vec3`, `Quat` from `xrf-math`                              | Components in `x`, `y`, `z`, `w` order          |
-| `ClsId` from `xray-spawn`                                   | The class name as configs spell it              |
 | `Uuid`                                                      | Hyphenated text                                 |
 
 `StateHandle` holds an engine object by its engine number. The number has no meaning outside the running engine, so a
@@ -61,11 +60,11 @@ create the object again.
 - `StateReader` reads a save in one of two `StateReadMode`s. `Strict` fails on any missing or unknown field, as tests
   read. `Tolerant` gives a missing field its default, skips an unknown one, and records a `StateReadNote` for each. It
   checks every length against the bytes left and refuses a damaged save.
-- References into game data tables are saved by key through a `StateKeySpace`, collected in `StateKeys`, never by
-  index. The digest takes a hash of the key's name, so adding entries to a table does not change existing digests. Each
-  entry read from data has a fingerprint, so a load is told what changed since the save (`StateKeyChanges`).
-- Shared resources loaded from files, such as a body model, are never saved. A load finds them again by key
-  through `StateResources`.
+- References into game data tables are saved by key through a `StateKeySpace`, collected in `StateKeys`, never by index.
+  The digest takes a hash of the key's name, so adding entries to a table does not change existing digests. Each entry
+  read from data has a fingerprint, so a load is told what changed since the save (`StateKeyChanges`).
+- Shared resources loaded from files, such as a body model, are never saved. A load finds them again by key through
+  `StateResources`.
 
 ## Checks
 

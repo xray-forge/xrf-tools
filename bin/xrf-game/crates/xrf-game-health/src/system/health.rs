@@ -122,7 +122,7 @@ impl<'a> Health<'a> {
         objects
           .get_records()
           .get(id)
-          .and_then(|record| configs.get(&record.section)),
+          .and_then(|record| configs.get(&record.entity)),
       ) else {
         continue;
       };

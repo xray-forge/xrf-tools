@@ -30,7 +30,7 @@ impl GameItemsPanel {
   const NO_TREE: &'static str = "No tree mounted yet: the items list once a game starts";
 
   /// Message for a tree without items.
-  const NO_ITEMS: &'static str = "The tree lists no item section with a picture";
+  const NO_ITEMS: &'static str = "The tree lists no item with a picture";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DevtoolsItemsPanel {
     &mut self.view
@@ -53,7 +53,7 @@ impl GameItemsPanel {
     let item: &Item = &listed.item;
 
     DevtoolsItem {
-      section: item.section.clone(),
+      entity: listed.entity.to_string(),
       category: ITEM_CATEGORIES
         .iter()
         .position(|entry| entry.category == item.category)
@@ -117,7 +117,7 @@ impl GamePanelSource for GameItemsPanel {
 
   /// Takes each Give as one `inventory give` line per item, for the player.
   ///
-  /// A section that no line accepts gives nothing and is logged as an error.
+  /// An entity that no line accepts gives nothing and is logged as an error.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     let items: &mut DevtoolsItems = self.view.get_items_mut();
 
@@ -131,11 +131,11 @@ impl GamePanelSource for GameItemsPanel {
           };
 
           match GameInventoryGiveCommand::create_line(&GameInventoryGiveArguments {
-            section: item.section.clone(),
+            entity: item.entity.clone(),
             owner: None,
           }) {
             Ok(line) => asks.extend((0..count).map(|_| GamePanelAsk::Console(line.clone()))),
-            Err(refusal) => log::error!("The items panel cannot give [{}]: {refusal}", item.section),
+            Err(refusal) => log::error!("The items panel cannot give [{}]: {refusal}", item.entity),
           }
         }
       }

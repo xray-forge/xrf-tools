@@ -1,5 +1,5 @@
 use xrf_game_contract::{ViewState, WeaponCommand};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::config::camera_recoil::CameraRecoil;
@@ -133,7 +133,7 @@ fn hiding_the_weapon_stops_its_recoil() {
 fn a_returning_recoil_relaxes_back_to_where_it_began() {
   let config: CameraRecoil = CameraRecoil {
     is_returning: true,
-    ..configs().get(RIFLE).expect("read").recoil
+    ..configs().get(&EntityName::new(RIFLE)).expect("read").recoil
   };
   let mut recoil: WeaponRecoil = WeaponRecoil::new(ObjectId::of_index(1), config);
   let mut stream: RandomStream = RandomStream::new(7, RandomAddress::default());

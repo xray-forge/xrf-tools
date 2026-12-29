@@ -1,39 +1,39 @@
 use serde::Serialize;
 use xrf_collections::HashMap;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 use crate::definition::creature_type::CreatureType;
 
-/// Type of every creature the tree defines, by section, read once at a game's start and shared by its systems.
+/// Type of every creature the tree defines, by entity, read once at a game's start and shared by its systems.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct CreatureTypes {
-  sections: HashMap<String, CreatureType>,
+  entities: HashMap<EntityName, CreatureType>,
 }
 
 impl CreatureTypes {
-  /// Creates a table of `types` by section.
-  pub fn new(types: impl IntoIterator<Item = (String, CreatureType)>) -> Self {
+  /// Creates a table of `types` by entity.
+  pub fn new(types: impl IntoIterator<Item = (EntityName, CreatureType)>) -> Self {
     Self {
-      sections: types.into_iter().collect(),
+      entities: types.into_iter().collect(),
     }
   }
 
-  /// Returns the type of creatures of `section`, or `None` for a section that is no creature's.
-  pub fn get(&self, section: &str) -> Option<CreatureType> {
-    self.sections.get(section).copied()
+  /// Returns the type of creatures of `entity`, or `None` for an entity that is no creature.
+  pub fn get(&self, entity: &EntityName) -> Option<CreatureType> {
+    self.entities.get(entity).copied()
   }
 
   /// Returns the type of object `id`, or `None` for one that does not exist or is no creature.
   pub fn find(&self, objects: &ObjectRegistry, id: ObjectId) -> Option<CreatureType> {
-    self.get(&objects.get_records().get(id)?.section)
+    self.get(&objects.get_records().get(id)?.entity)
   }
 
   pub fn len(&self) -> usize {
-    self.sections.len()
+    self.entities.len()
   }
 
   pub fn is_empty(&self) -> bool {
-    self.sections.is_empty()
+    self.entities.is_empty()
   }
 }

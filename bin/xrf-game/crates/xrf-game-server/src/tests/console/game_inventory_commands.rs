@@ -2,6 +2,7 @@ use std::fmt::Debug;
 
 use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
+use xrf_game_objects::EntityName;
 
 use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
 use crate::console::commands::inventory::game_inventory_drop_active_command::{
@@ -54,7 +55,7 @@ fn reads_each_verbs_words_the_owner_left_for_the_player_unless_named() {
   assert_eq!(
     read::<GameInventoryGiveCommand>("wpn_ak74"),
     Ok(GameInventoryGiveArguments {
-      section: String::from("wpn_ak74"),
+      entity: String::from("wpn_ak74"),
       owner: None,
     })
   );
@@ -111,7 +112,7 @@ fn refuses_missing_extra_and_mistyped_words_and_a_quick_slot_past_four() {
   for (refused, refusal) in [
     (
       read::<GameInventoryGiveCommand>("").map(drop),
-      "inventory give needs its section: inventory give <section> [owner]",
+      "inventory give needs its entity: inventory give <entity> [owner]",
     ),
     (
       read::<GameInventoryDropCommand>("pistol").map(drop),
@@ -131,7 +132,7 @@ fn refuses_missing_extra_and_mistyped_words_and_a_quick_slot_past_four() {
     ),
     (
       read::<GameInventoryQuickSlotCommand>("2").map(drop),
-      "inventory quick_slot needs its section: inventory quick_slot <1-4> <section|none> [owner]",
+      "inventory quick_slot needs its entity: inventory quick_slot <1-4> <entity|none> [owner]",
     ),
     (
       read::<GameInventoryQuickSlotCommand>("5 bread").map(drop),
@@ -167,9 +168,9 @@ fn reads_a_move_place_and_a_quick_slot_emptied_by_none() {
     );
   }
 
-  let quick = |section: &str| GameInventoryQuickSlotArguments {
+  let quick = |entity: &str| GameInventoryQuickSlotArguments {
     slot: 2,
-    section: String::from(section),
+    entity: String::from(entity),
     owner: None,
   };
 
@@ -177,11 +178,11 @@ fn reads_a_move_place_and_a_quick_slot_emptied_by_none() {
     GameInventoryQuickSlotCommand::create_command(quick("bread")),
     InventoryCommand::SetQuick {
       slot: 2,
-      section: Some(String::from("bread")),
+      entity: Some(EntityName::new("bread")),
     }
   );
   assert_eq!(
     GameInventoryQuickSlotCommand::create_command(quick("none")),
-    InventoryCommand::SetQuick { slot: 2, section: None }
+    InventoryCommand::SetQuick { slot: 2, entity: None }
   );
 }

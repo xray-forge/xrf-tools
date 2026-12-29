@@ -17,20 +17,20 @@ facts - lists its commands: list, set, test
   facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
   facts set <fact> [value] - sets a fact of the world, as X-Ray's give_info_portion does an info portion. Without a value a boolean becomes true. Saves keep it
   facts test <condition> - shows whether a condition holds now, with the value each part of it reads: facts, functions such as item_count(actor, medkit) >= 2, and chance(0.3), joined by and, or, not and brackets
-find <text> [count] - finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
+find <text> [count] - finds objects by id, or by part of their name, entity or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
 freeze <seconds> - stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 30 s. The window does not answer meanwhile
 hooks - lists every registered hook point by name, with its kind (event, guard, modifier) and whether it was replaced
 hud [part] [on|off] - lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part
 inspect <object> - opens the inspector panel on an object of the running game, and names the object
-inventory [owner] - lists the items of an owner, the player by default: the id, section, place and weight of each, and the carried weight against the limit
+inventory [owner] - lists the items of an owner, the player by default: the id, entity, place and weight of each, and the carried weight against the limit
   inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
-  inventory give <section> [owner] - creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full
+  inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
   inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
   inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply
   inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
-  inventory quick_slot <1-4> <section|none> [owner] - assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left
-  inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck
+  inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left
+  inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from the belt, then the ruck
   inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m
   inventory take_all <holder> [owner] - moves every item of an open inventory box or dead creature to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
   inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
@@ -72,8 +72,8 @@ screenshot [clean|tools] - saves a screenshot to the screenshots directory. By d
 settings - lists its commands: list, save
   settings list [part] - lists the variables, or only those whose name contains the part
   settings save - saves the settings changed in this run to the settings file
-spawn <section> - creates a monster or stalker of the section, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
-stagger <creature> - makes an online creature stagger as if hits wore it down, if its section defines how. The player never staggers
+spawn <entity> - creates a monster or stalker of the entity, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
+stagger <creature> - makes an online creature stagger as if hits wore it down, if its entity defines how. The player never staggers
 start [spawn] [seed] [difficulty] [game=<game>] [actor=<actor>] [loadout=<loadout>] [facts=<fact>[:<value>]...] - starts a new game, on the level of its spawn's actor. It stops any running game. A spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the spawn's own actor
 state_check - copies the world as a save does, writes each part and reads it back strictly. Shows the cost of the copy, the size and costs of each part, and whether it came back the same
 status - shows the state of the game: its tick and day, its camera and its objects
@@ -173,7 +173,7 @@ facts set <fact> [value] - sets a fact of the world, as X-Ray's give_info_portio
 facts test <condition> - shows whether a condition holds now, with the value each part of it reads: facts, functions such as item_count(actor, medkit) >= 2, and chance(0.3), joined by and, or, not and brackets
 
 > help find
-find <text> [count] - finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
+find <text> [count] - finds objects by id, or by part of their name, entity or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
 
 > help freeze
 freeze <seconds> - stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 30 s. The window does not answer meanwhile
@@ -190,15 +190,15 @@ switch: on, off
 inspect <object> - opens the inspector panel on an object of the running game, and names the object
 
 > help inventory
-inventory [owner] - lists the items of an owner, the player by default: the id, section, place and weight of each, and the carried weight against the limit
+inventory [owner] - lists the items of an owner, the player by default: the id, entity, place and weight of each, and the carried weight against the limit
   inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
-  inventory give <section> [owner] - creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full
+  inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
   inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
   inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply
   inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
-  inventory quick_slot <1-4> <section|none> [owner] - assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left
-  inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck
+  inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left
+  inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from the belt, then the ruck
   inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m
   inventory take_all <holder> [owner] - moves every item of an open inventory box or dead creature to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
   inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
@@ -211,7 +211,7 @@ inventory drop <item> [owner] - drops a held item: the player's on the ground ha
 inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
 
 > help inventory give
-inventory give <section> [owner] - creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full
+inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
 
 > help inventory loadout
 inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
@@ -223,10 +223,10 @@ inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a numbered
 inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
 
 > help inventory quick_slot
-inventory quick_slot <1-4> <section|none> [owner] - assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left
+inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left
 
 > help inventory quick_use
-inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck
+inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from the belt, then the ruck
 
 > help inventory take
 inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m
@@ -379,10 +379,10 @@ settings list [part] - lists the variables, or only those whose name contains th
 settings save - saves the settings changed in this run to the settings file
 
 > help spawn
-spawn <section> - creates a monster or stalker of the section, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
+spawn <entity> - creates a monster or stalker of the entity, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
 
 > help stagger
-stagger <creature> - makes an online creature stagger as if hits wore it down, if its section defines how. The player never staggers
+stagger <creature> - makes an online creature stagger as if hits wore it down, if its entity defines how. The player never staggers
 
 > help start
 start [spawn] [seed] [difficulty] [game=<game>] [actor=<actor>] [loadout=<loadout>] [facts=<fact>[:<value>]...] - starts a new game, on the level of its spawn's actor. It stops any running game. A spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the spawn's own actor

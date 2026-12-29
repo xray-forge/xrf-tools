@@ -1,8 +1,7 @@
-use xray_spawn::ClsId;
 use xrf_error::XrfResult;
 use xrf_game_contract::{MoveInput, MovementCapabilities, MovementHeading, MovementInputState, StaminaExertion};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_serialization::{StateHasher, StateSerialize};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
@@ -192,9 +191,8 @@ pub(crate) fn objects() -> ObjectRegistry {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let player: Option<ObjectId> = objects.create(
     ObjectRecord {
-      section: String::from("actor"),
+      entity: EntityName::new("actor"),
       name: String::from("actor"),
-      class: ClsId::SActor,
       position: Vec3::ZERO,
       direction: Vec3::ZERO,
       game_vertex: None,

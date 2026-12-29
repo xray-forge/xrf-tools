@@ -3,8 +3,10 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
-use xrf_game_config::{ConfigFile, SectionNames};
+use xrf_game_config::Severity;
+use xrf_game_contract::{ItemType, ItemTypes};
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_objects::EntityName;
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
 use crate::item::item_definition::ItemDefinition;
@@ -30,8 +32,23 @@ fn load(definitions: &str) -> DefinitionLoader {
   )
 }
 
-fn list_issues(loader: DefinitionLoader) -> Vec<String> {
-  loader.finish().iter().map(ToString::to_string).collect()
+/// Creates the types of `entities`, each a small thing.
+fn create_types(entities: &[&str]) -> ItemTypes {
+  ItemTypes::new(
+    entities
+      .iter()
+      .map(|entity| (EntityName::new(entity), ItemType::Miscellaneous)),
+  )
+}
+
+/// Returns the text of each failure. The entities' own kind is not among those read, which is warned of.
+fn list_failures(loader: DefinitionLoader) -> Vec<String> {
+  loader
+    .finish()
+    .iter()
+    .filter(|issue| issue.severity == Severity::Failure)
+    .map(ToString::to_string)
+    .collect()
 }
 
 #[test]
@@ -39,7 +56,7 @@ fn reads_how_a_creature_carries_with_the_defaults_of_what_is_left_out() {
   let mut loader: DefinitionLoader = load("[creature_inventory.boar]\nmax_weight = 50\nrefused_slots = 7, 8\n");
   let inventories: BTreeMap<String, Arc<CreatureInventoryDefinition>> = loader.read_shared();
 
-  assert_eq!(list_issues(loader), Vec::<String>::new());
+  assert_eq!(list_failures(loader), Vec::<String>::new());
   assert_eq!(
     *inventories["boar"],
     CreatureInventoryDefinition {
@@ -55,32 +72,28 @@ fn reads_how_a_creature_carries_with_the_defaults_of_what_is_left_out() {
 
 #[test]
 fn resolves_a_loadout_by_its_name_or_from_a_list_of_its_own() {
-  let system: ConfigFile = ConfigFile::parse("system.ltx", "[mutant.leg]\nclass = II_ATTCH\n").expect("parsed");
   let mut loader: DefinitionLoader = load(
-    "[item.mutant_leg]\ntype = miscellaneous\nweight = 1\ncost = 1\n\
+    "[entity.mutant_leg]\n\
      [loadout.boar]\nitems.leg = { item = mutant_leg, count = 2, chance = 0.3 }\n",
   );
-  let loadouts: Loadouts = Loadouts::new(
-    Loadouts::read_all(&mut loader, &SectionNames::of_system(Some(&system))),
-    [],
-  );
-  let of_item = |section: &str, count: u32, probability: f32| {
+  let loadouts: Loadouts = Loadouts::new(Loadouts::read_all(&mut loader, &create_types(&["mutant_leg"])), []);
+  let of_item = |entity: &str, count: u32, probability: f32| {
     Some(Arc::new(SupplyList::of_items(vec![SupplyItem {
-      section: String::from(section),
+      entity: EntityName::new(entity),
       count,
       probability,
     }])))
   };
 
-  assert_eq!(list_issues(loader), Vec::<String>::new());
+  assert_eq!(list_failures(loader), Vec::<String>::new());
   assert_eq!(
     loadouts.resolve(&LoadoutChoice::Named(String::from("boar"))),
-    of_item("mutant.leg", 2, 0.3)
+    of_item("mutant_leg", 2, 0.3)
   );
   assert_eq!(loadouts.resolve(&LoadoutChoice::Named(String::from("bear"))), None);
   assert_eq!(
     loadouts.resolve(&LoadoutChoice::Items(vec![LoadoutItem {
-      section: String::from("bread"),
+      entity: EntityName::new("bread"),
       count: 3,
     }])),
     of_item("bread", 3, 1.0)
@@ -88,13 +101,21 @@ fn resolves_a_loadout_by_its_name_or_from_a_list_of_its_own() {
 }
 
 #[test]
-fn fails_a_loadout_with_an_item_nothing_declares() {
-  let mut loader: DefinitionLoader = load("[loadout.boar]\nitems.leg.item = mutant_leg\n");
+fn fails_a_loadout_with_an_undeclared_entity_and_with_one_that_is_no_item() {
+  let read = |text: &str| -> Vec<String> {
+    let mut loader: DefinitionLoader = load(text);
 
-  Loadouts::read_all(&mut loader, &SectionNames::default());
+    Loadouts::read_all(&mut loader, &create_types(&[]));
 
-  let issues: Vec<String> = list_issues(loader);
+    list_failures(loader)
+  };
 
-  assert_eq!(issues.len(), 1, "{issues:?}");
-  assert!(issues[0].contains("mutant_leg"), "{issues:?}");
+  assert_eq!(
+    read("[loadout.boar]\nitems.leg.item = mutant_leg\n"),
+    ["inventories.ltx:2: failure: [loadout.boar] items.leg.item: nothing declares [entity.mutant_leg]"]
+  );
+  assert_eq!(
+    read("[loadout.boar]\nitems.leg.item = physic_door\n[entity.physic_door]\n"),
+    ["inventories.ltx:2: failure: [loadout.boar] items.leg.item: names 'physic_door', an entity that is no item"]
+  );
 }

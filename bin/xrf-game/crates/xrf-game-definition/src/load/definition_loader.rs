@@ -10,6 +10,7 @@ use crate::issue::definition_issues::DefinitionIssues;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_names::DefinitionNames;
 use crate::read::definition_reader::DefinitionReader;
+use crate::read::definition_reference::DefinitionReference;
 use crate::read::definition_reference_use::DefinitionReferenceUse;
 use crate::read::definition_type::DefinitionType;
 use crate::schema::definition_kind::DefinitionKind;
@@ -208,6 +209,15 @@ impl DefinitionLoader {
         .issues
         .push(DefinitionIssue::of_definition(&entry.location, &key, message).into_warning());
     }
+  }
+
+  /// Returns whether the definition that `reference` names is declared. One that is not is reported already, so a check
+  /// of what a reference names passes it over.
+  pub fn is_declared<K: DefinitionKind>(&self, reference: &DefinitionReference<K>) -> bool {
+    self.tree.is_declared(&DefinitionKey {
+      kind: String::from(K::NAME),
+      name: String::from(reference.get_name()),
+    })
   }
 
   /// Returns whether a failure was found so far, a reference to nothing among them. A check of what is unused is then

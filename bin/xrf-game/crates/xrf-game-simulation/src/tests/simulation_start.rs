@@ -1,13 +1,12 @@
 use std::sync::LazyLock;
 
-use xray_spawn::ClsId;
 use xrf_character::Characters;
 use xrf_collections::HashSet;
 use xrf_engine_target::XrayEngine;
 use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_game_graph::{GamePatrols, GraphVertexId, LevelId, WorldGraph};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
 use crate::character::character_hooks::CharacterHooks;
@@ -20,12 +19,12 @@ use crate::start::simulation_start::SimulationStart;
 use crate::start::simulation_start_report::SimulationStartReport;
 use crate::tests::config_source::TextSource;
 
-/// Sections of the smart terrains.
-static SMART_TERRAINS: LazyLock<HashSet<String>> =
-  LazyLock::new(|| HashSet::from_iter([String::from("smart_terrain")]));
+/// Entities of the smart terrains.
+static SMART_TERRAINS: LazyLock<HashSet<EntityName>> =
+  LazyLock::new(|| HashSet::from_iter([EntityName::new("smart_terrain")]));
 
 static CREATURE_TYPES: LazyLock<CreatureTypes> = LazyLock::new(|| {
-  CreatureTypes::new(["sim_a", "sim_b", "boss"].map(|section| (String::from(section), CreatureType::Stalker)))
+  CreatureTypes::new(["sim_a", "sim_b", "boss"].map(|entity| (EntityName::new(entity), CreatureType::Stalker)))
 });
 
 const SYSTEM: &str = concat!(
@@ -38,9 +37,8 @@ const SYSTEM: &str = concat!(
 
 fn smart(name: &str, x: f32) -> ObjectRecord {
   ObjectRecord {
-    section: String::from("smart_terrain"),
+    entity: EntityName::new("smart_terrain"),
     name: String::from(name),
-    class: ClsId::SmrtTrrn,
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(3)),
@@ -126,7 +124,7 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
   let squad: &ObjectRecord = objects.get_records().get(ObjectId::of_index(2)).expect("the squad");
 
   assert_eq!(squad.name, "stalker_novice0002");
-  assert_eq!(squad.class, ClsId::OnOffS);
+  assert_eq!(squad.entity.as_str(), "stalker_novice");
   assert_eq!(squad.position, Vec3::new(50.0, 0.0, 0.0));
   assert_eq!(squad.game_vertex, Some(GraphVertexId::of_index(3)));
   assert_eq!(
@@ -142,7 +140,7 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
   for (index, member) in members.into_iter().enumerate() {
     let record: &ObjectRecord = objects.get_records().get(member).expect("the member");
 
-    assert!(record.section == "sim_a" || record.section == "sim_b");
+    assert!(record.entity == EntityName::new("sim_a") || record.entity == EntityName::new("sim_b"));
     // Members stand around the squad's point, on its game vertex and level node.
     assert_eq!(record.position, squad.position + ring.get_offset(index));
     assert_eq!(record.game_vertex, squad.game_vertex);
@@ -188,17 +186,17 @@ fn reads_the_start_from_xrf_engines_place_where_misc_holds_none() {
 #[test]
 fn draws_the_same_members_for_the_same_seed_and_others_for_another() {
   let config: SimulationConfig = config("[start_position_shore]\nstalker_novice = zat_base, zat_sim_1\n");
-  let sections = |objects: &ObjectRegistry| -> Vec<String> {
+  let entities = |objects: &ObjectRegistry| -> Vec<EntityName> {
     objects
       .get_records()
       .iter()
-      .map(|(_, record)| record.section.clone())
+      .map(|(_, record)| record.entity.clone())
       .collect()
   };
-  let first: Vec<String> = sections(&start(&config, 11).objects);
+  let first: Vec<EntityName> = entities(&start(&config, 11).objects);
 
-  assert_eq!(first, sections(&start(&config, 11).objects));
-  assert!((0..20).any(|seed| sections(&start(&config, seed).objects) != first));
+  assert_eq!(first, entities(&start(&config, 11).objects));
+  assert!((0..20).any(|seed| entities(&start(&config, seed).objects) != first));
 }
 
 #[test]
@@ -208,7 +206,7 @@ fn creates_fixed_members_once_and_puts_a_squad_spawning_at_a_missing_patrol_at_i
   let members: Vec<String> = objects
     .get_group_members(ObjectId::of_index(2))
     .iter()
-    .filter_map(|id| objects.get_records().get(*id).map(|record| record.section.clone()))
+    .filter_map(|id| objects.get_records().get(*id).map(|record| record.entity.to_string()))
     .collect();
 
   assert_eq!(members, vec!["boss", "sim_a"]);
@@ -233,7 +231,12 @@ fn dresses_a_created_member_in_its_sections_visual() {
   let worn: Vec<(String, String)> = objects
     .get_visuals()
     .iter()
-    .filter_map(|(id, visual)| Some((objects.get_records().get(id)?.section.clone(), visual.name.to_string())))
+    .filter_map(|(id, visual)| {
+      Some((
+        objects.get_records().get(id)?.entity.to_string(),
+        visual.name.to_string(),
+      ))
+    })
     .collect();
 
   assert_eq!(

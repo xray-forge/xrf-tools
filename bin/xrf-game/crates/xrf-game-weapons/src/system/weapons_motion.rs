@@ -35,7 +35,7 @@ impl Weapons<'_> {
     };
 
     if !hud.motions.has(alias) {
-      log::debug!("Weapon '{}' has no hud motion {alias}", hand.section);
+      log::debug!("Weapon '{}' has no hud motion {alias}", hand.entity);
 
       return;
     }
@@ -206,7 +206,7 @@ impl Weapons<'_> {
     context.events.push(WeaponEvent {
       weapon: hand.item,
       owner: context.holder,
-      section: hand.section.clone(),
+      entity: hand.entity.clone(),
       kind,
     });
   }
@@ -246,7 +246,7 @@ impl Weapons<'_> {
 
   /// Returns the millisecond at which a reload motion fills the magazine.
   ///
-  /// It is the first mark that opens after the start of the motion, named by the section's `motion_mark_reload` where
+  /// It is the first mark that opens after the start of the motion, named by the weapon's `motion_mark_reload` where
   /// it gives one. The mark of a model that shows its rounds never counts.
   fn find_reload_mark(motion: &HudMotion, config: &WeaponConfig) -> Option<u32> {
     motion

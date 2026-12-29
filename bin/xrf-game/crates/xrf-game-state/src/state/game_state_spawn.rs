@@ -1,7 +1,6 @@
-use xray_spawn::ClsId;
-use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
+use xrf_game_config::{ConfigIssues, ConfigReader};
 use xrf_game_contract::CreatureType;
-use xrf_game_objects::{ObjectId, ObjectPlace};
+use xrf_game_objects::{EntityName, ObjectId, ObjectPlace};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
 
@@ -21,30 +20,28 @@ impl GameState {
   ///
   /// # Errors
   ///
-  /// Returns an error, creating nothing, without configs, a player or a free id, and for a section without a visual or
-  /// a known class, or defined as neither a monster nor a stalker.
+  /// Returns an error, creating nothing, without configs, a player or a free id, and for an entity that is neither a
+  /// monster nor a stalker, or whose config section is missing or names no visual.
   pub(crate) fn spawn(&mut self, command: &GameSpawnCommand) -> Result<ObjectId, GameSpawnError> {
-    let section: &str = &command.section;
-    let (class, creature): (ClsId, SimulationCreature) = self.read_spawned(section)?;
+    let entity: &EntityName = &command.entity;
 
     if !matches!(
-      self.static_data.creature_types.get(section),
+      self.static_data.creature_types.get(entity),
       Some(CreatureType::Monster | CreatureType::Stalker)
     ) {
-      return Err(GameSpawnError::NotCreature {
-        section: String::from(section),
-      });
+      return Err(GameSpawnError::NotCreature { entity: entity.clone() });
     }
 
+    let creature: SimulationCreature = self.read_spawned(entity)?;
     let place: ObjectPlace = self.find_spawn_place()?;
     let id: ObjectId = self
       .world
       .objects
-      .create_in_play(section, &class, place)
+      .create_in_play(entity, place)
       .ok_or(GameSpawnError::NoFreeId)?;
 
     for issue in self.make_creature(id, &creature) {
-      log::warn!("Spawned [{section}] {id}: {issue}");
+      log::warn!("Spawned '{entity}' {id}: {issue}");
     }
 
     self.world.objects.bring_online(id, self.progress.time.get_tick());
@@ -52,32 +49,24 @@ impl GameState {
     Ok(id)
   }
 
-  /// Returns the class of `section` in `system.ltx` and its creature config, which must name a visual.
-  fn read_spawned(&self, section: &str) -> Result<(ClsId, SimulationCreature), GameSpawnError> {
-    let system: &ConfigFile = self
+  /// Returns the config of a creature of `entity`, from its section of `system.ltx`, which must name a visual.
+  fn read_spawned(&self, entity: &EntityName) -> Result<SimulationCreature, GameSpawnError> {
+    let mut issues: ConfigIssues = ConfigIssues::default();
+    let mut reader: ConfigReader<'_, '_> = self
       .static_data
       .configs
       .as_ref()
       .ok_or(GameSpawnError::NoConfigs)?
-      .get_system();
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let no_class = || GameSpawnError::NoClass {
-      section: String::from(section),
-    };
-    let mut reader: ConfigReader<'_, '_> = system.require_section(section, &mut issues).ok_or_else(no_class)?;
-    let class: ClsId = reader
-      .read::<String>("class")
-      .and_then(|class| ClsId::from_class_name(&class))
-      .ok_or_else(no_class)?;
+      .get_system()
+      .require_section(self.static_data.entities.get_section(entity), &mut issues)
+      .ok_or_else(|| GameSpawnError::NoSection { entity: entity.clone() })?;
     let creature: SimulationCreature = SimulationCreature::read(&mut reader);
 
     if creature.visual.is_none() {
-      return Err(GameSpawnError::NoVisual {
-        section: String::from(section),
-      });
+      return Err(GameSpawnError::NoVisual { entity: entity.clone() });
     }
 
-    Ok((class, creature))
+    Ok(creature)
   }
 
   /// Returns the place of a spawned creature: [`Self::SPAWN_AHEAD`] along the player's horizontal view, facing as a

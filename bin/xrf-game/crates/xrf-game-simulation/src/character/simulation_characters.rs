@@ -16,7 +16,7 @@ use crate::character::character_pick::CharacterPick;
 pub struct SimulationCharacters<'a> {
   pub characters: &'a Characters,
   pub hooks: &'a CharacterHooks,
-  /// Type of each creature section, which decides who has a character.
+  /// Type of each creature by entity, which decides who has a character.
   pub creature_types: &'a CreatureTypes,
   pub engine: XrayEngine,
   pub seed: u64,

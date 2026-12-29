@@ -12,6 +12,7 @@ use xrf_vfs::XraySearch;
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
 use crate::entity::entity_import::EntityImport;
+use crate::entity::imported_references::ImportedReferences;
 use crate::fact::info_portion_import::InfoPortionImport;
 use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_file::DefinitionImportFile;
@@ -51,16 +52,17 @@ impl XrayDefinitionImport {
   pub(crate) fn read(config: &ConfigFile, partners: &DialogPartners) -> XrfResult<Self> {
     let reader: ConfigReader<'_> = ConfigReader::new(config.get_ltx());
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
+    let mut references: ImportedReferences = ImportedReferences::default();
     let items: ObjectSections<'_> = ObjectSections::read(&reader, AlifeClass::is_inventory_item, &mut notes);
-    let mut texts: Vec<DefinitionText> = ItemImport::read_all(&items, &mut notes);
-    let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut notes);
-    let ammo: DefinitionText = AmmoImport::read_all(&items);
-    let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mut notes);
+    let mut texts: Vec<DefinitionText> = ItemImport::read_all(&items, &mut references, &mut notes);
+    let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut references, &mut notes);
+    let ammo: DefinitionText = AmmoImport::read_all(&items, &mut references);
+    let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mut references, &mut notes);
     let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_names, &mut notes);
 
     texts.extend([armor, ammo, firearms, huds]);
-    texts.extend(CreatureImport::read_all(&reader, &mut notes));
-    texts.extend(EntityImport::read_all(&reader));
+    texts.extend(CreatureImport::read_all(&reader, &mut references, &mut notes));
+    texts.extend(EntityImport::read_all(&reader, &references, &mut notes));
     notes.extend(reader.take_malformed());
     notes.extend(reader.list_unread());
     texts.push(InfoPortionImport::read_all(partners, &mut notes));

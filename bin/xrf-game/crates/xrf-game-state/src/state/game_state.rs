@@ -328,7 +328,7 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
       },
-      GameWorldCommand::Give { owner, section } => match self.give(owner, &section) {
+      GameWorldCommand::Give { owner, entity } => match self.give(owner, &entity) {
         Ok(()) => LoopOutcome::Taken,
         Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
       },
@@ -578,7 +578,7 @@ impl LoopState for GameState {
       // Read from the tree, not keyed by objects; its entities complete the objects created, and the inventory below
       // places items by its configs.
       static_data,
-      // Read from the tree by visual, section or placement key, not keyed by objects. Its custom data names the objects
+      // Read from the tree by visual, entity or placement key, not keyed by objects. Its custom data names the objects
       // created.
       caches,
       // Movement removes the bodies' actors from the physics world below, and obstacles follow the registry at the next

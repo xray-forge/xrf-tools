@@ -59,12 +59,12 @@ impl GameState {
     }
   }
 
-  /// Returns whether the section of `record` is a takeable item.
+  /// Returns whether the entity of `record` is a takeable item.
   fn is_takeable(&self, record: &ObjectRecord) -> bool {
     self
       .static_data
       .items
-      .get(&record.section)
+      .get(&record.entity)
       .is_some_and(|item| item.can_take)
   }
 

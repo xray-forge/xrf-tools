@@ -1,9 +1,11 @@
 //! Item definitions, their defaults and the issues reported at their lines.
 
-use xray_spawn::ClsId;
-use xrf_game_config::{ConfigFile, ConfigIssue, SectionNames};
-use xrf_game_contract::ItemType;
-use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
+use xrf_game_contract::{EntityReferences, ItemType};
+use xrf_game_definition::{
+  DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource, DefinitionValue,
+};
+use xrf_game_objects::EntityName;
 
 use crate::item::item_category::ItemCategory;
 use crate::item::item_definition::ItemDefinition;
@@ -14,8 +16,16 @@ use crate::item::item_picture_place::ItemPicturePlace;
 use crate::item::item_usage::ItemUsage;
 use crate::item::item_uses::ItemUses;
 
-fn read(system: &ConfigFile, definitions: &str) -> (ItemDefinitions, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(
+/// Reads the items of `definitions`, each that of an entity of its name, and returns them with the text of each issue.
+fn read(definitions: &str) -> (ItemDefinitions, Vec<String>) {
+  let mut loader: DefinitionLoader = load(definitions);
+  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, &refer_to_all(definitions));
+
+  (items, list_issues(loader))
+}
+
+fn load(definitions: &str) -> DefinitionLoader {
+  DefinitionLoader::new(
     DefinitionKinds::default().with::<ItemDefinition>(),
     &[DefinitionLayer {
       files: vec![DefinitionSource {
@@ -23,20 +33,16 @@ fn read(system: &ConfigFile, definitions: &str) -> (ItemDefinitions, Vec<String>
         bytes: definitions.as_bytes().to_vec(),
       }],
     }],
-  );
-  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, &SectionNames::of_system(Some(system)));
-
-  (items, loader.finish().iter().map(ToString::to_string).collect())
+  )
 }
 
-fn parse(system: &str) -> ConfigFile {
-  ConfigFile::parse("system.ltx", system).expect("parsed")
+fn list_issues(loader: DefinitionLoader) -> Vec<String> {
+  loader.finish().iter().map(ToString::to_string).collect()
 }
 
 #[test]
 fn reads_everything_of_an_item_from_its_definition() {
   let (items, issues) = read(
-    &parse("[stalker_outfit]\nclass = E_STLK\ninv_weight = 80\n"),
     "\
 [item.stalker_outfit]
 type = outfit
@@ -69,7 +75,7 @@ uses = 3
 
   assert!(issues.is_empty(), "{issues:?}");
   assert_eq!(
-    items.get("stalker_outfit"),
+    items.get(&EntityName::new("stalker_outfit")),
     Some(&ItemDefinition {
       category: ItemCategory::OutfitsMedium,
       name: Some(String::from("st_outfit")),
@@ -99,7 +105,7 @@ uses = 3
     })
   );
   assert_eq!(
-    items.get("bread"),
+    items.get(&EntityName::new("bread")),
     Some(&ItemDefinition {
       weight: 0.3,
       cost: 10,
@@ -110,51 +116,50 @@ uses = 3
         effects: Vec::new(),
       }),
       ..ItemDefinition::new(ItemType::Consumable)
-    }),
-    "an item needs no config section"
+    })
   );
 }
 
 #[test]
-fn puts_a_definition_under_the_dotted_section_its_name_stands_for() {
-  let ammo: &str = "type = ammo\nweight = 0.3\ncost = 100\nbox_size = 30\n";
-  let (items, issues) = read(
-    &parse("[ammo_5.45x39_ap]\n[wpn_ak74]\nammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap\n[ammo_9.18]\n[ammo_9_18]\n"),
-    &format!(
-      "[item.ammo_5_45x39_ap]\n{ammo}[item.ammo_9_18]\n{ammo}[item.wpn_ak74]\ntype = firearm\nweight = 3\ncost = 1\n"
-    ),
+fn gives_an_item_to_every_entity_that_names_it() {
+  let mut loader: DefinitionLoader = load("[item.bread]\ntype = consumable\nweight = 0.3\ncost = 10\n");
+  let refer = |entity: &str, item: &str| {
+    (
+      EntityName::new(entity),
+      DefinitionReference::parse(item).expect("the name of an item"),
+    )
+  };
+  let items: ItemDefinitions = ItemDefinitions::read(
+    &mut loader,
+    &EntityReferences::new([
+      refer("bread", "bread"),
+      refer("bread.stale", "bread"),
+      refer("tea", "tea"),
+    ]),
   );
-  let mut sections: Vec<&str> = items.iter().map(|(section, _)| section).collect();
 
-  sections.sort_unstable();
-
-  assert!(issues.is_empty(), "{issues:?}");
-  assert_eq!(sections, ["ammo_5.45x39_ap", "ammo_9.18", "ammo_9_18", "wpn_ak74"]);
-  assert_eq!(items.get_class("ammo_5.45x39_ap"), Some(ClsId::AmmoS));
-}
-
-#[test]
-fn makes_an_item_of_its_config_sections_class_or_of_the_usual_one_of_its_type() {
-  let system: ConfigFile = parse("[wpn_usp]\nclass = WP_LR300\n[lamp]\nclass = O_PHYS_S\n");
-  let define = |name: &str| format!("[item.{name}]\ntype = firearm\nweight = 1\ncost = 1\n");
-  let items: ItemDefinitions = read(&system, &["wpn_usp", "wpn_new", "lamp"].map(define).concat())
-    .0
-    .with_classes(&system);
-
-  assert_eq!(items.get_class("wpn_usp"), Some(ClsId::WpLR300));
-  assert_eq!(items.get_class("wpn_new"), Some(ClsId::WpAk74));
+  assert_eq!(items.len(), 2, "an item nothing declares is left out");
   assert_eq!(
-    items.get_class("lamp"),
-    Some(ClsId::WpAk74),
-    "a prop's class makes no item"
+    items.get(&EntityName::new("bread_stale")),
+    items.get(&EntityName::new("bread"))
   );
-  assert_eq!(items.get_class("absent"), None);
+}
+
+#[test]
+fn warns_of_an_item_that_no_entity_names() {
+  let mut loader: DefinitionLoader = load("[item.bread]\ntype = consumable\nweight = 0.3\ncost = 10\n");
+  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, &EntityReferences::new([]));
+
+  assert!(items.is_empty());
+  assert_eq!(
+    list_issues(loader),
+    ["items.ltx:1: warning: [item.bread]: is named by no entity, so nothing in the game is made with it"]
+  );
 }
 
 #[test]
 fn tells_what_is_wrong_or_odd_in_an_item_at_its_line() {
   let (_, issues) = read(
-    &parse(""),
     "\
 [item.ammo]
 type = ammo
@@ -182,25 +187,5 @@ cost = 1
       "items.ltx:13: failure: [item.tea] type: 'food' is none of firearm, launcher, knife, binoculars, grenade, ammo, \
        weapon_addon, outfit, helmet, artefact, detector, bolt, consumable, miscellaneous",
     ]
-  );
-}
-
-#[test]
-fn warns_of_item_sections_nothing_defines() {
-  let system: ConfigFile = parse(
-    "[medkit]\nclass = II_FOOD\n[bread]\nclass = S_FOOD\n[stalker]\nclass = AI_STL_S\n[lamp]\nclass = O_PHYS_S\n",
-  );
-  let bread: &str = "[item.bread]\ntype = consumable\nweight = 0.3\ncost = 10\n";
-  let medkit: &str = "[item.medkit]\ntype = consumable\nweight = 0.1\ncost = 10\n";
-  let warning: ConfigIssue = read(&system, bread).0.check_sections(&system).expect("a warning");
-
-  assert_eq!(warning.section.as_deref(), Some("medkit"));
-  assert_eq!(
-    warning.message,
-    "has no item definition, as 1 of the 2 item sections have none, so a game makes nothing of them"
-  );
-  assert_eq!(
-    read(&system, &format!("{bread}{medkit}")).0.check_sections(&system),
-    None
   );
 }

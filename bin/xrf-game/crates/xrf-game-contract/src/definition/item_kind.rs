@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// Kind of item definitions, each named after the section of its item.
+/// Kind of item definitions.
 #[derive(Clone, Copy, Debug)]
 pub struct ItemKind;
 

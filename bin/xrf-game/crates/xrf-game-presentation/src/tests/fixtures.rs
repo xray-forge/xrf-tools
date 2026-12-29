@@ -2,10 +2,9 @@
 
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
-use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_server::fixtures::fixture_game_server::create_server;
 use xrf_game_server::{GameLoadId, GameServer, GameServerNotice};
 use xrf_game_state::fixtures::fixture_states::{player_id, record, state, static_data_mut};
@@ -63,7 +62,7 @@ pub(crate) fn begin_load(server: &mut GameServer<GamePresentationLoad>) -> GameL
     .expect("a start is told as a load")
 }
 
-/// Section of a rifle for slot 3.
+/// Entity of a rifle for slot 3.
 pub(crate) const RIFLE: &str = "wpn_test";
 
 /// Creates a test game that knows `RIFLE`, with its player alive and online and living stalker 0 at the player's place.
@@ -74,7 +73,7 @@ pub(crate) fn armed_game() -> GameState {
     ..ItemDefinition::new(ItemType::Firearm)
   };
 
-  static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new([(String::from(RIFLE), rifle)]));
+  static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new([(EntityName::new(RIFLE), rifle)]));
 
   let objects: &mut ObjectRegistry = &mut game.world.objects;
 
@@ -85,15 +84,15 @@ pub(crate) fn armed_game() -> GameState {
   game
 }
 
-/// Creates an online object of `section` and `class`, `ahead` metres along `+z` of the player on the same level.
-pub(crate) fn create(game: &mut GameState, section: &str, class: ClsId, ahead: f32) -> ObjectId {
+/// Creates an online object of `entity`, `ahead` metres along `+z` of the player on the same level.
+pub(crate) fn create(game: &mut GameState, entity: &str, ahead: f32) -> ObjectId {
   let objects: &mut ObjectRegistry = &mut game.world.objects;
   let standing: ObjectPlace = objects.get_place(player_id()).expect("the player stands somewhere");
   let id: ObjectId = objects
     .create(
       ObjectRecord {
-        section: String::from(section),
-        ..record(String::from("holder"), class, standing.position + Vec3::Z * ahead)
+        entity: EntityName::new(entity),
+        ..record(String::from("holder"), entity, standing.position + Vec3::Z * ahead)
       },
       standing.level,
     )
@@ -106,7 +105,7 @@ pub(crate) fn create(game: &mut GameState, section: &str, class: ClsId, ahead: f
 
 /// Creates a rifle held by `holder`.
 pub(crate) fn rifle_in(game: &mut GameState, holder: ObjectId) -> ObjectId {
-  let rifle: ObjectId = create(game, RIFLE, ClsId::WpAk74, 0.0);
+  let rifle: ObjectId = create(game, RIFLE, 0.0);
 
   game.world.objects.transfer(rifle, Some(holder), 0);
 
@@ -115,7 +114,7 @@ pub(crate) fn rifle_in(game: &mut GameState, holder: ObjectId) -> ObjectId {
 
 /// Creates an inventory box with `row`, `ahead` metres along `+z`.
 pub(crate) fn inventory_box(game: &mut GameState, row: ObjectBox, ahead: f32) -> ObjectId {
-  let id: ObjectId = create(game, "inventory_box", ClsId::SInvBox, ahead);
+  let id: ObjectId = create(game, "inventory_box", ahead);
 
   game.world.objects.set_box(id, row);
 

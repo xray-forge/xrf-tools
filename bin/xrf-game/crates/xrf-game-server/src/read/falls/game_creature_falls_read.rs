@@ -4,7 +4,7 @@ use xrf_game_collision::CreatureShape;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{LoopStepper, LoopTime};
 use xrf_game_movement::{Knockdown, KnockdownStage, Knockdowns, Mover};
-use xrf_game_objects::{ObjectId, ObjectRecord};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord};
 use xrf_game_state::{GameState, GameStores};
 use xrf_math::glam::Vec3;
 use xrf_physics::RigidBodyState;
@@ -65,9 +65,8 @@ impl GameCreatureFallsRead {
   /// Finds the power of the hits that wore creature `id` down at `time`; `None` when hits never stagger it or none
   /// struck.
   fn find_worn(state: &GameState, id: ObjectId, time: &LoopTime) -> Option<f32> {
-    let section: &str = &state.world.objects.get_records().get(id)?.section;
-
-    let recovery: f32 = state.static_data.staggers.get(section)?.recovery;
+    let entity: &EntityName = state.world.objects.get_entity(id)?;
+    let recovery: f32 = state.static_data.staggers.get(entity)?.recovery;
 
     Some(state.world.stores.staggers.get(id)?.find_worn(time, recovery))
   }
@@ -84,7 +83,7 @@ impl GameCreatureFallsRead {
     let stores: &GameStores = &state.world.stores;
     let down: Option<&Knockdown> = stores.knockdowns.get(id);
     let stagger: Option<&Stagger> = stores.staggers.get(id);
-    let shape: Option<&CreatureShape> = state.static_data.creature_shapes.find(&record.section);
+    let shape: Option<&CreatureShape> = state.static_data.creature_shapes.find(&record.entity);
     let mut fall: GameCreatureFall = GameCreatureFall {
       id,
       name: record.name.clone(),
@@ -103,7 +102,7 @@ impl GameCreatureFallsRead {
       stagger_threshold: state
         .static_data
         .staggers
-        .get(&record.section)
+        .get(&record.entity)
         .map(|definition| definition.threshold),
       knockdown_speed_m_per_s: shape.map(|shape| shape.knockdown_speed),
       position_m: record.position.to_array(),

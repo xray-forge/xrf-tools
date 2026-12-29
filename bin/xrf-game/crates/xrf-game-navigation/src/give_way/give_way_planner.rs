@@ -373,7 +373,7 @@ impl GiveWaySearch<'_> {
       .objects
       .get_records()
       .get(id)
-      .and_then(|record| self.context.config.locomotion.get(&record.section))
+      .and_then(|record| self.context.config.locomotion.get(&record.entity))
       .map_or(0.0, |settings| {
         speed.max(settings.max_walk_speed).min(settings.max_run_speed)
       })

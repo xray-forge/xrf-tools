@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{Difficulty, ItemType};
 use xrf_game_death::{DeathLootConfig, DeathLootPlan};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectTrader};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectTrader};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
@@ -63,7 +62,7 @@ struct Body {
 /// Sorted sections of its items, and the rounds of its ammo.
 #[derive(Debug, PartialEq)]
 struct BodyHeld {
-  sections: Vec<String>,
+  entities: Vec<String>,
   rounds: u32,
 }
 
@@ -80,10 +79,10 @@ impl Body {
     let configs: &mut GameStaticData = static_data_mut(&mut game);
 
     configs.items = Arc::new(ItemDefinitions::new([
-      (String::from(RIFLE), ItemDefinition::new(ItemType::Firearm)),
-      (String::from(PDA), ItemDefinition::new(ItemType::Miscellaneous)),
-      (String::from(MEDKIT), ItemDefinition::new(ItemType::Consumable)),
-      (String::from(AMMO), ammo),
+      (EntityName::new(RIFLE), ItemDefinition::new(ItemType::Firearm)),
+      (EntityName::new(PDA), ItemDefinition::new(ItemType::Miscellaneous)),
+      (EntityName::new(MEDKIT), ItemDefinition::new(ItemType::Consumable)),
+      (EntityName::new(AMMO), ammo),
     ]));
     configs.death_loot = DeathLootConfig::read(&file, &mut issues);
     configs.characters = fixture_states::characters(
@@ -96,10 +95,10 @@ impl Body {
 
     assert!(issues.is_empty(), "{:?}", issues.iter().collect::<Vec<_>>());
 
-    let body: ObjectId = Self::create(&mut game.world.objects, "stalker", ClsId::AiStlS, None);
-    let rifle: ObjectId = Self::create(&mut game.world.objects, RIFLE, ClsId::WpAk74, Some(body));
-    let pda: ObjectId = Self::create(&mut game.world.objects, PDA, ClsId::DPda, Some(body));
-    let medkit: ObjectId = Self::create(&mut game.world.objects, MEDKIT, ClsId::SFood, Some(body));
+    let body: ObjectId = Self::create(&mut game.world.objects, "stalker", None);
+    let rifle: ObjectId = Self::create(&mut game.world.objects, RIFLE, Some(body));
+    let pda: ObjectId = Self::create(&mut game.world.objects, PDA, Some(body));
+    let medkit: ObjectId = Self::create(&mut game.world.objects, MEDKIT, Some(body));
 
     game.world.objects.set_trader(
       body,
@@ -121,15 +120,9 @@ impl Body {
     }
   }
 
-  fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, holder: Option<ObjectId>) -> ObjectId {
+  fn create(objects: &mut ObjectRegistry, entity: &str, holder: Option<ObjectId>) -> ObjectId {
     let id: ObjectId = objects
-      .create(
-        ObjectRecord {
-          section: String::from(section),
-          ..record(String::from(section), class, Vec3::ZERO)
-        },
-        Some(*LEVEL),
-      )
+      .create(record(String::from(entity), entity, Vec3::ZERO), Some(*LEVEL))
       .expect("an id");
 
     if holder.is_some() {
@@ -141,11 +134,11 @@ impl Body {
 
   fn held(&self) -> BodyHeld {
     let objects: &ObjectRegistry = &self.game.world.objects;
-    let mut sections: Vec<String> = objects
+    let mut entities: Vec<String> = objects
       .get_children(self.body)
       .iter()
       .filter_map(|item| objects.get_records().get(*item))
-      .map(|record| record.section.clone())
+      .map(|record| record.entity.to_string())
       .collect();
     let rounds: u32 = objects
       .get_children(self.body)
@@ -154,9 +147,9 @@ impl Body {
       .map(|ammo| u32::from(ammo.rounds))
       .sum();
 
-    sections.sort();
+    entities.sort();
 
-    BodyHeld { sections, rounds }
+    BodyHeld { entities, rounds }
   }
 }
 
@@ -175,7 +168,7 @@ fn a_dead_stalker_keeps_its_medkit_wears_its_rifle_loses_its_pda_and_takes_its_c
   assert_eq!(
     scene.held(),
     BodyHeld {
-      sections: vec![
+      entities: vec![
         String::from(AMMO),
         String::from(AMMO),
         String::from(MEDKIT),
@@ -198,7 +191,7 @@ fn a_dead_stalker_takes_the_drops_counted_at_the_games_difficulty() {
   assert_eq!(
     scene.held(),
     BodyHeld {
-      sections: vec![
+      entities: vec![
         String::from(MEDKIT),
         String::from(MEDKIT),
         String::from(MEDKIT),
@@ -244,7 +237,7 @@ fn custom_data_its_entity_names_keeps_a_body_as_it_was_and_drops_nothing() {
     .map(|item| item.condition);
   let configs: TextConfigSource = TextConfigSource::new("", &[("misc\\keep.ltx", "[keep_items]\n[dont_spawn_loot]\n")]);
   let entities: GameEntities = GameEntities::new([(
-    String::from("stalker"),
+    EntityName::new("stalker"),
     EntityDefinition {
       custom_data: Some(String::from("misc\\keep.ltx")),
       ..EntityDefinition::default()

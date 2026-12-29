@@ -265,16 +265,9 @@ impl Knockback {
     }
   }
 
-  /// Returns the build of creature `id`, looked up by an empty section when it has no record.
+  /// Returns the build of creature `id`, a man's when it has no record.
   fn get_build(context: &KnockbackContext<'_>, id: ObjectId) -> BodyBuild {
-    let section: &str = context
-      .knockdown
-      .objects
-      .get_records()
-      .get(id)
-      .map_or("", |record| record.section.as_str());
-
-    (context.get_build)(section)
+    (context.get_build)(context.knockdown.objects.get_entity(id))
   }
 
   /// Returns the ragdoll part of creature `id` that `hit` struck, or `None` for a hit on no bone.

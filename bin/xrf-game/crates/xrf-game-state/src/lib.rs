@@ -33,7 +33,6 @@ pub use crate::spawn::config::game_config_check::GameConfigCheck;
 pub use crate::spawn::creature_definition::CreatureDefinition;
 pub use crate::spawn::creature_kind::CreatureKind;
 pub use crate::spawn::entity::entity_definition::EntityDefinition;
-pub use crate::spawn::entity::entity_kind::EntityKind;
 pub use crate::spawn::entity::game_entities::GameEntities;
 pub use crate::spawn::game_creatures::GameCreatures;
 pub use crate::spawn::game_definitions::GameDefinitions;

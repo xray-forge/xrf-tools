@@ -63,7 +63,7 @@ impl Perception {
       ) else {
         continue;
       };
-      let Some(perception) = definitions.get(&target.section) else {
+      let Some(perception) = definitions.get(&target.entity) else {
         continue;
       };
       let stimulus: Stimulus = Stimulus {

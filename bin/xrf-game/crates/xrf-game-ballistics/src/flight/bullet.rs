@@ -1,5 +1,5 @@
 use xrf_game_contract::Shot;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
@@ -14,8 +14,9 @@ pub struct Bullet {
   pub weapon: ObjectId,
   #[state(required)]
   pub owner: ObjectId,
-  /// The round's ammo section.
-  pub ammo: String,
+  /// Entity of the round's box.
+  #[state(required)]
+  pub ammo: EntityName,
   pub position: Vec3,
   /// Unit length.
   pub direction: Vec3,

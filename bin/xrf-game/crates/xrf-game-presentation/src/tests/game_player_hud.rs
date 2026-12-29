@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_loop::{LoopFrame, LoopSnapshots};
+use xrf_game_objects::EntityName;
 use xrf_game_state::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::fixtures::weapon_definition_fixtures::read_weapon_definitions;
@@ -257,7 +258,7 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   hud.append_lights(&frame, start, &mut lights);
   assert!(lights.is_empty(), "no flash before a shot");
 
-  hud.shoot("wpn_ak74", 7, start);
+  hud.shoot(&EntityName::new("wpn_ak74"), 7, start);
   hud.take_effects(&mut effects);
   hud.take_effects(&mut effects);
 
@@ -305,8 +306,8 @@ fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
   let frame: GameFrame = drawn(0, false);
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
 
-  hud.shoot("wpn_ak74", 7, Duration::ZERO);
-  hud.shoot("wpn_unknown", 9, Duration::ZERO);
+  hud.shoot(&EntityName::new("wpn_ak74"), 7, Duration::ZERO);
+  hud.shoot(&EntityName::new("wpn_unknown"), 9, Duration::ZERO);
   hud.take_grass_shots(&frame, &mut shots);
   hud.take_grass_shots(&frame, &mut shots);
 
@@ -329,7 +330,7 @@ fn forgets_the_shots_no_level_took() {
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
   let mut lights: Vec<WorldHostLight> = Vec::new();
 
-  hud.shoot("wpn_ak74", 7, Duration::ZERO);
+  hud.shoot(&EntityName::new("wpn_ak74"), 7, Duration::ZERO);
   hud.forget_shots();
   hud.take_effects(&mut effects);
   hud.take_grass_shots(&frame, &mut shots);

@@ -44,7 +44,7 @@ impl LoopModelRead<GameState> for GameConditionModelRead {
     let bleeding: f32 = objects
       .get_records()
       .get(player)
-      .and_then(|record| state.static_data.health.get(&record.section))
+      .and_then(|record| state.static_data.health.get(&record.entity))
       .zip(state.world.stores.health.wounds.get(player))
       .map_or(0.0, |(config, wounds)| {
         wounds.get_bleeding(config.health.condition.bleeding_factor)

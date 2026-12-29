@@ -28,7 +28,9 @@ pub const WALKER: Vec3 = Vec3::new(0.0, 0.0, 38.0);
 /// Panics when the shapes cannot be read.
 pub fn creature_shapes() -> Arc<CreatureShapes> {
   read_definitions(
-    "[creature.stalker]\ntype = stalker\nbody = stalker\n[creature.actor]\ntype = actor\nbody = stalker\n\
+    "[entity.stalker]\ncreature = stalker\n[entity.actor]\ncreature = actor\ninventory = actor\n\
+     [creature_inventory.actor]\nmax_weight = 50\n\
+     [creature.stalker]\ntype = stalker\nbody = stalker\n[creature.actor]\ntype = actor\nbody = stalker\n\
      [creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n",
   )
   .creatures

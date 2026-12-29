@@ -268,10 +268,10 @@ impl PatrolRoutes {
     } = context;
     let settings: &LocomotionSettings = config
       .locomotion
-      .get(&record.section)
+      .get(&record.entity)
       .ok_or_else(|| PatrolError::NoSpeed {
         object,
-        section: record.section.clone(),
+        entity: record.entity.clone(),
       })?;
     let (start, point): (u32, &GamePatrolPoint) = Self::find_nearest(game_patrol, record.position)
       .and_then(|start| Some((start, game_patrol.get_point(start)?)))

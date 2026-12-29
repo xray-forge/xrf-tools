@@ -44,7 +44,7 @@ impl GameSearchWindow {
   fn create_item(item: &GameItemModel, is_movable: bool) -> UiSearchItem {
     UiSearchItem {
       id: item.id.get_raw(),
-      name: item.section.clone(),
+      name: item.entity.to_string(),
       weight: format!("{:.2} kg", item.weight_kg),
       uses: item.describe_uses(),
       is_movable,

@@ -1,3 +1,4 @@
+pub(crate) mod entity_name;
 pub(crate) mod object_ammo;
 pub(crate) mod object_box;
 pub(crate) mod object_character;

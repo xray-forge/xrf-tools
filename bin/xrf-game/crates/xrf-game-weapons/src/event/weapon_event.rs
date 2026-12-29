@@ -1,4 +1,4 @@
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::event::weapon_event_kind::WeaponEventKind;
 
@@ -7,7 +7,7 @@ use crate::event::weapon_event_kind::WeaponEventKind;
 pub struct WeaponEvent {
   pub weapon: ObjectId,
   pub owner: ObjectId,
-  /// Section of the weapon, which names its sounds.
-  pub section: String,
+  /// Entity of the weapon, which names its sounds.
+  pub entity: EntityName,
   pub kind: WeaponEventKind,
 }

@@ -44,7 +44,12 @@ impl GameSaveSnapshot {
           .get(player)
           .map(|record| record.name.clone())
           .unwrap_or_default(),
-        section: String::from(state.world.objects.get_section(player)),
+        entity: state
+          .world
+          .objects
+          .get_entity(player)
+          .map(ToString::to_string)
+          .unwrap_or_default(),
         health: state
           .world
           .objects

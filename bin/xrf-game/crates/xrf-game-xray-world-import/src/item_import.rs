@@ -8,12 +8,16 @@ pub(crate) struct ItemImport;
 impl ItemImport {
   /// Returns the part of the item that `inherited` tells of; `None` for anything else, and for an item like a new one.
   ///
-  /// The size of a full box is not in the packets, so every ammo box has a part. So has every weapon: its condition is
-  /// packed in a byte, and a full one unpacks just under 1.
+  /// The size of a full box is not in the packets, so every ammo box has a part.
   pub(crate) fn read_part(inherited: &AlifeObjectInherited) -> Option<ItemPart> {
     let weapon: Option<&AlifeObjectItemWeapon> = inherited.get_weapon();
-    // The engine takes a weapon's condition from its update packet, not its spawn packet.
-    let condition: f32 = weapon.map_or(inherited.get_item()?.condition, |weapon| weapon.get_update_condition());
+    // The engine takes a weapon's condition from its update packet, not its spawn packet. It is packed in a byte there,
+    // and a full one unpacks just under 1.
+    let condition: f32 = match weapon {
+      Some(weapon) if weapon.update_condition == u8::MAX => ObjectItem::NEW_CONDITION,
+      Some(weapon) => weapon.get_update_condition(),
+      None => inherited.get_item()?.condition,
+    };
     let part: ItemPart = ItemPart {
       condition: (condition < ObjectItem::NEW_CONDITION).then_some(condition),
       box_rounds: match inherited {

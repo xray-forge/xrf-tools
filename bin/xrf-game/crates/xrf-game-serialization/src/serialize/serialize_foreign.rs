@@ -1,5 +1,4 @@
 use uuid::Uuid;
-use xray_spawn::ClsId;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Quat, Vec3};
 
@@ -26,19 +25,6 @@ impl StateSerialize for Quat {
 
   fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
     <[f32; 4]>::read(reader).map(Self::from_array)
-  }
-}
-
-impl StateSerialize for ClsId {
-  /// Writes the class name as configs spell it.
-  fn write<W: StateWriter>(&self, writer: &mut W) {
-    writer.write_str(self.get_class_name());
-  }
-
-  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
-    let name: String = reader.read_str()?;
-
-    Self::from_class_name(&name).ok_or_else(|| XrfError::serialization(format!("A save names class '{name}', unknown")))
   }
 }
 

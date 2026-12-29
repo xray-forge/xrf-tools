@@ -1,6 +1,6 @@
 use uuid::Uuid;
 use xrf_game_graph::{GamePatrols, WorldGraph};
-use xrf_game_objects::{ObjectRegistry, PlacementKey, Placements};
+use xrf_game_objects::{ObjectRegistry, Placement, PlacementKey, Placements};
 
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::placement_parts::PlacementParts;
@@ -51,5 +51,21 @@ impl GameSpawn {
     }
 
     objects
+  }
+
+  /// Returns a line telling of the placements whose entity `definitions` do not declare; `None` when all are.
+  pub(crate) fn describe_undeclared(&self, definitions: &GameDefinitions) -> Option<String> {
+    let mut undeclared = self
+      .placements
+      .iter()
+      .filter(|placement| definitions.entities.get(&placement.entity).is_none());
+    let first: &Placement = undeclared.next()?;
+
+    Some(format!(
+      "{} placements name an entity that nothing declares, so their objects do nothing; the first is '{}' of '{}'",
+      1 + undeclared.count(),
+      first.key,
+      first.entity
+    ))
   }
 }

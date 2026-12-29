@@ -76,9 +76,9 @@ impl GameInventoryCommands {
       InventoryCommand::Use { item } => format!("Object {owner} uses item {item}"),
       InventoryCommand::SetQuick {
         slot,
-        section: Some(section),
-      } => format!("Object {owner}'s quick slot {slot} names {section}"),
-      InventoryCommand::SetQuick { slot, section: None } => format!("Object {owner}'s quick slot {slot} is emptied"),
+        entity: Some(entity),
+      } => format!("Object {owner}'s quick slot {slot} names {entity}"),
+      InventoryCommand::SetQuick { slot, entity: None } => format!("Object {owner}'s quick slot {slot} is emptied"),
       InventoryCommand::UseQuick { slot } => format!("Object {owner} uses what quick slot {slot} names"),
       InventoryCommand::Activate { slot: 0 } => format!("Object {owner} puts everything away"),
       InventoryCommand::Activate { slot } => format!("Object {owner} takes slot {slot} in hand, or puts it away"),

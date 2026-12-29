@@ -3,7 +3,6 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_command::{CommandDeclaration, CommandNoArguments};
@@ -11,7 +10,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
-use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace};
+use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace};
 use xrf_game_state::fixtures::fixture_states::{
   CommandSources, NEXT_LEVEL, STALKERS, next_level, player_id, record, state, world_command,
 };
@@ -127,7 +126,7 @@ fn starts_a_game_with_everything_a_line_chooses_by_name_and_with_nothing_chosen(
       spawn: None,
       seed: Some(7),
       difficulty: None,
-      actor: Some(String::from("bandit")),
+      actor: Some(EntityName::new("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
       facts: BTreeMap::from([
         (String::from("hired"), String::from("true")),
@@ -392,7 +391,7 @@ fn takes_all_a_box_holds_for_the_player_unless_an_owner_is_named() {
     .world
     .objects
     .create(
-      record(String::from("box"), ClsId::SInvBox, standing.position),
+      record(String::from("box"), "inventory_box", standing.position),
       standing.level,
     )
     .expect("an id");

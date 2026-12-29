@@ -58,14 +58,16 @@ fn import(path: &str) -> String {
 }
 
 #[test]
-fn writes_an_item_or_a_creature_only_for_what_its_own_definition_does_not_say() {
+fn writes_an_item_and_a_creature_with_the_definition_each_refers_to() {
   assert_eq!(
     import("entities/items.ltx"),
-    "[entity.quest_pda]\ncustom_data = misc\\pda.ltx\nstory_id = quest_pda\n"
+    "[entity.bread]\nitem = bread\n\n\
+     [entity.quest_pda]\nitem = quest_pda\ncustom_data = misc\\pda.ltx\nstory_id = quest_pda\n"
   );
   assert_eq!(
     import("entities/creatures.ltx"),
-    "[entity.noah]\nalife.schedule = creature\nstory_id = zat_noah\n"
+    "[entity.noah]\ncreature = noah\ninventory = noah\nalife.schedule = creature\nstory_id = zat_noah\n\n\
+     [entity.crow]\ncreature = crow\n"
   );
 }
 
@@ -89,5 +91,29 @@ fn writes_every_place_even_one_with_nothing_to_say_and_leaves_out_what_makes_no_
     "[entity.space_restrictor]\nalife.switching = always_online\n\n\
      [entity.smart_terrain]\nis_smart_terrain = true\nalife.switching = always_online\nalife.schedule = smart_terrain\n\n\
      [entity.script_object]\n"
+  );
+}
+
+#[test]
+fn notes_a_section_that_takes_the_name_of_one_of_another_group() {
+  let config: ConfigFile = ConfigFile::parse(
+    "system.ltx",
+    "[noah.box]\nclass = AI_CROW\n[noah_box]\nclass = O_DSTR_S\n[tea.old]\nclass = S_FOOD\n[tea_old]\nclass = S_FOOD\n",
+  )
+  .expect("the config reads");
+  let notes: Vec<String> = XrayDefinitionImport::read(&config, &DialogPartners::default())
+    .expect("the import reads")
+    .notes
+    .iter()
+    .map(ToString::to_string)
+    .filter(|note| note.contains("same name"))
+    .collect();
+
+  assert_eq!(
+    notes,
+    [
+      "[tea_old]: takes the same name as [tea.old], so it is defined as that one",
+      "[noah_box]: takes the same name as [noah.box], so its objects are of that entity",
+    ]
   );
 }

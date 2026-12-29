@@ -1,65 +1,45 @@
 use serde::Serialize;
-use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::{BTreeMap, HashMap};
-use xrf_game_config::{ConfigFile, ConfigIssue, SectionDefinitionCheck, SectionNames};
-use xrf_game_contract::{ItemType, ItemTypes};
+use xrf_game_contract::{EntityReferences, ItemKind, ItemType, ItemTypes};
 use xrf_game_definition::{DefinitionChoice, DefinitionLoader};
+use xrf_game_objects::EntityName;
 
 use crate::item::item_definition::ItemDefinition;
 
-/// Items of a game by section, read once with its definitions. Spawns, supplies and the ammo of a weapon name items by
-/// section.
+/// Items of a game by entity, read once with its definitions. Spawns, supplies and the ammo of a weapon name items by
+/// entity.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct ItemDefinitions {
-  items: HashMap<String, ItemDefinition>,
+  items: HashMap<EntityName, ItemDefinition>,
   /// Type of each item, for the systems that ask nothing else of one.
   #[serde(skip)]
   types: ItemTypes,
-  /// Ammo sections of each weapon. A new weapon takes the first.
-  ammo_classes: HashMap<String, Vec<String>>,
-  /// X-Ray's class of each item section of the configs, which the objects made from it record.
-  classes: HashMap<String, ClsId>,
+  /// Ammo of each weapon. A new weapon takes the first.
+  ammo_classes: HashMap<EntityName, Vec<EntityName>>,
 }
 
 impl ItemDefinitions {
-  /// Creates a table of `items` by section, without ammo for any weapon.
-  pub fn new(items: impl IntoIterator<Item = (String, ItemDefinition)>) -> Self {
-    let items: HashMap<String, ItemDefinition> = items.into_iter().collect();
+  /// Creates a table of `items` by entity, without ammo for any weapon.
+  pub fn new(items: impl IntoIterator<Item = (EntityName, ItemDefinition)>) -> Self {
+    let items: HashMap<EntityName, ItemDefinition> = items.into_iter().collect();
 
     Self {
-      types: ItemTypes::new(items.iter().map(|(section, item)| (section.clone(), item.r#type))),
+      types: ItemTypes::new(items.iter().map(|(entity, item)| (entity.clone(), item.r#type))),
       items,
       ammo_classes: HashMap::new(),
-      classes: HashMap::new(),
     }
   }
 
-  /// Sets the class of each item section of `system`, a tree's resolved `system.ltx`.
-  pub fn with_classes(mut self, system: &ConfigFile) -> Self {
-    self.classes = system
-      .get_ltx()
-      .iter()
-      .filter_map(|(name, section)| {
-        Some((
-          String::from(name),
-          ClsId::from_class_name(section.get("class")?.trim())?,
-        ))
-      })
-      .filter(|(_, class)| AlifeClass::from_cls_id(class).is_inventory_item())
-      .collect();
+  /// Sets the ammo of the weapon of `entity`.
+  pub fn with_ammo_classes(mut self, entity: &EntityName, ammo_classes: Vec<EntityName>) -> Self {
+    self.ammo_classes.insert(entity.clone(), ammo_classes);
     self
   }
 
-  /// Sets the ammo sections of the weapon of `section`.
-  pub fn with_ammo_classes(mut self, section: &str, ammo_classes: Vec<String>) -> Self {
-    self.ammo_classes.insert(String::from(section), ammo_classes);
-    self
-  }
-
-  /// Reads every item of `loader`, without ammo for any weapon. `sections` gives the sections of the items.
+  /// Reads every item of `loader`, without ammo for any weapon. `references` are those of the entities.
   ///
   /// Reports a failure for an ammo box without a size, and for a size on anything else.
-  pub fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
+  pub fn read(loader: &mut DefinitionLoader, references: &EntityReferences<ItemKind>) -> Self {
     let definitions: BTreeMap<String, ItemDefinition> = loader.read::<ItemDefinition>();
 
     for (name, definition) in &definitions {
@@ -83,40 +63,14 @@ impl ItemDefinitions {
       }
     }
 
-    Self::new(sections.key_by_section(definitions))
+    references.check_used(loader, &definitions);
+
+    Self::new(references.key_by_entity(&definitions))
   }
 
-  /// Returns a warning if `system` holds item sections that nothing defines, or `None` where all are defined. The game
-  /// makes no items of such sections.
-  pub fn check_sections(&self, system: &ConfigFile) -> Option<ConfigIssue> {
-    SectionDefinitionCheck {
-      kind: "item",
-      effect: "a game makes nothing of them",
-    }
-    .run(
-      system,
-      |class| ClsId::from_class_name(class).is_some_and(|class| AlifeClass::from_cls_id(&class).is_inventory_item()),
-      |section| self.items.contains_key(section),
-    )
-  }
-
-  /// Returns the item of `section`, or `None` for a section that makes no inventory item.
-  pub fn get(&self, section: &str) -> Option<&ItemDefinition> {
-    self.items.get(section)
-  }
-
-  /// Returns the class that objects made from item `section` record: that of its config section, else the usual one of
-  /// its type.
-  pub fn get_class(&self, section: &str) -> Option<ClsId> {
-    let item: &ItemDefinition = self.get(section)?;
-
-    Some(
-      self
-        .classes
-        .get(section)
-        .cloned()
-        .unwrap_or_else(|| Self::get_usual_class(item.r#type)),
-    )
+  /// Returns the item of `entity`, or `None` for an entity that makes no inventory item.
+  pub fn get(&self, entity: &EntityName) -> Option<&ItemDefinition> {
+    self.items.get(entity)
   }
 
   /// Returns the type of every item, for the systems that ask nothing else of one.
@@ -124,14 +78,14 @@ impl ItemDefinitions {
     &self.types
   }
 
-  /// Returns the ammo sections of a weapon of `section`. The list is empty for anything else.
-  pub fn get_ammo_classes(&self, section: &str) -> &[String] {
-    self.ammo_classes.get(section).map_or(&[], Vec::as_slice)
+  /// Returns the ammo of a weapon of `entity`. The list is empty for anything else.
+  pub fn get_ammo_classes(&self, entity: &EntityName) -> &[EntityName] {
+    self.ammo_classes.get(entity).map_or(&[], Vec::as_slice)
   }
 
-  /// Returns every item with its section, in no particular order.
-  pub fn iter(&self) -> impl Iterator<Item = (&str, &ItemDefinition)> {
-    self.items.iter().map(|(section, item)| (section.as_str(), item))
+  /// Returns every item with its entity, in no particular order.
+  pub fn iter(&self) -> impl Iterator<Item = (&EntityName, &ItemDefinition)> {
+    self.items.iter()
   }
 
   /// Returns every sound the items' uses make. A sound named several times is repeated.
@@ -148,25 +102,5 @@ impl ItemDefinitions {
 
   pub fn is_empty(&self) -> bool {
     self.items.is_empty()
-  }
-
-  /// Returns the class of items of `type` that have no config section.
-  const fn get_usual_class(r#type: ItemType) -> ClsId {
-    match r#type {
-      ItemType::Firearm => ClsId::WpAk74,
-      ItemType::Launcher => ClsId::WpRG6,
-      ItemType::Knife => ClsId::WpKnife,
-      ItemType::Binoculars => ClsId::WpBinoc,
-      ItemType::Grenade => ClsId::GF1S,
-      ItemType::Ammo => ClsId::AmmoS,
-      ItemType::WeaponAddon => ClsId::WpScope,
-      ItemType::Outfit => ClsId::EStlk,
-      ItemType::Helmet => ClsId::EHlmet,
-      ItemType::Artefact => ClsId::Artefact,
-      ItemType::Detector => ClsId::DetSimp,
-      ItemType::Bolt => ClsId::IIBolt,
-      ItemType::Consumable => ClsId::SFood,
-      ItemType::Miscellaneous => ClsId::IIAttch,
-    }
   }
 }

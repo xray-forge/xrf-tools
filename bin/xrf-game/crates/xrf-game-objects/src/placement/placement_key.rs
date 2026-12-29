@@ -5,6 +5,8 @@ use std::sync::Arc;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_serialization::{StateReader, StateSerialize, StateWriter};
 
+use crate::record::entity_name::EntityName;
+
 /// Key of a placement, `<level>.<name>`, or the name alone off every level. It is the same in every game of one world,
 /// so saves and tools name a placed object by it.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -39,24 +41,17 @@ impl PlacementKey {
     let mut key: String = String::with_capacity(level.map_or(0, |level| level.len() + 1) + name.len());
 
     if let Some(level) = level {
-      key.extend(level.chars().map(Self::normalize));
+      key.extend(level.chars().map(EntityName::normalize));
       key.push('.');
     }
 
-    key.extend(name.chars().map(Self::normalize));
+    key.extend(name.chars().map(EntityName::normalize));
 
     Ok(Self(Arc::from(key)))
   }
 
   pub fn as_str(&self) -> &str {
     &self.0
-  }
-
-  fn normalize(character: char) -> char {
-    match character.to_ascii_lowercase() {
-      allowed @ ('a'..='z' | '0'..='9' | '_' | '-') => allowed,
-      _ => '_',
-    }
   }
 }
 

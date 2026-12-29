@@ -7,8 +7,8 @@ pub enum UiInventoryAction {
   Use { item: u64 },
   /// Drops the item.
   Drop { item: u64 },
-  /// Puts the item's section in the quick slot, as dropping the item on the slot does.
-  SetQuick { slot: u8, section: String },
+  /// Puts the item's entity in the quick slot, as dropping the item on the slot does.
+  SetQuick { slot: u8, entity: String },
   /// Empties the quick slot.
   ClearQuick { slot: u8 },
   /// Closes the window, by its close button.

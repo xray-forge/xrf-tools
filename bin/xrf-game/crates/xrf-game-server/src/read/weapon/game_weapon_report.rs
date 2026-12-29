@@ -1,3 +1,4 @@
+use xrf_game_objects::EntityName;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::WeaponMotionPlay;
 
@@ -41,7 +42,7 @@ impl GameWeaponReport {
     let mut lines: Vec<String> = [
       format!(
         "{} (item {}) {}{}",
-        hand.section,
+        hand.entity,
         hand.item.get_raw(),
         hand.state.get_name(),
         if hand.is_zoomed { ", aimed" } else { "" }
@@ -57,7 +58,7 @@ impl GameWeaponReport {
           Self::format_fire_mode(mode)
         ))
       ),
-      format!("ammo {}", weapon.ammo.as_deref().unwrap_or("none")),
+      format!("ammo {}", weapon.ammo.as_ref().map_or("none", EntityName::as_str)),
       format!("dispersion {:.2} degrees", dispersion.to_degrees()),
     ]
     .into();

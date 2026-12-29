@@ -297,7 +297,7 @@ fn opens_a_save_of_another_spawn_level_or_player_from_its_spawn() {
 
     read.read.file.header.origin.spawn = String::from(spawn);
     read.read.file.header.origin.level.name = String::from(level);
-    read.read.file.header.player.section = String::from(actor);
+    read.read.file.header.player.entity = String::from(actor);
     server.load_read(read);
 
     assert_eq!(

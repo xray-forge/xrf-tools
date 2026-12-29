@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_loop::{LoopOutcome, LoopState};
@@ -26,7 +25,7 @@ use crate::state::level::game_level_visuals::GameLevelVisuals;
 
 const VEST_VISUAL: &str = "actors\\stalker_vest\\stalker_vest_1";
 
-/// Light immunities take a quarter of a bullet that the stalker section takes whole.
+/// Light immunities take a quarter of a bullet that the stalker entity takes whole.
 const VEST_USER_DATA: &str = "[immunities]\nimmunities_sect = light_immunities\n";
 
 const SYSTEM: &str = "\
@@ -65,7 +64,7 @@ fn vest_game() -> (GameState, (ObjectId, ObjectId)) {
     .create(
       ObjectRecord {
         direction: Vec3::ZERO,
-        ..record(String::from("vest"), ClsId::AiStlS, Vec3::new(10.0, 0.0, 0.0))
+        ..record(String::from("vest"), "stalker", Vec3::new(10.0, 0.0, 0.0))
       },
       Some(*LEVEL),
     )

@@ -5,7 +5,7 @@ use xray_level::{LevelCformFace, LevelCformGeometry};
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{Shot, ShotAim};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_world::RandomStreams;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
@@ -134,7 +134,7 @@ pub(crate) fn shot(direction: Vec3) -> Shot {
   Shot {
     weapon: ObjectId::new(2, 0).expect("an id"),
     shooter: ObjectId::new(1, 0).expect("an id"),
-    ammo: String::from("ammo_test"),
+    ammo: EntityName::new("ammo_test"),
     aim: ShotAim {
       origin: Vec3::new(0.0, 1.0, 0.0),
       direction: direction.normalize(),

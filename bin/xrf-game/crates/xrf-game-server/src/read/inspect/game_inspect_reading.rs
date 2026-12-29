@@ -22,10 +22,8 @@ pub struct GameInspectReading<'a> {
   pub(crate) generation: u32,
   /// Name.
   pub(crate) name: &'a str,
-  /// Config section.
-  pub(crate) section: &'a str,
-  /// Class as X-Ray names it.
-  pub(crate) class: &'static str,
+  /// Entity it is an object of.
+  pub(crate) entity: &'a str,
   /// Placement key, as `inspect` takes it too; null for an object created during play.
   pub(crate) placement: Option<&'a str>,
   /// Story id; null when none.
@@ -102,8 +100,7 @@ impl<'a> GameInspectReading<'a> {
       slot: object.id.get_index(),
       generation: object.id.get_generation(),
       name: &record.name,
-      section: &record.section,
-      class: record.class.get_class_name(),
+      entity: record.entity.as_str(),
       placement: record.placement.as_ref().map(PlacementKey::as_str),
       story_id: record.story_id.as_ref().map(StoryId::as_str),
       switching: Self::name_switching(record.switching),
@@ -157,7 +154,7 @@ impl<'a> GameInspectReading<'a> {
   fn name_schedule(kind: ObjectScheduleKind) -> &'static str {
     match kind {
       ObjectScheduleKind::Creature => "creature",
-      ObjectScheduleKind::SmartZone => "smartTerrain",
+      ObjectScheduleKind::SmartTerrain => "smartTerrain",
       ObjectScheduleKind::Group => "group",
     }
   }

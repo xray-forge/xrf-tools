@@ -5,18 +5,18 @@ use xrf_collections::{BTreeSet, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_graph::WorldGraph;
 use xrf_game_inventory::{InventoryMut, SupplyList, SupplyRoll};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::spawn::game_custom_data::GameCustomData;
 
-/// Items each creature with an inventory is created with (`spawn_supplies` of `CSE_ALifeTraderAbstract` and
+/// Items each object with an inventory is created with (`spawn_supplies` of `CSE_ALifeTraderAbstract` and
 /// `CSE_ALifeObject`, `CSE_ALifeMonsterBase::on_spawn`).
 ///
 /// One with a trader row gets a PDA, then its specific character's `<supplies>` unless its custom data skips them, then
-/// the supplies of its custom data. Every creature then gets the loadout its definition names. The player gets its
-/// loadout alone, beside what the spawn puts under it. Draws are keyed by the game seed and the owner's id, so supplies
-/// are the same for a seed.
+/// the supplies of its custom data. Every object, a box as well, then gets the loadout its entity names. The
+/// player gets its loadout alone, beside what the spawn puts under it. Draws are keyed by the game seed and the owner's
+/// id, so supplies are the same for a seed.
 pub(crate) struct GameSupplies<'a> {
   pub(crate) characters: &'a Characters,
   /// Custom data of every object; an owner's text is parsed when it is first supplied.
@@ -26,12 +26,12 @@ pub(crate) struct GameSupplies<'a> {
 }
 
 impl GameSupplies<'_> {
-  /// Section of the PDA every trader gets (`device_pda` in `spawn_supplies`).
+  /// Entity of the PDA every trader gets (`device_pda` in `spawn_supplies`).
   const PDA: &'static str = "device_pda";
 
   const DOMAIN: u64 = RandomAddress::domain("inventory.supplies");
 
-  /// Gives every creature in `objects` its supplies, in id order, and `player` only `player_loadout`.
+  /// Gives every object in `objects` its supplies, in id order, and `player` only `player_loadout`.
   ///
   /// Returns the number of items made and an issue for each supply text that does not read.
   pub(crate) fn give(
@@ -41,10 +41,13 @@ impl GameSupplies<'_> {
     player: ObjectId,
     player_loadout: Option<&SupplyList>,
   ) -> (usize, Vec<String>) {
-    // A trader may have no health of its own, and so no creature row.
-    let creatures = objects.get_creatures().iter().map(|(id, _)| id);
     let traders = objects.get_traders().iter().map(|(id, _)| id);
-    let owners: BTreeSet<ObjectId> = creatures.chain(traders).chain([player]).collect();
+    let with_loadouts = objects
+      .get_records()
+      .iter()
+      .map(|(id, _)| id)
+      .filter(|id| inventory.config.loadouts.find(objects, *id).is_some());
+    let owners: BTreeSet<ObjectId> = traders.chain(with_loadouts).chain([player]).collect();
     let mut files: HashMap<String, SupplyList> = HashMap::new();
     let mut issues: ConfigIssues = ConfigIssues::default();
     let made: usize = owners
@@ -132,7 +135,7 @@ impl GameSupplies<'_> {
   }
 
   /// Gives `owner` its PDA and the supplies of its character and custom data, and returns the number of items made.
-  /// Each section's custom data file is read once into `files`.
+  /// Each entity's custom data file is read once into `files`.
   fn supply_character(
     &mut self,
     objects: &mut ObjectRegistry,
@@ -156,7 +159,7 @@ impl GameSupplies<'_> {
 
         SupplyList::default()
       }
-      None => self.read_section_file(&record, files, issues),
+      None => self.read_entity_file(&record, files, issues),
     };
     let character: SupplyList = if own.is_character_skipped {
       SupplyList::default()
@@ -170,7 +173,7 @@ impl GameSupplies<'_> {
 
       Self::read_text(&record.name, supplies, issues)
     };
-    let pda: usize = match inventory.give(objects, owner, Self::PDA) {
+    let pda: usize = match inventory.give(objects, owner, &EntityName::new(Self::PDA)) {
       Ok(_) => 1,
       Err(refusal) => {
         issues.push_file(&record.name, format!("is made with no PDA: {refusal}"));
@@ -182,15 +185,15 @@ impl GameSupplies<'_> {
     pda + inventory.supply(objects, owner, &character, roll) + inventory.supply(objects, owner, &own, roll)
   }
 
-  /// Returns the supplies in the custom data file of `record`'s section, read once per file; empty when there is no
+  /// Returns the supplies in the custom data file of `record`'s entity, read once per file; empty when there is no
   /// readable file.
-  fn read_section_file(
+  fn read_entity_file(
     &self,
     record: &ObjectRecord,
     files: &mut HashMap<String, SupplyList>,
     issues: &mut ConfigIssues,
   ) -> SupplyList {
-    let Some(path) = self.custom_data.find_section_path(&record.section) else {
+    let Some(path) = self.custom_data.find_entity_path(&record.entity) else {
       return SupplyList::default();
     };
 
@@ -199,10 +202,7 @@ impl GameSupplies<'_> {
       .or_insert_with(|| match self.custom_data.find_file(path) {
         Some(Ok(file)) => SupplyList::read(file, issues),
         Some(Err(error)) => {
-          issues.push_file(
-            path,
-            format!("supplies no one of section '{}': {error}", record.section),
-          );
+          issues.push_file(path, format!("supplies no object of '{}': {error}", record.entity));
 
           SupplyList::default()
         }

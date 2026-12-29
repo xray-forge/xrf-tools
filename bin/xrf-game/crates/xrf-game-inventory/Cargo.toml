@@ -16,7 +16,6 @@ tier = "system"
 [dependencies]
 log = { workspace = true }
 serde = { workspace = true }
-xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-contract = { workspace = true }
@@ -30,6 +29,7 @@ xrf-random = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
+xrf-game-contract = { workspace = true, features = ["fixtures"] }
 xrf-game-graph = { workspace = true }
 
 [lints]

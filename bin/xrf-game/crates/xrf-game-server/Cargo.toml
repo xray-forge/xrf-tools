@@ -87,7 +87,6 @@ xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
-xray-spawn = { workspace = true }
 xrf-game-attributes = { workspace = true }
 xrf-game-effects = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }

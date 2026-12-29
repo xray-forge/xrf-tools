@@ -130,7 +130,7 @@ impl GameObjectProvider {
     }
 
     if let Some((hand, _, _)) = self.player_hud.as_ref().and_then(|hud| hud.find_drawn(&latest.state)) {
-      hand.section.hash(&mut hasher);
+      hand.entity.hash(&mut hasher);
     }
 
     let revision: u64 = hasher.finish();

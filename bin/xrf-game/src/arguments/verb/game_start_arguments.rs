@@ -30,10 +30,10 @@ pub struct GameStartArguments {
   /// Definition of the new game, which gives what the command line leaves out; the one named `default` without it.
   #[arg(long, value_name = "NEW_GAME")]
   pub game: Option<String>,
-  /// Section of the creature to play, one defined as an actor, in place of the spawn's own.
+  /// Entity to play, a creature of the type actor, in place of the spawn's own.
   #[arg(long, value_name = "ACTOR")]
   pub actor: Option<String>,
-  /// Loadout the player starts with, by the name of its definition, in place of its creature's own.
+  /// Loadout the player starts with, by the name of its definition, in place of its entity's own.
   #[arg(long, value_name = "LOADOUT")]
   pub loadout: Option<String>,
   /// Fact the game starts with, as `fact` or `fact:value`. May be repeated.

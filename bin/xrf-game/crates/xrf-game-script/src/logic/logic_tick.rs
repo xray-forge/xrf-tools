@@ -54,7 +54,7 @@ impl LogicTick {
     });
     let items = transfers.iter().filter_map(|transfer| {
       Some(WorldChange::of_object(
-        WorldRead::of_items(&transfer.section),
+        WorldRead::Items(transfer.entity.clone()),
         transfer.to.or(transfer.from)?,
       ))
     });

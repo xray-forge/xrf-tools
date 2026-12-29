@@ -14,7 +14,7 @@ the saved one did, although saves hold no physics bodies.
 | Zones and restrictors                                              | Nothing.                                                   |
 | An object whose visual gives no shell, or an item made during play | Nothing.                                                   |
 
-A solid object is one whose section is in `ObstaclesContext::solids`, which the caller fills from the `is_solid` of the
+A solid object is one whose entity is in `ObstaclesContext::solids`, which the caller fills from the `is_solid` of the
 entity definitions. The X-Ray import sets it for the classes that hold a physics shell there: physics, breakable and
 skeleton objects, lamps, cars, helicopters, mounted guns and search lights. Inventory boxes get it too, although X-Ray
 gives them no shell.

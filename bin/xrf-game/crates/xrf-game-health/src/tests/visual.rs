@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::HitKind;
 use xrf_game_objects::ObjectId;
@@ -107,7 +106,7 @@ fn weighs_a_stalker_hit_by_its_visuals_armour_and_immunities() {
 fn tells_what_weighs_a_creatures_hits() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
-  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
+  let boar: ObjectId = scene.add("boar");
 
   scene.set_visual(stalker, VEST_VISUAL);
   scene.set_visual(boar, VEST_VISUAL);
@@ -131,7 +130,7 @@ fn tells_what_weighs_a_creatures_hits() {
 #[test]
 fn leaves_a_monsters_visual_unread() {
   let mut scene: Scene = Scene::new();
-  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
+  let boar: ObjectId = scene.add("boar");
 
   scene.set_visual(boar, VEST_VISUAL);
 

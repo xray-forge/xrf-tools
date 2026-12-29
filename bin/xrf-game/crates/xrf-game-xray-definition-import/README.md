@@ -80,7 +80,8 @@ Noted:
 
 Every section whose class makes a creature gives a `[creature.<section>]` in `creatures/creatures.ltx`. Its `type` comes
 from the class: `actor`, `stalker`, `monster`, `phantom`, or `critter` for a crow. X-Ray's own trader class (`AI_TRD_S`)
-gives none and is noted, so make such a section a stalker. The definition refers to its parts:
+gives none and is noted, so make such a section a stalker. The definition refers to its parts, and its entity to its
+inventory and loadout:
 
 - `[creature_health.<name>]` in `creatures/health.ltx`, for one that names an `immunities_sect` and whose condition
   section (`condition_sect`, else the section itself) holds `health_hit_part`: its condition, the bones of its `damage`
@@ -120,11 +121,13 @@ every place, such as a smart terrain, a cover or a ladder:
 - `is_smart_terrain` for smart terrains;
 - `alife.switching` for zones, covers, smart terrains, level changers, breakables and ladders, which stay online, and
   for squads, which switch with their members;
-- `alife.schedule` for stalkers, monsters, smart terrains and squads, which are updated offline.
+- `alife.schedule` for stalkers, monsters, smart terrains and squads, which are updated offline;
 
-A section whose class makes an item or a creature gets an entity only when it says something its own definition does
-not. Every other section with a known class gets one, even an empty one, so the game can tell a section without an
-entity from one with nothing to say. The keys of these sections that nothing reads are not noted.
+- `item`, `weapon`, `ammo`, `armor`, `creature`, `inventory` and `loadout`, each naming the definition that the section
+  gave.
+
+Every section with a known class gets one, even an empty one, since only an entity can be placed or made. The keys of
+these sections that nothing reads are not noted.
 
 ## Food and medicine
 

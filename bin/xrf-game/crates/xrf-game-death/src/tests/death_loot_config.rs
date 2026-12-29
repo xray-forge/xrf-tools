@@ -2,15 +2,16 @@
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::Difficulty;
+use xrf_game_objects::EntityName;
 
 use crate::loot::death_drop::DeathDrop;
 use crate::loot::death_loot_config::DeathLootConfig;
 use crate::loot::drop_count::DropCount;
 use crate::tests::fixtures::config;
 
-fn drop(section: &str, chance: f32) -> DeathDrop {
+fn drop(entity: &str, chance: f32) -> DeathDrop {
   DeathDrop {
-    section: String::from(section),
+    entity: EntityName::new(entity),
     chance,
   }
 }
@@ -19,14 +20,14 @@ fn drop(section: &str, chance: f32) -> DeathDrop {
 fn reads_kept_items_ammo_dependencies_and_a_communitys_drops_in_key_order_inherited_lines_included() {
   let config: DeathLootConfig = config();
 
-  assert!(config.is_kept("device_pda_quest"));
-  assert!(!config.is_kept("device_pda"));
-  assert!(config.is_ammo("ammo_9x18_fmj") && !config.is_ammo("medkit"));
+  assert!(config.is_kept(&EntityName::new("device_pda_quest")));
+  assert!(!config.is_kept(&EntityName::new("device_pda")));
+  assert!(config.is_ammo(&EntityName::new("ammo_9x18_fmj")) && !config.is_ammo(&EntityName::new("medkit")));
   assert_eq!(
-    config.get_dependencies("ammo_9x18_fmj"),
-    Some(&[String::from("wpn_pm")][..])
+    config.get_dependencies(&EntityName::new("ammo_9x18_fmj")),
+    Some(&[EntityName::new("wpn_pm")][..])
   );
-  assert_eq!(config.get_dependencies("medkit"), None);
+  assert_eq!(config.get_dependencies(&EntityName::new("medkit")), None);
   assert_eq!(
     config.get_drops("bandit"),
     [
@@ -47,24 +48,27 @@ fn counts_a_drop_by_its_levels_multiplier_the_defaults_for_a_level_naming_none_a
   let config: DeathLootConfig = config();
 
   assert_eq!(
-    config.find_count(Difficulty::Stalker, "shore", "bandage"),
+    config.find_count(Difficulty::Stalker, "shore", &EntityName::new("bandage")),
     Some(DropCount { min: 1.0, max: 3.0 }),
     "inherited counts and multipliers"
   );
   assert_eq!(
-    config.find_count(Difficulty::Novice, "shore", "medkit"),
+    config.find_count(Difficulty::Novice, "shore", &EntityName::new("medkit")),
     Some(DropCount { min: 0.0, max: 0.0 })
   );
   assert_eq!(
-    config.find_count(Difficulty::Novice, "hilltop", "medkit"),
+    config.find_count(Difficulty::Novice, "hilltop", &EntityName::new("medkit")),
     Some(DropCount { min: 1.0, max: 1.0 })
   );
   assert_eq!(
-    config.find_count(Difficulty::Veteran, "shore", "medkit"),
+    config.find_count(Difficulty::Veteran, "shore", &EntityName::new("medkit")),
     None,
     "no veteran counts"
   );
-  assert_eq!(config.find_count(Difficulty::Novice, "shore", "af_medusa"), None);
+  assert_eq!(
+    config.find_count(Difficulty::Novice, "shore", &EntityName::new("af_medusa")),
+    None
+  );
 }
 
 #[test]
@@ -75,5 +79,8 @@ fn refuses_a_count_that_is_neither_one_number_nor_two() {
   let config: DeathLootConfig = DeathLootConfig::read(&file, &mut issues);
 
   assert_eq!(issues.len(), 1);
-  assert_eq!(config.find_count(Difficulty::Novice, "default", "medkit"), None);
+  assert_eq!(
+    config.find_count(Difficulty::Novice, "default", &EntityName::new("medkit")),
+    None
+  );
 }

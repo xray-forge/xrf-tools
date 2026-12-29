@@ -21,6 +21,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemDefinitions};
 use xrf_game_movement::{BodyBuild, MovementConfig};
 use xrf_game_navigation::NavigationConfig;
+use xrf_game_objects::EntityName;
 use xrf_game_script::{EventDefinitions, EventId, RuleDefinitions, StateMachineDefinitions};
 use xrf_game_serialization::StateKeys;
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
@@ -47,19 +48,19 @@ pub struct GameStaticData {
   pub(crate) metabolism: MetabolismConfig,
   /// Slots, belt and weights of owners.
   pub(crate) inventory: InventoryConfig,
-  /// Item sections as the inventory reads them, shared with scripts' objects.
+  /// Items as the inventory reads them, shared with scripts' objects.
   pub items: Arc<ItemDefinitions>,
-  /// Type of each creature, by section.
+  /// Type of each creature, by entity.
   pub creature_types: Arc<CreatureTypes>,
   /// Shape of each creature for collisions.
   pub creature_shapes: Arc<CreatureShapes>,
-  /// Entities by section: the solid props, the smart terrains and how A-Life treats each.
+  /// Entities by name: the solid props, the smart terrains and how A-Life treats each.
   pub entities: Arc<GameEntities>,
   /// Configs of the run, used by visuals' user data and spawns. `None` for a game opened without them; its visuals then
   /// change no hit and it spawns nothing.
   #[serde(skip)]
   pub(crate) configs: Option<Arc<dyn ConfigSource>>,
-  /// Firearm sections, ammo types and HUDs, shared with the player's HUD.
+  /// Firearms, ammo types and HUDs, shared with the player's HUD.
   pub weapons: Arc<WeaponConfigs>,
   /// Flight settings of bullets.
   pub(crate) ballistics: BallisticsConfig,
@@ -67,14 +68,14 @@ pub struct GameStaticData {
   pub(crate) bullet_materials: BulletMaterials,
   /// Blast settings of each exploding section.
   pub(crate) blasts: BlastConfigs,
-  /// Body attacks of creatures, by section.
-  pub(crate) monster_attacks: Arc<BTreeMap<String, Arc<CreatureAttackDefinition>>>,
-  /// Stagger settings of creatures, by section.
-  pub staggers: Arc<BTreeMap<String, Arc<CreatureStaggerDefinition>>>,
-  /// Health settings of each creature section: its hits and condition.
+  /// Body attacks of creatures, by entity.
+  pub(crate) monster_attacks: Arc<BTreeMap<EntityName, Arc<CreatureAttackDefinition>>>,
+  /// Stagger settings of creatures, by entity.
+  pub staggers: Arc<BTreeMap<EntityName, Arc<CreatureStaggerDefinition>>>,
+  /// Health settings of each creature, by entity: its hits and condition.
   pub health: HealthConfigs,
   /// Senses and memory of each creature.
-  pub(crate) perception: Arc<BTreeMap<String, Arc<CreaturePerceptionDefinition>>>,
+  pub(crate) perception: Arc<BTreeMap<EntityName, Arc<CreaturePerceptionDefinition>>>,
   /// Attributes of creatures: only the built-in ones until scripts declare more.
   #[serde(skip)]
   pub attributes: AttributeRegistry,
@@ -134,9 +135,9 @@ impl GameStaticData {
     self.world_rules.waits_for(event) || self.state_machines.waits_for(event)
   }
 
-  /// Returns how blows move the bodies of creatures of `section`; a section without a shape gets a man's.
-  pub(crate) fn get_build(&self, section: &str) -> BodyBuild {
-    self.creature_shapes.find(section).map_or_else(
+  /// Returns how blows move the bodies of creatures of `entity`; a man's for `None` and an entity without a shape.
+  pub(crate) fn get_build(&self, entity: Option<&EntityName>) -> BodyBuild {
+    entity.and_then(|entity| self.creature_shapes.find(entity)).map_or_else(
       || BodyBuild {
         mass: CharacterControllerSettings::default().mass,
         knockdown_speed: CreatureShape::KNOCKDOWN_SPEED,

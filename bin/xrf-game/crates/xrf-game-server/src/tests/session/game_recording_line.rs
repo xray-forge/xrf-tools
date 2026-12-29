@@ -7,6 +7,7 @@ use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, MovementInp
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
+use xrf_game_objects::EntityName;
 use xrf_game_state::fixtures::fixture_states::{control_command, world_command};
 use xrf_game_state::{
   GameAttackCommand, GameBlastCommand, GameControl, GameControlCommand, GameKnockdownCommand, GameLaunchCommand,
@@ -52,9 +53,9 @@ fn forms() -> Vec<GameRecordedCommand> {
     InventoryCommand::Use { item: 7 },
     InventoryCommand::SetQuick {
       slot: 1,
-      section: Some(String::from("medkit")),
+      entity: Some(EntityName::new("medkit")),
     },
-    InventoryCommand::SetQuick { slot: 1, section: None },
+    InventoryCommand::SetQuick { slot: 1, entity: None },
     InventoryCommand::UseQuick { slot: 1 },
   ];
   let controls: Vec<GameControl> = vec![
@@ -96,7 +97,7 @@ fn forms() -> Vec<GameRecordedCommand> {
       level: String::from("hilltop"),
     }),
     GameWorldCommand::Spawn(GameSpawnCommand {
-      section: String::from("stalker"),
+      entity: EntityName::new("stalker"),
     }),
     GameWorldCommand::Attack(GameAttackCommand {
       attacker: 7311,
@@ -123,7 +124,7 @@ fn forms() -> Vec<GameRecordedCommand> {
     }),
     GameWorldCommand::Give {
       owner: 982,
-      section: String::from("medkit"),
+      entity: EntityName::new("medkit"),
     },
     GameWorldCommand::SetDifficulty(Difficulty::Veteran),
   ];
@@ -212,7 +213,7 @@ fn every_command_form_round_trips_through_a_line() {
 #[test]
 fn refuses_a_line_of_the_old_command_form_at_its_line_number() {
   for old in [
-    r#"{"kind":"command","tick":220,"command":{"inventory":{"give":{"owner":982,"section":"medkit"}}}}"#,
+    r#"{"kind":"command","tick":220,"command":{"inventory":{"give":{"owner":982,"entity":"medkit"}}}}"#,
     r#"{"kind":"command","tick":2158,"command":{"weapon":"reload"}}"#,
     r#"{"kind":"command","tick":3070,"command":{"movement":{"set_camera":{"position":[139.4,-5.7,180.25],"rotation":[0.0,0.0,0.0,1.0]}}}}"#,
     r#"{"kind":"command","tick":840,"command":{"movement":{"face":{"yaw":0.025,"pitch":0.0}}}}"#,
@@ -241,7 +242,7 @@ fn refuses_a_line_with_a_field_no_line_has() {
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"weapon":"reload"},"by":"key"}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take":{"owner":982,"item":7}}}}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0,"roll":0.0}}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"give":{"owner":982,"section":"medkit","count":2}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"give":{"owner":982,"entity":"medkit","count":2}}}}}"#,
   ];
 
   for line in refused {
@@ -255,7 +256,7 @@ fn refuses_a_line_with_a_field_no_line_has() {
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"weapon":"reload"}}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0}}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"give":{"owner":982,"section":"medkit"}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"give":{"owner":982,"entity":"medkit"}}}}}"#,
   ] {
     assert!(serde_json::from_str::<GameRecordingLine>(line).is_ok(), "{line}");
   }

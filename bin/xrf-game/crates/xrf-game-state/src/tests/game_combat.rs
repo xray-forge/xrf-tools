@@ -9,7 +9,7 @@ use xrf_game_behaviour::AttackOrder;
 use xrf_game_contract::{Hit, MovementAction, Shot, ShotAim, SoundKind, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::LoopModelRead;
-use xrf_game_objects::{ObjectCreature, ObjectId};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_sound::{MaterialSoundSet, MaterialSoundTable};
 use xrf_game_weapons::WeaponEventKind;
 use xrf_math::glam::Vec3;
@@ -90,7 +90,9 @@ fn a_stalker_whose_magazine_is_empty_reloads_from_what_it_carries_before_it_fire
     arm(&mut game, (stalker, 0));
     let (mut inventory, objects) = edit_inventory(&mut game);
 
-    inventory.give(objects, stalker, "ammo_5.45x39_fmj").expect("given");
+    inventory
+      .give(objects, stalker, &EntityName::new("ammo_5.45x39_fmj"))
+      .expect("given");
 
     (game, stalker)
   });
@@ -135,8 +137,12 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
     arm(&mut game, (player_id(), 30));
     let (mut inventory, objects) = edit_inventory(&mut game);
 
-    inventory.give(objects, player_id(), "ammo_5.45x39_fmj").expect("given");
-    inventory.give(objects, player_id(), "ammo_5.45x39_ap").expect("given");
+    inventory
+      .give(objects, player_id(), &EntityName::new("ammo_5.45x39_fmj"))
+      .expect("given");
+    inventory
+      .give(objects, player_id(), &EntityName::new("ammo_5.45x39_ap"))
+      .expect("given");
 
     game
   });
@@ -152,16 +158,20 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
   let piercing: GameWeaponModel = switch(&mut stepper);
 
   assert_eq!(
-    (piercing.ammo.as_deref(), piercing.rounds, piercing.carried),
-    (Some("ammo_5.45x39_ap"), 30, 0)
+    (
+      piercing.ammo.as_ref().map(EntityName::as_str),
+      piercing.rounds,
+      piercing.carried
+    ),
+    (Some("ammo_5_45x39_ap"), 30, 0)
   );
 
   // The first carried box loads again, and the box made by the unload is left.
   let back: GameWeaponModel = switch(&mut stepper);
 
   assert_eq!(
-    (back.ammo.as_deref(), back.rounds, back.carried),
-    (Some("ammo_5.45x39_fmj"), 30, 30),
+    (back.ammo.as_ref().map(EntityName::as_str), back.rounds, back.carried),
+    (Some("ammo_5_45x39_fmj"), 30, 30),
     "the unloaded rounds' box is carried where the inventory placed it"
   );
 }
@@ -173,7 +183,7 @@ fn fire_without_chance(health: f32) -> Vec<ObjectId> {
   let shot: Shot = Shot {
     weapon: ObjectId::of_index(91),
     shooter: ObjectId::of_index(90),
-    ammo: String::from("ammo_5.45x39_fmj"),
+    ammo: EntityName::new("ammo_5.45x39_fmj"),
     aim: ShotAim {
       origin: chest + Vec3::Z * 20.0,
       direction: Vec3::NEG_Z,

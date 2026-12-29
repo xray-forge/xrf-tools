@@ -1,4 +1,4 @@
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::combat::shot_aim::ShotAim;
 
@@ -10,8 +10,8 @@ pub struct Shot {
   pub weapon: ObjectId,
   /// Creature holding the weapon, the owner of the hits.
   pub shooter: ObjectId,
-  /// Ammo section of the round.
-  pub ammo: String,
+  /// Entity of the round's box.
+  pub ammo: EntityName,
   pub aim: ShotAim,
   /// Dispersion that each pellet draws from, in radians.
   pub dispersion: f32,

@@ -3,7 +3,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopStepper;
@@ -33,6 +32,9 @@ const ZONE_AT: Vec3 = Vec3::new(300.0, 0.0, 300.0);
 
 /// A quest that wants a scanner carried into a zone, and a rule for each event of items and volumes. Nothing polls.
 const SCANNER: &str = "\
+[entity.scanner]
+item = scanner
+
 [item.scanner]
 type = miscellaneous
 weight = 1
@@ -89,16 +91,13 @@ fn open() -> (GameState, ObjectId) {
     .create(
       ObjectRecord {
         placement: Some(zone_key()),
-        ..record(String::from("test_zone"), ClsId::SpcRsS, ZONE_AT)
+        ..record(String::from("test_zone"), "space_restrictor", ZONE_AT)
       },
       Some(*SPAWN_LEVEL),
     )
     .expect("an id for the zone");
 
-  let lying: ObjectRecord = ObjectRecord {
-    section: String::from("scanner"),
-    ..record(String::from("scanner"), ClsId::IIAttch, Vec3::new(0.0, 0.0, 1.5))
-  };
+  let lying: ObjectRecord = record(String::from("scanner"), "scanner", Vec3::new(0.0, 0.0, 1.5));
   let scanner: ObjectId = game
     .world
     .objects
@@ -252,6 +251,9 @@ fn wakes_what_counts_the_items_of_a_holder_that_leaves_the_game() {
     facts, state_machines, ..
   } = read_definitions(
     "\
+[entity.scanner]
+item = scanner
+
 [item.scanner]
 type = miscellaneous
 weight = 1
@@ -370,10 +372,16 @@ fn a_rule_swaps_the_players_items_for_a_loadout() {
     ..
   } = read_definitions(
     "\
+[entity.scanner]
+item = scanner
+
 [item.scanner]
 type = miscellaneous
 weight = 1
 cost = 1
+
+[entity.bread]
+item = bread
 
 [item.bread]
 type = consumable
@@ -412,7 +420,7 @@ do.1 = { action = give_loadout, entity = subject, loadout = prisoner, is_replaci
     .get_children(player_id())
     .iter()
     .filter_map(|id| objects.get_records().get(*id))
-    .map(|record| record.section.as_str())
+    .map(|record| record.entity.as_str())
     .collect();
 
   assert_eq!(held, ["bread", "bread"]);

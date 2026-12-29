@@ -1,4 +1,5 @@
 use xrf_game_inventory::{InventoryCommand, QuickSlots};
+use xrf_game_objects::EntityName;
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
 
@@ -27,7 +28,7 @@ impl GameInventoryWindow {
             .quick
             .iter()
             .find(|quick| quick.slot == slot)
-            .map(|quick| format!("{} x{}", quick.section, quick.count)),
+            .map(|quick| format!("{} x{}", quick.entity, quick.count)),
         })
         .collect(),
       items: inventory
@@ -43,23 +44,23 @@ impl GameInventoryWindow {
     GamePlayerAsk::Control(GameControl::Inventory(match action {
       UiInventoryAction::Use { item } => InventoryCommand::Use { item },
       UiInventoryAction::Drop { item } => InventoryCommand::Drop { item },
-      UiInventoryAction::SetQuick { slot, section } => InventoryCommand::SetQuick {
+      UiInventoryAction::SetQuick { slot, entity } => InventoryCommand::SetQuick {
         slot,
-        section: Some(section),
+        entity: Some(EntityName::new(&entity)),
       },
-      UiInventoryAction::ClearQuick { slot } => InventoryCommand::SetQuick { slot, section: None },
+      UiInventoryAction::ClearQuick { slot } => InventoryCommand::SetQuick { slot, entity: None },
       UiInventoryAction::Close => return GamePlayerAsk::Close,
     }))
   }
 
-  /// Creates the row of `item`, from its section alone when `catalog` does not list it.
+  /// Creates the row of `item`, from its entity alone when `catalog` does not list it.
   fn create_item(item: &GameItemModel, catalog: Option<&GameItemCatalog>, icons: &GameItemIcons) -> UiInventoryItem {
-    let listed: Option<&GameCatalogItem> = catalog.and_then(|catalog| catalog.get(&item.section));
+    let listed: Option<&GameCatalogItem> = catalog.and_then(|catalog| catalog.get(&item.entity));
 
     UiInventoryItem {
       id: item.id.get_raw(),
-      name: listed.map_or_else(|| item.section.clone(), |listed| listed.name.clone()),
-      section: item.section.clone(),
+      name: listed.map_or_else(|| item.entity.to_string(), |listed| listed.name.clone()),
+      entity: item.entity.to_string(),
       picture: listed.map(|listed| UiItemPicture {
         cells: [listed.item.icon.cells.columns, listed.item.icon.cells.rows],
         uri: icons.find_uri(listed).map(String::from),

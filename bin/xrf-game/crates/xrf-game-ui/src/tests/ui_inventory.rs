@@ -13,7 +13,7 @@ fn inventory() -> UiInventory {
   let item = |id: u64, name: &str, uses: Option<&str>| UiInventoryItem {
     id,
     name: String::from(name),
-    section: String::from(name),
+    entity: String::from(name),
     // One picture still decodes and the other item has none.
     picture: uses.map(|_| UiItemPicture {
       cells: [1, 1],
@@ -85,7 +85,7 @@ fn answers_each_click_with_the_item_section_or_slot_it_names() {
     click(show, "3"),
     [UiInventoryAction::SetQuick {
       slot: 3,
-      section: String::from("bread")
+      entity: String::from("bread")
     }]
   );
   assert_eq!(click(show, "x"), [UiInventoryAction::ClearQuick { slot: 2 }]);

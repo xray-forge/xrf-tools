@@ -8,7 +8,7 @@ pub(crate) struct PlacedCustomData {
 }
 
 impl PlacedCustomData {
-  /// Returns the custom data text of the object of `placement`; `None` for a class without any.
+  /// Returns the custom data text of the object of `placement`; `None` without any.
   pub(crate) fn of_placement(placement: &Placement) -> Option<Self> {
     Some(Self {
       name: placement.name.clone(),

@@ -2,9 +2,8 @@
 //! Opening the same configs and spawn from a tree gives the same game.
 
 use uuid::{Uuid, uuid};
-use xray_spawn::ClsId;
 use xrf_game_graph::{GamePatrols, GraphLevel, WorldGraph};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, Placements};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, Placements};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{graph_named, record};
@@ -39,12 +38,12 @@ pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 /// It changes with what a new game reads from its configs and spawn, how the state is built from it, and the digested
 /// data. Older recordings then differ at their first digest: record the replays kept as checks again, then set the new
 /// digest here.
-pub const OPENED: &str = "490f9a9dd6dbe818";
+pub const OPENED: &str = "6e759ba8f10ceac2";
 
 /// Value of each field in the opened game, which shows what moved when [`OPENED`] changes.
 pub const OPENED_FIELDS: &str = "
   tick e754364a
-  world.objects.records 20c6f9ad
+  world.objects.records 7b89d017
   world.objects.creatures e754364a
   world.objects.ammo e754364a
   world.objects.items e754364a
@@ -123,8 +122,8 @@ pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
   let player: ObjectId = objects
     .create(
       ObjectRecord {
-        section: String::from("actor"),
-        ..record(String::from("actor"), ClsId::SActor, START)
+        entity: EntityName::new("actor"),
+        ..record(String::from("actor"), "actor", START)
       },
       Some(level.id),
     )

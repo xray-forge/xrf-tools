@@ -206,7 +206,7 @@
           },
           {
             "name": "actor",
-            "help": "Section of the creature to play, one defined as an actor, in place of the spawn's own",
+            "help": "Entity to play, a creature of the type actor, in place of the spawn's own",
             "value_name": "ACTOR",
             "possible_values": [],
             "default": null,
@@ -216,7 +216,7 @@
           },
           {
             "name": "loadout",
-            "help": "Loadout the player starts with, by the name of its definition, in place of its creature's own",
+            "help": "Loadout the player starts with, by the name of its definition, in place of its entity's own",
             "value_name": "LOADOUT",
             "possible_values": [],
             "default": null,
@@ -1596,7 +1596,7 @@
       },
       {
         "name": "find",
-        "about": "finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200",
+        "about": "finds objects by id, or by part of their name, entity or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200",
         "availability": "development",
         "usage": "<text> [count]",
         "input": {
@@ -1609,7 +1609,7 @@
               "type": "integer"
             },
             "text": {
-              "description": "Id, or part of a name, section, class or story id, ignoring case",
+              "description": "Id, or part of a name, entity or story id, ignoring case",
               "maxLength": 200,
               "minLength": 1,
               "type": "string"
@@ -1730,7 +1730,7 @@
       },
       {
         "name": "inventory",
-        "about": "lists the items of an owner, the player by default: the id, section, place and weight of each, and the carried weight against the limit",
+        "about": "lists the items of an owner, the player by default: the id, entity, place and weight of each, and the carried weight against the limit",
         "availability": "development",
         "usage": "[owner]",
         "input": {
@@ -1799,27 +1799,27 @@
       },
       {
         "name": "inventory give",
-        "about": "creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full",
+        "about": "creates an item in an owner's inventory, placed as a taken item is. An ammo box is full",
         "availability": "development",
-        "usage": "<section> [owner]",
+        "usage": "<entity> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
+            "entity": {
+              "description": "Entity of the item, as the items panel lists it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
             "owner": {
               "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
-            },
-            "section": {
-              "description": "Section of the item, as the items panel lists it",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
             }
           },
           "required": [
-            "section"
+            "entity"
           ],
           "type": "object"
         },
@@ -1933,23 +1933,23 @@
       },
       {
         "name": "inventory quick_slot",
-        "about": "assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left",
+        "about": "assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left",
         "availability": "development",
-        "usage": "<1-4> <section|none> [owner]",
+        "usage": "<1-4> <entity|none> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
+            "entity": {
+              "description": "Entity of the eatable item; none empties the slot",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
             "owner": {
               "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
-            },
-            "section": {
-              "description": "Section of the eatable item; none empties the slot",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
             },
             "slot": {
               "description": "Number of the quick slot, as in its quick_use key",
@@ -1960,7 +1960,7 @@
           },
           "required": [
             "slot",
-            "section"
+            "entity"
           ],
           "type": "object"
         },
@@ -1969,7 +1969,7 @@
       },
       {
         "name": "inventory quick_use",
-        "about": "uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck",
+        "about": "uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from the belt, then the ruck",
         "availability": "development",
         "usage": "<1-4> [owner]",
         "input": {
@@ -2841,21 +2841,21 @@
       },
       {
         "name": "spawn",
-        "about": "creates a monster or stalker of the section, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it",
+        "about": "creates a monster or stalker of the entity, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it",
         "availability": "development",
-        "usage": "<section>",
+        "usage": "<entity>",
         "input": {
           "additionalProperties": false,
           "properties": {
-            "section": {
-              "description": "Section of the monster or stalker",
+            "entity": {
+              "description": "Entity of the monster or stalker, such as stalker_bandit",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
             }
           },
           "required": [
-            "section"
+            "entity"
           ],
           "type": "object"
         },
@@ -2864,7 +2864,7 @@
       },
       {
         "name": "stagger",
-        "about": "makes an online creature stagger as if hits wore it down, if its section defines how. The player never staggers",
+        "about": "makes an online creature stagger as if hits wore it down, if its entity defines how. The player never staggers",
         "availability": "development",
         "usage": "<creature>",
         "input": {
@@ -2894,7 +2894,7 @@
           "additionalProperties": false,
           "properties": {
             "actor": {
-              "description": "Section of the creature to play, one defined as an actor",
+              "description": "Entity to play, a creature of the type actor",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -8609,7 +8609,7 @@
             "type": "integer"
           },
           "text": {
-            "description": "Id, or part of a name, section, class, placement key or story id, ignoring case. Must not be blank",
+            "description": "Id, or part of a name, entity, placement key or story id, ignoring case. Must not be blank",
             "maxLength": 200,
             "type": "string"
           }
@@ -8880,6 +8880,21 @@
           "result": null
         },
         {
+          "name": "entity",
+          "kind": "value",
+          "subject": "entity",
+          "about": "Name of the entity an object is made from, such as `wpn_ak74`.",
+          "parameters": [],
+          "result": {
+            "schema": {
+              "type": "string"
+            },
+            "unit": null,
+            "reference": null,
+            "words": []
+          }
+        },
+        {
           "name": "give_loadout",
           "kind": "action",
           "subject": "entity",
@@ -9008,18 +9023,18 @@
           "name": "item_count",
           "kind": "value",
           "subject": "entity",
-          "about": "Number of items of one definition that an object holds. An ammo box counts as one, whatever its rounds.",
+          "about": "Number of items of one entity that an object holds. An ammo box counts as one, whatever its rounds.",
           "parameters": [
             {
               "name": "item",
-              "about": "Item to count.",
+              "about": "Entity of the items to count.",
               "shape": "value",
               "value": {
                 "schema": {
                   "type": "string"
                 },
                 "unit": null,
-                "reference": "item",
+                "reference": "entity",
                 "words": []
               },
               "default": null,
@@ -9108,21 +9123,6 @@
               "maxItems": 3,
               "minItems": 3,
               "type": "array"
-            },
-            "unit": null,
-            "reference": null,
-            "words": []
-          }
-        },
-        {
-          "name": "section",
-          "kind": "value",
-          "subject": "entity",
-          "about": "Name of the section an object was made from, such as `wpn_ak74`.",
-          "parameters": [],
-          "result": {
-            "schema": {
-              "type": "string"
             },
             "unit": null,
             "reference": null,
@@ -10121,36 +10121,6 @@
                 },
                 "unit": null,
                 "reference": "creature_locomotion",
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "inventory",
-              "about": "How it carries items; without it, the creature holds none and nobody searches its body.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "creature_inventory",
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "loadout",
-              "about": "Items it starts with, beside those of its character and of its place in the world. A new game may choose other items for the player.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "loadout",
                 "words": []
               },
               "default": null,
@@ -12137,8 +12107,113 @@
             ""
           ],
           "container": "single",
-          "about": "Entity definition: the parts of an object that the world places or play makes. An item or a creature needs one only for what its own definition does not say.",
+          "about": "Entity: what an object that the world places or play makes is. It combines the parts that systems declare, and several entities may share one.",
           "fields": [
+            {
+              "name": "item",
+              "about": "Item it is; without it, nobody carries the object.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "item",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "weapon",
+              "about": "Firearm it is.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "weapon",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "ammo",
+              "about": "Rounds it is a box of.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "ammo",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "armor",
+              "about": "Protection it gives when worn.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "armor",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "creature",
+              "about": "Creature it is; without it, the object neither lives nor moves.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "creature",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "inventory",
+              "about": "How it carries items; without it, the object holds none and nobody searches its body.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "creature_inventory",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "loadout",
+              "about": "Items it starts with, beside those of its character and of its place in the world. A new game may choose other items for the player.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "loadout",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
             {
               "name": "is_solid",
               "about": "Whether the shell of its model stands in the way of others, as an item's always does.",
@@ -13413,7 +13488,7 @@
             ""
           ],
           "container": "single",
-          "about": "Set of items given together. A creature's definition names the one it starts with, the player's included; a new game may choose another for the player, and an action or a command gives one in play.",
+          "about": "Set of items given together. An entity names the one its objects start with, the player's included; a new game may choose another for the player, and an action or a command gives one in play.",
           "fields": [
             {
               "name": "items",
@@ -13435,14 +13510,14 @@
           "fields": [
             {
               "name": "item",
-              "about": "Item given.",
+              "about": "Entity of the item given.",
               "shape": "value",
               "value": {
                 "schema": {
                   "type": "string"
                 },
                 "unit": null,
-                "reference": "item",
+                "reference": "entity",
                 "words": []
               },
               "default": null,
@@ -13551,14 +13626,14 @@
             },
             {
               "name": "actor",
-              "about": "Creature the player plays, of the type `actor`, in place of the spawn's own. `system.ltx` needs its section, as `[actor]` is, for its visual, character, movement and condition.",
+              "about": "Entity the player plays, a creature of the type `actor`, in place of the spawn's own. `system.ltx` needs its section, as `[actor]` is, for its visual, character, movement and condition.",
               "shape": "value",
               "value": {
                 "schema": {
                   "type": "string"
                 },
                 "unit": null,
-                "reference": "creature",
+                "reference": "entity",
                 "words": []
               },
               "default": null,
@@ -13566,7 +13641,7 @@
             },
             {
               "name": "loadout",
-              "about": "Items the player starts with, in place of its creature's own loadout.",
+              "about": "Items the player starts with, in place of its entity's own loadout.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -14883,14 +14958,14 @@
             },
             {
               "name": "ammo",
-              "about": "Ammo the weapon takes, at least one. A new weapon is loaded with the first.",
+              "about": "Entities of the ammo the weapon takes, at least one. A new weapon is loaded with the first.",
               "shape": "list",
               "value": {
                 "schema": {
                   "type": "string"
                 },
                 "unit": null,
-                "reference": "ammo",
+                "reference": "entity",
                 "words": []
               },
               "default": null,
@@ -16008,14 +16083,14 @@
           "fields": [
             {
               "name": "item",
-              "about": "Item to attach.",
+              "about": "Entity of the item to attach.",
               "shape": "value",
               "value": {
                 "schema": {
                   "type": "string"
                 },
                 "unit": null,
-                "reference": "item",
+                "reference": "entity",
                 "words": []
               },
               "default": null,

@@ -3,14 +3,13 @@
 
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{
   CreatureInventories, CreatureInventoryDefinition, InventoryRefusal, ItemDefinition, ItemDefinitions, LoadoutChoice,
   LoadoutItem, Loadouts, SupplyItem, SupplyList,
 };
 use xrf_game_loop::{LoopOutcome, LoopState};
-use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectVisual};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectVisual};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
 
@@ -37,17 +36,20 @@ fn game() -> GameState {
 
   configs.characters = fixture_states::characters(CHARACTERS, PROFILES);
   configs.items = Arc::new(ItemDefinitions::new([
-    (String::from("device_pda"), ItemDefinition::new(ItemType::Miscellaneous)),
-    (String::from("medkit"), ItemDefinition::new(ItemType::Consumable)),
+    (
+      EntityName::new("device_pda"),
+      ItemDefinition::new(ItemType::Miscellaneous),
+    ),
+    (EntityName::new("medkit"), ItemDefinition::new(ItemType::Consumable)),
   ]));
 
   game
 }
 
 /// Offline, as a spawn command creates an object before completing it.
-fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
+fn create(objects: &mut ObjectRegistry, entity: &str) -> ObjectId {
   objects
-    .create(record(String::from(section), class, Vec3::ZERO), Some(*LEVEL))
+    .create(record(String::from(entity), entity, Vec3::ZERO), Some(*LEVEL))
     .expect("an id")
 }
 
@@ -56,14 +58,14 @@ fn held(objects: &ObjectRegistry, owner: ObjectId) -> Vec<String> {
     .get_children(owner)
     .iter()
     .filter_map(|id| objects.get_records().get(*id))
-    .map(|record| record.section.clone())
+    .map(|record| record.entity.to_string())
     .collect()
 }
 
 #[test]
 fn makes_a_stalker_a_trader_of_its_profile_in_its_characters_visual_holding_its_supplies() {
   let mut game: GameState = game();
-  let stalker: ObjectId = create(&mut game.world.objects, "sim_stalker_novice", ClsId::AiStlS);
+  let stalker: ObjectId = create(&mut game.world.objects, "stalker");
   let creature: SimulationCreature = SimulationCreature {
     visual: ObjectVisual::of_name("actors\\stalker_neutral"),
     profile: String::from("stalker_novice"),
@@ -86,7 +88,7 @@ fn makes_a_stalker_a_trader_of_its_profile_in_its_characters_visual_holding_its_
     Some(("stalker_novice", Some("sim_novice"), true)),
     "a stalker reloads from nothing"
   );
-  // The character's visual replaces its section's.
+  // The character's visual replaces its entity's.
   assert_eq!(
     objects.get_visuals().get(stalker).map(|visual| &*visual.name),
     Some("actors\\novice")
@@ -110,7 +112,7 @@ fn makes_a_stalker_a_trader_of_its_profile_in_its_characters_visual_holding_its_
 #[test]
 fn makes_a_monster_alive_in_its_visual_and_nothing_more() {
   let mut game: GameState = game();
-  let dog: ObjectId = create(&mut game.world.objects, "dog_weak", ClsId::SmDogS);
+  let dog: ObjectId = create(&mut game.world.objects, "dog_weak");
   let creature: SimulationCreature = SimulationCreature {
     visual: ObjectVisual::of_name("monsters\\dog\\dog_weak"),
     profile: String::from("default"),
@@ -135,8 +137,8 @@ fn makes_a_monster_alive_in_its_visual_and_nothing_more() {
 #[test]
 fn makes_a_monster_with_its_loadout() {
   let mut game: GameState = game();
-  let made = |section: &str, probability: f32| SupplyItem {
-    section: String::from(section),
+  let made = |entity: &str, probability: f32| SupplyItem {
+    entity: EntityName::new(entity),
     count: 1,
     probability,
   };
@@ -144,7 +146,7 @@ fn makes_a_monster_with_its_loadout() {
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
   configs.inventory.creatures = Arc::new(CreatureInventories::new([(
-    String::from("sm_dog_s"),
+    EntityName::new("dog_weak"),
     Arc::new(CreatureInventoryDefinition {
       max_weight: 35.0,
       is_weight_limited: false,
@@ -155,18 +157,18 @@ fn makes_a_monster_with_its_loadout() {
     }),
   )]));
   configs.inventory.loadouts = Arc::new(Loadouts::new(
+    [],
     [(
-      String::from("dog"),
+      EntityName::new("dog_weak"),
       Arc::new(SupplyList {
         items: vec![made("medkit", 1.0), made("device_pda", 0.0)],
         ..SupplyList::default()
       }),
     )],
-    [(String::from("sm_dog_s"), String::from("dog"))],
   ));
 
-  let dog: ObjectId = create(&mut game.world.objects, "dog_weak", ClsId::SmDogS);
-  let stalker: ObjectId = create(&mut game.world.objects, "sim_stalker_novice", ClsId::AiStlS);
+  let dog: ObjectId = create(&mut game.world.objects, "dog_weak");
+  let stalker: ObjectId = create(&mut game.world.objects, "stalker");
   let creature: SimulationCreature = SimulationCreature {
     visual: None,
     profile: String::from("stalker_novice"),
@@ -183,11 +185,11 @@ fn makes_a_monster_with_its_loadout() {
 #[test]
 fn gives_a_loadout_in_play_beside_what_is_held_or_in_place_of_it() {
   let mut game: GameState = game();
-  let order = |section: &str, is_replacing: bool| {
+  let order = |entity: &str, is_replacing: bool| {
     world_command(GameWorldCommand::GiveLoadout(GameLoadoutCommand {
       owner: player_id().get_raw(),
       loadout: LoadoutChoice::Items(vec![LoadoutItem {
-        section: String::from(section),
+        entity: EntityName::new(entity),
         count: 2,
       }]),
       is_replacing,
@@ -217,7 +219,7 @@ fn gives_a_loadout_in_play_beside_what_is_held_or_in_place_of_it() {
 #[test]
 fn makes_a_stalker_whose_profile_no_list_declares_with_its_supplies_and_an_issue() {
   let mut game: GameState = game();
-  let stalker: ObjectId = create(&mut game.world.objects, "sim_stalker_lost", ClsId::AiStlS);
+  let stalker: ObjectId = create(&mut game.world.objects, "stalker");
   let creature: SimulationCreature = SimulationCreature {
     visual: ObjectVisual::of_name("actors\\stalker_neutral"),
     profile: String::from("stalker_lost"),

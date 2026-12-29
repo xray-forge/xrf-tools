@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementMode;
+use xrf_game_objects::EntityName;
 use xrf_game_save::{SaveHeader, SaveRead};
 use xrf_game_state::{GameRules, NewGame, NewGameDefinitions};
 
@@ -58,13 +59,13 @@ impl GameSessionRequest {
 
   /// Creates the new game that a save of `header` opens over.
   fn create_saved_start(header: &SaveHeader) -> NewGame {
-    let actor: &str = &header.player.section;
+    let actor: &str = &header.player.entity;
 
     NewGame {
       spawn: header.origin.spawn.clone(),
       seed: header.seed,
       rules: GameRules::default(),
-      actor: (!actor.is_empty()).then(|| String::from(actor)),
+      actor: (!actor.is_empty()).then(|| EntityName::new(actor)),
       loadout: None,
       facts: Default::default(),
     }

@@ -68,36 +68,16 @@ impl CrateBorder {
         uses: &["xray-ogf", "xray-skeleton"],
       },
       BorderException {
-        name: "xrf-game-inventory",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
         name: "xrf-game-movement",
         uses: &["xray-gamemtl"],
-      },
-      BorderException {
-        name: "xrf-game-objects",
-        uses: &["xray-spawn"],
       },
       BorderException {
         name: "xrf-game-presentation",
         uses: &["xray-animation-envelope", "xray-anm", "xray-chunk", "xray-spawn"],
       },
       BorderException {
-        name: "xrf-game-script",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-serialization",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
         name: "xrf-game-server",
         uses: &["xray-chunk", "xray-gamemtl", "xray-level", "xray-sound"],
-      },
-      BorderException {
-        name: "xrf-game-simulation",
-        uses: &["xray-spawn"],
       },
       BorderException {
         name: "xrf-game-sound",
@@ -185,72 +165,16 @@ impl CrateBorder {
     ],
     test_exceptions: &[
       BorderException {
-        name: "xrf-game",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-alife",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-animation",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
         name: "xrf-game-ballistics",
         uses: &["xray-level"],
       },
       BorderException {
-        name: "xrf-game-behaviour",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-body",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-collision",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-death",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-health",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
         name: "xrf-game-movement",
-        uses: &["xray-level", "xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-navigation",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-server",
-        uses: &["xray-spawn"],
+        uses: &["xray-level"],
       },
       BorderException {
         name: "xrf-game-state",
         uses: &["xray-ogf", "xray-skeleton"],
-      },
-      BorderException {
-        name: "xrf-game-tools",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-volumes",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-weapons",
-        uses: &["xray-spawn"],
-      },
-      BorderException {
-        name: "xrf-game-world",
-        uses: &["xray-spawn"],
       },
       BorderException {
         name: "xrf-level-source",

@@ -1,5 +1,5 @@
 use xray_spawn::{AlifeClass, ClsId};
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::BTreeMap;
 use xrf_game_alife::{AlifeScheduleRule, AlifeSwitching};
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionChoice, DefinitionWriter, WrittenDefinition};
@@ -7,18 +7,26 @@ use xrf_game_state::EntityDefinition;
 use xrf_ltx::Section;
 
 use crate::entity::entity_file::EntityFile;
+use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
+use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 
-/// Import of what X-Ray's class and two keys of a section say of its objects.
+/// Import of what a section's objects are: the definitions written for it, and what X-Ray's class and two of its keys
+/// say.
 pub(crate) struct EntityImport;
 
 impl EntityImport {
   /// Reads the entity of every section of `config` whose class makes an object, into one file for each group of
-  /// classes. An item or a creature that says nothing beyond its own definition gets none.
-  pub(crate) fn read_all(config: &ConfigReader<'_>) -> Vec<DefinitionText> {
+  /// classes. Each names the definitions that `references` has for it. A section that takes the name of one of another
+  /// group is noted.
+  pub(crate) fn read_all(
+    config: &ConfigReader<'_>,
+    references: &ImportedReferences,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> Vec<DefinitionText> {
     let mut texts: BTreeMap<EntityFile, DefinitionText> = BTreeMap::new();
-    let mut written: BTreeSet<String> = BTreeSet::new();
+    let mut written: BTreeMap<String, (&str, EntityFile)> = BTreeMap::new();
 
     // The sections are not opened, so keys of zones and props that nothing reads are not noted one by one.
     for (section_name, section) in config.get_system() {
@@ -26,21 +34,25 @@ impl EntityImport {
         continue;
       };
       let file: EntityFile = EntityFile::of_class(&class);
-      let entity: WrittenDefinition = Self::read(&class, section);
-      let is_told_elsewhere: bool = matches!(file, EntityFile::Creatures | EntityFile::Items);
+      let name: String = SectionNames::get_name(section_name).into_owned();
 
-      if is_told_elsewhere && entity.is_empty() {
+      if let Some((first, first_file)) = written.get(&name) {
+        // The imports of items and creatures note those of their own.
+        if *first_file != file || !matches!(file, EntityFile::Creatures | EntityFile::Items) {
+          notes.push(DefinitionImportNote::of_section(
+            section_name,
+            &format!("takes the same name as [{first}], so its objects are of that entity"),
+          ));
+        }
+
         continue;
       }
 
-      let name: String = SectionNames::get_name(section_name).into_owned();
-
-      if written.insert(name.clone()) {
-        texts
-          .entry(file)
-          .or_insert_with(|| DefinitionText::new(file.get_path()))
-          .push(&name, &entity);
-      }
+      texts
+        .entry(file)
+        .or_insert_with(|| DefinitionText::new(file.get_path()))
+        .push(&name, &Self::read(&class, section, references.get(&name)));
+      written.insert(name, (section_name, file));
     }
 
     texts.into_values().collect()
@@ -70,9 +82,13 @@ impl EntityImport {
     (!matches!(class, AlifeClass::Unknown | AlifeClass::CseAlifeTrader)).then_some(class)
   }
 
-  /// Reads the entity of `class` from `section`.
-  fn read(class: &AlifeClass, section: &Section) -> WrittenDefinition {
+  /// Reads the entity of `class` from `section`, naming the definitions of `references` by field.
+  fn read(class: &AlifeClass, section: &Section, references: &[(&'static str, String)]) -> WrittenDefinition {
     let mut entity: DefinitionWriter = DefinitionWriter::new::<EntityDefinition>();
+
+    for (field, definition) in references {
+      entity.write(field, definition);
+    }
 
     entity.write("is_solid", Self::is_solid(class));
     entity.write("is_smart_terrain", *class == AlifeClass::SeSmartTerrain);

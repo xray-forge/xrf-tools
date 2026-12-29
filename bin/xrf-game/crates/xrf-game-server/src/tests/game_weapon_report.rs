@@ -35,7 +35,7 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
       "wpn_ak74 (item 7) reload, aimed",
       "motion anm_reload 300 of 2500 ms",
       "rounds 27/30, carried 90, fire mode A",
-      "ammo ammo_5.45x39_fmj",
+      "ammo ammo_5_45x39_fmj",
       "dispersion 1.50 degrees",
       "recoil 0.50 degrees up, -0.25 aside"
     ]

@@ -5,7 +5,7 @@ use crate::item::ui_item_picture::UiItemPicture;
 pub struct UiInventoryItem {
   pub id: u64,
   pub name: String,
-  pub section: String,
+  pub entity: String,
   /// Picture of the item; `None` when the host has none.
   pub picture: Option<UiItemPicture>,
   pub place: String,

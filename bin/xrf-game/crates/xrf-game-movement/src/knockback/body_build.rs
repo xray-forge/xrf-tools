@@ -1,4 +1,4 @@
-/// Values from a creature's section that decide how blows move its body.
+/// Values from a creature's entity that decide how blows move its body.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BodyBuild {
   /// Kilograms.

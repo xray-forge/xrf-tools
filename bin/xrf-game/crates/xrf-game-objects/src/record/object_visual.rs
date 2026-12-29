@@ -4,7 +4,7 @@ use xrf_game_serialization::StateSerialize;
 
 /// Visual row (`CSE_Visual::visual_name`): the model an object is drawn with, and a creature's body is read from.
 ///
-/// The spawn or the section names it. A specific character picked for a stalker replaces it
+/// The placement or the entity names it. A specific character picked for a stalker replaces it
 /// (`CSE_ALifeTraderAbstract::set_specific_character`).
 #[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct ObjectVisual {

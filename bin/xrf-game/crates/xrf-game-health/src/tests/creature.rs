@@ -1,5 +1,6 @@
 use xrf_game_contract::{CreatureType, HitKind};
 use xrf_game_definition::DefinitionIssues;
+use xrf_game_objects::EntityName;
 
 use crate::config::health_configs::HealthConfigs;
 use crate::definition::bone_hit_scale::BoneHitScale;
@@ -21,7 +22,7 @@ fn reads_the_factors_of_rank() {
 #[test]
 fn counts_a_hit_by_the_zone_of_its_bone_in_any_case_and_else_by_the_default() {
   let configs: HealthConfigs = configs();
-  let stalker: &DefinedCreature = configs.get("stalker").expect("the stalker");
+  let stalker: &DefinedCreature = configs.get(&EntityName::new("stalker")).expect("the stalker");
   let body: BoneHitScale = BoneHitScale { hit: 0.75, wound: 0.5 };
 
   assert_eq!(
@@ -35,7 +36,10 @@ fn counts_a_hit_by_the_zone_of_its_bone_in_any_case_and_else_by_the_default() {
 #[test]
 fn takes_every_kind_whole_but_what_immunities_name() {
   let configs: HealthConfigs = configs();
-  let immunities: &HitImmunities = &configs.get("stalker").expect("the stalker").immunities;
+  let immunities: &HitImmunities = &configs
+    .get(&EntityName::new("stalker"))
+    .expect("the stalker")
+    .immunities;
 
   assert_eq!(immunities.get(HitKind::FireWound), 0.5);
   assert_eq!(
@@ -66,7 +70,7 @@ fn spares_a_creature_the_longest_time_for_one_past_counting() {
     ..CreatureCondition::default()
   };
   let configs: HealthConfigs = configs();
-  let boar: &DefinedCreature = configs.get("boar").expect("the boar");
+  let boar: &DefinedCreature = configs.get(&EntityName::new("boar")).expect("the boar");
 
   assert_eq!(boar.health.condition.get_invulnerable_time().as_millis(), 1000);
   assert_eq!(endless.get_invulnerable_time(), std::time::Duration::MAX);

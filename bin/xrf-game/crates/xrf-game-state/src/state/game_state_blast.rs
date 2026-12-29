@@ -35,7 +35,7 @@ impl GameState {
 
   /// Returns the bodies a blast may reach, in id order; empty when no blast is queued.
   ///
-  /// These are the living online creatures in the standing shape of their section, and everyone lying, the dead
+  /// These are the living online creatures in the standing shape of their entity, and everyone lying, the dead
   /// included, no higher than their width.
   pub(crate) fn find_blast_targets(&self) -> Vec<BlastTarget> {
     let objects: &ObjectRegistry = &self.world.objects;
@@ -55,7 +55,7 @@ impl GameState {
         let shape: &CreatureShape = self
           .static_data
           .creature_shapes
-          .find(&objects.get_records().get(id)?.section)?;
+          .find(&objects.get_records().get(id)?.entity)?;
 
         Some(BlastTarget {
           object: id,

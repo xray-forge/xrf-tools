@@ -25,7 +25,7 @@ impl Weapons<'_> {
     cues: &mut Vec<SoundCue>,
   ) {
     for event in events {
-      let Some(config) = configs.get(&event.section) else {
+      let Some(config) = configs.get(&event.entity) else {
         continue;
       };
       let position: Vec3 = Self::get_holder_position(objects, event.owner) + Vec3::Y * Self::SOUND_HEIGHT;

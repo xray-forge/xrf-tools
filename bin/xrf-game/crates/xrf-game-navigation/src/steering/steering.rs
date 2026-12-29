@@ -37,16 +37,16 @@ impl Steering {
   ///
   /// It goes along its planned path to the requested goal, round others and never into them, and steps off a ledge once
   /// there is room below. On hold it stands and keeps its path, and without a request it stands and loses it. It turns
-  /// to its focus, or else along its way, at its section's rotation rate.
+  /// to its focus, or else along its way, at its entity's rotation rate.
   pub fn steer(time: &LoopTime, mut context: SteeringContext<'_>) -> Option<SteeringOutput> {
     let place: ObjectPlace = context.objects.get_place(context.id)?;
     let seconds: f32 = time.step.as_secs_f32();
-    // A section without settings neither walks nor turns.
+    // A creature without settings neither walks nor turns.
     let settings: Option<&LocomotionSettings> = context
       .objects
       .get_records()
       .get(context.id)
-      .and_then(|record: &ObjectRecord| context.config.locomotion.get(&record.section));
+      .and_then(|record: &ObjectRecord| context.config.locomotion.get(&record.entity));
     let PathMove { velocity, landing } = match context.request {
       Some(MoveRequest::Go { goal, .. }) => context
         .navigation_mesh

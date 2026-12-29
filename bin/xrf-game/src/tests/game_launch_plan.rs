@@ -8,6 +8,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_contract::Difficulty;
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::MovementMode;
+use xrf_game_objects::EntityName;
 use xrf_game_platform::PlatformDisplay;
 use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
 use xrf_game_state::{GameRules, NewGame, NewGameOptions};
@@ -536,7 +537,7 @@ fn starts_a_new_game_with_all_its_options_choose_and_a_bare_start_with_nothing_c
     ]),
     GameLoadSource::New(NewGameOptions {
       game: Some(String::from("arena")),
-      actor: Some(String::from("bandit")),
+      actor: Some(EntityName::new("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
       facts: BTreeMap::from([
         (String::from("hired"), String::from("true")),
@@ -575,7 +576,7 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
       rules: GameRules {
         difficulty: Difficulty::Veteran
       },
-      actor: Some(String::from("bandit")),
+      actor: Some(EntityName::new("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
       facts: BTreeMap::from([(String::from("hired"), String::from("true"))]),
     })

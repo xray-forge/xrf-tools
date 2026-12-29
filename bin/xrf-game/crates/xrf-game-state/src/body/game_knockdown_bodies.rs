@@ -37,9 +37,9 @@ impl GameKnockdownBodies<'_> {
     self.find_model(id)?.find_part(name)
   }
 
-  /// Returns the shape of creature `id`; `None` for a section without one.
+  /// Returns the shape of creature `id`; `None` for an entity without one.
   fn find_shape(&self, objects: &ObjectRegistry, id: ObjectId) -> Option<&CreatureShape> {
-    self.creatures.find(&objects.get_records().get(id)?.section)
+    self.creatures.find(&objects.get_records().get(id)?.entity)
   }
 }
 

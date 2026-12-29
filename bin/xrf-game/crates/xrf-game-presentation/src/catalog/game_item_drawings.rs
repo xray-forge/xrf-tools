@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_objects::EntityName;
 use xrf_game_overlay::OverlayImage;
 use xrf_icon_renderer::{IconModel, IconQuality, IconRenderConfig, ModelFiles};
 
@@ -21,17 +22,17 @@ pub(crate) struct GameItemDrawings {
 }
 
 impl GameItemDrawings {
-  /// Draws the item of `section`.
+  /// Draws the item of `entity`.
   ///
   /// # Errors
   ///
   /// Returns an error when the catalog lists no such item, its configs forbid drawing it, its model does not read or
   /// shows nothing, or the renderer cannot draw.
-  pub(crate) fn draw(&self, section: &str) -> XrfResult<OverlayImage> {
+  pub(crate) fn draw(&self, entity: &EntityName) -> XrfResult<OverlayImage> {
     let GameCatalogItem { item, render, .. } = self
       .catalog
-      .get(section)
-      .ok_or_else(|| XrfError::not_found(format!("The catalog lists no item '{section}'")))?;
+      .get(entity)
+      .ok_or_else(|| XrfError::not_found(format!("The catalog lists no item '{entity}'")))?;
     let render: &IconRenderConfig = render
       .as_ref()
       .ok_or_else(|| XrfError::not_found("Its configs keep it from being drawn from a model"))?;

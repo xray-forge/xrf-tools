@@ -5,7 +5,7 @@ use xrf_game_health::{
   ArmorBullets, ArmorDefinition, ArmorPlate, ArmorProtection, ArmorWear, BoneProtections, CreatureCondition,
   CreatureWounds, HitImmunities, SkinArmor,
 };
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
@@ -54,7 +54,7 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
   vec![
     GameInspectArmor {
       item: ObjectId::of_index(5),
-      section: String::from("vest_outfit"),
+      entity: EntityName::new("vest_outfit"),
       condition,
       is_helmet: false,
       definition: ArmorDefinition {
@@ -77,7 +77,7 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
     },
     GameInspectArmor {
       item: ObjectId::of_index(6),
-      section: String::from("bandana"),
+      entity: EntityName::new("bandana"),
       condition: 1.0,
       is_helmet: true,
       definition: ArmorDefinition {
@@ -110,7 +110,7 @@ fn tells_the_outfit_and_helmet_worn_and_reads_them_for_agents() {
   let outfit: &Value = &reading["armors"][0];
 
   assert_eq!(
-    (&outfit["kind"], &outfit["section"], &reading["armors"][1]["kind"]),
+    (&outfit["kind"], &outfit["entity"], &reading["armors"][1]["kind"]),
     (&json!("outfit"), &json!("vest_outfit"), &json!("helmet"))
   );
   assert_eq!(outfit["condition"], json!(0.7_f32));

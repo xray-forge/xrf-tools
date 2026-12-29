@@ -1,9 +1,8 @@
 //! Volumes placed from the spawn: which objects have one, on which level and where.
 
-use xray_spawn::ClsId;
 use xrf_collections::HashMap;
 use xrf_game_graph::LevelId;
-use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements};
+use xrf_game_objects::{EntityName, ObjectSwitching, Placement, PlacementKey, Placements};
 use xrf_math::glam::{Mat3, Vec3};
 
 use crate::level::spawn_volumes::SpawnVolumes;
@@ -17,9 +16,8 @@ fn create_placement(name: &str, level: Option<LevelId>) -> Placement {
     level,
     story_id: None,
     holder: None,
-    section: String::from("space_restrictor"),
+    entity: EntityName::new("space_restrictor"),
     name: String::from(name),
-    class: ClsId::SpcRsS,
     position: Vec3::new(100.0, 0.0, 0.0),
     direction: Vec3::ZERO,
     game_vertex: None,

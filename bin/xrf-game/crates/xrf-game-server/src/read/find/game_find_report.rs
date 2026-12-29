@@ -21,7 +21,7 @@ impl GameFindReport {
   pub(crate) fn describe(&self) -> Vec<String> {
     if self.rows.is_empty() && self.more_matched == 0 {
       return vec![format!(
-        "No object's name, section, class, placement key or story id holds '{}', nor is it an object's id",
+        "No object's name, entity, placement key or story id holds '{}', nor is it an object's id",
         self.text
       )];
     }

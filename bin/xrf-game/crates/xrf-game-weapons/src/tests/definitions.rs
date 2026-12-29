@@ -29,7 +29,7 @@ fn refuses_a_mode_of_no_shots_and_a_burst_of_one() {
 }
 
 #[test]
-fn refuses_a_weapon_with_no_ammo_and_ammo_nothing_defines() {
+fn refuses_a_weapon_with_no_ammo_and_ammo_that_is_undeclared_or_no_ammo() {
   assert_eq!(
     change("ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap\n", ""),
     ["weapons.ltx:1: failure: [weapon.wpn_ak74] ammo: is missing, so it has nothing to fire"]
@@ -37,9 +37,13 @@ fn refuses_a_weapon_with_no_ammo_and_ammo_nothing_defines() {
   assert_eq!(
     change("ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap", "ammo = ammo_5_45x39_fmg"),
     [
-      "weapons.ltx:3: failure: [weapon.wpn_ak74] ammo: nothing declares [ammo.ammo_5_45x39_fmg]; did you \
+      "weapons.ltx:3: failure: [weapon.wpn_ak74] ammo: nothing declares [entity.ammo_5_45x39_fmg]; did you \
        mean 'ammo_5_45x39_fmj'?"
     ]
+  );
+  assert_eq!(
+    change("ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap", "ammo = wpn_addon_scope"),
+    ["weapons.ltx:3: failure: [weapon.wpn_ak74] ammo: names 'wpn_addon_scope', an entity without rounds"]
   );
 }
 
@@ -64,7 +68,14 @@ fn refuses_an_addon_where_one_is_built_in_and_one_that_is_no_item() {
     change("fits.1.item = wpn_addon_silencer", "fits.1.item = wpn_addon_silenser"),
     [
       "weapons.ltx:37: failure: [weapon.wpn_ak74] addons.silencer.fits.1.item: nothing declares \
-       [item.wpn_addon_silenser]; did you mean 'wpn_addon_silencer'?"
+       [entity.wpn_addon_silenser]; did you mean 'wpn_addon_silencer'?"
+    ]
+  );
+  assert_eq!(
+    change("fits.1.item = wpn_addon_silencer", "fits.1.item = ammo_5_45x39_ap"),
+    [
+      "weapons.ltx:37: failure: [weapon.wpn_ak74] addons.silencer.fits.1.item: names 'ammo_5_45x39_ap', an entity \
+       that is no item"
     ]
   );
 }

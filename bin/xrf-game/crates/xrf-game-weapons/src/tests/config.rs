@@ -1,4 +1,5 @@
 use xrf_game_contract::Difficulty;
+use xrf_game_objects::EntityName;
 use xrf_math::Vector2d;
 use xrf_math::glam::Vec3;
 use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponBoneVisibility};
@@ -15,18 +16,27 @@ use crate::hud::weapon_fire_point::WeaponFirePoint;
 use crate::hud::weapon_hud_offset::WeaponHudOffset;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 use crate::hud::weapon_hud_transform::WeaponHudTransform;
-use crate::tests::fixtures::{AP, BUCK, PUMP, RIFLE, RIFLE_HUD, SHOTGUN, configs};
+use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, RIFLE_HUD, SHOTGUN, configs};
 
 #[test]
 fn firearms_rounds_and_huds_are_found_by_name() {
   let configs: WeaponConfigs = configs();
 
   assert_eq!(configs.len(), 3);
-  assert_eq!(configs.get(SHOTGUN).map(|it| it.kind), Some(WeaponKind::DoubleBarrel));
-  assert_eq!(configs.get(PUMP).map(|it| it.is_tri_state_reload), Some(true));
-  assert_eq!(configs.get_ammo(AP).wear_factor, 2.0);
-  assert_eq!(*configs.get_ammo("ammo_unknown"), AmmoDefinition::default());
-  assert!(configs.get("wpn_binoc").is_none());
+  assert_eq!(
+    configs.get(&EntityName::new(SHOTGUN)).map(|it| it.kind),
+    Some(WeaponKind::DoubleBarrel)
+  );
+  assert_eq!(
+    configs.get(&EntityName::new(PUMP)).map(|it| it.is_tri_state_reload),
+    Some(true)
+  );
+  assert_eq!(configs.get_ammo(&EntityName::new(AP)).wear_factor, 2.0);
+  assert_eq!(
+    *configs.get_ammo(&EntityName::new("ammo_unknown")),
+    AmmoDefinition::default()
+  );
+  assert!(configs.get(&EntityName::new("wpn_binoc")).is_none());
   assert!(configs.get_hud(RIFLE_HUD).is_some());
   assert!(configs.get_hud("wpn_none_hud").is_none());
 }
@@ -34,7 +44,7 @@ fn firearms_rounds_and_huds_are_found_by_name() {
 #[test]
 fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
   let configs: WeaponConfigs = configs();
-  let rifle: &WeaponConfig = configs.get(RIFLE).expect("read");
+  let rifle: &WeaponConfig = configs.get(&EntityName::new(RIFLE)).expect("read");
 
   assert_eq!(rifle.kind, WeaponKind::Magazined);
   assert_eq!(rifle.hud, RIFLE_HUD);
@@ -42,7 +52,7 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
   assert!((rifle.mode_shot_time - 0.05).abs() < 1e-6);
   assert_eq!(rifle.fire_modes, [1, 3, -1]);
   assert_eq!(rifle.magazine_size, 30);
-  assert_eq!(rifle.ammo_classes, ["ammo_5.45x39_fmj", "ammo_5.45x39_ap"]);
+  assert_eq!(rifle.ammo_classes, [EntityName::new(FMJ), EntityName::new(AP)]);
   assert_eq!(rifle.condition_queue_shot_dec, rifle.condition_shot_dec);
   assert!(rifle.is_zoom_enabled);
   assert_eq!(
@@ -94,7 +104,7 @@ fn a_rifle_reads_its_fire_point_and_a_shotgun_giving_none_has_none() {
 #[test]
 fn a_rifle_reads_where_its_hud_stands_the_hands_and_the_weapon() {
   let configs: WeaponConfigs = configs();
-  let rifle: &WeaponConfig = configs.get(RIFLE).expect("read");
+  let rifle: &WeaponConfig = configs.get(&EntityName::new(RIFLE)).expect("read");
   let placement: &WeaponHudPlacement = &configs.get_hud(RIFLE_HUD).expect("read").placement;
 
   assert!((rifle.aim_hands_time - 0.2).abs() < 1e-6);
@@ -123,8 +133,8 @@ fn a_rifle_reads_where_its_hud_stands_the_hands_and_the_weapon() {
 #[test]
 fn modes_start_at_the_last_and_bursts_fire_at_the_burst_rate() {
   let configs: WeaponConfigs = configs();
-  let rifle: &WeaponConfig = configs.get(RIFLE).expect("read");
-  let shotgun: &WeaponConfig = configs.get(SHOTGUN).expect("read");
+  let rifle: &WeaponConfig = configs.get(&EntityName::new(RIFLE)).expect("read");
+  let shotgun: &WeaponConfig = configs.get(&EntityName::new(SHOTGUN)).expect("read");
 
   assert_eq!(rifle.get_start_fire_mode(), 2);
   assert_eq!(rifle.get_queue_size(0), 1);
@@ -141,7 +151,7 @@ fn modes_start_at_the_last_and_bursts_fire_at_the_burst_rate() {
 fn a_cycled_down_weapon_opens_at_the_burst_rate() {
   let rifle: WeaponConfig = WeaponConfig {
     is_cycle_down: true,
-    ..configs().get(RIFLE).expect("read").clone()
+    ..configs().get(&EntityName::new(RIFLE)).expect("read").clone()
   };
 
   assert_eq!(rifle.get_shot_time(-1, 0), rifle.mode_shot_time);
@@ -153,7 +163,7 @@ fn a_cycled_down_weapon_opens_at_the_burst_rate() {
 #[test]
 fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
   let configs: WeaponConfigs = configs();
-  let rifle: &WeaponConfig = configs.get(RIFLE).expect("read");
+  let rifle: &WeaponConfig = configs.get(&EntityName::new(RIFLE)).expect("read");
   let [scope, silencer, launcher] = rifle.addons.slots.as_array().expect("one of every kind");
 
   assert_eq!(
@@ -185,7 +195,7 @@ fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
 #[test]
 fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   let configs: WeaponConfigs = configs();
-  let ballistics: &WeaponBallistics = &configs.get(RIFLE).expect("read").ballistics;
+  let ballistics: &WeaponBallistics = &configs.get(&EntityName::new(RIFLE)).expect("read").ballistics;
 
   assert!((ballistics.dispersion_base - 0.5_f32.to_radians()).abs() < 1e-6);
   assert_eq!(ballistics.hit_powers, [0.6, 0.4, 0.5, 0.6]);
@@ -197,7 +207,7 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   assert_eq!(ballistics.holder_factors.base, 2.0);
   assert_eq!(ballistics.holder_factors.buckshot, 1.0, "no buckshot factor given");
   assert_eq!(
-    *configs.get_ammo(AP),
+    *configs.get_ammo(&EntityName::new(AP)),
     AmmoDefinition {
       distance_factor: 1.2,
       dispersion_factor: 0.8,
@@ -212,9 +222,9 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
       can_be_unlimited: true,
     }
   );
-  assert_eq!(configs.get_ammo(BUCK).pellets, 8);
-  assert!(!configs.get_ammo(BUCK).is_ricochet_allowed);
-  assert!(!configs.get_ammo(BUCK).can_be_unlimited);
+  assert_eq!(configs.get_ammo(&EntityName::new(BUCK)).pellets, 8);
+  assert!(!configs.get_ammo(&EntityName::new(BUCK)).is_ricochet_allowed);
+  assert!(!configs.get_ammo(&EntityName::new(BUCK)).can_be_unlimited);
   assert!((configs.get_accuracy().aim - 0.1_f32.to_radians()).abs() < 1e-6);
   assert_eq!(configs.get_accuracy().crouch_still_factor, -0.5);
 }

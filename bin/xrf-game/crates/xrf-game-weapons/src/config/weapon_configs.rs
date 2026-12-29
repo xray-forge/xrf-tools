@@ -3,6 +3,7 @@ use std::borrow::Cow;
 use serde::Serialize;
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_objects::EntityName;
 
 use crate::config::shooter_accuracy::ShooterAccuracy;
 use crate::config::weapon_config::WeaponConfig;
@@ -12,12 +13,12 @@ use crate::hud::hands_motions::HandsMotions;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 
 /// Firearms, huds, rounds and player accuracy of a game, read once at a new game. Firearms and rounds are found by
-/// their section.
+/// entity.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct WeaponConfigs {
-  weapons: HashMap<String, WeaponConfig>,
+  weapons: HashMap<EntityName, WeaponConfig>,
   huds: HashMap<String, WeaponHudConfig>,
-  ammo: BTreeMap<String, AmmoDefinition>,
+  ammo: BTreeMap<EntityName, AmmoDefinition>,
   accuracy: ShooterAccuracy,
 }
 
@@ -39,10 +40,10 @@ impl WeaponConfigs {
       .map(|mut section| ShooterAccuracy::read(&mut section))
       .unwrap_or_default();
 
-    let weapons: HashMap<String, WeaponConfig> = definitions
+    let weapons: HashMap<EntityName, WeaponConfig> = definitions
       .get_weapons()
       .iter()
-      .map(|(section, weapon)| (section.clone(), WeaponConfig::of_definition(weapon)))
+      .map(|(entity, weapon)| (entity.clone(), WeaponConfig::of_definition(weapon)))
       .collect();
     let huds: HashMap<String, WeaponHudConfig> = definitions
       .get_huds()
@@ -65,11 +66,11 @@ impl WeaponConfigs {
     }
   }
 
-  /// Returns the round of ammo `section`, or a round that changes nothing for a section that defines none.
-  pub fn get_ammo(&self, section: &str) -> Cow<'_, AmmoDefinition> {
+  /// Returns the round of ammo `entity`, or a round that changes nothing for an entity that defines none.
+  pub fn get_ammo(&self, entity: &EntityName) -> Cow<'_, AmmoDefinition> {
     self
       .ammo
-      .get(section)
+      .get(entity)
       .map_or_else(|| Cow::Owned(AmmoDefinition::default()), Cow::Borrowed)
   }
 
@@ -78,9 +79,9 @@ impl WeaponConfigs {
     &self.accuracy
   }
 
-  /// Returns the firearm of `section`, or `None` for a section that is no supported firearm.
-  pub fn get(&self, section: &str) -> Option<&WeaponConfig> {
-    self.weapons.get(section)
+  /// Returns the firearm of `entity`, or `None` for an entity that is no supported firearm.
+  pub fn get(&self, entity: &EntityName) -> Option<&WeaponConfig> {
+    self.weapons.get(entity)
   }
 
   /// Returns the hud named `name`.

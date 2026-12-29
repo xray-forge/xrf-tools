@@ -21,11 +21,11 @@ system: the game state owns it and passes each system what it needs through the 
 
 ## Records
 
-- **`ObjectRecord`** is what every object has: section, class, position and direction, game vertex, placement key, story
-  id, and whether it may switch online or offline (as X-Ray's `can_switch_online` and `can_switch_offline` decide).
+- **`ObjectRecord`** is what every object has: entity, position and direction, game vertex, placement key, story id, and
+  whether it may switch online or offline (as X-Ray's `can_switch_online` and `can_switch_offline` decide).
   `ObjectRecord::of_placement` copies it from the placement.
-- **Concern tables** hold data only some objects have, beside the records rather than as record fields.
-  `of_placements` makes records alone, and the caller sets the rows:
+- **Concern tables** hold data only some objects have, beside the records rather than as record fields. `of_placements`
+  makes records alone, and the caller sets the rows:
 
   | Table            | Holds                                                                                                    |
   | ---------------- | -------------------------------------------------------------------------------------------------------- |
@@ -53,8 +53,8 @@ system: the game state owns it and passes each system what it needs through the 
 An `ObjectId` names an object within one game. Two other names hold in every game of one world:
 
 - **`PlacementKey`** is the key of a `Placement`, an object that the world places in a new game: `<level>.<name>`, or
-  the name alone off every level. It is spelled in lowercase with `_` for any character a definition's name may not hold.
-  An object created during play has none.
+  the name alone off every level. It is spelled in lowercase with `_` for any character a definition's name may not
+  hold. An object created during play has none.
 - **`StoryId`** is the name that scripts and quests know one object by. It is no placement key: one text may be the key
   of one object and the story id of another.
 
@@ -101,14 +101,14 @@ not saved.
 
 `ObjectIds` reuses freed slots before new ones, lowest first, at the next generation, and retires exhausted slots. X-Ray
 avoids reusing ids because its 16-bit ids have no generation, and still runs out. Created objects are named as X-Ray
-names them: the section and the slot, padded to four digits.
+names them: the entity and the slot, padded to four digits.
 
 ## Saves and digest
 
 Records, tables and the registry are `StateSerialize` ([xrf-game-serialization](../xrf-game-serialization/README.md)),
 derived or by hand. `IdMap` and `ObjectTable` write rows in id order, never their stamps, and refuse a save out of
-order, so the same rows always digest the same. Classes are written by config name. After reading, the registry rebuilds
-its indexes and reserves every record's slot, so a save without an allocator never hands out a slot already in use.
+order, so the same rows always digest the same. After reading, the registry rebuilds its indexes and reserves every
+record's slot, so a save without an allocator never hands out a slot already in use.
 
 A level is saved by its name. When the world graph changed since the save, `reconcile` gives each object on a changed
 level the vertex nearest to it there, and none to an object whose level is gone.

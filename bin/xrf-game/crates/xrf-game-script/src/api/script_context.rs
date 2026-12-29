@@ -34,7 +34,7 @@ pub struct ScriptContext<'w> {
   /// Functions scripts set on objects.
   pub callbacks: &'w mut ScriptCallbacks,
   pub hooks: &'w ScriptHooks,
-  /// Type of each creature section, which picks the guards and listeners of an object.
+  /// Type of each creature by entity, which picks the guards and listeners of an object.
   pub creature_types: &'w CreatureTypes,
   /// Definitions of the objects scripts can create.
   pub items: &'w ItemDefinitions,

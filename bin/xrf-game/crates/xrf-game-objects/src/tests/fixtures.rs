@@ -1,12 +1,12 @@
 use std::sync::LazyLock;
 
-use xray_spawn::ClsId;
 use xrf_game_graph::{GraphVertex, GraphVertexId, LevelId, WorldGraph, WorldGraphBuilder};
 use xrf_game_serialization::{StateHasher, StateSerialize};
 use xrf_math::glam::Vec3;
 
 use crate::placement::placement::Placement;
 use crate::placement::placement_key::PlacementKey;
+use crate::record::entity_name::EntityName;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_switching::ObjectSwitching;
 
@@ -38,9 +38,8 @@ pub(crate) fn graph() -> WorldGraph {
 /// Creates a stalker record at the origin on game vertex 1.
 pub(crate) fn record() -> ObjectRecord {
   ObjectRecord {
-    section: String::from("stalker"),
+    entity: EntityName::new("stalker"),
     name: String::from("stalker_0001"),
-    class: ClsId::AiStlS,
     position: Vec3::ZERO,
     direction: Vec3::Z,
     game_vertex: Some(GraphVertexId::of_index(1)),
@@ -57,9 +56,8 @@ pub(crate) fn placement(name: &str) -> Placement {
     level: Some(*LEVEL),
     story_id: None,
     holder: None,
-    section: String::from("space_restrictor"),
+    entity: EntityName::new("space_restrictor"),
     name: String::from(name),
-    class: ClsId::SpcRsS,
     position: Vec3::new(1.0, 2.0, 3.0),
     direction: Vec3::ZERO,
     game_vertex: Some(GraphVertexId::of_index(0)),

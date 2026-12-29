@@ -48,7 +48,8 @@ impl GamePresentationStart {
     }
     .warn(issues.iter());
 
-    let object_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&start.spawn, &start.objects, configs);
+    let object_visuals: GameObjectVisuals =
+      GameObjectVisuals::of_spawn(&start.spawn, &start.objects, &game.get_definitions().entities, configs);
 
     log::info!(
       "{} placed objects marked as released or hidden until detected",

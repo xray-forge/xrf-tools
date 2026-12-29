@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
-use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{ItemType, MovementAction, MovementHeading};
 use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemDefinition, ItemDefinitions};
@@ -12,7 +11,7 @@ use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopStepper,
 };
 use xrf_game_movement::MovementMode;
-use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_state::fixtures::fixture_states::{
   NEXT_LEVEL, STEP, give_travel_graph, next_level, player_control, player_id, press, record as fixture_record,
   static_data_mut, walking_state, world_command,
@@ -962,7 +961,7 @@ fn armed_state() -> GameState {
   let mut state: GameState = walking_state();
 
   static_data_mut(&mut state).items = Arc::new(ItemDefinitions::new([(
-    String::from(RIFLE),
+    EntityName::new(RIFLE),
     ItemDefinition {
       slot: Some(InventoryConfig::RIFLE_SLOT),
       is_ruck_default: false,
@@ -984,7 +983,7 @@ fn dropping_walk_at(tick: u64) -> Vec<GameCommand> {
   match tick {
     100 => commands.push(world_command(GameWorldCommand::Give {
       owner: player_id().get_raw(),
-      section: String::from(RIFLE),
+      entity: EntityName::new(RIFLE),
     })),
     200 => commands.push(inventory(InventoryCommand::Activate { slot: 0 })),
     300 => commands.extend([
@@ -1049,16 +1048,16 @@ fn boxed_game() -> BoxedGame {
   let mut state: GameState = armed_state();
   let objects: &mut ObjectRegistry = &mut state.world.objects;
   let standing: ObjectPlace = objects.get_place(player_id()).expect("the player stands somewhere");
-  let mut create = |section: &str, class: ClsId| -> ObjectId {
+  let mut create = |entity: &str| -> ObjectId {
     let made: ObjectRecord = ObjectRecord {
-      section: String::from(section),
-      ..fixture_record(String::from(section), class, standing.position)
+      entity: EntityName::new(entity),
+      ..fixture_record(String::from(entity), entity, standing.position)
     };
 
     objects.create(made, standing.level).expect("an id")
   };
-  let holder: ObjectId = create("inventory_box", ClsId::SInvBox);
-  let (boxed, carried) = (create(RIFLE, ClsId::WpAk74), create(RIFLE, ClsId::WpAk74));
+  let holder: ObjectId = create("inventory_box");
+  let (boxed, carried) = (create(RIFLE), create(RIFLE));
 
   objects.set_creature(player_id(), ObjectCreature { health: 1.0 });
   objects.set_box(holder, ObjectBox::default());

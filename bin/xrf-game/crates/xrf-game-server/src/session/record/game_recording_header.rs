@@ -7,6 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_loop::LoopClock;
 use xrf_game_movement::MovementMode;
+use xrf_game_objects::EntityName;
 use xrf_game_state::{GameRules, NewGame};
 
 use crate::session::game_session_request::GameSessionRequest;
@@ -26,10 +27,10 @@ pub struct GameRecordingHeader {
   pub(crate) seed: u64,
   /// Rules the session opened with: the new game's, or those of its save. A header without rules is refused.
   pub(crate) rules: GameRules,
-  /// Section of the creature the player plays; without one, the spawn's own actor.
+  /// Entity the player plays; without one, the spawn's own actor.
   #[serde(default, skip_serializing_if = "Option::is_none")]
-  pub(crate) actor: Option<String>,
-  /// Loadout chosen for the player of the new game; without one, the player has that of its creature definition.
+  pub(crate) actor: Option<EntityName>,
+  /// Loadout chosen for the player of the new game; without one, the player has that of its entity.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub(crate) loadout: Option<LoadoutChoice>,
   /// Facts the new game starts with, by name, where they differ from their defaults.

@@ -141,7 +141,7 @@ impl Crowd {
       radius: context
         .config
         .locomotion
-        .get(&record.section)
+        .get(&record.entity)
         .map_or(LocomotionSettings::DEFAULT_RADIUS, |settings| settings.radius),
       stance: match rank {
         _ if is_player => CrowdStance::Player,

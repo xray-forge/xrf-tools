@@ -141,7 +141,7 @@ impl GameCaches {
     &self.health_visuals
   }
 
-  /// Returns the custom data of `record`: its own text, parsed on first use, or else its section's file
+  /// Returns the custom data of `record`: its own text, parsed on first use, or else its entity's file
   /// ([`GameCustomData::get`]).
   pub(crate) fn get_custom_data(&mut self, record: &ObjectRecord) -> Option<Arc<ConfigFile>> {
     self.custom_data.get(record)

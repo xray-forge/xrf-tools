@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_graph::{GraphVertexId, LevelId, WorldGraph};
 use xrf_game_serialization::{StateKeyChanges, StateSerialize};
@@ -9,6 +8,7 @@ use crate::id::object_ids::ObjectIds;
 use crate::id::object_table::ObjectTable;
 use crate::placement::placements::Placements;
 use crate::placement::story_id::StoryId;
+use crate::record::entity_name::EntityName;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
@@ -172,8 +172,8 @@ impl ObjectRegistry {
   /// Returns whether A-Life updates `id` offline now.
   ///
   /// The object must have a schedule row, be offline and be in no squad. A creature must also be alive and directly
-  /// controlled, and a smart zone directly controlled. The answer is read from the tables each time, so it cannot drift
-  /// as X-Ray's schedule registry does.
+  /// controlled, and a smart terrain directly controlled. The answer is read from the tables each time, so it cannot
+  /// drift as X-Ray's schedule registry does.
   pub fn needs_update(&self, id: ObjectId) -> bool {
     let Some(schedule) = self.schedules.get(id) else {
       return false;
@@ -185,7 +185,7 @@ impl ObjectRegistry {
 
     match schedule.kind {
       ObjectScheduleKind::Group => true,
-      ObjectScheduleKind::SmartZone => schedule.direct_control,
+      ObjectScheduleKind::SmartTerrain => schedule.direct_control,
       ObjectScheduleKind::Creature => {
         schedule.direct_control
           && self
@@ -371,17 +371,16 @@ impl ObjectRegistry {
     true
   }
 
-  /// Creates an object of `section` and its `class` at `place`, as `alife():create` does; `None` once all slots are
+  /// Creates an object of `entity` at `place`, as `alife():create` does; `None` once all slots are
   /// used or retired.
   ///
-  /// It has no placement and no story id, is named by section and slot, switches by distance, and starts offline and
+  /// It has no placement and no story id, is named by entity and slot, switches by distance, and starts offline and
   /// unheld. The caller sets its concern rows.
-  pub fn create_in_play(&mut self, section: &str, class: &ClsId, place: ObjectPlace) -> Option<ObjectId> {
+  pub fn create_in_play(&mut self, entity: &EntityName, place: ObjectPlace) -> Option<ObjectId> {
     let id: ObjectId = self.create(
       ObjectRecord {
-        section: String::from(section),
+        entity: entity.clone(),
         name: String::new(),
-        class: class.clone(),
         position: place.position,
         direction: place.direction,
         game_vertex: place.game_vertex,
@@ -393,7 +392,7 @@ impl ObjectRegistry {
     )?;
 
     // The name holds the slot, so it is set once the id is known.
-    self.set_name(id, ObjectRecord::name_created(section, id));
+    self.set_name(id, ObjectRecord::name_created(entity, id));
 
     Some(id)
   }
@@ -520,13 +519,13 @@ impl ObjectRegistry {
     moved.len()
   }
 
-  /// Makes `id` an object of another `section`; `false` when it does not exist. Its rows stay as they are.
-  pub fn set_section(&mut self, id: ObjectId, section: String) -> bool {
+  /// Makes `id` an object of another `entity`; `false` when it does not exist. Its rows stay as they are.
+  pub fn set_entity(&mut self, id: ObjectId, entity: EntityName) -> bool {
     let Some(record) = self.records.get_mut(id) else {
       return false;
     };
 
-    record.section = section;
+    record.entity = entity;
 
     true
   }
@@ -542,9 +541,9 @@ impl ObjectRegistry {
     true
   }
 
-  /// Returns the section of `id`, empty when it does not exist.
-  pub fn get_section(&self, id: ObjectId) -> &str {
-    self.records.get(id).map_or("", |record| record.section.as_str())
+  /// Returns the entity `id` is made from; `None` when it does not exist.
+  pub fn get_entity(&self, id: ObjectId) -> Option<&EntityName> {
+    self.records.get(id).map(|record| &record.entity)
   }
 
   /// Returns the graph level of `id`; `None` when off the graph or unknown.
@@ -1005,7 +1004,7 @@ impl ObjectRegistry {
     if let Some(record) = self.records.get(id) {
       self.lifecycle.add_transfer(ObjectTransfer {
         object: id,
-        section: record.section.clone(),
+        entity: record.entity.clone(),
         from,
         to,
       });

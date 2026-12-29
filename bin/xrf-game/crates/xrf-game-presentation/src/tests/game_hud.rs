@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_objects::EntityName;
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameConditionModel, GameEffectModel, GameHandFrame, GameQuickModel, GameWeaponModel};
 use xrf_game_ui::{UiCrosshair, UiHud};
@@ -106,17 +107,17 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
         length: 0.001,
         color: [179, 179, 179, 128],
       }),
-      readout: vec![String::from("27/90 A"), String::from("ammo_5.45x39_fmj")],
+      readout: vec![String::from("27/90 A"), String::from("ammo_5_45x39_fmj")],
       ..UiHud::default()
     })
   );
   assert_eq!(
     create(Some(3)).map(|hud| hud.readout),
-    Some(vec![String::from("27/90 3"), String::from("ammo_5.45x39_fmj")])
+    Some(vec![String::from("27/90 3"), String::from("ammo_5_45x39_fmj")])
   );
   assert_eq!(
     create(None).map(|hud| hud.readout),
-    Some(vec![String::from("27/90"), String::from("ammo_5.45x39_fmj")])
+    Some(vec![String::from("27/90"), String::from("ammo_5_45x39_fmj")])
   );
 }
 
@@ -204,11 +205,11 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
 }
 
 #[test]
-fn shows_each_quick_slot_naming_a_section_by_its_number_and_count_even_with_none_left() {
+fn shows_each_quick_slot_naming_an_item_by_its_number_and_count_even_with_none_left() {
   let config: GameCrosshairConfig = GameCrosshairConfig::default();
-  let quick = |slot: u8, section: &str, count: usize| GameQuickModel {
+  let quick = |slot: u8, entity: &str, count: usize| GameQuickModel {
     slot,
-    section: String::from(section),
+    entity: EntityName::new(entity),
     count,
   };
   let slots: [GameQuickModel; 2] = [quick(1, "medkit", 2), quick(4, "bread", 0)];
@@ -242,7 +243,7 @@ fn leaves_out_the_crosshair_or_every_indicator_hidden_the_hands_being_no_part_of
   };
   let quick: [GameQuickModel; 1] = [GameQuickModel {
     slot: 1,
-    section: String::from("medkit"),
+    entity: EntityName::new("medkit"),
     count: 1,
   }];
   let frame: GameHudFrame<'_> = GameHudFrame {

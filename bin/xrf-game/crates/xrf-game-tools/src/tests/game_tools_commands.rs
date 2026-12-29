@@ -147,7 +147,7 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
 
   let answer: ConsoleAnswer = wait_line(&mut played.ask("inspect 3"));
 
-  assert_eq!(answer.lines, ["3 stalker_3: stalker, class AI_STL_S"]);
+  assert_eq!(answer.lines, ["3 stalker_3: stalker"]);
   assert!(panels(&played.assembly).is_open(DevtoolsPanelKind::Inspector));
   assert_eq!(
     panels(&played.assembly).get_inspected(),

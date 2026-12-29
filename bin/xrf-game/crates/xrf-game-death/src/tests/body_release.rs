@@ -3,7 +3,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_graph::LevelId;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, StoryId, TeleportCause};
@@ -49,7 +48,7 @@ impl Field {
   }
 
   fn dead_at(objects: &mut ObjectRegistry, distance: f32) -> ObjectId {
-    let body: ObjectId = create(objects, "stalker", ClsId::AiStlS, None);
+    let body: ObjectId = create(objects, "stalker", None);
     let place: ObjectPlace = objects.get_place(body).expect("the body stands somewhere");
 
     objects.teleport_to(
@@ -110,7 +109,7 @@ fn passes_a_body_the_scene_keeps_and_none_within_reach_of_the_player() {
 #[test]
 fn forgets_bodies_that_are_no_longer_creatures_and_passes_the_living() {
   let mut field: Field = Field::new();
-  let box_id: ObjectId = create(&mut field.objects, "box", ClsId::SInvBox, None);
+  let box_id: ObjectId = create(&mut field.objects, "box", None);
 
   field.corpses.register(box_id, 0);
   field
@@ -126,8 +125,8 @@ fn forgets_bodies_that_are_no_longer_creatures_and_passes_the_living() {
 fn keeps_a_body_with_a_story_id_or_a_kept_item() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let loot: DeathLootConfig = config();
-  let plain: ObjectId = create(&mut objects, "stalker", ClsId::AiStlS, None);
-  let holding: ObjectId = create(&mut objects, "stalker", ClsId::AiStlS, None);
+  let plain: ObjectId = create(&mut objects, "stalker", None);
+  let holding: ObjectId = create(&mut objects, "stalker", None);
   let story: ObjectId = objects
     .create(
       ObjectRecord {
@@ -138,8 +137,8 @@ fn keeps_a_body_with_a_story_id_or_a_kept_item() {
     )
     .expect("the story body is created");
 
-  create(&mut objects, "medkit", ClsId::SFood, Some(plain));
-  create(&mut objects, "device_pda_quest", ClsId::DPda, Some(holding));
+  create(&mut objects, "medkit", Some(plain));
+  create(&mut objects, "device_pda_quest", Some(holding));
 
   assert!(BodyRelease::can_release(&objects, &loot, plain));
   assert!(!BodyRelease::can_release(&objects, &loot, holding));

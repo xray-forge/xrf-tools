@@ -16,6 +16,7 @@ pub use crate::placement::placement::Placement;
 pub use crate::placement::placement_key::PlacementKey;
 pub use crate::placement::placements::Placements;
 pub use crate::placement::story_id::StoryId;
+pub use crate::record::entity_name::EntityName;
 pub use crate::record::object_ammo::ObjectAmmo;
 pub use crate::record::object_box::ObjectBox;
 pub use crate::record::object_character::ObjectCharacter;

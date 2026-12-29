@@ -145,7 +145,7 @@ impl GameSimulation {
           log::debug!(
             "Weapon {} '{}' at tick {}: {:?}",
             event.weapon,
-            event.section,
+            event.entity,
             told.tick,
             event.kind
           );

@@ -1,5 +1,8 @@
 use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames, Severity};
+use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
+use xrf_game_contract::{ItemType, ItemTypes};
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_objects::EntityName;
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
@@ -237,8 +240,8 @@ pub(crate) fn configs() -> WeaponConfigs {
   WeaponConfigs::read(&system, &definitions, "actor", &hands(), &mut ConfigIssues::default())
 }
 
-/// Reads `definitions` for the sections of `system`, and returns the weapons and the text of each failure. The items
-/// they name are not read here, which only gives warnings.
+/// Reads `definitions` for the sections of `system`, with an entity for each weapon and round of [`DEFINITIONS`] and
+/// for each of its addons. Returns the weapons and the text of each failure.
 pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (WeaponDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(
     DefinitionKinds::default()
@@ -248,11 +251,22 @@ pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (Weapo
     &[DefinitionLayer {
       files: vec![DefinitionSource {
         path: String::from("weapons.ltx"),
-        bytes: definitions.as_bytes().to_vec(),
+        // The entities stand last, so a test's lines keep their numbers.
+        bytes: format!("{definitions}\n{}", list_entities()).into_bytes(),
       }],
     }],
   );
-  let weapons: WeaponDefinitions = WeaponDefinitions::read(&mut loader, &SectionNames::of_system(Some(system)));
+  let addons: ItemTypes = ItemTypes::new(
+    ["wpn_addon_scope", "wpn_addon_scope_x2_7", "wpn_addon_silencer"]
+      .map(|entity| (EntityName::new(entity), ItemType::WeaponAddon)),
+  );
+  let weapons: WeaponDefinitions = WeaponDefinitions::read(
+    &mut loader,
+    &refer_to_all(definitions),
+    &refer_to_all(definitions),
+    &addons,
+    &SectionNames::of_system(Some(system)),
+  );
 
   let failures: Vec<String> = loader
     .finish()
@@ -262,4 +276,19 @@ pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (Weapo
     .collect();
 
   (weapons, failures)
+}
+
+/// Returns a header for each entity that [`DEFINITIONS`] names or makes.
+fn list_entities() -> String {
+  [
+    "wpn_ak74",
+    "ammo_5_45x39_fmj",
+    "ammo_5_45x39_ap",
+    "ammo_12x70_buck",
+    "wpn_addon_scope",
+    "wpn_addon_scope_x2_7",
+    "wpn_addon_silencer",
+  ]
+  .map(|entity| format!("[entity.{entity}]\n"))
+  .concat()
 }

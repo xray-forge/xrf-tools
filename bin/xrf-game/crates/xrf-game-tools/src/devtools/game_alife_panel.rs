@@ -99,7 +99,7 @@ impl GameAlifePanel {
   fn create_objects(objects: &[GameAlifeNearObject]) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::number("id"),
-      DevtoolsTableColumn::text("section"),
+      DevtoolsTableColumn::text("entity"),
       DevtoolsTableColumn::text("name"),
       DevtoolsTableColumn::number("m"),
       DevtoolsTableColumn::number("since"),
@@ -108,7 +108,7 @@ impl GameAlifePanel {
     for object in objects {
       table.push(vec![
         object.id.to_string(),
-        object.section.clone(),
+        object.entity.to_string(),
         object.name.clone(),
         format!("{:.1}", object.distance),
         object.since.to_string(),

@@ -219,7 +219,7 @@ pub fn write_save(directory: &Path, name: &str, written_unix_ms: u64) -> PathBuf
       },
       player: SavePlayer {
         name: String::new(),
-        section: String::from("actor"),
+        entity: String::from("actor"),
         health: 1.0,
       },
       seed: 0,

@@ -2,7 +2,6 @@ use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
-use xray_spawn::ClsId;
 use xrf_error::XrfResult;
 use xrf_game_behaviour::{CreatureMemory, Sense, Stimulus};
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector};
@@ -135,7 +134,7 @@ fn picks_a_drawn_object_reading_its_slot_to_the_id_standing_there_and_inspects_i
   let inspector: &mut DevtoolsInspector = panel.get_view_mut().get_inspector_mut();
 
   assert_eq!(inspector.picked.as_deref(), Some("Picked 3 in slot 3"));
-  assert_eq!(inspector.object[0], "3 stalker_3: stalker, class AI_STL_S");
+  assert_eq!(inspector.object[0], "3 stalker_3: stalker");
   assert_eq!(inspector.place[0], "at x 0.00 y 0.00 z 60.00");
   assert_eq!(inspector.memory[1], "  strength 0.50, at x 0.00 y 0.00 z 0.00, tick 0");
   assert_eq!(inspector.absent, None);
@@ -219,7 +218,7 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
 
   assert_eq!(
     panel.get_view_mut().get_inspector_mut().object[0],
-    "3 stalker_3: stalker, class AI_STL_S"
+    "3 stalker_3: stalker"
   );
 
   while panel.get_view_mut().get_inspector_mut().absent.is_none() {
@@ -237,10 +236,7 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
     inspector.absent.as_deref(),
     Some("Gone: the registry let id 3 go; its last read shows below")
   );
-  assert_eq!(
-    inspector.object[0], "3 stalker_3: stalker, class AI_STL_S",
-    "its last read kept"
-  );
+  assert_eq!(inspector.object[0], "3 stalker_3: stalker", "its last read kept");
   assert!(
     panel.take_asks().is_empty(),
     "an object followed is not asked of the console again"
@@ -256,7 +252,7 @@ fn finds_a_named_object_once_and_inspects_its_id_through_the_console_saying_when
     .create(
       ObjectRecord {
         placement: Some(PlacementKey::new(Some("shore"), "pda").expect("a key")),
-        ..record(String::from("pda"), ClsId::Artefact, Vec3::ZERO)
+        ..record(String::from("pda"), "af_medusa", Vec3::ZERO)
       },
       Some(*LEVEL),
     )

@@ -8,6 +8,9 @@ pub(crate) mod rules;
 pub(crate) mod sound;
 pub(crate) mod view;
 
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
+
 #[cfg(test)]
 mod tests;
 
@@ -20,6 +23,8 @@ pub use crate::definition::bone_group_check::BoneGroupCheck;
 pub use crate::definition::creature_type::CreatureType;
 pub use crate::definition::creature_types::CreatureTypes;
 pub use crate::definition::effect_kind::EffectKind;
+pub use crate::definition::entity_kind::EntityKind;
+pub use crate::definition::entity_references::EntityReferences;
 pub use crate::definition::item_kind::ItemKind;
 pub use crate::definition::item_type::ItemType;
 pub use crate::definition::item_types::ItemTypes;

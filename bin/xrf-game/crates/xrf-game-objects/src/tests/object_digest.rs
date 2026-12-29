@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
 use xrf_game_serialization::StateHasher;
 use xrf_math::glam::Vec3;
@@ -12,6 +11,7 @@ use crate::id::object_ids::ObjectIds;
 use crate::id::object_table::ObjectTable;
 use crate::placement::placement_key::PlacementKey;
 use crate::placement::story_id::StoryId;
+use crate::record::entity_name::EntityName;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
@@ -62,9 +62,8 @@ fn registry() -> ObjectRegistry {
 fn moves_with_each_field_of_a_record() {
   // Every field is named, so a new one does not compile until a change below covers it.
   let ObjectRecord {
-    section: _,
+    entity: _,
     name: _,
-    class: _,
     position: _,
     direction: _,
     game_vertex: _,
@@ -76,9 +75,8 @@ fn moves_with_each_field_of_a_record() {
   assert_each_change_digests_apart(
     &record(),
     &[
-      DigestChange::new("section", |record| record.section = String::from("bandit")),
+      DigestChange::new("entity", |record| record.entity = EntityName::new("bandit")),
       DigestChange::new("name", |record| record.name = String::from("stalker_0002")),
-      DigestChange::new("class", |record| record.class = ClsId::SActor),
       DigestChange::new("position", |record| record.position = Vec3::X),
       DigestChange::new("direction", |record| record.direction = Vec3::X),
       DigestChange::new("game vertex", |record| record.game_vertex = None),
@@ -187,7 +185,7 @@ fn moves_with_each_field_of_a_concern_row() {
 fn tells_every_variant_of_a_kind_apart() {
   let schedules: BTreeSet<u64> = [
     ObjectScheduleKind::Creature,
-    ObjectScheduleKind::SmartZone,
+    ObjectScheduleKind::SmartTerrain,
     ObjectScheduleKind::Group,
   ]
   .iter()

@@ -11,20 +11,19 @@ data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 - A new holder gets the item through the registry's `transfer`, so it goes online or offline with its holder.
 - Places exist while the item is online. An owner going offline loses its items' places, as the engine clears their
   client data; `place_online` restores them when it returns.
-- **Owners** are the creatures whose definition names an inventory (below). Nothing else holds items, but for inventory
-  boxes.
+- **Owners** are the objects whose entity names an inventory (below). Nothing else holds items, but for inventory boxes.
 
 ## Creature inventories
 
-A `[creature_inventory.<name>]` says how the creatures naming it carry items, whatever their type:
+A `[creature_inventory.<name>]` says how the objects of the entities naming it carry items, whatever they are:
 
 ```ini
 [creature_inventory.stalker]
 max_weight = 50
 refused_slots = 7, 8
 
-[creature.stalker]
-type = stalker
+[entity.stalker]
+creature = stalker
 inventory = stalker
 loadout = novice
 ```
@@ -44,7 +43,7 @@ items.ammo = { item = ammo_9x18_fmj, count = 2 }
 items.bread = { item = bread, chance = 0.5 }
 ```
 
-- **From the definitions:** a creature starts with the `loadout` it names, the player as any other.
+- **From the definitions:** an object starts with the `loadout` its entity names, the player as any other.
 - **As a game starts:** a new game may choose the player's (`LoadoutChoice`): a defined one by its name, or, from code,
   a list of items, as a character creation screen puts together. A recording keeps the choice. A loadout that cannot be
   given stops the start.
@@ -107,10 +106,10 @@ X-Ray's 3 s wait after a death is not kept.
 
 ## Quick slots
 
-Each owner has four quick slots, numbered 1 to 4 (`quick_use_1` to `quick_use_4`). A slot names an eatable section, not
-an item, so it outlives the item it uses. A quick use takes the first item of that section with uses left from the belt,
-then the ruck, never from a slot. `count_section` counts the section over everything the owner holds. Quick slots are
-kept offline and forgotten when the owner is released.
+Each owner has four quick slots, numbered 1 to 4 (`quick_use_1` to `quick_use_4`). A slot names the entity of an eatable
+item, not one item, so it outlives the item it uses. A quick use takes the first item of that entity with uses left from
+the belt, then the ruck, never from a slot. `count_items` counts the items of an entity over everything the owner holds.
+Quick slots are kept offline and forgotten when the owner is released.
 
 ## Weight
 
@@ -136,8 +135,8 @@ the old firearm before showing the new one.
 - then each `[spawn]` line: the first comma item is the count, and each item is kept by its `prob=` chance;
 - `[dont_spawn_character_supplies]` skips the character's list.
 
-`InventoryMut::give_rounds` gives rounds of an ammo section as full boxes of its `box_size`, plus one box with the rest.
-Random draws come from the caller's `SupplyRoll`.
+`InventoryMut::give_rounds` gives rounds of an ammo's entity as full boxes of its `box_size`, plus one box with the
+rest. Random draws come from the caller's `SupplyRoll`.
 
 ## Item definitions
 
@@ -162,16 +161,14 @@ picture.sheet.row = 0
 - `type`, `weight` and `cost` are required, and `box_size` for ammo, which alone takes it. Systems choose their rules
   for an item by its `type`, one of the game's own, and an item that none of them treats in its own way is
   `miscellaneous`. A `firearm` needs a `[weapon.<name>]`.
-- An object made from an item still records an X-Ray class: the one of its config section, or the usual one of its type
-  for an item that only definitions know (`ItemDefinitions::get_class`).
 - Slots count from 1. An item with no `slot` and no `is_belt` is kept in the ruck.
 - `gear` is what worn gear and belt artefacts give, `picture` how screens draw it, an artefact in the light of its
   `light_color`. An item with no picture, or with `is_listed` off, is on no list of items.
-- The rest of the game names an item by its config section. The name of a definition is the section with underscores for
-  its dots.
+- An object is an item when its entity names one, and several entities may name the same. The table is keyed by entity,
+  as are loadouts, supplies and quick slots.
 - The protection of an outfit or helmet is in its `[armor.<name>]` ([xrf-game-health](../xrf-game-health/README.md)).
-- The ammo of a weapon is in its `[weapon.<name>]`. The game adds it by section (`with_ammo_classes`), for supplies.
-- Item sections without a definition give one warning with their number (`check_sections`).
+- The ammo of a weapon is in its `[weapon.<name>]`. The game adds it by entity, for supplies.
+- An item that no entity names gives a warning, as nothing in the game is made with it.
 - `ItemDefinitions::fill_made` gives an item made during play the rows its type starts with: new condition, its visual,
   a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
 - `ItemDefinitions::fill_placed` gives an item of a new game the same rows, with the values its `ItemPart` tells: its

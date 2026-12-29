@@ -1,6 +1,5 @@
-use xray_spawn::ClsId;
 use xrf_game_contract::{Difficulty, Shot, ShotAim, WeaponCommand};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
 
 use crate::system::weapon_shooter::WeaponShooter;
@@ -52,7 +51,7 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
 
   assert_eq!((shot.weapon, shot.shooter), (rifle, scene.player));
   assert_eq!(shot.aim, aim, "it leaves the holder's eye along its view");
-  assert_eq!(shot.ammo, "ammo_5.45x39_ap");
+  assert_eq!(shot.ammo, EntityName::new("ammo_5.45x39_ap"));
   assert!((shot.power - 0.44).abs() < 1e-6);
   assert!((shot.speed - 945.0).abs() < 1e-3);
   assert!((shot.range - 720.0).abs() < 1e-3);
@@ -76,7 +75,7 @@ fn the_player_fires_at_the_games_difficulty_and_every_other_holder_at_the_master
 
   scene.difficulty = Difficulty::Veteran;
 
-  let stalker: ObjectId = scene.add_holder("stalker", ClsId::AiStlS);
+  let stalker: ObjectId = scene.add_holder("stalker");
 
   for holder in [scene.player, stalker] {
     let rifle: ObjectId = scene.give_to(holder, RIFLE);
@@ -129,7 +128,7 @@ fn buckshot_fires_its_pellets_and_a_jam_fires_its_round_then_stops() {
   let shots: Vec<Shot> = scene.take_shots();
 
   assert_eq!(shots.len(), 1);
-  assert_eq!(shots[0].ammo, BUCK);
+  assert_eq!(shots[0].ammo, EntityName::new(BUCK));
   assert_eq!(shots[0].pellets, 8);
   assert!(!shots[0].is_ricochet_allowed);
 
@@ -210,4 +209,11 @@ fn aiming_and_crouching_narrow_the_players_share() {
   scene.command(WeaponCommand::Aim { is_down: true });
   scene.run(1.0);
   assert!((scene.get_player().dispersion.current - (weapon + 0.1_f32.to_radians())).abs() < 1e-6);
+}
+
+#[test]
+fn a_type_the_weapon_does_not_take_fires_as_its_first() {
+  let (mut scene, _) = drawn_rifle(5, 9);
+
+  assert_eq!(fire_once(&mut scene)[0].ammo, EntityName::new("ammo_5.45x39_fmj"));
 }

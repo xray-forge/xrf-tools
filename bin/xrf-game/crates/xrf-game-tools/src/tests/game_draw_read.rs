@@ -3,7 +3,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
 use xrf_game_graph::LevelId;
 use xrf_game_loop::LoopStepper;
@@ -21,18 +20,18 @@ use crate::read::draw::game_draw_report::GameDrawReport;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
-fn create(objects: &mut ObjectRegistry, name: &str, class: ClsId, position: Vec3, level: LevelId) -> ObjectId {
+fn create(objects: &mut ObjectRegistry, name: &str, entity: &str, position: Vec3, level: LevelId) -> ObjectId {
   objects
-    .create(record(String::from(name), class, position), Some(level))
+    .create(record(String::from(name), entity, position), Some(level))
     .expect("an id")
 }
 
 fn squads_state() -> GameState {
   let mut state: GameState = state();
   let objects: &mut ObjectRegistry = &mut state.world.objects;
-  let smart: ObjectId = create(objects, "smart", ClsId::SmrtTrrn, Vec3::new(40.0, 1.0, 40.0), *LEVEL);
-  let squad: ObjectId = create(objects, "squad", ClsId::OnOffS, Vec3::new(5.0, 0.0, 5.0), *LEVEL);
-  let away: ObjectId = create(objects, "away", ClsId::OnOffS, Vec3::new(9.0, 0.0, 9.0), *NEXT_LEVEL);
+  let smart: ObjectId = create(objects, "smart", "smart_terrain", Vec3::new(40.0, 1.0, 40.0), *LEVEL);
+  let squad: ObjectId = create(objects, "squad", "squad", Vec3::new(5.0, 0.0, 5.0), *LEVEL);
+  let away: ObjectId = create(objects, "away", "squad", Vec3::new(9.0, 0.0, 9.0), *NEXT_LEVEL);
 
   assert!(objects.form_group(squad, Some(smart)));
   assert!(objects.form_group(away, Some(smart)));

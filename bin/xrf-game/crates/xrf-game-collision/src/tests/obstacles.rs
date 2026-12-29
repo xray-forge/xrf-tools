@@ -3,11 +3,11 @@
 use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_collections::HashSet;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual,
+  EntityName, ObjectCreature, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
+  ObjectVisual,
 };
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
@@ -27,14 +27,14 @@ struct Scene {
   obstacles: Obstacles,
   shells: ShellCache,
   creatures: CreatureShapes,
-  solids: HashSet<String>,
+  solids: HashSet<EntityName>,
   physics: PhysicsWorld,
 }
 
 impl Scene {
   fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
-    let player: ObjectId = Self::create(&mut objects, "actor", ClsId::SActor, Vec3::ZERO);
+    let player: ObjectId = Self::create(&mut objects, "actor", Vec3::ZERO);
 
     objects.set_creature(player, ObjectCreature { health: 1.0 });
     objects.bring_online(player, 0);
@@ -56,19 +56,18 @@ impl Scene {
       player,
       obstacles: Obstacles::default(),
       shells: ShellCache::new(Arc::new(FixtureShells::of_fixture())),
-      creatures: CreatureShapes::new(["stalker", "actor"].map(|section| (String::from(section), Arc::clone(&man)))),
-      solids: HashSet::from_iter([String::from("prop")]),
+      creatures: CreatureShapes::new(["stalker", "actor"].map(|entity| (EntityName::new(entity), Arc::clone(&man)))),
+      solids: HashSet::from_iter([EntityName::new("prop")]),
       physics: PhysicsWorld::new().expect("a world"),
     }
   }
 
-  fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, position: Vec3) -> ObjectId {
+  fn create(objects: &mut ObjectRegistry, entity: &str, position: Vec3) -> ObjectId {
     objects
       .create(
         ObjectRecord {
-          section: String::from(section),
-          name: String::from(section),
-          class,
+          entity: EntityName::new(entity),
+          name: String::from(entity),
           position,
           direction: Vec3::ZERO,
           game_vertex: Some(GraphVertexId::of_index(0)),
@@ -81,8 +80,8 @@ impl Scene {
       .expect("expect the object created")
   }
 
-  fn add(&mut self, section: &str, visual: &str, position: Vec3) -> ObjectId {
-    let id: ObjectId = Self::create(&mut self.objects, section, ClsId::OPhysS, position);
+  fn add(&mut self, entity: &str, visual: &str, position: Vec3) -> ObjectId {
+    let id: ObjectId = Self::create(&mut self.objects, entity, position);
 
     self
       .objects
@@ -93,7 +92,7 @@ impl Scene {
   }
 
   fn add_stalker(&mut self, position: Vec3) -> ObjectId {
-    let id: ObjectId = Self::create(&mut self.objects, "stalker", ClsId::AiStlS, position);
+    let id: ObjectId = Self::create(&mut self.objects, "stalker", position);
 
     self.objects.set_creature(id, ObjectCreature { health: 1.0 });
     self.objects.bring_online(id, 0);

@@ -32,7 +32,6 @@ xrf-units = { workspace = true }
 
 [dev-dependencies]
 xray-level = { workspace = true }
-xray-spawn = { workspace = true }
 xrf-navigation-mesh = { workspace = true, features = ["fixtures"] }
 
 [lints]

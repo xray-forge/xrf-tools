@@ -44,7 +44,7 @@ impl<'a> Inventory<'a> {
   }
 
   /// Returns the items `holder` holds, placed or not, in the registry's order. A search of the holder shows and takes
-  /// these. Objects without an item section are left out.
+  /// these. Objects that are no item are left out.
   pub fn get_held_items(self, registry: &ObjectRegistry, holder: ObjectId) -> impl Iterator<Item = ObjectId> {
     registry
       .get_children(holder)
@@ -92,7 +92,7 @@ impl<'a> Inventory<'a> {
   }
 
   /// Returns the weight of `item` in kilograms (`CInventoryItem::Weight`, `CWeaponAmmo::Weight`), or 0 for an object
-  /// without an item section.
+  /// that is no item.
   pub fn get_item_weight(self, registry: &ObjectRegistry, item: ObjectId) -> f32 {
     let Some(definition): Option<&ItemDefinition> = self.find_definition(registry, item) else {
       return 0.0;
@@ -219,17 +219,17 @@ impl<'a> Inventory<'a> {
       .and_then(|item| self.find_definition(registry, item))
   }
 
-  /// Returns the definition for the section of `item`, or `None` for an object without an item section.
+  /// Returns the definition for the entity of `item`, or `None` for an object that is no item.
   pub fn find_definition(self, registry: &ObjectRegistry, item: ObjectId) -> Option<&'a ItemDefinition> {
-    self.items.get(&registry.get_records().get(item)?.section)
+    self.items.get(&registry.get_records().get(item)?.entity)
   }
 
-  /// Checks that `owner` may take `item` (`CInventory::CanTakeItem`). The item's section must allow the take, and an
+  /// Checks that `owner` may take `item` (`CInventory::CanTakeItem`). The item's entity must allow the take, and an
   /// owner limited by weight must stay within it.
   ///
   /// # Errors
   ///
-  /// Refuses an owner without an inventory, an object without an item section, an item its section forbids taking, and
+  /// Refuses an owner without an inventory, an object that is no item, an item its entity forbids taking, and
   /// one too heavy for an owner limited by weight.
   pub(crate) fn check_take(
     self,
@@ -266,7 +266,7 @@ impl<'a> Inventory<'a> {
     self.find_inventory(registry, owner).ok_or(InventoryRefusal::NoOwner)
   }
 
-  /// Returns the inventory of `owner` by its section, or `None` for an object that keeps none.
+  /// Returns the inventory of `owner` by its entity, or `None` for an object that keeps none.
   pub fn find_inventory(self, registry: &ObjectRegistry, owner: ObjectId) -> Option<&'a CreatureInventoryDefinition> {
     self.config.creatures.find(registry, owner)
   }

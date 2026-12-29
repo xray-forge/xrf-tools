@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{
   InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemPlace,
 };
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::MovementCamera;
-use xrf_game_objects::{ObjectId, ObjectRecord};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{
@@ -34,13 +33,13 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
     is_ruck_default: false,
     ..ItemDefinition::new(ItemType::Firearm)
   };
-  let items: ItemDefinitions = ItemDefinitions::new([(String::from(RIFLE), rifle)]);
+  let items: ItemDefinitions = ItemDefinitions::new([(EntityName::new(RIFLE), rifle)]);
 
   static_data_mut(&mut game).items = Arc::new(items);
 
   let lying: ObjectRecord = ObjectRecord {
-    section: String::from(RIFLE),
-    ..record(String::from("rifle"), ClsId::WpAk74, position)
+    entity: EntityName::new(RIFLE),
+    ..record(String::from("rifle"), "wpn_ak74", position)
   };
   let item: ObjectId = game
     .world

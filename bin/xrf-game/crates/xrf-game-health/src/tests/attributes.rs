@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_attributes::AttributeId;
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::ObjectId;
@@ -41,7 +40,7 @@ fn takes_a_hit_by_the_immunity_its_modifiers_lower() {
 #[test]
 fn brings_radiation_by_a_radiation_hit_less_its_protection_and_takes_no_health() {
   let mut scene: Scene = Scene::new();
-  let actor: ObjectId = scene.add("actor", ClsId::SActor);
+  let actor: ObjectId = scene.add("actor");
 
   scene.step(&[radiation(actor, 0.2)]);
 
@@ -57,7 +56,7 @@ fn brings_radiation_by_a_radiation_hit_less_its_protection_and_takes_no_health()
 #[test]
 fn harms_by_the_radiation_held_which_leaves_by_its_rate_and_its_boost() {
   let mut scene: Scene = Scene::new();
-  let actor: ObjectId = scene.add("actor", ClsId::SActor);
+  let actor: ObjectId = scene.add("actor");
 
   scene.set_time_factor(TIME_FACTOR);
   scene.set_attribute(actor, AttributeId::RADIATION, 0.5);
@@ -76,7 +75,7 @@ fn harms_by_the_radiation_held_which_leaves_by_its_rate_and_its_boost() {
 #[test]
 fn starves_below_the_critical_satiety_and_feeds_above_it() {
   let mut scene: Scene = Scene::new();
-  let actor: ObjectId = scene.add("actor", ClsId::SActor);
+  let actor: ObjectId = scene.add("actor");
 
   scene.set_time_factor(TIME_FACTOR);
   scene.set_health(actor, 0.5);
@@ -102,6 +101,6 @@ fn regains_health_faster_by_its_boost() {
   scene.boost(stalker, AttributeId::HEALTH_RESTORE, 0.009);
   scene.step(&[]);
 
-  // The gain is the section's 0.001 a game second and the boost's 0.009. `satiety_health_v` applies to the actor only.
+  // The gain is the entity's 0.001 a game second and the boost's 0.009. `satiety_health_v` applies to the actor only.
   assert_near(scene.get_health(stalker), 0.51);
 }

@@ -88,14 +88,14 @@ impl LoopModelRead<GameState> for GameSearchModelRead {
 
     Some(GameSearchModel {
       name: if record.name.is_empty() {
-        record.section.clone()
+        record.entity.to_string()
       } else {
         record.name.clone()
       },
       position: record.position,
       items: inventory
         .get_held_items(objects, holder)
-        .map(|item| GameInventoryModelRead::build_item(state, item, inventory.get_place(item)))
+        .filter_map(|item| GameInventoryModelRead::build_item(state, item, inventory.get_place(item)))
         .collect(),
     })
   }

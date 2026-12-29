@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::read::game_id_number::GameIdNumber;
 
@@ -9,7 +9,7 @@ use crate::read::game_id_number::GameIdNumber;
 pub struct GameAlifeNearObject {
   #[serde(serialize_with = "GameIdNumber::serialize")]
   pub id: ObjectId,
-  pub section: String,
+  pub entity: EntityName,
   pub name: String,
   #[serde(rename = "distanceM")]
   pub distance: f32,

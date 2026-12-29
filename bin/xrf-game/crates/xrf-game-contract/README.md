@@ -18,15 +18,16 @@ These never belong here:
 - a type that only one crate names.
 
 `EffectKind` and `ItemKind` are markers for definition kinds that two systems refer to. The type their definitions read
-into stays in the system that reads it.
+into stays in the system that reads it. `EntityKind` marks a reference to an entity, and `EntityReferences` tells which
+entities name each definition of one kind, so a system keys its table by entity.
 
 ## Creatures
 
 - `CreatureType` is what a creature is: the actor, a stalker, a monster, a critter or a phantom. Its definition gives
   it, and each system chooses its own rules by it: the motions that animate the body, who keeps an inventory, whose rank
   weakens hits, which hit guard a script may replace.
-- `CreatureTypes` holds the type of each creature section. The game state reads it once and shares it with the systems,
-  so all of them agree on what an object is.
+- `CreatureTypes` holds the type of each creature by entity. The game state reads it once and shares it with the
+  systems, so all of them agree on what an object is.
 
 Normal dependencies are limited to `xrf-game-objects` for ids, `xrf-game-serialization` for the paths the
 `StateSerialize` derive writes, `xrf-game-definition` for the kinds and `CreatureType`, `xrf-math` and `serde`. The
@@ -73,7 +74,7 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
 ## Combat
 
 - `Shot` is a round leaving a barrel, as the X-Ray `CShootingObject::FireBullet` receives it:
-  - the weapon, the shooter and the ammo section;
+  - the weapon, the shooter and the ammo's entity;
   - the aim (`ShotAim`), an origin and direction in engine space taken from the holder's eye;
   - the dispersion its pellets draw from;
   - each pellet's speed, power, impulse, range and piercing, with the round's factors applied;

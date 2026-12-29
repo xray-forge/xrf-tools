@@ -3,10 +3,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use xray_spawn::ClsId;
 use xrf_game_inventory::{Inventory, InventoryCommand, ItemPlace};
 use xrf_game_loop::LoopModelRead;
-use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectRegistry};
 use xrf_game_state::fixtures::fixture_states::player_id;
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameSearchModel, GameSearchModelRead, GameState};
 use xrf_game_ui::{UiSearch, UiSearchAction};
@@ -17,7 +16,7 @@ use crate::screen::game_search_window::GameSearchWindow;
 use crate::tests::fixtures::{RIFLE, armed_game, create, inventory_box, rifle_in};
 
 fn stalker(game: &mut GameState, health: f32, ahead: f32) -> ObjectId {
-  let id: ObjectId = create(game, "stalker", ClsId::AiStlS, ahead);
+  let id: ObjectId = create(game, "stalker", ahead);
 
   game.world.objects.set_creature(id, ObjectCreature { health });
 
@@ -65,7 +64,7 @@ fn offers_open_boxes_and_dead_bodies_within_reach_with_what_they_hold() {
     search(open).map(|searched| searched.items),
     Some(vec![GameItemModel {
       id: boxed,
-      section: String::from(RIFLE),
+      entity: EntityName::new(RIFLE),
       place: None,
       weight_kg: 0.0,
       uses_left: None,
@@ -173,7 +172,7 @@ fn offers_to_take_a_kept_item_and_never_to_put_one() {
 fn item(id: u64, place: Option<ItemPlace>) -> GameItemModel {
   GameItemModel {
     id: ObjectId::of_raw(id).expect("an id"),
-    section: String::from(RIFLE),
+    entity: EntityName::new(RIFLE),
     place,
     weight_kg: 0.5,
     uses_left: None,

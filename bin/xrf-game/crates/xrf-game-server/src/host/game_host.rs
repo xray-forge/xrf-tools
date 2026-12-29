@@ -54,7 +54,7 @@ impl GameHost {
     &self.configs
   }
 
-  pub(crate) fn get_definitions(&self) -> &GameDefinitions {
+  pub fn get_definitions(&self) -> &GameDefinitions {
     &self.definitions
   }
 

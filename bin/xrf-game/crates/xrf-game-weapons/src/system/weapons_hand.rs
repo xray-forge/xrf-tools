@@ -44,13 +44,13 @@ impl Weapons<'_> {
     }
 
     if let Some(item) = target
-      && let Some(section) = context
+      && let Some(entity) = context
         .objects
         .get_records()
         .get(item)
-        .map(|record| record.section.clone())
+        .map(|record| record.entity.clone())
     {
-      let mut hand: WeaponHand = WeaponHand::new(item, section);
+      let mut hand: WeaponHand = WeaponHand::new(item, entity);
 
       self.switch_state(&mut hand, WeaponState::Showing, context);
       self.hand = Some(hand);
@@ -98,7 +98,7 @@ impl Weapons<'_> {
       && objects
         .get_records()
         .get(item)
-        .is_some_and(|record| self.get_configs().get(&record.section).is_some())
+        .is_some_and(|record| self.get_configs().get(&record.entity).is_some())
   }
 
   /// Handles the reload mark and the end of the current motion, and returns whether the weapon stays drawn. The mark
@@ -135,7 +135,7 @@ impl Weapons<'_> {
   /// Moves the weapon on from a motion that ended as `state`, and returns whether it stays drawn (`OnAnimationEnd`).
   fn on_motion_end(&mut self, hand: &mut WeaponHand, state: WeaponState, context: &mut HolderContext<'_>) -> bool {
     let configs: &WeaponConfigs = self.share_configs();
-    let Some(config) = configs.get(&hand.section) else {
+    let Some(config) = configs.get(&hand.entity) else {
       return false;
     };
 
@@ -180,7 +180,7 @@ impl Weapons<'_> {
   /// its reload stage.
   pub(crate) fn switch_state(&mut self, hand: &mut WeaponHand, state: WeaponState, context: &mut HolderContext<'_>) {
     let configs: &WeaponConfigs = self.share_configs();
-    let Some(config) = configs.get(&hand.section) else {
+    let Some(config) = configs.get(&hand.entity) else {
       return;
     };
     let previous: WeaponState = hand.state;

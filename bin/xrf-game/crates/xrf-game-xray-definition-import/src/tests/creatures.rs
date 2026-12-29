@@ -208,21 +208,17 @@ immunities = missing
 type = actor
 health = lost
 body = lost
-inventory = lost
 immunities = boar_immunities
 
 [creature.lost]
 type = monster
 perception = lost
-inventory = lost_2
-loadout = lost
 
 [creature.stalker]
 type = stalker
 perception = stalker
 stagger = stalker
 locomotion = stalker
-inventory = stalker
 "
   );
   assert_eq!(
@@ -231,6 +227,37 @@ inventory = stalker
 [loadout.lost]
 items.boar_leg.item = boar_leg
 items.boar_leg.chance = 0.3
+"
+  );
+  assert_eq!(
+    read("entities/creatures.ltx"),
+    "\
+[entity.boar_template]
+creature = boar_template
+alife.schedule = creature
+
+[entity.boar_normal]
+creature = boar_normal
+alife.schedule = creature
+
+[entity.boar_strong]
+creature = boar_strong
+alife.schedule = creature
+
+[entity.actor]
+creature = actor
+inventory = lost
+
+[entity.lost]
+creature = lost
+inventory = lost_2
+loadout = lost
+alife.schedule = creature
+
+[entity.stalker]
+creature = stalker
+inventory = stalker
+alife.schedule = creature
 "
   );
   assert_eq!(

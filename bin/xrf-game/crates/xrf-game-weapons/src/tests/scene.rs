@@ -1,12 +1,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_collections::{HashMap, OrderedMap};
 use xrf_game_contract::{Difficulty, Shot, SoundCue, SoundKind, ViewState, WeaponCommand};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
+use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_world::{Online, RandomStreams, Store};
 
 use crate::config::weapon_configs::WeaponConfigs;
@@ -48,7 +47,7 @@ impl Scene {
 
   pub(crate) fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
-    let player: ObjectId = Self::create(&mut objects, "actor", ClsId::SActor);
+    let player: ObjectId = Self::create(&mut objects, "actor");
     let mut stores: WeaponStores = WeaponStores::default();
     let mut views: Store<ViewState, Online> = Store::default();
 
@@ -63,9 +62,9 @@ impl Scene {
       views,
       objects,
       inventory: SceneInventory::new(HashMap::from([
-        (String::from(FMJ), 30),
-        (String::from(AP), 30),
-        (String::from(BUCK), 10),
+        (EntityName::new(FMJ), 30),
+        (EntityName::new(AP), 30),
+        (EntityName::new(BUCK), 10),
       ])),
       random: RandomStreams::new(7),
       hooks: WeaponHooks::default(),
@@ -81,8 +80,8 @@ impl Scene {
     }
   }
 
-  pub(crate) fn add_holder(&mut self, section: &str, class: ClsId) -> ObjectId {
-    let holder: ObjectId = Self::create(&mut self.objects, section, class);
+  pub(crate) fn add_holder(&mut self, entity: &str) -> ObjectId {
+    let holder: ObjectId = Self::create(&mut self.objects, entity);
 
     self.objects.bring_online(holder, 0);
     self
@@ -93,21 +92,21 @@ impl Scene {
     holder
   }
 
-  pub(crate) fn give(&mut self, section: &str) -> ObjectId {
-    self.give_to(self.player, section)
+  pub(crate) fn give(&mut self, entity: &str) -> ObjectId {
+    self.give_to(self.player, entity)
   }
 
-  pub(crate) fn give_to(&mut self, owner: ObjectId, section: &str) -> ObjectId {
-    if self.inventory.get_box_size(section).is_some() {
-      return self.inventory.give(&mut self.objects, owner, section).expect("given");
+  pub(crate) fn give_to(&mut self, owner: ObjectId, entity: &str) -> ObjectId {
+    if self.inventory.get_box_size(&EntityName::new(entity)).is_some() {
+      return self
+        .inventory
+        .give(&mut self.objects, owner, &EntityName::new(entity))
+        .expect("given");
     }
 
-    let class: ClsId = match section {
-      RIFLE => ClsId::WpAk74,
-      PUMP => ClsId::WpAshTG,
-      _ => panic!("the scene gives no '{section}'"),
-    };
-    let firearm: ObjectId = Self::create(&mut self.objects, section, class);
+    assert!([RIFLE, PUMP].contains(&entity), "the scene gives no '{entity}'");
+
+    let firearm: ObjectId = Self::create(&mut self.objects, entity);
 
     self.objects.set_item(
       firearm,
@@ -225,7 +224,7 @@ impl Scene {
     self.objects.get_weapons().get(weapon).map_or(0, |row| row.ammo_type)
   }
 
-  pub(crate) fn list_boxes(&self, section: &str) -> Vec<u16> {
+  pub(crate) fn list_boxes(&self, entity: &str) -> Vec<u16> {
     self
       .inventory
       .list_items(&self.objects, self.player)
@@ -235,7 +234,7 @@ impl Scene {
           .objects
           .get_records()
           .get(*item)
-          .is_some_and(|record| record.section == section)
+          .is_some_and(|record| record.entity == EntityName::new(entity))
       })
       .filter_map(|item| self.objects.get_ammo().get(item).map(|ammo| ammo.rounds))
       .collect()
@@ -265,13 +264,12 @@ impl Scene {
     change(&mut self.stores.holders.get_mut(holder, self.time.tick).expect("a holder"));
   }
 
-  fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
+  fn create(objects: &mut ObjectRegistry, entity: &str) -> ObjectId {
     objects
       .create(
         ObjectRecord {
-          section: String::from(section),
-          name: String::from(section),
-          class,
+          entity: EntityName::new(entity),
+          name: String::from(entity),
           position: Default::default(),
           direction: Default::default(),
           game_vertex: Some(GraphVertexId::of_index(0)),

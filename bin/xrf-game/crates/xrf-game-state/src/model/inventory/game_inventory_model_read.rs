@@ -1,7 +1,7 @@
 use xrf_game_attributes::{AttributeId, AttributeValues};
 use xrf_game_inventory::{Inventory, ItemPlace, QuickSlots};
 use xrf_game_loop::LoopModelRead;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 use crate::model::game_model_key::GameModelKey;
 use crate::model::inventory::game_inventory_model::GameInventoryModel;
@@ -20,18 +20,14 @@ pub struct GameInventoryModelRead {
 }
 
 impl GameInventoryModelRead {
-  /// Builds the model of `item` at `place`.
-  pub(crate) fn build_item(state: &GameState, item: ObjectId, place: Option<ItemPlace>) -> GameItemModel {
+  /// Builds the model of `item` at `place`; `None` for one without a record.
+  pub(crate) fn build_item(state: &GameState, item: ObjectId, place: Option<ItemPlace>) -> Option<GameItemModel> {
     let objects: &ObjectRegistry = &state.world.objects;
     let inventory: Inventory<'_> = state.get_inventory();
 
-    GameItemModel {
+    Some(GameItemModel {
       id: item,
-      section: objects
-        .get_records()
-        .get(item)
-        .map(|record| record.section.clone())
-        .unwrap_or_default(),
+      entity: objects.get_entity(item)?.clone(),
       place,
       weight_kg: inventory.get_item_weight(objects, item),
       uses_left: inventory
@@ -39,21 +35,21 @@ impl GameInventoryModelRead {
         .and_then(|definition| definition.usage.as_ref())
         .map(|_| inventory.get_uses_left(objects, item)),
       is_kept: inventory.is_kept(objects, item),
-    }
+    })
   }
 
-  /// Returns `owner`'s quick slots that name a section, in slot order, each with the count the owner holds.
+  /// Returns `owner`'s quick slots that are not empty, in slot order, each with the count the owner holds.
   fn build_quick(state: &GameState, owner: ObjectId) -> Vec<GameQuickModel> {
     let inventory: Inventory<'_> = state.get_inventory();
 
     (1..=QuickSlots::COUNT as u8)
       .filter_map(|slot| {
-        let section: &str = inventory.get_quick_section(owner, slot).ok()?;
+        let entity: &EntityName = inventory.get_quick_entity(owner, slot).ok()?;
 
         Some(GameQuickModel {
           slot,
-          section: String::from(section),
-          count: inventory.count_section(&state.world.objects, owner, section),
+          count: inventory.count_items(&state.world.objects, owner, entity),
+          entity: entity.clone(),
         })
       })
       .collect()
@@ -105,7 +101,7 @@ impl LoopModelRead<GameState> for GameInventoryModelRead {
       items: inventory
         .list(objects, owner)
         .into_iter()
-        .map(|(item, place)| Self::build_item(state, item, Some(place)))
+        .filter_map(|(item, place)| Self::build_item(state, item, Some(place)))
         .collect(),
       active_slot: inventory.get_active_slot(owner),
       quick: Self::build_quick(state, owner),

@@ -1,4 +1,4 @@
-//! Tests the visual rows set by the spawn, the section and the specific character.
+//! Tests the visual rows set by the spawn, the entity and the specific character.
 
 use std::sync::Arc;
 
@@ -44,7 +44,7 @@ fn takes_a_picked_character_visual_and_forgets_the_row_on_release() {
     }
   ));
 
-  // A character without a visual keeps the one from the section.
+  // A character without a visual keeps the one from the entity.
   registry.assign_character(
     id,
     ObjectCharacter {

@@ -7,7 +7,7 @@ use xrf_game_config::ConfigSource;
 use xrf_game_contract::CreatureType;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_server::GameConfigs;
-use xrf_game_state::{GameArrivalObject, GamePose, GameSpawn};
+use xrf_game_state::{GameArrivalObject, GameEntities, GamePose, GameSpawn};
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
@@ -56,11 +56,17 @@ impl GameObjectVisuals {
     table
   }
 
-  /// Creates the marks of the objects that `spawn` places, found in `objects` by their keys.
+  /// Creates the marks of the objects that `spawn` places, found in `objects` by their keys. `entities` names the
+  /// config section of each.
   ///
   /// An object with a visual gets one when a new game releases it, or when `system.ltx` hides it until detected, as an
   /// artefact.
-  pub(crate) fn of_spawn(spawn: &GameSpawn, objects: &ObjectRegistry, configs: &GameConfigs) -> Self {
+  pub(crate) fn of_spawn(
+    spawn: &GameSpawn,
+    objects: &ObjectRegistry,
+    entities: &GameEntities,
+    configs: &GameConfigs,
+  ) -> Self {
     let released: HashMap<String, LevelSpawnRelease> = LevelSpawnRelease::read_new_game(configs.get_project());
     let sections: &Ltx = configs.get_system().get_ltx();
     let marks: Vec<GameSpawnMark> = spawn
@@ -75,7 +81,7 @@ impl GameObjectVisuals {
           is_released: LevelSpawnRelease::find(&released, &placement.name, objects.get_boxes().get(id).is_some())
             .is_some(),
           is_detector_hidden: sections
-            .section(&placement.section)
+            .section(entities.get_section(&placement.entity))
             .is_some_and(AlifeObjectItemArtefact::is_detector_hidden),
           ..Self::GROUP
         };

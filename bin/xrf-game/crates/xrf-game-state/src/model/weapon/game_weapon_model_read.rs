@@ -1,5 +1,5 @@
 use xrf_game_loop::LoopModelRead;
-use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectWeapon};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectWeapon};
 use xrf_game_weapons::{WeaponConfig, WeaponHand, WeaponHolder, Weapons};
 
 use crate::model::game_model_key::GameModelKey;
@@ -52,11 +52,11 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
     let objects: &ObjectRegistry = &state.world.objects;
     let holder: &WeaponHolder = state.world.stores.weapons.holders.get(state.world.player)?;
     let hand: &WeaponHand = holder.hand.as_ref()?;
-    let config: Option<&WeaponConfig> = state.static_data.weapons.get(&hand.section);
+    let config: Option<&WeaponConfig> = state.static_data.weapons.get(&hand.entity);
     let row: Option<&ObjectWeapon> = objects.get_weapons().get(hand.item);
-    let ammo: Option<String> = config
+    let ammo: Option<EntityName> = config
       .zip(row)
-      .and_then(|(config, row)| config.ammo_classes.get(usize::from(row.ammo_type)).cloned());
+      .and_then(|(config, row)| config.get_loaded_ammo(row.ammo_type).cloned());
     let fire_mode: Option<i8> = config.filter(|config| !config.fire_modes.is_empty()).map(|config| {
       let mode: u8 = state
         .world
@@ -72,7 +72,7 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
     Some(GameWeaponModel {
       rounds: row.map_or(0, |row| row.rounds),
       magazine_size: config.map_or(0, |config| config.magazine_size),
-      carried: ammo.as_deref().map_or(0, |section| {
+      carried: ammo.as_ref().map_or(0, |entity| {
         let items: Vec<ObjectId> = state
           .get_inventory()
           .list(objects, state.world.player)
@@ -80,7 +80,7 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
           .map(|(item, _)| item)
           .collect();
 
-        Weapons::count_carried(objects, &items, section)
+        Weapons::count_carried(objects, &items, entity)
       }),
       ammo,
       fire_mode,

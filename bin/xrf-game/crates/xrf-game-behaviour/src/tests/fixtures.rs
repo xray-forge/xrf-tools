@@ -3,11 +3,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{Hit, HitKind, SoundCue, SoundKind};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_world::{Online, Store};
@@ -21,12 +20,12 @@ use crate::perception::memory_capacity::MemoryCapacity;
 use crate::perception::perception::Perception;
 use crate::perception::perception_context::PerceptionContext;
 
-/// Living online creatures of a section that remembers two attackers and three sounds, the player first.
+/// Living online creatures of an entity that remembers two attackers and three sounds, the player first.
 ///
 /// Each stands as many metres along `+x` as its index. Sound [`Scene::SOUND`] carries 4 m, and [`Scene::FAINT`] a tenth
 /// of a metre.
 pub(crate) struct Scene {
-  pub(crate) definitions: BTreeMap<String, Arc<CreaturePerceptionDefinition>>,
+  pub(crate) definitions: BTreeMap<EntityName, Arc<CreaturePerceptionDefinition>>,
   pub(crate) objects: ObjectRegistry,
   pub(crate) memories: Store<CreatureMemory, Online>,
   pub(crate) sound_ranges: SoundRangeCache,
@@ -80,9 +79,9 @@ impl Scene {
             },
           ),
         ]
-        .map(|(section, memory, hearing)| {
+        .map(|(entity, memory, hearing)| {
           (
-            String::from(section),
+            EntityName::new(entity),
             Arc::new(CreaturePerceptionDefinition { memory, hearing }),
           )
         }),
@@ -96,23 +95,22 @@ impl Scene {
     }
   }
 
-  /// Adds a living online creature of `section`, `index` metres along `+x`, and returns its index.
-  pub(crate) fn add(&mut self, section: &str, index: u16) -> u32 {
-    let id: ObjectId = Self::create(&mut self.objects, section, index);
+  /// Adds a living online creature of `entity`, `index` metres along `+x`, and returns its index.
+  pub(crate) fn add(&mut self, entity: &str, index: u16) -> u32 {
+    let id: ObjectId = Self::create(&mut self.objects, entity, index);
 
     self.objects.set_creature(id, ObjectCreature { health: 1.0 });
 
     id.get_index()
   }
 
-  /// Creates an online object of `section` without a creature row, `index` metres along `+x`.
-  pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, index: u16) -> ObjectId {
+  /// Creates an online object of `entity` without a creature row, `index` metres along `+x`.
+  pub(crate) fn create(objects: &mut ObjectRegistry, entity: &str, index: u16) -> ObjectId {
     let id: ObjectId = objects
       .create(
         ObjectRecord {
-          section: String::from(section),
+          entity: EntityName::new(entity),
           name: format!("object_{index}"),
-          class: ClsId::AiStlS,
           position: Vec3::X * f32::from(index),
           direction: Vec3::ZERO,
           game_vertex: None,

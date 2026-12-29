@@ -6,7 +6,7 @@ use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
 use xrf_game_graph::{GraphLevel, GraphVertexId, LevelId, WorldGraph};
-use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements, StoryId};
+use xrf_game_objects::{EntityName, ObjectSwitching, Placement, PlacementKey, Placements, StoryId};
 use xrf_game_state::{PlacementParts, StoryObject};
 use xrf_math::glam::Vec3;
 
@@ -104,9 +104,8 @@ impl PlacementImport {
       level,
       story_id: Self::read_story_id(object),
       holder,
-      section: header.section.clone(),
+      entity: EntityName::new(&header.section),
       name: header.name.clone(),
-      class: object.clsid.clone(),
       position: Vec3::new(header.position.x, header.position.y, header.position.z),
       direction: Vec3::new(header.direction.x, header.direction.y, header.direction.z),
       game_vertex: placed

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_definition::DefinitionValue;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRegistry};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
@@ -13,14 +13,17 @@ use crate::item::item_uses::ItemUses;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, BREAD, FLASK, RIFLE, TestInventory, actor, inventory, item};
 
-fn holding(section: &str) -> (ObjectRegistry, TestInventory, ObjectId, ObjectId) {
+fn holding(entity: &str) -> (ObjectRegistry, TestInventory, ObjectId, ObjectId) {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
 
   registry.set_creature(owner, ObjectCreature { health: 1.0 });
 
-  let held: ObjectId = inventory.edit().give(&mut registry, owner, section).expect("given");
+  let held: ObjectId = inventory
+    .edit()
+    .give(&mut registry, owner, &EntityName::new(entity))
+    .expect("given");
 
   (registry, inventory, owner, held)
 }
@@ -68,7 +71,7 @@ fn a_use_takes_one_and_releases_an_item_spent() {
     .use_item(&mut registry, &InventoryHooks::default(), owner, bread)
     .expect("used");
 
-  assert_eq!(first.section, BREAD);
+  assert_eq!(first.entity, EntityName::new(BREAD));
   assert_eq!(first.sound.as_deref(), Some("interface\\inv_food"));
   assert!(!first.is_spent);
   assert_eq!(inventory.get().get_uses_left(&registry, bread), 1);
@@ -107,7 +110,10 @@ fn a_spent_item_kept_refuses_another_use() {
 #[test]
 fn refuses_an_item_not_held_not_eatable_or_a_dead_owner() {
   let (mut registry, mut inventory, owner, bread) = holding(BREAD);
-  let rifle: ObjectId = inventory.edit().give(&mut registry, owner, RIFLE).expect("given");
+  let rifle: ObjectId = inventory
+    .edit()
+    .give(&mut registry, owner, &EntityName::new(RIFLE))
+    .expect("given");
   let loose: ObjectId = item(&mut registry, BREAD);
 
   assert_eq!(

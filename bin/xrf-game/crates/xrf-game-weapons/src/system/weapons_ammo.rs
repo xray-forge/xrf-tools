@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectRegistry, ObjectWeapon};
+use xrf_game_objects::{EntityName, ObjectAmmo, ObjectId, ObjectRegistry, ObjectWeapon};
 
 use crate::config::weapon_config::WeaponConfig;
 use crate::system::holder_context::HolderContext;
@@ -29,38 +29,37 @@ impl Weapons<'_> {
 
     is_holder_unlimited
       && config
-        .ammo_classes
-        .get(usize::from(Self::get_row(context, weapon).ammo_type))
-        .is_some_and(|section| self.share_configs().get_ammo(section).can_be_unlimited)
+        .get_loaded_ammo(Self::get_row(context, weapon).ammo_type)
+        .is_some_and(|entity| self.share_configs().get_ammo(entity).can_be_unlimited)
   }
 
   /// Returns the first box of ammo type `ammo_type` with rounds left that the holder carries, in inventory order
   /// (`CInventory::GetAny`).
   pub(crate) fn find_box(context: &HolderContext<'_>, config: &WeaponConfig, ammo_type: u8) -> Option<ObjectId> {
-    let section: &str = config.ammo_classes.get(usize::from(ammo_type))?;
+    let entity: &EntityName = config.ammo_classes.get(usize::from(ammo_type))?;
 
     context
       .inventory
       .list_items(context.objects, context.holder)
       .into_iter()
-      .find(|item| Self::is_box_of(context.objects, *item, section))
+      .find(|item| Self::is_box_of(context.objects, *item, entity))
   }
 
   /// Returns the rounds of ammo type `ammo_type` in all boxes the holder carries.
   pub(crate) fn count_rounds(context: &HolderContext<'_>, config: &WeaponConfig, ammo_type: u8) -> u32 {
-    let Some(section) = config.ammo_classes.get(usize::from(ammo_type)) else {
+    let Some(entity) = config.ammo_classes.get(usize::from(ammo_type)) else {
       return 0;
     };
     let items: Vec<ObjectId> = context.inventory.list_items(context.objects, context.holder);
 
-    Self::count_carried(context.objects, &items, section)
+    Self::count_carried(context.objects, &items, entity)
   }
 
-  /// Returns the rounds of ammo `section` in the boxes among `items`.
-  pub fn count_carried(objects: &ObjectRegistry, items: &[ObjectId], section: &str) -> u32 {
+  /// Returns the rounds of ammo `entity` in the boxes among `items`.
+  pub fn count_carried(objects: &ObjectRegistry, items: &[ObjectId], entity: &EntityName) -> u32 {
     items
       .iter()
-      .filter(|item| Self::is_box_of(objects, **item, section))
+      .filter(|item| Self::is_box_of(objects, **item, entity))
       .filter_map(|ammo| objects.get_ammo().get(*ammo))
       .map(|ammo| u32::from(ammo.rounds))
       .sum()
@@ -87,10 +86,10 @@ impl Weapons<'_> {
     Some(taken)
   }
 
-  /// Puts `rounds` of `section` into the first box with room, then into new boxes in the holder's hands
+  /// Puts `rounds` of `entity` into the first box with room, then into new boxes in the holder's hands
   /// (`UnloadMagazine`, `SpawnAmmo`). An unlimited holder gets no new boxes.
-  pub(crate) fn unload(&self, context: &mut HolderContext<'_>, section: &str, rounds: u16, is_unlimited: bool) {
-    let size: u16 = context.inventory.get_box_size(section).unwrap_or(0);
+  pub(crate) fn unload(&self, context: &mut HolderContext<'_>, entity: &EntityName, rounds: u16, is_unlimited: bool) {
+    let size: u16 = context.inventory.get_box_size(entity).unwrap_or(0);
 
     if size == 0 {
       return;
@@ -102,7 +101,7 @@ impl Weapons<'_> {
       .inventory
       .list_items(context.objects, context.holder)
       .into_iter()
-      .filter(|item| Self::is_box_of(context.objects, *item, section))
+      .filter(|item| Self::is_box_of(context.objects, *item, entity))
       .filter_map(|ammo| Some((ammo, context.objects.get_ammo().get(ammo)?.rounds)))
       .find(|(_, held)| *held < size)
     {
@@ -113,8 +112,8 @@ impl Weapons<'_> {
     }
 
     while left > 0 && !is_unlimited {
-      let Some(ammo) = context.inventory.give(context.objects, context.holder, section) else {
-        log::warn!("Weapon unload could not make a box of '{section}'");
+      let Some(ammo) = context.inventory.give(context.objects, context.holder, entity) else {
+        log::warn!("Weapon unload could not make a box of '{entity}'");
 
         return;
       };
@@ -125,12 +124,12 @@ impl Weapons<'_> {
     }
   }
 
-  /// Returns whether `item` is a box of ammo `section` with rounds left.
-  fn is_box_of(objects: &ObjectRegistry, item: ObjectId, section: &str) -> bool {
+  /// Returns whether `item` is a box of ammo `entity` with rounds left.
+  fn is_box_of(objects: &ObjectRegistry, item: ObjectId, entity: &EntityName) -> bool {
     objects
       .get_records()
       .get(item)
-      .is_some_and(|record| record.section == section)
+      .is_some_and(|record| record.entity == *entity)
       && objects.get_ammo().get(item).is_some_and(|ammo| ammo.rounds > 0)
   }
 }

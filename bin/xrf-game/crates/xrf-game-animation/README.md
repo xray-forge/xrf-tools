@@ -9,15 +9,15 @@ The crate keeps no state. Rows live in the game world's `AnimationStores`; gaits
 ## Cycles
 
 `CreatureMotions::step` runs after every system that moves creatures. It writes a `CreatureMotion` row for each online
-stalker and monster whose section can walk: its kind, its cycle (idle, walk or run), the tick the cycle began, its
-playback rate, and how far it had played when the rate last changed.
+stalker and monster that can walk: its kind, its cycle (idle, walk or run), the tick the cycle began, its playback rate,
+and how far it had played when the rate last changed.
 
 - **Speed** is the horizontal speed at which another system moved the creature over the step, from
   `CreatureMotionsContext::find_speed`. A teleport does not count.
-- **Cycle:** idle below 0.1 m/s, walk below the midpoint of the section's walking and running speeds, run above it. The
+- **Cycle:** idle below 0.1 m/s, walk below the midpoint of the creature's walking and running speeds, run above it. The
   idle threshold is wider than X-Ray's, because a creature settling on the ground creeps between ticks.
-- **Rate:** a stalker always plays at rate 1. A monster plays at its speed divided by its section's speed, plus 0.5 when
-  that is under 0.5, as X-Ray does.
+- **Rate:** a stalker always plays at rate 1. A monster plays at its speed divided by its creature's speed, plus 0.5
+  when that is under 0.5, as X-Ray does.
 - **Time:** a new cycle starts on its step's tick; a new rate keeps how far the cycle has played. `get_played` gives the
   cycle's time at rate 1 on any tick.
 - **Motions** come from `CreatureKind::get_motions`, one per body part: a stalker's legs, torso and head (unarmed and
@@ -28,9 +28,9 @@ playback rate, and how far it had played when the rate last changed.
 A creature at or below 0 health starts `CreatureCycle::Death` on the tick it is first seen dead, and keeps it until it
 lives again.
 
-- The motion is drawn from the section's `random_death_animations`, keyed by the creature and tick.
-- A section naming none uses its kind's default: `norm_death_0` for a stalker, `stand_die_0` for a monster, else
-  `death_init` if the visual lacks those.
+- The motion is drawn from the `random_death_animations` of the entity's config section, keyed by the creature and tick.
+- One naming none uses its kind's default: `norm_death_0` for a stalker, `stand_die_0` for a monster, else `death_init`
+  if the visual lacks those.
 - Death motions stop at their last frame, which becomes the corpse's pose for drawing and for hits alike.
 - A creature that comes online already dead plays its fall once.
 

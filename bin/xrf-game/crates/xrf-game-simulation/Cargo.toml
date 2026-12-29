@@ -14,7 +14,6 @@ path = "src/lib.rs"
 tier = "system"
 
 [dependencies]
-xray-spawn = { workspace = true }
 xrf-character = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }

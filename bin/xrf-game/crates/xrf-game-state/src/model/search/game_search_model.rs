@@ -8,7 +8,7 @@ use crate::model::inventory::game_item_model::GameItemModel;
 /// The `inventory.search` guard is only asked when items move.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameSearchModel {
-  /// Title of the search window: the record's name, or its section when unnamed.
+  /// Title of the search window: the record's name, or its entity when unnamed.
   pub name: String,
   /// Position in engine space.
   pub position: Vec3,

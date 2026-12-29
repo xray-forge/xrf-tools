@@ -1,6 +1,6 @@
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_definition::DefinitionIssues;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::config::health_configs::HealthConfigs;
 use crate::definition::armor_definition::ArmorDefinition;
@@ -44,13 +44,13 @@ fn hit(target: ObjectId, kind: HitKind, power: f32) -> Hit {
 #[test]
 fn reads_a_light_burn_as_a_burn_and_a_bone_in_any_case() {
   let configs: HealthConfigs = configs();
-  let vest: &ArmorDefinition = configs.get_armor("vest_outfit").expect("the vest");
+  let vest: &ArmorDefinition = configs.get_armor(&EntityName::new("vest_outfit")).expect("the vest");
 
   assert_near(vest.protection.get(HitKind::LightBurn), 0.1);
   assert_near(vest.protection.get(HitKind::FireWound), 0.0);
   assert_near(vest.bullets.get_armor(Some("BIP01_Spine")), 0.5);
   assert_near(vest.bullets.get_armor(None), 0.0);
-  assert!(configs.get_armor("bread").is_none());
+  assert!(configs.get_armor(&EntityName::new("bread")).is_none());
 }
 
 #[test]
@@ -173,7 +173,7 @@ fn takes_its_protection_off_other_kinds() {
 #[test]
 fn weighs_a_bullet_by_bands_of_piercing_where_they_are_given() {
   let configs: HealthConfigs = configs();
-  let outfit: &ArmorDefinition = configs.get_armor("jurko_outfit").expect("the outfit");
+  let outfit: &ArmorDefinition = configs.get_armor(&EntityName::new("jurko_outfit")).expect("the outfit");
   let take = |armor_piercing: f32| {
     outfit
       .take(1.0, armor_piercing, HitKind::FireWound, Some("bip01_spine"), 1.0)

@@ -13,6 +13,7 @@ use xrf_game_health::{
 };
 use xrf_game_inventory::ItemUses;
 use xrf_game_navigation::LocomotionSettings;
+use xrf_game_objects::EntityName;
 use xrf_game_state::{GameCreatures, GameDefinitions};
 use xrf_game_weapons::WeaponDefinition;
 use xrf_math::glam::Vec3;
@@ -87,7 +88,7 @@ fn reads_everything_an_import_writes_with_no_issue() {
   let usage = |name: &str| {
     definitions
       .items
-      .get(name)
+      .get(&EntityName::new(name))
       .and_then(|item| item.usage.clone())
       .expect("a use")
   };
@@ -277,7 +278,11 @@ can_be_unlimited = false
 #[test]
 fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
   let (import, definitions, issues) = import(SHOTGUN);
-  let shotgun: &WeaponDefinition = &definitions.weapons.get("wpn_spas12").expect("read").definition;
+  let shotgun: &WeaponDefinition = &definitions
+    .weapons
+    .get(&EntityName::new("wpn_spas12"))
+    .expect("read")
+    .definition;
 
   assert!(
     import.notes.is_empty() && issues.is_empty(),
@@ -292,17 +297,20 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
     definitions
       .weapons
       .get_ammo()
-      .get("ammo_12.70_buck")
+      .get(&EntityName::new("ammo_12_70_buck"))
       .map(|it| it.pellets),
     Some(9)
   );
   assert_eq!(
-    definitions.items.get_ammo_classes("wpn_spas12"),
-    ["ammo_12.70_buck"],
-    "supplies bring its ammo by section"
+    definitions.items.get_ammo_classes(&EntityName::new("wpn_spas12")),
+    [EntityName::new("ammo_12.70_buck")],
+    "supplies bring its ammo"
   );
   assert_eq!(
-    definitions.weapons.get("wpn_spas12").map(|weapon| &weapon.addons),
+    definitions
+      .weapons
+      .get(&EntityName::new("wpn_spas12"))
+      .map(|weapon| &weapon.addons),
     Some(&WeaponAddons::read(
       ConfigFile::parse("system.ltx", SHOTGUN).expect("the configs").get_ltx(),
       "wpn_spas12",
@@ -351,7 +359,10 @@ bip01_head = 1, -1
 #[test]
 fn reads_every_field_of_armour_an_import_writes() {
   let (import, definitions, issues) = import(ARMORS);
-  let armor: &ArmorDefinition = definitions.armors.get("stalker_outfit").expect("read");
+  let armor: &ArmorDefinition = definitions
+    .armors
+    .get(&EntityName::new("stalker_outfit"))
+    .expect("read");
 
   assert!(
     import.notes.is_empty() && issues.is_empty(),
@@ -416,11 +427,15 @@ fn reads_every_field_of_creatures_an_import_writes() {
     "{CREATURE_PARTS}\n[actor]\nclass = S_ACTOR\n{CREATURE_KEYS}\n[boar.strong]\nclass = SM_BOARW\nprotections_sect = \
      hide\n{CREATURE_KEYS}"
   ));
-  let actor: &DefinedCreature = definitions.creatures.healths.get("actor").expect("read");
+  let actor: &DefinedCreature = definitions
+    .creatures
+    .healths
+    .get(&EntityName::new("actor"))
+    .expect("read");
   let boar: &DefinedCreature = definitions
     .creatures
     .healths
-    .get("boar.strong")
+    .get(&EntityName::new("boar.strong"))
     .expect("read by its section");
   let condition: CreatureCondition = CreatureCondition {
     health_share: 0.1,
@@ -485,12 +500,16 @@ fn reads_every_field_of_bodies_and_perception_an_import_writes() {
      DynamicHitCount = 8\nDynamicSoundsCount = 16\n\
      [stalker]\nclass = AI_STL_S\nsound_threshold = 0.08\nweapon = 2\nitem = 3\nnpc = 4\nworld = 5\n",
   );
-  let body: &CreatureShape = definitions.creatures.shapes.find("boar").expect("a body");
+  let body: &CreatureShape = definitions
+    .creatures
+    .shapes
+    .find(&EntityName::new("boar"))
+    .expect("a body");
   let perceive = |section: &str| -> CreaturePerceptionDefinition {
     definitions
       .creatures
       .perceptions
-      .get(section)
+      .get(&EntityName::new(section))
       .map(|perception| CreaturePerceptionDefinition::clone(perception))
       .expect("a perception")
   };
@@ -510,7 +529,7 @@ fn reads_every_field_of_bodies_and_perception_an_import_writes() {
     ],
     [1.2, 0.5, 250.0, 2.0, 12.0]
   );
-  assert!(definitions.creatures.shapes.find("stalker").is_none());
+  assert!(definitions.creatures.shapes.find(&EntityName::new("stalker")).is_none());
   assert_eq!(
     perceive("boar"),
     CreaturePerceptionDefinition {
@@ -562,7 +581,7 @@ fn reads_every_field_of_staggers_attacks_and_locomotion_an_import_writes() {
     import.notes
   );
   assert_eq!(
-    *creatures.staggers["dog"],
+    *creatures.staggers[&EntityName::new("dog")],
     CreatureStaggerDefinition {
       threshold: 0.3,
       recovery: 0.1,
@@ -573,7 +592,7 @@ fn reads_every_field_of_staggers_attacks_and_locomotion_an_import_writes() {
     }
   );
   assert_eq!(
-    *creatures.attacks["dog"],
+    *creatures.attacks[&EntityName::new("dog")],
     CreatureAttackDefinition {
       strikes: vec![MonsterStrike {
         is_running: true,
@@ -607,7 +626,7 @@ fn reads_every_field_of_staggers_attacks_and_locomotion_an_import_writes() {
     }
   );
   assert_eq!(
-    creatures.locomotions["dog"],
+    creatures.locomotions[&EntityName::new("dog")],
     LocomotionSettings {
       max_walk_speed: 1.45,
       max_run_speed: 6.5,

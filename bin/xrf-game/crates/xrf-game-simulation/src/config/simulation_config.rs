@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_config::{ConfigFile, ConfigIssue, ConfigIssues, ConfigReader, ConfigSource, ConfigValue, Severity};
 
@@ -23,9 +22,7 @@ pub struct SimulationConfig {
   props: BTreeMap<String, SimulationProps>,
   smarts: BTreeMap<String, SmartConfig>,
   start: Vec<StartSquad>,
-  /// Class of every squad and member section, from the `class` key in `system.ltx`.
-  classes: BTreeMap<String, ClsId>,
-  /// Creature settings of every squad and member section with a known class.
+  /// Creature settings of every member section.
   creatures: BTreeMap<String, SimulationCreature>,
   issues: ConfigIssues,
 }
@@ -84,12 +81,7 @@ impl SimulationConfig {
     self.squads.get(section)
   }
 
-  /// Returns the class of a squad or member section.
-  pub fn get_class(&self, section: &str) -> Option<&ClsId> {
-    self.classes.get(section)
-  }
-
-  /// Returns the creature settings of a member section, or `None` when its class is not known.
+  /// Returns the creature settings of a member section, or `None` for one that `system.ltx` lacks.
   pub fn get_creature(&self, section: &str) -> Option<&SimulationCreature> {
     self.creatures.get(section)
   }
@@ -311,17 +303,13 @@ impl SimulationConfig {
         continue;
       };
 
-      if !self.read_class(system, &name) {
-        continue;
-      }
-
       for member in squad.members.iter().chain(&squad.random_members) {
-        if !self.classes.contains_key(member) && !self.read_class(system, member) {
+        if !self.creatures.contains_key(member) && !self.read_creature(system, member) {
           self.issues.push(ConfigIssue {
             file: String::from(system.get_path()),
             section: Some(name.clone()),
             key: None,
-            message: format!("names member [{member}], which has no class"),
+            message: format!("names member [{member}], which is no section"),
             severity: Severity::Failure,
           });
         }
@@ -331,30 +319,15 @@ impl SimulationConfig {
     }
   }
 
-  /// Reads the class of `section` (as `F_entity_Create` does) and its creature settings. Returns whether the class is
-  /// known, with an issue when it is not.
-  fn read_class(&mut self, system: &ConfigFile, section: &str) -> bool {
+  /// Reads the creature settings of member `section`. Returns whether `system` has it, with an issue when it does not.
+  fn read_creature(&mut self, system: &ConfigFile, section: &str) -> bool {
     let Some(mut reader) = system.require_section(section, &mut self.issues) else {
       return false;
     };
-
     let creature: SimulationCreature = SimulationCreature::read(&mut reader);
-    let Some(class) = reader.require::<String>("class") else {
-      return false;
-    };
 
-    match ClsId::from_class_name(&class) {
-      Some(class) => {
-        self.classes.insert(String::from(section), class);
-        self.creatures.insert(String::from(section), creature);
+    self.creatures.insert(String::from(section), creature);
 
-        true
-      }
-      None => {
-        reader.push_key("class", format!("{class} is a class the game does not know"));
-
-        false
-      }
-    }
+    true
   }
 }

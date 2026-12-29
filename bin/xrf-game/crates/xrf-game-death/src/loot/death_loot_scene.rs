@@ -9,7 +9,7 @@ use crate::loot::death_loot_config::DeathLootConfig;
 pub struct DeathLootScene<'a> {
   pub objects: &'a ObjectRegistry,
   pub config: &'a DeathLootConfig,
-  /// Type of each item, by section.
+  /// Type of each item, by entity.
   pub item_types: &'a ItemTypes,
   pub body: ObjectId,
   /// Community whose drops the body gets. `None` drops nothing.

@@ -26,7 +26,7 @@ impl CreatureKind {
   /// Whole-body motion of a monster for each cycle, the first of its stand chain (`eAnimStandIdle` and later).
   const MONSTER_MOTIONS: [[&'static str; 1]; 3] = [["stand_idle_0"], ["stand_walk_fwd_0"], ["stand_run_fwd_0"]];
 
-  /// Death motion of a stalker whose section names none. X-Ray leaves such a stalker to a ragdoll. This is the fall
+  /// Death motion of a stalker whose entity names none. X-Ray leaves such a stalker to a ragdoll. This is the fall
   /// from the stalker library.
   const STALKER_DEATH: &'static str = "norm_death_0";
 
@@ -72,7 +72,7 @@ impl CreatureKind {
     }
   }
 
-  /// Returns the death motion of this kind where the section names none.
+  /// Returns the death motion of this kind where the entity names none.
   pub const fn get_death_motion(self) -> &'static str {
     match self {
       Self::Stalker => Self::STALKER_DEATH,

@@ -1,5 +1,5 @@
 use xrf_collections::HashSet;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_physics::PhysicsWorld;
 
 use crate::creature::creature_shapes::CreatureShapes;
@@ -14,7 +14,7 @@ pub struct ObstaclesContext<'a> {
   pub is_fallen: &'a dyn Fn(ObjectId) -> bool,
   pub shells: &'a mut ShellCache,
   pub creatures: &'a CreatureShapes,
-  /// Sections of the solid props.
-  pub solids: &'a HashSet<String>,
+  /// Entities of the solid props.
+  pub solids: &'a HashSet<EntityName>,
   pub physics: &'a mut PhysicsWorld,
 }

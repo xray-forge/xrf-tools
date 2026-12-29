@@ -1,10 +1,10 @@
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_config::SectionNames;
 use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_facts::{FactDefinitions, WorldFacts};
 use xrf_game_inventory::LoadoutChoice;
+use xrf_game_objects::EntityName;
 use xrf_text::EditDistance;
 
 use crate::spawn::new_game::new_game::NewGame;
@@ -21,20 +21,15 @@ impl NewGameDefinitions {
   /// Name of the definition that a start naming none uses. A tree may leave it out.
   pub const DEFAULT: &'static str = "default";
 
-  /// Reads every new game of `loader`, with creatures by their `sections`.
+  /// Reads every new game of `loader`.
   ///
-  /// It is a failure to name a creature that is no `actor` by `types`, or a value that its fact in `facts` does not
+  /// It is a failure to name an entity that is no `actor` by `types`, or a value that its fact in `facts` does not
   /// take.
-  pub(crate) fn read(
-    loader: &mut DefinitionLoader,
-    sections: &SectionNames,
-    types: &CreatureTypes,
-    facts: &FactDefinitions,
-  ) -> Self {
+  pub(crate) fn read(loader: &mut DefinitionLoader, types: &CreatureTypes, facts: &FactDefinitions) -> Self {
     let definitions: BTreeMap<String, NewGameDefinition> = loader.read();
     let games: BTreeMap<String, NewGameOptions> = definitions
       .into_iter()
-      .map(|(name, definition)| (name, Self::create_options(definition, sections)))
+      .map(|(name, definition)| (name, Self::create_options(definition)))
       .collect();
 
     for (name, game) in &games {
@@ -86,7 +81,7 @@ impl NewGameDefinitions {
     self.games.iter().map(|(name, game)| (name.as_str(), game))
   }
 
-  fn create_options(definition: NewGameDefinition, sections: &SectionNames) -> NewGameOptions {
+  fn create_options(definition: NewGameDefinition) -> NewGameOptions {
     let NewGameDefinition {
       spawn,
       difficulty,
@@ -100,7 +95,7 @@ impl NewGameDefinitions {
       spawn,
       seed: None,
       difficulty,
-      actor: actor.map(|actor| String::from(sections.get_section(actor.get_name()))),
+      actor: actor.map(|actor| EntityName::new(actor.get_name())),
       loadout: loadout.map(|loadout| LoadoutChoice::Named(String::from(loadout.get_name()))),
       facts: facts
         .into_values()

@@ -1,4 +1,5 @@
 use serde::Serialize;
+use xrf_game_objects::EntityName;
 use xrf_weapon::{WeaponAddons, WeaponBoneVisibility};
 
 use crate::config::camera_recoil::CameraRecoil;
@@ -26,8 +27,8 @@ pub struct WeaponConfig {
   pub fire_modes: Vec<i8>,
   /// Rounds in a full magazine.
   pub magazine_size: u16,
-  /// Ammo sections the weapon loads. A new weapon takes the first.
-  pub ammo_classes: Vec<String>,
+  /// Entities of the ammo the weapon loads. A new weapon takes the first.
+  pub ammo_classes: Vec<EntityName>,
   pub misfire: WeaponMisfire,
   /// Condition lost by the first shot of a pull, and by each later one.
   pub condition_shot_dec: f32,
@@ -96,6 +97,16 @@ impl WeaponConfig {
       zoom_recoil: recoil.with_zoom(&definition.zoom_recoil),
       recoil,
     }
+  }
+
+  /// Returns the ammo that a weapon whose row says `ammo_type` is loaded with; `None` for one that takes none.
+  ///
+  /// A row may hold a type the weapon does not take, which X-Ray's spawn does not check. It is then the first.
+  pub fn get_loaded_ammo(&self, ammo_type: u8) -> Option<&EntityName> {
+    self
+      .ammo_classes
+      .get(usize::from(ammo_type))
+      .or_else(|| self.ammo_classes.first())
   }
 
   /// Returns the shots a pull fires in mode `index`, -1 for automatic. A weapon without modes is automatic, X-Ray's

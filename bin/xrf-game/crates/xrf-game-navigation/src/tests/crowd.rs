@@ -1,4 +1,3 @@
-use xray_spawn::ClsId;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
@@ -7,7 +6,7 @@ use crate::crowd::crowd_stance::CrowdStance;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, walk_to};
 
 fn dog(world: &mut World, position: Vec3) -> ObjectId {
-  create(&mut world.objects, "dog", ClsId::SmDogS, position, *LEVEL)
+  create(&mut world.objects, "dog", position, *LEVEL)
 }
 
 #[test]
@@ -61,13 +60,7 @@ fn tells_who_keeps_the_way_by_what_each_does_then_by_id() {
 #[test]
 fn finds_those_beside_a_body_by_how_wide_each_is() {
   let mut world: World = World::new();
-  let giant: ObjectId = create(
-    &mut world.objects,
-    "giant",
-    ClsId::SmGiant,
-    Vec3::new(8.0, 0.0, 5.0),
-    *LEVEL,
-  );
+  let giant: ObjectId = create(&mut world.objects, "giant", Vec3::new(8.0, 0.0, 5.0), *LEVEL);
 
   dog(&mut world, Vec3::new(5.0, 0.0, 8.0));
   world.gather();

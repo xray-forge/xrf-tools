@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_game_ballistics::Bullet;
 use xrf_game_contract::{Shot, ShotAim};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
 
 use crate::state::game_stores::GameStores;
@@ -14,7 +14,7 @@ fn entering_a_level_drops_the_bullets_and_corpses_left_and_updates_a_life_at_onc
   let shot: Shot = Shot {
     weapon: ObjectId::of_index(1),
     shooter,
-    ammo: String::from("ammo"),
+    ammo: EntityName::new("ammo"),
     aim: ShotAim {
       origin: Vec3::ZERO,
       direction: Vec3::Y,

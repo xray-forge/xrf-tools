@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, TeleportCause};
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
@@ -18,13 +17,7 @@ use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, create_squad};
 
 fn stalker(world: &mut World, x: f32) -> ObjectId {
-  create(
-    &mut world.objects,
-    "stalker",
-    ClsId::AiStlS,
-    Vec3::new(x, 0.0, 0.0),
-    *LEVEL,
-  )
+  create(&mut world.objects, "stalker", Vec3::new(x, 0.0, 0.0), *LEVEL)
 }
 
 fn follow(world: &mut World, object: ObjectId, patrol: &str) -> Result<(), PatrolError> {
@@ -271,20 +264,8 @@ fn gives_a_squads_commander_the_route_and_each_member_that_can_follow_a_slot_in_
   let first: ObjectId = stalker(&mut world, 1.5);
   let held: ObjectId = stalker(&mut world, 2.0);
   let offline: ObjectId = stalker(&mut world, 2.5);
-  let ghost: ObjectId = create(
-    &mut world.objects,
-    "ghost",
-    ClsId::AiStlS,
-    Vec3::new(3.0, 0.0, 0.0),
-    *LEVEL,
-  );
-  let dog: ObjectId = create(
-    &mut world.objects,
-    "dog",
-    ClsId::SmDogS,
-    Vec3::new(3.5, 0.0, 0.0),
-    *LEVEL,
-  );
+  let ghost: ObjectId = create(&mut world.objects, "ghost", Vec3::new(3.0, 0.0, 0.0), *LEVEL);
+  let dog: ObjectId = create(&mut world.objects, "dog", Vec3::new(3.5, 0.0, 0.0), *LEVEL);
   let squad: ObjectId = create_squad(&mut world.objects, &[commander, dog, dead, held, offline, ghost, first]);
 
   assert_eq!(follow(&mut world, first, "loop"), Ok(()));

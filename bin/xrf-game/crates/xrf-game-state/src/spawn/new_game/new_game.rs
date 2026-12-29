@@ -2,6 +2,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use xrf_collections::BTreeMap;
 use xrf_game_inventory::LoadoutChoice;
+use xrf_game_objects::EntityName;
 
 use crate::spawn::new_game::new_game_options::NewGameOptions;
 use crate::state::game_rules::GameRules;
@@ -14,9 +15,9 @@ pub struct NewGame {
   /// Seed of every random draw.
   pub seed: u64,
   pub rules: GameRules,
-  /// Section of the creature the player plays; `None` for the spawn's own actor.
-  pub actor: Option<String>,
-  /// Items the player starts with; `None` for its creature's own loadout.
+  /// Entity the player plays; `None` for the spawn's own actor.
+  pub actor: Option<EntityName>,
+  /// Items the player starts with; `None` for its entity's own loadout.
   pub loadout: Option<LoadoutChoice>,
   /// Values of facts by name, in place of their defaults.
   pub facts: BTreeMap<String, String>,

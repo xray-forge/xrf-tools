@@ -2,7 +2,7 @@
 
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameQuickModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
 use xrf_icon_renderer::{IconRenderConfig, IconView};
@@ -16,14 +16,14 @@ use crate::screen::game_inventory_window::GameInventoryWindow;
 use crate::screen::game_player_ask::GamePlayerAsk;
 
 fn inventory() -> GameInventoryModel {
-  let item = |id: u64, section: &str, place: ItemPlace, uses_left: Option<u8>| GameItemModel {
+  let item = |id: u64, entity: &str, place: ItemPlace, uses_left: Option<u8>| GameItemModel {
     id: ObjectId::of_raw(id).expect("an id"),
-    section: String::from(section),
+    entity: EntityName::new(entity),
     place: Some(place),
     weight_kg: 0.5,
     uses_left,
     // The flask acts as a quest item.
-    is_kept: section == "flask",
+    is_kept: entity == "flask",
   };
 
   GameInventoryModel {
@@ -35,7 +35,7 @@ fn inventory() -> GameInventoryModel {
     active_slot: 3,
     quick: vec![GameQuickModel {
       slot: 2,
-      section: String::from("bread"),
+      entity: EntityName::new("bread"),
       count: 1,
     }],
     weight_kg: 1.5,
@@ -45,6 +45,7 @@ fn inventory() -> GameInventoryModel {
 
 fn catalog() -> GameItemCatalog {
   GameItemCatalog::of(vec![GameCatalogItem {
+    entity: EntityName::new("bread"),
     item: Item {
       section: String::from("bread"),
       category: ItemCategory::Food,
@@ -87,7 +88,7 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
     UiInventoryItem {
       id: 13,
       name: String::from("Bread loaf"),
-      section: String::from("bread"),
+      entity: String::from("bread"),
       // Sized by its cells until its picture is decoded.
       picture: Some(UiItemPicture {
         cells: [1, 1],
@@ -104,7 +105,7 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
   );
   assert_eq!(
     window.items[0].name, "wpn_ak74",
-    "a section the catalog lacks shows as itself"
+    "an entity the catalog lacks shows as itself"
   );
   assert_eq!(window.items[0].picture, None);
   assert!(!window.items[2].is_droppable, "an item its owner keeps");
@@ -114,7 +115,7 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
   );
   assert!(
     window.items[2].is_eatable && !window.items[2].is_usable,
-    "a spent flask goes to a quick slot, as its section may be carried again, but has no use"
+    "a spent flask goes to a quick slot, as another of it may be carried again, but has no use"
   );
 }
 
@@ -129,16 +130,16 @@ fn asks_the_command_each_click_names_and_its_screen_closed_by_the_close_button()
     (
       UiInventoryAction::SetQuick {
         slot: 4,
-        section: String::from("bread"),
+        entity: String::from("bread"),
       },
       InventoryCommand::SetQuick {
         slot: 4,
-        section: Some(String::from("bread")),
+        entity: Some(EntityName::new("bread")),
       },
     ),
     (
       UiInventoryAction::ClearQuick { slot: 2 },
-      InventoryCommand::SetQuick { slot: 2, section: None },
+      InventoryCommand::SetQuick { slot: 2, entity: None },
     ),
   ] {
     assert_eq!(

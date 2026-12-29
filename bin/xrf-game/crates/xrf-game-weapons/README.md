@@ -4,9 +4,9 @@ Firearms as X-Ray's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWeapon
 
 ## Definitions
 
-A firearm is a `[weapon.<name>]` and a round an `[ammo.<name>]`, each named as its item. A weapon names the
-`[weapon_hud.<name>]` that draws it in the player's hands, and several weapons may share one.
-[xrf-game-definition](../xrf-game-definition/README.md) has the syntax:
+A firearm is a `[weapon.<name>]` and a round an `[ammo.<name>]`, and an entity refers to either beside its item. A
+weapon names its ammo by entity and the `[weapon_hud.<name>]` that draws it in the player's hands, and several weapons
+may share one. [xrf-game-definition](../xrf-game-definition/README.md) has the syntax:
 
 ```ini
 [weapon.wpn_ak74]

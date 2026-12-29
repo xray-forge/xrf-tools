@@ -1,9 +1,8 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_game_config::ConfigFile;
 use xrf_game_loop::LoopState;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, StoryId};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, StoryId};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{record, state};
@@ -14,7 +13,7 @@ use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::placed_custom_data::PlacedCustomData;
 use crate::state::game_state::GameState;
 
-/// Files and story ids of the entities by section: two share a file, one names a missing file and one names none.
+/// Files and story ids of the entities by entity: two share a file, one names a missing file and one names none.
 const ENTITIES: &[(&str, Option<&str>, Option<&str>)] = &[
   ("stalker", Some("misc\\default_custom_data.ltx"), None),
   ("stalker_quiet", Some("misc\\default_custom_data.ltx"), None),
@@ -38,7 +37,7 @@ const FILES: &[(&str, &str)] = &[
 /// Name of the object whose custom data keeps its items.
 const KEEPING: &str = "keeping";
 
-/// Name of the object whose custom data does not parse, because it names a section twice.
+/// Name of the object whose custom data does not parse, because it names an entity twice.
 const BROKEN: &str = "broken";
 
 fn key(name: &str) -> PlacementKey {
@@ -47,9 +46,9 @@ fn key(name: &str) -> PlacementKey {
 
 fn read() -> GameCustomData {
   let configs: TextConfigSource = TextConfigSource::new("", FILES);
-  let entities: GameEntities = GameEntities::new(ENTITIES.iter().map(|(section, custom_data, story_id)| {
+  let entities: GameEntities = GameEntities::new(ENTITIES.iter().map(|(entity, custom_data, story_id)| {
     (
-      String::from(*section),
+      EntityName::new(entity),
       EntityDefinition {
         custom_data: custom_data.map(String::from),
         story_id: story_id.map(String::from),
@@ -70,17 +69,17 @@ fn read() -> GameCustomData {
   GameCustomData::new(placed, &Arc::new(entities), &configs)
 }
 
-fn created(section: &str) -> ObjectRecord {
+fn created(entity: &str) -> ObjectRecord {
   ObjectRecord {
-    section: String::from(section),
-    ..record(String::from(section), ClsId::AiStlS, Vec3::ZERO)
+    entity: EntityName::new(entity),
+    ..record(String::from(entity), "stalker", Vec3::ZERO)
   }
 }
 
 fn placed(name: &str) -> ObjectRecord {
   ObjectRecord {
     placement: Some(key(name)),
-    ..record(String::from(name), ClsId::AiStlS, Vec3::ZERO)
+    ..record(String::from(name), "stalker", Vec3::ZERO)
   }
 }
 
@@ -88,19 +87,22 @@ fn placed(name: &str) -> ObjectRecord {
 fn a_created_object_takes_the_file_its_entity_names_read_once_at_the_start() {
   let mut custom_data: GameCustomData = read();
 
-  for section in ["stalker", "stalker_quiet"] {
+  for entity in ["stalker", "stalker_quiet"] {
     assert!(
       custom_data
-        .get(&created(section))
+        .get(&created(entity))
         .is_some_and(|file| file.has_section("dont_spawn_loot")),
-      "{section}"
+      "{entity}"
     );
   }
 
   assert!(custom_data.get(&created("stalker_plain")).is_none());
   assert!(custom_data.get(&created("stalker_lost")).is_none());
   assert_eq!(custom_data.count_parsed(), 0, "a created object parses nothing");
-  assert_eq!(custom_data.find_section_path("stalker_lost"), Some("misc\\missing.ltx"));
+  assert_eq!(
+    custom_data.find_entity_path(&EntityName::new("stalker_lost")),
+    Some("misc\\missing.ltx")
+  );
   assert!(
     custom_data
       .find_file("misc\\missing.ltx")
@@ -113,7 +115,7 @@ fn a_created_object_takes_the_file_its_entity_names_read_once_at_the_start() {
 fn objects_take_the_story_id_of_their_entitys_file_else_of_the_entity_one_object_each() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let own_text: ObjectRecord = ObjectRecord {
-    section: String::from("noah"),
+    entity: EntityName::new("noah"),
     ..placed(KEEPING)
   };
   let named: ObjectRecord = ObjectRecord {

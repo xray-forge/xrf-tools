@@ -9,7 +9,7 @@ use crate::read::find::game_find_read::GameFindRead;
 /// Arguments of `find`: the text to look for and the number of objects to show.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameFindArguments {
-  /// Id, or part of a name, section, class or story id, ignoring case
+  /// Id, or part of a name, entity or story id, ignoring case
   #[argument(most = GameFindRead::MOST_TEXT_CHARS)]
   pub(crate) text: String,
   /// Number of objects to list; 50 by default, at most 200
@@ -17,13 +17,13 @@ pub(crate) struct GameFindArguments {
   pub(crate) count: Option<u64>,
 }
 
-/// `find <text> [count]`: finds objects by name, section, class, story id or id, within the bounds of the bridge `find`
+/// `find <text> [count]`: finds objects by name, entity, story id or id, within the bounds of the bridge `find`
 /// read. Development runs only.
 pub(crate) struct GameFindCommand;
 
 impl CommandDeclaration for GameFindCommand {
   const NAME: &'static str = "find";
-  const ABOUT: &'static str = "finds objects by id, or by part of their name, section, class or story id, ignoring \
+  const ABOUT: &'static str = "finds objects by id, or by part of their name, entity or story id, ignoring \
     case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by \
     id: 50 by default and at most 200";
 

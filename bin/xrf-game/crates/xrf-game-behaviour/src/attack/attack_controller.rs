@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 use xrf_game_contract::{CreatureRequests, ShotAim, WeaponCommand};
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RowMut, Store};
 use xrf_math::glam::Vec3;
 
@@ -118,15 +118,15 @@ impl AttackController {
     }
   }
 
-  /// Returns the body attack of `attacker` under `order`, or `None` when its section has none.
+  /// Returns the body attack of `attacker` under `order`, or `None` when its entity has none.
   fn find_monster_attack<'a>(
-    definitions: &'a BTreeMap<String, Arc<CreatureAttackDefinition>>,
+    definitions: &'a BTreeMap<EntityName, Arc<CreatureAttackDefinition>>,
     objects: &ObjectRegistry,
     attacker: ObjectId,
     order: &AttackOrder,
   ) -> Option<MonsterAttack<'a>> {
     Some(MonsterAttack::new(
-      definitions.get(&objects.get_records().get(attacker)?.section)?,
+      definitions.get(&objects.get_records().get(attacker)?.entity)?,
       attacker,
       objects.get_place(attacker)?,
       order.target,

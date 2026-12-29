@@ -10,7 +10,7 @@ use xrf_game_contract::Difficulty;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::{MovementCamera, MovementMode};
-use xrf_game_objects::ObjectPlace;
+use xrf_game_objects::{EntityName, ObjectPlace};
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_state::fixtures::fixture_digests::assert_pinned;
 use xrf_game_state::fixtures::fixture_starts::{
@@ -62,7 +62,7 @@ fn opens_a_game_from_a_tree_recording_to_a_file_at_the_pinned_digest() {
 #[test]
 fn names_the_new_game_whole_in_a_recordings_header_and_reads_it_back() {
   let game: NewGame = NewGame {
-    actor: Some(String::from("bandit")),
+    actor: Some(EntityName::new("bandit")),
     loadout: Some(LoadoutChoice::Items(Vec::new())),
     facts: BTreeMap::from([(String::from("hired"), String::from("true"))]),
     ..new_game(GameRules {
@@ -119,7 +119,7 @@ fn settles_a_save_as_a_new_game_of_its_spawn_seed_and_player() {
   assert_eq!(
     settled.game,
     NewGame {
-      actor: Some(String::from("actor")),
+      actor: Some(EntityName::new("actor")),
       ..new_game(GameRules::default())
     }
   );

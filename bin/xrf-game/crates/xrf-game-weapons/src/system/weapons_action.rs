@@ -14,7 +14,7 @@ impl Weapons<'_> {
   /// fire mode, but the trigger still stops a shotgun's reload.
   pub(crate) fn act_on(&mut self, hand: &mut WeaponHand, command: WeaponCommand, context: &mut HolderContext<'_>) {
     let configs: &WeaponConfigs = self.share_configs();
-    let Some(config) = configs.get(&hand.section) else {
+    let Some(config) = configs.get(&hand.entity) else {
       return;
     };
 

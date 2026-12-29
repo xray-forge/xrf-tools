@@ -30,7 +30,7 @@ impl<'a> Health<'a> {
     objects.get_creatures().get(id)?;
 
     let record: &ObjectRecord = objects.get_records().get(id)?;
-    let creature: &'a DefinedCreature = self.get_configs().get(&record.section)?;
+    let creature: &'a DefinedCreature = self.get_configs().get(&record.entity)?;
     let is_stalker: bool = creature.r#type == CreatureType::Stalker;
     let visual: Option<&'a CreatureVisualConfig> = is_stalker
       .then(|| objects.get_visuals().get(id))
@@ -162,9 +162,7 @@ impl<'a> Health<'a> {
   /// Returns the worn armour of `item` with its condition, or `None` for an item that is no armour. `is_helmet` marks
   /// the helmet slot.
   fn find_worn_armor(&self, item: ObjectId, is_helmet: bool, objects: &ObjectRegistry) -> Option<WornArmor<'a>> {
-    let definition: &'a ArmorDefinition = self
-      .get_configs()
-      .get_armor(&objects.get_records().get(item)?.section)?;
+    let definition: &'a ArmorDefinition = self.get_configs().get_armor(&objects.get_records().get(item)?.entity)?;
 
     Some(WornArmor {
       item,

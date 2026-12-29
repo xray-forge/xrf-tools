@@ -1,6 +1,7 @@
-//! Item catalog: the listed sections with their shelves, names and icons.
+//! Item catalog: the listed items with their shelves, names and icons.
 
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_objects::EntityName;
 use xrf_game_settings::GameItemPictureSource;
 use xrf_game_state::GameDefinitions;
 use xrf_icon_renderer::{IconRenderConfig, IconView, ModelShape};
@@ -15,6 +16,9 @@ use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_icons::GameItemIcons;
 
 const DEFINITIONS: &str = "\
+[entity.food_base]
+item = food_base
+
 [item.food_base]
 type = consumable
 category = food
@@ -25,6 +29,9 @@ picture.columns = 1
 picture.rows = 1
 picture.sheet.column = 0
 picture.sheet.row = 0
+
+[entity.bread]
+item = bread
 
 [item.bread]
 type = consumable
@@ -38,6 +45,9 @@ picture.rows = 1
 picture.sheet.column = 2
 picture.sheet.row = 1
 
+[entity.wpn_ak74]
+item = wpn_ak74
+
 [item.wpn_ak74]
 type = firearm
 category = rifles
@@ -48,6 +58,9 @@ picture.columns = 5
 picture.rows = 2
 picture.sheet.column = 0
 picture.sheet.row = 4
+
+[entity.quest_flash]
+item = quest_flash
 
 [item.quest_flash]
 type = consumable
@@ -60,6 +73,9 @@ picture.columns = 1
 picture.rows = 1
 picture.sheet.column = 0
 picture.sheet.row = 0
+
+[entity.ghost_item]
+item = ghost_item
 
 [item.ghost_item]
 type = consumable
@@ -122,7 +138,7 @@ fn lists_items_with_a_picture_by_shelf_leaving_out_those_not_listed() {
 #[test]
 fn names_and_describes_an_item_in_the_tables_language_and_finds_its_icon() {
   let catalog: GameItemCatalog = catalog();
-  let bread: &GameCatalogItem = catalog.get("bread").unwrap();
+  let bread: &GameCatalogItem = catalog.get(&EntityName::new("bread")).unwrap();
 
   assert_eq!(bread.name, "Bread");
   assert_eq!(bread.description, ["Fresh.", "Keeps a day."]);
@@ -134,19 +150,23 @@ fn names_and_describes_an_item_in_the_tables_language_and_finds_its_icon() {
     }
   );
   assert_eq!(
-    catalog.get("quest_flash").unwrap().name,
+    catalog.get(&EntityName::new("quest_flash")).unwrap().name,
     "quest_flash",
-    "an untranslated name shows the section, never the string's ID"
+    "an untranslated name shows the entity, never the string's ID"
   );
   assert!(
-    catalog.get("quest_flash").unwrap().description.is_empty(),
+    catalog
+      .get(&EntityName::new("quest_flash"))
+      .unwrap()
+      .description
+      .is_empty(),
     "an untranslated description shows none"
   );
 }
 
 #[test]
 fn draws_an_items_model_unless_its_tree_chose_a_picture_whatever_kind_it_is() {
-  let mut rifle: GameCatalogItem = catalog().get("wpn_ak74").unwrap().clone();
+  let mut rifle: GameCatalogItem = catalog().get(&EntityName::new("wpn_ak74")).unwrap().clone();
 
   rifle.item.visual = Some(XrayLogicalPath::new("meshes\\wpn_ak74.ogf").unwrap());
 
@@ -189,12 +209,12 @@ fn draws_an_items_model_unless_its_tree_chose_a_picture_whatever_kind_it_is() {
 fn draws_an_item_as_the_look_it_names_says_or_as_its_category_where_that_is_wrong() {
   let render_of = |look: &str, system: &str| -> Option<IconRenderConfig> {
     let rifle: String = format!(
-      "[item.wpn_gold]\ntype = firearm\ncategory = rifles\nweight = 3\ncost = 1\npicture.columns = 5\n\
+      "[entity.wpn_gold]\nitem = wpn_gold\n[item.wpn_gold]\ntype = firearm\ncategory = rifles\nweight = 3\ncost = 1\npicture.columns = 5\n\
        picture.rows = 2\npicture.sheet.column = 0\npicture.sheet.row = 4\n{look}\n"
     );
 
     catalog_of(&rifle, system, &TranslationTable::default())
-      .get("wpn_gold")
+      .get(&EntityName::new("wpn_gold"))
       .expect("the rifle is listed")
       .render
       .clone()

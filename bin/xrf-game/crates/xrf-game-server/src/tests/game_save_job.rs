@@ -26,7 +26,7 @@ fn save(game: &GameState, store: &SaveStore, name: Option<&str>, frame: Option<G
       time_of_day_s: 9.0 * 3600.0,
       player: SavePlayer {
         name: String::new(),
-        section: String::from("actor"),
+        entity: String::from("actor"),
         health: 1.0,
       },
       seed: 0,

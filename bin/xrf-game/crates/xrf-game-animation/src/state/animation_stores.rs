@@ -4,7 +4,7 @@ use xrf_game_world::{Online, Persistent, Store};
 
 use crate::motion::creature_motion::CreatureMotion;
 
-/// Motions of the creatures in the game world: the motion of each online creature whose section walks, and the death
+/// Motions of the creatures in the game world: the motion of each online creature whose entity walks, and the death
 /// motions of offline corpses. A corpse that comes back online holds its pose instead of falling again.
 #[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct AnimationStores {

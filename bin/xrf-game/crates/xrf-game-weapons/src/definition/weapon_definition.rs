@@ -1,6 +1,6 @@
+use xrf_game_contract::EntityKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 
-use crate::definition::ammo_kind::AmmoKind;
 use crate::definition::weapon_addons_definition::WeaponAddonsDefinition;
 use crate::definition::weapon_aim::WeaponAim;
 use crate::definition::weapon_bullet::WeaponBullet;
@@ -23,8 +23,8 @@ use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition
 pub struct WeaponDefinition {
   /// Way the weapon loads and moves.
   pub kind: WeaponKind,
-  /// Ammo the weapon takes, at least one. A new weapon is loaded with the first.
-  pub ammo: Vec<DefinitionReference<AmmoKind>>,
+  /// Entities of the ammo the weapon takes, at least one. A new weapon is loaded with the first.
+  pub ammo: Vec<DefinitionReference<EntityKind>>,
   /// Rounds in a full magazine.
   #[field(min = 1)]
   pub magazine_size: u16,

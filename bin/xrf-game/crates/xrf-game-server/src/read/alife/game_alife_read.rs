@@ -65,7 +65,7 @@ impl GameAlifeRead {
 
         Some(GameAlifeNearObject {
           id: near.id,
-          section: record.section.clone(),
+          entity: record.entity.clone(),
           name: record.name.clone(),
           distance: near.squared.sqrt(),
           since: objects.get_online().get(near.id)?.since,

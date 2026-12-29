@@ -203,9 +203,8 @@ fn takes_what_every_object_has_out_of_its_packet() {
     .try_into()
     .expect("two placements");
 
-  assert_eq!(door.section, "space_restrictor");
+  assert_eq!(door.entity.as_str(), "space_restrictor");
   assert_eq!(door.name, "Zat Door", "the name as written, unlike the key");
-  assert_eq!(door.class, ClsId::SpcRsS);
   assert_eq!(door.position, Vec3::new(1.0, 2.0, 3.0));
   assert_eq!(door.direction, Vec3::new(0.1, 0.2, 0.3));
   assert_eq!(door.game_vertex, Some(GraphVertexId::of_index(0)));
@@ -368,7 +367,12 @@ fn gives_each_class_its_parts_and_no_volume_to_a_ladder() {
 
 #[test]
 fn tells_only_how_an_item_differs_from_a_new_one_a_weapon_by_its_update_packet() {
-  let mut file: SpawnPlacedObjects = placed(vec![object("rifle", ""), object("medal", ""), object("door", "")]);
+  let mut file: SpawnPlacedObjects = placed(vec![
+    object("rifle", ""),
+    object("medal", ""),
+    object("door", ""),
+    object("new_rifle", ""),
+  ]);
   let base: AlifeObjectAbstract = file.objects[0]
     .object
     .inherited
@@ -387,7 +391,7 @@ fn tells_only_how_an_item_differs_from_a_new_one_a_weapon_by_its_update_packet()
     update_state: None,
   };
 
-  file.objects[0].object.inherited = AlifeObjectInherited::CseAlifeItemWeapon(Box::new(AlifeObjectItemWeapon {
+  let weapon = |update_condition: u8, rounds: u16, ammo_type: u8, addons: u8| AlifeObjectItemWeapon {
     base: item("weapons\\ak74.ogf", 0.5),
     ammo_current: 90,
     ammo_elapsed: 3,
@@ -395,15 +399,19 @@ fn tells_only_how_an_item_differs_from_a_new_one_a_weapon_by_its_update_packet()
     addon_flags: 0,
     ammo_type: 0,
     elapsed_grenades: 0,
-    update_condition: 0,
+    update_condition,
     update_weapon_flags: 0,
-    update_ammo_elapsed: 30,
-    update_addon_flags: 2,
-    update_ammo_type: 1,
+    update_ammo_elapsed: rounds,
+    update_addon_flags: addons,
+    update_ammo_type: ammo_type,
     update_weapon_state: 0,
     update_zoom: 0,
-  }));
+  };
+
+  file.objects[0].object.inherited = AlifeObjectInherited::CseAlifeItemWeapon(Box::new(weapon(0, 30, 1, 2)));
   file.objects[1].object.inherited = AlifeObjectInherited::CseAlifeItem(Box::new(item("medal", 1.0)));
+  // A full weapon's byte unpacks just under 1.
+  file.objects[3].object.inherited = AlifeObjectInherited::CseAlifeItemWeapon(Box::new(weapon(u8::MAX, 0, 0, 0)));
 
   let key = |name: &str| PlacementKey::new(Some("shore"), name).expect("a key");
   let visual = |name: &str| ObjectVisual::of_name(name).expect("a model");
@@ -412,7 +420,11 @@ fn tells_only_how_an_item_differs_from_a_new_one_a_weapon_by_its_update_packet()
   assert_eq!(
     parts,
     PlacementParts {
-      visuals: HashMap::from_iter([(key("rifle"), visual("weapons\\ak74")), (key("medal"), visual("medal"))]),
+      visuals: HashMap::from_iter([
+        (key("rifle"), visual("weapons\\ak74")),
+        (key("medal"), visual("medal")),
+        (key("new_rifle"), visual("weapons\\ak74")),
+      ]),
       items: HashMap::from_iter([(
         key("rifle"),
         ItemPart {

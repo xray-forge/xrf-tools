@@ -3,7 +3,7 @@ use std::time::Duration;
 use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
 use xrf_game_contract::Hit;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -143,8 +143,8 @@ impl Health<'_> {
     id: ObjectId,
     objects: &ObjectRegistry,
   ) -> Option<&'c CreatureCondition> {
-    let section: &str = &objects.get_records().get(id)?.section;
+    let entity: &EntityName = &objects.get_records().get(id)?.entity;
 
-    configs.get(section).map(|creature| &creature.health.condition)
+    configs.get(entity).map(|creature| &creature.health.condition)
   }
 }
