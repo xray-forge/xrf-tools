@@ -27,7 +27,8 @@ pub(crate) struct FsrUniform {
   pub velocity_factor: f32,
   /// One when the colour is linear light beyond the display's range: `FFX_FSR3UPSCALER_OPTION_HDR_COLOR_INPUT`.
   pub hdr: f32,
-  /// This frame's pre-exposure over the last's, by which the reprojected history is multiplied: `fDeltaPreExposure`.
+  /// This frame's pre-exposure over the last's, by which the last frame's colour and lumas are multiplied:
+  /// `fDeltaPreExposure`.
   pub delta_pre_exposure: f32,
   pub _pad: [f32; 3],
 }

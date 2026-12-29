@@ -28,6 +28,7 @@ use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
+use crate::tests::support::test_half::decode_half;
 use crate::thread::gpu::gpu_state::GpuState;
 
 const LEVELS: [Option<RenderLightLevel>; 4] = [
@@ -62,16 +63,6 @@ fn noon_at(share: f32) -> RenderLighting {
     hemisphere_color: noon.hemisphere_color * share,
     ambient_color: noon.ambient_color * share,
     ..noon
-  }
-}
-
-fn read_half(bits: u16) -> f32 {
-  let (exponent, fraction): (i32, f32) = (i32::from(bits >> 10), f32::from(bits & 0x3ff) / 1024.0);
-
-  if exponent == 0 {
-    fraction * 2.0_f32.powi(-14)
-  } else {
-    (1.0 + fraction) * 2.0_f32.powi(exponent - 15)
   }
 }
 
@@ -383,7 +374,7 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
 
   let texel: [u16; 4] = bytemuck::pod_read_unaligned(&readback.slice(..).get_mapped_range().unwrap());
 
-  Vec3::new(read_half(texel[0]), read_half(texel[1]), read_half(texel[2]))
+  Vec3::new(decode_half(texel[0]), decode_half(texel[1]), decode_half(texel[2]))
 }
 
 // Under linear lighting a sprite covering the scene darkens with the light and in shadow. An added one shows as

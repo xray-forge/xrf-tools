@@ -55,8 +55,9 @@ fn fs_luma_instability(in: FullscreenVarying) -> LumaInstabilityOutput {
 
     if (reactive_masks[MASK_ACCUMULATION] > WATCHED_ACCUMULATION) {
       let current: f32 = textureSampleLevel(luma, linear_sampler, drawn_uv, 0.0).x;
+      // Rescale from the last frame's pre-exposure (`DeltaPreExposure`), as the lumas of every earlier frame were.
       let previous: vec4<f32> = textureSampleLevel(previous_luma_history, linear_sampler,
-        clamped_uv(reprojected, fsr.render_size), 0.0);
+        clamped_uv(reprojected, fsr.render_size), 0.0) * fsr.delta_pre_exposure;
       // A flicker counts less the faster the surface moves.
       let velocity_weight: f32 = 1.0 - saturate(to_4k_velocity(motion) / 20.0);
 

@@ -23,6 +23,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_half::encode_half;
 
 const SIZE: u32 = 64;
 /// Brightness of each quarter of a place relative to the place.
@@ -184,7 +185,7 @@ impl<'a> MeteredPlace<'a> {
       .iter()
       .flat_map(|colour| {
         let texel: Vec<u8> = if is_half {
-          Self::get_half(*colour).to_le_bytes().repeat(4)
+          encode_half(*colour).to_le_bytes().repeat(4)
         } else {
           vec![(colour.clamp(0.0, 1.0) * 255.0).round() as u8; 4]
         };
@@ -248,20 +249,6 @@ impl<'a> MeteredPlace<'a> {
       view_formats: &[],
       texture_binding_view_dimension: None,
     })
-  }
-
-  fn get_half(value: f32) -> u16 {
-    if value >= 65_504.0 {
-      return 0x7bff;
-    }
-
-    let exponent: f32 = value.log2().floor();
-
-    if exponent < -14.0 {
-      return (value * 24.0_f32.exp2()).round() as u16;
-    }
-
-    ((exponent as i32 + 15) as u16 * 1024) + ((value / exponent.exp2() - 1.0) * 1024.0).round() as u16
   }
 }
 

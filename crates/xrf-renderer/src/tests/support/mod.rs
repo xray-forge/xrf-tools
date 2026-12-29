@@ -1,7 +1,9 @@
 pub(crate) mod test_context;
 pub(crate) mod test_cover;
 pub(crate) mod test_depth_pyramid;
+pub(crate) mod test_fsr;
 pub(crate) mod test_gpu;
+pub(crate) mod test_half;
 pub(crate) mod test_libraries;
 pub(crate) mod test_random;
 pub(crate) mod test_sectors;

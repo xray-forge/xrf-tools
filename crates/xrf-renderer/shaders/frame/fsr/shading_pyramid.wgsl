@@ -68,12 +68,13 @@ fn minimum_difference(current: array<f32, 5>, previous: array<f32, 5>) -> f32 {
 }
 
 // `GetCurrentLumaBilinearSamples` and `GetPreviousLumaBilinearSamples` with an exposure of 1: loads the five lumas
-// around a texel, kept above zero.
-fn load_set(source: texture_2d<f32>, base: vec2<f32>, size: vec2<f32>) -> array<f32, 5> {
+// around a texel, scaled and kept above zero.
+fn load_set(source: texture_2d<f32>, base: vec2<f32>, size: vec2<f32>, scale: f32) -> array<f32, 5> {
   var samples: array<f32, 5>;
 
   for (var index: i32 = 0; index < SET_SIZE; index++) {
-    samples[index] = max(textureLoad(source, clamped_texel(base + SET_OFFSETS[index], size), 0).x, FSR_EPSILON);
+    samples[index] = max(textureLoad(source, clamped_texel(base + SET_OFFSETS[index], size), 0).x * scale,
+      FSR_EPSILON);
   }
 
   return samples;
@@ -92,8 +93,10 @@ fn shading_difference(position: vec2<f32>) -> f32 {
   }
 
   let current: array<f32, 5> = load_set(luma, floor((uv + fsr.jitter / fsr.render_size) * fsr.render_size),
-    fsr.render_size);
-  let previous: array<f32, 5> = load_set(previous_luma, floor(reprojected * fsr.render_size), fsr.render_size);
+    fsr.render_size, 1.0);
+  // Rescale from the last frame's pre-exposure (`DeltaPreExposure`), so a change of exposure is no change of shading.
+  let previous: array<f32, 5> = load_set(previous_luma, floor(reprojected * fsr.render_size), fsr.render_size,
+    fsr.delta_pre_exposure);
 
   return minimum_difference(current, previous);
 }

@@ -19,6 +19,13 @@
 
 // `fRectificationCurveBias`: falloff of the box's weights with squared distance.
 const RECTIFICATION_CURVE_BIAS: f32 = -2.3;
+// Share of its neighbours' range the gathered colour may pass, for each time larger the output is than the frame.
+const RINGING_PER_UPSCALE: f32 = 0.2;
+// Trust in the history of a surface that sways, and the motion, in 4K pixels, from which it holds.
+const SWAY_TRUST: f32 = 0.2;
+const SWAY_VELOCITY: f32 = 0.1;
+// Motion, in 4K pixels, at which a near surface takes the tight box whole.
+const NEAR_BOX_VELOCITY: f32 = 2.0;
 
 // `RectificationBox`; `spread` is the standard deviation.
 struct Box {
@@ -36,6 +43,24 @@ struct Upsampled {
   box: Box,
   history_weight: f32,
 };
+
+// Returns how far this pass departs from AMD's to keep fine detail: none at the display's own size, where the two are
+// the same, to one from 1.5 times upscaled.
+fn detail_strength() -> f32 {
+  return saturate(2.0 * (1.0 / fsr.downscale.x - 1.0));
+}
+
+// Limits the gathered colour to its neighbours' range and a share of it more, so upscaled detail keeps its contrast.
+// The share shrinks as the neighbours brighten: beside a lamp their range is so wide that a share of it would leave a
+// dark rim.
+fn deringed(color: vec3<f32>, least: vec3<f32>, most: vec3<f32>) -> vec3<f32> {
+  let brightness: f32 = 1.0 + max(most.x, 0.0);
+  let share: f32 = RINGING_PER_UPSCALE * (1.0 / fsr.downscale.x - 1.0) / (brightness * brightness);
+  let room: vec3<f32> = (most - least) * share;
+  let limited: vec3<f32> = clamp(color, least - room, most + room);
+
+  return to_ycocg(max(to_rgb(limited), vec3<f32>(0.0)));
+}
 
 fn load_clamped(source: texture_2d<f32>, at: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
   return textureLoad(source, clamped_texel(at, size), 0);
@@ -169,7 +194,7 @@ fn upsampled(position: vec2<f32>, reactive_masks: vec4<f32>, history_weight: f32
 
   // Normalize and dering when any texel had weight, and scale the weight to one frame's share.
   if (weight > FSR_EPSILON) {
-    return Upsampled(clamp(weighted / weight, least, most), weight * AVERAGE_LANCZOS_WEIGHT_PER_FRAME, box,
+    return Upsampled(deringed(weighted / weight, least, most), weight * AVERAGE_LANCZOS_WEIGHT_PER_FRAME, box,
       history_weight);
   }
 
@@ -228,15 +253,21 @@ fn accumulate(position: vec2<f32>) -> Accumulated {
   lock = max(0.0, lock - 0.1 / fsr.jitter_phase_count * (1.0 - lifetime_cut));
   lock *= f32(is_uv_inside(uv - motion));
 
-  // `ComputeBaseAccumulationWeight`: trust in the history falls as the view moves faster.
-  let base_weight: f32 = min(accumulation, mix(accumulation, 0.15,
-    saturate(max(0.0, velocity * fsr.velocity_factor) / 0.5)));
+  // `ComputeBaseAccumulationWeight`: trust in the history falls as the view moves faster. Upscaled, it falls at the
+  // slow sway of grass already, whose history each frame's resampling blurs.
+  let strength: f32 = detail_strength();
+  let moving_trust: f32 = mix(accumulation, 0.15, saturate(max(0.0, velocity * fsr.velocity_factor) / 0.5));
+  let swaying_trust: f32 = mix(accumulation, SWAY_TRUST, saturate(velocity * strength / SWAY_VELOCITY));
+  let base_weight: f32 = min(accumulation, min(moving_trust, swaying_trust));
   let gathered: Upsampled = upsampled(position, reactive_masks, base_weight);
   let box: Box = gathered.box;
 
   // `RectifyHistory`: clamps the history into the box's ellipsoid, wider the more it is trusted, except where a lock or
-  // a flicker holds it.
-  let box_scale_t: f32 = max(saturate(velocity / 20.0), max(saturate(0.75 - farthest_in_meters / 20.0),
+  // a flicker holds it. AMD's tightens near surfaces always; upscaled, only as they move, so a still one keeps its
+  // detail.
+  let nearness: f32 = saturate(0.75 - farthest_in_meters / 20.0) *
+    mix(1.0, saturate(velocity / NEAR_BOX_VELOCITY), strength);
+  let box_scale_t: f32 = max(saturate(velocity / 20.0), max(nearness,
     max(1.0 - accumulation, max(sqrt(reactive), changed))));
   let scaled_spread: vec3<f32> = box.spread * vec3<f32>(1.7, 1.0, 1.0) * mix(3.0, 1.0, box_scale_t);
   let transformed: vec3<f32> = (previous_color - box.centre) / max(scaled_spread, vec3<f32>(1.193e-7));
