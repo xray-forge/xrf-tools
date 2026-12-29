@@ -5,7 +5,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 use xrf_collections::HashMap;
 use xrf_game_alife::{AlifePart, AlifeScheduleRule, AlifeSwitching};
-use xrf_game_contract::ItemType;
+use xrf_game_contract::{CreatureType, CreatureTypes, ItemType};
 use xrf_game_graph::{GamePatrols, WorldGraph};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPart};
 use xrf_game_objects::{
@@ -16,8 +16,10 @@ use xrf_math::glam::Vec3;
 
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
+use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_spawn::GameSpawn;
+use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::spawn::placement_parts::PlacementParts;
 
 fn key(name: &str) -> PlacementKey {
@@ -223,4 +225,48 @@ fn completes_what_play_makes_by_its_entity_and_leaves_what_was_placed() {
       (Some(ObjectSwitching::ByDistance), None),
     ]
   );
+}
+
+#[test]
+fn refuses_to_start_on_a_spawn_that_does_not_hold_one_actor() {
+  let definitions: GameDefinitions = GameDefinitions {
+    creatures: GameCreatures {
+      types: Arc::new(CreatureTypes::new([(EntityName::new("actor"), CreatureType::Actor)])),
+      ..GameCreatures::default()
+    },
+    ..GameDefinitions::default()
+  };
+
+  for (names, refusal) in [
+    (&[][..], "spawn 'camp' holds no actor"),
+    (
+      &["second", "first"][..],
+      "spawn 'camp' holds two actors, 'first' and 'second', so the player is not known",
+    ),
+  ] {
+    let mut placements: Placements = Placements::default();
+    let mut creatures: HashMap<PlacementKey, ObjectCreature> = HashMap::default();
+
+    for name in names {
+      placements.add(placement(name, "actor")).expect("a key of its own");
+      creatures.insert(key(name), ObjectCreature { health: 1.0 });
+    }
+
+    let spawn: GameSpawn = GameSpawn {
+      guid: Uuid::nil(),
+      placements,
+      parts: PlacementParts {
+        creatures,
+        ..PlacementParts::default()
+      },
+      graph: WorldGraph::default(),
+      patrols: GamePatrols::default(),
+    };
+    let error: String = GameSpawnStart::of_spawn("camp", spawn, &definitions)
+      .err()
+      .expect("refused")
+      .to_string();
+
+    assert!(error.contains(refusal), "{error}");
+  }
 }

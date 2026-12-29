@@ -12,7 +12,7 @@ use crate::character::character_pick::CharacterPick;
 ///
 /// The registry stores each choice, so it is made once. Draws are keyed by the game seed, a named domain and the
 /// trader's id, or the profile index for profile ranges, so they are stable for a seed. In id order each choice sees
-/// the characters used before it, as in X-Ray's creation order.
+/// the characters used before it.
 pub struct SimulationCharacters<'a> {
   pub characters: &'a Characters,
   pub hooks: &'a CharacterHooks,

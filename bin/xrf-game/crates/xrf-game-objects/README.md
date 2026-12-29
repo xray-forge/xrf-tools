@@ -117,9 +117,10 @@ level the vertex nearest to it there, and none to an object whose level is gone.
 
 `ObjectRegistry::of_placements` builds a new game's registry from the `Placements` of its world.
 
-- Objects take slots from 0 in the order of the placements, and holders are resolved by their keys afterwards, since a
-  holder may come after what it holds.
-- Concern tables are filled from the same placements, and every object starts offline.
+- Objects take slots from 0 in the order of their placements' keys, whatever order those were read in, and holders are
+  resolved by their keys afterwards, since a holder may come after what it holds.
+- The registry holds their records alone, and every object starts offline. `xrf-game-state`'s `GameSpawn` adds the rows
+  of the concern tables.
 
 ## Checks
 

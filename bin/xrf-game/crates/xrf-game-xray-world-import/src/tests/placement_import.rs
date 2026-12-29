@@ -1,4 +1,4 @@
-//! Placements read from a spawn's objects: their keys, story ids, holders, order and parts.
+//! Placements read from a spawn's objects: their keys, story ids, holders and parts.
 
 use uuid::Uuid;
 use xray_spawn::{
@@ -144,7 +144,7 @@ fn lamp(base: &AlifeObjectAbstract, light_flags: u16) -> AlifeObjectInherited {
 }
 
 #[test]
-fn keys_placements_by_level_and_name_in_the_files_order() {
+fn keys_placements_by_level_and_name() {
   let mut file: SpawnPlacedObjects = placed(vec![object("Zat Door.01", ""), object("actor", "")]);
 
   file.objects[1].level = None;
@@ -152,10 +152,10 @@ fn keys_placements_by_level_and_name_in_the_files_order() {
   let placements: Placements = import(file);
   let keys: Vec<&str> = placements.iter().map(|placement| placement.key.as_str()).collect();
 
-  assert_eq!(keys, ["shore.zat_door_01", "actor"]);
+  assert_eq!(keys, ["actor", "shore.zat_door_01"]);
   assert_eq!(
     placements.iter().map(|placement| placement.level).collect::<Vec<_>>(),
-    [graph().find_level("shore").map(|level| level.id), None]
+    [None, graph().find_level("shore").map(|level| level.id)]
   );
 }
 
@@ -197,7 +197,7 @@ fn takes_what_every_object_has_out_of_its_packet() {
   }));
 
   let placements: Placements = import(file);
-  let [door, point]: [&Placement; 2] = placements
+  let [point, door]: [&Placement; 2] = placements
     .iter()
     .collect::<Vec<_>>()
     .try_into()
@@ -261,10 +261,11 @@ fn holds_an_object_to_the_switching_of_its_flags_unless_a_smart_cover() {
       .collect::<Vec<Option<ObjectSwitching>>>(),
     [
       None,
-      Some(ObjectSwitching::AlwaysOnline),
+      None,
       Some(ObjectSwitching::AlwaysOffline),
-      None
-    ]
+      Some(ObjectSwitching::AlwaysOnline)
+    ],
+    "of the cover, the free, the kept offline and the kept online"
   );
 }
 
@@ -483,7 +484,11 @@ fn takes_story_ids_from_the_custom_data_that_names_one() {
     .map(|placement| placement.story_id.as_ref().map(StoryId::as_str))
     .collect();
 
-  assert_eq!(story_ids, [Some("zat_b7_door"), None, None, None]);
+  assert_eq!(
+    story_ids,
+    [None, Some("zat_b7_door"), None, None],
+    "of the broken, the door, the plain and the unnamed"
+  );
 }
 
 #[test]
@@ -499,7 +504,11 @@ fn names_holders_by_key_wherever_the_file_lists_them() {
     .map(|placement: &Placement| placement.holder.as_ref().map(PlacementKey::as_str))
     .collect();
 
-  assert_eq!(holders, [Some("shore.box"), None, None]);
+  assert_eq!(
+    holders,
+    [None, Some("shore.box"), None],
+    "of the box, the knife and the lost"
+  );
 }
 
 #[test]

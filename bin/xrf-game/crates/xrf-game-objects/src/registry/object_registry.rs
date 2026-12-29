@@ -116,7 +116,8 @@ impl ObjectRegistry {
   /// health above zero.
   const UPDATED_HEALTH: f32 = 0.0001;
 
-  /// Creates a new game's objects from `placements`, all offline, with ids in their order. They have records alone.
+  /// Creates a new game's objects from `placements`, all offline, with ids in the order of their keys. They have
+  /// records alone.
   pub fn of_placements(placements: &Placements) -> Self {
     let numbered = || (0..=u32::MAX).map(ObjectId::of_index).zip(placements.iter());
     let mut registry: Self = Self::default();

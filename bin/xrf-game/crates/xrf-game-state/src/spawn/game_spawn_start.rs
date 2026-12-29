@@ -28,8 +28,8 @@ impl GameSpawnStart {
   ///
   /// # Errors
   ///
-  /// Returns an error for a spawn without an actor by its creature definition, or an actor on no level of the spawn's
-  /// graph.
+  /// Returns an error for a spawn without an actor by its creature definition, with two, or with one on no level of the
+  /// spawn's graph.
   pub fn of_spawn(name: &str, spawn: GameSpawn, definitions: &GameDefinitions) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let objects: ObjectRegistry = spawn.create_objects(definitions);
@@ -109,21 +109,32 @@ impl GameSpawnStart {
     Ok(())
   }
 
-  /// Returns the player among `objects`: the creature of spawn `name` that is an actor by `creature_types`.
+  /// Returns the player among `objects`: the one creature of spawn `name` that is an actor by `creature_types`.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the spawn holds no actor.
+  /// Returns an invalid error when the spawn holds no actor or two, since nothing says which of them is played.
   fn find_player(objects: &ObjectRegistry, creature_types: &CreatureTypes, name: &str) -> XrfResult<ObjectId> {
-    objects
+    let mut actors = objects
       .get_creatures()
       .iter()
       .map(|(id, _)| id)
-      .find(|id| creature_types.find(objects, *id) == Some(CreatureType::Actor))
-      .ok_or_else(|| {
-        XrfError::invalid(format!(
-          "spawn '{name}' holds no actor, so the game has no level to start on"
-        ))
-      })
+      .filter(|id| creature_types.find(objects, *id) == Some(CreatureType::Actor));
+    let player: ObjectId = actors.next().ok_or_else(|| {
+      XrfError::invalid(format!(
+        "spawn '{name}' holds no actor, so the game has no level to start on"
+      ))
+    })?;
+
+    if let Some(other) = actors.next() {
+      let [first, second]: [&str; 2] =
+        [player, other].map(|id| objects.get_records().get(id).map_or("", |record| record.name.as_str()));
+
+      return Err(XrfError::invalid(format!(
+        "spawn '{name}' holds two actors, '{first}' and '{second}', so the player is not known"
+      )));
+    }
+
+    Ok(player)
   }
 }

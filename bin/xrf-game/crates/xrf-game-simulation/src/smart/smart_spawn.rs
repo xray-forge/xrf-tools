@@ -9,7 +9,7 @@ pub struct SmartSpawn {
 }
 
 impl SmartSpawn {
-  /// Lists those of `placements` of one of the entities `smart_terrains`, in the order placed.
+  /// Lists those of `placements` of one of the entities `smart_terrains`, in the order of their keys.
   pub fn of_placements(placements: &Placements, smart_terrains: &HashSet<EntityName>) -> Vec<Self> {
     placements
       .iter()

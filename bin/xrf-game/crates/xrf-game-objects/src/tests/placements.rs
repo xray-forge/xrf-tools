@@ -40,26 +40,31 @@ fn refuses_two_placements_of_one_key_or_story_id_and_names_both() {
     refuse(&mut placements, placement("clmbl.1")).contains("'clmbl#1' and 'clmbl.1' share the key 'zaton.clmbl_1'")
   );
   assert!(refuse(&mut placements, told("other")).contains("'clmbl#1' and 'other' share the story id 'noah'"));
-  assert_eq!(placements.len(), 1);
+
+  placements
+    .add(placement("other"))
+    .expect("a refused placement keeps no key");
+
+  assert_eq!(placements.len(), 2);
 }
 
 #[test]
-fn makes_a_new_games_objects_in_the_order_placed_each_with_its_names_and_holder() {
+fn makes_a_new_games_objects_in_the_order_of_their_keys_each_with_its_names_and_holder() {
   let mut placements: Placements = Placements::default();
   let held: Placement = Placement {
-    holder: Some(PlacementKey::new(Some("zaton"), "box").expect("a name")),
+    holder: Some(PlacementKey::new(Some("zaton"), "safe").expect("a name")),
     story_id: Some(StoryId::new("medal")),
     ..placement("medal")
   };
 
+  placements.add(placement("safe")).expect("the safe");
   placements.add(held).expect("the medal");
-  placements.add(placement("box")).expect("the box");
 
   let registry: ObjectRegistry = ObjectRegistry::of_placements(&placements);
-  let [medal, container]: [ObjectId; 2] = [0, 1].map(ObjectId::of_index);
+  let [medal, safe]: [ObjectId; 2] = [0, 1].map(ObjectId::of_index);
 
   assert_eq!(registry.find_by_placement("zaton.medal"), Some(medal));
   assert_eq!(registry.find_by_story_id("medal"), Some(medal));
-  assert_eq!(registry.get_parent(medal), Some(container));
+  assert_eq!(registry.get_parent(medal), Some(safe));
   assert_eq!(registry.count_on_level(*LEVEL), 2);
 }

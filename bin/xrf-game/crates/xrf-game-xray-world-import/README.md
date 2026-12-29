@@ -6,12 +6,12 @@ these files, so a reader of another format can stand in for this crate without a
 `XrayWorldImport::read_spawn` takes the bytes of a spawn file and returns a `GameSpawn`: its identity, placed objects,
 world graph and patrol paths.
 
-- **Placements:** every object that reads is a placement keyed by its level and name, in the file's order. Its story id
-  comes from the `[story_object]` section of its own custom data, and its holder's spawn id becomes the holder's key.
-  Its entity is its section, spelt as a definition's name. Neither spawn ids nor the file's numeric story ids leave this
-  crate. Two objects sharing a key or a story id refuse the file, and objects that do not read are logged and left out.
-  What every object has (entity, name, position, facing, graph vertex, switching and custom data) is a field of the
-  placement.
+- **Placements:** every object that reads is a placement keyed by its level and name. The file's order is not kept. Its
+  story id comes from the `[story_object]` section of its own custom data, and its holder's spawn id becomes the
+  holder's key. Its entity is its section, spelt as a definition's name. Neither spawn ids nor the file's numeric story
+  ids leave this crate. Two objects sharing a key or a story id refuse the file, and objects that do not read are logged
+  and left out. What every object has (entity, name, position, facing, graph vertex, switching and custom data) is a
+  field of the placement.
 - **Parts:** what only some objects have goes into `PlacementParts` by placement key: volumes, ladders, visuals, and
   what boxes, creatures and traders start with. Only this crate knows which X-Ray class has which, and no packet leaves
   it. A hanging lamp that X-Ray does not spawn with its R2 renderer gets no visual.

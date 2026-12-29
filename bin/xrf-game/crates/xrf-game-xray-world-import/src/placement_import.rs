@@ -25,8 +25,8 @@ impl PlacementImport {
   /// Bit of `flSwitchOffline`, which lets an object go offline.
   const OFFLINE_FLAG: u32 = 1 << 2;
 
-  /// Creates the placements of the objects in `placed` over `graph`, in the file's order, and their parts. Objects that
-  /// did not read are logged and left out.
+  /// Creates the placements of the objects in `placed` over `graph`, and their parts. Objects that did not read are
+  /// logged and left out.
   ///
   /// # Errors
   ///
