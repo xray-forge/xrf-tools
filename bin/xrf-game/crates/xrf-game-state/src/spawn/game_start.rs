@@ -61,6 +61,8 @@ pub struct GameStart {
   /// Volumes of every level, such as quest zones.
   pub volumes: Arc<SpawnVolumes>,
   pub(crate) player_config: GamePlayerConfig,
+  /// Values of the facts that do not start at their default.
+  pub(crate) world_facts: WorldFacts,
   /// Collide sound volumes from `[sound]`.
   pub(crate) material_sounds: MaterialSoundsConfig,
   /// Bullet settings from `[bullet_manager]`.
@@ -115,7 +117,8 @@ impl GameStart {
   ///
   /// # Errors
   ///
-  /// Returns an error when the hooks do not resolve, or the player cannot have the loadout chosen for it.
+  /// Returns an error when the hooks do not resolve, the player cannot have the loadout chosen for it, or a fact does
+  /// not take its first value.
   pub fn read(parts: GameStartParts<'_>) -> XrfResult<Self> {
     let GameStartParts {
       spawn: GameSpawnStart {
@@ -136,12 +139,14 @@ impl GameStart {
       engine,
       seed,
       loadout,
+      facts,
     } = parts;
     let level_name: &str = &level.name;
     let graph_level: Option<LevelId> = Some(level.id);
     let mut issues: ConfigIssues = ConfigIssues::default();
     let GameAlifeConfig { settings, clock } = GameAlifeConfig::read(configs, &mut issues);
-    let player_config: GamePlayerConfig = GamePlayerConfig::read(configs, &mut issues);
+    let player_config: GamePlayerConfig = GamePlayerConfig::read(configs, objects.get_section(player), &mut issues);
+    let world_facts: WorldFacts = Self::create_facts(&definitions.facts, &facts)?;
     let material_sounds: MaterialSoundsConfig = GameStartConfigs::read_material_sounds(configs, &mut issues);
     let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
     let blasts: BlastConfigs = BlastConfigs::read(configs.get_system());
@@ -303,8 +308,7 @@ impl GameStart {
       config: &simulation,
       graph: &graph,
       patrols: &patrols,
-      // Every fact of a new game has its default.
-      facts: FactValues::new(&definitions.facts, &WorldFacts::default()),
+      facts: FactValues::new(&definitions.facts, &world_facts),
       characters: &picker,
       seed,
     }
@@ -366,6 +370,7 @@ impl GameStart {
       ladders,
       volumes,
       player_config,
+      world_facts,
       material_sounds,
       ballistics,
       blasts,
@@ -389,6 +394,26 @@ impl GameStart {
       characters,
       engine,
     })
+  }
+
+  /// Creates the facts of a new game, with the values `facts` gives by name. None counts as changed, as the world
+  /// starts so.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error for a fact that no definition declares, or that does not take its value.
+  fn create_facts(definitions: &FactDefinitions, facts: &BTreeMap<String, String>) -> XrfResult<WorldFacts> {
+    let mut world: WorldFacts = WorldFacts::default();
+
+    for (fact, value) in facts {
+      world
+        .set(definitions, fact, Some(value))
+        .map_err(|error| XrfError::invalid(format!("the game cannot start: {error}")))?;
+    }
+
+    world.take_changed();
+
+    Ok(world)
   }
 
   /// Resolves every hook the game calls. No script runtime loads scripts yet, so every hook is its system's default.

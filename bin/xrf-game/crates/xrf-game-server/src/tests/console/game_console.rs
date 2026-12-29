@@ -4,10 +4,12 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use xray_spawn::ClsId;
+use xrf_collections::BTreeMap;
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
+use xrf_game_inventory::LoadoutChoice;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace};
 use xrf_game_state::fixtures::fixture_states::{
@@ -15,7 +17,7 @@ use xrf_game_state::fixtures::fixture_states::{
 };
 use xrf_game_state::{
   GameCommand, GameCommandKind, GameCommandSource, GamePauseReason, GameRules, GameState, GameTimeCommand,
-  GameWorldCommand,
+  GameWorldCommand, NewGameOptions,
 };
 
 use crate::console::commands::play::game_stop_command::GameStopCommand;
@@ -23,7 +25,6 @@ use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_line::GameServerLine;
 use crate::fixtures::fixture_server::{WAIT, wait_line};
-use crate::session::game_load_source::GameLoadSource;
 use crate::tests::fixtures::ServerConsole;
 
 #[test]
@@ -50,9 +51,7 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
 
   assert_eq!(
     played.run("start all 7"),
-    ConsoleAnswer::succeed(vec![String::from(
-      "Starting a new game from spawn 'all' with seed 7 at difficulty stalker"
-    )])
+    ConsoleAnswer::succeed(vec![String::from("Starting a new game from spawn 'all' with seed 7")])
   );
   assert!(played.run("start all").lines[0].starts_with("Starting a new game from spawn 'all' with seed "));
 
@@ -61,13 +60,14 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
   assert!(matches!(
     played.take_effects().as_slice(),
     [
-      GameServerEffect::Start {
-        spawn,
-        game: GameLoadSource::New { seed: 7, rules, .. },
-      },
+      GameServerEffect::Start { options },
       GameServerEffect::Start { .. },
       GameServerEffect::Stop,
-    ] if spawn == "all" && *rules == GameRules::default()
+    ] if *options == NewGameOptions {
+      spawn: Some(String::from("all")),
+      seed: Some(7),
+      ..NewGameOptions::default()
+    }
   ));
 }
 
@@ -84,29 +84,64 @@ fn starts_a_game_at_the_difficulty_named_after_its_seed_or_alone() {
   assert!(played.run("start all MASTER").lines[0].ends_with(" at difficulty master"));
   assert!(played.run("start all 7 hard").is_failed);
 
-  let started: Vec<(u64, GameRules)> = played
+  let started: Vec<(Option<u64>, Option<Difficulty>)> = played
     .take_effects()
     .into_iter()
     .filter_map(|effect| match effect {
-      GameServerEffect::Start {
-        game: GameLoadSource::New { seed, rules, .. },
-        ..
-      } => Some((seed, rules)),
+      GameServerEffect::Start { options } => Some((options.seed, options.difficulty)),
       _ => None,
     })
     .collect();
 
   assert_eq!(started.len(), 2, "{started:?}");
+  assert_eq!(started[0], (Some(7), Some(Difficulty::Veteran)));
+  assert_eq!(started[1].1, Some(Difficulty::Master));
+}
+
+#[test]
+fn starts_a_game_with_everything_a_line_chooses_by_name_and_with_nothing_chosen() {
+  let mut played: ServerConsole = ServerConsole::default();
+
+  assert_eq!(
+    played.run("start seed=7 facts=hired actor=bandit game=arena facts=level:3 loadout=rich"),
+    ConsoleAnswer::succeed(vec![String::from(
+      "Starting a new game 'arena' with seed 7, played as 'bandit', with the loadout 'rich', with the facts \
+       hired = true, level = 3"
+    )])
+  );
+  assert!(played.run("start").lines[0].starts_with("Starting a new game with seed "));
+
+  let started: Vec<NewGameOptions> = played
+    .take_effects()
+    .into_iter()
+    .filter_map(|effect| match effect {
+      GameServerEffect::Start { options } => Some(options),
+      _ => None,
+    })
+    .collect();
+
   assert_eq!(
     started[0],
-    (
-      7,
-      GameRules {
-        difficulty: Difficulty::Veteran
-      }
-    )
+    NewGameOptions {
+      game: Some(String::from("arena")),
+      spawn: None,
+      seed: Some(7),
+      difficulty: None,
+      actor: Some(String::from("bandit")),
+      loadout: Some(LoadoutChoice::Named(String::from("rich"))),
+      facts: BTreeMap::from([
+        (String::from("hired"), String::from("true")),
+        (String::from("level"), String::from("3")),
+      ]),
+    }
   );
-  assert_eq!(started[1].1.difficulty, Difficulty::Master);
+  assert_eq!(
+    started[1],
+    NewGameOptions {
+      seed: started[1].seed,
+      ..NewGameOptions::default()
+    }
+  );
 }
 
 #[test]
@@ -155,11 +190,13 @@ fn shows_and_sets_the_running_games_difficulty_through_the_loop() {
 }
 
 #[test]
-fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_asking_nothing() {
+fn refuses_a_start_with_a_wrong_spawn_name_a_seed_that_is_no_number_or_extra_words_asking_nothing() {
   let mut played: ServerConsole = ServerConsole::default();
 
   for (line, refusal) in [
-    ("start", "start needs its spawn: start <spawn> [seed]"),
+    ("start all rank=3", "start takes no argument rank; it takes spawn, "),
+    ("start all spawn=all", "seed is a whole number, not 'all'"),
+    ("start actor=bandit actor=stalker", "actor is given twice"),
     ("start ../all", "No game was started: "),
     ("start all.spawn", "No game was started: "),
     ("start all seven", "seed is a whole number, not 'seven'"),

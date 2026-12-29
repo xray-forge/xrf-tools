@@ -74,7 +74,7 @@ settings - lists its commands: list, save
   settings save - saves the settings changed in this run to the settings file
 spawn <section> - creates a monster or stalker of the section, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
 stagger <creature> - makes an online creature stagger as if hits wore it down, if its section defines how. The player never staggers
-start <spawn> [seed] [difficulty] - starts a new game from a spawn in the tree's spawns directory, such as all, on the level of its actor. It stops any running game. The seed determines every random draw and comes from the clock by default. The difficulty is stalker by default
+start [spawn] [seed] [difficulty] [game=<game>] [actor=<actor>] [loadout=<loadout>] [facts=<fact>[:<value>]...] - starts a new game, on the level of its spawn's actor. It stops any running game. A spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the spawn's own actor
 state_check - copies the world as a save does, writes each part and reads it back strictly. Shows the cost of the copy, the size and costs of each part, and whether it came back the same
 status - shows the state of the game: its tick and day, its camera and its objects
 step [ticks] - runs the game for a number of ticks at its normal rate, one by default, then pauses it
@@ -385,7 +385,7 @@ spawn <section> - creates a monster or stalker of the section, online and at ful
 stagger <creature> - makes an online creature stagger as if hits wore it down, if its section defines how. The player never staggers
 
 > help start
-start <spawn> [seed] [difficulty] - starts a new game from a spawn in the tree's spawns directory, such as all, on the level of its actor. It stops any running game. The seed determines every random draw and comes from the clock by default. The difficulty is stalker by default
+start [spawn] [seed] [difficulty] [game=<game>] [actor=<actor>] [loadout=<loadout>] [facts=<fact>[:<value>]...] - starts a new game, on the level of its spawn's actor. It stops any running game. A spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the spawn's own actor
 spawn: one of the spawns, none listed now
 difficulty: novice, stalker, veteran, master
 

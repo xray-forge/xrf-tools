@@ -17,6 +17,8 @@ pub enum CommandRefusal {
     argument: &'static str,
     usage: String,
   },
+  /// Argument given more than once.
+  Twice { argument: &'static str },
   /// Word past the last one the command takes.
   Extra { command: String, word: String },
   /// Value of another kind than `expected`.
@@ -81,6 +83,7 @@ impl fmt::Display for CommandRefusal {
         argument,
         usage,
       } => write!(formatter, "{command} needs its {argument}: {command} {usage}"),
+      Self::Twice { argument } => write!(formatter, "{argument} is given twice"),
       Self::Extra { command, word } => write!(formatter, "'{word}' is past what {command} takes"),
       Self::Kind {
         argument,

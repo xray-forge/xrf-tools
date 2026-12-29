@@ -9,7 +9,7 @@ use xrf_build_info::build_info;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::MovementMode;
 use xrf_game_state::fixtures::fixture_states::travel_state;
-use xrf_game_state::{GameRules, GameState};
+use xrf_game_state::{GameState, NewGameOptions};
 use xrf_job::testing::create_test_pool;
 use xrf_streaming::LoadWorkers;
 use xrf_testing::GeneratedTree;
@@ -75,7 +75,10 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
   change: impl FnOnce(&mut GameSession),
 ) -> GameServer<P> {
   let mut server: GameServer<P> = create_server(hosted_tree(name, levels));
-  let request: GameLoadRequest = server.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
+  let request: GameLoadRequest = server.create_request(GameLoadSource::New(NewGameOptions {
+    seed: Some(7),
+    ..NewGameOptions::default()
+  }));
 
   server.start(request, false);
   wait_failure(&mut server);

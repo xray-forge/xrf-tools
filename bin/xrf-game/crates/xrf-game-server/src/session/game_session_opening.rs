@@ -10,9 +10,9 @@ use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_level_session::GameLevelSession;
-use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_session::GameSession;
 use crate::session::game_session_parts::GameSessionParts;
+use crate::session::game_session_request::GameSessionRequest;
 use crate::session::read::game_session_read::GameSessionRead;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
@@ -20,7 +20,7 @@ use crate::session::read::game_session_read_stage::GameSessionReadStage;
 /// Opening of a session from a spawn, used by every run, with a window or without.
 pub(crate) struct GameSessionOpening<'a> {
   /// Game to open, with its movement mode and recording.
-  pub(crate) request: &'a GameLoadRequest,
+  pub(crate) request: &'a GameSessionRequest,
   /// Host of the run: its tree, configs and materials.
   pub(crate) host: Arc<GameHost>,
   /// Spawn the game starts from.

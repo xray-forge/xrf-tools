@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::Difficulty;
@@ -12,7 +11,7 @@ use crate::read::rules::game_rules_difficulty_read::GameRulesDifficultyRead;
 
 /// Arguments of `rules difficulty`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameRulesDifficultyArguments {
+pub(crate) struct GameRulesDifficultyArguments {
   /// Difficulty of the running game from the next tick; shows the current one by default
   #[argument(choice)]
   pub(crate) difficulty: Option<Difficulty>,
@@ -23,20 +22,12 @@ pub struct GameRulesDifficultyArguments {
 ///
 /// The difficulty belongs to the game and its saves, not to the player's settings. A new game takes its own from
 /// `start`.
-pub struct GameRulesDifficultyCommand;
+pub(crate) struct GameRulesDifficultyCommand;
 
 impl GameRulesDifficultyCommand {
-  /// Returns the console name of `difficulty`, as `veteran`.
-  pub fn name_value(difficulty: Difficulty) -> String {
-    match serde_json::to_value(difficulty) {
-      Ok(Value::String(name)) => name,
-      _ => format!("{difficulty:?}"),
-    }
-  }
-
   /// Returns the line that shows `difficulty`, as `rules difficulty = veteran`.
   pub(crate) fn describe_value(difficulty: Difficulty) -> String {
-    format!("{} = {}", Self::signature().format_name(), Self::name_value(difficulty))
+    format!("{} = {}", Self::signature().format_name(), difficulty.get_name())
   }
 }
 

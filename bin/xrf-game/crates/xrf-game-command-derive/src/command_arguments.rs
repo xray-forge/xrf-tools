@@ -67,6 +67,7 @@ pub(crate) enum Shape<'a> {
 struct ArgumentAttribute {
   is_choice: bool,
   is_keyword: bool,
+  is_named: bool,
   is_rest: bool,
   is_unlisted: bool,
   supplied: Option<Expr>,
@@ -117,6 +118,10 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
 
   if attribute.is_keyword && !matches!(shape, Shape::Switch) {
     return refuse("`keyword` is a `bool`'s");
+  }
+
+  if attribute.is_named && (attribute.is_keyword || attribute.is_rest || matches!(shape, Shape::Point(_))) {
+    return refuse("`named` is an argument's of one word");
   }
 
   let presence: &str = if attribute.is_keyword {
@@ -228,9 +233,14 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
   } else {
     TokenStream::new()
   };
+  let named: TokenStream = if attribute.is_named {
+    quote!(.into_named())
+  } else {
+    TokenStream::new()
+  };
 
   Ok(quote! {
-    #model::CommandArgument::new(#name, #help, #kind, #model::CommandPresence::#presence)#usage #unlisted
+    #model::CommandArgument::new(#name, #help, #kind, #model::CommandPresence::#presence)#usage #unlisted #named
   })
 }
 
@@ -268,7 +278,7 @@ pub(crate) fn read_help(field: &Field, noun: &str) -> syn::Result<LitStr> {
 
 /// Reads a field's `#[argument(..)]`, empty when the field has none.
 ///
-/// Keys are `choice`, `keyword`, `rest`, `unlisted`, `supplied = ..`, `min = ..`, `max = ..`, `above = ..`,
+/// Keys are `choice`, `keyword`, `named`, `rest`, `unlisted`, `supplied = ..`, `min = ..`, `max = ..`, `above = ..`,
 /// `below = ..`, `most = ..` and `usage = ".."`.
 fn read_attribute(field: &Field) -> syn::Result<ArgumentAttribute> {
   let attrs: Vec<&Attribute> = field
@@ -289,6 +299,8 @@ fn read_attribute(field: &Field) -> syn::Result<ArgumentAttribute> {
       attribute.is_choice = true;
     } else if meta.path.is_ident("keyword") {
       attribute.is_keyword = true;
+    } else if meta.path.is_ident("named") {
+      attribute.is_named = true;
     } else if meta.path.is_ident("rest") {
       attribute.is_rest = true;
     } else if meta.path.is_ident("unlisted") {
@@ -309,7 +321,7 @@ fn read_attribute(field: &Field) -> syn::Result<ArgumentAttribute> {
       attribute.usage = Some(meta.value()?.parse()?);
     } else {
       return Err(meta.error(
-        "expected `choice`, `keyword`, `rest`, `unlisted`, `supplied = ..`, `min = ..`, `max = ..`, `above = ..`, \
+        "expected `choice`, `keyword`, `named`, `rest`, `unlisted`, `supplied = ..`, `min = ..`, `max = ..`, `above = ..`, \
          `below = ..`, `most = ..` or `usage = \"..\"`",
       ));
     }

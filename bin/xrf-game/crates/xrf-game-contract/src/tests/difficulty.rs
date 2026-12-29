@@ -55,18 +55,18 @@ fn is_a_command_s_choice_of_its_serde_names() {
 }
 
 #[test]
-fn lists_every_difficulty_at_its_index_and_steps_on_to_the_next() {
+fn lists_every_difficulty_at_its_index_and_steps_on_to_the_hardest() {
   for (index, difficulty) in Difficulty::ALL.into_iter().enumerate() {
     assert_eq!(difficulty.get_index(), index);
   }
 
   assert_eq!(
-    Difficulty::ALL.map(Difficulty::get_next),
+    Difficulty::ALL.map(Difficulty::get_harder),
     [
-      Difficulty::Stalker,
-      Difficulty::Veteran,
-      Difficulty::Master,
-      Difficulty::Novice
+      Some(Difficulty::Stalker),
+      Some(Difficulty::Veteran),
+      Some(Difficulty::Master),
+      None
     ]
   );
 }

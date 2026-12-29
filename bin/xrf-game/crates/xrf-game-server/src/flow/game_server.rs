@@ -8,8 +8,8 @@ use xrf_cache::{AppCache, DerivedDataCache};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopEvent, LoopStatus};
 use xrf_game_movement::MovementMode;
-use xrf_game_save::SaveOrigin;
-use xrf_game_state::{GameEvent, GamePauseReason};
+use xrf_game_save::{SaveHeader, SaveOrigin};
+use xrf_game_state::{GameEvent, GamePauseReason, NewGameOptions};
 use xrf_streaming::LoadWorkers;
 
 use crate::console::game_server_effect::GameServerEffect;
@@ -116,11 +116,10 @@ impl<P: GameLoadParts> GameServer<P> {
     self
   }
 
-  /// Creates the request of an unrecorded `game` from spawn `name`, on the run's tree and in its movement mode.
-  pub(crate) fn create_request(&self, name: &str, game: GameLoadSource) -> GameLoadRequest {
+  /// Creates the request of an unrecorded `game`, on the run's tree and in its movement mode.
+  pub(crate) fn create_request(&self, game: GameLoadSource) -> GameLoadRequest {
     GameLoadRequest {
       tree: self.tree.clone(),
-      spawn: name.to_owned(),
       game,
       mode: self.mode,
       recording: None,
@@ -134,9 +133,9 @@ impl<P: GameLoadParts> GameServer<P> {
     self.stop();
 
     let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(self.host.is_none())));
-    let name: String = request.spawn.clone();
+    let name: String = String::from(request.game.get_name());
 
-    log::info!("Starting a new game from spawn '{name}'");
+    log::info!("Opening '{name}'");
 
     let opening: GameOpening<P> = GameOpening::start(
       GameOpeningRequest {
@@ -155,18 +154,18 @@ impl<P: GameLoadParts> GameServer<P> {
     self.begin_load(GameLoadWork::Opening(opening), name, progress)
   }
 
-  /// Stops any game, then starts `game` from spawn `spawn` on the run's tree.
-  pub fn start_spawn(&mut self, spawn: &str, game: GameLoadSource) {
-    let request: GameLoadRequest = self.create_request(spawn, game);
+  /// Stops any game, then starts a new one with `options` on the run's tree. Its definitions give what they leave out.
+  pub fn start_new(&mut self, options: NewGameOptions) {
+    let request: GameLoadRequest = self.create_request(GameLoadSource::New(options));
 
     self.start(request, false);
   }
 
-  /// Loads the save `read` from the store. A game settled on the save's spawn and level takes it in place, with the
-  /// loop's holds unchanged; otherwise a new session opens from the save's spawn. The reply is sent once the save is in
-  /// place or opening.
+  /// Loads the save `read` from the store. A game settled on the save's spawn and level, with its player's
+  /// creature, takes it in place, with the loop's holds unchanged; otherwise a new session opens from the save's spawn.
+  /// The reply is sent once the save is in place or opening.
   pub(crate) fn load_read(&mut self, read: GameSaveRead) {
-    let Some(simulation) = self.find_restorable(&read.read.file.header.origin) else {
+    let Some(simulation) = self.find_restorable(&read.read.file.header) else {
       self.open_saved(read);
 
       return;
@@ -183,11 +182,15 @@ impl<P: GameLoadParts> GameServer<P> {
     );
   }
 
-  /// Returns the running game if a save of `origin` can be restored into it: settled, and on the same spawn and level.
-  fn find_restorable(&self, origin: &SaveOrigin) -> Option<&GameSimulation> {
+  /// Returns the running game if a save of `header` can be restored into it: settled, on the same spawn and level, and
+  /// played as the same creature, whose settings the game read as it opened.
+  fn find_restorable(&self, header: &SaveHeader) -> Option<&GameSimulation> {
+    let origin: &SaveOrigin = &header.origin;
+
     self.simulation.as_ref().filter(|simulation| {
       !self.is_loading()
         && simulation.get_save_context().get_spawn() == origin.spawn
+        && simulation.get_save_context().get_actor() == header.player.section
         && simulation.get_level() == origin.level.name
     })
   }
@@ -196,19 +199,17 @@ impl<P: GameLoadParts> GameServer<P> {
   /// failure is logged.
   fn open_saved(&mut self, read: GameSaveRead) {
     let GameSaveRead { name, read, reply } = read;
-    let spawn: String = read.file.header.origin.spawn.clone();
     let opening: GameLoadOutcome = GameLoadOutcome::Opening {
       name: name.clone(),
       backup_reason: read.backup_reason.clone(),
     };
 
-    self.start_spawn(
-      &spawn,
-      GameLoadSource::Saved {
-        name,
-        read: Arc::new(read),
-      },
-    );
+    let request: GameLoadRequest = self.create_request(GameLoadSource::Saved {
+      name,
+      read: Arc::new(read),
+    });
+
+    self.start(request, false);
 
     let _ = reply.send(Ok(opening));
   }
@@ -331,7 +332,7 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Applies `effect` and logs a refusal. Returns a quit or a command to follow, which its runner applies.
   pub fn apply(&mut self, effect: GameServerEffect) -> Option<GameServerEffect> {
     match effect {
-      GameServerEffect::Start { spawn, game } => self.start_spawn(&spawn, game),
+      GameServerEffect::Start { options } => self.start_new(options),
       GameServerEffect::Stop => self.stop(),
       GameServerEffect::JumpToLevel { level } => {
         if let Err(error) = self.travel(&level) {

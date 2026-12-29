@@ -22,21 +22,20 @@ pub struct WeaponConfigs {
 }
 
 impl WeaponConfigs {
-  /// Section of the player, whose dispersion keys X-Ray's `CActor::Load` reads.
-  const ACTOR_SECTION: &'static str = "actor";
-
-  /// Creates every firearm and hud of `definitions`, and reads the player's accuracy from `[actor]` of `system`.
+  /// Creates every firearm and hud of `definitions`, and reads the player's accuracy from its section `actor` of
+  /// `system` (`CActor::Load`).
   ///
   /// The hands in `hands` time the hud motions. A missing key keeps its default and adds an issue, as does a motion the
   /// hands lack.
   pub fn read(
     system: &ConfigFile,
     definitions: &WeaponDefinitions,
+    actor: &str,
     hands: &HandsMotions,
     issues: &mut ConfigIssues,
   ) -> Self {
     let accuracy: ShooterAccuracy = system
-      .require_section(Self::ACTOR_SECTION, issues)
+      .require_section(actor, issues)
       .map(|mut section| ShooterAccuracy::read(&mut section))
       .unwrap_or_default();
 
@@ -74,7 +73,7 @@ impl WeaponConfigs {
       .map_or_else(|| Cow::Owned(AmmoDefinition::default()), Cow::Borrowed)
   }
 
-  /// Returns the player's own accuracy from `[actor]`.
+  /// Returns the player's own accuracy.
   pub fn get_accuracy(&self) -> &ShooterAccuracy {
     &self.accuracy
   }

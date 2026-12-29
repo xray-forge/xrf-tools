@@ -4,12 +4,13 @@ use std::path::{Path, PathBuf};
 use clap::Parser;
 use clap::error::ErrorKind;
 use serde_json::{Value, json};
+use xrf_collections::BTreeMap;
 use xrf_game_contract::Difficulty;
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::MovementMode;
 use xrf_game_platform::PlatformDisplay;
 use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
-use xrf_game_state::GameRules;
+use xrf_game_state::{GameRules, NewGame, NewGameOptions};
 use xrf_game_wire::GameLaunch;
 use xrf_testing::{GeneratedResources, SnapshotFile};
 
@@ -160,7 +161,6 @@ fn refuses_an_option_of_the_bare_command_line_before_a_verb_and_a_verb_it_does_n
   }
 
   assert_eq!(refuse_parse(&["no-such-verb"]), ErrorKind::InvalidSubcommand);
-  assert_eq!(refuse_parse(&["start"]), ErrorKind::MissingRequiredArgument);
   assert_eq!(refuse_parse(&["verify"]), ErrorKind::MissingRequiredArgument);
 }
 
@@ -234,10 +234,11 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
     GameWindowedPlan {
       tree: tree(None),
       start: GameWindowedStart::Start {
-        spawn: String::from("all"),
-        seed: Some(7),
-        rules: GameRules::default(),
-        loadout: None,
+        options: NewGameOptions {
+          spawn: Some(String::from("all")),
+          seed: Some(7),
+          ..NewGameOptions::default()
+        },
         record: None,
         is_paused: true,
         mode: MovementMode::Fly,
@@ -449,7 +450,7 @@ fn opens_a_save_named_by_its_file_and_says_which_file_does_not_read() {
 }
 
 #[test]
-fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
+fn starts_no_game_without_the_verb_and_with_it_the_spawn_and_seed_named() {
   assert!(
     windowed(&["xrf-game", "--root", "r"])
       .read_request()
@@ -462,17 +463,19 @@ fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
     .expect("the start reads")
     .expect("a game starts");
 
-  assert_eq!(request.spawn, "all");
-  assert_eq!(request.game, GameLoadSource::new_game(Some(7), GameRules::default()));
+  assert_eq!(
+    request.game,
+    GameLoadSource::New(NewGameOptions {
+      spawn: Some(String::from("all")),
+      seed: Some(7),
+      ..NewGameOptions::default()
+    })
+  );
   assert_eq!(request.recording, None::<GameRecordingRequest>);
 }
 
 #[test]
 fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them() {
-  let veteran: GameRules = GameRules {
-    difficulty: Difficulty::Veteran,
-  };
-
   for (words, seed) in [
     (vec!["start", "all", "7", "veteran"], Some(7)),
     (vec!["start", "all", "veteran"], None),
@@ -483,15 +486,16 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
       .expect("the start reads")
       .expect("a game starts");
 
-    let GameLoadSource::New {
-      seed: played, rules, ..
-    } = request.game
-    else {
-      panic!("{words:?} starts a new game");
-    };
-
-    assert_eq!(rules, veteran, "{words:?}");
-    assert!(seed.is_none_or(|seed| seed == played), "{words:?}: {played}");
+    assert_eq!(
+      request.game,
+      GameLoadSource::New(NewGameOptions {
+        spawn: Some(String::from("all")),
+        seed,
+        difficulty: Some(Difficulty::Veteran),
+        ..NewGameOptions::default()
+      }),
+      "{words:?}"
+    );
   }
 
   for (words, refusal) in [
@@ -507,19 +511,39 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
 }
 
 #[test]
-fn starts_a_new_game_with_the_loadout_its_option_names() {
-  let request: GameLoadRequest = windowed(&["xrf-game", "start", "all", "7", "--root", "r", "--loadout", "rich"])
-    .read_request()
-    .expect("the start reads")
-    .expect("a game starts");
+fn starts_a_new_game_with_all_its_options_choose_and_a_bare_start_with_nothing_chosen() {
+  let game = |words: &[&str]| -> GameLoadSource {
+    windowed(&[["xrf-game", "start", "--root", "r"].as_slice(), words].concat())
+      .read_request()
+      .expect("the start reads")
+      .expect("a game starts")
+      .game
+  };
 
+  assert_eq!(game(&[]), GameLoadSource::New(NewGameOptions::default()));
   assert_eq!(
-    request.game,
-    GameLoadSource::New {
-      seed: 7,
-      rules: GameRules::default(),
+    game(&[
+      "--game",
+      "arena",
+      "--actor",
+      "bandit",
+      "--loadout",
+      "rich",
+      "--fact",
+      "hired",
+      "--fact",
+      "level:3"
+    ]),
+    GameLoadSource::New(NewGameOptions {
+      game: Some(String::from("arena")),
+      actor: Some(String::from("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
-    }
+      facts: BTreeMap::from([
+        (String::from("hired"), String::from("true")),
+        (String::from("level"), String::from("3")),
+      ]),
+      ..NewGameOptions::default()
+    })
   );
 }
 
@@ -529,7 +553,7 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
     "game/arguments-replay.jsonl",
     concat!(
       r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
-      r#""rules":{"difficulty":"veteran"},"loadout":{"named":"rich"},"mode":"walk","tick_rate":100}"#
+      r#""rules":{"difficulty":"veteran"},"actor":"bandit","loadout":{"named":"rich"},"facts":{"hired":"true"},"mode":"walk","tick_rate":100}"#
     ),
   )
   .expect("the recording is written");
@@ -543,16 +567,18 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
 
   let request: GameLoadRequest = request.expect("a game starts");
 
-  assert_eq!(request.spawn, "all");
   assert_eq!(
     request.game,
-    GameLoadSource::New {
+    GameLoadSource::Recorded(NewGame {
+      spawn: String::from("all"),
       seed: 7,
       rules: GameRules {
         difficulty: Difficulty::Veteran
       },
+      actor: Some(String::from("bandit")),
       loadout: Some(LoadoutChoice::Named(String::from("rich"))),
-    }
+      facts: BTreeMap::from([(String::from("hired"), String::from("true"))]),
+    })
   );
   assert_eq!(
     request.recording,
@@ -722,12 +748,12 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
     GameLaunchRun::Windowed(GameWindowedPlan {
       tree: tree(Some("r")),
       start: GameWindowedStart::Start {
-        spawn: String::from("all"),
-        seed: Some(7),
-        rules: GameRules {
-          difficulty: Difficulty::Master,
+        options: NewGameOptions {
+          spawn: Some(String::from("all")),
+          seed: Some(7),
+          difficulty: Some(Difficulty::Master),
+          ..NewGameOptions::default()
         },
-        loadout: None,
         record: Some(PathBuf::from("-b.jsonl")),
         is_paused: true,
         mode: MovementMode::Fly,
@@ -740,9 +766,10 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
     read_launch(json!({ "root": "r", "spawn": "all", "difficulty": "novice" }), false),
     GameLaunchRun::Windowed(GameWindowedPlan {
       start: GameWindowedStart::Start {
-        seed: None,
-        rules: GameRules {
-          difficulty: Difficulty::Novice
+        options: NewGameOptions {
+          seed: None,
+          difficulty: Some(Difficulty::Novice),
+          ..
         },
         ..
       },

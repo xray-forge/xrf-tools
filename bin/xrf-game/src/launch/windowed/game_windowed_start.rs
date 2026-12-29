@@ -2,16 +2,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::MovementMode;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_server::{GameFileSystem, GameLoadRequest, GameLoadSource, GameRecordingRequest};
-use xrf_game_state::GameRules;
+use xrf_game_state::NewGameOptions;
 
 use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::launch::game_replay_plan::GameReplayPlan;
 
-/// Menu or game that a window opens on. Only a new game has a seed and rules; a save or a recording brings its own.
+/// Menu or game that a window opens on. Only a new game has options; a save or a recording brings its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameWindowedStart {
   /// Menu, with no game running.
@@ -19,16 +18,10 @@ pub enum GameWindowedStart {
     /// Movement mode of every game the run starts.
     mode: MovementMode,
   },
-  /// New game from a spawn (`start`), as the console's `start` begins one.
+  /// New game (`start`), as the console's `start` begins one.
   Start {
-    /// Spawn name under the tree's `spawns`, without a path or an extension.
-    spawn: String,
-    /// Simulation seed; `None` takes one from the clock.
-    seed: Option<u64>,
-    /// Rules of the new game, with the named difficulty, else stalker.
-    rules: GameRules,
-    /// Items the player starts with; `None` for its creature's own loadout.
-    loadout: Option<LoadoutChoice>,
+    /// What the command line chooses of it; the tree's definitions give the rest.
+    options: NewGameOptions,
     /// File the game is recorded to, created anew.
     record: Option<PathBuf>,
     /// Whether the game is held at its first tick.
@@ -88,21 +81,13 @@ impl GameWindowedStart {
     Ok(match self {
       Self::Menu { .. } => None,
       Self::Start {
-        spawn,
-        seed,
-        rules,
-        loadout,
+        options,
         record,
         is_paused,
         mode,
       } => Some(GameLoadRequest {
         tree,
-        spawn: spawn.clone(),
-        game: GameLoadSource::New {
-          seed: seed.unwrap_or_else(GameLoadSource::create_seed),
-          rules: *rules,
-          loadout: loadout.clone(),
-        },
+        game: GameLoadSource::New(options.clone()),
         mode: *mode,
         recording: record.clone().map(GameRecordingRequest::Record),
         is_paused: *is_paused,
@@ -117,7 +102,6 @@ impl GameWindowedStart {
 
         Some(GameLoadRequest {
           tree,
-          spawn: read.file.header.origin.spawn.clone(),
           game: GameLoadSource::Saved {
             name: read.file.header.name.clone(),
             read: Arc::new(read),

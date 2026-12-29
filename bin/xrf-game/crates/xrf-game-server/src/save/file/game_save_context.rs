@@ -13,12 +13,20 @@ pub struct GameSaveContext {
   build: SaveBuild,
   spawn: String,
   spawn_guid: Uuid,
+  actor: String,
   static_data: Arc<GameStaticData>,
 }
 
 impl GameSaveContext {
-  /// Creates the context of a session started from `spawn` of `spawn_guid` with `static_data`, run by `build`.
-  pub(crate) fn new(spawn: String, spawn_guid: Uuid, static_data: &Arc<GameStaticData>, build: &BuildInfo) -> Self {
+  /// Creates the context of a session started from `spawn` of `spawn_guid` with `static_data`, read for a player of
+  /// section `actor`, run by `build`.
+  pub(crate) fn new(
+    spawn: String,
+    spawn_guid: Uuid,
+    actor: String,
+    static_data: &Arc<GameStaticData>,
+    build: &BuildInfo,
+  ) -> Self {
     Self {
       build: SaveBuild {
         version: build.version.to_owned(),
@@ -27,6 +35,7 @@ impl GameSaveContext {
       },
       spawn,
       spawn_guid,
+      actor,
       static_data: Arc::clone(static_data),
     }
   }
@@ -34,6 +43,11 @@ impl GameSaveContext {
   /// Returns the spawn the session started from.
   pub(crate) fn get_spawn(&self) -> &str {
     &self.spawn
+  }
+
+  /// Returns the section of the player's creature, whose settings the session's static data has.
+  pub(crate) fn get_actor(&self) -> &str {
+    &self.actor
   }
 
   /// Returns the key tables that name game data in a save.

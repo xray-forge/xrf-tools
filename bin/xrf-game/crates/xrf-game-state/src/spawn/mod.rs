@@ -14,6 +14,7 @@ pub(crate) mod game_start;
 pub(crate) mod game_start_characters;
 pub(crate) mod game_start_parts;
 pub(crate) mod game_supplies;
+pub(crate) mod new_game;
 pub(crate) mod placed_custom_data;
 pub(crate) mod placement_parts;
 pub(crate) mod story_object;

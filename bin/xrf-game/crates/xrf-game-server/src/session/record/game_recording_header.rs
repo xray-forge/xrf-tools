@@ -2,13 +2,14 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_loop::LoopClock;
 use xrf_game_movement::MovementMode;
-use xrf_game_state::GameRules;
+use xrf_game_state::{GameRules, NewGame};
 
-use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_session_request::GameSessionRequest;
 
 /// First line of a recording: the start of the session, and the spawn it was read from, so a replay on another tree is
 /// refused before it starts.
@@ -18,16 +19,22 @@ pub struct GameRecordingHeader {
   /// Version of the recording format; other versions are refused.
   pub(crate) version: u32,
   /// Name of the spawn in the tree. The level is the one its actor is placed on.
-  pub spawn: String,
+  pub(crate) spawn: String,
   /// GUID from the spawn's header, which identifies the spawn, as X-Ray matches a save to its spawn.
   pub(crate) spawn_guid: Uuid,
   /// Seed of the new game.
-  pub seed: u64,
+  pub(crate) seed: u64,
   /// Rules the session opened with: the new game's, or those of its save. A header without rules is refused.
-  pub rules: GameRules,
+  pub(crate) rules: GameRules,
+  /// Section of the creature the player plays; without one, the spawn's own actor.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub(crate) actor: Option<String>,
   /// Loadout chosen for the player of the new game; without one, the player has that of its creature definition.
   #[serde(default, skip_serializing_if = "Option::is_none")]
-  pub loadout: Option<LoadoutChoice>,
+  pub(crate) loadout: Option<LoadoutChoice>,
+  /// Facts the new game starts with, by name, where they differ from their defaults.
+  #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+  pub(crate) facts: BTreeMap<String, String>,
   /// Movement mode of the player at the start.
   pub mode: MovementMode,
   /// Loop ticks per second.
@@ -43,19 +50,35 @@ impl GameRecordingHeader {
   /// format stays at 1, so a recording may not replay on later builds.
   pub(crate) const VERSION: u32 = 1;
 
-  /// Creates the header of the session `request` opens with `seed` from the spawn `spawn_guid`, at the default tick
-  /// rate. It names no fields yet, and a save's rules are known only after it loads, so `with_opened` sets both.
-  pub(crate) fn of(request: &GameLoadRequest, seed: u64, spawn_guid: Uuid) -> Self {
+  /// Creates the header of the session `request` opens from the spawn `spawn_guid`, at the default tick rate. It
+  /// names no fields yet, and a save's rules are known only after it loads, so `with_opened` sets both.
+  pub(crate) fn of(request: &GameSessionRequest, spawn_guid: Uuid) -> Self {
+    let game: NewGame = request.game.clone();
+
     Self {
       version: Self::VERSION,
-      spawn: request.spawn.clone(),
+      spawn: game.spawn,
       spawn_guid,
-      seed,
-      rules: request.game.get_start_rules(),
-      loadout: request.game.get_loadout().cloned(),
+      seed: game.seed,
+      rules: game.rules,
+      actor: game.actor,
+      loadout: game.loadout,
+      facts: game.facts,
       mode: request.mode,
       tick_rate: LoopClock::DEFAULT_TICK_RATE,
       fields: Vec::new(),
+    }
+  }
+
+  /// Returns the new game the session started as, whole, so that its replay starts the same one.
+  pub fn into_game(self) -> NewGame {
+    NewGame {
+      spawn: self.spawn,
+      seed: self.seed,
+      rules: self.rules,
+      actor: self.actor,
+      loadout: self.loadout,
+      facts: self.facts,
     }
   }
 

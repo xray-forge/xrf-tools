@@ -16,6 +16,8 @@ pub struct CommandArgument {
   ///
   /// True by default for a switch, a choice and a supplied list, whose values the host lists.
   pub is_listed: bool,
+  /// Whether a line gives it only by its name (`actor=bandit`), never by its place.
+  pub is_named: bool,
 }
 
 impl CommandArgument {
@@ -28,6 +30,7 @@ impl CommandArgument {
       kind,
       presence,
       usage: None,
+      is_named: false,
     }
   }
 
@@ -49,9 +52,25 @@ impl CommandArgument {
     }
   }
 
+  /// Lets a line give the argument only by its name.
+  #[must_use]
+  pub fn into_named(self) -> Self {
+    Self { is_named: true, ..self }
+  }
+
+  /// Returns whether a line may give the argument by its name: one of a single word, but for a keyword, which is its
+  /// name.
+  pub fn is_nameable(&self) -> bool {
+    !matches!(
+      self.kind,
+      CommandKind::Flag | CommandKind::Point(_) | CommandKind::Rest { .. }
+    )
+  }
+
   /// Formats the usage for `help`: the declared one, else the name, or `on|off` for a switch.
   ///
-  /// A required argument is written `<name>`, an optional one `[name]` and a repeated one `[name...]`.
+  /// A required argument is written `<name>`, an optional one `[name]` and a repeated one `[name...]`. One given only
+  /// by its name is written with it, `[actor=<actor>]`.
   pub fn format_usage(&self) -> String {
     if let Some(usage) = self.usage {
       return String::from(usage);
@@ -61,6 +80,14 @@ impl CommandArgument {
       CommandKind::Switch => "on|off",
       _ => self.name,
     };
+
+    if self.is_named {
+      return match self.presence {
+        CommandPresence::Required => format!("{0}=<{word}>", self.name),
+        CommandPresence::Optional => format!("[{0}=<{word}>]", self.name),
+        CommandPresence::Repeated => format!("[{0}=<{word}>...]", self.name),
+      };
+    }
 
     match self.presence {
       CommandPresence::Required => format!("<{word}>"),

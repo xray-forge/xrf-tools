@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 
 use crate::command_declaration::CommandDeclaration;
 use crate::command_signature::CommandSignature;
-use crate::tests::fixtures::{Draw, Echo, Give, Pose, PoseArguments, WeatherSet};
+use crate::tests::fixtures::{Draw, Echo, Give, Hire, Pose, PoseArguments, WeatherSet};
 use crate::values::command_values::CommandValues;
 
 fn read(signature: &CommandSignature, line: &str) -> Result<CommandValues, String> {
@@ -49,6 +49,59 @@ fn passes_over_an_optional_argument_a_later_one_takes_the_word_for() {
     json!({ "volume": 0.25, "line": "3 apples" }),
     "a fraction is no count, and the rest of the line keeps its words"
   );
+}
+
+#[test]
+fn reads_an_argument_by_its_name_wherever_it_stands() {
+  for line in [
+    "hire wolf 300 squad=loners skills=scout skills=cook",
+    "hire skills=scout squad=loners pay=300 skills=cook wolf",
+    "hire pay=300 name=wolf skills=scout skills=cook squad=loners",
+  ] {
+    assert_eq!(
+      read(&Hire::signature(), line).unwrap().to_value(),
+      json!({ "name": "wolf", "pay": 300, "squad": "loners", "skills": ["scout", "cook"] }),
+      "{line}"
+    );
+  }
+
+  assert_eq!(
+    read(&Echo::signature(), "echo line=3").unwrap().to_value(),
+    json!({ "line": "line=3" }),
+    "a command that takes the rest of its line keeps its words"
+  );
+}
+
+#[test]
+fn refuses_a_name_given_twice_or_unknown_and_a_named_argument_given_by_place() {
+  for (line, refusal) in [
+    ("hire pay=1 pay=2", "pay is given twice"),
+    ("hire wolf 300 loners", "'loners' is past what hire takes"),
+    ("hire wolf pay=300 300", "'300' is past what hire takes"),
+    ("hire wolf pay=much", "pay is a whole number, not 'much'"),
+    ("hire wolf squad=", "squad is one word, not ''"),
+  ] {
+    assert_eq!(read(&Hire::signature(), line), Err(String::from(refusal)), "{line}");
+  }
+
+  assert!(read(&Hire::signature(), "hire rank=3").unwrap_err().contains("rank"));
+}
+
+#[test]
+fn writes_an_argument_by_name_only_where_its_place_would_not_do() {
+  for (value, line) in [
+    (json!({ "name": "wolf", "pay": 300 }), "hire wolf 300"),
+    (json!({ "pay": 300 }), "hire pay=300"),
+    (
+      json!({ "squad": "loners", "skills": ["scout", "cook"] }),
+      "hire squad=loners skills=scout skills=cook",
+    ),
+  ] {
+    let values: CommandValues = CommandValues::read_json(&Hire::signature(), &value).unwrap();
+
+    assert_eq!(values.create_line(&Hire::signature()), line);
+    assert_eq!(read(&Hire::signature(), line).unwrap(), values, "{line}");
+  }
 }
 
 #[test]

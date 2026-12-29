@@ -1,6 +1,5 @@
 use xrf_game_console::{ConsoleAnswer, Pending};
-
-use crate::session::game_load_source::GameLoadSource;
+use xrf_game_state::NewGameOptions;
 
 /// Effect a console line requests beyond the running game. The console's runner applies the effects in order after the
 /// line returns, as the line borrows the game a start or a stop ends.
@@ -8,8 +7,8 @@ use crate::session::game_load_source::GameLoadSource;
 pub enum GameServerEffect {
   /// Quits after the frame.
   Quit,
-  /// Stops any running or loading game, then starts `game` from spawn `spawn`.
-  Start { spawn: String, game: GameLoadSource },
+  /// Stops any running or loading game, then starts a new one with `options`.
+  Start { options: NewGameOptions },
   /// Stops any running or loading game.
   Stop,
   /// Moves the running game to game graph level `level`, named as the graph names it.

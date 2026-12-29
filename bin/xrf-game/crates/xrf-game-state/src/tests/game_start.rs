@@ -6,6 +6,7 @@ use std::time::Duration;
 use xray_gamemtl::GameMtlFile;
 use xray_spawn::ClsId;
 use xrf_character::Characters;
+use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
 use xrf_game_config::{ConfigFile, ConfigIssues};
@@ -72,6 +73,7 @@ fn read_start(
     engine: XrayEngine::default(),
     seed: SEED,
     loadout,
+    facts: BTreeMap::new(),
   })
 }
 

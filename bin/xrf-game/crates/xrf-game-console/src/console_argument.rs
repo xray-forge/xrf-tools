@@ -12,6 +12,8 @@ pub struct ConsoleArgument {
   pub values: Vec<ConsoleValue>,
   /// Name of the supplied list whose values the context lists at run time (`levels`); `None` for fixed values.
   pub supplied: Option<&'static str>,
+  /// Whether a line gives it only by its name (`actor=bandit`).
+  pub is_named: bool,
 }
 
 impl ConsoleArgument {
@@ -27,6 +29,7 @@ impl ConsoleArgument {
       name: name.into(),
       values: values.into_iter().collect(),
       supplied: None,
+      is_named: false,
     }
   }
 
@@ -80,6 +83,7 @@ impl From<&CommandArgument> for ConsoleArgument {
 
     Self {
       supplied,
+      is_named: argument.is_named,
       ..Self::new(
         argument.name,
         values

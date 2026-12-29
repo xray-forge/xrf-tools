@@ -123,14 +123,16 @@ fn run_lent(
   )
 }
 
-/// Lists every line the player's screens and keys send: the main menu's buttons, New game at each difficulty, the menu
-/// key's switches, and the saves window's save, load and deletion.
+/// Lists every line the player's screens and keys send: the main menu's buttons, New game at each difficulty and at
+/// none, the menu key's switches, and the saves window's save, load and deletion.
 pub fn list_screen_lines() -> Vec<String> {
   let menu: Vec<String> = [true, false]
     .into_iter()
     .flat_map(|is_over_game| {
       Difficulty::ALL
+        .map(Some)
         .into_iter()
+        .chain([None])
         .flat_map(move |difficulty| GameMainMenu::create_items(is_over_game, difficulty))
     })
     .filter_map(|item| match item.ask {

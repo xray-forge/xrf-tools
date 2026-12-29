@@ -7,21 +7,20 @@ use xrf_error::XrfResult;
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopObserver, LoopStepper};
 use xrf_game_objects::ObjectId;
-use xrf_game_state::fixtures::fixture_starts::{SEED, SPAWN_GUID, spawn_start};
+use xrf_game_state::fixtures::fixture_starts::{SPAWN_GUID, spawn_start};
 use xrf_game_state::fixtures::fixture_states::{STEP, world_command};
 use xrf_game_state::fixtures::fixture_walks::walk_begun_at;
 use xrf_game_state::{GameCommand, GameRules, GameState, GameStateDigest, GameWorldCommand};
 
-use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
+use crate::session::game_session_request::GameSessionRequest;
 use crate::session::record::game_recording_header::GameRecordingHeader;
 use crate::session::record::game_recording_line::GameRecordingLine;
 use crate::session::record::game_replay::GameReplay;
 use crate::session::record::game_replay_outcome::GameReplayOutcome;
 use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
-use crate::tests::session::fixtures::{OpeningTree, request};
+use crate::tests::session::fixtures::{OpeningTree, new_game, request};
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -40,13 +39,9 @@ fn record(tree: &OpeningTree, file: &Path, rules: GameRules, commands_at: impl F
     state, loop_session, ..
   } = tree
     .open(
-      &GameLoadRequest {
-        game: GameLoadSource::New {
-          seed: SEED,
-          rules,
-          loadout: None,
-        },
-        ..request(tree, Some(GameRecordingRequest::Record(file.to_path_buf())))
+      &GameSessionRequest {
+        game: new_game(rules),
+        ..request(Some(GameRecordingRequest::Record(file.to_path_buf())))
       },
       spawn_start(SPAWN_GUID),
     )
@@ -80,7 +75,7 @@ fn fast_replay(file: &Path, save_every: Option<u64>) -> GameRecordingRequest {
 ///
 /// Returns the opening's error.
 fn run(tree: &OpeningTree, recording: GameRecordingRequest) -> XrfResult<GameReplayVerdict> {
-  run_request(tree, &request(tree, Some(recording)))
+  run_request(tree, &request(Some(recording)))
 }
 
 /// Replays `request` on `tree` to its verdict, and fails after [`WAIT`].
@@ -88,7 +83,7 @@ fn run(tree: &OpeningTree, recording: GameRecordingRequest) -> XrfResult<GameRep
 /// # Errors
 ///
 /// Returns the opening's error.
-fn run_request(tree: &OpeningTree, request: &GameLoadRequest) -> XrfResult<GameReplayVerdict> {
+fn run_request(tree: &OpeningTree, request: &GameSessionRequest) -> XrfResult<GameReplayVerdict> {
   let GameSession {
     state,
     loop_session,
@@ -214,13 +209,9 @@ fn replays_a_walk_recorded_at_the_veterans_difficulty_by_the_rules_its_header_na
   let replayed = |rules: GameRules| {
     run_request(
       &tree,
-      &GameLoadRequest {
-        game: GameLoadSource::New {
-          seed: header.seed,
-          rules,
-          loadout: None,
-        },
-        ..request(&tree, Some(fast_replay(&file, None)))
+      &GameSessionRequest {
+        game: new_game(rules),
+        ..request(Some(fast_replay(&file, None)))
       },
     )
   };

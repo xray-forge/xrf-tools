@@ -130,7 +130,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     });
   }
 
-  // A single word reads as the target first, then as the level of every target.
+  // A lone level is written by its name, and typed as a single word it reads as the target first.
   let every: GameLogLevelArguments = GameLogLevelArguments {
     target: None,
     level: Some(GameLogLevel::Off),
@@ -139,7 +139,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   let values: CommandValues =
     CommandValues::read_words(&GameLogLevelCommand::signature(), "off").expect("a lone level read");
 
-  assert_eq!(line, "log level off");
+  assert_eq!(line, "log level level=off");
   assert_eq!(
     GameLogLevelCommand::read_arguments(&values).map(GameLogLevelCommand::settle),
     Ok(every)
@@ -154,11 +154,18 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
 
   for seed in [Some(0), Some(7), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
     for difficulty in Difficulty::ALL.map(Some).into_iter().chain([None]) {
-      read_back::<GameStartCommand>(&GameStartArguments {
-        spawn: String::from(GameStartCommand::MENU_SPAWN),
-        seed,
-        difficulty,
-      });
+      for spawn in [Some("all"), None] {
+        for actor in [Some("bandit"), None] {
+          read_back::<GameStartCommand>(&GameStartArguments {
+            spawn: spawn.map(String::from),
+            seed,
+            difficulty,
+            actor: actor.map(String::from),
+            facts: vec![String::from("hired"), String::from("level:3")],
+            ..GameStartArguments::default()
+          });
+        }
+      }
     }
   }
 

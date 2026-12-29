@@ -10,7 +10,6 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::opening::game_opening_start::GameOpeningStart;
 use crate::load::opening::game_run_host::GameRunHost;
 use crate::session::game_level_session::GameLevelSession;
-use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_session::GameSession;
 use crate::session::game_session_opening::GameSessionOpening;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
@@ -26,20 +25,20 @@ pub(crate) struct GameOpenedSession<P: GameLoadParts> {
 }
 
 impl<P: GameLoadParts> GameOpenedSession<P> {
-  /// Opens the session of `request` from `start` on `pool`, reading the state and the actor's level in parallel, then
+  /// Opens the session of `start` on `pool`, reading the state and the actor's level in parallel, then
   /// reads the parts that show the level. Stages are reported to `progress`.
   ///
   /// # Errors
   ///
   /// Returns an error when the session does not open, as `GameSessionOpening::open` describes.
   pub(crate) fn open(
-    request: &GameLoadRequest,
     start: GameOpeningStart<P>,
     pool: &Arc<ThreadPool>,
     progress: &GameLoadProgress,
   ) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let GameOpeningStart {
+      request,
       host,
       spawn,
       start,
@@ -48,7 +47,7 @@ impl<P: GameLoadParts> GameOpenedSession<P> {
     // Copied, as the opening takes the spawn.
     let level_name: String = spawn.level.name.clone();
     let GameLevelSession { session, level } = GameSessionOpening {
-      request,
+      request: &request,
       host: Arc::clone(&host.game),
       spawn,
       build,

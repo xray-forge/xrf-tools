@@ -2,49 +2,79 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, CommandValues, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::Difficulty;
-use xrf_game_state::GameRules;
+use xrf_game_inventory::LoadoutChoice;
+use xrf_game_state::{NewGame, NewGameOptions};
 
-use crate::console::commands::rules::game_rules_difficulty_command::GameRulesDifficultyCommand;
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::host::game_file_system::GameFileSystem;
-use crate::session::game_load_source::GameLoadSource;
 
-/// Arguments of `start`.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+/// Arguments of `start`, each of them optional: a new game's definition gives what is left out.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameStartArguments {
   /// Name of a spawn in the tree's spawns directory
   #[argument(supplied = GameStartCommand::SPAWNS)]
-  pub spawn: String,
+  pub spawn: Option<String>,
   /// Seed of every random draw; from the clock by default
   pub seed: Option<u64>,
-  /// Difficulty of the new game, kept in its saves; stalker by default
+  /// Difficulty of the new game, kept in its saves
   #[argument(choice)]
   pub difficulty: Option<Difficulty>,
+  /// Definition of the new game, which gives what the line leaves out; the one named default without it
+  #[argument(named)]
+  pub game: Option<String>,
+  /// Section of the creature to play, one defined as an actor
+  #[argument(named)]
+  pub actor: Option<String>,
+  /// Loadout the player starts with, by the name of its definition
+  #[argument(named)]
+  pub loadout: Option<String>,
+  /// Fact the game starts with, as fact or fact:value, once for each
+  #[argument(named, usage = "[facts=<fact>[:<value>]...]")]
+  pub facts: Vec<String>,
 }
 
 impl GameStartArguments {
-  /// Returns the rules of the new game; the difficulty is stalker unless given.
-  pub fn get_rules(&self) -> GameRules {
-    GameRules {
-      difficulty: self.difficulty.unwrap_or_default(),
+  /// Sign between a fact and its value.
+  const FACT_VALUE: char = ':';
+}
+
+/// Chooses what the arguments give, with a fact given alone set to true.
+impl From<GameStartArguments> for NewGameOptions {
+  fn from(arguments: GameStartArguments) -> Self {
+    Self {
+      game: arguments.game,
+      spawn: arguments.spawn,
+      seed: arguments.seed,
+      difficulty: arguments.difficulty,
+      actor: arguments.actor,
+      loadout: arguments.loadout.map(LoadoutChoice::Named),
+      facts: arguments
+        .facts
+        .iter()
+        .map(|fact| {
+          let (fact, value): (&str, &str) = fact
+            .split_once(GameStartArguments::FACT_VALUE)
+            .unwrap_or((fact, Self::FACT_VALUE));
+
+          (String::from(fact), String::from(value))
+        })
+        .collect(),
     }
   }
 }
 
-/// `start <spawn> [seed] [difficulty]`, X-Ray's `start`: requests a new game from a spawn, which stops the running one,
-/// and answers with its seed and difficulty. Available in release runs.
+/// `start [spawn] [seed] [difficulty]`, X-Ray's `start`: requests a new game, which stops the running one, and answers
+/// with what was chosen of it. Available in release runs.
 ///
-/// The seed may be left out before a difficulty, as in `start all veteran`.
+/// The rest is given by name, as in `start actor=bandit loadout=rich`, and may be any of it. The seed may be left out
+/// before a difficulty, as in `start all veteran`.
 pub struct GameStartCommand;
 
 impl GameStartCommand {
   /// Name of the list of the tree's spawns. The console supplies no such list, so the server checks the name.
   pub(crate) const SPAWNS: &'static str = "spawns";
-
-  /// Spawn the menu's Start and New game use.
-  pub const MENU_SPAWN: &'static str = "all";
 
   /// Reads the values of a `start` option on the game's command line with the console's own parser, so both take the
   /// same words.
@@ -59,9 +89,9 @@ impl GameStartCommand {
 
 impl CommandDeclaration for GameStartCommand {
   const NAME: &'static str = "start";
-  const ABOUT: &'static str = "starts a new game from a spawn in the tree's spawns directory, such as all, on the \
-    level of its actor. It stops any running game. The seed determines every random draw and comes from the clock by \
-    default. The difficulty is stalker by default";
+  const ABOUT: &'static str = "starts a new game, on the level of its spawn's actor. It stops any running game. A \
+    spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's \
+    definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the spawn's own actor";
 
   type Availability = Release;
   type Arguments = GameStartArguments;
@@ -69,21 +99,18 @@ impl CommandDeclaration for GameStartCommand {
 
 impl ConsoleDeclaration<GameServerFamily> for GameStartCommand {
   fn run(line: &mut GameServerLine<'_>, arguments: GameStartArguments) -> ConsoleReply {
-    let rules: GameRules = arguments.get_rules();
-    let GameStartArguments { spawn, seed, .. } = arguments;
-
-    if let Some(reason) = GameFileSystem::check_spawn_name(&spawn) {
+    if let Some(reason) = arguments.spawn.as_deref().and_then(GameFileSystem::check_spawn_name) {
       return ConsoleReply::Now(ConsoleAnswer::fail(format!("No game was started: {reason}")));
     }
 
-    let seed: u64 = seed.unwrap_or_else(GameLoadSource::create_seed);
-    let answer: String = format!(
-      "Starting a new game from spawn '{spawn}' with seed {seed} at difficulty {}",
-      GameRulesDifficultyCommand::name_value(rules.difficulty)
-    );
-    let game: GameLoadSource = GameLoadSource::new_game(Some(seed), rules);
+    let mut options: NewGameOptions = arguments.into();
 
-    line.effects.push(GameServerEffect::Start { spawn, game });
+    // Settled here, so the answer names it.
+    options.seed.get_or_insert_with(NewGame::create_seed);
+
+    let answer: String = format!("Starting {options}");
+
+    line.effects.push(GameServerEffect::Start { options });
 
     ConsoleReply::Now(ConsoleAnswer::succeed(vec![answer]))
   }

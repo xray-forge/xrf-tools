@@ -5,10 +5,8 @@ use xrf_physics::CharacterControllerSettings;
 use crate::mode::walk_mode::WalkMode;
 
 impl WalkMode {
-  /// Config section of actor movement.
-  pub const ACTOR_SECTION: &'static str = "actor";
-
-  /// Reads walking from the tree's `[actor]` (`CActor::Load`).
+  /// Reads walking from the player's section, `[actor]` in the games of X-Ray
+  /// (`CActor::Load`).
   ///
   /// Missing or invalid keys are issues and keep the defaults. A missing strafe factor is 1 and no issue.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
@@ -41,7 +39,7 @@ impl WalkMode {
 
     log::info!(
       "Walking as [{}]: runs at {:.2} m/s, walks at {:.2}, sprints at {:.2}, crouches at {:.2}, jumps at {} m/s",
-      Self::ACTOR_SECTION,
+      section.get_name(),
       mode.get_speed(mode.run),
       mode.get_speed(1.0),
       mode.get_speed(mode.run * mode.sprint),

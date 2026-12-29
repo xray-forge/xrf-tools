@@ -43,4 +43,5 @@ mod game_unchanged_writes;
 mod game_walk_digest;
 mod game_weapon_configs;
 mod game_world_rules;
+mod new_game;
 mod sync_test_stepper;

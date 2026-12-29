@@ -161,7 +161,10 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
       let choices: Vec<ConsoleChoice> = played.complete(&line).choices;
 
       if choices.is_empty() {
-        lines.extend((line.trim() != name).then_some(line));
+        // An argument that completion only names still needs its value typed.
+        let is_whole: bool = line.trim() != name && !line.ends_with('=');
+
+        lines.extend(is_whole.then_some(line));
       } else {
         pending.extend(choices.into_iter().map(|choice| choice.line));
       }

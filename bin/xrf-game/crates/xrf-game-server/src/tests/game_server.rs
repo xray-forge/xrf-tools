@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{LoopFrame, LoopPace, LoopState};
 use xrf_game_movement::MovementMode;
-use xrf_game_state::{GameFrame, GamePauseReason, GameRules};
+use xrf_game_state::{GameFrame, GamePauseReason, GameRules, NewGameOptions};
 use xrf_testing::GeneratedResources;
 
 use crate::console::game_server_effect::GameServerEffect;
@@ -27,6 +27,14 @@ use crate::tests::fixtures::{ShownParts, wait_load_pause};
 
 const WAIT: Duration = Duration::from_secs(10);
 
+fn options() -> NewGameOptions {
+  NewGameOptions {
+    spawn: Some(String::from("all")),
+    seed: Some(7),
+    ..NewGameOptions::default()
+  }
+}
+
 fn missing_tree() -> PathBuf {
   GeneratedResources::path("game/server-no-tree")
 }
@@ -40,7 +48,7 @@ fn simulation<P: GameLoadParts>(server: &GameServer<P>) -> &GameSimulation {
 }
 
 fn start<P: GameLoadParts>(server: &mut GameServer<P>) -> (GameLoadId, Arc<GameLoadProgress>) {
-  let request: GameLoadRequest = server.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
+  let request: GameLoadRequest = server.create_request(GameLoadSource::New(options()));
   let load: GameLoadId = server.start(request, false);
 
   match server.take_notices().as_slice() {
@@ -72,12 +80,10 @@ fn starts_with_no_game_until_one_is_started() {
 
 #[test]
 fn makes_a_request_of_the_runs_tree_and_mode_from_a_spawn() {
-  let request: GameLoadRequest =
-    server::<()>().create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
+  let request: GameLoadRequest = server::<()>().create_request(GameLoadSource::New(options()));
 
   assert_eq!(request.tree, missing_tree());
-  assert_eq!(request.spawn, "all");
-  assert_eq!(request.game, GameLoadSource::new_game(Some(7), GameRules::default()));
+  assert_eq!(request.game, GameLoadSource::New(options()));
   assert_eq!(request.mode, MovementMode::Fly);
   assert!(request.recording.is_none() && !request.is_paused);
 }
@@ -150,14 +156,7 @@ fn applies_its_own_effects_and_hands_back_the_rest() {
     server.apply(GameServerEffect::Quit),
     Some(GameServerEffect::Quit)
   ));
-  assert!(
-    server
-      .apply(GameServerEffect::Start {
-        spawn: String::from("all"),
-        game: GameLoadSource::new_game(Some(7), GameRules::default()),
-      })
-      .is_none()
-  );
+  assert!(server.apply(GameServerEffect::Start { options: options() }).is_none());
   assert_eq!(server.get_stage(), GameFlowStage::Loading);
 }
 

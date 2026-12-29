@@ -509,6 +509,17 @@ impl ObjectRegistry {
     moved.len()
   }
 
+  /// Makes `id` an object of another `section`; `false` when it does not exist. Its rows stay as they are.
+  pub fn set_section(&mut self, id: ObjectId, section: String) -> bool {
+    let Some(record) = self.records.get_mut(id) else {
+      return false;
+    };
+
+    record.section = section;
+
+    true
+  }
+
   /// Renames `id`; `false` when it does not exist.
   pub fn set_name(&mut self, id: ObjectId, name: String) -> bool {
     let Some(record) = self.records.get_mut(id) else {
@@ -518,6 +529,11 @@ impl ObjectRegistry {
     record.name = name;
 
     true
+  }
+
+  /// Returns the section of `id`, empty when it does not exist.
+  pub fn get_section(&self, id: ObjectId) -> &str {
+    self.records.get(id).map_or("", |record| record.section.as_str())
   }
 
   /// Returns the graph level of `id`; `None` when off the graph or unknown.

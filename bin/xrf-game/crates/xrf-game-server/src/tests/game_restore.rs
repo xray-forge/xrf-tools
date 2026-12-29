@@ -7,7 +7,7 @@ use std::time::Instant;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::LoopPace;
 use xrf_game_save::{SaveListing, SaveName};
-use xrf_game_state::{GameCommandSource, GamePauseReason, GameRules};
+use xrf_game_state::{GameCommandSource, GamePauseReason, NewGameOptions};
 use xrf_job::testing::create_test_pool;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -31,7 +31,6 @@ use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_load_report::GameSaveLoadReport;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
-use crate::session::game_load_source::GameLoadSource;
 use crate::tests::fixtures::ShownParts;
 use crate::tests::session::fixtures::level_files;
 
@@ -287,16 +286,18 @@ fn puts_a_save_in_place_of_a_paused_game_which_stays_paused_at_its_tick() {
 }
 
 #[test]
-fn opens_a_save_of_another_spawn_or_level_from_its_spawn() {
-  for (name, spawn, level) in [
-    ("restore-other-spawn", "other", "shore"),
-    ("restore-other-level", "all", "hilltop"),
+fn opens_a_save_of_another_spawn_level_or_player_from_its_spawn() {
+  for (name, spawn, level, actor) in [
+    ("restore-other-spawn", "other", "shore", "actor"),
+    ("restore-other-level", "all", "hilltop", "actor"),
+    ("restore-other-actor", "all", "shore", "bandit"),
   ] {
     let (mut server, _): (GameServer<()>, u64) = create_saved_server(name);
     let (mut read, answer) = read(&server);
 
     read.read.file.header.origin.spawn = String::from(spawn);
     read.read.file.header.origin.level.name = String::from(level);
+    read.read.file.header.player.section = String::from(actor);
     server.load_read(read);
 
     assert_eq!(
@@ -402,7 +403,10 @@ fn leaves_the_load_of_a_game_started_over_a_save_alone() {
   let (mut server, _): (GameServer<ShownParts>, u64) = create_saved_server("restore-replaced");
   let (stale, answer) = restore(&mut server);
 
-  server.start_spawn("all", GameLoadSource::new_game(Some(7), GameRules::default()));
+  server.start_new(NewGameOptions {
+    seed: Some(7),
+    ..NewGameOptions::default()
+  });
 
   assert_eq!(
     answer.try_recv().expect("the asker is answered"),

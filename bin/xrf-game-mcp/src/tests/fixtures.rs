@@ -167,12 +167,12 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
       {
         "name": "spawn",
         "help": "Name of the spawn to start from, such as `all` for `spawns\\all.spawn`. The game starts on the level \
-          of the spawn's actor",
+          of the spawn's actor. Without one, it is the new game's own, `all` by default",
         "value_name": "SPAWN",
         "possible_values": [],
         "default": null,
         "flag": false,
-        "required": true,
+        "required": false,
         "availability": "release"
       },
       {
@@ -187,7 +187,7 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
       },
       {
         "name": "difficulty",
-        "help": "Difficulty of the new game, kept in its saves; stalker by default",
+        "help": "Difficulty of the new game, kept in its saves. Without one, it is the new game's own, stalker by default",
         "value_name": "DIFFICULTY",
         "possible_values": ["novice", "stalker", "veteran", "master"],
         "default": null,

@@ -2,21 +2,19 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 use xrf_error::XrfResult;
-use xrf_game_inventory::LoadoutChoice;
-use xrf_game_state::{GameLevelMap, GameSpawnStart, GameStart, GameStartParts};
+use xrf_game_state::{GameLevelMap, GameSpawnStart, GameStart, GameStartParts, NewGame, NewGameOptions};
 
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_host::GameHost;
 use crate::session::game_level_loader::GameLevelLoader;
-use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
+use crate::session::game_session_request::GameSessionRequest;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::session::read::game_session_recording::GameSessionRecording;
 
 /// Input of a session read before it opens. The level and its physics are not part of it.
 pub(crate) struct GameSessionRead {
-  pub(crate) request: GameLoadRequest,
+  pub(crate) request: GameSessionRequest,
   pub(crate) host: Arc<GameHost>,
   pub(crate) recording: GameSessionRecording,
   /// GUID of the spawn the game starts from.
@@ -33,17 +31,16 @@ impl GameSessionRead {
   ///
   /// Returns the first error of the recording, the new game's start and the AI map.
   pub(crate) fn read(
-    request: &GameLoadRequest,
+    request: &GameSessionRequest,
     host: Arc<GameHost>,
     spawn: GameSpawnStart,
     context: GameSessionReadContext<'_>,
   ) -> XrfResult<Self> {
     let GameSessionReadContext { pool, observer } = context;
     let recording: GameSessionRecording = GameSessionRecording::open(request, &spawn)?;
-    let seed: u64 = request.game.get_seed();
 
-    if let GameLoadSource::New { .. } = &request.game {
-      log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
+    if request.saved.is_none() {
+      log::info!("Starting {}", NewGameOptions::from(request.game.clone()));
     }
 
     // Copied, as the new game's read takes the spawn.
@@ -60,7 +57,7 @@ impl GameSessionRead {
         || {
           GameSessionReadStage::Start.run(observer, || {
             xrf_profiler::scope!("load new game");
-            Self::read_start(&host, spawn, seed, request.game.get_loadout().cloned())
+            Self::read_start(&host, spawn, request.game.clone())
           })
         },
       )
@@ -78,18 +75,12 @@ impl GameSessionRead {
     })
   }
 
-  /// Reads the new game's start from `spawn` on `host`, with random draws keyed by `seed` and the `loadout` chosen for
-  /// the player.
+  /// Reads the start of the new `game` from `spawn` on `host`.
   ///
   /// # Errors
   ///
   /// Returns an error when the start does not read.
-  fn read_start(
-    host: &GameHost,
-    spawn: GameSpawnStart,
-    seed: u64,
-    loadout: Option<LoadoutChoice>,
-  ) -> XrfResult<GameStart> {
+  fn read_start(host: &GameHost, spawn: GameSpawnStart, game: NewGame) -> XrfResult<GameStart> {
     let configs: &GameConfigs = host.get_configs();
     let start: GameStart = GameStart::read(GameStartParts {
       spawn,
@@ -97,8 +88,9 @@ impl GameSessionRead {
       definitions: host.get_definitions(),
       characters: configs.read_characters(),
       engine: host.get_file_system().get_engine().engine,
-      seed,
-      loadout,
+      seed: game.seed,
+      loadout: game.loadout,
+      facts: game.facts,
     })?;
 
     log::info!(

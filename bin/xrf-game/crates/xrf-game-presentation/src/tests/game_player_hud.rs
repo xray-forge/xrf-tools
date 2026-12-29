@@ -62,6 +62,7 @@ fn player_hud() -> GamePlayerHud {
   let weapons: WeaponConfigs = WeaponConfigs::read(
     &system,
     &read_weapon_definitions(&system, &format!("{rifle}{HUD}")),
+    "actor",
     &HandsMotions::new([(String::from("hand_idle"), motion)]),
     &mut ConfigIssues::default(),
   );

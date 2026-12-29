@@ -163,6 +163,34 @@ impl ConsoleDeclaration<Counter> for Shade {
   }
 }
 
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, CommandArguments)]
+struct ScreenArguments {
+  /// How to shade it
+  #[argument(supplied = Shade::KINDS)]
+  shade: Option<String>,
+  /// Whether it shows
+  switch: Option<bool>,
+  /// How to shade what lies behind
+  #[argument(supplied = Shade::KINDS, named)]
+  back: Option<String>,
+}
+
+struct Screen;
+
+impl CommandDeclaration for Screen {
+  const NAME: &'static str = "screen";
+  const ABOUT: &'static str = "shades a screen";
+
+  type Availability = Development;
+  type Arguments = ScreenArguments;
+}
+
+impl ConsoleDeclaration<Counter> for Screen {
+  fn run(_: &mut Counter, _: ScreenArguments) -> ConsoleReply {
+    ConsoleReply::Now(ConsoleAnswer::succeed(Vec::new()))
+  }
+}
+
 struct ModHelp;
 
 impl CommandDeclaration for ModHelp {
@@ -302,6 +330,22 @@ fn parses_a_name_and_the_rest_of_the_line() {
       argument: None,
     })
   );
+}
+
+#[test]
+fn completes_an_argument_by_name_and_its_value() {
+  let registry: ConsoleRegistry<Counter> = ConsoleRegistry::default().with(ConsoleCommand::of::<Screen>());
+  let counter: Counter = Counter::default();
+
+  for (typed, line) in [
+    ("screen b", "screen back="),
+    ("screen back=so", "screen back=soft "),
+    ("screen switch=of", "screen switch=off "),
+    ("screen back=soft so", "screen back=soft soft "),
+    ("screen soft back=soft of", "screen soft back=soft off "),
+  ] {
+    assert_eq!(registry.complete(&counter, typed).line, line, "{typed}");
+  }
 }
 
 #[test]

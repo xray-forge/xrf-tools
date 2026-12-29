@@ -47,6 +47,13 @@ impl SimulationCreature {
     id: ObjectId,
     characters: &SimulationCharacters<'_>,
   ) -> Result<(), String> {
+    self.set_rows(objects, id, characters.creature_types.find(objects, id));
+
+    characters.pick(objects, id)
+  }
+
+  /// Gives object `id` the rows that [`Self::make`] does for a creature of `type`, with no character picked yet.
+  pub fn set_rows(&self, objects: &mut ObjectRegistry, id: ObjectId, r#type: Option<CreatureType>) {
     objects.set_creature(
       id,
       ObjectCreature {
@@ -58,22 +65,17 @@ impl SimulationCreature {
       objects.set_visual(id, visual.clone());
     }
 
-    let Some(r#type @ (CreatureType::Actor | CreatureType::Stalker)) = characters.creature_types.find(objects, id)
-    else {
-      return Ok(());
-    };
-
-    objects.set_trader(
-      id,
-      ObjectTrader {
-        profile: self.profile.clone(),
-        character: None,
-        rank: None,
-        reputation: None,
-        is_infinite_ammo: r#type == CreatureType::Stalker,
-      },
-    );
-
-    characters.pick(objects, id)
+    if let Some(r#type @ (CreatureType::Actor | CreatureType::Stalker)) = r#type {
+      objects.set_trader(
+        id,
+        ObjectTrader {
+          profile: self.profile.clone(),
+          character: None,
+          rank: None,
+          reputation: None,
+          is_infinite_ammo: r#type == CreatureType::Stalker,
+        },
+      );
+    }
   }
 }

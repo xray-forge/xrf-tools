@@ -112,7 +112,13 @@ The server owns the save file around the body, its origin and the digest check.
 
 ## New game start
 
-- `GameSpawnStart` (`spawn/`) is a read spawn as a new game places it.
+- `NewGameOptions` (`spawn/new_game/`) is what the one who starts a game chooses of it, each field optional. The menu,
+  the console's `start`, the command line and code all fill this one type.
+- `NewGameDefinitions::resolve` fills the rest from a `new_game` definition, the one named `default` unless the options
+  name another, and gives a `NewGame` with everything settled. A recording keeps that whole, so a replay does not ask
+  the definitions.
+- `GameSpawnStart` (`spawn/`) is a read spawn as a new game places it. `set_actor` makes the player a creature of
+  another section, which the player's movement, condition and accuracy are then read from.
 - `GameSpawn::create_objects` makes its objects. An item starts from its definition, as one made in play does, changed
   by its own part. The other starting rows come from the `PlacementParts`: visuals, boxes, creatures, traders and
   schedules. A placed item without a definition gets no item row.

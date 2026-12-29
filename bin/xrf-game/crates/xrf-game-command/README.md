@@ -60,9 +60,13 @@ A command is a unit struct implementing `CommandDeclaration`:
 `CommandKind` with bounds, and a `CommandPresence` (required, optional or repeated). Kinds are switch, keyword, choice,
 whole, real, text, point, supplied list and rest of line.
 
+A line gives arguments by their places. One of a single word may also be given by its name, anywhere in the line
+(`start difficulty=veteran`), and one marked `is_named` only so. A command that takes the rest of its line reads by
+place alone. A built line writes a name only where the place would not do.
+
 Real and point bounds are `CommandRealBounds`. Each end is a `CommandRealEnd`: closed, open, or undeclared. An
-undeclared end is limited only by the type's own range and is never mentioned in refusals, help or schema. An open
-bound is refused as `factor is 0, past its bound above 0`. `is_single` marks values that narrow to `f32`.
+undeclared end is limited only by the type's own range and is never mentioned in refusals, help or schema. An open bound
+is refused as `factor is 0, past its bound above 0`. `is_single` marks values that narrow to `f32`.
 
 A text word holds at most `CommandKind::LONGEST_WORD` (128) characters, and a rest-of-line argument at most
 `CommandKind::LONGEST_REST` (32,768), unless the declaration says otherwise. Any channel carrying lines must accept at
@@ -75,8 +79,8 @@ Every declaration sets `type Availability` to `Release` or `Development`, the tw
 `CommandAvailability::{Release, Development}` value (`release` and `development` in the game's description), which help
 and the description read.
 
-Callers that require a level bound on the type. `create_release_line` builds a line only for a `Release` declaration,
-so code that writes a player line naming a development command does not compile:
+Callers that require a level bound on the type. `create_release_line` builds a line only for a `Release` declaration, so
+code that writes a player line naming a development command does not compile:
 
 ```rust,compile_fail,E0271
 use serde::{Deserialize, Serialize};

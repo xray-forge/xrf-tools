@@ -23,7 +23,7 @@ The game takes a verb and its own arguments. With no verb it opens on its [menu]
 | Command                                      | Runs                                                                                                            |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `xrf-game [window options]`                  | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                   |
-| `xrf-game start <spawn> [seed] [difficulty]` | A new game from `spawns\<spawn>.spawn` (a name, not a path). Difficulty defaults to stalker.                    |
+| `xrf-game start [spawn] [seed] [difficulty]` | A [new game](#a-new-game), from `spawns\<spawn>.spawn` when a spawn is named (a name, not a path).              |
 | `xrf-game load <file>`                       | A game from a save file, on the save's spawn with its seed and difficulty.                                      |
 | `xrf-game replay <file>`                     | A recording replayed in the window, with its spawn, seed and mode, then played on.                              |
 | `xrf-game verify <file>`                     | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                          |
@@ -35,26 +35,30 @@ The game takes a verb and its own arguments. With no verb it opens on its [menu]
 
 Options go after the verb. The window options go with the menu, `start`, `load` and `replay`.
 
-| Option                   | Verbs                     | Effect                                                                                                                          |
-| ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `--root <path>`          | all that read a tree      | The game tree: an installation with archives, a directory of volumes, or loose `gamedata`. Default: the executable's directory. |
-| `--no-cache`             | all that read a tree      | Neither reads nor writes the game's caches, whatever the settings say.                                                          |
-| `--mode walk\|fly`       | menu, `start`, `load`     | Walks on the level collision (default) or flies a free camera. Development runs only.                                           |
-| `--record <file>`        | `start`, `load`           | Records the started or loaded game. See [Recording and replay](#recording-and-replay).                                          |
-| `--record <file>`        | `replay`, `verify`        | Records the replay again with this build's digests, into a new file.                                                            |
-| `--save-every <ticks>`   | `replay`, `verify`        | Saves the replay's state in memory every so many ticks and loads it back in place.                                              |
-| `--fast-forward`         | `replay`                  | Runs the replayed ticks back to back, without sounds or shot flashes, then continues at normal speed.                           |
-| `--exit-at-end`          | `replay`                  | Exits when the replay ends: code 0 if it matched or was recorded again, 2 if it diverged.                                       |
-| `--paused`               | `start`, `load`, `replay` | Starts paused; a new game first ticks once, so its objects come online. Development runs only.                                  |
-| `--preset <name>`        | window                    | Starts from a settings preset.                                                                                                  |
-| `--set <path>=<value>`   | window                    | Overrides one setting for this run without saving it. Repeatable.                                                               |
-| `--mcp`                  | window                    | Runs the [control endpoint](#control-endpoint) on standard input and output, as the bridge starts the game.                     |
-| `--listen`               | window                    | Runs the endpoint on a loopback port and writes `attach.json` for the bridge's `game_attach`. Ignored with `--mcp`.             |
-| `--window-input on\|off` | window                    | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                      |
-| `--draw-hidden`          | window                    | Draws the window's frames while it is hidden. See [Hidden window](#hidden-window).                                              |
-| `--offscreen`            | window                    | Draws without a window or a display. See [No window](#no-window).                                                               |
-| `--development`          | window, `console`         | Runs as a development run. The default in `dev` and `dev-optimized` builds.                                                     |
-| `--no-development`       | window, `console`         | Runs as a release run. The default in a release build. The last of the two wins.                                                |
+| Option                    | Verbs                     | Effect                                                                                                                          |
+| ------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `--root <path>`           | all that read a tree      | The game tree: an installation with archives, a directory of volumes, or loose `gamedata`. Default: the executable's directory. |
+| `--no-cache`              | all that read a tree      | Neither reads nor writes the game's caches, whatever the settings say.                                                          |
+| `--mode walk\|fly`        | menu, `start`, `load`     | Walks on the level collision (default) or flies a free camera. Development runs only.                                           |
+| `--game <name>`           | `start`                   | The [new game's](#a-new-game) definition; the one named `default` without it.                                                   |
+| `--actor <section>`       | `start`                   | The creature to play.                                                                                                           |
+| `--loadout <name>`        | `start`                   | The items the player starts with.                                                                                               |
+| `--fact <fact>[:<value>]` | `start`                   | A fact the game starts with; true without a value. Repeatable.                                                                  |
+| `--record <file>`         | `start`, `load`           | Records the started or loaded game. See [Recording and replay](#recording-and-replay).                                          |
+| `--record <file>`         | `replay`, `verify`        | Records the replay again with this build's digests, into a new file.                                                            |
+| `--save-every <ticks>`    | `replay`, `verify`        | Saves the replay's state in memory every so many ticks and loads it back in place.                                              |
+| `--fast-forward`          | `replay`                  | Runs the replayed ticks back to back, without sounds or shot flashes, then continues at normal speed.                           |
+| `--exit-at-end`           | `replay`                  | Exits when the replay ends: code 0 if it matched or was recorded again, 2 if it diverged.                                       |
+| `--paused`                | `start`, `load`, `replay` | Starts paused; a new game first ticks once, so its objects come online. Development runs only.                                  |
+| `--preset <name>`         | window                    | Starts from a settings preset.                                                                                                  |
+| `--set <path>=<value>`    | window                    | Overrides one setting for this run without saving it. Repeatable.                                                               |
+| `--mcp`                   | window                    | Runs the [control endpoint](#control-endpoint) on standard input and output, as the bridge starts the game.                     |
+| `--listen`                | window                    | Runs the endpoint on a loopback port and writes `attach.json` for the bridge's `game_attach`. Ignored with `--mcp`.             |
+| `--window-input on\|off`  | window                    | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                      |
+| `--draw-hidden`           | window                    | Draws the window's frames while it is hidden. See [Hidden window](#hidden-window).                                              |
+| `--offscreen`             | window                    | Draws without a window or a display. See [No window](#no-window).                                                               |
+| `--development`           | window, `console`         | Runs as a development run. The default in `dev` and `dev-optimized` builds.                                                     |
+| `--no-development`        | window, `console`         | Runs as a release run. The default in a release build. The last of the two wins.                                                |
 
 A release run refuses development features:
 
@@ -98,6 +102,32 @@ The whole command line is checked before the run starts. These are refused:
 - `--record` naming the replayed file;
 - `--save-every 0`, or `--save-every` beside `--record`, since re-recorded digests may differ and prove nothing;
 - `start` with a spawn that is not a plain name, such as a path or a name with an extension.
+
+### A new game
+
+A new game has a spawn, a seed, a difficulty, the creature the player plays, the items it starts with and the facts it
+starts with. The menu, the console, the command line and code may each choose any of them. What they leave out comes
+from the tree's definitions:
+
+```ini
+[new_game.default]
+difficulty = veteran
+
+[new_game.bandit]
+actor = actor_bandit
+loadout = bandit
+facts.known.fact = met_bandits
+```
+
+- The one named `default` is what the menu starts, and gives what a start naming no other leaves out. `game` names
+  another. A tree needs none: a new game is then from the spawn `all`, at the difficulty stalker, played as the spawn's
+  own actor with its creature's loadout.
+- The console takes the same by name, in any order: `start game=bandit difficulty=master facts=met_bandits`. Any
+  argument may be given so; the spawn, seed and difficulty also by their places, as in `start all 7 veteran`.
+- An actor is a creature of the type `actor`. It needs its section in `system.ltx`, as `[actor]` is, for its visual,
+  character, movement and condition. It stands where the spawn has its own actor.
+- A name that nothing declares, or a value a fact does not take, stops the start and says so.
+- The menu leaves the difficulty to the definition too, until its button names one.
 
 ### Console without a window
 
@@ -164,6 +194,7 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 | `creature_perception`, `creature_stagger`, `creature_attack` | What a creature senses, and how it staggers and attacks            | [xrf-game-behaviour](crates/xrf-game-behaviour/README.md)   |
 | `creature_locomotion`                                        | How a creature moves                                               | [xrf-game-navigation](crates/xrf-game-navigation/README.md) |
 | `armor`                                                      | The protection of an outfit or helmet                              | [xrf-game-health](crates/xrf-game-health/README.md)         |
+| `new_game`                                                   | A way to start a [new game](#a-new-game)                           | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds          | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
 
 `xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs
@@ -190,7 +221,7 @@ missing.
 | Left Shift                | Walk; fly faster.                                                                                        |
 | X                         | Toggle sprint.                                                                                           |
 | Q, E                      | Lean left or right while held, or toggle with `input.lookout_toggle`.                                    |
-| F                         | Take the item you look at within 2 m, or search an open box or a dead creature.                         |
+| F                         | Take the item you look at within 2 m, or search an open box or a dead creature.                          |
 | G                         | Drop the item in hand 0.5 m ahead. Never drops quest items or persistent-slot items such as the knife.   |
 | 1 to 6                    | Take a slot in hand or put it away.                                                                      |
 | Left / right mouse button | Fire / aim down the sights.                                                                              |
@@ -254,40 +285,40 @@ the path alone shows the value, and a path with a value sets it. The bridge's `g
 
 Common commands; `help` lists all of them:
 
-| Command                                      | Effect                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------ |
-| `start <spawn> [seed] [difficulty]`, `stop`  | Start a new game (stopping the current one), or return to no game.             |
-| `rules difficulty [difficulty]`              | Show or set the running game's difficulty, which its saves keep.               |
-| `travel <level>`                             | Move the actor to another level, as X-Ray's `jump_to_level` does.              |
-| `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last save.  |
-| `saves`, `saves delete <name>`               | List the saves, or delete one with its backup.                                 |
-| `status`, `alife`, `hooks`                   | Show the game, A-Life or the script hooks.                                     |
-| `find <text> [count]`                        | Find objects by name, section, class, placement key, story id or id.           |
-| `inspect <object>`                           | Open the inspector on an object, by id, placement key or story id.             |
-| `camera goto <object>`                       | Fly the [free camera](#free-camera) to an object, named as for `inspect`.      |
-| `facts list [text]`                          | List the facts this game has set, or those whose name contains a text.         |
-| `facts set <fact> [value]`                   | Set a fact of the world; without a value, a boolean becomes true.              |
-| `logic rules [text]`                         | List the world's rules: what wakes each, and whether it has run.               |
-| `logic trace [text]`                         | Show the latest runs of rules and state machines, with what each read and did. |
-| `logic rule <name>`                          | Show one rule: what keeps it from running, and how often it fired.             |
-| `logic state_machines [text]`                | List the state machines, such as quests, and the state each is in.             |
-| `logic state_machine <name> [subject]`       | Show one state machine: its states, and what each transition still waits for.  |
-| `logic enter_state <name> [state] [subject]` | Put a state machine in a state on the next tick; its initial one by default.   |
-| `logic events [text]`                        | List the events rules can wait for, with their roles and who emits each.       |
-| `logic emit_event <event> [role=id]..`       | Wake what waits for an event, as if it had happened.                           |
-| `logic stats [text]`                         | Show how often rules and state machines were triggered, evaluated and fired.   |
-| `facts test <condition>`                     | Show whether a condition holds, with the value of each part of it.             |
-| `patrol list [count]`                        | List the level's patrols, nearest first.                                       |
-| `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it.      |
-| `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.         |
-| `knockdown <id> [forward] [up]`              | Knock a creature or the player down, in m/s; it gets up again.                 |
-| `stagger <id>`                               | Have a creature stagger as if hits wore it down.                               |
-| `blast <section> <x> <y> <z>`                | Set off a section's blast at a place; it hurts and throws the creatures there. |
-| `alife events [count]`                       | Show recent A-Life switches.                                                   |
-| `log level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                         |
-| `settings list [part]`, `settings save`      | List the settings, or save those changed.                                      |
-| `hud [part] [on\|off]`                       | Show or hide the HUD or a part. See [Hiding the HUD](#hiding-the-hud).         |
-| `time [hh:mm]`, `time factor [factor]`       | Show or move the time of day, or its game seconds a second.                    |
+| Command                                      | Effect                                                                            |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `start [spawn] [seed] [difficulty]`, `stop`  | Start a [new game](#a-new-game) (stopping the current one), or return to no game. |
+| `rules difficulty [difficulty]`              | Show or set the running game's difficulty, which its saves keep.                  |
+| `travel <level>`                             | Move the actor to another level, as X-Ray's `jump_to_level` does.                 |
+| `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last save.     |
+| `saves`, `saves delete <name>`               | List the saves, or delete one with its backup.                                    |
+| `status`, `alife`, `hooks`                   | Show the game, A-Life or the script hooks.                                        |
+| `find <text> [count]`                        | Find objects by name, section, class, placement key, story id or id.              |
+| `inspect <object>`                           | Open the inspector on an object, by id, placement key or story id.                |
+| `camera goto <object>`                       | Fly the [free camera](#free-camera) to an object, named as for `inspect`.         |
+| `facts list [text]`                          | List the facts this game has set, or those whose name contains a text.            |
+| `facts set <fact> [value]`                   | Set a fact of the world; without a value, a boolean becomes true.                 |
+| `logic rules [text]`                         | List the world's rules: what wakes each, and whether it has run.                  |
+| `logic trace [text]`                         | Show the latest runs of rules and state machines, with what each read and did.    |
+| `logic rule <name>`                          | Show one rule: what keeps it from running, and how often it fired.                |
+| `logic state_machines [text]`                | List the state machines, such as quests, and the state each is in.                |
+| `logic state_machine <name> [subject]`       | Show one state machine: its states, and what each transition still waits for.     |
+| `logic enter_state <name> [state] [subject]` | Put a state machine in a state on the next tick; its initial one by default.      |
+| `logic events [text]`                        | List the events rules can wait for, with their roles and who emits each.          |
+| `logic emit_event <event> [role=id]..`       | Wake what waits for an event, as if it had happened.                              |
+| `logic stats [text]`                         | Show how often rules and state machines were triggered, evaluated and fired.      |
+| `facts test <condition>`                     | Show whether a condition holds, with the value of each part of it.                |
+| `patrol list [count]`                        | List the level's patrols, nearest first.                                          |
+| `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it.         |
+| `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.            |
+| `knockdown <id> [forward] [up]`              | Knock a creature or the player down, in m/s; it gets up again.                    |
+| `stagger <id>`                               | Have a creature stagger as if hits wore it down.                                  |
+| `blast <section> <x> <y> <z>`                | Set off a section's blast at a place; it hurts and throws the creatures there.    |
+| `alife events [count]`                       | Show recent A-Life switches.                                                      |
+| `log level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                            |
+| `settings list [part]`, `settings save`      | List the settings, or save those changed.                                         |
+| `hud [part] [on\|off]`                       | Show or hide the HUD or a part. See [Hiding the HUD](#hiding-the-hud).            |
+| `time [hh:mm]`, `time factor [factor]`       | Show or move the time of day, or its game seconds a second.                       |
 
 ## Developer tools
 
@@ -327,9 +358,9 @@ game and Quit; with no game, Start and Quit. With no game the menu is always sho
 and `menu` is refused.
 
 Each button runs a console line, shown as its hint. Difficulty, beside Start and New game, instead sets the difficulty
-of the game they start (`start all <difficulty>`): stalker until clicked, then the next one on each click. A game that
-fails to open returns to the menu and shows the error. Tools mode hides the menu window; the drawer and F10 still work
-over it.
+of the game they start (`start difficulty=<difficulty>`): that of the [new game's definition](#a-new-game) until
+clicked, then each one in turn. A game that fails to open returns to the menu and shows the error. Tools mode hides the
+menu window; the drawer and F10 still work over it.
 
 ## Window input
 
@@ -506,8 +537,8 @@ platforms. The format stays at version 1, with no compatibility promise until th
 
 **Recording.** `--record` writes one JSON value per line, in this order. A crash loses at most one second.
 
-1. A header: format version, spawn, seed, rules such as the difficulty, mode, tick rate, and the state's fields such as
-   `world.stores.intents`.
+1. A header: format version, the whole [new game](#a-new-game) (spawn, seed, rules such as the difficulty, actor,
+   loadout and facts), mode, tick rate, and the state's fields such as `world.stores.intents`.
 2. The full save the game opened from, when started with `load`.
 3. Each command with its tick, a state digest every 100 ticks with a 32-bit value per field, and each load (F9, `load`,
    the Saves window) with the full save it installed. Ticks continue from a loaded save's.

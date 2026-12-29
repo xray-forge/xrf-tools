@@ -5,6 +5,7 @@ use xrf_game_command::{
 use xrf_text::EditDistance;
 
 use crate::console_answer::ConsoleAnswer;
+use crate::console_argument::ConsoleArgument;
 use crate::console_choice::ConsoleChoice;
 use crate::console_command::ConsoleCommand;
 use crate::console_command_info::ConsoleCommandInfo;
@@ -376,17 +377,49 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
 
     let verb: Option<String> = given.get(1).map(|verb| format!("{name} {verb}"));
-    let (whole, place): (&str, usize) = match verb.as_deref() {
-      Some(whole) if self.commands.contains_key(whole) => (whole, given.len() - 2),
-      _ => (name, given.len() - 1),
+    let (whole, words): (&str, &[&str]) = match verb.as_deref() {
+      Some(whole) if self.commands.contains_key(whole) => (whole, &given[2..]),
+      _ => (name, &given[1..]),
     };
 
-    if let Some(argument) = self
-      .commands
-      .get(whole)
-      .and_then(|command| command.arguments.get(place))
-    {
-      offered.extend(argument.list_values(context));
+    if let Some(command) = self.commands.get(whole) {
+      let find_named = |word: &str| {
+        let (name, _) = word.split_once('=')?;
+
+        command.arguments.iter().find(|argument| argument.name == name)
+      };
+
+      if let (Some(argument), Some((_, value))) = (find_named(word), word.split_once('=')) {
+        return Self::offer(line, value, &argument.list_values(context));
+      }
+
+      let is_given = |argument: &ConsoleArgument| {
+        words
+          .iter()
+          .filter_map(|word| find_named(word))
+          .any(|given| given.name == argument.name)
+      };
+      let place: usize = words.iter().filter(|word| find_named(word).is_none()).count();
+      let placed: Option<&ConsoleArgument> = command
+        .arguments
+        .iter()
+        .filter(|argument| !argument.is_named)
+        .nth(place);
+
+      if let Some(argument) = placed {
+        offered.extend(argument.list_values(context));
+      }
+
+      offered.extend(
+        command
+          .arguments
+          .iter()
+          .filter(|argument| argument.is_named && !is_given(argument))
+          .map(|argument| ConsoleValue {
+            name: format!("{}=", argument.name),
+            hint: String::new(),
+          }),
+      );
     }
 
     Self::offer(line, word, &offered)
@@ -395,6 +428,8 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   /// Completes `word`, the end of `line`, from the `offered` values that start with it, ignoring ASCII case.
   fn offer(line: &str, word: &str, offered: &[ConsoleValue]) -> ConsoleCompletion {
     let before: &str = &line[..line.len() - word.len()];
+    // The value of an argument given by name follows its `=`.
+    let end = |name: &str| if name.ends_with('=') { "" } else { " " };
     let lowered: String = word.to_ascii_lowercase();
     let values: Vec<&ConsoleValue> = offered
       .iter()
@@ -405,7 +440,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
       return Self::leave(line);
     };
     let completed: String = if names.len() == 1 {
-      format!("{before}{first} ")
+      format!("{before}{first}{}", end(first))
     } else {
       format!("{before}{}", &first[..Self::measure_shared(&names).max(word.len())])
     };
@@ -417,7 +452,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
         .map(|value| ConsoleChoice {
           name: value.name.clone(),
           hint: value.hint.clone(),
-          line: format!("{before}{} ", value.name),
+          line: format!("{before}{}{}", value.name, end(&value.name)),
         })
         .collect(),
     }

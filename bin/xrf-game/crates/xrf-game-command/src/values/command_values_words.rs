@@ -5,6 +5,7 @@ use crate::command_presence::CommandPresence;
 use crate::command_signature::CommandSignature;
 use crate::values::command_refusal::CommandRefusal;
 use crate::values::command_values::CommandValues;
+use crate::values::command_words::CommandWords;
 
 /// Values read from a console line's words and written back.
 impl CommandValues {
@@ -14,29 +15,41 @@ impl CommandValues {
   /// An optional or repeated argument that does not fit a word is skipped when a later argument takes that word, as
   /// `draw on` skips the kind. A word no argument takes is refused by the first that could have taken it.
   ///
+  /// An argument of one word may also be given by its name, anywhere in the line (`difficulty=veteran`), and is then
+  /// not read by its place. A line whose command takes the rest of it is read by place alone.
+  ///
   /// # Errors
   ///
-  /// Refuses a word an argument does not take, a missing required argument, and a word past the last argument.
+  /// Refuses a word an argument does not take, a missing required argument, one given twice, and a word past the last
+  /// argument.
   pub fn read_words(signature: &CommandSignature, line: &str) -> Result<Self, CommandRefusal> {
     let command: String = signature.format_name();
-    let words: Vec<&str> = line.split_whitespace().collect();
+    let CommandWords { named, placed: words } = CommandWords::split(signature, line)?;
+    let is_named = |argument: &CommandArgument| named.iter().any(|(name, _)| *name == argument.name);
     let mut position: usize = 0;
     let mut values: Map<String, Value> = Map::new();
 
     for (index, argument) in signature.arguments.iter().enumerate() {
+      let mut given: Vec<Value> = named
+        .iter()
+        .filter(|(name, _)| *name == argument.name)
+        .map(|(_, word)| argument.read_words(&command, &[word], line))
+        .collect::<Result<_, CommandRefusal>>()?;
       let later: &[CommandArgument] = signature.arguments.get(index + 1..).unwrap_or_default();
       let is_taken_later = |left: &[&str]| {
         later
           .iter()
+          .filter(|argument| !argument.is_named && !is_named(argument))
           .any(|argument| argument.read_words(&command, left, line).is_ok())
       };
       let value: Option<Value> = if argument.presence == CommandPresence::Repeated {
-        let mut items: Vec<Value> = Vec::new();
-
-        while let Some(left) = words.get(position..).filter(|left| !left.is_empty()) {
+        while let Some(left) = words
+          .get(position..)
+          .filter(|left| !left.is_empty() && !argument.is_named)
+        {
           match argument.read_words(&command, left, line) {
             Ok(item) => {
-              items.push(item);
+              given.push(item);
               position += argument.count_words(left.len());
             }
             Err(_) if is_taken_later(left) => break,
@@ -44,9 +57,20 @@ impl CommandValues {
           }
         }
 
-        Some(Value::Array(items))
+        Some(Value::Array(given))
+      } else if let Some(value) = given.pop() {
+        if !given.is_empty() {
+          return Err(CommandRefusal::Twice {
+            argument: argument.name,
+          });
+        }
+
+        Some(value)
       } else {
-        match words.get(position..).filter(|left| !left.is_empty()) {
+        match words
+          .get(position..)
+          .filter(|left| !left.is_empty() && !argument.is_named)
+        {
           None => argument.read_absent(signature)?,
           Some(left) => match argument.read_words(&command, left, line) {
             Ok(value) => {
@@ -78,18 +102,44 @@ impl CommandValues {
   }
 
   /// Returns the words of the values after the command's name, in `signature`'s argument order.
+  ///
+  /// An argument is written by its name where the line takes it no other way: it is given only by name, or an argument
+  /// left out before it would take its word.
   pub fn write_words(&self, signature: &CommandSignature) -> Vec<String> {
+    let command: String = signature.format_name();
     let mut words: Vec<String> = Vec::new();
+    let mut absent: Vec<&CommandArgument> = Vec::new();
 
     for argument in &signature.arguments {
-      match (argument.presence, self.values.get(argument.name)) {
-        (CommandPresence::Repeated, Some(Value::Array(items))) => {
-          for item in items {
-            argument.write_words(item, &mut words);
+      let given: Vec<&Value> = match (argument.presence, self.values.get(argument.name)) {
+        (CommandPresence::Repeated, Some(Value::Array(items))) => items.iter().collect(),
+        (_, value) => value.into_iter().collect(),
+      };
+
+      if given.is_empty() && !argument.is_named {
+        absent.push(argument);
+      }
+
+      for value in given {
+        let mut written: Vec<String> = Vec::new();
+
+        argument.write_words(value, &mut written);
+
+        let is_by_name: bool = match written.as_slice() {
+          [word] if argument.is_nameable() => {
+            argument.is_named
+              || absent
+                .iter()
+                .any(|absent| absent.read_words(&command, &[word], word).is_ok())
           }
+          _ => false,
+        };
+
+        if is_by_name {
+          words.extend(written.iter().map(|word| format!("{}={word}", argument.name)));
+        } else {
+          words.append(&mut written);
         }
-        (_, Some(value)) => argument.write_words(value, &mut words),
-        (_, None) => {}
       }
     }
 

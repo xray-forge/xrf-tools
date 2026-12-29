@@ -16,12 +16,15 @@ The derive takes a struct with named fields. Each field, in order, describes one
 - Its help is the field's doc comment, joined into one line.
 - An `Option` is optional, a `Vec` is repeated, and anything else is required.
 
+With `named`, a line gives the argument only by its name (`actor=bandit`). It goes with any argument of one word but a
+keyword.
+
 The field type gives the argument kind:
 
 - `bool` is an `on|off` switch. With `keyword`, it is a word equal to the argument's name, true when given (`free`,
   `cut`). `keyword` applies to a plain `bool` only.
-- A whole number type, `f32` or `f64` is a number within the type's range. A whole number is also limited to
-  2^53 - 1 either way, as JSON carries it. A real number's range is not named in refusals and schemas.
+- A whole number type, `f32` or `f64` is a number within the type's range. A whole number is also limited to 2^53 - 1
+  either way, as JSON carries it. A real number's range is not named in refusals and schemas.
   - `min = ..` and `max = ..` set bounds. Each is any expression that casts to `i128` for a whole number, or that
     `f64::from` accepts for a real number.
   - `above = ..` and `below = ..` set an open bound in place of either. For a real number, the bound itself is refused

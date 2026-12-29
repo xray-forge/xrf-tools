@@ -41,6 +41,7 @@ fn untimed_hud(configs: &TextConfigSource) -> WeaponHudConfig {
   WeaponConfigs::read(
     configs.get_system(),
     &definitions(configs),
+    "actor",
     &HandsMotions::default(),
     &mut ConfigIssues::default(),
   )
@@ -50,10 +51,16 @@ fn untimed_hud(configs: &TextConfigSource) -> WeaponHudConfig {
 }
 
 fn read_hud(configs: &TextConfigSource, skeletons: &FixtureSkeletons) -> WeaponHudConfig {
-  GameWeaponConfigs::read(configs, &definitions(configs), skeletons, &mut ConfigIssues::default())
-    .get_hud("wpn_ak74_hud")
-    .cloned()
-    .expect("the rifle's hud")
+  GameWeaponConfigs::read(
+    configs,
+    &definitions(configs),
+    "actor",
+    skeletons,
+    &mut ConfigIssues::default(),
+  )
+  .get_hud("wpn_ak74_hud")
+  .cloned()
+  .expect("the rifle's hud")
 }
 
 #[test]
@@ -90,6 +97,7 @@ fn asks_for_the_hands_models_skeleton_once_and_reads_the_firearms() {
   let weapons: WeaponConfigs = GameWeaponConfigs::read(
     &configs,
     &definitions(&configs),
+    "actor",
     &skeletons,
     &mut ConfigIssues::default(),
   );
@@ -138,6 +146,7 @@ fn draws_a_rifle_for_as_long_as_the_hands_clip_plays() {
     static_data_mut(&mut game).weapons = Arc::new(GameWeaponConfigs::read(
       &configs,
       &definitions(&configs),
+      "actor",
       &FixtureSkeletons::of_hands(),
       &mut ConfigIssues::default(),
     ));

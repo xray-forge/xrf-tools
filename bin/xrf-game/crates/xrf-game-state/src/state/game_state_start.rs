@@ -8,7 +8,6 @@ use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{BodyModelCache, SkeletonSource};
 use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
 use xrf_game_config::{ConfigIssueLog, ConfigIssues};
-use xrf_game_facts::WorldFacts;
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
 use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::ObjectRegistry;
@@ -67,6 +66,7 @@ impl GameState {
     let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(
       &*configs,
       &start.weapons,
+      start.objects.get_section(start.player),
       &*visuals.skeletons,
       &mut weapon_issues,
     ));
@@ -100,7 +100,7 @@ impl GameState {
       },
       progress: GameProgress {
         time: GameTime::new(start.clock),
-        facts: WorldFacts::default(),
+        facts: start.world_facts,
         world_rules: RuleStates::default(),
         state_machines: WorldStateMachines::default(),
         transfers: Vec::new(),

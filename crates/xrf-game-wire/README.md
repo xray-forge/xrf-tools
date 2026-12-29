@@ -163,7 +163,7 @@ the `metadata` stored in the PNG's `xrf-game` text chunk.
 - `development` writes `--development` when true and `--no-development` when false, on windowed command lines only.
   Unset, the game runs at its build's default level.
 - The verb follows the fields: `replay <file>` for `replay`, else `load <file>` for `load`, else
-  `start <spawn> [seed] [difficulty]` for `spawn`. With none, the bare command line opens the menu.
+  `start [spawn] [seed] [difficulty]` for `spawn`. With none, the bare command line opens the menu.
 - `is_headless` selects `verify <file>`: a replay fast-forwarded to its end with no window, settings or endpoint. Only
   the bridge sets it; no tool argument reads it, so `game_start` never requests it.
 

@@ -26,5 +26,11 @@ pub(crate) fn test_build() -> BuildInfo {
 
 /// Creates the save context of a session started from spawn `all` with `static_data`, run by the test build.
 pub fn save_context(static_data: &Arc<GameStaticData>) -> GameSaveContext {
-  GameSaveContext::new(String::from("all"), Uuid::nil(), static_data, &test_build())
+  GameSaveContext::new(
+    String::from("all"),
+    Uuid::nil(),
+    String::from("actor"),
+    static_data,
+    &test_build(),
+  )
 }

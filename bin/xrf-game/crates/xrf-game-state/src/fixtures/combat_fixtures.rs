@@ -152,6 +152,7 @@ fn arm_game(mut game: GameState) -> GameState {
   configs.weapons = Arc::new(WeaponConfigs::read(
     &system,
     &read_weapon_definitions(&system, &format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}")),
+    "actor",
     &hands,
     &mut ConfigIssues::default(),
   ));

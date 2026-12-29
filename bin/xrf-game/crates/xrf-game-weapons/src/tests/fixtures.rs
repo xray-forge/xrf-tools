@@ -234,7 +234,7 @@ pub(crate) fn configs() -> WeaponConfigs {
 
   assert!(issues.is_empty(), "{issues:?}");
 
-  WeaponConfigs::read(&system, &definitions, &hands(), &mut ConfigIssues::default())
+  WeaponConfigs::read(&system, &definitions, "actor", &hands(), &mut ConfigIssues::default())
 }
 
 /// Reads `definitions` for the sections of `system`, and returns the weapons and the text of each failure. The items

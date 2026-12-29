@@ -35,6 +35,7 @@ fn loads_a_body_through_its_proof_back_to_the_digest_its_header_recorded() {
     },
     player: SavePlayer {
       name: String::new(),
+      section: String::from("actor"),
       health: 1.0,
     },
     seed: 0,

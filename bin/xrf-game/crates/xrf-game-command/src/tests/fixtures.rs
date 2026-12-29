@@ -72,6 +72,31 @@ pub(super) struct DrawArguments {
   pub(super) switch: Option<bool>,
 }
 
+/// `hire`: two arguments by place, then two given only by name.
+pub(super) struct Hire;
+
+impl CommandDeclaration for Hire {
+  const NAME: &'static str = "hire";
+  const ABOUT: &'static str = "hires a stalker";
+
+  type Availability = Release;
+  type Arguments = HireArguments;
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(super) struct HireArguments {
+  /// What to call it
+  pub(super) name: Option<String>,
+  /// What it is paid
+  pub(super) pay: Option<u32>,
+  /// Whom it joins
+  #[argument(named)]
+  pub(super) squad: Option<String>,
+  /// What it can do
+  #[argument(named)]
+  pub(super) skills: Vec<String>,
+}
+
 /// Choices of `draw`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

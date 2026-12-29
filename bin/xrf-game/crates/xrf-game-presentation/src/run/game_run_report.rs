@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use xrf_build_info::BuildInfo;
 use xrf_env_flags::EnvFlagReading;
-use xrf_game_server::{GameFlowStage, GameRulesDifficultyCommand};
+use xrf_game_server::GameFlowStage;
 use xrf_renderer_contract::RenderDeviceReport;
 use xrf_units::format_duration;
 
@@ -109,7 +109,7 @@ impl GameRunReport {
       .with("Seed", game.seed.to_string())
       .with(
         "Difficulty",
-        game.difficulty.map(GameRulesDifficultyCommand::name_value),
+        game.difficulty.map(|difficulty| String::from(difficulty.get_name())),
       )
       .with("Tick", game.tick.map(|tick| tick.to_string()))
       .with("Recording", Self::format_path(game.record.as_ref()))

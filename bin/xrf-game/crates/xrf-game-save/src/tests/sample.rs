@@ -48,6 +48,7 @@ pub(crate) fn file(written_unix_ms: u64, body: usize) -> SaveFile {
       },
       player: SavePlayer {
         name: "Marked One".to_owned(),
+        section: String::from("actor"),
         health: 0.75,
       },
       seed: 42,

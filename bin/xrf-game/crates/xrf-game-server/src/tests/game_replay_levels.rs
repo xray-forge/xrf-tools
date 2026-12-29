@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
+use xrf_collections::BTreeMap;
 use xrf_game_loop::{LoopCommandLog, LoopPace, LoopReplay, LoopStatus};
 use xrf_game_movement::MovementMode;
 use xrf_game_state::{GameCommand, GamePauseReason, GameRules, GameState, GameStateDigest};
@@ -64,7 +65,9 @@ fn recorder(file: &Path, session: &GameSession) -> GameRecorder {
     spawn_guid: Uuid::nil(),
     seed: 7,
     rules: GameRules::default(),
+    actor: None,
     loadout: None,
+    facts: BTreeMap::new(),
     mode: MovementMode::Fly,
     tick_rate: 100,
     fields: Vec::new(),

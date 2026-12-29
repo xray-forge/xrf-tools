@@ -14,9 +14,9 @@ use crate::save::file::game_save_context::GameSaveContext;
 use crate::save::file::game_save_load::GameSaveLoad;
 use crate::save::file::game_save_round_trip::GameSaveRoundTrip;
 use crate::session::game_level_loader::GameLevelLoader;
-use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session_parts::GameSessionParts;
+use crate::session::game_session_request::GameSessionRequest;
 use crate::session::read::game_session_read::GameSessionRead;
 use crate::session::read::game_session_recording::GameSessionRecording;
 use crate::session::record::game_recorder::GameRecorder;
@@ -80,8 +80,8 @@ impl GameSession {
     let mut state: GameState = GameState::of_start(
       start,
       GameStateParts {
-        seed: request.game.get_seed(),
-        rules: request.game.get_start_rules(),
+        seed: request.game.seed,
+        rules: request.game.rules,
         camera,
         mode: request.mode,
         configs: Arc::<GameConfigs>::clone(host.get_configs()),
@@ -93,9 +93,12 @@ impl GameSession {
         pool,
       },
     )?;
+    // Read before a save replaces the objects, as the static data is of the player the session starts with.
+    let actor: String = String::from(state.world.objects.get_section(state.world.player));
     let save_context: Arc<GameSaveContext> = Arc::new(GameSaveContext::new(
-      request.spawn.clone(),
+      request.game.spawn.clone(),
       spawn_guid,
+      actor,
       &state.static_data,
       &build,
     ));
@@ -109,8 +112,8 @@ impl GameSession {
       .map(|bytes| SaveFile::decode(&bytes))
       .transpose()?;
     let opened: Option<&SaveFile> = request
-      .game
-      .get_saved()
+      .saved
+      .as_ref()
       .map(|read| &read.file)
       .or(replayed_start.as_ref());
     let tick: u64 = match opened {
@@ -191,7 +194,7 @@ impl GameSession {
   ///
   /// Returns an error for a replay whose commands are out of tick order.
   fn open_loop_session(
-    request: &GameLoadRequest,
+    request: &GameSessionRequest,
     recorder: Option<GameRecorder>,
     replay: Option<GameReplay>,
     codec: &GameSaveCodec,
@@ -235,7 +238,7 @@ impl GameSession {
   ///
   /// Returns an error when no tick of the replay is a multiple of the period, as nothing would be checked.
   fn create_round_trip(
-    request: &GameLoadRequest,
+    request: &GameSessionRequest,
     spans: Option<&[Range<u64>]>,
     codec: GameSaveCodec,
   ) -> XrfResult<Option<Box<dyn LoopRoundTrip<GameState>>>> {

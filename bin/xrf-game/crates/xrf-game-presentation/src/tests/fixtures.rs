@@ -6,9 +6,9 @@ use xray_spawn::ClsId;
 use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_server::fixtures::fixture_game_server::create_server;
-use xrf_game_server::{GameLoadId, GameLoadSource, GameServer, GameServerNotice};
+use xrf_game_server::{GameLoadId, GameServer, GameServerNotice};
 use xrf_game_state::fixtures::fixture_states::{player_id, record, state, static_data_mut};
-use xrf_game_state::{GameRules, GameState};
+use xrf_game_state::{GameState, NewGameOptions};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
 
@@ -47,7 +47,10 @@ pub(crate) fn create_idle_server() -> GameServer<GamePresentationLoad> {
 
 /// Begins a load on `server` and returns its unique id.
 pub(crate) fn begin_load(server: &mut GameServer<GamePresentationLoad>) -> GameLoadId {
-  server.start_spawn("all", GameLoadSource::new_game(Some(7), GameRules::default()));
+  server.start_new(NewGameOptions {
+    seed: Some(7),
+    ..NewGameOptions::default()
+  });
 
   server
     .take_notices()

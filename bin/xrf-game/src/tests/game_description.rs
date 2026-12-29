@@ -172,7 +172,7 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
       .iter()
       .map(|argument| argument.is_required)
       .collect::<Vec<bool>>(),
-    [true, false, false]
+    [false, false, false]
   );
   // The difficulty's values are its serde names, as the console's choice lists them.
   assert_eq!(

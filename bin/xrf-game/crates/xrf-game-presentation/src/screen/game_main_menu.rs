@@ -2,8 +2,8 @@ use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_contract::Difficulty;
 use xrf_game_overlay::OverlayImages;
 use xrf_game_server::{
-  GameLoadArguments, GameLoadCommand, GameQuitCommand, GameRulesDifficultyCommand, GameServerSaves, GameStartArguments,
-  GameStartCommand, GameStopCommand,
+  GameLoadArguments, GameLoadCommand, GameQuitCommand, GameServerSaves, GameStartArguments, GameStartCommand,
+  GameStopCommand,
 };
 use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
 
@@ -13,16 +13,20 @@ use crate::screen::game_saves_window::GameSavesWindow;
 /// Game side of the main menu: its buttons, the saves window opened in their place, and the difficulty of a new game.
 ///
 /// Without a game it has Start, the difficulty, Load last save, Saves and Quit. Over a game it has Resume, New game,
-/// the difficulty, Load last save, Saves, Stop game and Quit. The difficulty button shows the current one, stalker at
-/// first, and a click selects the next.
+/// the difficulty, Load last save, Saves, Stop game and Quit. The difficulty button shows the one chosen,
+/// and a click selects the next. At first none is, which leaves it to the tree's definition of the new game.
 #[derive(Debug, Default)]
 pub(crate) struct GameMainMenu {
   main_menu: UiMainMenu,
   saves: Option<GameSavesWindow>,
-  difficulty: Difficulty,
+  /// Difficulty chosen for a new game; `None` for that of its definition.
+  difficulty: Option<Difficulty>,
 }
 
 impl GameMainMenu {
+  /// Name of the difficulty when none is chosen.
+  const DEFAULT_DIFFICULTY: &'static str = "default";
+
   /// Fills the menu for whether a game runs (`is_over_game`), and the saves window from `saves` when open.
   ///
   /// `images` leases the thumbnails.
@@ -58,7 +62,12 @@ impl GameMainMenu {
       match ask {
         UiMainMenuAsk::Line(line) => lines.push(line),
         UiMainMenuAsk::Saves => self.saves = Some(GameSavesWindow::default()),
-        UiMainMenuAsk::Difficulty => self.difficulty = self.difficulty.get_next(),
+        UiMainMenuAsk::Difficulty => {
+          self.difficulty = match self.difficulty {
+            None => Difficulty::ALL.first().copied(),
+            Some(difficulty) => difficulty.get_harder(),
+          };
+        }
       }
     }
 
@@ -77,16 +86,15 @@ impl GameMainMenu {
 
   /// Creates the buttons of the menu, over a game when `is_over_game`, each with a console line every run accepts.
   ///
-  /// Start or New game starts at `difficulty`.
-  pub(crate) fn create_items(is_over_game: bool, difficulty: Difficulty) -> Vec<UiMainMenuItem> {
+  /// Start or New game starts the default new game of the tree's definitions, at `difficulty` when one is chosen.
+  pub(crate) fn create_items(is_over_game: bool, difficulty: Option<Difficulty>) -> Vec<UiMainMenuItem> {
     let start: Result<String, CommandRefusal> = GameStartCommand::create_release_line(&GameStartArguments {
-      spawn: String::from(GameStartCommand::MENU_SPAWN),
-      seed: None,
-      difficulty: Some(difficulty),
+      difficulty,
+      ..GameStartArguments::default()
     });
     let difficulty: UiMainMenuItem = UiMainMenuItem::difficulty(format!(
       "Difficulty: {}",
-      GameRulesDifficultyCommand::name_value(difficulty)
+      difficulty.map_or(Self::DEFAULT_DIFFICULTY, Difficulty::get_name)
     ));
     let load: Result<String, CommandRefusal> = GameLoadCommand::create_release_line(&GameLoadArguments { name: None });
     let quit: Result<String, CommandRefusal> = GameQuitCommand::create_release_line(&CommandNoArguments {});

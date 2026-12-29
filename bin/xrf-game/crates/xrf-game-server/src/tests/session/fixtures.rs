@@ -10,11 +10,12 @@ use xray_level::{
   LevelCformFile, LevelCformGeometry, LevelCformHeader, LevelGeomFile, LevelHeaderChunk, LevelShadersChunk,
   LevelVisualsChunk,
 };
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, SEED, SPAWN, START, SYSTEM};
 use xrf_game_state::fixtures::fixture_states::{fixture_visuals, floor_geometry};
-use xrf_game_state::{GameRules, GameSpawnStart, GameStateDigest};
+use xrf_game_state::{GameRules, GameSpawnStart, GameStateDigest, NewGame};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
@@ -28,12 +29,11 @@ use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_level_session::GameLevelSession;
-use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::session::game_session_opening::GameSessionOpening;
 use crate::session::game_session_parts::GameSessionParts;
+use crate::session::game_session_request::GameSessionRequest;
 use crate::session::read::game_session_read::GameSessionRead;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
 use crate::session::read::game_session_read_observer::GameSessionReadObserver;
@@ -141,7 +141,7 @@ impl OpeningTree {
   /// # Errors
   ///
   /// Returns the first error of the session's read, the level, the physics and the session.
-  pub(crate) fn open(&self, request: &GameLoadRequest, spawn: GameSpawnStart) -> XrfResult<GameSession> {
+  pub(crate) fn open(&self, request: &GameSessionRequest, spawn: GameSpawnStart) -> XrfResult<GameSession> {
     let read: GameSessionRead = GameSessionRead::read(
       request,
       Arc::clone(&self.host),
@@ -177,7 +177,7 @@ impl OpeningTree {
   /// Returns the opening's error.
   pub(crate) fn open_with_level(
     &self,
-    request: &GameLoadRequest,
+    request: &GameSessionRequest,
     spawn: GameSpawnStart,
   ) -> XrfResult<GameLevelSession> {
     GameSessionOpening {
@@ -238,16 +238,23 @@ impl GameSessionReadObserver for StageLog {
   }
 }
 
-/// Creates the request for a new game of [`SPAWN`] from `tree`, on foot, with `recording` if given.
-pub(crate) fn request(tree: &OpeningTree, recording: Option<GameRecordingRequest>) -> GameLoadRequest {
-  GameLoadRequest {
-    tree: tree.root.clone(),
+/// Creates the new game of [`SPAWN`] with [`SEED`] and `rules`.
+pub(crate) fn new_game(rules: GameRules) -> NewGame {
+  NewGame {
     spawn: String::from(SPAWN),
-    game: GameLoadSource::New {
-      seed: SEED,
-      rules: GameRules::default(),
-      loadout: None,
-    },
+    seed: SEED,
+    rules,
+    actor: None,
+    loadout: None,
+    facts: BTreeMap::new(),
+  }
+}
+
+/// Creates the request for [`new_game`] of the default rules, on foot, with `recording` if given.
+pub(crate) fn request(recording: Option<GameRecordingRequest>) -> GameSessionRequest {
+  GameSessionRequest {
+    game: new_game(GameRules::default()),
+    saved: None,
     mode: MovementMode::Walk,
     recording,
     is_paused: false,

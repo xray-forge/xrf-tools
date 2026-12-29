@@ -18,12 +18,13 @@ impl GameWeaponConfigs {
   pub(crate) fn read(
     configs: &dyn ConfigSource,
     definitions: &WeaponDefinitions,
+    actor: &str,
     skeletons: &dyn SkeletonSource,
     issues: &mut ConfigIssues,
   ) -> WeaponConfigs {
     let started: Instant = Instant::now();
     let motions: HandsMotions = Self::read_hands(configs, skeletons, issues).unwrap_or_default();
-    let weapons: WeaponConfigs = WeaponConfigs::read(configs.get_system(), definitions, &motions, issues);
+    let weapons: WeaponConfigs = WeaponConfigs::read(configs.get_system(), definitions, actor, &motions, issues);
 
     log::info!("Weapons read in {:.1?}", started.elapsed());
 

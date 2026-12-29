@@ -21,6 +21,8 @@ use xrf_text::EditDistance;
 
 use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::game_creatures::GameCreatures;
+use crate::spawn::new_game::new_game_definition::NewGameDefinition;
+use crate::spawn::new_game::new_game_definitions::NewGameDefinitions;
 
 /// Definitions of a tree, one field per kind.
 #[derive(Clone, Debug, Default)]
@@ -35,6 +37,7 @@ pub struct GameDefinitions {
   pub events: Arc<EventDefinitions>,
   pub state_machines: Arc<StateMachineDefinitions>,
   pub rules: Arc<RuleDefinitions>,
+  pub new_games: NewGameDefinitions,
 }
 
 impl GameDefinitions {
@@ -62,6 +65,8 @@ impl GameDefinitions {
     let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(loader, &facts, &events);
     let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &events, &state_machines);
 
+    let new_games: NewGameDefinitions = NewGameDefinitions::read(loader, &sections, &creatures.types, &facts);
+
     state_machines.check_started(loader, &rules);
     EventChecks {
       events: &events,
@@ -86,6 +91,7 @@ impl GameDefinitions {
       events: Arc::new(events),
       state_machines: Arc::new(state_machines),
       rules: Arc::new(rules),
+      new_games,
     }
   }
 
@@ -149,6 +155,7 @@ impl GameDefinitions {
       .with::<EventDefinition>()
       .with::<StateMachineDefinition>()
       .with::<RuleDefinition>()
+      .with::<NewGameDefinition>()
   }
 
   /// Warns of a firearm without a weapon definition, and of a weapon definition without an item.

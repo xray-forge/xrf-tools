@@ -1,9 +1,7 @@
 use std::num::NonZeroU64;
 
-use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::MovementMode;
 use xrf_game_server::{GameFileSystem, GameStartArguments as GameStartWords, GameStartCommand};
-use xrf_game_state::GameRules;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
@@ -77,7 +75,7 @@ impl GameLaunchPlan {
   }
 
   /// Reads `start`. Its values are read as the words of the console's `start`, so a difficulty may follow the spawn
-  /// with no seed.
+  /// with no seed. Its options are the arguments the console takes by name.
   fn read_start(arguments: GameStartArguments) -> Result<GameWindowedPlan, String> {
     let window: GameWindowOptions = arguments.window.into();
 
@@ -85,27 +83,29 @@ impl GameLaunchPlan {
     GameDevelopmentOption::Mode.check(arguments.mode.is_some(), &window)?;
 
     let words: Vec<&str> = [
-      Some(arguments.spawn.as_str()),
+      arguments.spawn.as_deref(),
       arguments.seed.as_deref(),
       arguments.difficulty.as_deref(),
     ]
     .into_iter()
     .flatten()
     .collect();
-    let start: GameStartWords = GameStartCommand::read_words(&words).map_err(|refusal| refusal.to_string())?;
-    let rules: GameRules = start.get_rules();
+    let start: GameStartWords = GameStartWords {
+      game: arguments.game,
+      actor: arguments.actor,
+      loadout: arguments.loadout,
+      facts: arguments.fact,
+      ..GameStartCommand::read_words(&words).map_err(|refusal| refusal.to_string())?
+    };
 
-    if let Some(reason) = GameFileSystem::check_spawn_name(&start.spawn) {
+    if let Some(reason) = start.spawn.as_deref().and_then(GameFileSystem::check_spawn_name) {
       return Err(reason);
     }
 
     Ok(GameWindowedPlan {
       tree: arguments.tree.into(),
       start: GameWindowedStart::Start {
-        spawn: start.spawn,
-        seed: start.seed,
-        rules,
-        loadout: arguments.loadout.map(LoadoutChoice::Named),
+        options: start.into(),
         record: arguments.record,
         is_paused: arguments.paused,
         mode: MovementMode::from(arguments.mode.unwrap_or_default()),

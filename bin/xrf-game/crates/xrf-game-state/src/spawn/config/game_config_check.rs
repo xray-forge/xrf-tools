@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use xrf_game_body::SkeletonSource;
 use xrf_game_config::{ConfigIssues, ConfigSource};
 
+use crate::spawn::config::game_player_config::GamePlayerConfig;
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::spawn::game_definitions::GameDefinitions;
 
@@ -17,8 +18,11 @@ pub struct GameConfigCheck {
 }
 
 impl GameConfigCheck {
+  /// Section of the player's creature in the games of X-Ray.
+  const ACTOR_SECTION: &'static str = "actor";
+
   /// Checks the weapons, with their hands' model read through `skeletons`, and the item and creature sections
-  /// `definitions` leave undefined.
+  /// `definitions` leave undefined, and the creatures that new games are played as.
   pub fn run_all(
     configs: &dyn ConfigSource,
     skeletons: &dyn SkeletonSource,
@@ -26,7 +30,7 @@ impl GameConfigCheck {
   ) -> Vec<Self> {
     vec![
       Self::run("weapons", |issues| {
-        GameWeaponConfigs::read(configs, &definitions.weapons, skeletons, issues);
+        GameWeaponConfigs::read(configs, &definitions.weapons, Self::ACTOR_SECTION, skeletons, issues);
       }),
       Self::run("items", |issues| {
         if let Some(issue) = definitions.items.check_sections(configs.get_system()) {
@@ -40,6 +44,15 @@ impl GameConfigCheck {
 
         if let Some(issue) = definitions.creatures.check_player(configs.get_system()) {
           issues.push(issue);
+        }
+      }),
+      Self::run("new games", |issues| {
+        for actor in definitions
+          .new_games
+          .iter()
+          .filter_map(|(_, game)| game.actor.as_deref())
+        {
+          GamePlayerConfig::read(configs, actor, issues);
         }
       }),
     ]

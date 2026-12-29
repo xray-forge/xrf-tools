@@ -86,10 +86,11 @@ arguments and names the schema does not list. The game validates the values.
 starting a process. The game decides which options go together. The fields select the verb
 ([Launch](../../crates/xrf-game-wire/README.md#launch)):
 
-- `spawn`: `start <spawn> [seed] [difficulty]`;
+- `spawn`: `start [spawn] [seed] [difficulty]`;
 - `load`: opens a save at once; with `record`, the recording starts from that save;
 - `replay`: `replay <file>`;
-- none of these: the menu, after which `game_console` `start <spawn>` starts a game.
+- none of these: the menu, after which `game_console` `start` starts a game, with any of a new game's parameters
+  (`start game=bandit`).
 
 | Field          | Effect                                                                                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
