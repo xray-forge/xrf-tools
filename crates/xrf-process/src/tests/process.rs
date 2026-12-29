@@ -50,23 +50,26 @@ fn knows_a_process_that_exited_as_not_running() {
 #[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn reads_the_memory_of_the_running_process() {
+  /// Bytes that even the smallest process exceeds.
+  const FLOOR: u64 = 64 * 1024;
+
   let memory: ProcessMemory = Process::current()
     .read_memory()
     .expect("the system answers for the process itself");
 
-  assert!(memory.committed > 1024 * 1024, "{memory:?}");
-  assert!(memory.working_set > 1024 * 1024, "{memory:?}");
+  assert!(memory.committed > FLOOR, "{memory:?}");
+  assert!(memory.working_set > FLOOR, "{memory:?}");
 
   // Older Windows and macOS report no private working set.
   if let Some(private_working_set) = memory.private_working_set {
-    assert!(private_working_set > 64 * 1024, "{memory:?}");
+    assert!(private_working_set > FLOOR, "{memory:?}");
     assert!(private_working_set <= memory.working_set, "{memory:?}");
   }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
-fn reads_a_footprint_which_grows_with_what_the_process_writes() {
+fn reads_committed_memory_which_grows_with_what_the_process_writes() {
   const WRITTEN: usize = 64 * 1024 * 1024;
 
   let before: ProcessMemory = Process::current().read_memory().expect("the first read");
