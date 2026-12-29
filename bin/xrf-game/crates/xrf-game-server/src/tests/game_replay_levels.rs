@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use uuid::Uuid;
 use xrf_collections::BTreeMap;
 use xrf_game_loop::{LoopCommandLog, LoopPace, LoopReplay, LoopStatus};
 use xrf_game_movement::MovementMode;
@@ -61,8 +60,7 @@ fn codec(session: &GameSession) -> GameSaveCodec {
 fn recorder(file: &Path, session: &GameSession) -> GameRecorder {
   let header: GameRecordingHeader = GameRecordingHeader {
     version: GameRecordingHeader::VERSION,
-    spawn: String::from("all"),
-    spawn_guid: Uuid::nil(),
+    world: String::from("0123456789abcdef"),
     seed: 7,
     rules: GameRules::default(),
     actor: None,

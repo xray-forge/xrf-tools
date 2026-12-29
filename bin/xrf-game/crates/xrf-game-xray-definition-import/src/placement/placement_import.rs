@@ -157,12 +157,14 @@ impl PlacementImport {
       CustomDataImport::write(&mut placement, header, &part.custom_data, entity.section, notes);
     }
 
-    if let Some(visual) = Self::read_visual(inherited, entity.section) {
+    let visual: Option<&str> = Self::read_visual(inherited, entity.section);
+
+    if let Some(visual) = visual {
       placement.write("visual", visual);
     }
 
     PlacedItemImport::write(&mut placement, header, inherited, entity.section, notes);
-    LightImport::write(&mut placement, header, object, entity.section, notes);
+    LightImport::write(&mut placement, header, object, entity.section, visual.is_some(), notes);
     VolumeImport::write(&mut placement, header, inherited, notes);
 
     if let Some(trader) = inherited.get_trader() {

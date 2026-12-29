@@ -213,18 +213,29 @@ fn refuses_a_tree_with_no_system_config() {
 }
 
 #[test]
-fn tells_what_it_checks_the_volumes_against() {
+fn reports_a_world_whose_level_graph_does_not_read_and_skips_a_tree_without_levels() {
   let configs: (&str, &str) = ("configs/system.ltx", "");
-  let without: Report = validate("no-spawn", &[configs]).expect("the tree is checked");
-  let broken: Report =
-    validate("broken-spawn", &[configs, ("spawns/all.spawn", "no spawn")]).expect("the tree is checked");
+  let level: (&str, &str) = ("definitions/levels/shore.ltx", "[level.shore]\n");
+  let without: Report = validate("no-level", &[configs]).expect("the tree is checked");
+  let missing: Report = validate("no-graph", &[configs, level]).expect("the tree is checked");
+  let broken: Report = validate(
+    "broken-graph",
+    &[configs, level, ("definitions/levels/shore.graph", "no graph")],
+  )
+  .expect("the tree is checked");
 
-  assert_eq!(check(&without, "volumes").status(), Status::Skipped);
-  assert!(
-    check(&without, "volumes").findings()[0]
-      .message()
-      .starts_with("the tree has no spawn")
-  );
-  assert_eq!(check(&broken, "volumes").status(), Status::Failed);
-  assert!(has(check(&broken, "volumes"), "spawns\\all.spawn", "does not read: "));
+  assert_eq!(check(&without, "world").status(), Status::Skipped);
+
+  for (report, reason) in [
+    (&missing, "definitions\\levels\\shore.graph"),
+    (
+      &broken,
+      "the level graph definitions\\levels\\shore.graph does not read: ",
+    ),
+  ] {
+    let world: &CheckReport = check(report, "world");
+
+    assert_eq!(world.status(), Status::Failed);
+    assert!(world.findings()[0].message().contains(reason), "{world:?}");
+  }
 }

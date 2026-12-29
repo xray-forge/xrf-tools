@@ -22,7 +22,7 @@ use crate::session::record::game_recording_line::GameRecordingLine;
 use crate::session::record::game_replay::GameReplay;
 
 const HEADER: &str = concat!(
-  r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
+  r#"{"kind":"header","version":1,"world":"0123456789abcdef","seed":7,"#,
   r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100}"#
 );
 
@@ -235,7 +235,7 @@ fn refuses_a_line_of_the_old_command_form_at_its_line_number() {
 fn refuses_a_line_with_a_field_no_line_has() {
   let refused: [&str; 6] = [
     concat!(
-      r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
+      r#"{"kind":"header","version":1,"world":"0123456789abcdef","seed":7,"#,
       r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100,"build":"x"}"#
     ),
     r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","note":1}"#,
@@ -297,7 +297,7 @@ fn refuses_a_header_without_rules_at_its_line() {
 #[test]
 fn reads_the_fields_a_header_names_and_refuses_a_digest_holding_another_count_of_values() {
   let named: &str = concat!(
-    r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
+    r#"{"kind":"header","version":1,"world":"0123456789abcdef","seed":7,"#,
     r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100,"fields":["tick","level.entered"]}"#
   );
   // The values 1 and 2 as little-endian 32-bit words in URL-safe Base64.

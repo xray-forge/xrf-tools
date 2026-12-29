@@ -52,19 +52,11 @@ fn read_option<'a>(arguments: &'a [String], name: &str) -> &'a str {
     .unwrap_or_else(|| panic!("the bridge passes --{name}"))
 }
 
-fn read_value(arguments: &[String]) -> &str {
-  arguments
-    .iter()
-    .skip_while(|argument| *argument != "--")
-    .nth(1)
-    .expect("the bridge passes the spawn after --")
-}
-
 fn play_stand_in(arguments: &[String]) {
   let logs: &Path = Path::new(read_option(arguments, "root"));
-  let spawn: &str = read_value(arguments);
+  let game: &str = read_option(arguments, "game");
 
-  if spawn == REFUSES {
+  if game == REFUSES {
     refuse_start();
   }
 
@@ -73,7 +65,7 @@ fn play_stand_in(arguments: &[String]) {
   let mut output: io::Stdout = io::stdout();
   // The bridge already lists this description, so it requests none.
   let ready: String = serde_json::to_string(&GameEvent::Ready {
-    level: Some(spawn.to_owned()),
+    level: Some(game.to_owned()),
     description_digest: GameDescriptionDigest::of(&describe_nothing()),
     is_development: !arguments.iter().any(|argument| argument == "--no-development"),
   })
@@ -85,7 +77,7 @@ fn play_stand_in(arguments: &[String]) {
 
   let mut lines = io::stdin().lock().lines();
 
-  if spawn == DIES {
+  if game == DIES {
     lines.next().expect("a request").expect("read");
     std::process::exit(EXIT_CODE);
   }

@@ -4,7 +4,7 @@ use std::sync::Arc;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementMode;
 use xrf_game_save::{SaveFile, SaveRead};
-use xrf_game_server::{GameFileSystem, GameLoadRequest, GameLoadSource, GameRecordingRequest};
+use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
 use xrf_game_state::NewGameOptions;
 
 use crate::arguments::game_mode_argument::GameModeArgument;
@@ -29,7 +29,7 @@ pub enum GameWindowedStart {
     /// Movement mode of every game the run starts.
     mode: MovementMode,
   },
-  /// Game from a save file (`load`), with the save's spawn and seed.
+  /// Game from a save file (`load`), with the save's seed.
   Load {
     /// Save file opened.
     file: PathBuf,
@@ -76,7 +76,7 @@ impl GameWindowedStart {
   ///
   /// # Errors
   ///
-  /// Returns an error when the replay's header or the save does not read, or when the save holds no valid spawn name.
+  /// Returns an error when the replay's header or the save does not read.
   pub fn read_request(&self, tree: PathBuf) -> XrfResult<Option<GameLoadRequest>> {
     Ok(match self {
       Self::Menu { .. } => None,
@@ -123,7 +123,7 @@ impl GameWindowedStart {
   ///
   /// # Errors
   ///
-  /// Returns an error that names the file when it cannot be read, is not a save, or holds no valid spawn name.
+  /// Returns an error that names the file when it cannot be read or is not a save.
   fn read_save(file: &Path) -> XrfResult<SaveRead> {
     let bytes: Vec<u8> = xrf_fs::read(file).map_err(|error| {
       XrfError::io(
@@ -133,13 +133,6 @@ impl GameWindowedStart {
     })?;
     let save: SaveFile = SaveFile::decode(&bytes)
       .map_err(|error| XrfError::invalid(format!("the save '{}' does not read: {error}", file.display())))?;
-
-    if let Some(reason) = GameFileSystem::check_spawn_name(&save.header.origin.spawn) {
-      return Err(XrfError::invalid(format!(
-        "the save '{}' names no spawn: {reason}",
-        file.display()
-      )));
-    }
 
     Ok(SaveRead {
       file: save,

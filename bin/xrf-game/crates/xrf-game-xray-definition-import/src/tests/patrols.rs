@@ -161,6 +161,7 @@ fn leaves_out_only_the_patrols_that_the_game_would_refuse() {
     patrol("old_walk", on_shore(), &[]),
     patrol("nowhere", vec![in_the_air(1.0)], &[]),
     patrol("torn", vec![point("wp00", 1.0, 0), point("wp01", 2.0, 1)], &[]),
+    patrol("points", on_shore(), &[]),
     patrol("odd", on_shore(), &[(0, &[(1, -1.0)])]),
   ]);
 
@@ -184,6 +185,7 @@ fn leaves_out_only_the_patrols_that_the_game_would_refuse() {
       "[patrol old_walk]: is left out: another patrol takes the name 'old_walk'",
       "[patrol nowhere]: is left out: it stands on no ground, and its name tells no level",
       "[patrol torn]: is left out: it has points on hilltop and shore",
+      "[patrol points]: is left out: its name is that of a part of a patrol, so give it another",
     ]
   );
   assert!(

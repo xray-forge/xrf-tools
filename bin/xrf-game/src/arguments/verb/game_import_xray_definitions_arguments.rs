@@ -14,8 +14,8 @@ pub struct GameImportXrayDefinitionsArguments {
   /// Replaces existing definition files, including any edits made to them.
   #[arg(long)]
   pub force: bool,
-  /// Spawn whose objects are placed, needed when the tree has several: the name of a file in `spawns`, without its
-  /// extension.
+  /// Spawn whose levels, objects and patrols are read, needed when the tree has several: the name of a file in
+  /// `spawns`, without its extension.
   #[arg(long, value_name = "NAME")]
   pub spawn: Option<String>,
   /// The game tree.

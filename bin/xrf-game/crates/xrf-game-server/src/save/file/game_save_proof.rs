@@ -2,7 +2,7 @@
 /// another build or game data may digest differently.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum GameSaveProof {
-  /// Same digest, in a save of this clean build with the same spawn, level and keys.
+  /// Same digest, in a save of this clean build with the same level and keys.
   Proven,
   /// Same digest, in a save the game cannot prove: from a build with uncommitted changes, or of another origin.
   Kept,

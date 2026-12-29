@@ -7,12 +7,10 @@ use crate::spawn::new_game::new_game_fact_definition::NewGameFactDefinition;
 use crate::spawn::new_game::new_game_kind::NewGameKind;
 
 /// Way to start a new game. The one named `default` is what the menu starts, and gives what a start naming no other
-/// leaves out. Whoever starts a game may choose any of it otherwise.
+/// leaves out. The game starts on the level of its actor. Whoever starts a game may choose any of it otherwise.
 #[derive(Clone, Debug, Definition, Eq, PartialEq)]
 #[definition(kind = NewGameKind)]
 pub struct NewGameDefinition {
-  /// Name of a spawn in the tree's `spawns` directory, `all` without one. The game starts on the level of its actor.
-  pub spawn: Option<String>,
   /// Difficulty, `stalker` without one.
   pub difficulty: Option<Difficulty>,
   /// Entity the player plays, a creature of the type `actor`, in place of the one placed. `system.ltx` needs its

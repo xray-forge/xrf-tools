@@ -1,10 +1,12 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_serialization::StateHasher;
+use xrf_math::glam::Vec3;
 
 use crate::graph::graph_edge::GraphEdge;
 use crate::graph::graph_level::GraphLevel;
 use crate::graph::graph_vertex::GraphVertex;
 use crate::graph::graph_vertex_id::GraphVertexId;
+use crate::graph::level_graph::LevelGraph;
 use crate::graph::level_id::LevelId;
 use crate::graph::world_graph::WorldGraph;
 
@@ -27,17 +29,70 @@ struct AddedEdge {
 }
 
 impl WorldGraphBuilder {
-  /// Adds the level `name` of config `section` and returns its id.
-  pub fn add_level(&mut self, name: &str, section: &str) -> LevelId {
+  /// Adds the level `name` without a vertex and returns its id.
+  pub fn add_level(&mut self, name: &str) -> LevelId {
     let id: LevelId = LevelId::new(self.levels.len() as u32, name);
 
     self.levels.push(GraphLevel {
       id,
       name: String::from(name),
-      section: String::from(section),
     });
 
     id
+  }
+
+  /// Adds the level `name` with the vertices and edges of its `graph`, and returns its id. `offset` is the place of the
+  /// level's origin in the combined game space.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error for an edge to a vertex that `graph` lacks.
+  pub fn add_level_graph(&mut self, name: &str, offset: Vec3, graph: &LevelGraph) -> XrfResult<LevelId> {
+    let level: LevelId = self.add_level(name);
+    let first: u32 = self.vertices.len() as u32;
+
+    for (index, vertex) in (first..).zip(&graph.vertices) {
+      self.add_vertex(GraphVertex {
+        level,
+        level_point: vertex.position,
+        game_point: vertex.position + offset,
+        kind: vertex.kind,
+      });
+
+      for edge in &vertex.edges {
+        // Counted on, it would name a vertex of the next level.
+        if edge.to as usize >= graph.vertices.len() {
+          return Err(XrfError::invalid(format!(
+            "The graph of level '{name}' has an edge from vertex {} to {}, past its {} vertices",
+            index - first,
+            edge.to,
+            graph.vertices.len()
+          )));
+        }
+
+        self.add_edge(
+          GraphVertexId::of_index(index),
+          GraphEdge {
+            to: GraphVertexId::of_index(first + edge.to),
+            distance: edge.distance,
+          },
+        );
+      }
+    }
+
+    Ok(level)
+  }
+
+  /// Returns the added vertex of `level` nearest to `position` in level space, the first of equals, or `None` when the
+  /// level has none.
+  pub fn find_nearest_on_level(&self, level: LevelId, position: Vec3) -> Option<GraphVertexId> {
+    GraphVertex::find_nearest(
+      (0..)
+        .map(GraphVertexId::of_index)
+        .zip(&self.vertices)
+        .filter(|(_, vertex)| vertex.level == level),
+      position,
+    )
   }
 
   pub fn add_vertex(&mut self, vertex: GraphVertex) {

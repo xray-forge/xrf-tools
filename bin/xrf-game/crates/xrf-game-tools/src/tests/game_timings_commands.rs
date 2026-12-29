@@ -68,7 +68,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
 
   assert_eq!(
     idle.run("timings tick"),
-    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
 
   // Paused after its first tick: every span has a latest figure, but no mean or worst.

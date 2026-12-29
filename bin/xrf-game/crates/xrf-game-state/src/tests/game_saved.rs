@@ -208,7 +208,7 @@ fn reads_a_save_by_the_names_of_its_levels_into_a_graph_that_numbers_them_otherw
   let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
 
   for (name, x) in [("hilltop", 1000.0), ("shore", 0.0)] {
-    let level: LevelId = builder.add_level(name, name);
+    let level: LevelId = builder.add_level(name);
 
     builder.add_vertex(GraphVertex {
       level,

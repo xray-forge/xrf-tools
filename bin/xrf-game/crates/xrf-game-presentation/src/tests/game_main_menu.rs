@@ -81,7 +81,7 @@ fn leaves_the_difficulty_to_the_definitions_until_its_button_steps_to_one() {
 
     let filled: Filled = fill(&mut menu, false);
 
-    assert_eq!(filled.start, format!("start difficulty={name}"));
+    assert_eq!(filled.start, format!("start {name}"));
     assert_eq!(filled.labels[1], format!("Difficulty: {name}"));
   }
 
@@ -106,7 +106,7 @@ fn runs_its_start_through_the_console_at_the_difficulty_named() {
     assert!(
       matches!(
         console.take_server_effects().as_slice(),
-        [GameServerEffect::Start { options }] if options.difficulty == difficulty && options.spawn.is_none()
+        [GameServerEffect::Start { options }] if options.difficulty == difficulty && options.game.is_none()
       ),
       "{start}"
     );

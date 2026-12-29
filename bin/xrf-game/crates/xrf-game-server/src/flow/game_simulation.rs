@@ -334,11 +334,6 @@ impl GameSimulation {
     self.rules.get_latest().map(|latest| latest.model)
   }
 
-  /// Returns the spawn the game started from.
-  pub fn get_spawn(&self) -> &str {
-    self.save_context.get_spawn()
-  }
-
   /// Returns the recording the game writes or replays; `None` for a live game.
   pub fn get_recording(&self) -> Option<&GameRecordingRequest> {
     self.recording.as_ref()

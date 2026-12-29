@@ -58,9 +58,9 @@ request, for example `a 'pose' request is not one this game takes: unknown varia
 { "event": "ready", "level": "<level>", "description_digest": "<16 hex digits>", "development": true }
 ```
 
-- For a game launched with a spawn, `ready` is sent once the game plays and the renderer reports every sector, particle
+- For a game launched with a `game`, `ready` is sent once the game plays and the renderer reports every sector, particle
   and texture of the level settled. Requests after it act on a running game, and captures show the whole level.
-- A game started without a spawn opens on its menu and sends `"level": null` after its first drawn frame.
+- A game started without one opens on its menu and sends `"level": null` after its first drawn frame.
 - `description_digest` is the description's digest (`GameDescriptionDigest`); `development` tells whether this is a
   development run. Both are always present.
 
@@ -101,9 +101,8 @@ game defines the content of each read ([xrf-game](../../bin/xrf-game/README.md))
 the command declares a typed answer. It arrives when the command answers: `camera pose` (`game_pose`) answers at the
 tick that takes the actor's pose, or at once while paused or for the free camera.
 
-**`describe`** (`{"id":"4","kind":"describe"}`) answers `GameDescribeResult`: `description`, the full
-`GameDescription` exactly as `xrf-game help --json` prints it, built once at the run's start, and `development`, the
-run's level.
+**`describe`** (`{"id":"4","kind":"describe"}`) answers `GameDescribeResult`: `description`, the full `GameDescription`
+exactly as `xrf-game help --json` prints it, built once at the run's start, and `development`, the run's level.
 
 **`input`** plays steps (`GameInput`, tagged by `type`) as window events after any earlier ones, and answers with the
 `delivered` count once the last step ends. `GameInput::get_length` gives each step's duration.
@@ -153,9 +152,10 @@ the `metadata` stored in the PNG's `xrf-game` text chunk.
 
 `GameLaunch` has one field per game command-line value a bridge may pass:
 
-`root`, `spawn`, `load`, `mode` (`fly` or `walk`, `GameLaunchMode`), `seed`, `difficulty` (a name the game lists),
-`replay`, `record`, `paused`, `fast_forward`, `exit_at_end`, `save_every`, `no_cache`, `preset`, `set` (a list of
-`path=value`), `window_input` (`on` or `off`, `GameLaunchWindowInput`), `draw_hidden`, `offscreen` and `development`.
+`root`, `game` (the name of a new game's definition), `load`, `mode` (`fly` or `walk`, `GameLaunchMode`), `seed`,
+`difficulty` (a name the game lists), `replay`, `record`, `paused`, `fast_forward`, `exit_at_end`, `save_every`,
+`no_cache`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`, `GameLaunchWindowInput`),
+`draw_hidden`, `offscreen` and `development`.
 
 - Unset fields take the game's defaults. The exception is `draw_hidden`: a windowed game gets `--draw-hidden` unless it
   is `false`.
@@ -163,7 +163,7 @@ the `metadata` stored in the PNG's `xrf-game` text chunk.
 - `development` writes `--development` when true and `--no-development` when false, on windowed command lines only.
   Unset, the game runs at its build's default level.
 - The verb follows the fields: `replay <file>` for `replay`, else `load <file>` for `load`, else
-  `start [spawn] [seed] [difficulty]` for `spawn`. With none, the bare command line opens the menu.
+  `start [seed] [difficulty]` for `game`. With none, the bare command line opens the menu.
 - `is_headless` selects `verify <file>`: a replay fast-forwarded to its end with no window, settings or endpoint. Only
   the bridge sets it; no tool argument reads it, so `game_start` never requests it.
 
@@ -175,9 +175,9 @@ the `metadata` stored in the PNG's `xrf-game` text chunk.
 - more than 64 settings, or one over 512 characters;
 - a `set` entry not in `path=value` form.
 
-The game alone decides which options combine. It refuses a contradiction (`replay` with `spawn`, `verify` with
-`preset`) by exiting with `GameLaunch::USAGE_EXIT_CODE` (64) before the run starts, with the reason on standard error,
-which a bridge reads until `ready`.
+The game alone decides which options combine. It refuses a contradiction (`replay` with `game`, `verify` with `preset`)
+by exiting with `GameLaunch::USAGE_EXIT_CODE` (64) before the run starts, with the reason on standard error, which a
+bridge reads until `ready`.
 
 A game started with `exit_at_end` exits at its replay's end with the verdict as its exit code:
 
@@ -193,9 +193,9 @@ A windowed game told to quit exits within `GameLaunch::SHUTDOWN_LIMIT` (10 s): p
 shutdown is stuck at and exits with code 1.
 
 `GameLaunch::create_command_line` writes the verb, then each option as one `--name=value` word, then the level and
-`--mcp` for a windowed game, then `--` and the verb's own values. The game therefore starts from an argument list,
-never through a shell, and a value starting with a dash stays a value. A field the verb takes no value for is written
-as an option of its own name (`--seed=7` beside `load`, `--spawn=all` beside `replay`), which the game refuses.
+`--mcp` for a windowed game, then `--` and the verb's own values. The game therefore starts from an argument list, never
+through a shell, and a value starting with a dash stays a value. A field the verb takes no value for is written as an
+option of its own name (`--seed=7` beside `load`, `--difficulty=veteran` beside `replay`), which the game refuses.
 
 ## Attach file
 
@@ -206,8 +206,8 @@ and removes it on exit. The file holds the loopback `port`, a per-run `token`, t
 ## Exposed commands
 
 A command's declaration in the game names its exposure (`CommandDeclaration::EXPOSURE`, for example the call `pose` for
-`camera pose`), and the description carries it as the command's `exposure`. From the description alone, the bridge
-lists one tool per exposed command, named `game_<call>` (`game_pose`).
+`camera pose`), and the description carries it as the command's `exposure`. From the description alone, the bridge lists
+one tool per exposed command, named `game_<call>` (`game_pose`).
 
 A call is a `command` request with the tool's arguments as values.
 
@@ -225,20 +225,20 @@ Documentation, script annotations and agent tools are generated from it. It has 
 
 - **`launch`** (`GameLaunchDescription`): the bare command line's `options` (the menu run), including `--help` and
   `--version`, and its `verbs` (`GameLaunchVerbDescription`), including `help`. Each verb has `name`, `about`,
-  positional `arguments` in written order, and `options`, in help order. Each option or argument has `name` (an
-  option's long name), `help`, `value_name`, `possible_values`, `default`, `flag`, `required`, and `availability`
+  positional `arguments` in written order, and `options`, in help order. Each option or argument has `name` (an option's
+  long name), `help`, `value_name`, `possible_values`, `default`, `flag`, `required`, and `availability`
   (`GameAvailability`: `release`, or `development` for development-only options such as `--paused`).
-- **`environment`** (`GameEnvironmentVariableDescription`): every environment variable the game reads, each with
-  `name`, `about`, `takes` and `default`, the last two as text. A variable's value is never listed.
+- **`environment`** (`GameEnvironmentVariableDescription`): every environment variable the game reads, each with `name`,
+  `about`, `takes` and `default`, the last two as text. A variable's value is never listed.
 - **`console`** (`GameConsoleDescription`): every command a console line can run, including `help`, by full name. Each
-  has `about`, `availability` (`release` or `development`), `usage`, `input` (its arguments as JSON Schema),
-  `exposure` (the exposed call such as `pose`, or null), and `answer` (the typed answer's JSON Schema, or null).
+  has `about`, `availability` (`release` or `development`), `usage`, `input` (its arguments as JSON Schema), `exposure`
+  (the exposed call such as `pose`, or null), and `answer` (the typed answer's JSON Schema, or null).
 - **`settings`** (`GameSettingsDescription`): the `presets`, lowest first, the `default_preset`, and every setting in
   declared order. Each has `name` (its dotted path), `schema` (JSON Schema), `unset` (the meaning of `none`, or null)
   and `defaults` (the value in each preset, as the settings file writes it).
-- **`reads`** (`GameReadDescription`): every read of the running game in the game's order, each with `name`, `about`
-  and `input` (its arguments as JSON Schema). Every run answers them. Reads sharing an argument name give it the same
-  kind and bounds, so a bridge can merge them into one tool.
+- **`reads`** (`GameReadDescription`): every read of the running game in the game's order, each with `name`, `about` and
+  `input` (its arguments as JSON Schema). Every run answers them. Reads sharing an argument name give it the same kind
+  and bounds, so a bridge can merge them into one tool.
 - **`script`** (`GameScriptDescription`): the native script API, with its `api_version` and a section for each side of
   the game, `simulation` alone today. A side's `functions` are in name order, each with `name`, `kind` (`condition`,
   `value` or `action`), `subject` (`none` or `entity`), `about`, `parameters` in call order, each a field, and `result`,
@@ -254,9 +254,9 @@ or a `list` of values, each with its `schema`, `unit`, `reference` (the kind of 
 The order is stable, and the description contains no path, time or machine detail. `GameDescriptionDigest::of` hashes
 its canonical JSON (compact, sorted keys) with 64-bit FNV-1a, written as 16 hexadecimal digits.
 
-The description lists the build's whole catalog in every run, so each build has one digest; a run's level travels
-beside the description, never inside it. A bridge builds its tools from `help --json` at startup and asks a driven game
-to `describe` itself when the digest in `ready` or the attach file differs.
+The description lists the build's whole catalog in every run, so each build has one digest; a run's level travels beside
+the description, never inside it. A bridge builds its tools from `help --json` at startup and asks a driven game to
+`describe` itself when the digest in `ready` or the attach file differs.
 
 ## Checks
 

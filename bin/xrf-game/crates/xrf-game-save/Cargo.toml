@@ -15,7 +15,6 @@ tier = "foundation"
 
 [dependencies]
 log = { workspace = true }
-uuid = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }

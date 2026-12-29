@@ -9,14 +9,10 @@ use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 use crate::arguments::game_window_arguments::GameWindowArguments;
 
-/// Arguments of `start [spawn] [seed] [difficulty]`, read as the words of the console's `start`
-/// (`GameLaunchPlan::read`). A difficulty may therefore follow the spawn without a seed (`start all veteran`).
+/// Arguments of `start [seed] [difficulty]`, read as the words of the console's `start`
+/// (`GameLaunchPlan::read`). A difficulty may therefore stand without a seed (`start veteran`).
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameStartArguments {
-  /// Name of the spawn to start from, such as `all` for `spawns\all.spawn`. The game starts on the level that the
-  /// actor is placed on. Without one, it is the new game's own, `all` by default.
-  #[arg(value_name = "SPAWN")]
-  pub spawn: Option<String>,
   /// Simulation seed. The same seed starts the same game; without one, a new seed is made and logged.
   #[arg(value_name = "SEED")]
   pub seed: Option<String>,

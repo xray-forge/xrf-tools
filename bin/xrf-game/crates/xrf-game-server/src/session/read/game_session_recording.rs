@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_state::GameSpawnStart;
+use xrf_game_graph::WorldGraph;
 
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session_request::GameSessionRequest;
@@ -19,13 +19,14 @@ pub(crate) struct GameSessionRecording {
 }
 
 impl GameSessionRecording {
-  /// Opens the replay and the recording of `request`. The replay reads first, so one that fails leaves no new file.
+  /// Opens the replay and the recording of `request` in the world of `graph`. The replay reads first, so one that fails
+  /// leaves no new file.
   ///
   /// # Errors
   ///
-  /// Returns an error for a replay from a save, a replay that does not read or is of another spawn, or a recording that
+  /// Returns an error for a replay from a save, a replay that does not read or is of another world, or a recording that
   /// cannot be written.
-  pub(crate) fn open(request: &GameSessionRequest, spawn: &GameSpawnStart) -> XrfResult<Self> {
+  pub(crate) fn open(request: &GameSessionRequest, graph: &WorldGraph) -> XrfResult<Self> {
     if let (Some(_), Some(GameRecordingRequest::Replay { .. })) = (&request.saved, &request.recording) {
       return Err(XrfError::unsupported(
         "a replay starts as its recording did, not from a save",
@@ -39,11 +40,11 @@ impl GameSessionRecording {
     };
 
     if let Some(replay) = &replay {
-      replay.get_header().check_spawn(spawn.spawn.guid)?;
+      replay.get_header().check_world(graph)?;
     }
 
     let file: Option<GameRecordingFile> = record
-      .map(|file| GameRecordingFile::create(file, &GameRecordingHeader::of(request, spawn.spawn.guid)))
+      .map(|file| GameRecordingFile::create(file, &GameRecordingHeader::of(request, graph)))
       .transpose()?;
 
     Ok(Self { replay, file })

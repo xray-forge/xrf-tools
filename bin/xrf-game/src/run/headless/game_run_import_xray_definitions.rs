@@ -13,7 +13,7 @@ use crate::run::game_exit::GameExit;
 pub(crate) struct GameRunImportXrayDefinitions;
 
 impl GameRunImportXrayDefinitions {
-  /// Writes the definitions of `tree` under `directory`, over existing files when `is_forced`, with the objects of its
+  /// Writes the definitions of `tree` under `directory`, over existing files when `is_forced`, with the world of its
   /// spawn `spawn`, or of its only one without a name. Standard output lists the files written, what definitions cannot
   /// hold, and the issues the game finds in the files.
   ///
@@ -48,7 +48,7 @@ impl GameRunImportXrayDefinitions {
     if spawn.is_none() {
       writeln!(
         output,
-        "The tree has no spawn, so no object is placed and no patrol laid"
+        "The tree has no spawn, so it gets no level, and no game starts in it"
       )?;
     }
 
@@ -73,7 +73,7 @@ impl GameRunImportXrayDefinitions {
   pub(crate) fn find_spawn(mut spawns: Vec<String>) -> XrfResult<Option<String>> {
     if spawns.len() > 1 {
       return Err(XrfError::invalid(format!(
-        "the tree has several spawns, so '--spawn' must name the one to place objects from: {}",
+        "the tree has several spawns, so '--spawn' must name the one to read the levels from: {}",
         spawns.join(", ")
       )));
     }
@@ -94,7 +94,8 @@ impl GameRunImportXrayDefinitions {
     }
   }
 
-  /// Writes to `output` each note of `import`, then each file written under `directory` and each issue in them.
+  /// Writes to `output` each note of `import`, then each file and level graph written under `directory` and each issue
+  /// in them.
   fn write_report(import: &XrayDefinitionImport, directory: &Path, output: &mut impl Write) -> io::Result<()> {
     for note in &import.notes {
       writeln!(output, "Note, {note}")?;
@@ -106,6 +107,15 @@ impl GameRunImportXrayDefinitions {
         "Wrote {} definitions to {}",
         file.definitions,
         directory.join(&file.path).display()
+      )?;
+    }
+
+    for graph in &import.graphs {
+      writeln!(
+        output,
+        "Wrote a graph of {} vertices to {}",
+        graph.vertices,
+        directory.join(&graph.path).display()
       )?;
     }
 

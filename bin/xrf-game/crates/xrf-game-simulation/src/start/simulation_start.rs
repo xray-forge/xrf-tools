@@ -58,7 +58,7 @@ impl SimulationStart<'_> {
     for start in self.config.get_start() {
       let Some(smart) = smarts.get(&start.smart).copied() else {
         report.issues.push(format!(
-          "Start squad [{}] names smart terrain '{}', which the spawn lacks",
+          "Start squad [{}] names smart terrain '{}', which no placement has",
           start.squad, start.smart
         ));
         continue;

@@ -33,7 +33,7 @@ pub enum GameLaunchRun {
     tree: GameTreeOptions,
     /// Directory written to.
     directory: PathBuf,
-    /// Name of the spawn whose objects are placed; `None` for the tree's only one.
+    /// Name of the spawn whose levels, objects and patrols are read; `None` for the tree's only one.
     spawn: Option<String>,
     /// Whether existing files are replaced.
     is_forced: bool,

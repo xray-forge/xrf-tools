@@ -103,11 +103,11 @@ fn start_loop() -> GameLoop<GameState> {
 fn says_no_game_runs_and_sets_nothing_without_one() {
   let mut panel: GameWeatherPanel = GameWeatherPanel::default();
   let shown: DevtoolsWeather = fill(&mut panel, None, &ReportingView);
-  let reason: Option<&str> = Some("No game runs: wait for the one opening, or start one with 'start <spawn>'");
+  let reason: Option<&str> = Some("No game runs: wait for the one opening, or start one with 'start'");
 
   assert_eq!(
     shown.now,
-    ["No game runs: wait for the one opening, or start one with 'start <spawn>'"]
+    ["No game runs: wait for the one opening, or start one with 'start'"]
   );
   assert_eq!(shown.weather_unavailable.as_deref(), reason);
   assert_eq!(shown.time_unavailable.as_deref(), reason);

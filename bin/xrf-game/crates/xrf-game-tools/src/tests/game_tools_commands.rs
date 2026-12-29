@@ -133,7 +133,7 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
 
   assert_eq!(
     played.run("inspect 3"),
-    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
   assert!(
     !panels(&played.assembly).is_open(DevtoolsPanelKind::Inspector),

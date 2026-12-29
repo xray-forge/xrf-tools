@@ -155,18 +155,8 @@
     "verbs": [
       {
         "name": "start",
-        "about": "Starts a new game from a spawn without opening the menu, as the console's `start` does",
+        "about": "Starts a new game without opening the menu, as the console's `start` does",
         "arguments": [
-          {
-            "name": "spawn",
-            "help": "Name of the spawn to start from, such as `all` for `spawns\\all.spawn`. The game starts on the level that the actor is placed on. Without one, it is the new game's own, `all` by default",
-            "value_name": "SPAWN",
-            "possible_values": [],
-            "default": null,
-            "flag": false,
-            "required": false,
-            "availability": "release"
-          },
           {
             "name": "seed",
             "help": "Simulation seed. The same seed starts the same game; without one, a new seed is made and logged",
@@ -987,7 +977,7 @@
           },
           {
             "name": "spawn",
-            "help": "Spawn whose objects are placed, needed when the tree has several: the name of a file in `spawns`, without its extension",
+            "help": "Spawn whose levels, objects and patrols are read, needed when the tree has several: the name of a file in `spawns`, without its extension",
             "value_name": "NAME",
             "possible_values": [],
             "default": null,
@@ -2195,7 +2185,7 @@
       },
       {
         "name": "load",
-        "about": "loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise the game starts from its spawn",
+        "about": "loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise it opens as a new session",
         "availability": "release",
         "usage": "[name]",
         "input": {
@@ -2627,7 +2617,7 @@
               "type": "integer"
             },
             "patrol": {
-              "description": "Spawn patrol to walk, as `patrol list` names it; without it, the creature's walk stops where it stands",
+              "description": "Patrol to walk, as `patrol list` names it; without it, the creature's walk stops where it stands",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2897,9 +2887,9 @@
       },
       {
         "name": "start",
-        "about": "starts a new game, on the level its actor is placed on. It stops any running game. A spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the actor placed there",
+        "about": "starts a new game, on the level its actor is placed on. It stops any running game. Whatever is left out comes from the new game's definition, else it is a seed from the clock, the difficulty stalker and the actor placed",
         "availability": "release",
-        "usage": "[spawn] [seed] [difficulty] [game=<game>] [actor=<actor>] [loadout=<loadout>] [facts=<fact>[:<value>]...]",
+        "usage": "[seed] [difficulty] [game=<game>] [actor=<actor>] [loadout=<loadout>] [facts=<fact>[:<value>]...]",
         "input": {
           "additionalProperties": false,
           "properties": {
@@ -2945,12 +2935,6 @@
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
-            },
-            "spawn": {
-              "description": "Name of a spawn in the tree's spawns directory",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
             }
           },
           "type": "object"
@@ -13521,6 +13505,130 @@
       ]
     },
     {
+      "name": "level",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Level of the game's world. Its graph, which creatures walk while the player is far, is the built file `definitions/levels/<level>.graph`.",
+          "fields": [
+            {
+              "name": "offset",
+              "about": "Place of the level's origin in the space that all levels share, by which distances between levels are measured. The space's own origin without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "links",
+              "about": "Ways from the level to others, for creatures that the player is far from. Each leads one way only, so the other level has its own back.",
+              "shape": "records",
+              "part": "links",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "links"
+          ],
+          "container": "list",
+          "about": "Way from a level to another. It joins the vertices of the two levels' graphs that are nearest to its two ends.",
+          "fields": [
+            {
+              "name": "position",
+              "about": "Place where it leaves the level.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "level",
+              "about": "Level it leads to.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "level",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "arrival",
+              "about": "Place on that level where it arrives.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "distance",
+              "about": "Length of the way.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "loadout",
       "parts": [
         {
@@ -13609,23 +13717,8 @@
             ""
           ],
           "container": "single",
-          "about": "Way to start a new game. The one named `default` is what the menu starts, and gives what a start naming no other leaves out. Whoever starts a game may choose any of it otherwise.",
+          "about": "Way to start a new game. The one named `default` is what the menu starts, and gives what a start naming no other leaves out. The game starts on the level of its actor. Whoever starts a game may choose any of it otherwise.",
           "fields": [
-            {
-              "name": "spawn",
-              "about": "Name of a spawn in the tree's `spawns` directory, `all` without one. The game starts on the level of its actor.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
             {
               "name": "difficulty",
               "about": "Difficulty, `stalker` without one.",

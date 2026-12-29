@@ -32,7 +32,7 @@ fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() 
 
   assert_eq!(
     played.run("noclip"),
-    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
   // Without a game a read fails at once instead of waiting.
   assert!(played.run("status").is_failed);
@@ -45,14 +45,14 @@ fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() 
 }
 
 #[test]
-fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effects() {
+fn starts_a_game_by_its_seed_or_a_clock_seed_and_stops_it_as_effects() {
   let mut played: ServerConsole = ServerConsole::default();
 
   assert_eq!(
-    played.run("start all 7"),
-    ConsoleAnswer::succeed(vec![String::from("Starting a new game from spawn 'all' with seed 7")])
+    played.run("start 7"),
+    ConsoleAnswer::succeed(vec![String::from("Starting a new game with seed 7")])
   );
-  assert!(played.run("start all").lines[0].starts_with("Starting a new game from spawn 'all' with seed "));
+  assert!(played.run("start").lines[0].starts_with("Starting a new game with seed "));
 
   played.run(&GameStopCommand::create_line(&CommandNoArguments {}).expect("the stop line"));
 
@@ -63,7 +63,6 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
       GameServerEffect::Start { .. },
       GameServerEffect::Stop,
     ] if *options == NewGameOptions {
-      spawn: Some(String::from("all")),
       seed: Some(7),
       ..NewGameOptions::default()
     }
@@ -75,13 +74,13 @@ fn starts_a_game_at_the_difficulty_named_after_its_seed_or_alone() {
   let mut played: ServerConsole = ServerConsole::default();
 
   assert_eq!(
-    played.run("start all 7 veteran"),
+    played.run("start 7 veteran"),
     ConsoleAnswer::succeed(vec![String::from(
-      "Starting a new game from spawn 'all' with seed 7 at difficulty veteran"
+      "Starting a new game with seed 7 at difficulty veteran"
     )])
   );
-  assert!(played.run("start all MASTER").lines[0].ends_with(" at difficulty master"));
-  assert!(played.run("start all 7 hard").is_failed);
+  assert!(played.run("start MASTER").lines[0].ends_with(" at difficulty master"));
+  assert!(played.run("start 7 hard").is_failed);
 
   let started: Vec<(Option<u64>, Option<Difficulty>)> = played
     .take_effects()
@@ -123,7 +122,6 @@ fn starts_a_game_with_everything_a_line_chooses_by_name_and_with_nothing_chosen(
     started[0],
     NewGameOptions {
       game: Some(String::from("arena")),
-      spawn: None,
       seed: Some(7),
       difficulty: None,
       actor: Some(EntityName::new("bandit")),
@@ -150,7 +148,7 @@ fn shows_and_sets_the_running_games_difficulty_through_the_loop() {
   for line in ["rules", "rules difficulty", "rules difficulty veteran"] {
     assert_eq!(
       idle.run(line),
-      ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'"),
+      ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'"),
       "{line}"
     );
   }
@@ -189,22 +187,20 @@ fn shows_and_sets_the_running_games_difficulty_through_the_loop() {
 }
 
 #[test]
-fn refuses_a_start_with_a_wrong_spawn_name_a_seed_that_is_no_number_or_extra_words_asking_nothing() {
+fn refuses_a_start_with_an_unknown_argument_a_seed_that_is_no_number_or_extra_words_asking_nothing() {
   let mut played: ServerConsole = ServerConsole::default();
 
   for (line, refusal) in [
-    ("start all rank=3", "start takes no argument rank; it takes spawn, "),
-    ("start all spawn=all", "seed is a whole number, not 'all'"),
+    ("start rank=3", "start takes no argument rank; it takes seed, "),
+    ("start all", "seed is a whole number, not 'all'"),
     ("start actor=bandit actor=stalker", "actor is given twice"),
-    ("start ../all", "No game was started: "),
-    ("start all.spawn", "No game was started: "),
-    ("start all seven", "seed is a whole number, not 'seven'"),
-    ("start all -1", "seed is -1, past its bounds 0 to 9007199254740991"),
+    ("start seven", "seed is a whole number, not 'seven'"),
+    ("start -1", "seed is -1, past its bounds 0 to 9007199254740991"),
     (
-      "start all 7 more",
+      "start 7 more",
       "'more' is no difficulty: one of novice, stalker, veteran, master",
     ),
-    ("start all 7 veteran more", "'more' is past what start takes"),
+    ("start 7 veteran more", "'more' is past what start takes"),
   ] {
     let answer: ConsoleAnswer = played.run(line);
 
@@ -301,7 +297,7 @@ fn shows_the_drawn_firearm_and_sends_its_verbs_suggesting_the_one_a_typo_nears()
 
   assert_eq!(
     idle.run("weapon"),
-    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
 
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
@@ -338,7 +334,7 @@ fn sends_the_inventory_verbs_for_the_player_unless_an_owner_is_named() {
   );
   assert_eq!(
     idle.run("inventory give medkit 40"),
-    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
   assert_eq!(
     idle.run("inventory gve medkit"),
@@ -471,7 +467,7 @@ fn says_the_newest_of_alifes_events_as_counted_within_the_reads_bounds() {
 
   assert_eq!(
     played.run("alife events"),
-    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
 
   played = ServerConsole::running(LoopSession::default());

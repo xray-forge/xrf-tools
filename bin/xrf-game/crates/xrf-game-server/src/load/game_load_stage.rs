@@ -6,9 +6,9 @@ use crate::session::read::game_session_read_stage::GameSessionReadStage;
 pub enum GameLoadStage {
   /// Tree mounted and engine detected.
   Tree,
-  /// Spawn read and the actor's level found.
-  Spawn,
-  /// Spawn objects, simulation and player configs.
+  /// Levels' graphs read and joined into the world's.
+  World,
+  /// Placed objects, simulation and player configs.
   Game,
   /// Level read for the world.
   Level,
@@ -19,7 +19,7 @@ pub enum GameLoadStage {
 impl GameLoadStage {
   /// Lists the stages of a load in start order, with the tree's when `is_mounting`.
   pub fn list(is_mounting: bool) -> Vec<Self> {
-    [Self::Tree, Self::Spawn, Self::Game, Self::Level, Self::Physics]
+    [Self::Tree, Self::World, Self::Game, Self::Level, Self::Physics]
       .into_iter()
       .filter(|stage| is_mounting || *stage != Self::Tree)
       .collect()
@@ -29,7 +29,7 @@ impl GameLoadStage {
   pub fn get_title(self) -> &'static str {
     match self {
       Self::Tree => "Mounting the game",
-      Self::Spawn => "Reading the spawn",
+      Self::World => "Reading the world",
       Self::Game => "Starting a new game",
       Self::Level => "Reading the level",
       Self::Physics => "Building the level's collision",

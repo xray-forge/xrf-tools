@@ -700,8 +700,8 @@ fn refuses_a_replay_verification_that_cannot_start_before_any_game_starts() {
       "'set' entry 'nopath' is not path=value",
     ),
     (
-      r#"{"root":"r","replay":"a.jsonl","spawn":"all"}"#,
-      "game_verify_replay takes no argument spawn",
+      r#"{"root":"r","replay":"a.jsonl","game":"default"}"#,
+      "game_verify_replay takes no argument game",
     ),
   ] {
     let text: String = refuse(&mut server, "game_verify_replay", arguments);
@@ -734,8 +734,8 @@ fn says_who_refused_once_and_with_no_second_prefix() {
   for (name, arguments) in [
     ("game_read", r#"{"what":"status"}"#),
     ("game_read", r#"{"what":"alife","voices":3}"#),
-    ("game_start", r#"{"root":"r","spawn":"l","seed":9007199254740992}"#),
-    ("game_start", r#"{"root":"r","spawn":"l","arguments":[]}"#),
+    ("game_start", r#"{"root":"r","game":"l","seed":9007199254740992}"#),
+    ("game_start", r#"{"root":"r","game":"l","arguments":[]}"#),
     ("game_log", r#"{"lines":0}"#),
     ("game_errors", "{}"),
     ("game_attach", "{}"),
@@ -872,7 +872,7 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
     ),
     (
       "game_start",
-      "/properties/spawn",
+      "/properties/game",
       "maxLength",
       GameLaunch::LONGEST_NAME as f64,
     ),

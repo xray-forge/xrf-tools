@@ -1,7 +1,7 @@
 {
   "tools": [
     {
-      "description": "Start the native game on an X-Ray game tree and wait up to 300 s until it is ready. With `spawn`, a new game starts from that spawn. With `load`, the game opens from that save file. Either is ready once it is playing with its level drawn whole, so no game_wait is needed. Without both, the game opens its menu, and game_console `start <spawn>` starts a game later. A first run compiles shaders for a while, and a game that is not ready in time is stopped. Only one game runs at a time. The answer names the run's level, `development` or `release`. A release run refuses the development commands and options, and lists no tool for them.\n\nAn option left out keeps the game's default: the player walks, the seed comes from the clock and is logged, the game is not paused, the settings file's preset and values apply, the build decides the run's level, and the window's keyboard and mouse control the game. Pass `window_input` `off` for testing, checking, measuring or capturing, so that only this bridge's input plays and none that reaches the focused window moves the player. Leave it on when the user plays or will test the game, or return it with game_console `window_input on` once the scene is set. A person at the machine can take the input back with Ctrl+Shift+F10, after which the pose may change; `windowInput` in game_read `status` shows its state.\n\nThe window is drawn even while covered, or minimised on macOS, at the background frame rate, so loads settle and game_capture works. Pass `draw_hidden` false only for a run that a person watches as a player would. Pass `offscreen` true to open no window, for a check on its own or a machine without a desktop; everything else works the same, captures included.\n\nRefused before a game starts:\n- values past their bounds;\n- `replay` with `load`, `spawn`, `mode`, `seed` or `difficulty`, which the recording gives, or with `record` naming the same file;\n- `load` with `spawn`, `seed` or `difficulty`, which the save gives;\n- `seed`, `difficulty`, `record` or `paused` without `spawn`, `load` or `replay`;\n- `fast_forward` without `replay`.\n\nTo check that a recording replays to its digests, use game_verify_replay.",
+      "description": "Start the native game on an X-Ray game tree and wait up to 300 s until it is ready. With `game`, a new game starts. With `load`, the game opens from that save file. Either is ready once it is playing with its level drawn whole, so no game_wait is needed. Without both, the game opens its menu, and game_console `start` starts a game later. A first run compiles shaders for a while, and a game that is not ready in time is stopped. Only one game runs at a time. The answer names the run's level, `development` or `release`. A release run refuses the development commands and options, and lists no tool for them.\n\nAn option left out keeps the game's default: the player walks, the seed comes from the clock and is logged, the game is not paused, the settings file's preset and values apply, the build decides the run's level, and the window's keyboard and mouse control the game. Pass `window_input` `off` for testing, checking, measuring or capturing, so that only this bridge's input plays and none that reaches the focused window moves the player. Leave it on when the user plays or will test the game, or return it with game_console `window_input on` once the scene is set. A person at the machine can take the input back with Ctrl+Shift+F10, after which the pose may change; `windowInput` in game_read `status` shows its state.\n\nThe window is drawn even while covered, or minimised on macOS, at the background frame rate, so loads settle and game_capture works. Pass `draw_hidden` false only for a run that a person watches as a player would. Pass `offscreen` true to open no window, for a check on its own or a machine without a desktop; everything else works the same, captures included.\n\nRefused before a game starts:\n- values past their bounds;\n- `replay` with `load`, `game`, `mode`, `seed` or `difficulty`, which the recording gives, or with `record` naming the same file;\n- `load` with `game`, `seed` or `difficulty`, which the save gives;\n- `seed`, `difficulty`, `record` or `paused` without `game`, `load` or `replay`;\n- `fast_forward` without `replay`.\n\nTo check that a recording replays to its digests, use game_verify_replay.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -29,8 +29,14 @@
             "description": "Whether the replay's ticks run as fast as they can, to reach a recorded moment in seconds. They play no sounds and no shot flashes, since many pass in one frame. After the replay the game plays at its normal rate. False by default",
             "type": "boolean"
           },
+          "game": {
+            "description": "New game to start, by the name of its definition: `default` for the one that the menu starts, which every tree has, or another that the tree declares. It starts on the level that its actor is placed on",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
           "load": {
-            "description": "Save file to open the game from, with the save's own spawn and seed. With `record`, the recording starts from it",
+            "description": "Save file to open the game from, with the save's own seed. With `record`, the recording starts from it",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -68,7 +74,7 @@
             "type": "string"
           },
           "replay": {
-            "description": "Recording to replay on this tree, with its own spawn, seed and mode",
+            "description": "Recording to replay on this tree, with its own new game, seed and mode",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -99,12 +105,6 @@
             },
             "maxItems": 64,
             "type": "array"
-          },
-          "spawn": {
-            "description": "Name of the spawn to start a new game from, under the tree's `spawns`, such as `all`. The game starts on the level of its actor",
-            "maxLength": 128,
-            "minLength": 1,
-            "type": "string"
           },
           "window_input": {
             "description": "Whether the window's keyboard and mouse control the game: `on` by default, `off` for tests, checks, measurements and captures",
@@ -152,7 +152,7 @@
             "type": "string"
           },
           "replay": {
-            "description": "Recording to verify, with its own spawn, seed and mode",
+            "description": "Recording to verify, with its own new game, seed and mode",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -334,7 +334,7 @@
       "name": "game_console"
     },
     {
-      "description": "Wait in the game for exactly one goal:\n- `tick`: the loop's latest frame is at that tick.\n- `ticks`: that many ticks have passed since the latest frame when the game took the request.\n- `game_seconds`: that much game time has passed since the latest frame.\n- `log`: a record logged after the game took the request holds the text in its message or target, with the same case.\n- `flow`: the game's flow is `menu`, `loading` or `playing`, as in game_read `status`. To wait for a game started late, pass `console` `start all` with `flow` `playing`; for its end, `stop` with `menu`.\n- `level_loaded`: the level, in any case, is shown or kept loaded beside the shown one, with every part resident and settled. To wait for a preload, pass `console` `preload <level>`.\n- `level_active`: the level is shown, with every part resident and settled. `levels` in game_read `status` gives the state of both.\n\nThe answer holds `met`, the `flow`, the tick, time of day and simulation state (`simState`) at that moment, which are null without a game, and the record met. A tick or time goal fails at once when its loop has stopped, or when the game is paused before the goal, by `pause` or by a `step` that ends too early. Every goal fails at `timeout_ms`, and the failure names the state reached.\n\nA log goal sees only the records that the current log levels let through (`log level`), and never the echo of a console line (`xrf_game::console::line`), its own `console` line included. The bridge takes one request at a time, so pass `console` to run a line once the wait is armed, as game_console does (`step 10` with `ticks` 10, `pause` with `log` `Game loop paused`). The line's answer comes with the wait's.",
+      "description": "Wait in the game for exactly one goal:\n- `tick`: the loop's latest frame is at that tick.\n- `ticks`: that many ticks have passed since the latest frame when the game took the request.\n- `game_seconds`: that much game time has passed since the latest frame.\n- `log`: a record logged after the game took the request holds the text in its message or target, with the same case.\n- `flow`: the game's flow is `menu`, `loading` or `playing`, as in game_read `status`. To wait for a game started late, pass `console` `start` with `flow` `playing`; for its end, `stop` with `menu`.\n- `level_loaded`: the level, in any case, is shown or kept loaded beside the shown one, with every part resident and settled. To wait for a preload, pass `console` `preload <level>`.\n- `level_active`: the level is shown, with every part resident and settled. `levels` in game_read `status` gives the state of both.\n\nThe answer holds `met`, the `flow`, the tick, time of day and simulation state (`simState`) at that moment, which are null without a game, and the record met. A tick or time goal fails at once when its loop has stopped, or when the game is paused before the goal, by `pause` or by a `step` that ends too early. Every goal fails at `timeout_ms`, and the failure names the state reached.\n\nA log goal sees only the records that the current log levels let through (`log level`), and never the echo of a console line (`xrf_game::console::line`), its own `console` line included. The bridge takes one request at a time, so pass `console` to run a line once the wait is armed, as game_console does (`step 10` with `ticks` 10, `pause` with `log` `Game loop paused`). The line's answer comes with the wait's.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

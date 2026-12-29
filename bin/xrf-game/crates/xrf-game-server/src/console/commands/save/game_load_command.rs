@@ -26,7 +26,7 @@ pub struct GameLoadCommand;
 impl CommandDeclaration for GameLoadCommand {
   const NAME: &'static str = "load";
   const ABOUT: &'static str = "loads a save by name, or the last one written, as X-Ray's load_last_save. A running \
-    game on the save's level is replaced in place; otherwise the game starts from its spawn";
+    game on the save's level is replaced in place; otherwise it opens as a new session";
 
   type Availability = Release;
   type Arguments = GameLoadArguments;

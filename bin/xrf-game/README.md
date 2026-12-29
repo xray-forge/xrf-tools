@@ -10,7 +10,7 @@ run. The rest is in the crates listed under [Crate tiers](#crate-tiers).
 
 ```powershell
 cargo make build-game
-cargo make run-game start all --root C:\Games\stalker
+cargo make run-game start --root C:\Games\stalker
 ```
 
 `build-game` builds the game and its MCP bridge with the `dev-optimized` profile into `target/dev-optimized`. `run-game`
@@ -20,18 +20,18 @@ runs that build and passes every argument after the task name to the game.
 
 The game takes a verb and its own arguments. With no verb it opens on its [menu](#the-menu).
 
-| Command                                      | Runs                                                                                                                      |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `xrf-game [window options]`                  | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                             |
-| `xrf-game start [spawn] [seed] [difficulty]` | A [new game](#a-new-game), from `spawns\<spawn>.spawn` when a spawn is named (a name, not a path).                        |
-| `xrf-game load <file>`                       | A game from a save file, on the save's spawn with its seed and difficulty.                                                |
-| `xrf-game replay <file>`                     | A recording replayed in the window, with its spawn, seed and mode, then played on.                                        |
-| `xrf-game verify <file>`                     | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                                    |
-| `xrf-game console [file\|-]`                 | [Console lines](#console-without-a-window) from a file or standard input, with no window.                                 |
-| `xrf-game validate-configs [--json]`         | A [check of the tree's configs](#checking-configs), with no game.                                                         |
-| `xrf-game import-xray-definitions <dir>`     | [Definition files](#definition-files) written from the tree's X-Ray configs and spawn. `--force` replaces existing files. |
-| `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                           |
-| `xrf-game help [--json]`                     | The help, or with `--json` the game's description.                                                                        |
+| Command                                  | Runs                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `xrf-game [window options]`              | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                             |
+| `xrf-game start [seed] [difficulty]`     | A [new game](#a-new-game). `--game <name>` starts another than the default one.                                           |
+| `xrf-game load <file>`                   | A game from a save file, with the save's seed and difficulty.                                                             |
+| `xrf-game replay <file>`                 | A recording replayed in the window, with its seed and mode, then played on.                                               |
+| `xrf-game verify <file>`                 | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                                    |
+| `xrf-game console [file\|-]`             | [Console lines](#console-without-a-window) from a file or standard input, with no window.                                 |
+| `xrf-game validate-configs [--json]`     | A [check of the tree's configs](#checking-configs), with no game.                                                         |
+| `xrf-game import-xray-definitions <dir>` | [Definition files](#definition-files) written from the tree's X-Ray configs and spawn. `--force` replaces existing files. |
+| `xrf-game export-shaders [directory]`    | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                           |
+| `xrf-game help [--json]`                 | The help, or with `--json` the game's description.                                                                        |
 
 Options go after the verb. The window options go with the menu, `start`, `load` and `replay`.
 
@@ -99,14 +99,13 @@ The whole command line is checked before the run starts. These are refused:
 - a menu option placed before a verb;
 - `--offscreen` with `--draw-hidden`;
 - `--record` naming the replayed file;
-- `--save-every 0`, or `--save-every` beside `--record`, since re-recorded digests may differ and prove nothing;
-- `start` with a spawn that is not a plain name, such as a path or a name with an extension.
+- `--save-every 0`, or `--save-every` beside `--record`, since re-recorded digests may differ and prove nothing.
 
 ### A new game
 
-A new game has a spawn, a seed, a difficulty, the creature the player plays, the items it starts with and the facts it
-starts with. The menu, the console, the command line and code may each choose any of them. What they leave out comes
-from the tree's definitions:
+A new game has a seed, a difficulty, the creature the player plays, the items it starts with and the facts it starts
+with. The menu, the console, the command line and code may each choose any of them. What they leave out comes from the
+tree's definitions:
 
 ```ini
 [new_game.default]
@@ -119,10 +118,11 @@ facts.known.fact = met_bandits
 ```
 
 - The one named `default` is what the menu starts, and gives what a start naming no other leaves out. `game` names
-  another. A tree needs none: a new game is then from the spawn `all`, at the difficulty stalker, played as the actor
-  placed there with its own loadout.
+  another. A tree needs none: a new game is then at the difficulty stalker, played as the actor placed, with its own
+  loadout.
 - The console takes the same by name, in any order: `start game=bandit difficulty=master facts=met_bandits`. Any
-  argument may be given so; the spawn, seed and difficulty also by their places, as in `start all 7 veteran`.
+  argument may be given so; the seed and difficulty also by their places, as in `start 7 veteran`.
+- It starts in the one world that the tree's definitions make: their levels, joined, with everything placed there.
 - An actor is an entity whose creature is of the type `actor`. It needs its section in `system.ltx`, as `[actor]` is,
   for its visual, character, movement and condition. It stands where the tree places its actor.
 - A name that nothing declares, or a value a fact does not take, stops the start and says so.
@@ -131,7 +131,7 @@ facts.known.fact = met_bandits
 ### Console without a window
 
 `xrf-game console [file|-] --root <path> [--saves <dir>]` runs server console commands with no window, renderer, audio,
-settings or endpoint. Each line runs after the game has settled, for example `start all`, `pause on`, `step 1`,
+settings or endpoint. Each line runs after the game has settled, for example `start`, `pause on`, `step 1`,
 `travel jupiter`, `status`.
 
 - Standard output carries only each line after `> ` and its answer. The log goes to standard error and the log file.
@@ -153,9 +153,9 @@ every issue in one run. It checks in this order:
 5. `xray sections`: every section that X-Ray makes an object of has an entity, with an item or a creature where the
    section is one. A start of a game does not check it;
 6. `definitions`: the definition files;
-7. `volumes`: a new game starts in each spawn of the tree, whose graph has the level of every placement, and the
-   placements have the volumes that rules and state machines name. A tree with no spawn skips it, with a warning. Of
-   several spawns, one that no `new_game` names only gets a warning.
+7. `world`: the graphs of the levels read and join, a new game starts there, every placement and patrol is on one of the
+   levels, and the placements have the volumes that rules and state machines name. A tree whose definitions declare no
+   level skips it, with a warning.
 
 ```text
 configs\creatures\actor.ltx:41: failure: [actor] disp_base: 'steady' is no number
@@ -200,15 +200,20 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 | `creature_locomotion`                                        | How a creature moves                                               | [xrf-game-navigation](crates/xrf-game-navigation/README.md) |
 | `armor`                                                      | The protection of an outfit or helmet                              | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `new_game`                                                   | A way to start a [new game](#a-new-game)                           | [xrf-game-state](crates/xrf-game-state/README.md)           |
+| `level`                                                      | A level of the world, and its links to others                      | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `entity`, `placement`, `patrol`                              | What an object is; an object placed in a level; a path in one      | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds          | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
 
 `xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs and spawn
 ([xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md)). If one of the files exists it
 writes nothing, unless `--force` is given. It loads the files as the game does and lists each issue; exit code 3 means
-the game refuses them until they are mended. `--spawn <name>` chooses the spawn whose objects are placed when the tree
-has several. A tree without definitions starts no game, as nothing places the player's actor;
-[`validate-configs`](#checking-configs) lists what is missing.
+the game refuses them until they are mended. `--spawn <name>` chooses the spawn whose levels, objects and patrols are
+read when the tree has several. The game reads no spawn. A tree without definitions starts no game, as nothing places
+the player's actor; [`validate-configs`](#checking-configs) lists what is missing.
+
+Beside the definition of each level the import writes `levels/<level>.graph`: the graph that creatures walk while the
+player is far, in a built form that is not edited by hand. A level changes or is added without a change to the graph of
+any other.
 
 The [reference](#reference) tells how any definition is written, and has a page for each kind: every field with its
 values, bounds, unit and default, and a template to copy, with required fields empty and every other a comment at its
@@ -294,7 +299,7 @@ Common commands; `help` lists all of them:
 
 | Command                                      | Effect                                                                            |
 | -------------------------------------------- | --------------------------------------------------------------------------------- |
-| `start [spawn] [seed] [difficulty]`, `stop`  | Start a [new game](#a-new-game) (stopping the current one), or return to no game. |
+| `start [seed] [difficulty]`, `stop`          | Start a [new game](#a-new-game) (stopping the current one), or return to no game. |
 | `rules difficulty [difficulty]`              | Show or set the running game's difficulty, which its saves keep.                  |
 | `travel <level>`                             | Move the actor to another level, as X-Ray's `jump_to_level` does.                 |
 | `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last save.     |
@@ -508,11 +513,11 @@ loads or deletes a save after asking, and saves the current game under a typed n
 
 - A save copies the state between two ticks and writes it on a separate thread, so the game pauses only for the copy.
   The next drawn frame becomes the thumbnail.
-- A load of the played spawn and level replaces the state between two ticks, and the game continues from the save's
-  tick. Any other save opens as a new game on its spawn, starting on the spawn's first level.
+- A load on the played level replaces the state between two ticks, and the game continues from the save's tick. Any
+  other save opens as a new game, starting on the level where the actor is placed.
 - A save written by this build with the same game data must reproduce its recorded digest, or the load is refused. A
-  save from another build, spawn, level or game data loads with one warning per difference; entries naming game data
-  that no longer exists are dropped and listed.
+  save from another build, level or game data loads with one warning per difference; entries naming game data that no
+  longer exists are dropped and listed.
 - Saves work while paused.
 - A recording stores each load with the state it installed, and the replay loads it at the same tick. A replay loads no
   other save until it ends.
@@ -533,7 +538,7 @@ None of these affect the game state; they are never recorded or saved.
 A recording reproduces a session exactly, for debugging. It covers one game and ends when that game stops.
 
 ```powershell
-cargo make run-game start all 7 --root <tree> --record session.jsonl
+cargo make run-game start 7 --root <tree> --record session.jsonl
 cargo make run-game load quicksave_1.xrfgs --root <tree> --record session.jsonl
 cargo make run-game replay session.jsonl --root <tree>
 cargo make run-game verify session.jsonl --root <tree>
@@ -544,8 +549,8 @@ platforms. The format stays at version 1, with no compatibility promise until th
 
 **Recording.** `--record` writes one JSON value per line, in this order. A crash loses at most one second.
 
-1. A header: format version, the whole [new game](#a-new-game) (spawn, seed, rules such as the difficulty, actor,
-   loadout and facts), mode, tick rate, and the state's fields such as `world.stores.intents`.
+1. A header: format version, the whole [new game](#a-new-game) (seed, rules such as the difficulty, actor, loadout and
+   facts), the fingerprint of the world's graph, mode, tick rate, and the state's fields such as `world.stores.intents`.
 2. The full save the game opened from, when started with `load`.
 3. Each command with its tick, a state digest every 100 ticks with a 32-bit value per field, and each load (F9, `load`,
    the Saves window) with the full save it installed. Ticks continue from a loaded save's.
@@ -637,8 +642,8 @@ not timing. Both use the `tracy` profile (release with line tables, in `target/t
 
 ```powershell
 cargo make build-game-tracy
-cargo make run-game-tracy start <spawn> --root <tree>
-cargo make run-game-tracy-memory start <spawn> --root <tree>
+cargo make run-game-tracy start --root <tree>
+cargo make run-game-tracy-memory start --root <tree>
 ```
 
 Connect Tracy 0.14, then run. Scopes are coarse: per tick and system on the loop thread (`loop tick`, `movement`,

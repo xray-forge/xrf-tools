@@ -161,8 +161,8 @@ impl<P: GameLoadParts> GameServer<P> {
     self.start(request, false);
   }
 
-  /// Loads the save `read` from the store. A game settled on the save's spawn and level, with its player's
-  /// creature, takes it in place, with the loop's holds unchanged; otherwise a new session opens from the save's spawn.
+  /// Loads the save `read` from the store. A game settled on the save's level, with its player's creature,
+  /// takes it in place, with the loop's holds unchanged; otherwise a new session opens from the save.
   /// The reply is sent once the save is in place or opening.
   pub(crate) fn load_read(&mut self, read: GameSaveRead) {
     let Some(simulation) = self.find_restorable(&read.read.file.header) else {
@@ -182,20 +182,19 @@ impl<P: GameLoadParts> GameServer<P> {
     );
   }
 
-  /// Returns the running game if a save of `header` can be restored into it: settled, on the same spawn and level, and
+  /// Returns the running game if a save of `header` can be restored into it: settled, on the same level, and
   /// played as the same creature, whose settings the game read as it opened.
   fn find_restorable(&self, header: &SaveHeader) -> Option<&GameSimulation> {
     let origin: &SaveOrigin = &header.origin;
 
     self.simulation.as_ref().filter(|simulation| {
       !self.is_loading()
-        && simulation.get_save_context().get_spawn() == origin.spawn
         && simulation.get_save_context().get_actor() == header.player.entity
         && simulation.get_level() == origin.level.name
     })
   }
 
-  /// Stops any game, then opens the save `read` as a new session from its spawn. Replies `Opening` at once; a later
+  /// Stops any game, then opens the save `read` as a new session. Replies `Opening` at once; a later
   /// failure is logged.
   fn open_saved(&mut self, read: GameSaveRead) {
     let GameSaveRead { name, read, reply } = read;

@@ -31,6 +31,10 @@ burn = 0.1
   entity names the definitions that say what it is: its `item`, its `armor`, `weapon` or `ammo`, or its `creature`, and
   the `inventory` and `loadout` it carries. Several entities may name the same one.
 - Loadouts, spawns, scripts and the console name an entity, never its item or creature.
+- A `level` is one of the levels that make the game's world, as `[level.zaton]`. Its `links` lead to others, for the
+  creatures that travel while you are far:
+  `links.1 = { position = [150, 0, 180], level = jupiter, arrival = [-54, 3, 195], distance = 205 }`. Beside its file
+  stands its built graph, `definitions/levels/zaton.graph`, which `import-xray-definitions` writes and nobody edits.
 - A `placement` puts an item, a box of items, a prop, a ladder or a volume in a level of every new game. Its name is the
   level's and one of its own: `[placement.zaton.old_camp]`. A rule then asks `in_volume(actor, old_camp)`. A lamp is a
   prop whose placement has a `light`, which moves with it: `light = { color = [1, 0.5, 0.1], range = 6 }`.

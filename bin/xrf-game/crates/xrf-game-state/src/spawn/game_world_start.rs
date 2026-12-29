@@ -3,20 +3,17 @@ use std::time::{Duration, Instant};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
 use xrf_game_contract::{CreatureType, CreatureTypes};
-use xrf_game_graph::GraphLevel;
+use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_simulation::SimulationCreature;
 
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_placements::GamePlacements;
-use crate::spawn::game_spawn::GameSpawn;
 
-/// Start of a new game: its spawn, the objects placed in it and their registry, the player (the actor placed) and the
-/// level the actor stands on.
-pub struct GameSpawnStart {
-  /// Name of the spawn.
-  pub name: String,
-  pub spawn: GameSpawn,
+/// Start of a new game: the graph of its world, the objects placed there and their registry, the player (the actor
+/// placed) and the level the actor stands on.
+pub struct GameWorldStart {
+  pub graph: WorldGraph,
   pub placed: GamePlacements,
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
@@ -24,53 +21,44 @@ pub struct GameSpawnStart {
   pub level: GraphLevel,
 }
 
-impl GameSpawnStart {
-  /// Creates the start of a new game in the levels of `spawn` named `name`, with the objects that `definitions` place
-  /// there. Logs its contents, how long its objects took to create, and what `definitions` place on no level of it.
+impl GameWorldStart {
+  /// Creates the start of a new game in the world of `graph`, with the objects that `definitions` place there. Logs its
+  /// contents, how long its objects took to create, and what `definitions` place on no level of it.
   ///
   /// # Errors
   ///
   /// Returns an error when `definitions` place no actor or two, or a creature without a section in `configs`.
-  pub fn of_spawn(
-    name: &str,
-    spawn: GameSpawn,
-    definitions: &GameDefinitions,
-    configs: &dyn ConfigSource,
-  ) -> XrfResult<Self> {
+  pub fn place(graph: WorldGraph, definitions: &GameDefinitions, configs: &dyn ConfigSource) -> XrfResult<Self> {
     let started: Instant = Instant::now();
-    let placed: GamePlacements = definitions.place(&spawn.graph);
+    let placed: GamePlacements = definitions.place(&graph);
 
     for line in &placed.left_out {
-      log::warn!("Spawn '{name}': {line}");
+      log::warn!("World: {line}");
     }
 
     let objects: ObjectRegistry = placed.create_objects(definitions, configs)?;
     let created: Duration = started.elapsed();
-    let player: ObjectId = Self::find_player(&objects, &definitions.creatures.types, name)?;
+    let player: ObjectId = Self::find_player(&objects, &definitions.creatures.types)?;
     let level: GraphLevel = objects
       .get_level(player)
-      .and_then(|id| spawn.graph.get_level(id))
+      .and_then(|id| graph.get_level(id))
       .cloned()
-      .ok_or_else(|| {
-        XrfError::invalid(format!(
-          "the player stands on no level of the game graph of spawn '{name}'"
-        ))
-      })?;
+      .ok_or_else(|| XrfError::invalid("the player stands on no level of the world"))?;
 
     log::info!(
-      "Spawn '{name}' places {} objects, {} on the actor's level '{}', and {} patrols, on a graph of {} vertices and {} edges, \
+      "World of {} levels, {} vertices and {} edges, with {} patrols and {} objects, {} on the actor's level '{}', \
        created in {created:.1?}",
+      graph.get_levels().len(),
+      graph.len(),
+      graph.count_edges(),
+      placed.patrols.len(),
       objects.get_records().len(),
       objects.count_on_level(level.id),
-      level.name,
-      placed.patrols.len(),
-      spawn.graph.len(),
-      spawn.graph.count_edges()
+      level.name
     );
 
     Ok(Self {
-      name: name.to_owned(),
-      spawn,
+      graph,
       placed,
       objects,
       player,
@@ -114,22 +102,22 @@ impl GameSpawnStart {
     Ok(())
   }
 
-  /// Returns the player among `objects`, placed in spawn `name`: the one creature that is an actor by `creature_types`.
+  /// Returns the player among `objects`: the one creature that is an actor by `creature_types`.
   ///
   /// # Errors
   ///
   /// Returns an invalid error when no actor is placed or two are, since nothing says which of them is played.
-  fn find_player(objects: &ObjectRegistry, creature_types: &CreatureTypes, name: &str) -> XrfResult<ObjectId> {
+  fn find_player(objects: &ObjectRegistry, creature_types: &CreatureTypes) -> XrfResult<ObjectId> {
     let mut actors = objects
       .get_creatures()
       .iter()
       .map(|(id, _)| id)
       .filter(|id| creature_types.find(objects, *id) == Some(CreatureType::Actor));
     let player: ObjectId = actors.next().ok_or_else(|| {
-      XrfError::invalid(format!(
-        "the definitions place no actor on a level of spawn '{name}', so the game has none to start on; 'xrf-game \
-         import-xray-definitions' writes the placements of one X-Ray spawn"
-      ))
+      XrfError::invalid(
+        "the definitions place no actor on a level of the world, so the game has none to start on; 'xrf-game \
+         import-xray-definitions' writes the levels and placements of one X-Ray spawn",
+      )
     })?;
 
     if let Some(other) = actors.next() {
@@ -137,7 +125,7 @@ impl GameSpawnStart {
         [player, other].map(|id| objects.get_records().get(id).map_or("", |record| record.name.as_str()));
 
       return Err(XrfError::invalid(format!(
-        "the definitions place two actors in spawn '{name}', '{first}' and '{second}', so the player is not known"
+        "the definitions place two actors, '{first}' and '{second}', so the player is not known"
       )));
     }
 

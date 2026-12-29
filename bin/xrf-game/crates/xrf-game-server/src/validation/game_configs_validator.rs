@@ -1,9 +1,8 @@
 use std::time::{Duration, Instant};
 
-use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssue, ConfigSource, Severity};
-use xrf_game_state::{GameConfigCheck, GameDefinitions, GamePlacements, GameSpawnStart};
+use xrf_game_state::{GameConfigCheck, GameDefinitions, GamePlacements, GameWorldStart};
 use xrf_game_volumes::SpawnVolumes;
 use xrf_game_xray_definition_import::XraySectionCheck;
 use xrf_ltx::{LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
@@ -32,8 +31,8 @@ impl GameConfigsValidator {
   /// Name of the check that definitions cover the sections of X-Ray's configs.
   const XRAY_SECTIONS_CHECK: &'static str = "xray sections";
 
-  /// Name of the check of the volumes that definitions name.
-  const VOLUMES_CHECK: &'static str = "volumes";
+  /// Name of the check of the world: its levels, what is placed there and the start of a new game.
+  const WORLD_CHECK: &'static str = "world";
 
   /// Checks the configs of `files`. When `system.ltx` does not resolve, only the checks that need no config follow.
   ///
@@ -58,7 +57,7 @@ impl GameConfigsValidator {
         return Ok(Report::new(vec![
           Self::judge(Self::RESOLVE_CHECK, started.elapsed(), vec![refusal])?,
           Self::report_definitions(&definitions)?,
-          Self::report_volumes(files, &definitions.definitions, None)?,
+          Self::report_world(files, &definitions.definitions, None)?,
         ]));
       }
       Err(error) => return Err(error),
@@ -79,7 +78,7 @@ impl GameConfigsValidator {
 
     reports.extend(Self::report_checks(&configs, &checks)?);
     reports.push(Self::report_definitions(&definitions)?);
-    reports.push(Self::report_volumes(files, &definitions.definitions, Some(&configs))?);
+    reports.push(Self::report_world(files, &definitions.definitions, Some(&configs))?);
 
     Ok(Report::new(reports))
   }
@@ -104,80 +103,61 @@ impl GameConfigsValidator {
     Self::judge(Self::DEFINITIONS_CHECK, definitions.elapsed, findings)
   }
 
-  /// Reports the volumes that rules and state machines name and no placement has, the placements and patrols of
-  /// `definitions` on a level that a spawn lacks, and why a new game cannot start there. `configs` are `None` when they
-  /// do not resolve, and then no game does. The check is skipped, with a warning, for a tree that has no spawn.
-  ///
-  /// The placements are of one world. So a spawn that no new game starts in is only warned of when it is of another.
-  fn report_volumes(
+  /// Reports the world: the graphs of its levels, why a new game cannot start in it, the placements and patrols of
+  /// `definitions` on a level that it lacks, and the volumes that rules and state machines name and no placement has.
+  /// `configs` are `None` when they do not resolve, and then no game starts.
+  fn report_world(
     files: &GameFileSystem,
     definitions: &GameDefinitions,
     configs: Option<&GameConfigs>,
   ) -> XrfResult<CheckReport> {
     let started: Instant = Instant::now();
-    let rule: RuleId = Self::create_rule(Self::VOLUMES_CHECK)?;
-    let spawns: Vec<String> = files.list_spawns()?;
-    let played: BTreeSet<String> = definitions.new_games.list_spawns();
-    let is_only: bool = spawns.len() == 1;
+    let rule: RuleId = Self::create_rule(Self::WORLD_CHECK)?;
     let mut findings: Vec<Finding> = Vec::new();
 
-    if spawns.is_empty() {
+    if definitions.levels.is_empty() {
       let left_out: Finding = Finding::warning(
         rule,
         None,
-        "the tree has no spawn, so the volumes that rules and state machines name are not checked, nor placements",
+        "the definitions declare no level, so no game starts in the tree, and what they place is not checked",
       );
 
       return Ok(CheckReport::new(
-        CheckId::new(Self::VOLUMES_CHECK)?,
+        CheckId::new(Self::WORLD_CHECK)?,
         Status::Skipped,
         None,
         vec![left_out],
       ));
     }
 
-    for name in spawns {
-      let subject: Option<String> = Some(GameFileSystem::get_spawn_path(&name));
+    match files.read_world_graph(&definitions.levels) {
+      Ok(graph) => {
+        let GamePlacements {
+          placements,
+          parts,
+          left_out,
+          ..
+        } = definitions.place(&graph);
+        let volumes: SpawnVolumes = SpawnVolumes::of_placements(&placements, &parts.volumes);
 
-      match files.read_spawn(&name) {
-        Ok(spawn) => {
-          let GamePlacements {
-            placements,
-            parts,
-            left_out,
-            ..
-          } = definitions.place(&spawn.graph);
-          let volumes: SpawnVolumes = SpawnVolumes::of_placements(&placements, &parts.volumes);
-
-          if let Some(configs) = configs
-            && let Err(refusal) = GameSpawnStart::of_spawn(&name, spawn, definitions, configs)
-          {
-            if !is_only && !played.contains(&name) {
-              findings.push(Finding::warning(rule.clone(), subject, refusal.to_string()));
-
-              continue;
-            }
-
-            findings.push(Finding::failure(rule.clone(), subject.clone(), refusal.to_string()));
-          }
-
-          findings.extend(
-            definitions
-              .list_unknown_volumes(volumes.get_names())
-              .into_iter()
-              .chain(left_out)
-              .map(|issue| Finding::warning(rule.clone(), subject.clone(), issue)),
-          );
+        if let Some(configs) = configs
+          && let Err(refusal) = GameWorldStart::place(graph, definitions, configs)
+        {
+          findings.push(Finding::failure(rule.clone(), None, refusal.to_string()));
         }
-        Err(error) => findings.push(Finding::failure(
-          rule.clone(),
-          subject,
-          format!("does not read: {error}"),
-        )),
+
+        findings.extend(
+          definitions
+            .list_unknown_volumes(volumes.get_names())
+            .into_iter()
+            .chain(left_out)
+            .map(|issue| Finding::warning(rule.clone(), None, issue)),
+        );
       }
+      Err(error) => findings.push(Finding::failure(rule, None, error.to_string())),
     }
 
-    Self::judge(Self::VOLUMES_CHECK, started.elapsed(), findings)
+    Self::judge(Self::WORLD_CHECK, started.elapsed(), findings)
   }
 
   /// Reports `checks` with the location of each issue. `system.ltx` is resolved again with the source of each value,

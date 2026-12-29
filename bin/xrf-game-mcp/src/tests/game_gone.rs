@@ -129,7 +129,7 @@ fn a_game_that_exits_before_it_is_ready_is_said_to_by_its_exit_code_and_a_new_st
 
   for _ in 0..2 {
     let gone: String = bridge
-      .start(&GameLaunch::new("no-root", "no-spawn"))
+      .start(&GameLaunch::new("no-root", "no-game"))
       .expect_err("it exits")
       .to_string();
 

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayImage;
 use xrf_game_server::{GameConfigs, GameFileSystem, GameHost, GameLevel, GameLoadParts};
-use xrf_game_state::{GameDefinitions, GameSpawnStart};
+use xrf_game_state::{GameDefinitions, GameWorldStart};
 use xrf_job::parallel::ThreadPool;
 use xrf_level_presentation::LevelRenderSource;
 
@@ -34,8 +34,8 @@ impl GameLoadParts for GamePresentationLoad {
       .and_then(|search| GameLoadingPicture::read(&search, level, seed))
   }
 
-  fn read_start(game: &GameHost, spawn: &GameSpawnStart) -> XrfResult<Self::Start> {
-    GamePresentationStart::read(game, spawn)
+  fn read_start(game: &GameHost, world: &GameWorldStart) -> XrfResult<Self::Start> {
+    GamePresentationStart::read(game, world)
   }
 
   /// Reads the level's drawn source, lit by the lamps that the definitions place. It shares its visuals with the

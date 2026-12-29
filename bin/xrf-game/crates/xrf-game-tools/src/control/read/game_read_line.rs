@@ -18,7 +18,7 @@ pub(crate) struct GameReadLine<'a> {
 impl GameReadLine<'_> {
   /// Failure of loop reads while no game runs.
   pub(crate) const NO_LOOP: &'static str =
-    "no game runs: one is still opening, or none was started; console 'start <spawn>' starts one";
+    "no game runs: one is still opening, or none was started; console 'start' starts one";
 
   /// Failure when the loop stopped before replying.
   pub(crate) const LOST: &'static str = "the game loop did not answer: it stopped before it read";

@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
-use uuid::Uuid;
 use xrf_error::XrfResult;
-use xrf_game_state::{GameLevelMap, GameSpawnStart, GameStart, GameStartParts, NewGame, NewGameOptions};
+use xrf_game_state::{GameLevelMap, GameStart, GameStartParts, GameWorldStart, NewGame, NewGameOptions};
 
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_host::GameHost;
@@ -17,14 +16,12 @@ pub(crate) struct GameSessionRead {
   pub(crate) request: GameSessionRequest,
   pub(crate) host: Arc<GameHost>,
   pub(crate) recording: GameSessionRecording,
-  /// GUID of the spawn the game starts from.
-  pub(crate) spawn_guid: Uuid,
   pub(crate) start: GameStart,
   pub(crate) map: GameLevelMap,
 }
 
 impl GameSessionRead {
-  /// Reads the input of `request` from `spawn` with the run's `host`. The recording opens first, so an unusable one
+  /// Reads the input of `request` from `world` with the run's `host`. The recording opens first, so an unusable one
   /// stops the read early; then the new game and the AI map read in parallel on `context`'s pool.
   ///
   /// # Errors
@@ -33,19 +30,18 @@ impl GameSessionRead {
   pub(crate) fn read(
     request: &GameSessionRequest,
     host: Arc<GameHost>,
-    spawn: GameSpawnStart,
+    world: GameWorldStart,
     context: GameSessionReadContext<'_>,
   ) -> XrfResult<Self> {
     let GameSessionReadContext { pool, observer } = context;
-    let recording: GameSessionRecording = GameSessionRecording::open(request, &spawn)?;
+    let recording: GameSessionRecording = GameSessionRecording::open(request, &world.graph)?;
 
     if request.saved.is_none() {
       log::info!("Starting {}", NewGameOptions::from(request.game.clone()));
     }
 
-    // Copied, as the new game's read takes the spawn.
-    let spawn_guid: Uuid = spawn.spawn.guid;
-    let level_name: String = spawn.level.name.clone();
+    // Copied, as the new game's read takes the world.
+    let level_name: String = world.level.name.clone();
     // The new game and the AI map read different files, so both read on the pool in parallel. The map ends well before
     // the start, so it has no stage.
     let (map, start): (XrfResult<GameLevelMap>, XrfResult<GameStart>) = pool.install(|| {
@@ -57,7 +53,7 @@ impl GameSessionRead {
         || {
           GameSessionReadStage::Start.run(observer, || {
             xrf_profiler::scope!("load new game");
-            Self::read_start(&host, spawn, request.game.clone())
+            Self::read_start(&host, world, request.game.clone())
           })
         },
       )
@@ -69,21 +65,20 @@ impl GameSessionRead {
       request: request.clone(),
       host,
       recording,
-      spawn_guid,
       start,
       map,
     })
   }
 
-  /// Reads the start of the new `game` from `spawn` on `host`.
+  /// Reads the start of the new `game` in `world` on `host`.
   ///
   /// # Errors
   ///
   /// Returns an error when the start does not read.
-  fn read_start(host: &GameHost, spawn: GameSpawnStart, game: NewGame) -> XrfResult<GameStart> {
+  fn read_start(host: &GameHost, world: GameWorldStart, game: NewGame) -> XrfResult<GameStart> {
     let configs: &GameConfigs = host.get_configs();
     let start: GameStart = GameStart::read(GameStartParts {
-      spawn,
+      world,
       configs,
       definitions: host.get_definitions(),
       characters: configs.read_characters(),

@@ -43,7 +43,7 @@ fn refuses_a_value_past_its_bound_before_any_process_starts_and_leaves_contradic
     GameLaunch {
       record: Some(String::from("a.jsonl")),
       replay: Some(String::from("a.jsonl")),
-      spawn: None,
+      game: None,
       ..GameLaunch::new("r", "l")
     },
   ] {
@@ -78,7 +78,7 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
       sets: vec![String::from("view.x=1")],
       draw_hidden: Some(true),
       development: Some(true),
-      ..GameLaunch::new("r", "all")
+      ..GameLaunch::new("r", "default")
     },
     GameLaunch {
       root: String::from("r"),
@@ -126,14 +126,14 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
 
   launches.extend(read_variants::<GameLaunchMode>().into_iter().map(|mode| GameLaunch {
     mode: Some(mode),
-    ..GameLaunch::new("r", "all")
+    ..GameLaunch::new("r", "default")
   }));
   launches.extend(
     read_variants::<GameLaunchWindowInput>()
       .into_iter()
       .map(|window_input| GameLaunch {
         window_input: Some(window_input),
-        ..GameLaunch::new("r", "all")
+        ..GameLaunch::new("r", "default")
       }),
   );
 
@@ -152,7 +152,7 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
     [None, Some(7)].map(|seed| GameLaunch {
       seed,
       difficulty: Some(difficulty.clone()),
-      ..GameLaunch::new("r", "all")
+      ..GameLaunch::new("r", "default")
     })
   }));
 
@@ -250,20 +250,19 @@ fn starts_with_no_development_option_an_agent_did_not_ask_for() {
   };
 
   assert_eq!(
-    line(json!({ "root": "r", "spawn": "all" })),
-    ["start", "--root=r", "--draw-hidden", "--mcp", "--", "all"]
+    line(json!({ "root": "r", "game": "default" })),
+    ["start", "--root=r", "--game=default", "--draw-hidden", "--mcp"]
   );
   assert_eq!(
-    line(json!({ "root": "r", "spawn": "all", "development": false, "paused": true })),
+    line(json!({ "root": "r", "game": "default", "development": false, "paused": true })),
     [
       "start",
       "--root=r",
+      "--game=default",
       "--paused",
       "--draw-hidden",
       "--no-development",
-      "--mcp",
-      "--",
-      "all"
+      "--mcp"
     ],
     "asked for together, the game refuses them, not the bridge"
   );

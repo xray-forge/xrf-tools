@@ -15,7 +15,7 @@ use crate::spawn::game_custom_data::GameCustomData;
 ///
 /// One with a trader row gets a PDA, then its specific character's `<supplies>` unless its custom data skips them, then
 /// the supplies of its custom data. Every object, a box as well, then gets the loadout its entity names. The
-/// player gets its loadout alone, beside what the spawn puts under it. Draws are keyed by the game seed and the owner's
+/// player gets its loadout alone, beside what is placed under it. Draws are keyed by the game seed and the owner's
 /// id, so supplies are the same for a seed.
 pub(crate) struct GameSupplies<'a> {
   pub(crate) characters: &'a Characters,

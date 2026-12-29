@@ -10,20 +10,16 @@ pub enum GameLoadSource {
   New(NewGameOptions),
   /// Very game that a recording names, whatever the tree's definitions say of new games.
   Recorded(NewGame),
-  /// Save `read` from the store and shown by `name`. It opens from its spawn, on the level that spawn starts on.
+  /// Save `read` from the store and shown by `name`. It opens on the level that a new game starts on.
   Saved { name: String, read: Arc<SaveRead> },
 }
 
 impl GameLoadSource {
-  /// Returns the name a load of the game is told by: its save, its definition or its spawn, as far as it is chosen.
+  /// Returns the name a load of the game is told by: its save or its definition, as far as it is chosen.
   pub(crate) fn get_name(&self) -> &str {
     match self {
-      Self::New(options) => options
-        .game
-        .as_deref()
-        .or(options.spawn.as_deref())
-        .unwrap_or("a new game"),
-      Self::Recorded(game) => &game.spawn,
+      Self::New(options) => options.game.as_deref().unwrap_or("a new game"),
+      Self::Recorded(_) => "a recorded game",
       Self::Saved { name, read: _ } => name,
     }
   }

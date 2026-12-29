@@ -7,7 +7,7 @@ use xrf_error::XrfResult;
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopObserver, LoopStepper};
 use xrf_game_objects::ObjectId;
-use xrf_game_state::fixtures::fixture_starts::{SPAWN_GUID, spawn_start};
+use xrf_game_state::fixtures::fixture_starts::world_start;
 use xrf_game_state::fixtures::fixture_states::{STEP, world_command};
 use xrf_game_state::fixtures::fixture_walks::walk_begun_at;
 use xrf_game_state::{GameCommand, GameRules, GameState, GameStateDigest, GameWorldCommand};
@@ -43,7 +43,7 @@ fn record(tree: &OpeningTree, file: &Path, rules: GameRules, commands_at: impl F
         game: new_game(rules),
         ..request(Some(GameRecordingRequest::Record(file.to_path_buf())))
       },
-      spawn_start(SPAWN_GUID),
+      world_start(),
     )
     .expect("the game opens");
   let mut recorder: Box<dyn LoopObserver<GameState>> = loop_session.observer.expect("the recorder watches the game");
@@ -90,7 +90,7 @@ fn run_request(tree: &OpeningTree, request: &GameSessionRequest) -> XrfResult<Ga
     replay_verdict,
     tick,
     ..
-  } = tree.open(request, spawn_start(SPAWN_GUID))?;
+  } = tree.open(request, world_start())?;
   let verdict: GameReplayVerdictSlot = replay_verdict.expect("a replay has a verdict");
   let game: GameLoop<GameState> = state.start_loop(tick, loop_session)?;
   let deadline: Instant = Instant::now() + WAIT;

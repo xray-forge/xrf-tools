@@ -1,3 +1,3 @@
-//! Restore of a save into the running game, on its own spawn and level.
+//! Restore of a save into the running game, on its own level.
 
 pub(crate) mod game_restore;

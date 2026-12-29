@@ -41,7 +41,7 @@ pub struct GameServerLine<'a> {
 
 impl GameServerLine<'_> {
   /// Answer to game reads while no game runs, also shown by panels.
-  pub const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
+  pub const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start'";
 
   /// Answer to a command for the player while no game runs.
   pub(crate) const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
@@ -167,7 +167,7 @@ impl ConsoleContext for GameServerLine<'_> {
     ConsoleAnswer::fail(format!("No variable is named '{name}'"))
   }
 
-  /// Lists the game graph's levels while a game runs. The spawns are not listed, so the server checks a spawn's name.
+  /// Lists the game graph's levels while a game runs.
   fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
     match list {
       GameTravelCommand::LEVELS => {

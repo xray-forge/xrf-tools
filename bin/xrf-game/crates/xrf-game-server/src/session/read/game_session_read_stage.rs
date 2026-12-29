@@ -3,7 +3,7 @@ use crate::session::read::game_session_read_observer::GameSessionReadObserver;
 /// Stage of a session's opening long enough to show. The AI map has no stage, as it reads beside the start.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum GameSessionReadStage {
-  /// Start of the new game: spawn objects, A-Life, characters, supplies, and the player and creature configs.
+  /// Start of the new game: placed objects, A-Life, characters, supplies, and the player and creature configs.
   Start,
   /// Level data, player start and weather.
   Level,

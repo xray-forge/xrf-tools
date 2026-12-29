@@ -3,7 +3,6 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use uuid::{Uuid, uuid};
 use xray_chunk::ChunkWriter;
 use xray_gamemtl::GameMtlFile;
 use xray_level::{
@@ -12,10 +11,11 @@ use xray_level::{
 };
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
+use xrf_game_graph::{GraphVertexId, WorldGraphBuilder};
 use xrf_game_movement::{MovementCamera, MovementMode};
-use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, SEED, SPAWN, START, SYSTEM};
+use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, SEED, START, SYSTEM, world_start};
 use xrf_game_state::fixtures::fixture_states::{fixture_visuals, floor_geometry};
-use xrf_game_state::{GameRules, GameSpawnStart, GameStateDigest, NewGame};
+use xrf_game_state::{GameRules, GameStateDigest, GameWorldStart, NewGame};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
@@ -38,9 +38,6 @@ use crate::session::read::game_session_read::GameSessionRead;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
 use crate::session::read::game_session_read_observer::GameSessionReadObserver;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
-
-/// GUID of another spawn, whose recordings the fixtures' spawn refuses.
-pub(crate) const OTHER_SPAWN_GUID: Uuid = uuid!("c7d2a9e0-31b4-4e8f-a6c5-0b9d8e7f6a52");
 
 /// Tree written by a test and mounted as a run's host, with a thread pool, a directory for recordings and a log of the
 /// read stages.
@@ -135,17 +132,17 @@ impl OpeningTree {
     self.recordings.join(format!("{name}.jsonl"))
   }
 
-  /// Opens the game of `request` from `spawn` with the fixtures' skeletons and shells, a camera at [`START`] and the
+  /// Opens the game of `request` in `world` with the fixtures' skeletons and shells, a camera at [`START`] and the
   /// tests' build. The stages go to the tree's [`StageLog`].
   ///
   /// # Errors
   ///
   /// Returns the first error of the session's read, the level, the physics and the session.
-  pub(crate) fn open(&self, request: &GameSessionRequest, spawn: GameSpawnStart) -> XrfResult<GameSession> {
+  pub(crate) fn open(&self, request: &GameSessionRequest, world: GameWorldStart) -> XrfResult<GameSession> {
     let read: GameSessionRead = GameSessionRead::read(
       request,
       Arc::clone(&self.host),
-      spawn,
+      world,
       GameSessionReadContext {
         pool: &self.pool,
         observer: &self.stages,
@@ -169,7 +166,7 @@ impl OpeningTree {
     )
   }
 
-  /// Opens the game of `request` from `spawn` through `GameSessionOpening`, as the binary does, with the tests' build.
+  /// Opens the game of `request` in `world` through `GameSessionOpening`, as the binary does, with the tests' build.
   /// The stages go to the tree's [`StageLog`].
   ///
   /// # Errors
@@ -178,12 +175,12 @@ impl OpeningTree {
   pub(crate) fn open_with_level(
     &self,
     request: &GameSessionRequest,
-    spawn: GameSpawnStart,
+    world: GameWorldStart,
   ) -> XrfResult<GameLevelSession> {
     GameSessionOpening {
       request,
       host: Arc::clone(&self.host),
-      spawn,
+      world,
       build: test_build(),
     }
     .open(GameSessionReadContext {
@@ -238,16 +235,40 @@ impl GameSessionReadObserver for StageLog {
   }
 }
 
-/// Creates the new game of [`SPAWN`] with [`SEED`] and `rules`.
+/// Creates the new game with [`SEED`] and `rules`.
 pub(crate) fn new_game(rules: GameRules) -> NewGame {
   NewGame {
-    spawn: String::from(SPAWN),
     seed: SEED,
     rules,
     actor: None,
     loadout: None,
     facts: BTreeMap::new(),
   }
+}
+
+/// Creates the start of [`world_start`] in another world, one level larger, whose recordings that one refuses.
+pub(crate) fn other_world_start() -> GameWorldStart {
+  let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
+  let mut start: GameWorldStart = world_start();
+
+  for level in start.graph.get_levels() {
+    builder.add_level(&level.name);
+  }
+
+  builder.add_level("elsewhere");
+
+  for index in 0..start.graph.len() as u32 {
+    let id: GraphVertexId = GraphVertexId::of_index(index);
+
+    builder.add_vertex(*start.graph.get_vertex(id).expect("a vertex of the graph"));
+
+    for edge in start.graph.get_edges(id) {
+      builder.add_edge(id, *edge);
+    }
+  }
+
+  start.graph = builder.build().expect("the larger graph builds");
+  start
 }
 
 /// Creates the request for [`new_game`] of the default rules, on foot, with `recording` if given.

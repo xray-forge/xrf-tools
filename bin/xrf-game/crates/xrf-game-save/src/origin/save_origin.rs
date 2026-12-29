@@ -1,4 +1,3 @@
-use uuid::Uuid;
 use xrf_game_serialization::{StateKeyChanges, StateSerialize};
 
 use crate::origin::save_build::SaveBuild;
@@ -6,24 +5,20 @@ use crate::origin::save_difference::SaveDifference;
 use crate::origin::save_key_space::SaveKeySpace;
 use crate::origin::save_level::SaveLevel;
 
-/// Origin of a save: its build, spawn, level and every game data key it may name, with what each said.
+/// Origin of a save: its build, level and every game data key it may name, with what each said.
 ///
 /// A load compares it with the running game's to report differences, and checks the loaded digest only when there are
 /// none.
 #[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct SaveOrigin {
   pub build: SaveBuild,
-  /// Name of the starting spawn, under the tree's `spawns`.
-  pub spawn: String,
-  /// GUID of that spawn, which differs once the spawn is built again.
-  pub spawn_guid: Uuid,
   pub level: SaveLevel,
   /// Key spaces the body refers to, with all their entries.
   pub key_spaces: Vec<SaveKeySpace>,
 }
 
 impl SaveOrigin {
-  /// Lists the differences from `current`, the loading game's origin: the build, the spawn, the level, then each key
+  /// Lists the differences from `current`, the loading game's origin: the build, the level, then each key
   /// space.
   pub fn compare(&self, current: &Self) -> Vec<SaveDifference> {
     let mut differences: Vec<SaveDifference> = Vec::new();
@@ -32,13 +27,6 @@ impl SaveOrigin {
       differences.push(SaveDifference::Build {
         saved: self.build.clone(),
         current: current.build.clone(),
-      });
-    }
-
-    if (&self.spawn, self.spawn_guid) != (&current.spawn, current.spawn_guid) {
-      differences.push(SaveDifference::Spawn {
-        saved: format!("'{}' ({})", self.spawn, self.spawn_guid),
-        current: format!("'{}' ({})", current.spawn, current.spawn_guid),
       });
     }
 

@@ -13,7 +13,7 @@ use crate::console::game_server_line::GameServerLine;
 pub(crate) struct GamePatrolWalkArguments {
   /// Id of the online creature, as `find` shows it
   pub(crate) id: u64,
-  /// Spawn patrol to walk, as `patrol list` names it; without it, the creature's walk stops where it stands
+  /// Patrol to walk, as `patrol list` names it; without it, the creature's walk stops where it stands
   pub(crate) patrol: Option<String>,
   /// Behaviour at a dead end: turn back (continue) or stop; continue by default
   #[argument(choice, usage = "[continue|stop]")]

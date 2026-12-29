@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_graph::WorldGraph;
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_loop::LoopClock;
 use xrf_game_movement::MovementMode;
@@ -12,17 +12,15 @@ use xrf_game_state::{GameRules, NewGame};
 
 use crate::session::game_session_request::GameSessionRequest;
 
-/// First line of a recording: the start of the session, and the spawn it was read from, so a replay on another tree is
+/// First line of a recording: the start of the session and the world it is played in, so a replay on another tree is
 /// refused before it starts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameRecordingHeader {
   /// Version of the recording format; other versions are refused.
   pub(crate) version: u32,
-  /// Name of the spawn in the tree. The level is the one its actor is placed on.
-  pub(crate) spawn: String,
-  /// GUID from the spawn's header, which identifies the spawn, as X-Ray matches a save to its spawn.
-  pub(crate) spawn_guid: Uuid,
+  /// Fingerprint of the world graph, in hexadecimal.
+  pub(crate) world: String,
   /// Seed of the new game.
   pub(crate) seed: u64,
   /// Rules the session opened with: the new game's, or those of its save. A header without rules is refused.
@@ -51,15 +49,14 @@ impl GameRecordingHeader {
   /// format stays at 1, so a recording may not replay on later builds.
   pub(crate) const VERSION: u32 = 1;
 
-  /// Creates the header of the session `request` opens from the spawn `spawn_guid`, at the default tick rate. It
-  /// names no fields yet, and a save's rules are known only after it loads, so `with_opened` sets both.
-  pub(crate) fn of(request: &GameSessionRequest, spawn_guid: Uuid) -> Self {
+  /// Creates the header of the session `request` opens in the world of `graph`, at the default tick rate. It names
+  /// no fields yet, and a save's rules are known only after it loads, so `with_opened` sets both.
+  pub(crate) fn of(request: &GameSessionRequest, graph: &WorldGraph) -> Self {
     let game: NewGame = request.game.clone();
 
     Self {
       version: Self::VERSION,
-      spawn: game.spawn,
-      spawn_guid,
+      world: Self::format_world(graph),
       seed: game.seed,
       rules: game.rules,
       actor: game.actor,
@@ -74,7 +71,6 @@ impl GameRecordingHeader {
   /// Returns the new game the session started as, whole, so that its replay starts the same one.
   pub fn into_game(self) -> NewGame {
     NewGame {
-      spawn: self.spawn,
       seed: self.seed,
       rules: self.rules,
       actor: self.actor,
@@ -136,19 +132,26 @@ impl GameRecordingHeader {
     serde_json::to_string(&rules).unwrap_or_else(|_| format!("{rules:?}"))
   }
 
-  /// Checks that the recording was made from the spawn `spawn_guid`.
+  /// Checks that the recording was made in the world of `graph`: on the same levels, joined the same way.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a recording of another spawn.
-  pub(crate) fn check_spawn(&self, spawn_guid: Uuid) -> XrfResult<()> {
-    if self.spawn_guid != spawn_guid {
+  /// Returns an invalid error for another world.
+  pub(crate) fn check_world(&self, graph: &WorldGraph) -> XrfResult<()> {
+    let world: String = Self::format_world(graph);
+
+    if self.world != world {
       return Err(XrfError::invalid(format!(
-        "the recording was made from spawn '{}' of GUID {}, and this tree's is {spawn_guid}",
-        self.spawn, self.spawn_guid
+        "the recording was made in the world {}, and the levels of this tree make the world {world}",
+        self.world
       )));
     }
 
     Ok(())
+  }
+
+  /// Formats the fingerprint of `graph` as in a header line.
+  fn format_world(graph: &WorldGraph) -> String {
+    format!("{:016x}", graph.get_fingerprint())
   }
 }

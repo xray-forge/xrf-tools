@@ -296,9 +296,9 @@ impl McpTools {
       {
         "name": "game_start",
         "description": "Start the native game on an X-Ray game tree and wait up to 300 s until it is ready. With \
-          `spawn`, a new game starts from that spawn. With `load`, the game opens from that save file. Either is \
+          `game`, a new game starts. With `load`, the game opens from that save file. Either is \
           ready once it is playing with its level drawn whole, so no game_wait is needed. Without both, the game \
-          opens its menu, and game_console `start <spawn>` starts a game later. A first run compiles shaders for a \
+          opens its menu, and game_console `start` starts a game later. A first run compiles shaders for a \
           while, and a game that is not ready in time is stopped. Only one game runs at a time. The answer names the \
           run's level, `development` or `release`. A release run refuses the development commands and options, and \
           lists no tool for them.\n\nAn option left out keeps the game's default: the player walks, the seed comes \
@@ -312,22 +312,23 @@ impl McpTools {
           so loads settle and game_capture works. Pass `draw_hidden` false only for a run that a person watches as a \
           player would. Pass `offscreen` true to open no window, for a check on its own or a machine without a \
           desktop; everything else works the same, captures included.\n\nRefused before a game starts:\n- values past \
-          their bounds;\n- `replay` with `load`, `spawn`, `mode`, `seed` or `difficulty`, which the recording gives, \
-          or with `record` naming the same file;\n- `load` with `spawn`, `seed` or `difficulty`, which the save \
-          gives;\n- `seed`, `difficulty`, `record` or `paused` without `spawn`, `load` or `replay`;\n- `fast_forward` \
+          their bounds;\n- `replay` with `load`, `game`, `mode`, `seed` or `difficulty`, which the recording gives, \
+          or with `record` naming the same file;\n- `load` with `game`, `seed` or `difficulty`, which the save \
+          gives;\n- `seed`, `difficulty`, `record` or `paused` without `game`, `load` or `replay`;\n- `fast_forward` \
           without `replay`.\n\nTo check that a recording replays to its digests, use game_verify_replay.",
         "inputSchema": {
           "type": "object",
           "properties": {
             "root": path("Root directory of the game tree: an installation, volumes or gamedata"),
-            "spawn": {
+            "game": {
               "type": "string",
               "minLength": 1,
               "maxLength": GameLaunch::LONGEST_NAME,
-              "description": "Name of the spawn to start a new game from, under the tree's `spawns`, such as `all`. \
-                The game starts on the level of its actor"
+              "description": "New game to start, by the name of its definition: `default` for the one that the menu \
+                starts, which every tree has, or another that the tree declares. It starts on the level that its \
+                actor is placed on"
             },
-            "load": path("Save file to open the game from, with the save's own spawn and seed. With `record`, the \
+            "load": path("Save file to open the game from, with the save's own seed. With `record`, the \
               recording starts from it"),
             "mode": {
               "type": "string",
@@ -349,7 +350,7 @@ impl McpTools {
                 default. A save keeps it, and game_console `rules difficulty <difficulty>` changes it in a running \
                 game"
             },
-            "replay": path("Recording to replay on this tree, with its own spawn, seed and mode"),
+            "replay": path("Recording to replay on this tree, with its own new game, seed and mode"),
             "record": path("File to record the session to, created anew. With `replay`, the replay is recorded again \
               to its end, with this build's state digests"),
             "paused": {
@@ -412,7 +413,7 @@ impl McpTools {
           "type": "object",
           "properties": {
             "root": path("Root directory of the game tree: an installation, volumes or gamedata"),
-            "replay": path("Recording to verify, with its own spawn, seed and mode"),
+            "replay": path("Recording to verify, with its own new game, seed and mode"),
             "record": path("File to record the replay again to, created anew, with this build's state digests. Must \
               not be the replayed file"),
             "save_every": save_every(),
@@ -570,7 +571,7 @@ impl McpTools {
           `game_seconds`: that much game time has passed since the latest frame.\n- `log`: a record logged after the \
           game took the request holds the text in its message or target, with the same case.\n- `flow`: the game's \
           flow is `menu`, `loading` or `playing`, as in game_read `status`. To wait for a game started late, pass \
-          `console` `start all` with `flow` `playing`; for its end, `stop` with `menu`.\n- `level_loaded`: the level, \
+          `console` `start` with `flow` `playing`; for its end, `stop` with `menu`.\n- `level_loaded`: the level, \
           in any case, is shown or kept loaded beside the shown one, with every part resident and settled. To wait \
           for a preload, pass `console` `preload <level>`.\n- `level_active`: the level is shown, with every part \
           resident and settled. `levels` in game_read `status` gives the state of both.\n\nThe answer holds `met`, \

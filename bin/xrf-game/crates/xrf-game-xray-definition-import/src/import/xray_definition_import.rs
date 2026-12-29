@@ -7,6 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_graph::LevelGraph;
 use xrf_game_state::GameDefinitions;
 use xrf_vfs::XraySearch;
 
@@ -23,25 +24,28 @@ use crate::import::definition_text::DefinitionText;
 use crate::import::object_sections::ObjectSections;
 use crate::import::xray_spawn::XraySpawn;
 use crate::item::item_import::ItemImport;
+use crate::level::level_graph_file::LevelGraphFile;
+use crate::level::level_import::LevelImport;
 use crate::patrol::patrol_import::PatrolImport;
 use crate::placement::placement_import::PlacementImport;
 use crate::weapon::ammo_import::AmmoImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
 
-/// Definition files made from a tree's X-Ray configs and spawn, with notes on the parts left out and the game's own
-/// issues.
+/// Definition files and level graphs made from a tree's X-Ray configs and spawn, with notes on the parts left out and
+/// the game's own issues.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct XrayDefinitionImport {
   pub files: Vec<DefinitionImportFile>,
+  pub graphs: Vec<LevelGraphFile>,
   pub notes: Vec<DefinitionImportNote>,
   /// Issues the game finds when it loads `files`. A failure must be mended by hand before the game starts.
   pub issues: DefinitionIssues,
 }
 
 impl XrayDefinitionImport {
-  /// Reads the definitions of the tree of `search`, whose resolved `system.ltx` is `system`, and the placements and
-  /// patrols of the spawn file `spawn`; `None` gives none. A kind without definitions gives no file.
+  /// Reads the definitions of the tree of `search`, whose resolved `system.ltx` is `system`, and the levels,
+  /// placements and patrols of the spawn file `spawn`; `None` gives none. A kind without definitions gives no file.
   ///
   /// # Errors
   ///
@@ -81,7 +85,13 @@ impl XrayDefinitionImport {
     notes.extend(reader.list_unread());
     texts.push(InfoPortionImport::read_all(partners, &mut notes));
 
+    let mut graphs: Vec<LevelGraphFile> = Vec::new();
+
     if let Some(spawn) = spawn {
+      let (levels, level_graphs) = LevelImport::read_all(spawn, &mut notes)?;
+
+      texts.extend(levels);
+      graphs = level_graphs;
       texts.extend(PlacementImport::read_all(spawn, &entities, &mut notes));
       texts.extend(PatrolImport::read_all(spawn, &mut notes));
     }
@@ -105,17 +115,45 @@ impl XrayDefinitionImport {
       .map(DefinitionText::into_file)
       .collect::<XrfResult<_>>()?;
 
+    let (definitions, issues): (GameDefinitions, DefinitionIssues) = Self::load(&files, config);
+
+    if !graphs.is_empty() && issues.count_failures() == 0 {
+      Self::check_graph(&definitions, &graphs)?;
+    }
+
     Ok(Self {
-      issues: Self::load(&files, config),
       files,
+      graphs,
       notes,
+      issues,
     })
   }
 
-  /// Loads `files` as the game does, for the sections of `system`, and returns every issue it finds.
+  /// Joins `graphs` into the world's graph as a start does, by the levels of `definitions`.
+  ///
+  /// # Errors
+  ///
+  /// Returns the error that a start would stop at, as for a vertex or an edge that is no number.
+  fn check_graph(definitions: &GameDefinitions, graphs: &[LevelGraphFile]) -> XrfResult {
+    definitions
+      .levels
+      .create_graph(|name| {
+        let path: String = LevelGraphFile::get_path(name);
+        let file: &LevelGraphFile = graphs
+          .iter()
+          .find(|graph| graph.path == path)
+          .ok_or_else(|| XrfError::invalid(format!("the level '{name}' has no graph")))?;
+
+        LevelGraph::decode(&file.bytes)
+      })
+      .map(drop)
+      .map_err(|error| XrfError::invalid(format!("the game would refuse the spawn's graph: {error}")))
+  }
+
+  /// Loads `files` as the game does, for the sections of `system`, and returns the definitions with every issue found.
   ///
   /// The writer checks each value by its field alone. This also finds what only the system reading a kind refuses.
-  fn load(files: &[DefinitionImportFile], system: &ConfigFile) -> DefinitionIssues {
+  fn load(files: &[DefinitionImportFile], system: &ConfigFile) -> (GameDefinitions, DefinitionIssues) {
     let mut loader: DefinitionLoader = DefinitionLoader::new(
       GameDefinitions::list_kinds(),
       &[DefinitionLayer {
@@ -129,12 +167,13 @@ impl XrayDefinitionImport {
       }],
     );
 
-    GameDefinitions::read(&mut loader, Some(system));
-    loader.finish()
+    let definitions: GameDefinitions = GameDefinitions::read(&mut loader, Some(system));
+
+    (definitions, loader.finish())
   }
 
-  /// Lists the files of placements and patrols under `directory`, a tree's `definitions`, that this import does not
-  /// write, such as those of another spawn's levels or written by hand. The game reads them too.
+  /// Lists the files of levels, placements and patrols under `directory`, a tree's `definitions`, that this import does
+  /// not write, such as those of another spawn's levels or written by hand. The game reads them too.
   ///
   /// # Errors
   ///
@@ -142,7 +181,11 @@ impl XrayDefinitionImport {
   pub fn list_other_level_files(&self, directory: &Path) -> XrfResult<Vec<String>> {
     let mut others: Vec<String> = Vec::new();
 
-    for kind in [PatrolImport::DIRECTORY, PlacementImport::DIRECTORY] {
+    for kind in [
+      LevelImport::DIRECTORY,
+      PatrolImport::DIRECTORY,
+      PlacementImport::DIRECTORY,
+    ] {
       let files: PathBuf = directory.join(kind);
 
       if !files.is_dir() {
@@ -153,8 +196,11 @@ impl XrayDefinitionImport {
         let name: PathBuf = PathBuf::from(entry?.file_name());
         let path: String = format!("{kind}/{}", name.display());
 
-        if name.extension().is_some_and(|extension| extension == "ltx")
+        if name
+          .extension()
+          .is_some_and(|extension| extension == "ltx" || extension == LevelGraph::FILE_EXTENSION)
           && self.files.iter().all(|file| file.path != path)
+          && self.graphs.iter().all(|graph| graph.path != path)
         {
           others.push(path);
         }
@@ -175,10 +221,15 @@ impl XrayDefinitionImport {
   pub fn write(&self, directory: &Path, is_forced: bool) -> XrfResult {
     WrittenFiles::new(directory)
       .with_files(self.files.iter().map(|file| file.path.as_str()))
+      .with_files(self.graphs.iter().map(|graph| graph.path.as_str()))
       .ensure_free(is_forced)?;
 
     for file in &self.files {
       StagedFile::write_creating_directories(&directory.join(&file.path), file.text.as_bytes())?;
+    }
+
+    for graph in &self.graphs {
+      StagedFile::write_creating_directories(&directory.join(&graph.path), &graph.bytes)?;
     }
 
     Ok(())

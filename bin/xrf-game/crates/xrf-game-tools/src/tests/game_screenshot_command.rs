@@ -80,7 +80,7 @@ fn screenshot_while_the_level_opens_says_no_game_runs() {
 
   assert_eq!(
     played.run("screenshot"),
-    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
   assert!(played.answer_asks(|kind| Ok(screenshot_saved(kind))).is_empty());
 }

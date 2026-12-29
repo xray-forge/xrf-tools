@@ -40,16 +40,16 @@ impl<P: GameLoadParts> GameOpenedSession<P> {
     let GameOpeningStart {
       request,
       host,
-      spawn,
+      world,
       start,
       build,
     } = start;
-    // Copied, as the opening takes the spawn.
-    let level_name: String = spawn.level.name.clone();
+    // Copied, as the opening takes the world.
+    let level_name: String = world.level.name.clone();
     let GameLevelSession { session, level } = GameSessionOpening {
       request: &request,
       host: Arc::clone(&host.game),
-      spawn,
+      world,
       build,
     }
     .open(GameSessionReadContext {

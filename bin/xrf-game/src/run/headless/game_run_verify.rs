@@ -22,7 +22,7 @@ impl GameRunVerify {
   ///
   /// # Errors
   ///
-  /// Returns an error for a tree, spawn, recording or session that does not open, or a loop that faults or stops before
+  /// Returns an error for a tree, world, recording or session that does not open, or a loop that faults or stops before
   /// the recording's end.
   pub(crate) fn run(
     tree: &GameTreeOptions,

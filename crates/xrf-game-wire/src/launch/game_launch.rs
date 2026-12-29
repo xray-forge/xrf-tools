@@ -21,25 +21,25 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 pub struct GameLaunch {
   /// Root directory of the game tree.
   pub root: String,
-  /// Spawn that a new game starts from at once (`all`), passed to `start`; `None` starts the replay's or save's game,
-  /// or none.
-  pub spawn: Option<String>,
-  /// Save file that a game opens from at once, with the save's spawn and seed, passed to `load`.
+  /// New game to start at once, by the name of its definition (`default`), passed to `start`; `None` starts the
+  /// replay's or save's game, or none.
+  pub game: Option<String>,
+  /// Save file that a game opens from at once, with the save's seed, passed to `load`.
   pub load: Option<String>,
   /// Movement mode; walking when unset.
   pub mode: Option<GameLaunchMode>,
-  /// Seed of the game started from `spawn`; taken from the clock when unset.
+  /// Seed of the new game; taken from the clock when unset.
   pub seed: Option<u64>,
-  /// Difficulty of the game started from `spawn`, by a name that the game's description lists for `start`; the game's
+  /// Difficulty of the new game, by a name that the game's description lists for `start`; the game's
   /// default when unset. The game checks the name.
   pub difficulty: Option<String>,
-  /// Recording to replay, which gives the spawn, seed and mode. It is passed to `replay`, or to `verify` in a headless
-  /// run.
+  /// Recording to replay, which gives the new game, seed and mode. It is passed to `replay`, or to `verify` in a
+  /// headless run.
   pub replay: Option<String>,
-  /// File that the game started from `spawn` or `load` is recorded to, overwritten. With `replay`, the replay is
+  /// File that the game started by `game` or `load` is recorded to, overwritten. With `replay`, the replay is
   /// recorded again to its end with this build's state digests.
   pub record: Option<String>,
-  /// Whether the game started from `spawn`, `load` or `replay` is held at its first tick.
+  /// Whether the game started by `game`, `load` or `replay` is held at its first tick.
   #[serde(default, rename = "paused")]
   pub is_paused: bool,
   /// Whether the replay's ticks run back to back until its end, instead of at the game's rate.
@@ -84,13 +84,13 @@ impl GameLaunch {
   /// of the game's window input. The console line `log level xrf_game::control debug` shows it.
   pub const LOG_TARGET: &'static str = "xrf_game::control";
 
-  /// Verb that starts a new game from `spawn`. The game's description lists its arguments, with the difficulty names.
+  /// Verb that starts a new `game`. The game's description lists its arguments, with the difficulty names.
   pub const START_VERB: &'static str = "start";
 
   /// Maximum path length in characters, for root, load, replay and record.
   pub const LONGEST_PATH: usize = 1_024;
 
-  /// Maximum length in characters of a spawn, difficulty or preset name.
+  /// Maximum length in characters of a new game's, difficulty or preset name.
   pub const LONGEST_NAME: usize = 128;
 
   /// Maximum number of settings in one start.
@@ -118,11 +118,11 @@ impl GameLaunch {
   /// code 1. Wait longer than this before killing one, so its log names the step.
   pub const SHUTDOWN_LIMIT: Duration = Duration::from_secs(10);
 
-  /// Creates the start of a new game from `spawn` on the tree at `root`, with default options.
-  pub fn new(root: impl Into<String>, spawn: impl Into<String>) -> Self {
+  /// Creates the start of the new game `game` on the tree at `root`, with default options.
+  pub fn new(root: impl Into<String>, game: impl Into<String>) -> Self {
     Self {
       root: root.into(),
-      spawn: Some(spawn.into()),
+      game: Some(game.into()),
       ..Self::default()
     }
   }
@@ -143,7 +143,7 @@ impl GameLaunch {
     Self::check_text("root", &self.root, Self::LONGEST_PATH)
       .or_else(|| {
         [
-          ("spawn", self.spawn.as_deref(), Self::LONGEST_NAME),
+          ("game", self.game.as_deref(), Self::LONGEST_NAME),
           ("difficulty", self.difficulty.as_deref(), Self::LONGEST_NAME),
           ("load", self.load.as_deref(), Self::LONGEST_PATH),
           ("replay", self.replay.as_deref(), Self::LONGEST_PATH),
@@ -176,25 +176,19 @@ impl GameLaunch {
   /// Creates the command line of the start.
   ///
   /// The verb comes first: `verify` for a headless run, otherwise `replay`, `load` or `start` for the first set of
-  /// `replay`, `load` and `spawn`, and none for the menu. Then each option is one word (`--name=value`), in a fixed
+  /// `replay`, `load` and `game`, and none for the menu. Then each option is one word (`--name=value`), in a fixed
   /// order that ends with the run's level and, for a windowed game, `--mcp`, which serves the bridge over the standard
   /// streams.
   ///
-  /// The verb's own values follow `--`, so a value starting with a dash stays a value. For `start` they are the spawn,
-  /// the seed and the difficulty, where an unset seed is left out. A field the verb takes no value for is written as
+  /// The verb's own values follow `--`, so a value starting with a dash stays a value. For `start` they are the
+  /// seed and the difficulty, where an unset seed is left out. A field the verb takes no value for is written as
   /// the option of its name (`--seed=7` with `load`), which the game refuses.
   pub fn create_command_line(&self) -> Vec<String> {
     let verb: GameLaunchVerb = GameLaunchVerb::of(self);
     let mut line: Vec<String> = verb.get_name().map(String::from).into_iter().collect();
 
     line.push(format!("--root={}", self.root));
-    line.extend(
-      self
-        .spawn
-        .iter()
-        .filter(|_| verb != GameLaunchVerb::Start)
-        .map(|spawn| format!("--spawn={spawn}")),
-    );
+    line.extend(self.game.iter().map(|game| format!("--game={game}")));
     line.extend(
       self
         .load
@@ -252,10 +246,9 @@ impl GameLaunch {
     let values: Vec<String> = match verb {
       GameLaunchVerb::Menu => Vec::new(),
       GameLaunchVerb::Start => self
-        .spawn
+        .seed
         .iter()
-        .cloned()
-        .chain(self.seed.map(|seed| seed.to_string()))
+        .map(u64::to_string)
         .chain(self.difficulty.iter().cloned())
         .collect(),
       GameLaunchVerb::Load => self.load.iter().cloned().collect(),
@@ -321,7 +314,7 @@ impl GameLaunch {
 enum GameLaunchVerb {
   /// No verb, which opens the window on the menu.
   Menu,
-  /// `start <spawn> [seed] [difficulty]`.
+  /// `start [seed] [difficulty]`.
   Start,
   /// `load <file>`.
   Load,
@@ -333,7 +326,7 @@ enum GameLaunchVerb {
 
 impl GameLaunchVerb {
   /// Returns the verb of `launch`: `verify` when headless, otherwise that of the first set of its replay, save and
-  /// spawn.
+  /// new game.
   fn of(launch: &GameLaunch) -> Self {
     if launch.is_headless {
       Self::Verify
@@ -341,7 +334,7 @@ impl GameLaunchVerb {
       Self::Replay
     } else if launch.load.is_some() {
       Self::Load
-    } else if launch.spawn.is_some() {
+    } else if launch.game.is_some() {
       Self::Start
     } else {
       Self::Menu

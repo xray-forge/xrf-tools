@@ -1,6 +1,5 @@
 //! Objects that a new game creates from what its definitions place.
 
-use uuid::Uuid;
 use xrf_error::XrfResult;
 use xrf_game_alife::{AlifePart, AlifeScheduleRule, AlifeSwitching};
 use xrf_game_graph::LevelId;
@@ -16,8 +15,7 @@ use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_definitions::GameDefinitions;
-use crate::spawn::game_spawn::GameSpawn;
-use crate::spawn::game_spawn_start::GameSpawnStart;
+use crate::spawn::game_world_start::GameWorldStart;
 
 const DEFINITIONS: &str = "\
 [item.bread]
@@ -67,23 +65,23 @@ fn visual(name: &str) -> ObjectVisual {
 }
 
 /// Starts a new game with what `placements` places, one block of fields under each name on the level.
-fn start(placements: &[(&str, &str)], system: &str) -> XrfResult<GameSpawnStart> {
+fn start(placements: &[(&str, &str)], system: &str) -> XrfResult<GameWorldStart> {
   let placements: String = placements
     .iter()
     .map(|(name, fields)| format!("[placement.zaton.{name}]\nposition = 0, 0, 0\n{fields}\n\n"))
     .collect();
   let definitions: GameDefinitions = read_definitions(&format!("{DEFINITIONS}\n{placements}"));
-  let spawn: GameSpawn = GameSpawn {
-    guid: Uuid::nil(),
-    graph: graph_named("zaton", "jupiter"),
-  };
 
-  GameSpawnStart::of_spawn("camp", spawn, &definitions, &TextConfigSource::new(system, &[]))
+  GameWorldStart::place(
+    graph_named("zaton", "jupiter"),
+    &definitions,
+    &TextConfigSource::new(system, &[]),
+  )
 }
 
 #[test]
 fn creates_each_object_as_its_entity_says_changed_by_its_placement() {
-  let GameSpawnStart { objects, player, .. } = start(
+  let GameWorldStart { objects, player, .. } = start(
     &[
       ("actor", "entity = actor\ncharacter.profile = hero"),
       ("bread_new", "entity = bread"),
@@ -234,12 +232,12 @@ fn refuses_to_start_without_one_actor_and_the_section_of_each_creature() {
     (
       &[][..],
       SYSTEM,
-      "the definitions place no actor on a level of spawn 'camp', so the game has none to start on",
+      "the definitions place no actor on a level of the world, so the game has none to start on",
     ),
     (
       &[("second", actor), ("first", actor)][..],
       SYSTEM,
-      "the definitions place two actors in spawn 'camp', 'first' and 'second', so the player is not known",
+      "the definitions place two actors, 'first' and 'second', so the player is not known",
     ),
     (
       &[("actor", actor)][..],

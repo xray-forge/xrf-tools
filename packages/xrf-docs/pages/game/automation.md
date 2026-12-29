@@ -9,7 +9,7 @@ game that is running.
 each with its answer:
 
 ```text
-start all
+start
 status
 save test
 quit
@@ -30,7 +30,7 @@ A recording repeats a game exactly, which helps to find the cause of a bug. Add
 [`--record`](/game/command-line/start#record) to a start, and play:
 
 ```powershell
-xrf-game start all --root C:\Games\xrf\gamedata --record session.jsonl
+xrf-game start --root C:\Games\xrf\gamedata --record session.jsonl
 ```
 
 Watch it again, or check without a window that it still plays out the same:

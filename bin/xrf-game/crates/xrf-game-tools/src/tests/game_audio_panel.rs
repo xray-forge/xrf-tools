@@ -200,7 +200,7 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_settings_to_set() {
 
   assert_eq!(
     shown.absent.as_deref(),
-    Some("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    Some("No game runs: wait for the one opening, or start one with 'start'")
   );
   assert_eq!(shown.answer, None, "no read to age");
   assert!(shown.listener.is_empty() && shown.voices.is_empty());
@@ -226,7 +226,7 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_settings_to_set() {
   assert!(shown.tracks.is_empty());
   assert_eq!(
     shown.music_unavailable.as_deref(),
-    Some("No game runs: wait for the one opening, or start one with 'start <spawn>'"),
+    Some("No game runs: wait for the one opening, or start one with 'start'"),
     "the track list drawn disabled under the console's own reason"
   );
 }

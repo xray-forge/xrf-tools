@@ -4,8 +4,9 @@ Writes the native game's definition files from a tree's X-Ray configs and spawn.
 tree made for X-Ray is imported once, and the written files are edited from then on.
 
 `XrayDefinitionImport::read_tree` takes a search over the tree, its resolved `system.ltx` and the bytes of its spawn
-file, and returns the files as text, with a note for everything it did not import. `XrayDefinitionImport::write` writes
-them to a directory, and refuses to replace existing files unless forced. `xrf-game import-xray-definitions` runs both.
+file, and returns the files as text and the levels' graphs, with a note for everything it did not import.
+`XrayDefinitionImport::write` writes them to a directory, and refuses to replace existing files unless forced.
+`xrf-game import-xray-definitions` runs both.
 
 `XraySectionCheck::run` tells which sections of the configs a tree's definitions leave out: those without an entity, and
 the items and creatures whose entity names none. `xrf-game validate-configs` runs it, never a game.
@@ -151,6 +152,20 @@ Noted and not written: a slot below 0 other than -1; `eat_max_power` and `apply_
 model; a booster without a duration; the use of a section that can never be used or has no effect, such as a template
 that others inherit.
 
+## Levels
+
+Every level of the spawn's graph gives a `[level.<name>]` in `levels/<level>.ltx`, and its part of the graph in
+`levels/<level>.graph`, which the game reads and nobody edits:
+
+- `offset`, the place of the level's origin in X-Ray's game space;
+- a link for every edge that leaves the level, by the positions of the two vertices it joins, with its length;
+- the graph holds the level's vertices in the file's order, with their positions, terrain kinds and the edges that stay
+  on the level.
+
+X-Ray's cross tables, which map the nodes of a level to vertices, and the nodes under vertices are not imported: the
+game finds the ground and the vertex by position. A vertex off its level's offset in the game space is put back on it,
+with a note. A graph that contradicts itself, or that the game would refuse, stops the import.
+
 ## Placements
 
 Every object that the spawn places gives a `[placement.<level>.<name>]` in `placements/<level>.ltx`, in the order of the
@@ -165,12 +180,12 @@ names. It says only what its entity does not:
 - `character`: an actor's or a stalker's profile that its section does not name, and its own character, rank or
   reputation;
 - `light`, for a lamp that X-Ray lights with its R2 renderer: a broken one and a signal rocket, which a script lights,
-  get none. The `shadow` and `ambient_shadow` of its section replace its own;
+  get none. The `shadow` and `ambient_shadow` of its section replace its own. Without a visual it names no bone;
 - `ladder` and `volume`, from its shapes: whole sides, and a turn in degrees. A smart cover's shape gives no volume;
 - its custom data as a list of lines, without comments.
 
 The spawn's graph vertices, level vertices and numeric ids are not imported, as the game finds the ground and the vertex
-by position. Neither is its graph, which the game reads from the spawn file.
+by position.
 
 Noted and left out: an object on no level, without an entity, held by another, that does not read, with a value that the
 game refuses, or with a name that another has or that is a part of a placement; custom data with a quote or that does

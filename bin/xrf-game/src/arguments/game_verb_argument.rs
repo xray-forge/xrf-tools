@@ -12,7 +12,7 @@ use crate::arguments::verb::game_verify_arguments::GameVerifyArguments;
 /// Verb of the command line, with only the arguments that its run uses.
 #[derive(Clone, Debug, PartialEq, Eq, Subcommand)]
 pub enum GameVerbArgument {
-  /// Starts a new game from a spawn without opening the menu, as the console's `start` does
+  /// Starts a new game without opening the menu, as the console's `start` does
   Start(GameStartArguments),
   /// Opens a game from a save file without opening the menu
   Load(GameLoadArguments),

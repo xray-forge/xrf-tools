@@ -4,7 +4,7 @@ Tools for people who make mods or work on the game: panels, debug views, a free 
 world. They work only in a development run, which you start with `--development`:
 
 ```powershell
-xrf-game start all --root C:\Games\xrf\gamedata --development
+xrf-game start --root C:\Games\xrf\gamedata --development
 ```
 
 Without it, the game refuses these commands. The reference marks them "Development runs only". An archive with `-dev` in

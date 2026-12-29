@@ -11,8 +11,6 @@ use crate::origin::save_level::SaveLevel;
 pub enum SaveDifference {
   /// Different version or commit.
   Build { saved: SaveBuild, current: SaveBuild },
-  /// Different spawn that the game started from, or the same one built again, each with its GUID.
-  Spawn { saved: String, current: String },
   /// Different level, or the same level built from other files.
   Level { saved: SaveLevel, current: SaveLevel },
   /// Changed key space: the save's keys that the game lacks, those whose entry says something else, and the number of
@@ -46,7 +44,6 @@ impl Display for SaveDifference {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     match self {
       Self::Build { saved, current } => write!(formatter, "Saved by build {saved}, loaded by {current}"),
-      Self::Spawn { saved, current } => write!(formatter, "Saved from spawn {saved}, loaded on {current}"),
       Self::Level { saved, current } => write!(formatter, "Saved on level {saved}, now {current}"),
       Self::KeySpace {
         name,

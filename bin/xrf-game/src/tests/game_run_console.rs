@@ -115,11 +115,11 @@ fn fails_a_command_or_group_only_the_window_runs_saying_it_needs_one() {
 
 #[test]
 fn fails_a_start_whose_game_does_not_open_saying_why() {
-  let ran: Ran = run(idle(), "start all\nhelp\n");
+  let ran: Ran = run(idle(), "start\nhelp\n");
   let lines: Vec<&str> = ran.output.lines().collect();
 
-  assert_eq!(ran.exit, failed("start all"));
-  assert_eq!(lines.first(), Some(&"> start all"));
+  assert_eq!(ran.exit, failed("start"));
+  assert_eq!(lines.first(), Some(&"> start"));
   assert!(
     lines
       .last()
@@ -203,7 +203,7 @@ fn lists_and_deletes_the_saves_kept_where_the_run_names() {
 }
 
 #[test]
-fn opens_the_save_a_load_read_from_its_spawn_and_fails_a_save_not_kept() {
+fn opens_the_save_a_load_read_as_a_new_session_and_fails_a_save_not_kept() {
   let ran: Ran = run(idle_with_saves("console-load"), "load second light\n");
 
   assert_eq!(ran.exit, failed("load second light"));
@@ -212,12 +212,12 @@ fn opens_the_save_a_load_read_from_its_spawn_and_fails_a_save_not_kept() {
     "> load second light\nNo save was loaded: there is no save named 'second light'\n"
   );
 
-  // The save reads, but its spawn is missing from the tree.
+  // The save reads, but the tree has no level.
   let ran: Ran = run(idle_with_saves("console-load-read"), "load\nhelp\n");
   let lines: Vec<&str> = ran.output.lines().collect();
 
   assert_eq!(ran.exit, failed("load"));
-  assert_eq!(lines[..2], ["> load", "Opening 'first light' from its spawn"]);
+  assert_eq!(lines[..2], ["> load", "Opening 'first light' as a new session"]);
   assert!(
     lines
       .last()
@@ -234,7 +234,7 @@ fn saves_the_game_played_and_loads_the_save_in_place_of_it() {
   );
   let lines: Vec<&str> = ran.output.lines().collect();
 
-  // Opened from its spawn instead, the save would fail, since the tree has none.
+  // Opened as a new session instead, the save would fail, since the tree has no level.
   assert_eq!(ran.exit, input_ended(), "{}", ran.output);
   assert_eq!(lines[..2], ["> save", "Saved 'Quick save 1'"], "{lines:?}");
   assert!(lines[2].contains("taken at tick "), "{lines:?}");
@@ -250,7 +250,7 @@ fn saves_the_game_played_and_loads_the_save_in_place_of_it() {
 fn fails_a_load_whose_save_is_not_put_in_place_saying_why_once() {
   let directory: PathBuf = saves_directory("console-load-failed");
 
-  // The save has the game's own spawn and level, but no state to load.
+  // The save has the game's own level, but no state to load.
   write_save(&directory, "first light", 1);
 
   let ran: Ran = run(

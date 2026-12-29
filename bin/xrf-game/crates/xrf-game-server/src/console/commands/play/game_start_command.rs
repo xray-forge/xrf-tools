@@ -9,14 +9,10 @@ use xrf_game_state::{NewGame, NewGameOptions};
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
-use crate::host::game_file_system::GameFileSystem;
 
 /// Arguments of `start`, each of them optional: a new game's definition gives what is left out.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameStartArguments {
-  /// Name of a spawn in the tree's spawns directory
-  #[argument(supplied = GameStartCommand::SPAWNS)]
-  pub spawn: Option<String>,
   /// Seed of every random draw; from the clock by default
   pub seed: Option<u64>,
   /// Difficulty of the new game, kept in its saves
@@ -46,7 +42,6 @@ impl From<GameStartArguments> for NewGameOptions {
   fn from(arguments: GameStartArguments) -> Self {
     Self {
       game: arguments.game,
-      spawn: arguments.spawn,
       seed: arguments.seed,
       difficulty: arguments.difficulty,
       actor: arguments.actor.map(|actor| EntityName::new(&actor)),
@@ -66,17 +61,14 @@ impl From<GameStartArguments> for NewGameOptions {
   }
 }
 
-/// `start [spawn] [seed] [difficulty]`, X-Ray's `start`: requests a new game, which stops the running one, and answers
+/// `start [seed] [difficulty]`, X-Ray's `start`: requests a new game, which stops the running one, and answers
 /// with what was chosen of it. Available in release runs.
 ///
 /// The rest is given by name, as in `start actor=bandit loadout=rich`, and may be any of it. The seed may be left out
-/// before a difficulty, as in `start all veteran`.
+/// before a difficulty, as in `start veteran`.
 pub struct GameStartCommand;
 
 impl GameStartCommand {
-  /// Name of the list of the tree's spawns. The console supplies no such list, so the server checks the name.
-  pub(crate) const SPAWNS: &'static str = "spawns";
-
   /// Reads the values of a `start` option on the game's command line with the console's own parser, so both take the
   /// same words.
   ///
@@ -90,9 +82,9 @@ impl GameStartCommand {
 
 impl CommandDeclaration for GameStartCommand {
   const NAME: &'static str = "start";
-  const ABOUT: &'static str = "starts a new game, on the level its actor is placed on. It stops any running game. A \
-    spawn is a name in the tree's spawns directory, such as all. Whatever is left out comes from the new game's \
-    definition, else it is the spawn all, a seed from the clock, the difficulty stalker and the actor placed there";
+  const ABOUT: &'static str = "starts a new game, on the level its actor is placed on. It stops any running game. \
+    Whatever is left out comes from the new game's definition, else it is a seed from the clock, the difficulty \
+    stalker and the actor placed";
 
   type Availability = Release;
   type Arguments = GameStartArguments;
@@ -100,10 +92,6 @@ impl CommandDeclaration for GameStartCommand {
 
 impl ConsoleDeclaration<GameServerFamily> for GameStartCommand {
   fn run(line: &mut GameServerLine<'_>, arguments: GameStartArguments) -> ConsoleReply {
-    if let Some(reason) = arguments.spawn.as_deref().and_then(GameFileSystem::check_spawn_name) {
-      return ConsoleReply::Now(ConsoleAnswer::fail(format!("No game was started: {reason}")));
-    }
-
     let mut options: NewGameOptions = arguments.into();
 
     // Settled here, so the answer names it.

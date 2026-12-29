@@ -6,7 +6,7 @@ use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 use crate::arguments::game_window_arguments::GameWindowArguments;
 
-/// Arguments of `load <file>`. The save gives the spawn and the seed.
+/// Arguments of `load <file>`. The save gives the seed.
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameLoadArguments {
   /// Save file to open.

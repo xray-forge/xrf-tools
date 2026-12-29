@@ -1,15 +1,13 @@
-//! Start of a new game without a tree on disk: an in-memory spawn, its configs as text and the pin of the opened game.
-//! Opening the same configs and spawn from a tree gives the same game.
+//! Start of a new game without a tree on disk: a world in memory, its configs as text and the pin of the opened game.
+//! Opening the same configs and world from a tree gives the same game.
 
-use uuid::{Uuid, uuid};
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{graph_named, record};
 use crate::spawn::game_placements::GamePlacements;
-use crate::spawn::game_spawn::GameSpawn;
-use crate::spawn::game_spawn_start::GameSpawnStart;
+use crate::spawn::game_world_start::GameWorldStart;
 
 /// Empty `system.ltx`. A new game then uses the defaults of Call of Pripyat or xrf-engine for each missing section and
 /// file, and logs each as an issue.
@@ -21,21 +19,15 @@ pub const LEVEL_NAME: &str = "floor";
 /// Name of the level the graph's one edge leads to, without files in any tree.
 const NEXT_LEVEL_NAME: &str = "beyond";
 
-/// Name of the spawn.
-pub const SPAWN: &str = "test";
-
-/// GUID of the spawn the games open from.
-pub const SPAWN_GUID: Uuid = uuid!("5b0c1c2e-4f63-4c1a-9d2b-7e3f7a1d0c41");
-
 /// Seed of every game the tests open.
 pub const SEED: u64 = 7;
 
 /// Place of the actor and of the level's start camera on the floor, away from the graph's vertex at the origin.
 pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 
-/// Digest of the new game of [`spawn_start`] at tick 0, opened from a tree or from text configs.
+/// Digest of the new game of [`world_start`] at tick 0, opened from a tree or from text configs.
 ///
-/// It changes with what a new game reads from its configs and spawn, how the state is built from it, and the digested
+/// It changes with what a new game reads from its configs and world, how the state is built from it, and the digested
 /// data. Older recordings then differ at their first digest: record the replays kept as checks again, then set the new
 /// digest here.
 pub const OPENED: &str = "6e759ba8f10ceac2";
@@ -110,12 +102,11 @@ pub const OPENED_FIELDS: &str = "
   level.entered ec8a6283
 ";
 
-/// Builds the start of spawn [`SPAWN`] with `guid` in memory, in the form `GameSpawnStart::of_spawn` gives a spawn
-/// file.
+/// Builds the start of a new game in memory, in the form `GameWorldStart::place` gives that of a tree.
 ///
 /// It has the fixtures' graph with the level [`LEVEL_NAME`], and only the actor at [`START`], on the graph's vertex
 /// there. Without placements, the start finds no ladder, custom data or smart terrain.
-pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
+pub fn world_start() -> GameWorldStart {
   let graph: WorldGraph = graph_named(LEVEL_NAME, NEXT_LEVEL_NAME);
   let level: GraphLevel = graph.find_level(LEVEL_NAME).cloned().expect("the graph's level");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
@@ -129,9 +120,8 @@ pub fn spawn_start(guid: Uuid) -> GameSpawnStart {
     )
     .expect("the actor's record");
 
-  GameSpawnStart {
-    name: String::from(SPAWN),
-    spawn: GameSpawn { guid, graph },
+  GameWorldStart {
+    graph,
     placed: GamePlacements::default(),
     objects,
     player,

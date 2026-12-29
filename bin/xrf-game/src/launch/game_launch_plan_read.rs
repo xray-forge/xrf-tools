@@ -1,7 +1,7 @@
 use std::num::NonZeroU64;
 
 use xrf_game_movement::MovementMode;
-use xrf_game_server::{GameFileSystem, GameStartArguments as GameStartWords, GameStartCommand};
+use xrf_game_server::{GameStartArguments as GameStartWords, GameStartCommand};
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
@@ -30,7 +30,7 @@ impl GameLaunchPlan {
   /// # Errors
   ///
   /// Returns the reason for a development option outside a development run (`GameDevelopmentOption`), a refused
-  /// recording (`read_recording`), `start` words that the console refuses, or a spawn name with a path or an extension.
+  /// recording (`read_recording`), or `start` words that the console refuses.
   pub fn read(arguments: GameArguments) -> Result<Self, String> {
     Ok(match arguments.verb {
       None => Self::Run(GameLaunchRun::Windowed(Self::read_menu(arguments)?)),
@@ -75,22 +75,18 @@ impl GameLaunchPlan {
     })
   }
 
-  /// Reads `start`. Its values are read as the words of the console's `start`, so a difficulty may follow the spawn
-  /// with no seed. Its options are the arguments the console takes by name.
+  /// Reads `start`. Its values are read as the words of the console's `start`, so a difficulty may stand
+  /// without a seed. Its options are the arguments the console takes by name.
   fn read_start(arguments: GameStartArguments) -> Result<GameWindowedPlan, String> {
     let window: GameWindowOptions = arguments.window.into();
 
     GameDevelopmentOption::Paused.check(arguments.paused, &window)?;
     GameDevelopmentOption::Mode.check(arguments.mode.is_some(), &window)?;
 
-    let words: Vec<&str> = [
-      arguments.spawn.as_deref(),
-      arguments.seed.as_deref(),
-      arguments.difficulty.as_deref(),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
+    let words: Vec<&str> = [arguments.seed.as_deref(), arguments.difficulty.as_deref()]
+      .into_iter()
+      .flatten()
+      .collect();
     let start: GameStartWords = GameStartWords {
       game: arguments.game,
       actor: arguments.actor,
@@ -98,10 +94,6 @@ impl GameLaunchPlan {
       facts: arguments.fact,
       ..GameStartCommand::read_words(&words).map_err(|refusal| refusal.to_string())?
     };
-
-    if let Some(reason) = start.spawn.as_deref().and_then(GameFileSystem::check_spawn_name) {
-      return Err(reason);
-    }
 
     Ok(GameWindowedPlan {
       tree: arguments.tree.into(),

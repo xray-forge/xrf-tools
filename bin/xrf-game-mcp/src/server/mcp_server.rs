@@ -38,9 +38,8 @@ impl McpServer {
   /// Agent instructions shown with the tools.
   const INSTRUCTIONS: &'static str = "Tools for the native XRF game (xrf-tools' xrf-game), a separate program from \
     the C++ game of the xrf-engine-game server. Every tool refuses unlisted arguments and values past their \
-    bounds.\n\nStart: build with `cargo make build-game` in xrf-tools, then call game_start with a tree's root and a \
-    spawn, such as `all`. Without a spawn the game opens its menu; start a game later with game_console `start \
-    <spawn>` and game_wait `flow` `playing`. `stop` returns to the menu, and `menu` opens it over the paused game. \
+    bounds.\n\nStart: build with `cargo make build-game` in xrf-tools, then call game_start with a tree's root and \
+    `game` `default`. Without `game` the game opens its menu; start one later with game_console `start` and game_wait `flow` `playing`. `stop` returns to the menu, and `menu` opens it over the paused game. \
     The answers of game_start and game_attach name the run's level and report a newer build of this bridge, which \
     runs once the server is reconnected.\n\nDevelopment runs: `step`, `draw`, `view debug`, `find`, the `camera` \
     commands, game_pose, and game_start `mode` and `paused` need a development run, the default of a dev build. A \

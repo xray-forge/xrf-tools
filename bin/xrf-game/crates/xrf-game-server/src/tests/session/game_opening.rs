@@ -1,4 +1,4 @@
-//! Games opened from a tree the test writes, without a window; the spawn's start is built in memory.
+//! Games opened from a tree the test writes, without a window; the start of the world is built in memory.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -13,9 +13,7 @@ use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_objects::{EntityName, ObjectPlace};
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_state::fixtures::fixture_digests::assert_pinned;
-use xrf_game_state::fixtures::fixture_starts::{
-  LEVEL_NAME, OPENED, OPENED_FIELDS, SEED, SPAWN, SPAWN_GUID, START, spawn_start,
-};
+use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, OPENED, OPENED_FIELDS, SEED, START, world_start};
 use xrf_game_state::{GameRules, GameState, GameStateDigests, NewGame, NewGameDefinitions, NewGameOptions};
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
@@ -31,14 +29,14 @@ use crate::session::game_session_request::GameSessionRequest;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::session::record::game_recording_header::GameRecordingHeader;
 use crate::session::record::game_replay::GameReplay;
-use crate::tests::session::fixtures::{OTHER_SPAWN_GUID, OpeningTree, StageEvent, digest, new_game, replay, request};
+use crate::tests::session::fixtures::{OpeningTree, StageEvent, digest, new_game, other_world_start, replay, request};
 
 #[test]
 fn opens_a_game_from_a_tree_recording_to_a_file_at_the_pinned_digest() {
   let tree: OpeningTree = OpeningTree::write("recorded");
   let file: PathBuf = tree.get_recording("session");
   let request: GameSessionRequest = request(Some(GameRecordingRequest::Record(file.clone())));
-  let session: GameSession = tree.open(&request, spawn_start(SPAWN_GUID)).expect("the game opens");
+  let session: GameSession = tree.open(&request, world_start()).expect("the game opens");
 
   assert_eq!(session.tick, 0);
   assert_eq!(session.recording, request.recording);
@@ -46,7 +44,7 @@ fn opens_a_game_from_a_tree_recording_to_a_file_at_the_pinned_digest() {
   assert!(session.loop_session.replay.is_none() && session.replay_verdict.is_none());
   assert_eq!(
     GameReplay::read_header(&file).expect("the recording's header reads"),
-    GameRecordingHeader::of(&request, SPAWN_GUID).with_opened(
+    GameRecordingHeader::of(&request, &world_start().graph).with_opened(
       GameStateDigests::of(session.tick, &session.state).list_fields(),
       GameRules::default()
     )
@@ -74,7 +72,7 @@ fn names_the_new_game_whole_in_a_recordings_header_and_reads_it_back() {
       game: game.clone(),
       ..request(None)
     },
-    SPAWN_GUID,
+    &world_start().graph,
   );
   let line: String = serde_json::to_string(&header).expect("the header writes");
   let read: GameRecordingHeader = serde_json::from_str(&line).expect("the header reads");
@@ -83,11 +81,9 @@ fn names_the_new_game_whole_in_a_recordings_header_and_reads_it_back() {
 }
 
 #[test]
-fn settles_a_save_as_a_new_game_of_its_spawn_seed_and_player() {
+fn settles_a_save_as_a_new_game_of_its_seed_and_player() {
   let tree: OpeningTree = OpeningTree::write("settled-save");
-  let session: GameSession = tree
-    .open(&request(None), spawn_start(SPAWN_GUID))
-    .expect("the game opens");
+  let session: GameSession = tree.open(&request(None), world_start()).expect("the game opens");
   let codec: GameSaveCodec = GameSaveCodec {
     context: Arc::clone(&session.save_context),
   };
@@ -125,13 +121,16 @@ fn settles_a_save_as_a_new_game_of_its_spawn_seed_and_player() {
   );
 
   let refusal: String = settle(GameLoadSource::New(NewGameOptions {
-    spawn: Some(String::from("..\\all")),
+    game: Some(String::from("arena")),
     ..NewGameOptions::default()
   }))
-  .expect_err("no spawn name")
+  .expect_err("no such game")
   .to_string();
 
-  assert!(refusal.contains("is no spawn name"), "{refusal}");
+  assert!(
+    refusal.contains("no definition declares the new game 'arena'"),
+    "{refusal}"
+  );
 }
 
 #[test]
@@ -142,14 +141,14 @@ fn opens_a_replay_of_its_recording_at_the_same_digest() {
     let session: GameSession = tree
       .open(
         &request(Some(GameRecordingRequest::Record(file.clone()))),
-        spawn_start(SPAWN_GUID),
+        world_start(),
       )
       .expect("the game opens");
 
     digest(&session)
   };
   let session: GameSession = tree
-    .open(&request(Some(replay(&file))), spawn_start(SPAWN_GUID))
+    .open(&request(Some(replay(&file))), world_start())
     .expect("the replay opens");
 
   assert!(session.loop_session.replay.is_some() && session.replay_verdict.is_some());
@@ -171,7 +170,7 @@ fn records_a_new_games_difficulty_in_its_header_and_replays_at_it() {
           game: new_game(veteran),
           ..request(Some(GameRecordingRequest::Record(file.clone())))
         },
-        spawn_start(SPAWN_GUID),
+        world_start(),
       )
       .expect("the veteran's game opens");
 
@@ -190,7 +189,7 @@ fn records_a_new_games_difficulty_in_its_header_and_replays_at_it() {
         game: new_game(header.rules),
         ..request(Some(replay(&file)))
       },
-      spawn_start(SPAWN_GUID),
+      world_start(),
     )
     .expect("the replay opens");
 
@@ -211,7 +210,7 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
           game: new_game(veteran),
           ..request(None)
         },
-        spawn_start(SPAWN_GUID),
+        world_start(),
       )
       .expect("the veteran's game opens");
     let codec: GameSaveCodec = GameSaveCodec {
@@ -235,7 +234,7 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
           saved: Some(Arc::new(saved)),
           ..request(Some(GameRecordingRequest::Record(file.clone())))
         },
-        spawn_start(SPAWN_GUID),
+        world_start(),
       )
       .expect("the saved game opens"),
   );
@@ -247,7 +246,7 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
         game: new_game(GameReplay::read_header(recording).expect("the header reads").rules),
         ..request(Some(replay(recording)))
       },
-      spawn_start(SPAWN_GUID),
+      world_start(),
     )
   };
 
@@ -282,29 +281,31 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
 }
 
 #[test]
-fn refuses_a_replay_of_a_recording_made_from_another_spawn_saying_why() {
-  let tree: OpeningTree = OpeningTree::write("other-spawn");
+fn refuses_a_replay_of_a_recording_made_in_another_world_saying_why() {
+  let tree: OpeningTree = OpeningTree::write("other-world");
   let file: PathBuf = tree.get_recording("other");
 
   drop(
     tree
       .open(
         &request(Some(GameRecordingRequest::Record(file.clone()))),
-        spawn_start(OTHER_SPAWN_GUID),
+        other_world_start(),
       )
-      .expect("the other spawn's game opens"),
+      .expect("the other world's game opens"),
   );
 
-  let refused: OpeningTree = OpeningTree::write("other-spawn-refused");
+  let refused: OpeningTree = OpeningTree::write("other-world-refused");
   let refusal: String = refused
-    .open(&request(Some(replay(&file))), spawn_start(SPAWN_GUID))
+    .open(&request(Some(replay(&file))), world_start())
     .err()
     .map(|error| error.to_string())
     .unwrap_or_default();
 
   assert!(
     refusal.contains(&format!(
-      "the recording was made from spawn '{SPAWN}' of GUID {OTHER_SPAWN_GUID}, and this tree's is {SPAWN_GUID}"
+      "the recording was made in the world {:016x}, and the levels of this tree make the world {:016x}",
+      other_world_start().graph.get_fingerprint(),
+      world_start().graph.get_fingerprint()
     )),
     "{refusal}"
   );
@@ -316,9 +317,7 @@ fn refuses_a_replay_of_a_recording_made_from_another_spawn_saying_why() {
 #[test]
 fn opens_the_actors_level_without_an_ai_map_with_the_player_standing_at_the_start() {
   let tree: OpeningTree = OpeningTree::write("level");
-  let session: GameSession = tree
-    .open(&request(None), spawn_start(SPAWN_GUID))
-    .expect("the game opens");
+  let session: GameSession = tree.open(&request(None), world_start()).expect("the game opens");
   let state: &GameState = &session.state;
 
   assert!(session.recording.is_none());
@@ -349,9 +348,7 @@ fn opens_the_actors_level_without_an_ai_map_with_the_player_standing_at_the_star
 fn tells_its_observer_each_stage_began_and_then_finished_once() {
   let tree: OpeningTree = OpeningTree::write("stages");
 
-  tree
-    .open(&request(None), spawn_start(SPAWN_GUID))
-    .expect("the game opens");
+  tree.open(&request(None), world_start()).expect("the game opens");
 
   for stage in [GameSessionReadStage::Start, GameSessionReadStage::Physics] {
     assert_eq!(
@@ -366,7 +363,7 @@ fn tells_its_observer_each_stage_began_and_then_finished_once() {
 fn finishes_each_stage_and_answers_the_reads_error_for_a_level_without_its_collision() {
   let tree: OpeningTree = OpeningTree::write_without_collision("no-collision");
   let refusal: String = tree
-    .open(&request(None), spawn_start(SPAWN_GUID))
+    .open(&request(None), world_start())
     .err()
     .map(|error| error.to_string())
     .unwrap_or_default();
@@ -386,7 +383,7 @@ fn finishes_each_stage_and_answers_the_reads_error_for_a_level_without_its_colli
 fn tells_the_level_stage_and_answers_the_levels_error_for_a_tree_without_the_level() {
   let tree: OpeningTree = OpeningTree::write_without_level("no-level");
   let refusal: String = tree
-    .open_with_level(&request(None), spawn_start(SPAWN_GUID))
+    .open_with_level(&request(None), world_start())
     .err()
     .map(|error| error.to_string())
     .unwrap_or_default();
@@ -410,28 +407,30 @@ fn tells_the_level_stage_and_answers_the_levels_error_for_a_tree_without_the_lev
 /// The level fails too, but the error of the session's read is reported first.
 #[test]
 fn answers_the_simulations_read_error_before_the_levels() {
-  let tree: OpeningTree = OpeningTree::write("opening-other-spawn");
+  let tree: OpeningTree = OpeningTree::write("opening-other-world");
   let file: PathBuf = tree.get_recording("other");
 
   drop(
     tree
       .open(
         &request(Some(GameRecordingRequest::Record(file.clone()))),
-        spawn_start(OTHER_SPAWN_GUID),
+        other_world_start(),
       )
-      .expect("the other spawn's game opens"),
+      .expect("the other world's game opens"),
   );
 
-  let refused: OpeningTree = OpeningTree::write_without_level("opening-other-spawn-refused");
+  let refused: OpeningTree = OpeningTree::write_without_level("opening-other-world-refused");
   let refusal: String = refused
-    .open_with_level(&request(Some(replay(&file))), spawn_start(SPAWN_GUID))
+    .open_with_level(&request(Some(replay(&file))), world_start())
     .err()
     .map(|error| error.to_string())
     .unwrap_or_default();
 
   assert!(
     refusal.contains(&format!(
-      "the recording was made from spawn '{SPAWN}' of GUID {OTHER_SPAWN_GUID}, and this tree's is {SPAWN_GUID}"
+      "the recording was made in the world {:016x}, and the levels of this tree make the world {:016x}",
+      other_world_start().graph.get_fingerprint(),
+      world_start().graph.get_fingerprint()
     )),
     "{refusal}"
   );
@@ -451,7 +450,7 @@ fn answers_the_simulations_read_error_before_the_levels() {
 fn opens_a_game_and_its_level_through_the_one_opening() {
   let tree: OpeningTree = OpeningTree::write("with-level");
   let GameLevelSession { session, level } = tree
-    .open_with_level(&request(None), spawn_start(SPAWN_GUID))
+    .open_with_level(&request(None), world_start())
     .expect("the game opens");
 
   assert_eq!(session.level, LEVEL_NAME);

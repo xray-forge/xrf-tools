@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use uuid::Uuid;
 use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopPace, LoopSession};
@@ -189,9 +188,9 @@ pub fn saves_directory(name: &str) -> PathBuf {
   GeneratedResources::path(&format!("game/saves-{name}"))
 }
 
-/// Writes the save `name` into `directory` in the slot the store gives it, and returns its file. The save is of spawn
-/// `all` on Shore, written at `written_unix_ms`, with no thumbnail and an empty body, so it lists and reads but holds
-/// no state.
+/// Writes the save `name` into `directory` in the slot the store gives it, and returns its file. The save is of the
+/// level Shore, written at `written_unix_ms`, with no thumbnail and an empty body, so it lists and reads but holds no
+/// state.
 pub fn write_save(directory: &Path, name: &str, written_unix_ms: u64) -> PathBuf {
   let store: SaveStore = SaveStore::new(directory.to_path_buf());
   let file: SaveFile = SaveFile {
@@ -203,8 +202,6 @@ pub fn write_save(directory: &Path, name: &str, written_unix_ms: u64) -> PathBuf
           commit: None,
           is_dirty: false,
         },
-        spawn: String::from("all"),
-        spawn_guid: Uuid::nil(),
         level: SaveLevel {
           name: String::from("shore"),
           identity: 0,

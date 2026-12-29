@@ -1,6 +1,6 @@
 use xray_spawn::{Patrol, PatrolPoint};
 use xrf_collections::{BTreeMap, BTreeSet, HashMap};
-use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
+use xrf_game_definition::{DefinitionPart, DefinitionWriter, WrittenDefinition};
 use xrf_game_objects::EntityName;
 use xrf_game_state::{PatrolDefinition, PatrolPointDefinition};
 use xrf_math::glam::Vec3;
@@ -33,6 +33,10 @@ impl PatrolImport {
       let subject: String = format!("patrol {}", patrol.name);
 
       match Self::read(patrol, spawn, &levels, &areas, &subject, notes) {
+        Ok(_) if PatrolDefinition::describe().has_part(&own_name) => notes.push(DefinitionImportNote::of_section(
+          &subject,
+          "is left out: its name is that of a part of a patrol, so give it another",
+        )),
         Ok(_) if names.contains(&own_name) => notes.push(DefinitionImportNote::of_section(
           &subject,
           &format!("is left out: another patrol takes the name '{own_name}'"),

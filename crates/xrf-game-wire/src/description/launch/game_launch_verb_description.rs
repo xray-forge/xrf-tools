@@ -9,7 +9,7 @@ pub struct GameLaunchVerbDescription {
   pub name: String,
   /// Purpose of the verb, as its help states it.
   pub about: String,
-  /// Positional arguments in written order, each under its own name (`spawn`).
+  /// Positional arguments in written order, each under its own name (`seed`).
   pub arguments: Vec<GameLaunchOptionDescription>,
   /// Options of the verb, `--help` included.
   pub options: Vec<GameLaunchOptionDescription>,

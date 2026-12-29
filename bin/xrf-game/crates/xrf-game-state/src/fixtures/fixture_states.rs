@@ -671,7 +671,7 @@ fn create_bare_graph() -> WorldGraph {
   let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
 
   for name in ["shore", "hilltop", "cellar"] {
-    builder.add_level(name, &format!("level_{name}"));
+    builder.add_level(name);
   }
 
   builder.build().expect("the bare graph builds")
@@ -688,7 +688,7 @@ pub(crate) fn graph_named(level: &str, next_level: &str) -> WorldGraph {
   let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
 
   for (name, level_point, game_x) in [(level, Vec3::ZERO, 0.0), (next_level, ARRIVAL, 1000.0)] {
-    let level: LevelId = builder.add_level(name, &format!("level_{name}"));
+    let level: LevelId = builder.add_level(name);
 
     builder.add_vertex(GraphVertex {
       level,

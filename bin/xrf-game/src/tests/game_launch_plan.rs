@@ -101,8 +101,8 @@ fn refuses_by_its_verb_each_option_the_run_does_not_serve() {
     vec!["--fast-forward"],
     vec!["--exit-at-end"],
     vec!["--save-every", "100"],
-    vec!["start", "all", "--fast-forward"],
-    vec!["start", "all", "--save-every", "100"],
+    vec!["start", "--fast-forward"],
+    vec!["start", "--save-every", "100"],
     vec!["load", "q.xrfgs", "--seed", "7"],
     vec!["load", "q.xrfgs", "--exit-at-end"],
     vec!["replay", "a.jsonl", "--mode", "walk"],
@@ -155,7 +155,7 @@ fn refuses_beside_a_verb_with_no_window_each_option_of_a_window_a_bridge_or_the_
 fn refuses_an_option_of_the_bare_command_line_before_a_verb_and_a_verb_it_does_not_know() {
   for words in [
     vec!["--mcp", "verify", "a.jsonl"],
-    vec!["--root", "r", "start", "all"],
+    vec!["--root", "r", "start"],
     vec!["--mode", "fly", "help"],
   ] {
     assert_eq!(refuse_parse(&words), ErrorKind::ArgumentConflict, "{words:?}");
@@ -222,21 +222,11 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
     }
   );
   assert_eq!(
-    windowed(&[
-      "xrf-game",
-      "start",
-      "all",
-      "7",
-      "--paused",
-      "--mode",
-      "fly",
-      "--development"
-    ]),
+    windowed(&["xrf-game", "start", "7", "--paused", "--mode", "fly", "--development"]),
     GameWindowedPlan {
       tree: tree(None),
       start: GameWindowedStart::Start {
         options: NewGameOptions {
-          spawn: Some(String::from("all")),
           seed: Some(7),
           ..NewGameOptions::default()
         },
@@ -461,7 +451,7 @@ fn opens_a_save_named_by_its_file_and_says_which_file_does_not_read() {
 }
 
 #[test]
-fn starts_no_game_without_the_verb_and_with_it_the_spawn_and_seed_named() {
+fn starts_no_game_without_the_verb_and_with_it_the_seed_named() {
   assert!(
     windowed(&["xrf-game", "--root", "r"])
       .read_request()
@@ -469,7 +459,7 @@ fn starts_no_game_without_the_verb_and_with_it_the_spawn_and_seed_named() {
       .is_none()
   );
 
-  let request: GameLoadRequest = windowed(&["xrf-game", "start", "all", "7", "--root", "r"])
+  let request: GameLoadRequest = windowed(&["xrf-game", "start", "7", "--root", "r"])
     .read_request()
     .expect("the start reads")
     .expect("a game starts");
@@ -477,7 +467,6 @@ fn starts_no_game_without_the_verb_and_with_it_the_spawn_and_seed_named() {
   assert_eq!(
     request.game,
     GameLoadSource::New(NewGameOptions {
-      spawn: Some(String::from("all")),
       seed: Some(7),
       ..NewGameOptions::default()
     })
@@ -488,9 +477,9 @@ fn starts_no_game_without_the_verb_and_with_it_the_spawn_and_seed_named() {
 #[test]
 fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them() {
   for (words, seed) in [
-    (vec!["start", "all", "7", "veteran"], Some(7)),
-    (vec!["start", "all", "veteran"], None),
-    (vec!["start", "all", "VETERAN"], None),
+    (vec!["start", "7", "veteran"], Some(7)),
+    (vec!["start", "veteran"], None),
+    (vec!["start", "VETERAN"], None),
   ] {
     let request: GameLoadRequest = windowed(&[["xrf-game"].as_slice(), &words, &["--root", "r"]].concat())
       .read_request()
@@ -500,7 +489,6 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
     assert_eq!(
       request.game,
       GameLoadSource::New(NewGameOptions {
-        spawn: Some(String::from("all")),
         seed,
         difficulty: Some(Difficulty::Veteran),
         ..NewGameOptions::default()
@@ -510,15 +498,15 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
   }
 
   for (words, refusal) in [
-    (["start", "all", "seven"], "seed is a whole number, not 'seven'"),
-    (["start", "all", "hard"], "seed is a whole number, not 'hard'"),
+    (["start", "seven"], "seed is a whole number, not 'seven'"),
+    (["start", "hard"], "seed is a whole number, not 'hard'"),
   ] {
     assert_eq!(refuse(&words), refusal, "{words:?}");
   }
 
   // A word after the seed can only be a difficulty, which clap itself checks.
-  assert_eq!(refuse_parse(&["start", "all", "7", "hard"]), ErrorKind::InvalidValue);
-  assert_eq!(refuse_parse(&["start", "all", "veteran", "7"]), ErrorKind::InvalidValue);
+  assert_eq!(refuse_parse(&["start", "7", "hard"]), ErrorKind::InvalidValue);
+  assert_eq!(refuse_parse(&["start", "veteran", "7"]), ErrorKind::InvalidValue);
 }
 
 #[test]
@@ -563,7 +551,7 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
   let file: PathBuf = GeneratedResources::write(
     "game/arguments-replay.jsonl",
     concat!(
-      r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
+      r#"{"kind":"header","version":1,"world":"0123456789abcdef","seed":7,"#,
       r#""rules":{"difficulty":"veteran"},"actor":"bandit","loadout":{"named":"rich"},"facts":{"hired":"true"},"mode":"walk","tick_rate":100}"#
     ),
   )
@@ -581,7 +569,6 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
   assert_eq!(
     request.game,
     GameLoadSource::Recorded(NewGame {
-      spawn: String::from("all"),
       seed: 7,
       rules: GameRules {
         difficulty: Difficulty::Veteran
@@ -643,20 +630,13 @@ fn exports_shaders_to_the_named_directory_or_else_under_the_tree() {
 }
 
 #[test]
-fn refuses_a_start_that_names_no_spawn_of_the_spawns_directory_before_any_run() {
-  for spawn in ["../all", "all.spawn", "C:all", "spawns\\all"] {
-    assert!(!refuse(&["start", spawn]).is_empty(), "{spawn}");
-  }
-}
-
-#[test]
 fn takes_a_run_as_attended_unless_a_bridge_or_a_verb_with_no_person_watching_starts_it() {
   for (words, is_attended) in [
     (vec!["xrf-game"], true),
-    (vec!["xrf-game", "start", "all", "--listen"], true),
+    (vec!["xrf-game", "start", "--listen"], true),
     (vec!["xrf-game", "replay", "a.jsonl"], true),
     (vec!["xrf-game", "--mcp"], false),
-    (vec!["xrf-game", "start", "all", "--offscreen"], false),
+    (vec!["xrf-game", "start", "--offscreen"], false),
     (vec!["xrf-game", "replay", "a.jsonl", "--exit-at-end"], false),
     (vec!["xrf-game", "validate-configs"], false),
     (vec!["xrf-game", "console"], false),
@@ -751,7 +731,7 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
   assert_eq!(
     read_launch(
       json!({
-        "root": "r", "spawn": "all", "seed": 7, "difficulty": "master", "mode": "fly", "record": "-b.jsonl",
+        "root": "r", "game": "default", "seed": 7, "difficulty": "master", "mode": "fly", "record": "-b.jsonl",
         "paused": true
       }),
       false
@@ -760,7 +740,7 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
       tree: tree(Some("r")),
       start: GameWindowedStart::Start {
         options: NewGameOptions {
-          spawn: Some(String::from("all")),
+          game: Some(String::from("default")),
           seed: Some(7),
           difficulty: Some(Difficulty::Master),
           ..NewGameOptions::default()
@@ -772,9 +752,9 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
       window: window.clone(),
     })
   );
-  // A difficulty may follow the spawn with no seed.
+  // A difficulty may stand without a seed.
   assert!(matches!(
-    read_launch(json!({ "root": "r", "spawn": "all", "difficulty": "novice" }), false),
+    read_launch(json!({ "root": "r", "game": "default", "difficulty": "novice" }), false),
     GameLaunchRun::Windowed(GameWindowedPlan {
       start: GameWindowedStart::Start {
         options: NewGameOptions {
@@ -841,7 +821,7 @@ fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
 
   for verb in [
     vec![],
-    vec!["start", "all"],
+    vec!["start"],
     vec!["load", "q.xrfgs"],
     vec!["replay", "a.jsonl"],
   ] {
@@ -863,7 +843,7 @@ fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
 
   // Unset, the bridge's `development` leaves the level to the build.
   for (development, is_development) in [(Some(true), true), (Some(false), false), (None, cfg!(debug_assertions))] {
-    let mut arguments: Value = json!({ "root": "r", "spawn": "all" });
+    let mut arguments: Value = json!({ "root": "r", "game": "default" });
 
     if let Some(development) = development {
       arguments["development"] = json!(development);
@@ -889,8 +869,8 @@ fn refuses_each_development_option_without_development_with_the_usage() {
   for (words, option) in [
     (vec!["--mode", "fly"], "mode"),
     (vec!["--mode", "walk"], "mode"),
-    (vec!["start", "all", "--paused"], "paused"),
-    (vec!["start", "all", "--mode", "fly"], "mode"),
+    (vec!["start", "--paused"], "paused"),
+    (vec!["start", "--mode", "fly"], "mode"),
     (vec!["load", "q.xrfgs", "--paused"], "paused"),
     (vec!["load", "q.xrfgs", "--mode", "fly"], "mode"),
     (vec!["replay", "a.jsonl", "--paused"], "paused"),
@@ -908,7 +888,7 @@ fn refuses_each_development_option_without_development_with_the_usage() {
     );
   }
 
-  let refused: clap::Error = GameLaunchPlan::parse_from(["xrf-game", "start", "all", "--paused", "--no-development"])
+  let refused: clap::Error = GameLaunchPlan::parse_from(["xrf-game", "start", "--paused", "--no-development"])
     .expect_err("a development option without development");
   let written: String = refused.to_string();
 
@@ -919,7 +899,7 @@ fn refuses_each_development_option_without_development_with_the_usage() {
     "{written}"
   );
   assert!(
-    !windowed(&["xrf-game", "start", "all", "--no-development"])
+    !windowed(&["xrf-game", "start", "--no-development"])
       .window
       .is_development,
     "a release run starts a game"

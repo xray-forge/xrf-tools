@@ -16,7 +16,6 @@ tier = "composition"
 [dependencies]
 log = { workspace = true }
 serde = { workspace = true }
-uuid = { workspace = true, features = ["serde"] }
 xray-gamemtl = { workspace = true }
 xray-level = { workspace = true, optional = true }
 xrf-character = { workspace = true }

@@ -28,6 +28,8 @@ use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_placements::GamePlacements;
+use crate::spawn::level::level_definition::LevelDefinition;
+use crate::spawn::level::level_definitions::LevelDefinitions;
 use crate::spawn::new_game::new_game_definition::NewGameDefinition;
 use crate::spawn::new_game::new_game_definitions::NewGameDefinitions;
 use crate::spawn::patrol::patrol_definition::PatrolDefinition;
@@ -50,6 +52,7 @@ pub struct GameDefinitions {
   pub state_machines: Arc<StateMachineDefinitions>,
   pub rules: Arc<RuleDefinitions>,
   pub new_games: NewGameDefinitions,
+  pub levels: LevelDefinitions,
   pub placements: PlacementDefinitions,
   pub patrols: PatrolDefinitions,
 }
@@ -87,6 +90,7 @@ impl GameDefinitions {
     let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &events, &state_machines);
 
     let new_games: NewGameDefinitions = NewGameDefinitions::read(loader, &creatures.types, &facts);
+    let levels: LevelDefinitions = LevelDefinitions::read(loader);
     let placements: PlacementDefinitions =
       PlacementDefinitions::read(loader, &entities, &items, &weapons, &creatures.types);
     let patrols: PatrolDefinitions = PatrolDefinitions::read(loader);
@@ -118,6 +122,7 @@ impl GameDefinitions {
       state_machines: Arc::new(state_machines),
       rules: Arc::new(rules),
       new_games,
+      levels,
       placements,
       patrols,
     }
@@ -229,6 +234,7 @@ impl GameDefinitions {
       .with::<StateMachineDefinition>()
       .with::<RuleDefinition>()
       .with::<NewGameDefinition>()
+      .with::<LevelDefinition>()
       .with::<PlacementDefinition>()
       .with::<PatrolDefinition>()
   }

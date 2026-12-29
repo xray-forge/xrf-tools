@@ -53,7 +53,7 @@ fn create_main_menu(is_over_game: bool) -> UiMainMenu {
 
   menu.set_items(
     vec![
-      UiMainMenuItem::new("Start", "start all"),
+      UiMainMenuItem::new("Start", "start"),
       UiMainMenuItem::new("Quit", "quit"),
     ],
     is_over_game,

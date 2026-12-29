@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_build_info::BuildInfo;
 use xrf_error::XrfResult;
-use xrf_game_state::GameSpawnStart;
+use xrf_game_state::GameWorldStart;
 use xrf_physics::PhysicsWorld;
 
 use crate::host::game_file_system::GameFileSystem;
@@ -17,14 +17,14 @@ use crate::session::read::game_session_read::GameSessionRead;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 
-/// Opening of a session from a spawn, used by every run, with a window or without.
+/// Opening of a session in a world, used by every run, with a window or without.
 pub(crate) struct GameSessionOpening<'a> {
   /// Game to open, with its movement mode and recording.
   pub(crate) request: &'a GameSessionRequest,
   /// Host of the run: its tree, configs and materials.
   pub(crate) host: Arc<GameHost>,
-  /// Spawn the game starts from.
-  pub(crate) spawn: GameSpawnStart,
+  /// World the game starts in.
+  pub(crate) world: GameWorldStart,
   /// Build named in the session's saves.
   pub(crate) build: BuildInfo,
 }
@@ -40,16 +40,16 @@ impl GameSessionOpening<'_> {
     let Self {
       request,
       host,
-      spawn,
+      world,
       build,
     } = self;
     let GameSessionReadContext { pool, observer } = context;
-    // Copied, as the session's read takes the spawn.
-    let level_name: String = spawn.level.name.clone();
+    // Copied, as the session's read takes the world.
+    let level_name: String = world.level.name.clone();
     let tree: &GameFileSystem = host.get_file_system();
     // The level and the session's read share nothing, so both read on the pool in parallel.
     let (read, opened): (XrfResult<GameSessionRead>, XrfResult<(GameLevel, PhysicsWorld)>) = pool.join(
-      || GameSessionRead::read(request, Arc::clone(&host), spawn, context),
+      || GameSessionRead::read(request, Arc::clone(&host), world, context),
       || {
         let level: GameLevel = GameSessionReadStage::Level.run(observer, || {
           xrf_profiler::scope!("load level");
@@ -61,7 +61,7 @@ impl GameSessionOpening<'_> {
         Ok((level, physics))
       },
     );
-    // Checked first, so an unusable recording or a replay of another spawn is the reported error.
+    // Checked first, so an unusable recording or a replay of another world is the reported error.
     let read: GameSessionRead = read?;
     let (level, physics): (GameLevel, PhysicsWorld) = opened?;
     let session: GameSession = GameSession::open(read, GameSessionParts::of_level(&level, physics, tree, build), pool)?;

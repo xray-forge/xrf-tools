@@ -19,9 +19,9 @@ pub(crate) static OTHER_LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new
 /// Creates a graph of the two levels, with vertices at 0 and 100 m along x on the first.
 pub(crate) fn graph() -> WorldGraph {
   let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
-  let level: LevelId = builder.add_level("zaton", "level108");
+  let level: LevelId = builder.add_level("zaton");
 
-  builder.add_level("jupiter", "level115");
+  builder.add_level("jupiter");
 
   for x in [0.0, 100.0] {
     builder.add_vertex(GraphVertex {

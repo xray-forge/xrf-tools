@@ -84,7 +84,6 @@ fn reads_a_loads_save_for_the_server_and_answers_one_missing_at_once() {
   };
 
   assert_eq!(read.name, "first light");
-  assert_eq!(read.read.file.header.origin.spawn, "all");
   assert!(played.take_effects().is_empty(), "a load asks play for nothing");
 
   // The server answers this way once the save is restored.

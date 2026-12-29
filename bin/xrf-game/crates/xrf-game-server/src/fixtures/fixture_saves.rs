@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use uuid::Uuid;
 use xrf_build_info::{BuildInfo, BuildKind};
 use xrf_game_state::GameStaticData;
 
@@ -24,13 +23,7 @@ pub(crate) fn test_build() -> BuildInfo {
   }
 }
 
-/// Creates the save context of a session started from spawn `all` with `static_data`, run by the test build.
+/// Creates the save context of a session with `static_data`, run by the test build.
 pub fn save_context(static_data: &Arc<GameStaticData>) -> GameSaveContext {
-  GameSaveContext::new(
-    String::from("all"),
-    Uuid::nil(),
-    String::from("actor"),
-    static_data,
-    &test_build(),
-  )
+  GameSaveContext::new(String::from("actor"), static_data, &test_build())
 }

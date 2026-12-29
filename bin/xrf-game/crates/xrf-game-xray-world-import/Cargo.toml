@@ -2,7 +2,7 @@
 name = "xrf-game-xray-world-import"
 version = "0.1.0"
 publish = false
-description = "XRF game: the world a new game starts from, read from X-Ray's files into the game's own model"
+description = "XRF game: the ground of a level, read from X-Ray's AI map into the game's own model"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -14,19 +14,14 @@ path = "src/lib.rs"
 tier = "server"
 
 [dependencies]
-log = { workspace = true }
-xray-chunk = { workspace = true }
 xray-level = { workspace = true }
-xray-spawn = { workspace = true }
-xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
-xrf-game-graph = { workspace = true }
-xrf-game-state = { workspace = true }
 xrf-math = { workspace = true }
 xrf-navigation-mesh = { workspace = true }
 
 [dev-dependencies]
 uuid = { workspace = true }
+xray-chunk = { workspace = true }
 
 [lints]
 workspace = true

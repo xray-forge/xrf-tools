@@ -7,11 +7,12 @@ use xrf_game_inventory::LoadoutChoice;
 use xrf_game_objects::{EntityName, ObjectVisual};
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_starts::{SPAWN_GUID, spawn_start};
+use crate::fixtures::fixture_starts::world_start;
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::game_definitions::GameDefinitions;
-use crate::spawn::game_spawn_start::GameSpawnStart;
+use crate::spawn::game_world_start::GameWorldStart;
 use crate::spawn::new_game::new_game::NewGame;
+use crate::spawn::new_game::new_game_definitions::NewGameDefinitions;
 use crate::spawn::new_game::new_game_options::NewGameOptions;
 use crate::state::game_rules::GameRules;
 
@@ -54,7 +55,6 @@ difficulty = veteran
 facts.hired.fact = hired
 
 [new_game.bandits]
-spawn = camp
 actor = bandit
 loadout = rich
 facts.level = { fact = level, value = 3 }
@@ -109,7 +109,6 @@ fn settles_a_new_game_of_nothing_chosen_and_nothing_defined_as_the_usual_one() {
   assert_eq!(
     resolve(&GameDefinitions::default(), NewGameOptions::default()),
     NewGame {
-      spawn: String::from("all"),
       seed: 7,
       rules: GameRules::default(),
       actor: None,
@@ -126,7 +125,6 @@ fn gives_what_a_start_leaves_out_as_the_default_or_the_named_definition_has_it()
   assert_eq!(
     resolve(&definitions, NewGameOptions::default()),
     NewGame {
-      spawn: String::from("all"),
       seed: 7,
       rules: GameRules {
         difficulty: Difficulty::Veteran
@@ -145,7 +143,6 @@ fn gives_what_a_start_leaves_out_as_the_default_or_the_named_definition_has_it()
       }
     ),
     NewGame {
-      spawn: String::from("camp"),
       seed: 7,
       rules: GameRules::default(),
       actor: Some(EntityName::new("bandit")),
@@ -161,7 +158,6 @@ fn prefers_what_a_start_chooses_over_the_definition_and_adds_its_facts() {
     &read_definitions(GAMES),
     NewGameOptions {
       game: text("bandits"),
-      spawn: text("all"),
       difficulty: Some(Difficulty::Master),
       actor: Some(EntityName::new("actor")),
       loadout: Some(LoadoutChoice::Items(Vec::new())),
@@ -176,7 +172,6 @@ fn prefers_what_a_start_chooses_over_the_definition_and_adds_its_facts() {
   assert_eq!(
     game,
     NewGame {
-      spawn: String::from("all"),
       seed: 7,
       rules: GameRules {
         difficulty: Difficulty::Master
@@ -196,6 +191,19 @@ fn prefers_what_a_start_chooses_over_the_definition_and_adds_its_facts() {
       ..game
     },
     "a settled game stays as it is"
+  );
+}
+
+#[test]
+fn settles_the_default_game_by_its_name_where_no_definition_declares_it() {
+  let chosen: NewGameOptions = NewGameOptions {
+    game: text(NewGameDefinitions::DEFAULT),
+    ..NewGameOptions::default()
+  };
+
+  assert_eq!(
+    resolve(&GameDefinitions::default(), chosen),
+    resolve(&GameDefinitions::default(), NewGameOptions::default())
   );
 }
 
@@ -235,10 +243,10 @@ fn reports_a_definition_that_plays_no_actor_or_gives_a_fact_a_value_it_does_not_
 }
 
 #[test]
-fn plays_another_actor_on_the_place_of_the_spawns_own_and_refuses_what_is_none() {
+fn plays_another_actor_on_the_place_of_the_worlds_own_and_refuses_what_is_none() {
   let definitions: GameDefinitions = read_definitions(GAMES);
   let configs: TextConfigSource = TextConfigSource::new(SYSTEM, &[]);
-  let mut start: GameSpawnStart = spawn_start(SPAWN_GUID);
+  let mut start: GameWorldStart = world_start();
   let place = start
     .objects
     .get_records()
@@ -287,7 +295,7 @@ fn plays_another_actor_on_the_place_of_the_spawns_own_and_refuses_what_is_none()
     assert!(error.contains(refusal), "{error}");
   }
 
-  let error: String = spawn_start(SPAWN_GUID)
+  let error: String = world_start()
     .set_actor(
       &EntityName::new("bandit"),
       &definitions,
@@ -297,19 +305,4 @@ fn plays_another_actor_on_the_place_of_the_spawns_own_and_refuses_what_is_none()
     .to_string();
 
   assert!(error.contains("system.ltx has no section of that name"), "{error}");
-}
-
-#[test]
-fn lists_the_spawns_that_new_games_start_in() {
-  let list = |text: &str| {
-    read_definitions(text)
-      .new_games
-      .list_spawns()
-      .into_iter()
-      .collect::<Vec<String>>()
-  };
-
-  assert_eq!(list(""), ["all"]);
-  assert_eq!(list("[new_game.arena]\nspawn = pit\n"), ["all", "pit"]);
-  assert_eq!(list("[new_game.default]\nspawn = pit\n"), ["pit"]);
 }

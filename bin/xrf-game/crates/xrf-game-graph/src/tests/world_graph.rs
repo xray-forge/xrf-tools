@@ -39,7 +39,7 @@ fn builder(vertices: &[GraphVertex], edges: &[(u32, u32, f32)]) -> WorldGraphBui
   let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
 
   for name in ["shore", "hilltop", "cave"] {
-    builder.add_level(name, &format!("level_{name}"));
+    builder.add_level(name);
   }
 
   for vertex in vertices {
@@ -106,7 +106,7 @@ fn holds_more_edges_out_of_a_vertex_than_a_byte_counts() {
 fn refuses_levels_that_share_a_name() {
   let mut builder: WorldGraphBuilder = builder(&[], &[]);
 
-  builder.add_level("Shore", "level_shore");
+  builder.add_level("Shore");
 
   assert!(refuse(builder).contains("share a name"));
 }

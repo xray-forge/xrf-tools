@@ -158,13 +158,13 @@ fn reads_a_wait_of_each_goal() {
     })))
   );
   assert_eq!(
-    wait(r#"{"id":"8","kind":"wait","goal":"flow","flow":"playing","console":"start all"}"#),
+    wait(r#"{"id":"8","kind":"wait","goal":"flow","flow":"playing","console":"start"}"#),
     Some(GameRequestKind::Wait(GameWaitRequest {
       until: GameWaitUntil::Flow {
         flow: GameWaitFlow::Playing
       },
       timeout_ms: None,
-      console: Some(String::from("start all")),
+      console: Some(String::from("start")),
     }))
   );
   assert_eq!(

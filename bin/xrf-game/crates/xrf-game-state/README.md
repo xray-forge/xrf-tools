@@ -117,15 +117,17 @@ The server owns the save file around the body, its origin and the digest check.
 - `NewGameDefinitions::resolve` fills the rest from a `new_game` definition, the one named `default` unless the options
   name another, and gives a `NewGame` with everything settled. A recording keeps that whole, so a replay does not ask
   the definitions.
-- `GameSpawnStart` (`spawn/`) is a new game's spawn with the objects placed in it. `set_actor` makes the player a
-  creature of another entity, which the player's movement, condition and accuracy are then read from.
+- `LevelDefinitions` (`spawn/level/`) holds the `level` definitions: where each level lies in the space that all share,
+  and its links to others. `create_graph` joins the levels' own graphs into the world's, in the order of their names,
+  and each link to the vertices nearest to its two ends. So a level's file names no other level.
+- `GameWorldStart` (`spawn/`) is the world of a new game: its graph, with the objects placed there. `set_actor` makes
+  the player a creature of another entity, which the player's movement, condition and accuracy are then read from.
 - `PlacementDefinitions` (`spawn/placement/`) holds the `placement` definitions, which place every object of a new game:
-  the player's actor, creatures, items, boxes of items, props, ladders, volumes and smart terrains. A spawn file gives
-  only the world graph. `PatrolDefinitions` (`spawn/patrol/`) holds the `patrol` ones. `GameDefinitions::place` creates
-  the `GamePlacements` of a graph from both, the objects numbered by key, and leaves out those on a level the graph
-  lacks, with a line for the level. An object stands on the graph vertex nearest to its position, which a file never
-  names. Two placements of one story id are refused, and so are two smart terrains of one name on two levels, since
-  squads find one by its name alone.
+  the player's actor, creatures, items, boxes of items, props, ladders, volumes and smart terrains. `PatrolDefinitions`
+  (`spawn/patrol/`) holds the `patrol` ones. `GameDefinitions::place` creates the `GamePlacements` of a graph from both,
+  the objects numbered by key, and leaves out those on a level the graph lacks, with a line for the level. An object
+  stands on the graph vertex nearest to its position, which a file never names. Two placements of one story id are
+  refused, and so are two smart terrains of one name on two levels, since squads find one by its name alone.
 - `GamePlacements::create_objects` makes the objects. Each starts as its entity says, as one made in play does: its
   switching, schedule and box, the rows of its item's definition, and for a creature those of its section in
   `system.ltx`. Its placement then changes what it chooses: its switching, visual, `ItemPart` or `CharacterPart`. A
@@ -142,7 +144,7 @@ The server owns the save file around the body, its origin and the digest check.
 - `GameState::of_start` builds the state from the start and `GameStateParts`: the player's camera and mode, the level's
   physics, navigation mesh (`GameLevelMap`) and visuals, sound ranges (`SoundRangeSource`), and the thread pool.
 
-The server passes in what it read from a tree; tests pass text configs and an in-memory spawn. The crate reads no build
+The server passes in what it read from a tree; tests pass text configs and a world in memory. The crate reads no build
 identity and uses only the thread pool it is given. `GameState::start_loop` (`run/`) starts every run's loop, from the
 state's tick at the game's rate.
 
@@ -166,7 +168,7 @@ developer tools crate: not `wgpu`, `naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`, 
 
 The `fixtures` feature builds the `fixtures` module for dependent crates' tests; a normal build never enables it. It has
 test games on a field of stalkers (flying, walking, on a patrol, in a squad, over a travel graph), an armed game,
-configs from text, an in-memory spawn with the digest it opens at, the walk of the digest and recording tests, digest
+configs from text, a world in memory with the digest it opens at, the walk of the digest and recording tests, digest
 checks, a loop started over a game, and shared helpers.
 
 ## Checks

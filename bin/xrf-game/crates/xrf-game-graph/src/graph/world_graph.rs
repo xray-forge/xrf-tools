@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 
 use xrf_collections::BinaryHeap;
-use xrf_game_serialization::StateKeySpace;
+use xrf_game_serialization::{StateHasher, StateKeySpace};
 use xrf_math::glam::Vec3;
 
 use crate::graph::graph_edge::GraphEdge;
@@ -78,6 +78,18 @@ impl WorldGraph {
     self.levels.iter().find(|level| level.name.eq_ignore_ascii_case(name))
   }
 
+  /// Returns a fingerprint of the whole graph: its levels by name, their vertices and their edges.
+  pub fn get_fingerprint(&self) -> u64 {
+    let mut hasher: StateHasher = StateHasher::default();
+
+    for (level, fingerprint) in self.levels.iter().zip(&self.fingerprints) {
+      hasher.write_value(&level.name);
+      hasher.write_value(fingerprint);
+    }
+
+    hasher.get_hash()
+  }
+
   /// Returns the number of vertices.
   pub fn len(&self) -> usize {
     self.vertices.len()
@@ -124,15 +136,7 @@ impl WorldGraph {
   /// Returns the vertex of graph level `level` whose level point is nearest to `position` in level space, the first of
   /// equals, or `None` when the level has none.
   pub fn find_nearest_on_level(&self, level: LevelId, position: Vec3) -> Option<GraphVertexId> {
-    self
-      .list_on_level(level)
-      .min_by(|(_, one), (_, other)| {
-        one
-          .level_point
-          .distance_squared(position)
-          .total_cmp(&other.level_point.distance_squared(position))
-      })
-      .map(|(id, _)| id)
+    GraphVertex::find_nearest(self.list_on_level(level), position)
   }
 
   /// Returns the vertex where a jump from vertex `from` to graph level `level` arrives, as X-Ray's `jump_to_level`

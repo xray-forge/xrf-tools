@@ -91,10 +91,10 @@ pub struct GameStaticData {
   pub state_machines: Arc<StateMachineDefinitions>,
   /// Speeds that choose walking creatures' cycles, and the death motions to draw from.
   pub(crate) animation: AnimationConfig,
-  /// Game graph of the spawn, shared with the level loader.
+  /// Graph of the world, shared with the level loader.
   #[serde(skip)]
   pub graph: Arc<WorldGraph>,
-  /// Patrol paths of the spawn, by name.
+  /// Patrol paths of the world, by name.
   #[serde(skip)]
   pub patrols: GamePatrols,
   /// Walking speeds and turn rates of creatures.

@@ -65,7 +65,6 @@ fn tells_where_the_game_last_stood_and_the_settings_unlike_the_presets() {
     state.flow = Some(GameFlowStage::Playing);
     state.game = Some(GameRunGame {
       level: String::from("zaton"),
-      spawn: String::from("all"),
       seed: 7,
       difficulty: Some(Difficulty::Veteran),
       tick: Some(266),
@@ -96,7 +95,6 @@ fn tells_where_the_game_last_stood_and_the_settings_unlike_the_presets() {
     [
       "State: playing",
       "Level: zaton",
-      "Spawn: all",
       "Seed: 7",
       "Difficulty: veteran",
       "Tick: 266",

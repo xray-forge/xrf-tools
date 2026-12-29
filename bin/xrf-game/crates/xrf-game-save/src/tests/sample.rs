@@ -1,5 +1,3 @@
-use uuid::Uuid;
-
 use crate::{
   SaveBuild, SaveFile, SaveHeader, SaveKey, SaveKeySpace, SaveLevel, SaveMoment, SaveOrigin, SavePart, SavePlayer,
 };
@@ -25,8 +23,6 @@ pub(crate) fn origin() -> SaveOrigin {
       commit: Some("0b51ea0c8f00d1e2a3b4c5d6e7f8091a2b3c4d5e".to_owned()),
       is_dirty: false,
     },
-    spawn: "all".to_owned(),
-    spawn_guid: Uuid::from_u128(1),
     level: SaveLevel {
       name: "shore".to_owned(),
       identity: 0x1f2e_3d4c_5b6a_7980,

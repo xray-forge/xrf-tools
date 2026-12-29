@@ -16,12 +16,14 @@ impl LightImport {
   const MOST_CONE: f32 = 120.0;
 
   /// Writes the light that `object` of `section`, placed as `header`, gives with the R2 renderer, if any. One that the
-  /// game could not draw is noted and left out, and an ambient light that reaches nowhere is left out.
+  /// game could not draw is noted and left out, and an ambient light that reaches nowhere is left out. Without a
+  /// visual, as `has_visual` tells, there is no bone to hang on, so a bone's name is left out too.
   pub(crate) fn write(
     placement: &mut DefinitionWriter,
     header: &str,
     object: &AlifeObject,
     section: &Section,
+    has_visual: bool,
     notes: &mut Vec<DefinitionImportNote>,
   ) {
     let AlifeObjectInherited::CseAlifeObjectHangingLamp(lamp) = &object.inherited else {
@@ -46,7 +48,7 @@ impl LightImport {
     placement.write("light.color", ConfigVector::of(Vec3::from(light.color)));
     placement.write("light.intensity", light.brightness);
     placement.write("light.range", light.range);
-    Self::write_name(placement, "light.bone", &light.bone);
+    Self::write_bone(placement, "light.bone", &light.bone, has_visual);
     Self::write_name(placement, "light.animation", &light.animation);
 
     if is_spot {
@@ -69,10 +71,18 @@ impl LightImport {
     {
       placement.write("light.ambient.intensity", ambient.power);
       placement.write("light.ambient.range", ambient.range);
-      Self::write_name(placement, "light.ambient.bone", &ambient.bone);
+      Self::write_bone(placement, "light.ambient.bone", &ambient.bone, has_visual);
       placement.write("light.ambient.casts_shadows", ambient.is_shadowed);
     }
   }
+
+  /// Writes the name of the bone `name` as `field`, when there is a visual with bones.
+  fn write_bone(placement: &mut DefinitionWriter, field: &str, name: &str, has_visual: bool) {
+    if has_visual {
+      Self::write_name(placement, field, name);
+    }
+  }
+
   /// Writes `name` as `field`, unless it is empty and so names nothing.
   fn write_name(placement: &mut DefinitionWriter, field: &str, name: &str) {
     if !name.is_empty() {

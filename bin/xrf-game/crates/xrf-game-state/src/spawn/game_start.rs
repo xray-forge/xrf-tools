@@ -36,18 +36,17 @@ use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_ladders::GameLadders;
 use crate::spawn::game_placements::GamePlacements;
-use crate::spawn::game_spawn::GameSpawn;
-use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
 use crate::spawn::game_start_parts::GameStartParts;
 use crate::spawn::game_supplies::GameSupplies;
+use crate::spawn::game_world_start::GameWorldStart;
 use crate::time::game_clock::GameClock;
 
 /// Start of a new game, read from the tree spawn and the run's configs while the level opens.
 pub struct GameStart {
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
-  /// Game graph of the spawn, shared with the level loader and the game's static data.
+  /// Graph of the world, shared with the level loader and the game's static data.
   pub graph: Arc<WorldGraph>,
   /// Patrol paths of the levels.
   pub(crate) patrols: GamePatrols,
@@ -126,9 +125,9 @@ impl GameStart {
   /// not take its first value.
   pub fn read(parts: GameStartParts<'_>) -> XrfResult<Self> {
     let GameStartParts {
-      spawn:
-        GameSpawnStart {
-          spawn: GameSpawn { graph, .. },
+      world:
+        GameWorldStart {
+          graph,
           placed:
             GamePlacements {
               placements,
@@ -139,7 +138,6 @@ impl GameStart {
           mut objects,
           player,
           level,
-          ..
         },
       configs,
       definitions,
@@ -265,7 +263,7 @@ impl GameStart {
       seed,
     };
     let picked: Instant = Instant::now();
-    // The spawn's traders come before the start squads, each picking a character and then supplied, as
+    // The placed traders come before the start squads, each picking a character and then supplied, as
     // `CALifeSimulatorBase::create` calls `spawn_supplies` on each spawn object.
     let spawn_issues: Vec<String> = picker.pick_all(&mut objects);
     let (spawn_made, spawn_supply_issues): (usize, Vec<String>) = supplies.give(
@@ -281,7 +279,7 @@ impl GameStart {
     );
 
     log::info!(
-      "The spawn's {} traders picked their specific characters and were made with {spawn_made} items, {} issues, in \
+      "The {} placed traders picked their specific characters and were made with {spawn_made} items, {} issues, in \
        {:.1?}",
       objects.get_traders().len(),
       spawn_issues.len() + spawn_supply_issues.len(),
@@ -428,7 +426,7 @@ impl GameStart {
     ResolvedHooks::resolve(&ScriptModule::default())
   }
 
-  /// Reads the simulation configs for the levels and smart terrains of `spawn`, with conditions over the facts of
+  /// Reads the simulation configs for the levels and smart terrains of `placements`, with conditions over the facts of
   /// `definitions`, logging their counts and issues.
   fn read_simulation(
     configs: &dyn ConfigSource,

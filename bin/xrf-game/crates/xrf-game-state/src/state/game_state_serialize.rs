@@ -41,9 +41,9 @@ impl GameState {
           navigation_mesh: _,
           crowd: _,
           identity: _,
-          // Fixed by the spawn; compared through the player climbing them.
+          // Fixed by the placements; compared through the player climbing them.
           ladders: _,
-          // Fixed by the spawn; compared through who is inside.
+          // Fixed by the placements; compared through who is inside.
           volumes: _,
           entered,
         },

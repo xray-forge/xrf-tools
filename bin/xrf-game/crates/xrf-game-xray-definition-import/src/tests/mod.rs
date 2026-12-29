@@ -5,6 +5,7 @@ mod entities;
 mod facts;
 mod fixtures;
 mod items;
+mod levels;
 mod loading;
 mod patrols;
 mod placements;

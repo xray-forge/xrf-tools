@@ -12,8 +12,6 @@ use xrf_game_objects::EntityName;
 pub struct NewGameOptions {
   /// Name of the new game's definition; the default one when left out.
   pub game: Option<String>,
-  /// Spawn in the tree's `spawns` directory.
-  pub spawn: Option<String>,
   /// Seed of every random draw; from the clock when left out.
   pub seed: Option<u64>,
   pub difficulty: Option<Difficulty>,
@@ -37,7 +35,6 @@ impl NewGameOptions {
 
     Self {
       game: self.game,
-      spawn: self.spawn.or_else(|| defaults.spawn.clone()),
       seed: self.seed.or(defaults.seed),
       difficulty: self.difficulty.or(defaults.difficulty),
       actor: self.actor.or_else(|| defaults.actor.clone()),
@@ -47,17 +44,13 @@ impl NewGameOptions {
   }
 }
 
-/// Writes what is chosen, as `a new game from spawn 'all' with seed 7 at difficulty veteran`.
+/// Writes what is chosen, as `a new game 'arena' with seed 7 at difficulty veteran`.
 impl Display for NewGameOptions {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
     formatter.write_str("a new game")?;
 
     if let Some(game) = &self.game {
       write!(formatter, " '{game}'")?;
-    }
-
-    if let Some(spawn) = &self.spawn {
-      write!(formatter, " from spawn '{spawn}'")?;
     }
 
     if let Some(seed) = self.seed {

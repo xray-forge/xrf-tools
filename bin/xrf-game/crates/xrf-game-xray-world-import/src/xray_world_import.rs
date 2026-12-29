@@ -1,11 +1,6 @@
-use xray_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xray_level::{LevelAiFile, LevelAiGrid, LevelAiNode, LevelAiNodes};
-use xray_spawn::{SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, U32Bytes};
-use xrf_collections::HashMap;
-use xrf_error::{XrfError, XrfResult};
-use xrf_game_graph::{GraphEdge, GraphVertex, GraphVertexId, LevelId, WorldGraph, WorldGraphBuilder};
-use xrf_game_state::GameSpawn;
-use xrf_math::glam::{Vec2, Vec3};
+use xrf_error::XrfResult;
+use xrf_math::glam::Vec2;
 use xrf_navigation_mesh::{WalkableCell, WalkableHeightfield};
 
 /// Reader of X-Ray's world files into the game's own model.
@@ -15,22 +10,6 @@ impl XrayWorldImport {
   /// Revision of the cells [`Self::read_ai_map`] gives, for the key of a cache of what is built from them. Raise it
   /// when the same map gives other cells.
   pub const AI_MAP_REVISION: u32 = 1;
-
-  /// Reads the world graph of a spawn file. Its objects and patrols are imported once, as definitions.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the file's chunks do not read, or its graph contradicts itself.
-  pub fn read_spawn(bytes: Vec<u8>) -> XrfResult<GameSpawn> {
-    let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
-
-    Ok(GameSpawn {
-      guid: ChunkReader::find_required_by_id(&chunks, SpawnHeaderChunk::CHUNK_ID)?
-        .read_xr::<SpawnHeaderChunk>()?
-        .guid,
-      graph: Self::create_graph(&SpawnFile::read_graphs_from_chunks(&chunks)?)?,
-    })
-  }
 
   /// Reads an AI map, `level.ai`: the ground its nodes stand for and the links between them, without cover and light.
   ///
@@ -89,55 +68,5 @@ impl XrayWorldImport {
       height: file.header.get_node_position(node).y,
       links: node.links,
     }
-  }
-
-  /// Creates the world graph of a spawn's graph chunk.
-  pub(crate) fn create_graph(graphs: &SpawnGraphsChunk) -> XrfResult<WorldGraph> {
-    let mut builder: WorldGraphBuilder = WorldGraphBuilder::default();
-    // The file numbers its levels as the configs do, with gaps.
-    let mut levels: HashMap<u8, LevelId> = HashMap::new();
-
-    for level in &graphs.levels {
-      if levels
-        .insert(level.id, builder.add_level(&level.name, &level.section))
-        .is_some()
-      {
-        return Err(XrfError::invalid(format!(
-          "Graph level '{}' shares its id {} with another",
-          level.name, level.id
-        )));
-      }
-    }
-
-    for (index, vertex) in (0..).zip(&graphs.vertices) {
-      let U32Bytes(first, second, third, fourth) = vertex.vertex_type;
-
-      builder.add_vertex(GraphVertex {
-        level: *levels.get(&vertex.level_id).ok_or_else(|| {
-          XrfError::invalid(format!(
-            "Game vertex {index} lies on level {}, which the graph lacks",
-            vertex.level_id
-          ))
-        })?,
-        level_point: Vec3::from(&vertex.level_point),
-        game_point: Vec3::from(&vertex.game_point),
-        kind: [first, second, third, fourth],
-      });
-
-      for edge in graphs
-        .get_edges(vertex)
-        .ok_or_else(|| XrfError::invalid(format!("Game vertex {index}'s edges lie off the edge table")))?
-      {
-        builder.add_edge(
-          GraphVertexId::of_index(index),
-          GraphEdge {
-            to: GraphVertexId::of_index(edge.game_vertex_id.0),
-            distance: edge.distance,
-          },
-        );
-      }
-    }
-
-    builder.build()
   }
 }

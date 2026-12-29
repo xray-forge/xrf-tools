@@ -7,8 +7,6 @@ use xrf_game_server::{GameRecordingRequest, GameSimulation};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameRunGame {
   pub(crate) level: String,
-  /// Spawn the game started from.
-  pub(crate) spawn: String,
   pub(crate) seed: u64,
   /// Difficulty; `None` until the loop published the rules.
   pub(crate) difficulty: Option<Difficulty>,
@@ -30,7 +28,6 @@ impl From<&GameSimulation> for GameRunGame {
 
     Self {
       level: simulation.get_level().to_owned(),
-      spawn: simulation.get_spawn().to_owned(),
       seed: simulation.get_seed(),
       difficulty: simulation.get_rules().map(|rules| rules.difficulty),
       tick: simulation.get_latest().map(|latest| latest.tick),

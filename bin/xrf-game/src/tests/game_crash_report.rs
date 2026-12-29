@@ -97,12 +97,12 @@ fn points_at_the_log_where_no_report_was_saved_and_says_when_no_log_was_written(
   );
   assert_eq!(
     report(
-      GameCrashCause::Error(String::from("the tree holds no spawns\\all.spawn")),
+      GameCrashCause::Error(String::from("the tree holds no definitions\\levels\\zaton.graph")),
       None,
       None
     )
     .format_summary(None),
-    "The game stopped: the tree holds no spawns\\all.spawn\n\nNo crash report and no log file could be saved."
+    "The game stopped: the tree holds no definitions\\levels\\zaton.graph\n\nNo crash report and no log file could be saved."
   );
 }
 

@@ -21,15 +21,15 @@ use xrf_physics::PhysicsWorld;
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_digests::assert_pinned;
-use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, SPAWN_GUID, START, SYSTEM, spawn_start};
+use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, START, SYSTEM, world_start};
 use crate::fixtures::fixture_states::{fixture_visuals, record};
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::spawn::game_definitions::GameDefinitions;
-use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::spawn::game_start::GameStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
 use crate::spawn::game_start_parts::GameStartParts;
+use crate::spawn::game_world_start::GameWorldStart;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
@@ -65,13 +65,13 @@ type = actor
 ";
 
 fn read_start(
-  spawn: GameSpawnStart,
+  world: GameWorldStart,
   configs: &TextConfigSource,
   definitions: &GameDefinitions,
   loadout: Option<LoadoutChoice>,
 ) -> XrfResult<GameStart> {
   GameStart::read(GameStartParts {
-    spawn,
+    world,
     configs,
     definitions,
     characters: GameStartCharacters {
@@ -88,7 +88,7 @@ fn read_start(
 
 fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRanges>) -> GameState {
   let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(system, &[]));
-  let start: GameStart = read_start(spawn_start(SPAWN_GUID), &configs, definitions, None).expect("the start reads");
+  let start: GameStart = read_start(world_start(), &configs, definitions, None).expect("the start reads");
 
   GameState::of_start(
     start,
@@ -161,7 +161,7 @@ fn starts_the_player_with_its_own_loadout_or_the_one_a_new_game_chooses() {
   let configs: TextConfigSource = TextConfigSource::new(SYSTEM, &[]);
   let definitions: GameDefinitions = read_definitions(LOADOUTS);
   let count = |loadout: Option<LoadoutChoice>| -> Result<usize, String> {
-    read_start(spawn_start(SPAWN_GUID), &configs, &definitions, loadout)
+    read_start(world_start(), &configs, &definitions, loadout)
       .map(|start| start.objects.get_children(start.player).len())
       .map_err(|error| error.to_string())
   };
@@ -200,16 +200,16 @@ inventory = crate
 max_weight = 100
 "
   ));
-  let mut spawn: GameSpawnStart = spawn_start(SPAWN_GUID);
+  let mut world: GameWorldStart = world_start();
   let mut place = |entity: &str| -> ObjectId {
-    spawn
+    world
       .objects
-      .create(record(String::from(entity), entity, START), Some(spawn.level.id))
+      .create(record(String::from(entity), entity, START), Some(world.level.id))
       .expect("a box")
   };
   let [filled, empty]: [ObjectId; 2] = ["crate", "empty_crate"].map(&mut place);
   let start: GameStart =
-    read_start(spawn, &TextConfigSource::new(SYSTEM, &[]), &definitions, None).expect("the start reads");
+    read_start(world, &TextConfigSource::new(SYSTEM, &[]), &definitions, None).expect("the start reads");
 
   assert_eq!(start.objects.get_children(filled).len(), 3);
   assert!(start.objects.get_children(empty).is_empty());

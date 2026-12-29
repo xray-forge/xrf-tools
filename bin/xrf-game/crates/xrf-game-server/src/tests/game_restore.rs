@@ -1,4 +1,4 @@
-//! Saves loaded while a game runs: restored into it, or opened from their spawn as a new session.
+//! Saves loaded while a game runs: restored into it, or opened as a new session.
 
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -286,16 +286,14 @@ fn puts_a_save_in_place_of_a_paused_game_which_stays_paused_at_its_tick() {
 }
 
 #[test]
-fn opens_a_save_of_another_spawn_level_or_player_from_its_spawn() {
-  for (name, spawn, level, actor) in [
-    ("restore-other-spawn", "other", "shore", "actor"),
-    ("restore-other-level", "all", "hilltop", "actor"),
-    ("restore-other-actor", "all", "shore", "bandit"),
+fn opens_a_save_of_another_level_or_player_as_a_new_session() {
+  for (name, level, actor) in [
+    ("restore-other-level", "hilltop", "actor"),
+    ("restore-other-actor", "shore", "bandit"),
   ] {
     let (mut server, _): (GameServer<()>, u64) = create_saved_server(name);
     let (mut read, answer) = read(&server);
 
-    read.read.file.header.origin.spawn = String::from(spawn);
     read.read.file.header.origin.level.name = String::from(level);
     read.read.file.header.player.entity = String::from(actor);
     server.load_read(read);
@@ -327,7 +325,7 @@ fn opens_a_save_of_another_spawn_level_or_player_from_its_spawn() {
 }
 
 #[test]
-fn opens_a_save_read_while_another_is_put_in_place_from_its_spawn() {
+fn opens_a_save_read_while_another_is_put_in_place_as_a_new_session() {
   let (mut server, _): (GameServer<ShownParts>, u64) = create_saved_server("restore-twice");
   let (_, first) = restore(&mut server);
   let (second, answer) = read(&server);
@@ -446,7 +444,7 @@ fn leaves_the_load_of_a_game_started_over_a_save_alone() {
 
 /// The travel is about to replace the level, so the save opens as a new session instead of restoring over it.
 #[test]
-fn opens_a_save_loaded_during_a_seamless_travel_from_its_spawn() {
+fn opens_a_save_loaded_during_a_seamless_travel_as_a_new_session() {
   let (mut server, _): (GameServer<ShownParts>, u64) =
     create_saved_server_with("restore-over-crossing", &level_files());
   let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());

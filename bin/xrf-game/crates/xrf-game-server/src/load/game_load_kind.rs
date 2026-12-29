@@ -1,7 +1,7 @@
 /// Kind of a load, which also decides the state a failure leaves.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameLoadKind {
-  /// Opens a new game or a save from its spawn. A failure leaves no game.
+  /// Opens a new game, or a save as a new session. A failure leaves no game.
   Opening,
   /// Moves the game to another level. A failure leaves it on its level.
   Travel,

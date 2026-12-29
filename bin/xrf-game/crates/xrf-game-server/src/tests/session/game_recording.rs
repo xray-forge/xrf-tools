@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use uuid::{Uuid, uuid};
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{ItemType, MovementAction, MovementHeading};
 use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemDefinition, ItemDefinitions};
@@ -43,8 +42,6 @@ use crate::session::record::game_replay_verdict::GameReplayVerdict;
 
 const WAIT: Duration = Duration::from_secs(10);
 
-const SPAWN_GUID: Uuid = uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7");
-
 fn recording_file(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("game/recording-{name}"))
     .expect("the recording's directory is made")
@@ -54,8 +51,7 @@ fn recording_file(name: &str) -> PathBuf {
 fn header() -> GameRecordingHeader {
   GameRecordingHeader {
     version: GameRecordingHeader::VERSION,
-    spawn: String::from("all"),
-    spawn_guid: SPAWN_GUID,
+    world: String::from("0123456789abcdef"),
     seed: 7,
     rules: GameRules::default(),
     actor: None,
@@ -1232,22 +1228,4 @@ fn refuses_a_recording_of_another_format_saying_why_or_without_a_header() {
 
   xrf_fs::remove_file(&other).expect("the recording is removed");
   xrf_fs::remove_file(&headless).expect("the recording is removed");
-}
-
-#[test]
-fn replays_a_recording_only_on_the_spawn_it_names_saying_why() {
-  let other: Uuid = uuid!("89e55023-10b1-426f-9247-bb680e5fe0c8");
-  let refusal: String = header()
-    .check_spawn(other)
-    .err()
-    .map(|error| error.to_string())
-    .unwrap_or_default();
-
-  assert!(header().check_spawn(SPAWN_GUID).is_ok());
-  assert!(
-    refusal.contains(&format!(
-      "the recording was made from spawn 'all' of GUID {SPAWN_GUID}, and this tree's is {other}"
-    )),
-    "{refusal}"
-  );
 }

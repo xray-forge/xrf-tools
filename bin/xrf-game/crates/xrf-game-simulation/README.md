@@ -19,8 +19,8 @@ from each tree.
 - **Behaviour weights** (`SquadBehaviour`, from `squad_behaviours.ltx`) and **simulation object props**
   (`SimulationProps`, from `simulation_objects_props.ltx`, with the `sim_avail` condlist).
 - **Smart terrains** (`SmartConfig`, from custom data or the smart's `cfg` file): kind, squad count, population
-  condlist, respawn sections, respawn radius, idle time and arrival distance. Every `se_smart_terrain` in the spawn is
-  an input.
+  condlist, respawn sections, respawn radius, idle time and arrival distance. Every smart terrain that is placed is an
+  input.
 
 The three simulation files live under `misc` or, in xrf-engine, `managers\simulation`; each is read from the first place
 that has it.

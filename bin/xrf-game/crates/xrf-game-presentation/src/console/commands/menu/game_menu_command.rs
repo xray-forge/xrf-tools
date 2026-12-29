@@ -36,7 +36,7 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameMenuCommand {
         "A game loads: the menu opens over it once it plays, and 'stop' ends the load",
       )),
       GameFlowStage::Menu if arguments.switch == Some(false) => ConsoleReply::Now(ConsoleAnswer::fail(
-        "No game runs: the menu shows until one starts, as with 'start <spawn>'",
+        "No game runs: the menu shows until one starts, as with 'start'",
       )),
       GameFlowStage::Menu => ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from(
         "The menu shows: no game runs",

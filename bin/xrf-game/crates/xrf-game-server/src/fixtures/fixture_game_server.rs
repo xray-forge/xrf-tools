@@ -28,7 +28,7 @@ use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_session::GameSession;
 
 /// Writes the tree `name` with configs, an empty material library and the level files `levels`, by path. It mounts as a
-/// run's host but holds no spawn, so a game started on it fails after its host is built.
+/// run's host but declares no level, so a game started on it fails after its host is built.
 fn hosted_tree(name: &str, levels: &[(&str, Vec<u8>)]) -> PathBuf {
   let mut materials: ChunkWriter = ChunkWriter::new();
 
@@ -87,7 +87,7 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
   let level: String = String::from("shore");
   let mut state: GameState = travel_state();
 
-  // The session and its state share one level name, as an opening reads both from the spawn.
+  // The session and its state share one level name, as an opening reads both from the world.
   state.level.name.clone_from(&level);
 
   let levels: GameLevelLoader = GameLevelLoader::new(

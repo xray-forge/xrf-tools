@@ -51,7 +51,7 @@ fn pause_switches_the_developer_hold() {
 
   assert_eq!(
     stopped.run("pause"),
-    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
 
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());

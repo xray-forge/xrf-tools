@@ -23,8 +23,7 @@ impl GameWindowedPlan {
   ///
   /// # Errors
   ///
-  /// Returns an error when no tree is found, when the replay's header or the save does not read, or when the save holds
-  /// no valid spawn name.
+  /// Returns an error when no tree is found, or when the replay's header or the save does not read.
   pub fn read_request(&self) -> XrfResult<Option<GameLoadRequest>> {
     self.start.read_request(self.tree.read_root()?)
   }

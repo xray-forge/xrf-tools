@@ -154,17 +154,14 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
 
   for seed in [Some(0), Some(7), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
     for difficulty in Difficulty::ALL.map(Some).into_iter().chain([None]) {
-      for spawn in [Some("all"), None] {
-        for actor in [Some("bandit"), None] {
-          read_back::<GameStartCommand>(&GameStartArguments {
-            spawn: spawn.map(String::from),
-            seed,
-            difficulty,
-            actor: actor.map(String::from),
-            facts: vec![String::from("hired"), String::from("level:3")],
-            ..GameStartArguments::default()
-          });
-        }
+      for actor in [Some("bandit"), None] {
+        read_back::<GameStartCommand>(&GameStartArguments {
+          seed,
+          difficulty,
+          actor: actor.map(String::from),
+          facts: vec![String::from("hired"), String::from("level:3")],
+          ..GameStartArguments::default()
+        });
       }
     }
   }

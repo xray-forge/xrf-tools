@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_game_config::{ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_server::{GameConfigs, GameHost};
-use xrf_game_state::GameSpawnStart;
+use xrf_game_state::GameWorldStart;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
@@ -11,7 +11,7 @@ use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// Presentation's part of a new game, read from the run's host and the spawn before `GameSessionRead` takes the spawn.
+/// Presentation's part of a new game, read from the run's host and the world before `GameSessionRead` takes the world.
 pub struct GamePresentationStart {
   /// Controls of the tree, under the player's bindings.
   pub(crate) controls: GameControls,
@@ -23,18 +23,19 @@ pub struct GamePresentationStart {
   pub(crate) crosshair: GameCrosshairConfig,
   /// First-person hands, from `[actor_hud_05]`.
   pub(crate) hands: GameHands,
-  /// Looks of the spawn's objects when online.
+  /// Looks of the placed objects when online.
   pub(crate) object_visuals: GameObjectVisuals,
 }
 
 impl GamePresentationStart {
-  /// Reads the start from `game`'s tree and configs and from the spawn `start`, logging its config issues in one block.
+  /// Reads the start from `game`'s tree and configs and from the world's `start`, logging its config issues in one
+  /// block.
   ///
   /// # Errors
   ///
   /// Returns an error when the tree's controls file cannot be read, or the tree cannot be searched for the camera
   /// effects.
-  pub(crate) fn read(game: &GameHost, start: &GameSpawnStart) -> XrfResult<Self> {
+  pub(crate) fn read(game: &GameHost, start: &GameWorldStart) -> XrfResult<Self> {
     let configs: &GameConfigs = game.get_configs();
     let mut issues: ConfigIssues = ConfigIssues::default();
     let sound_cues: GameSoundCues = GameSoundCues::of_system(configs.get_system(), &mut issues);

@@ -12,7 +12,7 @@ use crate::origin::save_origin::SaveOrigin;
 pub struct SaveHeader {
   /// Name the player gave the save; empty for a save listed by its slot.
   pub name: String,
-  /// Build, spawn, level and game data the save was made with, compared on a load.
+  /// Build, level and game data the save was made with, compared on a load.
   #[state(required)]
   pub origin: SaveOrigin,
   #[state(required)]

@@ -23,7 +23,7 @@ xrf-game --root C:\Games\xrf\gamedata
 Or go straight into a new game. `all` is the name of the world to start in:
 
 ```powershell
-xrf-game start all --root C:\Games\xrf\gamedata
+xrf-game start --root C:\Games\xrf\gamedata
 ```
 
 The first start of a level takes longer than later ones, which reuse data that the game keeps in

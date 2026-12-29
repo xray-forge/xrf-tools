@@ -4,13 +4,14 @@ use xrf_game_config::ConfigSource;
 use xrf_game_inventory::LoadoutChoice;
 
 use crate::spawn::game_definitions::GameDefinitions;
-use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
+use crate::spawn::game_world_start::GameWorldStart;
 
-/// Inputs of a new game's start: the placed spawn, the run's configs and definitions, the characters, the engine whose
-/// rules pick them, the seed of every random draw, the player's loadout and the first facts.
+/// Inputs of a new game's start: the world with what is placed there, the run's configs and definitions, the
+/// characters, the engine whose rules pick them, the seed of every random draw, the player's loadout and the first
+/// facts.
 pub struct GameStartParts<'a> {
-  pub spawn: GameSpawnStart,
+  pub world: GameWorldStart,
   pub configs: &'a dyn ConfigSource,
   pub definitions: &'a GameDefinitions,
   pub characters: GameStartCharacters,

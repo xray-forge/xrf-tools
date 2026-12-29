@@ -716,6 +716,12 @@ fn writes_the_light_of_a_lamp_that_x_ray_lights() {
           | AlifeObjectHangingLamp::FLAG_VOLUMETRIC,
       ),
     ),
+    lamp_object("f_bare", {
+      let mut bare: AlifeObjectHangingLamp = create(R2 | AlifeObjectHangingLamp::FLAG_POINT_AMBIENT);
+
+      bare.base.visual_name.clear();
+      bare
+    }),
   ]));
   let lamps: Vec<&str> = text
     .trim_end()
@@ -741,6 +747,8 @@ fn writes_the_light_of_a_lamp_that_x_ray_lights() {
        bone_lamp\nlight.animation = light\\idle\nlight.cone_angle = 90\nlight.projector = lights\\spot\n\
        light.casts_shadows = true\nlight.shafts.intensity = 0.5\nlight.ambient.intensity = 0.25\nlight.ambient.range = \
        2\nlight.ambient.bone = bone_omni",
+      "light.color = 1, 0.2, 0\nlight.intensity = 0.5\nlight.range = 6\nlight.animation = light\\idle\n\
+       light.ambient.intensity = 0.25\nlight.ambient.range = 2",
     ]
   );
   assert_eq!(

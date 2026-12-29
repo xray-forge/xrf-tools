@@ -1,8 +1,7 @@
 # xrf-game-graph
 
 The world graph (X-Ray's `CGameGraph`) and the patrol paths. Both are built once at a new game and never change during
-it, so systems share one copy. Neither knows the file it came from: `xrf-game-xray-world-import` reads X-Ray's graph,
-and definitions give the patrols.
+it, so systems share one copy. Definitions give the patrols, and the levels whose own graphs make the world's.
 
 ## World graph
 
@@ -12,13 +11,18 @@ actor's level has its navigation mesh loaded.
 - `WorldGraphBuilder` takes levels, vertices and one-way edges from any source, and `build` checks them: levels that
   share a name, a vertex on an unknown level or at no finite place, and an edge to an unknown vertex or of no finite
   length are refused.
+- `LevelGraph` is the part on one level, as the level's built file holds it (`encode`, `decode`). It names no other
+  level. `WorldGraphBuilder::add_level_graph` counts its vertices on after those of the levels before it, and refuses an
+  edge past them.
 - `LevelId` names a level by its place in the order added, together with a hash of the level's name. A save holds the
   name, so levels may come in another order when it is read.
 - `GraphVertexId` names a vertex by its place in the order added. A save holds that number, and the graph's fingerprint
   of each level tells a load whether the level's vertices changed since.
-- `GraphVertex` holds its position on its level (`level_point`) and in the combined game space (`game_point`), the level
-  node under it, and its terrain kind (four bytes matched against monster terrain masks).
+- `GraphVertex` holds its position on its level (`level_point`) and in the combined game space (`game_point`), and its
+  terrain kind (four bytes matched against monster terrain masks).
 - `GraphEdge` is an edge's target vertex and length.
+- `get_fingerprint` hashes the whole graph, by which a recording is held to the world it was made in. What stands on the
+  graph, such as placements and patrols, is not in it: a change of theirs shows in the state's digests.
 - `get_distance` returns the straight-line distance between two vertices' game points, which the simulation uses to
   weigh targets.
 - `find_level_arrival` returns the vertex where a jump to another level arrives, and `find_level_distances` the levels

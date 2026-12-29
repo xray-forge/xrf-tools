@@ -20,7 +20,7 @@ use crate::render::game_view::GameView;
 pub(crate) struct GameLoading {
   /// Server's load, released once the view ends.
   load: GameLoadId,
-  /// Name of the spawn, level or save in the view and the log.
+  /// Name of the new game, level or save in the view and the log.
   name: String,
   /// Server's stages, reported from the load's threads.
   progress: Arc<GameLoadProgress>,

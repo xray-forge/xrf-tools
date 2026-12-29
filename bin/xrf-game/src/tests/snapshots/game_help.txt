@@ -4,7 +4,7 @@ Usage: xrf-game [OPTIONS]
        xrf-game <VERB>
 
 Commands:
-  start                    Starts a new game from a spawn without opening the menu, as the console's `start` does
+  start                    Starts a new game without opening the menu, as the console's `start` does
   load                     Opens a game from a save file without opening the menu
   replay                   Replays a recording in the window, then plays on unless `--exit-at-end` is given
   verify                   Replays a recording without a window and gives the verdict as the exit code

@@ -17,7 +17,7 @@ fn counts_each_stage_an_equal_share_and_a_running_one_its_fraction() {
   progress.begin(GameLoadStage::Level);
   progress.begin(GameLoadStage::Physics);
   // This load does not have the stage.
-  progress.finish(GameLoadStage::Spawn);
+  progress.finish(GameLoadStage::World);
 
   assert_eq!(progress.list_shares(), [1.0, 0.0, 0.0, 0.0]);
   assert_eq!(
@@ -50,7 +50,7 @@ fn lists_the_tree_stage_only_for_the_runs_first_load() {
     GameLoadStage::list(true),
     [
       GameLoadStage::Tree,
-      GameLoadStage::Spawn,
+      GameLoadStage::World,
       GameLoadStage::Game,
       GameLoadStage::Level,
       GameLoadStage::Physics,
@@ -59,7 +59,7 @@ fn lists_the_tree_stage_only_for_the_runs_first_load() {
   assert_eq!(
     GameLoadStage::list(false),
     [
-      GameLoadStage::Spawn,
+      GameLoadStage::World,
       GameLoadStage::Game,
       GameLoadStage::Level,
       GameLoadStage::Physics,

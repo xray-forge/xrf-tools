@@ -1,4 +1,4 @@
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_definition::DefinitionLoader;
@@ -57,17 +57,17 @@ impl NewGameDefinitions {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a name that no definition declares.
+  /// Returns an invalid error for a name that no definition declares, but [`Self::DEFAULT`].
   pub fn resolve(&self, options: NewGameOptions) -> XrfResult<NewGame> {
     let defaults: Option<&NewGameOptions> = match &options.game {
-      Some(name) => Some(self.games.get(name).ok_or_else(|| {
+      Some(name) if name != Self::DEFAULT => Some(self.games.get(name).ok_or_else(|| {
         let closest: String = EditDistance::find_closest(name, self.games.keys().map(String::as_str))
           .map(|closest| format!("; did you mean '{closest}'?"))
           .unwrap_or_default();
 
         XrfError::invalid(format!("no definition declares the new game '{name}'{closest}"))
       })?),
-      None => self.games.get(Self::DEFAULT),
+      _ => self.games.get(Self::DEFAULT),
     };
 
     Ok(NewGame::from(match defaults {
@@ -81,26 +81,8 @@ impl NewGameDefinitions {
     self.games.iter().map(|(name, game)| (name.as_str(), game))
   }
 
-  /// Lists the spawns that the new games start in, with that of a start naming none.
-  pub fn list_spawns(&self) -> BTreeSet<String> {
-    let default: Option<NewGameOptions> = (!self.games.contains_key(Self::DEFAULT)).then(NewGameOptions::default);
-
-    self
-      .games
-      .values()
-      .chain(&default)
-      .map(|game| {
-        game
-          .spawn
-          .clone()
-          .unwrap_or_else(|| String::from(NewGame::DEFAULT_SPAWN))
-      })
-      .collect()
-  }
-
   fn create_options(definition: NewGameDefinition) -> NewGameOptions {
     let NewGameDefinition {
-      spawn,
       difficulty,
       actor,
       loadout,
@@ -109,7 +91,6 @@ impl NewGameDefinitions {
 
     NewGameOptions {
       game: None,
-      spawn,
       seed: None,
       difficulty,
       actor: actor.map(|actor| EntityName::new(actor.get_name())),

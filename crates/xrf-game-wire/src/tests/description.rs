@@ -46,9 +46,9 @@ fn describe() -> GameDescription {
         name: String::from("start"),
         about: String::from("Starts a new game"),
         arguments: vec![GameLaunchOptionDescription {
-          name: String::from("spawn"),
-          help: String::from("Spawn to start from"),
-          value_name: Some(String::from("SPAWN")),
+          name: String::from("seed"),
+          help: String::from("Simulation seed"),
+          value_name: Some(String::from("SEED")),
           possible_values: Vec::new(),
           default: None,
           is_flag: false,
@@ -343,7 +343,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "969784a053db3ebc",
+    "a9a5ceb3db4aaf5e",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

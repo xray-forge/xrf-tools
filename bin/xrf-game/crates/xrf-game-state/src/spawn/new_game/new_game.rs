@@ -10,8 +10,6 @@ use crate::state::game_rules::GameRules;
 /// New game with everything about it settled. The same one starts the same game, so a recording names it whole.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NewGame {
-  /// Spawn in the tree's `spawns` directory.
-  pub spawn: String,
   /// Seed of every random draw.
   pub seed: u64,
   pub rules: GameRules,
@@ -24,9 +22,6 @@ pub struct NewGame {
 }
 
 impl NewGame {
-  /// Spawn of a new game that names none.
-  pub const DEFAULT_SPAWN: &'static str = "all";
-
   /// Bits of a created seed: as many as every JSON number and console line holds, so one that is logged can be given
   /// again.
   const SEED_BITS: u32 = 53;
@@ -41,12 +36,11 @@ impl NewGame {
   }
 }
 
-/// Settles what `options` leave out: the usual spawn and difficulty, and a seed from the clock.
+/// Settles what `options` leave out: the usual difficulty, and a seed from the clock.
 impl From<NewGameOptions> for NewGame {
   fn from(options: NewGameOptions) -> Self {
     let NewGameOptions {
       game: _,
-      spawn,
       seed,
       difficulty,
       actor,
@@ -55,7 +49,6 @@ impl From<NewGameOptions> for NewGame {
     } = options;
 
     Self {
-      spawn: spawn.unwrap_or_else(|| String::from(Self::DEFAULT_SPAWN)),
       seed: seed.unwrap_or_else(Self::create_seed),
       rules: GameRules {
         difficulty: difficulty.unwrap_or_default(),
@@ -71,7 +64,6 @@ impl From<NewGameOptions> for NewGame {
 impl From<NewGame> for NewGameOptions {
   fn from(game: NewGame) -> Self {
     let NewGame {
-      spawn,
       seed,
       rules: GameRules { difficulty },
       actor,
@@ -81,7 +73,6 @@ impl From<NewGame> for NewGameOptions {
 
     Self {
       game: None,
-      spawn: Some(spawn),
       seed: Some(seed),
       difficulty: Some(difficulty),
       actor,

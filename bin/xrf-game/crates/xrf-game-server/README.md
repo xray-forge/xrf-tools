@@ -27,8 +27,8 @@ seed, recording, save context, gameplay log and A-Life history.
 - **Preloads** (`preload`). A windowed run can keep a second level loaded beside the current one. The preload reads at
   lower priority, skips the simulated part, and ends with a `Preloaded` notice. A travel to a level still preloading
   joins that read, raises its priority, and enters the level seamlessly once read.
-- **Restores.** A save is restored in place when the game already runs on the save's spawn and level; otherwise it opens
-  as a new session from its spawn.
+- **Restores.** A save is restored in place when the game already runs on the save's level; otherwise it opens as a new
+  session.
 - **Stop.** Stopping joins the game's loop.
 - **Notices.** The server reports to its owner through `GameServerNotice`, collected after each console line's effects
   and once per frame after the pump. `wait` blocks a windowless run until a notice arrives, such as the replay verdict
@@ -77,12 +77,13 @@ check and for a game's start. A start refuses any failure in them, and names eve
 ## Sessions
 
 A `GameLoadRequest` asks for a new game by its `NewGameOptions`, for the game a recording names, or for a save. Once the
-tree's definitions are read, `GameSessionRequest::resolve` settles it. A save starts as a new game of its spawn, seed
-and player's entity, and its body then replaces the rest. The load opens the session on the run's host in two calls:
+tree's definitions are read, `GameSessionRequest::resolve` settles it. A save starts as a new game of its seed and
+player's entity, and its body then replaces the rest. The load opens the session on the run's host in two calls:
 
-1. `GameSpawnStart::of_spawn` creates the objects that the host's definitions place in the spawn read by
-   `GameFileSystem::read_spawn`, and `set_actor` the player when the game chooses one.
-2. `GameSessionOpening::open` with the settled request, host, spawn start and build, on a `GameSessionReadContext` (the
+1. `GameWorldStart::place` creates the objects that the host's definitions place in the world, whose graph
+   `GameFileSystem::read_world_graph` joins from the levels' files, and `set_actor` the player when the game chooses
+   one.
+2. `GameSessionOpening::open` with the settled request, host, world start and build, on a `GameSessionReadContext` (the
    read pool and the stage observer).
 
 The opening returns the session and the level to present (`GameLevelSession`).
@@ -121,7 +122,7 @@ fixtures of `xrf-game-state` and the crates that generate a tree.
 
 - `fixtures::fixture_server`: a windowless test game with its loop and A-Life history, waits for the loop's tick, pace
   and first frame, and helpers for replies and command lines.
-- `fixtures::fixture_game_server`: a server on a generated tree running that test game without reading a spawn, and a
+- `fixtures::fixture_game_server`: a server on a generated tree running that test game without reading a world, and a
   wait for a load failure.
 - `fixtures::fixture_saves`: a test session's save context, with a test build.
 - `fixtures::fixture_alife_history`: a history of four switches.

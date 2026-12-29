@@ -106,7 +106,6 @@ impl GameRunReport {
 
     section
       .with("Level", game.level.clone())
-      .with("Spawn", game.spawn.clone())
       .with("Seed", game.seed.to_string())
       .with(
         "Difficulty",

@@ -61,7 +61,6 @@ impl GameSession {
         mut replay,
         file: recording,
       },
-      spawn_guid,
       start,
       map,
     } = read;
@@ -100,13 +99,7 @@ impl GameSession {
       .get_entity(state.world.player)
       .map(ToString::to_string)
       .unwrap_or_default();
-    let save_context: Arc<GameSaveContext> = Arc::new(GameSaveContext::new(
-      request.game.spawn.clone(),
-      spawn_guid,
-      actor,
-      &state.static_data,
-      &build,
-    ));
+    let save_context: Arc<GameSaveContext> = Arc::new(GameSaveContext::new(actor, &state.static_data, &build));
     let codec: GameSaveCodec = GameSaveCodec {
       context: Arc::clone(&save_context),
     };
@@ -170,7 +163,7 @@ impl GameSession {
   ///
   /// # Errors
   ///
-  /// Returns an error when the save does not read or prove, or is of another level than the one its spawn starts on.
+  /// Returns an error when the save does not read or prove, or is of another level than the one a new game starts on.
   fn load_saved(state: &mut GameState, file: &SaveFile, context: &GameSaveContext) -> XrfResult<u64> {
     let header: &SaveHeader = &file.header;
     let load: GameSaveLoad = GameSaveLoad::apply(state, header, &file.body, context)?;

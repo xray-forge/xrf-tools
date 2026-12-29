@@ -8,8 +8,8 @@ use xrf_dltx::DltxDialect;
 use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineDetector, XrayEngineResolution};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_definition::{DefinitionLayer, DefinitionSource};
-use xrf_game_state::GameSpawn;
-use xrf_game_xray_world_import::XrayWorldImport;
+use xrf_game_graph::{LevelGraph, WorldGraph};
+use xrf_game_state::LevelDefinitions;
 use xrf_level_source::LevelSource;
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
@@ -32,7 +32,7 @@ impl GameFileSystem {
   /// MB of source. Reaching the budget logs a warning.
   const CACHE_BUDGET: u64 = 1024 * 1024 * 1024;
 
-  /// Directory of the spawns, each a world of levels with its graph and patrols.
+  /// Directory of X-Ray's spawns, which only the import of definitions reads.
   const SPAWNS_DIRECTORY: &'static str = "spawns";
 
   /// Spawn file extension.
@@ -102,11 +102,11 @@ impl GameFileSystem {
   }
 
   /// Returns the reason `name` is no spawn name, if any: empty, too long, or holding a path or an extension.
-  pub fn check_spawn_name(name: &str) -> Option<String> {
+  fn check_spawn_name(name: &str) -> Option<String> {
     let length: usize = name.chars().count();
 
     if name.trim().is_empty() {
-      return Some(String::from("name the spawn to start, as 'all'"));
+      return Some(String::from("name the spawn, as 'all'"));
     }
 
     if length > Self::LONGEST_SPAWN_NAME {
@@ -122,7 +122,7 @@ impl GameFileSystem {
   }
 
   /// Returns the path of spawn `name` in a tree.
-  pub(crate) fn get_spawn_path(name: &str) -> String {
+  fn get_spawn_path(name: &str) -> String {
     format!("{}\\{name}.{}", Self::SPAWNS_DIRECTORY, Self::SPAWN_EXTENSION)
   }
 
@@ -145,13 +145,25 @@ impl GameFileSystem {
     )
   }
 
-  /// Reads the world graph and the patrols of spawn `name` from `spawns\<name>.spawn`.
+  /// Reads the graph of every one of `levels`, from `definitions\levels\<level>.graph`, and joins them into the
+  /// world's.
   ///
   /// # Errors
   ///
-  /// Returns an error when `name` is no spawn name, the spawn is missing, or it does not import.
-  pub(crate) fn read_spawn(&self, name: &str) -> XrfResult<GameSpawn> {
-    XrayWorldImport::read_spawn(self.read_spawn_file(name)?)
+  /// Returns an error naming the file that is missing or does not read, or saying why the graphs do not join.
+  pub(crate) fn read_world_graph(&self, levels: &LevelDefinitions) -> XrfResult<WorldGraph> {
+    let search: XraySearch = self.search()?;
+
+    levels.create_graph(|name| {
+      let path: String = format!(
+        "{}\\levels\\{name}.{}",
+        Self::DEFINITIONS_DIRECTORY,
+        LevelGraph::FILE_EXTENSION
+      );
+
+      LevelGraph::decode(&search.read(&path)?)
+        .map_err(|error| XrfError::invalid(format!("the level graph {path} does not read: {error}")))
+    })
   }
 
   /// Reads the bytes of `spawns\<name>.spawn`.

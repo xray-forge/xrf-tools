@@ -162,19 +162,8 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
 pub(crate) fn describe_start() -> GameLaunchVerbDescription {
   let described: Value = json!({
     "name": "start",
-    "about": "Starts a new game from a spawn without opening the menu, as the console's `start` does",
+    "about": "Starts a new game without opening the menu, as the console's `start` does",
     "arguments": [
-      {
-        "name": "spawn",
-        "help": "Name of the spawn to start from, such as `all` for `spawns\\all.spawn`. The game starts on the level \
-          that the actor is placed on. Without one, it is the new game's own, `all` by default",
-        "value_name": "SPAWN",
-        "possible_values": [],
-        "default": null,
-        "flag": false,
-        "required": false,
-        "availability": "release"
-      },
       {
         "name": "seed",
         "help": "Simulation seed. The same seed starts the same game; without one, a new seed is made and logged",

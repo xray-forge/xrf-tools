@@ -29,7 +29,6 @@ const WAIT: Duration = Duration::from_secs(10);
 
 fn options() -> NewGameOptions {
   NewGameOptions {
-    spawn: Some(String::from("all")),
     seed: Some(7),
     ..NewGameOptions::default()
   }
@@ -62,7 +61,7 @@ fn start<P: GameLoadParts>(server: &mut GameServer<P>) -> (GameLoadId, Arc<GameL
       },
     ] => {
       assert_eq!(*told, load);
-      assert_eq!(name, "all");
+      assert_eq!(name, "a new game");
 
       (load, Arc::clone(progress))
     }
@@ -79,7 +78,7 @@ fn starts_with_no_game_until_one_is_started() {
 }
 
 #[test]
-fn makes_a_request_of_the_runs_tree_and_mode_from_a_spawn() {
+fn makes_a_request_of_the_runs_tree_and_mode_for_a_new_game() {
   let request: GameLoadRequest = server::<()>().create_request(GameLoadSource::New(options()));
 
   assert_eq!(request.tree, missing_tree());
@@ -240,7 +239,7 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
 }
 
 #[test]
-fn tells_the_spawn_and_the_rules_the_running_game_is_played_by() {
+fn tells_the_rules_the_running_game_is_played_by() {
   let rules: GameRules = GameRules {
     difficulty: Difficulty::Master,
   };
@@ -253,7 +252,6 @@ fn tells_the_spawn_and_the_rules_the_running_game_is_played_by() {
   }
 
   assert_eq!(simulation(&server).get_rules(), Some(rules));
-  assert_eq!(simulation(&server).get_spawn(), "all");
 }
 
 #[test]

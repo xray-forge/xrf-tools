@@ -36,8 +36,8 @@ impl GameState {
   /// Builds the state of a new game from its `start` and `parts`.
   ///
   /// It times the firearms by the hands' motions and reads ahead the bodies of online creatures, the shells of online
-  /// props and the range of every sound its configs and materials name. The player is placed where the spawn put it, so
-  /// the loop's first frame already counts that start.
+  /// props and the range of every sound its configs and materials name. The player stands where its placement put it,
+  /// so the loop's first frame already counts that start.
   ///
   /// # Errors
   ///

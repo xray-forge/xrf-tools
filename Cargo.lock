@@ -10958,7 +10958,6 @@ name = "xrf-game-save"
 version = "0.1.0"
 dependencies = [
  "log",
- "uuid",
  "xrf-collections",
  "xrf-error",
  "xrf-fs",
@@ -11152,7 +11151,6 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "uuid",
  "xray-gamemtl",
  "xray-level",
  "xray-ogf",
@@ -11360,6 +11358,7 @@ dependencies = [
  "xrf-game-definition",
  "xrf-game-effects",
  "xrf-game-facts",
+ "xrf-game-graph",
  "xrf-game-health",
  "xrf-game-inventory",
  "xrf-game-lighting",
@@ -11381,15 +11380,10 @@ dependencies = [
 name = "xrf-game-xray-world-import"
 version = "0.1.0"
 dependencies = [
- "log",
  "uuid",
  "xray-chunk",
  "xray-level",
- "xray-spawn",
- "xrf-collections",
  "xrf-error",
- "xrf-game-graph",
- "xrf-game-state",
  "xrf-math",
  "xrf-navigation-mesh",
 ]

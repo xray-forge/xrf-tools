@@ -152,8 +152,8 @@ impl GameBridge {
 
   /// Starts the game with `launch` and waits up to 300 s (`READY_WAIT`) until it is ready.
   ///
-  /// A game with a spawn, save or replay is ready once its level is drawn whole; one without is ready after its first
-  /// frame. The game judges which options go together.
+  /// A game with a new game, save or replay is ready once its level is drawn whole; one without is ready after its
+  /// first frame. The game judges which options go together.
   ///
   /// # Errors
   ///
@@ -185,7 +185,7 @@ impl GameBridge {
 
         Ok(self.tell_newer(match shown {
           Some(level) => format!("The game shows '{level}' in a {run} run"),
-          None => format!("The game runs with no game started in a {run} run; game_console 'start all' starts one"),
+          None => format!("The game runs with no game started in a {run} run; game_console 'start' starts one"),
         }))
       }
       Err(error) if Self::is_gone(&error) => Err(self.describe_unready(game)),

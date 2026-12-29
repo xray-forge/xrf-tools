@@ -199,7 +199,7 @@ fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
 
   assert_eq!(
     stopped.run("camera free"),
-    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
 
   let mut played: Played = Played::running(LoopSession::default());
