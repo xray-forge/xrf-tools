@@ -22,7 +22,7 @@ impl InventoryMut<'_> {
   ) -> Result<(), InventoryRefusal> {
     let QuickSlotChange { slot, section } = change;
 
-    self.get().require_owner(registry, owner)?;
+    self.require_inventory(registry, owner)?;
 
     let index: usize = QuickSlots::find_index(slot).ok_or(InventoryRefusal::NoQuickSlot)?;
 

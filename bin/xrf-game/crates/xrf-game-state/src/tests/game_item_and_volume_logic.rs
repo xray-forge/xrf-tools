@@ -360,3 +360,61 @@ fn find_state(stepper: &LoopStepper<GameState>) -> String {
     .next()
     .expect("a quest that runs")
 }
+
+#[test]
+fn a_rule_swaps_the_players_items_for_a_loadout() {
+  let GameDefinitions {
+    items,
+    rules,
+    creatures,
+    ..
+  } = read_definitions(
+    "\
+[item.scanner]
+class = II_ATTCH
+weight = 1
+cost = 1
+
+[item.bread]
+class = S_FOOD
+weight = 0.3
+cost = 1
+
+[loadout.prisoner]
+items.bread = { item = bread, count = 2 }
+
+[rule.captured]
+when.event = volume_entered
+if = subject == actor
+do.1 = { action = give_loadout, entity = subject, loadout = prisoner, is_replacing = true }
+",
+  );
+  let (mut game, scanner) = open();
+  let data = static_data_mut(&mut game);
+
+  data.items = items;
+  data.world_rules = rules;
+  data.state_machines = Arc::default();
+  data.inventory.loadouts = creatures.loadouts;
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  stepper
+    .step([give(InventoryCommand::Take {
+      item: scanner.get_raw(),
+    })])
+    .expect("a step");
+  stepper.step([go(ZONE_AT)]).expect("a step");
+  step(&mut stepper, 3);
+
+  let objects = &stepper.get_state().world.objects;
+  let held: Vec<&str> = objects
+    .get_children(player_id())
+    .iter()
+    .filter_map(|id| objects.get_records().get(*id))
+    .map(|record| record.section.as_str())
+    .collect();
+
+  assert_eq!(held, ["bread", "bread"]);
+  assert!(!objects.get_records().contains(scanner), "the scanner is released");
+}

@@ -6,7 +6,8 @@ use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingHeader, Game
 
 use crate::launch::game_replay_mode::GameReplayMode;
 
-/// Replay of a recording (`replay` or `verify`). The recording gives the spawn, seed, rules and mode.
+/// Replay of a recording (`replay` or `verify`). The recording gives the spawn, seed, rules, loadout and
+/// mode.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameReplayPlan {
   /// Recording file.
@@ -41,6 +42,7 @@ impl GameReplayPlan {
       game: GameLoadSource::New {
         seed: header.seed,
         rules: header.rules,
+        loadout: header.loadout,
       },
       mode: header.mode,
       recording: Some(GameRecordingRequest::Replay {

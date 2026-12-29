@@ -41,7 +41,11 @@ fn record(tree: &OpeningTree, file: &Path, rules: GameRules, commands_at: impl F
   } = tree
     .open(
       &GameLoadRequest {
-        game: GameLoadSource::New { seed: SEED, rules },
+        game: GameLoadSource::New {
+          seed: SEED,
+          rules,
+          loadout: None,
+        },
         ..request(tree, Some(GameRecordingRequest::Record(file.to_path_buf())))
       },
       spawn_start(SPAWN_GUID),
@@ -214,6 +218,7 @@ fn replays_a_walk_recorded_at_the_veterans_difficulty_by_the_rules_its_header_na
         game: GameLoadSource::New {
           seed: header.seed,
           rules,
+          loadout: None,
         },
         ..request(&tree, Some(fast_replay(&file, None)))
       },

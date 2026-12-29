@@ -1,10 +1,11 @@
 use std::sync::{Arc, LazyLock};
 
 use xray_spawn::ClsId;
-use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 
+use crate::creature::creature_inventories::CreatureInventories;
+use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_config::InventoryConfig;
@@ -209,13 +210,44 @@ impl TestInventory {
   }
 }
 
+/// Inventories of the player, stalkers and boars. A dog has none.
 pub(crate) fn inventory() -> TestInventory {
   TestInventory {
     config: InventoryConfig {
-      creature_types: Arc::new(CreatureTypes::new([
-        (String::from("actor"), CreatureType::Actor),
-        (String::from("stalker"), CreatureType::Stalker),
-        (String::from("boar"), CreatureType::Monster),
+      creatures: Arc::new(CreatureInventories::new([
+        (
+          String::from("actor"),
+          Arc::new(CreatureInventoryDefinition {
+            max_weight: 35.0,
+            is_weight_limited: false,
+            has_belt: true,
+            has_gear_bonus: true,
+            is_auto_wield: true,
+            refused_slots: Vec::new(),
+          }),
+        ),
+        (
+          String::from("stalker"),
+          Arc::new(CreatureInventoryDefinition {
+            max_weight: 35.0,
+            is_weight_limited: true,
+            has_belt: false,
+            has_gear_bonus: false,
+            is_auto_wield: false,
+            refused_slots: vec![InventoryConfig::OUTFIT_SLOT, InventoryConfig::PDA_SLOT],
+          }),
+        ),
+        (
+          String::from("boar"),
+          Arc::new(CreatureInventoryDefinition {
+            max_weight: 35.0,
+            is_weight_limited: true,
+            has_belt: false,
+            has_gear_bonus: false,
+            is_auto_wield: false,
+            refused_slots: Vec::new(),
+          }),
+        ),
       ])),
       ..InventoryConfig::default()
     },

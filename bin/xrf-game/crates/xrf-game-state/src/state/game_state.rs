@@ -332,6 +332,10 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
       },
+      GameWorldCommand::GiveLoadout(command) => match self.give_loadout(&command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
+      },
       GameWorldCommand::SetDifficulty(difficulty) => {
         self.rules.difficulty = difficulty;
 

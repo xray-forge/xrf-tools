@@ -10,7 +10,7 @@ use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_health::{ArmorDefinition, ArmorDefinitions, CreatureHealthDefinition, HitImmunities};
-use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
+use xrf_game_inventory::{CreatureInventoryDefinition, ItemDefinition, ItemDefinitions, LoadoutDefinition};
 use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_script::{
   ConditionReads, EventChecks, EventDefinition, EventDefinitions, RuleDefinition, RuleDefinitions,
@@ -143,6 +143,8 @@ impl GameDefinitions {
       .with::<CreatureStaggerDefinition>()
       .with::<CreatureAttackDefinition>()
       .with::<CreatureLocomotionDefinition>()
+      .with::<CreatureInventoryDefinition>()
+      .with::<LoadoutDefinition>()
       .with::<FactDefinition>()
       .with::<EventDefinition>()
       .with::<StateMachineDefinition>()

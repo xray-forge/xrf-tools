@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_character::Characters;
 use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureKind};
 use xrf_game_attributes::AttributeRegistry;
@@ -15,7 +15,7 @@ use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
 use xrf_game_graph::{GamePatrols, LevelId, WorldGraph};
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
+use xrf_game_inventory::{Inventory, InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions, SupplyList};
 use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_script::{EventDefinitions, RuleDefinitions, ScriptModule, StateMachineDefinitions};
@@ -93,7 +93,7 @@ pub struct GameStart {
   pub(crate) items: Arc<ItemDefinitions>,
   /// Weapon definitions by section.
   pub(crate) weapons: Arc<WeaponDefinitions>,
-  /// Inventories, holding the supplies of stalkers. Places stay empty until the owners come online.
+  /// Inventories, holding what creatures start with. Places stay empty until the owners come online.
   pub(crate) inventory_stores: InventoryStores,
   /// Death loot rules from `managers\drop_manager.ltx`.
   pub(crate) death_loot: DeathLootConfig,
@@ -115,7 +115,7 @@ impl GameStart {
   ///
   /// # Errors
   ///
-  /// Returns an error when the hooks do not resolve.
+  /// Returns an error when the hooks do not resolve, or the player cannot have the loadout chosen for it.
   pub fn read(parts: GameStartParts<'_>) -> XrfResult<Self> {
     let GameStartParts {
       spawn: GameSpawnStart {
@@ -135,6 +135,7 @@ impl GameStart {
         },
       engine,
       seed,
+      loadout,
     } = parts;
     let level_name: &str = &level.name;
     let graph_level: Option<LevelId> = Some(level.id);
@@ -152,7 +153,11 @@ impl GameStart {
     let attributes: AttributeRegistry = AttributeRegistry::default();
     let effects: EffectDefinitions = definitions.effects.clone();
     let creatures: GameCreatures = definitions.creatures.clone();
-    let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &creatures.types, &mut issues);
+    let inventory: InventoryConfig = InventoryConfig {
+      creatures: Arc::clone(&creatures.inventories),
+      loadouts: Arc::clone(&creatures.loadouts),
+      ..InventoryConfig::read(configs.get_system(), &mut issues)
+    };
     let items: Arc<ItemDefinitions> = Arc::clone(&definitions.items);
     let mut inventory_stores: InventoryStores = InventoryStores::default();
     let death_loot: DeathLootConfig = GameStartConfigs::read_death_loot(configs, &mut issues);
@@ -163,6 +168,10 @@ impl GameStart {
     }
 
     if let Some(issue) = definitions.creatures.check_sections(configs.get_system()) {
+      log::warn!("Creatures: {issue}");
+    }
+
+    if let Some(issue) = definitions.creatures.check_player(configs.get_system()) {
       log::warn!("Creatures: {issue}");
     }
 
@@ -235,6 +244,18 @@ impl GameStart {
       engine,
       seed,
     };
+    let player_loadout: Option<Arc<SupplyList>> = match &loadout {
+      Some(choice) => Some(
+        Inventory {
+          config: &inventory,
+          items: &items,
+          stores: &inventory_stores,
+        }
+        .check_loadout(&objects, player, choice)
+        .map_err(|refusal| XrfError::invalid(format!("the player cannot start with the {choice}: {refusal}")))?,
+      ),
+      None => inventory.loadouts.find(&objects, player),
+    };
     let mut supplies: GameSupplies<'_> = GameSupplies {
       characters: &characters,
       custom_data: &mut custom_data,
@@ -254,6 +275,7 @@ impl GameStart {
         tick: 0,
       },
       player,
+      player_loadout.as_deref(),
     );
 
     log::info!(

@@ -195,6 +195,16 @@
         ],
         "options": [
           {
+            "name": "loadout",
+            "help": "Loadout the player starts with, by the name of its definition, in place of its creature's own",
+            "value_name": "LOADOUT",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
             "name": "root",
             "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
             "value_name": "ROOT",
@@ -1787,6 +1797,39 @@
         "answer": null
       },
       {
+        "name": "inventory loadout",
+        "about": "gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it",
+        "availability": "development",
+        "usage": "<loadout> [owner] [replace]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "loadout": {
+              "description": "Name of the loadout's definition",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "owner": {
+              "description": "Id of the owner, as `find` shows it; the player by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "replace": {
+              "description": "Removes everything the owner holds first, but for quest items",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "loadout"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "inventory move",
         "about": "moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply",
         "availability": "development",
@@ -1831,7 +1874,7 @@
           "additionalProperties": false,
           "properties": {
             "holder": {
-              "description": "Id of the open inventory box or dead stalker, as `find` shows it",
+              "description": "Id of the open inventory box or dead creature, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1925,7 +1968,7 @@
       },
       {
         "name": "inventory take",
-        "about": "takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead stalker. The player reaches a free item within 2 m, and a box or body within 3 m",
+        "about": "takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m",
         "availability": "development",
         "usage": "<item> [owner]",
         "input": {
@@ -1954,14 +1997,14 @@
       },
       {
         "name": "inventory take_all",
-        "about": "moves every item of an open inventory box or dead stalker to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them",
+        "about": "moves every item of an open inventory box or dead creature to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them",
         "availability": "development",
         "usage": "<holder> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "holder": {
-              "description": "Id of the open inventory box or dead stalker, as `find` shows it",
+              "description": "Id of the open inventory box or dead creature, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -8783,6 +8826,45 @@
           "result": null
         },
         {
+          "name": "give_loadout",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Gives a creature the items of a loadout at once.",
+          "parameters": [
+            {
+              "name": "loadout",
+              "about": "Loadout to give.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "loadout",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "is_replacing",
+              "about": "Whether everything the creature holds goes first, but for quest items. Otherwise the items come beside it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "health",
           "kind": "value",
           "subject": "entity",
@@ -9989,6 +10071,36 @@
               },
               "default": null,
               "required": false
+            },
+            {
+              "name": "inventory",
+              "about": "How it carries items; without it, the creature holds none and nobody searches its body.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "creature_inventory",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "loadout",
+              "about": "Items it starts with, beside those of its character and of its place in the world. A new game may choose other items for the player.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "loadout",
+                "words": []
+              },
+              "default": null,
+              "required": false
             }
           ],
           "variants": null
@@ -10962,6 +11074,113 @@
                 "words": []
               },
               "default": "0.1",
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "creature_inventory",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Inventory of a creature: how much it carries and where it keeps it. Others may search the body of a dead creature that has one. xray16: `CInventoryOwner`.",
+          "fields": [
+            {
+              "name": "max_weight",
+              "about": "Weight it carries, before what its gear adds.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "kilograms",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "is_weight_limited",
+              "about": "Whether it refuses an item that would take it over its weight. Otherwise it takes the item, and the load tires it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "true",
+              "required": false
+            },
+            {
+              "name": "has_belt",
+              "about": "Whether it may hang items on a belt, which its outfit gives room for.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "has_gear_bonus",
+              "about": "Whether its outfit, its backpack and the artefacts on its belt all add their `carry_weight`. Otherwise only an outfit adds weight, its `npc_carry_weight`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "is_auto_wield",
+              "about": "Whether an item that goes to a slot is taken in hand, when the hand is empty.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "refused_slots",
+              "about": "Slots that take no item, numbered as an item's `slot`.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
               "required": false
             }
           ],
@@ -13108,6 +13327,87 @@
       ]
     },
     {
+      "name": "loadout",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Set of items given together. A creature's definition names the one it starts with, the player's included; a new game may choose another for the player, and an action or a command gives one in play.",
+          "fields": [
+            {
+              "name": "items",
+              "about": "Items given, in the order they are written.",
+              "shape": "map",
+              "part": "items",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "items"
+          ],
+          "container": "map",
+          "about": "Line of a loadout: an item, how many of it, and how likely each is.",
+          "fields": [
+            {
+              "name": "item",
+              "about": "Item given.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "item",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "count",
+              "about": "Number of items. Each ammo item is a full box.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "chance",
+              "about": "Chance of each item, drawn as the loadout is given.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 1.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1.0",
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "rule",
       "parts": [
         {
@@ -13240,6 +13540,7 @@
                   "enum": [
                     "add_fact",
                     "emit_event",
+                    "give_loadout",
                     "knock_down",
                     "launch",
                     "set_fact",
@@ -13259,6 +13560,10 @@
                   {
                     "name": "emit_event",
                     "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick, 1024 events at most."
+                  },
+                  {
+                    "name": "give_loadout",
+                    "about": "Gives a creature the items of a loadout at once."
                   },
                   {
                     "name": "knock_down",
@@ -13360,6 +13665,57 @@
                       "words": []
                     },
                     "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "give_loadout",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "loadout",
+                    "about": "Loadout to give.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "loadout",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "is_replacing",
+                    "about": "Whether everything the creature holds goes first, but for quest items. Otherwise the items come beside it.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "boolean"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "false",
                     "required": false
                   }
                 ]
@@ -13713,6 +14069,7 @@
                   "enum": [
                     "add_fact",
                     "emit_event",
+                    "give_loadout",
                     "knock_down",
                     "launch",
                     "set_fact",
@@ -13732,6 +14089,10 @@
                   {
                     "name": "emit_event",
                     "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick, 1024 events at most."
+                  },
+                  {
+                    "name": "give_loadout",
+                    "about": "Gives a creature the items of a loadout at once."
                   },
                   {
                     "name": "knock_down",
@@ -13833,6 +14194,57 @@
                       "words": []
                     },
                     "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "give_loadout",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "loadout",
+                    "about": "Loadout to give.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "loadout",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "is_replacing",
+                    "about": "Whether everything the creature holds goes first, but for quest items. Otherwise the items come beside it.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "boolean"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "false",
                     "required": false
                   }
                 ]

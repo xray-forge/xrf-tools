@@ -63,7 +63,7 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
     [
       GameServerEffect::Start {
         spawn,
-        game: GameLoadSource::New { seed: 7, rules },
+        game: GameLoadSource::New { seed: 7, rules, .. },
       },
       GameServerEffect::Start { .. },
       GameServerEffect::Stop,
@@ -89,7 +89,7 @@ fn starts_a_game_at_the_difficulty_named_after_its_seed_or_alone() {
     .into_iter()
     .filter_map(|effect| match effect {
       GameServerEffect::Start {
-        game: GameLoadSource::New { seed, rules },
+        game: GameLoadSource::New { seed, rules, .. },
         ..
       } => Some((seed, rules)),
       _ => None,

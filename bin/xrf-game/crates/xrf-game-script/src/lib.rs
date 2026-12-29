@@ -31,6 +31,7 @@ pub use crate::event::script_event::ScriptEvent;
 pub use crate::event::script_event_kind::ScriptEventKind;
 pub use crate::event::script_object_event::ScriptObjectEvent;
 pub use crate::function::action::game_action_call::GameActionCall;
+pub use crate::function::creature::give_loadout_action::GiveLoadoutAction;
 pub use crate::function::creature::health_query::HealthQuery;
 pub use crate::function::creature::is_alive_condition::IsAliveCondition;
 pub use crate::function::creature::knock_down_action::KnockDownAction;

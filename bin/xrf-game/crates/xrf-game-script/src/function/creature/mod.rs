@@ -1,5 +1,6 @@
 //! Functions about creatures.
 
+pub(crate) mod give_loadout_action;
 pub(crate) mod health_query;
 pub(crate) mod is_alive_condition;
 pub(crate) mod knock_down_action;

@@ -11,16 +11,53 @@ data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 - A new holder gets the item through the registry's `transfer`, so it goes online or offline with its holder.
 - Places exist while the item is online. An owner going offline loses its items' places, as the engine clears their
   client data; `place_online` restores them when it returns.
-- **Owners** are the actor and stalkers, by their creature type. The actor always uses its belt. A stalker carries up to
-  its section's `inv_max_weight` (else `[inventory]` `max_weight`) and never puts an outfit or PDA in its slots.
+- **Owners** are the creatures whose definition names an inventory (below). Nothing else holds items, but for inventory
+  boxes.
+
+## Creature inventories
+
+A `[creature_inventory.<name>]` says how the creatures naming it carry items, whatever their type:
+
+```ini
+[creature_inventory.stalker]
+max_weight = 50
+refused_slots = 7, 8
+
+[creature.stalker]
+type = stalker
+inventory = stalker
+loadout = novice
+```
+
+- `is_weight_limited` refuses an item over the weight; without it the item is taken, and the load tires its owner.
+- `has_belt` and `has_gear_bonus` let it use a belt and count the weight its gear adds, as X-Ray's actor does.
+- `is_auto_wield` takes an item that goes to a slot in hand when the hand is empty.
+
+## Loadouts
+
+A `[loadout.<name>]` is a set of items given together:
+
+```ini
+[loadout.novice]
+items.pistol.item = wpn_pm
+items.ammo = { item = ammo_9x18_fmj, count = 2 }
+items.bread = { item = bread, chance = 0.5 }
+```
+
+- **From the definitions:** a creature starts with the `loadout` it names, the player as any other.
+- **As a game starts:** `GameLoadSource::New` may choose the player's (`LoadoutChoice`): a defined one by its name, or a
+  list of items, as a character creation screen puts together. `xrf-game start --loadout <name>` chooses a defined one.
+  A recording keeps the choice. A loadout that cannot be given stops the start.
+- **In play:** the action `give_loadout`, the console's `inventory loadout` and `GameWorldCommand::GiveLoadout` give one
+  to any owner, beside what it holds or in place of it (`give_loadout`). Quest items stay.
 
 ## Moving items
 
 - **Taking** (`take`): an item goes to its slot when free and allowed, unless it prefers the ruck (`is_ruck_default`);
-  else to the belt; else to the ruck. The actor takes a slotted item in hand if its hand is empty.
+  else to the belt; else to the ruck.
 - `move_to`, `drop_item` and `activate` follow X-Ray's slot, belt, ruck, drop and active-weapon rules. An item moves
   only to its own slot.
-- An outfit the actor puts on moves the helmet and backpack it has no room for into the ruck.
+- An outfit put on moves the helmet and backpack it has no room for into the ruck.
 
 ## Commands
 
@@ -44,8 +81,7 @@ slot. Giving an item is no inventory command and goes through `InventoryMut::giv
 
 ## Searching
 
-- A living owner may search an inventory box that is not closed, or a dead stalker. Monsters keep no inventory, so their
-  bodies are never searched.
+- A living owner may search an inventory box that is not closed, or a dead creature with an inventory.
 - An owner with eyes searches within `SEARCH_REACH` (3 m between the two objects).
 - A moved item leaves its old place and follows its new holder online or offline. An item taken out is placed as a take;
   an item put in goes to a body's ruck, or to no place in a box.
@@ -78,8 +114,8 @@ kept offline and forgotten when the owner is released.
 
 ## Weight
 
-An ammo box weighs by the rounds left. The actor's outfit and backpack add to its carry limit in full, and its belt
-artefacts by their condition. A stalker's outfit adds by its own key.
+An ammo box weighs by the rounds left. With `has_gear_bonus` the outfit and backpack add to the carry limit in full, and
+belt artefacts by their condition. Otherwise an outfit alone adds, by `npc_carry_weight`.
 
 ## Ammo and weapons
 
@@ -140,7 +176,7 @@ picture.sheet.row = 0
 
 ## Configs
 
-`InventoryConfig` reads `[inventory]`: the slots (while `slot_persistent_N` and `slot_active_N` exist) and `max_weight`.
+`InventoryConfig` reads `[inventory]`: the slots (while `slot_persistent_N` and `slot_active_N` exist).
 
 ## Not modelled
 

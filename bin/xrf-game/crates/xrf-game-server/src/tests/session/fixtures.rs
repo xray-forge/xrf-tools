@@ -246,6 +246,7 @@ pub(crate) fn request(tree: &OpeningTree, recording: Option<GameRecordingRequest
     game: GameLoadSource::New {
       seed: SEED,
       rules: GameRules::default(),
+      loadout: None,
     },
     mode: MovementMode::Walk,
     recording,

@@ -93,6 +93,7 @@ fn records_a_new_games_difficulty_in_its_header_and_replays_at_it() {
           game: GameLoadSource::New {
             seed: SEED,
             rules: veteran,
+            loadout: None,
           },
           ..request(&tree, Some(GameRecordingRequest::Record(file.clone())))
         },
@@ -115,6 +116,7 @@ fn records_a_new_games_difficulty_in_its_header_and_replays_at_it() {
         game: GameLoadSource::New {
           seed: header.seed,
           rules: header.rules,
+          loadout: None,
         },
         ..request(&tree, Some(replay(&file)))
       },
@@ -139,6 +141,7 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
           game: GameLoadSource::New {
             seed: SEED,
             rules: veteran,
+            loadout: None,
           },
           ..request(&tree, None)
         },
@@ -181,6 +184,7 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
         game: GameLoadSource::New {
           seed: header.seed,
           rules: GameReplay::read_header(recording).expect("the header reads").rules,
+          loadout: None,
         },
         ..request(&tree, Some(replay(recording)))
       },

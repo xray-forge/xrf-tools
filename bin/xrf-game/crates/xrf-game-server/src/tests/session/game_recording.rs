@@ -59,6 +59,7 @@ fn header() -> GameRecordingHeader {
     spawn_guid: SPAWN_GUID,
     seed: 7,
     rules: GameRules::default(),
+    loadout: None,
     mode: MovementMode::Walk,
     tick_rate: 100,
     fields: Vec::new(),

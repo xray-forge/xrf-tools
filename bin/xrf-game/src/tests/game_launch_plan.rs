@@ -5,6 +5,7 @@ use clap::Parser;
 use clap::error::ErrorKind;
 use serde_json::{Value, json};
 use xrf_game_contract::Difficulty;
+use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::MovementMode;
 use xrf_game_platform::PlatformDisplay;
 use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
@@ -236,6 +237,7 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
         spawn: String::from("all"),
         seed: Some(7),
         rules: GameRules::default(),
+        loadout: None,
         record: None,
         is_paused: true,
         mode: MovementMode::Fly,
@@ -481,7 +483,10 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
       .expect("the start reads")
       .expect("a game starts");
 
-    let GameLoadSource::New { seed: played, rules } = request.game else {
+    let GameLoadSource::New {
+      seed: played, rules, ..
+    } = request.game
+    else {
       panic!("{words:?} starts a new game");
     };
 
@@ -502,12 +507,29 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
 }
 
 #[test]
+fn starts_a_new_game_with_the_loadout_its_option_names() {
+  let request: GameLoadRequest = windowed(&["xrf-game", "start", "all", "7", "--root", "r", "--loadout", "rich"])
+    .read_request()
+    .expect("the start reads")
+    .expect("a game starts");
+
+  assert_eq!(
+    request.game,
+    GameLoadSource::New {
+      seed: 7,
+      rules: GameRules::default(),
+      loadout: Some(LoadoutChoice::Named(String::from("rich"))),
+    }
+  );
+}
+
+#[test]
 fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
   let file: PathBuf = GeneratedResources::write(
     "game/arguments-replay.jsonl",
     concat!(
       r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
-      r#""rules":{"difficulty":"veteran"},"mode":"walk","tick_rate":100}"#
+      r#""rules":{"difficulty":"veteran"},"loadout":{"named":"rich"},"mode":"walk","tick_rate":100}"#
     ),
   )
   .expect("the recording is written");
@@ -529,6 +551,7 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
       rules: GameRules {
         difficulty: Difficulty::Veteran
       },
+      loadout: Some(LoadoutChoice::Named(String::from("rich"))),
     }
   );
   assert_eq!(
@@ -704,6 +727,7 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
         rules: GameRules {
           difficulty: Difficulty::Master,
         },
+        loadout: None,
         record: Some(PathBuf::from("-b.jsonl")),
         is_paused: true,
         mode: MovementMode::Fly,

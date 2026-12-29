@@ -26,12 +26,13 @@ inventory [owner] - lists the items of an owner, the player by default: the id, 
   inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
   inventory give <section> [owner] - creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full
+  inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
   inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply
   inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
   inventory quick_slot <1-4> <section|none> [owner] - assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left
   inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck
-  inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead stalker. The player reaches a free item within 2 m, and a box or body within 3 m
-  inventory take_all <holder> [owner] - moves every item of an open inventory box or dead stalker to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
+  inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m
+  inventory take_all <holder> [owner] - moves every item of an open inventory box or dead creature to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
   inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
   inventory wield <slot> [owner] - takes the item of a slot in hand, or puts it away if it is already there. Slot 0 puts everything away
 knockdown <creature> [forward] [up] - knocks an online creature down. Its body falls limp, thrown forward and up at the given speeds, and a living creature gets up again
@@ -193,12 +194,13 @@ inventory [owner] - lists the items of an owner, the player by default: the id, 
   inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
   inventory give <section> [owner] - creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full
+  inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
   inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply
   inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
   inventory quick_slot <1-4> <section|none> [owner] - assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left
   inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck
-  inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead stalker. The player reaches a free item within 2 m, and a box or body within 3 m
-  inventory take_all <holder> [owner] - moves every item of an open inventory box or dead stalker to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
+  inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m
+  inventory take_all <holder> [owner] - moves every item of an open inventory box or dead creature to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
   inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
   inventory wield <slot> [owner] - takes the item of a slot in hand, or puts it away if it is already there. Slot 0 puts everything away
 
@@ -210,6 +212,9 @@ inventory drop_active [owner] - drops the item in hand, as `inventory drop` does
 
 > help inventory give
 inventory give <section> [owner] - creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full
+
+> help inventory loadout
+inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
 
 > help inventory move
 inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply
@@ -224,10 +229,10 @@ inventory quick_slot <1-4> <section|none> [owner] - assigns an eatable item's se
 inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck
 
 > help inventory take
-inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead stalker. The player reaches a free item within 2 m, and a box or body within 3 m
+inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m
 
 > help inventory take_all
-inventory take_all <holder> [owner] - moves every item of an open inventory box or dead stalker to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
+inventory take_all <holder> [owner] - moves every item of an open inventory box or dead creature to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
 
 > help inventory use
 inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so

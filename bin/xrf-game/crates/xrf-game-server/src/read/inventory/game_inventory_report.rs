@@ -14,7 +14,7 @@ impl GameInventoryReport {
   pub(crate) fn describe(&self) -> Result<Vec<String>, String> {
     let Some((id, name)) = &self.owner else {
       return Err(String::from(
-        "No such inventory owner: give the id of a stalker, trader or the actor",
+        "No such inventory owner: give the id of a creature with an inventory",
       ));
     };
     let inventory: &GameInventoryModel = &self.inventory;

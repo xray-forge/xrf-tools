@@ -1,7 +1,7 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
+use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::inventory::inventory_owner::InventoryOwner;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_place::ItemPlace;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
@@ -122,7 +122,10 @@ impl InventoryMut<'_> {
     item: ObjectId,
   ) -> Result<Option<ItemPlace>, InventoryRefusal> {
     let HolderSearch { owner, holder } = search;
-    let kind: InventoryOwner = self.get().check_take(registry, owner, item)?;
+    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
+
+    self.get().check_take(registry, owner, item)?;
+
     let left: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
 
     self.leave_hand(holder, left);
@@ -131,7 +134,7 @@ impl InventoryMut<'_> {
     Ok(
       registry
         .is_online(item)
-        .then(|| self.place(registry, owner, kind, item)),
+        .then(|| self.place(registry, owner, inventory, item)),
     )
   }
 }

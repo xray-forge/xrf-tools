@@ -2,11 +2,11 @@ use xray_spawn::ClsId;
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
 
+use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
 use crate::hooks::inventory_drop::InventoryDrop;
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_config::InventoryConfig;
-use crate::inventory::inventory_owner::InventoryOwner;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_definition::ItemDefinition;
@@ -50,6 +50,21 @@ impl<'a> InventoryMut<'a> {
       items: self.items,
       stores: self.stores,
     }
+  }
+
+  /// Returns the inventory of `owner`, which stays readable while the rows change.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an object that keeps none.
+  pub(crate) fn require_inventory(
+    &self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+  ) -> Result<&'a CreatureInventoryDefinition, InventoryRefusal> {
+    let config: &'a InventoryConfig = self.config;
+
+    config.creatures.find(registry, owner).ok_or(InventoryRefusal::NoOwner)
   }
 
   /// Returns the same change borrowed for a shorter time.
@@ -157,13 +172,13 @@ impl<'a> InventoryMut<'a> {
 
   /// Gives `item` from the world to `owner` and returns its place (`CInventory::Take`, `CanTakeItem`).
   ///
-  /// An online item is placed by its rules, and the actor takes a slotted item into an empty hand. The result is `None`
-  /// for an offline owner, whose items have no place until it comes online.
+  /// An online item is placed by its rules, and an owner that wields what it takes has a slotted item in an empty hand.
+  /// The result is `None` for an offline owner, whose items have no place until it comes online.
   ///
   /// # Errors
   ///
-  /// Refuses an item held by another or forbidden by its section, an owner without an inventory, and a stalker over its
-  /// weight.
+  /// Refuses an item held by another or forbidden by its section, an owner without an inventory, and an item too heavy
+  /// for an owner limited by weight.
   pub fn take(
     &mut self,
     registry: &mut ObjectRegistry,
@@ -171,7 +186,7 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
   ) -> Result<Option<ItemPlace>, InventoryRefusal> {
     let read: Inventory<'_> = self.get();
-    let kind: InventoryOwner = self.get().require_owner(registry, owner)?;
+    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
 
     // An object without an item section is refused before its holder is checked.
     read.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
@@ -193,7 +208,7 @@ impl<'a> InventoryMut<'a> {
     Ok(
       registry
         .is_online(item)
-        .then(|| self.place(registry, owner, kind, item)),
+        .then(|| self.place(registry, owner, inventory, item)),
     )
   }
 
@@ -211,7 +226,7 @@ impl<'a> InventoryMut<'a> {
     owner: ObjectId,
     section: &str,
   ) -> Result<ObjectId, InventoryRefusal> {
-    let kind: InventoryOwner = self.get().require_owner(registry, owner)?;
+    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
     let class: &ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?;
     let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
     let item: ObjectId = registry
@@ -222,7 +237,7 @@ impl<'a> InventoryMut<'a> {
     registry.transfer(item, Some(owner), self.tick);
 
     if registry.is_online(item) {
-      self.place(registry, owner, kind, item);
+      self.place(registry, owner, inventory, item);
     }
 
     Ok(item)
@@ -262,10 +277,10 @@ impl<'a> InventoryMut<'a> {
     Ok(boxes)
   }
 
-  /// Places every item of `owner` that has no place yet, in the registry's order, and returns how many it placed. The
-  /// actor takes the first slotted one in hand.
+  /// Places every item of `owner` that has no place yet, in the registry's order, and returns how many it placed. An
+  /// owner that wields what it takes has the first slotted one in hand.
   pub fn place_held(&mut self, registry: &ObjectRegistry, owner: ObjectId) -> usize {
-    let Some(kind): Option<InventoryOwner> = self.get().find_owner(registry, owner) else {
+    let Ok(inventory) = self.require_inventory(registry, owner) else {
       return 0;
     };
     let read: Inventory<'_> = self.get();
@@ -275,7 +290,7 @@ impl<'a> InventoryMut<'a> {
       .collect();
 
     for item in &unplaced {
-      self.place(registry, owner, kind, *item);
+      self.place(registry, owner, inventory, *item);
     }
 
     unplaced.len()
@@ -305,7 +320,7 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
     place: ItemPlace,
   ) -> Result<(), InventoryRefusal> {
-    let kind: InventoryOwner = self.get().require_owner(registry, owner)?;
+    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
 
     if registry.get_parent(item) != Some(owner) {
       return Err(InventoryRefusal::NotHeld);
@@ -320,10 +335,12 @@ impl<'a> InventoryMut<'a> {
     }
 
     match place {
-      ItemPlace::Slot(slot) if definition.slot != Some(slot) || !read.can_put_in_slot(registry, owner, kind, slot) => {
+      ItemPlace::Slot(slot)
+        if definition.slot != Some(slot) || !read.can_put_in_slot(registry, owner, inventory, slot) =>
+      {
         return Err(InventoryRefusal::SlotRefused);
       }
-      ItemPlace::Belt if !read.can_put_in_belt(registry, owner, kind, definition) => {
+      ItemPlace::Belt if !read.can_put_in_belt(registry, owner, inventory, definition) => {
         return Err(InventoryRefusal::BeltRefused);
       }
       _ => {}
@@ -334,7 +351,7 @@ impl<'a> InventoryMut<'a> {
 
     if let ItemPlace::Slot(slot) = place {
       self.take_in_hand(owner, slot);
-      self.ruck_forbidden(registry, owner, kind, slot);
+      self.ruck_forbidden(registry, owner, slot);
     }
 
     Ok(())
@@ -374,7 +391,7 @@ impl<'a> InventoryMut<'a> {
   /// Refuses an owner without an inventory, an empty slot, and a slot whose item cannot be taken in hand
   /// (`slot_active_N`).
   pub fn activate(&mut self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Result<u8, InventoryRefusal> {
-    self.get().require_owner(registry, owner)?;
+    self.require_inventory(registry, owner)?;
 
     if slot == 0 || self.get().get_active_slot(owner) == slot {
       self.stores.active.remove(owner);
@@ -475,19 +492,19 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Places a newly held `item` in its slot, else on the belt, else in the ruck. An item that goes to the ruck first
-  /// skips the slot and the belt. The actor takes a slotted item into an empty hand.
+  /// skips the slot and the belt. An owner that wields what it takes has a slotted item in an empty hand.
   pub(crate) fn place(
     &mut self,
     registry: &ObjectRegistry,
     owner: ObjectId,
-    kind: InventoryOwner,
+    inventory: &CreatureInventoryDefinition,
     item: ObjectId,
   ) -> ItemPlace {
     let read: Inventory<'_> = self.get();
     let place: ItemPlace = match read.find_definition(registry, item) {
       Some(definition) if !definition.is_ruck_default => match definition.slot {
-        Some(slot) if read.can_put_in_slot(registry, owner, kind, slot) => ItemPlace::Slot(slot),
-        _ if read.can_put_in_belt(registry, owner, kind, definition) => ItemPlace::Belt,
+        Some(slot) if read.can_put_in_slot(registry, owner, inventory, slot) => ItemPlace::Slot(slot),
+        _ if read.can_put_in_belt(registry, owner, inventory, definition) => ItemPlace::Belt,
         _ => ItemPlace::Ruck,
       },
       _ => ItemPlace::Ruck,
@@ -495,18 +512,21 @@ impl<'a> InventoryMut<'a> {
 
     self.set_place(item, place);
 
-    if let (ItemPlace::Slot(slot), InventoryOwner::Actor) = (place, kind) {
-      self.take_in_hand(owner, slot);
-      self.ruck_forbidden(registry, owner, kind, slot);
+    if let ItemPlace::Slot(slot) = place {
+      if inventory.is_auto_wield {
+        self.take_in_hand(owner, slot);
+      }
+
+      self.ruck_forbidden(registry, owner, slot);
     }
 
     place
   }
 
-  /// Moves the helmet and backpack to the ruck when the actor puts on an outfit without room for them
+  /// Moves the helmet and backpack to the ruck when `owner` puts on an outfit without room for them
   /// (`CCustomOutfit::OnMoveToSlot`).
-  fn ruck_forbidden(&mut self, registry: &ObjectRegistry, owner: ObjectId, kind: InventoryOwner, slot: u8) {
-    if kind != InventoryOwner::Actor || slot != InventoryConfig::OUTFIT_SLOT {
+  fn ruck_forbidden(&mut self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) {
+    if slot != InventoryConfig::OUTFIT_SLOT {
       return;
     }
 

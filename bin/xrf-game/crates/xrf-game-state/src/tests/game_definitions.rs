@@ -92,6 +92,33 @@ fn warns_of_a_creature_section_nothing_defines_and_of_immunities_with_no_health(
 }
 
 #[test]
+fn warns_of_a_player_without_an_inventory() {
+  let system: ConfigFile = ConfigFile::parse("system.ltx", "[actor]\nclass = S_ACTOR\n").expect("the configs");
+  let check = |text: &str| -> Option<ConfigIssue> {
+    let (definitions, issues) = read(
+      vec![DefinitionSource {
+        path: String::from("creatures.ltx"),
+        bytes: text.as_bytes().to_vec(),
+      }],
+      Some(&system),
+    );
+
+    assert_eq!(issues, Vec::<String>::new());
+
+    definitions.creatures.check_player(&system)
+  };
+
+  assert_eq!(
+    check("[creature.actor]\ntype = actor\n").and_then(|issue| issue.section),
+    Some(String::from("actor"))
+  );
+  assert_eq!(
+    check("[creature_inventory.actor]\nmax_weight = 50\n[creature.actor]\ntype = actor\ninventory = actor\n"),
+    None
+  );
+}
+
+#[test]
 fn fails_a_creature_naming_a_health_nothing_declares() {
   let (definitions, issues) = read(
     vec![DefinitionSource {

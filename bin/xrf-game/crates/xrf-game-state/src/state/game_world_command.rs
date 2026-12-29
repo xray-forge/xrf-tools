@@ -9,6 +9,7 @@ use crate::state::game_emit_event_command::GameEmitEventCommand;
 use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_launch_command::GameLaunchCommand;
+use crate::state::game_loadout_command::GameLoadoutCommand;
 use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::state::level::game_level_entry::GameLevelEntry;
 use crate::time::game_time_command::GameTimeCommand;
@@ -43,6 +44,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Blast(GameBlastCommand),
   /// Creates a new item of `section` held by `owner`, as a script's `alife():create` with a parent.
   Give { owner: u64, section: String },
+  /// Gives a creature a loadout, in place of what it holds or beside it.
+  GiveLoadout(GameLoadoutCommand),
   /// Changes the game's difficulty from the next ticks on, as X-Ray's options menu does in play; saves keep it.
   SetDifficulty(Difficulty),
   /// Sets the fact named `fact` to the value its text writes, `true` for a boolean without one.
@@ -72,6 +75,7 @@ impl<L> GameWorldCommand<L> {
         owner: *owner,
         section: section.clone(),
       },
+      Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command.clone()),
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(*difficulty),
       Self::SetFact { fact, value } => GameWorldCommand::SetFact {
         fact: fact.clone(),
@@ -101,6 +105,7 @@ impl<L> GameWorldCommand<L> {
       Self::Stagger(creature) => GameWorldCommand::Stagger(creature),
       Self::Blast(command) => GameWorldCommand::Blast(command),
       Self::Give { owner, section } => GameWorldCommand::Give { owner, section },
+      Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command),
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),
       Self::SetFact { fact, value } => GameWorldCommand::SetFact { fact, value },
       Self::EnterState(command) => GameWorldCommand::EnterState(command),

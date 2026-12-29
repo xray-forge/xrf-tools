@@ -1,8 +1,10 @@
+use serde::Serialize;
+
 use crate::supply::supply_item::SupplyItem;
 
 /// Line of a `[spawn_loadout]` section, of which an owner gets one at random: an item section and, for a weapon,
 /// `boxes` boxes of its ammo type (`CSE_ALifeObject::spawn_supplies`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SupplyLoadout {
   pub section: String,
   pub boxes: u32,

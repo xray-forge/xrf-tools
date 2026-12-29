@@ -64,6 +64,7 @@ fn recorder(file: &Path, session: &GameSession) -> GameRecorder {
     spawn_guid: Uuid::nil(),
     seed: 7,
     rules: GameRules::default(),
+    loadout: None,
     mode: MovementMode::Fly,
     tick_rate: 100,
     fields: Vec::new(),

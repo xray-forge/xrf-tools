@@ -37,8 +37,8 @@ impl Inventory<'_> {
   /// Returns the searched holder if its owner may search it now by the game's rule. No hook runs, so it can tell which
   /// searches to offer.
   ///
-  /// The owner must be alive and keep an inventory. The holder must be an open inventory box, or a dead stalker,
-  /// within `SEARCH_REACH` of an owner with an eye. A dead monster keeps no inventory and is never searched.
+  /// The owner must be alive and keep an inventory. The holder must be an open inventory box, or a dead
+  /// creature with an inventory, within `SEARCH_REACH` of an owner with an eye.
   ///
   /// # Errors
   ///
@@ -51,7 +51,7 @@ impl Inventory<'_> {
   ) -> Result<SearchedHolder, InventoryRefusal> {
     let HolderSearch { owner, holder } = search;
 
-    self.require_owner(registry, owner)?;
+    self.require_inventory(registry, owner)?;
 
     if !registry.is_alive(owner) {
       return Err(InventoryRefusal::OwnerDead);
@@ -60,7 +60,7 @@ impl Inventory<'_> {
     let found: SearchedHolder = match registry.get_boxes().get(holder) {
       Some(ObjectBox { is_closed: true, .. }) => return Err(InventoryRefusal::Closed),
       Some(row) => SearchedHolder::Box { can_take: row.can_take },
-      None if holder != owner && self.find_owner(registry, holder).is_some() && !registry.is_alive(holder) => {
+      None if holder != owner && self.find_inventory(registry, holder).is_some() && !registry.is_alive(holder) => {
         SearchedHolder::Body
       }
       None => return Err(InventoryRefusal::NotSearchable),

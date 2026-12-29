@@ -152,18 +152,19 @@ start, and its error lists every failure.
 Definition files are every `.ltx` under the tree's `definitions` directory, written as
 [xrf-game-definition](crates/xrf-game-definition/README.md) describes. The game reads these only from them:
 
-| Kind                                                         | Defines                                                       | Read by                                                     |
-| ------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------------- |
-| `effect`                                                     | An effect put on a creature                                   | [xrf-game-effects](crates/xrf-game-effects/README.md)       |
-| `fact`                                                       | A named value of the world, such as an info portion           | [xrf-game-facts](crates/xrf-game-facts/README.md)           |
-| `rule`                                                       | What the world does when something happens                    | [xrf-game-script](crates/xrf-game-script/README.md)         |
-| `item`                                                       | An inventory item, except how it fires or protects            | [xrf-game-inventory](crates/xrf-game-inventory/README.md)   |
-| `creature`, `creature_health`, `hit_immunities`              | A creature, naming its other parts; its health and immunities | [xrf-game-health](crates/xrf-game-health/README.md)         |
-| `creature_body`                                              | A creature's body                                             | [xrf-game-collision](crates/xrf-game-collision/README.md)   |
-| `creature_perception`, `creature_stagger`, `creature_attack` | What a creature senses, and how it staggers and attacks       | [xrf-game-behaviour](crates/xrf-game-behaviour/README.md)   |
-| `creature_locomotion`                                        | How a creature moves                                          | [xrf-game-navigation](crates/xrf-game-navigation/README.md) |
-| `armor`                                                      | The protection of an outfit or helmet                         | [xrf-game-health](crates/xrf-game-health/README.md)         |
-| `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds     | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
+| Kind                                                         | Defines                                                            | Read by                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `effect`                                                     | An effect put on a creature                                        | [xrf-game-effects](crates/xrf-game-effects/README.md)       |
+| `fact`                                                       | A named value of the world, such as an info portion                | [xrf-game-facts](crates/xrf-game-facts/README.md)           |
+| `rule`                                                       | What the world does when something happens                         | [xrf-game-script](crates/xrf-game-script/README.md)         |
+| `item`                                                       | An inventory item, except how it fires or protects                 | [xrf-game-inventory](crates/xrf-game-inventory/README.md)   |
+| `creature_inventory`, `loadout`                              | How a creature carries items; the items it starts with or is given | [xrf-game-inventory](crates/xrf-game-inventory/README.md)   |
+| `creature`, `creature_health`, `hit_immunities`              | A creature, naming its other parts; its health and immunities      | [xrf-game-health](crates/xrf-game-health/README.md)         |
+| `creature_body`                                              | A creature's body                                                  | [xrf-game-collision](crates/xrf-game-collision/README.md)   |
+| `creature_perception`, `creature_stagger`, `creature_attack` | What a creature senses, and how it staggers and attacks            | [xrf-game-behaviour](crates/xrf-game-behaviour/README.md)   |
+| `creature_locomotion`                                        | How a creature moves                                               | [xrf-game-navigation](crates/xrf-game-navigation/README.md) |
+| `armor`                                                      | The protection of an outfit or helmet                              | [xrf-game-health](crates/xrf-game-health/README.md)         |
+| `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds          | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
 
 `xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs
 ([xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md)). If one of the files exists it
@@ -189,7 +190,7 @@ missing.
 | Left Shift                | Walk; fly faster.                                                                                        |
 | X                         | Toggle sprint.                                                                                           |
 | Q, E                      | Lean left or right while held, or toggle with `input.lookout_toggle`.                                    |
-| F                         | Take the item you look at within 2 m, or search an open box or a dead stalker or trader.                 |
+| F                         | Take the item you look at within 2 m, or search an open box or a dead creature.                         |
 | G                         | Drop the item in hand 0.5 m ahead. Never drops quest items or persistent-slot items such as the knife.   |
 | 1 to 6                    | Take a slot in hand or put it away.                                                                      |
 | Left / right mouse button | Fire / aim down the sights.                                                                              |
@@ -564,8 +565,8 @@ user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 
 `--no-cache` or the `cache.is_enabled` setting turns the caches off.
 
-A panic, a native crash of a game's run, or an error that ends a run in a window saves a crash report: `report.txt`
-(the error, everything the `about` panel shows as it last stood, and a panic's backtrace) plus copies of the log and
+A panic, a native crash of a game's run, or an error that ends a run in a window saves a crash report: `report.txt` (the
+error, everything the `about` panel shows as it last stood, and a panic's backtrace) plus copies of the log and
 `settings.ltx`. A panic or a native crash adds `crash.dmp`, a minidump with every thread's stack. After an attended run
 ends this way, an error dialog names the report's directory.
 
@@ -581,8 +582,8 @@ development command `freeze <seconds>` stops the main thread on purpose to check
 A game whose GPU is lost, as after a hang or a driver update, starts its renderer again and goes on. It saves a report
 without a dump, at most three a run: the reason that the graphics API gives, the GPU with its driver, the GPU memory in
 use shortly before, and when the renderer could draw again or why it cannot. A GPU lost again within about a minute has
-the renderer wait before it starts, 2 s at first and up to 64 s. The development command `lose_gpu` drops the GPU on purpose
-to check this.
+the renderer wait before it starts, 2 s at first and up to 64 s. The development command `lose_gpu` drops the GPU on
+purpose to check this.
 
 The backtrace of a packaged game holds addresses instead of function names. To read them, see
 [Crashes of a packaged game](../../DEVELOPMENT.md#crashes-of-a-packaged-game).
@@ -717,8 +718,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 
 - [xrf-game-server](crates/xrf-game-server/README.md): the mounted tree, games opened, recorded, replayed and saved,
   reads of the running game, and the A-Life history.
-- [xrf-game-xray-world-import](crates/xrf-game-xray-world-import/README.md): the world a new game starts from,
-  read from X-Ray's files.
+- [xrf-game-xray-world-import](crates/xrf-game-xray-world-import/README.md): the world a new game starts from, read from
+  X-Ray's files.
 
 **Presentation**
 
@@ -731,8 +732,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 
 **Tools**
 
-- [xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md): definition files written
-  from X-Ray configs.
+- [xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md): definition files written from
+  X-Ray configs.
 - [xrf-game-devtools](crates/xrf-game-devtools/README.md): readouts, the console drawer, the menu bar and panels.
 - [xrf-game-endpoint](crates/xrf-game-endpoint/README.md): the game side of the agent control endpoint.
 - [xrf-game-tools](crates/xrf-game-tools/README.md): the developer tools the game is assembled with, and their reads.

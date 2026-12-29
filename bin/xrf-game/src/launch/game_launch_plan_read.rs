@@ -1,5 +1,6 @@
 use std::num::NonZeroU64;
 
+use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::MovementMode;
 use xrf_game_server::{GameFileSystem, GameStartArguments as GameStartWords, GameStartCommand};
 use xrf_game_state::GameRules;
@@ -104,6 +105,7 @@ impl GameLaunchPlan {
         spawn: start.spawn,
         seed: start.seed,
         rules,
+        loadout: arguments.loadout.map(LoadoutChoice::Named),
         record: arguments.record,
         is_paused: arguments.paused,
         mode: MovementMode::from(arguments.mode.unwrap_or_default()),

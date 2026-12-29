@@ -1,3 +1,4 @@
+use crate::function::creature::give_loadout_action::GiveLoadoutAction;
 use crate::function::creature::health_query::HealthQuery;
 use crate::function::creature::is_alive_condition::IsAliveCondition;
 use crate::function::creature::knock_down_action::KnockDownAction;
@@ -34,6 +35,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_value::<SectionQuery>(),
       GameFunctionDeclaration::of_action::<AddFactAction>(),
       GameFunctionDeclaration::of_action::<EmitEventAction>(),
+      GameFunctionDeclaration::of_action::<GiveLoadoutAction>(),
       GameFunctionDeclaration::of_action::<KnockDownAction>(),
       GameFunctionDeclaration::of_action::<LaunchAction>(),
       GameFunctionDeclaration::of_action::<SetFactAction>(),

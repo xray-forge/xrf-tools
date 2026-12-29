@@ -58,6 +58,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "inventory drop",
       "inventory drop_active",
       "inventory give",
+      "inventory loadout",
       "inventory move",
       "inventory put",
       "inventory quick_slot",
@@ -168,12 +169,12 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 9 kinds by 2, hud's 3 parts by 2, view debug's 29, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 34 actions, crash's 4 kinds, travel's and preload's 2 levels each, rules difficulty's 4, and the 50
+  // bind's 34 actions, crash's 4 kinds, travel's and preload's 2 levels each, rules difficulty's 4, and the 51
   // verbs of the alife, camera, facts, inventory, log, logic, music, patrol, saves, settings, time, timings, weapon and
   // weather groups.
   assert_eq!(
     lines.len(),
-    18 + 6 + 29 + 22 + 2 + 5 * 2 + 34 + 4 + 2 * 2 + 4 + 50,
+    18 + 6 + 29 + 22 + 2 + 5 * 2 + 34 + 4 + 2 * 2 + 4 + 51,
     "{lines:?}"
   );
   // Those lines would crash the test.

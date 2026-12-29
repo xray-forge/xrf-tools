@@ -2,7 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::model::inventory::game_item_model::GameItemModel;
 
-/// Holder the player searches: an open inventory box, or a dead stalker or trader within reach, that the search rule
+/// Holder the player searches: an open inventory box, or a dead creature within reach, that the search rule
 /// admits.
 ///
 /// The `inventory.search` guard is only asked when items move.

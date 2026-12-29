@@ -27,6 +27,9 @@ pub struct GameStartArguments {
     ignore_case = true
   )]
   pub difficulty: Option<String>,
+  /// Loadout the player starts with, by the name of its definition, in place of its creature's own.
+  #[arg(long, value_name = "LOADOUT")]
+  pub loadout: Option<String>,
   /// The game tree.
   #[command(flatten)]
   pub tree: GameTreeArguments,

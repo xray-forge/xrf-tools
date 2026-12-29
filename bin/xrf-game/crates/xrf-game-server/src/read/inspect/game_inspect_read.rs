@@ -82,7 +82,7 @@ impl GameInspectRead {
       ammo: objects.get_ammo().get(id).copied(),
       weapon: objects.get_weapons().get(id).copied(),
       place: inventory.get_place(id),
-      inventory: inventory.find_owner(objects, id).map(|_| GameInspectInventory {
+      inventory: inventory.find_inventory(objects, id).map(|_| GameInspectInventory {
         active_slot: inventory.get_active_slot(id),
         weight_kg: inventory.get_weight(objects, id),
         max_weight_kg: state.get_load(id).max_carry,

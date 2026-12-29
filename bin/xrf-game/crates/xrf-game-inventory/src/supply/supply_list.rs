@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 use crate::supply::supply_item::SupplyItem;
@@ -7,7 +8,7 @@ use crate::supply::supply_loadout::SupplyLoadout;
 ///
 /// An owner gets one line of each loadout section (`[spawn_loadout]`, `[spawn_loadout2]` and later), then the `[spawn]`
 /// lines. The text may also hold back the supplies of the owner's character (`[dont_spawn_character_supplies]`).
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SupplyList {
   pub loadouts: Vec<Vec<SupplyLoadout>>,
   pub items: Vec<SupplyItem>,
@@ -18,6 +19,14 @@ impl SupplyList {
   const LOADOUT_SECTION: &'static str = "spawn_loadout";
   const SPAWN_SECTION: &'static str = "spawn";
   const NO_CHARACTER_SECTION: &'static str = "dont_spawn_character_supplies";
+
+  /// Creates a list of `items` alone.
+  pub(crate) fn of_items(items: Vec<SupplyItem>) -> Self {
+    Self {
+      items,
+      ..Self::default()
+    }
+  }
 
   /// Reads the supplies of `file`: the numbered loadout sections until one is missing, then `[spawn]`. Lines keep the
   /// order of X-Ray's `r_line`.

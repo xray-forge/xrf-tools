@@ -23,6 +23,7 @@ pub(crate) mod game_inventory_world;
 pub(crate) mod game_knockdown_command;
 pub(crate) mod game_launch_command;
 pub(crate) mod game_launch_error;
+pub(crate) mod game_loadout_command;
 pub(crate) mod game_look_candidate;
 pub(crate) mod game_look_target;
 pub(crate) mod game_pause_reason;

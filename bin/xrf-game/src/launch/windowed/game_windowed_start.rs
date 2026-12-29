@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::MovementMode;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_server::{GameFileSystem, GameLoadRequest, GameLoadSource, GameRecordingRequest};
@@ -26,6 +27,8 @@ pub enum GameWindowedStart {
     seed: Option<u64>,
     /// Rules of the new game, with the named difficulty, else stalker.
     rules: GameRules,
+    /// Items the player starts with; `None` for its creature's own loadout.
+    loadout: Option<LoadoutChoice>,
     /// File the game is recorded to, created anew.
     record: Option<PathBuf>,
     /// Whether the game is held at its first tick.
@@ -88,13 +91,18 @@ impl GameWindowedStart {
         spawn,
         seed,
         rules,
+        loadout,
         record,
         is_paused,
         mode,
       } => Some(GameLoadRequest {
         tree,
         spawn: spawn.clone(),
-        game: GameLoadSource::new_game(*seed, *rules),
+        game: GameLoadSource::New {
+          seed: seed.unwrap_or_else(GameLoadSource::create_seed),
+          rules: *rules,
+          loadout: loadout.clone(),
+        },
         mode: *mode,
         recording: record.clone().map(GameRecordingRequest::Record),
         is_paused: *is_paused,

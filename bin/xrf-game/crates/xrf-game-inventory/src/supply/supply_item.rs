@@ -1,6 +1,8 @@
+use serde::Serialize;
+
 /// Line of a `[spawn]` section: an item section made `count` times, each with `probability`
 /// (`CSE_ALifeObject::spawn_supplies`). Condition and addon flags are not kept.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SupplyItem {
   pub section: String,
   pub count: u32,

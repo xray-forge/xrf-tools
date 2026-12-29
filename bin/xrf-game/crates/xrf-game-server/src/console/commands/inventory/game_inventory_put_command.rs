@@ -10,7 +10,7 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory put`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryPutArguments {
-  /// Id of the open inventory box or dead stalker, as `find` shows it
+  /// Id of the open inventory box or dead creature, as `find` shows it
   pub(crate) holder: u64,
   /// Id of the held item, as `inventory` shows it
   pub(crate) item: u64,

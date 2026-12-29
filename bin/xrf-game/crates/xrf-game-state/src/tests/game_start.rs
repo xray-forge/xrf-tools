@@ -7,8 +7,9 @@ use xray_gamemtl::GameMtlFile;
 use xray_spawn::ClsId;
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
+use xrf_error::XrfResult;
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses, LoadoutChoice, LoadoutItem};
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
@@ -16,6 +17,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, SPAWN_GUID, START, SYSTEM, spawn_start};
 use crate::fixtures::fixture_states::fixture_visuals;
@@ -31,11 +33,36 @@ use crate::state::game_state::GameState;
 use crate::state::game_state_parts::GameStateParts;
 use crate::state::level::game_level_map::GameLevelMap;
 
-fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRanges>) -> GameState {
-  let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(system, &[]));
-  let start: GameStart = GameStart::read(GameStartParts {
+/// A player who starts with the loadout `poor`, and a loadout that a new game may choose.
+const LOADOUTS: &str = "\
+[item.bread]
+class = S_FOOD
+weight = 0.3
+cost = 1
+
+[creature_inventory.actor]
+max_weight = 50
+
+[loadout.poor]
+items.bread.item = bread
+
+[loadout.rich]
+items.bread = { item = bread, count = 3 }
+
+[creature.actor]
+type = actor
+inventory = actor
+loadout = poor
+";
+
+fn read_start(
+  configs: &TextConfigSource,
+  definitions: &GameDefinitions,
+  loadout: Option<LoadoutChoice>,
+) -> XrfResult<GameStart> {
+  GameStart::read(GameStartParts {
     spawn: spawn_start(SPAWN_GUID),
-    configs: &*configs,
+    configs,
     definitions,
     characters: GameStartCharacters {
       characters: Characters::default(),
@@ -44,8 +71,13 @@ fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRa
     },
     engine: XrayEngine::default(),
     seed: SEED,
+    loadout,
   })
-  .expect("the start reads");
+}
+
+fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRanges>) -> GameState {
+  let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(system, &[]));
+  let start: GameStart = read_start(&configs, definitions, None).expect("the start reads");
 
   GameState::of_start(
     start,
@@ -111,4 +143,33 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
   assert_eq!(state.caches.sound_ranges_mut().find_or_read("eat"), Ok(10.0));
   assert!(state.caches.sound_ranges_mut().find_or_read("missing").is_err());
   assert_eq!(sounds.count_reads(), 3, "nothing read again once needed");
+}
+
+#[test]
+fn starts_the_player_with_its_own_loadout_or_the_one_a_new_game_chooses() {
+  let configs: TextConfigSource = TextConfigSource::new(SYSTEM, &[]);
+  let definitions: GameDefinitions = read_definitions(LOADOUTS);
+  let count = |loadout: Option<LoadoutChoice>| -> Result<usize, String> {
+    read_start(&configs, &definitions, loadout)
+      .map(|start| start.objects.get_children(start.player).len())
+      .map_err(|error| error.to_string())
+  };
+  let bare: usize = count(Some(LoadoutChoice::Items(Vec::new()))).expect("the start reads");
+
+  assert_eq!(count(None), Ok(bare + 1));
+  assert_eq!(count(Some(LoadoutChoice::Named(String::from("rich")))), Ok(bare + 3));
+  assert_eq!(
+    count(Some(LoadoutChoice::Items(vec![LoadoutItem {
+      section: String::from("bread"),
+      count: 5,
+    }]))),
+    Ok(bare + 5)
+  );
+
+  let refusal: String = count(Some(LoadoutChoice::Named(String::from("lost")))).expect_err("no such loadout");
+
+  assert!(
+    refusal.contains("the player cannot start with the loadout 'lost': no definition declares the loadout"),
+    "{refusal}"
+  );
 }

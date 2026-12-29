@@ -24,7 +24,7 @@ impl<'a> Inventory<'a> {
       .usage
       .as_ref();
 
-    self.require_owner(registry, owner)?;
+    self.require_inventory(registry, owner)?;
 
     match registry.get_parent(item) {
       Some(holder) if holder == owner => {}

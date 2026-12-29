@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 use xrf_error::XrfResult;
+use xrf_game_inventory::LoadoutChoice;
 use xrf_game_state::{GameLevelMap, GameSpawnStart, GameStart, GameStartParts};
 
 use crate::host::game_configs::GameConfigs;
@@ -59,7 +60,7 @@ impl GameSessionRead {
         || {
           GameSessionReadStage::Start.run(observer, || {
             xrf_profiler::scope!("load new game");
-            Self::read_start(&host, spawn, seed)
+            Self::read_start(&host, spawn, seed, request.game.get_loadout().cloned())
           })
         },
       )
@@ -77,12 +78,18 @@ impl GameSessionRead {
     })
   }
 
-  /// Reads the new game's start from `spawn` on `host`, with random draws keyed by `seed`.
+  /// Reads the new game's start from `spawn` on `host`, with random draws keyed by `seed` and the `loadout` chosen for
+  /// the player.
   ///
   /// # Errors
   ///
   /// Returns an error when the start does not read.
-  fn read_start(host: &GameHost, spawn: GameSpawnStart, seed: u64) -> XrfResult<GameStart> {
+  fn read_start(
+    host: &GameHost,
+    spawn: GameSpawnStart,
+    seed: u64,
+    loadout: Option<LoadoutChoice>,
+  ) -> XrfResult<GameStart> {
     let configs: &GameConfigs = host.get_configs();
     let start: GameStart = GameStart::read(GameStartParts {
       spawn,
@@ -91,6 +98,7 @@ impl GameSessionRead {
       characters: configs.read_characters(),
       engine: host.get_file_system().get_engine().engine,
       seed,
+      loadout,
     })?;
 
     log::info!(

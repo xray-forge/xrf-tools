@@ -54,6 +54,8 @@ impl GameState {
       hooks: &self.hooks.scripts,
       creature_types: &self.static_data.creature_types,
       items: &self.static_data.items,
+      inventory_config: &self.static_data.inventory,
+      inventory_stores: &mut stores.inventory,
       tick,
     })
   }

@@ -1,5 +1,6 @@
 mod command;
 mod config;
+mod creatures;
 mod definitions;
 pub(crate) mod fixture_world;
 pub(crate) mod fixtures;

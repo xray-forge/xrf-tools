@@ -1,6 +1,6 @@
 use xrf_game_contract::{CreatureRequests, CreatureTypes};
 use xrf_game_facts::{FactDefinitions, WorldFacts};
-use xrf_game_inventory::ItemDefinitions;
+use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemDefinitions};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_volumes::VolumeOccupants;
 use xrf_game_world::{Online, Persistent, RandomStreams, Store};
@@ -38,5 +38,7 @@ pub struct ScriptContext<'w> {
   pub creature_types: &'w CreatureTypes,
   /// Definitions of the objects scripts can create.
   pub items: &'w ItemDefinitions,
+  pub inventory_config: &'w InventoryConfig,
+  pub inventory_stores: &'w mut InventoryStores,
   pub tick: u64,
 }

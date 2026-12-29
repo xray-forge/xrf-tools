@@ -31,7 +31,7 @@ use xrf_game_graph::{
   WorldGraph, WorldGraphBuilder,
 };
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{InventoryConfig, InventoryMut};
+use xrf_game_inventory::{CreatureInventories, CreatureInventoryDefinition, InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
 use xrf_game_navigation::{Crowd, NavigationConfig, PatrolCommand, PatrolRouteType};
@@ -363,7 +363,30 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       stamina: StaminaConfig::default(),
       metabolism: MetabolismConfig::default(),
       inventory: InventoryConfig {
-        creature_types: Arc::clone(&creature_types),
+        creatures: Arc::new(CreatureInventories::new([
+          (
+            String::from("actor"),
+            Arc::new(CreatureInventoryDefinition {
+              max_weight: 35.0,
+              is_weight_limited: false,
+              has_belt: true,
+              has_gear_bonus: true,
+              is_auto_wield: true,
+              refused_slots: Vec::new(),
+            }),
+          ),
+          (
+            String::from("stalker"),
+            Arc::new(CreatureInventoryDefinition {
+              max_weight: 35.0,
+              is_weight_limited: true,
+              has_belt: false,
+              has_gear_bonus: false,
+              is_auto_wield: false,
+              refused_slots: vec![InventoryConfig::OUTFIT_SLOT, InventoryConfig::PDA_SLOT],
+            }),
+          ),
+        ])),
         ..InventoryConfig::default()
       },
       items: Arc::default(),

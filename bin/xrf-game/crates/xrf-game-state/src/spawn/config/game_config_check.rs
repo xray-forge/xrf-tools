@@ -37,6 +37,10 @@ impl GameConfigCheck {
         if let Some(issue) = definitions.creatures.check_sections(configs.get_system()) {
           issues.push(issue);
         }
+
+        if let Some(issue) = definitions.creatures.check_player(configs.get_system()) {
+          issues.push(issue);
+        }
       }),
     ]
   }

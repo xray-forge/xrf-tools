@@ -27,8 +27,16 @@ tail = 0.5, -1, 0.3
 skin_armor = 0.7
 hit_fraction_monster = 0.4
 
+[inventory]
+max_weight = 40
+
+[boar_leg]
+class = II_ATTCH
+
 [boar_template]
 class = SM_BOARW
+Spawn_Inventory_Item_Section = boar_leg
+Spawn_Inventory_Item_Probability = 0.0
 immunities_sect = boar_immunities
 damage = m_boar_damage
 health_hit_part = 0.5
@@ -105,11 +113,14 @@ limping_health_end = 0.2
 
 [lost]
 class = SM_BOARW
+Spawn_Inventory_Item_Section = boar_leg
+Spawn_Inventory_Item_Probability = 0.3
 immunities_sect = boar_immunities
 condition_sect = lost_condition
 
 [stalker]
 class = AI_STL_S
+inv_max_weight = 1000
 sound_threshold = 0.08
 sound_perceive_section = stalker_sounds
 critical_wound_threshold = 1
@@ -197,17 +208,47 @@ immunities = missing
 type = actor
 health = lost
 body = lost
+inventory = lost
 immunities = boar_immunities
 
 [creature.lost]
 type = monster
 perception = lost
+inventory = lost_2
+loadout = lost
 
 [creature.stalker]
 type = stalker
 perception = stalker
 stagger = stalker
 locomotion = stalker
+inventory = stalker
+"
+  );
+  assert_eq!(
+    read("creatures/loadouts.ltx"),
+    "\
+[loadout.lost]
+items.boar_leg.item = boar_leg
+items.boar_leg.chance = 0.3
+"
+  );
+  assert_eq!(
+    read("creatures/inventories.ltx"),
+    "\
+[creature_inventory.lost]
+max_weight = 40
+is_weight_limited = false
+has_belt = true
+has_gear_bonus = true
+is_auto_wield = true
+
+[creature_inventory.lost_2]
+max_weight = 40
+
+[creature_inventory.stalker]
+max_weight = 1000
+refused_slots = 7, 8
 "
   );
   assert_eq!(

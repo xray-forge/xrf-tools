@@ -264,10 +264,12 @@ fn searches_only_open_boxes_and_the_dead_by_a_living_owner() {
   );
   let alive: ObjectId = body(&mut registry, 0.5);
   let dead: ObjectId = body(&mut registry, 0.0);
-  let monster: ObjectId = create(&mut registry, "dog", ClsId::SmDogS);
+  let dog: ObjectId = create(&mut registry, "dog", ClsId::SmDogS);
+  let boar: ObjectId = create(&mut registry, "boar", ClsId::SmBoarW);
   let search = |holder: ObjectId| HolderSearch { owner: living, holder };
 
-  registry.set_creature(monster, ObjectCreature { health: 0.0 });
+  registry.set_creature(dog, ObjectCreature { health: 0.0 });
+  registry.set_creature(boar, ObjectCreature { health: 0.0 });
 
   assert_eq!(
     check(&registry, &fixtures::HOOKS, search(closed)),
@@ -278,9 +280,14 @@ fn searches_only_open_boxes_and_the_dead_by_a_living_owner() {
     Err(InventoryRefusal::NotSearchable)
   );
   assert_eq!(
-    check(&registry, &fixtures::HOOKS, search(monster)),
+    check(&registry, &fixtures::HOOKS, search(dog)),
     Err(InventoryRefusal::NotSearchable),
-    "a monster keeps no inventory"
+    "its definition names no inventory"
+  );
+  assert_eq!(
+    check(&registry, &fixtures::HOOKS, search(boar)),
+    Ok(SearchedHolder::Body),
+    "its definition names an inventory"
   );
   assert_eq!(
     check(&registry, &fixtures::HOOKS, search(living)),

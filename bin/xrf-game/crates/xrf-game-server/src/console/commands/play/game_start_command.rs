@@ -81,7 +81,7 @@ impl ConsoleDeclaration<GameServerFamily> for GameStartCommand {
       "Starting a new game from spawn '{spawn}' with seed {seed} at difficulty {}",
       GameRulesDifficultyCommand::name_value(rules.difficulty)
     );
-    let game: GameLoadSource = GameLoadSource::New { seed, rules };
+    let game: GameLoadSource = GameLoadSource::new_game(Some(seed), rules);
 
     line.effects.push(GameServerEffect::Start { spawn, game });
 

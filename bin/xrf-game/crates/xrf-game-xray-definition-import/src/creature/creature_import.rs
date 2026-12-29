@@ -10,6 +10,8 @@ use xrf_ltx::fold_section_name;
 use crate::creature::creature_attack_import::CreatureAttackImport;
 use crate::creature::creature_body_import::CreatureBodyImport;
 use crate::creature::creature_health_import::CreatureHealthImport;
+use crate::creature::creature_inventory_import::CreatureInventoryImport;
+use crate::creature::creature_loadout_import::CreatureLoadoutImport;
 use crate::creature::creature_locomotion_import::CreatureLocomotionImport;
 use crate::creature::creature_part::{CreaturePart, CreaturePartReader};
 use crate::creature::creature_perception_import::CreaturePerceptionImport;
@@ -38,13 +40,7 @@ impl<'a> CreatureImport<'a> {
 
   /// Keys the game reads of a creature's config itself: its look, its character, what it carries, its script and how it
   /// falls dead.
-  const CONFIG_KEYS: [&'static str; 5] = [
-    "character_profile",
-    "custom_data",
-    "inv_max_weight",
-    "random_death_animations",
-    "visual",
-  ];
+  const CONFIG_KEYS: [&'static str; 4] = ["character_profile", "custom_data", "random_death_animations", "visual"];
 
   /// Keys the game reads of the actor's config itself: how it walks and how steady it holds a weapon.
   const ACTOR_KEYS: [&'static str; 23] = [
@@ -145,6 +141,12 @@ impl<'a> CreatureImport<'a> {
         "creatures/locomotion.ltx",
         |sections, name, section, _| CreatureLocomotionImport::read(sections, name, section),
       ),
+      create(
+        "inventory",
+        "creatures/inventories.ltx",
+        |sections, _, section, class| CreatureInventoryImport::read(sections, section, class),
+      ),
+      create("loadout", "creatures/loadouts.ltx", CreatureLoadoutImport::read),
     ]
   }
 

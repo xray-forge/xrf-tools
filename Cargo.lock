@@ -10369,6 +10369,7 @@ dependencies = [
  "xrf-game-devtools",
  "xrf-game-endpoint",
  "xrf-game-hooks",
+ "xrf-game-inventory",
  "xrf-game-loop",
  "xrf-game-movement",
  "xrf-game-navigation",

@@ -96,6 +96,10 @@ gives none and is noted, so make such a section a stalker. The definition refers
   imported.
 - `[creature_locomotion.<name>]` in `creatures/locomotion.ltx`: a stalker's `movement_speeds` section, or a monster's
   `Velocity_WalkFwdNormal`, `Velocity_RunFwdNormal` and `Accel_Calm`.
+- `[creature_inventory.<name>]` in `creatures/inventories.ltx`: the actor's and a stalker's rules from X-Ray's code,
+  with the weight of `inv_max_weight`, else of `[inventory]`. A monster gets one only where it may be made with an item.
+- `[loadout.<name>]` in `creatures/loadouts.ltx`: a monster's `Spawn_Inventory_Item_Section`, where its
+  `Spawn_Inventory_Item_Probability` is above 0. Call of Pripyat's are all 0, so it has none.
 
 Creatures with an equal part share its definition, named after the `damage` section most of them have (`m_boar_damage`
 gives `boar`). When several would take one name, the one with the most creatures gets it, and the others are named after

@@ -7,6 +7,7 @@ use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
 use xrf_game_world::GameWorld;
 
 use crate::state::game_inventory_world::GameInventoryWorld;
+use crate::state::game_loadout_command::GameLoadoutCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
@@ -84,6 +85,31 @@ impl GameState {
     }
     .give(objects, owner, section)
     .map(|_| ())
+  }
+
+  /// Gives a creature a loadout, as [`InventoryMut::give_loadout`] does.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for an id without an object and for what `give_loadout` refuses.
+  pub(crate) fn give_loadout(&mut self, command: &GameLoadoutCommand) -> Result<(), InventoryRefusal> {
+    let owner: ObjectId = ObjectId::of_raw(command.owner).ok_or(InventoryRefusal::NoOwner)?;
+    let tick: u64 = self.progress.time.get_tick();
+    let GameWorld {
+      objects,
+      stores,
+      random,
+      ..
+    } = &mut self.world;
+
+    InventoryMut {
+      config: &self.static_data.inventory,
+      items: &self.static_data.items,
+      stores: &mut stores.inventory,
+      tick,
+    }
+    .give_loadout(objects, owner, &command.loadout, command.is_replacing, random)
+    .map(drop)
   }
 
   /// Returns the load of `owner` as stamina weighs it, with its attribute modifiers: the carry limits every read

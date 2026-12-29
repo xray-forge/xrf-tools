@@ -24,7 +24,7 @@ impl CommandDeclaration for GameInventoryTakeCommand {
   const NAME: &'static str = "take";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "takes an item into an owner's slot, belt or ruck, by the item's rules. The item is \
-    free, or is in an open inventory box or a dead stalker. The player reaches a free item within 2 m, and a box or \
+    free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or \
     body within 3 m";
 
   type Availability = Development;

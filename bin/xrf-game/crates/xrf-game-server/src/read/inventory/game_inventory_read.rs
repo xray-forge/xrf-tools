@@ -30,7 +30,7 @@ impl GameRead for GameInventoryRead {
       return GameInventoryReport::default();
     };
 
-    if state.get_inventory().find_owner(objects, owner).is_none() {
+    if state.get_inventory().find_inventory(objects, owner).is_none() {
       return GameInventoryReport::default();
     }
 

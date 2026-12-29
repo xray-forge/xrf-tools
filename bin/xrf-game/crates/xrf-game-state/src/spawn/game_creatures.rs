@@ -4,10 +4,11 @@ use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::BTreeMap;
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::{CreatureBodies, CreatureShapes};
-use xrf_game_config::{ConfigFile, ConfigIssue, SectionDefinitionCheck, SectionNames};
-use xrf_game_contract::CreatureTypes;
+use xrf_game_config::{ConfigFile, ConfigIssue, SectionDefinitionCheck, SectionNames, Severity};
+use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_health::{CreatureHealthDefinitions, DefinedCreatures};
+use xrf_game_inventory::{CreatureInventories, CreatureInventoryDefinition, Loadouts, SupplyList};
 use xrf_game_navigation::{CreatureLocomotionDefinition, LocomotionSettings};
 
 use crate::spawn::creature_definition::CreatureDefinition;
@@ -23,12 +24,14 @@ pub struct GameCreatures {
   pub staggers: Arc<BTreeMap<String, Arc<CreatureStaggerDefinition>>>,
   pub attacks: Arc<BTreeMap<String, Arc<CreatureAttackDefinition>>>,
   pub locomotions: Arc<BTreeMap<String, LocomotionSettings>>,
+  pub inventories: Arc<CreatureInventories>,
+  pub loadouts: Arc<Loadouts>,
 }
 
 impl GameCreatures {
   /// Reads every creature of `loader` with the definitions it names, keyed by their `sections`.
   ///
-  /// A creature with immunities but no health gets a warning.
+  /// A creature with immunities but no health gets a warning, and so does one with a loadout but no inventory.
   pub(crate) fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
     let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(loader);
     let bodies: CreatureBodies = CreatureBodies::read(loader);
@@ -36,11 +39,17 @@ impl GameCreatures {
     let staggers: BTreeMap<String, Arc<CreatureStaggerDefinition>> = CreatureStaggerDefinition::read_all(loader);
     let attacks: BTreeMap<String, Arc<CreatureAttackDefinition>> = CreatureAttackDefinition::read_all(loader);
     let locomotions: BTreeMap<String, CreatureLocomotionDefinition> = loader.read();
+    let inventories: BTreeMap<String, Arc<CreatureInventoryDefinition>> = loader.read_shared();
+    let loadouts: BTreeMap<String, Arc<SupplyList>> = Loadouts::read_all(loader, sections);
     let creatures: BTreeMap<String, CreatureDefinition> = loader.read();
 
     for (name, creature) in &creatures {
       if creature.health.is_none() && creature.immunities.is_some() {
         loader.push_warning::<CreatureDefinition>(name, "names immunities and no health, so nothing harms it");
+      }
+
+      if creature.inventory.is_none() && creature.loadout.is_some() {
+        loader.push_warning::<CreatureDefinition>(name, "names a loadout and no inventory, so it starts with nothing");
       }
     }
 
@@ -80,6 +89,18 @@ impl GameCreatures {
           radius,
         ))
       })),
+      inventories: Arc::new(CreatureInventories::new(Self::collect(&creatures, |creature| {
+        inventories.get(creature.inventory.as_ref()?.get_name()).cloned()
+      }))),
+      loadouts: Arc::new(Loadouts::new(
+        loadouts,
+        Self::collect(&creatures, |creature| {
+          creature
+            .loadout
+            .as_ref()
+            .map(|loadout| String::from(loadout.get_name()))
+        }),
+      )),
     }
   }
 
@@ -113,18 +134,35 @@ impl GameCreatures {
     )
   }
 
+  /// Returns a warning at the first section of `system` that is the player's by its creature type and has no inventory;
+  /// `None` when each has one.
+  pub(crate) fn check_player(&self, system: &ConfigFile) -> Option<ConfigIssue> {
+    system
+      .get_section_names()
+      .find(|section| self.types.get(section) == Some(CreatureType::Actor) && self.inventories.get(section).is_none())
+      .map(|section| ConfigIssue {
+        file: String::from(system.get_path()),
+        section: Some(String::from(section)),
+        key: None,
+        message: String::from("has a creature definition that names no inventory, so the player holds no items"),
+        severity: Severity::Warning,
+      })
+  }
+
   /// Logs the number of creatures and of each part.
   pub(crate) fn log(&self) {
     log::info!(
       "Creatures: {} defined, {} with a health, {} with a body, {} notice others, {} stagger, {} attack with their \
-       bodies, {} walk",
+       bodies, {} walk, {} have an inventory, {} start with a loadout",
       self.types.len(),
       self.healths.len(),
       self.shapes.len(),
       self.perceptions.len(),
       self.staggers.len(),
       self.attacks.len(),
-      self.locomotions.len()
+      self.locomotions.len(),
+      self.inventories.len(),
+      self.loadouts.count_creatures()
     );
   }
 }

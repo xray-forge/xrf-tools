@@ -3,6 +3,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_inventory::LoadoutChoice;
 use xrf_game_loop::LoopClock;
 use xrf_game_movement::MovementMode;
 use xrf_game_state::GameRules;
@@ -24,6 +25,9 @@ pub struct GameRecordingHeader {
   pub seed: u64,
   /// Rules the session opened with: the new game's, or those of its save. A header without rules is refused.
   pub rules: GameRules,
+  /// Loadout chosen for the player of the new game; without one, the player has that of its creature definition.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub loadout: Option<LoadoutChoice>,
   /// Movement mode of the player at the start.
   pub mode: MovementMode,
   /// Loop ticks per second.
@@ -48,6 +52,7 @@ impl GameRecordingHeader {
       spawn_guid,
       seed,
       rules: request.game.get_start_rules(),
+      loadout: request.game.get_loadout().cloned(),
       mode: request.mode,
       tick_rate: LoopClock::DEFAULT_TICK_RATE,
       fields: Vec::new(),

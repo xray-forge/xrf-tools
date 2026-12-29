@@ -6,6 +6,8 @@ pub(crate) mod creature_attack_import;
 pub(crate) mod creature_body_import;
 pub(crate) mod creature_health_import;
 pub(crate) mod creature_import;
+pub(crate) mod creature_inventory_import;
+pub(crate) mod creature_loadout_import;
 pub(crate) mod creature_locomotion_import;
 pub(crate) mod creature_part;
 pub(crate) mod creature_perception_import;

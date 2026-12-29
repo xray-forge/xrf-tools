@@ -18,7 +18,7 @@ impl GameState {
   /// made in play.
   ///
   /// [`SimulationCreature::make`] sets its visual and picks a stalker's character from the game seed.
-  /// [`GameSupplies`] then gives it a PDA and its supplies, as `CALifeSimulatorBase::spawn_item` calls
+  /// [`GameSupplies`] then gives it its supplies, as `CALifeSimulatorBase::spawn_item` calls
   /// `spawn_supplies`; they come online with it. Returns an issue for each character or supply that could not be made.
   pub(crate) fn make_creature(&mut self, id: ObjectId, creature: &SimulationCreature) -> Vec<String> {
     let Self {

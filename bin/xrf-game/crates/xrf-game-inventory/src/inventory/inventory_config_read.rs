@@ -1,40 +1,20 @@
-use std::sync::Arc;
-
-use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
-use xrf_game_contract::CreatureTypes;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_slot::InventorySlot;
 
 impl InventoryConfig {
-  /// Section with the slots and the carry weight.
+  /// Section with the slots.
   pub const SECTION: &'static str = "inventory";
 
-  /// Key of an owner section's own carry weight.
-  pub const OWNER_WEIGHT_KEY: &'static str = "inv_max_weight";
-
-  /// Reads `[inventory]` of `system` as X-Ray's `CInventory` constructor does, then `inv_max_weight` of every section.
-  /// Creatures of `creature_types` own the inventories.
+  /// Reads the slots of `[inventory]` of `system` as X-Ray's `CInventory` constructor does, for no creatures and with
+  /// no loadouts.
   ///
   /// Slots are read from 1 while both `slot_persistent_N` and `slot_active_N` exist. A missing section adds an issue
-  /// and keeps the default slots and weight.
-  pub fn read(system: &ConfigFile, creature_types: &Arc<CreatureTypes>, issues: &mut ConfigIssues) -> Self {
-    let owner_weights: HashMap<String, f32> = system
-      .get_section_names()
-      .filter_map(|name| {
-        let mut section: ConfigReader<'_, '_> = system.read_section(name, issues)?;
-
-        Some((String::from(name), section.read::<f32>(Self::OWNER_WEIGHT_KEY)?))
-      })
-      .collect();
-    let defaults: Self = Self {
-      owner_weights,
-      creature_types: Arc::clone(creature_types),
-      ..Self::default()
-    };
+  /// and keeps the default slots.
+  pub fn read(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     let Some(mut section): Option<ConfigReader<'_, '_>> = system.require_section(Self::SECTION, issues) else {
-      return defaults;
+      return Self::default();
     };
     let mut slots: Vec<InventorySlot> = Vec::new();
 
@@ -51,20 +31,11 @@ impl InventoryConfig {
       });
     }
 
-    let config: Self = Self {
+    log::info!("Inventory as [{}]: {} slots", section.get_name(), slots.len());
+
+    Self {
       slots,
-      max_weight: section.require_or("max_weight", defaults.max_weight),
-      owner_weights: defaults.owner_weights,
-      creature_types: defaults.creature_types,
-    };
-
-    log::info!(
-      "Inventory as [{}]: {} slots, {} kg carried",
-      section.get_name(),
-      config.slots.len(),
-      config.max_weight
-    );
-
-    config
+      ..Self::default()
+    }
   }
 }

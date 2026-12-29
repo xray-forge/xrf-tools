@@ -1,16 +1,24 @@
-//! Stalkers made in play get a character, its visual and supplies and a PDA; monsters get only health and a visual.
+//! Stalkers made in play get a character, its visual and supplies and a PDA; monsters get health, a visual and their
+//! loadout. A loadout may also be given in play.
 
 use std::sync::Arc;
 
 use xray_spawn::ClsId;
-use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
+use xrf_game_inventory::{
+  CreatureInventories, CreatureInventoryDefinition, InventoryRefusal, ItemDefinition, ItemDefinitions, LoadoutChoice,
+  LoadoutItem, Loadouts, SupplyItem, SupplyList,
+};
+use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectVisual};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
+use crate::fixtures::fixture_states::{self, LEVEL, player_id, record, state, static_data_mut, world_command};
+use crate::state::game_error::GameError;
+use crate::state::game_loadout_command::GameLoadoutCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
+use crate::state::game_world_command::GameWorldCommand;
 
 const CHARACTERS: &str = r#"<xml>
   <specific_character id="sim_novice">
@@ -121,6 +129,88 @@ fn makes_a_monster_alive_in_its_visual_and_nothing_more() {
   );
   assert!(objects.get_traders().get(dog).is_none());
   assert!(held(objects, dog).is_empty());
+}
+
+#[test]
+fn makes_a_monster_with_its_loadout() {
+  let mut game: GameState = game();
+  let made = |section: &str, probability: f32| SupplyItem {
+    section: String::from(section),
+    count: 1,
+    probability,
+  };
+
+  let configs: &mut GameStaticData = static_data_mut(&mut game);
+
+  configs.inventory.creatures = Arc::new(CreatureInventories::new([(
+    String::from("sm_dog_s"),
+    Arc::new(CreatureInventoryDefinition {
+      max_weight: 35.0,
+      is_weight_limited: false,
+      has_belt: false,
+      has_gear_bonus: false,
+      is_auto_wield: false,
+      refused_slots: Vec::new(),
+    }),
+  )]));
+  configs.inventory.loadouts = Arc::new(Loadouts::new(
+    [(
+      String::from("dog"),
+      Arc::new(SupplyList {
+        items: vec![made("medkit", 1.0), made("device_pda", 0.0)],
+        ..SupplyList::default()
+      }),
+    )],
+    [(String::from("sm_dog_s"), String::from("dog"))],
+  ));
+
+  let dog: ObjectId = create(&mut game.world.objects, "dog_weak", ClsId::SmDogS);
+  let stalker: ObjectId = create(&mut game.world.objects, "sim_stalker_novice", ClsId::AiStlS);
+  let creature: SimulationCreature = SimulationCreature {
+    visual: None,
+    profile: String::from("stalker_novice"),
+  };
+
+  assert_eq!(game.make_creature(dog, &creature), Vec::<String>::new());
+  assert_eq!(held(&game.world.objects, dog), ["medkit"], "a monster gets no PDA");
+
+  // A stalker without an inventory has a character and nothing to carry its supplies in.
+  assert_eq!(game.make_creature(stalker, &creature), Vec::<String>::new());
+  assert!(held(&game.world.objects, stalker).is_empty());
+}
+
+#[test]
+fn gives_a_loadout_in_play_beside_what_is_held_or_in_place_of_it() {
+  let mut game: GameState = game();
+  let order = |section: &str, is_replacing: bool| {
+    world_command(GameWorldCommand::GiveLoadout(GameLoadoutCommand {
+      owner: player_id().get_raw(),
+      loadout: LoadoutChoice::Items(vec![LoadoutItem {
+        section: String::from(section),
+        count: 2,
+      }]),
+      is_replacing,
+    }))
+  };
+
+  game.world.objects.bring_online(player_id(), 0);
+
+  assert_eq!(game.apply(order("medkit", false)), LoopOutcome::Taken);
+  assert_eq!(game.apply(order("device_pda", false)), LoopOutcome::Taken);
+  assert_eq!(
+    held(&game.world.objects, player_id()),
+    ["medkit", "medkit", "device_pda", "device_pda"]
+  );
+
+  // Refused before anything held goes.
+  assert_eq!(
+    game.apply(order("no_such_item", true)),
+    LoopOutcome::Refused(GameError::Inventory(InventoryRefusal::NoLoadoutItem))
+  );
+  assert_eq!(held(&game.world.objects, player_id()).len(), 4);
+
+  assert_eq!(game.apply(order("medkit", true)), LoopOutcome::Taken);
+  assert_eq!(held(&game.world.objects, player_id()), ["medkit", "medkit"]);
 }
 
 #[test]

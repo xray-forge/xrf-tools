@@ -15,7 +15,7 @@ pub enum InventoryRefusal {
   CannotTake,
   /// Item is beyond pickup reach, or the searched holder beyond search reach, of an owner with an eye.
   OutOfReach,
-  /// Stalker would carry more than it may.
+  /// Owner limited by weight would carry more than it may.
   TooHeavy,
   /// Slot does not exist, is taken or is not the item's, or the owner or its outfit forbids it.
   SlotRefused,
@@ -31,7 +31,7 @@ pub enum InventoryRefusal {
   UseRefused,
   /// Searching owner is dead.
   OwnerDead,
-  /// Holder is neither an inventory box nor a dead stalker or trader.
+  /// Holder is neither an inventory box nor a dead creature with an inventory.
   NotSearchable,
   /// Inventory box is closed.
   Closed,
@@ -53,12 +53,18 @@ pub enum InventoryRefusal {
   QuickSlotEmpty,
   /// No item of the quick slot's section with a use left is on the belt or in the ruck.
   NoneCarried,
+  /// No definition declares the loadout.
+  NoLoadout,
+  /// Section in the loadout makes no inventory item.
+  NoLoadoutItem,
 }
 
 impl Display for InventoryRefusal {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
     formatter.write_str(match self {
       Self::NoItem => "it is no inventory item",
+      Self::NoLoadout => "no definition declares the loadout",
+      Self::NoLoadoutItem => "it lists a section that makes no item",
       Self::NoOwner => "its holder keeps no inventory",
       Self::HeldElsewhere => "another holds it",
       Self::NotHeld => "it is not held there",

@@ -1,7 +1,7 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
+use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
 use crate::inventory::inventory_config::InventoryConfig;
-use crate::inventory::inventory_owner::InventoryOwner;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_definition::ItemDefinition;
@@ -111,11 +111,11 @@ impl<'a> Inventory<'a> {
 
   /// Returns the carry weight, in kilograms, that the equipment of `owner` adds (`CActor::get_additional_weight`).
   ///
-  /// For the actor, the outfit and backpack count in full and belt artefacts by their condition. For a stalker only the
+  /// With a gear bonus, the outfit and backpack count in full and belt artefacts by their condition. Otherwise only the
   /// outfit counts, by its own key.
   pub fn get_extra_weight(self, registry: &ObjectRegistry, owner: ObjectId) -> f32 {
-    match self.find_owner(registry, owner) {
-      Some(InventoryOwner::Actor) => registry
+    match self.find_inventory(registry, owner) {
+      Some(inventory) if inventory.has_gear_bonus => registry
         .get_children(owner)
         .iter()
         .filter_map(|child| {
@@ -129,30 +129,30 @@ impl<'a> Inventory<'a> {
           Some(self.find_definition(registry, *child)?.gear.carry_weight * share)
         })
         .fold(0.0, |total, weight| total + weight),
-      Some(InventoryOwner::Stalker) => self
+      Some(_) => self
         .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
         .map_or(0.0, |outfit| outfit.gear.npc_carry_weight),
       None => 0.0,
     }
   }
 
-  /// Returns the weight `owner` may carry, in kilograms (`MaxCarryWeight`). It is the weight of its section or of
-  /// `[inventory]`, plus the weight its equipment adds.
+  /// Returns the weight `owner` may carry, in kilograms (`MaxCarryWeight`). It is the weight of its inventory, plus the
+  /// weight its equipment adds, and 0 for an owner without an inventory.
   pub fn get_max_weight(self, registry: &ObjectRegistry, owner: ObjectId) -> f32 {
-    let base: f32 = registry
-      .get_records()
-      .get(owner)
-      .map_or(self.config.max_weight, |record| {
-        self.config.get_owner_weight(&record.section)
-      });
+    let base: f32 = self
+      .find_inventory(registry, owner)
+      .map_or(0.0, |inventory| inventory.max_weight);
 
     base + self.get_extra_weight(registry, owner)
   }
 
-  /// Returns the number of artefacts the belt of `owner` holds (`BeltWidth`). The outfit gives it for the actor, and it
-  /// is 0 for everyone else.
+  /// Returns the number of artefacts the belt of `owner` holds (`BeltWidth`). The outfit gives it, and it is 0 for an
+  /// owner that has no belt.
   pub fn get_belt_width(self, registry: &ObjectRegistry, owner: ObjectId) -> u32 {
-    if self.find_owner(registry, owner) != Some(InventoryOwner::Actor) {
+    if !self
+      .find_inventory(registry, owner)
+      .is_some_and(|inventory| inventory.has_belt)
+    {
       return 0;
     }
 
@@ -163,20 +163,20 @@ impl<'a> Inventory<'a> {
 
   /// Returns whether an item may go into `slot` (`CInventory::CanPutInSlot`).
   ///
-  /// The slot must exist and be empty. A stalker's outfit and PDA slots refuse items, and the helmet and backpack slots
-  /// do while the worn outfit leaves no room.
+  /// The slot must exist and be empty, and `inventory`, the owner's, must not refuse it. The helmet and backpack slots
+  /// refuse items while the worn outfit leaves no room.
   pub(crate) fn can_put_in_slot(
     self,
     registry: &ObjectRegistry,
     owner: ObjectId,
-    kind: InventoryOwner,
+    inventory: &CreatureInventoryDefinition,
     slot: u8,
   ) -> bool {
     if self.config.get_slot(slot).is_none() || self.get_slot_item(registry, owner, slot).is_some() {
       return false;
     }
 
-    if kind == InventoryOwner::Stalker && matches!(slot, InventoryConfig::OUTFIT_SLOT | InventoryConfig::PDA_SLOT) {
+    if inventory.refused_slots.contains(&slot) {
       return false;
     }
 
@@ -191,15 +191,15 @@ impl<'a> Inventory<'a> {
 
   /// Returns whether an item may go on the belt (`CInventory::CanPutInBelt`, without its free-room check).
   ///
-  /// It takes the actor's belt, an item that fits a belt, and room within the outfit's count.
+  /// It takes a belt in `inventory`, the owner's, an item that fits a belt, and room within the outfit's count.
   pub(crate) fn can_put_in_belt(
     self,
     registry: &ObjectRegistry,
     owner: ObjectId,
-    kind: InventoryOwner,
+    inventory: &CreatureInventoryDefinition,
     definition: &ItemDefinition,
   ) -> bool {
-    if kind != InventoryOwner::Actor || !definition.is_belt {
+    if !inventory.has_belt || !definition.is_belt {
       return false;
     }
 
@@ -224,54 +224,50 @@ impl<'a> Inventory<'a> {
     self.items.get(&registry.get_records().get(item)?.section)
   }
 
-  /// Returns the kind of `owner` if it may take `item` (`CInventory::CanTakeItem`). The item's section must allow the
-  /// take, and a stalker must stay within its weight.
+  /// Checks that `owner` may take `item` (`CInventory::CanTakeItem`). The item's section must allow the take, and an
+  /// owner limited by weight must stay within it.
   ///
   /// # Errors
   ///
   /// Refuses an owner without an inventory, an object without an item section, an item its section forbids taking, and
-  /// a stalker over its weight.
+  /// one too heavy for an owner limited by weight.
   pub(crate) fn check_take(
     self,
     registry: &ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
-  ) -> Result<InventoryOwner, InventoryRefusal> {
-    let kind: InventoryOwner = self.require_owner(registry, owner)?;
+  ) -> Result<(), InventoryRefusal> {
+    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
     let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
 
     if !definition.can_take {
       return Err(InventoryRefusal::CannotTake);
     }
 
-    if kind == InventoryOwner::Stalker
+    if inventory.is_weight_limited
       && self.get_weight(registry, owner) + self.get_item_weight(registry, item) > self.get_max_weight(registry, owner)
     {
       return Err(InventoryRefusal::TooHeavy);
     }
 
-    Ok(kind)
+    Ok(())
   }
 
-  /// Returns the kind of `owner`, which must keep an inventory.
+  /// Returns the inventory of `owner`, which must have one.
   ///
   /// # Errors
   ///
   /// Refuses an object that keeps none.
-  pub(crate) fn require_owner(
+  pub(crate) fn require_inventory(
     self,
     registry: &ObjectRegistry,
     owner: ObjectId,
-  ) -> Result<InventoryOwner, InventoryRefusal> {
-    self.find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)
+  ) -> Result<&'a CreatureInventoryDefinition, InventoryRefusal> {
+    self.find_inventory(registry, owner).ok_or(InventoryRefusal::NoOwner)
   }
 
-  /// Returns the kind of `owner` by its creature type, or `None` for an object that keeps no inventory.
-  pub fn find_owner(self, registry: &ObjectRegistry, owner: ObjectId) -> Option<InventoryOwner> {
-    self
-      .config
-      .creature_types
-      .find(registry, owner)
-      .and_then(InventoryOwner::of_type)
+  /// Returns the inventory of `owner` by its section, or `None` for an object that keeps none.
+  pub fn find_inventory(self, registry: &ObjectRegistry, owner: ObjectId) -> Option<&'a CreatureInventoryDefinition> {
+    self.config.creatures.find(registry, owner)
   }
 }
