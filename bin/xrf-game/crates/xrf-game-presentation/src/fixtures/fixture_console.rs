@@ -26,6 +26,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screen::game_main_menu::GameMainMenu;
+use crate::screen::game_main_menu_difficulties::GameMainMenuDifficulties;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::weather::game_weather::GameWeather;
 
@@ -122,19 +123,20 @@ fn run_lent(
   )
 }
 
-/// Lists every line the player's screens and keys send: the main menu's buttons, the menu
-/// key's switches, and the saves window's save, load and deletion.
+/// Lists every line the player's screens and keys send: the main menu's buttons and presets, the menu key's switches,
+/// and the saves window's save, load and deletion. The presets are of the state fixtures' difficulties.
 pub fn list_screen_lines() -> Vec<String> {
   let menu: Vec<String> = [true, false]
     .into_iter()
-    .flat_map(GameMainMenu::create_items)
+    .flat_map(|is_over_game| GameMainMenu::create_items(is_over_game, vec![String::from("gameplay:master")]))
     .filter_map(|item| match item.ask {
       UiMainMenuAsk::Line(line) => Some(line),
-      UiMainMenuAsk::Saves => None,
+      UiMainMenuAsk::Saves | UiMainMenuAsk::Preset { .. } => None,
     })
     .collect();
   let switches: [Result<String, CommandRefusal>; 3] =
     [Some(true), Some(false), None].map(|switch| GameMenuCommand::create_line(&GameMenuArguments { switch }));
+  let preset: Result<String, CommandRefusal> = GameMainMenuDifficulties::create_line("gameplay", "master");
   let saves: [Result<String, CommandRefusal>; 3] = [
     GameSaveCommand::create_line(&GameSaveArguments {
       name: Some(String::from("menu test")),
@@ -152,6 +154,7 @@ pub fn list_screen_lines() -> Vec<String> {
     .chain(
       switches
         .into_iter()
+        .chain([preset])
         .chain(saves)
         .map(|line| line.expect("a menu or save line in its bounds")),
     )

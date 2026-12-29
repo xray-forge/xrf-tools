@@ -14,7 +14,7 @@ use xrf_game_server::{
   GameFlowStage, GameLoadArguments, GameLoadCommand, GamePauseArguments, GamePauseCommand, GameRunHost,
   GameSaveArguments, GameSaveCommand, GameSimulation,
 };
-use xrf_game_state::GameFrame;
+use xrf_game_state::{GameFrame, GameRules};
 use xrf_game_ui::{UiItemPictureView, UiMainMenu, UiSaves};
 
 use crate::catalog::game_item_icons::GameItemIcons;
@@ -36,6 +36,7 @@ use crate::overlay::game_overlay_lent::GameOverlayLent;
 use crate::overlay::game_overlay_tools::GameOverlayTools;
 use crate::play::game_running::GameRunning;
 use crate::screen::game_main_menu::GameMainMenu;
+use crate::screen::game_main_menu_source::GameMainMenuSource;
 use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_player_frame::GamePlayerFrame;
 use crate::screen::game_player_overlay::GamePlayerOverlay;
@@ -377,16 +378,27 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     let running: Option<&GameRunning> = context.flow.get_running();
     let simulation: Option<&GameSimulation> = context.server.get_simulation();
     let is_over_game: bool = running.is_some();
+    let pace: Option<LoopPace> = simulation.map(GameSimulation::get_pace);
+    let is_paused: bool = pace.as_ref().is_some_and(|pace| !pace.is_running());
+    let mut lines: Vec<String> = Vec::new();
 
     if is_menu {
-      self
-        .main_menu
-        .fill(is_over_game, context.get_saves(), self.host.get_images());
+      let rules: Option<GameRules> = simulation.and_then(GameSimulation::get_rules);
+
+      self.main_menu.fill(&GameMainMenuSource {
+        is_over_game,
+        definitions: context.server.get_host().map(|host| host.game.get_definitions()),
+        rules: rules.as_ref(),
+        is_replaying: simulation.is_some_and(|simulation| simulation.get_loop().is_replaying()),
+        saves: context.get_saves(),
+        images: self.host.get_images(),
+      });
     } else {
-      self.main_menu.close_saves();
+      let is_loading: bool = context.server.get_stage() == GameFlowStage::Loading;
+
+      lines.extend(self.main_menu.close(is_loading, is_paused));
     }
 
-    let pace: Option<LoopPace> = simulation.map(GameSimulation::get_pace);
     let latest: Option<Arc<LoopFrame<GameFrame>>> = simulation
       .and_then(|simulation| simulation.get_loop().get_snapshots().read(now))
       .map(|frames| frames.latest);
@@ -428,7 +440,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
           loading: context.flow.get_loading_view(),
           notice: context.window_input.get_notice(),
           // The main menu shows its own pause, so the banner is left out over it.
-          is_paused: !is_menu && pace.is_some_and(|pace| !pace.is_running()),
+          is_paused: !is_menu && is_paused,
         },
       )
     };
@@ -443,7 +455,9 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       }
     }
 
-    for line in self.main_menu.take_asked(is_over_game) {
+    lines.extend(self.main_menu.take_asked(is_over_game));
+
+    for line in lines {
       context.run_console(&line, GameConsoleSource::Menu);
     }
 

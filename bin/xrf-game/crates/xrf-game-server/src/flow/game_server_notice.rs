@@ -16,6 +16,8 @@ use crate::session::record::game_replay_verdict::GameReplayVerdict;
 pub enum GameServerNotice<P: GameLoadParts> {
   /// The run's host was built, and is kept for every later game.
   Host(Arc<P::Host>),
+  /// The run's host opened before any game did not open, for this reason. A start of a game tries again.
+  HostFailed(String),
   /// A load began at `started`, shown and logged as `name`, with its stages reported to `progress`; a restored save
   /// reports none. It holds the game until `GameServer::release`.
   Loading {

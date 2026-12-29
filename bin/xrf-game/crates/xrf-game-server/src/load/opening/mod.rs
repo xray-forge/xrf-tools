@@ -1,5 +1,6 @@
 //! Opening of a new game on its own thread: the run's host, the spawn and the session.
 
+pub(crate) mod game_host_opening;
 pub(crate) mod game_opened;
 pub(crate) mod game_opened_session;
 pub(crate) mod game_opening;

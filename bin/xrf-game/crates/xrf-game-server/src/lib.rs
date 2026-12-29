@@ -23,6 +23,9 @@ pub use crate::console::commands::pace::game_step_command::{GameStepArguments, G
 pub use crate::console::commands::play::game_quit_command::GameQuitCommand;
 pub use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
 pub use crate::console::commands::play::game_stop_command::GameStopCommand;
+pub use crate::console::commands::rules::game_rules_difficulty_command::{
+  GameRulesDifficultyArguments, GameRulesDifficultyCommand,
+};
 pub use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
 pub use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 pub use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
@@ -95,6 +98,7 @@ pub use crate::read::paths::game_creature_path::GameCreaturePath;
 pub use crate::read::paths::game_creature_path_state::GameCreaturePathState;
 pub use crate::read::paths::game_creature_paths_read::GameCreaturePathsRead;
 pub use crate::read::paths::game_creature_paths_report::GameCreaturePathsReport;
+pub use crate::read::rules::game_difficulty_report::GameDifficultyReport;
 pub use crate::read::weapon::game_weapon_report::GameWeaponReport;
 pub use crate::save::file::game_save_context::GameSaveContext;
 pub use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;

@@ -97,6 +97,11 @@ impl<'a> GameRunWindowed<'a> {
     // failed start ends the run, so a bridge or a script gets the error instead of a wait at the menu.
     let launch: Option<GameLoadId> = request.map(|request| server.start(request, !self.plan.is_attended()));
 
+    // The menu shows the difficulties of the tree's definitions.
+    if launch.is_none() {
+      server.open_host();
+    }
+
     // Shared by every part the tools create: the console, the endpoint's layer, the screenshot taker and the overlay's
     // half.
     let tools: GameTools = GameTools::default();

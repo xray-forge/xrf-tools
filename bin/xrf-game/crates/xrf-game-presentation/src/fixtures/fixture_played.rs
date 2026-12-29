@@ -101,6 +101,14 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     }
   }
 
+  /// Creates the console over the game `state`, stepped by a loop.
+  pub fn over(state: GameState) -> Self {
+    Self {
+      server: Self::keep_saves(GameServerFixture::over(state, LoopSession::default())),
+      ..Self::new(GameSettings::default(), Vec::new())
+    }
+  }
+
   /// Gives `server`'s saves a numbered directory, so tests running at once never share saves.
   fn keep_saves(server: GameServerFixture) -> GameServerFixture {
     static FIXTURES: AtomicUsize = AtomicUsize::new(0);

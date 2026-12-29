@@ -10,7 +10,7 @@ use crate::session::game_load_request::GameLoadRequest;
 /// Game to open, with the run's build and its cache of data derived from level files.
 pub(crate) struct GameOpeningRequest<P: GameLoadParts> {
   pub(crate) load: GameLoadRequest,
-  /// Host of the run; `None` until the first load built it.
+  /// Host of the run; `None` until one is built.
   pub(crate) host: Option<GameRunHost<P>>,
   pub(crate) build: BuildInfo,
   pub(crate) derived_data: Option<Arc<dyn DerivedDataCache>>,

@@ -15,7 +15,8 @@ use xrf_game_server::{
   GameTimeFactorArguments, GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand,
 };
 use xrf_game_settings::GameSettings;
-use xrf_game_state::fixtures::fixture_states::player_id;
+use xrf_game_state::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
+use xrf_game_state::fixtures::fixture_states::{player_id, state};
 use xrf_game_state::{GameCommandKind, GameTimeCommand, GameWorldCommand};
 
 use crate::control::game_control_layer::GameControlLayer;
@@ -269,7 +270,7 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
 
 #[test]
 fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_written() {
-  let mut played: Played = Played::running(LoopSession::default());
+  let mut played: Played = Played::over(with_difficulties(state(), DIFFICULTIES));
 
   played.weather = GameWeather::new(GameWeatherNames {
     offered: vec![String::from("w_clear1")],

@@ -2,15 +2,12 @@ use std::sync::Arc;
 use std::task::Waker;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_config::ConfigSource;
 use xrf_game_state::{GameDefinitions, GameWorldStart};
 use xrf_job::parallel::ThreadPool;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::host::game_configs::GameConfigs;
-use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
-use crate::host::game_host::GameHost;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
@@ -74,8 +71,7 @@ impl<P: GameLoadParts> GameOpening<P> {
   /// Returns the start of the session: the run's host, the world, the parts' start and the build. Sends a host it built
   /// and the loading picture through `tell`.
   ///
-  /// Building a host mounts the tree and reads the configs and definitions, which settle the game to open. The
-  /// materials, the parts' host and the world then read in parallel.
+  /// The world reads beside the materials and the parts of a host it builds.
   fn open_host(
     request: &GameOpeningRequest<P>,
     pool: &ThreadPool,
@@ -83,85 +79,65 @@ impl<P: GameLoadParts> GameOpening<P> {
     tell: &dyn Fn(GameOpened<P>),
   ) -> XrfResult<GameOpeningStart<P>> {
     let GameOpeningRequest {
-      load: request,
+      load,
       host,
       build,
       derived_data,
     } = request;
-    let start = |host: GameRunHost<P>, request: GameSessionRequest, files: GameWorldFiles| {
-      let definitions: &GameDefinitions = host.game.get_definitions();
-      let configs: &GameConfigs = host.game.get_configs();
-      let mut world: GameWorldStart = GameWorldStart::place(files.graph, files.contents, definitions, configs)?;
-
-      if let Some(actor) = &request.game.actor {
-        world.set_actor(actor, definitions, configs)?;
-      }
-
-      let (image, start): (Option<P::Picture>, XrfResult<P::Start>) = pool.join(
-        || {
-          P::read_picture(
-            host.game.get_file_system(),
-            &world.level.name,
-            request.get_picture_seed(),
-          )
-        },
-        || P::read_start(&host.game),
-      );
-
-      if let Some(image) = image {
-        tell(GameOpened::Picture(image));
-      }
-
-      XrfResult::Ok(GameOpeningStart {
-        request,
-        start: start?,
-        host,
-        world,
-        build: build.clone(),
+    let read_world = |tree: &GameFileSystem, definitions: &GameDefinitions| -> XrfResult<GameWorldFiles> {
+      progress.run(GameLoadStage::World, || {
+        xrf_profiler::scope!("load world");
+        pool.install(|| GameWorldFiles::read(tree, definitions))
       })
     };
+    let (host, request, files): (GameRunHost<P>, GameSessionRequest, GameWorldFiles) = match host.clone() {
+      Some(host) => {
+        let definitions: &GameDefinitions = host.game.get_definitions();
+        let request: GameSessionRequest = GameSessionRequest::resolve(load, definitions)?;
+        let files: GameWorldFiles = read_world(host.game.get_file_system(), definitions)?;
 
-    if let Some(host) = host.clone() {
-      let request: GameSessionRequest = GameSessionRequest::resolve(request, host.game.get_definitions())?;
-      let files: GameWorldFiles = progress.run(GameLoadStage::World, || {
-        pool.install(|| GameWorldFiles::read(host.game.get_file_system(), host.game.get_definitions()))
-      })?;
+        (host, request, files)
+      }
+      None => {
+        let (host, files) = GameRunHost::open(&load.tree, derived_data.clone(), pool, progress, read_world)?;
 
-      return start(host, request, files);
+        // Sent before the game is checked, so one that cannot start leaves the host for the next start.
+        tell(GameOpened::Host(host.clone()));
+
+        let request: GameSessionRequest = GameSessionRequest::resolve(load, host.game.get_definitions())?;
+
+        (host, request, files?)
+      }
+    };
+    let definitions: &GameDefinitions = host.game.get_definitions();
+    let configs: &GameConfigs = host.game.get_configs();
+    let mut world: GameWorldStart = GameWorldStart::place(files.graph, files.contents, definitions, configs)?;
+
+    if let Some(actor) = &request.game.actor {
+      world.set_actor(actor, definitions, configs)?;
     }
 
-    let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || {
-      pool.install(|| GameFileSystem::mount(&request.tree))
-    })?;
-    // Read first, so an invalid definition fails the load early.
-    let configs: GameConfigs = tree.open_configs()?;
-    let definitions: GameDefinitions =
-      GameDefinitionFiles::read(&tree, Some(configs.get_system()))?.into_definitions()?;
-    let request: XrfResult<GameSessionRequest> = GameSessionRequest::resolve(request, &definitions);
-    let ((materials, parts), files) = pool.join(
+    let (image, start): (Option<P::Picture>, XrfResult<P::Start>) = pool.join(
       || {
-        xrf_profiler::scope!("load host");
-        pool.join(|| tree.read_materials(), || P::read_host(&tree, &configs, &definitions))
+        P::read_picture(
+          host.game.get_file_system(),
+          &world.level.name,
+          request.get_picture_seed(),
+        )
       },
-      || {
-        progress.run(GameLoadStage::World, || {
-          xrf_profiler::scope!("load world");
-          GameWorldFiles::read(&tree, &definitions)
-        })
-      },
+      || P::read_start(&host.game),
     );
-    let host: GameRunHost<P> = GameRunHost {
-      parts: Arc::new(parts?),
-      game: Arc::new(
-        GameHost::new(tree, configs, materials?)
-          .with_definitions(definitions)
-          .with_derived_data(derived_data.clone()),
-      ),
-    };
 
-    // Sent before the game is checked, so one that cannot start leaves the host for the next start.
-    tell(GameOpened::Host(host.clone()));
+    if let Some(image) = image {
+      tell(GameOpened::Picture(image));
+    }
 
-    start(host, request?, files?)
+    Ok(GameOpeningStart {
+      request,
+      start: start?,
+      host,
+      world,
+      build: build.clone(),
+    })
   }
 }

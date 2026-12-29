@@ -126,7 +126,7 @@ facts.known.fact = met_bandits
 - An actor is an entity whose creature is of the type `actor`. It needs its section in `system.ltx`, as `[actor]` is,
   for its visual, character, movement and condition. It stands where the tree places its actor.
 - A name that nothing declares, or a value a fact does not take, stops the start and says so.
-- The menu chooses nothing, so its Start and New game play what the definitions say.
+- The menu offers the presets of each difficulty, and starts what the definitions say when none is picked.
 
 ### Difficulties
 
@@ -400,12 +400,16 @@ In tools mode, a left click on the view selects the object under the cursor in t
 
 ### The menu
 
-`menu [on|off]` opens a centred menu over the game and pauses it. Over a running game it offers Resume, New game, Stop
-game and Quit; with no game, Start and Quit. With no game the menu is always shown; while a level loads, it is hidden
-and `menu` is refused.
+`menu [on|off]` opens a menu over the game and pauses it. Over a running game it offers Resume, New game, Load last
+save, Saves, Stop game and Quit; with no game, Start, Load last save, Saves and Quit. With no game the menu is always
+shown; while a level loads, it is hidden and `menu` is refused.
 
-Each button runs a console line, shown as its hint. A game that fails to open returns to the menu and shows the error.
-Tools mode hides the menu window; the drawer and F10 still work over it.
+Under the buttons is each [difficulty](#difficulties) of the tree, with its presets and the values of the chosen one.
+With no game, a click picks the preset of the next new game, until the run ends. Over a game it changes that game once
+the menu closes, unless another is loaded or started first. New game starts at the presets shown.
+
+Each button runs a console line, shown as its hint, and whole while the pointer is on it. A game that fails to open
+returns to the menu and shows the error. Tools mode hides the menu window; the drawer and F10 still work over it.
 
 ## Window input
 

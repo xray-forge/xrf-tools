@@ -11,13 +11,13 @@ use crate::read::rules::game_rules_read::GameRulesRead;
 
 /// Arguments of `rules difficulty`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameRulesDifficultyArguments {
+pub struct GameRulesDifficultyArguments {
   /// Difficulty of the running game, by the name of its definition; every one of them by default
-  pub(crate) difficulty: Option<String>,
+  pub difficulty: Option<String>,
   /// Preset to play from the next tick, or the path of a value to set when one follows; shows the difficulty by default
-  pub(crate) preset: Option<String>,
+  pub preset: Option<String>,
   /// Value to set by hand over the preset, written as in a definition
-  pub(crate) value: Option<String>,
+  pub value: Option<String>,
 }
 
 /// `rules difficulty [difficulty] [preset] [value]`: shows the difficulties of the running game or the values of one,
@@ -25,7 +25,7 @@ pub(crate) struct GameRulesDifficultyArguments {
 /// recorded, and refused during replays.
 ///
 /// Difficulties belong to the game and its saves, not to the player's settings. A new game takes its own from `start`.
-pub(crate) struct GameRulesDifficultyCommand;
+pub struct GameRulesDifficultyCommand;
 
 impl GameRulesDifficultyCommand {
   /// Refusal of a preset or a value given by name without its difficulty.

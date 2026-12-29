@@ -1,33 +1,61 @@
+use xrf_collections::BTreeMap;
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
-use xrf_game_overlay::OverlayImages;
 use xrf_game_server::{
-  GameLoadArguments, GameLoadCommand, GameQuitCommand, GameServerSaves, GameStartArguments, GameStartCommand,
-  GameStopCommand,
+  GameLoadArguments, GameLoadCommand, GameQuitCommand, GameStartArguments, GameStartCommand, GameStopCommand,
 };
-use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
+use xrf_game_state::DifficultyChoice;
+use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuDifficulty, UiMainMenuItem, UiSaves};
 
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
+use crate::screen::game_main_menu_difficulties::GameMainMenuDifficulties;
+use crate::screen::game_main_menu_source::GameMainMenuSource;
 use crate::screen::game_saves_window::GameSavesWindow;
 
-/// Game side of the main menu: its buttons and the saves window opened in their place.
+/// Game side of the main menu: its buttons, its difficulties and the saves window opened in their place.
 ///
 /// Without a game it has Start, Load last save, Saves and Quit. Over a game it has Resume, New game, Load last save,
-/// Saves, Stop game and Quit.
+/// Saves, Stop game and Quit. A row for each difficulty of the tree follows them once its definitions are read.
 #[derive(Debug, Default)]
 pub(crate) struct GameMainMenu {
   main_menu: UiMainMenu,
+  difficulties: GameMainMenuDifficulties,
   saves: Option<GameSavesWindow>,
 }
 
 impl GameMainMenu {
-  /// Fills the menu for whether a game runs (`is_over_game`), and the saves window from `saves` when open.
-  ///
-  /// `images` leases the thumbnails.
-  pub(crate) fn fill(&mut self, is_over_game: bool, saves: Option<&GameServerSaves>, images: &OverlayImages) {
-    let items: Vec<UiMainMenuItem> = Self::create_items(is_over_game);
+  /// Fills the menu from `source`, and the saves window when open.
+  pub(crate) fn fill(&mut self, source: &GameMainMenuSource<'_>) {
+    let GameMainMenuSource {
+      is_over_game,
+      definitions,
+      rules,
+      is_replaying,
+      saves,
+      images,
+    } = *source;
+
+    self.difficulties.follow(rules, is_replaying);
+
+    // Over a game the rows wait for its rules.
+    let (rows, words): (Vec<UiMainMenuDifficulty>, Vec<String>) = match definitions {
+      Some(definitions) if rules.is_some() == is_over_game => {
+        let choices: BTreeMap<String, DifficultyChoice> = self.difficulties.list_choices(definitions);
+
+        (
+          self.difficulties.create_rows(definitions, &choices),
+          GameMainMenuDifficulties::list_start_words(definitions, &choices),
+        )
+      }
+      _ => (Vec::new(), Vec::new()),
+    };
+    let items: Vec<UiMainMenuItem> = Self::create_items(is_over_game, words);
 
     if self.main_menu.get_items() != items.as_slice() || self.main_menu.is_over_game() != is_over_game {
       self.main_menu.set_items(items, is_over_game);
+    }
+
+    if self.main_menu.get_difficulties() != rows.as_slice() {
+      self.main_menu.set_difficulties(rows);
     }
 
     if let Some(window) = &mut self.saves {
@@ -35,9 +63,23 @@ impl GameMainMenu {
     }
   }
 
-  /// Closes the saves window, so the menu opens on its buttons again.
-  pub(crate) fn close_saves(&mut self) {
+  /// Closes the menu, which opens again on its buttons, and returns the console lines of what was picked over the game.
+  ///
+  /// While `is_loading`, the picks are forgotten, since another game takes the place of theirs. `is_held` tells that
+  /// the game still stands still without the menu.
+  pub(crate) fn close(&mut self, is_loading: bool, is_held: bool) -> Vec<String> {
     self.saves = None;
+
+    if is_loading {
+      self.difficulties.forget_awaited();
+    }
+
+    self
+      .difficulties
+      .send(is_held)
+      .into_iter()
+      .filter_map(|line| Self::accept_line("difficulty", line))
+      .collect()
   }
 
   /// Returns the menu for the overlay build, with the saves window when it replaces the buttons.
@@ -55,6 +97,11 @@ impl GameMainMenu {
       match ask {
         UiMainMenuAsk::Line(line) => lines.push(line),
         UiMainMenuAsk::Saves => self.saves = Some(GameSavesWindow::default()),
+        UiMainMenuAsk::Preset { difficulty, preset } => {
+          let line: Option<Result<String, CommandRefusal>> = self.difficulties.pick(difficulty, preset);
+
+          lines.extend(line.and_then(|line| Self::accept_line("difficulty", line)));
+        }
       }
     }
 
@@ -73,9 +120,13 @@ impl GameMainMenu {
 
   /// Creates the buttons of the menu, over a game when `is_over_game`, each with a console line every run accepts.
   ///
-  /// Start or New game starts the default new game of the tree's definitions.
-  pub(crate) fn create_items(is_over_game: bool) -> Vec<UiMainMenuItem> {
-    let start: Result<String, CommandRefusal> = GameStartCommand::create_release_line(&GameStartArguments::default());
+  /// Start or New game starts the default new game of the tree's definitions, at the presets that `difficulties` name,
+  /// each as `gameplay:veteran`.
+  pub(crate) fn create_items(is_over_game: bool, difficulties: Vec<String>) -> Vec<UiMainMenuItem> {
+    let start: Result<String, CommandRefusal> = GameStartCommand::create_release_line(&GameStartArguments {
+      difficulties,
+      ..GameStartArguments::default()
+    });
     let load: Result<String, CommandRefusal> = GameLoadCommand::create_release_line(&GameLoadArguments { name: None });
     let quit: Result<String, CommandRefusal> = GameQuitCommand::create_release_line(&CommandNoArguments {});
     let items: Vec<Option<UiMainMenuItem>> = if is_over_game {
@@ -105,12 +156,17 @@ impl GameMainMenu {
     items.into_iter().flatten().collect()
   }
 
-  /// Creates the button `label` that runs `line`.
+  /// Creates the button `label` that runs `line`; `None` for a refused line.
+  fn create_item(label: &str, line: Result<String, CommandRefusal>) -> Option<UiMainMenuItem> {
+    Self::accept_line(label, line).map(|line| UiMainMenuItem::new(label, line))
+  }
+
+  /// Returns the `line` that `label` runs.
   ///
   /// A refused line is logged and returns `None`; only a wrong command declaration causes one.
-  fn create_item(label: &str, line: Result<String, CommandRefusal>) -> Option<UiMainMenuItem> {
+  fn accept_line(label: &str, line: Result<String, CommandRefusal>) -> Option<String> {
     match line {
-      Ok(line) => Some(UiMainMenuItem::new(label, line)),
+      Ok(line) => Some(line),
       Err(refusal) => {
         log::error!("The main menu's {label} line is refused: {refusal}");
 

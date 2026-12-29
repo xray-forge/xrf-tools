@@ -10,12 +10,13 @@ use xrf_testing::GeneratedResources;
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::fixtures::fixture_game_server::{
-  create_played_server, create_played_server_with, create_server, wait_failure,
+  create_played_server, create_played_server_with, create_server, hosted_tree, wait_failure,
 };
 use crate::flow::game_flow_stage::GameFlowStage;
 use crate::flow::game_server::GameServer;
 use crate::flow::game_server_notice::GameServerNotice;
 use crate::flow::game_simulation::GameSimulation;
+use crate::host::game_host::GameHost;
 use crate::load::game_load_id::GameLoadId;
 use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
@@ -75,6 +76,118 @@ fn starts_with_no_game_until_one_is_started() {
 
   assert_eq!(server.get_stage(), GameFlowStage::Menu);
   assert!(server.get_simulation().is_none() && server.get_host().is_none());
+}
+
+/// Pumps `server` until its host opens or fails, and returns whether it opened or the failure.
+fn wait_host<P: GameLoadParts>(server: &mut GameServer<P>) -> Result<(), String> {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  loop {
+    server.wait(WAIT);
+    server.pump().expect("no game faults");
+
+    match server.take_notices().as_slice() {
+      [] => assert!(Instant::now() < deadline, "the host never answered"),
+      [GameServerNotice::Host(_)] => return Ok(()),
+      [GameServerNotice::HostFailed(failure)] => return Err(failure.clone()),
+      _ => panic!("a host's opening is told once and alone"),
+    }
+  }
+}
+
+/// Pumps `server` until its game fails to start, and returns the hosts told meanwhile.
+fn wait_opening(server: &mut GameServer<()>) -> usize {
+  let deadline: Instant = Instant::now() + WAIT;
+  let mut hosts: usize = 0;
+
+  loop {
+    server.wait(WAIT);
+    server.pump().expect("no game faults");
+
+    for notice in server.take_notices() {
+      match notice {
+        GameServerNotice::Host(_) => hosts += 1,
+        GameServerNotice::Failed { .. } => return hosts,
+        _ => {}
+      }
+    }
+
+    assert!(Instant::now() < deadline, "the opening never answered");
+  }
+}
+
+#[test]
+fn opens_the_host_before_any_game_and_starts_the_first_on_it() {
+  let mut server: GameServer<()> = create_server(hosted_tree("host-first", &[]));
+
+  server.open_host();
+
+  assert_eq!(server.get_stage(), GameFlowStage::Menu, "the menu stands meanwhile");
+  assert_eq!(wait_host(&mut server), Ok(()));
+  assert!(server.get_host().is_some());
+
+  let host: Arc<GameHost> = Arc::clone(&server.get_host().expect("opened").game);
+
+  server.open_host();
+  start(&mut server);
+  assert_eq!(wait_opening(&mut server), 0, "no second host");
+  assert!(Arc::ptr_eq(&host, &server.get_host().expect("kept").game));
+}
+
+#[test]
+fn starts_a_game_while_its_host_opens_and_keeps_the_games_own() {
+  let mut server: GameServer<()> = create_server(hosted_tree("host-beside", &[]));
+
+  server.open_host();
+  start(&mut server);
+
+  assert_eq!(wait_opening(&mut server), 1, "the game's, told once");
+
+  let host: Arc<GameHost> = Arc::clone(&server.get_host().expect("the game's").game);
+
+  // Long enough for the other to end too.
+  server.wait(Duration::from_millis(100));
+  server.pump().expect("nothing to pump");
+  assert!(server.take_notices().is_empty(), "the other is discarded");
+  assert!(Arc::ptr_eq(&host, &server.get_host().expect("kept").game));
+}
+
+#[test]
+fn keeps_the_opened_host_of_a_menu_whose_start_was_stopped() {
+  let mut server: GameServer<()> = create_server(hosted_tree("host-stopped", &[]));
+
+  server.open_host();
+  start(&mut server);
+  server.stop();
+  assert!(matches!(server.take_notices().as_slice(), [GameServerNotice::Stopped]));
+
+  assert_eq!(wait_host(&mut server), Ok(()));
+}
+
+#[test]
+fn opens_the_host_of_a_shown_run_stopped_before_its_first_game_built_one() {
+  let mut server: GameServer<ShownParts> = create_server(hosted_tree("host-launch", &[]));
+
+  start(&mut server);
+  server.apply(GameServerEffect::Stop);
+  assert!(matches!(server.take_notices().as_slice(), [GameServerNotice::Stopped]));
+
+  assert_eq!(wait_host(&mut server), Ok(()));
+}
+
+#[test]
+fn tells_why_the_host_did_not_open_and_leaves_the_next_try_to_a_start() {
+  let mut server: GameServer<()> = server();
+
+  server.open_host();
+
+  let failure: String = wait_host(&mut server).expect_err("no tree");
+
+  assert!(failure.starts_with("The game's tree did not open: "), "{failure}");
+  assert!(server.get_host().is_none());
+
+  start(&mut server);
+  assert_eq!(server.get_stage(), GameFlowStage::Loading);
 }
 
 #[test]

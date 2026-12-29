@@ -27,6 +27,11 @@ impl DifficultyChoice {
     }
   }
 
+  /// Writes `difficulty` and its `preset` in one word, as [`Self::parse`] reads them.
+  pub fn create_word(difficulty: &str, preset: &str) -> String {
+    format!("{difficulty}{}{preset}", Self::PRESET_SEPARATOR)
+  }
+
   /// Reads the word `text`, as `gameplay:veteran`, into the difficulty it names and the choice of its preset.
   ///
   /// # Errors

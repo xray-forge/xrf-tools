@@ -1,9 +1,6 @@
-use xrf_collections::BTreeMap;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
-use xrf_game_state::{
-  DifficultyChoice, DifficultyDefinition, DifficultyDefinitions, DifficultyError, DifficultyPreset, GameState,
-};
+use xrf_game_state::{DifficultyChoice, DifficultyDefinition, DifficultyDefinitions, DifficultyError, GameState};
 
 use crate::console::commands::rules::game_rules_difficulty_command::GameRulesDifficultyCommand;
 use crate::read::game_read::GameRead;
@@ -27,49 +24,23 @@ impl GameRead for GameRulesDifficultyRead {
       .get(&self.difficulty)
       .cloned()
       .unwrap_or_else(|| DifficultyChoice::new(&definition.default));
-    let values: BTreeMap<String, String> = definition
-      .presets
-      .get(&choice.preset)
-      .into_iter()
-      .flat_map(|DifficultyPreset { fields }| fields.iter())
-      .map(|(path, value)| (String::from(path), value.to_string()))
-      .chain(choice.values.clone())
-      .collect();
 
-    Ok(GameDifficultyReport {
-      difficulty: self.difficulty,
-      choice,
-      values,
-      presets: definition.presets.keys().cloned().collect(),
-    })
+    Ok(GameDifficultyReport::new(self.difficulty, definition, choice))
   }
 
   /// Describes the preset, a line for each value, those set by hand marked, and the presets to pick from.
   fn describe(report: Self::Report) -> ConsoleAnswer {
-    let GameDifficultyReport {
-      difficulty,
-      choice,
-      values,
-      presets,
-    } = match report {
+    let report: GameDifficultyReport = match report {
       Ok(report) => report,
       Err(error) => return ConsoleAnswer::fail(error.to_string()),
     };
     let mut lines: Vec<String> = vec![GameRulesDifficultyCommand::describe_choice(
-      &difficulty,
-      &DifficultyChoice::new(&choice.preset),
+      &report.difficulty,
+      &DifficultyChoice::new(&report.choice.preset),
     )];
 
-    lines.extend(values.iter().map(|(path, value)| {
-      let mark: &str = if choice.values.contains_key(path) {
-        " (by hand)"
-      } else {
-        ""
-      };
-
-      format!("  {path} = {value}{mark}")
-    }));
-    lines.push(format!("presets: {}", presets.join(", ")));
+    lines.extend(report.describe_values().iter().map(|line| format!("  {line}")));
+    lines.push(format!("presets: {}", report.presets.join(", ")));
 
     ConsoleAnswer::succeed(lines)
   }

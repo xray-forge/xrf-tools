@@ -86,6 +86,30 @@ pub(crate) fn click<A>(show: impl Fn(&egui::Ui) -> Vec<A>, label: &str) -> Vec<A
   run(vec![button(false, at)]).0
 }
 
+/// Returns the centre of the button labelled `label` that `show` draws in `view` points, once laid out as [`click`]
+/// does.
+pub(crate) fn place<A>(view: egui::Vec2, show: impl Fn(&egui::Ui) -> Vec<A>, label: &str) -> egui::Pos2 {
+  let context: egui::Context = egui::Context::default();
+  let run = || {
+    let input: egui::RawInput = egui::RawInput {
+      screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, view)),
+      ..egui::RawInput::default()
+    };
+    let mut output: egui::FullOutput = context.run_ui(input, |ui| drop(show(ui)));
+
+    // No renderer takes the font texture here.
+    output.textures_delta.clear();
+
+    output
+  };
+
+  context.enable_accesskit();
+  run();
+  run();
+
+  find_button(&run(), label).unwrap_or_else(|| panic!("no button labelled {label}"))
+}
+
 /// Lists the labels of the buttons a build shows, in no order.
 pub(crate) fn list_buttons<A>(show: impl Fn(&egui::Ui) -> Vec<A>) -> Vec<String> {
   list_nodes(show, egui::Role::Button)

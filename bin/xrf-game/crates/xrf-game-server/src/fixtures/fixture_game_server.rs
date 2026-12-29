@@ -29,7 +29,7 @@ use crate::session::game_session::GameSession;
 
 /// Writes the tree `name` with configs, an empty material library and the level files `levels`, by path. It mounts as a
 /// run's host but declares no level, so a game started on it fails after its host is built.
-fn hosted_tree(name: &str, levels: &[(&str, Vec<u8>)]) -> PathBuf {
+pub(crate) fn hosted_tree(name: &str, levels: &[(&str, Vec<u8>)]) -> PathBuf {
   let mut materials: ChunkWriter = ChunkWriter::new();
 
   GameMtlFile::new(Vec::new(), Vec::new())

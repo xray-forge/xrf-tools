@@ -25,6 +25,7 @@ use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_load_work::GameLoadWork;
+use crate::load::opening::game_host_opening::GameHostOpening;
 use crate::load::opening::game_opened::GameOpened;
 use crate::load::opening::game_opened_session::GameOpenedSession;
 use crate::load::opening::game_opening::GameOpening;
@@ -46,7 +47,7 @@ use crate::session::game_load_source::GameLoadSource;
 ///
 /// Loads read on worker threads, with the view parts `P` read beside each. A load holds the game until its view
 /// releases it through `release`. The owner learns of every change through notices. The run's host, built by the first
-/// load, and its saves are kept for every later game.
+/// load or before it (`open_host`), and its saves are kept for every later game.
 pub struct GameServer<P: GameLoadParts> {
   /// Simulation of the running game; `None` while none runs. Declared first, so its loop joins before the rest drops.
   simulation: Option<GameSimulation>,
@@ -54,8 +55,10 @@ pub struct GameServer<P: GameLoadParts> {
   load: Option<GameLoad<P>>,
   /// Preloads in progress, one per level.
   preloads: Vec<GamePreload<P>>,
-  /// Host of the run, kept from the first load that built it.
+  /// Host of the run, kept once built, by the first load or before it.
   host: Option<GameRunHost<P>>,
+  /// Host opening before any game; `None` when none does.
+  host_opening: Option<GameHostOpening<P>>,
   /// Saves of the run; `None` for a run that keeps none.
   saves: Option<GameServerSaves>,
   /// Cache of data derived from level files, kept between runs; `None` for a run that keeps none.
@@ -89,6 +92,7 @@ impl<P: GameLoadParts> GameServer<P> {
       load: None,
       preloads: Vec::new(),
       host: None,
+      host_opening: None,
       saves: None,
       derived_data: None,
       loads: 0,
@@ -116,6 +120,20 @@ impl<P: GameLoadParts> GameServer<P> {
     self
   }
 
+  /// Opens the run's host in the background when there is none, so that a menu can show what the tree defines and the
+  /// first game opens sooner. A `Host` or `HostFailed` notice tells its end. A game started meanwhile builds its own,
+  /// and this one is kept only if that game is stopped first.
+  pub fn open_host(&mut self) {
+    if self.host.is_none() && self.host_opening.is_none() && self.load.is_none() {
+      self.host_opening = Some(GameHostOpening::start(
+        self.tree.clone(),
+        self.derived_data.clone(),
+        &self.workers,
+        self.create_waker(),
+      ));
+    }
+  }
+
   /// Creates the request of an unrecorded `game`, on the run's tree and in its movement mode.
   pub(crate) fn create_request(&self, game: GameLoadSource) -> GameLoadRequest {
     GameLoadRequest {
@@ -131,6 +149,7 @@ impl<P: GameLoadParts> GameServer<P> {
   /// otherwise the server is left with no game and sends a `Failed` notice.
   pub fn start(&mut self, request: GameLoadRequest, is_failure_fatal: bool) -> GameLoadId {
     self.stop();
+    self.take_opened_host();
 
     let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(self.host.is_none())));
     let name: String = String::from(request.game.get_name());
@@ -332,7 +351,14 @@ impl<P: GameLoadParts> GameServer<P> {
   pub fn apply(&mut self, effect: GameServerEffect) -> Option<GameServerEffect> {
     match effect {
       GameServerEffect::Start { options } => self.start_new(options),
-      GameServerEffect::Stop => self.stop(),
+      GameServerEffect::Stop => {
+        self.stop();
+
+        // A load stopped before it built the host leaves its menu without one.
+        if P::HAS_VIEW {
+          self.open_host();
+        }
+      }
       GameServerEffect::JumpToLevel { level } => {
         if let Err(error) = self.travel(&level) {
           log::error!("The game did not move to level '{level}': {error}");
@@ -372,6 +398,8 @@ impl<P: GameLoadParts> GameServer<P> {
       self.load_read(read);
     }
 
+    self.take_opened_host();
+
     let opened: Vec<GameOpened<P>> = match self.get_work_mut() {
       Some(GameLoadWork::Opening(opening)) => opening.take(),
       _ => Vec::new(),
@@ -380,8 +408,8 @@ impl<P: GameLoadParts> GameServer<P> {
     for message in opened {
       match message {
         GameOpened::Host(host) => {
-          self.notices.push(GameServerNotice::Host(Arc::clone(&host.parts)));
-          self.host = Some(host);
+          self.host_opening = None;
+          self.keep_host(host);
         }
         GameOpened::Picture(picture) => self.notices.push(GameServerNotice::Picture(picture)),
         GameOpened::Session(session) => match *session {
@@ -392,6 +420,8 @@ impl<P: GameLoadParts> GameServer<P> {
             return Err(error);
           }
           Err(error) => {
+            // A host still opening would fail for the same reason, or the game has built its own.
+            self.host_opening = None;
             self.fail_load(format!("The game did not start: {error}"));
             log::info!("Game load stopped");
           }
@@ -423,6 +453,32 @@ impl<P: GameLoadParts> GameServer<P> {
     self.follow_replay();
 
     Ok(())
+  }
+
+  /// Takes the host opened before any game, once it opened or failed. It waits out a load, which builds its own host.
+  fn take_opened_host(&mut self) {
+    if self.load.is_some() {
+      return;
+    }
+
+    match self.host_opening.as_ref().and_then(GameHostOpening::take) {
+      None => return,
+      Some(Ok(host)) => self.keep_host(host),
+      Some(Err(error)) => {
+        let failure: String = format!("The game's tree did not open: {error}");
+
+        log::error!("{failure}");
+        self.notices.push(GameServerNotice::HostFailed(failure));
+      }
+    }
+
+    self.host_opening = None;
+  }
+
+  /// Keeps `host` for every later game and sends a `Host` notice.
+  fn keep_host(&mut self, host: GameRunHost<P>) {
+    self.notices.push(GameServerNotice::Host(Arc::clone(&host.parts)));
+    self.host = Some(host);
   }
 
   /// Starts a load that reads level `name`, after its `preload` if one is still reading. Holds the running game's loop
@@ -679,7 +735,7 @@ impl<P: GameLoadParts> GameServer<P> {
     self.saves.as_ref()
   }
 
-  /// Returns the run's host once a load built it.
+  /// Returns the run's host once built.
   pub fn get_host(&self) -> Option<&GameRunHost<P>> {
     self.host.as_ref()
   }

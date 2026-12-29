@@ -1,7 +1,7 @@
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 
-/// Stage of a load, shown by the loading view and timed in the log. Only the run's first load mounts the tree. A run
-/// that shows the game adds its own stages after these.
+/// Stage of a load, shown by the loading view and timed in the log. Only a load that builds the run's host mounts the
+/// tree. A run that shows the game adds its own stages after these.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum GameLoadStage {
   /// Tree mounted and engine detected.

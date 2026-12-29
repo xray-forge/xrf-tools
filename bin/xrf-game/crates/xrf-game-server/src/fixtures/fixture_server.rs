@@ -51,7 +51,7 @@ impl GameServerFixture {
   }
 
   /// Creates the fixture with `state` stepped by a loop in `session`.
-  pub(crate) fn over(state: GameState, session: LoopSession<GameState>) -> Self {
+  pub fn over(state: GameState, session: LoopSession<GameState>) -> Self {
     Self {
       save_context: Some(Arc::new(save_context(&state.static_data))),
       game: Some(start_loop(state, session)),

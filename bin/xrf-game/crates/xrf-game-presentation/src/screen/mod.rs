@@ -1,5 +1,8 @@
 pub(crate) mod game_inventory_window;
 pub(crate) mod game_main_menu;
+pub(crate) mod game_main_menu_awaited_preset;
+pub(crate) mod game_main_menu_difficulties;
+pub(crate) mod game_main_menu_source;
 pub(crate) mod game_player_ask;
 pub(crate) mod game_player_frame;
 pub(crate) mod game_player_overlay;

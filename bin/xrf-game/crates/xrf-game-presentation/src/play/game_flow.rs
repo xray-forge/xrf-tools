@@ -37,7 +37,7 @@ pub struct GameFlow {
   loading_view: Option<OverlayLoading>,
   /// Loading picture, until the overlay takes it.
   loading_picture: Option<OverlayImage>,
-  /// Reason the last game did not open or the last level change failed, until the overlay takes it.
+  /// Reason the run's host or the last game did not open or the last level change failed, until the overlay takes it.
   failure: Option<String>,
   /// Verdict of a replay that must end the run, until play takes it.
   replayed: Option<GameReplayVerdict>,
@@ -65,6 +65,7 @@ impl GameFlow {
     for notice in notices {
       match notice {
         GameServerNotice::Host(host) => view.override_shaders(host.get_shader_overrides().clone()),
+        GameServerNotice::HostFailed(failure) => self.failure = Some(failure),
         GameServerNotice::Loading {
           load,
           kind,
@@ -224,7 +225,7 @@ impl GameFlow {
     }
   }
 
-  /// Takes the reason the last game did not open or the last level change failed, once.
+  /// Takes the reason the run's host or the last game did not open or the last level change failed, once.
   pub(crate) fn take_failure(&mut self) -> Option<String> {
     self.failure.take()
   }
