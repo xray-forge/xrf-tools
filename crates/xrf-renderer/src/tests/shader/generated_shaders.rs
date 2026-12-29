@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use xrf_renderer_core::GeneratedShaderFile;
 use xrf_testing::SnapshotFile;
 
-use crate::shader::generated_shaders::list_generated_shaders;
+use crate::tests::shader::generated_shader_list::list_generated_shaders;
 
 /// A stale module fails this until its snapshot is rewritten.
 #[test]

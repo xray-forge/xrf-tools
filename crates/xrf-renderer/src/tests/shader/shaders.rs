@@ -1,8 +1,8 @@
 use xrf_collections::BTreeSet;
 
 use crate::context::gpu_requirements::MAX_BUFFERS_PER_STAGE;
-use crate::shader::generated_shaders::list_generated_shaders;
 use crate::shader::shader_library::ShaderLibrary;
+use crate::tests::shader::generated_shader_list::list_generated_shaders;
 
 #[test]
 fn every_module_composes_and_validates() {

@@ -137,3 +137,6 @@ crate uses only `xray-*` and shared crates, and a shared crate only shared ones.
 on ours, so no other `xray-*` crate uses them. Only importers and tools of X-Ray's files use an `xray-*` crate, besides
 the exceptions named in `src/tests/border/workspace_border.rs`. An exception nothing needs any more fails too, so remove
 it with its last use.
+
+They also hold the order of `xrf-renderer`'s modules, read from its sources: each module uses only itself and those
+below it, besides the exceptions named in `src/tests/layers/renderer_layers.rs`, which go the same way.
