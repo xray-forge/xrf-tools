@@ -1,5 +1,6 @@
 //! Inventory window: its items and quick slots, and the command of each click.
 
+use xrf_game_contract::ItemType;
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameQuickModel};
@@ -59,7 +60,7 @@ fn catalog() -> GameItemCatalog {
       light_color: None,
     },
     render: Some(IconRenderConfig::from(IconView::SMALL)),
-    class: String::from("II_FOOD"),
+    r#type: ItemType::Consumable,
     name: String::from("Bread loaf"),
     description: vec![String::from("Fresh.")],
     weight: 0.3,

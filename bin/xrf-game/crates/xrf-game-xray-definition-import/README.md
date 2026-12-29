@@ -28,8 +28,10 @@ Each definition is written with the type the game reads it into, by the `Definit
 
 Every section whose class makes an inventory item gives an `[item.<section>]`, templates included, in the file of its
 group: `items/ammo.ltx`, `artefacts.ltx`, `consumables.ltx`, `outfits.ltx`, `weapons.ltx` or `miscellaneous.ltx`. Its
-class, weight and cost are always written:
+type, weight and cost are always written:
 
+- its `type` comes from the class. A class the game treats in no way of its own, such as a PDA's, a torch's or a
+  document's, gives `miscellaneous`;
 - its slot is numbered from 1, where a section numbers from 0;
 - the effects of worn gear come from the keys X-Ray reads for the item's class or slot, so a key the engine ignores is
   not written. Those of an artefact on a belt (`*_restore_speed`) are noted, not imported;

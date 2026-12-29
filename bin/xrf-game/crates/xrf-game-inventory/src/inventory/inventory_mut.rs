@@ -227,10 +227,10 @@ impl<'a> InventoryMut<'a> {
     section: &str,
   ) -> Result<ObjectId, InventoryRefusal> {
     let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
-    let class: &ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?;
+    let class: ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?;
     let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
     let item: ObjectId = registry
-      .create_in_play(section, class, place)
+      .create_in_play(section, &class, place)
       .ok_or(InventoryRefusal::NoItem)?;
 
     self.items.fill_made(registry, item);

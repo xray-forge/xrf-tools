@@ -7,6 +7,7 @@ use xray_spawn::ClsId;
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::ItemType;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_health::{HealthConfigs, RankImmunity};
 use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
@@ -138,12 +139,12 @@ fn arm_game(mut game: GameState) -> GameState {
     weight: 3.0,
     slot: Some(InventoryConfig::RIFLE_SLOT),
     is_ruck_default: false,
-    ..ItemDefinition::new(ClsId::WpAk74)
+    ..ItemDefinition::new(ItemType::Firearm)
   };
   let ammo: ItemDefinition = ItemDefinition {
     weight: 0.3,
     box_size: Some(30),
-    ..ItemDefinition::new(ClsId::AmmoS)
+    ..ItemDefinition::new(ItemType::Ammo)
   };
   let player: ObjectId = player_id();
 

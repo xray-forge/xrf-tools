@@ -1,10 +1,8 @@
 use serde::Serialize;
-use xray_spawn::ClsId;
-use xrf_game_contract::ItemKind;
+use xrf_game_contract::{ItemKind, ItemType};
 use xrf_game_definition::Definition;
 
 use crate::item::item_category::ItemCategory;
-use crate::item::item_class::ItemClass;
 use crate::item::item_gear::ItemGear;
 use crate::item::item_picture::ItemPicture;
 use crate::item::item_usage::ItemUsage;
@@ -14,8 +12,8 @@ use crate::item::item_usage::ItemUsage;
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = ItemKind)]
 pub struct ItemDefinition {
-  /// Class of the objects made from the item, by its X-Ray name.
-  pub class: ItemClass,
+  /// Type of the item, by which systems choose their rules for it.
+  pub r#type: ItemType,
   /// Category that lists show the item in.
   #[field(default = "other")]
   pub category: ItemCategory,
@@ -64,10 +62,10 @@ pub struct ItemDefinition {
 }
 
 impl ItemDefinition {
-  /// Creates an item of `class` without weight or price. Every other field has the default of a definition.
-  pub fn new(class: ClsId) -> Self {
+  /// Creates an item of `type` without weight or price. Every other field has the default of a definition.
+  pub fn new(r#type: ItemType) -> Self {
     Self {
-      class: ItemClass::new(class),
+      r#type,
       category: ItemCategory::Other,
       name: None,
       description: None,

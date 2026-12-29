@@ -12412,54 +12412,26 @@
           "about": "Inventory item: its weight, price, place, effect on its wearer, use and picture. The weapon definition says how a weapon fires, and the armour definition what an outfit or helmet protects from.",
           "fields": [
             {
-              "name": "class",
-              "about": "Class of the objects made from the item, by its X-Ray name.",
+              "name": "type",
+              "about": "Type of the item, by which systems choose their rules for it.",
               "shape": "value",
               "value": {
                 "schema": {
                   "enum": [
-                    "AMMO_S",
-                    "ARTEFACT",
-                    "D_FLARE",
-                    "D_PDA",
-                    "DET_ADVA",
-                    "DET_ELIT",
-                    "DET_SIMP",
-                    "DET_SCIE",
-                    "E_HLMET",
-                    "E_STLK",
-                    "G_F1_S",
-                    "G_RGD5_S",
-                    "II_ATTCH",
-                    "II_BOLT",
-                    "II_BTTCH",
-                    "II_DOC",
-                    "NW_ATTCH",
-                    "S_EXPLO",
-                    "S_FOOD",
-                    "S_M209",
-                    "S_OG7B",
-                    "S_PDA",
-                    "S_VOG25",
-                    "SCRPTART",
-                    "TORCH_S",
-                    "WP_AK74",
-                    "WP_ASHTG",
-                    "WP_BM16",
-                    "WP_BINOC",
-                    "WP_GLAUN",
-                    "WP_GROZA",
-                    "WP_HPSA",
-                    "WP_KNIFE",
-                    "WP_LR300",
-                    "WP_PM",
-                    "WP_RG6",
-                    "WP_RPG7",
-                    "WP_SVD",
-                    "WP_SVU",
-                    "WP_SCOPE",
-                    "WP_SILEN",
-                    "WP_VAL"
+                    "firearm",
+                    "launcher",
+                    "knife",
+                    "binoculars",
+                    "grenade",
+                    "ammo",
+                    "weapon_addon",
+                    "outfit",
+                    "helmet",
+                    "artefact",
+                    "detector",
+                    "bolt",
+                    "consumable",
+                    "miscellaneous"
                   ],
                   "type": "string"
                 },
@@ -12467,172 +12439,60 @@
                 "reference": null,
                 "words": [
                   {
-                    "name": "AMMO_S",
-                    "about": "Rounds, or a grenade a launcher fires"
+                    "name": "firearm",
+                    "about": "Gun fired from the hands. A weapon definition says how it fires."
                   },
                   {
-                    "name": "ARTEFACT",
-                    "about": "An artefact"
+                    "name": "launcher",
+                    "about": "Launcher of grenades or rockets, held as a firearm is."
                   },
                   {
-                    "name": "D_FLARE",
-                    "about": "A plain item: food, a medkit, a scope, a quest thing"
+                    "name": "knife",
+                    "about": "Knife."
                   },
                   {
-                    "name": "D_PDA",
-                    "about": "A PDA"
+                    "name": "binoculars",
+                    "about": "Binoculars."
                   },
                   {
-                    "name": "DET_ADVA",
-                    "about": "A detector of artefacts"
+                    "name": "grenade",
+                    "about": "Grenade thrown by hand."
                   },
                   {
-                    "name": "DET_ELIT",
-                    "about": "A detector of artefacts"
+                    "name": "ammo",
+                    "about": "Box of rounds, or a grenade that a launcher fires."
                   },
                   {
-                    "name": "DET_SIMP",
-                    "about": "A detector of artefacts"
+                    "name": "weapon_addon",
+                    "about": "Scope, silencer or grenade launcher put on a firearm."
                   },
                   {
-                    "name": "DET_SCIE",
-                    "about": "A detector of artefacts"
+                    "name": "outfit",
+                    "about": "Suit worn on the body. An armor definition says what it protects from."
                   },
                   {
-                    "name": "E_HLMET",
-                    "about": "A helmet"
+                    "name": "helmet",
+                    "about": "Headgear. An armor definition says what it protects from."
                   },
                   {
-                    "name": "E_STLK",
-                    "about": "An outfit"
+                    "name": "artefact",
+                    "about": "Artefact that an anomaly leaves."
                   },
                   {
-                    "name": "G_F1_S",
-                    "about": "A grenade thrown by hand"
+                    "name": "detector",
+                    "about": "Detector of artefacts."
                   },
                   {
-                    "name": "G_RGD5_S",
-                    "about": "A grenade thrown by hand"
+                    "name": "bolt",
+                    "about": "Bolt thrown to find anomalies."
                   },
                   {
-                    "name": "II_ATTCH",
-                    "about": "A plain item: food, a medkit, a scope, a quest thing"
+                    "name": "consumable",
+                    "about": "Item used up by eating, drinking or treating oneself."
                   },
                   {
-                    "name": "II_BOLT",
-                    "about": "The bolt"
-                  },
-                  {
-                    "name": "II_BTTCH",
-                    "about": "A plain item: food, a medkit, a scope, a quest thing"
-                  },
-                  {
-                    "name": "II_DOC",
-                    "about": "A document"
-                  },
-                  {
-                    "name": "NW_ATTCH",
-                    "about": "A plain item: food, a medkit, a scope, a quest thing"
-                  },
-                  {
-                    "name": "S_EXPLO",
-                    "about": "A thing that can blow up"
-                  },
-                  {
-                    "name": "S_FOOD",
-                    "about": "A plain item: food, a medkit, a scope, a quest thing"
-                  },
-                  {
-                    "name": "S_M209",
-                    "about": "Rounds, or a grenade a launcher fires"
-                  },
-                  {
-                    "name": "S_OG7B",
-                    "about": "Rounds, or a grenade a launcher fires"
-                  },
-                  {
-                    "name": "S_PDA",
-                    "about": "A PDA"
-                  },
-                  {
-                    "name": "S_VOG25",
-                    "about": "Rounds, or a grenade a launcher fires"
-                  },
-                  {
-                    "name": "SCRPTART",
-                    "about": "An artefact"
-                  },
-                  {
-                    "name": "TORCH_S",
-                    "about": "The torch"
-                  },
-                  {
-                    "name": "WP_AK74",
-                    "about": "A weapon fed from a magazine that may carry a grenade launcher"
-                  },
-                  {
-                    "name": "WP_ASHTG",
-                    "about": "A weapon loaded a round at a time"
-                  },
-                  {
-                    "name": "WP_BM16",
-                    "about": "A weapon loaded a round at a time"
-                  },
-                  {
-                    "name": "WP_BINOC",
-                    "about": "A weapon fed from a magazine, or binoculars"
-                  },
-                  {
-                    "name": "WP_GLAUN",
-                    "about": "A plain item: food, a medkit, a scope, a quest thing"
-                  },
-                  {
-                    "name": "WP_GROZA",
-                    "about": "A weapon fed from a magazine that may carry a grenade launcher"
-                  },
-                  {
-                    "name": "WP_HPSA",
-                    "about": "A weapon fed from a magazine, or binoculars"
-                  },
-                  {
-                    "name": "WP_KNIFE",
-                    "about": "A knife"
-                  },
-                  {
-                    "name": "WP_LR300",
-                    "about": "A weapon fed from a magazine, or binoculars"
-                  },
-                  {
-                    "name": "WP_PM",
-                    "about": "A weapon fed from a magazine, or binoculars"
-                  },
-                  {
-                    "name": "WP_RG6",
-                    "about": "A weapon loaded a round at a time"
-                  },
-                  {
-                    "name": "WP_RPG7",
-                    "about": "A weapon fed from a magazine, or binoculars"
-                  },
-                  {
-                    "name": "WP_SVD",
-                    "about": "A weapon fed from a magazine, or binoculars"
-                  },
-                  {
-                    "name": "WP_SVU",
-                    "about": "A weapon fed from a magazine, or binoculars"
-                  },
-                  {
-                    "name": "WP_SCOPE",
-                    "about": "A plain item: food, a medkit, a scope, a quest thing"
-                  },
-                  {
-                    "name": "WP_SILEN",
-                    "about": "A plain item: food, a medkit, a scope, a quest thing"
-                  },
-                  {
-                    "name": "WP_VAL",
-                    "about": "A weapon fed from a magazine, or binoculars"
+                    "name": "miscellaneous",
+                    "about": "Item that no system treats in its own way."
                   }
                 ]
               },

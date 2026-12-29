@@ -1,5 +1,4 @@
 pub(crate) mod item_category;
-pub(crate) mod item_class;
 pub(crate) mod item_definition;
 pub(crate) mod item_definitions;
 pub(crate) mod item_definitions_fill;

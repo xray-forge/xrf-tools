@@ -2,6 +2,7 @@ use std::fmt::{Display, Formatter, Result};
 
 use xrf_collections::BTreeMap;
 use xrf_game_contract::Difficulty;
+use xrf_game_definition::DefinitionChoice;
 use xrf_game_inventory::LoadoutChoice;
 
 /// What the one who starts a new game chooses of it: the menu, a console line, a script or code. The rest comes from

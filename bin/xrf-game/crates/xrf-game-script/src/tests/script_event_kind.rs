@@ -1,4 +1,4 @@
-use xrf_game_definition::{DefinitionValue, DefinitionValueType};
+use xrf_game_definition::{DefinitionChoice, DefinitionValue, DefinitionValueType};
 use xrf_game_objects::ObjectId;
 
 use crate::event::script_event::ScriptEvent;
@@ -15,7 +15,7 @@ fn names_each_kind_by_the_word_a_definition_writes() {
 
   for word in words {
     assert_eq!(
-      ScriptEventKind::parse(word.name).map(ScriptEventKind::get_name),
+      ScriptEventKind::parse(word.name).map(|kind| kind.get_name()),
       Ok(word.name)
     );
   }

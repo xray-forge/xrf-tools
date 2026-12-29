@@ -44,6 +44,14 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
         }
       }
     }
+
+    impl #model::DefinitionChoice for #name {
+      fn get_name(&self) -> &'static str {
+        match self {
+          #(Self::#idents => #words),*
+        }
+      }
+    }
   })
 }
 

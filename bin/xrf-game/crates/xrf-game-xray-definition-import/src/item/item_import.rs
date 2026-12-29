@@ -1,6 +1,6 @@
-use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::BTreeMap;
-use xrf_game_definition::DefinitionWriter;
+use xrf_game_contract::ItemType;
+use xrf_game_definition::{DefinitionChoice, DefinitionWriter};
 use xrf_game_inventory::ItemDefinition;
 use xrf_item::{ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSheet};
 
@@ -13,12 +13,13 @@ use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
 use crate::item::item_file::ItemFile;
+use crate::item::item_type_import::ItemTypeImport;
 
 /// Import of one item section, read as `CInventoryItem::Load`, the equipment classes and the inventory screens do.
 pub(crate) struct ItemImport<'a> {
   name: &'a str,
   section: ConfigSection<'a>,
-  class: ClsId,
+  r#type: ItemType,
   category: ItemCategory,
   /// Slot the item fits, numbered from 1.
   slot: Option<u8>,
@@ -38,7 +39,7 @@ impl<'a> ItemImport<'a> {
   /// Smallest share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
   const LEAST_POWER_LOSS: f32 = 0.0001;
 
-  /// Reads every item of `items` into one file for each sort of class.
+  /// Reads every item of `items` into one file for each group of types.
   pub(crate) fn read_all(items: &ObjectSections<'a>, notes: &mut Vec<DefinitionImportNote>) -> Vec<DefinitionText> {
     let mut texts: BTreeMap<ItemFile, DefinitionText> = BTreeMap::new();
 
@@ -47,34 +48,34 @@ impl<'a> ItemImport<'a> {
       definition_name,
       section,
       class,
-      alife_class,
+      alife_class: _,
     } in items.iter()
     {
+      let r#type: ItemType = ItemTypeImport::read(class);
       let section: ConfigSection<'_> = *section;
 
       section.skip(&Self::BLAST_KEYS);
 
-      if *alife_class == AlifeClass::CseAlifeItemArtefact {
+      if r#type == ItemType::Artefact {
         section.skip(&Self::LIGHT_KEYS);
       }
 
-      let file: ItemFile = ItemFile::of_class(class);
+      let file: ItemFile = ItemFile::of_type(r#type);
       let text: &mut DefinitionText = texts
         .entry(file)
         .or_insert_with(|| DefinitionText::new(file.get_path()));
-      let is_eatable: bool = *class == ClsId::SFood;
       let mut item: DefinitionWriter = DefinitionWriter::new::<ItemDefinition>();
 
       Self {
         name,
         section,
-        class: class.clone(),
+        r#type,
         category: ItemCategory::of_section(&section),
         slot: Self::read_slot(name, section, notes),
       }
       .write(&mut item, notes);
 
-      let effects: Vec<ConsumableEffect> = if is_eatable {
+      let effects: Vec<ConsumableEffect> = if r#type == ItemType::Consumable {
         ConsumableImport { name, section, notes }.write(&mut item)
       } else {
         Vec::new()
@@ -95,7 +96,7 @@ impl<'a> ItemImport<'a> {
     let is_belt: bool = self.is_set("belt", false);
     let is_ruck_default: bool = self.is_set("default_to_ruck", true);
 
-    item.write("class", self.class.get_class_name());
+    item.write("type", self.r#type.get_name());
     item.write("category", self.category.get_key());
     self.write_text(item, "name", "inv_name");
     self.write_text(item, "description", "description");
@@ -121,7 +122,7 @@ impl<'a> ItemImport<'a> {
       item.write(field, self.is_set(key, default));
     }
 
-    if AlifeClass::from_cls_id(&self.class) == AlifeClass::CseAlifeItemAmmo {
+    if self.r#type == ItemType::Ammo {
       self.write_box_size(item, notes);
     }
 
@@ -145,11 +146,10 @@ impl<'a> ItemImport<'a> {
     item.write("box_size", size.clamp(1, u32::from(u16::MAX)));
   }
 
-  /// Writes the bonuses of worn gear and artefacts, from the keys the item's class or slot reads.
+  /// Writes the bonuses of worn gear and artefacts, from the keys X-Ray reads for the item's class or slot.
   fn write_gear(&self, item: &mut DefinitionWriter) {
-    let alife_class: AlifeClass = AlifeClass::from_cls_id(&self.class);
-    let is_outfit: bool = alife_class == AlifeClass::CseAlifeItemCustomOutfit;
-    let is_artefact: bool = alife_class == AlifeClass::CseAlifeItemArtefact;
+    let is_outfit: bool = self.r#type == ItemType::Outfit;
+    let is_artefact: bool = self.r#type == ItemType::Artefact;
     let is_backpack: bool = !is_artefact && self.slot == Some(Self::BACKPACK_SLOT);
     let is_helmet: bool = !is_artefact && self.slot == Some(Self::HELMET_SLOT);
 

@@ -4,12 +4,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xray_gamemtl::GameMtlFile;
-use xray_spawn::ClsId;
 use xrf_character::Characters;
 use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::ItemType;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses, LoadoutChoice, LoadoutItem};
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
@@ -37,7 +37,7 @@ use crate::state::level::game_level_map::GameLevelMap;
 /// A player who starts with the loadout `poor`, and a loadout that a new game may choose.
 const LOADOUTS: &str = "\
 [item.bread]
-class = S_FOOD
+type = consumable
 weight = 0.3
 cost = 1
 
@@ -120,7 +120,7 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
       sound: Some(String::from("eat")),
       effects: Vec::new(),
     }),
-    ..ItemDefinition::new(ClsId::SFood)
+    ..ItemDefinition::new(ItemType::Consumable)
   };
   let system: &str = "[wpn_ak74]\n";
   let rifle: String = RIFLE_DEFINITIONS.replace(

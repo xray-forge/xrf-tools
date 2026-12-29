@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use xray_spawn::ClsId;
 use xrf_collections::BTreeSet;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, SectionNames};
+use xrf_game_contract::ItemType;
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
@@ -16,7 +16,7 @@ use xrf_game_script::{
   ConditionReads, EventChecks, EventDefinition, EventDefinitions, RuleDefinition, RuleDefinitions,
   StateMachineDefinition, StateMachineDefinitions, WorldRead,
 };
-use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition, WeaponKind};
+use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition};
 use xrf_text::EditDistance;
 
 use crate::spawn::creature_definition::CreatureDefinition;
@@ -48,12 +48,15 @@ impl GameDefinitions {
   pub fn read(loader: &mut DefinitionLoader, system: Option<&ConfigFile>) -> Self {
     let sections: SectionNames = SectionNames::of_system(system);
     let weapons: WeaponDefinitions = WeaponDefinitions::read(loader, &sections);
-    let items: ItemDefinitions = weapons
-      .get_weapons()
-      .iter()
-      .fold(ItemDefinitions::read(loader, &sections), |items, (section, weapon)| {
-        items.with_ammo_classes(section, weapon.ammo_classes.clone())
-      });
+    let mut items: ItemDefinitions = ItemDefinitions::read(loader, &sections);
+
+    for (section, weapon) in weapons.get_weapons() {
+      items = items.with_ammo_classes(section, weapon.ammo_classes.clone());
+    }
+
+    if let Some(system) = system {
+      items = items.with_classes(system);
+    }
 
     let armors: ArmorDefinitions = ArmorDefinitions::read(loader, &sections);
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &AttributeRegistry::default());
@@ -161,7 +164,7 @@ impl GameDefinitions {
   /// Warns of a firearm without a weapon definition, and of a weapon definition without an item.
   fn check_weapons(loader: &mut DefinitionLoader, items: &ItemDefinitions, weapons: &WeaponDefinitions) {
     for (section, item) in items.iter() {
-      if WeaponKind::from_cls_id(item.class.get()).is_some() && weapons.get(section).is_none() {
+      if item.r#type == ItemType::Firearm && weapons.get(section).is_none() {
         loader.push_warning::<ItemDefinition>(
           &SectionNames::get_name(section),
           "is a firearm with no weapon definition, so it does not fire",
@@ -181,7 +184,7 @@ impl GameDefinitions {
 
   /// Warns of an outfit or helmet without an armor definition, and of an armor definition without one.
   fn check_armors(loader: &mut DefinitionLoader, items: &ItemDefinitions, armors: &ArmorDefinitions) {
-    let is_worn = |item: &ItemDefinition| matches!(item.class.get(), ClsId::EStlk | ClsId::EHlmet);
+    let is_worn = |item: &ItemDefinition| item.r#type.is_armor();
 
     for (section, item) in items.iter() {
       if is_worn(item) && armors.get(section).is_none() {

@@ -1,6 +1,6 @@
-use xray_spawn::{AlifeClass, ClsId};
+use xrf_game_contract::ItemType;
 
-/// File of items, one for each sort of class.
+/// File of items, one for each group of types.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum ItemFile {
   Ammo,
@@ -12,18 +12,20 @@ pub(crate) enum ItemFile {
 }
 
 impl ItemFile {
-  /// Returns the file for items of `class`.
-  pub(crate) fn of_class(class: &ClsId) -> Self {
-    let alife_class: AlifeClass = AlifeClass::from_cls_id(class);
-
-    match (class, &alife_class) {
-      (ClsId::SFood, _) => Self::Consumables,
-      (ClsId::WpScope | ClsId::WpSilen | ClsId::WpGLaun, _) | (_, AlifeClass::CseAlifeItemGrenade) => Self::Weapons,
-      (_, AlifeClass::CseAlifeItemAmmo) => Self::Ammo,
-      (_, AlifeClass::CseAlifeItemArtefact) => Self::Artefacts,
-      (_, AlifeClass::CseAlifeItemCustomOutfit | AlifeClass::CseAlifeItemHelmet) => Self::Outfits,
-      _ if alife_class.is_weapon() => Self::Weapons,
-      _ => Self::Miscellaneous,
+  /// Returns the file for items of `type`.
+  pub(crate) const fn of_type(r#type: ItemType) -> Self {
+    match r#type {
+      ItemType::Ammo => Self::Ammo,
+      ItemType::Artefact => Self::Artefacts,
+      ItemType::Consumable => Self::Consumables,
+      ItemType::Outfit | ItemType::Helmet => Self::Outfits,
+      ItemType::Firearm
+      | ItemType::Launcher
+      | ItemType::Knife
+      | ItemType::Binoculars
+      | ItemType::Grenade
+      | ItemType::WeaponAddon => Self::Weapons,
+      ItemType::Bolt | ItemType::Detector | ItemType::Miscellaneous => Self::Miscellaneous,
     }
   }
 

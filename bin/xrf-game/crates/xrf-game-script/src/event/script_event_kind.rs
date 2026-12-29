@@ -74,18 +74,4 @@ impl ScriptEventKind {
       .find(|word| word.name == self.get_name())
       .map_or("", |word| word.help)
   }
-
-  /// Returns the word that definitions name it by.
-  pub fn get_name(self) -> &'static str {
-    match self {
-      Self::Hit => "hit",
-      Self::Death => "death",
-      Self::WeaponFired => "weapon_fired",
-      Self::WeaponJammed => "weapon_jammed",
-      Self::ItemAdded => "item_added",
-      Self::ItemRemoved => "item_removed",
-      Self::VolumeEntered => "volume_entered",
-      Self::VolumeExited => "volume_exited",
-    }
-  }
 }

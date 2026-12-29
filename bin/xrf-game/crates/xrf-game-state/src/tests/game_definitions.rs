@@ -18,7 +18,7 @@ fn warns_of_a_firearm_with_no_fire_and_of_a_weapon_no_item_is() {
   let (_, issues) = read(
     vec![DefinitionSource {
       path: String::from("weapons.ltx"),
-      bytes: format!("[item.wpn_ak47]\nclass = WP_AK74\nweight = 3\ncost = 1\n\n{RIFLE_DEFINITIONS}{RIFLE_HUD}")
+      bytes: format!("[item.wpn_ak47]\ntype = firearm\nweight = 3\ncost = 1\n\n{RIFLE_DEFINITIONS}{RIFLE_HUD}")
         .into_bytes(),
     }],
     None,
@@ -38,7 +38,7 @@ fn warns_of_an_outfit_with_no_armour_and_of_armour_no_outfit_is() {
   let (_, issues) = read(
     vec![DefinitionSource {
       path: String::from("outfits.ltx"),
-      bytes: b"[item.vest]\nclass = E_STLK\nweight = 3\ncost = 1\nslot = 7\n[armor.coat]\nbullets.hit_fraction = 1\n"
+      bytes: b"[item.vest]\ntype = outfit\nweight = 3\ncost = 1\nslot = 7\n[armor.coat]\nbullets.hit_fraction = 1\n"
         .to_vec(),
     }],
     None,

@@ -1,6 +1,7 @@
 //! Schemas of kinds, derived from the types their definitions read into.
 
 pub(crate) mod definition_bounds;
+pub(crate) mod definition_choice;
 pub(crate) mod definition_choice_value;
 pub(crate) mod definition_field_schema;
 pub(crate) mod definition_kind;

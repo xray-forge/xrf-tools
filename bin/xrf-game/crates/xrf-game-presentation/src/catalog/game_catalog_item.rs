@@ -1,3 +1,4 @@
+use xrf_game_contract::ItemType;
 use xrf_icon_renderer::IconRenderConfig;
 use xrf_item::Item;
 
@@ -8,8 +9,8 @@ pub struct GameCatalogItem {
   pub item: Item,
   /// Drawing of its icon from a model, or `None` when its configs forbid it.
   pub render: Option<IconRenderConfig>,
-  /// X-Ray name of the item's class.
-  pub class: String,
+  /// Type of the item, by which systems choose their rules for it.
+  pub r#type: ItemType,
   /// Name in the tree's language, or the section when there is none.
   pub name: String,
   /// Lines of its description in the tree's language; empty for none.

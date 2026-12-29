@@ -5,3 +5,5 @@ pub(crate) mod creature_type;
 pub(crate) mod creature_types;
 pub(crate) mod effect_kind;
 pub(crate) mod item_kind;
+pub(crate) mod item_type;
+pub(crate) mod item_types;

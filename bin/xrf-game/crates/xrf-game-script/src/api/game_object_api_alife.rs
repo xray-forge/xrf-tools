@@ -11,11 +11,11 @@ impl GameObjectApi<'_> {
   /// The id and record exist at once; the item rows follow and the item comes online when the yield ends. Returns
   /// `None` for a section that makes no item, or when the registry is out of ids.
   pub fn create(&mut self, section: &str, position: Vec3) -> Option<ObjectId> {
-    let class: &ClsId = self.context.items.get_class(section)?;
+    let class: ClsId = self.context.items.get_class(section)?;
     let standing: Option<ObjectPlace> = self.context.objects.get_place(self.get_subject());
     let id: ObjectId = self.context.objects.create_in_play(
       section,
-      class,
+      &class,
       ObjectPlace {
         position,
         direction: Vec3::ZERO,

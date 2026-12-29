@@ -13,7 +13,7 @@ use crate::state::game_static_data::GameStaticData;
 
 const DEFINITIONS: &str = "\
 [item.vest_outfit]
-class = E_STLK
+type = outfit
 weight = 0
 cost = 0
 slot = 7

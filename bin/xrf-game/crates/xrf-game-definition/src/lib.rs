@@ -33,6 +33,7 @@ pub use crate::read::definition_reference::DefinitionReference;
 pub use crate::read::definition_type::DefinitionType;
 pub use crate::read::definition_value::DefinitionValue;
 pub use crate::schema::definition_bounds::DefinitionBounds;
+pub use crate::schema::definition_choice::DefinitionChoice;
 pub use crate::schema::definition_choice_value::DefinitionChoiceValue;
 pub use crate::schema::definition_field_schema::DefinitionFieldSchema;
 pub use crate::schema::definition_kind::DefinitionKind;

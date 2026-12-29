@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xray_spawn::ClsId;
+use xrf_game_contract::ItemType;
 use xrf_game_inventory::{
   InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemPlace,
 };
@@ -31,7 +32,7 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
   let rifle: ItemDefinition = ItemDefinition {
     slot: Some(InventoryConfig::RIFLE_SLOT),
     is_ruck_default: false,
-    ..ItemDefinition::new(ClsId::WpAk74)
+    ..ItemDefinition::new(ItemType::Firearm)
   };
   let items: ItemDefinitions = ItemDefinitions::new([(String::from(RIFLE), rifle)]);
 

@@ -2,7 +2,7 @@
 
 use xray_spawn::ClsId;
 use xrf_game_config::ConfigFile;
-use xrf_game_contract::Difficulty;
+use xrf_game_contract::{Difficulty, ItemTypes};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -11,10 +11,11 @@ use crate::loot::death_loot_config::DeathLootConfig;
 use crate::loot::death_loot_plan::DeathLootPlan;
 use crate::loot::death_loot_scene::DeathLootScene;
 use crate::loot::loot_make::LootMake;
-use crate::tests::fixtures::{config, create};
+use crate::tests::fixtures::{config, create, item_types};
 
 struct Body {
   objects: ObjectRegistry,
+  item_types: ItemTypes,
   body: ObjectId,
   rifle: ObjectId,
   ammo: ObjectId,
@@ -39,6 +40,7 @@ impl Body {
 
     Self {
       objects,
+      item_types: item_types(),
       body,
       rifle,
       ammo,
@@ -60,6 +62,7 @@ impl Body {
     let mut scene: DeathLootScene<'_> = DeathLootScene {
       objects: &self.objects,
       config,
+      item_types: &self.item_types,
       body: self.body,
       community: Some("stalker"),
       level: "shore",

@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use xrf_build_info::BuildInfo;
 use xrf_env_flags::EnvFlagReading;
+use xrf_game_definition::DefinitionChoice;
 use xrf_game_server::GameFlowStage;
 use xrf_renderer_contract::RenderDeviceReport;
 use xrf_units::format_duration;

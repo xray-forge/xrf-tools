@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use xray_spawn::ClsId;
+use xrf_game_contract::ItemType;
 use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_server::fixtures::fixture_game_server::create_server;
@@ -70,7 +71,7 @@ pub(crate) fn armed_game() -> GameState {
   let mut game: GameState = state();
   let rifle: ItemDefinition = ItemDefinition {
     slot: Some(InventoryConfig::RIFLE_SLOT),
-    ..ItemDefinition::new(ClsId::WpAk74)
+    ..ItemDefinition::new(ItemType::Firearm)
   };
 
   static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new([(String::from(RIFLE), rifle)]));

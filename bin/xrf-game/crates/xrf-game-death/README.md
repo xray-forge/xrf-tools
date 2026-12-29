@@ -24,12 +24,12 @@ markers, `[keep_items]` and `[dont_spawn_loot]`.
 
 `DeathLoot::plan` decides a body's loot before anything changes:
 
-1. **Held items** are kept or released by class:
+1. **Held items** are kept or released by the type in their definition (`ItemType`):
    - kept: bolts, `[keep_items]` items, artefacts, weapons, detectors, outfits, helmets and eatables;
-   - released: everything else, including ammo and binoculars.
+   - released: everything else, including ammo, binoculars and items without a definition.
 
-   Every kept weapon except the RGD-5 and F-1 grenades wears down to 40–80% condition. `[keep_items]` in the body's
-   custom data keeps the whole inventory.
+   Every kept weapon except grenades wears down to 40–80% condition. `[keep_items]` in the body's custom data keeps the
+   whole inventory.
 
 2. **Community drops:** each item whose required weapon the body still holds draws a count between the level's
    bounds. Ammo makes all its rounds on a single chance; other items roll a chance each. `[dont_spawn_loot]` in the

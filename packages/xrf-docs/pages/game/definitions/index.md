@@ -7,7 +7,7 @@ every kind of definition the game reads and every field of each.
 
 ```ltx
 [item.my_vest]
-class = E_STLK
+type = outfit
 category = outfits_light
 slot = 7
 weight = 5

@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_command::CommandDeclaration;
+use xrf_game_definition::DefinitionChoice;
 use xrf_game_devtools::{DevtoolsItem, DevtoolsItems, DevtoolsItemsPanel, DevtoolsItemsRequest, DevtoolsPanel};
 use xrf_game_presentation::{GameCatalogItem, GameItemCatalog};
 use xrf_game_server::{GameInventoryGiveArguments, GameInventoryGiveCommand, GameServerLine};
@@ -59,7 +60,7 @@ impl GameItemsPanel {
         .unwrap_or_default(),
       name: listed.name.clone(),
       brief: listed.describe_brief(),
-      details: std::iter::once(format!("class {}", listed.class))
+      details: std::iter::once(format!("type {}", listed.r#type.get_name()))
         .chain(listed.description.iter().cloned())
         .collect(),
       cells: [item.icon.cells.columns, item.icon.cells.rows],

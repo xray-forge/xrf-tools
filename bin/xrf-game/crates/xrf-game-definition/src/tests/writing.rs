@@ -166,3 +166,8 @@ fn tells_of_each_field_the_game_would_not_take() {
     ]
   );
 }
+
+#[test]
+fn names_a_choice_as_definitions_write_it() {
+  assert_eq!(LampMode::Steady.get_name(), "steady");
+}

@@ -90,7 +90,7 @@ class = O_PHYS_S
 ";
 
 #[test]
-fn writes_what_every_item_section_says_a_file_for_each_sort_of_class() {
+fn writes_what_every_item_section_says_a_file_for_each_group_of_types() {
   let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
     &DialogPartners::default(),
@@ -112,7 +112,7 @@ fn writes_what_every_item_section_says_a_file_for_each_sort_of_class() {
         String::from(
           "\
 [item.ammo_5_45x39_ap]
-class = AMMO_S
+type = ammo
 category = ammo
 weight = 0.33
 cost = 300
@@ -123,7 +123,7 @@ picture.texture = ui\\ap
 picture.is_model_drawn = false
 
 [item.ammo_base]
-class = AMMO_S
+type = ammo
 category = ammo
 is_listed = false
 weight = 0
@@ -138,7 +138,7 @@ box_size = 1
         String::from(
           "\
 [item.af_medusa]
-class = ARTEFACT
+type = artefact
 category = quest
 is_listed = false
 weight = 0
@@ -151,7 +151,7 @@ is_quest = true
 gear.carry_weight = 2
 
 [item.af_fireball]
-class = ARTEFACT
+type = artefact
 category = artefacts
 is_listed = false
 weight = 0
@@ -169,7 +169,7 @@ picture.light_color = 0.9, 0.4, 0.2
         String::from(
           "\
 [item.stalker_outfit]
-class = E_STLK
+type = outfit
 category = outfits_medium
 is_listed = false
 weight = 8
@@ -182,7 +182,7 @@ gear.belt_width = 3
 gear.is_helmet_allowed = false
 
 [item.helmet]
-class = E_HLMET
+type = helmet
 category = helmets
 is_listed = false
 weight = 0
@@ -198,7 +198,7 @@ gear.power_loss = 0.9
         String::from(
           "\
 [item.wpn_ak74]
-class = WP_AK74
+type = firearm
 category = rifles
 name = st_ak74
 description = st_ak74_descr
@@ -213,7 +213,7 @@ picture.sheet.column = 0
 picture.sheet.row = 4
 
 [item.wpn_ak74_worn]
-class = WP_AK74
+type = firearm
 category = rifles
 is_listed = false
 weight = 3

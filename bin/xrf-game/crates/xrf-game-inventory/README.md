@@ -145,7 +145,7 @@ Random draws come from the caller's `SupplyRoll`.
 
 ```ini
 [item.stalker_outfit]
-class = E_STLK
+type = outfit
 category = outfits_medium
 name = stalker_outfit_name
 visual = dynamics\outfit\stalker_outfit
@@ -159,8 +159,11 @@ picture.sheet.column = 33
 picture.sheet.row = 0
 ```
 
-- `class` (the X-Ray class that makes it), `weight` and `cost` are required, and `box_size` for ammo, which alone takes
-  it.
+- `type`, `weight` and `cost` are required, and `box_size` for ammo, which alone takes it. Systems choose their rules
+  for an item by its `type`, one of the game's own, and an item that none of them treats in its own way is
+  `miscellaneous`. A `firearm` needs a `[weapon.<name>]`.
+- An object made from an item still records an X-Ray class: the one of its config section, or the usual one of its type
+  for an item that only definitions know (`ItemDefinitions::get_class`).
 - Slots count from 1. An item with no `slot` and no `is_belt` is kept in the ruck.
 - `gear` is what worn gear and belt artefacts give, `picture` how screens draw it, an artefact in the light of its
   `light_color`. An item with no picture, or with `is_listed` off, is on no list of items.
@@ -169,8 +172,8 @@ picture.sheet.row = 0
 - The protection of an outfit or helmet is in its `[armor.<name>]` ([xrf-game-health](../xrf-game-health/README.md)).
 - The ammo of a weapon is in its `[weapon.<name>]`. The game adds it by section (`with_ammo_classes`), for supplies.
 - Item sections without a definition give one warning with their number (`check_sections`).
-- `ItemDefinitions::fill_made` gives an item made during play the rows its class would start with: new condition, its
-  visual, a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
+- `ItemDefinitions::fill_made` gives an item made during play the rows its type starts with: new condition, its visual,
+  a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
 - `ItemDefinitions::fill_placed` gives an item of a new game the same rows, with the values its `ItemPart` tells: its
   wear, the rounds left in an ammo box, or the magazine and addons of a weapon.
 

@@ -35,16 +35,6 @@ impl Difficulty {
     Self::ALL.get(self.get_index() + 1).copied()
   }
 
-  /// Returns the name that lines, definitions and recordings give it.
-  pub fn get_name(self) -> &'static str {
-    match self {
-      Self::Novice => "novice",
-      Self::Stalker => "stalker",
-      Self::Veteran => "veteran",
-      Self::Master => "master",
-    }
-  }
-
   /// Returns the index, from 0 for novice to 3 for master, as in `ESingleGameDifficulty` and in the
   /// `item_count_<index>` sections of `drop_manager.ltx`.
   pub fn get_index(self) -> usize {

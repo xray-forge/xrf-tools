@@ -1,4 +1,4 @@
-use xray_spawn::{AlifeClass, ClsId};
+use xrf_game_contract::ItemType;
 use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_random::RandomStream;
 
@@ -140,46 +140,27 @@ impl DeathLoot {
 
   /// Returns the effect of a death on `record` (`filterObjectDeathLoot`).
   ///
-  /// `shouldFilterLootItem` keeps or releases it. Every kept weapon except an RGD-5 or F-1 is worn
-  /// (`isWeapon && !isGrenade`), even one in `[keep_items]`.
+  /// `shouldFilterLootItem` keeps or releases it. Every kept weapon except a grenade is worn
+  /// (`isWeapon && !isGrenade`), even one in `[keep_items]`. Ammo goes, as the drops make it again for a held weapon.
+  ///
+  /// The types come from definitions and not from xrf-engine's section lists, so a PDA goes unless `[keep_items]` names
+  /// it, as does an item that nothing defines.
   fn find_fate(scene: &DeathLootScene<'_>, record: &ObjectRecord) -> LootFate {
-    if !Self::is_kept(scene, record) {
-      LootFate::Released
-    } else if Self::is_weapon(record) && !matches!(record.class, ClsId::GF1S | ClsId::GRgd5S) {
-      LootFate::Worn
-    } else {
-      LootFate::Kept
-    }
-  }
+    let r#type: ItemType = scene.item_types.get(&record.section).unwrap_or(ItemType::Miscellaneous);
 
-  /// Returns whether a death keeps `record` (`shouldFilterLootItem`).
-  ///
-  /// It keeps bolts, `[keep_items]` sections, artefacts, weapons and lootable items: detectors, eatables, helmets and
-  /// outfits. Binoculars go, though they are of a weapon class. Everything else goes, including ammo, which the drops
-  /// make again for a held weapon.
-  ///
-  /// The kinds come from classes and not from xrf-engine's section lists, so a PDA goes unless `[keep_items]` names it.
-  fn is_kept(scene: &DeathLootScene<'_>, record: &ObjectRecord) -> bool {
-    match record.class {
-      ClsId::WpBinoc => false,
-      ClsId::IIBolt | ClsId::SFood => true,
-      _ if scene.config.is_kept(&record.section) || Self::is_weapon(record) => true,
-      _ => matches!(
-        AlifeClass::from_cls_id(&record.class),
-        AlifeClass::CseAlifeItemArtefact
-          | AlifeClass::CseAlifeItemDetector
-          | AlifeClass::CseAlifeItemCustomOutfit
-          | AlifeClass::CseAlifeItemHelmet
-      ),
+    match r#type {
+      ItemType::Binoculars => LootFate::Released,
+      ItemType::Firearm | ItemType::Launcher | ItemType::Knife | ItemType::WeaponAddon => LootFate::Worn,
+      ItemType::Grenade
+      | ItemType::Bolt
+      | ItemType::Consumable
+      | ItemType::Artefact
+      | ItemType::Detector
+      | ItemType::Outfit
+      | ItemType::Helmet => LootFate::Kept,
+      ItemType::Ammo | ItemType::Miscellaneous if scene.config.is_kept(&record.section) => LootFate::Kept,
+      ItemType::Ammo | ItemType::Miscellaneous => LootFate::Released,
     }
-  }
-
-  /// Returns whether `record` is of a class in xrf-engine's `classIds.weapon`: firearms, knives, grenades and addons.
-  fn is_weapon(record: &ObjectRecord) -> bool {
-    matches!(
-      record.class,
-      ClsId::WpScope | ClsId::WpSilen | ClsId::WpGLaun | ClsId::GRpg7 | ClsId::GFake | ClsId::GF1S | ClsId::GRgd5S
-    ) || AlifeClass::from_cls_id(&record.class).is_weapon()
   }
 }
 

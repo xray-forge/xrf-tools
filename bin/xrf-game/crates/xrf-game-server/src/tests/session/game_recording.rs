@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use uuid::{Uuid, uuid};
 use xray_spawn::ClsId;
 use xrf_collections::BTreeMap;
-use xrf_game_contract::{MovementAction, MovementHeading};
+use xrf_game_contract::{ItemType, MovementAction, MovementHeading};
 use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopStepper,
@@ -966,7 +966,7 @@ fn armed_state() -> GameState {
     ItemDefinition {
       slot: Some(InventoryConfig::RIFLE_SLOT),
       is_ruck_default: false,
-      ..ItemDefinition::new(ClsId::WpAk74)
+      ..ItemDefinition::new(ItemType::Firearm)
     },
   )]));
 

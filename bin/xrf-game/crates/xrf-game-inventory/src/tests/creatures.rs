@@ -57,7 +57,7 @@ fn reads_how_a_creature_carries_with_the_defaults_of_what_is_left_out() {
 fn resolves_a_loadout_by_its_name_or_from_a_list_of_its_own() {
   let system: ConfigFile = ConfigFile::parse("system.ltx", "[mutant.leg]\nclass = II_ATTCH\n").expect("parsed");
   let mut loader: DefinitionLoader = load(
-    "[item.mutant_leg]\nclass = II_ATTCH\nweight = 1\ncost = 1\n\
+    "[item.mutant_leg]\ntype = miscellaneous\nweight = 1\ncost = 1\n\
      [loadout.boar]\nitems.leg = { item = mutant_leg, count = 2, chance = 0.3 }\n",
   );
   let loadouts: Loadouts = Loadouts::new(

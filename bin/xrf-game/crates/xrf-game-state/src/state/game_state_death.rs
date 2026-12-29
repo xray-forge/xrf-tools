@@ -68,6 +68,7 @@ impl GameState {
       &DeathLootScene {
         objects,
         config: &self.static_data.death_loot,
+        item_types: self.static_data.items.get_types(),
         body,
         community,
         level,

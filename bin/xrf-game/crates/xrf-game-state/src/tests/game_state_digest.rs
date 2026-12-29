@@ -10,7 +10,7 @@ use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext, Blast};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
-use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
+use xrf_game_contract::{Difficulty, ItemType, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
   ActiveEffect, ActiveEffects, EffectDefinition, EffectDefinitions, EffectDuration, EffectId, EffectStacking,
 };
@@ -579,7 +579,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     ],
     |game| {
       let items: ItemDefinitions =
-        ItemDefinitions::new([(String::from("wpn_test"), ItemDefinition::new(ClsId::WpAk74))]);
+        ItemDefinitions::new([(String::from("wpn_test"), ItemDefinition::new(ItemType::Firearm))]);
 
       let player: ObjectId = game.world.player;
 

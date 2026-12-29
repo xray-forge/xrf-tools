@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_contract::Difficulty;
+use xrf_game_contract::{Difficulty, ItemType};
 use xrf_game_death::{DeathLootConfig, DeathLootPlan};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectTrader};
@@ -70,7 +70,7 @@ impl Body {
     let mut game: GameState = state();
     let ammo: ItemDefinition = ItemDefinition {
       box_size: Some(30),
-      ..ItemDefinition::new(ClsId::AmmoS)
+      ..ItemDefinition::new(ItemType::Ammo)
     };
     let file: ConfigFile = ConfigFile::parse("drop_manager.ltx", DROP_MANAGER).expect("the drop config parses");
     let mut issues: ConfigIssues = ConfigIssues::default();
@@ -78,9 +78,9 @@ impl Body {
     let configs: &mut GameStaticData = static_data_mut(&mut game);
 
     configs.items = Arc::new(ItemDefinitions::new([
-      (String::from(RIFLE), ItemDefinition::new(ClsId::WpAk74)),
-      (String::from(PDA), ItemDefinition::new(ClsId::DPda)),
-      (String::from(MEDKIT), ItemDefinition::new(ClsId::SFood)),
+      (String::from(RIFLE), ItemDefinition::new(ItemType::Firearm)),
+      (String::from(PDA), ItemDefinition::new(ItemType::Miscellaneous)),
+      (String::from(MEDKIT), ItemDefinition::new(ItemType::Consumable)),
       (String::from(AMMO), ammo),
     ]));
     configs.death_loot = DeathLootConfig::read(&file, &mut issues);

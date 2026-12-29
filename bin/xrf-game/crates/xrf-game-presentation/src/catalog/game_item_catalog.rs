@@ -106,7 +106,7 @@ impl GameItemCatalog {
         Some(GameCatalogItem {
           render: Self::read_render(ltx, &item, find_shape),
           item,
-          class: definition.class.get().get_class_name().to_owned(),
+          r#type: definition.r#type,
           name: definition
             .name
             .as_deref()

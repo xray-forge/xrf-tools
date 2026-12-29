@@ -3,6 +3,7 @@
 use uuid::Uuid;
 use xray_spawn::ClsId;
 use xrf_collections::HashMap;
+use xrf_game_contract::ItemType;
 use xrf_game_graph::{GamePatrols, WorldGraph};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPart};
 use xrf_game_objects::{
@@ -95,7 +96,7 @@ fn creates_items_from_their_definitions_and_every_other_row_from_the_parts() {
     String::from("bread"),
     ItemDefinition {
       visual: Some(String::from("bread")),
-      ..ItemDefinition::new(ClsId::SFood)
+      ..ItemDefinition::new(ItemType::Consumable)
     },
   )]);
 

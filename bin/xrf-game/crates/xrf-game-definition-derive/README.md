@@ -27,7 +27,8 @@ The derive takes a struct with named fields and implements its schema (`Definiti
 ## `DefinitionChoice`
 
 The derive takes an enum of plain variants. Each is one word, the variant's name in snake case (`HasDuration` is
-`has_duration`), and its doc comment is the word's help.
+`has_duration`), and its doc comment is the word's help. `DefinitionChoice::get_name` returns the word of
+a value.
 
 ## Checks
 

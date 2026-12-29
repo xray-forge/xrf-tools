@@ -46,6 +46,7 @@ xrf-game-command = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
+xrf-game-definition = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-inventory = { workspace = true }
@@ -87,7 +88,6 @@ xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]
-xrf-game-definition = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-server = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }

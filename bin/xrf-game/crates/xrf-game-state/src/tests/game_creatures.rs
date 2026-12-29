@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use xray_spawn::ClsId;
+use xrf_game_contract::ItemType;
 use xrf_game_inventory::{
   CreatureInventories, CreatureInventoryDefinition, InventoryRefusal, ItemDefinition, ItemDefinitions, LoadoutChoice,
   LoadoutItem, Loadouts, SupplyItem, SupplyList,
@@ -36,8 +37,8 @@ fn game() -> GameState {
 
   configs.characters = fixture_states::characters(CHARACTERS, PROFILES);
   configs.items = Arc::new(ItemDefinitions::new([
-    (String::from("device_pda"), ItemDefinition::new(ClsId::DPda)),
-    (String::from("medkit"), ItemDefinition::new(ClsId::SFood)),
+    (String::from("device_pda"), ItemDefinition::new(ItemType::Miscellaneous)),
+    (String::from("medkit"), ItemDefinition::new(ItemType::Consumable)),
   ]));
 
   game

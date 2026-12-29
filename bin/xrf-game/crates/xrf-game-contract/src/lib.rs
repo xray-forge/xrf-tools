@@ -21,6 +21,8 @@ pub use crate::definition::creature_type::CreatureType;
 pub use crate::definition::creature_types::CreatureTypes;
 pub use crate::definition::effect_kind::EffectKind;
 pub use crate::definition::item_kind::ItemKind;
+pub use crate::definition::item_type::ItemType;
+pub use crate::definition::item_types::ItemTypes;
 pub use crate::intent::creature_intent::CreatureIntent;
 pub use crate::intent::creature_requests::CreatureRequests;
 pub use crate::intent::move_input::MoveInput;

@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::{ItemType, ItemTypes};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_ltx::{Ltx, LtxResolution};
@@ -53,6 +54,25 @@ bandage = 0
 [bandit]:stalker
 bandage = 0.5
 ";
+
+/// Returns the types of the items that the tests put on a body.
+pub(crate) fn item_types() -> ItemTypes {
+  ItemTypes::new(
+    [
+      ("wpn_ak74", ItemType::Firearm),
+      ("wpn_ak74_quest", ItemType::Firearm),
+      ("ammo_5.45x39_fmj", ItemType::Ammo),
+      ("device_pda", ItemType::Miscellaneous),
+      ("device_pda_quest", ItemType::Miscellaneous),
+      ("wpn_binoc", ItemType::Binoculars),
+      ("bolt", ItemType::Bolt),
+      ("medkit", ItemType::Consumable),
+      ("af_medusa", ItemType::Artefact),
+      ("grenade_f1", ItemType::Grenade),
+    ]
+    .map(|(section, r#type)| (String::from(section), r#type)),
+  )
+}
 
 /// Returns the config of `DROP_MANAGER` with the parents of its sections resolved, as in the tree's configs. Panics on
 /// any issue.

@@ -8,6 +8,7 @@ use xray_gamemtl::GameMtlFile;
 use xray_level::{LevelCformFace, LevelCformGeometry};
 use xray_spawn::ClsId;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
+use xrf_game_contract::ItemType;
 use xrf_game_inventory::{HolderSearch, InventoryCommand, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{LoopState, LoopTime};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
@@ -34,7 +35,7 @@ fn game_in(physics: PhysicsWorld) -> GameState {
 
   static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new([(
     String::from(ITEM),
-    ItemDefinition::new(ClsId::WpAk74),
+    ItemDefinition::new(ItemType::Firearm),
   )]));
   game
     .world

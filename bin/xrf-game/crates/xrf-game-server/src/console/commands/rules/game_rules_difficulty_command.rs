@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::Difficulty;
+use xrf_game_definition::DefinitionChoice;
 use xrf_game_state::{GameCommandKind, GameWorldCommand};
 
 use crate::console::commands::rules::game_rules_command::GameRulesCommand;

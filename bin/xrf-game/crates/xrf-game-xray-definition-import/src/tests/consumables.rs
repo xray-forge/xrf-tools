@@ -46,7 +46,7 @@ wounds_heal_perc = 1.5
     text(&import),
     "\
 [item.bread]
-class = S_FOOD
+type = consumable
 category = food
 is_listed = false
 weight = 0
@@ -65,7 +65,7 @@ modifiers.1 = { attribute = health_restore, magnitude = 0.002 }
 stacking.group = boost_health_restore
 
 [item.drug_psy_blockade]
-class = S_FOOD
+type = consumable
 category = food
 is_listed = false
 weight = 0
@@ -117,7 +117,7 @@ use_sound = drink
     text(&import),
     "\
 [item.flask]
-class = S_FOOD
+type = consumable
 category = food
 is_listed = false
 weight = 0
@@ -129,7 +129,7 @@ is_removed_when_spent = false
 sound = drink
 
 [item.tea_1_5]
-class = S_FOOD
+type = consumable
 category = food
 is_listed = false
 weight = 0
@@ -140,7 +140,7 @@ uses = 2
 sound = drink
 
 [item.well]
-class = S_FOOD
+type = consumable
 category = food
 is_listed = false
 weight = 0
@@ -184,21 +184,21 @@ eat_health = 1
     text(&import),
     "\
 [item.booster]
-class = S_FOOD
+type = consumable
 category = food
 is_listed = false
 weight = 0
 cost = 0
 
 [item.empty]
-class = S_FOOD
+type = consumable
 category = food
 is_listed = false
 weight = 0
 cost = 0
 
 [item.medkit]
-class = S_FOOD
+type = consumable
 category = food
 is_listed = false
 weight = 0

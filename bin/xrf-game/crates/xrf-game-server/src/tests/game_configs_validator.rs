@@ -149,7 +149,7 @@ fn checks_the_definition_files_whether_or_not_the_configs_resolve() {
 #[test]
 fn warns_of_an_item_section_nothing_defines_at_its_header() {
   let configs: (&str, &str) = ("configs/system.ltx", "[actor]\n[medkit]\nclass = II_FOOD\n");
-  let define = |name: &str| format!("[item.{name}]\nclass = S_FOOD\nweight = 0.1\ncost = 10\n");
+  let define = |name: &str| format!("[item.{name}]\ntype = consumable\nweight = 0.1\ncost = 10\n");
   let undefined: Report = validate("undefined", &[configs]).expect("the tree is checked");
   let misspelt: Report =
     validate("misspelt", &[configs, ("definitions/items.ltx", &define("medkti"))]).expect("the tree is checked");

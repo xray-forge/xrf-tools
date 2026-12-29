@@ -29,7 +29,7 @@ const MEDKIT: &str = "medkit";
 
 const DEFINITIONS: &str = "\
 [item.medkit]
-class = S_FOOD
+type = consumable
 weight = 0.1
 cost = 10
 

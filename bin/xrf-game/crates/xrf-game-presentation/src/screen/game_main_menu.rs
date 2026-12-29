@@ -1,5 +1,6 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_contract::Difficulty;
+use xrf_game_definition::DefinitionChoice;
 use xrf_game_overlay::OverlayImages;
 use xrf_game_server::{
   GameLoadArguments, GameLoadCommand, GameQuitCommand, GameServerSaves, GameStartArguments, GameStartCommand,
@@ -94,7 +95,7 @@ impl GameMainMenu {
     });
     let difficulty: UiMainMenuItem = UiMainMenuItem::difficulty(format!(
       "Difficulty: {}",
-      difficulty.map_or(Self::DEFAULT_DIFFICULTY, Difficulty::get_name)
+      difficulty.map_or(Self::DEFAULT_DIFFICULTY, |difficulty| difficulty.get_name())
     ));
     let load: Result<String, CommandRefusal> = GameLoadCommand::create_release_line(&GameLoadArguments { name: None });
     let quit: Result<String, CommandRefusal> = GameQuitCommand::create_release_line(&CommandNoArguments {});

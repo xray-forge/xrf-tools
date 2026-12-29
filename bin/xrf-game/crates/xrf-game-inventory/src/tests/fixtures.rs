@@ -1,6 +1,7 @@
 use std::sync::{Arc, LazyLock};
 
 use xray_spawn::ClsId;
+use xrf_game_contract::ItemType;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 
@@ -52,11 +53,11 @@ pub(crate) const FLASK: &str = "flask";
 pub(crate) const RIFLE_VISUAL: &str = "dynamics\\weapons\\wpn_ak74\\wpn_ak74";
 
 pub(crate) fn items() -> Arc<ItemDefinitions> {
-  let slotted = |class: ClsId, slot: u8, weight: f32| ItemDefinition {
+  let slotted = |r#type: ItemType, slot: u8, weight: f32| ItemDefinition {
     weight,
     slot: Some(slot),
     is_ruck_default: false,
-    ..ItemDefinition::new(class)
+    ..ItemDefinition::new(r#type)
   };
 
   let items: ItemDefinitions = ItemDefinitions::new([
@@ -64,12 +65,12 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       String::from(RIFLE),
       ItemDefinition {
         visual: Some(String::from(RIFLE_VISUAL)),
-        ..slotted(ClsId::WpAk74, InventoryConfig::RIFLE_SLOT, 3.0)
+        ..slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.0)
       },
     ),
     (
       String::from(SECOND_RIFLE),
-      slotted(ClsId::WpAk74, InventoryConfig::RIFLE_SLOT, 3.5),
+      slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.5),
     ),
     (
       String::from(OUTFIT),
@@ -80,7 +81,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
           npc_carry_weight: 5.0,
           ..ItemGear::default()
         },
-        ..slotted(ClsId::EStlk, InventoryConfig::OUTFIT_SLOT, 8.0)
+        ..slotted(ItemType::Outfit, InventoryConfig::OUTFIT_SLOT, 8.0)
       },
     ),
     (
@@ -91,12 +92,12 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
           is_backpack_allowed: false,
           ..ItemGear::default()
         },
-        ..slotted(ClsId::EStlk, InventoryConfig::OUTFIT_SLOT, 20.0)
+        ..slotted(ItemType::Outfit, InventoryConfig::OUTFIT_SLOT, 20.0)
       },
     ),
     (
       String::from(HELMET),
-      slotted(ClsId::EHlmet, InventoryConfig::HELMET_SLOT, 1.0),
+      slotted(ItemType::Helmet, InventoryConfig::HELMET_SLOT, 1.0),
     ),
     (
       String::from(BACKPACK),
@@ -105,7 +106,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
           carry_weight: 5.0,
           ..ItemGear::default()
         },
-        ..slotted(ClsId::EStlk, InventoryConfig::BACKPACK_SLOT, 1.0)
+        ..slotted(ItemType::Outfit, InventoryConfig::BACKPACK_SLOT, 1.0)
       },
     ),
     (
@@ -118,7 +119,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
           carry_weight: 2.0,
           ..ItemGear::default()
         },
-        ..ItemDefinition::new(ClsId::Artefact)
+        ..ItemDefinition::new(ItemType::Artefact)
       },
     ),
     (
@@ -126,7 +127,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       ItemDefinition {
         weight: 0.3,
         box_size: Some(30),
-        ..ItemDefinition::new(ClsId::AmmoS)
+        ..ItemDefinition::new(ItemType::Ammo)
       },
     ),
     (
@@ -134,14 +135,17 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
       ItemDefinition {
         weight: 0.3,
         box_size: Some(30),
-        ..ItemDefinition::new(ClsId::AmmoS)
+        ..ItemDefinition::new(ItemType::Ammo)
       },
     ),
     (
       String::from(BOLT),
-      slotted(ClsId::IIBolt, InventoryConfig::BOLT_SLOT, 0.1),
+      slotted(ItemType::Bolt, InventoryConfig::BOLT_SLOT, 0.1),
     ),
-    (String::from(PDA), slotted(ClsId::DPda, InventoryConfig::PDA_SLOT, 0.1)),
+    (
+      String::from(PDA),
+      slotted(ItemType::Miscellaneous, InventoryConfig::PDA_SLOT, 0.1),
+    ),
     (
       String::from(BREAD),
       ItemDefinition {
@@ -152,7 +156,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
           sound: Some(String::from("interface\\inv_food")),
           effects: Vec::new(),
         }),
-        ..ItemDefinition::new(ClsId::SFood)
+        ..ItemDefinition::new(ItemType::Consumable)
       },
     ),
     (
@@ -165,7 +169,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
           sound: None,
           effects: Vec::new(),
         }),
-        ..ItemDefinition::new(ClsId::SFood)
+        ..ItemDefinition::new(ItemType::Consumable)
       },
     ),
     (
@@ -174,7 +178,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
         weight: 9.0,
         can_take: false,
         is_quest: true,
-        ..ItemDefinition::new(ClsId::WpAk74)
+        ..ItemDefinition::new(ItemType::Firearm)
       },
     ),
   ]);
@@ -300,7 +304,7 @@ fn online(registry: &mut ObjectRegistry, owner: ObjectId) -> ObjectId {
 
 /// Creates an item of `section` with its class from [`items`].
 pub(crate) fn item(registry: &mut ObjectRegistry, section: &str) -> ObjectId {
-  let class: ClsId = items().get_class(section).expect("an item section").clone();
+  let class: ClsId = items().get_class(section).expect("an item section");
 
   create(registry, section, class)
 }

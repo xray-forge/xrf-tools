@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use xrf_game_contract::ItemType;
 use xrf_game_devtools::{DevtoolsItems, DevtoolsItemsRequest};
 use xrf_game_presentation::{GameCatalogItem, GameFrameTimes, GameItemCatalog};
 use xrf_game_server::GameServerLine;
@@ -32,7 +33,7 @@ fn catalog() -> Arc<GameItemCatalog> {
       light_color: None,
     },
     render: Some(IconRenderConfig::from(IconView::SMALL)),
-    class: String::from("II_MEDKI"),
+    r#type: ItemType::Consumable,
     name: String::from("Medkit"),
     description: vec![String::from("Heals.")],
     weight: 0.5,
@@ -63,7 +64,7 @@ fn lists_the_hosts_catalog_on_its_shelf_or_says_no_tree_is_mounted() {
   assert_eq!(shown.items.len(), 1);
   assert_eq!(shown.categories[shown.items[0].category], "Medicine");
   assert_eq!(shown.items[0].brief, "0.50 kg, 300 RU");
-  assert_eq!(shown.items[0].details, ["class II_MEDKI", "Heals."]);
+  assert_eq!(shown.items[0].details, ["type consumable", "Heals."]);
   assert_eq!(shown.items[0].cells, [1, 1]);
   assert_eq!(
     shown.give_refusal.as_deref(),

@@ -1,6 +1,6 @@
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeSet;
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionChoice, DefinitionLoader};
 use xrf_game_expression::{Condition, ExpressionRole, ExpressionRoleEntity};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_serialization::StateKeySpace;

@@ -32,11 +32,7 @@ impl Inventory<'_> {
       .resolve(choice)
       .ok_or(InventoryRefusal::NoLoadout)?;
 
-    if loadout
-      .items
-      .iter()
-      .any(|item| self.items.get_class(&item.section).is_none())
-    {
+    if loadout.items.iter().any(|item| self.items.get(&item.section).is_none()) {
       return Err(InventoryRefusal::NoLoadoutItem);
     }
 

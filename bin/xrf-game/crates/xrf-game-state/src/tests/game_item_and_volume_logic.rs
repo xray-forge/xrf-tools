@@ -34,7 +34,7 @@ const ZONE_AT: Vec3 = Vec3::new(300.0, 0.0, 300.0);
 /// A quest that wants a scanner carried into a zone, and a rule for each event of items and volumes. Nothing polls.
 const SCANNER: &str = "\
 [item.scanner]
-class = II_ATTCH
+type = miscellaneous
 weight = 1
 cost = 1
 
@@ -253,7 +253,7 @@ fn wakes_what_counts_the_items_of_a_holder_that_leaves_the_game() {
   } = read_definitions(
     "\
 [item.scanner]
-class = II_ATTCH
+type = miscellaneous
 weight = 1
 cost = 1
 
@@ -371,12 +371,12 @@ fn a_rule_swaps_the_players_items_for_a_loadout() {
   } = read_definitions(
     "\
 [item.scanner]
-class = II_ATTCH
+type = miscellaneous
 weight = 1
 cost = 1
 
 [item.bread]
-class = S_FOOD
+type = consumable
 weight = 0.3
 cost = 1
 

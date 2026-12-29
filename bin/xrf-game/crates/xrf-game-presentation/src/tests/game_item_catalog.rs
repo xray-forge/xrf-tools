@@ -16,7 +16,7 @@ use crate::catalog::game_item_icons::GameItemIcons;
 
 const DEFINITIONS: &str = "\
 [item.food_base]
-class = S_FOOD
+type = consumable
 category = food
 weight = 0
 cost = 0
@@ -27,7 +27,7 @@ picture.sheet.column = 0
 picture.sheet.row = 0
 
 [item.bread]
-class = S_FOOD
+type = consumable
 category = food
 name = st_bread
 description = st_bread_descr
@@ -39,7 +39,7 @@ picture.sheet.column = 2
 picture.sheet.row = 1
 
 [item.wpn_ak74]
-class = WP_AK74
+type = firearm
 category = rifles
 name = st_wpn_ak74
 weight = 3
@@ -50,7 +50,7 @@ picture.sheet.column = 0
 picture.sheet.row = 4
 
 [item.quest_flash]
-class = S_FOOD
+type = consumable
 category = quest
 name = st_quest_flash_untranslated
 description = st_quest_flash_descr_untranslated
@@ -62,7 +62,7 @@ picture.sheet.column = 0
 picture.sheet.row = 0
 
 [item.ghost_item]
-class = S_FOOD
+type = consumable
 weight = 0
 cost = 0
 ";
@@ -189,7 +189,7 @@ fn draws_an_items_model_unless_its_tree_chose_a_picture_whatever_kind_it_is() {
 fn draws_an_item_as_the_look_it_names_says_or_as_its_category_where_that_is_wrong() {
   let render_of = |look: &str, system: &str| -> Option<IconRenderConfig> {
     let rifle: String = format!(
-      "[item.wpn_gold]\nclass = WP_AK74\ncategory = rifles\nweight = 3\ncost = 1\npicture.columns = 5\n\
+      "[item.wpn_gold]\ntype = firearm\ncategory = rifles\nweight = 3\ncost = 1\npicture.columns = 5\n\
        picture.rows = 2\npicture.sheet.column = 0\npicture.sheet.row = 4\n{look}\n"
     );
 

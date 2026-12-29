@@ -1,7 +1,7 @@
 use xray_spawn::AlifeClass;
 use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
-use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
+use xrf_game_definition::{DefinitionChoice, DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::{WeaponDefinition, WeaponKind};
 use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponAddons};
 
@@ -12,6 +12,7 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
+use crate::weapon::weapon_kind_import::WeaponKindImport;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
 
 /// Import of one firearm section, read as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes do.
@@ -54,7 +55,7 @@ impl WeaponImport<'_> {
       alife_class,
     } in items.iter()
     {
-      let Some(kind) = WeaponKind::from_cls_id(class) else {
+      let Some(kind) = WeaponKindImport::read(class) else {
         if alife_class.is_weapon() && section.get("ammo_class").is_some() {
           notes.push(DefinitionImportNote::of_section(
             name,
@@ -80,15 +81,6 @@ impl WeaponImport<'_> {
     (huds, text)
   }
 
-  /// Returns the word for `kind` in a definition.
-  const fn get_kind_name(kind: WeaponKind) -> &'static str {
-    match kind {
-      WeaponKind::Magazined => "magazined",
-      WeaponKind::Shotgun => "shotgun",
-      WeaponKind::DoubleBarrel => "double_barrel",
-    }
-  }
-
   /// Reads the firearm and adds its hud section to `huds`.
   fn read(
     mut self,
@@ -96,7 +88,7 @@ impl WeaponImport<'_> {
     items: &ObjectSections<'_>,
     huds: &mut BTreeSet<String>,
   ) -> WrittenDefinition {
-    self.weapon.write("kind", Self::get_kind_name(self.kind));
+    self.weapon.write("kind", self.kind.get_name());
     self.write_ammo(items);
     self.write_magazine_size();
     self.write_hud(config, huds);

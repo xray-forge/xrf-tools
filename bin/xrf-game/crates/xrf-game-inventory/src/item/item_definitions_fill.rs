@@ -46,7 +46,7 @@ impl ItemDefinitions {
       );
     }
 
-    if definition.class.get_alife_class().is_weapon() {
+    if definition.r#type.has_weapon_state() {
       registry.set_weapon(item, part.weapon.unwrap_or(ObjectWeapon::NEW));
     }
 

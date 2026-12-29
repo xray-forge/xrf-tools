@@ -2,7 +2,8 @@ use serde::Serialize;
 use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssue, SectionDefinitionCheck, SectionNames};
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_contract::{ItemType, ItemTypes};
+use xrf_game_definition::{DefinitionChoice, DefinitionLoader};
 
 use crate::item::item_definition::ItemDefinition;
 
@@ -11,17 +12,42 @@ use crate::item::item_definition::ItemDefinition;
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct ItemDefinitions {
   items: HashMap<String, ItemDefinition>,
+  /// Type of each item, for the systems that ask nothing else of one.
+  #[serde(skip)]
+  types: ItemTypes,
   /// Ammo sections of each weapon. A new weapon takes the first.
   ammo_classes: HashMap<String, Vec<String>>,
+  /// X-Ray's class of each item section of the configs, which the objects made from it record.
+  classes: HashMap<String, ClsId>,
 }
 
 impl ItemDefinitions {
   /// Creates a table of `items` by section, without ammo for any weapon.
   pub fn new(items: impl IntoIterator<Item = (String, ItemDefinition)>) -> Self {
+    let items: HashMap<String, ItemDefinition> = items.into_iter().collect();
+
     Self {
-      items: items.into_iter().collect(),
+      types: ItemTypes::new(items.iter().map(|(section, item)| (section.clone(), item.r#type))),
+      items,
       ammo_classes: HashMap::new(),
+      classes: HashMap::new(),
     }
+  }
+
+  /// Sets the class of each item section of `system`, a tree's resolved `system.ltx`.
+  pub fn with_classes(mut self, system: &ConfigFile) -> Self {
+    self.classes = system
+      .get_ltx()
+      .iter()
+      .filter_map(|(name, section)| {
+        Some((
+          String::from(name),
+          ClsId::from_class_name(section.get("class")?.trim())?,
+        ))
+      })
+      .filter(|(_, class)| AlifeClass::from_cls_id(class).is_inventory_item())
+      .collect();
+    self
   }
 
   /// Sets the ammo sections of the weapon of `section`.
@@ -37,15 +63,21 @@ impl ItemDefinitions {
     let definitions: BTreeMap<String, ItemDefinition> = loader.read::<ItemDefinition>();
 
     for (name, definition) in &definitions {
-      let is_ammo: bool = definition.class.get_alife_class() == AlifeClass::CseAlifeItemAmmo;
-      let class: &str = definition.class.get().get_class_name();
+      let is_ammo: bool = definition.r#type == ItemType::Ammo;
 
       match definition.box_size {
         None if is_ammo => {
-          loader.push_failure::<ItemDefinition>(name, "box_size", format!("is missing, and {class} is ammo"));
+          loader.push_failure::<ItemDefinition>(name, "box_size", String::from("is missing, and the item is ammo"));
         }
         Some(_) if !is_ammo => {
-          loader.push_failure::<ItemDefinition>(name, "box_size", format!("is for ammo alone, and {class} is none"));
+          loader.push_failure::<ItemDefinition>(
+            name,
+            "box_size",
+            format!(
+              "is for ammo alone, and the item is a '{}'",
+              definition.r#type.get_name()
+            ),
+          );
         }
         _ => {}
       }
@@ -73,9 +105,23 @@ impl ItemDefinitions {
     self.items.get(section)
   }
 
-  /// Returns the class of the items made from `section`.
-  pub fn get_class(&self, section: &str) -> Option<&ClsId> {
-    self.get(section).map(|item| item.class.get())
+  /// Returns the class that objects made from item `section` record: that of its config section, else the usual one of
+  /// its type.
+  pub fn get_class(&self, section: &str) -> Option<ClsId> {
+    let item: &ItemDefinition = self.get(section)?;
+
+    Some(
+      self
+        .classes
+        .get(section)
+        .cloned()
+        .unwrap_or_else(|| Self::get_usual_class(item.r#type)),
+    )
+  }
+
+  /// Returns the type of every item, for the systems that ask nothing else of one.
+  pub const fn get_types(&self) -> &ItemTypes {
+    &self.types
   }
 
   /// Returns the ammo sections of a weapon of `section`. The list is empty for anything else.
@@ -102,5 +148,25 @@ impl ItemDefinitions {
 
   pub fn is_empty(&self) -> bool {
     self.items.is_empty()
+  }
+
+  /// Returns the class of items of `type` that have no config section.
+  const fn get_usual_class(r#type: ItemType) -> ClsId {
+    match r#type {
+      ItemType::Firearm => ClsId::WpAk74,
+      ItemType::Launcher => ClsId::WpRG6,
+      ItemType::Knife => ClsId::WpKnife,
+      ItemType::Binoculars => ClsId::WpBinoc,
+      ItemType::Grenade => ClsId::GF1S,
+      ItemType::Ammo => ClsId::AmmoS,
+      ItemType::WeaponAddon => ClsId::WpScope,
+      ItemType::Outfit => ClsId::EStlk,
+      ItemType::Helmet => ClsId::EHlmet,
+      ItemType::Artefact => ClsId::Artefact,
+      ItemType::Detector => ClsId::DetSimp,
+      ItemType::Bolt => ClsId::IIBolt,
+      ItemType::Consumable => ClsId::SFood,
+      ItemType::Miscellaneous => ClsId::IIAttch,
+    }
   }
 }

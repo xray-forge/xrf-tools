@@ -2,6 +2,7 @@
 
 use xray_spawn::ClsId;
 use xrf_game_config::{ConfigFile, ConfigIssue, SectionNames};
+use xrf_game_contract::ItemType;
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 
 use crate::item::item_category::ItemCategory;
@@ -38,7 +39,7 @@ fn reads_everything_of_an_item_from_its_definition() {
     &parse("[stalker_outfit]\nclass = E_STLK\ninv_weight = 80\n"),
     "\
 [item.stalker_outfit]
-class = E_STLK
+type = outfit
 category = outfits_medium
 name = st_outfit
 description = st_outfit_descr
@@ -57,7 +58,7 @@ picture.sheet.column = 4
 picture.sheet.row = 0
 
 [item.bread]
-class = S_FOOD
+type = consumable
 weight = 0.3
 cost = 10
 
@@ -94,7 +95,7 @@ uses = 3
         model_look: None,
         light_color: None,
       }),
-      ..ItemDefinition::new(ClsId::EStlk)
+      ..ItemDefinition::new(ItemType::Outfit)
     })
   );
   assert_eq!(
@@ -108,7 +109,7 @@ uses = 3
         sound: None,
         effects: Vec::new(),
       }),
-      ..ItemDefinition::new(ClsId::SFood)
+      ..ItemDefinition::new(ItemType::Consumable)
     }),
     "an item needs no config section"
   );
@@ -116,11 +117,11 @@ uses = 3
 
 #[test]
 fn puts_a_definition_under_the_dotted_section_its_name_stands_for() {
-  let ammo: &str = "class = AMMO_S\nweight = 0.3\ncost = 100\nbox_size = 30\n";
+  let ammo: &str = "type = ammo\nweight = 0.3\ncost = 100\nbox_size = 30\n";
   let (items, issues) = read(
     &parse("[ammo_5.45x39_ap]\n[wpn_ak74]\nammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap\n[ammo_9.18]\n[ammo_9_18]\n"),
     &format!(
-      "[item.ammo_5_45x39_ap]\n{ammo}[item.ammo_9_18]\n{ammo}[item.wpn_ak74]\nclass = WP_AK74\nweight = 3\ncost = 1\n"
+      "[item.ammo_5_45x39_ap]\n{ammo}[item.ammo_9_18]\n{ammo}[item.wpn_ak74]\ntype = firearm\nweight = 3\ncost = 1\n"
     ),
   );
   let mut sections: Vec<&str> = items.iter().map(|(section, _)| section).collect();
@@ -129,7 +130,25 @@ fn puts_a_definition_under_the_dotted_section_its_name_stands_for() {
 
   assert!(issues.is_empty(), "{issues:?}");
   assert_eq!(sections, ["ammo_5.45x39_ap", "ammo_9.18", "ammo_9_18", "wpn_ak74"]);
-  assert_eq!(items.get_class("ammo_5.45x39_ap"), Some(&ClsId::AmmoS));
+  assert_eq!(items.get_class("ammo_5.45x39_ap"), Some(ClsId::AmmoS));
+}
+
+#[test]
+fn makes_an_item_of_its_config_sections_class_or_of_the_usual_one_of_its_type() {
+  let system: ConfigFile = parse("[wpn_usp]\nclass = WP_LR300\n[lamp]\nclass = O_PHYS_S\n");
+  let define = |name: &str| format!("[item.{name}]\ntype = firearm\nweight = 1\ncost = 1\n");
+  let items: ItemDefinitions = read(&system, &["wpn_usp", "wpn_new", "lamp"].map(define).concat())
+    .0
+    .with_classes(&system);
+
+  assert_eq!(items.get_class("wpn_usp"), Some(ClsId::WpLR300));
+  assert_eq!(items.get_class("wpn_new"), Some(ClsId::WpAk74));
+  assert_eq!(
+    items.get_class("lamp"),
+    Some(ClsId::WpAk74),
+    "a prop's class makes no item"
+  );
+  assert_eq!(items.get_class("absent"), None);
 }
 
 #[test]
@@ -138,18 +157,18 @@ fn tells_what_is_wrong_or_odd_in_an_item_at_its_line() {
     &parse(""),
     "\
 [item.ammo]
-class = AMMO_S
+type = ammo
 weight = 0.3
 cost = 1
 
 [item.bread]
-class = S_FOOD
+type = consumable
 weight = 0.3
 cost = 1
 box_size = 2
 
 [item.tea]
-class = II_FOOD
+type = food
 weight = 0.3
 cost = 1
 ",
@@ -158,9 +177,10 @@ cost = 1
   assert_eq!(
     issues,
     [
-      "items.ltx:1: failure: [item.ammo] box_size: is missing, and AMMO_S is ammo",
-      "items.ltx:10: failure: [item.bread] box_size: is for ammo alone, and S_FOOD is none",
-      "items.ltx:13: failure: [item.tea] class: 'II_FOOD' is no class of item; did you mean 'S_FOOD'?",
+      "items.ltx:1: failure: [item.ammo] box_size: is missing, and the item is ammo",
+      "items.ltx:10: failure: [item.bread] box_size: is for ammo alone, and the item is a 'consumable'",
+      "items.ltx:13: failure: [item.tea] type: 'food' is none of firearm, launcher, knife, binoculars, grenade, ammo, \
+       weapon_addon, outfit, helmet, artefact, detector, bolt, consumable, miscellaneous",
     ]
   );
 }
@@ -170,8 +190,8 @@ fn warns_of_item_sections_nothing_defines() {
   let system: ConfigFile = parse(
     "[medkit]\nclass = II_FOOD\n[bread]\nclass = S_FOOD\n[stalker]\nclass = AI_STL_S\n[lamp]\nclass = O_PHYS_S\n",
   );
-  let bread: &str = "[item.bread]\nclass = S_FOOD\nweight = 0.3\ncost = 10\n";
-  let medkit: &str = "[item.medkit]\nclass = S_FOOD\nweight = 0.1\ncost = 10\n";
+  let bread: &str = "[item.bread]\ntype = consumable\nweight = 0.3\ncost = 10\n";
+  let medkit: &str = "[item.medkit]\ntype = consumable\nweight = 0.1\ncost = 10\n";
   let warning: ConfigIssue = read(&system, bread).0.check_sections(&system).expect("a warning");
 
   assert_eq!(warning.section.as_deref(), Some("medkit"));
