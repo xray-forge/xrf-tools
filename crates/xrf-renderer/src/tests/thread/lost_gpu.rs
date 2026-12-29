@@ -4,7 +4,8 @@ use std::time::Instant;
 use xrf_renderer_contract::{RenderCapture, RenderDeviceLoss, RenderDeviceReport, RenderDeviceSink};
 
 use crate::tests::support::test_context::create_test_context;
-use crate::tests::thread::fixtures::{START, WAIT, capture, open_viewport_with, run_in_own_process, wait_for_helper};
+use crate::tests::support::test_process::run_in_own_process;
+use crate::tests::thread::fixtures::{START, WAIT, capture, open_viewport_with, wait_for_helper};
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
 

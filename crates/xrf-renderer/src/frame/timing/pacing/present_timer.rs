@@ -48,7 +48,7 @@ impl PresentTimer {
     };
     let held: windows::core::Result<()> = match &mut self.fence {
       Some(fence) => fence.hold(hal.as_raw(), at),
-      None => PresentFence::new(hal.as_raw()).and_then(|fence| self.fence.insert(fence).hold(hal.as_raw(), at)),
+      None => PresentFence::new(queue, hal.as_raw()).and_then(|fence| self.fence.insert(fence).hold(hal.as_raw(), at)),
     };
 
     if let Err(error) = held {

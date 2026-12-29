@@ -146,7 +146,6 @@ fn resolves_each_function_by_the_id_nvapi_interface_h_lists() {
   };
 
   assert_eq!(NvapiInterfaceId::INITIALIZE, id(c"NvAPI_Initialize"));
-  assert_eq!(NvapiInterfaceId::UNLOAD, id(c"NvAPI_Unload"));
   assert_eq!(NvapiInterfaceId::D3D_SET_SLEEP_MODE, id(c"NvAPI_D3D_SetSleepMode"));
   assert_eq!(NvapiInterfaceId::D3D_SLEEP, id(c"NvAPI_D3D_Sleep"));
   assert_eq!(

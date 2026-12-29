@@ -16,24 +16,29 @@ use crate::reflex_sleep_mode::ReflexSleepMode;
 
 /// Reflex on a D3D12 device through the driver's NVAPI, which paces the device whatever window it draws.
 pub(crate) struct NvapiReflex {
-  library: NvapiLibrary,
-  device: ID3D12Device,
+  library: &'static NvapiLibrary,
+  raw: ID3D12Device,
+  /// Device that owns the raw one above, and the last field, since Direct3D 12 may be unloaded with it.
+  _device: wgpu::Device,
 }
 
 impl NvapiReflex {
   /// Starts Reflex on `device`, or returns `None` when it is not a D3D12 one.
   pub(crate) fn start(device: &wgpu::Device) -> Option<Result<Self, String>> {
-    // SAFETY: the raw device is only read for its interface, kept by the reference counting COM gives it, and wgpu's
-    // own state is untouched.
-    let device: ID3D12Device =
-      unsafe { device.as_hal::<wgpu::hal::api::Dx12>() }.map(|hal| hal.raw_device().clone())?;
+    // SAFETY: the raw device is only read for its interface, kept beside the wgpu device that owns it, and wgpu's own
+    // state is untouched.
+    let raw: ID3D12Device = unsafe { device.as_hal::<wgpu::hal::api::Dx12>() }.map(|hal| hal.raw_device().clone())?;
 
-    Some(NvapiLibrary::load().map(|library| Self { library, device }))
+    Some(NvapiLibrary::get().map(|library| Self {
+      library,
+      raw,
+      _device: device.clone(),
+    }))
   }
 
   /// Returns the device as the `IUnknown` pointer NVAPI's D3D functions take.
   fn get_device(&self) -> *mut c_void {
-    self.device.as_raw()
+    self.raw.as_raw()
   }
 
   /// Converts NVAPI's `status` for the call `name` into a result.

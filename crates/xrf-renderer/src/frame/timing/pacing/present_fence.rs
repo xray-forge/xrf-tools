@@ -20,6 +20,8 @@ pub(crate) struct PresentFence {
   /// Signals for the thread, which ends when this is dropped.
   signals: Option<Sender<FenceSignal>>,
   thread: Option<JoinHandle<()>>,
+  /// Queue whose device owns the fence, and the last field, since Direct3D 12 may be unloaded with it.
+  _queue: wgpu::Queue,
 }
 
 /// Value to signal and the time to do it.
@@ -29,16 +31,16 @@ struct FenceSignal {
 }
 
 impl PresentFence {
-  /// Creates the fence on the device of `queue` and starts its thread.
+  /// Creates the fence on the device of `queue`, whose raw queue is `raw`, and starts its thread.
   ///
   /// # Errors
   ///
   /// Returns an error when D3D12 creates no fence or the thread does not start.
-  pub(crate) fn new(queue: &ID3D12CommandQueue) -> Result<Self> {
+  pub(crate) fn new(queue: &wgpu::Queue, raw: &ID3D12CommandQueue) -> Result<Self> {
     let mut device: Option<ID3D12Device> = None;
 
     // SAFETY: `device` is a live, writable place for the interface D3D12 returns.
-    unsafe { queue.GetDevice(&raw mut device) }?;
+    unsafe { raw.GetDevice(&raw mut device) }?;
 
     let device: ID3D12Device = device.ok_or_else(windows::core::Error::empty)?;
     // SAFETY: a plain creation on a live device.
@@ -54,6 +56,7 @@ impl PresentFence {
       value: 0,
       signals: Some(signals),
       thread: Some(thread),
+      _queue: queue.clone(),
     })
   }
 

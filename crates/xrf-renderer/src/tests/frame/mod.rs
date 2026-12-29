@@ -13,6 +13,7 @@ mod just_in_time_pacer;
 mod present_timer;
 mod readback_pool;
 mod recent_times;
+mod reflex_pacer;
 mod screen_tiles;
 mod time_slice_budget;
 mod time_slice_queue;

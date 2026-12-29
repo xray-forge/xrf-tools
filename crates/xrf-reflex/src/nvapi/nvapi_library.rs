@@ -4,6 +4,7 @@
 )]
 
 use std::ffi::c_void;
+use std::sync::LazyLock;
 
 use windows::Win32::Foundation::{FreeLibrary, HMODULE};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
@@ -16,39 +17,39 @@ use crate::nvapi::nvapi_interface_id::NvapiInterfaceId;
 
 type QueryInterface = unsafe extern "C" fn(id: u32) -> *mut c_void;
 type Initialize = unsafe extern "C" fn() -> i32;
-type Unload = unsafe extern "C" fn() -> i32;
 type SetSleepMode = unsafe extern "C" fn(device: *mut c_void, params: *mut NvSetSleepModeParams) -> i32;
 type Sleep = unsafe extern "C" fn(device: *mut c_void) -> i32;
 type SetLatencyMarker = unsafe extern "C" fn(device: *mut c_void, params: *mut NvLatencyMarkerParams) -> i32;
 type GetLatency = unsafe extern "C" fn(device: *mut c_void, params: *mut NvLatencyResultParams) -> i32;
 
-/// NVAPI from NVIDIA's driver (`nvapi64.dll`), initialized, with its Reflex functions resolved; dropping it unloads
-/// NVAPI.
+/// NVAPI from NVIDIA's driver (`nvapi64.dll`), initialized, with its Reflex functions resolved.
 ///
-/// Nothing of NVAPI is linked, so a machine without NVIDIA's driver only fails to load it.
+/// Nothing of NVAPI is linked, so a machine without NVIDIA's driver only fails to load it. Once loaded it stays for the
+/// life of the process: releasing a D3D12 device that had a sleep mode set crashes after `NvAPI_Unload`.
 pub(crate) struct NvapiLibrary {
-  module: HMODULE,
-  unload: Unload,
   pub set_sleep_mode: SetSleepMode,
   pub sleep: Sleep,
   pub set_latency_marker: SetLatencyMarker,
   pub get_latency: GetLatency,
 }
 
-// SAFETY: the module handle and the functions it resolved are the process's, valid on any thread; the value is moved to
-// the render thread and used there alone, never shared.
-unsafe impl Send for NvapiLibrary {}
-
 impl NvapiLibrary {
   /// `NVAPI_OK`.
   pub(crate) const OK: i32 = 0;
 
-  /// Loads and initializes NVAPI and resolves the Reflex functions.
+  /// Returns the process's NVAPI, loaded by the first call, whose failure is kept too.
   ///
   /// # Errors
   ///
   /// Returns the reason when there is no NVIDIA driver, the driver lacks a function, or NVAPI does not initialize.
-  pub(crate) fn load() -> Result<Self, String> {
+  pub(crate) fn get() -> Result<&'static Self, String> {
+    static LOADED: LazyLock<Result<NvapiLibrary, String>> = LazyLock::new(NvapiLibrary::load);
+
+    LOADED.as_ref().map_err(String::clone)
+  }
+
+  /// Loads and initializes NVAPI and resolves the Reflex functions.
+  fn load() -> Result<Self, String> {
     // SAFETY: loads the driver's library from the system directory alone, where the driver installs it, so a file of
     // that name beside the executable or in the working directory is never the one loaded.
     let module: HMODULE = unsafe { LoadLibraryExW(w!("nvapi64.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) }
@@ -61,7 +62,7 @@ impl NvapiLibrary {
     };
     // SAFETY: `nvapi_QueryInterface` has this signature in every NVAPI.
     let query: QueryInterface = unsafe { std::mem::transmute::<_, QueryInterface>(query) };
-    let started: Result<Self, String> = Self::start(module, query);
+    let started: Result<Self, String> = Self::start(query);
 
     if started.is_err() {
       Self::free(module);
@@ -70,10 +71,9 @@ impl NvapiLibrary {
     started
   }
 
-  /// Resolves the functions through `query` and initializes NVAPI; on failure the caller frees `module`.
-  fn start(module: HMODULE, query: QueryInterface) -> Result<Self, String> {
+  /// Resolves the functions through `query` and initializes NVAPI; on failure the caller frees the module.
+  fn start(query: QueryInterface) -> Result<Self, String> {
     let initialize: *mut c_void = Self::resolve(query, NvapiInterfaceId::INITIALIZE, "NvAPI_Initialize")?;
-    let unload: *mut c_void = Self::resolve(query, NvapiInterfaceId::UNLOAD, "NvAPI_Unload")?;
     let set_sleep_mode: *mut c_void =
       Self::resolve(query, NvapiInterfaceId::D3D_SET_SLEEP_MODE, "NvAPI_D3D_SetSleepMode")?;
     let sleep: *mut c_void = Self::resolve(query, NvapiInterfaceId::D3D_SLEEP, "NvAPI_D3D_Sleep")?;
@@ -93,8 +93,6 @@ impl NvapiLibrary {
     // SAFETY: each pointer is the function its interface id names, of the signature `nvapi.h` declares for it.
     Ok(unsafe {
       Self {
-        module,
-        unload: std::mem::transmute::<*mut c_void, Unload>(unload),
         set_sleep_mode: std::mem::transmute::<*mut c_void, SetSleepMode>(set_sleep_mode),
         sleep: std::mem::transmute::<*mut c_void, Sleep>(sleep),
         set_latency_marker: std::mem::transmute::<*mut c_void, SetLatencyMarker>(set_latency_marker),
@@ -115,17 +113,9 @@ impl NvapiLibrary {
     }
   }
 
-  /// Frees the library without unloading NVAPI, which did not initialize.
+  /// Frees the library, whose NVAPI did not initialize.
   fn free(module: HMODULE) {
     // SAFETY: the module was loaded above and nothing of it is called after.
     let _ = unsafe { FreeLibrary(module) };
-  }
-}
-
-impl Drop for NvapiLibrary {
-  fn drop(&mut self) {
-    // SAFETY: NVAPI started as this value was made; unloading pairs with that start, and nothing is called after.
-    let _ = unsafe { (self.unload)() };
-    Self::free(self.module);
   }
 }
