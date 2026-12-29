@@ -38,8 +38,8 @@ impl GameLoadParts for GamePresentationLoad {
     GamePresentationStart::read(game)
   }
 
-  /// Reads the level's drawn source without the lamps of its spawn, as the game's own objects light it. It shares its
-  /// visuals with the session's bodies and shells.
+  /// Reads the level's drawn source without the lamps and helpers of its spawn, as the game's own objects light it
+  /// and its tools draw their own shapes. It shares its visuals with the session's bodies and shells.
   fn read_level(host: &Self::Host, tree: &GameFileSystem, level: &GameLevel, pool: &ThreadPool) -> Self::Level {
     pool.install(|| {
       xrf_profiler::scope!("load level source");
@@ -49,6 +49,7 @@ impl GameLoadParts for GamePresentationLoad {
         host.get_audio().clone(),
       )
       .without_ai_map()
+      .without_helpers()
       .without_lamps()
     })
   }

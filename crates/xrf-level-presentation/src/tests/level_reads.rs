@@ -16,6 +16,7 @@ use xrf_level_source::{
 };
 use xrf_ltx::{Ltx, LtxStandardDialect};
 use xrf_math::Vector3d;
+use xrf_renderer_contract::RenderLevelHelpers;
 use xrf_session::{SessionId, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayInputRecord, XrayMountMode, XrayRoots, XrayVfs, XrayVfsHost};
@@ -166,6 +167,17 @@ fn leaves_the_ai_map_unread_when_asked_to() {
       .expect("nothing is read")
       .is_none()
   );
+}
+
+#[test]
+fn leaves_the_helpers_unread_when_asked_to() {
+  let source: LevelRenderSource = open_level().without_helpers();
+
+  assert_eq!(
+    source.read_helpers().expect("nothing is read"),
+    RenderLevelHelpers::default()
+  );
+  assert!(source.get_level().parts.take_requested().is_empty());
 }
 
 #[test]

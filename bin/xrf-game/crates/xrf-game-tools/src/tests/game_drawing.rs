@@ -8,11 +8,12 @@ use xrf_collections::BTreeSet;
 use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
-use xrf_game_objects::{ObjectId, ObjectTeleports};
+use xrf_game_objects::{ObjectId, ObjectTeleports, PlacementKey};
 use xrf_game_presentation::{GameDrawView, GameObjectVisuals};
 use xrf_game_settings::GameSettings;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_game_state::{GameFrame, GamePose, GameState};
+use xrf_game_volumes::{LevelVolume, VolumeIndex, VolumePart, VolumePartShape};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
 
@@ -30,7 +31,6 @@ const WAIT: Duration = Duration::from_secs(5);
 enum Sent {
   Select(Option<RenderSelection>),
   Draw(Vec<RenderOverlay>),
-  Volumes(bool),
   DebugView(RenderDebugView),
   LoseGpu,
 }
@@ -53,10 +53,6 @@ impl GameDrawView for KeptView {
 
   fn draw(&self, overlays: Vec<RenderOverlay>) {
     self.sent.borrow_mut().push(Sent::Draw(overlays));
-  }
-
-  fn show_volumes(&self, is_shown: bool, _: &GameSettings) {
-    self.sent.borrow_mut().push(Sent::Volumes(is_shown));
   }
 
   fn show_debug_view(&self, view: RenderDebugView, _: &GameSettings) {
@@ -122,6 +118,7 @@ fn lend(settings: &GameSettings) -> GameDrawContext<'_> {
     game_loop: None,
     latest: None,
     object_visuals: None,
+    eye: None,
     is_actor_view_target: true,
     settings,
     now: Instant::now(),
@@ -147,7 +144,7 @@ fn get_overlays(sent: Vec<Sent>) -> Vec<Vec<RenderOverlay>> {
     .into_iter()
     .filter_map(|sent| match sent {
       Sent::Draw(overlays) => Some(overlays),
-      Sent::Select(_) | Sent::Volumes(_) | Sent::DebugView(_) | Sent::LoseGpu => None,
+      Sent::Select(_) | Sent::DebugView(_) | Sent::LoseGpu => None,
     })
     .collect()
 }
@@ -369,21 +366,61 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
 }
 
 #[test]
-fn shows_the_level_volumes_through_the_view_as_the_kind_turns_and_reads_nothing_for_them() {
+fn draws_the_volumes_round_the_eye_and_not_the_player_and_clears_them_as_it_moves_away() {
+  let mut field: GameState = state();
+  let place: Vec3 = FEET + Vec3::X * 1000.0;
+  let volume: LevelVolume = LevelVolume::place(
+    PlacementKey::new(None, "camp").expect("a name"),
+    place,
+    Vec3::ZERO,
+    &VolumePart {
+      shapes: vec![VolumePartShape::Sphere {
+        center: Vec3::ZERO,
+        radius: 2.0,
+      }],
+    },
+  )
+  .expect("a volume");
+
+  field.level.volumes = VolumeIndex::new(vec![volume]);
+
+  let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
+  let game: GameLoop<GameState> =
+    GameLoop::start(LoopStepper::new(clock.get_step(), field), clock, LoopSession::default()).expect("the loop starts");
+  let latest: LoopFrame<GameFrame> = frame();
   let view: KeptView = KeptView::default();
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
   let volumes: BTreeSet<GameDrawKind> = BTreeSet::from([GameDrawKind::Volumes]);
-  let lend_volumes = || GameDrawContext {
-    kinds: &volumes,
-    ..lend(&settings)
+  let mut draw_from = |eye: Vec3| -> Vec<RenderOverlay> {
+    let deadline: Instant = Instant::now() + WAIT;
+
+    loop {
+      assert!(Instant::now() < deadline, "nothing changed as the eye moved to {eye}");
+      std::thread::sleep(Duration::from_millis(5));
+      drawing.update(
+        &view,
+        &GameDrawContext {
+          kinds: &volumes,
+          game_loop: Some(&game),
+          latest: Some(&latest),
+          eye: Some(eye),
+          ..lend(&settings)
+        },
+      );
+
+      if let Some(overlays) = get_overlays(view.take()).pop() {
+        return overlays;
+      }
+    }
   };
 
-  drawing.update(&view, &lend_volumes());
-  drawing.update(&view, &lend_volumes());
-  assert_eq!(view.take(), [Sent::Volumes(true)], "shown once, no overlay");
-  drawing.update(&view, &lend(&settings));
-  assert_eq!(view.take(), [Sent::Volumes(false)]);
+  assert!(matches!(
+    draw_from(place).as_slice(),
+    [RenderOverlay::Lines { segments, is_depth_tested: true, .. }]
+      if segments[0].colors[0] == GameDrawColors::VOLUME
+  ));
+  assert_eq!(draw_from(FEET), []);
 }
 
 #[test]

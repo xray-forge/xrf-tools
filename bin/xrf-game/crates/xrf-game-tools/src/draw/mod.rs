@@ -8,3 +8,4 @@ pub(crate) mod game_drawing;
 pub(crate) mod game_drawn_graph;
 pub(crate) mod game_drawn_navigation;
 pub(crate) mod game_drawn_path_color;
+pub(crate) mod game_drawn_volumes;

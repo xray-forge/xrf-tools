@@ -1,8 +1,11 @@
 use std::sync::Arc;
 
+use xrf_collections::BTreeSet;
 use xrf_game_graph::{LevelId, WorldGraph};
 use xrf_game_movement::MovementLadder;
+use xrf_game_objects::PlacementKey;
 use xrf_game_server::{GameCreatureFall, GameCreaturePath};
+use xrf_game_volumes::LevelVolume;
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
 
@@ -23,6 +26,10 @@ pub(crate) struct GameDrawReport {
   pub(crate) graph: Option<Arc<WorldGraph>>,
   /// Ladders of the shown level.
   pub(crate) ladders: Vec<MovementLadder>,
+  /// Volumes of the shown level, shared because they never change on a level.
+  pub(crate) volumes: Option<Arc<[LevelVolume]>>,
+  /// Placements of the volumes that hold somebody.
+  pub(crate) occupied: BTreeSet<PlacementKey>,
   /// Paths of creatures sent somewhere, nearest to the player first.
   pub(crate) paths: Vec<GameCreaturePath>,
   /// Creatures off their feet or worn down by hits, nearest to the player first.

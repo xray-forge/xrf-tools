@@ -15,14 +15,15 @@ use crate::draw::game_draw_kind::GameDrawKind;
 use crate::draw::game_draw_overlays::GameDrawOverlays;
 use crate::draw::game_drawn_graph::GameDrawnGraph;
 use crate::draw::game_drawn_navigation::GameDrawnNavigation;
+use crate::draw::game_drawn_volumes::GameDrawnVolumes;
 use crate::read::draw::game_draw_read::GameDrawRead;
 use crate::read::draw::game_draw_report::GameDrawReport;
 
 /// Sender of the tools' drawings to the view, each only when it changed.
 ///
 /// The overlays hold the drawn kinds, read from the state four times a second while any is drawn, a mark for an
-/// outlined object that is not drawn, and the actor marker while the view follows something else. The view draws level
-/// volumes and the renderer debug views themselves. Nothing changes the loop's state.
+/// outlined object that is not drawn, and the actor marker while the view follows something else. The view draws the
+/// renderer debug views itself. Nothing changes the loop's state.
 pub(crate) struct GameDrawing {
   /// Object last outlined.
   selected: Option<ObjectId>,
@@ -40,8 +41,8 @@ pub(crate) struct GameDrawing {
   graph: Option<GameDrawnGraph>,
   /// Cached navigation mesh overlays.
   navigation: Option<GameDrawnNavigation>,
-  /// Whether level volumes were last shown.
-  is_volumes_shown: bool,
+  /// Cached overlays of the level's volumes.
+  volumes: Option<GameDrawnVolumes>,
   /// Debug view last sent.
   debug_view_shown: GameDebugView,
   /// Times the view was last told to lose its GPU.
@@ -59,7 +60,7 @@ impl Default for GameDrawing {
       built_for: BTreeSet::new(),
       graph: None,
       navigation: None,
-      is_volumes_shown: false,
+      volumes: None,
       debug_view_shown: GameDebugView::Final,
       gpu_losses: 0,
     }
@@ -70,16 +71,9 @@ impl GameDrawing {
   /// Minimum gap between reads: four a second.
   const PERIOD: Duration = Duration::from_millis(250);
 
-  /// Sends `view` the outline, volumes, debug view and overlays that changed, and reads the drawn kinds when due.
+  /// Sends `view` the outline, debug view and overlays that changed, and reads the drawn kinds when due.
   pub(crate) fn update(&mut self, view: &dyn GameDrawView, context: &GameDrawContext<'_>) {
     self.select(view, context);
-
-    let is_volumes: bool = context.kinds.contains(&GameDrawKind::Volumes);
-
-    if is_volumes != self.is_volumes_shown {
-      view.show_volumes(is_volumes, context.settings);
-      self.is_volumes_shown = is_volumes;
-    }
 
     if context.debug_view != self.debug_view_shown {
       view.show_debug_view(context.debug_view.get_render(), context.settings);
@@ -122,18 +116,14 @@ impl GameDrawing {
   ///
   /// Everything is released when no kind is drawn or no game runs.
   fn read_kinds(&mut self, context: &GameDrawContext<'_>) {
-    let kinds: BTreeSet<GameDrawKind> = context
-      .kinds
-      .iter()
-      .copied()
-      .filter(|kind| *kind != GameDrawKind::Volumes)
-      .collect();
+    let kinds: BTreeSet<GameDrawKind> = context.kinds.clone();
     let Some(game_loop) = context.game_loop.filter(|_| !kinds.is_empty()) else {
       self.read.let_go();
       self.asked.clear();
       self.built.clear();
       self.built_for.clear();
       self.navigation = None;
+      self.volumes = None;
 
       return;
     };
@@ -148,14 +138,14 @@ impl GameDrawing {
     }
 
     if self.read.poll(now) || kinds != self.built_for {
-      self.built = self.build(&kinds, context.latest.map(|latest| latest.state.feet));
+      self.built = self.build(&kinds, context.latest.map(|latest| latest.state.feet), context.eye);
       self.built_for = kinds;
     }
   }
 
-  /// Builds the overlays of `kinds` from the last report in list order, with the player's feet at `feet`; empty before
-  /// a report.
-  fn build(&mut self, kinds: &BTreeSet<GameDrawKind>, feet: Option<Vec3>) -> Vec<RenderOverlay> {
+  /// Builds the overlays of `kinds` from the last report in list order, with the player's feet at `feet` and the view
+  /// drawn from `eye`; empty before a report.
+  fn build(&mut self, kinds: &BTreeSet<GameDrawKind>, feet: Option<Vec3>, eye: Option<Vec3>) -> Vec<RenderOverlay> {
     let Some(report) = self.read.get_report() else {
       return Vec::new();
     };
@@ -167,7 +157,7 @@ impl GameDrawing {
         GameDrawKind::Smarts => overlays.extend(GameDrawOverlays::draw_smarts(&report.smarts)),
         GameDrawKind::Switch => overlays.extend(report.switch.iter().flat_map(GameDrawOverlays::draw_switch)),
         GameDrawKind::Graph => overlays.extend(Self::build_graph(&mut self.graph, report)),
-        GameDrawKind::Volumes => {}
+        GameDrawKind::Volumes => overlays.extend(Self::build_volumes(&mut self.volumes, report, eye)),
         GameDrawKind::Ladders => overlays.extend(GameDrawOverlays::draw_ladders(&report.ladders)),
         GameDrawKind::Paths => overlays.extend(GameDrawOverlays::draw_paths(&report.paths)),
         GameDrawKind::Falls => overlays.extend(GameDrawOverlays::draw_falls(&report.falls)),
@@ -217,6 +207,24 @@ impl GameDrawing {
       .unwrap_or_else(|| GameDrawnNavigation::new(mesh, feet));
 
     drawn.follow(feet);
+    built.insert(drawn).overlays.clone()
+  }
+
+  /// Returns the overlays of the volumes round `eye`, cached in `built` until the view moves on, the level changes or
+  /// somebody enters or leaves one.
+  fn build_volumes(
+    built: &mut Option<GameDrawnVolumes>,
+    report: &GameDrawReport,
+    eye: Option<Vec3>,
+  ) -> Vec<RenderOverlay> {
+    let (Some(volumes), Some(eye)) = (report.volumes.as_ref(), eye) else {
+      return Vec::new();
+    };
+    let drawn: GameDrawnVolumes = built
+      .take()
+      .filter(|drawn| drawn.is_of(volumes, eye, &report.occupied))
+      .unwrap_or_else(|| GameDrawnVolumes::new(volumes, eye, &report.occupied));
+
     built.insert(drawn).overlays.clone()
   }
 

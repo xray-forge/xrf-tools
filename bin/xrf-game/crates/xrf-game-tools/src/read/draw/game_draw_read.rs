@@ -18,7 +18,7 @@ use crate::read::draw::game_draw_switch::GameDrawSwitch;
 /// Read of the drawn kinds' state on the shown level.
 ///
 /// It copies between ticks through a snapshot, so it advances no tick and is never recorded. Each kind walks one
-/// registry table or the level's objects; the graph and the navigation mesh are shared, not copied.
+/// registry table or the level's objects; the graph, the volumes and the navigation mesh are shared, not copied.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameDrawRead {
   pub(crate) kinds: BTreeSet<GameDrawKind>,
@@ -131,6 +131,19 @@ impl GameRead for GameDrawRead {
       } else {
         Vec::new()
       },
+      volumes: is_drawn(GameDrawKind::Volumes).then(|| Arc::clone(state.level.volumes.get_volumes())),
+      occupied: if is_drawn(GameDrawKind::Volumes) {
+        state
+          .world
+          .stores
+          .volumes
+          .get_rows()
+          .iter()
+          .map(|row| row.placement.clone())
+          .collect()
+      } else {
+        BTreeSet::new()
+      },
       paths: if is_drawn(GameDrawKind::Paths) {
         GameCreaturePathsRead::DRAWN.read(stepper).nearest
       } else {
@@ -153,13 +166,14 @@ impl GameRead for GameDrawRead {
   /// Describes how many items were read per kind.
   fn describe(report: GameDrawReport) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![format!(
-      "{} squads, {} smart terrains, {} objects switching by distance, {} ladders, {} paths, {} falls",
+      "{} squads, {} smart terrains, {} objects switching by distance, {} ladders, {} volumes, {} paths, {} falls",
       report.squads.len(),
       report.smarts.len(),
       report
         .switch
         .map_or(0, |switch| switch.online.len() + switch.offline.len()),
       report.ladders.len(),
+      report.volumes.map_or(0, |volumes| volumes.len()),
       report.paths.len(),
       report.falls.len()
     )])

@@ -11243,6 +11243,7 @@ dependencies = [
  "xrf-game-settings",
  "xrf-game-state",
  "xrf-game-ui",
+ "xrf-game-volumes",
  "xrf-game-wire",
  "xrf-icon-renderer",
  "xrf-item",

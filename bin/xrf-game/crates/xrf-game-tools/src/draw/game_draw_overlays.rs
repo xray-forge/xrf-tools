@@ -14,8 +14,8 @@ use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
 /// Builder of the tools' shapes as renderer overlays, from engine-space positions mirrored through `z`.
 ///
-/// All shapes draw through occluders, so they can be found from afar, except the dense game graph, which is
-/// depth-tested.
+/// Shapes draw through occluders, so they can be found from afar. The dense ones are depth-tested: the game graph, the
+/// volumes and the navigation mesh.
 pub(crate) struct GameDrawOverlays;
 
 impl GameDrawOverlays {
@@ -48,6 +48,9 @@ impl GameDrawOverlays {
 
   /// Segments of the ring around a walking body.
   const PATH_RING_SEGMENTS: u16 = 16;
+
+  /// Segments of each ring of a ball.
+  const BALL_RING_SEGMENTS: u16 = 24;
 
   /// Path goal disc size in CSS pixels.
   const PATH_GOAL_SIZE: f32 = 8.0;
@@ -242,35 +245,8 @@ impl GameDrawOverlays {
     let segments: Vec<RenderOverlaySegment> = ladders
       .iter()
       .flat_map(|ladder| {
-        let corner = |run: f32, width: f32, depth: f32| {
-          ladder.center + ladder.axis * run + ladder.side * width + ladder.normal * depth
-        };
-        let signs: [f32; 2] = [-1.0, 1.0];
-        let mut edges: Vec<RenderOverlaySegment> = Vec::new();
-
-        for a in signs {
-          for b in signs {
-            edges.push(Self::create_segment(
-              corner(-1.0, a, b),
-              corner(1.0, a, b),
-              color,
-              color,
-            ));
-            edges.push(Self::create_segment(
-              corner(a, -1.0, b),
-              corner(a, 1.0, b),
-              color,
-              color,
-            ));
-            edges.push(Self::create_segment(
-              corner(a, b, -1.0),
-              corner(a, b, 1.0),
-              color,
-              color,
-            ));
-          }
-        }
-
+        let mut edges: Vec<RenderOverlaySegment> =
+          Self::create_box(ladder.center, [ladder.axis, ladder.side, ladder.normal], color);
         let out: Vec3 = ladder.normal + ladder.normal.normalize_or_zero() * Self::LADDER_FRONT_LENGTH;
 
         edges.push(Self::create_segment(ladder.center, ladder.center + out, front, front));
@@ -454,12 +430,49 @@ impl GameDrawOverlays {
     }
   }
 
+  /// Creates the twelve edges of a box around `centre` in `color`, whose `sides` reach from it to the middle of a face.
+  pub(crate) fn create_box(centre: Vec3, sides: [Vec3; 3], color: [f32; 3]) -> Vec<RenderOverlaySegment> {
+    let signs: [f32; 2] = [-1.0, 1.0];
+    let mut edges: Vec<RenderOverlaySegment> = Vec::with_capacity(12);
+
+    for [along, first, second] in [sides, [sides[1], sides[2], sides[0]], [sides[2], sides[0], sides[1]]] {
+      for a in signs {
+        for b in signs {
+          let middle: Vec3 = centre + first * a + second * b;
+
+          edges.push(Self::create_segment(middle - along, middle + along, color, color));
+        }
+      }
+    }
+
+    edges
+  }
+
+  /// Creates a ball of `radius` around `centre` in `color`: a ring about each axis.
+  pub(crate) fn create_ball(centre: Vec3, radius: f32, color: [f32; 3]) -> Vec<RenderOverlaySegment> {
+    [[Vec3::X, Vec3::Z], [Vec3::X, Vec3::Y], [Vec3::Y, Vec3::Z]]
+      .into_iter()
+      .flat_map(|plane| Self::create_ring_in(plane, centre, radius, color, Self::BALL_RING_SEGMENTS))
+      .collect()
+  }
+
   /// Creates a horizontal ring of `radius` around `centre` from `count` segments in `color`.
   pub(crate) fn create_ring(centre: Vec3, radius: f32, color: [f32; 3], count: u16) -> Vec<RenderOverlaySegment> {
+    Self::create_ring_in([Vec3::X, Vec3::Z], centre, radius, color, count)
+  }
+
+  /// Creates a ring as [`Self::create_ring`] does, in the plane of two axes.
+  fn create_ring_in(
+    [first, second]: [Vec3; 2],
+    centre: Vec3,
+    radius: f32,
+    color: [f32; 3],
+    count: u16,
+  ) -> Vec<RenderOverlaySegment> {
     let at = |index: u16| -> Vec3 {
       let angle: f32 = TAU * f32::from(index) / f32::from(count);
 
-      centre + Vec3::new(angle.cos(), 0.0, angle.sin()) * radius
+      centre + (first * angle.cos() + second * angle.sin()) * radius
     };
 
     (0..count)

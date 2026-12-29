@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
 
@@ -7,7 +9,7 @@ use crate::shape::volume_shape::VolumeShape;
 /// Volumes of one level, in a grid seen from above, so that finding those at a point tests only the ones near it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct LevelVolumes {
-  volumes: Vec<LevelVolume>,
+  volumes: Arc<[LevelVolume]>,
   /// Indexes of the volumes that may reach into each cell.
   cells: HashMap<(i32, i32), Vec<usize>>,
   /// Indexes of the volumes of too many cells to list, tested at every point.
@@ -49,11 +51,15 @@ impl LevelVolumes {
       }
     }
 
-    Self { volumes, cells, wide }
+    Self {
+      volumes: volumes.into(),
+      cells,
+      wide,
+    }
   }
 
   /// Returns every volume, each at its index.
-  pub(crate) fn get_volumes(&self) -> &[LevelVolume] {
+  pub(crate) fn get_volumes(&self) -> &Arc<[LevelVolume]> {
     &self.volumes
   }
 

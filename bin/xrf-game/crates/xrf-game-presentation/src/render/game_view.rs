@@ -12,13 +12,12 @@ use xrf_game_overlay::{OverlayFrame, OverlayViewClick};
 use xrf_game_platform::{PlatformSize, PlatformWindow};
 use xrf_game_settings::GameSettings;
 use xrf_icon_renderer::IconRenderer;
-use xrf_level_presentation::LevelObjectKind;
 use xrf_renderer::{RenderCommand, RenderQueue, RenderWait};
 use xrf_renderer_contract::{
-  RenderCaptureCopy, RenderDebugView, RenderDeviceReport, RenderDeviceSink, RenderFrameReport, RenderHelperOptions,
-  RenderLoadReport, RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRect, RenderSceneId,
-  RenderScreenshot, RenderSelection, RenderSettleReport, RenderViewOptions, RenderViewportId, RenderViewportLayout,
-  RenderWindowHost, RenderWorld,
+  RenderCaptureCopy, RenderDebugView, RenderDeviceReport, RenderDeviceSink, RenderFrameReport, RenderLoadReport,
+  RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRect, RenderSceneId, RenderScreenshot,
+  RenderSelection, RenderSettleReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
+  RenderWorld,
 };
 use xrf_renderer_host::{RENDERER_CACHE_CLIENT, RendererLibraries};
 use xrf_streaming::{LoadWorkers, StreamingPriority};
@@ -64,8 +63,6 @@ pub struct GameView {
   has_ui_overlay: AtomicBool,
   /// Last weather report of the view.
   weather: Arc<Mutex<Option<WorldWeatherReport>>>,
-  /// Whether the level's volumes are drawn, kept across settings changes.
-  is_volumes_shown: AtomicBool,
   /// Debug view shown in place of the normal picture, kept across settings changes.
   debug_view: Mutex<RenderDebugView>,
   /// Whether the window is drawn while hidden (`draw_hidden`).
@@ -84,14 +81,6 @@ impl GameView {
 
   /// Offscreen viewport items' pictures are drawn in.
   const ICON_VIEWPORT: RenderViewportId = RenderViewportId(2);
-
-  /// Kinds of level objects whose helpers are volumes, as `RenderHelperOptions::kinds` bits.
-  const VOLUME_KINDS: [LevelObjectKind; 4] = [
-    LevelObjectKind::SmartTerrains,
-    LevelObjectKind::Restrictors,
-    LevelObjectKind::Anomalies,
-    LevelObjectKind::LevelChangers,
-  ];
 
   /// Longest wait for each step of stopping the render thread.
   const STOP_WAIT: Duration = Duration::from_secs(5);
@@ -133,7 +122,6 @@ impl GameView {
       hitch_log: Arc::new(Mutex::new(GameHitchLog::default())),
       has_ui_overlay: AtomicBool::new(false),
       weather: Arc::new(Mutex::new(None)),
-      is_volumes_shown: AtomicBool::new(false),
       debug_view: Mutex::new(RenderDebugView::Final),
       is_drawn_hidden: AtomicBool::new(false),
       is_covered: AtomicBool::new(false),
@@ -280,21 +268,11 @@ impl GameView {
     self.queue.send(RenderCommand::Background { is_background });
   }
 
-  /// Sends the view features and upscaling of `settings`, with the volumes and debug view of the developer tools.
+  /// Sends the view features and upscaling of `settings`, with the debug view of the developer tools.
   fn send_options(&self, settings: &GameSettings) {
     let mut options: RenderViewOptions = settings.get_view_options();
 
     options.mode.debug_view = *self.debug_view.lock().unwrap_or_else(PoisonError::into_inner);
-
-    if self.is_volumes_shown.load(Ordering::Acquire) {
-      options.helpers = RenderHelperOptions {
-        is_shown: true,
-        kinds: Self::VOLUME_KINDS
-          .into_iter()
-          .fold(0, |kinds, kind| kinds | (1 << kind as u32)),
-        ..RenderHelperOptions::default()
-      };
-    }
 
     self.queue.send(RenderCommand::Options {
       id: Self::VIEWPORT,
@@ -341,7 +319,7 @@ impl GameView {
     answer
   }
 
-  /// Requests a screenshot of the next view frame: the world or debug view, without overlays, outlines, helpers or UI.
+  /// Requests a screenshot of the next view frame: the world or debug view, without overlays, outlines or UI.
   ///
   /// None comes while the view draws no scene. The renderer answers with the reason when it cannot make one.
   pub fn screenshot(&self) -> Receiver<XrfResult<RenderCaptureCopy>> {
@@ -543,12 +521,6 @@ impl GameDrawView for GameView {
       overlays,
       scene: None,
     });
-  }
-
-  /// Shows the level's helpers of the volume kinds, which the view otherwise hides.
-  fn show_volumes(&self, is_shown: bool, settings: &GameSettings) {
-    self.is_volumes_shown.store(is_shown, Ordering::Release);
-    self.send_options(settings);
   }
 
   /// Uses the renderer's debug view over level data already on the GPU.

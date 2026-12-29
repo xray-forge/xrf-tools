@@ -1,4 +1,4 @@
-//! State read for drawing: squads, smart terrains, switch distances and ladders.
+//! State read for drawing: squads, smart terrains, switch distances, volumes and ladders.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -11,6 +11,7 @@ use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, PlacementKey, Tele
 use xrf_game_server::GameRead;
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, player_id, record, state};
+use xrf_game_volumes::{LevelVolume, VolumeIndex, VolumeOccupant, VolumePart, VolumePartShape};
 use xrf_math::glam::{Mat3, Vec3};
 
 use crate::draw::game_draw_kind::GameDrawKind;
@@ -91,6 +92,50 @@ fn measures_the_switch_from_the_actor_record_not_the_camera() {
   assert_eq!(switch.online, [Vec3::new(0.0, 0.0, 20.0)]);
   assert!(switch.offline.len() >= 50);
   assert!(report.squads.is_empty() && report.smarts.is_empty(), "not asked");
+}
+
+#[test]
+fn reads_the_volumes_of_the_shown_level_and_which_hold_somebody_only_when_asked() {
+  let mut state: GameState = state();
+  let camp: PlacementKey = PlacementKey::new(None, "camp").expect("a name");
+  let volume: LevelVolume = LevelVolume::place(
+    camp.clone(),
+    Vec3::ZERO,
+    Vec3::ZERO,
+    &VolumePart {
+      shapes: vec![VolumePartShape::Sphere {
+        center: Vec3::ZERO,
+        radius: 2.0,
+      }],
+    },
+  )
+  .expect("a volume");
+
+  state.level.volumes = VolumeIndex::new(vec![volume.clone()]);
+  state.world.stores.volumes.replace(
+    vec![VolumeOccupant {
+      creature: player_id(),
+      volume: ObjectId::of_index(1),
+      placement: camp.clone(),
+    }],
+    &mut Vec::new(),
+  );
+
+  let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+  let read = |kind: GameDrawKind| {
+    GameDrawRead {
+      kinds: BTreeSet::from([kind]),
+    }
+    .read(&stepper)
+  };
+  let report: GameDrawReport = read(GameDrawKind::Volumes);
+
+  assert_eq!(report.volumes.as_deref(), Some([volume].as_slice()));
+  assert_eq!(report.occupied, BTreeSet::from([camp]));
+
+  let other: GameDrawReport = read(GameDrawKind::Smarts);
+
+  assert!(other.volumes.is_none() && other.occupied.is_empty(), "not asked");
 }
 
 #[test]

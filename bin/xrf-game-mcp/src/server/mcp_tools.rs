@@ -636,7 +636,7 @@ impl McpTools {
           camera, the weather cycle, what is drawn and the debug view, the drawn and render sizes, the antialiasing \
           and the version.\n\n`mode` `tools` (the default) is the frame that the window presents, with the \
           developer's readouts, panels, menu bar and what `draw` draws. Use it to read a panel. `clean` is the world \
-          alone: no egui or `draw` overlay, no volumes, no outline of the inspected object and no actor marker. A \
+          alone: no egui or `draw` overlay, no outline of the inspected object and no actor marker. A \
           `view debug` view shows in both.\n\nCaptures work while paused, from a free camera and in a replay. While \
           the level loads, a `tools` capture shows the loading view. A capture is refused, with its reason, when no \
           frame is drawn within 10 s or eight captures are still being written.",

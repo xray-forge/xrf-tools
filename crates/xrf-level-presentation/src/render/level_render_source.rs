@@ -70,6 +70,8 @@ pub struct LevelRenderSource {
   audio: LevelAudio,
   /// Whether the level's AI map is read, for the debug views that show it.
   has_ai_map: bool,
+  /// Whether the helpers of the level's objects are read.
+  has_helpers: bool,
   /// Whether the lamps of the level's spawn light it.
   has_lamps: bool,
   /// Launched builds of the snapshot's parts.
@@ -106,6 +108,7 @@ impl LevelRenderSource {
       textures: Arc::new(resolver),
       audio,
       has_ai_map: true,
+      has_helpers: true,
       has_lamps: true,
       inputs: LevelInputs::new(),
     }
@@ -115,6 +118,14 @@ impl LevelRenderSource {
   pub fn without_ai_map(self) -> Self {
     Self {
       has_ai_map: false,
+      ..self
+    }
+  }
+
+  /// Leaves the helpers of the level's objects unread, for a view that never shows them.
+  pub fn without_helpers(self) -> Self {
+    Self {
+      has_helpers: false,
       ..self
     }
   }
@@ -171,6 +182,7 @@ impl LevelRenderSource {
       textures: Arc::clone(&self.textures),
       audio: self.audio.clone(),
       has_ai_map: self.has_ai_map,
+      has_helpers: self.has_helpers,
       has_lamps: self.has_lamps,
       inputs: LevelInputs::new(),
     }
@@ -484,6 +496,10 @@ impl WorldLevelSource for LevelRenderSource {
 
   /// Reads the level object helpers, sound emitter spheres included.
   fn read_helpers(&self) -> XrfResult<RenderLevelHelpers> {
+    if !self.has_helpers {
+      return Ok(RenderLevelHelpers::default());
+    }
+
     self.read_as(WorldLevelRead::Helpers, |search| {
       // Each helper takes its object's index in this listing as its id.
       let objects: LevelObjectsDescription = LevelObjectsDescription::read(&self.level, search)?;

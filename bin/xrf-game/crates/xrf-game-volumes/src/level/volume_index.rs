@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_game_objects::{ObjectId, ObjectRegistry, PlacementKey};
 use xrf_math::glam::Vec3;
 
@@ -20,6 +22,11 @@ impl VolumeIndex {
       volumes: LevelVolumes::new(volumes),
       objects: None,
     }
+  }
+
+  /// Returns every volume of the level, shared because they never change on one.
+  pub fn get_volumes(&self) -> &Arc<[LevelVolume]> {
+    self.volumes.get_volumes()
   }
 
   /// Forgets the objects, which a load replaces.

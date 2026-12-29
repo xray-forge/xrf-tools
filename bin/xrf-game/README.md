@@ -473,7 +473,7 @@ saved:
 | `smarts`     | Smart terrains as blue 15 m posts.                                                                           |
 | `switch`     | The A-Life online and offline distances around the actor (green and red rings).                              |
 | `graph`      | Game graph vertices and edges.                                                                               |
-| `volumes`    | Smart terrain, restrictor, anomaly and level changer volumes.                                                |
+| `volumes`    | Volumes within 150 m of the view, such as smart terrains and quest zones: light blue, lime while occupied.   |
 | `ladders`    | Ladder boxes in yellow, with their climbing side and points in white.                                        |
 | `paths`      | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.                            |
 | `falls`      | Joints of bodies off their feet: red falling, orange lying, white rising, grey dead. Violet marks a stagger. |

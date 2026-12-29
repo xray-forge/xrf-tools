@@ -5,6 +5,7 @@ use xrf_game_loop::{GameLoop, LoopFrame};
 use xrf_game_presentation::GameObjectVisuals;
 use xrf_game_settings::GameSettings;
 use xrf_game_state::{GameFrame, GameState};
+use xrf_math::glam::Vec3;
 
 use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::draw::game_debug_view::GameDebugView;
@@ -26,6 +27,8 @@ pub(crate) struct GameDrawContext<'a> {
   pub(crate) latest: Option<&'a LoopFrame<GameFrame>>,
   /// Object visuals; `None` without a game.
   pub(crate) object_visuals: Option<&'a GameObjectVisuals>,
+  /// Place the view is drawn from; `None` without a game or before the first frame.
+  pub(crate) eye: Option<Vec3>,
   /// Whether the view follows the actor, which hides the actor marker.
   pub(crate) is_actor_view_target: bool,
   /// View settings.

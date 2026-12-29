@@ -36,6 +36,12 @@ impl GameDrawColors {
   /// Climbing side and points of a ladder: white `#ffffff`.
   pub(crate) const LADDER_FRONT: [f32; 3] = [1.0, 1.0, 1.0];
 
+  /// Volume that holds nobody: light blue `#80d8ff`.
+  pub(crate) const VOLUME: [f32; 3] = [0.502, 0.847, 1.0];
+
+  /// Volume that holds somebody: lime `#c6ff00`.
+  pub(crate) const VOLUME_OCCUPIED: [f32; 3] = [0.776, 1.0, 0.0];
+
   /// Path of a creature walking or arrived: teal `#1de9b6`.
   pub(crate) const PATH: [f32; 3] = [0.114, 0.914, 0.714];
 

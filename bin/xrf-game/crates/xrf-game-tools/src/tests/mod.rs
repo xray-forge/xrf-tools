@@ -15,6 +15,7 @@ mod game_draw_overlays;
 mod game_draw_read;
 mod game_drawing;
 mod game_drawn_navigation;
+mod game_drawn_volumes;
 mod game_gpu_choices;
 mod game_graphics_panel;
 mod game_input_steps;

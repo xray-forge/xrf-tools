@@ -191,6 +191,7 @@ impl GameOverlayTools for GameToolsOverlay {
         game_loop: panel_context.game_loop,
         latest: status.get_latest(),
         object_visuals: context.flow.get_running().map(GameRunning::get_object_visuals),
+        eye: status.view.camera.map(|camera| camera.position),
         is_actor_view_target: status.view.view_target == GameViewTarget::Actor,
         settings: context.settings.get(),
         now,

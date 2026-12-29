@@ -14,7 +14,7 @@ pub(crate) enum GameDrawKind {
   Switch,
   /// Vertices and edges of the game graph on the shown level.
   Graph,
-  /// Volumes of smart terrains, restrictors, anomalies and level changers.
+  /// Volumes near the view: smart terrains, quest zones, anomalies and the like.
   Volumes,
   /// Ladders of the shown level: their boxes and climbing sides.
   Ladders,
@@ -84,7 +84,8 @@ impl GameDrawKind {
       }
       Self::Graph => "the game graph's vertices on the level as pale grey points and its edges as pale grey lines",
       Self::Volumes => {
-        "the level's smart terrain, restrictor, anomaly and level changer volumes, in the level viewer's colours"
+        "the balls and boxes of the level's volumes within 150 m of the view, such as smart terrains, quest zones and \
+         anomalies: light blue, or lime while a creature is inside"
       }
       Self::Ladders => {
         "each ladder's box in yellow, through walls, with a white line out of the side it is climbed from and white \

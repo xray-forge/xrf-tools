@@ -55,8 +55,8 @@ pub(crate) struct GameScreenshotMetadata {
   pub(crate) is_developer_layer_shown: bool,
   /// Overlays the tools drew into the view, by `draw` names, also when the picture leaves them out.
   pub(crate) drawn: Vec<&'static str>,
-  /// Whether the picture includes what the tools draw over the world: `drawn` kinds, level volumes, the inspected
-  /// object's outline and the actor marker.
+  /// Whether the picture includes what the tools draw over the world: `drawn` kinds, the inspected object's outline
+  /// and the actor marker.
   ///
   /// Only a tools shot of a development run does.
   pub(crate) is_drawn_shown: bool,
