@@ -19,7 +19,6 @@ use crate::record::object_member::ObjectMember;
 use crate::record::object_online::ObjectOnline;
 use crate::record::object_place::ObjectPlace;
 use crate::record::object_record::ObjectRecord;
-use crate::record::object_rows::ObjectRows;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_switching::ObjectSwitching;
@@ -117,14 +116,13 @@ impl ObjectRegistry {
   /// health above zero.
   const UPDATED_HEALTH: f32 = 0.0001;
 
-  /// Creates a new game's objects from `placements`, all offline, with ids in their order.
+  /// Creates a new game's objects from `placements`, all offline, with ids in their order. They have records alone.
   pub fn of_placements(placements: &Placements) -> Self {
     let numbered = || (0..=u32::MAX).map(ObjectId::of_index).zip(placements.iter());
     let mut registry: Self = Self::default();
 
     for (id, placement) in numbered() {
       registry.insert(id, ObjectRecord::of_placement(placement), placement.level);
-      registry.insert_rows(id, &placement.rows);
     }
 
     // Holders are set once all objects are inserted, since a holder may come after what it holds.
@@ -1002,52 +1000,6 @@ impl ObjectRegistry {
     if let Some(level) = level {
       self.levels.insert(id, level);
       self.on_level.entry(level).or_default().insert(id);
-    }
-  }
-
-  /// Gives `id` its starting `rows`.
-  fn insert_rows(&mut self, id: ObjectId, rows: &ObjectRows) {
-    let ObjectRows {
-      creature,
-      visual,
-      ammo,
-      item,
-      weapon,
-      inventory_box,
-      trader,
-      schedule,
-    } = rows.clone();
-
-    if let Some(creature) = creature {
-      self.creatures.insert(id, creature);
-    }
-
-    if let Some(visual) = visual {
-      self.visuals.insert(id, visual);
-    }
-
-    if let Some(ammo) = ammo {
-      self.ammo.insert(id, ammo);
-    }
-
-    if let Some(item) = item {
-      self.items.insert(id, item);
-    }
-
-    if let Some(weapon) = weapon {
-      self.weapons.insert(id, weapon);
-    }
-
-    if let Some(inventory_box) = inventory_box {
-      self.boxes.insert(id, inventory_box);
-    }
-
-    if let Some(trader) = trader {
-      self.traders.insert(id, trader);
-    }
-
-    if let Some(schedule) = schedule {
-      self.schedules.insert(id, schedule);
     }
   }
 }

@@ -8,7 +8,6 @@ use xrf_math::glam::Vec3;
 use crate::placement::placement::Placement;
 use crate::placement::placement_key::PlacementKey;
 use crate::record::object_record::ObjectRecord;
-use crate::record::object_rows::ObjectRows;
 use crate::record::object_switching::ObjectSwitching;
 
 /// Level most test objects stand on.
@@ -66,7 +65,6 @@ pub(crate) fn placement(name: &str) -> Placement {
     game_vertex: Some(GraphVertexId::of_index(0)),
     switching: ObjectSwitching::AlwaysOnline,
     custom_data: None,
-    rows: ObjectRows::default(),
   }
 }
 

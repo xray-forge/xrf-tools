@@ -113,6 +113,9 @@ The server owns the save file around the body, its origin and the digest check.
 ## New game start
 
 - `GameSpawnStart` (`spawn/`) is a read spawn as a new game places it.
+- `GameSpawn::create_objects` makes its objects. An item starts from its definition, as one made in play does, changed
+  by its own part. The other starting rows come from the `PlacementParts`: visuals, boxes, creatures, traders and
+  schedules. A placed item without a definition gets no item row.
 - An object without a story id of its own takes the one its config section gives: in `[story_object]` of the section's
   custom data file, else under the section's `story_id`. A new game's objects are named at its start, and those created
   in play by the end of their step. Of two objects with one story id the first keeps it, and the other is logged.

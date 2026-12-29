@@ -12,11 +12,7 @@ impl Weapons<'_> {
       .get_weapons()
       .get(weapon)
       .copied()
-      .unwrap_or(ObjectWeapon {
-        rounds: 0,
-        ammo_type: 0,
-        addon_flags: 0,
-      })
+      .unwrap_or(ObjectWeapon::NEW)
   }
 
   /// Returns whether `weapon` loads without a box, as X-Ray's `CWeapon::unlimited_ammo`.

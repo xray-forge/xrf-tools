@@ -14,6 +14,13 @@ pub struct ObjectWeapon {
 }
 
 impl ObjectWeapon {
+  /// A new weapon: an empty magazine for the first ammo type, and no addons.
+  pub const NEW: Self = Self {
+    rounds: 0,
+    ammo_type: 0,
+    addon_flags: 0,
+  };
+
   /// Returns whether an addon of `kind` is attached.
   pub fn has_addon(&self, kind: WeaponAddonKind) -> bool {
     self.addon_flags & kind.get_flag() != 0

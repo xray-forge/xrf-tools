@@ -5,7 +5,7 @@ use std::time::Instant;
 use xray_gamemtl::GameMtlFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
-use xrf_game_state::{GameDefinitions, GameSpawnStart};
+use xrf_game_state::{GameDefinitions, GameSpawn, GameSpawnStart};
 use xrf_job::parallel::ThreadPool;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
@@ -97,7 +97,8 @@ impl<P: GameLoadParts> GameOpening<P> {
       derived_data,
     } = request;
     // The parts' start needs the spawn's objects before the simulation takes them.
-    let start = |host: GameRunHost<P>, spawn: GameSpawnStart| -> XrfResult<GameOpeningStart<P>> {
+    let start = |host: GameRunHost<P>, spawn: GameSpawn| -> XrfResult<GameOpeningStart<P>> {
+      let spawn: GameSpawnStart = GameSpawnStart::of_spawn(&request.spawn, spawn, host.game.get_definitions())?;
       let seed: u64 = request.game.get_picture_seed();
       let (image, start): (Option<P::Picture>, XrfResult<P::Start>) = pool.join(
         || P::read_picture(host.game.get_file_system(), &spawn.level.name, seed),
@@ -117,7 +118,7 @@ impl<P: GameLoadParts> GameOpening<P> {
     };
 
     if let Some(host) = host.clone() {
-      let spawn: GameSpawnStart = progress.run(GameLoadStage::Spawn, || {
+      let spawn: GameSpawn = progress.run(GameLoadStage::Spawn, || {
         Self::read_spawn(host.game.get_file_system(), &request.spawn)
       })?;
 
@@ -172,14 +173,17 @@ impl<P: GameLoadParts> GameOpening<P> {
     start(host, spawn?)
   }
 
-  /// Reads spawn `name` from `tree`. The logged time covers the read of the file.
+  /// Reads spawn `name` from `tree`, logging how long it took.
   ///
   /// # Errors
   ///
-  /// Returns an error when the spawn is missing, does not read, or gives no start.
-  fn read_spawn(tree: &GameFileSystem, name: &str) -> XrfResult<GameSpawnStart> {
+  /// Returns an error when the spawn is missing or does not read.
+  fn read_spawn(tree: &GameFileSystem, name: &str) -> XrfResult<GameSpawn> {
     let started: Instant = Instant::now();
+    let spawn: GameSpawn = tree.read_spawn(name)?;
 
-    GameSpawnStart::of_spawn(name, tree.read_spawn(name)?, started)
+    log::info!("Spawn '{name}' read in {:.1?}", started.elapsed());
+
+    Ok(spawn)
   }
 }

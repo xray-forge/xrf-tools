@@ -7,7 +7,6 @@ use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements, Sto
 use xrf_game_state::{PlacementParts, StoryObject};
 use xrf_math::glam::Vec3;
 
-use crate::object_rows_import::ObjectRowsImport;
 use crate::part_import::PartImport;
 
 /// Reader of a spawn's placed objects into placements.
@@ -108,7 +107,6 @@ impl PlacementImport {
         ObjectSwitching::of_class(object.inherited.get_class(), placed.flags)
       }),
       custom_data: placed.map(|placed| placed.custom_data.clone()),
-      rows: ObjectRowsImport::read_rows(&object.inherited),
     }
   }
 

@@ -11,11 +11,12 @@ graph and patrol paths.
   Neither spawn ids nor the file's numeric story ids leave this crate. Two objects sharing a key or a story id refuse the
   file, and objects that do not read are logged and left out. What every object has (section, name, class, position,
   facing, graph vertex, switching and custom data) is a field of the placement.
-- **Rows:** what only some objects have in the registry's own tables, such as a creature's health or a weapon's rounds,
-  comes along as the placement's `ObjectRows`.
-- **Parts:** what other crates read of only some objects goes into `PlacementParts` by placement key: volumes, ladders,
-  smart terrains and drawn lamps. The crate that reads a part declares its type, and only this crate knows which X-Ray
-  class has which. No packet leaves it.
+- **Parts:** what only some objects have goes into `PlacementParts` by placement key: volumes, ladders, smart terrains,
+  drawn lamps, visuals, and what boxes, creatures, traders and scheduled objects start with. Only this crate knows which
+  X-Ray class has which, and no packet leaves it.
+- **Items:** an item's part (`ItemPart`) tells how it differs from a new one, and its definition gives the rest. This
+  crate reads no definitions, so every item's visual and every ammo box's rounds are parts, even when its definition
+  says the same.
 - **Graph:** vertices keep the file's order, so a vertex's id is its index in the file. The file's level numbers are
   replaced by the graph's own `LevelId`s. The cross tables, which map
   level nodes to vertices, are not kept, since offline objects do not need them. `WorldGraphBuilder` checks the rest.

@@ -3,7 +3,7 @@
 use xray_spawn::ClsId;
 use xrf_collections::HashMap;
 use xrf_game_graph::LevelId;
-use xrf_game_objects::{ObjectRows, ObjectSwitching, Placement, PlacementKey, Placements};
+use xrf_game_objects::{ObjectSwitching, Placement, PlacementKey, Placements};
 use xrf_math::glam::{Mat3, Vec3};
 
 use crate::level::spawn_volumes::SpawnVolumes;
@@ -25,7 +25,6 @@ fn create_placement(name: &str, level: Option<LevelId>) -> Placement {
     game_vertex: None,
     switching: ObjectSwitching::AlwaysOnline,
     custom_data: None,
-    rows: ObjectRows::default(),
   }
 }
 

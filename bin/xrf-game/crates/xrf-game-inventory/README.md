@@ -135,6 +135,8 @@ picture.sheet.row = 0
 - Item sections without a definition give one warning with their number (`check_sections`).
 - `ItemDefinitions::fill_made` gives an item made during play the rows its class would start with: new condition, its
   visual, a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
+- `ItemDefinitions::fill_placed` gives an item of a new game the same rows, with the values its `ItemPart` tells:
+  its wear, the rounds left in an ammo box, or the magazine and addons of a weapon.
 
 ## Configs
 

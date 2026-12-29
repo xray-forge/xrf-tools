@@ -77,7 +77,8 @@ check and for a game's start. A start refuses any failure in them, and names eve
 
 A load opens a session on the run's host in two calls:
 
-1. `GameSpawnStart::of_spawn` over the spawn read by `GameFileSystem::read_spawn`.
+1. `GameSpawnStart::of_spawn` creates the objects of the spawn read by `GameFileSystem::read_spawn`, with the host's
+   definitions.
 2. `GameSessionOpening::open` with the request, host, spawn start and build, on a `GameSessionReadContext` (the read
    pool and the stage observer).
 

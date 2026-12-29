@@ -2,12 +2,13 @@ use std::sync::Arc;
 
 use xray_spawn::ClsId;
 use xrf_game_graph::{GraphVertexId, LevelId};
-use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry};
+use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry, ObjectWeapon};
 use xrf_math::glam::Vec3;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_definitions::ItemDefinitions;
+use crate::item::item_part::ItemPart;
 use crate::item::item_place::ItemPlace;
 use crate::tests::fixtures::{
   AMMO, ARTEFACT, BACKPACK, CLOSED_OUTFIT, HELMET, OUTFIT, PDA, RIFLE, RIFLE_VISUAL, SECOND_RIFLE, STATUE,
@@ -374,6 +375,50 @@ fn a_made_item_is_filled_as_its_class_constructs_one_and_anything_else_left_alon
   assert_eq!(registry.get_ammo().get(ammo).map(|it| it.rounds), Some(30));
   assert!(registry.get_weapons().get(ammo).is_none());
   assert!(registry.get_items().get(lamp).is_none());
+}
+
+#[test]
+fn a_placed_item_is_a_new_one_changed_only_by_what_its_part_tells() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let items: Arc<ItemDefinitions> = items();
+  let [worn, new, half, full]: [ObjectId; 4] = [RIFLE, RIFLE, AMMO, AMMO].map(|section| item(&mut registry, section));
+  let lamp: ObjectId = create(&mut registry, "esc_lamp", ClsId::OPhysS);
+  let loaded: ObjectWeapon = ObjectWeapon {
+    rounds: 7,
+    ..ObjectWeapon::NEW
+  };
+  let worn_part: ItemPart = ItemPart {
+    condition: Some(0.25),
+    weapon: Some(loaded),
+    ..ItemPart::default()
+  };
+  let half_part: ItemPart = ItemPart {
+    box_rounds: Some(15),
+    ..ItemPart::default()
+  };
+
+  assert!(items.fill_placed(&mut registry, worn, &worn_part));
+  assert!(items.fill_placed(&mut registry, new, &half_part));
+  assert!(items.fill_placed(&mut registry, half, &half_part));
+  assert!(items.fill_placed(&mut registry, full, &ItemPart::default()));
+  assert!(
+    !items.fill_placed(&mut registry, lamp, &half_part),
+    "no item section makes it"
+  );
+
+  let get_condition = |id: ObjectId| registry.get_items().get(id).map(|it| it.condition);
+
+  assert_eq!(
+    [worn, new, half, full, lamp].map(get_condition),
+    [Some(0.25), Some(1.0), Some(1.0), Some(1.0), None]
+  );
+  assert_eq!(registry.get_weapons().get(worn), Some(&loaded));
+  assert_eq!(registry.get_weapons().get(new), Some(&ObjectWeapon::NEW));
+  assert_eq!(
+    [half, full, new, lamp].map(|id| registry.get_ammo().get(id).map(|it| it.rounds)),
+    [Some(15), Some(30), None, None],
+    "a part adds no row that the definition does not give"
+  );
 }
 
 #[test]

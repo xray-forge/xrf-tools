@@ -11,17 +11,18 @@ use xray_spawn::{
 use xrf_collections::{HashMap, HashSet};
 use xrf_game_definition::DefinitionKey;
 use xrf_game_graph::{GraphVertexId, WorldGraph, WorldGraphBuilder};
+use xrf_game_inventory::ItemPart;
 use xrf_game_movement::LadderPart;
 use xrf_game_objects::{
-  ObjectItem, ObjectRows, ObjectSwitching, ObjectTrader, ObjectVisual, ObjectWeapon, Placement, PlacementKey,
-  Placements, StoryId,
+  ObjectSchedule, ObjectScheduleKind, ObjectSwitching, ObjectTrader, ObjectVisual, ObjectWeapon, Placement,
+  PlacementKey, Placements, StoryId,
 };
 use xrf_game_state::PlacementParts;
 use xrf_game_volumes::{VolumePart, VolumePartShape};
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_math::{Affine3d, Sphere, Vector3d};
 
-use crate::object_rows_import::ObjectRowsImport;
+use crate::part_import::PartImport;
 use crate::placement_import::PlacementImport;
 
 /// Creates a graph whose level `shore` the file numbers 108, not 0.
@@ -281,6 +282,7 @@ fn gives_each_class_its_parts_and_no_volume_to_a_ladder() {
   file.objects[6].object.inherited = lamp(&base, 0);
 
   let key = |name: &str| PlacementKey::new(Some("shore"), name).expect("a key");
+  let visual: ObjectVisual = ObjectVisual::of_name("lamp").expect("a model");
   let (_, parts): (Placements, PlacementParts) = PlacementImport::create_placements(file, &graph()).expect("reads");
 
   assert_eq!(
@@ -309,13 +311,23 @@ fn gives_each_class_its_parts_and_no_volume_to_a_ladder() {
       )]),
       smart_terrains: HashSet::from_iter([key("smart")]),
       lamps: HashSet::from_iter([key("lamp")]),
+      visuals: HashMap::from_iter(["lamp", "dark_lamp"].map(|name| (key(name), visual.clone()))),
+      schedules: HashMap::from_iter([(
+        key("smart"),
+        ObjectSchedule {
+          kind: ObjectScheduleKind::SmartZone,
+          direct_control: false,
+          updated: None,
+        },
+      )]),
+      ..PlacementParts::default()
     }
   );
 }
 
 #[test]
-fn starts_a_weapon_with_what_its_update_packet_tells() {
-  let mut file: SpawnPlacedObjects = placed(vec![object("rifle", ""), object("door", "")]);
+fn tells_only_how_an_item_differs_from_a_new_one_a_weapon_by_its_update_packet() {
+  let mut file: SpawnPlacedObjects = placed(vec![object("rifle", ""), object("medal", ""), object("door", "")]);
   let base: AlifeObjectAbstract = file.objects[0]
     .object
     .inherited
@@ -323,17 +335,19 @@ fn starts_a_weapon_with_what_its_update_packet_tells() {
     .expect("a restrictor has one")
     .clone();
 
-  file.objects[0].object.inherited = AlifeObjectInherited::CseAlifeItemWeapon(Box::new(AlifeObjectItemWeapon {
-    base: AlifeObjectItem {
-      base: AlifeObjectDynamicVisual {
-        base,
-        visual_name: String::from("weapons\\ak74.ogf"),
-        visual_flags: 0,
-      },
-      condition: 0.5,
-      upgrades: Vec::new(),
-      update_state: None,
+  let item = |visual: &str, condition: f32| AlifeObjectItem {
+    base: AlifeObjectDynamicVisual {
+      base: base.clone(),
+      visual_name: String::from(visual),
+      visual_flags: 0,
     },
+    condition,
+    upgrades: Vec::new(),
+    update_state: None,
+  };
+
+  file.objects[0].object.inherited = AlifeObjectInherited::CseAlifeItemWeapon(Box::new(AlifeObjectItemWeapon {
+    base: item("weapons\\ak74.ogf", 0.5),
     ammo_current: 90,
     ammo_elapsed: 3,
     weapon_state: 0,
@@ -348,30 +362,37 @@ fn starts_a_weapon_with_what_its_update_packet_tells() {
     update_weapon_state: 0,
     update_zoom: 0,
   }));
+  file.objects[1].object.inherited = AlifeObjectInherited::CseAlifeItem(Box::new(item("medal", 1.0)));
 
-  let placements: Placements = import(file);
-  let rows: Vec<&ObjectRows> = placements.iter().map(|placement| &placement.rows).collect();
+  let key = |name: &str| PlacementKey::new(Some("shore"), name).expect("a key");
+  let visual = |name: &str| ObjectVisual::of_name(name).expect("a model");
+  let (_, parts): (Placements, PlacementParts) = PlacementImport::create_placements(file, &graph()).expect("reads");
 
   assert_eq!(
-    *rows[0],
-    ObjectRows {
-      visual: ObjectVisual::of_name("weapons\\ak74"),
-      item: Some(ObjectItem { condition: 0.0 }),
-      weapon: Some(ObjectWeapon {
-        rounds: 30,
-        ammo_type: 1,
-        addon_flags: 2,
-      }),
-      ..ObjectRows::default()
+    parts,
+    PlacementParts {
+      visuals: HashMap::from_iter([(key("rifle"), visual("weapons\\ak74")), (key("medal"), visual("medal"))]),
+      items: HashMap::from_iter([(
+        key("rifle"),
+        ItemPart {
+          condition: Some(0.0),
+          box_rounds: None,
+          weapon: Some(ObjectWeapon {
+            rounds: 30,
+            ammo_type: 1,
+            addon_flags: 2,
+          }),
+        },
+      )]),
+      ..PlacementParts::default()
     }
   );
-  assert_eq!(*rows[1], ObjectRows::default(), "a restrictor is in no table");
 }
 
 #[test]
 fn starts_a_trader_without_the_values_its_packet_leaves_unset() {
   assert_eq!(
-    ObjectRowsImport::read_trader(&AlifeObjectTraderAbstract {
+    PartImport::read_trader(&AlifeObjectTraderAbstract {
       money: 0,
       specific_character: String::new(),
       trader_flags: 3,

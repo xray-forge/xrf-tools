@@ -1,10 +1,11 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use xray_spawn::ClsId;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::GraphLevel;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_spawn::GameSpawn;
 
 /// Start of a new game as its spawn places it: the spawn, the registry of its objects, the player (the spawn's actor)
@@ -20,14 +21,16 @@ pub struct GameSpawnStart {
 }
 
 impl GameSpawnStart {
-  /// Creates the start of a new game from `spawn` named `name`, logging its contents and the time since `started`, when
-  /// reading the spawn began.
+  /// Creates the start of a new game from `spawn` named `name`, whose items `definitions` describe. Logs its contents
+  /// and how long its objects took to create.
   ///
   /// # Errors
   ///
   /// Returns an error for a spawn without an actor, or an actor on no level of the spawn's graph.
-  pub fn of_spawn(name: &str, spawn: GameSpawn, started: Instant) -> XrfResult<Self> {
-    let objects: ObjectRegistry = ObjectRegistry::of_placements(&spawn.placements);
+  pub fn of_spawn(name: &str, spawn: GameSpawn, definitions: &GameDefinitions) -> XrfResult<Self> {
+    let started: Instant = Instant::now();
+    let objects: ObjectRegistry = spawn.create_objects(&definitions.items);
+    let created: Duration = started.elapsed();
     let player: ObjectId = Self::find_player(&objects, name)?;
     let level: GraphLevel = objects
       .get_level(player)
@@ -40,14 +43,13 @@ impl GameSpawnStart {
       })?;
 
     log::info!(
-      "Spawn '{name}' places {} objects, {} on the actor's level '{}', on a graph of {} vertices and {} edges, read \
-       in {:.1?}",
+      "Spawn '{name}' places {} objects, {} on the actor's level '{}', on a graph of {} vertices and {} edges, \
+       created in {created:.1?}",
       objects.get_records().len(),
       objects.count_on_level(level.id),
       level.name,
       spawn.graph.len(),
-      spawn.graph.count_edges(),
-      started.elapsed()
+      spawn.graph.count_edges()
     );
 
     Ok(Self {

@@ -64,7 +64,7 @@ impl GameObjectVisuals {
         let id: ObjectId = objects.find_by_placement(placement.key.as_str())?;
         let class: AlifeClass = AlifeClass::from_cls_id(&placement.class);
 
-        placement.rows.visual.as_ref()?;
+        objects.get_visuals().get(id)?;
 
         let category: LevelSpawnCategory = if spawn.parts.lamps.contains(&placement.key) {
           LevelSpawnCategory::Lamps
