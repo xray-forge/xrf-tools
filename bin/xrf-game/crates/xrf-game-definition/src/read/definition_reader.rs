@@ -8,6 +8,7 @@ use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
 use crate::read::definition_field::DefinitionField;
+use crate::read::definition_fields::DefinitionFields;
 use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_reference_use::DefinitionReferenceUse;
 use crate::read::definition_value::DefinitionValue;
@@ -127,12 +128,12 @@ impl<'a> DefinitionReader<'a> {
     self.scope
   }
 
-  /// Returns the fields written in the part, as `name = value`, by name.
-  pub fn list_written(&self) -> Vec<String> {
+  /// Returns the fields written in the part, by their paths inside it.
+  pub fn list_fields(&self) -> DefinitionFields {
     self
       .entry
       .list_under(&self.path)
-      .map(|(name, field)| format!("{name} = {}", field.value))
+      .map(|(path, field)| (String::from(path), field.value.clone()))
       .collect()
   }
 

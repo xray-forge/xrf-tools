@@ -3,6 +3,8 @@
 pub(crate) mod definition_argument_issue;
 pub(crate) mod definition_arguments;
 pub(crate) mod definition_field;
+pub(crate) mod definition_field_issue;
+pub(crate) mod definition_fields;
 pub(crate) mod definition_item;
 pub(crate) mod definition_named_values;
 pub(crate) mod definition_part;

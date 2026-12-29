@@ -164,7 +164,7 @@ impl DefinitionPart for GameActionCall {
     } = read?;
 
     Some(Self {
-      text: Arc::from(reader.list_written().join(", ")),
+      text: Arc::from(reader.list_fields().to_string()),
       entity: entity?,
       entities,
       run,

@@ -131,6 +131,10 @@ holds plain values under names of their own (`roles.scanner = actor`). The
 A part may have further fields that the word of one of its own picks (`DefinitionVariants`), as an action has its
 parameters. The derive makes none: such a part implements `DefinitionPart` itself.
 
+A part whose values change in play implements `DefinitionPart` itself too, and keeps its fields as written
+(`DefinitionReader::list_fields`). With one of them set to another text, `DefinitionFields::read` reads them again under
+the same schema, so a change made in play is refused for the same reasons as one in a file.
+
 The loader is given every kind it will read (`DefinitionKinds`), as the parts of a kind tell where a name ends.
 
 A reference uses the marker of its kind (`WeaponKind`), so a system can refer to another system's definitions without
