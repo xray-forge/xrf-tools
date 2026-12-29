@@ -1,11 +1,11 @@
-# xrf-game-definition-import
+# xrf-game-xray-definition-import
 
 Writes the native game's definition files from a tree's X-Ray configs. The game reads only definitions, so a tree made
 for X-Ray is imported once, and the written files are edited from then on.
 
-`DefinitionImport::read_tree` takes a search over the tree and its resolved `system.ltx`, and returns the files as text,
-with a note for everything it did not import. `DefinitionImport::write` writes them to a directory, and refuses to
-replace existing files unless forced. `xrf-game import-definitions` runs both.
+`XrayDefinitionImport::read_tree` takes a search over the tree and its resolved `system.ltx`, and returns the files as
+text, with a note for everything it did not import. `XrayDefinitionImport::write` writes them to a directory, and
+refuses to replace existing files unless forced. `xrf-game import-xray-definitions` runs both.
 
 Each definition is written with the type the game reads it into, by the `DefinitionWriter` of
 [xrf-game-definition](../xrf-game-definition/README.md):
@@ -19,8 +19,8 @@ Each definition is written with the type the game reads it into, by the `Definit
   values equal to the game's default, so the import code contains no game defaults.
 - A field the game does not read, or a value it does not accept, stops the import. It reports every such value of every
   file and writes nothing.
-- The files are then loaded as the game loads them, and `DefinitionImport::issues` holds what it finds. They are written
-  even so, since what the configs lack, such as a weapon's hud, can only be mended by hand.
+- The files are then loaded as the game loads them, and `XrayDefinitionImport::issues` holds what it finds. They are
+  written even so, since what the configs lack, such as a weapon's hud, can only be mended by hand.
 - The import leaves out a field that defaults to another field with the same value, such as a running speed equal to the
   walking one.
 
@@ -132,5 +132,5 @@ listed file that is missing or does not read.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-definition-import` from the repository root. The tests compare the written files
-and load them as the game does.
+Run `cargo test --locked -p xrf-game-xray-definition-import` from the repository root. The tests compare the written
+files and load them as the game does.

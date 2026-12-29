@@ -7,7 +7,7 @@ use xrf_game_graph::{GamePatrol, GamePatrolLink, GraphEdge, GraphVertexId, World
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 
-use crate::world_import::WorldImport;
+use crate::xray_world_import::XrayWorldImport;
 
 fn vertex(level: u8, x: f32, edges: u8) -> SpawnGraphVertex {
   SpawnGraphVertex {
@@ -68,7 +68,7 @@ fn point(name: &str, x: f32) -> PatrolPoint {
 }
 
 fn import_patrol(points: Vec<PatrolPoint>, links: Vec<PatrolLink>) -> GamePatrol {
-  WorldImport::create_patrols(&SpawnPatrolsChunk {
+  XrayWorldImport::create_patrols(&SpawnPatrolsChunk {
     patrols: vec![Patrol {
       name: String::from("walk"),
       points,
@@ -83,7 +83,7 @@ fn import_patrol(points: Vec<PatrolPoint>, links: Vec<PatrolLink>) -> GamePatrol
 
 #[test]
 fn keeps_the_graphs_levels_vertices_and_edges_in_the_files_order() {
-  let graph: WorldGraph = WorldImport::create_graph(&graphs()).expect("the graph reads");
+  let graph: WorldGraph = XrayWorldImport::create_graph(&graphs()).expect("the graph reads");
   let middle = graph.get_vertex(GraphVertexId::of_index(1)).expect("the middle vertex");
 
   assert_eq!(graph.len(), 3);
@@ -116,7 +116,7 @@ fn refuses_edges_off_the_edge_table() {
 
   graphs.vertices[2].edges_offset += 1;
 
-  let error: String = WorldImport::create_graph(&graphs).expect_err("refused").to_string();
+  let error: String = XrayWorldImport::create_graph(&graphs).expect_err("refused").to_string();
 
   assert!(error.contains("Game vertex 2"), "{error}");
 }
@@ -130,7 +130,7 @@ fn refuses_levels_that_share_an_id_and_a_vertex_on_no_level() {
     ..shared.levels[0].clone()
   });
 
-  let error: String = WorldImport::create_graph(&shared).expect_err("refused").to_string();
+  let error: String = XrayWorldImport::create_graph(&shared).expect_err("refused").to_string();
 
   assert!(error.contains("'hilltop' shares its id 1"), "{error}");
 
@@ -138,7 +138,7 @@ fn refuses_levels_that_share_an_id_and_a_vertex_on_no_level() {
 
   stray.vertices[1].level_id = 9;
 
-  let error: String = WorldImport::create_graph(&stray).expect_err("refused").to_string();
+  let error: String = XrayWorldImport::create_graph(&stray).expect_err("refused").to_string();
 
   assert!(error.contains("Game vertex 1 lies on level 9"), "{error}");
 }

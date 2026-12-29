@@ -11,6 +11,6 @@ pub(crate) mod weapon;
 #[cfg(test)]
 mod tests;
 
-pub use crate::import::definition_import::DefinitionImport;
 pub use crate::import::definition_import_file::DefinitionImportFile;
 pub use crate::import::definition_import_note::DefinitionImportNote;
+pub use crate::import::xray_definition_import::XrayDefinitionImport;

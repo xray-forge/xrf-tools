@@ -4,16 +4,16 @@ Usage: xrf-game [OPTIONS]
        xrf-game <VERB>
 
 Commands:
-  start               Starts a new game from a spawn without opening the menu, as the console's `start` does
-  load                Opens a game from a save file without opening the menu
-  replay              Replays a recording in the window, then plays on unless `--exit-at-end` is given
-  verify              Replays a recording without a window and gives the verdict as the exit code
-  console             Runs console lines from a file or standard input against games without a window
-  validate-configs    Checks the tree's configs without starting a game, and exits 3 when one fails
-  import-definitions  Writes the tree's definition files from its X-Ray configs
-  export-shaders      Writes the shaders compiled into the game as `.wgsl` files and quits
-  export-docs         Writes the game's reference as Markdown: command line, console, settings, reads, script functions and definitions
-  help                Prints this help or, with `--json`, a description of the game
+  start                    Starts a new game from a spawn without opening the menu, as the console's `start` does
+  load                     Opens a game from a save file without opening the menu
+  replay                   Replays a recording in the window, then plays on unless `--exit-at-end` is given
+  verify                   Replays a recording without a window and gives the verdict as the exit code
+  console                  Runs console lines from a file or standard input against games without a window
+  validate-configs         Checks the tree's configs without starting a game, and exits 3 when one fails
+  import-xray-definitions  Writes the tree's definition files from its X-Ray configs
+  export-shaders           Writes the shaders compiled into the game as `.wgsl` files and quits
+  export-docs              Writes the game's reference as Markdown: command line, console, settings, reads, script functions and definitions
+  help                     Prints this help or, with `--json`, a description of the game
 
 Options:
       --root <ROOT>

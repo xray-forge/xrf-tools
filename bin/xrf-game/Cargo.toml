@@ -53,7 +53,6 @@ xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }
-xrf-game-definition-import = { workspace = true }
 xrf-game-endpoint = { workspace = true }
 xrf-game-movement = { workspace = true }
 xrf-game-platform = { workspace = true }
@@ -65,6 +64,7 @@ xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-tools = { workspace = true }
 xrf-game-wire = { workspace = true }
+xrf-game-xray-definition-import = { workspace = true }
 xrf-job = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-machine-info = { workspace = true }

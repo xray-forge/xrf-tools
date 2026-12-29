@@ -155,7 +155,7 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
       "verify",
       "console",
       "validate-configs",
-      "import-definitions",
+      "import-xray-definitions",
       "export-shaders",
       "export-docs",
       "help"

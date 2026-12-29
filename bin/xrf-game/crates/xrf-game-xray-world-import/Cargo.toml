@@ -1,5 +1,5 @@
 [package]
-name = "xrf-game-world-import"
+name = "xrf-game-xray-world-import"
 version = "0.1.0"
 publish = false
 description = "XRF game: the world a new game starts from, read from X-Ray's files into the game's own model"

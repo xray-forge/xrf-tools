@@ -920,7 +920,7 @@
         ]
       },
       {
-        "name": "import-definitions",
+        "name": "import-xray-definitions",
         "about": "Writes the tree's definition files from its X-Ray configs\n\nWrites a definition file for each kind of object in the configs, and prints what the definitions cannot hold. Edit the definition files from then on. Fails and writes nothing when a file already exists without `--force`, or when the configs hold a value the game does not accept.",
         "arguments": [
           {

@@ -3,7 +3,7 @@ use clap::Subcommand;
 use crate::arguments::verb::game_console_arguments::GameConsoleArguments;
 use crate::arguments::verb::game_export_docs_arguments::GameExportDocsArguments;
 use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArguments;
-use crate::arguments::verb::game_import_definitions_arguments::GameImportDefinitionsArguments;
+use crate::arguments::verb::game_import_xray_definitions_arguments::GameImportXrayDefinitionsArguments;
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
@@ -45,7 +45,7 @@ pub enum GameVerbArgument {
   /// Writes a definition file for each kind of object in the configs, and prints what the definitions cannot hold. Edit
   /// the definition files from then on. Fails and writes nothing when a file already exists without `--force`, or when
   /// the configs hold a value the game does not accept.
-  ImportDefinitions(GameImportDefinitionsArguments),
+  ImportXrayDefinitions(GameImportXrayDefinitionsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),
   /// Writes the game's reference as Markdown: command line, console, settings, reads, script functions and definitions

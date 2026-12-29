@@ -18,9 +18,9 @@ use xrf_navigation_mesh::{WalkableCell, WalkableHeightfield};
 use crate::placement_import::PlacementImport;
 
 /// Reader of X-Ray's world files into the game's own model.
-pub struct WorldImport;
+pub struct XrayWorldImport;
 
-impl WorldImport {
+impl XrayWorldImport {
   /// Revision of the cells [`Self::read_ai_map`] gives, for the key of a cache of what is built from them. Raise it
   /// when the same map gives other cells.
   pub const AI_MAP_REVISION: u32 = 1;

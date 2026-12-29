@@ -325,8 +325,8 @@ fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of
     }
   );
   assert_eq!(
-    run(&["xrf-game", "import-definitions", "out", "--force", "--root", "r"]),
-    GameLaunchRun::ImportDefinitions {
+    run(&["xrf-game", "import-xray-definitions", "out", "--force", "--root", "r"]),
+    GameLaunchRun::ImportXrayDefinitions {
       tree: tree(Some("r")),
       directory: PathBuf::from("out"),
       is_forced: true,
@@ -622,7 +622,7 @@ fn watches_every_run_of_a_game_and_reports_an_error_only_of_one_in_a_window() {
     (vec!["xrf-game", "console"], true, false),
     (vec!["xrf-game", "verify", "a.jsonl"], true, false),
     (vec!["xrf-game", "validate-configs"], false, false),
-    (vec!["xrf-game", "import-definitions", "out"], false, false),
+    (vec!["xrf-game", "import-xray-definitions", "out"], false, false),
   ] {
     assert_eq!(run(&words).is_game(), is_game, "{words:?}");
     assert_eq!(run(&words).is_error_reported(), is_error_reported, "{words:?}");

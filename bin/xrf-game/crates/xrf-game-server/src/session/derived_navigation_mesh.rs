@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use xrf_cache::{DerivedData, DerivedDataKey};
 use xrf_error::XrfResult;
-use xrf_game_world_import::WorldImport;
+use xrf_game_xray_world_import::XrayWorldImport;
 use xrf_navigation_mesh::{NavigationMesh, NavigationMeshBuilder, WalkableHeightfield};
 
 /// Navigation mesh of a level's AI map.
@@ -30,7 +30,7 @@ impl DerivedData for DerivedNavigationMesh<'_> {
       Self::BUCKET,
       &[
         &NavigationMeshBuilder::REVISION.to_le_bytes(),
-        &WorldImport::AI_MAP_REVISION.to_le_bytes(),
+        &XrayWorldImport::AI_MAP_REVISION.to_le_bytes(),
         self.map,
       ],
     ))
@@ -41,7 +41,7 @@ impl DerivedData for DerivedNavigationMesh<'_> {
   }
 
   fn derive(&self) -> XrfResult<NavigationMesh> {
-    let ground: WalkableHeightfield = WorldImport::read_ai_map(self.map.to_vec())?;
+    let ground: WalkableHeightfield = XrayWorldImport::read_ai_map(self.map.to_vec())?;
 
     NavigationMeshBuilder::build(&ground)
   }

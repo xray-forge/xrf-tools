@@ -3,16 +3,16 @@ use std::path::Path;
 
 use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
-use xrf_game_definition_import::DefinitionImport;
+use xrf_game_xray_definition_import::XrayDefinitionImport;
 use xrf_game_server::GameFileSystem;
 
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
 
-/// Import of a tree's definitions from its X-Ray configs, with no game (`import-definitions`).
-pub(crate) struct GameRunImportDefinitions;
+/// Import of a tree's definitions from its X-Ray configs, with no game (`import-xray-definitions`).
+pub(crate) struct GameRunImportXrayDefinitions;
 
-impl GameRunImportDefinitions {
+impl GameRunImportXrayDefinitions {
   /// Writes the definitions of `tree` under `directory`, over existing files when `is_forced`. Standard output lists
   /// the files written, the config values that definitions cannot hold, and the issues the game finds in the files.
   ///
@@ -24,7 +24,7 @@ impl GameRunImportDefinitions {
   /// the game does not take, or a file exists without `is_forced`; and when a file or the output cannot be written.
   pub(crate) fn run(tree: &GameTreeOptions, directory: &Path, is_forced: bool) -> XrfResult<GameExit> {
     let files: GameFileSystem = GameFileSystem::mount(&tree.read_root()?)?;
-    let import: DefinitionImport = DefinitionImport::read_tree(&files.search()?, files.open_configs()?.get_system())?;
+    let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(&files.search()?, files.open_configs()?.get_system())?;
 
     import.write(directory, is_forced)?;
 
@@ -34,7 +34,7 @@ impl GameRunImportDefinitions {
   }
 
   /// Returns the exit of `import`, whose files are written: success unless the game would refuse them.
-  pub(crate) fn judge(import: &DefinitionImport) -> GameExit {
+  pub(crate) fn judge(import: &XrayDefinitionImport) -> GameExit {
     let written: String = format!("{} definition files are written", import.files.len());
 
     match import.issues.count_failures() {
@@ -47,7 +47,7 @@ impl GameRunImportDefinitions {
   }
 
   /// Writes to `output` each note of `import`, then each file written under `directory` and each issue in them.
-  fn write_report(import: &DefinitionImport, directory: &Path, output: &mut impl Write) -> io::Result<()> {
+  fn write_report(import: &XrayDefinitionImport, directory: &Path, output: &mut impl Write) -> io::Result<()> {
     for note in &import.notes {
       writeln!(output, "Note, {note}")?;
     }

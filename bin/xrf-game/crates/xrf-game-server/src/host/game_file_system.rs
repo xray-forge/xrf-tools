@@ -9,7 +9,7 @@ use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineDetector, XrayEn
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_state::GameSpawn;
-use xrf_game_world_import::WorldImport;
+use xrf_game_xray_world_import::XrayWorldImport;
 use xrf_level_source::LevelSource;
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
@@ -156,7 +156,7 @@ impl GameFileSystem {
       return Err(XrfError::invalid(reason));
     }
 
-    WorldImport::read_spawn(self.search()?.read(&Self::get_spawn_path(name))?)
+    XrayWorldImport::read_spawn(self.search()?.read(&Self::get_spawn_path(name))?)
   }
 
   /// Opens the configs in the tree's dialect and resolves `system.ltx`.

@@ -4,9 +4,9 @@ use clap::Args;
 
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 
-/// Arguments of `import-definitions <directory>`: the directory written to, and the tree whose configs are read.
+/// Arguments of `import-xray-definitions <directory>`: the directory written to, and the tree whose configs are read.
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
-pub struct GameImportDefinitionsArguments {
+pub struct GameImportXrayDefinitionsArguments {
   /// Directory for the definition files, such as the tree's `definitions`, which the game reads.
   #[arg(value_name = "DIRECTORY")]
   pub directory: PathBuf,

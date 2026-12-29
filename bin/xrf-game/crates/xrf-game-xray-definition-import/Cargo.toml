@@ -1,5 +1,5 @@
 [package]
-name = "xrf-game-definition-import"
+name = "xrf-game-xray-definition-import"
 version = "0.1.0"
 publish = false
 description = "XRF game: definition files written from a tree's X-Ray configs"

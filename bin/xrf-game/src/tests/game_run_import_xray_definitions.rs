@@ -1,10 +1,10 @@
-//! Exit code of `import-definitions`.
+//! Exit code of `import-xray-definitions`.
 
 use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
-use xrf_game_definition_import::DefinitionImport;
+use xrf_game_xray_definition_import::XrayDefinitionImport;
 
 use crate::run::game_exit::GameExit;
-use crate::run::headless::game_run_import_definitions::GameRunImportDefinitions;
+use crate::run::headless::game_run_import_xray_definitions::GameRunImportXrayDefinitions;
 
 /// Returns the exit of an import whose files have the issues of a file holding `text`.
 fn judge(text: &str) -> GameExit {
@@ -19,9 +19,9 @@ fn judge(text: &str) -> GameExit {
   )
   .finish();
 
-  GameRunImportDefinitions::judge(&DefinitionImport {
+  GameRunImportXrayDefinitions::judge(&XrayDefinitionImport {
     issues,
-    ..DefinitionImport::default()
+    ..XrayDefinitionImport::default()
   })
 }
 

@@ -1,7 +1,7 @@
 use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 
-use crate::import::definition_import::DefinitionImport;
+use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
 [wpn_ak74]
@@ -91,7 +91,7 @@ class = O_PHYS_S
 
 #[test]
 fn writes_what_every_item_section_says_a_file_for_each_sort_of_class() {
-  let import: DefinitionImport = DefinitionImport::read(
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
     &DialogPartners::default(),
   )
@@ -241,7 +241,7 @@ cost = 10
 
 #[test]
 fn notes_every_key_that_nothing_reads_once() {
-  let import: DefinitionImport = DefinitionImport::read(
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse(
       "system.ltx",
       "\

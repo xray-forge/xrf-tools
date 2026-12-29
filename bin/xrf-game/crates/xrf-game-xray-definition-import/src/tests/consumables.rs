@@ -2,17 +2,17 @@ use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_ltx::Ltx;
 
-use crate::import::definition_import::DefinitionImport;
+use crate::import::xray_definition_import::XrayDefinitionImport;
 
-fn import(system: &str) -> DefinitionImport {
-  DefinitionImport::read(
+fn import(system: &str) -> XrayDefinitionImport {
+  XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", system).expect("the config"),
     &DialogPartners::default(),
   )
   .expect("imported")
 }
 
-fn text(import: &DefinitionImport) -> String {
+fn text(import: &XrayDefinitionImport) -> String {
   assert_eq!(import.files.len(), 1);
   assert_eq!(import.files[0].path, "items/consumables.ltx");
 
@@ -21,7 +21,7 @@ fn text(import: &DefinitionImport) -> String {
 
 #[test]
 fn writes_a_usage_then_its_instant_effect_and_one_for_each_booster() {
-  let import: DefinitionImport = import(
+  let import: XrayDefinitionImport = import(
     "\
 [bread]
 class = S_FOOD
@@ -92,7 +92,7 @@ stacking.group = boost_telepat_immunity
 
 #[test]
 fn reads_uses_by_max_uses_then_portions_and_names_an_item_without_dots() {
-  let import: DefinitionImport = import(
+  let import: XrayDefinitionImport = import(
     "\
 [flask]
 class = S_FOOD
@@ -155,7 +155,7 @@ sound = drink
 
 #[test]
 fn notes_what_it_leaves_out() {
-  let import: DefinitionImport = import(
+  let import: XrayDefinitionImport = import(
     "\
 [booster]
 class = S_FOOD
@@ -226,5 +226,8 @@ changes.1 = { attribute = health, amount = 0.5 }
 
 #[test]
 fn gives_no_file_of_configs_with_no_item() {
-  assert_eq!(import("[esc_lamp]\nclass = O_PHYS_S\n"), DefinitionImport::default());
+  assert_eq!(
+    import("[esc_lamp]\nclass = O_PHYS_S\n"),
+    XrayDefinitionImport::default()
+  );
 }

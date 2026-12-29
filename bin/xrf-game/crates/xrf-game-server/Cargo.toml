@@ -65,7 +65,7 @@ xrf-game-state = { workspace = true }
 xrf-game-volumes = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
-xrf-game-world-import = { workspace = true }
+xrf-game-xray-world-import = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level-source = { workspace = true }

@@ -6,7 +6,7 @@ use xrf_math::glam::{Vec2, Vec3};
 use xrf_math::{Aabb, Vector3d};
 use xrf_navigation_mesh::{WalkableCell, WalkableHeightfield};
 
-use crate::world_import::WorldImport;
+use crate::xray_world_import::XrayWorldImport;
 
 /// Link of a node that leads nowhere, as the file holds it.
 const NO_LINK: u32 = (1 << 23) - 1;
@@ -44,7 +44,7 @@ fn read(nodes: &[LevelAiNode]) -> XrfResult<WalkableHeightfield> {
 
   file.write(&LevelAiNodes::from_nodes(LevelAiVersion::CsCop, nodes)?, &mut writer)?;
 
-  WorldImport::read_ai_map(writer.into_bytes())
+  XrayWorldImport::read_ai_map(writer.into_bytes())
 }
 
 #[test]

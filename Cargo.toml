@@ -159,7 +159,6 @@ xrf-game-contract = { path = "bin/xrf-game/crates/xrf-game-contract" }
 xrf-game-death = { path = "bin/xrf-game/crates/xrf-game-death" }
 xrf-game-definition = { path = "bin/xrf-game/crates/xrf-game-definition" }
 xrf-game-definition-derive = { path = "bin/xrf-game/crates/xrf-game-definition-derive" }
-xrf-game-definition-import = { path = "bin/xrf-game/crates/xrf-game-definition-import" }
 xrf-game-devtools = { path = "bin/xrf-game/crates/xrf-game-devtools" }
 xrf-game-effects = { path = "bin/xrf-game/crates/xrf-game-effects" }
 xrf-game-endpoint = { path = "bin/xrf-game/crates/xrf-game-endpoint" }
@@ -192,7 +191,8 @@ xrf-game-volumes = { path = "bin/xrf-game/crates/xrf-game-volumes" }
 xrf-game-weapons = { path = "bin/xrf-game/crates/xrf-game-weapons" }
 xrf-game-wire = { path = "crates/xrf-game-wire" }
 xrf-game-world = { path = "bin/xrf-game/crates/xrf-game-world" }
-xrf-game-world-import = { path = "bin/xrf-game/crates/xrf-game-world-import" }
+xrf-game-xray-definition-import = { path = "bin/xrf-game/crates/xrf-game-xray-definition-import" }
+xrf-game-xray-world-import = { path = "bin/xrf-game/crates/xrf-game-xray-world-import" }
 xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-geometry = { path = "crates/xrf-geometry" }
 xrf-hash = { path = "crates/xrf-hash" }

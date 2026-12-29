@@ -1,7 +1,7 @@
 # xrf-game-graph
 
 The world graph (X-Ray's `CGameGraph`) and the patrol paths. Both are built once at a new game and never change during
-it, so systems share one copy. Neither knows the file it came from: `xrf-game-world-import` reads X-Ray's.
+it, so systems share one copy. Neither knows the file it came from: `xrf-game-xray-world-import` reads X-Ray's.
 
 ## World graph
 

@@ -29,7 +29,7 @@ The game takes a verb and its own arguments. With no verb it opens on its [menu]
 | `xrf-game verify <file>`                     | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                          |
 | `xrf-game console [file\|-]`                 | [Console lines](#console-without-a-window) from a file or standard input, with no window.                       |
 | `xrf-game validate-configs [--json]`         | A [check of the tree's configs](#checking-configs), with no game.                                               |
-| `xrf-game import-definitions <dir>`          | [Definition files](#definition-files) written from the tree's X-Ray configs. `--force` replaces existing files. |
+| `xrf-game import-xray-definitions <dir>`     | [Definition files](#definition-files) written from the tree's X-Ray configs. `--force` replaces existing files. |
 | `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                 |
 | `xrf-game export-docs <dir>`                 | The game's [reference](#reference) as Markdown pages.                                                           |
 | `xrf-game help [--json]`                     | The help, or with `--json` the game's description.                                                              |
@@ -175,10 +175,10 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 | `armor`                                                      | The protection of an outfit or helmet                         | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds     | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
 
-`xrf-game import-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs
-([xrf-game-definition-import](crates/xrf-game-definition-import/README.md)). If one of the files exists it writes
-nothing, unless `--force` is given. It loads the files as the game does and lists each issue; exit code 3 means the
-game refuses them until they are mended. A tree without definitions has no items, armour or firing weapons, and its
+`xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs
+([xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md)). If one of the files exists it
+writes nothing, unless `--force` is given. It loads the files as the game does and lists each issue; exit code 3 means
+the game refuses them until they are mended. A tree without definitions has no items, armour or firing weapons, and its
 creatures neither move, attack nor take harm; the log warns of it at the start.
 
 The [reference](#reference) describes them in `definitions/`:
@@ -731,8 +731,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 
 - [xrf-game-server](crates/xrf-game-server/README.md): the mounted tree, games opened, recorded, replayed and saved,
   reads of the running game, and the A-Life history.
-- [xrf-game-world-import](crates/xrf-game-world-import/README.md): the world a new game starts from, read from X-Ray's
-  files.
+- [xrf-game-xray-world-import](crates/xrf-game-xray-world-import/README.md): the world a new game starts from,
+  read from X-Ray's files.
 
 **Presentation**
 
@@ -745,8 +745,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 
 **Tools**
 
-- [xrf-game-definition-import](crates/xrf-game-definition-import/README.md): definition files written from X-Ray
-  configs.
+- [xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md): definition files written
+  from X-Ray configs.
 - [xrf-game-devtools](crates/xrf-game-devtools/README.md): readouts, the console drawer, the menu bar and panels.
 - [xrf-game-endpoint](crates/xrf-game-endpoint/README.md): the game side of the agent control endpoint.
 - [xrf-game-tools](crates/xrf-game-tools/README.md): the developer tools the game is assembled with, and their reads.

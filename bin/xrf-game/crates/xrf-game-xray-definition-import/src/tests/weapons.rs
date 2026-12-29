@@ -2,7 +2,7 @@ use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::DefinitionIssue;
 
-use crate::import::definition_import::DefinitionImport;
+use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
 [wpn_ak74]
@@ -102,7 +102,7 @@ class = WP_BM16
 rpm = 0
 ";
 
-fn text(import: &DefinitionImport, path: &str) -> String {
+fn text(import: &XrayDefinitionImport, path: &str) -> String {
   import
     .files
     .iter()
@@ -113,7 +113,7 @@ fn text(import: &DefinitionImport, path: &str) -> String {
 
 #[test]
 fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
-  let import: DefinitionImport = DefinitionImport::read(
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
     &DialogPartners::default(),
   )

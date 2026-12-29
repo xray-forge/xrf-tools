@@ -27,8 +27,8 @@ pub enum GameLaunchRun {
     /// Whether the report is printed as JSON instead of lines.
     is_json: bool,
   },
-  /// Definition files written from the tree's configs with no game (`import-definitions`).
-  ImportDefinitions {
+  /// Definition files written from the tree's configs with no game (`import-xray-definitions`).
+  ImportXrayDefinitions {
     /// Tree whose configs are read.
     tree: GameTreeOptions,
     /// Directory written to.
@@ -44,7 +44,7 @@ impl GameLaunchRun {
     match self {
       Self::Windowed(plan) => &plan.tree,
       Self::Console(plan) => &plan.tree,
-      Self::Verify { tree, .. } | Self::ValidateConfigs { tree, .. } | Self::ImportDefinitions { tree, .. } => tree,
+      Self::Verify { tree, .. } | Self::ValidateConfigs { tree, .. } | Self::ImportXrayDefinitions { tree, .. } => tree,
     }
   }
 
@@ -53,7 +53,7 @@ impl GameLaunchRun {
     match self {
       Self::Windowed(plan) => plan.window.is_development,
       Self::Console(plan) => plan.is_development,
-      Self::Verify { .. } | Self::ValidateConfigs { .. } | Self::ImportDefinitions { .. } => false,
+      Self::Verify { .. } | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions { .. } => false,
     }
   }
 
@@ -61,7 +61,7 @@ impl GameLaunchRun {
   pub fn is_game(&self) -> bool {
     match self {
       Self::Windowed(_) | Self::Verify { .. } | Self::Console(_) => true,
-      Self::ValidateConfigs { .. } | Self::ImportDefinitions { .. } => false,
+      Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions { .. } => false,
     }
   }
 
@@ -77,7 +77,7 @@ impl GameLaunchRun {
   pub fn is_attended(&self) -> bool {
     match self {
       Self::Windowed(plan) => plan.is_attended(),
-      Self::Verify { .. } | Self::Console(_) | Self::ValidateConfigs { .. } | Self::ImportDefinitions { .. } => false,
+      Self::Verify { .. } | Self::Console(_) | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions { .. } => false,
     }
   }
 }

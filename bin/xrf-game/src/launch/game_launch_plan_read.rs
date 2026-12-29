@@ -47,7 +47,7 @@ impl GameLaunchPlan {
         tree: arguments.tree.into(),
         is_json: arguments.json,
       }),
-      Some(GameVerbArgument::ImportDefinitions(arguments)) => Self::Run(GameLaunchRun::ImportDefinitions {
+      Some(GameVerbArgument::ImportXrayDefinitions(arguments)) => Self::Run(GameLaunchRun::ImportXrayDefinitions {
         tree: arguments.tree.into(),
         directory: arguments.directory,
         is_forced: arguments.force,

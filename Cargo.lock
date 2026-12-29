@@ -10366,7 +10366,6 @@ dependencies = [
  "xrf-game-console",
  "xrf-game-contract",
  "xrf-game-definition",
- "xrf-game-definition-import",
  "xrf-game-devtools",
  "xrf-game-endpoint",
  "xrf-game-hooks",
@@ -10385,6 +10384,7 @@ dependencies = [
  "xrf-game-tools",
  "xrf-game-ui",
  "xrf-game-wire",
+ "xrf-game-xray-definition-import",
  "xrf-job",
  "xrf-logging",
  "xrf-machine-info",
@@ -10629,34 +10629,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "xrf-game-definition-import"
-version = "0.1.0"
-dependencies = [
- "xray-spawn",
- "xrf-collections",
- "xrf-dialog",
- "xrf-error",
- "xrf-fs",
- "xrf-game-behaviour",
- "xrf-game-collision",
- "xrf-game-config",
- "xrf-game-definition",
- "xrf-game-effects",
- "xrf-game-facts",
- "xrf-game-health",
- "xrf-game-inventory",
- "xrf-game-navigation",
- "xrf-game-state",
- "xrf-game-weapons",
- "xrf-item",
- "xrf-ltx",
- "xrf-math",
- "xrf-testing",
- "xrf-vfs",
- "xrf-weapon",
 ]
 
 [[package]]
@@ -11088,7 +11060,7 @@ dependencies = [
  "xrf-game-volumes",
  "xrf-game-weapons",
  "xrf-game-world",
- "xrf-game-world-import",
+ "xrf-game-xray-world-import",
  "xrf-hash",
  "xrf-job",
  "xrf-level-source",
@@ -11369,7 +11341,35 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-game-world-import"
+name = "xrf-game-xray-definition-import"
+version = "0.1.0"
+dependencies = [
+ "xray-spawn",
+ "xrf-collections",
+ "xrf-dialog",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-game-behaviour",
+ "xrf-game-collision",
+ "xrf-game-config",
+ "xrf-game-definition",
+ "xrf-game-effects",
+ "xrf-game-facts",
+ "xrf-game-health",
+ "xrf-game-inventory",
+ "xrf-game-navigation",
+ "xrf-game-state",
+ "xrf-game-weapons",
+ "xrf-item",
+ "xrf-ltx",
+ "xrf-math",
+ "xrf-testing",
+ "xrf-vfs",
+ "xrf-weapon",
+]
+
+[[package]]
+name = "xrf-game-xray-world-import"
 version = "0.1.0"
 dependencies = [
  "log",

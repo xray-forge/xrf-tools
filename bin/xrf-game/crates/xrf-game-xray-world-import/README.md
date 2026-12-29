@@ -1,10 +1,10 @@
-# xrf-game-world-import
+# xrf-game-xray-world-import
 
 Reads X-Ray's world files into the game's own model. The model takes its shape from what the game needs, never from
 these files, so a reader of another format can stand in for this crate without a change to the game.
 
-`WorldImport::read_spawn` takes the bytes of a spawn file and returns a `GameSpawn`: its identity, placed objects, world
-graph and patrol paths.
+`XrayWorldImport::read_spawn` takes the bytes of a spawn file and returns a `GameSpawn`: its identity, placed objects,
+world graph and patrol paths.
 
 - **Placements:** every object that reads is a placement keyed by its level and name, in the file's order. Its story id
   comes from the `[story_object]` section of its own custom data, and its holder's spawn id becomes the holder's key.
@@ -25,7 +25,7 @@ graph and patrol paths.
 - **Ground:** the AI map nodes the file names under objects, vertices and points are not kept. The level finds the
   ground by position, which the file's own numbers often miss by a floor or by hundreds of metres.
 
-`WorldImport::read_ai_map` takes the bytes of a level's AI map and returns a `WalkableHeightfield`, which
+`XrayWorldImport::read_ai_map` takes the bytes of a level's AI map and returns a `WalkableHeightfield`, which
 `xrf-navigation-mesh` builds the level's navigation mesh from. Only the ground's height and the links between nodes are
 kept, not cover and light. A map with a link to a node that is not beside its own is refused.
 
@@ -33,4 +33,4 @@ A file whose graph or patrols fail these checks is refused with an error naming 
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-world-import` from the repository root.
+Run `cargo test --locked -p xrf-game-xray-world-import` from the repository root.

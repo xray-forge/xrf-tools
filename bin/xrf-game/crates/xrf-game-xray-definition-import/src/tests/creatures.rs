@@ -4,7 +4,7 @@ use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_ltx::{Ltx, LtxResolution};
 
-use crate::import::definition_import::DefinitionImport;
+use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
 [boar_immunities]
@@ -135,7 +135,7 @@ immunities_sect = boar_immunities
 
 #[test]
 fn writes_what_creatures_share_once_and_names_it_for_most_of_them() {
-  let import: DefinitionImport = DefinitionImport::read(
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(
     &ConfigFile::of_resolution(
       "system.ltx",
       Arc::new(LtxResolution::new_plain(

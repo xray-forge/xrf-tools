@@ -18,7 +18,7 @@ use xrf_game_weapons::WeaponDefinition;
 use xrf_math::glam::Vec3;
 use xrf_weapon::WeaponAddons;
 
-use crate::import::definition_import::DefinitionImport;
+use crate::import::xray_definition_import::XrayDefinitionImport;
 
 const SYSTEM: &str = "\
 [panacea]
@@ -65,9 +65,9 @@ fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefin
   (definitions, loader.finish().iter().map(ToString::to_string).collect())
 }
 
-fn import(system: &str) -> (DefinitionImport, GameDefinitions, Vec<String>) {
+fn import(system: &str) -> (XrayDefinitionImport, GameDefinitions, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", system).expect("the configs");
-  let import: DefinitionImport = DefinitionImport::read(&config, &DialogPartners::default()).expect("imported");
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(&config, &DialogPartners::default()).expect("imported");
   let files: Vec<DefinitionSource> = import
     .files
     .iter()

@@ -24,14 +24,14 @@ use crate::weapon::weapon_import::WeaponImport;
 
 /// Definition files made from a tree's X-Ray configs, with notes on the parts left out and the game's own issues.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct DefinitionImport {
+pub struct XrayDefinitionImport {
   pub files: Vec<DefinitionImportFile>,
   pub notes: Vec<DefinitionImportNote>,
   /// Issues the game finds when it loads `files`. A failure must be mended by hand before the game starts.
   pub issues: DefinitionIssues,
 }
 
-impl DefinitionImport {
+impl XrayDefinitionImport {
   /// Reads the definitions of the tree of `search`, whose resolved `system.ltx` is `system`. A kind without definitions
   /// gives no file.
   ///
