@@ -2,6 +2,7 @@ use std::io::{self, Write};
 
 use xrf_error::XrfResult;
 use xrf_game_server::{GameConfigsValidator, GameFileSystem};
+use xrf_job::ExecutionRequest;
 use xrf_report::{Report, Status};
 
 use crate::launch::game_tree_options::GameTreeOptions;
@@ -17,7 +18,11 @@ impl GameRunValidateConfigs {
   ///
   /// Returns an error for a tree that does not mount or holds no configs, or an output that cannot be written.
   pub(crate) fn run(tree: &GameTreeOptions, is_json: bool) -> XrfResult<GameExit> {
-    let report: Report = GameConfigsValidator::validate(&GameFileSystem::mount(&tree.read_root()?)?)?;
+    let files: GameFileSystem = GameFileSystem::mount(&tree.read_root()?)?;
+    let report: Report = ExecutionRequest::Auto
+      .resolve()
+      .build_pool()?
+      .install(|| GameConfigsValidator::validate(&files))?;
 
     Self::write_report(&report, &mut io::stdout().lock(), is_json)?;
 

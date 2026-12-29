@@ -115,6 +115,14 @@ impl DefinitionLoader {
     &self.kinds
   }
 
+  /// Lists the names of the definitions of `T`'s kind, including any that does not read.
+  pub fn list_names<T: DefinitionType>(&self) -> impl Iterator<Item = &str> {
+    self
+      .tree
+      .list_kind(<T::Kind as DefinitionKind>::NAME)
+      .map(|(name, _)| name)
+  }
+
   /// Returns the names of every definition, including any that does not read.
   pub fn collect_names(&self) -> DefinitionNames {
     DefinitionNames {
@@ -194,6 +202,27 @@ impl DefinitionLoader {
       self
         .issues
         .push(DefinitionIssue::of_definition(&entry.location, &key, message));
+    }
+  }
+
+  /// Reports every definition of a kind that `is_read` does not take as a failure with `message`, for files that hold
+  /// only some of the loader's kinds.
+  pub fn refuse_other_kinds(&mut self, is_read: impl Fn(&str) -> bool, message: &str) {
+    for kind in self
+      .tree
+      .list_kinds()
+      .filter(|kind| self.kinds.contains(kind) && !is_read(kind))
+    {
+      for (name, entry) in self.tree.list_kind(kind) {
+        let key: DefinitionKey = DefinitionKey {
+          kind: String::from(kind),
+          name: String::from(name),
+        };
+
+        self
+          .issues
+          .push(DefinitionIssue::of_definition(&entry.location, &key, message));
+      }
     }
   }
 

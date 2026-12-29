@@ -1,6 +1,7 @@
 //! Start of a new game without a tree on disk: a world in memory, its configs as text and the pin of the opened game.
 //! Opening the same configs and world from a tree gives the same game.
 
+use xrf_collections::BTreeMap;
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
@@ -122,6 +123,7 @@ pub fn world_start() -> GameWorldStart {
 
   GameWorldStart {
     graph,
+    contents: BTreeMap::new(),
     placed: GamePlacements::default(),
     objects,
     player,

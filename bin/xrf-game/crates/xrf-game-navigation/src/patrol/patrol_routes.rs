@@ -298,7 +298,7 @@ impl PatrolRoutes {
     Ok(())
   }
 
-  /// Returns `patrol` and creature `id`'s record once the patrol is found to lie on the creature's level.
+  /// Returns `patrol`, once it is found to have points, and creature `id`'s record.
   fn find_patrol<'a>(
     context: &PatrolCommandContext<'a>,
     id: ObjectId,
@@ -312,13 +312,6 @@ impl PatrolRoutes {
 
     if game_patrol.get_points().is_empty() {
       return Err(PatrolError::PatrolEmpty {
-        patrol: String::from(patrol),
-      });
-    }
-
-    if objects.get_level(id) != Some(game_patrol.get_level()) {
-      return Err(PatrolError::OtherLevel {
-        object,
         patrol: String::from(patrol),
       });
     }

@@ -81,8 +81,8 @@ tree's definitions are read, `GameSessionRequest::resolve` settles it. A save st
 player's entity, and its body then replaces the rest. The load opens the session on the run's host in two calls:
 
 1. `GameWorldStart::place` creates the objects that the host's definitions place in the world, whose graph
-   `GameFileSystem::read_world_graph` joins from the levels' files, and `set_actor` the player when the game chooses
-   one.
+   `GameFileSystem::read_world_graph` joins from the levels' files, with the contents of every level that
+   `GameDefinitionFiles::read_levels` reads, and `set_actor` the player when the game chooses one.
 2. `GameSessionOpening::open` with the settled request, host, world start and build, on a `GameSessionReadContext` (the
    read pool and the stage observer).
 
@@ -92,7 +92,7 @@ The opening returns the session and the level to present (`GameLevelSession`).
   and the AI map then read in parallel with the level and its physics. The navigation mesh is built from the AI map and
   kept in the level's cache, beside the physics.
 - An error of the session's read is reported before an error of the level.
-- `GameTravel` reads later levels when the game or its replay enters them.
+- `GameTravel` reads later levels when the game or its replay enters them, each with its own definitions.
 
 `GameRecorder` writes a session's commands, digests and loads. `GameReplay` reads them back, and `GameReplayCheck`
 compares each `GameStateDigest` and ends in a `GameReplayVerdict`. The header names the state's fields and each digest

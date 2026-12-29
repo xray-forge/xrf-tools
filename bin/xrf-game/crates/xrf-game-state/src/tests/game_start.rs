@@ -10,6 +10,8 @@ use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::ItemType;
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_graph::GraphLevel;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses, LoadoutChoice, LoadoutItem};
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_objects::{EntityName, ObjectId};
@@ -30,6 +32,7 @@ use crate::spawn::game_start::GameStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
 use crate::spawn::game_start_parts::GameStartParts;
 use crate::spawn::game_world_start::GameWorldStart;
+use crate::spawn::level::level_contents::LevelContents;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
@@ -117,6 +120,39 @@ fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() 
   let state: GameState = start(SYSTEM, &GameDefinitions::default(), Arc::default());
 
   assert_pinned(&GameStateDigests::of(0, &state), "OPENED", OPENED, OPENED_FIELDS);
+}
+
+#[test]
+fn keeps_what_the_level_of_the_actor_contains_and_not_the_others() {
+  let mut world: GameWorldStart = world_start();
+  let read_contents = |level: &GraphLevel| {
+    let text: String = format!("[patrol.{0}.walk_{0}]\npoints.1.position = 0, 0, 0\n", level.name);
+    let mut loader: DefinitionLoader = DefinitionLoader::new(
+      GameDefinitions::list_kinds(),
+      &[DefinitionLayer {
+        files: vec![DefinitionSource {
+          path: String::from("patrols.ltx"),
+          bytes: text.into_bytes(),
+        }],
+      }],
+    );
+
+    LevelContents::read(&mut loader, &level.name)
+  };
+
+  world.contents = world
+    .graph
+    .get_levels()
+    .iter()
+    .map(|level| (level.id, read_contents(level)))
+    .collect();
+
+  let level: String = world.level.name.clone();
+  let configs: TextConfigSource = TextConfigSource::new(SYSTEM, &[]);
+  let start: GameStart = read_start(world, &configs, &GameDefinitions::default(), None).expect("the start reads");
+  let patrols: Vec<&str> = start.contents.patrols.iter().map(|(name, _)| name).collect();
+
+  assert_eq!(patrols, [format!("walk_{level}")]);
 }
 
 #[test]

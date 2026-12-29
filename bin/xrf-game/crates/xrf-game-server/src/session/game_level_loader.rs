@@ -8,21 +8,22 @@ use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_navigation::Crowd;
 use xrf_game_serialization::StateHasher;
-use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
+use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState, LevelContents};
 use xrf_game_volumes::{SpawnVolumes, VolumeIndex};
 use xrf_level_source::{LevelCollisionForm, LevelCollisionFormPart, SelectedLevel};
 use xrf_navigation_mesh::NavigationMesh;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_session::{SessionPartId, SessionSnapshot};
 
+use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 use crate::session::derived_navigation_mesh::DerivedNavigationMesh;
 use crate::session::derived_physics::DerivedPhysics;
 
-/// Reader of a level's simulated part: its physics world, navigation mesh, ladders and volumes. Cheap to clone, so
-/// each reading thread takes its own.
+/// Reader of a level's simulated part: its physics world, navigation mesh, contents, ladders and volumes. Cheap to
+/// clone, so each reading thread takes its own.
 #[derive(Clone)]
 pub(crate) struct GameLevelLoader {
   host: Arc<GameHost>,
@@ -82,8 +83,14 @@ impl GameLevelLoader {
     })
   }
 
-  /// Creates the state of graph level `level` from its `physics` and `map`.
-  pub(crate) fn create_state(&self, level: &GraphLevel, physics: PhysicsWorld, map: GameLevelMap) -> GameLevelState {
+  /// Creates the state of graph level `level` from its `physics`, `map` and `contents`.
+  pub(crate) fn create_state(
+    &self,
+    level: &GraphLevel,
+    physics: PhysicsWorld,
+    map: GameLevelMap,
+    contents: LevelContents,
+  ) -> GameLevelState {
     GameLevelState {
       name: level.name.clone(),
       physics,
@@ -92,10 +99,30 @@ impl GameLevelLoader {
       navigation_mesh: map.mesh,
       crowd: Crowd::default(),
       identity: map.identity,
+      contents,
       ladders: self.ladders.get(Some(level.id)),
       volumes: VolumeIndex::new(self.volumes.get(Some(level.id))),
       entered: 0,
     }
+  }
+
+  /// Reads the contents of `level` from its own definition files.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file cannot be read or has a failure.
+  pub(crate) fn read_contents(host: &GameHost, level: &GraphLevel) -> XrfResult<LevelContents> {
+    let files: GameDefinitionFiles<LevelContents> =
+      GameDefinitionFiles::read_level(host.get_file_system(), &level.name)?;
+
+    log::info!(
+      "Level '{}' has {} patrols, read in {:.1?}",
+      level.name,
+      files.definitions.patrols.len(),
+      files.elapsed
+    );
+
+    files.into_definitions()
   }
 
   /// Reads the physics world of `level`, opened as `level_name`, from the collision form it shares with other readers.

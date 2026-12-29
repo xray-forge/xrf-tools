@@ -9,7 +9,7 @@ use crate::read::game_read::GameRead;
 use crate::read::patrol::game_patrol_list_report::GamePatrolListReport;
 use crate::read::patrol::game_patrol_list_row::GamePatrolListRow;
 
-/// Read of `patrol list`: up to `rows` patrols of the actor's level, ordered by the straight
+/// Read of `patrol list`: up to `rows` patrols of the played level, ordered by the straight
 /// distance to their nearest point, then by name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GamePatrolListRead {
@@ -30,17 +30,14 @@ impl GameRead for GamePatrolListRead {
   fn read(self, stepper: &LoopStepper<GameState>) -> GamePatrolListReport {
     let state: &GameState = stepper.get_state();
     let objects: &ObjectRegistry = &state.world.objects;
-    let patrols: &GamePatrols = &state.static_data.patrols;
+    let patrols: &GamePatrols = &state.level.contents.patrols;
     let player: ObjectId = state.world.player;
-    let Some(level) = objects.get_level(player) else {
-      return GamePatrolListReport::default();
-    };
     let Some(actor): Option<Vec3> = objects.get_records().get(player).map(|record| record.position) else {
       return GamePatrolListReport::default();
     };
     let mut rows: Vec<GamePatrolListRow> = patrols
       .iter()
-      .filter(|(_, patrol)| patrol.get_level() == level && !patrol.get_points().is_empty())
+      .filter(|(_, patrol)| !patrol.get_points().is_empty())
       .map(|(name, patrol)| GamePatrolListRow {
         name: String::from(name),
         points: patrol.get_points().len(),

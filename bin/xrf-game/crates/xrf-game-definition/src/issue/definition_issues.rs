@@ -15,6 +15,11 @@ impl DefinitionIssues {
     self.issues.push(issue);
   }
 
+  /// Adds the issues of `others`, a load of other files.
+  pub fn append(&mut self, others: Self) {
+    self.issues.extend(others.issues);
+  }
+
   /// Sorts the issues by file, then by line.
   pub(crate) fn sort(&mut self) {
     self.issues.sort_by(|left, right| left.location.cmp(&right.location));

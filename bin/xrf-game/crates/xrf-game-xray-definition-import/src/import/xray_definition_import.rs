@@ -1,4 +1,4 @@
-use std::fs;
+use std::fs::{self, DirEntry};
 use std::path::{Path, PathBuf};
 
 use xray_spawn::AlifeClass;
@@ -8,7 +8,7 @@ use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_graph::LevelGraph;
-use xrf_game_state::GameDefinitions;
+use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_vfs::XraySearch;
 
 use crate::armor::armor_import::ArmorImport;
@@ -150,53 +150,66 @@ impl XrayDefinitionImport {
       .map_err(|error| XrfError::invalid(format!("the game would refuse the spawn's graph: {error}")))
   }
 
-  /// Loads `files` as the game does, for the sections of `system`, and returns the definitions with every issue found.
+  /// Loads `files` as the game does, those of each level alone, for the sections of `system`, and returns the
+  /// definitions with every issue found.
   ///
   /// The writer checks each value by its field alone. This also finds what only the system reading a kind refuses.
   fn load(files: &[DefinitionImportFile], system: &ConfigFile) -> (GameDefinitions, DefinitionIssues) {
-    let mut loader: DefinitionLoader = DefinitionLoader::new(
-      GameDefinitions::list_kinds(),
-      &[DefinitionLayer {
-        files: files
-          .iter()
-          .map(|file| DefinitionSource {
-            path: file.path.clone(),
-            bytes: file.text.clone().into_bytes(),
-          })
-          .collect(),
-      }],
-    );
+    let create_loader = |level: Option<&str>| {
+      let files: Vec<DefinitionSource> = files
+        .iter()
+        .filter(|file| LevelImport::find_level(&file.path) == level)
+        .map(|file| DefinitionSource {
+          path: file.path.clone(),
+          bytes: file.text.clone().into_bytes(),
+        })
+        .collect();
 
+      DefinitionLoader::new(GameDefinitions::list_kinds(), &[DefinitionLayer { files }])
+    };
+    let mut loader: DefinitionLoader = create_loader(None);
     let definitions: GameDefinitions = GameDefinitions::read(&mut loader, Some(system));
+    let mut issues: DefinitionIssues = loader.finish();
 
-    (definitions, loader.finish())
+    for level in definitions.levels.list_names() {
+      let mut loader: DefinitionLoader = create_loader(Some(level));
+
+      LevelContents::read(&mut loader, level);
+      issues.append(loader.finish());
+    }
+
+    (definitions, issues)
   }
 
-  /// Lists the files of levels, placements and patrols under `directory`, a tree's `definitions`, that this import does
-  /// not write, such as those of another spawn's levels or written by hand. The game reads them too.
+  /// Lists the files of levels and placements under `directory`, a tree's `definitions`, that this import does not
+  /// write, such as those of another spawn's levels or written by hand. The game reads those of the
+  /// levels it has.
   ///
   /// # Errors
   ///
   /// Returns an IO error when a directory of them does not read.
   pub fn list_other_level_files(&self, directory: &Path) -> XrfResult<Vec<String>> {
     let mut others: Vec<String> = Vec::new();
+    let mut directories: Vec<String> = [LevelImport::DIRECTORY, PlacementImport::DIRECTORY]
+      .into_iter()
+      .map(String::from)
+      .collect();
 
-    for kind in [
-      LevelImport::DIRECTORY,
-      PatrolImport::DIRECTORY,
-      PlacementImport::DIRECTORY,
-    ] {
-      let files: PathBuf = directory.join(kind);
+    while let Some(kind) = directories.pop() {
+      let files: PathBuf = directory.join(&kind);
 
       if !files.is_dir() {
         continue;
       }
 
       for entry in fs::read_dir(files)? {
-        let name: PathBuf = PathBuf::from(entry?.file_name());
+        let entry: DirEntry = entry?;
+        let name: PathBuf = PathBuf::from(entry.file_name());
         let path: String = format!("{kind}/{}", name.display());
 
-        if name
+        if entry.file_type()?.is_dir() {
+          directories.push(path);
+        } else if name
           .extension()
           .is_some_and(|extension| extension == "ltx" || extension == LevelGraph::FILE_EXTENSION)
           && self.files.iter().all(|file| file.path != path)

@@ -40,6 +40,7 @@ use crate::spawn::game_start_characters::GameStartCharacters;
 use crate::spawn::game_start_parts::GameStartParts;
 use crate::spawn::game_supplies::GameSupplies;
 use crate::spawn::game_world_start::GameWorldStart;
+use crate::spawn::level::level_contents::LevelContents;
 use crate::time::game_clock::GameClock;
 
 /// Start of a new game, read from the tree spawn and the run's configs while the level opens.
@@ -48,8 +49,8 @@ pub struct GameStart {
   pub(crate) player: ObjectId,
   /// Graph of the world, shared with the level loader and the game's static data.
   pub graph: Arc<WorldGraph>,
-  /// Patrol paths of the levels.
-  pub(crate) patrols: GamePatrols,
+  /// Contents of the level.
+  pub(crate) contents: LevelContents,
   /// A-Life settings from `[alife]`.
   pub(crate) alife: AlifeSettings,
   /// Day clock from `[alife]`.
@@ -128,13 +129,8 @@ impl GameStart {
       world:
         GameWorldStart {
           graph,
-          placed:
-            GamePlacements {
-              placements,
-              parts,
-              patrols,
-              ..
-            },
+          mut contents,
+          placed: GamePlacements { placements, parts, .. },
           mut objects,
           player,
           level,
@@ -298,6 +294,10 @@ impl GameStart {
 
     let created: Instant = Instant::now();
     let mut start_made: usize = 0;
+    let patrols: BTreeMap<LevelId, Arc<GamePatrols>> = contents
+      .iter()
+      .map(|(level, contents)| (*level, Arc::clone(&contents.patrols)))
+      .collect();
     // Each member is supplied as it is created, so its items take the ids after it, as in `create_npc`.
     let report: SimulationStartReport = SimulationStart {
       config: &simulation,
@@ -361,7 +361,7 @@ impl GameStart {
       objects,
       player,
       graph,
-      patrols,
+      contents: contents.remove(&level.id).unwrap_or_default(),
       alife: settings,
       clock,
       hooks,

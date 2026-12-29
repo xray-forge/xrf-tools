@@ -5,7 +5,7 @@ use xrf_math::glam::Vec3;
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route_type::PatrolRouteType;
-use crate::tests::fixtures::{LEVEL, OTHER_LEVEL, World, create, create_squad};
+use crate::tests::fixtures::{LEVEL, World, create, create_squad};
 
 fn create_knife(world: &mut World) -> ObjectId {
   let id: ObjectId = world
@@ -48,7 +48,6 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   let dead: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *LEVEL);
   let held: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *LEVEL);
   let ghost: ObjectId = create(&mut world.objects, "ghost", Vec3::ZERO, *LEVEL);
-  let away: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *OTHER_LEVEL);
   let player: u64 = world.player.get_raw();
   let led_offline: ObjectId = create_squad(&mut world.objects, &[offline, stalker]);
 
@@ -110,20 +109,6 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
       },
     ),
     (
-      follow(raw(stalker), "far"),
-      PatrolError::OtherLevel {
-        object: raw(stalker),
-        patrol: String::from("far"),
-      },
-    ),
-    (
-      follow(raw(away), "loop"),
-      PatrolError::OtherLevel {
-        object: raw(away),
-        patrol: String::from("loop"),
-      },
-    ),
-    (
       PatrolCommand::Stop { object: raw(stalker) },
       PatrolError::NotFollowing { object: raw(stalker) },
     ),
@@ -160,11 +145,10 @@ fn says_why_in_the_words_a_console_shows() {
     "object 7's entity [ghost] gives no walking speed"
   );
   assert_eq!(
-    PatrolError::OtherLevel {
-      object: 7,
+    PatrolError::PatrolNotFound {
       patrol: String::from("far"),
     }
     .to_string(),
-    "patrol 'far' is not on object 7's level"
+    "the level has no patrol 'far'"
   );
 }

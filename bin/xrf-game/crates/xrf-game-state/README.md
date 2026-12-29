@@ -120,14 +120,18 @@ The server owns the save file around the body, its origin and the digest check.
 - `LevelDefinitions` (`spawn/level/`) holds the `level` definitions: where each level lies in the space that all share,
   and its links to others. `create_graph` joins the levels' own graphs into the world's, in the order of their names,
   and each link to the vertices nearest to its two ends. So a level's file names no other level.
-- `GameWorldStart` (`spawn/`) is the world of a new game: its graph, with the objects placed there. `set_actor` makes
-  the player a creature of another entity, which the player's movement, condition and accuracy are then read from.
+- `LevelContents` (`spawn/level/`) is what definitions read with a level put there, now its patrols. `GameLevelState`
+  holds that of the played level alone. The files of a level hold only definitions of that level, of the kinds that
+  `LevelContents` reads, and no other file holds these.
+- `GameWorldStart` (`spawn/`) is the world of a new game: its graph, what each level contains, as start squads stand on
+  patrols of all of them, and the objects placed there. `set_actor` makes the player a creature of another entity, which
+  the player's movement, condition and accuracy are then read from.
 - `PlacementDefinitions` (`spawn/placement/`) holds the `placement` definitions, which place every object of a new game:
-  the player's actor, creatures, items, boxes of items, props, ladders, volumes and smart terrains. `PatrolDefinitions`
-  (`spawn/patrol/`) holds the `patrol` ones. `GameDefinitions::place` creates the `GamePlacements` of a graph from both,
-  the objects numbered by key, and leaves out those on a level the graph lacks, with a line for the level. An object
-  stands on the graph vertex nearest to its position, which a file never names. Two placements of one story id are
-  refused, and so are two smart terrains of one name on two levels, since squads find one by its name alone.
+  the player's actor, creatures, items, boxes of items, props, ladders, volumes and smart terrains.
+  `GameDefinitions::place` creates the `GamePlacements` of a graph from them, the objects numbered by key, and leaves
+  out those on a level the graph lacks, with a line for the level. An object stands on the graph vertex nearest to its
+  position, which a file never names. Two placements of one story id are refused, and so are two smart terrains of one
+  name on two levels, since squads find one by its name alone.
 - `GamePlacements::create_objects` makes the objects. Each starts as its entity says, as one made in play does: its
   switching, schedule and box, the rows of its item's definition, and for a creature those of its section in
   `system.ltx`. Its placement then changes what it chooses: its switching, visual, `ItemPart` or `CharacterPart`. A

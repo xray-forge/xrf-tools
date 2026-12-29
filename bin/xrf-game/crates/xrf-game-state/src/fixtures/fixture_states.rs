@@ -60,6 +60,7 @@ use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_start::GameStart;
+use crate::spawn::level::level_contents::LevelContents;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_command::GameCommand;
 use crate::state::game_command_kind::GameCommandKind;
@@ -427,7 +428,6 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       state_machines: Arc::default(),
       animation: AnimationConfig::default(),
       graph: Arc::new(create_bare_graph()),
-      patrols: GamePatrols::default(),
       navigation: NavigationConfig::default(),
       alife: AlifeSettings::default(),
       sound_table: Arc::default(),
@@ -451,6 +451,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       navigation_mesh: None,
       crowd: Crowd::default(),
       identity: 0,
+      contents: LevelContents::default(),
       ladders: Arc::from([]),
       volumes: VolumeIndex::default(),
       entered: 0,
@@ -507,7 +508,7 @@ pub fn patrol_state() -> GameState {
     name: None,
     flags: 0,
   };
-  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::new(LevelId::new(0, "shore"));
+  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
 
   for point in [point(2.0, 20.0), point(2.0, 26.0), point(-3.0, 24.0)] {
     patrol.add_point(point);
@@ -531,11 +532,11 @@ pub fn patrol_state() -> GameState {
 
   objects.bring_online(walker_id(), 0);
   state.level.navigation_mesh = Some(ground_mesh(0.0));
+  state.level.contents.patrols = Arc::new(patrols);
 
   let configs: &mut GameStaticData = static_data_mut(&mut state);
 
   configs.graph = Arc::new(graph());
-  configs.patrols = patrols;
   configs.navigation = NavigationConfig {
     locomotion: read_definitions(WALKER_DEFINITIONS).creatures.locomotions,
   };
@@ -651,6 +652,7 @@ pub fn next_level(graph_level: Option<LevelId>, navigation_mesh: Option<Arc<Navi
       navigation_mesh,
       crowd: Crowd::default(),
       identity: 0,
+      contents: LevelContents::default(),
       ladders: Arc::from([]),
       volumes: VolumeIndex::default(),
       entered: 0,

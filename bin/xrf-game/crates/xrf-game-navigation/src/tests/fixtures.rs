@@ -40,16 +40,12 @@ use crate::steering::steering::Steering;
 use crate::steering::steering_context::SteeringContext;
 use crate::steering::steering_output::SteeringOutput;
 
-/// Level the test creatures and patrols stand on.
+/// Level the test creatures stand on.
 pub(crate) static LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(0, "near"));
 
-/// Level of the patrol `far`.
-pub(crate) static OTHER_LEVEL: LazyLock<LevelId> = LazyLock::new(|| LevelId::new(1, "far"));
-
-/// Adds patrol `name` of points at `positions` on `level`, linked by the `(from, to)` pairs of
-/// `links`, each weighing 1.
-fn add_patrol(patrols: &mut GamePatrols, name: &str, positions: &[Vec3], level: LevelId, links: &[(u32, u32)]) {
-  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::new(level);
+/// Adds patrol `name` of points at `positions`, linked by the `(from, to)` pairs of `links`, each weighing 1.
+fn add_patrol(patrols: &mut GamePatrols, name: &str, positions: &[Vec3], links: &[(u32, u32)]) {
+  let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
 
   for position in positions {
     patrol.add_point(GamePatrolPoint {
@@ -66,14 +62,13 @@ fn add_patrol(patrols: &mut GamePatrols, name: &str, positions: &[Vec3], level: 
   patrols.add(String::from(name), patrol).expect("the test patrol builds");
 }
 
-/// Creates the test patrols, on [`LEVEL`] unless noted:
+/// Creates the test patrols:
 ///
 /// - `loop`: a 10 m square walked round;
 /// - `fork`: a point linked to two others that each lead back;
 /// - `line`: three points 10 m apart linked both ways;
 /// - `lone`: one point without links;
-/// - `empty`: no points;
-/// - `far`: one point on [`OTHER_LEVEL`].
+/// - `empty`: no points.
 pub(crate) fn patrols() -> GamePatrols {
   let origin: Vec3 = Vec3::ZERO;
   let mut patrols: GamePatrols = GamePatrols::default();
@@ -87,26 +82,22 @@ pub(crate) fn patrols() -> GamePatrols {
       Vec3::new(10.0, 2.0, 10.0),
       Vec3::new(0.0, 0.0, 10.0),
     ],
-    *LEVEL,
     &[(0, 1), (1, 2), (2, 3), (3, 0)],
   );
   add_patrol(
     &mut patrols,
     "fork",
     &[origin, Vec3::new(10.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 10.0)],
-    *LEVEL,
     &[(0, 1), (0, 2), (1, 0), (2, 0)],
   );
   add_patrol(
     &mut patrols,
     "line",
     &[origin, Vec3::new(10.0, 0.0, 0.0), Vec3::new(20.0, 0.0, 0.0)],
-    *LEVEL,
     &[(0, 1), (1, 0), (1, 2), (2, 1)],
   );
-  add_patrol(&mut patrols, "lone", &[Vec3::new(5.0, 0.0, 0.0)], *LEVEL, &[]);
-  add_patrol(&mut patrols, "empty", &[], *LEVEL, &[]);
-  add_patrol(&mut patrols, "far", &[origin], *OTHER_LEVEL, &[]);
+  add_patrol(&mut patrols, "lone", &[Vec3::new(5.0, 0.0, 0.0)], &[]);
+  add_patrol(&mut patrols, "empty", &[], &[]);
 
   patrols
 }

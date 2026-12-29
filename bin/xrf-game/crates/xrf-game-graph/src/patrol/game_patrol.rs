@@ -1,24 +1,17 @@
-use crate::graph::level_id::LevelId;
 use crate::patrol::game_patrol_link::GamePatrolLink;
 use crate::patrol::game_patrol_point::GamePatrolPoint;
 
-/// Patrol path (`CPatrolPath`): its points in order, and the links from each to the points that follow it.
+/// Patrol path on one level (`CPatrolPath`): its points in order, and the links from each to the points that follow it.
 ///
 /// [`crate::GamePatrolBuilder`] builds it, and it never changes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GamePatrol {
-  pub(super) level: LevelId,
   pub(super) points: Vec<GamePatrolPoint>,
   /// Links out of each point, by point index; as long as `points`.
   pub(super) links: Vec<Vec<GamePatrolLink>>,
 }
 
 impl GamePatrol {
-  /// Returns the level that every point lies on.
-  pub const fn get_level(&self) -> LevelId {
-    self.level
-  }
-
   pub fn get_points(&self) -> &[GamePatrolPoint] {
     &self.points
   }

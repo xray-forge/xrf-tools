@@ -183,7 +183,8 @@ fn lists_the_files_of_levels_that_the_spawn_lacks() {
       ("levels/notes.txt", ""),
       ("levels/shore.graph", ""),
       ("levels/shore.ltx", ""),
-      ("patrols/marsh.ltx", ""),
+      ("levels/marsh/patrols.ltx", ""),
+      ("levels/shore/mended.ltx", ""),
     ],
   )
   .expect("the tree is written");
@@ -193,6 +194,11 @@ fn lists_the_files_of_levels_that_the_spawn_lacks() {
       .expect("imported")
       .list_other_level_files(&root)
       .expect("listed"),
-    ["levels/marsh.graph", "levels/marsh.ltx", "patrols/marsh.ltx"]
+    [
+      "levels/marsh.graph",
+      "levels/marsh.ltx",
+      "levels/marsh/patrols.ltx",
+      "levels/shore/mended.ltx"
+    ]
   );
 }

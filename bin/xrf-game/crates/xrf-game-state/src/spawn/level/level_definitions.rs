@@ -1,4 +1,4 @@
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_graph::{GraphEdge, GraphVertexId, LevelGraph, LevelId, WorldGraph, WorldGraphBuilder};
@@ -10,6 +10,8 @@ use crate::spawn::level::level_definition::LevelDefinition;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LevelDefinitions {
   levels: BTreeMap<String, LevelDefinition>,
+  /// Names of the levels declared, those whose definition does not read too.
+  names: BTreeSet<String>,
 }
 
 impl LevelDefinitions {
@@ -32,12 +34,21 @@ impl LevelDefinitions {
       }
     }
 
-    Self { levels }
+    Self {
+      levels,
+      names: loader.list_names::<LevelDefinition>().map(String::from).collect(),
+    }
   }
 
   /// Returns whether no level is declared, and so no game can start.
   pub fn is_empty(&self) -> bool {
     self.levels.is_empty()
+  }
+
+  /// Lists the names of the levels declared, in order. One whose definition does not read is among them, so that a
+  /// check of the files goes on to those of the level.
+  pub fn list_names(&self) -> impl Iterator<Item = &str> {
+    self.names.iter().map(String::as_str)
   }
 
   /// Joins the levels' graphs, each given by `read` for the level's name, into the graph of the world.

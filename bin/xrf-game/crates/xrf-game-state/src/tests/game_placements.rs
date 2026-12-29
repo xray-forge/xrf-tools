@@ -1,5 +1,6 @@
 //! Objects that a new game creates from what its definitions place.
 
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_alife::{AlifePart, AlifeScheduleRule, AlifeSwitching};
 use xrf_game_graph::LevelId;
@@ -74,6 +75,7 @@ fn start(placements: &[(&str, &str)], system: &str) -> XrfResult<GameWorldStart>
 
   GameWorldStart::place(
     graph_named("zaton", "jupiter"),
+    BTreeMap::new(),
     &definitions,
     &TextConfigSource::new(system, &[]),
   )

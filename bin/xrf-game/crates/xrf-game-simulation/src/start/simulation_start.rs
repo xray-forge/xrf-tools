@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_collections::{BTreeMap, HashSet};
 use xrf_game_expression::{ExpressionContext, ExpressionRoles};
 use xrf_game_facts::FactValues;
@@ -21,7 +23,8 @@ use crate::start::simulation_start_report::SimulationStartReport;
 pub struct SimulationStart<'a> {
   pub config: &'a SimulationConfig,
   pub graph: &'a WorldGraph,
-  pub patrols: &'a GamePatrols,
+  /// Patrols of each level, whose first points squads start on.
+  pub patrols: &'a BTreeMap<LevelId, Arc<GamePatrols>>,
   /// Values of the facts that the conditions of `config` read.
   pub facts: FactValues<'a>,
   pub characters: &'a SimulationCharacters<'a>,
@@ -96,11 +99,11 @@ impl SimulationStart<'_> {
     objects.form_group(id, Some(smart));
 
     let place: SimulationPlace = match self.pick_spawn_point(squad, id) {
-      Some(name) if name != Self::SPAWN_POINT_SELF => match self.find_patrol_point(name) {
+      Some(name) if name != Self::SPAWN_POINT_SELF => match self.find_patrol_point(smart_place, name) {
         Some(place) => place,
         None => {
           report.issues.push(format!(
-            "Squad [{section}] spawns at patrol '{name}', which no level has; it spawns at its smart terrain"
+            "Squad [{section}] spawns at patrol '{name}', which the level of its smart terrain lacks; it spawns at that"
           ));
           smart_place
         }
@@ -210,14 +213,16 @@ impl SimulationStart<'_> {
     })
   }
 
-  /// Returns the first point of patrol `name` (`patrol(name):point(0)`), at its level's nearest vertex.
-  fn find_patrol_point(&self, name: &str) -> Option<SimulationPlace> {
-    let patrol: &GamePatrol = self.patrols.get(name)?;
+  /// Returns the first point of patrol `name` on the level of `smart` (`patrol(name):point(0)`), at the level's nearest
+  /// vertex.
+  fn find_patrol_point(&self, smart: SimulationPlace, name: &str) -> Option<SimulationPlace> {
+    let level: LevelId = self.find_level(smart)?;
+    let patrol: &GamePatrol = self.patrols.get(&level)?.get(name)?;
     let position: Vec3 = patrol.get_points().first()?.position;
 
     Some(SimulationPlace {
       position,
-      game_vertex: self.graph.find_nearest_on_level(patrol.get_level(), position),
+      game_vertex: self.graph.find_nearest_on_level(level, position),
     })
   }
 

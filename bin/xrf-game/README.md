@@ -152,10 +152,11 @@ every issue in one run. It checks in this order:
 4. `new games`: the actors that new games are played as;
 5. `xray sections`: every section that X-Ray makes an object of has an entity, with an item or a creature where the
    section is one. A start of a game does not check it;
-6. `definitions`: the definition files;
-7. `world`: the graphs of the levels read and join, a new game starts there, every placement and patrol is on one of the
-   levels, and the placements have the volumes that rules and state machines name. A tree whose definitions declare no
-   level skips it, with a warning.
+6. `definitions`: the definition files, those of every level too, and that a level is declared for each directory of
+   them;
+7. `world`: the graphs of the levels read and join, a new game starts there, every placement is on one of the levels,
+   and the placements have the volumes that rules and state machines name. A tree whose definitions declare no level
+   skips it, with a warning.
 
 ```text
 configs\creatures\actor.ltx:41: failure: [actor] disp_base: 'steady' is no number
@@ -185,7 +186,9 @@ start, and its error lists every failure.
 ### Definition files
 
 Definition files are every `.ltx` under the tree's `definitions` directory, written as
-[xrf-game-definition](crates/xrf-game-definition/README.md) describes. The game reads these only from them:
+[xrf-game-definition](crates/xrf-game-definition/README.md) describes. Those in `levels/<level>/` hold what is read with
+that level alone, its `patrol` definitions, and no other file may hold them. The game reads each of these kinds only
+from definition files:
 
 | Kind                                                         | Defines                                                            | Read by                                                     |
 | ------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------- |

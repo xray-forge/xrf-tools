@@ -6,3 +6,4 @@ pub(crate) mod game_opening;
 pub(crate) mod game_opening_request;
 pub(crate) mod game_opening_start;
 pub(crate) mod game_run_host;
+pub(crate) mod game_world_files;

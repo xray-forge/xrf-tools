@@ -30,6 +30,7 @@ mod game_server_saves;
 mod game_state_check_read;
 mod game_travel;
 mod game_weapon_report;
+mod game_world_files;
 mod history;
 mod reads;
 mod session;

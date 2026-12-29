@@ -1,24 +1,26 @@
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionIssue, DefinitionIssues, DefinitionLoader};
-use xrf_game_state::GameDefinitions;
+use xrf_game_state::{GameDefinitions, LevelContents, LevelDefinitions};
+use xrf_job::parallel::prelude::*;
 use xrf_report::Severity;
 
 use crate::host::game_file_system::GameFileSystem;
 
-/// Definition files of a tree as read, with their issues.
+/// Definition files of a tree as read into `T`, with their issues.
 #[derive(Debug)]
-pub(crate) struct GameDefinitionFiles {
+pub(crate) struct GameDefinitionFiles<T> {
   /// Definitions as read. A game may take them only through [`Self::into_definitions`].
-  pub(crate) definitions: GameDefinitions,
+  pub(crate) definitions: T,
   pub(crate) issues: DefinitionIssues,
   /// Duration of the read.
   pub(crate) elapsed: Duration,
 }
 
-impl GameDefinitionFiles {
+impl GameDefinitionFiles<GameDefinitions> {
   /// Reads the definitions of `files` for the sections of `system`, the tree's `system.ltx`; `None` when it does not
   /// resolve.
   ///
@@ -37,13 +39,65 @@ impl GameDefinitionFiles {
       elapsed: started.elapsed(),
     })
   }
+}
 
+impl GameDefinitionFiles<LevelContents> {
+  /// Reads the contents of `level` from its own definition files in `files`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file cannot be read.
+  pub(crate) fn read_level(files: &GameFileSystem, level: &str) -> XrfResult<Self> {
+    let started: Instant = Instant::now();
+    let mut loader: DefinitionLoader =
+      DefinitionLoader::new(GameDefinitions::list_kinds(), &[files.read_level_definitions(level)?]);
+    let definitions: LevelContents = LevelContents::read(&mut loader, level);
+
+    Ok(Self {
+      definitions,
+      issues: loader.finish(),
+      elapsed: started.elapsed(),
+    })
+  }
+}
+
+impl GameDefinitionFiles<BTreeMap<String, LevelContents>> {
+  /// Reads the contents of every one of `levels`, by name, in parallel on the installed pool.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file cannot be read.
+  pub(crate) fn read_levels(files: &GameFileSystem, levels: &LevelDefinitions) -> XrfResult<Self> {
+    let started: Instant = Instant::now();
+    let names: Vec<&str> = levels.list_names().collect();
+    let read: Vec<GameDefinitionFiles<LevelContents>> = names
+      .par_iter()
+      .with_max_len(1)
+      .map(|name| GameDefinitionFiles::read_level(files, name))
+      .collect::<XrfResult<_>>()?;
+    let mut definitions: BTreeMap<String, LevelContents> = BTreeMap::new();
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+
+    for (name, level) in names.into_iter().zip(read) {
+      definitions.insert(String::from(name), level.definitions);
+      issues.append(level.issues);
+    }
+
+    Ok(Self {
+      definitions,
+      issues,
+      elapsed: started.elapsed(),
+    })
+  }
+}
+
+impl<T> GameDefinitionFiles<T> {
   /// Returns the definitions for a game, and logs the warnings.
   ///
   /// # Errors
   ///
   /// Returns an error naming every failure with its file and line.
-  pub(crate) fn into_definitions(self) -> XrfResult<GameDefinitions> {
+  pub(crate) fn into_definitions(self) -> XrfResult<T> {
     let (failures, warnings): (Vec<&DefinitionIssue>, Vec<&DefinitionIssue>) = self
       .issues
       .iter()

@@ -40,7 +40,8 @@ burn = 0.1
   prop whose placement has a `light`, which moves with it: `light = { color = [1, 0.5, 0.1], range = 6 }`.
 - A `patrol` lays a path in a level, and is named the same way: `[patrol.zaton.camp_walk]`. Squads start on its first
   point, and `patrol walk` in the console sends a creature along it. Its points are numbered from 1, and each lists the
-  points it leads to: `points.1 = { position = [10, 0, 5], links = [2] }`.
+  points it leads to: `points.1 = { position = [10, 0, 5], links = [2] }`. Its file stands in the level's own directory,
+  such as `definitions/levels/zaton/patrols.ltx`, as it is read with that level alone.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
 - A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
   numbered from 1 with no gap.

@@ -348,6 +348,7 @@ fn moves_with_each_part_of_the_state() {
         navigation_mesh: _,
         crowd: _,
         identity: _,
+        contents: _,
         ladders: _,
         volumes: _,
         entered: _,
@@ -1021,8 +1022,8 @@ fn leaves_the_patrols_graph_and_settings_the_movement_layers_share_out_of_the_di
       let configs: &mut GameStaticData = static_data_mut(game);
 
       configs.graph = Arc::clone(&shared.static_data.graph);
-      configs.patrols = shared.static_data.patrols.clone();
       configs.navigation = shared.static_data.navigation.clone();
+      game.level.contents = shared.level.contents;
     }),
     base
   );

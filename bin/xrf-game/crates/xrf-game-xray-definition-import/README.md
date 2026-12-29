@@ -207,7 +207,8 @@ since they may be written by hand.
 
 ## Patrols
 
-Every patrol path of the spawn gives a `[patrol.<level>.<name>]` in `patrols/<level>.ltx`:
+Every patrol path of the spawn gives a `[patrol.<level>.<name>]` in `levels/<level>/patrols.ltx`, which the game reads
+with the level:
 
 - each point's position, and its links by the numbers of the points, counted from 1. Weights are written only for a
   point whose links are not all alike;
@@ -217,9 +218,9 @@ The level is the one of the points that stand on the ground. A spawn does not sa
 none, such as the path of a helicopter. It goes to the level of every other patrol whose name starts with the same word,
 as `zat_`, with a note, and is left out when there is no such level.
 
-Noted and left out: a patrol with points on two levels, with a weight below 0, or with a name that another has; a link
-that leads to its own point. A name that a definition spells otherwise is noted, since squads and scripts find a patrol
-by it.
+Noted and left out: a patrol with points on two levels, with a weight below 0, or with a name that another of the level
+has; a link that leads to its own point. A name that a definition spells otherwise is noted, since squads and scripts
+find a patrol by it.
 
 ## Info portions
 

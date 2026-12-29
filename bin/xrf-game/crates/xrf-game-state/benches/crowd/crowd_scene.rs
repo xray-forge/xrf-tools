@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_alife::AlifeSettings;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
-use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, LevelId};
+use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols};
 use xrf_game_loop::{LoopSpans, LoopStepper};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
@@ -85,7 +85,8 @@ impl CrowdScene {
       Self::create_visuals(),
       Arc::new(create_test_pool(Self::WORKERS)),
     );
-    Self::set_configs(static_data_mut(&mut state), routes);
+    Self::set_configs(static_data_mut(&mut state));
+    state.level.contents.patrols = Arc::new(Self::create_patrols(routes));
 
     let creatures: Vec<ObjectId> = (0..count)
       .map(|index| Self::create(&mut state, index, &routes[usize::from(index) % routes.len()]))
@@ -215,23 +216,26 @@ impl CrowdScene {
     id
   }
 
-  /// Sets the patrols, the creature build, and a switch distance past the level's ends, so all stay online.
-  fn set_configs(configs: &mut GameStaticData, routes: &[CrowdRoute]) {
+  /// Sets the creature build and a switch distance past the level's ends, so all stay online.
+  fn set_configs(configs: &mut GameStaticData) {
     configs.creature_shapes = creature_shapes();
     configs.alife = AlifeSettings {
       switch_distance: 10_000.0,
       ..AlifeSettings::default()
     };
-    configs.patrols = GamePatrols::default();
+  }
 
-    let level: LevelId = configs.graph.get_levels()[0].id;
+  /// Creates a patrol for each of `routes`.
+  fn create_patrols(routes: &[CrowdRoute]) -> GamePatrols {
+    let mut patrols: GamePatrols = GamePatrols::default();
 
     for (index, route) in routes.iter().enumerate() {
-      configs
-        .patrols
-        .add(Self::name_route(index), Self::render_patrol(level, index, route))
+      patrols
+        .add(Self::name_route(index), Self::render_patrol(index, route))
         .expect("the crowd's patrol builds");
     }
+
+    patrols
   }
 
   fn create_visuals() -> GameLevelVisuals {
@@ -247,9 +251,9 @@ impl CrowdScene {
     }
   }
 
-  /// Renders a closed patrol on `level`, of points on the ground of `route`, the crowd's route `index`.
-  fn render_patrol(level: LevelId, index: usize, route: &CrowdRoute) -> GamePatrolBuilder {
-    let mut patrol: GamePatrolBuilder = GamePatrolBuilder::new(level);
+  /// Renders a closed patrol of points on the ground of `route`, the crowd's route `index`.
+  fn render_patrol(index: usize, route: &CrowdRoute) -> GamePatrolBuilder {
+    let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
 
     for point in 0..Self::POINTS {
       patrol.add_point(GamePatrolPoint {

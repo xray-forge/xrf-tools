@@ -1,5 +1,5 @@
 use xrf_game_definition::Definition;
-use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, LevelId};
+use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink};
 
 use crate::spawn::patrol::patrol_kind::PatrolKind;
 use crate::spawn::patrol::patrol_point_definition::PatrolPointDefinition;
@@ -13,9 +13,9 @@ pub struct PatrolDefinition {
 }
 
 impl PatrolDefinition {
-  /// Creates the patrol on `level`, its points numbered from 0.
-  pub(crate) fn create_patrol(&self, level: LevelId) -> GamePatrolBuilder {
-    let mut patrol: GamePatrolBuilder = GamePatrolBuilder::new(level);
+  /// Creates the patrol, its points numbered from 0.
+  pub(crate) fn create_patrol(&self) -> GamePatrolBuilder {
+    let mut patrol: GamePatrolBuilder = GamePatrolBuilder::default();
 
     for (from, point) in (0..).zip(&self.points) {
       patrol.add_point(point.create_point());

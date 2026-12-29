@@ -41,6 +41,8 @@ impl GameState {
           navigation_mesh: _,
           crowd: _,
           identity: _,
+          // Read from the level's definition files at its opening and never written; compared through who walks them.
+          contents: _,
           // Fixed by the placements; compared through the player climbing them.
           ladders: _,
           // Fixed by the placements; compared through who is inside.

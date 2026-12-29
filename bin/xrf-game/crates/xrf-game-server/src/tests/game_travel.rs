@@ -4,8 +4,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_loop::{LoopPace, LoopPauseReason};
-use xrf_game_state::{GameDefinitions, GamePauseReason, GameWorldStart};
+use xrf_game_graph::GamePatrols;
+use xrf_game_loop::{LoopPace, LoopPauseReason, LoopStepper};
+use xrf_game_state::{GameDefinitions, GamePauseReason, GameState, GameWorldStart};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 
@@ -70,6 +71,14 @@ fn pause<P: GameLoadParts>(server: &GameServer<P>, reason: LoopPauseReason) -> L
     .pace
 }
 
+fn read_patrols<P: GameLoadParts>(server: &GameServer<P>) -> Arc<GamePatrols> {
+  simulation(server)
+    .get_loop()
+    .snapshot(|stepper: &LoopStepper<GameState>| Arc::clone(&stepper.get_state().level.contents.patrols))
+    .recv_timeout(WAIT)
+    .expect("the loop answers")
+}
+
 fn get_paused_tick(pace: &LoopPace) -> u64 {
   match pace {
     LoopPace::Paused { tick, .. } => *tick,
@@ -99,7 +108,13 @@ fn wait_notices<P: GameLoadParts>(
 
 #[test]
 fn travels_seamlessly_to_a_level_still_held_the_loop_playing_on_and_the_view_told_first() {
-  let mut server: GameServer<ShownParts> = create_played_server_with("seamless-travel", &level_files(), |_| {});
+  const WALK: &str = "[patrol.hilltop.walk]\npoints.1.position = 0, 0, 0\n";
+
+  let files: Vec<(&str, Vec<u8>)> = level_files()
+    .into_iter()
+    .chain([("definitions/levels/hilltop/patrols.ltx", WALK.as_bytes().to_vec())])
+    .collect();
+  let mut server: GameServer<ShownParts> = create_played_server_with("seamless-travel", &files, |_| {});
   let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());
   let held: GameLevel = GameLevel::open(&host, "hilltop", &create_test_pool(1)).expect("the level opens");
 
@@ -149,6 +164,10 @@ fn travels_seamlessly_to_a_level_still_held_the_loop_playing_on_and_the_view_tol
     "the view is told before the loop takes the level"
   );
   assert_eq!(simulation(&server).get_level(), "hilltop");
+  assert!(
+    read_patrols(&server).get("walk").is_some(),
+    "the level comes with its patrols"
+  );
   assert_eq!(
     server.get_stage(),
     GameFlowStage::Playing,

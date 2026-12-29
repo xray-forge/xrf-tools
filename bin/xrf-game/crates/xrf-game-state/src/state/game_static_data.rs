@@ -16,7 +16,7 @@ use xrf_game_contract::CreatureTypes;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::FactDefinitions;
-use xrf_game_graph::{GamePatrols, WorldGraph};
+use xrf_game_graph::WorldGraph;
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemDefinitions};
 use xrf_game_movement::{BodyBuild, MovementConfig};
@@ -94,9 +94,6 @@ pub struct GameStaticData {
   /// Graph of the world, shared with the level loader.
   #[serde(skip)]
   pub graph: Arc<WorldGraph>,
-  /// Patrol paths of the world, by name.
-  #[serde(skip)]
-  pub patrols: GamePatrols,
   /// Walking speeds and turn rates of creatures.
   pub(crate) navigation: NavigationConfig,
   /// A-Life's `[alife]` settings: the switch distances, the objects updated at once and the update interval.

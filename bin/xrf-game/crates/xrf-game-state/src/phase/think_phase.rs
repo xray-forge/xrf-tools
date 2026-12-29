@@ -32,7 +32,7 @@ impl GameState {
       ThinkSystem::Patrol => PatrolRoutes::step(
         time,
         PatrolContext {
-          patrols: &self.static_data.patrols,
+          patrols: &self.level.contents.patrols,
           stores: &mut self.world.stores.navigation,
           seed: self.world.random.get_seed(),
         },

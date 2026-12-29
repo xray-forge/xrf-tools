@@ -110,11 +110,11 @@ fn writes_each_patrol_into_the_file_of_its_level() {
     files,
     [
       (
-        String::from("patrols/hilltop.ltx"),
+        String::from("levels/hilltop/patrols.ltx"),
         String::from("[patrol.hilltop.top]\npoints.1.position = 3, 2, 0\n")
       ),
       (
-        String::from("patrols/shore.ltx"),
+        String::from("levels/shore/patrols.ltx"),
         String::from(
           "[patrol.shore.camp_walk]\npoints.1 = { position = [1, 2, 0], links = [2, 3] }\npoints.2 = { position = [5.5, \
            2, 0], name = wp01|a=guard, flags = [0, 2] }\npoints.3 = { position = [9, 2, 0], links = [1, 2], link_weights = \
@@ -168,7 +168,7 @@ fn leaves_out_only_the_patrols_that_the_game_would_refuse() {
   assert_eq!(
     files,
     [(
-      String::from("patrols/shore.ltx"),
+      String::from("levels/shore/patrols.ltx"),
       String::from(
         "[patrol.shore.old_walk]\npoints.1 = { position = [1, 2, 0], links = [2] }\npoints.2.position = 2, 2, 0\n"
       )
@@ -182,7 +182,7 @@ fn leaves_out_only_the_patrols_that_the_game_would_refuse() {
     [
       "[patrol Old Walk] points.1: loses a link that leads to the point itself",
       "[patrol Old Walk]: is 'old_walk' here, and nothing finds it by its old name",
-      "[patrol old_walk]: is left out: another patrol takes the name 'old_walk'",
+      "[patrol old_walk]: is left out: another patrol of 'shore' takes the name 'old_walk'",
       "[patrol nowhere]: is left out: it stands on no ground, and its name tells no level",
       "[patrol torn]: is left out: it has points on hilltop and shore",
       "[patrol points]: is left out: its name is that of a part of a patrol, so give it another",

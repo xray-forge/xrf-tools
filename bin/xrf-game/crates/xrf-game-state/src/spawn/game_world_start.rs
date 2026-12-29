@@ -1,19 +1,23 @@
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
 use xrf_game_contract::{CreatureType, CreatureTypes};
-use xrf_game_graph::{GraphLevel, WorldGraph};
+use xrf_game_graph::{GraphLevel, LevelId, WorldGraph};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_simulation::SimulationCreature;
 
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_placements::GamePlacements;
+use crate::spawn::level::level_contents::LevelContents;
 
-/// Start of a new game: the graph of its world, the objects placed there and their registry, the player (the actor
-/// placed) and the level the actor stands on.
+/// Start of a new game: the graph of its world, what its levels contain, the objects placed there and their registry,
+/// the player (the actor placed) and the level the actor stands on.
 pub struct GameWorldStart {
   pub graph: WorldGraph,
+  /// Contents of the levels, all of which a new game reads: squads start on patrols of every level.
+  pub contents: BTreeMap<LevelId, LevelContents>,
   pub placed: GamePlacements,
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
@@ -22,13 +26,19 @@ pub struct GameWorldStart {
 }
 
 impl GameWorldStart {
-  /// Creates the start of a new game in the world of `graph`, with the objects that `definitions` place there. Logs its
-  /// contents, how long its objects took to create, and what `definitions` place on no level of it.
+  /// Creates the start of a new game in the world of `graph` and the `contents` of its levels, with the objects that
+  /// `definitions` place there. Logs what it holds, how long its objects took to create, and what `definitions` place
+  /// on no level of it.
   ///
   /// # Errors
   ///
   /// Returns an error when `definitions` place no actor or two, or a creature without a section in `configs`.
-  pub fn place(graph: WorldGraph, definitions: &GameDefinitions, configs: &dyn ConfigSource) -> XrfResult<Self> {
+  pub fn place(
+    graph: WorldGraph,
+    contents: BTreeMap<LevelId, LevelContents>,
+    definitions: &GameDefinitions,
+    configs: &dyn ConfigSource,
+  ) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let placed: GamePlacements = definitions.place(&graph);
 
@@ -51,7 +61,7 @@ impl GameWorldStart {
       graph.get_levels().len(),
       graph.len(),
       graph.count_edges(),
-      placed.patrols.len(),
+      contents.values().map(|level| level.patrols.len()).sum::<usize>(),
       objects.get_records().len(),
       objects.count_on_level(level.id),
       level.name
@@ -59,6 +69,7 @@ impl GameWorldStart {
 
     Ok(Self {
       graph,
+      contents,
       placed,
       objects,
       player,

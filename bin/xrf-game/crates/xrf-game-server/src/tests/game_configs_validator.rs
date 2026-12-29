@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use xrf_error::XrfResult;
 use xrf_game_state::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
+use xrf_job::testing::create_test_pool;
 use xrf_report::{CheckReport, Finding, Report, Status};
 use xrf_testing::GeneratedTree;
 
@@ -28,7 +29,9 @@ disp_base = steady
 fn validate(name: &str, files: &[(&str, &str)]) -> XrfResult<Report> {
   let root: PathBuf = GeneratedTree::fill(&format!("game/validator-{name}"), files).expect("the tree is written");
 
-  GameConfigsValidator::validate(&GameFileSystem::mount(&root).expect("the tree mounts"))
+  let files: GameFileSystem = GameFileSystem::mount(&root).expect("the tree mounts");
+
+  create_test_pool(2).install(|| GameConfigsValidator::validate(&files))
 }
 
 fn check<'a>(report: &'a Report, id: &str) -> &'a CheckReport {
@@ -238,4 +241,51 @@ fn reports_a_world_whose_level_graph_does_not_read_and_skips_a_tree_without_leve
     assert_eq!(world.status(), Status::Failed);
     assert!(world.findings()[0].message().contains(reason), "{world:?}");
   }
+}
+
+#[test]
+fn reports_the_definitions_of_every_level_and_of_a_level_that_nothing_declares() {
+  const WALK: &str = "[patrol.shore.walk]\npoints.1.position = 0, 0, 0\n";
+
+  let report: Report = validate(
+    "level-definitions",
+    &[
+      ("configs/system.ltx", ""),
+      ("definitions/levels/hilltop.ltx", "[level.hilltop]\n"),
+      ("definitions/levels/hilltop/patrols.ltx", WALK),
+      ("definitions/levels/shore.ltx", "[level.shore]\noffset = far\n"),
+      ("definitions/levels/shore/camps/mine.ltx", "[patrol.shore.empty]\n"),
+      ("definitions/levels/shore/patrols.ltx", WALK),
+      ("definitions/levels/shoer/patrols.ltx", WALK),
+      ("definitions/patrols/shore.ltx", WALK),
+    ],
+  )
+  .expect("the tree is checked");
+  let definitions: &CheckReport = check(&report, "definitions");
+  let mut lines: Vec<&str> = definitions.findings().iter().filter_map(Finding::subject).collect();
+
+  lines.sort_unstable();
+
+  assert_eq!(
+    lines,
+    [
+      "definitions\\levels\\hilltop\\patrols.ltx:1",
+      "definitions\\levels\\shore.ltx:2",
+      "definitions\\levels\\shore\\camps\\mine.ltx:1",
+      "definitions\\patrols\\shore.ltx:1",
+    ],
+    "{definitions:?}"
+  );
+
+  let unread: Vec<&str> = definitions
+    .findings()
+    .iter()
+    .filter(|finding| finding.subject().is_none())
+    .map(Finding::message)
+    .collect();
+
+  assert_eq!(
+    unread,
+    ["definitions\\levels\\shoer is left out: no definition declares the level 'shoer'; did you mean 'shore'?"]
+  );
 }

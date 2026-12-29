@@ -1,8 +1,9 @@
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssue, ConfigSource, Severity};
-use xrf_game_state::{GameConfigCheck, GameDefinitions, GamePlacements, GameWorldStart};
+use xrf_game_state::{GameConfigCheck, GameDefinitions, GamePlacements, GameWorldStart, LevelContents};
 use xrf_game_volumes::SpawnVolumes;
 use xrf_game_xray_definition_import::XraySectionCheck;
 use xrf_ltx::{LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
@@ -51,19 +52,20 @@ impl GameConfigsValidator {
     let configs: GameConfigs = match files.open_configs() {
       Ok(configs) => configs,
       Err(error @ (XrfError::Syntax { .. } | XrfError::Invalid { .. } | XrfError::NotFound { .. })) => {
-        let definitions: GameDefinitionFiles = GameDefinitionFiles::read(files, None)?;
+        let definitions: GameDefinitionFiles<GameDefinitions> = GameDefinitionFiles::read(files, None)?;
         let refusal: Finding = Finding::failure(Self::create_rule(Self::RESOLVE_CHECK)?, None, error.to_string());
 
         return Ok(Report::new(vec![
           Self::judge(Self::RESOLVE_CHECK, started.elapsed(), vec![refusal])?,
-          Self::report_definitions(&definitions)?,
+          Self::report_definitions(files, &definitions)?,
           Self::report_world(files, &definitions.definitions, None)?,
         ]));
       }
       Err(error) => return Err(error),
     };
     let resolved: CheckReport = Self::judge(Self::RESOLVE_CHECK, started.elapsed(), Vec::new())?;
-    let definitions: GameDefinitionFiles = GameDefinitionFiles::read(files, Some(configs.get_system()))?;
+    let definitions: GameDefinitionFiles<GameDefinitions> =
+      GameDefinitionFiles::read(files, Some(configs.get_system()))?;
     let mut checks: Vec<GameConfigCheck> = GameConfigCheck::run_all(
       &configs,
       &GameTreeVisualSource::new(files.search()?),
@@ -77,19 +79,26 @@ impl GameConfigsValidator {
     let mut reports: Vec<CheckReport> = vec![resolved];
 
     reports.extend(Self::report_checks(&configs, &checks)?);
-    reports.push(Self::report_definitions(&definitions)?);
+    reports.push(Self::report_definitions(files, &definitions)?);
     reports.push(Self::report_world(files, &definitions.definitions, Some(&configs))?);
 
     Ok(Report::new(reports))
   }
 
-  /// Reports the definition files. They do not depend on the configs, so each reports its issues even when the other
-  /// fails.
-  fn report_definitions(definitions: &GameDefinitionFiles) -> XrfResult<CheckReport> {
+  /// Reports the definition files, those of every level too, and the directories of levels that nothing declares. They
+  /// do not depend on the configs or the levels' graphs, so each reports its issues even when another fails.
+  fn report_definitions(
+    files: &GameFileSystem,
+    definitions: &GameDefinitionFiles<GameDefinitions>,
+  ) -> XrfResult<CheckReport> {
+    let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
+      GameDefinitionFiles::read_levels(files, &definitions.definitions.levels)?;
+    let unread: Vec<String> = files.list_unread_levels(&definitions.definitions.levels)?;
     let rule: RuleId = Self::create_rule(Self::DEFINITIONS_CHECK)?;
     let findings: Vec<Finding> = definitions
       .issues
       .iter()
+      .chain(&levels.issues)
       .map(|issue| {
         let create = match issue.severity {
           Severity::Failure => Finding::failure,
@@ -98,14 +107,19 @@ impl GameConfigsValidator {
 
         create(rule.clone(), Some(issue.location.to_string()), issue.describe())
       })
+      .chain(
+        unread
+          .into_iter()
+          .map(|line| Finding::warning(rule.clone(), None, line)),
+      )
       .collect();
 
-    Self::judge(Self::DEFINITIONS_CHECK, definitions.elapsed, findings)
+    Self::judge(Self::DEFINITIONS_CHECK, definitions.elapsed + levels.elapsed, findings)
   }
 
-  /// Reports the world: the graphs of its levels, why a new game cannot start in it, the placements and patrols of
-  /// `definitions` on a level that it lacks, and the volumes that rules and state machines name and no placement has.
-  /// `configs` are `None` when they do not resolve, and then no game starts.
+  /// Reports the world: the graphs of its levels, why a new game cannot start in it, the placements of `definitions` on
+  /// a level that it lacks, and the volumes that rules and state machines name and no placement has. `configs` are
+  /// `None` when they do not resolve, and then no game starts.
   fn report_world(
     files: &GameFileSystem,
     definitions: &GameDefinitions,
@@ -136,12 +150,11 @@ impl GameConfigsValidator {
           placements,
           parts,
           left_out,
-          ..
         } = definitions.place(&graph);
         let volumes: SpawnVolumes = SpawnVolumes::of_placements(&placements, &parts.volumes);
 
         if let Some(configs) = configs
-          && let Err(refusal) = GameWorldStart::place(graph, definitions, configs)
+          && let Err(refusal) = GameWorldStart::place(graph, BTreeMap::new(), definitions, configs)
         {
           findings.push(Finding::failure(rule.clone(), None, refusal.to_string()));
         }

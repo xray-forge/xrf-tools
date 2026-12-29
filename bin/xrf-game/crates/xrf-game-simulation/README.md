@@ -51,7 +51,7 @@ picks `x`. The first case that holds is picked, as in `xr_logic.pick_section_fro
 `SimulationStart::create` creates a new game's start squads in config order:
 
 1. The squad is created at its smart terrain and assigned to it.
-2. Its spawn point is picked: the smart itself, or a patrol's first point.
+2. Its spawn point is picked: the smart itself, or the first point of a patrol on the smart's level.
 3. Fixed members are created once each, then random members (repeated names are drawn more often). Each is created on a
    ring around the spawn point (`RingFormation`), alive and under A-Life control, and joins the squad. The squad then
    stands at the spawn point.

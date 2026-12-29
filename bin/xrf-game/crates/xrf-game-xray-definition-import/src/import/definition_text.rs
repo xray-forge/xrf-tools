@@ -28,13 +28,12 @@ impl DefinitionText {
     }
   }
 
-  /// Creates the file `<directory>/<level>.ltx` of `definitions`, by the names they take.
-  pub(crate) fn of_level(
-    directory: &str,
-    level: &str,
+  /// Creates the file at `path` of `definitions`, by the names they take.
+  pub(crate) fn of_definitions(
+    path: impl Into<String>,
     definitions: &BTreeMap<impl Borrow<str>, WrittenDefinition>,
   ) -> Self {
-    let mut text: Self = Self::new(format!("{directory}/{level}.ltx"));
+    let mut text: Self = Self::new(path);
 
     for (name, definition) in definitions {
       text.push(name.borrow(), definition);

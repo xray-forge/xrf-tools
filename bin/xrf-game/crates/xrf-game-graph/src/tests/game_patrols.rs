@@ -1,6 +1,5 @@
 use xrf_math::glam::Vec3;
 
-use crate::graph::level_id::LevelId;
 use crate::patrol::game_patrol::GamePatrol;
 use crate::patrol::game_patrol_builder::GamePatrolBuilder;
 use crate::patrol::game_patrol_link::GamePatrolLink;
@@ -15,17 +14,13 @@ fn point(x: f32) -> GamePatrolPoint {
   }
 }
 
-fn level() -> LevelId {
-  LevelId::new(1, "shore")
-}
-
 fn link(to: u32, weight: f32) -> GamePatrolLink {
   GamePatrolLink { to, weight }
 }
 
 /// Creates a builder of three points a metre apart with `links`, each with the point it leaves.
 fn builder(links: &[(u32, GamePatrolLink)]) -> GamePatrolBuilder {
-  let mut builder: GamePatrolBuilder = GamePatrolBuilder::new(level());
+  let mut builder: GamePatrolBuilder = GamePatrolBuilder::default();
 
   for index in 0..3_u8 {
     builder.add_point(point(f32::from(index)));
@@ -58,7 +53,6 @@ fn groups_links_by_point_in_the_order_added() {
 
   let patrol: &GamePatrol = patrols.get("walk").expect("the patrol by its name");
 
-  assert_eq!(patrol.get_level(), level());
   assert_eq!(patrol.get_points().len(), 3);
   assert_eq!(patrol.get_point(1), Some(&point(1.0)));
   assert_eq!(patrol.get_point(3), None);
@@ -77,7 +71,7 @@ fn refuses_a_second_patrol_of_one_name_and_keeps_the_first() {
     .expect("the patrol builds");
 
   let error: String = patrols
-    .add(String::from("walk"), GamePatrolBuilder::new(level()))
+    .add(String::from("walk"), GamePatrolBuilder::default())
     .expect_err("refused")
     .to_string();
 

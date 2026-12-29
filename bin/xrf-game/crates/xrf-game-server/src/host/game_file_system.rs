@@ -13,6 +13,7 @@ use xrf_game_state::LevelDefinitions;
 use xrf_level_source::LevelSource;
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
+use xrf_text::EditDistance;
 use xrf_vfs::{
   XrayAssetType, XrayCachePolicy, XrayDirectoryListing, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost,
 };
@@ -46,6 +47,10 @@ impl GameFileSystem {
 
   /// Directory of the definition files, beside the configs. No reader of X-Ray's configs looks into it.
   const DEFINITIONS_DIRECTORY: &'static str = "definitions";
+
+  /// Directory of the levels' definitions. A file in it is read with all the others, and one in the directory of a
+  /// level with that level alone.
+  const LEVEL_DEFINITIONS_DIRECTORY: &'static str = "definitions\\levels";
 
   /// Definition file extension.
   const DEFINITION_EXTENSION: &'static str = "ltx";
@@ -156,8 +161,8 @@ impl GameFileSystem {
 
     levels.create_graph(|name| {
       let path: String = format!(
-        "{}\\levels\\{name}.{}",
-        Self::DEFINITIONS_DIRECTORY,
+        "{}\\{name}.{}",
+        Self::LEVEL_DEFINITIONS_DIRECTORY,
         LevelGraph::FILE_EXTENSION
       );
 
@@ -198,20 +203,70 @@ impl GameFileSystem {
     Ok(configs)
   }
 
-  /// Reads every definition file under `definitions` at any depth, as one layer; empty for a tree with none.
+  /// Reads every definition file under `definitions` at any depth, but for those read with their level, as one layer;
+  /// empty for a tree with none.
   ///
   /// # Errors
   ///
   /// Returns an error when the tree cannot be searched or a file cannot be read.
   pub(crate) fn read_definitions(&self) -> XrfResult<DefinitionLayer> {
+    self.read_definition_files(Self::DEFINITIONS_DIRECTORY, &|directory| {
+      directory != Self::LEVEL_DEFINITIONS_DIRECTORY
+    })
+  }
+
+  /// Reads the definition files of the level called `name`, those under `definitions\levels\<name>` at any depth, as
+  /// one layer; empty for a level with none.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched or a file cannot be read.
+  pub(crate) fn read_level_definitions(&self, name: &str) -> XrfResult<DefinitionLayer> {
+    self.read_definition_files(&format!("{}\\{name}", Self::LEVEL_DEFINITIONS_DIRECTORY), &|_| true)
+  }
+
+  /// Describes each directory of level definitions that none of `levels` has the name of, so nothing reads it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched.
+  pub(crate) fn list_unread_levels(&self, levels: &LevelDefinitions) -> XrfResult<Vec<String>> {
+    let names: Vec<&str> = levels.list_names().collect();
+
+    Ok(
+      self
+        .search()?
+        .list_children(Self::LEVEL_DEFINITIONS_DIRECTORY)?
+        .directories
+        .iter()
+        .filter(|directory| !names.contains(&directory.as_str()))
+        .map(|directory| {
+          let closest: String = EditDistance::find_closest(directory, names.iter().copied())
+            .map(|closest| format!("; did you mean '{closest}'?"))
+            .unwrap_or_default();
+
+          format!(
+            "{}\\{directory} is left out: no definition declares the level '{directory}'{closest}",
+            Self::LEVEL_DEFINITIONS_DIRECTORY
+          )
+        })
+        .collect(),
+    )
+  }
+
+  /// Reads every definition file in `directory`, and in the directories under each one that `is_entered` takes, as one
+  /// layer.
+  fn read_definition_files(&self, directory: &str, is_entered: &dyn Fn(&str) -> bool) -> XrfResult<DefinitionLayer> {
     let search: XraySearch = self.search()?;
     let mut layer: DefinitionLayer = DefinitionLayer::default();
-    let mut directories: Vec<String> = vec![String::from(Self::DEFINITIONS_DIRECTORY)];
+    let mut directories: Vec<String> = vec![String::from(directory)];
 
     while let Some(directory) = directories.pop() {
       let listing: XrayDirectoryListing = search.list_children(&directory)?;
 
-      directories.extend(listing.directories.iter().map(|name| format!("{directory}\\{name}")));
+      if is_entered(&directory) {
+        directories.extend(listing.directories.iter().map(|name| format!("{directory}\\{name}")));
+      }
 
       for asset in &listing.files {
         let path: &str = asset.get_logical_path().as_str();

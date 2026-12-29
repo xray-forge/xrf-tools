@@ -57,7 +57,7 @@ impl GameRunImportXrayDefinitions {
     for other in import.list_other_level_files(directory)? {
       writeln!(
         output,
-        "Left {} as it was, which the game reads too",
+        "Left {} as it was, as the spawn gives no such file",
         directory.join(other).display()
       )?;
     }

@@ -80,7 +80,9 @@ impl PlacementImport {
 
     files
       .into_iter()
-      .map(|(level, placements)| DefinitionText::of_level(Self::DIRECTORY, level, &placements))
+      .map(|(level, placements)| {
+        DefinitionText::of_definitions(format!("{}/{level}.ltx", Self::DIRECTORY), &placements)
+      })
       .collect()
   }
 

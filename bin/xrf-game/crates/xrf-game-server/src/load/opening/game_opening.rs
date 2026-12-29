@@ -1,10 +1,8 @@
 use std::sync::Arc;
 use std::task::Waker;
-use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
-use xrf_game_graph::WorldGraph;
 use xrf_game_state::{GameDefinitions, GameWorldStart};
 use xrf_job::parallel::ThreadPool;
 use xrf_streaming::{LoadPriority, LoadWorkers};
@@ -22,6 +20,7 @@ use crate::load::opening::game_opened_session::GameOpenedSession;
 use crate::load::opening::game_opening_request::GameOpeningRequest;
 use crate::load::opening::game_opening_start::GameOpeningStart;
 use crate::load::opening::game_run_host::GameRunHost;
+use crate::load::opening::game_world_files::GameWorldFiles;
 use crate::session::game_session_request::GameSessionRequest;
 
 /// Game opening on its own thread. It builds the run's host if there is none, reads the world, then opens the session,
@@ -90,10 +89,10 @@ impl<P: GameLoadParts> GameOpening<P> {
       derived_data,
     } = request;
     // The parts' start needs the placed objects before the simulation takes them.
-    let start = |host: GameRunHost<P>, request: GameSessionRequest, graph: WorldGraph| {
+    let start = |host: GameRunHost<P>, request: GameSessionRequest, files: GameWorldFiles| {
       let definitions: &GameDefinitions = host.game.get_definitions();
       let configs: &GameConfigs = host.game.get_configs();
-      let mut world: GameWorldStart = GameWorldStart::place(graph, definitions, configs)?;
+      let mut world: GameWorldStart = GameWorldStart::place(files.graph, files.contents, definitions, configs)?;
 
       if let Some(actor) = &request.game.actor {
         world.set_actor(actor, definitions, configs)?;
@@ -125,11 +124,11 @@ impl<P: GameLoadParts> GameOpening<P> {
 
     if let Some(host) = host.clone() {
       let request: GameSessionRequest = GameSessionRequest::resolve(request, &host.game.get_definitions().new_games)?;
-      let graph: WorldGraph = progress.run(GameLoadStage::World, || {
-        Self::read_world(host.game.get_file_system(), host.game.get_definitions())
+      let files: GameWorldFiles = progress.run(GameLoadStage::World, || {
+        pool.install(|| GameWorldFiles::read(host.game.get_file_system(), host.game.get_definitions()))
       })?;
 
-      return start(host, request, graph);
+      return start(host, request, files);
     }
 
     let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || {
@@ -140,7 +139,7 @@ impl<P: GameLoadParts> GameOpening<P> {
     let definitions: GameDefinitions =
       GameDefinitionFiles::read(&tree, Some(configs.get_system()))?.into_definitions()?;
     let request: XrfResult<GameSessionRequest> = GameSessionRequest::resolve(request, &definitions.new_games);
-    let ((materials, parts), graph) = pool.join(
+    let ((materials, parts), files) = pool.join(
       || {
         xrf_profiler::scope!("load host");
         pool.join(|| tree.read_materials(), || P::read_host(&tree, &configs, &definitions))
@@ -148,7 +147,7 @@ impl<P: GameLoadParts> GameOpening<P> {
       || {
         progress.run(GameLoadStage::World, || {
           xrf_profiler::scope!("load world");
-          Self::read_world(&tree, &definitions)
+          GameWorldFiles::read(&tree, &definitions)
         })
       },
     );
@@ -164,24 +163,6 @@ impl<P: GameLoadParts> GameOpening<P> {
     // Sent before the game is checked, so one that cannot start leaves the host for the next start.
     tell(GameOpened::Host(host.clone()));
 
-    start(host, request?, graph?)
-  }
-
-  /// Reads the graph of the world that `definitions` make of the levels of `tree`, logging how long it took.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when a level's graph is missing or does not read, or the graphs do not join.
-  fn read_world(tree: &GameFileSystem, definitions: &GameDefinitions) -> XrfResult<WorldGraph> {
-    let started: Instant = Instant::now();
-    let graph: WorldGraph = tree.read_world_graph(&definitions.levels)?;
-
-    log::info!(
-      "World of {} levels read in {:.1?}",
-      graph.get_levels().len(),
-      started.elapsed()
-    );
-
-    Ok(graph)
+    start(host, request?, files?)
   }
 }

@@ -4,8 +4,8 @@ use xrf_error::{XrfError, XrfResult};
 use crate::patrol::game_patrol::GamePatrol;
 use crate::patrol::game_patrol_builder::GamePatrolBuilder;
 
-/// Patrol paths of the world by name (`CPatrolPathStorage`), such as the spawn points of story squads
-/// (`patrol(spawn_point):point(0)`).
+/// Patrol paths of a level by name (`CPatrolPathStorage`), such as the spawn points of story squads
+/// (`patrol(spawn_point):point(0)`). Another level may use the same names.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GamePatrols {
   patrols: BTreeMap<String, GamePatrol>,

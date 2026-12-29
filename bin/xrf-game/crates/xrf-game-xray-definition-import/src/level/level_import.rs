@@ -24,8 +24,22 @@ pub(crate) struct LevelImport<'a> {
 }
 
 impl<'a> LevelImport<'a> {
-  /// Directory of the files, two for each level.
+  /// Directory of the files, two for each level, and of a directory for what is read with the level.
   pub(crate) const DIRECTORY: &'static str = "levels";
+
+  /// Returns the path of the definition file `file` of those read with the level `name`.
+  pub(crate) fn get_path(name: &str, file: &str) -> String {
+    format!("{}/{name}/{file}.ltx", Self::DIRECTORY)
+  }
+
+  /// Returns the level that the file at `path` is read with, if any.
+  pub(crate) fn find_level(path: &str) -> Option<&str> {
+    path
+      .strip_prefix(Self::DIRECTORY)?
+      .strip_prefix('/')?
+      .split_once('/')
+      .map(|(level, _)| level)
+  }
 
   /// Reads each level of `spawn` into its definition and the file of its graph.
   ///
@@ -63,7 +77,10 @@ impl<'a> LevelImport<'a> {
       let name: &str = &import.names[&level.id];
       let (definition, graph): (WrittenDefinition, LevelGraph) =
         import.read_level(level.id, name, Vec3::from(&level.offset), notes)?;
-      let text: DefinitionText = DefinitionText::of_level(Self::DIRECTORY, name, &BTreeMap::from([(name, definition)]));
+      let text: DefinitionText = DefinitionText::of_definitions(
+        format!("{}/{name}.ltx", Self::DIRECTORY),
+        &BTreeMap::from([(name, definition)]),
+      );
 
       if texts.insert(name, text).is_some() {
         return Err(XrfError::invalid(format!(

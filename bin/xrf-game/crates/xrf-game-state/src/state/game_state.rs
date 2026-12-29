@@ -287,7 +287,7 @@ impl GameState {
       GameWorldCommand::Patrol(command) => {
         let context: PatrolCommandContext<'_> = PatrolCommandContext {
           config: &self.static_data.navigation,
-          patrols: &self.static_data.patrols,
+          patrols: &self.level.contents.patrols,
           stores: &mut self.world.stores.navigation,
           objects: &self.world.objects,
           player: self.world.player,
@@ -591,6 +591,7 @@ impl LoopState for GameState {
           navigation_mesh,
           crowd: _,
           identity: _,
+          contents: _,
           ladders: _,
           // It looks each object up in the registry.
           volumes: _,

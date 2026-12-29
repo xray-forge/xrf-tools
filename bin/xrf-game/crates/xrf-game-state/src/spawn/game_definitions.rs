@@ -28,16 +28,16 @@ use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_placements::GamePlacements;
+use crate::spawn::level::level_contents::LevelContents;
 use crate::spawn::level::level_definition::LevelDefinition;
 use crate::spawn::level::level_definitions::LevelDefinitions;
 use crate::spawn::new_game::new_game_definition::NewGameDefinition;
 use crate::spawn::new_game::new_game_definitions::NewGameDefinitions;
 use crate::spawn::patrol::patrol_definition::PatrolDefinition;
-use crate::spawn::patrol::patrol_definitions::PatrolDefinitions;
 use crate::spawn::placement::placement_definition::PlacementDefinition;
 use crate::spawn::placement::placement_definitions::PlacementDefinitions;
 
-/// Definitions of a tree, one field per kind.
+/// Definitions of a tree, one field per kind, but for what is read with each level ([`LevelContents`]).
 #[derive(Clone, Debug, Default)]
 pub struct GameDefinitions {
   pub effects: EffectDefinitions,
@@ -54,15 +54,19 @@ pub struct GameDefinitions {
   pub new_games: NewGameDefinitions,
   pub levels: LevelDefinitions,
   pub placements: PlacementDefinitions,
-  pub patrols: PatrolDefinitions,
 }
 
 impl GameDefinitions {
   /// Reads every kind the game knows from `loader`, made for [`Self::list_kinds`], which keeps the issues.
   ///
   /// `system` is the tree's resolved `system.ltx`, whose sections entities are named after; `None` when it does
-  /// not resolve.
+  /// not resolve. A definition that is read with its level is a failure here.
   pub fn read(loader: &mut DefinitionLoader, system: Option<&ConfigFile>) -> Self {
+    loader.refuse_other_kinds(
+      |kind| !LevelContents::has_kind(kind),
+      "is read with its level: put it in a file under definitions\\levels\\<level>\\",
+    );
+
     let entities: GameEntities = GameEntities::read(loader, SectionNames::of_system(system));
     let mut items: ItemDefinitions =
       ItemDefinitions::read(loader, &entities.list_references(|entity| entity.item.as_ref()));
@@ -93,7 +97,6 @@ impl GameDefinitions {
     let levels: LevelDefinitions = LevelDefinitions::read(loader);
     let placements: PlacementDefinitions =
       PlacementDefinitions::read(loader, &entities, &items, &weapons, &creatures.types);
-    let patrols: PatrolDefinitions = PatrolDefinitions::read(loader);
 
     state_machines.check_started(loader, &rules);
     EventChecks {
@@ -124,16 +127,14 @@ impl GameDefinitions {
       new_games,
       levels,
       placements,
-      patrols,
     }
   }
 
-  /// Places the objects and the patrols in the levels of `graph`, with a line for each level of theirs that it lacks.
+  /// Places the objects in the levels of `graph`, with a line for each level of theirs that it lacks.
   pub fn place(&self, graph: &WorldGraph) -> GamePlacements {
     let mut placed: GamePlacements = GamePlacements::default();
 
     self.placements.place(graph, &mut placed);
-    self.patrols.place(graph, &mut placed);
 
     placed
   }
@@ -209,7 +210,7 @@ impl GameDefinitions {
     })
   }
 
-  /// Lists every kind [`Self::read`] reads, for its loader and for the docs.
+  /// Lists every kind that a tree's definitions have, those read with their level too, for the loaders and the docs.
   pub fn list_kinds() -> DefinitionKinds {
     DefinitionKinds::default()
       .with::<EntityDefinition>()

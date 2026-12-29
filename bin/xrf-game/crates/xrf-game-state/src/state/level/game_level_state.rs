@@ -8,6 +8,8 @@ use xrf_game_volumes::VolumeIndex;
 use xrf_navigation_mesh::NavigationMesh;
 use xrf_physics::PhysicsWorld;
 
+use crate::spawn::level::level_contents::LevelContents;
+
 /// Played level as the simulation steps it, rebuilt on every level change.
 #[derive(Debug)]
 pub struct GameLevelState {
@@ -25,6 +27,8 @@ pub struct GameLevelState {
   pub crowd: Crowd,
   /// Hash of the level's AI map, by which a save names its level.
   pub identity: u64,
+  /// Contents of the level's own definition files, read-only.
+  pub contents: LevelContents,
   /// Ladders from the level's climbable objects, read-only.
   pub ladders: Arc<[MovementLadder]>,
   /// Volumes of the level, such as quest zones, and the objects they belong to.

@@ -1,4 +1,5 @@
 use xray_spawn::{Patrol, PatrolPoint};
+use xrf_collections::btree_map::Entry;
 use xrf_collections::{BTreeMap, BTreeSet, HashMap};
 use xrf_game_definition::{DefinitionPart, DefinitionWriter, WrittenDefinition};
 use xrf_game_objects::EntityName;
@@ -9,13 +10,14 @@ use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::xray_spawn::XraySpawn;
+use crate::level::level_import::LevelImport;
 
 /// Import of the patrol paths of a spawn.
 pub(crate) struct PatrolImport;
 
 impl PatrolImport {
-  /// Directory of the files, one for each level.
-  pub(crate) const DIRECTORY: &'static str = "patrols";
+  /// Name of the file that each level has among its own.
+  const FILE_NAME: &'static str = "patrols";
 
   /// Node that a point has where no ground is near it.
   const NO_GROUND: u32 = u32::MAX;
@@ -25,23 +27,39 @@ impl PatrolImport {
   pub(crate) fn read_all(spawn: &XraySpawn, notes: &mut Vec<DefinitionImportNote>) -> Vec<DefinitionText> {
     let levels: HashMap<u8, String> = spawn.list_level_names();
     let areas: BTreeMap<&str, BTreeSet<&str>> = Self::list_areas(spawn, &levels);
-    let mut names: BTreeSet<String> = BTreeSet::new();
     let mut files: BTreeMap<&str, BTreeMap<String, WrittenDefinition>> = BTreeMap::new();
 
     for patrol in &spawn.patrols {
       let own_name: String = String::from(EntityName::new(&patrol.name).as_str());
       let subject: String = format!("patrol {}", patrol.name);
+      let (level, definition): (&str, WrittenDefinition) =
+        match Self::read(patrol, spawn, &levels, &areas, &subject, notes) {
+          Ok(read) => read,
+          Err(reason) => {
+            notes.push(DefinitionImportNote::of_section(
+              &subject,
+              &format!("is left out: {reason}"),
+            ));
 
-      match Self::read(patrol, spawn, &levels, &areas, &subject, notes) {
-        Ok(_) if PatrolDefinition::describe().has_part(&own_name) => notes.push(DefinitionImportNote::of_section(
+            continue;
+          }
+        };
+
+      if PatrolDefinition::describe().has_part(&own_name) {
+        notes.push(DefinitionImportNote::of_section(
           &subject,
           "is left out: its name is that of a part of a patrol, so give it another",
-        )),
-        Ok(_) if names.contains(&own_name) => notes.push(DefinitionImportNote::of_section(
+        ));
+
+        continue;
+      }
+
+      match files.entry(level).or_default().entry(format!("{level}.{own_name}")) {
+        Entry::Occupied(_) => notes.push(DefinitionImportNote::of_section(
           &subject,
-          &format!("is left out: another patrol takes the name '{own_name}'"),
+          &format!("is left out: another patrol of '{level}' takes the name '{own_name}'"),
         )),
-        Ok((level, definition)) => {
+        Entry::Vacant(entry) => {
           if own_name != patrol.name {
             notes.push(DefinitionImportNote::of_section(
               &subject,
@@ -49,22 +67,14 @@ impl PatrolImport {
             ));
           }
 
-          names.insert(own_name.clone());
-          files
-            .entry(level)
-            .or_default()
-            .insert(format!("{level}.{own_name}"), definition);
+          entry.insert(definition);
         }
-        Err(reason) => notes.push(DefinitionImportNote::of_section(
-          &subject,
-          &format!("is left out: {reason}"),
-        )),
       }
     }
 
     files
       .into_iter()
-      .map(|(level, patrols)| DefinitionText::of_level(Self::DIRECTORY, level, &patrols))
+      .map(|(level, patrols)| DefinitionText::of_definitions(LevelImport::get_path(level, Self::FILE_NAME), &patrols))
       .collect()
   }
 

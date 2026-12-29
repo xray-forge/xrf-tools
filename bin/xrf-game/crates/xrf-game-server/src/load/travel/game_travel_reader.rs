@@ -3,7 +3,7 @@ use std::task::Waker;
 
 use xrf_error::XrfResult;
 use xrf_game_graph::GraphLevel;
-use xrf_game_state::{GameLevelEntry, GameLevelMap, GameLevelState, GameState};
+use xrf_game_state::{GameLevelEntry, GameLevelState, GameState};
 use xrf_job::parallel::ThreadPool;
 use xrf_physics::PhysicsWorld;
 use xrf_streaming::{LoadPriority, LoadWorkers};
@@ -48,8 +48,8 @@ impl<P: GameLoadParts> GameTravelReader<P> {
     })
   }
 
-  /// Reads level `name` with its simulated part, and the parts that show it through `host`, on `pool`. The AI map reads
-  /// beside the level, whose collision form the physics then shares.
+  /// Reads level `name` with its simulated part, and the parts that show it through `host`, on `pool`. The AI map and
+  /// the level's own definitions read beside the level, whose collision form the physics then shares.
   fn read(
     levels: &GameLevelLoader,
     host: &P::Host,
@@ -60,8 +60,8 @@ impl<P: GameLoadParts> GameTravelReader<P> {
     let graph_level: &GraphLevel = levels.find_level(&name)?;
     let game: &GameHost = levels.get_host();
     let tree: &GameFileSystem = game.get_file_system();
-    let (opened, map): (XrfResult<(GameLevel, PhysicsWorld)>, XrfResult<GameLevelMap>) = pool.join(
-      || {
+    let (opened, (map, contents)) = pool.join(
+      || -> XrfResult<(GameLevel, PhysicsWorld)> {
         let level: GameLevel = progress.run(GameLoadStage::Level, || {
           xrf_profiler::scope!("travel level");
           GameLevel::open(game, &name, pool)
@@ -72,11 +72,16 @@ impl<P: GameLoadParts> GameTravelReader<P> {
 
         Ok((level, physics))
       },
-      || GameLevelLoader::read_map(game, &name),
+      || {
+        pool.join(
+          || GameLevelLoader::read_map(game, &name),
+          || GameLevelLoader::read_contents(game, graph_level),
+        )
+      },
     );
     let (level, physics): (GameLevel, PhysicsWorld) = opened?;
     // A simulated part that does not read ends the change before the view parts are read.
-    let state: GameLevelState = levels.create_state(graph_level, physics, map?);
+    let state: GameLevelState = levels.create_state(graph_level, physics, map?, contents?);
     let entry: GameLevelEntry = GameLevelEntry::new(state, level.create_visuals(tree));
 
     Ok(GameTravelLevel {
