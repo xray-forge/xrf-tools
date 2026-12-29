@@ -62,8 +62,8 @@ Commands:
   it changes. It hears a lost device with its reason too.
 - A scene stages its sectors and loads its textures through its level's workers (`RenderSceneFrame::workers`). These
   loads run at the level's priority, and a released level drops what it queued.
-- Released scenes and textures stay in streaming pools sized from the GPU. They are evicted oldest first once a pool
-  exceeds its size or the GPU runs short of memory.
+- Released scenes and textures stay in streaming pools sized from the GPU: of the scenes only the one shown last. They
+  are evicted, the least recently used first, once a pool exceeds its size or the GPU runs short of memory.
 
 ### Backends
 

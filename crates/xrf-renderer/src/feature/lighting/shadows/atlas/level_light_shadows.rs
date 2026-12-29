@@ -290,6 +290,14 @@ impl LevelLightShadows {
     self.allocator = ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE);
   }
 
+  /// Releases the atlases with every light's faces, for when no view casts the lights' shadows.
+  pub(crate) fn release_maps(&mut self) {
+    if self.maps.atlas.is_made() {
+      self.maps = LightShadowMaps::new(Self::ATLAS_SIZE);
+      self.forget_lights();
+    }
+  }
+
   /// Returns the texels every light's faces hold, shown and next.
   fn get_held(&self) -> u64 {
     self
@@ -306,10 +314,8 @@ impl LevelLightShadows {
   fn hold_maps(&mut self, device: &wgpu::Device) {
     if self.is_cast {
       self.maps.hold(device, self.needs);
-    } else if self.maps.atlas.is_made() {
-      self.maps = LightShadowMaps::new(Self::ATLAS_SIZE);
-      self.entries.clear();
-      self.allocator = ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE);
+    } else {
+      self.release_maps();
     }
   }
 }

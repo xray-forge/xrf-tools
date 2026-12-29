@@ -18,6 +18,8 @@ pub struct TextureResolver {
   /// Key of files read from the shared tree: the roots alone, so every level over them has the same.
   shared_key: String,
   located: RwLock<LocatedTextures>,
+  /// Frame lists of the references asked for as sequences.
+  sequences: RwLock<LocatedTextures>,
 }
 
 impl TextureResolver {
@@ -35,6 +37,7 @@ impl TextureResolver {
       roots,
       scope,
       located: RwLock::new(located),
+      sequences: RwLock::default(),
     }
   }
 
@@ -52,7 +55,7 @@ impl TextureResolver {
       return &self.scope_key;
     };
     let is_own = |logical_path: Option<&str>| logical_path.is_some_and(|path| Self::is_beside(path, level));
-    let known: Option<bool> = self.read_located().get(reference).map(is_own);
+    let known: Option<bool> = Self::read_locked(&self.located).get(reference).map(is_own);
     // When the roots cannot be mounted, the texture counts as found nowhere.
     let is_own: bool = known.unwrap_or_else(|| {
       self
@@ -65,12 +68,13 @@ impl TextureResolver {
 
   /// Adds references resolved elsewhere, such as those of a level's lights, grass, particles and spawned models.
   pub fn extend(&self, known: impl IntoIterator<Item = ResolvedTexture>) {
-    self.write_located().extend(known);
+    Self::write_locked(&self.located).extend(known);
   }
 
   /// Forgets the references with these file names, so the next read resolves them again.
   pub fn forget(&self, names: &[String]) {
-    self.write_located().forget(names);
+    Self::write_locked(&self.located).forget(names);
+    Self::write_locked(&self.sequences).forget(names);
   }
 
   /// Returns a stamp of a texture's loose file, from its size and modification time, or `None` when it is archived or
@@ -115,25 +119,49 @@ impl TextureResolver {
   ///
   /// Returns an error when the roots cannot be mounted or the file cannot be read.
   pub fn read_sequence(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    let search: XraySearch = self.search(host)?;
-    let logical_path: Option<String> = search
-      .resolve(XrayAssetType::Seq, reference)
-      .ok()
-      .and_then(|resolution| {
-        resolution
-          .get_asset()
-          .map(|asset| asset.get_logical_path().as_str().to_owned())
-      });
+    match self.locate_sequence(host, reference)? {
+      Some(logical_path) => self.search(host)?.read(&logical_path).map(Some),
+      None => Ok(None),
+    }
+  }
 
-    logical_path.map(|path| search.read(&path)).transpose()
+  /// Returns whether a texture has a frame list, looking it up through `host` only on the first request. When the roots
+  /// cannot be mounted, it has none.
+  pub fn is_sequence(&self, host: &XrayVfsHost, reference: &str) -> bool {
+    self
+      .locate_sequence(host, reference)
+      .is_ok_and(|logical_path| logical_path.is_some())
   }
 
   /// Returns the logical path of a reference, or `None` when it is found nowhere.
-  ///
-  /// A new result is kept unless names were forgotten during the lookup.
   fn locate(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<String>> {
+    self.locate_in(&self.located, host, reference, |search| {
+      self.scope.locate_texture(search, reference)
+    })
+  }
+
+  /// Returns the logical path of a reference's frame list, or `None` when it has none.
+  fn locate_sequence(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<String>> {
+    self.locate_in(&self.sequences, host, reference, |search| {
+      search
+        .resolve(XrayAssetType::Seq, reference)
+        .ok()?
+        .get_asset()
+        .map(|asset| asset.get_logical_path().as_str().to_owned())
+    })
+  }
+
+  /// Returns the logical path `cache` holds for a reference, or the one `find` finds, which `cache` keeps unless names
+  /// were forgotten meanwhile.
+  fn locate_in(
+    &self,
+    cache: &RwLock<LocatedTextures>,
+    host: &XrayVfsHost,
+    reference: &str,
+    find: impl FnOnce(&XraySearch) -> Option<String>,
+  ) -> XrfResult<Option<String>> {
     let epoch: u64 = {
-      let located: RwLockReadGuard<'_, LocatedTextures> = self.read_located();
+      let located: RwLockReadGuard<'_, LocatedTextures> = Self::read_locked(cache);
 
       if let Some(known) = located.get(reference) {
         return Ok(known.map(str::to_owned));
@@ -141,9 +169,9 @@ impl TextureResolver {
 
       located.get_epoch()
     };
-    let found: Option<String> = self.scope.locate_texture(&self.search(host)?, reference);
+    let found: Option<String> = find(&self.search(host)?);
 
-    self.write_located().keep(reference, found.clone(), epoch);
+    Self::write_locked(cache).keep(reference, found.clone(), epoch);
 
     Ok(found)
   }
@@ -178,11 +206,11 @@ impl TextureResolver {
   }
 
   // Entries change only as a whole, so the map is still valid after a panic poisoned the lock.
-  fn read_located(&self) -> RwLockReadGuard<'_, LocatedTextures> {
-    self.located.read().unwrap_or_else(PoisonError::into_inner)
+  fn read_locked(cache: &RwLock<LocatedTextures>) -> RwLockReadGuard<'_, LocatedTextures> {
+    cache.read().unwrap_or_else(PoisonError::into_inner)
   }
 
-  fn write_located(&self) -> RwLockWriteGuard<'_, LocatedTextures> {
-    self.located.write().unwrap_or_else(PoisonError::into_inner)
+  fn write_locked(cache: &RwLock<LocatedTextures>) -> RwLockWriteGuard<'_, LocatedTextures> {
+    cache.write().unwrap_or_else(PoisonError::into_inner)
   }
 }

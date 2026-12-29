@@ -90,10 +90,11 @@ impl TextureWatcher {
     self.watcher.is_some() && self.lock_watched().iter().any(|root| path.starts_with(root))
   }
 
-  /// Returns the texture name of a `.dds` file: lowercase, without the extension; `None` for any other file.
+  /// Returns the texture name of a `.dds` or `.seq` file: lowercase, without the extension; `None` for any other file.
   pub(crate) fn find_texture_name(path: &Path) -> Option<String> {
-    XrayExtension::Dds
-      .matches_path(path)
+    [XrayExtension::Dds, XrayExtension::Seq]
+      .iter()
+      .any(|extension| extension.matches_path(path))
       .then(|| path.file_stem())
       .flatten()
       .map(|stem| get_texture_name(&stem.to_string_lossy()))

@@ -53,6 +53,22 @@ impl UploadContext {
     self.device.create_texture(descriptor)
   }
 
+  /// Returns whether [`Self::trim`] would free anything.
+  pub fn is_trimmable(&self) -> bool {
+    self.staging.is_trimmable()
+  }
+
+  /// Frees the staging buffers a finished load left idle, all but what play needs. Call it on a loader thread.
+  ///
+  /// It takes the loaders' turn for one buffer at a time, so no request waits for all of them.
+  pub fn trim(&self) {
+    for buffer in self.staging.take_trimmed() {
+      let _turn: MutexGuard<'_, ()> = self.take_turn();
+
+      drop(buffer);
+    }
+  }
+
   /// Returns a staging buffer whose first `size` bytes are written by `fill`, for copies recorded later. The rest of
   /// it, and what `fill` leaves out, may hold an earlier upload.
   ///

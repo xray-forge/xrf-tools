@@ -757,7 +757,7 @@ impl RenderThread {
     let motion: ViewMotion = view_state.next_motion(&view, drawn.get_view_projection(), jumps);
 
     view_state.follow_lighting(lighting_cuts);
-    view_state.set_scene_ready(scene.is_ready(&gpu.textures));
+    view_state.set_scene_settleable(scene.is_settleable(&gpu.textures));
 
     view_state.set_fade(fade);
     let selected: Option<StaticSelection> = view_state.resolve_selection(scene, selection).cloned();

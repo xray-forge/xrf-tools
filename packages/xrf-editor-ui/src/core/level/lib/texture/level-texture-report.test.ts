@@ -105,6 +105,12 @@ describe("toLevelTextureReport", () => {
 });
 
 describe("listLevelSurfaceTextures", () => {
+  it("finds a texture the renderer names by another spelling", () => {
+    expect(listLevelSurfaceTextures(["wall\\wall_panel.tga"], toLevelTextureReport(REPORTS))).toEqual([
+      uploaded("wall\\wall_panel.tga", "512×512 · BC1 · 10 levels"),
+    ]);
+  });
+
   it("says a texture arrived", () => {
     const [texture] = listLevelSurfaceTextures(["decal\\decal_poteki"], mockReport(uploaded("decal\\decal_poteki")));
 

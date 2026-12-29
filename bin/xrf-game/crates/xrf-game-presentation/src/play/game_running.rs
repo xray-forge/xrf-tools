@@ -312,7 +312,7 @@ impl GameRunning {
 
     for preloaded in unwanted {
       log::info!(
-        "Letting level '{}' go; scene {} stays cached until the streaming pools need its memory",
+        "Letting level '{}' go; scene {} stays cached while the streaming pools keep it",
         preloaded.get_name(),
         preloaded.get_scene().0
       );

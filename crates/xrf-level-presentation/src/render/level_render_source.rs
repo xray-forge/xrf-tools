@@ -295,6 +295,10 @@ impl RenderAssetSource for LevelRenderSource {
     self.textures.read_sequence(&self.host, reference)
   }
 
+  fn is_texture_sequence(&self, reference: &str) -> bool {
+    self.textures.is_sequence(&self.host, reference)
+  }
+
   fn forget_textures(&self, names: &[String]) {
     self.textures.forget(names);
   }

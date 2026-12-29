@@ -119,6 +119,17 @@ impl NgxSdk {
 
     self.has_ray_reconstruction = asked == NVSDK_NGX_Result_NVSDK_NGX_Result_Success && is_reconstructing != 0;
 
+    // Every feature is made with these parameters. Without this one, NGX keeps a released feature's memory for the next
+    // of its kind: hundreds of megabytes after ray reconstruction.
+    // SAFETY: as above; the setter copies the value.
+    unsafe {
+      NVSDK_NGX_Parameter_SetI(
+        self.parameters,
+        NVSDK_NGX_Parameter_FreeMemOnReleaseFeature.as_ptr().cast(),
+        1,
+      );
+    }
+
     Ok(())
   }
 

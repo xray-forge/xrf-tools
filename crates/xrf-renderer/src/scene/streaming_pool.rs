@@ -2,8 +2,8 @@ use xrf_renderer_contract::RenderStreamingPoolReport;
 
 use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
 
-/// Streaming pool, which keeps released resources until its size is exceeded or the GPU runs short, then evicts the
-/// oldest first.
+/// Streaming pool, which keeps released resources until its size is exceeded, then evicts the least recently used
+/// first. Its owner may ask for more to go, as when the GPU runs short.
 ///
 /// Resources in use are never evicted, so they alone may exceed the pool, with one warning each time.
 pub(crate) struct StreamingPool {
@@ -40,17 +40,17 @@ impl StreamingPool {
     self.held = held;
   }
 
-  /// Returns the keys of the `released` candidates to evict, oldest first, until every one of `pools` fits, or all of
-  /// them when `is_short`.
+  /// Returns the keys of the `released` candidates to evict, the least recently used first: `least` of them whatever
+  /// the pools hold, then more until every one of `pools` fits.
   ///
-  /// A candidate is evicted only if it frees bytes in a pool that is still exceeded. Updates the held and released
-  /// bytes of each pool.
+  /// Past `least`, a candidate is evicted only if it frees bytes in a pool that is still exceeded. Updates the held and
+  /// released bytes of each pool.
   pub(crate) fn evict<K, T: Ord, const N: usize>(
     mut released: Vec<StreamingPoolCandidate<K, T, N>>,
     mut pools: [&mut Self; N],
-    is_short: bool,
+    least: usize,
   ) -> Vec<K> {
-    released.sort_by(|older, newer| older.released.cmp(&newer.released));
+    released.sort_by(|older, newer| older.last_used.cmp(&newer.last_used));
 
     for (index, pool) in pools.iter_mut().enumerate() {
       pool.released = released.iter().map(|candidate| candidate.bytes[index]).sum();
@@ -59,7 +59,7 @@ impl StreamingPool {
     let mut evicted: Vec<K> = Vec::new();
 
     for StreamingPoolCandidate { key, bytes, .. } in released {
-      if !is_short {
+      if evicted.len() >= least {
         if pools.iter().all(|pool| !pool.is_passed()) {
           break;
         }

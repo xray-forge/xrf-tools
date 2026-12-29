@@ -32,6 +32,8 @@ pub(super) struct TextureSlot {
   pub(super) bytes: u64,
   /// Sweep that first found the slot unused, which keeps it released; `None` while it is sampled.
   pub(super) released: Option<u64>,
+  /// Whether it is freed once unsampled, whatever room its pool has (`TextureCache::expire`).
+  pub(super) is_expired: bool,
 }
 
 impl TextureSlot {
@@ -50,6 +52,7 @@ impl TextureSlot {
       stamp: None,
       bytes: 0,
       released: None,
+      is_expired: false,
     }
   }
 
@@ -75,6 +78,7 @@ impl TextureSlot {
       stamp: None,
       bytes: 0,
       released: None,
+      is_expired: false,
     }
   }
 

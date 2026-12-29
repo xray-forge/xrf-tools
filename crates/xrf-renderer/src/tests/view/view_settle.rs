@@ -19,7 +19,7 @@ fn settle(declared: u64, is_whole: bool) -> ViewSettle {
   let mut settle: ViewSettle = ViewSettle::default();
 
   settle.see(declared);
-  settle.set_scene_ready(true);
+  settle.set_scene_settleable(true);
   settle.land(is_whole, 0);
 
   settle
@@ -31,7 +31,7 @@ fn settle(declared: u64, is_whole: bool) -> ViewSettle {
 fn lands_the_numbered_cut_a_whole_frame_drew_after() {
   let mut settle: ViewSettle = ViewSettle::default();
 
-  settle.set_scene_ready(true);
+  settle.set_scene_settleable(true);
   settle.see(2);
   settle.land(false, 0);
 
@@ -50,7 +50,7 @@ fn lands_nothing_of_a_frame_prepared_before_its_scene_stood_ready() {
   let mut settle: ViewSettle = ViewSettle::default();
 
   settle.see(1);
-  settle.set_scene_ready(false);
+  settle.set_scene_settleable(false);
   settle.land(true, 0);
 
   assert_eq!(settle.get_drawn(), 0);
@@ -61,7 +61,7 @@ fn lands_nothing_of_a_frame_prepared_before_its_scene_stood_ready() {
 fn lands_nothing_until_its_histories_warm_up() {
   let mut settle: ViewSettle = ViewSettle::default();
 
-  settle.set_scene_ready(true);
+  settle.set_scene_settleable(true);
   settle.see(1);
   settle.land(true, 2);
 

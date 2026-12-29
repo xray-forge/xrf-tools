@@ -35,7 +35,7 @@ pub struct RenderSceneFrame {
   pub driver: Option<RenderViewportId>,
   /// Whether the world keeps the scene only in case its level opens again.
   ///
-  /// The renderer may then evict it to keep its streaming budgets (`RenderSceneFeedback::is_evicted`).
+  /// The renderer may then evict it to free its memory (`RenderSceneFeedback::is_evicted`).
   pub is_released: bool,
   pub updates: Vec<RenderSceneUpdate>,
   pub streaming: RenderStreamingProgress,

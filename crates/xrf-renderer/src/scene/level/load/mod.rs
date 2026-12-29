@@ -8,4 +8,5 @@ pub(crate) mod level_placed_sector;
 pub(crate) mod level_posted_sector;
 pub(crate) mod level_sector_staging;
 pub(crate) mod level_staged_sector;
+pub(crate) mod level_staging_trim;
 pub(crate) mod level_written_sector;

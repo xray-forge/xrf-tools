@@ -13,7 +13,7 @@ pub struct RenderSceneFeedback {
   pub finished_effects: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>,
   /// Whether everything the level opens with has been resident at least once since the scene was created.
   pub has_been_ready: bool,
-  /// Whether the renderer evicted the released scene to keep its streaming budgets, so the world must drop it.
+  /// Whether the renderer evicted the released scene to free its memory, so the world must drop it.
   pub is_evicted: bool,
   /// Whether a viewport draws the scene's skeletons this frame, which needs `RenderSceneFrame::skeleton_segments`.
   pub is_skeleton_drawn: bool,

@@ -43,9 +43,10 @@ impl SceneView {
     self.features.resolve.set_reference(reference);
   }
 
-  /// Records whether the scene was ready when this frame was prepared; only such a frame settles a cut (`ViewSettle`).
-  pub(crate) fn set_scene_ready(&mut self, is_ready: bool) {
-    self.settle.set_scene_ready(is_ready);
+  /// Records whether the scene could settle when this frame was prepared; only such a frame settles a cut
+  /// (`ViewSettle`).
+  pub(crate) fn set_scene_settleable(&mut self, is_settleable: bool) {
+    self.settle.set_scene_settleable(is_settleable);
   }
 
   /// Returns this frame's motion for reprojection, none across one of the camera's `jumps`; a camera cut drops the

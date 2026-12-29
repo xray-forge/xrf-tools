@@ -51,7 +51,7 @@ module name is ignored, and one that is not UTF-8 is skipped with a warning.
 `TextureResolver::new(roots, scope, known)` resolves and reads a render source's texture references within its roots and
 texture scope. References are resolved up front (`ResolvedTexture`, as a level does when it opens) or on first request.
 
-- `read`, `read_sequence` and `get_stamp` take the [xrf-vfs](../xrf-vfs/README.md) host to search.
+- `read`, `read_sequence`, `is_sequence` and `get_stamp` take the [xrf-vfs](../xrf-vfs/README.md) host to search.
 - `extend` adds references resolved elsewhere, such as those of a level's spawned models.
 - `forget` makes the next read resolve a file again.
 

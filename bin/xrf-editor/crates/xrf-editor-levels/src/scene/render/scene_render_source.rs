@@ -171,6 +171,10 @@ impl RenderAssetSource for SceneRenderSource {
     self.textures.read_sequence(self.assets.get_host(), reference)
   }
 
+  fn is_texture_sequence(&self, reference: &str) -> bool {
+    self.textures.is_sequence(self.assets.get_host(), reference)
+  }
+
   fn forget_textures(&self, names: &[String]) {
     self.textures.forget(names);
   }

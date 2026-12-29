@@ -6,7 +6,7 @@ use crate::view::view_settle::ViewSettle;
 fn settle(declared: u64, drawn: u64) -> ViewSettle {
   let mut settle: ViewSettle = ViewSettle::default();
 
-  settle.set_scene_ready(true);
+  settle.set_scene_settleable(true);
   settle.see(drawn);
   settle.land(true, 0);
   settle.see(declared);

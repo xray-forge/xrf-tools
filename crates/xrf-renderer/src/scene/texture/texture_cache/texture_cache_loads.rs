@@ -77,7 +77,7 @@ impl TextureCache {
 
   /// Returns whether a slot reads a file with one of these names, including the bump of a terrain height.
   fn is_named(slot: &TextureSlot, names: &[String]) -> bool {
-    // todo: Reload a sequence's slot when its `.seq` or one of its frame files changes; only its own name is matched.
+    // todo: Reload a sequence's slot when one of its frame files changes; only its own name is matched.
     let own: String = get_texture_name(&slot.reference);
     let bump: Option<String> = (slot.role == TextureRole::TerrainHeight)
       .then(|| get_texture_name(&TextureRole::get_heights_bump(&slot.reference)));

@@ -11,7 +11,7 @@ use xrf_renderer_contract::{
 use xrf_renderer_core::{FrameEncoder, GraphOwner, GraphPassTime, GraphTaggedTime};
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
-use super::{POOL_SWEEP, RenderThread};
+use super::{POOL_SWEEP, RELEASED_SCENES_MOST, RenderThread};
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::readback::gpu_memory::GpuMemory;
@@ -297,6 +297,12 @@ impl RenderThread {
     };
     let shown: HashSet<RenderSceneId> = list_scenes(|_| true);
     let traced: HashSet<RenderSceneId> = list_scenes(RenderViewOptions::is_scene_traced);
+    // A viewport may draw the scene it leaves until the next one is complete.
+    let drawn: HashSet<RenderSceneId> = self
+      .viewports
+      .values()
+      .filter_map(RenderViewport::get_shown_scene)
+      .collect();
     let shadowed: HashSet<RenderSceneId> = list_scenes(|options| options.features.lights.is_shadowing());
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return live;
@@ -317,6 +323,10 @@ impl RenderThread {
       });
       let workers: LoadWorkers = frame.workers.clone();
 
+      // Swept at once: a travel releases the level left, so what goes makes room for the next one, under its cover. A
+      // preloaded level let go in play has no cover.
+      self.is_sweep_due |= frame.is_released && !scene.is_released();
+
       // Assets the scene requests while advancing load at its level's priority.
       gpu.textures.ask_as(&workers, |textures| {
         scene.advance(
@@ -334,6 +344,11 @@ impl RenderThread {
 
       if shadowed.contains(&id) {
         scene.stage_light_shadows(&gpu.context.device);
+      }
+
+      // No view is left to do it as it stops casting them.
+      if scene.is_released() && !drawn.contains(&id) {
+        scene.light_shadows.release_maps();
       }
 
       // Created when a view starts tracing and dropped when none does.
@@ -447,7 +462,10 @@ impl RenderThread {
 
     xrf_profiler::scope!("drop scenes");
 
+    let held: usize = self.scenes.len();
+
     self.scenes.retain(|id, _| live.contains(id) || shown.contains(id));
+    self.is_sweep_due |= self.scenes.len() < held;
     self.reopening.retain(live);
   }
 
@@ -484,23 +502,27 @@ impl RenderThread {
     gpu.weather_textures.update(encoder);
   }
 
-  /// Trims the streaming pools, at most once every `POOL_SWEEP`, to sizes from the settings or the driver's budget.
+  /// Trims the streaming pools to sizes from the settings or the driver's budget, once every `POOL_SWEEP` and whenever
+  /// a scene was released or dropped.
   ///
-  /// The oldest released scenes are evicted while their sectors exceed the geometry pool or their textures the texture
-  /// pool, and the world is told with the next feedback; then the oldest unsampled textures go. When the driver reports
-  /// the process over its budget, all released scenes, unsampled textures and idle transient textures are dropped.
+  /// Released scenes are evicted, the least recently shown first, down to `RELEASED_SCENES_MOST` and while their
+  /// sectors exceed the geometry pool or their textures the texture pool. The world is told with the next feedback, and
+  /// the textures an evicted scene alone samples go with it. Then the oldest unsampled textures go. When the driver
+  /// reports the process over its budget, all released scenes, unsampled textures and idle transient textures are
+  /// dropped.
   pub(super) fn sweep_pools(&mut self, now: Instant) {
     let Some(RunningGpu { gpu, runtime, .. }) = &mut self.running else {
       return;
     };
 
-    if now.duration_since(self.pools_swept) < POOL_SWEEP {
+    if !self.is_sweep_due && now.duration_since(self.pools_swept) < POOL_SWEEP {
       return;
     }
 
     xrf_profiler::scope!("streaming pool sweep");
 
     self.pools_swept = now;
+    self.is_sweep_due = false;
 
     let memory: Option<GpuMemoryBudget> = GpuMemoryBudget::read(&gpu.context.adapter);
 
@@ -538,20 +560,21 @@ impl RenderThread {
       *samplers.entry(*slot).or_default() += 1;
     }
 
-    let released: Vec<StreamingPoolCandidate<RenderSceneId, Instant, 2>> = scene_slots
+    let released: Vec<StreamingPoolCandidate<RenderSceneId, Option<Instant>, 2>> = scene_slots
       .iter()
-      .filter_map(|(id, slots)| {
+      .filter(|(id, _)| self.scenes[id].is_released())
+      .map(|(id, slots)| {
         let scene: &LevelScene = &self.scenes[id];
-        let released: Instant = scene.get_released()?;
         let own: u64 = gpu
           .textures
           .count_bytes(slots.iter().filter(|slot| samplers[*slot] == 1));
 
-        Some(StreamingPoolCandidate {
+        StreamingPoolCandidate {
           key: *id,
-          released,
+          // A level preloaded but never shown goes before any that was.
+          last_used: scene.get_last_shown(),
           bytes: [scene.get_sector_bytes(), own],
-        })
+        }
       })
       .collect();
 
@@ -564,7 +587,13 @@ impl RenderThread {
       .map(|candidate| (candidate.key, candidate.bytes))
       .collect();
 
-    self.evicted_scenes = StreamingPool::evict(released, [&mut self.geometry_pool, &mut self.texture_pool], is_short)
+    let least: usize = if is_short {
+      released.len()
+    } else {
+      released.len().saturating_sub(RELEASED_SCENES_MOST)
+    };
+
+    self.evicted_scenes = StreamingPool::evict(released, [&mut self.geometry_pool, &mut self.texture_pool], least)
       .into_iter()
       .collect();
 
@@ -585,7 +614,14 @@ impl RenderThread {
     }
     self.geometry_pool.warn_overrun();
 
-    // An evicted scene samples its textures until the world drops it, so a later sweep releases them.
+    // An evicted scene samples its textures until the world drops it, so the sweep after that frees them.
+    let (evicted, kept): (Vec<_>, Vec<_>) = scene_slots.iter().partition(|(id, _)| self.evicted_scenes.contains(id));
+    let expired: Vec<u32> = evicted
+      .iter()
+      .flat_map(|(_, slots)| slots)
+      .filter(|slot| !kept.iter().any(|(_, slots)| slots.contains(*slot)))
+      .copied()
+      .collect();
     let sampled: HashSet<u32> = samplers.into_keys().collect();
     let environments: HashSet<u32> = self
       .scenes
@@ -594,6 +630,7 @@ impl RenderThread {
       .collect();
 
     gpu.textures.retain(&sampled, &mut self.texture_pool, is_short);
+    gpu.textures.expire(expired);
     gpu.textures.get_environments_mut().retain(&environments);
 
     // Before evicted scenes are dropped, textures only they sample would still count as in use.

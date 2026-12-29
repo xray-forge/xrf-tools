@@ -322,6 +322,11 @@ fn a_light_takes_its_translucent_casters_once_every_face_holds_them() {
     LevelLightShadows::ATLAS_SIZE,
     "held for the grass to come back"
   );
+
+  shadows.release_maps();
+
+  assert!(shadows.get_set(handle).is_none(), "its faces gone with the atlases");
+  assert!(shadows.get_atlas().translucents.texture().width() < LevelLightShadows::ATLAS_SIZE);
 }
 
 // The reloaded level's lights take the old handles, but their faces are elsewhere.

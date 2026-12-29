@@ -28,7 +28,7 @@ export interface ILevelTextureReport {
   notResident: number;
   /** References with problems, in the order they were read. */
   findings: ReadonlyArray<ILevelTextureFinding>;
-  /** State of each requested reference, keyed by reference. */
+  /** State of each requested reference, keyed by reference without its image extension. */
   residency: ReadonlyMap<string, ILevelSurfaceTexture>;
 }
 
@@ -53,10 +53,13 @@ export function listLevelSurfaceTextures(
   references: ReadonlyArray<string>,
   report: ILevelTextureReport = EMPTY_LEVEL_TEXTURE_REPORT
 ): Array<ILevelSurfaceTexture> {
-  return references.map(
-    (reference: string) =>
-      report.residency.get(reference) ?? { reason: null, reference, state: ETextureResidency.UNREQUESTED, upload: null }
-  );
+  return references.map((reference: string) => ({
+    reason: null,
+    state: ETextureResidency.UNREQUESTED,
+    upload: null,
+    ...report.residency.get(stripTextureExtension(reference)),
+    reference,
+  }));
 }
 
 /**
@@ -64,7 +67,10 @@ export function listLevelSurfaceTextures(
  */
 export function toLevelTextureReport(described: Array<RenderTextureReport>): ILevelTextureReport {
   const residency: Map<string, ILevelSurfaceTexture> = new Map(
-    described.map(({ reference, state }: RenderTextureReport) => [reference, toLevelSurfaceTexture(reference, state)])
+    described.map(({ reference, state }: RenderTextureReport) => [
+      stripTextureExtension(reference),
+      toLevelSurfaceTexture(reference, state),
+    ])
   );
   const groups: Map<string, RenderTextureGroup> = new Map(
     described.map(({ group, reference }: RenderTextureReport) => [reference, group])
@@ -87,6 +93,13 @@ export function toLevelTextureReport(described: Array<RenderTextureReport>): ILe
   });
 
   return { notResident, residency, findings, uploaded };
+}
+
+/**
+ * Returns a texture reference without its image extension, since the renderer holds one texture for both spellings.
+ */
+function stripTextureExtension(reference: string): string {
+  return reference.replace(/\.(tga|dds|bmp|ogm)$/i, "");
 }
 
 function toLevelSurfaceTexture(reference: string, state: RenderTextureState): ILevelSurfaceTexture {

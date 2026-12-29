@@ -77,6 +77,10 @@ impl RenderAssetSource for ModelScene {
     self.textures.read_sequence(&self.vfs, reference)
   }
 
+  fn is_texture_sequence(&self, reference: &str) -> bool {
+    self.textures.is_sequence(&self.vfs, reference)
+  }
+
   fn forget_textures(&self, names: &[String]) {
     self.textures.forget(names);
   }

@@ -201,6 +201,59 @@ fn plays_a_sequence_into_its_slot_by_the_frames_clock() {
   assert_eq!(cache.get_sequence_frame(anim), None);
 }
 
+#[test]
+fn holds_a_sequence_once_for_every_role_and_spelling() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(SequenceSource);
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut request = |reference: &str, role: TextureRole| cache.request(reference, role, &source, &mut BTreeSet::new());
+  let anim: u32 = request("anim", TextureRole::Base);
+
+  assert_eq!(request("anim", TextureRole::BlendedBase), anim);
+  assert_eq!(request("anim", TextureRole::CutOutBase), anim);
+
+  let still: u32 = request("still", TextureRole::Base);
+
+  assert_eq!(request("still.tga", TextureRole::Base), still);
+  assert_ne!(
+    request("still", TextureRole::CutOutBase),
+    still,
+    "a texture rebuilt for its alpha is another one"
+  );
+}
+
+#[test]
+fn frees_an_expired_texture_once_unsampled_though_its_pool_has_room() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(SequenceSource);
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut pool: StreamingPool = StreamingPool::new("textures");
+  let slots: [u32; 3] =
+    ["kept", "gone", "shared"].map(|name| cache.request(name, TextureRole::Base, &source, &mut BTreeSet::new()));
+  let [_, gone, shared] = slots;
+
+  for slot in slots {
+    settle(&mut cache, &context, slot);
+  }
+
+  let bytes: u64 = cache.count_bytes([gone]);
+
+  assert_eq!(cache.count_held(), bytes * 3);
+
+  cache.expire([gone, shared]);
+  cache.retain(&HashSet::from([shared]), &mut pool, false);
+
+  assert_eq!(cache.count_held(), bytes * 2);
+
+  cache.retain(&HashSet::new(), &mut pool, false);
+
+  assert_eq!(cache.count_held(), bytes * 2, "sampled since, it no longer expires");
+}
+
 // A sequence of solid frames cuts no texel, so it is drawn as shipped, and the cache keeps an empty entry, not a
 // rebuilt texture twice its size.
 #[test]

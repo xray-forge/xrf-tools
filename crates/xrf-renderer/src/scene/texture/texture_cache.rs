@@ -42,7 +42,7 @@ const MAX_SLOTS: u32 = 16_384;
 /// Textures sampled by every scene, once each by scope and reference, in one bindless array.
 ///
 /// A slot no scene samples is released: it is kept for a new request while its streaming pool has room, then freed for
-/// another texture.
+/// another texture. One of an evicted scene is freed without waiting for the room (`TextureCache::expire`).
 ///
 /// Loader threads read each texture, create it on the GPU and fill its staging buffer, so the render thread only
 /// records copies and binds it (`StagedTexture`). Terrain heights load first (`LoadPriority::Critical`), since
@@ -230,6 +230,7 @@ impl TextureCache {
     if let Some(slot) = self.index.find(lod, &scope, reference) {
       // Back in use, so the next sweep does not evict it.
       self.slots[slot as usize].released = None;
+      self.slots[slot as usize].is_expired = false;
 
       // Requested by a newer source, such as a reopened level, so its file may have changed.
       let known: &mut Option<Arc<dyn RenderAssetSource>> = &mut self.slots[slot as usize].source;
@@ -289,12 +290,14 @@ impl TextureCache {
 
   /// Returns the scope that keys a reference's slot, the source's own for most textures.
   ///
-  /// A rebuilt diffuse adds its bucket, which keeps it apart from the file as shipped. A terrain height adds the scope
-  /// of its bump, from which it may be derived.
+  /// A rebuilt diffuse adds its bucket, which keeps it apart from the file as shipped; a sequence is never rebuilt. A
+  /// terrain height adds the scope of its bump, from which it may be derived.
   fn format_slot_scope<'a>(source: &'a dyn RenderAssetSource, reference: &str, role: TextureRole) -> Cow<'a, str> {
     let scope: &str = source.get_texture_scope(reference);
 
-    if let Some(alpha) = role.get_rebuilt_alpha() {
+    if let Some(alpha) = role.get_rebuilt_alpha()
+      && !source.is_texture_sequence(reference)
+    {
       return Cow::Owned(format!("{scope}\n{}", alpha.get_bucket()));
     }
 
@@ -366,10 +369,17 @@ impl TextureCache {
       .collect()
   }
 
+  /// Marks `slots` to be freed by the first [`Self::retain`] that finds them unsampled, whatever room their pool has.
+  pub(crate) fn expire(&mut self, slots: impl IntoIterator<Item = u32>) {
+    for slot in slots {
+      self.slots[slot as usize].is_expired = true;
+    }
+  }
+
   /// Releases every slot no scene samples, then frees the oldest released ones until the textures fit `pool`, or all of
   /// them when the GPU `is_short` of memory.
   ///
-  /// A slot not yet uploaded is freed at once; its load is skipped, or dropped when it finishes.
+  /// An expired slot is freed at once, as is one not yet uploaded; its load is skipped, or dropped when it finishes.
   pub(crate) fn retain(&mut self, sampled: &HashSet<u32>, pool: &mut StreamingPool, is_short: bool) {
     self.sweeps += 1;
 
@@ -381,19 +391,23 @@ impl TextureCache {
 
       if slot.source.is_none() || sampled.contains(&index) {
         slot.released = None;
-      } else if slot.bytes == 0 {
+        slot.is_expired = false;
+      } else if slot.bytes == 0 || slot.is_expired {
         freed.push(index);
       } else {
         released.push(StreamingPoolCandidate {
           key: index,
-          released: *slot.released.get_or_insert(self.sweeps),
+          last_used: *slot.released.get_or_insert(self.sweeps),
           bytes: [slot.bytes],
         });
       }
     }
 
     pool.hold(self.count_held());
-    freed.extend(StreamingPool::evict(released, [pool], is_short));
+
+    let least: usize = if is_short { released.len() } else { 0 };
+
+    freed.extend(StreamingPool::evict(released, [pool], least));
 
     for index in freed {
       self.free_slot(index);

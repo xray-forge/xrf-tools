@@ -3,8 +3,9 @@ use xrf_setting_schema::SettingSchema;
 
 /// GPU memory budgets for the levels' streamed data.
 ///
-/// Data that no level uses stays within the budget in case a level opens again. The oldest is released first, once the
-/// budget is passed or the GPU runs short. Data in use is never released, so the levels in use may exceed the budget.
+/// Data that no level uses stays in case it is needed again: that of the last level left, and textures while the budget
+/// has room. The oldest is released first, once the budget is passed or the GPU runs short. Data in use is never
+/// released, so the levels in use may exceed the budget.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]

@@ -61,6 +61,10 @@ const IDLE_STOP: Duration = Duration::from_secs(5);
 /// Interval between sweeps of the streaming pools.
 const POOL_SWEEP: Duration = Duration::from_secs(2);
 
+/// Most released scenes kept in case their levels open again: the one shown last, to which play returns most often.
+/// Each holds about a gigabyte.
+const RELEASED_SCENES_MOST: usize = 1;
+
 /// Render thread, which owns the GPU and all viewports; all GPU work happens on it.
 pub(crate) struct RenderThread {
   receiver: Receiver<RenderCommand>,
@@ -135,6 +139,8 @@ pub(crate) struct RenderThread {
   shader_watcher: ShaderWatcher,
   /// Time of the last streaming pool sweep.
   pools_swept: Instant,
+  /// Whether a scene was released or dropped since, so the pools are swept without waiting.
+  is_sweep_due: bool,
   /// Pool that limits the textures no scene samples any more.
   texture_pool: StreamingPool,
   /// Pool that limits the scenes the world released, by their sectors' bytes.
@@ -203,6 +209,7 @@ impl RenderThread {
       last_present: HashMap::new(),
       shader_watcher: ShaderWatcher::new(&ShaderLibrary::get_source_root()),
       pools_swept: now,
+      is_sweep_due: false,
       texture_pool: StreamingPool::new("textures"),
       geometry_pool: StreamingPool::new("level sectors"),
       evicted_scenes: HashSet::new(),

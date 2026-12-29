@@ -3,13 +3,13 @@
 ///
 /// A cut empties every history and makes every cache due. It is settled by the first submitted frame that drew every
 /// cache whole (`ShadowCulls::is_whole`), with every history warmed up (`ViewFeature::count_warm_up_frames`), from a
-/// scene that was ready when the frame was prepared. That frame shows nothing of the previous place and no unsettled
-/// noise.
+/// scene that could settle when the frame was prepared (`LevelScene::is_settleable`). That frame shows nothing of the
+/// previous place and no unsettled noise.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct ViewSettle {
   declared: u64,
-  /// Whether the scene was ready when this frame was prepared.
-  is_ready: bool,
+  /// Whether the scene could settle when this frame was prepared.
+  is_scene_settleable: bool,
   drawn: u64,
 }
 
@@ -19,15 +19,15 @@ impl ViewSettle {
     self.declared = declared;
   }
 
-  /// Records whether the scene was ready when this frame was prepared.
-  pub(crate) fn set_scene_ready(&mut self, is_ready: bool) {
-    self.is_ready = is_ready;
+  /// Records whether the scene could settle when this frame was prepared.
+  pub(crate) fn set_scene_settleable(&mut self, is_settleable: bool) {
+    self.is_scene_settleable = is_settleable;
   }
 
   /// Settles the latest seen cut if the submitted frame drew every cache whole (`is_whole`), its histories owe no
-  /// frames (`warm_up_frames`), and its scene was ready.
+  /// frames (`warm_up_frames`), and its scene could settle.
   pub(crate) fn land(&mut self, is_whole: bool, warm_up_frames: u32) {
-    if is_whole && warm_up_frames == 0 && self.is_ready {
+    if is_whole && warm_up_frames == 0 && self.is_scene_settleable {
       self.drawn = self.declared;
     }
   }

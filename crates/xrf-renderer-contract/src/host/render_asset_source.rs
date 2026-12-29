@@ -36,6 +36,15 @@ pub trait RenderAssetSource: Send + Sync + 'static {
     Ok(None)
   }
 
+  /// Returns whether the texture is a sequence, which is read alike whatever a surface draws with it.
+  ///
+  /// The render thread asks at every request, so a source that reads files answers from what it resolved before.
+  fn is_texture_sequence(&self, reference: &str) -> bool {
+    self
+      .read_texture_sequence(reference)
+      .is_ok_and(|sequence| sequence.is_some())
+  }
+
   /// Returns whether the game loads a texture one step coarser than the others, as its `reduce_lod_texture_list` asks
   /// by part of the reference.
   fn is_texture_reduced(&self, _reference: &str) -> bool {
@@ -53,7 +62,20 @@ pub trait RenderAssetSource: Send + Sync + 'static {
   }
 }
 
-/// Returns the lowercase file name of a texture reference, without its directories.
+/// Returns the lowercase file name of a texture reference, without its directories and image extension.
 pub fn get_texture_name(reference: &str) -> String {
+  let reference: &str = strip_texture_extension(reference);
+
   reference.rsplit(['\\', '/']).next().unwrap_or(reference).to_lowercase()
+}
+
+/// Returns a texture reference without the image extension it may be authored with, as the engine does
+/// (`fix_texture_name`): both name the same file.
+pub fn strip_texture_extension(reference: &str) -> &str {
+  const EXTENSIONS: [&str; 4] = ["tga", "dds", "bmp", "ogm"];
+
+  match reference.rsplit_once('.') {
+    Some((stem, extension)) if EXTENSIONS.iter().any(|known| extension.eq_ignore_ascii_case(known)) => stem,
+    _ => reference,
+  }
 }

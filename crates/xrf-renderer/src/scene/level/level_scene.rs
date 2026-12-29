@@ -32,6 +32,7 @@ use crate::scene::level::load::level_geometry_staging::LevelGeometryStaging;
 use crate::scene::level::load::level_load::LevelLoad;
 use crate::scene::level::load::level_part_staging::LevelPartStaging;
 use crate::scene::level::load::level_sector_staging::LevelSectorStaging;
+use crate::scene::level::load::level_staging_trim::LevelStagingTrim;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::level_particles::LevelParticles;
 use crate::scene::level::scene_asks::SceneAsks;
@@ -74,8 +75,10 @@ pub(crate) struct LevelScene {
   sector_time: f32,
   /// Loading progress and its report.
   load: LevelLoad,
-  /// Time the world released the level; `None` while it is shown or kept loaded.
-  released: Option<Instant>,
+  /// Whether the world keeps the level only in case it opens again.
+  is_released: bool,
+  /// Time of the last frame a viewport showed the level; `None` before any.
+  last_shown: Option<Instant>,
   /// Every texture slot the scene samples, each once, as of the last frame.
   texture_slots: Vec<u32>,
   /// Viewport whose camera drives the simulation, as named by the world.
@@ -108,6 +111,7 @@ pub(crate) struct LevelScene {
   /// Posted sectors being staged on loader threads, and the staged ones in the order they finished.
   staging: LevelSectorStaging,
   geometry: LevelGeometryStaging,
+  staging_trim: LevelStagingTrim,
   pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector, StagingReservation)>,
   /// Wait of the queued acceleration structure builds for their grant.
   trace_turn: TimeSliceTurn,
@@ -145,7 +149,8 @@ impl LevelScene {
       clock: LevelClock::new(opened),
       sector_time: 0.0,
       load: LevelLoad::new(made),
-      released: None,
+      is_released: false,
+      last_shown: None,
       texture_slots: Vec::new(),
       driver: None,
       skeleton_segments: Arc::from([]),
@@ -165,6 +170,7 @@ impl LevelScene {
       updates: TimeSliceQueue::new(),
       staging: LevelSectorStaging::new(),
       geometry: LevelGeometryStaging::new(),
+      staging_trim: LevelStagingTrim::default(),
       pending: TimeSliceQueue::new(),
       trace_turn: TimeSliceTurn::default(),
       is_covered: false,
@@ -212,7 +218,12 @@ impl LevelScene {
     // The world can move a scene to a new source of its level.
     self.source = source;
     self.workers = workers;
-    self.released = is_released.then(|| self.released.unwrap_or_else(Instant::now));
+    self.is_released = is_released;
+
+    if driver.is_some() {
+      self.last_shown = Some(Instant::now());
+    }
+
     // Set before the sectors are added, since it changes their pace.
     self.is_covered = is_covered;
     // Set before the updates, which start effects at this time.
@@ -276,6 +287,11 @@ impl LevelScene {
     let was_ready: bool = self.load.has_been_ready();
 
     self.load.advance(streaming, backlog, &self.texture_slots, textures);
+
+    // A level preloaded in play waits until it is shown, under a cover.
+    if self.load.has_been_ready() && driver.is_some() {
+      self.staging_trim.advance(&self.workers, textures.get_uploads());
+    }
 
     // Without a view, nothing else reports the level as loaded, so the scene logs it once.
     if driver.is_none()
@@ -419,6 +435,11 @@ impl LevelScene {
     self.load.is_ready(self.list_texture_slots(), textures)
   }
 
+  /// Returns whether a frame prepared now may settle a cut: the level is ready, and what its load left is freed.
+  pub(crate) fn is_settleable(&self, textures: &TextureCache) -> bool {
+    self.is_ready(textures) && self.staging_trim.is_done()
+  }
+
   /// Returns whether the level has not been ready once yet, within the time limit of `LevelLoad::is_opening`. Later
   /// requests, such as a spawned model's textures, do not count as opening.
   pub(crate) fn is_opening(&self) -> bool {
@@ -472,9 +493,14 @@ impl LevelScene {
     self.statics.get_object_sphere(object)
   }
 
-  /// Returns when the world released the level, or `None` while it is shown or kept loaded.
-  pub(crate) fn get_released(&self) -> Option<Instant> {
-    self.released
+  /// Returns whether the world keeps the level only in case it opens again.
+  pub(crate) fn is_released(&self) -> bool {
+    self.is_released
+  }
+
+  /// Returns when a viewport last showed the level, or `None` if none has.
+  pub(crate) fn get_last_shown(&self) -> Option<Instant> {
+    self.last_shown
   }
 
   /// Returns the pack bytes of the resident sectors.

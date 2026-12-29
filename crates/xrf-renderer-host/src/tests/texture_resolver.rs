@@ -10,6 +10,31 @@ use crate::texture::texture_resolver::TextureResolver;
 const REFERENCE: &str = "prop\\prop_fence";
 
 #[test]
+fn finds_a_sequence_by_any_spelling_and_again_after_forget() {
+  let root: PathBuf = GeneratedResources::path("render/texture_sequences");
+
+  let _ = xrf_fs::remove_dir_all(&root);
+
+  xrf_fs::create_dir_all(root.join("textures")).expect("tree made");
+  xrf_fs::write(root.join("textures").join("flame.seq"), "10\r\nflame_01\r\n").expect("the list");
+
+  let host: XrayVfsHost = XrayVfsHost::default();
+  let resolver: TextureResolver = TextureResolver::new(
+    XrayRoots::one(root, XrayMountMode::Directory),
+    XrayTextureScope::shared(),
+    [],
+  );
+
+  assert!(resolver.is_sequence(&host, "flame"));
+  assert!(resolver.is_sequence(&host, "flame.tga"));
+  assert!(!resolver.is_sequence(&host, "wood"));
+
+  resolver.forget(&[get_texture_name("flame.tga")]);
+
+  assert!(resolver.is_sequence(&host, "flame"));
+}
+
+#[test]
 fn resolves_a_reference_once_and_again_after_forget() {
   let root: PathBuf = GeneratedResources::path("render/texture_resolver");
 
