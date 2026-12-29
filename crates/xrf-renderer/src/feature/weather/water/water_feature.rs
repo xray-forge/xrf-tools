@@ -29,6 +29,8 @@ pub(crate) struct WaterFeature {
   settings: RenderWaterSettings,
   /// Whether this frame draws water: it is on, some is in the frustum, and the view is not wireframe.
   is_drawn: bool,
+  /// Whether the refractive water is on and the scene has water, in the frustum or not.
+  has_refractive: bool,
   /// Screen tiles that the water in the frustum may touch, which bound the reflection's blur.
   tiles: ScreenTiles,
   uniform: WaterUniform,
@@ -107,6 +109,10 @@ impl WaterFeature {
 
     self.settings = settings;
     self.is_drawn = settings.is_enabled && !frame.tiles.is_empty() && !options.mode.is_wireframe;
+    self.has_refractive = settings.is_enabled
+      && frame.has_water
+      && settings.mode == RenderWaterMode::Refractive
+      && !options.mode.is_wireframe;
     self.tiles = frame.tiles;
     // The waves' motion is measured from the last frame, and is zero on a first frame.
     self.uniform = WaterUniform::new(&settings, frame.intensity, frame.time.now).following(frame.time.get_previous());
@@ -122,9 +128,9 @@ impl WaterFeature {
     self.is_fully_traced = false;
     self.is_full_trace_asked = false;
 
-    // The reflection is kept while no water is in the frustum, so water that returns creates no new histories.
-    // `end_frame` invalidates the history of a frame without water.
-    if !settings.is_enabled || settings.mode != RenderWaterMode::Refractive || options.mode.is_wireframe {
+    // The reflection is kept while no water of the scene is in the frustum, so water that returns creates no new
+    // histories. `end_frame` invalidates the history of a frame without water.
+    if !self.has_refractive {
       self.reflection = None;
 
       return;
@@ -214,6 +220,12 @@ impl WaterFeature {
   /// Returns whether the refractive water is drawn, which refracts the scene before it.
   pub(crate) fn is_refractive(&self) -> bool {
     self.is_drawn && self.settings.mode == RenderWaterMode::Refractive
+  }
+
+  /// Returns whether the scene has refractive water, in the frustum or not. What it reads is kept by this, so water
+  /// that returns to the frustum creates nothing anew.
+  pub(crate) fn has_refractive(&self) -> bool {
+    self.has_refractive
   }
 
   /// Returns whether the refractive water is drawn with its reflection, which walks the frame's nearest depth.

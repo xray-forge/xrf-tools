@@ -26,6 +26,7 @@ impl SceneView {
     view_layout: &wgpu::BindGroupLayout,
   ) {
     let casters: Vec<DynamicCasters> = Self::list_sun_casters(&self.features);
+    let is_surface_read: bool = self.features.is_level_surface_read();
     let Self { shared, features, .. } = self;
     let SceneFeatures {
       shadows,
@@ -65,8 +66,7 @@ impl SceneView {
       *rain_shadow_map = None;
     }
 
-    // Puddles are placed on it.
-    if wet.is_puddled() {
+    if is_surface_read {
       level_surface
         .get_or_insert_with(|| LevelSurface::new(device, top_down_view_layout))
         .offer(&frame, scene.lights.get_fires(), scheduler);

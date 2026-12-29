@@ -282,6 +282,11 @@ impl StaticScene {
     seen
   }
 
+  /// Returns whether any of the loaded sectors and objects has water, in sight or not.
+  pub(crate) fn has_water(&self) -> bool {
+    self.list_sights().any(|it| it.sight.is_water())
+  }
+
   /// Returns the bounding spheres in `frustum` of the sector slots and objects whose sight `is_wanted` accepts.
   pub(crate) fn list_seen_spheres<'s>(
     &'s self,

@@ -37,7 +37,7 @@ pub(crate) struct SceneFeatures {
   pub shadows: LevelShadows,
   /// Rain shadow map, while it rains or surfaces are wet.
   pub rain_shadow_map: Option<RainShadowMap>,
-  /// Level's surface around the camera without its trees, on which puddles are placed while they are drawn.
+  /// Level's surface around the camera without its trees, while it is read (`is_level_surface_read`).
   pub level_surface: Option<LevelSurface>,
   /// Bind group layout for recreating the top-down maps' views.
   pub top_down_layout: wgpu::BindGroupLayout,
@@ -109,6 +109,12 @@ impl SceneFeatures {
       statics: StaticsFeature::new(device),
       present: PresentFeature::default(),
     }
+  }
+
+  /// Returns whether the level's surface is read, by the puddles placed on it or by the refractive drops whose rings
+  /// ripple the scene's refractive water.
+  pub(crate) fn is_level_surface_read(&self) -> bool {
+    self.wet.is_puddled() || (self.wet.is_wet() && self.water.has_refractive() && self.rain.is_refractive())
   }
 
   /// Takes over the large GPU resources of `last`; a unit not listed starts without any.

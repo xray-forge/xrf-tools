@@ -70,6 +70,7 @@ impl SceneView {
       options,
       WaterFrame {
         targets: self.targets.as_ref(),
+        has_water: scene.statics.has_water(),
         tiles: Self::get_water_tiles(scene, frame, level),
         intensity: lighting.water_intensity,
         wind: lighting.wind,
@@ -323,7 +324,7 @@ impl SceneView {
 
   /// Gives the rain the maps of the level's water and surface that refractive drops land on, while they are drawn.
   fn follow_rain_surfaces(&mut self, windows: TopDownWindows) {
-    let is_drawn: bool = self.features.level_surface.is_some() && self.features.wet.is_puddled();
+    let is_drawn: bool = self.features.level_surface.is_some() && self.features.is_level_surface_read();
 
     self.features.rain.follow_surfaces(is_drawn.then_some(windows));
   }

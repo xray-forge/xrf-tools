@@ -295,7 +295,7 @@ impl SceneView {
         .features
         .level_surface
         .as_ref()
-        .filter(|_| self.features.wet.is_puddled()),
+        .filter(|_| self.features.is_level_surface_read()),
       GraphDeclaration::new(graph, bindings, runtime),
       record,
       LevelSurfaceInputs {
