@@ -1,6 +1,7 @@
 #import "common/camera"
 #import "common/octahedral"
 #import "common/fullscreen"
+#import "common/puddle_shore"
 #import "common/wet"
 #import "common/wet_darkening"
 
@@ -43,13 +44,6 @@ fn fs_wet_apply(in: FullscreenVarying) -> WetLook {
   return WetLook(wetted.xy, vec4<f32>(darkened(wetted), wetted.z));
 }
 
-// Look of a puddle: the factor on the soaked floor's albedo, the absorption of its muddy water per metre, strongest in
-// blue, and the share of the ground's own colour that silt scatters back in the floor's place. A shallow puddle reads
-// as a dark neutral grey, neither brown nor black.
-const PUDDLE_TINT: vec3<f32> = vec3<f32>(0.32, 0.31, 0.3);
-const PUDDLE_ABSORPTION: vec3<f32> = vec3<f32>(1.5, 2.2, 3.5);
-const PUDDLE_SILT: vec3<f32> = vec3<f32>(0.45, 0.42, 0.38);
-
 // Writes the puddled wet look: the bent normal, the albedo's factor for a wet surface or, under a puddle, for its floor
 // seen through the water, and the patch's added gloss.
 @fragment
@@ -62,9 +56,7 @@ fn fs_wet_apply_puddled(in: FullscreenVarying) -> WetLook {
 
   let wetted: vec4<f32> = textureLoad(patched, texel, 0);
   let surface: vec4<f32> = textureLoad(wet_surface, texel, 0);
-  // Light that reaches the floor and returns, with the silt's share in place of the rest.
-  let through: vec3<f32> = exp(-PUDDLE_ABSORPTION * 2.0 * surface.b);
-  let water: vec3<f32> = mix(PUDDLE_SILT, PUDDLE_TINT * through, through);
+  let ground: vec3<f32> = darkened(wetted);
 
-  return WetLook(wetted.xy, vec4<f32>(mix(darkened(wetted), water, surface.g), wetted.z));
+  return WetLook(wetted.xy, vec4<f32>(mix(ground, puddle_colour(ground, surface.b), surface.g), wetted.z));
 }

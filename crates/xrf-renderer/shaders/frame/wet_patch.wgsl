@@ -5,6 +5,7 @@
 #import "common/fullscreen"
 #import "common/wet"
 #import "common/wet_darkening"
+#import "common/puddle_shore"
 #import "common/puddle_site"
 #import "common/relief"
 
@@ -344,8 +345,12 @@ const PUDDLE_EDGE_TILE: f32 = 8.0;
 const PUDDLE_EDGE_SHAPE: f32 = 0.35;
 const PUDDLE_NOISE_SHAPE: f32 = 0.25;
 const PUDDLE_SOFTNESS: f32 = 0.12;
+// Finer bends of the border, as on a trodden road: the period in metres of a reading of the puddles' noise, and how far
+// it spans from its lowest to its highest as a share of the radius.
+const PUDDLE_OUTLINE_TILE: f32 = 4.7;
+const PUDDLE_OUTLINE_SHAPE: f32 = 0.3;
 // Metres of a puddle's water plane above the ground at its site, the most depth its tint sees, the width of the damp
-// halo past its rim as a share of its radius, and the halo's wetness on the engine's scale.
+// ground past its rim as a share of its radius, and that ground's wetness on the engine's scale.
 const PUDDLE_LEVEL: f32 = 0.03;
 const PUDDLE_DEEPEST: f32 = 0.12;
 const PUDDLE_HALO: f32 = 0.4;
@@ -366,11 +371,11 @@ const VARIATION_TILES: vec3<f32> = vec3<f32>(37.0, 53.0, 43.0);
 const GUST_TILES: vec2<f32> = vec2<f32>(70.0, 29.0);
 const GUST_WAVES: vec2<f32> = vec2<f32>(0.3, 1.9);
 const GUST_RINGS: vec2<f32> = vec2<f32>(0.8, 1.2);
-// Rim of a puddle, which fades its reflection in from a damp edge: the share of its radius where the rim starts, the
-// water's roughness at the edge, and the share of its clear coat lost there.
-const RIM_START: f32 = 0.55;
-const RIM_ROUGHNESS: f32 = 0.12;
-const RIM_COAT: f32 = 0.5;
+// The water's roughness at a shore, that of the film beside it (`WET_GLOSS_MOST`), and the share of its clear coat lost
+// there. Then the wetness of waterlogged ground, past the soaked ground's 1.
+const SHORE_ROUGHNESS: f32 = 0.05;
+const SHORE_COAT: f32 = 0.3;
+const WATERLOGGED: f32 = 1.4;
 // Most slope the ripples add to a puddle's normal; stronger ones make the water look like foil.
 const RIPPLE_BEND_MOST: f32 = 0.08;
 // Tilt built into the water's wave map, which the water shader expects and a puddle removes to lie level on average.
@@ -383,24 +388,24 @@ const TOKSVIG_LEAST: f32 = 0.05;
 const PUDDLE_DEPTH: f32 = 0.15;
 
 // Water in terrain's marched relief: the share of the relief's depth that full puddles flood, the part of it that the
-// driest stretches keep by the puddles' noise, the share of the depth a waterline is softened over, the metres of water
-// in the deepest hollow, and the share of a site puddle's radius over which its water rises from the relief's deepest
-// to all of it, so its shore follows the hollows.
+// driest stretches keep by the puddles' noise, and the metres of water in the deepest hollow.
 const RELIEF_FLOODED: f32 = 0.4;
 const RELIEF_DRY_REGIONS: f32 = 0.35;
-const RELIEF_SHORE: f32 = 0.06;
 const RELIEF_WATER_DEPTH: f32 = 0.03;
 // Depths in metres between which a hollow's water comes to stand over the ground's grains, and the share of it that
 // shows as open water below and above them. Shallower water is a film the grains break, part water and part wet ground.
 const STANDING_DEPTH: vec2<f32> = vec2<f32>(0.003, 0.012);
 const STANDING_SHARE: vec2<f32> = vec2<f32>(0.35, 0.8);
-const SITE_RELIEF_SHORE: f32 = 0.35;
-// Grains and clods the height map is too coarse for, which break a hollow's waterline: the periods in metres of two
-// readings of noise and how far each spans from its lowest to its highest, as a share of the relief's depth. Each fades
-// to its mean once a pixel covers `GRAIN_SEEN` of its period. Then the least fill of a hollow by the noise of its place.
-const GRAIN_TILES: vec2<f32> = vec2<f32>(0.075, 0.027);
-const GRAIN_RISE: vec2<f32> = vec2<f32>(0.3, 0.16);
-const GRAIN_SEEN: vec2<f32> = vec2<f32>(0.2, 0.6);
+// Waterline of a site puddle in the relief, so its shore follows the hollows: the share of its radius over which it rises
+// by the relief's depth, and how high it stands at the rim and how deep unmarched ground lies, as shares of that depth.
+const SITE_RELIEF_SHORE: f32 = 0.8;
+const SITE_RELIEF_RIM: f32 = 0.3;
+const SITE_UNMARCHED_SINK: f32 = 0.65;
+// Grains and clods the height map is too coarse for, which break a waterline: the period in metres of a reading of the
+// puddles' noise, and how far it spans from its lowest to its highest as a share of the relief's depth. Then the least
+// fill of a hollow by the noise of its place.
+const GRAIN_TILE: f32 = 0.53;
+const GRAIN_RISE: f32 = 0.24;
 const HOLLOW_LEAST_FILL: f32 = 0.35;
 // Share of a hollow's water hidden where the relief cuts its reflection, and the relief depth below its clearance over
 // which that sets in. Then the metres a point may be under the level surface's highest lowest around it and still be
@@ -419,14 +424,6 @@ const RELIEF_LEVEL: vec2<f32> = vec2<f32>(0.023, 0.1);
 // Gain of the relief's water with its depth over the waterline, as in Screen Space Shaders' terrain: whole at a quarter
 // of the relief's depth, so a hollow's shallow edge fades in.
 const RELIEF_RAMP: f32 = 4.0;
-
-// Returns how far the ground's grains stand above or below the relief at a place (`GRAIN_TILES`), as a share of the
-// relief's depth, with a mean of zero. `footprint` is the metres of ground a pixel covers.
-fn grain_rise(place: vec2<f32>, footprint: f32) -> f32 {
-  let seen: vec2<f32> = 1.0 - smoothstep(vec2<f32>(GRAIN_SEEN.x), vec2<f32>(GRAIN_SEEN.y), footprint / GRAIN_TILES);
-
-  return dot(vec2<f32>(value_noise(place / GRAIN_TILES.x), value_noise(place / GRAIN_TILES.y)) - 0.5, GRAIN_RISE * seen);
-}
 
 // Returns how level a face is for its relief to hold water (`RELIEF_LEVEL`), from 0 to 1, and 0 for one facing down.
 fn relief_levelness(face: vec3<f32>) -> f32 {
@@ -572,15 +569,23 @@ fn is_topmost(world: vec3<f32>) -> bool {
   return world.y > highest - PUDDLE_TOP;
 }
 
-// Puddles at a point: its share of a puddle, the water's depth in metres, its share of the damp halo, the up of the
-// water's plane, and its position towards the rim as a share of the radius.
+// Puddles at a point: its share of a puddle, the water's depth in metres, its share of the ground a puddle dampens, the
+// up of the water's plane, its distance from the site as a share of the radius (1 at the rim), and that radius in
+// metres.
 struct SitePuddle {
   inside: f32,
   depth: f32,
   halo: f32,
   up: vec3<f32>,
   rim: f32,
+  radius: f32,
 };
+
+// Distances from a site, in cells, between which the ground it dampens ends: short of the nearest site that the search
+// about a point can miss.
+const SITE_FOUND: vec2<f32> = vec2<f32>(0.9, 1.05);
+// The ground past every puddle.
+const NO_PUDDLE: SitePuddle = SitePuddle(0.0, 0.0, 0.0, vec3<f32>(0.0, 1.0, 0.0), 1.0 + PUDDLE_HALO, 1.0);
 
 // Finds the puddles at a point, from this frame's puddles in its cell and the eight around it. Each is a blob turned
 // and stretched by its site's hash, with a soft rim, within the height band that the placing allows. `border` moves the
@@ -602,7 +607,7 @@ fn site_puddle(world: vec3<f32>, border: f32, footprint: f32) -> SitePuddle {
   // The point's cell in the sites' map.
   let at: vec2<f32> = floor(world.xz / cell) - origin;
   let texel: f32 = wet.surface.z * 2.0 / wet.surface_shape.x;
-  var puddle: SitePuddle = SitePuddle(0.0, 0.0, 0.0, vec3<f32>(0.0, 1.0, 0.0), 1.0);
+  var puddle: SitePuddle = NO_PUDDLE;
   var ups: vec3<f32> = vec3<f32>(0.0);
 
   for (var y: i32 = -1; y <= 1; y++) {
@@ -630,11 +635,17 @@ fn site_puddle(world: vec3<f32>, border: f32, footprint: f32) -> SitePuddle {
       let band: f32 = PUDDLE_DEPTH + SITE_LEVEL.x + SITE_LEVEL.y * site.w;
       let seated: f32 = 1.0 - smoothstep(band * 0.75, band, abs(world.y - site.z));
       let inside: f32 = (1.0 - smoothstep(1.0 - softness, 1.0, distance)) * seated;
-      let halo: f32 = (1.0 - smoothstep(1.0, 1.0 + PUDDLE_HALO, distance)) * seated;
+      let halo: f32 = (1.0 - smoothstep(1.0, 1.0 + PUDDLE_HALO, distance)) * seated *
+        smoothstep(cell * SITE_FOUND.y, cell * SITE_FOUND.x, length(offset));
 
       puddle.halo = max(puddle.halo, halo);
 
-      if (inside > 0.0) {
+      if (halo > 0.0) {
+        if (distance < puddle.rim) {
+          puddle.rim = distance;
+          puddle.radius = site.w;
+        }
+
         // The water's plane, through the ground at the site and along its up.
         let up: vec3<f32> = ground_up(vec3<f32>(site.x, site.z, site.y));
         let under: f32 = (LOWEST_REACH + 0.5) * texel * (abs(up.x) + abs(up.z)) / up.y;
@@ -642,13 +653,12 @@ fn site_puddle(world: vec3<f32>, border: f32, footprint: f32) -> SitePuddle {
 
         puddle.inside = max(puddle.inside, inside);
         puddle.depth = max(puddle.depth, clamp(lift, 0.0, PUDDLE_DEEPEST * wet.puddle_state.y) * inside);
-        puddle.rim = min(puddle.rim, distance);
-        ups += up * inside * max(1.0 - distance, 0.05);
+        ups += up * halo * max(1.0 - distance, 0.05);
       }
     }
   }
 
-  if (puddle.inside > 0.0) {
+  if (puddle.halo > 0.0) {
     puddle.up = normalize(ups);
   }
 
@@ -826,70 +836,87 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
       gradients.across / PUDDLE_TILE, gradients.down / PUDDLE_TILE).r;
     let edge: f32 = textureSampleGrad(puddle_noise, wet_sampler, place.zx / PUDDLE_EDGE_TILE + 0.37,
       gradients.across.yx / PUDDLE_EDGE_TILE, gradients.down.yx / PUDDLE_EDGE_TILE).r;
-    let border: f32 = (edge - 0.5) * PUDDLE_EDGE_SHAPE + (noise - 0.5) * PUDDLE_NOISE_SHAPE;
     let fade: f32 = puddle_drawn(length(position), wet.puddle_state.x);
     // A site is already on open ground, so its puddle ignores the rain cover, which reaches only some tens of metres.
-    var found: SitePuddle = SitePuddle(0.0, 0.0, 0.0, vec3<f32>(0.0, 1.0, 0.0), 1.0);
+    var found: SitePuddle = NO_PUDDLE;
 
     if (is_ground) {
+      let outline: f32 = textureSampleGrad(puddle_noise, wet_sampler, place.xz / PUDDLE_OUTLINE_TILE + 0.19,
+        gradients.across / PUDDLE_OUTLINE_TILE, gradients.down / PUDDLE_OUTLINE_TILE).r;
+      let border: f32 = (edge - 0.5) * PUDDLE_EDGE_SHAPE + (noise - 0.5) * PUDDLE_NOISE_SHAPE +
+        (outline - 0.5) * PUDDLE_OUTLINE_SHAPE;
+
       found = site_puddle(world, border, footprint);
     }
 
     let variation: vec3<f32> = puddle_variation(place.xz);
     // Water fills the hollows of a marched relief to a level set by the puddles' fill and noise. A site puddle's water
-    // rises from the relief's deepest point at its rim to all of it farther in, so its shore follows the hollows.
-    let marched: f32 = select(0.0, relief_fade(camera.parallax.y, distance), sink > 0.0 && wet.relief.x > 0.5);
-    let shore: f32 = saturate((1.0 - found.rim) / SITE_RELIEF_SHORE);
+    // stands low in the relief at its rim, higher farther in and lower outside, so its shore follows the hollows.
+    let marched: f32 = select(0.0, relief_fade(camera.parallax.y, distance), any(relief > vec2<f32>(0.0)) &&
+      wet.relief.x > 0.5);
+    let rise: f32 = SITE_RELIEF_RIM + (1.0 - found.rim) / SITE_RELIEF_SHORE;
+    let shore: f32 = saturate(rise);
+    var grain: f32 = 0.0;
+
+    if (marched > 0.0 || found.halo > 0.0) {
+      grain = GRAIN_RISE * (textureSampleGrad(puddle_noise, wet_sampler, place.xz / GRAIN_TILE,
+        gradients.across / GRAIN_TILE, gradients.down / GRAIN_TILE).r - 0.5);
+    }
+
+    // How far the ground lies under a site puddle's waterline, as a share of the relief's depth, and how much of that a
+    // pixel covers.
+    let submerged: f32 = mix(SITE_UNMARCHED_SINK, sink, marched) - 1.0 + rise - grain;
+    let edges: PuddleShore = puddle_shore(submerged, footprint / (found.radius * SITE_RELIEF_SHORE));
     let flood: f32 = RELIEF_FLOODED * wet.puddle_state.y * mix(RELIEF_DRY_REGIONS, 1.0, smoothstep(0.25, 0.75, noise)) *
       mix(HOLLOW_LEAST_FILL, 1.0, smoothstep(0.35, 0.65, edge));
     let level: f32 = 1.0 - flood;
-    var flooded: f32 = sink - level;
-
     // Grains stand out of the water as far as there is any, so hollows fill from nothing and drain to it.
-    if (marched > 0.0) {
-      flooded -= grain_rise(place.xz, footprint) * (1.0 - shore) * flood / RELIEF_FLOODED;
-    }
-
+    let flooded: f32 = sink - level - grain * (1.0 - shore) * flood / RELIEF_FLOODED;
     let relief_water: f32 = saturate(flooded * RELIEF_RAMP) * marched * relief_levelness(face) *
       select(reached, 1.0, is_ground);
     let relief_depth: f32 = saturate(flooded) * RELIEF_WATER_DEPTH * marched;
     let standing: f32 = smoothstep(STANDING_DEPTH.x, STANDING_DEPTH.y, relief_depth);
     // Share of the hollow's water that shows as open water, all of it inside a site puddle.
     let relief_open: f32 = relief_water * mix(mix(STANDING_SHARE.x, STANDING_SHARE.y, standing), 1.0, shore);
-    let site_water: f32 = found.inside * mix(1.0, smoothstep(1.0 - shore - RELIEF_SHORE, 1.0 - shore, sink), marched);
+    let site_water: f32 = found.inside * edges.open;
+    let site_level: f32 = found.halo * edges.levelled;
     let is_relief: bool = relief_open > site_water;
-    let rim: f32 = select(smoothstep(RIM_START, 1.0, found.rim), 1.0 - standing, is_relief);
-    let depth: f32 = max(found.depth, relief_depth);
-    var kept: f32 = fade;
+    let rim: f32 = 1.0 - select(edges.deep, standing, is_relief);
+    // Water over ground that stands above the puddle's plane is still as deep as the plane is over its site.
+    let site_depth: f32 = max(found.depth, PUDDLE_LEVEL * wet.puddle_state.y * found.inside) * edges.deep;
+    let depth: f32 = max(site_depth, relief_depth);
+    let damp_share: f32 = found.halo * edges.soaked;
+    var open: f32 = fade;
 
     puddle = max(site_water, relief_open);
 
-    // Only where there is water, since looking for the open sky reads the level surface dozens of times.
-    if (is_ground && puddle > 0.0) {
-      kept *= sky_open(world);
+    // Only where a puddle wets the ground, since looking for the open sky reads the level surface dozens of times.
+    if (is_ground && max(puddle, damp_share) > 0.0) {
+      open *= sky_open(world);
     }
 
     // Water below the relief's clearance mirrors the hollow's far side, not the sky, and shades as wet ground. The
     // reflections trace a scene without the marched relief, so a hollow would otherwise reflect the open sky as a white
     // spot at a grazing angle.
     let water_level: f32 = select(1.0 - shore, level, is_relief);
+    let kept: f32 = open * (1.0 - HOLLOW_HIDDEN * smoothstep(0.0, HOLLOW_SOFT, water_level - clearance) * marched);
 
-    kept *= 1.0 - HOLLOW_HIDDEN * smoothstep(0.0, HOLLOW_SOFT, water_level - clearance) * marched;
     puddle *= kept;
 
     // Share of the ground the water levels, its broken film included.
-    let levelled: f32 = max(site_water, relief_water) * kept;
+    let levelled: f32 = max(site_level, relief_water) * kept;
 
     lift = min(depth * mix(PUDDLE_MURK.x, PUDDLE_MURK.y, variation.y), PUDDLE_DEEPEST * wet.puddle_state.y);
-    floating = (1.0 - PUDDLE_FILM * noise) * (1.0 - RIM_COAT * rim);
-    water_roughness = mix(mix(WATER_ROUGHNESS.x, WATER_ROUGHNESS.y, variation.x), RIM_ROUGHNESS, rim);
+    floating = (1.0 - PUDDLE_FILM * noise) * (1.0 - SHORE_COAT * rim);
+    water_roughness = mix(mix(WATER_ROUGHNESS.x, WATER_ROUGHNESS.y, variation.x), SHORE_ROUGHNESS, rim);
 
-    // Damp ground around a site puddle, soaked at its rim.
-    let damp: f32 = found.halo * fade * (1.0 - found.inside);
+    // Damp ground about a site puddle, waterlogged at its shore, where a film smooths it.
+    let damp: f32 = damp_share * open;
+    let filmed: f32 = found.halo * edges.filmed * kept;
 
-    darkening = max(darkening, darkening_wetness(damp, PUDDLE_HALO_WET * damp, gloss, is_traced));
+    darkening = max(darkening, darkening_wetness(WATERLOGGED * damp, PUDDLE_HALO_WET * damp, gloss, is_traced));
     wetness = max(wetness, damp);
-    glossing = max(glossing, PUDDLE_HALO_WET * damp);
+    glossing = max(glossing, select(PUDDLE_HALO_WET * damp, filmed, is_traced));
 
     // The ground between a film's open water stays soaked, though the level around it has dried.
     if (is_traced) {
@@ -897,14 +924,15 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
       wetness = max(wetness, levelled);
     }
 
-    if (puddle > 0.0) {
+    if (levelled > 0.0) {
       let ripples: PuddleRipples = puddle_ripples(place.xz, gradients, variation.z, world.xz, distance, levelled,
         found.inside);
 
-      // A site puddle's water lies along its one plane, and relief water lies level, blended by the point's share of
-      // the site puddle. Following the slope at each pixel would fold the relief's water where the slope bends, and a
+      // A site puddle's water lies along its one plane, and relief water lies level, blended by the site puddle's share
+      // of the levelling. Following the slope at each pixel would fold the relief's water where the slope bends, and a
       // folded mirror shows the sun twice.
-      let level_up: vec3<f32> = normalize(mix(vec3<f32>(0.0, 1.0, 0.0), found.up, found.inside));
+      let level_up: vec3<f32> = normalize(mix(vec3<f32>(0.0, 1.0, 0.0), found.up,
+        saturate(site_level / max(max(site_level, relief_water), 1e-4))));
 
       normal = normalize(mix(normal, (camera.view * vec4<f32>(level_up, 0.0)).xyz, levelled));
       water = water * (1.0 - levelled) + ripples.bent;
