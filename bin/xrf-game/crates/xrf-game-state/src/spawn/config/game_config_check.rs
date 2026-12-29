@@ -7,7 +7,7 @@ use crate::spawn::config::game_player_config::GamePlayerConfig;
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::spawn::game_definitions::GameDefinitions;
 
-/// Check of one kind of definition, made with the same reader as a new game and keeping only its issues.
+/// Check of one kind of config, keeping only its issues.
 #[derive(Clone, Debug)]
 pub struct GameConfigCheck {
   /// Name of the kind, such as `weapons`.
@@ -21,8 +21,8 @@ impl GameConfigCheck {
   /// Section of the player's creature in the games of X-Ray.
   const ACTOR_SECTION: &'static str = "actor";
 
-  /// Checks the weapons, with their hands' model read through `skeletons`, the sections that `definitions` give no
-  /// entity, item or creature, the custom data files of the entities, and the actors that new games are played as.
+  /// Checks the weapons, with their hands' model read through `skeletons`, the custom data files of the entities of
+  /// `definitions`, and the actors that new games are played as.
   pub fn run_all(
     configs: &dyn ConfigSource,
     skeletons: &dyn SkeletonSource,
@@ -33,10 +33,6 @@ impl GameConfigCheck {
         GameWeaponConfigs::read(configs, &definitions.weapons, Self::ACTOR_SECTION, skeletons, issues);
       }),
       Self::run("entities", |issues| {
-        for issue in definitions.entities.check_sections(configs.get_system()) {
-          issues.push(issue);
-        }
-
         definitions.entities.check_custom_data(configs, issues);
       }),
       Self::run("new games", |issues| {
@@ -48,7 +44,7 @@ impl GameConfigCheck {
   }
 
   /// Runs `read` as the check `name` and times it.
-  fn run(name: &'static str, read: impl FnOnce(&mut ConfigIssues)) -> Self {
+  pub fn run(name: &'static str, read: impl FnOnce(&mut ConfigIssues)) -> Self {
     let started: Instant = Instant::now();
     let mut issues: ConfigIssues = ConfigIssues::default();
 

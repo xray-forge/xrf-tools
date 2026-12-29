@@ -13,7 +13,6 @@ parsed here too.
 - **`ConfigFile`** is one config, shared or plain text such as custom data. `read_section` reads a section if present;
   `require_section` records an issue when it is missing.
 - **`SectionNames`** matches a definition's name, which has an underscore for each dot, to its section.
-- **`SectionDefinitionCheck`** gives one warning for all sections of a kind that have no definition.
 - **`ConfigReader`** reads a section's keys as numbers (`f32`, `u32`, `i32`), flags (`on`, `yes`, `true`, `1` and their
   opposites), text, vectors of three or four numbers, times of day and condlists. It also reads name lists
   (`read_names`), keys in engine order (`get_keys`), and all keys as one type (`read_all`).

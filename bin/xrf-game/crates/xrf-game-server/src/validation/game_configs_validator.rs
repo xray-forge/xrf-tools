@@ -4,6 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssue, ConfigSource, Severity};
 use xrf_game_state::{GameConfigCheck, GameDefinitions};
 use xrf_game_volumes::SpawnVolumes;
+use xrf_game_xray_definition_import::XraySectionCheck;
 use xrf_ltx::{LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
 use xrf_ltx_inspect::{LtxRootReader, LtxSourceLocation};
 use xrf_ltx_project::LtxProject;
@@ -15,9 +16,9 @@ use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
 use crate::validation::game_tree_visual_source::GameTreeVisualSource;
 
-/// Validator of a tree's configs without a running game. It resolves `system.ltx`, reads each kind of definition with
-/// the reader a new game uses, and loads the definition files. Each issue is a finding at the file and line of the
-/// value.
+/// Validator of a tree's configs without a running game. It resolves `system.ltx`, reads each kind of config with
+/// the reader a new game uses, loads the definition files and tells what they leave out. Each issue is a finding at the
+/// file and line of the value.
 pub struct GameConfigsValidator;
 
 impl GameConfigsValidator {
@@ -26,6 +27,9 @@ impl GameConfigsValidator {
 
   /// Name of the check of the definition files.
   const DEFINITIONS_CHECK: &'static str = "definitions";
+
+  /// Name of the check that definitions cover the sections of X-Ray's configs.
+  const XRAY_SECTIONS_CHECK: &'static str = "xray sections";
 
   /// Name of the check of the volumes that definitions name.
   const VOLUMES_CHECK: &'static str = "volumes";
@@ -60,11 +64,15 @@ impl GameConfigsValidator {
     };
     let resolved: CheckReport = Self::judge(Self::RESOLVE_CHECK, started.elapsed(), Vec::new())?;
     let definitions: GameDefinitionFiles = GameDefinitionFiles::read(files, Some(configs.get_system()))?;
-    let checks: Vec<GameConfigCheck> = GameConfigCheck::run_all(
+    let mut checks: Vec<GameConfigCheck> = GameConfigCheck::run_all(
       &configs,
       &GameTreeVisualSource::new(files.search()?),
       &definitions.definitions,
     );
+
+    checks.push(GameConfigCheck::run(Self::XRAY_SECTIONS_CHECK, |issues| {
+      XraySectionCheck::run(configs.get_system(), &definitions.definitions.entities, issues);
+    }));
 
     let mut reports: Vec<CheckReport> = vec![resolved];
 

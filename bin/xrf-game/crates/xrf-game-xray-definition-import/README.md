@@ -7,6 +7,9 @@ for X-Ray is imported once, and the written files are edited from then on.
 text, with a note for everything it did not import. `XrayDefinitionImport::write` writes them to a directory, and
 refuses to replace existing files unless forced. `xrf-game import-xray-definitions` runs both.
 
+`XraySectionCheck::run` tells which sections of the configs a tree's definitions leave out: those without an entity, and
+the items and creatures whose entity names none. `xrf-game validate-configs` runs it, never a game.
+
 Each definition is written with the type the game reads it into, by the `DefinitionWriter` of
 [xrf-game-definition](../xrf-game-definition/README.md):
 

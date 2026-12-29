@@ -11,7 +11,7 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [package.metadata.xrf]
-tier = "tools"
+tier = "server"
 
 [dependencies]
 xray-spawn = { workspace = true }
@@ -30,6 +30,7 @@ xrf-game-facts = { workspace = true }
 xrf-game-health = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-navigation = { workspace = true }
+xrf-game-objects = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-item = { workspace = true }
@@ -38,7 +39,7 @@ xrf-vfs = { workspace = true }
 xrf-weapon = { workspace = true }
 
 [dev-dependencies]
-xrf-game-objects = { workspace = true }
+xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
 xrf-testing = { workspace = true }
 

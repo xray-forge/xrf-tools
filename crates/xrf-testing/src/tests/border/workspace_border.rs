@@ -85,7 +85,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-game-state",
-        uses: &["xray-gamemtl", "xray-level", "xray-spawn"],
+        uses: &["xray-gamemtl", "xray-level"],
       },
       BorderException {
         name: "xrf-icon-renderer",

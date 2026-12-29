@@ -148,11 +148,12 @@ every issue in one run. It checks in this order:
 
 1. `configs`: `system.ltx` resolves;
 2. `weapons`: the hands' motions and the actor's accuracy;
-3. `entities`: every section that X-Ray makes an object of has an entity, and the custom data files of the entities
-   read;
+3. `entities`: the custom data files of the entities read;
 4. `new games`: the actors that new games are played as;
-5. `definitions`: the definition files;
-6. `volumes`: each spawn of the tree has the volumes that rules and state machines name. A tree with no spawn skips it,
+5. `xray sections`: every section that X-Ray makes an object of has an entity, with an item or a creature where the
+   section is one. A start of a game does not check it;
+6. `definitions`: the definition files;
+7. `volumes`: each spawn of the tree has the volumes that rules and state machines name. A tree with no spawn skips it,
    with a warning.
 
 ```text
@@ -160,8 +161,9 @@ configs\creatures\actor.ltx:41: failure: [actor] disp_base: 'steady' is no numbe
 definitions\items\consumables.ltx:12: warning: [effect.medkit] durration: nothing reads it; did you mean 'duration'?
 configs: passed, 0 failures, 0 warnings, 43.7ms
 weapons: failed, 1 failures, 0 warnings, 14.0ms
-entities: passed, 0 failures, 0 warnings, 2.4ms
+entities: passed, 0 failures, 0 warnings, 0.3ms
 new games: passed, 0 failures, 0 warnings, 0.1ms
+xray sections: passed, 0 failures, 0 warnings, 2.1ms
 definitions: passed, 0 failures, 1 warnings, 0.3ms
 volumes: passed, 0 failures, 0 warnings, 90.2ms
 ```
@@ -203,7 +205,7 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 ([xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md)). If one of the files exists it
 writes nothing, unless `--force` is given. It loads the files as the game does and lists each issue; exit code 3 means
 the game refuses them until they are mended. A tree without definitions has no items, armour or firing weapons, and its
-creatures neither move, attack nor take harm; the log warns of it at the start.
+creatures neither move, attack nor take harm; [`validate-configs`](#checking-configs) lists what is missing.
 
 The [reference](#reference) tells how any definition is written, and has a page for each kind: every field with its
 values, bounds, unit and default, and a template to copy, with required fields empty and every other a comment at its

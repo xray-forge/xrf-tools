@@ -68,7 +68,8 @@ changed.
   cache with the level's drawn source.
 
 `GameConfigsValidator::validate` checks a mounted tree's configs without a game or an open level. It uses the readers of
-a new game, and returns an `xrf-report` `Report` with each issue at the line of the value.
+a new game, lists the X-Ray sections that the definitions leave out, and returns an `xrf-report` `Report` with each
+issue at the line of the value.
 
 `GameDefinitions` loads the tree's definition files ([xrf-game-definition](../xrf-game-definition/README.md)) for that
 check and for a game's start. A start refuses any failure in them, and names every one.

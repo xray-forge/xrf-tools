@@ -1,10 +1,7 @@
 use serde::Serialize;
-use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::{BTreeMap, HashSet};
 use xrf_game_alife::AlifePart;
-use xrf_game_config::{
-  ConfigFile, ConfigIssue, ConfigIssues, ConfigSource, SectionDefinitionCheck, SectionNames, Severity,
-};
+use xrf_game_config::{ConfigIssue, ConfigIssues, ConfigSource, SectionNames, Severity};
 use xrf_game_contract::EntityReferences;
 use xrf_game_definition::{DefinitionKind, DefinitionLoader, DefinitionReference};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectSwitching};
@@ -153,57 +150,6 @@ impl GameEntities {
         self.fill(objects, *id, None);
       }
     }
-  }
-
-  /// Returns a warning at the first section of `system` that X-Ray makes an object of and that has no entity, at the
-  /// first that it makes an item of and whose entity names none, and at the first such creature.
-  ///
-  /// A section of X-Ray's own trader class counts as a creature, since it is imported only once made a stalker.
-  pub(crate) fn check_sections(&self, system: &ConfigFile) -> Vec<ConfigIssue> {
-    let is_class = |class: &str, is_kind: fn(&AlifeClass) -> bool| -> bool {
-      ClsId::from_class_name(class).is_some_and(|class| is_kind(&AlifeClass::from_cls_id(&class)))
-    };
-    // A section without an entity is told of once, by the first check.
-    let is_whole = |section: &str, has_part: fn(&EntityDefinition) -> bool| -> bool {
-      self.get(&EntityName::new(section)).is_none_or(has_part)
-    };
-
-    [
-      SectionDefinitionCheck {
-        kind: "entity",
-        effect: "their objects do nothing",
-      }
-      .run(
-        system,
-        |class| is_class(class, |class| *class != AlifeClass::Unknown),
-        |section| self.entities.contains_key(&EntityName::new(section)),
-      ),
-      SectionDefinitionCheck {
-        kind: "item",
-        effect: "nobody takes or uses them",
-      }
-      .run(
-        system,
-        |class| is_class(class, AlifeClass::is_inventory_item),
-        |section| is_whole(section, |entity| entity.item.is_some()),
-      ),
-      SectionDefinitionCheck {
-        kind: "creature",
-        effect: "they neither move, attack nor take harm",
-      }
-      .run(
-        system,
-        |class| {
-          is_class(class, |class| {
-            class.is_creature() || *class == AlifeClass::CseAlifeTrader
-          })
-        },
-        |section| is_whole(section, |entity| entity.creature.is_some()),
-      ),
-    ]
-    .into_iter()
-    .flatten()
-    .collect()
   }
 
   /// Adds a warning to `issues` for each custom data file that does not read, naming the first entity it belongs to.

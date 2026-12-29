@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod armor;
+pub(crate) mod check;
 pub(crate) mod consumable;
 pub(crate) mod creature;
 pub(crate) mod entity;
@@ -12,6 +13,7 @@ pub(crate) mod weapon;
 #[cfg(test)]
 mod tests;
 
+pub use crate::check::xray_section_check::XraySectionCheck;
 pub use crate::import::definition_import_file::DefinitionImportFile;
 pub use crate::import::definition_import_note::DefinitionImportNote;
 pub use crate::import::xray_definition_import::XrayDefinitionImport;

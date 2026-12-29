@@ -167,21 +167,21 @@ fn warns_of_a_section_without_an_entity_or_its_item_at_its_header() {
   .expect("the tree is checked");
 
   for report in [&undefined, &misspelt] {
-    let entities: &CheckReport = check(report, "entities");
+    let sections: &CheckReport = check(report, "xray sections");
 
-    assert_eq!(entities.status(), Status::Passed);
+    assert_eq!(sections.status(), Status::Passed);
     assert!(
-      has(entities, "configs\\system.ltx:2", "[medkit]: has no entity definition"),
-      "{entities:?}"
+      has(sections, "configs\\system.ltx:2", "[medkit]: has no entity definition"),
+      "{sections:?}"
     );
   }
 
   assert!(has(
-    check(&bare, "entities"),
+    check(&bare, "xray sections"),
     "configs\\system.ltx:2",
     "[medkit]: has no item definition"
   ));
-  assert!(check(&defined, "entities").findings().is_empty());
+  assert!(check(&defined, "xray sections").findings().is_empty());
 }
 
 #[test]

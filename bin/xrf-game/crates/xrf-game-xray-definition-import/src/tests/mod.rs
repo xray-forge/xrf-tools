@@ -7,3 +7,4 @@ mod items;
 mod loading;
 mod weapons;
 mod write;
+mod xray_section_check;

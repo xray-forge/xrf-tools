@@ -173,10 +173,6 @@ impl GameStart {
     let death_loot: DeathLootConfig = GameStartConfigs::read_death_loot(configs, &mut issues);
     let body_release: BodyReleaseConfig = GameStartConfigs::read_body_release(configs, &mut issues);
 
-    for issue in definitions.entities.check_sections(configs.get_system()) {
-      log::warn!("Entities: {issue}");
-    }
-
     definitions.creatures.log();
     definitions.entities.log();
     log::info!(
