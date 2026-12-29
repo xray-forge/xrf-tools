@@ -112,19 +112,19 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
   assert_eq!(
     get_lines(&menus[1]),
     [
-      "panel graphics on",
       "panel alife off",
-      "panel weather on",
-      "panel inspector on",
+      "panel about on",
       "panel audio on",
-      "panel items on",
-      "panel paths on",
-      "panel falls on",
-      "panel state_machines on",
       "panel cache on",
-      "panel about on"
+      "panel falls on",
+      "panel paths on",
+      "panel graphics on",
+      "panel inspector on",
+      "panel items on",
+      "panel state_machines on",
+      "panel weather on"
     ],
-    "the weather, inspector, audio, items, paths, falls, state machines, cache and about panels listed through their kinds alone"
+    "every panel, by title: A-Life, About, Audio, Cache, Creature falls, Creature paths, and so on"
   );
 }
 
@@ -564,7 +564,7 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
   assert_eq!(
     asks,
     [
-      GamePanelAsk::Console(String::from("panel alife on")),
+      GamePanelAsk::Console(String::from("panel about on")),
       GamePanelAsk::Console(String::from("window_input off"))
     ]
   );
@@ -581,7 +581,7 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
     })
     .collect();
 
-  assert_eq!(answers, ["panel alife open", "window_input off"]);
-  assert!(panels(&tools).is_open(DevtoolsPanelKind::Alife));
+  assert_eq!(answers, ["panel about open", "window_input off"]);
+  assert!(panels(&tools).is_open(DevtoolsPanelKind::About));
   assert!(!window_input.is_playing());
 }

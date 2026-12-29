@@ -14,6 +14,7 @@ use xrf_logging::{LogFilter, LogLevels};
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::description::game_definition_describer::GameDefinitionDescriber;
+use crate::description::game_environment_describer::GameEnvironmentDescriber;
 use crate::description::game_script_describer::GameScriptDescriber;
 use crate::description::game_settings_describer::GameSettingsDescriber;
 use crate::launch::windowed::game_development_option::GameDevelopmentOption;
@@ -41,6 +42,7 @@ impl GameDescriber {
     GameDescription {
       format_version: GameDescription::FORMAT_VERSION,
       launch: Self::describe_launch(),
+      environment: GameEnvironmentDescriber::describe(),
       console: Self::describe_console(console),
       settings: GameSettingsDescriber::describe(),
       reads: GameRun::list_reads().iter().map(Self::describe_read).collect(),

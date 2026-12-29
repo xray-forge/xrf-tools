@@ -34,6 +34,15 @@ export interface IGameLaunch {
   verbs: Array<IGameVerb>;
 }
 
+export interface IGameEnvironmentVariable {
+  name: string;
+  about: string;
+  /** Values it takes, as Markdown. */
+  takes: string;
+  /** What applies when it is unset, as Markdown. */
+  default: string;
+}
+
 export interface IGameConsoleCommand {
   /** A group with its verb, or one word. */
   name: string;
@@ -140,6 +149,7 @@ export interface IGameScript {
 export interface IGameDescription {
   format_version: number;
   launch: IGameLaunch;
+  environment: Array<IGameEnvironmentVariable>;
   console: IGameConsole;
   settings: IGameSettings;
   reads: Array<IGameRead>;

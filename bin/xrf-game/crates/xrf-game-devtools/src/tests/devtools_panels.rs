@@ -16,18 +16,26 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(
     DevtoolsPanelKind::ALL,
     [
-      DevtoolsPanelKind::Graphics,
+      DevtoolsPanelKind::About,
       DevtoolsPanelKind::Alife,
-      DevtoolsPanelKind::Weather,
-      DevtoolsPanelKind::Inspector,
       DevtoolsPanelKind::Audio,
+      DevtoolsPanelKind::Cache,
+      DevtoolsPanelKind::Falls,
+      DevtoolsPanelKind::Graphics,
+      DevtoolsPanelKind::Inspector,
       DevtoolsPanelKind::Items,
       DevtoolsPanelKind::Paths,
-      DevtoolsPanelKind::Falls,
       DevtoolsPanelKind::StateMachines,
-      DevtoolsPanelKind::Cache,
-      DevtoolsPanelKind::About
+      DevtoolsPanelKind::Weather
     ]
+  );
+  assert!(
+    DevtoolsPanelKind::ALL.is_sorted_by_key(|kind| kind.get_name()),
+    "listed by console name"
+  );
+  assert!(
+    DevtoolsPanelKind::ALL.is_sorted(),
+    "panels opened together stand in the listed order"
   );
   assert_eq!(DevtoolsPanelKind::Items.get_name(), "items");
   assert_eq!(DevtoolsPanelKind::Items.get_title(), "Items");
@@ -299,7 +307,7 @@ fn stands_panels_in_the_order_they_were_opened_the_first_rightmost() {
   // Panels opened in one build join in the order of their kinds.
   let mut room: Room = Room::new(FREE);
 
-  assert_row(FREE, &room.place(&[Graphics, Alife, Weather]));
+  assert_row(FREE, &room.place(&[Alife, Graphics, Weather]));
 }
 
 #[test]

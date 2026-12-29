@@ -3,6 +3,7 @@
 pub(crate) mod game_definition_describer;
 pub(crate) mod game_definition_part;
 pub(crate) mod game_describer;
+pub(crate) mod game_environment_describer;
 pub(crate) mod game_field_describer;
 pub(crate) mod game_script_describer;
 pub(crate) mod game_settings_describer;

@@ -228,6 +228,8 @@ Documentation, script annotations and agent tools are generated from it. It has 
   positional `arguments` in written order, and `options`, in help order. Each option or argument has `name` (an
   option's long name), `help`, `value_name`, `possible_values`, `default`, `flag`, `required`, and `availability`
   (`GameAvailability`: `release`, or `development` for development-only options such as `--paused`).
+- **`environment`** (`GameEnvironmentVariableDescription`): every environment variable the game reads, each with
+  `name`, `about`, `takes` and `default`, the last two as text. A variable's value is never listed.
 - **`console`** (`GameConsoleDescription`): every command a console line can run, including `help`, by full name. Each
   has `about`, `availability` (`release` or `development`), `usage`, `input` (its arguments as JSON Schema),
   `exposure` (the exposed call such as `pose`, or null), and `answer` (the typed answer's JSON Schema, or null).

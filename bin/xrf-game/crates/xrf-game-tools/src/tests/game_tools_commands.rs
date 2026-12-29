@@ -53,17 +53,17 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(
     played.run("panel").lines,
     vec![
-      "panel graphics shut - Graphics",
+      "panel about shut - About",
       "panel alife shut - A-Life",
-      "panel weather shut - Weather and time",
-      "panel inspector shut - Inspector",
       "panel audio shut - Audio",
+      "panel cache shut - Cache",
+      "panel falls shut - Creature falls",
+      "panel graphics shut - Graphics",
+      "panel inspector shut - Inspector",
       "panel items shut - Items",
       "panel paths shut - Creature paths",
-      "panel falls shut - Creature falls",
       "panel state_machines shut - State machines",
-      "panel cache shut - Cache",
-      "panel about shut - About"
+      "panel weather shut - Weather and time"
     ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
@@ -79,8 +79,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(
     played.run("panel frame"),
     ConsoleAnswer::fail(
-      "'frame' is no name: one of graphics, alife, weather, inspector, audio, items, paths, falls, state_machines, \
-       cache, about"
+      "'frame' is no name: one of about, alife, audio, cache, falls, graphics, inspector, items, paths, \
+       state_machines, weather"
     )
   );
   assert!(played.run("panel graphics maybe").is_failed);
@@ -97,17 +97,17 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(
     played.run("panel").lines,
     vec![
-      "panel graphics shut - Graphics",
+      "panel about shut - About",
       "panel alife open - A-Life",
-      "panel weather shut - Weather and time",
-      "panel inspector shut - Inspector",
       "panel audio shut - Audio",
+      "panel cache shut - Cache",
+      "panel falls shut - Creature falls",
+      "panel graphics shut - Graphics",
+      "panel inspector shut - Inspector",
       "panel items shut - Items",
       "panel paths shut - Creature paths",
-      "panel falls shut - Creature falls",
       "panel state_machines shut - State machines",
-      "panel cache shut - Cache",
-      "panel about shut - About"
+      "panel weather shut - Weather and time"
     ]
   );
 }

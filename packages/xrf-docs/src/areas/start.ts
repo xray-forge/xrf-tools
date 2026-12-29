@@ -9,6 +9,7 @@ export const START_AREA: IArea = {
       items: [
         { text: "Introduction", link: "/start/" },
         { text: "Installation", link: "/start/installation" },
+        { text: "Game files", link: "/start/game-files" },
       ],
     },
   ],

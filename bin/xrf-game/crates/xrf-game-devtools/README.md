@@ -72,17 +72,18 @@ one-line field entered with Enter), `DevtoolsCombo` (a list with an empty choice
 release or Enter) and `DevtoolsTable` (monospace columns, optionally with clickable rows). The game takes a panel's
 requests with `take_asked` and applies them as console lines.
 
-| Panel                    | Shows                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------- |
-| `DevtoolsGraphicsPanel`  | Frame times, ticks, main thread, GPU passes, sizes, counts, memory, render graph, settings. |
-| `DevtoolsWeatherPanel`   | Day and weather, cycles, effects, pause and step, time of day and time factor.              |
-| `DevtoolsAlifePanel`     | A-Life state, nearest online objects and squads, the last update and events.                |
-| `DevtoolsInspectorPanel` | The picked object's details, and a creature's health and memory.                            |
-| `DevtoolsAudioPanel`     | Audio settings, level sound, voices, music track, ambient channels, mixer and acoustics.    |
-| `DevtoolsItemsPanel`     | Every item by category with its picture, name and brief, a filter, and Give with a count.   |
-| `DevtoolsCreaturesPanel` | `paths` or `falls`: a summary and the creatures nearest the player.                         |
-| `DevtoolsCachePanel`     | Whether caching is on, the folder and its size, and what each store read, wrote and holds.  |
-| `DevtoolsAboutPanel`     | What the running instance is, as titled rows, and a button that copies them all.            |
+| Panel                        | Shows                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `DevtoolsAboutPanel`         | What the running instance is, as titled rows, and a button that copies them all.            |
+| `DevtoolsAlifePanel`         | A-Life state, nearest online objects and squads, the last update and events.                |
+| `DevtoolsAudioPanel`         | Audio settings, level sound, voices, music track, ambient channels, mixer and acoustics.    |
+| `DevtoolsCachePanel`         | Whether caching is on, the folder and its size, and what each store read, wrote and holds.  |
+| `DevtoolsCreaturesPanel`     | `paths` or `falls`: a summary and the creatures nearest the player.                         |
+| `DevtoolsGraphicsPanel`      | Frame times, ticks, main thread, GPU passes, sizes, counts, memory, render graph, settings. |
+| `DevtoolsInspectorPanel`     | The picked object's details, and a creature's health and memory.                            |
+| `DevtoolsItemsPanel`         | Every item by category with its picture, name and brief, a filter, and Give with a count.   |
+| `DevtoolsStateMachinesPanel` | Every state machine with its state, and the graph and transitions of the clicked one.       |
+| `DevtoolsWeatherPanel`       | Day and weather, cycles, effects, pause and step, time of day and time factor.              |
 
 ### Settings rows
 

@@ -62,14 +62,15 @@ A release run refuses development features:
 - a development console command, from a line, a key or the bridge, answers `'<command>' is a development command`;
 - `help` lists every command and marks the development ones `(development)`.
 
-`xrf-game help --json` prints a description of the build: its verbs, console commands, settings, reads, script functions
-and kinds of definition, with what each takes as JSON Schema (`GameDescription` in
+`xrf-game help --json` prints a description of the build: its verbs, environment variables, console commands, settings,
+reads, script functions and kinds of definition, with what each takes, mostly as JSON Schema (`GameDescription` in
 [xrf-game-wire](../../crates/xrf-game-wire/README.md)). The [reference](#reference) and tools are generated from it.
 
 ### Reference
 
 The documentation site has a page for every verb, group of console commands, group of settings and kind of
-[definition file](#definition-files), and one each for the bridge's reads and the script functions.
+[definition file](#definition-files), and one each for the environment variables, the bridge's reads and the script
+functions.
 The site writes them from the description in `packages/xrf-docs/descriptions/game.json`, which
 `cargo make generate-docs` regenerates with `xrf-game help --json`. A test fails when it is out of date.
 

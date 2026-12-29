@@ -22,6 +22,7 @@ pub use crate::description::field::game_word_description::GameWordDescription;
 pub use crate::description::game_availability::GameAvailability;
 pub use crate::description::game_description::GameDescription;
 pub use crate::description::game_description_digest::GameDescriptionDigest;
+pub use crate::description::game_environment_variable_description::GameEnvironmentVariableDescription;
 pub use crate::description::game_read_description::GameReadDescription;
 pub use crate::description::launch::game_launch_description::GameLaunchDescription;
 pub use crate::description::launch::game_launch_option_description::GameLaunchOptionDescription;

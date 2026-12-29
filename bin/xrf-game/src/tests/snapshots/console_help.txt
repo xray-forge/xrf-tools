@@ -314,7 +314,7 @@ noclip - switches between walking and flying through everything
 
 > help panel
 panel [name] [on|off] - lists the developer panels. With a name, opens or closes that panel; switches by default
-name: graphics, alife, weather, inspector, audio, items, paths, falls, state_machines, cache, about
+name: about, alife, audio, cache, falls, graphics, inspector, items, paths, state_machines, weather
 switch: on, off
 
 > help patrol

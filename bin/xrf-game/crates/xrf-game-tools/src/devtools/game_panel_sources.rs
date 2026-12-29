@@ -27,17 +27,17 @@ impl Default for GamePanelSources {
   /// Creates a source for each panel kind.
   fn default() -> Self {
     Self::of(vec![
-      Box::new(GameGraphicsPanel::default()),
+      Box::new(GameAboutPanel::default()),
       Box::new(GameAlifePanel::default()),
-      Box::new(GameWeatherPanel::default()),
-      Box::new(GameInspectorPanel::default()),
       Box::new(GameAudioPanel::default()),
+      Box::new(GameCachePanel::default()),
+      Box::new(GameCreaturesPanel::<GameFallList>::default()),
+      Box::new(GameGraphicsPanel::default()),
+      Box::new(GameInspectorPanel::default()),
       Box::new(GameItemsPanel::default()),
       Box::new(GameCreaturesPanel::<GamePathList>::default()),
-      Box::new(GameCreaturesPanel::<GameFallList>::default()),
       Box::new(GameStateMachinesPanel::default()),
-      Box::new(GameCachePanel::default()),
-      Box::new(GameAboutPanel::default()),
+      Box::new(GameWeatherPanel::default()),
     ])
   }
 }

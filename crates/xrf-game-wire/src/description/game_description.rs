@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::description::console::game_console_description::GameConsoleDescription;
 use crate::description::definition::game_definition_kind_description::GameDefinitionKindDescription;
+use crate::description::game_environment_variable_description::GameEnvironmentVariableDescription;
 use crate::description::game_read_description::GameReadDescription;
 use crate::description::launch::game_launch_description::GameLaunchDescription;
 use crate::description::script::game_script_description::GameScriptDescription;
@@ -20,6 +21,8 @@ pub struct GameDescription {
   pub format_version: u32,
   /// Command line that starts the game.
   pub launch: GameLaunchDescription,
+  /// Environment variables the game reads, in the order of the workspace's table.
+  pub environment: Vec<GameEnvironmentVariableDescription>,
   /// Commands of the console.
   pub console: GameConsoleDescription,
   /// Settings, with their presets.
@@ -43,6 +46,7 @@ impl Default for GameDescription {
     Self {
       format_version: Self::FORMAT_VERSION,
       launch: GameLaunchDescription::default(),
+      environment: Vec::new(),
       console: GameConsoleDescription::default(),
       settings: GameSettingsDescription::default(),
       reads: Vec::new(),

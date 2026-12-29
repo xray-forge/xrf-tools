@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::thread;
 
 use xrf_build_info::build_info;
-use xrf_env_flags::{EnvFlag, EnvFlagReading, EnvFlags};
+use xrf_env_flags::{EnvFlag, EnvFlagReading};
 use xrf_error::XrfResult;
 use xrf_game_presentation::{GameRunContext, GameRunInfo, GameRunPaths};
 use xrf_game_wire::GameLaunch;
@@ -19,6 +19,7 @@ use crate::crash::game_crash_handler::GameCrashHandler;
 use crate::crash::game_crash_monitor::GameCrashMonitor;
 use crate::crash::game_crash_watch::GameCrashWatch;
 use crate::description::game_describer::GameDescriber;
+use crate::description::game_environment_describer::GameEnvironmentDescriber;
 use crate::directories::game_directories::GameDirectories;
 use crate::launch::game_launch_answer::GameLaunchAnswer;
 use crate::launch::game_launch_plan::GameLaunchPlan;
@@ -32,9 +33,6 @@ use crate::run::game_run::GameRun;
 pub struct GameProcess;
 
 impl GameProcess {
-  /// Name the environment table lists the game by.
-  const ENV_READER: &'static str = "xrf-game";
-
   /// Reads the command line, then refuses it, answers it from the build, or runs it on a game tree. Call it once. The
   /// crash monitor's process does its own work here instead.
   ///
@@ -192,7 +190,7 @@ impl GameProcess {
         crashes: directories.get_crashes_directory(),
         cache: directories.get_cache_root(),
       },
-      environment: EnvFlags::list_read_by(Self::ENV_READER)
+      environment: GameEnvironmentDescriber::list()
         .into_iter()
         .copied()
         .map(EnvFlag::to_reading)

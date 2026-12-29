@@ -62,11 +62,15 @@ impl GameMenuBar {
       .collect()
   }
 
-  /// Creates the Panels menu, with the panels in `open` checked.
+  /// Creates the Panels menu, sorted by title, with the panels in `open` checked.
   fn create_panels_menu(open: &BTreeSet<DevtoolsPanelKind>) -> DevtoolsMenu {
+    let mut kinds: [DevtoolsPanelKind; DevtoolsPanelKind::ALL.len()] = DevtoolsPanelKind::ALL;
+
+    kinds.sort_unstable_by_key(|kind| kind.get_title());
+
     DevtoolsMenu {
       title: String::from("Panels"),
-      items: DevtoolsPanelKind::ALL
+      items: kinds
         .into_iter()
         .filter_map(|kind| {
           let is_open: bool = open.contains(&kind);

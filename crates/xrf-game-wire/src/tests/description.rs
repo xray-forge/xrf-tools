@@ -15,6 +15,7 @@ use crate::description::field::game_word_description::GameWordDescription;
 use crate::description::game_availability::GameAvailability;
 use crate::description::game_description::GameDescription;
 use crate::description::game_description_digest::GameDescriptionDigest;
+use crate::description::game_environment_variable_description::GameEnvironmentVariableDescription;
 use crate::description::game_read_description::GameReadDescription;
 use crate::description::launch::game_launch_description::GameLaunchDescription;
 use crate::description::launch::game_launch_option_description::GameLaunchOptionDescription;
@@ -92,6 +93,12 @@ fn describe() -> GameDescription {
         ]),
       }],
     },
+    environment: vec![GameEnvironmentVariableDescription {
+      name: String::from("RUST_LOG"),
+      about: String::from("Log filter"),
+      takes: String::from("text"),
+      default: String::from("`info`"),
+    }],
     reads: vec![GameReadDescription {
       name: String::from("alife"),
       about: String::from("A-Life's state"),
@@ -210,6 +217,15 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
     json!("development")
   );
   assert_eq!(written["launch"]["verbs"][0]["arguments"][0]["required"], json!(true));
+  assert_eq!(
+    written["environment"][0],
+    json!({
+      "name": "RUST_LOG",
+      "about": "Log filter",
+      "takes": "text",
+      "default": "`info`",
+    })
+  );
   assert_eq!(written["console"]["commands"][0]["exposure"], Value::Null);
   assert_eq!(written["console"]["commands"][0]["availability"], json!("development"));
   assert_eq!(
@@ -327,7 +343,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "b36bc4345c3aa9e4",
+    "969784a053db3ebc",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

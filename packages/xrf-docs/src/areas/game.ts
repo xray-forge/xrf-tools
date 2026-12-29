@@ -4,7 +4,18 @@ export const GAME_AREA: IArea = {
   id: "game",
   title: "Game",
   sidebar: [
-    { text: "Game", items: [{ text: "Overview", link: "/game/" }] },
+    {
+      text: "Game",
+      items: [
+        { text: "Overview", link: "/game/" },
+        { text: "Getting started", link: "/game/getting-started" },
+        { text: "Controls", link: "/game/controls" },
+        { text: "Saves and files", link: "/game/files" },
+        { text: "Game data", link: "/game/game-data" },
+        { text: "Developer tools", link: "/game/developer-tools" },
+        { text: "Automation", link: "/game/automation" },
+      ],
+    },
     {
       text: "Reference",
       items: [
@@ -15,6 +26,7 @@ export const GAME_AREA: IArea = {
           items: [{ text: "Shared options", link: "/game/command-line/shared-options" }],
           reference: { directory: "game/command-line", omit: ["shared-options"] },
         },
+        { text: "Environment variables", link: "/game/environment-variables" },
         {
           text: "Console",
           link: "/game/console/",

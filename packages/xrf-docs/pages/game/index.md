@@ -1,41 +1,35 @@
 # Game
 
-`xrf-game` is a new engine that runs X-Ray games from their original files. It opens a level in a window and lets you
-walk around in it.
+`xrf-game` is a new engine for games in the world of S.T.A.L.K.E.R., with game data of its own.
 
 ::: warning In development
-The game is an early prototype. Many features of Call of Pripyat are missing, and commands and options can change.
+The game is an early prototype. The game data that it needs is not published yet, and commands, options and file formats
+can change.
 :::
 
-## Usage
+## Current state
 
-The examples start `xrf-game` by name, which needs its directory
-[in `PATH`](/start/installation#run-from-any-directory). Replace `C:\Games\stalker` with the directory of your game.
+- **Works**: levels with their weather and sound, walking, weapons, items and the inventory, health and effects,
+  stalkers and monsters that live and fight on their own, saves.
+- **Missing**: dialogs, tasks, trade, the PDA and Lua scripts.
 
-Open the main menu:
+The files of the original games do not work with it as they are.
 
-```powershell
-xrf-game --root C:\Games\stalker
-```
+## Guides
 
-Start a new game without the menu. `all` is the name of the spawn file to start from:
+- [Getting started](/game/getting-started): what you need, and how to start a game.
+- [Controls](/game/controls): the keys, and how to change them.
+- [Saves and files](/game/files): saves, settings, screenshots, logs and crash reports.
+- [Game data](/game/game-data): change items, weapons, creatures and shaders.
+- [Developer tools](/game/developer-tools): panels, debug views and a free camera.
+- [Automation](/game/automation): runs without a window, recordings and control by another program.
 
-```powershell
-xrf-game start all --root C:\Games\stalker
-```
+## Reference
 
-[Command line](/game/command-line/) lists every command with its options.
-
-## Game files
-
-`--root` is the directory with the game files: an installed game with its archives, or a directory with an unpacked
-`gamedata`. Without it, the game uses its own directory.
-
-## Configuration
-
-- [Settings](/game/settings/) change the picture, the sound, the controls and the window.
-- [Console](/game/console/) commands act on a running game, or on a game without a window.
-- [Definitions](/game/definitions/) are the files that describe items, weapons, creatures and rules.
-- [Script functions](/game/script-functions) are what those files and scripts can call.
-
-A tool can control a running game over the bridge and [read its state](/game/bridge-reads).
+- [Command line](/game/command-line/): the commands and options of `xrf-game`.
+- [Environment variables](/game/environment-variables): switches for graphics problems and logging.
+- [Console](/game/console/): the commands of a running game.
+- [Settings](/game/settings/): the picture, the sound, the controls and the window.
+- [Definitions](/game/definitions/): the files that describe items, weapons, creatures and rules.
+- [Script functions](/game/script-functions): what definitions can call by name.
+- [Bridge reads](/game/bridge-reads): what another program can read from a running game.

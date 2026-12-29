@@ -23,6 +23,6 @@ features:
     details: Browse and edit game files in a desktop application.
     link: /editor/
   - title: Game
-    details: Run X-Ray games in a new engine. In development.
+    details: A new engine with its own game data. In development.
     link: /game/
 ---

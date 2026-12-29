@@ -610,7 +610,7 @@ fn renders_one_presentation_status_alike_in_the_status_read_a_captures_metadata_
   assert_eq!(status["windowInput"], "off");
   assert_eq!(
     status["tools"],
-    json!({ "isOn": true, "panels": ["weather", "inspector"], "inspectedId": 3, "isDrawerOpen": true })
+    json!({ "isOn": true, "panels": ["inspector", "weather"], "inspectedId": 3, "isDrawerOpen": true })
   );
   assert_eq!(status["recording"]["recordPath"], "session.jsonl");
 }

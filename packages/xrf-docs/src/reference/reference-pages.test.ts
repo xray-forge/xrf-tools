@@ -72,7 +72,7 @@ describe("listReferencePages", () => {
     }
   });
 
-  it("describes every verb, command, setting, read, function and kind of the game", () => {
+  it("describes every verb, variable, command, setting, read, function and kind of the game", () => {
     for (const { name, options } of game.launch.verbs) {
       expect(read(`game/command-line/${name}`)).toContain(`# \`xrf-game ${name}\`\n`);
 
@@ -84,6 +84,7 @@ describe("listReferencePages", () => {
     const names: Array<[string, Array<string>]> = [
       ["game/console/", game.console.commands.map(({ name }) => `## \`${name}\` {#${name.replaceAll(" ", "-")}}`)],
       ["game/settings/", game.settings.settings.map(({ name }) => `## \`${name}\` {#${name}}`)],
+      ["game/environment-variables", game.environment.map(({ name }) => `## \`${name}\` {#${name}}`)],
       ["game/bridge-reads", game.reads.map(({ name }) => `## \`${name}\` {#${name}}`)],
       ["game/script-functions", game.script.simulation.functions.map(({ name }) => `### \`${name}\` {#${name}}`)],
     ];

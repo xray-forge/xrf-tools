@@ -1054,6 +1054,68 @@
       }
     ]
   },
+  "environment": [
+    {
+      "name": "XRF_RENDER_BACKEND",
+      "about": "Starts the renderer on this graphics API instead of the one chosen in the settings. If it cannot start, the renderer falls back to the other APIs of the platform: D3D12 and Vulkan on Windows, Metal on macOS (experimental).",
+      "takes": "`d3d12`, `vulkan` or `metal`",
+      "default": "the API chosen in the settings"
+    },
+    {
+      "name": "XRF_RENDER_RAY_QUERY",
+      "about": "Set it off to stop the renderer using hardware ray queries. Traced effects then use their untraced versions.",
+      "takes": "`1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off",
+      "default": "on when the GPU supports ray queries"
+    },
+    {
+      "name": "RUST_LOG",
+      "about": "Log filter in `env_logger` syntax, for example `info,wgpu_hal=warn`.",
+      "takes": "text",
+      "default": "`info` for xrf-editor and xrf-game (`debug` in a debug build), `error` for xrf-cli (`warn` in a debug build), `warn` for xrf-game-mcp, its own records and its log's first line at `info`"
+    },
+    {
+      "name": "WGPU_VALIDATION",
+      "about": "Turns the graphics API's validation layer on or off: the D3D12 debug layer, Vulkan's validation layers. It slows every submit; wgpu's own API checks run either way.",
+      "takes": "`1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off",
+      "default": "off"
+    },
+    {
+      "name": "WGPU_DEBUG",
+      "about": "Turns wgpu's debug labels and markers on GPU objects on or off, for graphics debuggers.",
+      "takes": "`1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off",
+      "default": "off"
+    },
+    {
+      "name": "WGPU_GPU_BASED_VALIDATION",
+      "about": "Turns on the driver's GPU-based validation. It is much slower and needs `WGPU_VALIDATION` on.",
+      "takes": "`1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off",
+      "default": "off"
+    },
+    {
+      "name": "WGPU_VALIDATION_INDIRECT_CALL",
+      "about": "Turns wgpu's validation of indirect draw and dispatch arguments on or off.",
+      "takes": "`1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off",
+      "default": "on in a build with debug assertions, off in a release or profiling build"
+    },
+    {
+      "name": "WGPU_DISCARD_HAL_LABELS",
+      "about": "When on, wgpu does not pass labels down to the graphics API's objects.",
+      "takes": "`1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off",
+      "default": "off"
+    },
+    {
+      "name": "WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER",
+      "about": "When on, wgpu also offers adapters it does not consider compliant.",
+      "takes": "`1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off",
+      "default": "off"
+    },
+    {
+      "name": "WGPU_STRICT_WEBGPU_COMPLIANCE",
+      "about": "When on, wgpu enforces WebGPU's limits strictly.",
+      "takes": "`1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off",
+      "default": "off"
+    }
+  ],
   "console": {
     "commands": [
       {
@@ -2423,17 +2485,17 @@
             "name": {
               "description": "Name of the panel; every panel is listed by default",
               "enum": [
-                "graphics",
+                "about",
                 "alife",
-                "weather",
-                "inspector",
                 "audio",
+                "cache",
+                "falls",
+                "graphics",
+                "inspector",
                 "items",
                 "paths",
-                "falls",
                 "state_machines",
-                "cache",
-                "about"
+                "weather"
               ],
               "type": "string"
             },
