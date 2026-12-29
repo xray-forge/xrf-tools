@@ -38,7 +38,7 @@ XRF Editor, the Windows desktop application, provides focused workspaces for:
 LTX configurations, dialogs and script externs, DDS and THM textures, OGF models, OMF motions, particle libraries, spawn
 files, icon sprites, and translations. Commands can emit JSON reports for automation.
 
-The [CLI reference](https://xray-forge.github.io/xrf-book/tools/cli/cli.html) documents every command and option.
+The [CLI reference](https://xray-forge.github.io/xrf-tools/cli/) documents every command and option.
 
 ## Compatibility
 
@@ -99,8 +99,8 @@ CLI e2e tests live in the [xrf-tools-e2e repository](https://github.com/xray-for
 
 ## Documentation and support
 
-- [XRF Book](https://xray-forge.github.io/xrf-book/tools/tools.html) — guides for the application and CLI.
-- [CLI reference](https://xray-forge.github.io/xrf-book/tools/cli/cli.html) — generated command and option reference.
+- [Documentation](https://xray-forge.github.io/xrf-tools/) — installation, guides and reference.
+- [CLI reference](https://xray-forge.github.io/xrf-tools/cli/) — every command and option.
 - [Issue tracker](https://github.com/xray-forge/xrf-tools/issues) — report a reproducible problem or propose an
   improvement.
 - [MIT License](./LICENSE)
