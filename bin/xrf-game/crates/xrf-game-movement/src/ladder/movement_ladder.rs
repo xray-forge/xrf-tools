@@ -1,3 +1,4 @@
+use xrf_game_objects::PlacementKey;
 use xrf_math::glam::{Mat3, Vec3};
 
 use crate::ladder::ladder_climber::LadderClimber;
@@ -6,8 +7,10 @@ use crate::ladder::ladder_climber::LadderClimber;
 ///
 /// The longest half-axis is the run, pointing up. The middle one is the width, and the shortest is the normal toward
 /// the climbing side. Each keeps its half length, as X-Ray's `m_axis`, `m_side` and `m_norm` do.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct MovementLadder {
+  /// Placement of the object it belongs to, which a hold names it by.
+  pub placement: PlacementKey,
   /// Centre of the box.
   pub center: Vec3,
   /// Half the run, pointing up.
@@ -31,11 +34,11 @@ impl MovementLadder {
   /// Largest gap in metres between the foot sphere and the box at which they still touch (`normal_tolerance`).
   const TOUCH_TOLERANCE: f32 = 0.05;
 
-  /// Creates the ladder of an object at `position` turned by `rotation`, with box half sizes `half_size` along its axes
-  /// (`CClimableObject::net_Spawn`).
+  /// Creates the ladder of the object `placement` at `position` turned by `rotation`, with box half sizes `half_size`
+  /// along its axes (`CClimableObject::net_Spawn`).
   ///
   /// The box's own offset is ignored, as in X-Ray.
-  pub fn new(position: Vec3, rotation: Mat3, half_size: Vec3) -> Self {
+  pub fn new(placement: PlacementKey, position: Vec3, rotation: Mat3, half_size: Vec3) -> Self {
     let mut axes: [(f32, Vec3); 3] = [
       (half_size.x, rotation.x_axis),
       (half_size.y, rotation.y_axis),
@@ -57,6 +60,7 @@ impl MovementLadder {
     let flip: f32 = if run_axis.y < 0.0 { -1.0 } else { 1.0 };
 
     Self {
+      placement,
       center,
       axis: run_axis * run * flip,
       side: width_axis * width * flip,

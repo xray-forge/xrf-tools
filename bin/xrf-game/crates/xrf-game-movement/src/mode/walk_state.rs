@@ -10,7 +10,7 @@ use crate::mode::movement_footing::MovementFooting;
 use crate::mode::walk_stance::WalkStance;
 
 /// Walking state between steps.
-#[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct WalkState {
   /// Physics character; `None` before walking and after it stops.
   ///
@@ -37,7 +37,7 @@ pub struct WalkState {
   /// Torso roll of the lean in radians, right positive (`r_torso_tgt_roll`), easing toward the lean's angle or as much
   /// of it as the level allows.
   pub lean_roll: f32,
-  /// Ladder the actor holds among the level's.
+  /// Ladder the actor holds.
   pub ladder: Option<WalkLadder>,
   /// Control acceleration of the keys at the last step in m/s² (`cam_eff_factor`); zero when no key moves the actor.
   pub control: f32,
@@ -77,7 +77,7 @@ impl WalkState {
 
   /// Returns whether the actor climbs a ladder, gravity off (`mcClimb`).
   pub fn is_climbing(&self) -> bool {
-    self.ladder.is_some_and(|ladder| ladder.climb.is_climbing())
+    self.ladder.as_ref().is_some_and(|ladder| ladder.climb.is_climbing())
   }
 
   /// Returns whether ground holds the actor.

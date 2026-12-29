@@ -5,7 +5,7 @@ use xrf_game_contract::{
   MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, MovementInputState, MovementLean,
 };
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRegistry, PlacementKey};
 use xrf_game_serialization::{
   StateEncoder, StateHandle, StateHasher, StateKeys, StateReadMode, StateReader, StateSerialize,
 };
@@ -151,7 +151,7 @@ fn moves_with_each_field_of_what_walking_keeps() {
       DigestChange::new("control", |walk| walk.control = 11.5),
       DigestChange::new("ladder", |walk| {
         walk.ladder = Some(WalkLadder {
-          index: 0,
+          placement: PlacementKey::new(None, "ladder").expect("a name"),
           climb: LadderClimb::Touching,
         });
       }),
@@ -387,7 +387,7 @@ fn reads_a_walk_back_whole_holding_its_controller_unbound() {
     stance: WalkStance::CrouchingLow,
     lean: Some(MovementLean::Right),
     ladder: Some(WalkLadder {
-      index: 3,
+      placement: PlacementKey::new(Some("zaton"), "clmbl#3").expect("a name"),
       climb: LadderClimb::Departing {
         from: Vec3::ONE,
         seconds: 0.25,
@@ -407,7 +407,7 @@ fn reads_a_walk_back_whole_holding_its_controller_unbound() {
     .expect("a walk");
   let unbound: WalkState = WalkState {
     character: StateHandle::Unbound,
-    ..walk
+    ..walk.clone()
   };
 
   assert_eq!(read, unbound);

@@ -7,7 +7,7 @@ use xrf_collections::BTreeSet;
 use xrf_game_graph::LevelId;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementLadder;
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, PlacementKey, TeleportCause};
 use xrf_game_server::GameRead;
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, player_id, record, state};
@@ -96,9 +96,14 @@ fn measures_the_switch_from_the_actor_record_not_the_camera() {
 #[test]
 fn reads_the_ladders_of_the_shown_level_only_when_asked_and_draws_each_box_and_climbing_side() {
   let mut state: GameState = state();
-  let ladder: MovementLadder = MovementLadder::new(Vec3::new(3.0, 2.0, 1.0), Mat3::IDENTITY, Vec3::new(0.3, 2.0, 0.25));
+  let ladder: MovementLadder = MovementLadder::new(
+    PlacementKey::new(None, "ladder").expect("a name"),
+    Vec3::new(3.0, 2.0, 1.0),
+    Mat3::IDENTITY,
+    Vec3::new(0.3, 2.0, 0.25),
+  );
 
-  state.level.ladders = Arc::from([ladder]);
+  state.level.ladders = Arc::from([ladder.clone()]);
 
   let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
   let read = |kinds: &[GameDrawKind]| {

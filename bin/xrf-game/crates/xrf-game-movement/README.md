@@ -76,8 +76,9 @@ every screen. Passable faces, obstacles and creatures do not shorten a lean.
 
 `WalkLadder` follows X-Ray's `CElevatorState`. Walking into a ladder while looking at it starts climbing, at a tenth of
 the push times `climb_coef` and without gravity. Looking more than 20° below level turns a forward push into a descent.
-Stepping sideways leaves the ladder. The level collision has no ladder shape, so the ladder held blocks pushing through
-its front.
+Stepping sideways leaves the ladder. A hold names its ladder by the placement of its object, so a save finds it among
+others, and one the level no longer has is let go. The level collision has no ladder shape, so the ladder held blocks
+pushing through its front.
 
 ## Launches
 

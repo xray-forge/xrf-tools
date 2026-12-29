@@ -18,6 +18,7 @@ use crate::event::movement_jump::MovementJump;
 use crate::event::movement_landing::MovementLanding;
 use crate::input::movement_sprint::MovementSprint;
 use crate::ladder::ladder_climber::LadderClimber;
+use crate::ladder::movement_ladder::MovementLadder;
 use crate::ladder::walk_ladder::WalkLadder;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::walk_context::WalkContext;
@@ -234,12 +235,16 @@ impl WalkMode {
     };
 
     state.control = climber.control.length();
-    state.ladder = WalkLadder::find(state.ladder, ladders, &climber)
-      .and_then(|held| held.update(ladders.get(held.index)?, &climber, seconds));
+    state.ladder = WalkLadder::find(state.ladder.take(), ladders, &climber).and_then(|held| {
+      let ladder: &MovementLadder = held.find_ladder(ladders)?;
+
+      held.update(ladder, &climber, seconds)
+    });
 
     let climbing: Option<Vec3> = state
       .ladder
-      .and_then(|held| held.get_control_direction(ladders.get(held.index)?, &climber));
+      .as_ref()
+      .and_then(|held| held.get_control_direction(held.find_ladder(ladders)?, &climber));
     // Near a ladder's end the keys walk the actor toward it along the ground. While climbing they move it along the
     // run.
     let direction: Vec3 = match climbing {
@@ -312,7 +317,7 @@ impl WalkMode {
     // A long fall stops gaining speed at the limit. The fall then keeps the speed the feet went down at.
     let pushed: Vec3 = (*ground_velocity + Vec3::Y * state.fall).clamp_length_max(Self::SPEED_LIMIT);
     // The held ladder blocks as its shell does in X-Ray, because the level's collision has none.
-    let velocity: Vec3 = match state.ladder.and_then(|held| ladders.get(held.index)) {
+    let velocity: Vec3 = match state.ladder.as_ref().and_then(|held| held.find_ladder(ladders)) {
       Some(ladder) => ladder.block(&climber, pushed, seconds),
       None => pushed,
     };

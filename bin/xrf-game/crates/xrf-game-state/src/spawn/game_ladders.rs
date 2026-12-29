@@ -28,6 +28,7 @@ impl GameLadders {
       let vector = |vector: &Vector3d| Vec3::new(vector.x, vector.y, vector.z);
 
       levels.entry(level).or_default().push(MovementLadder::new(
+        placement.key.clone(),
         placement.position,
         Mat3::from_cols(
           vector(&rotation.x_axis),

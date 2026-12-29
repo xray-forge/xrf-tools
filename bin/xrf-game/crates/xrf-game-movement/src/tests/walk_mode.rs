@@ -5,7 +5,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, MovementLean};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectRecord, ObjectRegistry, PlacementKey};
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_physics::PhysicsWorld;
 
@@ -834,9 +834,10 @@ fn refuses_a_lean_to_both_sides_and_in_a_jump() {
   );
 }
 
-/// The ladder is 4 m high and 0.6 m wide, its front at `z = 1`. Its 10 cm box grows backwards to 40 cm.
-fn ladder() -> MovementLadder {
+/// Creates the ladder `name`, 4 m high and 0.6 m wide, its front at `z = 1`. Its 10 cm box grows backwards to 40 cm.
+fn ladder(name: &str) -> MovementLadder {
   MovementLadder::new(
+    PlacementKey::new(None, name).expect("a name"),
     Vec3::new(0.0, 2.0, 1.0),
     Mat3::from_rotation_y(PI),
     Vec3::new(0.3, 2.0, 0.05),
@@ -844,24 +845,33 @@ fn ladder() -> MovementLadder {
 }
 
 fn climbed(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -> Stepped {
+  climbed_among(movement, physics, &[ladder("ladder")], ticks)
+}
+
+fn climbed_among(
+  movement: &mut TestMover,
+  physics: &mut PhysicsWorld,
+  ladders: &[MovementLadder],
+  ticks: usize,
+) -> Stepped {
   stepped_in(
     movement,
     physics,
     StepWorld {
       capabilities: MovementCapabilities::default(),
-      ladders: &[ladder()],
+      ladders,
     },
     ticks,
   )
 }
 
 fn get_climb(movement: &TestMover) -> Option<LadderClimb> {
-  movement.get_walk().ladder.map(|ladder| ladder.climb)
+  movement.get_walk().ladder.as_ref().map(|ladder| ladder.climb)
 }
 
 #[test]
 fn sorts_a_ladders_box_into_its_run_width_and_normal() {
-  let ladder: MovementLadder = ladder();
+  let ladder: MovementLadder = ladder("ladder");
 
   assert!(ladder.axis.abs_diff_eq(Vec3::new(0.0, 2.0, 0.0), 1e-5));
   assert!((ladder.side.length() - 0.3).abs() < 1e-5);
@@ -930,6 +940,36 @@ fn holds_still_on_a_ladder_without_keys_and_climbs_down_backing_off_it() {
     movement.get_feet()
   );
   assert!(!movement.get_walk().is_climbing());
+}
+
+#[test]
+fn keeps_the_held_ladder_among_others_and_lets_go_of_one_the_level_lost() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: TestMover = walking();
+  let far: MovementLadder = MovementLadder {
+    center: Vec3::new(0.0, 2.0, 50.0),
+    ..ladder("far")
+  };
+
+  climbed(&mut movement, &mut physics, 10);
+  movement.apply(press(MovementAction::Forward, true));
+  climbed(&mut movement, &mut physics, 300);
+  movement.apply(press(MovementAction::Forward, false));
+  climbed(&mut movement, &mut physics, 10);
+
+  let held: f32 = movement.get_feet().y;
+
+  assert_eq!(get_climb(&movement), Some(LadderClimb::ClimbingUp));
+  climbed_among(&mut movement, &mut physics, &[far.clone(), ladder("ladder")], 100);
+  assert_eq!(
+    get_climb(&movement),
+    Some(LadderClimb::ClimbingUp),
+    "held on, not let go and taken again"
+  );
+  assert!((movement.get_feet().y - held).abs() < 0.01, "no gravity on it");
+
+  climbed_among(&mut movement, &mut physics, &[far], 1);
+  assert_eq!(movement.get_walk().ladder, None);
 }
 
 #[test]

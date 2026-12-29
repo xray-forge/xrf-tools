@@ -1,5 +1,6 @@
 use std::f32::consts::{FRAC_1_SQRT_2, PI};
 
+use xrf_game_objects::PlacementKey;
 use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
@@ -7,11 +8,11 @@ use crate::ladder::ladder_climb::LadderClimb;
 use crate::ladder::ladder_climber::LadderClimber;
 use crate::ladder::movement_ladder::MovementLadder;
 
-/// Ladder the walking actor holds, by its index among the level's ladders, and the stage of climbing it
-/// (`CElevatorState`).
-#[derive(Clone, Copy, Debug, PartialEq, StateSerialize)]
+/// Ladder the walking actor holds, by the placement of its object, and the stage of climbing it (`CElevatorState`).
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct WalkLadder {
-  pub index: usize,
+  #[state(required)]
+  pub placement: PlacementKey,
   #[state(required)]
   pub climb: LadderClimb,
 }
@@ -45,33 +46,36 @@ impl WalkLadder {
   ///
   /// A new hold starts at [`LadderClimb::Touching`]. Never lets `held` go, which [`Self::update`] does.
   pub(crate) fn find(held: Option<Self>, ladders: &[MovementLadder], climber: &LadderClimber) -> Option<Self> {
-    let reach = |index: usize| {
-      ladders
-        .get(index)
-        .map(|ladder| ladder.get_way_to_axis(climber.foot).length())
-    };
+    let mut nearest: Option<f32> = held
+      .as_ref()
+      .and_then(|held| held.find_ladder(ladders))
+      .map(|ladder| ladder.get_way_to_axis(climber.foot).length());
     let mut found: Option<Self> = held;
 
-    for (index, ladder) in ladders.iter().enumerate() {
+    for ladder in ladders {
       let distance: f32 = ladder.get_way_to_axis(climber.foot).length();
 
       if !ladder.is_touched(climber.foot, climber.radius, climber.height)
         || distance > Self::OUT_DISTANCE
-        || found.is_some_and(|found| found.index == index)
-        || found
-          .and_then(|found| reach(found.index))
-          .is_some_and(|nearest| nearest < distance)
+        || found.as_ref().is_some_and(|found| found.placement == ladder.placement)
+        || nearest.is_some_and(|nearest| nearest < distance)
       {
         continue;
       }
 
+      nearest = Some(distance);
       found = Some(Self {
-        index,
+        placement: ladder.placement.clone(),
         climb: LadderClimb::Touching,
       });
     }
 
     found
+  }
+
+  /// Returns the ladder held among the level's `ladders`; `None` for one the level no longer has.
+  pub(crate) fn find_ladder<'a>(&self, ladders: &'a [MovementLadder]) -> Option<&'a MovementLadder> {
+    ladders.iter().find(|ladder| ladder.placement == self.placement)
   }
 
   /// Returns this hold after a step of `seconds` by `climber` on `ladder`, or `None` once it lets go (`PhTune`).
