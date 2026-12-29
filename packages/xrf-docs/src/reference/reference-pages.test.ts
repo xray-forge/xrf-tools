@@ -66,6 +66,11 @@ describe("listReferencePages", () => {
     }
   });
 
+  it("links a command to the guides of its group that show it", () => {
+    expect(read("cli/archive/list")).toContain("\nGuide: [Look into archives](../guides/open-archives.md).\n");
+    expect(read("cli/omf/repack")).not.toContain("Guide");
+  });
+
   it("lists every group of the CLI under a category", () => {
     for (const { slug } of cli.groups) {
       expect(read("cli/index")).toContain(`| [\`${slug}\`](./${slug}/index.md) |`);

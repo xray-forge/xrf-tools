@@ -1,4 +1,5 @@
 import { readCliDescription } from "#/reference/cli/cli-description";
+import { readGroupGuides } from "#/reference/cli/cli-guides";
 import { createCliPages } from "#/reference/cli/cli-pages";
 import { readGameDescription } from "#/reference/game/game-description";
 import { createGamePages } from "#/reference/game/game-pages";
@@ -11,7 +12,10 @@ import type { IReferencePage } from "#/reference/reference-page";
  */
 export function listReferencePages(root: string): Array<IReferencePage> {
   return [
-    ...placeUnder("cli", createCliPages(readCliDescription(root))),
+    ...placeUnder(
+      "cli",
+      createCliPages(readCliDescription(root), (slug) => readGroupGuides(root, slug))
+    ),
     ...placeUnder("game", createGamePages(readGameDescription(root))),
   ];
 }

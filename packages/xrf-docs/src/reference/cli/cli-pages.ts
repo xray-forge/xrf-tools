@@ -5,6 +5,7 @@ import type {
   ICliGroup,
   ICliRequiredChoice,
 } from "#/reference/cli/cli-description";
+import { findCommandGuides, type ICliGuide } from "#/reference/cli/cli-guides";
 import { type IReferenceEntry, writeEntries, writeEntry } from "#/reference/reference-entry";
 import type { IReferencePage } from "#/reference/reference-page";
 import {
@@ -21,8 +22,15 @@ import {
 /**
  * Creates every page of the CLI's reference, at addresses within its area: the groups by category, the options every
  * command shares, and a page for each group and each command.
+ *
+ * @param description - Description of the CLI.
+ * @param readGuides - Returns the guides of a group by its name, for its commands to link.
  */
-export function createCliPages({ categories, groups, sharedOptions }: ICliDescription): Array<IReferencePage> {
+export function createCliPages(
+  description: ICliDescription,
+  readGuides: (slug: string) => ReadonlyArray<ICliGuide>
+): Array<IReferencePage> {
+  const { categories, groups, sharedOptions } = description;
   const sharedNames: string = joinWords(sharedOptions.map(({ id }) => `--${id}`));
 
   return [
@@ -33,13 +41,17 @@ export function createCliPages({ categories, groups, sharedOptions }: ICliDescri
         .map((option) => writeEntry(createEntry(option), 2))
         .join("")}`,
     },
-    ...groups.flatMap((group) => [
-      { path: `${group.slug}/index`, content: writeGroup(group) },
-      ...group.commands.map((command) => ({
-        path: `${group.slug}/${command.name}`,
-        content: writeCommand(command, sharedNames),
-      })),
-    ]),
+    ...groups.flatMap((group) => {
+      const guides: ReadonlyArray<ICliGuide> = readGuides(group.slug);
+
+      return [
+        { path: `${group.slug}/index`, content: writeGroup(group) },
+        ...group.commands.map((command) => ({
+          path: `${group.slug}/${command.name}`,
+          content: writeCommand(command, sharedNames, findCommandGuides(guides, command.fullName)),
+        })),
+      ];
+    }),
   ];
 }
 
@@ -66,7 +78,7 @@ ${formatCode("txt", `xrf-cli ${slug} <command> [options]`)}
 ${formatTable(["Command", "Purpose"], rows)}`;
 }
 
-function writeCommand(command: ICliCommand, sharedNames: string): string {
+function writeCommand(command: ICliCommand, sharedNames: string, guides: ReadonlyArray<ICliGuide>): string {
   const [summary, details] = splitSummary(command.about);
 
   const texts: Array<string> = [
@@ -76,6 +88,7 @@ function writeCommand(command: ICliCommand, sharedNames: string): string {
     formatCode("txt", command.usage),
     ...command.requiredChoices.map(describeChoice),
     `It also takes the [shared options](../shared-options.md) ${sharedNames}.`,
+    describeGuides(guides),
     ...(command.examples.length ? ["## Examples"] : []),
     ...command.examples.flatMap(({ about, line }) => [`${about}:`, formatCode("powershell", line)]),
   ];
@@ -85,6 +98,12 @@ function writeCommand(command: ICliCommand, sharedNames: string): string {
     writeEntries("Arguments", command.arguments.filter(({ isPositional }) => isPositional).map(createEntry), 2),
     writeEntries("Options", command.arguments.filter(({ isPositional }) => !isPositional).map(createEntry), 2),
   ].join("");
+}
+
+function describeGuides(guides: ReadonlyArray<ICliGuide>): string {
+  const links: string = guides.map(({ name, title }) => `[${title}](../guides/${name}.md)`).join(", ");
+
+  return links && `${guides.length > 1 ? "Guides" : "Guide"}: ${links}.`;
 }
 
 function describeChoice({ arguments: names, isMultiple }: ICliRequiredChoice): string {
