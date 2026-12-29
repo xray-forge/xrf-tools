@@ -3,6 +3,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use tauri::test::MockRuntime;
+use tauri::{App, Manager, State};
 use xray_editable_level::EditableSceneObject;
 use xrf_collections::HashMap;
 use xrf_editor_core::assets::AssetMountState;
@@ -22,8 +24,8 @@ use crate::scene::{
   ShownScenes,
 };
 use crate::tests::fixtures::{
-  ChangeLog, SCENE_NAME, Silence, new_scenes, open_scene, scene_custom_object, scene_library_object, scene_part,
-  write_scene, write_scene_object_file, write_scene_part,
+  ChangeLog, SCENE_NAME, Silence, create_application, list_ready_scenes, new_scenes, open_scene, scene_custom_object,
+  scene_library_object, scene_part, write_scene, write_scene_object_file, write_scene_part,
 };
 
 const WAIT: Duration = Duration::from_secs(10);
@@ -287,4 +289,32 @@ fn a_show_holding_a_snapshot_a_commit_moved_past_draws_the_source_the_commit_mov
     Arc::ptr_eq(&late, &followed),
     "the late show draws what the follow drew"
   );
+}
+
+#[test]
+fn closing_a_scene_lets_its_renderer_scene_go_once_no_viewport_shows_it() {
+  let source: SceneSource = write_scene("scene_render_follow/closed");
+  let assets: AssetMountState = AssetMountState::new();
+  let application: App<MockRuntime> = create_application(assets.clone());
+  let world: State<'_, WorldState> = application.state();
+  let scenes: State<'_, SelectedScenes> = application.state();
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.lock().attach(viewport, Box::new(Silence));
+
+  let opened: Arc<SessionSnapshot<SelectedScene>> = open_scene(&scenes, &assets, &source);
+  let drawn: Arc<SceneRenderSource> = application
+    .state::<ShownScenes>()
+    .get_source(Arc::clone(&opened), &assets);
+  let scene: Option<RenderSceneId> = world
+    .lock()
+    .show_level(viewport, Some(drawn as Arc<dyn WorldLevelSource>));
+
+  scenes.close(&[opened.session_id]);
+
+  assert_eq!(list_ready_scenes(&world), [scene.expect("the scene shown")]);
+
+  world.lock().show_level(viewport, None);
+
+  assert!(list_ready_scenes(&world).is_empty());
 }

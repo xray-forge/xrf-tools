@@ -1,9 +1,12 @@
-//! Shared test builders: Level Editor scenes on disk, a silent audio server, a log of session changes and a silent
-//! viewport sink. Level builders are in `xrf_level_source::fixtures`.
+//! Shared test builders: Level Editor scenes on disk, a silent audio server, an application over the plugins, a log of
+//! session changes and a silent viewport sink. Level builders are in `xrf_level_source::fixtures`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
+use tauri::App;
+use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
 use xray_editable_level::{
   EditableBuildParams, EditableCustomObject, EditableLevelCamera, EditableLevelFile, EditableLevelGuid,
   EditableLevelOptions, EditableObjectPart, EditableObjectTransform, EditableToolObject,
@@ -13,15 +16,22 @@ use xray_level::LevelVertex;
 use xray_object_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
 use xray_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
+use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetMountState};
+use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionChange, SessionDerived, SessionId, SessionScopes, SessionSnapshot};
+use xrf_editor_render::WorldState;
+use xrf_editor_render::plugin::RenderPlugin;
 use xrf_engine_target::XrayEngineChoice;
+use xrf_job::ExecutionRequest;
 use xrf_math::{Vector2d, Vector3d};
+use xrf_renderer_contract::{RenderSceneFeedback, RenderSceneId, RenderWorld};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayRevision, XrayRoots, XraySearch};
 use xrf_world::{WorldEventSink, WorldViewportEvent};
 
+use crate::plugin::LevelsPlugin;
 use crate::scene::{OpenedScene, SceneGameData, SceneSource, SelectedScene, SelectedScenes};
 
 /// GUID of every test scene and its parts (`labx8`'s).
@@ -291,4 +301,37 @@ pub(super) struct Silence;
 
 impl WorldEventSink for Silence {
   fn send(&self, _: WorldViewportEvent) {}
+}
+
+/// Builds an application over `assets` with the render and levels plugins set up.
+pub(super) fn create_application(assets: AssetMountState) -> App<MockRuntime> {
+  mock_builder()
+    .manage(SessionScopes::default())
+    .manage(assets)
+    .manage(ExecutionState::new(ExecutionRequest::Auto).expect("the pool starts"))
+    // The audio plugin manages this before the domain plugins set up.
+    .manage(silent_server())
+    .plugin(RenderPlugin::init())
+    .plugin(LevelsPlugin::init())
+    .build(mock_context(noop_assets()))
+    .expect("the plugins set up")
+}
+
+/// Reports every scene of `world` ready and returns those it still holds.
+pub(super) fn list_ready_scenes(world: &WorldState) -> Vec<RenderSceneId> {
+  let mut world = world.lock();
+  let feedback: HashMap<RenderSceneId, RenderSceneFeedback> = world
+    .advance_scenes(Instant::now(), HashMap::new())
+    .into_keys()
+    .map(|id| {
+      let ready: RenderSceneFeedback = RenderSceneFeedback {
+        has_been_ready: true,
+        ..RenderSceneFeedback::default()
+      };
+
+      (id, ready)
+    })
+    .collect();
+
+  world.advance_scenes(Instant::now(), feedback).into_keys().collect()
 }

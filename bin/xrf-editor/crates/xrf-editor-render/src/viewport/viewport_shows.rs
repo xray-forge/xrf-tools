@@ -54,6 +54,25 @@ impl ViewportShows {
     }
   }
 
+  /// Shows a session's source as [`Self::show`] does, then forgets its scene if `is_open` says the session has closed.
+  pub fn show_session(
+    &self,
+    viewport: RenderViewportId,
+    ticket: u64,
+    source: Option<Arc<dyn WorldLevelSource>>,
+    is_open: impl FnOnce() -> bool,
+  ) -> Option<RenderSceneId> {
+    let key: Option<String> = source.as_ref().and_then(|source| source.get_scene_key());
+    let scene: Option<RenderSceneId> = self.show(viewport, ticket, source);
+
+    // Asked after the show, so a close at any moment is either seen here or finds the scene itself.
+    if let Some(key) = key.filter(|_| !is_open()) {
+      self.world.lock().forget_scene(&key);
+    }
+
+    scene
+  }
+
   /// Forgets a detached viewport, so a pending show cannot make it again in the world.
   pub(crate) fn forget(&self, viewport: RenderViewportId) {
     self.lock().remove(&viewport);

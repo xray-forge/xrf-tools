@@ -8,7 +8,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_editor_render::{Renderer, TextureReloads, ViewportShows};
 use xrf_level_presentation::{LevelPresentationReport, LevelRenderSource};
 use xrf_level_source::SelectedLevel;
-use xrf_renderer_contract::RenderViewportId;
+use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
 use xrf_world::WorldLevelSource;
 
 use crate::level::SelectedLevels;
@@ -56,5 +56,9 @@ pub(crate) async fn levels_show_level(
     None => None,
   };
 
-  Ok(shows.show(viewport, ticket, source).map(|scene| scene.0))
+  let scene: Option<RenderSceneId> = shows.show_session(viewport, ticket, source, || {
+    session_id.is_some_and(|session_id| levels.require(session_id).is_ok())
+  });
+
+  Ok(scene.map(|scene| scene.0))
 }

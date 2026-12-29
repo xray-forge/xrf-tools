@@ -5,6 +5,7 @@ use xrf_vfs::{XrayInputRecord, XrayRevision, XrayRoots, XraySearch};
 
 use crate::assets::{AssetFanOut, AssetMountState};
 use crate::execution::ExecutionState;
+use crate::session::handles::session_close_listener::SessionCloseListener;
 use crate::session::handles::sessions_state::SessionsState;
 use crate::session::{
   Session, SessionBindings, SessionChange, SessionDerived, SessionId, SessionOpening, SessionParts, SessionRelease,
@@ -79,6 +80,13 @@ impl<T: Send + Sync + 'static> Sessions<T> {
   /// though the value was kept.
   pub fn with_view_parts(self, parts: &'static [&'static str]) -> Self {
     self.update_template(|template| template.with_view_parts(parts));
+
+    self
+  }
+
+  /// Calls `listener` with each closed session, on the thread that closes it, once [`Self::require`] refuses it.
+  pub fn with_close_listener(self, listener: impl Fn(SessionId) + Send + Sync + 'static) -> Self {
+    self.lock().close_listener = Some(Arc::new(listener));
 
     self
   }
@@ -359,6 +367,15 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     }
 
     log::info!("Closing {} {name} handle(s)", handles.len());
+
+    // Copied out, so a listener runs outside the handles' lock.
+    let listener: Option<Arc<SessionCloseListener>> = self.lock().close_listener.clone();
+
+    if let Some(listener) = listener {
+      for (id, _) in &handles {
+        listener(*id);
+      }
+    }
 
     // Each handle is detached as well as removed, so a derivation finishing later publishes nothing.
     let detached: Vec<Arc<SessionSnapshot<T>>> = handles

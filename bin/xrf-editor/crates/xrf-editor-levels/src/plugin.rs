@@ -4,14 +4,14 @@ use tauri::{AppHandle, Manager, RunEvent, Runtime, State, Webview, WindowEvent};
 use xrf_audio::AudioServer;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
-use xrf_editor_core::session::SessionScopes;
+use xrf_editor_core::session::{SessionId, SessionScopes};
 use xrf_editor_render::WorldState;
 use xrf_level_presentation::LevelRenderParts;
 use xrf_level_source::OpenedLevel;
 
 use crate::level::SelectedLevels;
 use crate::render::{LevelSceneSubscriber, ShownLevels};
-use crate::scene::{OpenedScene, SceneRenderSubscriber, SelectedScenes, ShownScenes};
+use crate::scene::{OpenedScene, SceneRenderSource, SceneRenderSubscriber, SelectedScenes, ShownScenes};
 use crate::viewer::recording::LevelRecordings;
 
 /// The `levels` plugin: compiled levels and Level Editor scenes opened as documents and shown in viewports, and the
@@ -40,14 +40,16 @@ impl LevelsPlugin {
             application.state::<ExecutionState>().get_pool(),
             |current, assets| OpenedLevel::derive(current, assets.get_host()).map_err(|error| error.to_string()),
           )
-          .with_view_parts(LevelRenderParts::VIEW_PARTS);
+          .with_view_parts(LevelRenderParts::VIEW_PARTS)
+          .with_close_listener(Self::new_close_listener(&world, LevelRenderParts::format_scene_key));
         // A scene is read again on the pool in the same way.
         let scenes: SelectedScenes = SelectedScenes::new("scene", &application.state::<SessionScopes>())
           .with_deferred_derivation(
             &assets,
             application.state::<ExecutionState>().get_pool(),
             OpenedScene::derive,
-          );
+          )
+          .with_close_listener(Self::new_close_listener(&world, SceneRenderSource::format_scene_key));
         // Shown levels play through the server of the audio plugin, which is set up before the domains.
         let shown: ShownLevels = ShownLevels::new(application.state::<AudioServer>().inner().clone());
         let shown_scenes: ShownScenes = ShownScenes::default();
@@ -75,6 +77,16 @@ impl LevelsPlugin {
       .on_page_load(Self::on_page_load)
       .on_event(Self::on_event)
       .build()
+  }
+
+  /// Returns a close listener that makes `world` forget the scene of each closed session, whose key `format_key` gives.
+  fn new_close_listener(
+    world: &WorldState,
+    format_key: fn(SessionId) -> String,
+  ) -> impl Fn(SessionId) + Send + Sync + 'static {
+    let world: WorldState = world.clone();
+
+    move |session_id| world.lock().forget_scene(&format_key(session_id))
   }
 
   /// Stops a window's recording when a page starts loading, since the page that would stop it is gone.

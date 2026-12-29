@@ -274,3 +274,24 @@ fn a_page_keeps_the_scopes_it_reports_live_and_a_closed_window_takes_every_one()
   assert!(levels.require(ids[0]).is_err());
   assert!(levels.require(ids[2]).is_ok());
 }
+
+#[test]
+fn a_close_listener_hears_every_closed_session_however_it_closes() {
+  let scopes: SessionScopes = SessionScopes::default();
+  let (closed, heard) = mpsc::channel::<SessionId>();
+  let sessions: Sessions<&'static str> = Sessions::new("levels", &scopes).with_close_listener(move |id| {
+    closed.send(id).unwrap();
+  });
+  let viewer: SessionScope = SessionScope::new("main", "level-viewer");
+  let first: SessionId = open(&sessions, &scopes, &viewer, "first");
+  let second: SessionId = open(&sessions, &scopes, &viewer, "second");
+
+  sessions.close(&[first]);
+  assert_eq!(heard.try_iter().collect::<Vec<SessionId>>(), [first]);
+
+  scopes.release(&viewer);
+  assert_eq!(heard.try_iter().collect::<Vec<SessionId>>(), [second]);
+
+  sessions.close(&[first, second]);
+  assert_eq!(heard.try_iter().count(), 0, "each once");
+}

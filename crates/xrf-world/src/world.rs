@@ -325,6 +325,21 @@ impl World {
     self.release_scene(scene);
   }
 
+  /// Stops sharing the scene of `key`, which no source will ask for again.
+  ///
+  /// It is dropped once it is neither shown nor resident, without waiting for the renderer to evict it.
+  pub fn forget_scene(&mut self, key: &str) {
+    let Some(id) = self.find_scene(key) else {
+      return;
+    };
+
+    if let Some(scene) = self.scenes.get_mut(&id) {
+      scene.key = None;
+    }
+
+    self.release_scene(id);
+  }
+
   /// Moves the scene shared by `key` to `source`, a newer source of the same level, keeping its id and viewers.
   ///
   /// Only the parts `reload` names are read again, each replacing what was drawn once read. Returns the scene, or

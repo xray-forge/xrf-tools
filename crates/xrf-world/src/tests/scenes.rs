@@ -429,3 +429,46 @@ fn a_shown_level_let_go_as_resident_stays_while_shown() {
 
   assert_eq!(list_drivers(&mut world), HashMap::from_iter([(shown, Some(viewport))]));
 }
+
+#[test]
+fn a_forgotten_level_goes_at_once_or_when_its_last_viewport_leaves() {
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.attach(viewport, Box::new(SilentSink));
+
+  let zaton: RenderSceneId = world
+    .show_level(viewport, Some(source(Some("zaton"))))
+    .expect("a scene");
+
+  tell_ready(&mut world, None);
+  world.forget_scene("zaton");
+
+  assert_eq!(
+    tell_ready(&mut world, None),
+    HashMap::from_iter([(zaton, false)]),
+    "still shown"
+  );
+
+  let jupiter: RenderSceneId = world
+    .show_level(viewport, Some(source(Some("jupiter"))))
+    .expect("a scene");
+
+  assert_eq!(
+    tell_ready(&mut world, None),
+    HashMap::from_iter([(jupiter, false)]),
+    "left with its viewport"
+  );
+
+  world.show_level(viewport, None);
+
+  assert_eq!(
+    tell_ready(&mut world, None),
+    HashMap::from_iter([(jupiter, true)]),
+    "released"
+  );
+
+  world.forget_scene("jupiter");
+
+  assert!(list_drivers(&mut world).is_empty(), "nothing is kept");
+}

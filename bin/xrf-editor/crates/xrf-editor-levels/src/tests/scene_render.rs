@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use tauri::test::MockRuntime;
 use tauri::{App, Manager};
 use xray_chunk::ChunkWriter;
 use xray_editable_level::EditableSceneObject;
@@ -10,10 +10,7 @@ use xray_object_rawdata::SurfaceDress;
 use xray_shaders::ShaderCompilerFile;
 use xrf_dds::{DdsFile, RgbaImage};
 use xrf_editor_core::assets::AssetMountState;
-use xrf_editor_core::execution::ExecutionState;
-use xrf_editor_core::session::{SessionId, SessionScopes, SessionSnapshot};
-use xrf_editor_render::plugin::RenderPlugin;
-use xrf_job::ExecutionRequest;
+use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_material::XraySurfaceDraw;
 use xrf_math::{Aabb, Vector3d};
 use xrf_renderer_contract::{
@@ -25,16 +22,15 @@ use xrf_visual::{VisualBounds, VisualSubmesh};
 use xrf_world::WorldLevelSource;
 
 use crate::commands::scene::show_scene::levels_show_scene;
-use crate::plugin::LevelsPlugin;
 use crate::scene::{
   SceneDrawDescription, SceneDrawFindingKind, SceneDrawPart, SceneObjectId, SceneObjectSphere, SceneOccluderLook,
   SceneRenderId, SceneRenderSource, SceneSource, SceneSurfaceKind, SceneToolKind, SelectedScene, SelectedScenes,
   ShownScenes,
 };
 use crate::tests::fixtures::{
-  COLLISION_COMPILER_SHADER, compiler_library, new_scenes, open_scene, scene_custom_object, scene_library_object,
-  scene_part, scene_parted_object, silent_server, write_scene, write_scene_library_object, write_scene_object_file,
-  write_scene_part,
+  COLLISION_COMPILER_SHADER, compiler_library, create_application, new_scenes, open_scene, scene_custom_object,
+  scene_library_object, scene_part, scene_parted_object, write_scene, write_scene_library_object,
+  write_scene_object_file, write_scene_part,
 };
 
 const TABLE: &str = "statics\\table";
@@ -595,16 +591,7 @@ fn the_game_roots_given_win_over_the_game_data_beside_the_rawdata() {
 
 #[test]
 fn refuses_to_show_a_session_that_holds_no_scene() {
-  let application: App<MockRuntime> = mock_builder()
-    .manage(SessionScopes::default())
-    .manage(AssetMountState::new())
-    .manage(ExecutionState::new(ExecutionRequest::Auto).expect("the pool starts"))
-    // The audio plugin manages this before the domain plugins set up.
-    .manage(silent_server())
-    .plugin(RenderPlugin::init())
-    .plugin(LevelsPlugin::init())
-    .build(mock_context(noop_assets()))
-    .expect("the plugins set up");
+  let application: App<MockRuntime> = create_application(AssetMountState::new());
   let session_id: SessionId = SessionId::generate();
 
   let shown = tauri::async_runtime::block_on(levels_show_scene(

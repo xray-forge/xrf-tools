@@ -46,7 +46,8 @@ The shown picture follows the session:
 | Read again                  | streamed again                                                        | reloads everything drawn |
 | Being read, stale or failed | stays as drawn                                                        | stays as drawn           |
 
-A shown scene keeps the same renderer scene throughout. The page shows a session once.
+A shown scene keeps the same renderer scene throughout. The page shows a session once. Closing a session lets its
+renderer scene go as soon as no viewport shows it, since opening the same files again starts another session.
 
 ## Drawing a scene
 

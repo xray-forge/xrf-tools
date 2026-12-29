@@ -4,6 +4,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use tauri::test::MockRuntime;
+use tauri::{App, Manager, State};
 use xray_level::{LevelGeomFile, LevelHeaderChunk, LevelShadersChunk, LevelVisualsChunk};
 use xrf_collections::HashMap;
 use xrf_dltx::DltxDialect;
@@ -11,7 +13,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{
   SessionChange, SessionDerived, SessionId, SessionPart, SessionRootChange, SessionScopes, SessionSnapshot,
 };
-use xrf_editor_render::WorldState;
+use xrf_editor_render::{ViewportShows, WorldState};
 use xrf_engine_target::{XrayEngine, XrayEngineResolution};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
@@ -29,7 +31,7 @@ use xrf_world::WorldLevelSource;
 
 use crate::level::SelectedLevels;
 use crate::render::{LevelSceneSubscriber, ShownLevels};
-use crate::tests::fixtures::{ChangeLog, Silence, silent_server};
+use crate::tests::fixtures::{ChangeLog, Silence, create_application, list_ready_scenes, silent_server};
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -559,4 +561,73 @@ fn a_commit_to_a_file_only_a_part_read_names_that_part_stale() {
     Arc::ptr_eq(&current.value, &opened.value),
     "the level itself was never read again"
   );
+}
+
+#[test]
+fn closing_a_level_and_opening_it_again_keeps_one_scene() {
+  let (assets, roots, _) = level_tree("reopened");
+  let application: App<MockRuntime> = create_application(assets.clone());
+  let world: State<'_, WorldState> = application.state();
+  let levels: State<'_, SelectedLevels> = application.state();
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.lock().attach(viewport, Box::new(Silence));
+
+  let show = || {
+    let opened: Arc<SessionSnapshot<SelectedLevel>> = open(&levels, &assets, &roots);
+    let source: Arc<LevelRenderSource> = application
+      .state::<ShownLevels>()
+      .get_source(Arc::clone(&opened), &assets);
+    let scene: Option<RenderSceneId> = world
+      .lock()
+      .show_level(viewport, Some(source as Arc<dyn WorldLevelSource>));
+
+    (opened.session_id, scene.expect("the level shown"))
+  };
+  let (first, scene) = show();
+
+  assert_eq!(list_ready_scenes(&world), [scene]);
+
+  // The page opens the next level before it closes the one it shows.
+  let (_, again) = show();
+
+  assert_eq!(
+    list_ready_scenes(&world).len(),
+    2,
+    "the first is kept while its session is open"
+  );
+
+  levels.close(&[first]);
+
+  assert_eq!(list_ready_scenes(&world), [again]);
+}
+
+#[test]
+fn a_level_closed_while_its_source_was_built_leaves_no_scene_behind() {
+  let (assets, roots, _) = level_tree("closed_early");
+  let application: App<MockRuntime> = create_application(assets.clone());
+  let world: State<'_, WorldState> = application.state();
+  let levels: State<'_, SelectedLevels> = application.state();
+  let shows: State<'_, ViewportShows> = application.state();
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.lock().attach(viewport, Box::new(Silence));
+
+  let ticket: u64 = shows.ask(viewport);
+  let opened: Arc<SessionSnapshot<SelectedLevel>> = open(&levels, &assets, &roots);
+  let source: Arc<LevelRenderSource> = application
+    .state::<ShownLevels>()
+    .get_source(Arc::clone(&opened), &assets);
+
+  levels.close(&[opened.session_id]);
+
+  let scene: Option<RenderSceneId> = shows.show_session(viewport, ticket, Some(source), || {
+    levels.require(opened.session_id).is_ok()
+  });
+
+  assert_eq!(list_ready_scenes(&world), [scene.expect("the level shown")]);
+
+  shows.show(viewport, shows.ask(viewport), None);
+
+  assert!(list_ready_scenes(&world).is_empty());
 }

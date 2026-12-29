@@ -1,5 +1,6 @@
 //! A domain's open sessions, one per handle: opening, restoring and releasing them.
 
+mod session_close_listener;
 mod session_opening;
 mod session_release;
 mod sessions;
