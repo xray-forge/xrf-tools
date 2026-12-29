@@ -13965,7 +13965,7 @@
             ""
           ],
           "container": "single",
-          "about": "Object placed in a level: a creature, an item, a box of items, a prop, a ladder, a volume or a smart terrain. Its name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game saved before goes on without it. The player is the one creature placed whose type is `actor`.",
+          "about": "Object placed in a level: a creature, an item, a box of items, a prop, a ladder, a volume or a smart terrain. Its name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. A new game places it, and a ladder is placed each time its level is entered: a game saved before goes on without it. The player is the one creature placed whose type is `actor`.",
           "fields": [
             {
               "name": "entity",
@@ -14119,7 +14119,7 @@
             },
             {
               "name": "ladder",
-              "about": "Ladder it is.",
+              "about": "Ladder it is. It exists only while its level is played, so it stands in the level's own directory.",
               "shape": "part",
               "part": "ladder",
               "optional": true,

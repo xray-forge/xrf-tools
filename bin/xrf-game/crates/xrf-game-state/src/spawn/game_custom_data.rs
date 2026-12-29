@@ -15,8 +15,10 @@ use crate::spawn::story_object::StoryObject;
 /// shared; since it depends only on the placement, the time of parsing does not matter.
 #[derive(Debug, Default)]
 pub(crate) struct GameCustomData {
-  /// Custom data text of placed objects.
+  /// Custom data text of placed objects: those of the whole world, and those of the level played.
   placed: HashMap<PlacementKey, PlacedCustomData>,
+  /// Keys in `placed` of the objects of the level played.
+  level_keys: Vec<PlacementKey>,
   /// Texts parsed so far: the config, or the parse error.
   parsed: HashMap<PlacementKey, Result<Arc<ConfigFile>, Arc<str>>>,
   /// Entities, which name the files and give story ids.
@@ -32,11 +34,27 @@ impl GameCustomData {
     entities: &Arc<GameEntities>,
     configs: &dyn ConfigSource,
   ) -> Self {
-    let placed = placements
-      .iter()
-      .filter_map(|placement| Some((placement.key.clone(), PlacedCustomData::of_placement(placement)?)));
+    Self::new(Self::list_placed(placements), entities, configs)
+  }
 
-    Self::new(placed, entities, configs)
+  /// Keeps the custom data of the objects of `placements`, those of the level entered, in place of the level left.
+  pub(crate) fn enter_level(&mut self, placements: &Placements) {
+    for key in self.level_keys.drain(..) {
+      self.placed.remove(&key);
+      self.parsed.remove(&key);
+    }
+
+    for (key, text) in Self::list_placed(placements) {
+      self.level_keys.push(key.clone());
+      self.placed.insert(key, text);
+    }
+  }
+
+  /// Lists the texts of `placements` by key.
+  fn list_placed(placements: &Placements) -> impl Iterator<Item = (PlacementKey, PlacedCustomData)> {
+    placements
+      .iter()
+      .filter_map(|placement| Some((placement.key.clone(), PlacedCustomData::of_placement(placement)?)))
   }
 
   /// Keeps the texts of `placed` objects, unparsed, and reads each file that one of `entities` names once.
@@ -65,6 +83,7 @@ impl GameCustomData {
 
     Self {
       placed: placed.into_iter().collect(),
+      level_keys: Vec::new(),
       parsed: HashMap::default(),
       entities: Arc::clone(entities),
       files,

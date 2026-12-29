@@ -10,18 +10,17 @@ use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::ItemType;
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_graph::GraphLevel;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses, LoadoutChoice, LoadoutItem};
 use xrf_game_movement::{MovementCamera, MovementMode};
-use xrf_game_objects::{EntityName, ObjectId};
+use xrf_game_objects::{EntityName, ObjectId, PlacementKey};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
-use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::definition_fixtures::{read_definitions, read_level_contents};
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, START, SYSTEM, world_start};
 use crate::fixtures::fixture_states::{fixture_visuals, record};
@@ -32,7 +31,6 @@ use crate::spawn::game_start::GameStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
 use crate::spawn::game_start_parts::GameStartParts;
 use crate::spawn::game_world_start::GameWorldStart;
-use crate::spawn::level::level_contents::LevelContents;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
@@ -126,18 +124,13 @@ fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() 
 fn keeps_what_the_level_of_the_actor_contains_and_not_the_others() {
   let mut world: GameWorldStart = world_start();
   let read_contents = |level: &GraphLevel| {
-    let text: String = format!("[patrol.{0}.walk_{0}]\npoints.1.position = 0, 0, 0\n", level.name);
-    let mut loader: DefinitionLoader = DefinitionLoader::new(
-      GameDefinitions::list_kinds(),
-      &[DefinitionLayer {
-        files: vec![DefinitionSource {
-          path: String::from("patrols.ltx"),
-          bytes: text.into_bytes(),
-        }],
-      }],
+    let text: String = format!(
+      "[patrol.{0}.walk_{0}]\npoints.1.position = 0, 0, 0\n[placement.{0}.stairs]\nentity = stairs\nposition = 0, 0, \
+       0\nladder.size = 1, 4, 0.5\ncustom_data = \"[logic]\"\n",
+      level.name
     );
 
-    LevelContents::read(&mut loader, &level.name)
+    read_level_contents(&text, &level.name, &GameDefinitions::default()).0
   };
 
   world.contents = world
@@ -147,12 +140,17 @@ fn keeps_what_the_level_of_the_actor_contains_and_not_the_others() {
     .map(|level| (level.id, read_contents(level)))
     .collect();
 
+  let key: PlacementKey = PlacementKey::new(Some(&world.level.name), "stairs").expect("a key");
+
+  world.level_placements = world.contents[&world.level.id].place(&world.graph);
+
   let level: String = world.level.name.clone();
   let configs: TextConfigSource = TextConfigSource::new(SYSTEM, &[]);
-  let start: GameStart = read_start(world, &configs, &GameDefinitions::default(), None).expect("the start reads");
+  let mut start: GameStart = read_start(world, &configs, &GameDefinitions::default(), None).expect("the start reads");
   let patrols: Vec<&str> = start.contents.patrols.iter().map(|(name, _)| name).collect();
 
   assert_eq!(patrols, [format!("walk_{level}")]);
+  assert!(start.custom_data.get_placed(&key).is_some());
 }
 
 #[test]

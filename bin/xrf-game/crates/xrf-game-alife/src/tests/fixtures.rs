@@ -26,6 +26,7 @@ pub(crate) fn object(x: f32, switching: ObjectSwitching) -> ObjectRecord {
     placement: None,
     story_id: None,
     switching,
+    is_level_scoped: false,
   }
 }
 

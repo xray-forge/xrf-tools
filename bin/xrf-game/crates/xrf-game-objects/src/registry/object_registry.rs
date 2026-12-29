@@ -6,6 +6,7 @@ use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
 use crate::id::object_table::ObjectTable;
+use crate::placement::placement::Placement;
 use crate::placement::placements::Placements;
 use crate::placement::story_id::StoryId;
 use crate::record::entity_name::EntityName;
@@ -378,6 +379,7 @@ impl ObjectRegistry {
         placement: None,
         story_id: None,
         switching: ObjectSwitching::ByDistance,
+        is_level_scoped: false,
       },
       place.level,
     )?;
@@ -403,6 +405,31 @@ impl ObjectRegistry {
     self.lifecycle.add_created(id);
 
     Some(id)
+  }
+
+  /// Creates the object of `placement` for as long as its level is played, as [`Self::create`] does. It has a record
+  /// alone.
+  pub fn create_level_object(&mut self, placement: &Placement) -> Option<ObjectId> {
+    let record: ObjectRecord = ObjectRecord {
+      is_level_scoped: true,
+      ..ObjectRecord::of_placement(placement)
+    };
+
+    self.create(record, Some(placement.level))
+  }
+
+  /// Releases the objects that exist only while their level is played, as [`Self::release`] does.
+  pub fn release_level_objects(&mut self) {
+    let ids: Vec<ObjectId> = self
+      .records
+      .iter()
+      .filter(|(_, record)| record.is_level_scoped)
+      .map(|(id, _)| id)
+      .collect();
+
+    for id in ids {
+      let _: ObjectRelease = self.release(id);
+    }
   }
 
   /// Releases `id` and everything it holds, as `CALifeSimulatorBase::release` does, and returns the released objects;

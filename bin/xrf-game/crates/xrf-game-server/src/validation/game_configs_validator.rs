@@ -92,7 +92,7 @@ impl GameConfigsValidator {
     definitions: &GameDefinitionFiles<GameDefinitions>,
   ) -> XrfResult<CheckReport> {
     let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
-      GameDefinitionFiles::read_levels(files, &definitions.definitions.levels)?;
+      GameDefinitionFiles::read_levels(files, &definitions.definitions)?;
     let unread: Vec<String> = files.list_unread_levels(&definitions.definitions.levels)?;
     let rule: RuleId = Self::create_rule(Self::DEFINITIONS_CHECK)?;
     let findings: Vec<Finding> = definitions

@@ -263,7 +263,12 @@ impl DefinitionLoader {
   ///
   /// A reference to an undeclared definition is a failure. An unknown kind is a warning, and so is a name that ends in
   /// what is likely a misspelt part of a definition.
-  pub fn finish(mut self) -> DefinitionIssues {
+  pub fn finish(self) -> DefinitionIssues {
+    self.finish_among(&DefinitionNames::default())
+  }
+
+  /// Finishes as [`Self::finish`] does for files that may name definitions of others, whose names are `others`.
+  pub fn finish_among(mut self, others: &DefinitionNames) -> DefinitionIssues {
     if self.is_complete {
       for DefinitionReferenceUse {
         target,
@@ -272,12 +277,12 @@ impl DefinitionLoader {
         location,
       } in &self.references
       {
-        if !self.tree.is_declared(target) {
+        if !self.tree.is_declared(target) && others.ensure_declared(target).is_err() {
           self.issues.push(DefinitionIssue::of_field(
             location,
             key,
             path,
-            self.tree.describe_missing(target),
+            self.tree.describe_missing_among(target, others),
           ));
         }
       }

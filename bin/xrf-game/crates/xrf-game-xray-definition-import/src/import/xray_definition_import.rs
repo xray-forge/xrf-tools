@@ -174,8 +174,8 @@ impl XrayDefinitionImport {
     for level in definitions.levels.list_names() {
       let mut loader: DefinitionLoader = create_loader(Some(level));
 
-      LevelContents::read(&mut loader, level);
-      issues.append(loader.finish());
+      LevelContents::read(&mut loader, level, &definitions);
+      issues.append(loader.finish_among(definitions.get_names()));
     }
 
     (definitions, issues)

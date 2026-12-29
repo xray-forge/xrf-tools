@@ -127,6 +127,7 @@ impl Scene {
           placement: None,
           story_id: None,
           switching: ObjectSwitching::ByDistance,
+          is_level_scoped: false,
         },
         Some(LevelId::new(0, "shore")),
       )

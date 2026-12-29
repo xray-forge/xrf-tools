@@ -5,7 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
 use xrf_game_contract::{CreatureType, CreatureTypes};
 use xrf_game_graph::{GraphLevel, LevelId, WorldGraph};
-use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, Placements};
 use xrf_game_simulation::SimulationCreature;
 
 use crate::spawn::game_definitions::GameDefinitions;
@@ -19,6 +19,8 @@ pub struct GameWorldStart {
   /// Contents of the levels, all of which a new game reads: squads start on patrols of every level.
   pub contents: BTreeMap<LevelId, LevelContents>,
   pub placed: GamePlacements,
+  /// Placements of the actor's level alone.
+  pub(crate) level_placements: Placements,
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
   /// Graph level of the actor's game vertex.
@@ -46,7 +48,7 @@ impl GameWorldStart {
       log::warn!("World: {line}");
     }
 
-    let objects: ObjectRegistry = placed.create_objects(definitions, configs)?;
+    let mut objects: ObjectRegistry = placed.create_objects(definitions, configs)?;
     let created: Duration = started.elapsed();
     let player: ObjectId = Self::find_player(&objects, &definitions.creatures.types)?;
     let level: GraphLevel = objects
@@ -54,23 +56,33 @@ impl GameWorldStart {
       .and_then(|id| graph.get_level(id))
       .cloned()
       .ok_or_else(|| XrfError::invalid("the player stands on no level of the world"))?;
+    let level_placements: Placements = contents
+      .get(&level.id)
+      .map(|contents| contents.place(&graph))
+      .unwrap_or_default();
+
+    definitions
+      .entities
+      .place_level_objects(&mut objects, &level_placements);
 
     log::info!(
-      "World of {} levels, {} vertices and {} edges, with {} patrols and {} objects, {} on the actor's level '{}', \
-       created in {created:.1?}",
+      "World of {} levels, {} vertices and {} edges, with {} patrols and {} objects, {} on the actor's level '{}' ({} \
+       only while it is played), created in {created:.1?}",
       graph.get_levels().len(),
       graph.len(),
       graph.count_edges(),
       contents.values().map(|level| level.patrols.len()).sum::<usize>(),
       objects.get_records().len(),
       objects.count_on_level(level.id),
-      level.name
+      level.name,
+      level_placements.len()
     );
 
     Ok(Self {
       graph,
       contents,
       placed,
+      level_placements,
       objects,
       player,
       level,

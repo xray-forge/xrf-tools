@@ -123,5 +123,6 @@ fn record() -> ObjectRecord {
     placement: None,
     story_id: None,
     switching: ObjectSwitching::ByDistance,
+    is_level_scoped: false,
   }
 }

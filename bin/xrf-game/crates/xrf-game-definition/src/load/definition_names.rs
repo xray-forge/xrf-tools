@@ -9,6 +9,11 @@ pub struct DefinitionNames {
 }
 
 impl DefinitionNames {
+  /// Lists the names of `kind`.
+  pub(crate) fn list_kind(&self, kind: &str) -> impl Iterator<Item = &str> {
+    self.kinds.get(kind).into_iter().flatten().map(String::as_str)
+  }
+
   /// Checks that a definition `key` is declared.
   ///
   /// # Errors

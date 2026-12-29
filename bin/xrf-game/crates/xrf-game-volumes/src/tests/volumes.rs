@@ -54,6 +54,7 @@ impl Scene {
       placement,
       story_id: None,
       switching: ObjectSwitching::ByDistance,
+      is_level_scoped: false,
     };
 
     self

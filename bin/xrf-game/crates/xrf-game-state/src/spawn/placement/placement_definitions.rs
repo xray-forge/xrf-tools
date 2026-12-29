@@ -6,6 +6,7 @@ use xrf_game_contract::{CreatureType, CreatureTypes, ItemType};
 use xrf_game_definition::{DefinitionChoice, DefinitionLoader};
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPart};
+use xrf_game_movement::MovementLadder;
 use xrf_game_objects::{EntityName, ObjectVisual, Placement, PlacementKey};
 use xrf_game_simulation::CharacterPart;
 use xrf_game_weapons::{DefinedWeapon, WeaponDefinitions};
@@ -14,6 +15,7 @@ use xrf_visual::ObjectLight;
 
 use crate::spawn::definition_levels::DefinitionLevels;
 use crate::spawn::entity::game_entities::GameEntities;
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::placement::placement_definition::PlacementDefinition;
 use crate::spawn::story_object::StoryObject;
@@ -25,8 +27,12 @@ pub struct PlacementDefinitions {
 }
 
 impl PlacementDefinitions {
-  /// Reads every placement of `loader`, of one of `entities` each, which `items`, `weapons` and
-  /// `creatures` tell more of.
+  /// Failure of a placement whose name is not of a level and one of its own.
+  const NAME_FAILURE: &'static str = "is not named by its level and one name of its own, as [placement.zaton.old_camp] \
+    is; that name is none of 'character', 'item', 'ladder', 'light' and 'volume', which are parts of a placement";
+
+  /// Reads the placements of the whole world from `loader`, of one of `entities` each, which `items`, `weapons` and
+  /// `creatures` tell more of. A ladder is a failure, as it is read with its level.
   pub(crate) fn read(
     loader: &mut DefinitionLoader,
     entities: &GameEntities,
@@ -35,29 +41,22 @@ impl PlacementDefinitions {
     creatures: &CreatureTypes,
   ) -> Self {
     let placements: BTreeMap<String, PlacementDefinition> = loader.read();
-    let mut story_ids: BTreeMap<&str, &str> = BTreeMap::new();
     let mut smart_terrains: BTreeMap<&str, &str> = BTreeMap::new();
 
     for (name, placement) in &placements {
+      let entity: EntityName = EntityName::new(placement.entity.get_name());
+
       if DefinitionLevels::split_name(name).is_none() {
-        loader.push_definition_failure::<PlacementDefinition>(
-          name,
-          "is not named by its level and one name of its own, as [placement.zaton.old_camp] is; that name is none of \
-           'character', 'item', 'ladder', 'light' and 'volume', which are parts of a placement",
-        );
+        loader.push_definition_failure::<PlacementDefinition>(name, Self::NAME_FAILURE);
       }
 
-      if let Some(story_id) = placement.story_id.as_deref().map(str::trim)
-        && let Some(other) = story_ids.insert(story_id, name)
-      {
+      if placement.ladder.is_some() {
         loader.push_failure::<PlacementDefinition>(
           name,
-          "story_id",
-          format!("'{story_id}' is the story id of [placement.{other}] too"),
+          "ladder",
+          "is read with its level: put the placement in a file under definitions\\levels\\<level>\\",
         );
       }
-
-      let entity: EntityName = EntityName::new(placement.entity.get_name());
 
       if entities.get_smart_terrains().contains(&entity)
         && let Some((_, own_name)) = DefinitionLevels::split_name(name)
@@ -70,22 +69,57 @@ impl PlacementDefinitions {
         );
       }
 
-      Self::check_item(loader, name, placement, items.get(&entity), weapons.get(&entity));
-      Self::check_character(loader, name, placement, creatures.get(&entity));
-      Self::check_ladder(loader, name, placement, items.get(&entity).is_some());
-      Self::check_light(
+      Self::check(loader, name, placement, items, weapons, creatures);
+    }
+
+    Self::check_story_ids(loader, &placements, &Self::default());
+
+    Self { placements }
+  }
+
+  /// Reads the placements that `loader` has in the files of `level` alone, beside those of the whole world in
+  /// `definitions`. Only a ladder is read with its level.
+  pub(crate) fn read_level(loader: &mut DefinitionLoader, level: &str, definitions: &GameDefinitions) -> Self {
+    let placements: BTreeMap<String, PlacementDefinition> = loader.read();
+
+    for (name, placement) in &placements {
+      match DefinitionLevels::split_name(name) {
+        None => loader.push_definition_failure::<PlacementDefinition>(name, Self::NAME_FAILURE),
+        Some((on, _)) if on != level => loader.push_definition_failure::<PlacementDefinition>(
+          name,
+          format!("is on the level '{on}', but stands in the files of '{level}'"),
+        ),
+        Some(_) if definitions.placements.placements.contains_key(name) => loader
+          .push_definition_failure::<PlacementDefinition>(
+            name,
+            "is among the placements of the whole world too: name one of them otherwise",
+          ),
+        Some(_) => {}
+      }
+
+      Self::check_level_scope(loader, name, placement, &definitions.entities);
+      Self::check(
         loader,
         name,
         placement,
-        items.get(&entity).is_some() || creatures.get(&entity).is_some(),
+        &definitions.items,
+        &definitions.weapons,
+        &definitions.creatures.types,
       );
-      Self::check_switching(loader, name, placement);
-      Self::check_visual(loader, name, placement);
-      Self::check_custom_data(loader, name, placement);
-      Self::check_shapes(loader, name, placement);
     }
 
+    Self::check_story_ids(loader, &placements, &definitions.placements);
+
     Self { placements }
+  }
+
+  /// Returns the number of placements.
+  pub fn len(&self) -> usize {
+    self.placements.len()
+  }
+
+  pub fn is_empty(&self) -> bool {
+    self.placements.is_empty()
   }
 
   /// Adds the objects in the levels of `graph` to `placed`. Those on a level that it lacks are left out, with a line
@@ -118,6 +152,19 @@ impl PlacementDefinitions {
     placed.left_out.extend(levels.describe_unknown::<PlacementDefinition>());
   }
 
+  /// Creates the ladders of the objects on `level`, in the order of their names.
+  pub(crate) fn create_ladders(&self, level: &str) -> Vec<MovementLadder> {
+    self
+      .placements
+      .iter()
+      .filter_map(|(name, placement)| {
+        let (_, own_name) = DefinitionLevels::split_name(name)?;
+
+        placement.create_ladder(PlacementKey::new(Some(level), own_name).ok()?)
+      })
+      .collect()
+  }
+
   /// Lists the lights of the objects, each with the name of its level and of the object.
   pub fn list_lights(&self) -> impl Iterator<Item = (&str, &str, ObjectLight)> {
     self.placements.iter().filter_map(|(name, placement)| {
@@ -125,6 +172,88 @@ impl PlacementDefinitions {
 
       Some((level, own_name, placement.create_light()?))
     })
+  }
+
+  /// Reports a placement in the files of a level that is no ladder, a ladder with parts not yet read with a
+  /// level, and one whose entity, of `entities`, offline life needs on every level.
+  fn check_level_scope(
+    loader: &mut DefinitionLoader,
+    name: &str,
+    placement: &PlacementDefinition,
+    entities: &GameEntities,
+  ) {
+    if placement.ladder.is_none() {
+      loader.push_definition_failure::<PlacementDefinition>(
+        name,
+        "is no ladder, and only a ladder is read with its level: put it in a file under definitions\\placements\\",
+      );
+
+      return;
+    }
+
+    if placement.visual.is_some() || placement.light.is_some() || placement.volume.is_some() {
+      loader.push_failure::<PlacementDefinition>(
+        name,
+        "ladder",
+        "is read with its level, so its placement takes no visual, light or volume: place those as an object apart",
+      );
+    }
+
+    if entities
+      .get(&EntityName::new(placement.entity.get_name()))
+      .is_some_and(|entity| entity.creature.is_some() || entity.is_inventory_box || entity.is_smart_terrain)
+    {
+      loader.push_failure::<PlacementDefinition>(
+        name,
+        "entity",
+        "is a creature, a box or a smart terrain, which is there on every level, and a ladder is there on its own alone",
+      );
+    }
+  }
+
+  /// Reports what the parts of `placement` say that its entity, an item of `items`, a weapon of `weapons` or a creature
+  /// of `creatures`, has no place for.
+  fn check(
+    loader: &mut DefinitionLoader,
+    name: &str,
+    placement: &PlacementDefinition,
+    items: &ItemDefinitions,
+    weapons: &WeaponDefinitions,
+    creatures: &CreatureTypes,
+  ) {
+    let entity: EntityName = EntityName::new(placement.entity.get_name());
+    let item: Option<&ItemDefinition> = items.get(&entity);
+    let creature: Option<CreatureType> = creatures.get(&entity);
+
+    Self::check_item(loader, name, placement, item, weapons.get(&entity));
+    Self::check_character(loader, name, placement, creature);
+    Self::check_ladder(loader, name, placement, item.is_some());
+    Self::check_light(loader, name, placement, item.is_some() || creature.is_some());
+    Self::check_switching(loader, name, placement);
+    Self::check_visual(loader, name, placement);
+    Self::check_custom_data(loader, name, placement);
+    Self::check_shapes(loader, name, placement);
+  }
+
+  /// Reports each story id that another of `placements`, or one of `others`, has too.
+  fn check_story_ids(loader: &mut DefinitionLoader, placements: &BTreeMap<String, PlacementDefinition>, others: &Self) {
+    let mut story_ids: BTreeMap<&str, &str> = others
+      .placements
+      .iter()
+      .filter_map(|(name, placement)| Some((placement.story_id.as_deref()?.trim(), name.as_str())))
+      .collect();
+
+    for (name, placement) in placements {
+      if let Some(story_id) = placement.story_id.as_deref().map(str::trim)
+        && let Some(other) = story_ids.insert(story_id, name)
+      {
+        loader.push_failure::<PlacementDefinition>(
+          name,
+          "story_id",
+          format!("'{story_id}' is the story id of [placement.{other}] too"),
+        );
+      }
+    }
   }
 
   /// Reports what the `item` part tells that `item` and its `weapon` have no place for.

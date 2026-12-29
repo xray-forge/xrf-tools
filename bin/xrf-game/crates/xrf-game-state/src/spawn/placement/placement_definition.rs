@@ -5,7 +5,7 @@ use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::ItemPart;
 use xrf_game_lighting::LightPart;
-use xrf_game_movement::LadderPart;
+use xrf_game_movement::{LadderPart, MovementLadder};
 use xrf_game_objects::{EntityName, ObjectSwitching, Placement, PlacementKey};
 use xrf_game_simulation::CharacterPart;
 use xrf_game_volumes::VolumeDefinition;
@@ -16,8 +16,9 @@ use crate::spawn::placement::placement_kind::PlacementKind;
 use crate::spawn::story_object::StoryObject;
 
 /// Object placed in a level: a creature, an item, a box of items, a prop, a ladder, a volume or a smart terrain. Its
-/// name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. Only a new game places it: a game
-/// saved before goes on without it. The player is the one creature placed whose type is `actor`.
+/// name is the level's, a dot and one of its own, as in `[placement.zaton.old_camp]`. A new game places it, and a
+/// ladder is placed each time its level is entered: a game saved before goes on without it. The player is the one
+/// creature placed whose type is `actor`.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = PlacementKind)]
 pub struct PlacementDefinition {
@@ -42,7 +43,7 @@ pub struct PlacementDefinition {
   pub character: CharacterPart,
   /// Light it gives, as a lamp does. It is made with the level and stays where the object was placed.
   pub light: Option<LightPart>,
-  /// Ladder it is.
+  /// Ladder it is. It exists only while its level is played, so it stands in the level's own directory.
   pub ladder: Option<LadderPart>,
   /// Lines of its own config, in place of its entity's custom data file, such as `"[logic]", "cfg = scripts\x.ltx"`. A
   /// section without a line, as `"[none]"`, keeps that file out.
@@ -63,6 +64,14 @@ impl PlacementDefinition {
       .light
       .as_ref()
       .map(|light| light.create_light(self.position, self.get_direction(), self.visual.as_deref()))
+  }
+
+  /// Creates the ladder it is, as the object `key`, if it is one.
+  pub(crate) fn create_ladder(&self, key: PlacementKey) -> Option<MovementLadder> {
+    self
+      .ladder
+      .as_ref()
+      .map(|ladder| ladder.create_ladder(key, self.position, self.get_direction()))
   }
 
   /// Creates the placement of the object `name` on `level` of `graph`, at the level's vertex nearest to it.

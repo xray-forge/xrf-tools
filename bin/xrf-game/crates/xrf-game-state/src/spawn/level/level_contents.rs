@@ -1,42 +1,69 @@
 use std::sync::Arc;
 
 use xrf_game_definition::{DefinitionKind, DefinitionLoader};
-use xrf_game_graph::GamePatrols;
+use xrf_game_graph::{GamePatrols, WorldGraph};
+use xrf_game_movement::MovementLadder;
+use xrf_game_objects::Placements;
 
+use crate::spawn::game_definitions::GameDefinitions;
+use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::patrol::patrol_definitions::PatrolDefinitions;
 use crate::spawn::patrol::patrol_kind::PatrolKind;
+use crate::spawn::placement::placement_definitions::PlacementDefinitions;
+use crate::spawn::placement::placement_kind::PlacementKind;
 
 /// Contents of one level, from definition files of its own that are read with it. A game keeps those of the level it
 /// plays.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LevelContents {
   pub patrols: Arc<GamePatrols>,
+  /// Objects that exist only while the level is played.
+  pub placements: Arc<PlacementDefinitions>,
+  /// Ladders of those objects, which never move.
+  pub ladders: Arc<[MovementLadder]>,
 }
 
 impl LevelContents {
-  /// Kinds of definition that stand in the files of their level.
-  const KINDS: [&'static str; 1] = [PatrolKind::NAME];
+  /// Kinds of definition that stand in the files of a level.
+  const KINDS: [&'static str; 2] = [PatrolKind::NAME, PlacementKind::NAME];
 
   /// Reads the contents of `level` from `loader`, made for [`GameDefinitions::list_kinds`] and the files of that level
-  /// alone. It keeps the issues, among them a definition of another level or of a kind that no level's files hold.
-  ///
-  /// [`GameDefinitions::list_kinds`]: crate::GameDefinitions::list_kinds
-  pub fn read(loader: &mut DefinitionLoader, level: &str) -> Self {
+  /// alone, for the game of `definitions`. It keeps the issues, among them a definition of another level or of a kind
+  /// that no level's files hold. Finish it among [`GameDefinitions::get_names`], which the level's definitions name.
+  pub fn read(loader: &mut DefinitionLoader, level: &str, definitions: &GameDefinitions) -> Self {
     loader.refuse_other_kinds(
-      Self::has_kind,
+      |kind| Self::KINDS.contains(&kind),
       &format!(
-        "is not read here: the files of the level '{level}' hold only definitions of the kind '{}'",
-        Self::KINDS.join("', '")
+        "is not read here: the files of the level '{level}' hold only definitions of the kinds '{}'",
+        Self::KINDS.join("' and '")
       ),
     );
 
+    let placements: PlacementDefinitions = PlacementDefinitions::read_level(loader, level, definitions);
+
     Self {
       patrols: Arc::new(PatrolDefinitions::read_level(loader, level)),
+      ladders: Arc::from(placements.create_ladders(level)),
+      placements: Arc::new(placements),
     }
   }
 
-  /// Returns whether definitions of `kind` are read with their level, and not with the game's own.
-  pub(crate) fn has_kind(kind: &str) -> bool {
-    Self::KINDS.contains(&kind)
+  /// Returns whether definitions of `kind` stand in the files of their level alone. A placement may be of the whole
+  /// world too.
+  pub(crate) fn owns_kind(kind: &str) -> bool {
+    kind == PatrolKind::NAME
+  }
+
+  /// Creates the placements of its objects on the vertices of `graph`, logging those left out.
+  pub(crate) fn place(&self, graph: &WorldGraph) -> Placements {
+    let mut placed: GamePlacements = GamePlacements::default();
+
+    self.placements.place(graph, &mut placed);
+
+    for line in &placed.left_out {
+      log::warn!("Level: {line}");
+    }
+
+    placed.placements
   }
 }

@@ -6,7 +6,7 @@ use crate::placement::story_id::StoryId;
 use crate::record::entity_name::EntityName;
 use crate::record::object_switching::ObjectSwitching;
 
-/// Object that the world places in a new game, with its position and facing in engine space.
+/// Object placed in a level, by a new game or when the level is entered, with its position and facing in engine space.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Placement {
   pub key: PlacementKey,

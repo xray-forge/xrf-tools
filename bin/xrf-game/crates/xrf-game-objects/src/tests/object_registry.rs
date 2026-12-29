@@ -800,6 +800,7 @@ fn creates_an_object_in_play_named_by_its_slot_of_no_placement_where_it_is_put()
       placement: None,
       story_id: None,
       switching: ObjectSwitching::ByDistance,
+      is_level_scoped: false,
     })
   );
   assert_eq!(registry.get_place(created), Some(place));

@@ -67,6 +67,7 @@ fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>)
         placement: None,
         story_id: None,
         switching: ObjectSwitching::ByDistance,
+        is_level_scoped: false,
       },
       None,
     )

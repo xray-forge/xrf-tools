@@ -3,20 +3,21 @@
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_alife::{AlifePart, AlifeScheduleRule, AlifeSwitching};
-use xrf_game_graph::LevelId;
+use xrf_game_graph::{LevelId, WorldGraph};
 use xrf_game_objects::{
   EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectScheduleKind, ObjectSwitching,
   ObjectTrader, ObjectVisual, Placement, PlacementKey, Placements,
 };
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::definition_fixtures::{read_definitions, read_level_contents};
 use crate::fixtures::fixture_states::graph_named;
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_world_start::GameWorldStart;
+use crate::spawn::level::level_contents::LevelContents;
 
 const DEFINITIONS: &str = "\
 [item.bread]
@@ -251,4 +252,43 @@ fn refuses_to_start_without_one_actor_and_the_section_of_each_creature() {
 
     assert!(error.contains(refusal), "{error}");
   }
+}
+
+#[test]
+fn places_the_objects_of_the_actors_level_alone_after_those_of_the_world() {
+  let definitions: GameDefinitions = read_definitions(&format!(
+    "{DEFINITIONS}\n[entity.stairs]\n\n[placement.zaton.actor]\nentity = actor\nposition = 0, 0, 0\n"
+  ));
+  let graph: WorldGraph = graph_named("zaton", "jupiter");
+  let contents: BTreeMap<LevelId, LevelContents> = graph
+    .get_levels()
+    .iter()
+    .map(|level| {
+      let text: String = format!(
+        "[placement.{}.stairs]\nentity = stairs\nposition = 0, 0, 0\nladder.size = 1, 4, 0.5\n",
+        level.name
+      );
+      let (contents, issues): (LevelContents, Vec<String>) = read_level_contents(&text, &level.name, &definitions);
+
+      assert!(issues.is_empty(), "{issues:?}");
+
+      (level.id, contents)
+    })
+    .collect();
+  let GameWorldStart {
+    objects,
+    level_placements,
+    ..
+  } = GameWorldStart::place(graph, contents, &definitions, &TextConfigSource::new(SYSTEM, &[])).expect("starts");
+  let stairs: ObjectId = objects.find_by_placement("zaton.stairs").expect("placed");
+
+  assert_eq!(stairs, ObjectId::of_index(1));
+  assert!(
+    objects
+      .get_records()
+      .get(stairs)
+      .is_some_and(|record| record.is_level_scoped)
+  );
+  assert_eq!(objects.find_by_placement("jupiter.stairs"), None);
+  assert_eq!(level_placements.len(), 1);
 }

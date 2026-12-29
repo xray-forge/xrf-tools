@@ -27,7 +27,7 @@ impl GameWorldFiles {
     let started: Instant = Instant::now();
     let graph: WorldGraph = tree.read_world_graph(&definitions.levels)?;
     let mut levels: BTreeMap<String, LevelContents> =
-      GameDefinitionFiles::read_levels(tree, &definitions.levels)?.into_definitions()?;
+      GameDefinitionFiles::read_levels(tree, definitions)?.into_definitions()?;
     let contents: BTreeMap<LevelId, LevelContents> = graph
       .get_levels()
       .iter()

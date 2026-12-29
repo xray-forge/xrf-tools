@@ -36,7 +36,6 @@ pub use crate::spawn::entity::entity_definition::EntityDefinition;
 pub use crate::spawn::entity::game_entities::GameEntities;
 pub use crate::spawn::game_creatures::GameCreatures;
 pub use crate::spawn::game_definitions::GameDefinitions;
-pub use crate::spawn::game_ladders::GameLadders;
 pub use crate::spawn::game_placements::GamePlacements;
 pub use crate::spawn::game_start::GameStart;
 pub use crate::spawn::game_start_characters::GameStartCharacters;

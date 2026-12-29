@@ -169,7 +169,8 @@ with a note. A graph that contradicts itself, or that the game would refuse, sto
 ## Placements
 
 Every object that the spawn places gives a `[placement.<level>.<name>]` in `placements/<level>.ltx`, in the order of the
-names. It says only what its entity does not:
+names, and a ladder in `levels/<level>/placements.ltx`, as it exists only while its level is played. It says only what
+its entity does not:
 
 - its position, its rotation in degrees, and the story id in the `[story_object]` section of its custom data;
 - `switching`, where the packet's flags hold it to another than its entity's;

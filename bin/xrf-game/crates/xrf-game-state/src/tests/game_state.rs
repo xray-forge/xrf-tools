@@ -9,12 +9,13 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, 
 use xrf_game_movement::{MovementCamera, MovementError, MovementInput, WalkMode, WalkStance};
 use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
-  ObjectVisual, TeleportCause, TeleportKind,
+  ObjectVisual, PlacementKey, TeleportCause, TeleportKind,
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
 
+use crate::fixtures::definition_fixtures::{read_definitions, read_level_contents};
 use crate::fixtures::fixture_states::{
   ARRIVAL, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, ground_mesh, holds_player, latest_frame, next_level,
   player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
@@ -24,6 +25,8 @@ use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::arrival::game_arrival_model::GameArrivalModel;
 use crate::model::arrival::game_arrival_model_read::GameArrivalModelRead;
 use crate::model::arrival::game_arrival_object::GameArrivalObject;
+use crate::spawn::game_definitions::GameDefinitions;
+use crate::spawn::level::level_contents::LevelContents;
 use crate::state::game_control::GameControl;
 use crate::state::game_error::GameError;
 use crate::state::game_frame::GameFrame;
@@ -31,6 +34,7 @@ use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
+use crate::state::level::game_level_entry::GameLevelEntry;
 use crate::state::level::game_level_error::GameLevelError;
 use crate::time::game_time_command::GameTimeCommand;
 
@@ -571,6 +575,79 @@ fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_ente
     .expect("a step");
 
   assert_eq!(list_online(&stepper), [player_id(), carried, near_arrival]);
+}
+
+#[test]
+fn places_the_objects_of_the_level_entered_and_releases_those_of_the_one_left() {
+  let definitions: GameDefinitions = read_definitions("[entity.stairs]\n");
+  let ladder = |level: &str, name: &str| {
+    let text: String = format!(
+      "[placement.{level}.{name}]\nentity = stairs\nposition = 0, 0, 0\nladder.size = 1, 4, 0.5\nswitching = \
+       always_online\n"
+    );
+    let (contents, issues): (LevelContents, Vec<String>) = read_level_contents(&text, level, &definitions);
+
+    assert!(issues.is_empty(), "{issues:?}");
+
+    contents
+  };
+  let enter = |level: LevelId, contents: LevelContents| {
+    let mut entry: GameLevelEntry = next_level(Some(level), None);
+
+    entry.level.contents = contents;
+    world_command(GameWorldCommand::ReplaceLevel(Box::new(entry)))
+  };
+  let find = |stepper: &LoopStepper<GameState>, key: &str| {
+    let objects: &ObjectRegistry = &stepper.get_state().world.objects;
+    let id: Option<ObjectId> = objects.find_by_placement(key);
+
+    id.map(|id| (id, objects.is_online(id)))
+  };
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), travel_state());
+  let count = |stepper: &LoopStepper<GameState>| stepper.get_state().world.objects.get_records().len();
+  let before: usize = count(&stepper);
+
+  stepper
+    .step([enter(*NEXT_LEVEL, ladder("hilltop", "stairs"))])
+    .expect("a step");
+
+  let (stairs, is_online): (ObjectId, bool) = find(&stepper, "hilltop.stairs").expect("placed");
+
+  assert!(is_online, "in the step that enters");
+  assert_eq!(count(&stepper), before + 1);
+
+  stepper.step([enter(*LEVEL, ladder("shore", "steps"))]).expect("a step");
+
+  assert_eq!(find(&stepper, "hilltop.stairs"), None);
+  assert!(find(&stepper, "shore.steps").is_some());
+  assert_eq!(count(&stepper), before + 1);
+
+  stepper
+    .step([enter(*NEXT_LEVEL, ladder("hilltop", "stairs"))])
+    .expect("a step");
+
+  let (again, _): (ObjectId, bool) = find(&stepper, "hilltop.stairs").expect("placed again");
+
+  assert_ne!(
+    again, stairs,
+    "a new object, so nothing kept of the old one is taken for its"
+  );
+}
+
+#[test]
+fn takes_the_custom_data_of_the_level_entered() {
+  let text: &str = "[placement.hilltop.stairs]\nentity = stairs\nposition = 0, 0, 0\nladder.size = 1, 4, 0.5\n\
+     custom_data = \"[logic]\"\n";
+  let key: PlacementKey = PlacementKey::new(Some("hilltop"), "stairs").expect("a key");
+  let mut game: GameState = travel_state();
+  let mut entry: GameLevelEntry = next_level(Some(*NEXT_LEVEL), None);
+
+  entry.level.contents = read_level_contents(text, "hilltop", &GameDefinitions::default()).0;
+  assert!(game.caches.custom_data_mut().get_placed(&key).is_none());
+
+  game.apply(world_command(GameWorldCommand::ReplaceLevel(Box::new(entry))));
+
+  assert!(game.caches.custom_data_mut().get_placed(&key).is_some());
 }
 
 // Only objects near the arrival with a visual and no holder are listed; a walking creature is animated.

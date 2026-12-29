@@ -167,6 +167,7 @@ pub(crate) fn create(objects: &mut ObjectRegistry, entity: &str, position: Vec3,
         placement: None,
         story_id: None,
         switching: ObjectSwitching::ByDistance,
+        is_level_scoped: false,
       },
       Some(level),
     )
@@ -191,6 +192,7 @@ pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -
         placement: None,
         story_id: None,
         switching: ObjectSwitching::Group,
+        is_level_scoped: false,
       },
       Some(*LEVEL),
     )

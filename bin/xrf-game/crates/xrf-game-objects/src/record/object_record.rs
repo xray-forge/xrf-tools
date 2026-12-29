@@ -30,6 +30,9 @@ pub struct ObjectRecord {
   /// Online and offline switching.
   #[state(required)]
   pub switching: ObjectSwitching,
+  /// Whether it exists only while its level is played, placed as the level is entered and released as it is left.
+  #[state(required)]
+  pub is_level_scoped: bool,
 }
 
 impl ObjectRecord {
@@ -50,6 +53,7 @@ impl ObjectRecord {
       placement: Some(placement.key.clone()),
       story_id: placement.story_id.clone(),
       switching: placement.switching.unwrap_or_default(),
+      is_level_scoped: false,
     }
   }
 }

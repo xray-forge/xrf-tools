@@ -8,7 +8,7 @@ use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{BodyModelCache, SkeletonSource};
 use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
 use xrf_game_config::{ConfigIssueLog, ConfigIssues};
-use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
+use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementModes};
 use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
@@ -58,7 +58,6 @@ impl GameState {
     } = parts;
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
-    let ladders: Arc<[MovementLadder]> = start.ladders.get(start.graph_level);
     let volumes: VolumeIndex = VolumeIndex::new(start.volumes.get(start.graph_level));
     let navigation: NavigationConfig = NavigationConfig {
       locomotion: start.creatures.locomotions,
@@ -163,7 +162,6 @@ impl GameState {
         crowd: Crowd::default(),
         identity: map.identity,
         contents: start.contents,
-        ladders,
         volumes,
         entered: 0,
       },

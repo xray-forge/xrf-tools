@@ -55,8 +55,8 @@ impl GameCaches {
 
   /// Switches to the `visuals` of the level the game now plays, dropping all body models, shells and health visuals.
   ///
-  /// A level's visuals are looked up beside it first, so a name can mean another model there. Custom data comes from
-  /// the spawn and sound ranges are the same on every level, so both stay.
+  /// A level's visuals are looked up beside it first, so a name can mean another model there. Sound ranges stay, as
+  /// they are the same on every level. Custom data goes by the level's objects ([`GameCustomData::enter_level`]).
   pub(crate) fn enter_level(&mut self, visuals: GameLevelVisuals) {
     let GameLevelVisuals { skeletons, shells } = visuals;
 

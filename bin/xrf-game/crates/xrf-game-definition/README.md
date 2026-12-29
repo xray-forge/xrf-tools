@@ -50,7 +50,8 @@ A layer is the base game or a mod, and later ones build on earlier ones. Only a 
 existing definition, and only one marked `!!` deletes it.
 
 The game loads one layer so far, a tree's whole `definitions` directory. In it `!` changes what another file declares,
-two files that set one field are refused, and `!!` finds nothing to delete.
+two files that set one field are refused, and `!!` finds nothing to delete. The files under `levels/<level>/` are
+read apart, so a patch of what one of them declares stands among them too.
 
 ```ltx
 ![weapon.wpn_ak74]

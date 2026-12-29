@@ -103,7 +103,7 @@ fn reads_the_ladders_of_the_shown_level_only_when_asked_and_draws_each_box_and_c
     Vec3::new(0.3, 2.0, 0.25),
   );
 
-  state.level.ladders = Arc::from([ladder.clone()]);
+  state.level.contents.ladders = Arc::from([ladder.clone()]);
 
   let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
   let read = |kinds: &[GameDrawKind]| {

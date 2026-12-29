@@ -5,6 +5,7 @@ use xrf_collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
+use crate::load::definition_names::DefinitionNames;
 use crate::source::definition_file::DefinitionFile;
 use crate::source::definition_file_part::DefinitionFilePart;
 use crate::source::definition_header_operation::DefinitionHeaderOperation;
@@ -86,13 +87,23 @@ impl DefinitionTree {
   /// Returns the reason `key` is not found: the line that deletes it, or the closest name of its kind when one is
   /// close.
   pub(crate) fn describe_missing(&self, key: &DefinitionKey) -> String {
+    self.describe_missing_among(key, &DefinitionNames::default())
+  }
+
+  /// Returns the reason `key` is not found as [`Self::describe_missing`] does, when `others` might declare it too.
+  pub(crate) fn describe_missing_among(&self, key: &DefinitionKey, others: &DefinitionNames) -> String {
     if let Some(location) = self.deleted.get(key) {
       return format!("nothing declares [{key}], as {location} deletes it");
     }
 
     let names = self.list_kind(&key.kind).map(|(name, _)| name);
 
-    key.describe_missing("nothing", names.chain(self.list_native(&key.kind)))
+    key.describe_missing(
+      "nothing",
+      names
+        .chain(self.list_native(&key.kind))
+        .chain(others.list_kind(&key.kind)),
+    )
   }
 
   pub(crate) fn get(&self, key: &DefinitionKey) -> Option<&DefinitionEntry> {
@@ -257,7 +268,10 @@ impl DefinitionTree {
           let issue: DefinitionIssue = DefinitionIssue::of_definition(
             &part.location,
             &part.key,
-            format!("patches nothing: {}", self.describe_missing(&part.key)),
+            format!(
+              "patches nothing in the files read with it: {}",
+              self.describe_missing(&part.key)
+            ),
           );
 
           issues.push(if self.deleted.contains_key(&part.key) {

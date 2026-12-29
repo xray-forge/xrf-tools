@@ -57,6 +57,7 @@ impl HolderInventory for SceneInventory {
         placement: None,
         story_id: None,
         switching: ObjectSwitching::ByDistance,
+        is_level_scoped: false,
       },
       place.level,
     )?;

@@ -35,13 +35,16 @@ burn = 0.1
   creatures that travel while you are far:
   `links.1 = { position = [150, 0, 180], level = jupiter, arrival = [-54, 3, 195], distance = 205 }`. Beside its file
   stands its built graph, `definitions/levels/zaton.graph`, which `import-xray-definitions` writes and nobody edits.
-- A `placement` puts an item, a box of items, a prop, a ladder or a volume in a level of every new game. Its name is the
+- A `placement` puts an item, a box of items, a prop or a volume in a level of every new game. Its name is the
   level's and one of its own: `[placement.zaton.old_camp]`. A rule then asks `in_volume(actor, old_camp)`. A lamp is a
   prop whose placement has a `light`, which moves with it: `light = { color = [1, 0.5, 0.1], range = 6 }`.
 - A `patrol` lays a path in a level, and is named the same way: `[patrol.zaton.camp_walk]`. Squads start on its first
   point, and `patrol walk` in the console sends a creature along it. Its points are numbered from 1, and each lists the
   points it leads to: `points.1 = { position = [10, 0, 5], links = [2] }`. Its file stands in the level's own directory,
   such as `definitions/levels/zaton/patrols.ltx`, as it is read with that level alone.
+- A ladder is a `placement` with a `ladder`: `ladder.size = 1, 4, 0.5`. It exists only while its level is played, so its
+  file stands in the level's own directory too, such as `definitions/levels/zaton/placements.ltx`. A change to it shows
+  the next time you enter the level.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
 - A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
   numbered from 1 with no gap.

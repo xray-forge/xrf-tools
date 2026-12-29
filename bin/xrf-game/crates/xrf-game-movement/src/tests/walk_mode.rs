@@ -90,6 +90,7 @@ fn stepped_in(
       placement: Some(placement.clone()),
       story_id: None,
       switching: ObjectSwitching::ByDistance,
+      is_level_scoped: false,
     };
 
     objects.create(object, None).expect("created");

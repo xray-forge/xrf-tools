@@ -4,7 +4,7 @@ use xrf_game_alife::AlifePart;
 use xrf_game_config::{ConfigIssue, ConfigIssues, ConfigSource, SectionNames, Severity};
 use xrf_game_contract::EntityReferences;
 use xrf_game_definition::{DefinitionKind, DefinitionLoader, DefinitionReference};
-use xrf_game_objects::{EntityName, ObjectBox, ObjectId, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{EntityName, ObjectBox, ObjectId, ObjectRegistry, ObjectSwitching, Placements};
 use xrf_game_simulation::SimulationCreature;
 
 use crate::spawn::entity::entity_definition::EntityDefinition;
@@ -148,6 +148,20 @@ impl GameEntities {
       }
     } else if let Some(switching) = switching {
       objects.set_switching(id, switching);
+    }
+  }
+
+  /// Adds the objects of `placements`, those of the level entered, to `objects`, each with the rows of its entity. One
+  /// whose key or story id another object has is logged and left out.
+  pub(crate) fn place_level_objects(&self, objects: &mut ObjectRegistry, placements: &Placements) {
+    for placement in placements.iter() {
+      match objects.create_level_object(placement) {
+        Some(id) => self.fill(objects, id, placement.switching),
+        None => log::warn!(
+          "[placement.{}] is left out: another object has its key or story id",
+          placement.key
+        ),
+      }
     }
   }
 

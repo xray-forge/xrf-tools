@@ -75,7 +75,7 @@ fn a_patch_of_what_nothing_declares_is_refused() {
   assert_eq!(
     load_mod("![weapon.wpn_ak47]\nfire.rate = 600\n").lines(),
     [
-      "mod.ltx:1: failure: [weapon.wpn_ak47]: patches nothing: nothing declares [weapon.wpn_ak47]; did you mean 'wpn_ak74'?"
+      "mod.ltx:1: failure: [weapon.wpn_ak47]: patches nothing in the files read with it: nothing declares [weapon.wpn_ak47]; did you mean 'wpn_ak74'?"
     ]
   );
 }
@@ -219,7 +219,7 @@ fn what_uses_a_deleted_definition_is_told_who_deleted_it() {
     loaded.lines(),
     [
       "base.ltx:3: failure: [weapon.wpn_ak74] on_hit: nothing declares [effect.bleeding], as mod.ltx:1 deletes it",
-      "last.ltx:1: warning: [effect.burning]: patches nothing: nothing declares [effect.burning], as mod.ltx:2 deletes it",
+      "last.ltx:1: warning: [effect.burning]: patches nothing in the files read with it: nothing declares [effect.burning], as mod.ltx:2 deletes it",
       "last.ltx:3: warning: [effect.bleeding]: deletes nothing: nothing declares [effect.bleeding], as mod.ltx:1 deletes it",
       "mod.ltx:3: warning: [effect.brning]: deletes nothing: no earlier layer declares [effect.brning]",
     ]

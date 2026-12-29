@@ -52,9 +52,9 @@ system: the game state owns it and passes each system what it needs through the 
 
 An `ObjectId` names an object within one game. Two other names hold in every game of one world:
 
-- **`PlacementKey`** is the key of a `Placement`, an object that the world places in a new game: `<level>.<name>`. It is
-  spelled in lowercase with `_` for any character a definition's name may not hold. An object created during play has
-  none.
+- **`PlacementKey`** is the key of a `Placement`, an object that a new game or the entry of its level places:
+  `<level>.<name>`. It is spelled in lowercase with `_` for any character a definition's name may not hold. An object
+  created during play has none.
 - **`StoryId`** is the name that scripts and quests know one object by. It is no placement key: one text may be the key
   of one object and the story id of another.
 
@@ -70,6 +70,8 @@ Rows and relations change only through registry methods, which keep tables, inde
 | Method                                    | Effect                                                                                        |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `create`                                  | Adds an object during play: offline, unheld, no teleports.                                    |
+| `create_level_object`                     | Adds an object placed for as long as its level is played.                                     |
+| `release_level_objects`                   | Releases those objects, as their level is left.                                               |
 | `insert`                                  | Puts an object at its own id, as spawns and saves do.                                         |
 | `release`                                 | Removes an object and everything it holds, and returns an `ObjectRelease`.                    |
 | `transfer`                                | Changes an object's holder. It switches online or offline with the new holder. Refuses loops. |

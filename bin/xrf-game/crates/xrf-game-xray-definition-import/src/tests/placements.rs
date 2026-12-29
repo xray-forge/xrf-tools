@@ -174,6 +174,11 @@ fn lamp_object(name: &str, lamp: AlifeObjectHangingLamp) -> AlifeObject {
 /// Imports `placed` with the sections of [`SYSTEM`], and returns the text of its level's file and the notes about
 /// objects.
 fn import(placed: SpawnPlacedObjects) -> (String, Vec<String>) {
+  import_file(placed, "placements/shore.ltx")
+}
+
+/// Imports `placed` as [`import`] does, and returns the text of the file `path`.
+fn import_file(placed: SpawnPlacedObjects, path: &str) -> (String, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("the config reads");
   let spawn: XraySpawn = create_spawn(placed, Vec::new());
   let import: XrayDefinitionImport =
@@ -191,7 +196,7 @@ fn import(placed: SpawnPlacedObjects) -> (String, Vec<String>) {
     import
       .files
       .into_iter()
-      .find(|file| file.path == "placements/shore.ltx")
+      .find(|file| file.path == path)
       .map_or_else(String::new, |file| file.text.replace("\r\n", "\n")),
     notes,
   )
@@ -330,8 +335,44 @@ fn writes_the_switching_only_where_the_entitys_differs() {
   assert!(!text.contains("volume"), "a smart cover is no space to be in: {text}");
 }
 
+/// Creates the packet of a climbable of `shape`.
+fn create_climable(shape: Shape) -> AlifeObjectInherited {
+  AlifeObjectInherited::CseAlifeObjectClimable(Box::new(AlifeObjectClimable {
+    base: AlifeObjectShape {
+      base: get_base(),
+      shape: vec![shape],
+    },
+    game_material: String::new(),
+  }))
+}
+
 #[test]
-fn writes_shapes_ladders_and_the_models_of_props() {
+fn writes_a_ladder_into_the_files_read_with_its_level() {
+  let cuboid: Shape = Shape::Box(Affine3d {
+    x_axis: Vector3d::new(4.0, 0.0, 0.0),
+    y_axis: Vector3d::new(0.0, 5.0, 0.0),
+    z_axis: Vector3d::new(0.0, 0.0, 6.0),
+    translation: Vector3d::ZERO,
+  });
+  let ladder = || {
+    placed(vec![object_of(
+      "stairs",
+      "climable_object",
+      create_climable(cuboid.clone()),
+    )])
+  };
+  let (text, notes) = import_file(ladder(), "levels/shore/placements.ltx");
+
+  assert_eq!(
+    text.trim_end(),
+    "[placement.shore.stairs]\nentity = climable_object\nposition = 0, 0, 0\nladder.size = 8, 10, 12"
+  );
+  assert!(notes.is_empty(), "{notes:?}");
+  assert_eq!(import(ladder()).0, "", "nothing in the files of the whole world");
+}
+
+#[test]
+fn writes_shapes_and_a_climbable_without_a_run() {
   let ball: Shape = Shape::Sphere(Sphere {
     center: Vector3d::new(1.0, 2.0, 3.0),
     radius: 5.0,
@@ -356,25 +397,15 @@ fn writes_shapes_ladders_and_the_models_of_props() {
 
     yard
   };
-  let create_climable = |shape: Shape| {
-    AlifeObjectInherited::CseAlifeObjectClimable(Box::new(AlifeObjectClimable {
-      base: AlifeObjectShape {
-        base: get_base(),
-        shape: vec![shape],
-      },
-      game_material: String::new(),
-    }))
-  };
   let (text, notes) = import(placed(vec![
-    create_yard("a_yard", vec![ball.clone(), flat, cuboid.clone(), turned]),
+    create_yard("a_yard", vec![ball.clone(), flat, cuboid, turned]),
     create_yard("b_mirrored", vec![mirrored]),
     create_yard("c_skewed", vec![skewed]),
-    object_of("d_ladder", "climable_object", create_climable(cuboid)),
     object_of("e_pole", "climable_object", create_climable(ball)),
   ]));
   let placements: Vec<&str> = text.trim_end().split("\n\n").collect();
-  let [yard, mirrored, _, ladder, pole] = placements[..] else {
-    panic!("five placements: {text}");
+  let [yard, mirrored, _, pole] = placements[..] else {
+    panic!("four placements: {text}");
   };
 
   assert_eq!(
@@ -387,7 +418,6 @@ fn writes_shapes_ladders_and_the_models_of_props() {
     mirrored.ends_with("volume.shapes.1 = { center = [7, 8, 9], size = [4, 5, 6] }"),
     "{mirrored}"
   );
-  assert!(ladder.ends_with("ladder.size = 8, 10, 12"), "{ladder}");
   assert!(!pole.contains("ladder.size"), "{pole}");
   assert_eq!(
     notes,

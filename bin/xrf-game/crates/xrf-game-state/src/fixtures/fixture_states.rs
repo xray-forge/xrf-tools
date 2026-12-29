@@ -294,6 +294,7 @@ pub fn record(name: String, entity: &str, position: Vec3) -> ObjectRecord {
     placement: None,
     story_id: None,
     switching: ObjectSwitching::ByDistance,
+    is_level_scoped: false,
   }
 }
 
@@ -452,7 +453,6 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       crowd: Crowd::default(),
       identity: 0,
       contents: LevelContents::default(),
-      ladders: Arc::from([]),
       volumes: VolumeIndex::default(),
       entered: 0,
     },
@@ -653,7 +653,6 @@ pub fn next_level(graph_level: Option<LevelId>, navigation_mesh: Option<Arc<Navi
       crowd: Crowd::default(),
       identity: 0,
       contents: LevelContents::default(),
-      ladders: Arc::from([]),
       volumes: VolumeIndex::default(),
       entered: 0,
     },

@@ -2,7 +2,7 @@ use xray_spawn::{
   AlifeClass, AlifeObject, AlifeObjectClimable, AlifeObjectInherited, AlifeObjectTraderAbstract, Shape,
   SpawnPlacedObject, SpawnPlacedObjects,
 };
-use xrf_collections::{BTreeMap, HashMap};
+use xrf_collections::{BTreeMap, BTreeSet, HashMap};
 use xrf_game_alife::AlifeSwitching;
 use xrf_game_definition::{DefinitionChoice, DefinitionPart, DefinitionWriter, WrittenDefinition};
 use xrf_game_objects::{ObjectTrader, ObjectVisual, PlacementKey};
@@ -18,6 +18,7 @@ use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::xray_spawn::XraySpawn;
+use crate::level::level_import::LevelImport;
 use crate::placement::custom_data_import::CustomDataImport;
 use crate::placement::light_import::LightImport;
 use crate::placement::placed_item_import::PlacedItemImport;
@@ -27,8 +28,11 @@ use crate::placement::volume_import::VolumeImport;
 pub(crate) struct PlacementImport;
 
 impl PlacementImport {
-  /// Directory of the files, one for each level.
+  /// Directory of the files of the whole world's objects, one for each level.
   pub(crate) const DIRECTORY: &'static str = "placements";
+
+  /// File of the objects that are read with their level, in the level's own directory.
+  const LEVEL_FILE_NAME: &'static str = "placements";
 
   /// Bit of `flSwitchOnline`, which lets an object go online.
   const ONLINE_FLAG: u32 = 1 << 1;
@@ -39,8 +43,9 @@ impl PlacementImport {
   /// Bit of `eTraderFlagInfiniteAmmo`, which keeps the ammo of whoever carries it from running out.
   const INFINITE_AMMO_FLAG: u32 = 1;
 
-  /// Reads each object of `spawn` whose section is one of `entities` into the file of its level. An object left out is
-  /// noted, and so is what a placement cannot say.
+  /// Reads each object of `spawn` whose section is one of `entities` into a file of its level: a ladder into the one
+  /// that is read with the level, any other into the whole world's. An object left out is noted, and so is what a
+  /// placement cannot say.
   pub(crate) fn read_all(
     spawn: &XraySpawn,
     entities: &EntitySections<'_>,
@@ -48,7 +53,8 @@ impl PlacementImport {
   ) -> Vec<DefinitionText> {
     let placed: &SpawnPlacedObjects = &spawn.objects;
     let levels: HashMap<u8, String> = spawn.list_level_names();
-    let mut files: BTreeMap<&str, BTreeMap<PlacementKey, WrittenDefinition>> = BTreeMap::new();
+    let mut files: BTreeMap<(&str, bool), BTreeMap<PlacementKey, WrittenDefinition>> = BTreeMap::new();
+    let mut keys: BTreeSet<PlacementKey> = BTreeSet::new();
 
     for skipped in &placed.skipped {
       notes.push(DefinitionImportNote::of_section(
@@ -62,14 +68,18 @@ impl PlacementImport {
       let level: Option<&str> = level.and_then(|level| levels.get(&level)).map(String::as_str);
 
       match Self::read(object, level, entities, notes) {
-        Ok((level, key, _)) if files.get(level).is_some_and(|file| file.contains_key(&key)) => {
+        Ok((_, key, _)) if keys.contains(&key) => {
           notes.push(DefinitionImportNote::of_section(
             name,
             &format!("is left out: another object takes the name [placement.{key}]"),
           ));
         }
         Ok((level, key, placement)) => {
-          files.entry(level).or_default().insert(key, placement);
+          keys.insert(key.clone());
+          files
+            .entry((level, Self::is_level_scoped(&object.inherited)))
+            .or_default()
+            .insert(key, placement);
         }
         Err(reason) => notes.push(DefinitionImportNote::of_section(
           name,
@@ -80,8 +90,14 @@ impl PlacementImport {
 
     files
       .into_iter()
-      .map(|(level, placements)| {
-        DefinitionText::of_definitions(format!("{}/{level}.ltx", Self::DIRECTORY), &placements)
+      .map(|((level, is_level_scoped), placements)| {
+        let path: String = if is_level_scoped {
+          LevelImport::get_path(level, Self::LEVEL_FILE_NAME)
+        } else {
+          format!("{}/{level}.ltx", Self::DIRECTORY)
+        };
+
+        DefinitionText::of_definitions(path, &placements)
       })
       .collect()
   }
@@ -237,6 +253,11 @@ impl PlacementImport {
       && section.get("visual").and_then(ObjectVisual::of_name).as_ref() == Some(&model);
 
     (!is_given).then_some(visual)
+  }
+
+  /// Returns whether an object exists only while its level is played, as a ladder does.
+  fn is_level_scoped(inherited: &AlifeObjectInherited) -> bool {
+    matches!(inherited, AlifeObjectInherited::CseAlifeObjectClimable(climable) if Self::read_ladder(climable).is_some())
   }
 
   /// Returns the sides of the ladder in the first shape of `climable`; `None` when that is no box, or one with less

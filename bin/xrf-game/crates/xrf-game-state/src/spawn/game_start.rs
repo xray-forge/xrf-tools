@@ -34,7 +34,6 @@ use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_definitions::GameDefinitions;
-use crate::spawn::game_ladders::GameLadders;
 use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::game_start_characters::GameStartCharacters;
 use crate::spawn::game_start_parts::GameStartParts;
@@ -59,8 +58,6 @@ pub struct GameStart {
   /// Level the actor stands on, where the game starts.
   pub(crate) level: String,
   pub(crate) graph_level: Option<LevelId>,
-  /// Ladders of every level, shared with the levels entered later.
-  pub ladders: Arc<GameLadders>,
   /// Volumes of every level, such as quest zones.
   pub volumes: Arc<SpawnVolumes>,
   pub(crate) player_config: GamePlayerConfig,
@@ -131,6 +128,7 @@ impl GameStart {
           graph,
           mut contents,
           placed: GamePlacements { placements, parts, .. },
+          level_placements,
           mut objects,
           player,
           level,
@@ -215,7 +213,6 @@ impl GameStart {
       clock.factor
     );
 
-    let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_placements(&placements, &parts.ladders));
     let volumes: Arc<SpawnVolumes> = Arc::new(SpawnVolumes::of_placements(&placements, &parts.volumes));
 
     ConfigIssueLog {
@@ -225,6 +222,9 @@ impl GameStart {
     .warn(definitions.list_unknown_volumes(volumes.get_names()).iter());
 
     let mut custom_data: GameCustomData = GameCustomData::of_placements(&placements, &definitions.entities, configs);
+
+    custom_data.enter_level(&level_placements);
+
     let simulation: SimulationConfig = Self::read_simulation(configs, definitions, &graph, &placements);
 
     // Nothing reads the placements after the simulation configs, so they are dropped before the start squads are
@@ -367,7 +367,6 @@ impl GameStart {
       hooks,
       level: level.name,
       graph_level,
-      ladders,
       volumes,
       player_config,
       world_facts,

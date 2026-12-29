@@ -1,9 +1,10 @@
 //! Patrols that the definitions of a level lay in it.
 
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_graph::{GamePatrol, GamePatrolLink};
 use xrf_math::glam::Vec3;
 
+use crate::fixtures::definition_fixtures::{create_loader, read_level_contents};
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::level::level_contents::LevelContents;
 
@@ -14,24 +15,9 @@ points.2 = { position = [4, 5, 6], links = [1], name = \"wp01|a=guard\", flags =
 points.3.position = 7, 8, 9
 ";
 
-fn create_loader(text: &str) -> DefinitionLoader {
-  DefinitionLoader::new(
-    GameDefinitions::list_kinds(),
-    &[DefinitionLayer {
-      files: vec![DefinitionSource {
-        path: String::from("patrols.ltx"),
-        bytes: text.as_bytes().to_vec(),
-      }],
-    }],
-  )
-}
-
 /// Reads `text` as the definitions of the level `zaton`, with the issues found.
 fn read_level(text: &str) -> (LevelContents, Vec<String>) {
-  let mut loader: DefinitionLoader = create_loader(text);
-  let contents: LevelContents = LevelContents::read(&mut loader, "zaton");
-
-  (contents, loader.finish().iter().map(ToString::to_string).collect())
+  read_level_contents(text, "zaton", &GameDefinitions::default())
 }
 
 #[test]
@@ -84,7 +70,7 @@ fn refuses_a_patrol_that_nothing_could_walk_or_find() {
     ),
     (
       "[level.zaton]\n",
-      "is not read here: the files of the level 'zaton' hold only definitions of the kind 'patrol'",
+      "is not read here: the files of the level 'zaton' hold only definitions of the kinds 'patrol' and 'placement'",
     ),
     (
       "[patrol.zaton.walk]\npoints.1 = { position = [0, 0, 0], links = [1] }\n",

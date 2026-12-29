@@ -11,7 +11,9 @@ use xrf_game_movement::{
   Mover, WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
-use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
+use xrf_game_objects::{
+  ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, Placements, TeleportCause,
+};
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::WeaponHolder;
@@ -144,7 +146,8 @@ impl GameState {
   ///
   /// The player stands at the level point of the vertex `WorldGraph::find_level_arrival` finds from its present one,
   /// facing `ARRIVAL_HEADING`. The caches switch to the entry's visuals. Only the player and what it holds stay online
-  /// until A-Life's sweep in the same step.
+  /// until A-Life's sweep in the same step. Objects that exist only on the left level are released, and those of
+  /// the entered one placed.
   ///
   /// # Errors
   ///
@@ -178,6 +181,15 @@ impl GameState {
     self.caches.enter_level(visuals);
     // All other objects go offline here, because the sweep checks only the entered level.
     self.world.objects.take_offline_except(self.world.player);
+    self.world.objects.release_level_objects();
+
+    let placements: Placements = self.level.contents.place(&self.static_data.graph);
+
+    self
+      .static_data
+      .entities
+      .place_level_objects(&mut self.world.objects, &placements);
+    self.caches.custom_data_mut().enter_level(&placements);
     self.world.stores.enter_level();
     self.reset_view();
 
@@ -592,7 +604,6 @@ impl LoopState for GameState {
           crowd: _,
           identity: _,
           contents: _,
-          ladders: _,
           // It looks each object up in the registry.
           volumes: _,
           entered: _,

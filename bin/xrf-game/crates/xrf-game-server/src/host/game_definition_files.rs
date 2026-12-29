@@ -4,7 +4,7 @@ use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionIssue, DefinitionIssues, DefinitionLoader};
-use xrf_game_state::{GameDefinitions, LevelContents, LevelDefinitions};
+use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_job::parallel::prelude::*;
 use xrf_report::Severity;
 
@@ -42,38 +42,38 @@ impl GameDefinitionFiles<GameDefinitions> {
 }
 
 impl GameDefinitionFiles<LevelContents> {
-  /// Reads the contents of `level` from its own definition files in `files`.
+  /// Reads the contents of `level` from its own definition files in `files`, for the game of `game`.
   ///
   /// # Errors
   ///
   /// Returns an error when a file cannot be read.
-  pub(crate) fn read_level(files: &GameFileSystem, level: &str) -> XrfResult<Self> {
+  pub(crate) fn read_level(files: &GameFileSystem, level: &str, game: &GameDefinitions) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let mut loader: DefinitionLoader =
       DefinitionLoader::new(GameDefinitions::list_kinds(), &[files.read_level_definitions(level)?]);
-    let definitions: LevelContents = LevelContents::read(&mut loader, level);
+    let definitions: LevelContents = LevelContents::read(&mut loader, level, game);
 
     Ok(Self {
       definitions,
-      issues: loader.finish(),
+      issues: loader.finish_among(game.get_names()),
       elapsed: started.elapsed(),
     })
   }
 }
 
 impl GameDefinitionFiles<BTreeMap<String, LevelContents>> {
-  /// Reads the contents of every one of `levels`, by name, in parallel on the installed pool.
+  /// Reads the contents of every level of `game`, by name, in parallel on the installed pool.
   ///
   /// # Errors
   ///
   /// Returns an error when a file cannot be read.
-  pub(crate) fn read_levels(files: &GameFileSystem, levels: &LevelDefinitions) -> XrfResult<Self> {
+  pub(crate) fn read_levels(files: &GameFileSystem, game: &GameDefinitions) -> XrfResult<Self> {
     let started: Instant = Instant::now();
-    let names: Vec<&str> = levels.list_names().collect();
+    let names: Vec<&str> = game.levels.list_names().collect();
     let read: Vec<GameDefinitionFiles<LevelContents>> = names
       .par_iter()
       .with_max_len(1)
-      .map(|name| GameDefinitionFiles::read_level(files, name))
+      .map(|name| GameDefinitionFiles::read_level(files, name, game))
       .collect::<XrfResult<_>>()?;
     let mut definitions: BTreeMap<String, LevelContents> = BTreeMap::new();
     let mut issues: DefinitionIssues = DefinitionIssues::default();

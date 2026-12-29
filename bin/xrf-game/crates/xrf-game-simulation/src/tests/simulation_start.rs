@@ -48,6 +48,7 @@ fn smart(name: &str, x: f32) -> ObjectRecord {
     placement: None,
     story_id: None,
     switching: ObjectSwitching::AlwaysOnline,
+    is_level_scoped: false,
   }
 }
 

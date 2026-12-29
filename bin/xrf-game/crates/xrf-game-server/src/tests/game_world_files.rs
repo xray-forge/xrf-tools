@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 use xrf_game_graph::{GraphLevel, LevelGraph, LevelGraphVertex};
-use xrf_game_state::GameDefinitions;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
+use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
@@ -13,7 +13,7 @@ use crate::host::game_file_system::GameFileSystem;
 use crate::load::opening::game_world_files::GameWorldFiles;
 
 #[test]
-fn gives_each_level_of_the_graph_the_patrols_of_its_own_files() {
+fn gives_each_level_of_the_graph_the_patrols_and_objects_of_its_own_files() {
   let graph: Vec<u8> = LevelGraph {
     vertices: vec![LevelGraphVertex {
       position: Vec3::ZERO,
@@ -37,27 +37,37 @@ fn gives_each_level_of_the_graph_the_patrols_of_its_own_files() {
         "definitions/levels/shore/patrols.ltx",
         b"[patrol.shore.low]\npoints.1.position = 0, 0, 0\n",
       ),
+      (
+        "definitions/levels/shore/placements.ltx",
+        b"[placement.shore.stairs]\nentity = stairs\nposition = 0, 0, 0\nladder.size = 1, 4, 0.5\n",
+      ),
     ],
   )
   .expect("the tree is written");
   let tree: GameFileSystem = GameFileSystem::mount(&root).expect("the tree mounts");
-  let definitions: GameDefinitions = read_definitions("[level.cave]\n[level.hilltop]\n[level.shore]\n");
+  let definitions: GameDefinitions =
+    read_definitions("[entity.stairs]\n[level.cave]\n[level.hilltop]\n[level.shore]\n");
   let world: GameWorldFiles = create_test_pool(2)
     .install(|| GameWorldFiles::read(&tree, &definitions))
     .expect("the world reads");
-  let patrols: Vec<(&str, Vec<&str>)> = world
+  let contents: Vec<(&str, Vec<&str>, usize)> = world
     .graph
     .get_levels()
     .iter()
     .map(|level: &GraphLevel| {
-      let names: Vec<&str> = world.contents[&level.id].patrols.iter().map(|(name, _)| name).collect();
+      let contents: &LevelContents = &world.contents[&level.id];
+      let patrols: Vec<&str> = contents.patrols.iter().map(|(name, _)| name).collect();
 
-      (level.name.as_str(), names)
+      (level.name.as_str(), patrols, contents.ladders.len())
     })
     .collect();
 
   assert_eq!(
-    patrols,
-    [("cave", vec![]), ("hilltop", vec!["high"]), ("shore", vec!["low"])]
+    contents,
+    [
+      ("cave", vec![], 0),
+      ("hilltop", vec!["high"], 0),
+      ("shore", vec!["low"], 1)
+    ]
   );
 }

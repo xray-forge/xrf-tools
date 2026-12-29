@@ -7,9 +7,9 @@ use xrf_collections::{BTreeSet, HashMap};
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::ItemPart;
-use xrf_game_movement::LadderPart;
 use xrf_game_objects::{
-  ObjectBox, ObjectId, ObjectItem, ObjectRegistry, ObjectSwitching, ObjectVisual, Placement, PlacementKey, StoryId,
+  ObjectBox, ObjectId, ObjectItem, ObjectRegistry, ObjectSwitching, ObjectVisual, Placement, PlacementKey, Placements,
+  StoryId,
 };
 use xrf_game_volumes::{LevelVolumes, SpawnVolumes, VolumePartShape};
 use xrf_math::Vector3d;
@@ -17,11 +17,12 @@ use xrf_math::glam::{Mat3, Vec3};
 use xrf_visual::ObjectLight;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
-use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::definition_fixtures::{create_loader, read_definitions, read_level_contents};
 use crate::fixtures::fixture_states::graph_named;
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_placements::GamePlacements;
+use crate::spawn::level::level_contents::LevelContents;
 use crate::spawn::placement_parts::PlacementParts;
 
 const ENTITIES: &str = "\
@@ -96,15 +97,7 @@ fn read(placements: &str) -> GameDefinitions {
 }
 
 fn list_issues(placements: &str) -> Vec<String> {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(
-    GameDefinitions::list_kinds(),
-    &[DefinitionLayer {
-      files: vec![DefinitionSource {
-        path: String::from("definitions.ltx"),
-        bytes: format!("{ENTITIES}\n{placements}").into_bytes(),
-      }],
-    }],
-  );
+  let mut loader: DefinitionLoader = create_loader(&format!("{ENTITIES}\n{placements}"));
 
   GameDefinitions::read(&mut loader, None);
   loader.finish().iter().map(ToString::to_string).collect()
@@ -163,11 +156,6 @@ item.condition = 0.5
 entity = safe
 position = 0, 0, 0
 custom_data = \"[logic]\", \"cfg = scripts\\safe.ltx\"
-
-[placement.zaton.stairs]
-entity = barrel
-position = 0, 0, 0
-ladder.size = 1, 4, 0.5
 ",
   );
 
@@ -179,7 +167,7 @@ ladder.size = 1, 4, 0.5
     .map(|placement| placement.custom_data.as_deref())
     .collect();
 
-  assert_eq!(custom_data, [None, Some("[logic]\ncfg = scripts\\safe.ltx"), None]);
+  assert_eq!(custom_data, [None, Some("[logic]\ncfg = scripts\\safe.ltx")]);
   assert_eq!(
     placed.parts,
     PlacementParts {
@@ -191,12 +179,6 @@ ladder.size = 1, 4, 0.5
         },
       )]),
       visuals: HashMap::from_iter([(key("medkit"), ObjectVisual::of_name("medkit_open").expect("a model"))]),
-      ladders: HashMap::from_iter([(
-        key("stairs"),
-        LadderPart {
-          size: Vec3::new(1.0, 4.0, 0.5),
-        },
-      )]),
       ..PlacementParts::default()
     }
   );
@@ -217,6 +199,73 @@ ladder.size = 1, 4, 0.5
     Some(&ObjectBox::default()),
     "as its entity says"
   );
+}
+
+#[test]
+fn reads_a_ladder_with_its_level_of_an_entity_of_the_game() {
+  let (contents, issues) = read_level_contents(
+    "[placement.zaton.stairs]\nentity = barrel\nposition = 1, 2, 3\nrotation = 0, 90, 0\nladder.size = 1, 4, 0.5\n",
+    "zaton",
+    &read(""),
+  );
+  let placements: Placements = contents.place(&graph());
+  let stairs: &Placement = placements.iter().next().expect("the ladder");
+
+  assert!(issues.is_empty(), "{issues:?}");
+  assert_eq!(placements.len(), 1);
+  assert_eq!(stairs.key.as_str(), "zaton.stairs");
+  assert_eq!(stairs.level, graph().find_level("zaton").expect("the level").id);
+  assert_eq!(contents.ladders.len(), 1);
+  assert_eq!(contents.ladders[0].placement, stairs.key);
+}
+
+#[test]
+fn refuses_in_the_files_of_a_level_what_does_not_belong_to_it_alone() {
+  let game: GameDefinitions = read(CAMP);
+  let ladder =
+    |header: &str, fields: &str| format!("[placement.{header}]\nposition = 0, 0, 0\nladder.size = 1, 4, 0.5\n{fields}");
+
+  for (text, told) in [
+    (ladder("stairs", "entity = barrel"), "is not named by its level"),
+    (
+      ladder("jupiter.stairs", "entity = barrel"),
+      "is on the level 'jupiter', but stands in the files of 'zaton'",
+    ),
+    (
+      ladder("zaton.old_camp", "entity = barrel"),
+      "is among the placements of the whole world too",
+    ),
+    (
+      ladder("zaton.stairs", "entity = barrel\nstory_id = zat_old_camp"),
+      "'zat_old_camp' is the story id of [placement.zaton.old_camp] too",
+    ),
+    (ladder("zaton.stairs", "entity = barel"), "barel"),
+    (
+      ladder("zaton.stairs", "entity = safe"),
+      "is a creature, a box or a smart terrain",
+    ),
+    (
+      ladder("zaton.stairs", "entity = wolf"),
+      "is a creature, a box or a smart terrain",
+    ),
+    (
+      ladder("zaton.stairs", "entity = smart_terrain"),
+      "is a creature, a box or a smart terrain",
+    ),
+    (
+      ladder("zaton.stairs", "entity = barrel\nvisual = stairs"),
+      "takes no visual, light or volume",
+    ),
+    (
+      String::from("[placement.zaton.barrel]\nentity = barrel\nposition = 0, 0, 0\n"),
+      "only a ladder is read with its level",
+    ),
+  ] {
+    let (_, issues): (LevelContents, Vec<String>) = read_level_contents(&text, "zaton", &game);
+
+    assert_eq!(issues.len(), 1, "{told}: {issues:?}");
+    assert!(issues[0].contains(told), "{told}: {issues:?}");
+  }
 }
 
 #[test]
@@ -428,6 +477,7 @@ volume.shapes.3 = { center = [1, 1, 1] }
     "[placement.zaton.rifle] item.addons: has a 'scope', which 'wpn_ak74' does not take",
     "[placement.zaton.rifle] ladder: is on 'wpn_ak74', an item, which could be taken away",
     "[placement.zaton.zone] ladder.size: needs two sides above 0",
+    "[placement.zaton.zone] ladder: is read with its level: put the placement in a file under definitions\\levels",
     "[placement.zaton.zone] switching: is for a squad",
     "[placement.zaton.launcher] light: is on 'launcher', an item or a creature",
     "[placement.zaton.zone] light.bone: is a bone of the visual, and it has none",
@@ -442,5 +492,5 @@ volume.shapes.3 = { center = [1, 1, 1] }
     assert!(issues.iter().any(|issue| issue.contains(told)), "{told}: {issues:#?}");
   }
 
-  assert_eq!(issues.len(), 21, "{issues:#?}");
+  assert_eq!(issues.len(), 23, "{issues:#?}");
 }

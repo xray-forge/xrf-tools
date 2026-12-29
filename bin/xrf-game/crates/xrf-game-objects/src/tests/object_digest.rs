@@ -70,6 +70,7 @@ fn moves_with_each_field_of_a_record() {
     placement: _,
     story_id: _,
     switching: _,
+    is_level_scoped: _,
   } = record();
 
   assert_each_change_digests_apart(
@@ -85,6 +86,7 @@ fn moves_with_each_field_of_a_record() {
       }),
       DigestChange::new("story id", |record| record.story_id = Some(StoryId::new("noah"))),
       DigestChange::new("switching", |record| record.switching = ObjectSwitching::AlwaysOnline),
+      DigestChange::new("level scope", |record| record.is_level_scoped = true),
     ],
   );
 }

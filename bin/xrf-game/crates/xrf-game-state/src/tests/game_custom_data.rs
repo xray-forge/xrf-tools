@@ -2,10 +2,12 @@ use std::sync::Arc;
 
 use xrf_game_config::ConfigFile;
 use xrf_game_loop::LoopState;
-use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, PlacementKey, StoryId};
+use xrf_game_objects::{
+  EntityName, ObjectId, ObjectRecord, ObjectRegistry, Placement, PlacementKey, Placements, StoryId,
+};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_states::{record, state};
+use crate::fixtures::fixture_states::{LEVEL, record, state};
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
@@ -201,6 +203,43 @@ fn two_creatures_of_one_section_share_its_file_and_a_placed_objects_text_is_pars
   );
   assert!(Arc::ptr_eq(&reads[0], &reads[1]), "the text is parsed once and shared");
   assert_eq!(game.caches.custom_data_mut().count_parsed(), 1);
+}
+
+#[test]
+fn the_custom_data_of_a_level_goes_with_it_and_that_of_the_world_stays() {
+  let mut custom_data: GameCustomData = read();
+  let enter = |text: &str| {
+    let mut placements: Placements = Placements::default();
+
+    let _ = placements.add(Placement {
+      key: key("gate"),
+      name: String::from("gate"),
+      custom_data: Some(String::from(text)),
+      level: *LEVEL,
+      position: Vec3::ZERO,
+      direction: Vec3::ZERO,
+      entity: EntityName::new("stalker"),
+      game_vertex: None,
+      story_id: None,
+      switching: None,
+    });
+    placements
+  };
+  let has_section = |custom_data: &mut GameCustomData, section: &str| {
+    custom_data
+      .get_placed(&key("gate"))
+      .is_some_and(|read| read.expect("it parses").has_section(section))
+  };
+
+  custom_data.enter_level(&enter("[first]\n"));
+  assert!(has_section(&mut custom_data, "first"));
+
+  custom_data.enter_level(&enter("[second]\n"));
+  assert!(has_section(&mut custom_data, "second"), "not the text parsed before");
+
+  custom_data.enter_level(&Placements::default());
+  assert!(custom_data.get_placed(&key("gate")).is_none());
+  assert!(custom_data.get_placed(&key(KEEPING)).is_some());
 }
 
 #[test]

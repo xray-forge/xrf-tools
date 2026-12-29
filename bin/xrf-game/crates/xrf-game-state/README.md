@@ -120,14 +120,19 @@ The server owns the save file around the body, its origin and the digest check.
 - `LevelDefinitions` (`spawn/level/`) holds the `level` definitions: where each level lies in the space that all share,
   and its links to others. `create_graph` joins the levels' own graphs into the world's, in the order of their names,
   and each link to the vertices nearest to its two ends. So a level's file names no other level.
-- `LevelContents` (`spawn/level/`) is what definitions read with a level put there, now its patrols. `GameLevelState`
-  holds that of the played level alone. The files of a level hold only definitions of that level, of the kinds that
-  `LevelContents` reads, and no other file holds these.
+- `LevelContents` (`spawn/level/`) is what definitions read with a level put there: its patrols, and the objects that
+  exist only while it is played, with the ladders they are. `GameLevelState` holds that of the played level alone. The
+  files of a level hold only definitions of that level, of the kinds that `LevelContents` reads. They may name the
+  entities of the whole game, so `LevelContents::read` takes its `GameDefinitions`.
+- An object of one level is a row of the registry as any other, with `ObjectRecord::is_level_scoped` set.
+  `GameWorldStart::place` makes those of the actor's level after the objects of the whole world. Entering a level
+  releases those of the level left and makes its own, so a save holds those of the played level alone. Only a ladder may
+  be one, and it may be nothing else.
 - `GameWorldStart` (`spawn/`) is the world of a new game: its graph, what each level contains, as start squads stand on
   patrols of all of them, and the objects placed there. `set_actor` makes the player a creature of another entity, which
   the player's movement, condition and accuracy are then read from.
-- `PlacementDefinitions` (`spawn/placement/`) holds the `placement` definitions, which place every object of a new game:
-  the player's actor, creatures, items, boxes of items, props, ladders, volumes and smart terrains.
+- `PlacementDefinitions` (`spawn/placement/`) holds the `placement` definitions, which place every object of the whole
+  world in a new game: the player's actor, creatures, items, boxes of items, props, volumes and smart terrains.
   `GameDefinitions::place` creates the `GamePlacements` of a graph from them, the objects numbered by key, and leaves
   out those on a level the graph lacks, with a line for the level. An object stands on the graph vertex nearest to its
   position, which a file never names. Two placements of one story id are refused, and so are two smart terrains of one

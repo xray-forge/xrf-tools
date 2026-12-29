@@ -3,7 +3,7 @@ use xrf_math::glam::{Mat3, Vec3};
 
 use crate::ladder::ladder_climber::LadderClimber;
 
-/// Ladder of a spawn's climbable object (`CClimableObject`): a box in engine space.
+/// Ladder of a placed object (X-Ray's `CClimableObject`): a box in engine space.
 ///
 /// The longest half-axis is the run, pointing up. The middle one is the width, and the shortest is the normal toward
 /// the climbing side. Each keeps its half length, as X-Ray's `m_axis`, `m_side` and `m_norm` do.

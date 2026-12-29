@@ -7,12 +7,13 @@ use xrf_game_contract::{Difficulty, MovementAction, MovementInputKind};
 use xrf_game_graph::{GraphVertex, LevelId, WorldGraphBuilder};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_movement::{MovementInput, WalkStance};
+use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_game_serialization::{StateEncoder, StateKeys, StateReadNote, StateSerialize, StateWriter};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{
-  LEVEL, NEXT_LEVEL, patrol_state, player_control, player_id, squad_state, state, static_data_mut, travel_state,
-  walking_state, world_command,
+  LEVEL, NEXT_LEVEL, next_level, patrol_state, player_control, player_id, record, squad_state, state, static_data_mut,
+  travel_state, walking_state, world_command,
 };
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
@@ -232,6 +233,43 @@ fn reads_a_save_by_the_names_of_its_levels_into_a_graph_that_numbers_them_otherw
     saved.world.objects.count_on_level(shore),
     game.world.objects.count_on_level(*LEVEL)
   );
+}
+
+#[test]
+fn releases_a_loaded_object_of_the_level_when_the_level_is_left() {
+  let mut game: GameState = travel_state();
+  let stairs: ObjectId = game
+    .world
+    .objects
+    .create(
+      ObjectRecord {
+        is_level_scoped: true,
+        ..record(String::from("stairs"), "stairs", Vec3::ZERO)
+      },
+      Some(*LEVEL),
+    )
+    .expect("created");
+  let body: Vec<u8> = game
+    .take_saved()
+    .encode(&game.static_data.get_state_keys())
+    .expect("a save");
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = game.read_saved(&body).expect("a body");
+
+  assert!(notes.is_empty(), "{notes:?}");
+
+  game.load_saved(saved).expect("loaded");
+  assert!(game.world.objects.get_records().get(stairs).is_some());
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+
+  stepper
+    .step([world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+      Some(*NEXT_LEVEL),
+      None,
+    ))))])
+    .expect("a step");
+
+  assert!(stepper.get_state().world.objects.get_records().get(stairs).is_none());
 }
 
 #[test]

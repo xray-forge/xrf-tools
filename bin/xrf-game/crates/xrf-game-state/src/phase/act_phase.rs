@@ -218,7 +218,7 @@ impl GameState {
             capabilities,
             character,
             physics: &mut self.level.physics,
-            ladders: &self.level.ladders,
+            ladders: &self.level.contents.ladders,
             navigation_mesh: self.level.navigation_mesh.as_deref(),
             objects,
             time_factor,

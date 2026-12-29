@@ -127,7 +127,7 @@ impl GameRead for GameDrawRead {
         .flatten(),
       graph: is_drawn(GameDrawKind::Graph).then(|| Arc::clone(&state.static_data.graph)),
       ladders: if is_drawn(GameDrawKind::Ladders) {
-        state.level.ladders.to_vec()
+        state.level.contents.ladders.to_vec()
       } else {
         Vec::new()
       },

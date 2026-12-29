@@ -6,7 +6,7 @@ use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition,
 use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, SectionNames};
 use xrf_game_contract::ItemType;
-use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionType};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionNames, DefinitionType};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
 use xrf_game_expression::Condition;
 use xrf_game_facts::{FactDefinition, FactDefinitions};
@@ -63,7 +63,7 @@ impl GameDefinitions {
   /// not resolve. A definition that is read with its level is a failure here.
   pub fn read(loader: &mut DefinitionLoader, system: Option<&ConfigFile>) -> Self {
     loader.refuse_other_kinds(
-      |kind| !LevelContents::has_kind(kind),
+      |kind| !LevelContents::owns_kind(kind),
       "is read with its level: put it in a file under definitions\\levels\\<level>\\",
     );
 
@@ -130,7 +130,13 @@ impl GameDefinitions {
     }
   }
 
-  /// Places the objects in the levels of `graph`, with a line for each level of theirs that it lacks.
+  /// Returns the names of every definition, which those read with a level may name.
+  pub fn get_names(&self) -> &DefinitionNames {
+    self.facts.get_definition_names()
+  }
+
+  /// Places the objects of the whole world in the levels of `graph`, with a line for each of their levels that it
+  /// lacks.
   pub fn place(&self, graph: &WorldGraph) -> GamePlacements {
     let mut placed: GamePlacements = GamePlacements::default();
 

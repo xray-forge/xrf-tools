@@ -3,7 +3,7 @@
 
 use xrf_collections::BTreeMap;
 use xrf_game_graph::{GraphLevel, WorldGraph};
-use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, Placements};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{graph_named, record};
@@ -31,12 +31,12 @@ pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 /// It changes with what a new game reads from its configs and world, how the state is built from it, and the digested
 /// data. Older recordings then differ at their first digest: record the replays kept as checks again, then set the new
 /// digest here.
-pub const OPENED: &str = "6e759ba8f10ceac2";
+pub const OPENED: &str = "ddfd318bfb3f45ff";
 
 /// Value of each field in the opened game, which shows what moved when [`OPENED`] changes.
 pub const OPENED_FIELDS: &str = "
   tick e754364a
-  world.objects.records 7b89d017
+  world.objects.records 00fe24d2
   world.objects.creatures e754364a
   world.objects.ammo e754364a
   world.objects.items e754364a
@@ -125,6 +125,7 @@ pub fn world_start() -> GameWorldStart {
     graph,
     contents: BTreeMap::new(),
     placed: GamePlacements::default(),
+    level_placements: Placements::default(),
     objects,
     player,
     level,
