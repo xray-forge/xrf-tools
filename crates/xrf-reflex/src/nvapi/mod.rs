@@ -5,3 +5,5 @@ pub(crate) mod nv_set_sleep_mode_params;
 pub(crate) mod nvapi_interface_id;
 #[cfg(windows)]
 pub(crate) mod nvapi_library;
+#[cfg(windows)]
+pub(crate) mod nvapi_reflex;

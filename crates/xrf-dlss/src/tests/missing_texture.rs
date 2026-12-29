@@ -50,7 +50,7 @@ impl DlssDevice {
     let started: Option<Self> = adapter
       .and_then(|adapter| {
         instance
-          .request_device(&adapter, &wgpu::DeviceDescriptor::default())
+          .request_device(&adapter, &wgpu::DeviceDescriptor::default(), &[])
           .ok()
       })
       .map(|(device, queue, task)| Self { device, queue, task })

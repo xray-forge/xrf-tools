@@ -10,7 +10,7 @@ fn means_the_game_to_render_latency_over_the_frames_the_driver_has_whole() {
   // SAFETY: as the reason says.
   let mut result: Box<NvLatencyResultParams> = Box::new(unsafe { std::mem::zeroed() });
 
-  assert_eq!(ReflexLatencyReport::of(&result), None);
+  assert_eq!(ReflexLatencyReport::of_nvapi(&result), None);
 
   // Two complete frames of 20 and 24 ms, one the GPU has not finished, and one that never began.
   for (index, (start, end)) in [(1_000, 21_000), (30_000, 54_000), (60_000, 0), (0, 70_000)]
@@ -25,7 +25,7 @@ fn means_the_game_to_render_latency_over_the_frames_the_driver_has_whole() {
   }
 
   assert_eq!(
-    ReflexLatencyReport::of(&result),
+    ReflexLatencyReport::of_nvapi(&result),
     Some(ReflexLatencyReport {
       frames: 2,
       game_to_render_latency: 22.0,

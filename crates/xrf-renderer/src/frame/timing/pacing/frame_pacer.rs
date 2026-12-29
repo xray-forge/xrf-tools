@@ -66,7 +66,7 @@ impl FramePacer {
     self.due
   }
 
-  #[cfg(test)]
+  /// Returns the time a frame needs from its start until it is ready to submit.
   pub(crate) fn get_lead(&self) -> Duration {
     self.lead
   }

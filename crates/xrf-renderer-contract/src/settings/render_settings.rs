@@ -26,7 +26,7 @@ pub const RENDER_TEXTURE_LOD_MOST: u32 = 4;
 #[serde(rename_all = "camelCase")]
 pub struct RenderSettings {
   pub frame_rate: RenderFrameRate,
-  /// NVIDIA Reflex mode for the frames of a low-latency window; the frame rate limit applies in every mode.
+  /// Low latency mode for the frames of a low-latency window; the frame rate limit applies in every mode.
   pub low_latency: RenderLowLatency,
   /// Whether each pass is timed on the GPU, on devices that support timestamps.
   pub is_gpu_timed: bool,

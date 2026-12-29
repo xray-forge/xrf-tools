@@ -10,6 +10,7 @@ use xrf_renderer_core::{FrameEncoder, GraphRuntime, PipelineCache};
 use xrf_streaming::LoadWorkers;
 
 use crate::context::gpu_context::GpuContext;
+use crate::frame::timing::pacing::just_in_time_pacer::JustInTimePacer;
 use crate::frame::timing::pacing::present_timer::PresentTimer;
 use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
 use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
@@ -135,6 +136,7 @@ impl StartingGpu {
       surfaces,
       is_level_cache_saved: false,
       reflex: ReflexPacer::default(),
+      just_in_time: JustInTimePacer::default(),
       present_timer: PresentTimer::default(),
       unpresented: UnpresentedLatency::default(),
     })

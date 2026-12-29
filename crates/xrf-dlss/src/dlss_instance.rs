@@ -1,12 +1,16 @@
 #![cfg_attr(
-  xrf_dlss_sdk,
+  not(target_vendor = "apple"),
   expect(
     unsafe_code,
-    reason = "opens the Vulkan instance and device NGX needs through wgpu-hal"
+    reason = "opens the Vulkan instance and device with more extensions than wgpu asks for"
   )
 )]
 
+use std::ffi::CStr;
 use std::path::Path;
+
+#[cfg(not(target_vendor = "apple"))]
+use wgpu::hal::vulkan::CreateDeviceCallbackArgs;
 
 #[cfg(xrf_dlss_sdk)]
 use crate::dlss::Dlss;
@@ -65,6 +69,8 @@ impl DlssInstance {
 
   /// Starts a device on `adapter`, which must belong to this instance, and starts DLSS on it where supported.
   ///
+  /// A Vulkan device also gets the `extensions` when its adapter has them all.
+  ///
   /// Returns the device while DLSS still starts on its own thread.
   ///
   /// # Errors
@@ -74,6 +80,7 @@ impl DlssInstance {
     &self,
     adapter: &wgpu::Adapter,
     descriptor: &wgpu::DeviceDescriptor<'_>,
+    extensions: &[&'static CStr],
   ) -> Result<(wgpu::Device, wgpu::Queue, DlssTask), wgpu::RequestDeviceError> {
     #[cfg(xrf_dlss_sdk)]
     if let Some(application) = &self.application
@@ -91,7 +98,7 @@ impl DlssInstance {
 
     #[cfg(xrf_dlss_sdk)]
     if let Some(application) = &self.application {
-      match Self::open(application, adapter, descriptor) {
+      match Self::open_upscaled(application, adapter, descriptor, extensions) {
         Ok((device, queue, is_supported)) => {
           let dlss: DlssTask = if is_supported {
             Self::launch(application, adapter, (&device, &queue))
@@ -105,6 +112,17 @@ impl DlssInstance {
       }
     }
 
+    #[cfg(not(target_vendor = "apple"))]
+    if adapter.get_info().backend == wgpu::Backend::Vulkan {
+      match Self::open(adapter, descriptor, |args, hal| {
+        Self::add_extensions(args, hal, extensions);
+      }) {
+        Ok((device, queue)) => return Ok((device, queue, DlssTask::none())),
+        Err(error) => log::warn!("The Vulkan device opens without its extra extensions: {error}"),
+      }
+    }
+
+    let _ = extensions;
     let (device, queue) = pollster::block_on(adapter.request_device(descriptor))?;
 
     Ok((device, queue, DlssTask::none()))
@@ -154,16 +172,50 @@ impl DlssInstance {
 
   /// Opens a Vulkan device on `adapter` with NGX's device extensions when it has them, and returns whether it does.
   #[cfg(xrf_dlss_sdk)]
-  fn open(
+  fn open_upscaled(
     application: &NgxApplication,
     adapter: &wgpu::Adapter,
     descriptor: &wgpu::DeviceDescriptor<'_>,
+    extensions: &[&'static CStr],
   ) -> xrf_error::XrfResult<(wgpu::Device, wgpu::Queue, bool)> {
+    let mut is_supported: xrf_error::XrfResult<bool> = Ok(false);
+    let (device, queue) = Self::open(adapter, descriptor, |args, hal| {
+      is_supported = NgxVulkanExtensions::add_to_device(application, args, hal);
+      Self::add_extensions(args, hal, extensions);
+    })?;
+
+    Ok((device, queue, is_supported?))
+  }
+
+  /// Adds `extensions` to a device being opened when `adapter` has them all.
+  #[cfg(not(target_vendor = "apple"))]
+  fn add_extensions(
+    args: &mut CreateDeviceCallbackArgs<'_, '_, '_>,
+    adapter: &wgpu::hal::vulkan::Adapter,
+    extensions: &[&'static CStr],
+  ) {
+    let capabilities = adapter.physical_device_capabilities();
+
+    if extensions.iter().all(|name| capabilities.supports_extension(name)) {
+      for name in extensions {
+        if !args.extensions.contains(name) {
+          args.extensions.push(name);
+        }
+      }
+    }
+  }
+
+  /// Opens a Vulkan device on `adapter`, to which `add` adds extensions the adapter has.
+  #[cfg(not(target_vendor = "apple"))]
+  fn open(
+    adapter: &wgpu::Adapter,
+    descriptor: &wgpu::DeviceDescriptor<'_>,
+    add: impl FnOnce(&mut CreateDeviceCallbackArgs<'_, '_, '_>, &wgpu::hal::vulkan::Adapter),
+  ) -> xrf_error::XrfResult<(wgpu::Device, wgpu::Queue)> {
     let failed = |error: String| xrf_error::XrfError::internal(error);
     // SAFETY: the raw adapter is used only to open a device for wgpu to adopt below.
     let hal = unsafe { adapter.as_hal::<wgpu::hal::api::Vulkan>() }
       .ok_or_else(|| failed("the adapter is not a Vulkan one".to_string()))?;
-    let mut is_supported: xrf_error::XrfResult<bool> = Ok(false);
     // SAFETY: the features, limits and hints are the descriptor's, which the adapter was asked to meet; the queue
     // family is the first, which draws on every adapter wgpu exposes and which wgpu opens its own devices on; and the
     // callback only adds extension names it supports.
@@ -173,17 +225,13 @@ impl DlssInstance {
         &descriptor.required_limits,
         &descriptor.memory_hints,
         0,
-        Some(Box::new(|mut args| {
-          is_supported = NgxVulkanExtensions::add_to_device(application, &mut args, &hal);
-        })),
+        Some(Box::new(|mut args| add(&mut args, &hal))),
       )
     }
     .map_err(|error| failed(error.to_string()))?;
-    let is_supported: bool = is_supported?;
-    // SAFETY: `opened` is the device just opened on this adapter with `descriptor`, handed whole to wgpu.
-    let (device, queue) = unsafe { adapter.create_device_from_hal::<wgpu::hal::api::Vulkan>(opened, descriptor) }
-      .map_err(|error| failed(error.to_string()))?;
 
-    Ok((device, queue, is_supported))
+    // SAFETY: `opened` is the device just opened on this adapter with `descriptor`, handed whole to wgpu.
+    unsafe { adapter.create_device_from_hal::<wgpu::hal::api::Vulkan>(opened, descriptor) }
+      .map_err(|error| failed(error.to_string()))
   }
 }

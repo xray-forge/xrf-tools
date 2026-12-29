@@ -14,13 +14,26 @@ pub struct ReflexLatencyReport {
 
 #[cfg(any(windows, test))]
 impl ReflexLatencyReport {
-  /// Averages the frames of `result` that have both a start and a GPU end time; returns `None` when there are none.
-  pub(crate) fn of(result: &NvLatencyResultParams) -> Option<Self> {
-    let latencies: Vec<u64> = result
-      .frame_report
-      .iter()
-      .filter(|frame| frame.frame_id != 0 && frame.sim_start_time != 0)
-      .filter_map(|frame: &NvLatencyFrameReport| frame.gpu_render_end_time.checked_sub(frame.sim_start_time))
+  /// Averages the frames of NVAPI's `result`.
+  pub(crate) fn of_nvapi(result: &NvLatencyResultParams) -> Option<Self> {
+    Self::of_spans(
+      result
+        .frame_report
+        .iter()
+        .filter(|frame| frame.frame_id != 0)
+        .map(|frame: &NvLatencyFrameReport| (frame.sim_start_time, frame.gpu_render_end_time)),
+    )
+  }
+}
+
+#[cfg(any(test, not(target_vendor = "apple")))]
+impl ReflexLatencyReport {
+  /// Averages the `spans` from a frame's simulation start to its GPU end, in microseconds, that have both; returns
+  /// `None` when there are none.
+  pub(crate) fn of_spans(spans: impl Iterator<Item = (u64, u64)>) -> Option<Self> {
+    let latencies: Vec<u64> = spans
+      .filter(|&(start, _)| start != 0)
+      .filter_map(|(start, end)| end.checked_sub(start))
       .collect();
 
     if latencies.is_empty() {

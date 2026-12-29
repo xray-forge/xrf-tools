@@ -64,7 +64,7 @@ impl RenderThread {
     if let Some(RunningGpu { gpu, runtime, .. }) = &mut self.running {
       runtime.forget_frames();
 
-      // On Vulkan wgpu panics when it polls a lost device.
+      // A lost device has nothing left to finish.
       if !gpu.context.is_lost() {
         let _ = gpu.context.device.poll(wgpu::PollType::Poll);
       }

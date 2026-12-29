@@ -22,6 +22,19 @@ impl WindowSurfaces {
     }
   }
 
+  /// Returns the surface of the low-latency window, whose frames are paced, or `None` without one.
+  pub(crate) fn get_low_latency_surface(&self) -> Option<&wgpu::Surface<'static>> {
+    self.swapchains.values().find_map(RenderWindow::get_low_latency_surface)
+  }
+
+  /// Returns whether the low-latency window's swapchain was replaced since the last call.
+  pub(crate) fn take_new_low_latency_swapchain(&self) -> bool {
+    self
+      .swapchains
+      .values()
+      .any(RenderWindow::take_new_low_latency_swapchain)
+  }
+
   /// Rebuilds the UI overlay pipelines after a shader reload.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     self.ui_overlay.refresh(source);

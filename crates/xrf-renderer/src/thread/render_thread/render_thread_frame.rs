@@ -48,7 +48,7 @@ impl RenderThread {
     // read, so the cameras are as recent as possible.
     self.pacer.set_pacing(pacing);
     self.pacer.wait_for_start(interval);
-    self.sleep_reflex();
+    self.wait_for_gpu(pacing);
 
     let started: Instant = Instant::now();
 
@@ -252,7 +252,10 @@ impl RenderThread {
     let spans: Vec<FrameSpan> = running.frame_span.take(&running.gpu.context.queue);
 
     for span in &spans {
-      self.pacer.note_gpu_time(Duration::from_secs_f32(span.gpu / 1000.0));
+      let gpu: Duration = Duration::from_secs_f32(span.gpu / 1000.0);
+
+      self.pacer.note_gpu_time(gpu);
+      running.just_in_time.note_gpu_time(gpu);
     }
 
     let budget: f32 = self.time_slice_budget.update(
@@ -609,13 +612,17 @@ impl RenderThread {
       .map(|(id, _)| *id)
       .collect();
     let Some(RunningGpu {
-      gpu, runtime, reflex, ..
+      gpu,
+      runtime,
+      reflex,
+      surfaces,
+      ..
     }) = &mut self.running
     else {
       return;
     };
 
-    // On Vulkan wgpu panics when it polls a lost device.
+    // A lost device has nothing left to finish.
     if !gpu.context.is_lost() {
       xrf_profiler::scope!("poll device");
 
@@ -642,7 +649,9 @@ impl RenderThread {
     // The driver's report covers 64 frames, so it is read only when a report is due.
     let reported: Option<ReportedReflex> = is_any_due.then(|| ReportedReflex {
       is_pacing: reflex.is_pacing(),
-      latency: reflex.read_latency().map(|report| report.game_to_render_latency),
+      latency: reflex
+        .read_latency(surfaces.get_low_latency_surface())
+        .map(|report| report.game_to_render_latency),
     });
 
     for (viewport_id, viewport) in &mut self.viewports {

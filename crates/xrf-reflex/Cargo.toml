@@ -11,6 +11,9 @@ path = "src/lib.rs"
 [dependencies]
 wgpu = { workspace = true }
 
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+ash = { workspace = true }
+
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [
   "Win32_Foundation",

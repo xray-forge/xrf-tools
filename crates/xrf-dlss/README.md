@@ -23,12 +23,13 @@ The NGX glue is derived from dlss_wgpu (MIT OR Apache-2.0, `LICENSE-dlss_wgpu-MI
 
 ## Start DLSS on a device
 
-NGX needs its extensions before the device exists, so the wgpu instance is created through `DlssInstance`:
+NGX needs its extensions before the device exists, so the wgpu instance is created through `DlssInstance`. Vulkan
+extensions that other code needs, such as NVIDIA Reflex's, are the last argument:
 
 ```rust,ignore
 let instance = DlssInstance::new(descriptor, true, Some(runtime_directory));
 let adapter = pollster::block_on(instance.instance.request_adapter(&options))?;
-let (device, queue, dlss) = instance.request_device(&adapter, &device_descriptor)?;
+let (device, queue, dlss) = instance.request_device(&adapter, &device_descriptor, &[])?;
 
 // Other start-up work here runs while NGX starts.
 if let Some(dlss) = dlss.get() {

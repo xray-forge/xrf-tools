@@ -1,6 +1,8 @@
 use wgpu::util::StagingBelt;
+use xrf_reflex::ReflexMarker;
 use xrf_renderer_core::{FrameEncoder, GraphRuntime};
 
+use crate::frame::timing::pacing::just_in_time_pacer::JustInTimePacer;
 use crate::frame::timing::pacing::present_timer::PresentTimer;
 use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
 use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
@@ -13,6 +15,8 @@ pub(crate) struct RunningGpu {
   /// NVIDIA Reflex on this GPU, started the first time a low-latency window asks for it. It is the first field so that
   /// NVAPI releases the device before the device is dropped.
   pub reflex: ReflexPacer,
+  /// Just-in-time start of a low-latency window's frames where Reflex does not pace them.
+  pub just_in_time: JustInTimePacer,
   /// Frame graph state kept between frames, including the GPU timer.
   pub runtime: GraphRuntime,
   /// GPU time per frame, from which the time slicing budget is set.
@@ -37,6 +41,11 @@ impl RunningGpu {
     let belt: StagingBelt = self.belt.take().unwrap_or_else(|| FrameEncoder::create_belt(device));
 
     FrameEncoder::new(device, belt)
+  }
+
+  /// Marks that frame `frame` reached `marker`, while Reflex paces the frames.
+  pub(crate) fn mark_reflex(&mut self, frame: u64, marker: ReflexMarker) {
+    self.reflex.mark(self.surfaces.get_low_latency_surface(), frame, marker);
   }
 
   /// Releases the GPU after waiting for its work, and saves the pipelines unless the device was lost.

@@ -4739,7 +4739,7 @@
       },
       {
         "name": "render.low_latency",
-        "about": "NVIDIA Reflex mode for the frames of a low-latency window; the frame rate limit applies in every mode.",
+        "about": "Low latency mode for the frames of a low-latency window; the frame rate limit applies in every mode.",
         "schema": {
           "enum": [
             "off",
@@ -4751,15 +4751,15 @@
         "words": [
           {
             "name": "off",
-            "about": "No Reflex; the renderer paces the frames itself."
+            "about": "Each frame starts as soon as it can, so one may wait for the GPU."
           },
           {
             "name": "on",
-            "about": "Reflex: the driver starts each frame just in time for the GPU, so none waits in a queue."
+            "about": "Each frame starts just in time for the GPU."
           },
           {
             "name": "boost",
-            "about": "Reflex with the GPU kept at its highest clocks, which lowers latency when the CPU limits the frame but uses more power."
+            "about": "As `On`, with Reflex also keeping the GPU at its highest clocks, which lowers latency when the CPU limits the frame but uses more power."
           }
         ],
         "unset": null,

@@ -55,6 +55,20 @@ impl RenderWindow {
     })
   }
 
+  /// Returns the surface of a low-latency window, or `None` for any other and an offscreen one.
+  pub(crate) fn get_low_latency_surface(&self) -> Option<&wgpu::Surface<'static>> {
+    self
+      .swapchain
+      .as_ref()
+      .filter(|_| self.host.is_low_latency())
+      .map(WindowSwapchain::get_surface)
+  }
+
+  /// Returns whether a low-latency window's swapchain was replaced since the last call.
+  pub(crate) fn take_new_low_latency_swapchain(&self) -> bool {
+    self.host.is_low_latency() && self.swapchain.as_ref().is_some_and(WindowSwapchain::take_new)
+  }
+
   pub(crate) fn get_backdrop(&self) -> Option<&WindowBackdrop> {
     self.backdrop.as_ref()
   }

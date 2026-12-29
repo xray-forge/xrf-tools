@@ -11982,6 +11982,7 @@ dependencies = [
 name = "xrf-reflex"
 version = "0.1.0"
 dependencies = [
+ "ash",
  "cc",
  "wgpu",
  "windows",

@@ -3,11 +3,14 @@
   reason = "opts into wgpu's experimental ray queries, which wgpu marks unsafe"
 )]
 
+use std::ffi::CStr;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use xrf_dlss::{Dlss, DlssInstance, DlssTask};
 use xrf_error::{XrfError, XrfResult};
+#[cfg(not(target_vendor = "apple"))]
+use xrf_reflex::Reflex;
 use xrf_renderer_contract::{RenderBackend, RenderBackendAvailability, RenderGpuDescription};
 use xrf_renderer_core::{GpuAdapters, GpuInstanceFlags, GpuInstances, RenderGpu};
 
@@ -253,6 +256,15 @@ impl GpuContext {
     Ok((instance, adapter))
   }
 
+  /// Returns the extensions a Vulkan device is opened with beyond wgpu's own, those of NVIDIA Reflex.
+  fn list_device_extensions() -> &'static [&'static CStr] {
+    #[cfg(not(target_vendor = "apple"))]
+    return Reflex::list_vulkan_extensions();
+
+    #[cfg(target_vendor = "apple")]
+    &[]
+  }
+
   /// Returns the adapter's info, or an error when it lacks a required feature or limit.
   fn check_adapter(adapter: &wgpu::Adapter) -> XrfResult<wgpu::AdapterInfo> {
     let info: wgpu::AdapterInfo = adapter.get_info();
@@ -330,6 +342,7 @@ impl GpuContext {
           },
           ..Default::default()
         },
+        Self::list_device_extensions(),
       )
       .map_err(|error| XrfError::internal(format!("Failed to start the GPU '{}': {error}", info.name)))?;
 

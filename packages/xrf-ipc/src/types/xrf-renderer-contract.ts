@@ -4564,18 +4564,20 @@ export type RenderLodSettings = {
 };
 
 /**
- * NVIDIA Reflex mode for the frames of a low-latency window (`RenderWindowHost::is_low_latency`).
+ * Low latency mode of the frames of a low-latency window (`RenderWindowHost::is_low_latency`).
  *
- * Without Reflex, on another GPU or on Vulkan, or without such a window, every mode acts as `Off`.
+ * It shortens the time from input to screen by starting each frame just in time for the GPU, so that none waits in a
+ * queue: by NVIDIA Reflex where the driver has it, and by the renderer's own timing on any other GPU. Without such a
+ * window every mode acts as `Off`.
  */
 export enum ERenderLowLatency {
-  /** No Reflex; the renderer paces the frames itself. */
+  /** Each frame starts as soon as it can, so one may wait for the GPU. */
   OFF = "off",
-  /** Reflex: the driver starts each frame just in time for the GPU, so none waits in a queue. */
+  /** Each frame starts just in time for the GPU. */
   ON = "on",
   /**
-   * Reflex with the GPU kept at its highest clocks, which lowers latency when the CPU limits the frame but uses more
-   * power.
+   * As `On`, with Reflex also keeping the GPU at its highest clocks, which lowers latency when the CPU limits the frame
+   * but uses more power.
    */
   BOOST = "boost",
 }
@@ -5291,7 +5293,7 @@ export type RenderSequenceCapture = {
 /** Settings shared by every viewport of the renderer. */
 export type RenderSettings = {
   frameRate: RenderFrameRate;
-  /** NVIDIA Reflex mode for the frames of a low-latency window; the frame rate limit applies in every mode. */
+  /** Low latency mode for the frames of a low-latency window; the frame rate limit applies in every mode. */
   lowLatency: RenderLowLatency;
   /** Whether each pass is timed on the GPU, on devices that support timestamps. */
   isGpuTimed: boolean;

@@ -4,6 +4,7 @@ use std::cell::Cell;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_reflex::Reflex;
 use xrf_renderer_contract::{RenderFrameRate, SurfaceTargetUnsafe};
 
 use crate::context::gpu_context::GpuContext;
@@ -19,6 +20,8 @@ pub(crate) struct WindowSwapchain {
   usages: wgpu::TextureUsages,
   /// Last configured size and present mode; `None` when it must be configured again.
   configured: Cell<Option<(u32, u32, wgpu::PresentMode)>>,
+  /// Whether it was configured, which makes a new swapchain, since `take_new` last asked.
+  is_new: Cell<bool>,
   /// Whether the surface was lost, which needs a new surface.
   is_lost: Cell<bool>,
   /// Number of consecutive frames without an image, and the reason for the last one.
@@ -63,6 +66,7 @@ impl WindowSwapchain {
       present_modes: capabilities.present_modes,
       usages: capabilities.usages,
       configured: Cell::new(None),
+      is_new: Cell::new(false),
       is_lost: Cell::new(false),
       skipped: Cell::new((0, "")),
       surface,
@@ -91,6 +95,10 @@ impl WindowSwapchain {
       })
   }
 
+  pub(crate) fn get_surface(&self) -> &wgpu::Surface<'static> {
+    &self.surface
+  }
+
   pub(crate) fn get_format(&self) -> wgpu::TextureFormat {
     self.format
   }
@@ -104,6 +112,11 @@ impl WindowSwapchain {
   /// Returns whether the surface was lost; a new one must then be created.
   pub(crate) fn is_lost(&self) -> bool {
     self.is_lost.get()
+  }
+
+  /// Returns whether it was configured since the last call.
+  pub(crate) fn take_new(&self) -> bool {
+    self.is_new.take()
   }
 
   /// Makes the next frame configure it again.
@@ -221,8 +234,9 @@ impl WindowSwapchain {
   }
 
   fn configure(&self, context: &GpuContext, width: u32, height: u32, present_mode: wgpu::PresentMode) {
-    self.surface.configure(
+    Reflex::configure(
       &context.device,
+      &self.surface,
       &wgpu::SurfaceConfiguration {
         // Captures copy from it where the platform allows.
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | (self.usages & wgpu::TextureUsages::COPY_SRC),
@@ -237,5 +251,6 @@ impl WindowSwapchain {
       },
     );
     self.configured.set(Some((width, height, present_mode)));
+    self.is_new.set(true);
   }
 }

@@ -19,6 +19,7 @@ use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 use crate::frame::timing::pacing::frame_pacing::FramePacing;
+use crate::frame::timing::pacing::submitted_frame_time::SubmittedFrameTime;
 use crate::frame::timing::presented_frame::PresentedFrame;
 use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -428,8 +429,19 @@ impl RenderThread {
     let is_unpresented: bool = !windows
       .iter()
       .any(|window| matches!(window.image, Some(WindowImage::Swapchain(_))));
+    let submitted: Option<SubmittedFrameTime> = index.clone().map(|index| SubmittedFrameTime {
+      index,
+      at: Instant::now(),
+      took: phases.submit,
+    });
+
+    match submitted.filter(|_| !is_unpresented) {
+      Some(submitted) => running.just_in_time.note_submitted(submitted),
+      None => running.just_in_time.release(),
+    }
+
     let held: Duration = match index.filter(|_| is_unpresented) {
-      // On Vulkan wgpu panics when it polls a lost device.
+      // A lost device has nothing left to finish.
       Some(_) if running.gpu.context.is_lost() => Duration::ZERO,
       Some(index) => running.unpresented.hold(&running.gpu.context.device, index),
       None => {
@@ -439,16 +451,16 @@ impl RenderThread {
       }
     };
 
-    running.reflex.mark(self.latency_frame, ReflexMarker::RenderSubmitEnd);
+    running.mark_reflex(self.latency_frame, ReflexMarker::RenderSubmitEnd);
     self.end_view_frames(frames, copies);
 
     let cpu: Duration = started.elapsed().saturating_sub(acquired + held + paced);
 
     if !is_unpresented {
       self.hold_present(running);
+      running.mark_reflex(self.latency_frame, ReflexMarker::PresentStart);
     }
 
-    running.reflex.mark(self.latency_frame, ReflexMarker::PresentStart);
     self.present_windows(
       &running.gpu.context.queue,
       windows,
@@ -461,7 +473,10 @@ impl RenderThread {
         groups: &groups,
       },
     );
-    running.reflex.mark(self.latency_frame, ReflexMarker::PresentEnd);
+
+    if !is_unpresented {
+      running.mark_reflex(self.latency_frame, ReflexMarker::PresentEnd);
+    }
 
     xrf_profiler::finish_frame!();
 
