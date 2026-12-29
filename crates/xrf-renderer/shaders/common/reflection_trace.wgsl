@@ -367,10 +367,11 @@ fn engine_lobe_roughness(slice: f32) -> f32 {
   return mix(lower, upper, material - floor(material));
 }
 
-// Water over a surface: the share a puddle's clear coat covers, the gloss that all wetting added, the share a film of
-// water covers, the two summed, and the strength of its reflections: one off a puddle, and where it reflects as water
-// does.
+// Water over a surface: the share a puddle covers, the share its clear coat does, the gloss that all wetting added, the
+// share a film of water covers, the last two summed, and the strength of its reflections: one off a puddle, and where it
+// reflects as water does.
 struct WaterFilm {
+  puddle: f32,
   coat: f32,
   gained: f32,
   film: f32,
@@ -380,7 +381,7 @@ struct WaterFilm {
 // Returns the water over a surface from its texels of the wet surface (`wet`) and the wet reach (`reach`), and the
 // strength of the puddles' reflections (`puddle_strength`, `Lighting::reflection_cut`).
 fn water_film(wet: vec4<f32>, reach: vec4<f32>, puddle_strength: f32) -> WaterFilm {
-  return WaterFilm(wet.r, reach.b, saturate(wet.r + reach.b), mix(1.0, puddle_strength, wet.g));
+  return WaterFilm(wet.g, wet.r, reach.b, saturate(wet.r + reach.b), mix(1.0, puddle_strength, wet.g));
 }
 
 // Material of a surface for every path that shades it: the reflections and their guides, combine, the sun and the

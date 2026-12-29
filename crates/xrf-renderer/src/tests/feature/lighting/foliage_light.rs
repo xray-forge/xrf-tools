@@ -90,7 +90,7 @@ fn a_clump_under_a_low_sun_keeps_its_own_colour() {
   let to_eye: vec3<f32> = vec3<f32>(-sqrt(1.0 - first.x * first.x), 0.0, first.x);
   let to_sun: vec3<f32> = vec3<f32>(sqrt(1.0 - first.y * first.y), 0.0, first.y);
   let albedo: vec4<f32> = vec4<f32>(0.01, 0.01, 0.01, first.z);
-  let dry: WaterFilm = WaterFilm(0.0, 0.0, 0.0, 1.0);
+  let dry: WaterFilm = water_film(vec4<f32>(0.0), vec4<f32>(0.0), 1.0);
   let plant: SurfaceMaterial = surface_material(albedo,
     vec4<f32>(1.0, 1.0, first.w, f32(GBUFFER_FLAG_PLANT) / 255.0), dry, 0.0, true);
   let solid: SurfaceMaterial = surface_material(albedo, vec4<f32>(1.0, 1.0, first.w, 0.0), dry, 0.0, true);

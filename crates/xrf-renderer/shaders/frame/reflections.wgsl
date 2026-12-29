@@ -95,6 +95,11 @@ const REPROJECTION_NORMAL_SIMILARITY: f32 = 0.9999;
 // a share of it, and the least cosine between the normals.
 const HELD_DISTANCE: f32 = 0.1;
 const HELD_NORMAL: f32 = 0.8;
+// Difference in the share a puddle covers past which the last frame's reflection is another surface's
+// (`is_same_puddle`).
+const HELD_PUDDLE: f32 = 0.25;
+// Least share of a puddle at which its water is a mirror, whose rays go nearly one way (`is_mirrored_sky`).
+const MIRROR_PUDDLE: f32 = 0.5;
 // Difference in the reflected length, as a share of it, within which the last frame's reflection is still the same one.
 const HELD_LENGTH: f32 = 0.15;
 const SURFACE_DISCARD_VARIANCE: f32 = 1.5;
@@ -144,11 +149,28 @@ fn is_trace_turn(pixel: vec2<f32>, scale: u32) -> bool {
   return is_on_trace_turn(vec2<u32>(pixel), turns, reflection.frame);
 }
 
+// Returns whether a puddle covered as much of the last frame's surface, whose `held` texel is given, as of one it
+// covers by `puddle`. A shore lies level with its puddle, so neither the distance nor the normal tells them apart, and
+// its dim reflection would trail over the water.
+fn is_same_puddle(held: vec4<f32>, puddle: f32) -> bool {
+  return abs(held.w - puddle) <= HELD_PUDDLE;
+}
+
+// Returns whether a held reflection of the length `reach` is the sky in the water of a puddle that covers `puddle` of
+// its surface. Its pixel takes this frame's sky, exact at every pixel, instead of the held colour, which smears over
+// many frames and drags along what lay beside it.
+//
+// Any rougher surface keeps the held colour. It averages many rays, those that met nothing among them, so taking the
+// sky for the last ray alone would count the sky twice.
+fn is_mirrored_sky(reach: f32, puddle: f32) -> bool {
+  return reach > 0.5 * MISSED_LENGTH && puddle >= MIRROR_PUDDLE;
+}
+
 // Returns the last frame's reflection for a pixel off its turn to trace, with the reflected length in `w`, or a
 // negative `w` where there is none and the pixel must trace. The surface there must match within `HELD_DISTANCE` and
 // `HELD_NORMAL`, looser than the reprojection's match, since the traced texel of a block moves every frame.
 //
-// It is read where the reflected point stood, and only if that frame reflected something about as far there
+// It is read where the reflected point stood, and only if the same surface reflected something about as far there
 // (`held_reflection`); otherwise a reflection that the view moved off the pixel would stay as a ghost.
 fn held_radiance(texel: vec2<i32>) -> vec4<f32> {
   let none: vec4<f32> = vec4<f32>(0.0, 0.0, 0.0, -1.0);
@@ -166,7 +188,9 @@ fn held_radiance(texel: vec2<i32>) -> vec4<f32> {
 
   let held: vec4<f32> = held_at(surface_uv);
   let length_held: f32 = held.z - held.x;
+  let puddle: f32 = load_frame_target(wet_surface, texel).g;
   let is_same: bool = abs(held.x - surface.distance) <= surface.distance * HELD_DISTANCE &&
+    is_same_puddle(held, puddle) &&
     dot(normalize(history_surface_at(surface_uv).xyz + 1e-6), surface.normal) >= HELD_NORMAL;
 
   if (!is_same || length_held <= 0.0) {
@@ -174,7 +198,7 @@ fn held_radiance(texel: vec2<i32>) -> vec4<f32> {
   }
 
   let toward: vec3<f32> = surface.world - camera.position.xyz;
-  let first: vec4<f32> = held_reflection(toward, length_held);
+  let first: vec4<f32> = held_reflection(toward, length_held, puddle);
 
   // The point was off the last frame's screen: use the surface's own reflection.
   if (first.w == 0.0) {
@@ -186,15 +210,16 @@ fn held_radiance(texel: vec2<i32>) -> vec4<f32> {
   }
 
   // Try again with the length found there, such as the sky around a reflection that moved away.
-  let second: vec4<f32> = held_reflection(toward, -first.w);
+  let second: vec4<f32> = held_reflection(toward, -first.w, puddle);
 
   return select(none, second, second.w > 0.0);
 }
 
 // Returns what the last frame reflected at the point `reach` past the surface `toward` the pixel, with `reach` in `w`,
 // if its length there is within `HELD_LENGTH` of `reach`. Otherwise `w` is the length found there, negated, or zero
-// where the point was off the screen.
-fn held_reflection(toward: vec3<f32>, reach: f32) -> vec4<f32> {
+// where the point was off the screen. Where a surface with more or less of a puddle than `puddle` stood, `w` is
+// `reach` negated, so that a second look finds the same and gives up.
+fn held_reflection(toward: vec3<f32>, reach: f32, puddle: f32) -> vec4<f32> {
   let hit_uv: vec2<f32> = previous_uv(camera.position.xyz + normalize(toward) * (length(toward) + reach));
 
   if (any(hit_uv <= vec2<f32>(0.0)) || any(hit_uv >= vec2<f32>(1.0))) {
@@ -202,6 +227,11 @@ fn held_reflection(toward: vec3<f32>, reach: f32) -> vec4<f32> {
   }
 
   let there: vec4<f32> = held_at(hit_uv);
+
+  if (!is_same_puddle(there, puddle)) {
+    return vec4<f32>(0.0, 0.0, 0.0, -reach);
+  }
+
   let length_there: f32 = there.z - there.x;
 
   if (abs(length_there - reach) > reach * HELD_LENGTH) {
@@ -254,15 +284,17 @@ fn request_scene(answer: vec4<f32>, share: f32, hit_end: u32) -> bool {
 
 // Returns the trace's output for a pixel, the screen's `answer` over `fallback` by its `share`, and lists the pixel's
 // scene ray if it leaves one, with the reason `hit_end` for a hit. The length is the answer's where its share is over
-// half. If the list is full, the last frame's reflection replaces the fallback where it holds.
+// half. If the list is full, the last frame's reflection replaces the fallback where it holds, but for the sky in a
+// puddle.
 fn answer_trace(fallback: vec4<f32>, answer: vec4<f32>, share: f32, end: u32, hit_end: u32) -> TraceTargets {
   var behind: vec4<f32> = fallback;
   var reason: u32 = end;
 
   if (is_scene_requested && !request_scene(answer, share, hit_end)) {
     let held: vec4<f32> = held_radiance(scene_texel);
+    let puddle: f32 = load_frame_target(wet_surface, scene_texel).g;
 
-    if (held.w >= 0.0) {
+    if (held.w >= 0.0 && !is_mirrored_sky(held.w, puddle)) {
       behind = held;
       reason = select(end, END_HELD, share <= 0.5);
     }
@@ -609,8 +641,8 @@ fn trace_pixel(pixel: vec2<f32>) -> TraceTargets {
   // combine to the rough fallback.
   let searched: vec2<i32> = min(texel / 2, vec2<i32>(textureDimensions(occlusion_target)) - 1);
   let visible: f32 = select(1.0, textureLoad(occlusion_target, searched, 0).x, lighting.params.w > 0.5);
-  let seen_share: f32 = reflected_visibility(lighting, visible,
-    water_film(load_frame_target(wet_surface, texel), load_frame_target(wet_reach, texel), 1.0).film);
+  let puddle: f32 = load_frame_target(wet_surface, texel).g;
+  let seen_share: f32 = reflected_visibility(lighting, visible, puddle);
   let aimed: vec3<f32> = reflection_probe_direction(sky_prefiltered, sky_clamp, world_offset(position), world_direction(direction));
   var sky: vec3<f32> = prefiltered_sky(sky_prefiltered, sky_clamp, aimed, roughness * MISS_BLUR) *
     light_scale(lighting) * specular_occlusion(facing, seen_share, roughness);
@@ -636,7 +668,7 @@ fn trace_pixel(pixel: vec2<f32>) -> TraceTargets {
   var missed_length: f32 = MISSED_LENGTH;
 
   // The level's geometry replaces the sky when the screen is not certain. The scene pass traces it on the pixel's turn
-  // or when nothing is held; otherwise the last frame's reflection is reused.
+  // or when nothing is held; otherwise the last frame's reflection is reused, but for the sky in a puddle.
   if (confidence < 1.0 && reflection.is_traced > 0.5) {
     var held: vec4<f32> = vec4<f32>(0.0, 0.0, 0.0, -1.0);
 
@@ -647,11 +679,11 @@ fn trace_pixel(pixel: vec2<f32>) -> TraceTargets {
       held = held_radiance(texel);
     }
 
-    if (held.w >= 0.0) {
+    if (held.w >= 0.0 && !is_mirrored_sky(held.w, puddle)) {
       sky = held.rgb;
       missed_length = held.w;
       end = END_HELD;
-    } else {
+    } else if (held.w < 0.0) {
       scene_request = scene_ray(pixel, position, normal, direction, roughness);
       is_scene_requested = true;
       scene_texel = texel;
@@ -924,6 +956,14 @@ fn traced_surface_at(texel: vec2<i32>) -> TracedSurface {
   return surface;
 }
 
+// Returns the share a puddle covers of the texel that the guide took for a traced pixel.
+fn guided_puddle(pixel: vec2<f32>) -> f32 {
+  let last: vec2<i32> = vec2<i32>(textureDimensions(guide)) - 1;
+  let at: vec2<i32> = clamp(vec2<i32>(pixel), vec2<i32>(0), last);
+
+  return load_frame_target(wet_surface, vec2<i32>(guide_texel(at, textureLoad(guide, at, 0).w))).g;
+}
+
 // Returns the material at a frame's texel through the shared `surface_material`.
 fn material_at(texel: vec2<i32>) -> SurfaceMaterial {
   let stored: vec4<f32> = textureLoad(albedo_target, texel, 0);
@@ -1036,7 +1076,7 @@ fn disocclusion(normal: vec3<f32>, held_normal: vec3<f32>, distance: f32, held_d
     exp(-abs(held_distance - distance) / max(distance, 1e-3) * weight);
 }
 
-// Returns the last frame's distance, frame count and virtual distance at the nearest texel.
+// Returns the last frame's distance, frame count, virtual distance and puddle share at the nearest texel.
 fn held_at(uv: vec2<f32>) -> vec4<f32> {
   let size: vec2<f32> = vec2<f32>(textureDimensions(history_held));
 
@@ -1300,7 +1340,7 @@ fn fs_prefilter(in: FullscreenVarying) -> @location(0) vec4<f32> {
 }
 
 // This frame's history: the reflection and its variance; the world normal and roughness; the distance along the view,
-// the frame count, and the virtual distance to the reflected point.
+// the frame count, the virtual distance to the reflected point, and the share a puddle covers.
 struct ResolvedTargets {
   @location(0) radiance: vec4<f32>,
   @location(1) surface: vec4<f32>,
@@ -1323,7 +1363,8 @@ fn fs_resolve(in: FullscreenVarying) -> ResolvedTargets {
   let held: vec4<f32> = textureLoad(reprojected, vec2<i32>(pixel), 0);
   let length_met: f32 = max(textureLoad(traced, vec2<i32>(pixel), 0).a, 0.0);
   let kept: ResolvedTargets = ResolvedTargets(vec4<f32>(0.0), vec4<f32>(surface.normal, surface.roughness),
-    vec4<f32>(surface.distance, held.a, surface.distance + length_met, 0.0));
+    vec4<f32>(surface.distance, held.a, surface.distance + length_met,
+      guided_puddle(pixel)));
 
   if (centre.r + centre.g + centre.b < RADIANCE_THRESHOLD) {
     return kept;
@@ -1418,9 +1459,8 @@ const UPSCALE_MOVED: f32 = 0.1;
 
 // Upscales the reflection to the frame's size with a history of its own, which rebuilds the detail that the smaller
 // trace cannot hold in one frame, with or without antialiasing. The resolve is upsampled by depth, normal and
-// roughness, then blended into the last frame's result, reprojected by the surface's motion and clipped to the
-// resolve's neighbourhood. Alpha holds the distance along the view, which the next frame checks, or is negative where
-// untraced.
+// roughness, then blended into the last frame's result (`accumulated_reflection`). Alpha holds the distance along the
+// view, which the next frame checks, or is negative where untraced.
 @fragment
 fn fs_upscale(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let pixel: vec2<f32> = floor(in.clip.xy);
@@ -1431,48 +1471,86 @@ fn fs_upscale(in: FullscreenVarying) -> @location(0) vec4<f32> {
     return UNTRACED;
   }
 
-  let position: vec3<f32> = camera_view_position(in.clip.xy, depth);
-  let distance: f32 = -position.z;
-  // At the frame's own size the resolve is read directly.
+  var surface: TracedSurface;
   var current: vec4<f32>;
 
+  // At the frame's own size the resolve and the guide are read directly.
   if (reflection.ratio <= 1.0) {
     current = textureLoad(resolved, min(texel, vec2<i32>(textureDimensions(resolved)) - 1), 0);
-  } else if (!is_any_traced(pixel)) {
-    return UNTRACED;
+
+    if (current.a < 0.0) {
+      return UNTRACED;
+    }
+
+    surface = guided_surface(pixel);
   } else {
-    current = guided_upsample(pixel, traced_geometry(texel).normal, distance, material_at(texel).roughness);
+    if (!is_any_traced(pixel)) {
+      return UNTRACED;
+    }
+
+    surface = traced_surface_at(texel);
+    current = guided_upsample(pixel, surface.normal, surface.distance, surface.roughness);
+
+    if (current.a < 0.0) {
+      return UNTRACED;
+    }
   }
 
-  if (current.a < 0.0) {
-    return UNTRACED;
+  return vec4<f32>(accumulated_reflection(current.rgb, pixel, surface), surface.distance);
+}
+
+// Returns where the last frame showed the reflection of a surface that reflects something `reach` away. A flat mirror's
+// picture stands where the reflected point does, a bent or rough surface's moves with the surface, and between them it
+// lies on the way from one to the other. `puddle` is the share a puddle covers, flat whatever its ripples.
+fn previous_reflection_uv(surface: TracedSurface, reach: f32, puddle: f32) -> vec2<f32> {
+  let own: vec2<f32> = previous_uv(surface.world);
+  let sharp: f32 = 1.0 - smoothstep(BLURRED_ROUGHNESS.x, BLURRED_ROUGHNESS.y, surface.roughness);
+
+  if (sharp <= 0.0) {
+    return own;
   }
 
-  if (reflection.has_history < 0.5) {
-    return vec4<f32>(current.rgb, distance);
+  let toward: vec3<f32> = normalize(surface.world - camera.position.xyz);
+  let mirrored: vec2<f32> = previous_uv(surface.world + toward * reach);
+
+  if (any(mirrored <= vec2<f32>(0.0)) || any(mirrored >= vec2<f32>(1.0))) {
+    return own;
   }
 
-  let size: vec2<f32> = camera.viewport.xy;
-  let ndc: vec2<f32> = vec2<f32>(in.clip.x / size.x * 2.0 - 1.0, 1.0 - in.clip.y / size.y * 2.0);
-  let clip: vec4<f32> = camera.motion_previous * vec4<f32>(camera_unproject(ndc, depth), 1.0);
-  let uv: vec2<f32> = (clip.xy / clip.w) * vec2<f32>(0.5, -0.5) + 0.5;
+  let is_flat: bool = puddle > PUDDLE_LEAST ||
+    dot(normalize(history_surface_at(mirrored).xyz + 1e-6), surface.normal) > REPROJECTION_NORMAL_SIMILARITY;
 
-  if (clip.w <= 0.0 || any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0))) {
-    return vec4<f32>(current.rgb, distance);
+  return select(own, mix(own, mirrored, sharp), is_flat);
+}
+
+// Blends a pixel's full-size reflection into the last frame's, read where that frame showed it
+// (`previous_reflection_uv`) and clipped to the resolve's neighbourhood around the pixel's block. The history is
+// dropped where another surface stood there, by its distance and its puddle.
+fn accumulated_reflection(current: vec3<f32>, pixel: vec2<f32>, surface: TracedSurface) -> vec3<f32> {
+  let before: f32 = (camera.motion_previous * vec4<f32>(surface.world, 1.0)).w;
+
+  if (reflection.has_history < 0.5 || before <= 0.0) {
+    return current;
+  }
+
+  let last: vec2<i32> = vec2<i32>(textureDimensions(resolved)) - 1;
+  let block: vec2<i32> = min(vec2<i32>(pixel / reflection.ratio), last);
+  let puddle: f32 = load_frame_target(wet_surface, vec2<i32>(pixel)).g;
+  let uv: vec2<f32> = previous_reflection_uv(surface, max(textureLoad(traced, block, 0).a, 0.0), puddle);
+
+  if (any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0))) {
+    return current;
   }
 
   let stored: vec4<f32> = textureSampleLevel(history_full, history_sampler, uv, 0.0);
   let held: vec4<f32> = vec4<f32>(stored.rgb * history_scale(lighting), stored.a);
 
-  if (held.a < 0.0 || abs(held.a - clip.w) > clip.w * UPSCALE_MOVED) {
-    return vec4<f32>(current.rgb, distance);
+  if (held.a < 0.0 || abs(held.a - before) > before * UPSCALE_MOVED || !is_same_puddle(held_at(uv), puddle)) {
+    return current;
   }
 
-  // Clip the history to the resolve's 3x3 around the pixel's block.
-  let last: vec2<i32> = vec2<i32>(textureDimensions(resolved)) - 1;
-  let block: vec2<i32> = vec2<i32>(pixel / reflection.ratio);
-  var least: vec3<f32> = current.rgb;
-  var most: vec3<f32> = current.rgb;
+  var least: vec3<f32> = current;
+  var most: vec3<f32> = current;
 
   for (var y: i32 = -1; y <= 1; y++) {
     for (var x: i32 = -1; x <= 1; x++) {
@@ -1486,9 +1564,9 @@ fn fs_upscale(in: FullscreenVarying) -> @location(0) vec4<f32> {
   }
 
   let kept: vec3<f32> = clip_box(least, most, held.rgb);
-  let blended: vec3<f32> = mix(kept, current.rgb, UPSCALE_FRESH);
+  let blended: vec3<f32> = mix(kept, current, UPSCALE_FRESH);
 
-  return vec4<f32>(select(current.rgb, blended, all(blended == blended)), distance);
+  return select(current, blended, all(blended == blended));
 }
 
 // Clips a colour outside a box towards the box's centre, onto its surface.

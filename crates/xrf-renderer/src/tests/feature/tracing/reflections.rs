@@ -15,6 +15,7 @@ use crate::feature::tracing::reflections::trace::reflection_trace_frame::Reflect
 use crate::lighting::unit::light_units::LightUnits;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
+use crate::tests::shader::gpu_probe::run_gpu_probe;
 
 fn screen_space() -> RenderReflectionSettings {
   RenderReflectionSettings {
@@ -307,4 +308,46 @@ fn sizes_a_raw_lists_room_to_what_its_frames_ask() {
   assert_eq!(ReflectionHistory::get_raw_capacity(traced, grown, traced / 2), grown);
   assert_eq!(ReflectionHistory::get_raw_capacity(traced, grown, traced * 2), traced);
   assert_eq!(ReflectionHistory::get_raw_capacity(traced, traced, 1000), least);
+}
+
+// Only the sky in a puddle is taken anew: what a ray met keeps its colour however far it is, and so does rough ground
+// whose last ray met nothing, since its colour averages all its rays.
+#[test]
+fn renews_only_the_sky_in_a_puddle() {
+  // Each case: the reflected length as a share of a missed ray's, and the share a puddle covers.
+  let cases: [(Vec4, Vec4); 5] = [(1.0, 1.0), (0.02, 1.0), (0.0, 1.0), (1.0, 0.0), (1.0, 0.2)]
+    .map(|(reach, puddle)| (Vec4::new(reach, puddle, 0.0, 0.0), Vec4::ZERO));
+  let Some(answers) = run_gpu_probe(
+    "frame/reflections",
+    "answer = vec3<f32>(f32(is_mirrored_sky(first.x * MISSED_LENGTH, first.y)));",
+    &cases,
+  ) else {
+    return;
+  };
+
+  assert_eq!(
+    answers.iter().map(|answer| answer.x).collect::<Vec<f32>>(),
+    [1.0, 0.0, 0.0, 0.0, 0.0]
+  );
+}
+
+// A shore's reflection never trails over its puddle, nor the puddle's over the shore, while a puddle's own shallow rim
+// and dry ground keep theirs.
+#[test]
+fn tells_a_puddle_from_its_shore() {
+  // Each case: the share the puddle covered in the last frame, and the share it covers now.
+  let cases: [(Vec4, Vec4); 5] = [(0.0, 1.0), (1.0, 0.0), (0.9, 1.0), (0.0, 0.0), (0.1, 0.2)]
+    .map(|(before, now)| (Vec4::new(before, now, 0.0, 0.0), Vec4::ZERO));
+  let Some(answers) = run_gpu_probe(
+    "frame/reflections",
+    "answer = vec3<f32>(f32(is_same_puddle(vec4<f32>(3.0, 1.0, 9.0, first.x), first.y)));",
+    &cases,
+  ) else {
+    return;
+  };
+
+  assert_eq!(
+    answers.iter().map(|answer| answer.x).collect::<Vec<f32>>(),
+    [0.0, 0.0, 1.0, 1.0, 1.0]
+  );
 }

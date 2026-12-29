@@ -18,7 +18,7 @@ fn variance_widens_no_dry_surface_under_the_shared_brdf() {
     .collect();
   let body: &str = "let albedo: vec4<f32> = vec4<f32>(0.4, 0.3, 0.2, first.x);
   let material: vec4<f32> = vec4<f32>(1.0, 1.0, first.y, 0.0);
-  let water: WaterFilm = WaterFilm(first.z, 0.0, first.z, 1.0);
+  let water: WaterFilm = water_film(vec4<f32>(first.z, 0.0, 0.0, 0.0), vec4<f32>(0.0), 1.0);
   let even: SurfaceMaterial = surface_material(albedo, material, water, 0.0, first.w > 0.5);
   let uneven: SurfaceMaterial = surface_material(albedo, material, water, 0.2, first.w > 0.5);
 

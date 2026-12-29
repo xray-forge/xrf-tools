@@ -1845,7 +1845,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     ripples: {
-      about: "Strength of rain ripples on wet surfaces and puddles; 1 is the designed strength.",
+      about: "Strength of rain ripples on puddles; 1 is the designed strength.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -5056,7 +5056,7 @@ export type RenderRainSettings = {
   puddles: number | null;
   /** Strength of the puddles' reflections; 0.4 reflects as water does. */
   reflectivity: number | null;
-  /** Strength of rain ripples on wet surfaces and puddles; 1 is the designed strength. */
+  /** Strength of rain ripples on puddles; 1 is the designed strength. */
   ripples: number | null;
   /** Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the game's. */
   pace: number | null;

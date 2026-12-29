@@ -7340,7 +7340,7 @@
       },
       {
         "name": "view.rain.ripples",
-        "about": "Strength of rain ripples on wet surfaces and puddles; 1 is the designed strength.",
+        "about": "Strength of rain ripples on puddles; 1 is the designed strength.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,

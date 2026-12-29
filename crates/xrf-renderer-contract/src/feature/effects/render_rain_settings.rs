@@ -35,7 +35,7 @@ pub struct RenderRainSettings {
   /// Strength of the puddles' reflections; 0.4 reflects as water does.
   #[setting(min = 0, max = 1)]
   pub reflectivity: f32,
-  /// Strength of rain ripples on wet surfaces and puddles; 1 is the designed strength.
+  /// Strength of rain ripples on puddles; 1 is the designed strength.
   #[setting(min = 0, max = 2)]
   pub ripples: f32,
   /// Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the game's.

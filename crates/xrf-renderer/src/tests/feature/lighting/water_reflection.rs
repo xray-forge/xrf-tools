@@ -1,4 +1,4 @@
-//! Reflections of wet surfaces as `frame/combine` joins them to a surface's light, on the GPU.
+//! Reflections of puddles and other surfaces as `frame/combine` joins them to a surface's light, on the GPU.
 
 use xrf_math::glam::{Vec3, Vec4};
 
@@ -8,11 +8,11 @@ use crate::tests::shader::gpu_probe::run_gpu_probe;
 const GROUND: f32 = 0.01;
 const SKY: f32 = 0.6;
 
-/// Joins the sky to the ground at a light level, for cases of the reflection's share and the film of water.
+/// Joins the sky to the ground at a light level, for cases of the reflection's share and the share a puddle covers.
 fn joined(is_summed: bool, cases: &[(f32, f32)]) -> Option<Vec<f32>> {
   let cases: Vec<(Vec4, Vec4)> = cases
     .iter()
-    .map(|(share, film)| (Vec4::new(*share, *film, GROUND, SKY), Vec4::ZERO))
+    .map(|(share, puddle)| (Vec4::new(*share, *puddle, GROUND, SKY), Vec4::ZERO))
     .collect();
   let body: String = format!(
     "var state: Lighting;
@@ -20,7 +20,9 @@ fn joined(is_summed: bool, cases: &[(f32, f32)]) -> Option<Vec<f32>> {
   state.summed_light = vec4<f32>({}, 0.0, 0.0, 0.0);
   let ground: vec3<f32> = vec3<f32>(first.z);
 
-  answer = reflection_joined(state, ground, ground, vec3<f32>(first.w), vec3<f32>(first.x), first.y);",
+  let water: WaterFilm = water_film(vec4<f32>(first.y, first.y, 0.0, 0.0), vec4<f32>(0.0), 1.0);
+
+  answer = reflection_joined(state, ground, ground, vec3<f32>(first.w), vec3<f32>(first.x), water);",
     if is_summed { "1.0" } else { "0.0" }
   );
 
@@ -35,7 +37,7 @@ fn assert_close(found: f32, expected: f32, what: &str) {
 }
 
 #[test]
-fn water_reflects_as_light_at_the_authored_levels() {
+fn a_puddle_reflects_as_light_at_the_authored_levels() {
   let share: f32 = 0.2;
   let light: f32 = GROUND + (SKY - GROUND) * share;
   let (Some(summed), Some(linear)) = (
@@ -45,26 +47,34 @@ fn water_reflects_as_light_at_the_authored_levels() {
     return;
   };
 
-  assert_close(summed[2], light, "water at the authored levels");
-  assert_close(linear[0], light, "a dry surface at the other levels");
-  assert_close(linear[1], light, "water at the other levels");
+  assert_close(summed[2], light, "a puddle at the authored levels");
+  assert_close(linear[0], light, "bare ground at the other levels");
+  assert_close(linear[1], light, "a puddle at the other levels");
   assert!(
     summed[0] < light * 0.5,
-    "a dry surface sums display values: {}",
+    "bare ground sums display values: {}",
     summed[0]
   );
-  assert_close(summed[1], summed[0].midpoint(summed[2]), "half a film");
+  assert_close(summed[1], summed[0].midpoint(summed[2]), "half a puddle");
 }
 
 #[test]
-fn a_dry_surface_keeps_the_engines_sum_to_the_bit() {
-  let cases: Vec<(Vec4, Vec4)> = [0.0_f32, 0.04, 0.37, 1.0]
-    .iter()
-    .flat_map(|share| {
-      [(0.01_f32, 0.6_f32), (0.3, 0.02), (0.18, 3.0)]
-        .map(|(ground, sky)| (Vec4::new(*share, 0.0, ground, sky), Vec4::ZERO))
-    })
-    .collect();
+fn a_surface_without_a_puddle_keeps_the_engines_sum_to_the_bit() {
+  // Dry, then soaked to a full film of the wet reach.
+  let cases: Vec<(Vec4, Vec4)> = [
+    (0.0_f32, 0.0_f32),
+    (0.04, 0.0),
+    (0.37, 0.0),
+    (1.0, 0.0),
+    (0.04, 1.0),
+    (0.37, 1.0),
+  ]
+  .iter()
+  .flat_map(|(share, soaked)| {
+    [(0.01_f32, 0.6_f32), (0.3, 0.02), (0.18, 3.0)]
+      .map(|(ground, sky)| (Vec4::new(*share, *soaked, ground, sky), Vec4::ZERO))
+  })
+  .collect();
   let Some(changes) = run_gpu_probe(
     "frame/combine",
     "var state: Lighting;
@@ -79,7 +89,9 @@ fn a_dry_surface_keeps_the_engines_sum_to_the_bit() {
     (srgb_encoded(radiance / unit) - srgb_encoded(max(diffuse, vec3<f32>(0.0)) / unit)) * brdf;
   let summed: vec3<f32> = srgb_decoded(shown) * unit;
 
-  answer = vec3<f32>(bitcast<vec3<u32>>(reflection_joined(state, shaded, diffuse, radiance, brdf, first.y)) !=
+  let water: WaterFilm = water_film(vec4<f32>(0.0), vec4<f32>(0.0, 0.0, first.y, 0.0), 1.0);
+
+  answer = vec3<f32>(bitcast<vec3<u32>>(reflection_joined(state, shaded, diffuse, radiance, brdf, water)) !=
     bitcast<vec3<u32>>(summed));",
     &cases,
   ) else {
@@ -90,7 +102,7 @@ fn a_dry_surface_keeps_the_engines_sum_to_the_bit() {
 }
 
 #[test]
-fn a_dry_surface_keeps_the_occlusion_of_the_engines_sum_to_the_bit() {
+fn a_surface_without_a_puddle_keeps_the_occlusion_of_the_engines_sum_to_the_bit() {
   let cases: Vec<(Vec4, Vec4)> = [0.0_f32, 0.13, 0.5, 0.97, 1.0]
     .map(|visible| (Vec4::new(visible, 0.0, 0.0, 0.0), Vec4::ZERO))
     .to_vec();
@@ -107,8 +119,8 @@ fn a_dry_surface_keeps_the_occlusion_of_the_engines_sum_to_the_bit() {
   };
 
   for (answer, (case, _)) in answers.iter().zip(&cases) {
-    assert_eq!(answer.x.to_bits(), answer.y.to_bits(), "a dry surface at {}", case.x);
-    assert_eq!(answer.z, case.x, "water keeps it plain");
+    assert_eq!(answer.x.to_bits(), answer.y.to_bits(), "without a puddle at {}", case.x);
+    assert_eq!(answer.z, case.x, "a puddle keeps it plain");
   }
 }
 

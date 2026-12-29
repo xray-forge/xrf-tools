@@ -118,13 +118,14 @@ fn refracted_albedo(texel: vec2<i32>, albedo: vec4<f32>, normal: vec3<f32>, dist
 // up that share, so the two never exceed the light that reaches the surface.
 //
 // At the authored levels a dry surface sums both as display values in the engine's units, as the engine adds its
-// reflections to `hmodel`'s before its display decodes them. Water joins as light at every level, by the share `film`
-// it covers: summed as a display value, a small share of a bright sky decodes to almost none, and a puddle turns black.
+// reflections to `hmodel`'s before its display decodes them. So does a wet one, whose own colour the light of a bright
+// sky would veil in grey. A puddle joins as light at every level, by the share of the surface it covers: summed as a
+// display value, a small share of a bright sky decodes to almost none over its dark floor, and it turns black.
 fn reflection_joined(state: Lighting, shaded: vec3<f32>, diffuse: vec3<f32>, radiance: vec3<f32>, brdf: vec3<f32>,
-  film: f32) -> vec3<f32> {
+  water: WaterFilm) -> vec3<f32> {
   let joined: vec3<f32> = max(shaded + (radiance - diffuse) * brdf, vec3<f32>(0.0));
 
-  if (!is_light_summed(state) || film >= 1.0) {
+  if (!is_light_summed(state) || water.puddle >= 1.0) {
     return joined;
   }
 
@@ -133,8 +134,8 @@ fn reflection_joined(state: Lighting, shaded: vec3<f32>, diffuse: vec3<f32>, rad
     (srgb_encoded(radiance / unit) - srgb_encoded(max(diffuse, vec3<f32>(0.0)) / unit)) * brdf;
   let summed: vec3<f32> = srgb_decoded(shown) * unit;
 
-  // A dry surface returns the sum itself, so no backend's `mix` can touch its bits.
-  return select(summed, mix(summed, joined, film), film > 0.0);
+  // A surface without a puddle returns the sum itself, so no backend's `mix` can touch its bits.
+  return select(summed, mix(summed, joined, water.puddle), water.puddle > 0.0);
 }
 
 @fragment
@@ -258,12 +259,12 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
       let reflected: vec3<f32> = world_direction(reflect(camera_view_ray(position), normal));
       let aimed: vec3<f32> = reflection_probe_direction(sky_prefiltered, sky_clamp, world_offset(position), reflected);
       let sky: vec3<f32> = prefiltered_sky(sky_prefiltered, sky_clamp, aimed, roughness) * light_scale(lighting) *
-        specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible, water.film), roughness);
+        specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible, water.puddle), roughness);
 
       radiance = mix(sky, radiance, kept);
     }
 
-    shaded = reflection_joined(lighting, shaded, diffuse, radiance, brdf, water.film);
+    shaded = reflection_joined(lighting, shaded, diffuse, radiance, brdf, water);
 
     // Sun glint on a surface's water film, which the engine's specular leaves out: the sun's disc in the film's lobe,
     // by the coverage of the puddle's coat or the wet reach and by the sun pass's shadow. Under the shared BRDF the

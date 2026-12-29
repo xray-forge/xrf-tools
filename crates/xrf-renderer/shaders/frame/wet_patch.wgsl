@@ -85,11 +85,14 @@ struct EngineWetting {
   wetness: f32,
 };
 
+// Returns the engine's wetting of a surface that the rain reaches by the share `reached`. Without `is_splashed` only
+// running water bends its normal.
 fn engine_wetting(
   position: vec3<f32>,
   world: vec3<f32>,
   world_normal: vec3<f32>,
   reached: f32,
+  is_splashed: bool,
 ) -> EngineWetting {
   // The engine's axes, with `z` negated.
   let place: vec3<f32> = vec3<f32>(world.x, world.y, -world.z);
@@ -107,15 +110,18 @@ fn engine_wetting(
   // Read the splash and flow maps only where they bend the normal, not while the level dries or past the engine's
   // reach.
   if (applied > 0.0) {
-    let splashed: vec3<f32> = splash_normal(place.xz, wet.time * engine_value(SPLASH_PACE.x, SPLASH_PACE.y));
     let along: vec3<f32> = place / 2.0;
     let slide: f32 = ceil((1.0 - upward) * FLOW_SLIDE_STEPS) / FLOW_SLIDE_STEPS *
       engine_value(FLOW_SLIDE_PACE.x, FLOW_SLIDE_PACE.y);
     let fall_x: vec3<f32> = flow_normal(vec2<f32>(along.z, along.y + wet.time * slide));
     let fall_z: vec3<f32> = flow_normal(vec2<f32>(along.x, along.y + wet.time * slide));
 
-    water = splashed * (upward * applied) + fall_x.yxz * (abs(facing.x) * applied) +
-      fall_z.zxy * (abs(facing.z) * applied);
+    if (is_splashed) {
+      water = splash_normal(place.xz, wet.time * engine_value(SPLASH_PACE.x, SPLASH_PACE.y)) * (upward * applied);
+    }
+
+    water += fall_x.yxz * (abs(facing.x) * applied);
+    water += fall_z.zxy * (abs(facing.z) * applied);
   }
 
   return EngineWetting((camera.view * vec4<f32>(water.x, water.y, -water.z, 0.0)).xyz, wetness);
@@ -300,7 +306,7 @@ fn fs_wet_patch(in: FullscreenVarying) -> EngineWetTargets {
   let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
   let world_normal: vec3<f32> = normalize(rotation * normal);
   let reached: f32 = rain_reached(world, world_normal, in.clip.xy);
-  let wetting: EngineWetting = engine_wetting(position, world, world_normal, reached);
+  let wetting: EngineWetting = engine_wetting(position, world, world_normal, reached, true);
   let wetness: f32 = surface_wetness(wetting, reached, world, world_normal, position,
     textureLoad(relief_target, texel, 0).r);
 
@@ -715,8 +721,8 @@ struct WetPatchTargets {
   @location(2) reach: vec4<f32>,
 };
 
-// Writes the engine's wetting of every surface, with this frame's puddles on level, open ground laid over it, each a
-// rippling layer of water. The reflections traced over the wet gloss give the rest of the wet look.
+// Writes the engine's wetting of every surface, without its splashes, and this frame's puddles laid over level, open
+// ground, each a rippling layer of water. The reflections traced over the wet gloss give the rest of the wet look.
 @fragment
 fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
@@ -759,7 +765,9 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   }
 
   let reached: f32 = rain_reached(world, world_normal, in.clip.xy);
-  let wetting: EngineWetting = engine_wetting(position, world, world_normal, reached);
+  // The engine's splashes are rings all over the ground, which shimmer in its bumps. Here only a drop that lands in
+  // water leaves a ring.
+  let wetting: EngineWetting = engine_wetting(position, world, world_normal, reached, false);
   // The wetness, weighted by the albedo's brightness.
   let surface_wet: f32 = surface_wetness(wetting, reached, world, world_normal, position, sink);
   var wetness: f32 = surface_wet * dot(albedo.rgb, vec3<f32>(0.33));
