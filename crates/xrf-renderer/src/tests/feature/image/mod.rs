@@ -12,3 +12,4 @@ mod mip_chain_bloom;
 mod ngx_evaluation;
 mod rcas;
 mod temporal;
+mod temporal_upscale;

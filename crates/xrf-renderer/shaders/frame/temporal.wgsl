@@ -31,6 +31,11 @@ const FLICKER_RATE: f32 = 0.2;
 const FLICKER_GAIN: f32 = 8.0;
 const FLICKER_CLIP: f32 = 3.0;
 const FLICKER_WEIGHT: f32 = 0.25;
+// Upscaled, a surface at rest gathers its detail over more frames: the motion in output pixels that ends its rest, the
+// gain from the upscale past 1 to the full effect, and the factor on this frame's share.
+const REST_MOTION: f32 = 0.1;
+const REST_UPSCALE_GAIN: f32 = 2.0;
+const REST_WEIGHT: f32 = 0.8;
 
 // Returns how much the surfaces drawn over the opaque frame changed a texel, from 0 to 1.
 fn reactive_at(at: vec2<f32>, size: vec2<f32>) -> f32 {
@@ -168,6 +173,18 @@ fn fs_temporal(in: FullscreenVarying) -> TemporalTargets {
   let history_color: vec3<f32> = catmull_rom(before, output_size) * temporal.exposure.x;
   let is_valid: bool = temporal.params.z > 0.5 && is_inside && is_same_surface && all(history_color == history_color);
 
+  let motion: f32 = length(moved * output_size);
+  let motion_share: f32 = saturate(motion / MAX_MOTION);
+  let flickered: f32 = textureLoad(flicker_history, history_texel, 0).r;
+  let reactive: f32 = reactive_at(nearest, input_size);
+  // How far the history may be relied on: not at all where it is rejected or drawn over.
+  let kept: f32 = select(0.0, 1.0 - reactive, is_valid);
+  let resting: f32 = kept * saturate((upscale - 1.0) * REST_UPSCALE_GAIN) * (1.0 - saturate(motion / REST_MOTION));
+  let steady: f32 = kept * (1.0 - motion_share) * (1.0 - saturate(flickered * FLICKER_GAIN));
+  // Upscaled, the window narrows from a drawn texel to an output pixel where the history holds the rest, so this frame
+  // adds only the detail its samples landed on. In motion it widens again with the pixel's flicker and speed.
+  let window: f32 = WINDOW * mix(1.0, upscale * upscale, max(steady, resting));
+
   // This frame's colour at the pixel's centre, and the spread of colours around it.
   var sum: vec3<f32> = vec3<f32>(0.0);
   var weights: f32 = 0.0;
@@ -178,7 +195,7 @@ fn fs_temporal(in: FullscreenVarying) -> TemporalTargets {
     let at: vec2<f32> = nearest + vec2<f32>(f32(index % 3 - 1), f32(index / 3 - 1));
     let color: vec3<f32> = load_frame(at, input_size);
     let offset: vec2<f32> = position - (at + 0.5 + jitter);
-    let weight: f32 = exp(dot(offset, offset) * WINDOW);
+    let weight: f32 = exp(dot(offset, offset) * window);
 
     sum += color * weight;
     weights += weight;
@@ -188,14 +205,12 @@ fn fs_temporal(in: FullscreenVarying) -> TemporalTargets {
 
   let current: vec3<f32> = sum / max(weights, 1e-5);
   let mean: vec3<f32> = moment / NEIGHBOURS;
-  let motion_share: f32 = saturate(length(moved * output_size) / MAX_MOTION);
   // The clip box is wider while still, to keep a sub-pixel edge's history, and tighter in motion, so nothing trails.
   let still: f32 = (1.0 - motion_share) * (1.0 - motion_share);
-  let reactive: f32 = reactive_at(nearest, input_size);
   // Flicker: this frame's jump against the history, blended into the last frame's.
   let jump: f32 = abs(luminance(current) - luminance(history_color)) /
     (luminance(current) + luminance(history_color) + 0.05);
-  let flicker: f32 = select(0.0, mix(textureLoad(flicker_history, history_texel, 0).r, jump, FLICKER_RATE), is_valid);
+  let flicker: f32 = select(0.0, mix(flickered, jump, FLICKER_RATE), is_valid);
   // Flicker on a still surface, which only the jitter can cause.
   let calm: f32 = saturate(flicker * FLICKER_GAIN) * still;
   let spread: vec3<f32> = sqrt(max(moment_squared / NEIGHBOURS - mean * mean, vec3<f32>(0.0))) * mix(0.5, 1.0, still) *
@@ -204,7 +219,8 @@ fn fs_temporal(in: FullscreenVarying) -> TemporalTargets {
   // When upscaling, weight this frame by the nearest sample's distance from the pixel's centre in output pixels.
   let landed: vec2<f32> = (position - (nearest + 0.5 + jitter)) * upscale;
   let confidence: f32 = select(1.0, exp(dot(landed, landed) * WINDOW) * upscale * upscale, upscale > 1.001);
-  let resolved_weight: f32 = saturate(temporal.params.w * mix(1.0, FLICKER_WEIGHT, calm) * confidence + motion_share);
+  let share: f32 = temporal.params.w * mix(1.0, FLICKER_WEIGHT, calm) * mix(1.0, REST_WEIGHT, resting);
+  let resolved_weight: f32 = saturate(share * confidence + motion_share);
   let weight: f32 = select(1.0, mix(resolved_weight, max(resolved_weight, REACTIVE_WEIGHT), reactive), is_valid);
 
   let resolved: vec3<f32> = select(current, blended(current, previous, weight), is_valid);

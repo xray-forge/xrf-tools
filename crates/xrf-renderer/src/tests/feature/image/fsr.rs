@@ -1,5 +1,3 @@
-use std::f32::consts::TAU;
-
 use xrf_math::glam::{Mat4, Vec2, Vec3};
 use xrf_renderer_contract::{CameraView, RenderDebugView};
 use xrf_renderer_core::PassParameters;
@@ -19,9 +17,7 @@ use crate::feature::image::resolve::fsr::inputs::fsr_shading_pyramid_parameters:
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_fsr::TestFsr;
-
-/// Drawn texels a side that the test display upscales 1.5 times.
-const QUALITY: u32 = TestFsr::DISPLAY * 2 / 3;
+use crate::tests::support::test_upscaled_frame::TestUpscaledFrame;
 
 #[test]
 fn upscales_two_frames_without_a_validation_error() {
@@ -30,7 +26,7 @@ fn upscales_two_frames_without_a_validation_error() {
   };
   let device: wgpu::Device = context.device.clone();
   let scope: wgpu::ErrorScopeGuard = device.push_error_scope(wgpu::ErrorFilter::Validation);
-  let mut fsr: TestFsr = TestFsr::new(context, QUALITY, |_| 0.0);
+  let mut fsr: TestFsr = TestFsr::new(context, TestUpscaledFrame::QUALITY, |_| 0.0);
   let views: [Option<RenderDebugView>; 6] = [
     None,
     Some(RenderDebugView::FsrMasks),
@@ -63,13 +59,13 @@ fn a_change_of_exposure_is_no_change_of_shading() {
     let Some(context) = create_test_context("to draw with") else {
       return;
     };
-    let mut fsr: TestFsr = TestFsr::new(context, QUALITY, |_| 0.25);
+    let mut fsr: TestFsr = TestFsr::new(context, TestUpscaledFrame::QUALITY, |_| 0.25);
     let mut previous: f32 = 1.0;
 
-    fsr.write_surface(30.0, 0.0);
+    fsr.frame.write_surface(30.0, 0.0);
 
     for (frame, exposure) in exposures.into_iter().enumerate() {
-      fsr.scene = Box::new(move |_| 0.25 * exposure);
+      fsr.frame.scene = Box::new(move |_| 0.25 * exposure);
       fsr.exposure_change = exposure / previous;
       fsr.draw(Some(view));
       previous = exposure;
@@ -88,26 +84,24 @@ fn a_change_of_exposure_is_no_change_of_shading() {
 #[test]
 fn an_upscaled_fine_wave_keeps_more_contrast_than_its_neighbours_range_allows() {
   let resolve = |render: u32| {
-    let mut fsr: TestFsr = TestFsr::new(create_test_context("to draw with")?, render, |at| {
-      0.4 + 0.2 * (at.x * TAU / 2.4).sin()
-    });
+    let mut fsr: TestFsr = TestFsr::new(
+      create_test_context("to draw with")?,
+      render,
+      TestUpscaledFrame::get_fine_wave,
+    );
 
-    fsr.write_surface(30.0, 0.0);
+    fsr.frame.write_surface(30.0, 0.0);
 
     for _ in 0..60 {
       fsr.draw(None);
     }
 
-    let image: Vec<f32> = fsr.read_image();
-    let variance: f32 = image.iter().map(|grey| (grey - 0.4).powi(2)).sum::<f32>() / image.len() as f32;
-
-    // The wave's own variance is half the square of its height.
-    Some((variance / 0.02).sqrt())
+    Some(TestUpscaledFrame::get_wave_contrast(&fsr.read_image()))
   };
-  let Some(native) = resolve(TestFsr::DISPLAY) else {
+  let Some(native) = resolve(TestUpscaledFrame::DISPLAY) else {
     return;
   };
-  let upscaled: f32 = resolve(QUALITY).unwrap();
+  let upscaled: f32 = resolve(TestUpscaledFrame::QUALITY).unwrap();
 
   // Held to its neighbours' range, the upscaled wave keeps 0.65.
   assert!(upscaled > 0.665, "upscaled {upscaled}");
@@ -120,9 +114,11 @@ fn a_lamp_leaves_no_dark_rim_on_the_surface_beside_it() {
   let Some(context) = create_test_context("to draw with") else {
     return;
   };
-  let mut fsr: TestFsr = TestFsr::new(context, QUALITY, |at| if at.x % 32.0 < 16.0 { 0.2 } else { 50.0 });
+  let mut fsr: TestFsr = TestFsr::new(context, TestUpscaledFrame::QUALITY, |at| {
+    if at.x % 32.0 < 16.0 { 0.2 } else { 50.0 }
+  });
 
-  fsr.write_surface(30.0, 0.0);
+  fsr.frame.write_surface(30.0, 0.0);
 
   for _ in 0..40 {
     fsr.draw(None);
@@ -136,11 +132,11 @@ fn a_lamp_leaves_no_dark_rim_on_the_surface_beside_it() {
 #[test]
 fn an_upscaled_still_surface_keeps_its_detail_however_near() {
   let resolve = |distance: f32| {
-    let mut fsr: TestFsr = TestFsr::new(create_test_context("to draw with")?, QUALITY, |at| {
+    let mut fsr: TestFsr = TestFsr::new(create_test_context("to draw with")?, TestUpscaledFrame::QUALITY, |at| {
       0.4 + 0.3 * (at.x * 1.3).sin() * (at.y * 0.9).cos()
     });
 
-    fsr.write_surface(distance, 0.0);
+    fsr.frame.write_surface(distance, 0.0);
 
     for _ in 0..40 {
       fsr.draw(None);
@@ -164,9 +160,11 @@ fn an_upscaled_still_surface_keeps_its_detail_however_near() {
 #[test]
 fn an_upscaled_swaying_surface_takes_more_of_each_frame() {
   let resolve = |velocity: f32| {
-    let mut fsr: TestFsr = TestFsr::new(create_test_context("to draw with")?, QUALITY, |_| 0.25);
+    let mut fsr: TestFsr = TestFsr::new(create_test_context("to draw with")?, TestUpscaledFrame::QUALITY, |_| {
+      0.25
+    });
 
-    fsr.write_surface(30.0, velocity);
+    fsr.frame.write_surface(30.0, velocity);
 
     for _ in 0..20 {
       fsr.draw(Some(RenderDebugView::FsrFrameShare));
