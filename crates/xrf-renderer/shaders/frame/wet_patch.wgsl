@@ -4,6 +4,7 @@
 #import "common/rain_rings"
 #import "common/fullscreen"
 #import "common/wet"
+#import "common/wet_darkening"
 #import "common/puddle_site"
 #import "common/relief"
 
@@ -258,7 +259,8 @@ fn reach_gloss(gain: f32, engine_wetness: f32, brightness: f32, gloss: f32) -> f
   return max(gain - engine_gain, 0.0);
 }
 
-// Output of the engine's patch: the patch for the light target, and the gloss the lights leave out with the whole gain.
+// Output of the engine's patch: the patch for the light target, and the gloss the lights leave out with the whole gain
+// and, where the reflections trace, how far the surface is wetted.
 struct EngineWetTargets {
   @location(0) patched: vec4<f32>,
   @location(1) reach: vec4<f32>,
@@ -310,15 +312,16 @@ fn fs_wet_patch(in: FullscreenVarying) -> EngineWetTargets {
   let wetness: f32 = surface_wetness(wetting, reached, world, world_normal, position,
     textureLoad(relief_target, texel, 0).r);
 
-  // The wetness weighted by the albedo's brightness, which darkens the surface in the apply pass, and the gloss it
-  // gains.
+  let is_traced: bool = wet.reach.x > 0.5;
+  // The wetness weighted by the albedo's brightness, and the gloss the surface gains.
   let brightness: f32 = dot(albedo.rgb, vec3<f32>(0.33));
   let soaked: f32 = wetness * brightness;
   let gain: f32 = wet_gloss_gain(glossing_wetness(wetness, soaked, textureLoad(material_target, texel, 0).a), albedo.a);
 
   return EngineWetTargets(
-    vec4<f32>(octahedral_encode(normalize(normal + wetting.bent)), gain, soaked),
-    vec4<f32>(reach_gloss(gain, wetting.wetness, brightness, albedo.a), 0.0, gain, 0.0),
+    vec4<f32>(octahedral_encode(normalize(normal + wetting.bent)), gain,
+      darkening_wetness(wetness, soaked, albedo.a, is_traced)),
+    vec4<f32>(reach_gloss(gain, wetting.wetness, brightness, albedo.a), 0.0, gain, select(0.0, wetness, is_traced)),
   );
 }
 
@@ -387,7 +390,18 @@ const RELIEF_FLOODED: f32 = 0.4;
 const RELIEF_DRY_REGIONS: f32 = 0.35;
 const RELIEF_SHORE: f32 = 0.06;
 const RELIEF_WATER_DEPTH: f32 = 0.03;
+// Depths in metres between which a hollow's water comes to stand over the ground's grains, and the share of it that
+// shows as open water below and above them. Shallower water is a film the grains break, part water and part wet ground.
+const STANDING_DEPTH: vec2<f32> = vec2<f32>(0.003, 0.012);
+const STANDING_SHARE: vec2<f32> = vec2<f32>(0.35, 0.8);
 const SITE_RELIEF_SHORE: f32 = 0.35;
+// Grains and clods the height map is too coarse for, which break a hollow's waterline: the periods in metres of two
+// readings of noise and how far each spans from its lowest to its highest, as a share of the relief's depth. Each fades
+// to its mean once a pixel covers `GRAIN_SEEN` of its period. Then the least fill of a hollow by the noise of its place.
+const GRAIN_TILES: vec2<f32> = vec2<f32>(0.075, 0.027);
+const GRAIN_RISE: vec2<f32> = vec2<f32>(0.3, 0.16);
+const GRAIN_SEEN: vec2<f32> = vec2<f32>(0.2, 0.6);
+const HOLLOW_LEAST_FILL: f32 = 0.35;
 // Share of a hollow's water hidden where the relief cuts its reflection, and the relief depth below its clearance over
 // which that sets in. Then the metres a point may be under the level surface's highest lowest around it and still be
 // the topmost surface.
@@ -405,6 +419,14 @@ const RELIEF_LEVEL: vec2<f32> = vec2<f32>(0.023, 0.1);
 // Gain of the relief's water with its depth over the waterline, as in Screen Space Shaders' terrain: whole at a quarter
 // of the relief's depth, so a hollow's shallow edge fades in.
 const RELIEF_RAMP: f32 = 4.0;
+
+// Returns how far the ground's grains stand above or below the relief at a place (`GRAIN_TILES`), as a share of the
+// relief's depth, with a mean of zero. `footprint` is the metres of ground a pixel covers.
+fn grain_rise(place: vec2<f32>, footprint: f32) -> f32 {
+  let seen: vec2<f32> = 1.0 - smoothstep(vec2<f32>(GRAIN_SEEN.x), vec2<f32>(GRAIN_SEEN.y), footprint / GRAIN_TILES);
+
+  return dot(vec2<f32>(value_noise(place / GRAIN_TILES.x), value_noise(place / GRAIN_TILES.y)) - 0.5, GRAIN_RISE * seen);
+}
 
 // Returns how level a face is for its relief to hold water (`RELIEF_LEVEL`), from 0 to 1, and 0 for one facing down.
 fn relief_levelness(face: vec3<f32>) -> f32 {
@@ -660,8 +682,8 @@ fn water_gloss(roughness: f32) -> f32 {
   return glassy * glassy;
 }
 
-// Ripples of a puddle: the view space bend of its normal, scaled by the puddle's share, and the variance of the tilt
-// lost to the maps' filtering.
+// Ripples of a puddle: the view space bend of its normal, scaled by the share of the ground the water levels, and the
+// variance of the tilt lost to the maps' filtering.
 struct PuddleRipples {
   bent: vec3<f32>,
   spread: f32,
@@ -710,11 +732,12 @@ fn puddle_ripples(place: vec2<f32>, gradients: PlaceGradients, phase: f32, groun
 
 // Output of the puddled wetting:
 // - `patched`, for the light target as in the engine's patch: the packed normal, levelled and rippled by a puddle, in
-//   `xy`, the gloss added by the wetness and a puddle's water in `z`, and the engine's wetness, which darkens, in `w`.
+//   `xy`, the gloss added by the wetness and a puddle's water in `z`, and the wetness that darkens in `w`.
 // - `surface`, the wet surface: the coverage of a puddle's clear coat, scaled by floating film; the share of a puddle;
 //   the water's depth in metres, from which a reflection's ray leaves and by which the water darkens; and the variance
 //   of the ripples' tilt, which roughens the reflection.
-// - `reach`: the gloss the lights leave out, the water's share of the gloss, and the whole gain.
+// - `reach`: the gloss the lights leave out, the water's share of the gloss, the whole gain, and, where the reflections
+//   trace, how far rain has wetted the surface.
 struct WetPatchTargets {
   @location(0) patched: vec4<f32>,
   @location(1) surface: vec4<f32>,
@@ -753,12 +776,17 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   let distance: f32 = -position.z;
   let gradients: PlaceGradients = PlaceGradients(dpdx(place.xz), dpdy(place.xz));
   let footprint: f32 = max(length(gradients.across), length(gradients.down));
+  let brightness: f32 = dot(albedo.rgb, vec3<f32>(0.33));
+  // Under the level's water the ground is as dark as the wettest.
+  let under: f32 = under_water(world);
+  let is_traced: bool = wet.reach.x > 0.5;
+  let darkening_under: f32 = darkening_wetness(1.0, brightness, gloss, is_traced);
 
   // Past every wetting's reach, keep the drawn normal, with no gloss or puddle, and darken only under the level's
   // water.
   if (distance >= wet_limit()) {
     return WetPatchTargets(
-      vec4<f32>(octahedral_encode(normalize(normal)), 0.0, dot(albedo.rgb, vec3<f32>(0.33)) * under_water(world)),
+      vec4<f32>(octahedral_encode(normalize(normal)), 0.0, darkening_under * under),
       vec4<f32>(0.0),
       vec4<f32>(0.0),
     );
@@ -768,10 +796,11 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   // The engine's splashes are rings all over the ground, which shimmer in its bumps. Here only a drop that lands in
   // water leaves a ring.
   let wetting: EngineWetting = engine_wetting(position, world, world_normal, reached, false);
-  // The wetness, weighted by the albedo's brightness.
-  let surface_wet: f32 = surface_wetness(wetting, reached, world, world_normal, position, sink);
-  var wetness: f32 = surface_wet * dot(albedo.rgb, vec3<f32>(0.33));
-  var glossing: f32 = glossing_wetness(surface_wet, wetness, marks);
+  // The wetness, also weighted by the albedo's brightness, and those that darken the surface and raise its gloss.
+  var wetness: f32 = surface_wetness(wetting, reached, world, world_normal, position, sink);
+  let soaked: f32 = wetness * brightness;
+  var darkening: f32 = darkening_wetness(wetness, soaked, gloss, is_traced);
+  var glossing: f32 = glossing_wetness(wetness, soaked, marks);
   var water: vec3<f32> = wetting.bent;
   var variance: f32 = 0.0;
 
@@ -810,22 +839,34 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
     // Water fills the hollows of a marched relief to a level set by the puddles' fill and noise. A site puddle's water
     // rises from the relief's deepest point at its rim to all of it farther in, so its shore follows the hollows.
     let marched: f32 = select(0.0, relief_fade(camera.parallax.y, distance), sink > 0.0 && wet.relief.x > 0.5);
-    let flood: f32 = RELIEF_FLOODED * wet.puddle_state.y * mix(RELIEF_DRY_REGIONS, 1.0, smoothstep(0.25, 0.75, noise));
-    let level: f32 = 1.0 - flood;
-    let relief_water: f32 = saturate((sink - level) * RELIEF_RAMP) * marched * relief_levelness(face) *
-      select(reached, 1.0, is_ground);
     let shore: f32 = saturate((1.0 - found.rim) / SITE_RELIEF_SHORE);
-    let site_water: f32 = found.inside * mix(1.0, smoothstep(1.0 - shore - RELIEF_SHORE, 1.0 - shore, sink), marched);
-    let is_relief: bool = relief_water > site_water;
-    let rim: f32 = select(smoothstep(RIM_START, 1.0, found.rim),
-      1.0 - saturate((sink - level) / (RELIEF_SHORE * 3.0)), is_relief);
-    let depth: f32 = max(found.depth, saturate(sink - level) * RELIEF_WATER_DEPTH * marched);
+    let flood: f32 = RELIEF_FLOODED * wet.puddle_state.y * mix(RELIEF_DRY_REGIONS, 1.0, smoothstep(0.25, 0.75, noise)) *
+      mix(HOLLOW_LEAST_FILL, 1.0, smoothstep(0.35, 0.65, edge));
+    let level: f32 = 1.0 - flood;
+    var flooded: f32 = sink - level;
 
-    puddle = max(site_water, relief_water) * fade;
+    // Grains stand out of the water as far as there is any, so hollows fill from nothing and drain to it.
+    if (marched > 0.0) {
+      flooded -= grain_rise(place.xz, footprint) * (1.0 - shore) * flood / RELIEF_FLOODED;
+    }
+
+    let relief_water: f32 = saturate(flooded * RELIEF_RAMP) * marched * relief_levelness(face) *
+      select(reached, 1.0, is_ground);
+    let relief_depth: f32 = saturate(flooded) * RELIEF_WATER_DEPTH * marched;
+    let standing: f32 = smoothstep(STANDING_DEPTH.x, STANDING_DEPTH.y, relief_depth);
+    // Share of the hollow's water that shows as open water, all of it inside a site puddle.
+    let relief_open: f32 = relief_water * mix(mix(STANDING_SHARE.x, STANDING_SHARE.y, standing), 1.0, shore);
+    let site_water: f32 = found.inside * mix(1.0, smoothstep(1.0 - shore - RELIEF_SHORE, 1.0 - shore, sink), marched);
+    let is_relief: bool = relief_open > site_water;
+    let rim: f32 = select(smoothstep(RIM_START, 1.0, found.rim), 1.0 - standing, is_relief);
+    let depth: f32 = max(found.depth, relief_depth);
+    var kept: f32 = fade;
+
+    puddle = max(site_water, relief_open);
 
     // Only where there is water, since looking for the open sky reads the level surface dozens of times.
     if (is_ground && puddle > 0.0) {
-      puddle *= sky_open(world);
+      kept *= sky_open(world);
     }
 
     // Water below the relief's clearance mirrors the hollow's far side, not the sky, and shades as wet ground. The
@@ -833,15 +874,31 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
     // spot at a grazing angle.
     let water_level: f32 = select(1.0 - shore, level, is_relief);
 
-    puddle *= 1.0 - HOLLOW_HIDDEN * smoothstep(0.0, HOLLOW_SOFT, water_level - clearance) * marched;
+    kept *= 1.0 - HOLLOW_HIDDEN * smoothstep(0.0, HOLLOW_SOFT, water_level - clearance) * marched;
+    puddle *= kept;
+
+    // Share of the ground the water levels, its broken film included.
+    let levelled: f32 = max(site_water, relief_water) * kept;
+
     lift = min(depth * mix(PUDDLE_MURK.x, PUDDLE_MURK.y, variation.y), PUDDLE_DEEPEST * wet.puddle_state.y);
     floating = (1.0 - PUDDLE_FILM * noise) * (1.0 - RIM_COAT * rim);
     water_roughness = mix(mix(WATER_ROUGHNESS.x, WATER_ROUGHNESS.y, variation.x), RIM_ROUGHNESS, rim);
-    wetness = max(wetness, PUDDLE_HALO_WET * found.halo * fade * (1.0 - found.inside));
-    glossing = max(glossing, PUDDLE_HALO_WET * found.halo * fade * (1.0 - found.inside));
+
+    // Damp ground around a site puddle, soaked at its rim.
+    let damp: f32 = found.halo * fade * (1.0 - found.inside);
+
+    darkening = max(darkening, darkening_wetness(damp, PUDDLE_HALO_WET * damp, gloss, is_traced));
+    wetness = max(wetness, damp);
+    glossing = max(glossing, PUDDLE_HALO_WET * damp);
+
+    // The ground between a film's open water stays soaked, though the level around it has dried.
+    if (is_traced) {
+      darkening = max(darkening, darkening_wetness(levelled, 0.0, gloss, true));
+      wetness = max(wetness, levelled);
+    }
 
     if (puddle > 0.0) {
-      let ripples: PuddleRipples = puddle_ripples(place.xz, gradients, variation.z, world.xz, distance, puddle,
+      let ripples: PuddleRipples = puddle_ripples(place.xz, gradients, variation.z, world.xz, distance, levelled,
         found.inside);
 
       // A site puddle's water lies along its one plane, and relief water lies level, blended by the point's share of
@@ -849,35 +906,32 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
       // folded mirror shows the sun twice.
       let level_up: vec3<f32> = normalize(mix(vec3<f32>(0.0, 1.0, 0.0), found.up, found.inside));
 
-      normal = normalize(mix(normal, (camera.view * vec4<f32>(level_up, 0.0)).xyz, puddle));
-      water = water * (1.0 - puddle) + ripples.bent;
-      variance = ripples.spread * puddle * puddle;
+      normal = normalize(mix(normal, (camera.view * vec4<f32>(level_up, 0.0)).xyz, levelled));
+      water = water * (1.0 - levelled) + ripples.bent;
+      variance = ripples.spread * levelled * levelled;
     }
   }
 
-  // Under the level's water the ground is as dark as the wettest, but has no sheen, puddle or traced reflection: the
-  // water pass reflects at its own surface.
-  let under: f32 = under_water(world);
-  let brightness_under: f32 = dot(albedo.rgb, vec3<f32>(0.33));
-
+  // Ground under the level's water is soaked, but has no sheen, puddle or traced reflection: the water pass reflects at
+  // its own surface.
   puddle *= 1.0 - under;
   lift *= 1.0 - under;
   variance *= 1.0 - under;
-  wetness = mix(wetness, brightness_under, under);
+  wetness = mix(wetness, 1.0, under);
+  darkening = mix(darkening, darkening_under, under);
   glossing *= 1.0 - under;
 
   // Gloss gained: the engine's, limited below a mirror, or a puddle's water's.
   let wet_gain: f32 = min(glossing * select(0.8, 1.0, wet.is_extended > 0.5), max(WET_GLOSS_MOST - gloss, 0.0));
   let water_glossed: f32 = water_gloss(water_roughness);
   let glossed: f32 = mix(wet_gain, water_glossed - gloss, puddle);
-  let brightness: f32 = dot(albedo.rgb, vec3<f32>(0.33));
   // The water's share of the gloss, where the reflections trace and give the water its sky and the sun's glint.
-  let water_share: f32 = select(0.0, water_glossed * puddle, wet.reach.x > 0.5);
+  let water_share: f32 = select(0.0, water_glossed * puddle, is_traced);
 
   return WetPatchTargets(
-    vec4<f32>(octahedral_encode(normalize(normal + water)), glossed, wetness),
+    vec4<f32>(octahedral_encode(normalize(normal + water)), glossed, darkening),
     vec4<f32>(puddle * floating, puddle, lift, variance),
     vec4<f32>(reach_gloss(wet_gain, wetting.wetness, brightness, gloss) * (1.0 - puddle), water_share,
-      max(glossed, 0.0), 0.0),
+      max(glossed, 0.0), select(0.0, wetness, is_traced)),
   );
 }

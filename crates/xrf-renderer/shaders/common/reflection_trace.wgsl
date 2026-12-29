@@ -342,10 +342,12 @@ fn metal_share(gloss: f32, slice: f32) -> f32 {
     material_metal(slice));
 }
 
-// Returns a surface's reflectance head on: a dielectric's, mixed towards its own colour by `metal_share`, then towards
-// water's by the puddle's clear coat.
-fn reflectance_head_on(albedo: vec3<f32>, gloss: f32, coat: f32, slice: f32) -> vec3<f32> {
-  return mix(mix(vec3<f32>(DIELECTRIC_F0), albedo, metal_share(gloss, slice)), vec3<f32>(COAT_F0), saturate(coat));
+// Returns a surface's reflectance head on: a dielectric's, or water's as far as rain has `wetted` it, mixed towards its
+// own colour by its share of `metal`, which shows through a film, then towards water's by the puddle's clear `coat`.
+fn reflectance_head_on(albedo: vec3<f32>, metal: f32, wetted: f32, coat: f32) -> vec3<f32> {
+  let dielectric: vec3<f32> = vec3<f32>(mix(DIELECTRIC_F0, COAT_F0, wetted));
+
+  return mix(mix(dielectric, albedo, metal), vec3<f32>(COAT_F0), saturate(coat));
 }
 
 // GGX roughness of the engine's lighting models, in the order of their slices (Oren-Nayar, Blinn, Phong, metal). Their
@@ -368,20 +370,21 @@ fn engine_lobe_roughness(slice: f32) -> f32 {
 }
 
 // Water over a surface: the share a puddle covers, the share its clear coat does, the gloss that all wetting added, the
-// share a film of water covers, the last two summed, and the strength of its reflections: one off a puddle, and where it
-// reflects as water does.
+// share a film of water covers, the last two summed, how far rain has wetted the surface, and the strength of the
+// water's reflections: one off a puddle, and where it reflects as water does.
 struct WaterFilm {
   puddle: f32,
   coat: f32,
   gained: f32,
   film: f32,
+  wetted: f32,
   strength: f32,
 };
 
 // Returns the water over a surface from its texels of the wet surface (`wet`) and the wet reach (`reach`), and the
 // strength of the puddles' reflections (`puddle_strength`, `Lighting::reflection_cut`).
 fn water_film(wet: vec4<f32>, reach: vec4<f32>, puddle_strength: f32) -> WaterFilm {
-  return WaterFilm(wet.g, wet.r, reach.b, saturate(wet.r + reach.b), mix(1.0, puddle_strength, wet.g));
+  return WaterFilm(wet.g, wet.r, reach.b, saturate(wet.r + reach.b), reach.a, mix(1.0, puddle_strength, wet.g));
 }
 
 // Material of a surface for every path that shades it: the reflections and their guides, combine, the sun and the
@@ -397,6 +400,10 @@ struct SurfaceMaterial {
   specular_weight: f32,
 };
 
+// Share of its reflection that a wetted surface loses where its grain breaks the film of water. A puddle's water lies
+// over the grain, and a metal reflects through the film, so neither loses any.
+const BROKEN_FILM: f32 = 0.2;
+
 // Roughness of a plant's lobe under the shared BRDF. A plant's normal is its clump's or its crown's, turned up, and
 // not a leaf's, so a lobe about it would make a clump under a low sun one smooth surface seen edge on, its Fresnel
 // paler than its leaves. At a roughness of one GGX's facets face every way alike, as leaves do.
@@ -405,11 +412,12 @@ const PLANT_ROUGHNESS: f32 = 1.0;
 // Returns the material from a surface's G-buffer albedo and gloss (`albedo`), its texel of the G-buffer's material
 // (`material`), the water over it and the variance that widens its lobe.
 //
-// The authored levels read the gloss as the lobe's width. The shared BRDF takes the width of the engine's own lobe
-// (`engine_lobe_roughness`) and reads the dry gloss, without the wetting's, as the specular's intensity
-// (`GLOSS_REFLECTANCE`); water's smoothness and reflectance replace them where its film covers the surface. Read as a
-// width there, a dry terrain gloss would look polished, and the wetting's gloss read as an intensity would reflect up
-// to four times what water does. A plant's lobe is as wide as they get (`PLANT_ROUGHNESS`).
+// The authored levels read the gloss as the lobe's width, and a wetted surface reflects as a broken film of water
+// (`BROKEN_FILM`). The shared BRDF takes the width of the engine's own lobe (`engine_lobe_roughness`) and reads the dry
+// gloss, without the wetting's, as the specular's intensity (`GLOSS_REFLECTANCE`); water's smoothness and reflectance
+// replace them where its film covers the surface. Read as a width there, a dry terrain gloss would look polished, and
+// the wetting's gloss read as an intensity would reflect up to four times what water does. A plant's lobe is as wide as
+// they get (`PLANT_ROUGHNESS`).
 fn surface_material(albedo: vec4<f32>, material: vec4<f32>, water: WaterFilm, variance: f32,
   is_shared: bool) -> SurfaceMaterial {
   let slice: f32 = material.z;
@@ -417,7 +425,11 @@ fn surface_material(albedo: vec4<f32>, material: vec4<f32>, water: WaterFilm, va
   let wet_roughness: f32 = traced_roughness(gloss, variance);
 
   if (!is_shared) {
-    return SurfaceMaterial(wet_roughness, reflectance_head_on(albedo.rgb, gloss, water.coat, slice), water.strength);
+    let metal: f32 = metal_share(gloss, slice);
+    let broken: f32 = BROKEN_FILM * water.wetted * (1.0 - water.puddle) * (1.0 - metal);
+
+    return SurfaceMaterial(wet_roughness, reflectance_head_on(albedo.rgb, metal, water.wetted, water.coat),
+      water.strength * (1.0 - broken));
   }
 
   let dry: f32 = saturate(gloss - water.gained);

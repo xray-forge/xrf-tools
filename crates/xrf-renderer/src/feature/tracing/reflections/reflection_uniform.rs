@@ -36,8 +36,9 @@ pub(crate) struct ReflectionUniform {
 }
 
 impl ReflectionUniform {
-  /// Values of `trace_floor`. The first traces a dielectric's 4%. The second, for a dry level unless the settings trace
-  /// dry surfaces, traces only metal and glass-like surfaces and leaves the rest to the prefiltered sky.
+  /// Values of `trace_floor`. The first traces a dielectric's 4%, and a film of water's 2% but where it is seen near head
+  /// on. The second, for a dry level unless the settings trace dry surfaces, traces only metal and glass-like surfaces
+  /// and leaves the rest to the prefiltered sky.
   pub(crate) const TRACE_FLOOR: f32 = 0.02;
   pub(crate) const DRY_TRACE_FLOOR: f32 = 0.08;
 

@@ -34,7 +34,8 @@ impl WetPass {
   /// The first channel is the gloss that the reflections' wet reach adds beyond the engine's wetting, which the lights'
   /// specular leaves out. The second is the gloss of a puddle's water, with puddles and traced reflections, which
   /// counts only as far as the water reflects. The third is all the gloss added, by which the shared BRDF finds a
-  /// surface's dry gloss and its water film.
+  /// surface's dry gloss and its water film. The fourth is how far rain has wetted the surface, by which it reflects as
+  /// water at the authored levels.
   pub(crate) const REACH: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
   /// # Errors
