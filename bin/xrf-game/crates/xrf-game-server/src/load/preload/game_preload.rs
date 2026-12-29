@@ -3,19 +3,21 @@ use std::task::Waker;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_graph::GraphLevel;
+use xrf_game_state::LevelContents;
 use xrf_job::parallel::ThreadPool;
 use xrf_streaming::{LoadHandle, LoadPriority, LoadWorkers, StreamingPriority};
 
 use crate::flow::game_server_notice::GameServerNotice;
 use crate::flow::game_server_preloaded::GameServerPreloaded;
-use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_task::GameLoadTask;
 use crate::session::game_level_loader::GameLevelLoader;
 
-/// Level read while the running game plays on, to keep loaded beside the played one. Only its session and the parts `P`
-/// that show it are read, not its simulated part.
+/// Level read while the running game plays on, to keep loaded beside the played one. Only its session, the parts `P`
+/// that show it and the objects of its own are read, not its AI map or physics.
 ///
 /// It reads behind the played level's loads until a level change takes it over ([`Self::hurry`]). Dropped early, a read
 /// that has not started never runs, and a running one finishes with its result discarded.
@@ -99,14 +101,20 @@ impl<P: GameLoadParts> GamePreload<P> {
     name: String,
     pool: &ThreadPool,
   ) -> XrfResult<GameServerPreloaded<P>> {
-    let tree: &GameFileSystem = levels.get_host().get_file_system();
-    let level: GameLevel = {
-      xrf_profiler::scope!("preload level");
-      GameLevel::open(levels.get_host(), &name, pool)?
-    };
+    let game: &GameHost = levels.get_host();
+    let graph_level: &GraphLevel = levels.find_level(&name)?;
+    let (level, contents) = pool.join(
+      || {
+        xrf_profiler::scope!("preload level");
+        GameLevel::open(game, &name, pool)
+      },
+      || GameLevelLoader::read_contents(game, graph_level),
+    );
+    let (level, contents): (GameLevel, LevelContents) = (level?, contents?);
 
     Ok(GameServerPreloaded {
-      level: P::read_level(host, tree, &level, pool),
+      level: P::read_level(host, game.get_file_system(), &level, pool),
+      placements: contents.placements,
       name,
     })
   }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_collections::HashSet;
 use xrf_game_loop::{LoopModel, LoopSubscription};
 use xrf_game_server::GameSimulation;
-use xrf_game_state::{GameArrivalModel, GameArrivalModelRead};
+use xrf_game_state::{GameArrivalModel, GameArrivalModelRead, PlacementDefinitions};
 use xrf_renderer_contract::RenderSceneId;
 use xrf_world::WorldObjectModel;
 
@@ -17,6 +17,8 @@ use crate::visual::game_object_visuals::GameObjectVisuals;
 pub(crate) struct GameArrivalPreload {
   /// Name of the preloaded level.
   level: String,
+  /// Objects of the level alone.
+  placements: Arc<PlacementDefinitions>,
   subscription: Option<LoopSubscription<GameArrivalModel>>,
   /// Arrival model last read, so each is read once.
   read: Option<Arc<LoopModel<GameArrivalModel>>>,
@@ -25,10 +27,11 @@ pub(crate) struct GameArrivalPreload {
 }
 
 impl GameArrivalPreload {
-  /// Creates the preload of level `name`.
-  pub(crate) fn new(name: &str) -> Self {
+  /// Creates the preload of level `name`, with `placements` of its own.
+  pub(crate) fn new(name: &str, placements: Arc<PlacementDefinitions>) -> Self {
     Self {
       level: name.to_owned(),
+      placements,
       subscription: None,
       read: None,
       preloaded: HashSet::default(),
@@ -43,12 +46,12 @@ impl GameArrivalPreload {
     simulation: &GameSimulation,
     visuals: &GameObjectVisuals,
   ) {
-    let level: &str = &self.level;
     let latest: Option<Arc<LoopModel<GameArrivalModel>>> = self
       .subscription
       .get_or_insert_with(|| {
         simulation.get_loop().subscribe(GameArrivalModelRead {
-          level: level.to_owned(),
+          level: self.level.clone(),
+          placements: Arc::clone(&self.placements),
         })
       })
       .get_latest();

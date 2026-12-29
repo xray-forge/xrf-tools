@@ -131,7 +131,6 @@ fn names_a_creature_coming_online_the_model_it_walks_as() {
 
   let online: WorldObjectModel = read.objects[0].model.clone();
   let arriving: GameArrivalObject = GameArrivalObject {
-    id: ObjectId::of_index(0),
     visual: Arc::from("creature"),
     creature_type: Some(CreatureType::Monster),
     is_animated: true,

@@ -650,7 +650,8 @@ fn takes_the_custom_data_of_the_level_entered() {
   assert!(game.caches.custom_data_mut().get_placed(&key).is_some());
 }
 
-// Only objects near the arrival with a visual and no holder are listed; a walking creature is animated.
+// Only objects with a visual and no holder that are near the arrival or always online are listed; a walking creature is
+// animated.
 #[test]
 fn reads_the_objects_that_come_online_where_a_jump_arrives() {
   let mut game: GameState = travel_state();
@@ -686,8 +687,8 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
   };
   let near: ObjectId = place("near", ARRIVAL, *NEXT_LEVEL, Some("actors\\stalker"));
   let held: ObjectId = place("held", ARRIVAL, *NEXT_LEVEL, Some("weapons\\ak74"));
-  let still: ObjectId = place("box", ARRIVAL, *NEXT_LEVEL, Some("equipments\\box"));
 
+  place("box", ARRIVAL, *NEXT_LEVEL, Some("equipments\\box"));
   place(
     "far",
     ARRIVAL + Vec3::new(500.0, 0.0, 0.0),
@@ -698,23 +699,54 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
   place("left", ARRIVAL, *LEVEL, Some("actors\\stalker"));
   objects.transfer(held, Some(near), 0);
 
+  let (contents, issues) = read_level_contents(
+    &format!(
+      "[placement.hilltop.barrel]\nentity = barrel\nposition = {}, {}, {}\nvisual = barrel\n\n\
+       [placement.hilltop.far_barrel]\nentity = barrel\nposition = {far}, 0, 0\nvisual = far_barrel\n\n\
+       [placement.hilltop.far_door]\nentity = barrel\nposition = {far}, 0, 0\nvisual = door\n\
+       switching = always_online\n\n\
+       [placement.hilltop.hidden]\nentity = barrel\nposition = {}, {}, {}\nvisual = hidden\n\
+       switching = always_offline\n\n\
+       [placement.hilltop.place]\nentity = barrel\nposition = 0, 0, 0\n",
+      ARRIVAL.x,
+      ARRIVAL.y,
+      ARRIVAL.z,
+      ARRIVAL.x,
+      ARRIVAL.y,
+      ARRIVAL.z,
+      far = ARRIVAL.x + 500.0
+    ),
+    "hilltop",
+    &read_definitions("[entity.barrel]\n"),
+  );
   let arrival: GameArrivalModel = GameArrivalModelRead {
     level: String::from("hilltop"),
+    placements: contents.placements,
   }
   .build(&game);
+
+  assert!(issues.is_empty(), "{issues:?}");
 
   assert_eq!(
     arrival.objects,
     [
       GameArrivalObject {
-        id: near,
         visual: Arc::from("actors\\stalker"),
         creature_type: Some(CreatureType::Stalker),
         is_animated: true,
       },
       GameArrivalObject {
-        id: still,
         visual: Arc::from("equipments\\box"),
+        creature_type: None,
+        is_animated: false,
+      },
+      GameArrivalObject {
+        visual: Arc::from("barrel"),
+        creature_type: None,
+        is_animated: false,
+      },
+      GameArrivalObject {
+        visual: Arc::from("door"),
         creature_type: None,
         is_animated: false,
       },
@@ -723,6 +755,7 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
   assert_eq!(
     GameArrivalModelRead {
       level: String::from("nowhere"),
+      placements: Arc::default(),
     }
     .build(&game),
     GameArrivalModel::default()

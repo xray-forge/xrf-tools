@@ -23,6 +23,7 @@ fn released(tree: &FixtureTree, is_dltx: bool) -> HashMap<String, LevelSpawnRele
   };
 
   LevelSpawnRelease::read_new_game(&configs.open(&mount_search(tree)).expect("the configs open"))
+    .expect("the lists read")
 }
 
 #[test]

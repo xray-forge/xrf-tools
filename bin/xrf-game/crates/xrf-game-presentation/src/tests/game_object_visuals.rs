@@ -1,4 +1,4 @@
-//! Visuals of online objects: creatures, static objects, spawn marks and objects that are not drawn.
+//! Visuals of online objects: creatures, static objects and objects that are not drawn.
 
 use std::sync::Arc;
 
@@ -13,15 +13,12 @@ use xrf_world::WorldObjectMobility;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
-use crate::visual::game_spawn_mark::GameSpawnMark;
 
 const DOG: &str = "monsters\\dog\\dog_red";
 
 const NOVICE: &str = "actors\\stalker_neutral\\stalker_neutral_1";
 
 const RIFLE: &str = "dynamics\\weapons\\wpn_ak74\\wpn_ak74";
-
-const CRATE: &str = "physics\\box\\box_wood_01";
 
 const PROP: RenderSpawnGroup = RenderSpawnGroup {
   category: RenderSpawnCategory::Props,
@@ -80,31 +77,16 @@ fn draws_a_creature_movable_in_the_visual_its_pose_wears_resting_in_its_kinds_id
 }
 
 #[test]
-fn stands_anything_else_static_in_the_games_one_group_unless_marked() {
-  let crate_id: ObjectId = ObjectId::of_index(3);
-  let released: RenderSpawnGroup = RenderSpawnGroup {
-    is_released: true,
-    ..PROP
-  };
-  let object_visuals: GameObjectVisuals = GameObjectVisuals::new([GameSpawnMark {
-    id: crate_id,
-    group: released,
-  }]);
-  let get_drawn = |id: ObjectId, visual: Option<&str>| object_visuals.get_drawn(&pose(id, visual, None), player());
-  let rifle: GameObjectVisual = get_drawn(ObjectId::of_index(4), Some(RIFLE)).expect("drawn");
+fn stands_anything_else_static_in_the_games_one_group() {
+  let rifle: GameObjectVisual = drawn(&pose(ObjectId::of_index(4), Some(RIFLE), None)).expect("drawn");
 
   assert_eq!(rifle.mobility, WorldObjectMobility::Static);
   assert_eq!(rifle.pose, None);
   assert_eq!(rifle.group, Some(PROP));
-  assert_eq!(
-    get_drawn(crate_id, Some(CRATE)).and_then(|drawn| drawn.group),
-    Some(released)
-  );
   assert!(
-    get_drawn(ObjectId::of_index(5), None).is_none(),
+    drawn(&pose(ObjectId::of_index(5), None, None)).is_none(),
     "a place has no visual"
   );
-  assert_eq!(object_visuals.count_marks(), 1);
 }
 
 #[test]
@@ -138,27 +120,4 @@ fn rests_each_kind_of_creature_in_its_cycle_one_shared_cycle_a_kind() {
     &poses.get(CreatureKind::Monster),
     &poses.get(CreatureKind::Monster)
   ));
-}
-
-#[test]
-fn gives_no_mark_to_another_object_of_the_same_slot() {
-  let first: ObjectId = ObjectId::new(5, 0).expect("an id");
-  let next: ObjectId = ObjectId::new(5, 1).expect("an id");
-  let released: RenderSpawnGroup = RenderSpawnGroup {
-    is_released: true,
-    ..PROP
-  };
-  // An object made in play takes the slot with a later generation, so the old mark does not apply.
-  let marks: GameObjectVisuals = GameObjectVisuals::new([GameSpawnMark {
-    id: first,
-    group: released,
-  }]);
-
-  assert!(marks.get_mark(next).is_none());
-  assert_eq!(
-    marks
-      .get_drawn(&pose(next, Some(CRATE), None), player())
-      .and_then(|drawn| drawn.group),
-    Some(PROP)
-  );
 }

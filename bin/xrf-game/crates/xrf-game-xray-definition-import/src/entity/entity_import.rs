@@ -106,7 +106,7 @@ impl EntityImport {
 
   /// Returns the rule that updates objects of `class` offline (`need_update`), or `None` for a class never updated: the
   /// actor, crows, phantoms, items, zones and physical objects.
-  const fn read_schedule(class: &AlifeClass) -> Option<AlifeScheduleRule> {
+  pub(crate) const fn read_schedule(class: &AlifeClass) -> Option<AlifeScheduleRule> {
     match class {
       AlifeClass::SeStalker | AlifeClass::SeMonster => Some(AlifeScheduleRule::Creature),
       AlifeClass::SeSmartTerrain => Some(AlifeScheduleRule::SmartTerrain),

@@ -3,7 +3,7 @@
 Writes the native game's definition files from a tree's X-Ray configs and spawn. The game reads only definitions, so a
 tree made for X-Ray is imported once, and the written files are edited from then on.
 
-`XrayDefinitionImport::read_tree` takes a search over the tree, its resolved `system.ltx` and the bytes of its spawn
+`XrayDefinitionImport::read_tree` takes the tree's config project, its resolved `system.ltx` and the bytes of its spawn
 file, and returns the files as text and the levels' graphs, with a note for everything it did not import.
 `XrayDefinitionImport::write` writes them to a directory, and refuses to replace existing files unless forced.
 `xrf-game import-xray-definitions` runs both.
@@ -169,9 +169,10 @@ with a note. A graph that contradicts itself, or that the game would refuse, sto
 ## Placements
 
 Every object that the spawn places gives a `[placement.<level>.<name>]` in `placements/<level>.ltx`, in the order of the
-names. A ladder and a volume give theirs in `levels/<level>/placements.ltx`, as they exist only while their level is
-played. A smart terrain stays with the first, and so does a volume with a story id, by which scripts find it from every
-level. A placement says only what its entity does not:
+names. One that is needed only while its level is played gives its own in `levels/<level>/placements.ltx`: a ladder, a
+volume, a cover, a door or any other prop. The first file keeps items, boxes of items, creatures and smart terrains,
+which offline life needs, lamps with a light, and whatever has a story id, by which scripts find it from every level. A
+placement says only what its entity does not:
 
 - its position, its rotation in degrees, and the story id in the `[story_object]` section of its custom data;
 - `switching`, where the packet's flags hold it to another than its entity's;
@@ -189,9 +190,13 @@ level. A placement says only what its entity does not:
 The spawn's graph vertices, level vertices and numeric ids are not imported, as the game finds the ground and the vertex
 by position.
 
-Noted and left out: an object on no level, without an entity, held by another, that does not read, with a value that the
-game refuses, or with a name that another has or that is a part of a placement; custom data with a quote or that does
-not parse; a shape with no inside; a ladder without a run and a width. So one odd object never stops an import.
+Noted and left out: an object on no level, without an entity, held by another, that a new game's script removes
+(`[remove_objects]` of `plugins/new_game_setup.ltx`) or replaces with another item (`[replace_items]` of
+`items/settings/dynamic_item_spawn.ltx`), that does not read, with a value that the game refuses, or with a name that
+another has or that is a part of a placement; custom data with a quote or that does not parse; a shape with no inside; a
+ladder without a run and a width. So one odd object never stops an import.
+
+Either of those two files stops the import when it does not read: the objects it names would otherwise stay for good.
 
 Noted alone: a lamp whose light the game could not draw, as one of no range; a skewed box, with how far a corner moves;
 a smart terrain or a volume whose name changes, since squads and rules find one by it; more rounds than a box or a

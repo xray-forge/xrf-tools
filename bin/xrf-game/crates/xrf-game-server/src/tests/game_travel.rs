@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_graph::GamePatrols;
 use xrf_game_loop::{LoopPace, LoopPauseReason, LoopStepper};
-use xrf_game_state::{GameDefinitions, GamePauseReason, GameState, GameWorldStart};
+use xrf_game_state::{GameDefinitions, GamePauseReason, GameState};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 
@@ -47,7 +47,7 @@ impl GameLoadParts for GatedParts {
     None
   }
 
-  fn read_start(_: &GameHost, _: &GameWorldStart) -> XrfResult<Self::Start> {
+  fn read_start(_: &GameHost) -> XrfResult<Self::Start> {
     Ok(())
   }
 
@@ -204,7 +204,16 @@ fn refuses_a_travel_while_a_seamless_one_runs() {
 
 #[test]
 fn holds_the_game_for_a_travel_to_a_level_still_preloading_and_reads_it_once() {
-  let mut server: GameServer<GatedParts> = create_played_server_with("preloading-travel", &level_files(), |_| {});
+  const BARREL: &str = "[placement.hilltop.barrel]\nentity = barrel\nposition = 0, 0, 0\nvisual = barrel\n";
+
+  let files: Vec<(&str, Vec<u8>)> = level_files()
+    .into_iter()
+    .chain([
+      ("definitions/barrel.ltx", b"[entity.barrel]\n".to_vec()),
+      ("definitions/levels/hilltop/placements.ltx", BARREL.as_bytes().to_vec()),
+    ])
+    .collect();
+  let mut server: GameServer<GatedParts> = create_played_server_with("preloading-travel", &files, |_| {});
   let gate: MutexGuard<'_, ()> = HILLTOP_GATE.lock().unwrap_or_else(PoisonError::into_inner);
 
   server.preload("hilltop").expect("a played game preloads");
@@ -229,7 +238,11 @@ fn holds_the_game_for_a_travel_to_a_level_still_preloading_and_reads_it_once() {
   let told: Vec<&str> = wait_notices(&mut server, |notice| matches!(notice, GameServerNotice::Entered(_)))
     .iter()
     .map(|notice| match notice {
-      GameServerNotice::Preloaded(_) => "preloaded",
+      GameServerNotice::Preloaded(preloaded) => {
+        assert_eq!(preloaded.placements.len(), 1, "it comes with the objects of its own");
+
+        "preloaded"
+      }
       GameServerNotice::Entered(_) => "entered",
       _ => "other",
     })

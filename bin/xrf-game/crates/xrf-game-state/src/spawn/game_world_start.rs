@@ -18,7 +18,7 @@ pub struct GameWorldStart {
   pub graph: WorldGraph,
   /// Contents of the levels, all of which a new game reads: squads start on patrols of every level.
   pub contents: BTreeMap<LevelId, LevelContents>,
-  pub placed: GamePlacements,
+  pub(crate) placed: GamePlacements,
   /// Objects of the actor's level alone.
   pub(crate) level_placed: GamePlacements,
   pub objects: ObjectRegistry,

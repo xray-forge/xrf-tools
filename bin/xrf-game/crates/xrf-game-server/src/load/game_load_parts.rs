@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_game_state::{GameDefinitions, GameWorldStart};
+use xrf_game_state::GameDefinitions;
 use xrf_job::parallel::ThreadPool;
 
 use crate::host::game_configs::GameConfigs;
@@ -17,7 +17,7 @@ pub trait GameLoadParts: 'static {
   type Host: Send + Sync + 'static;
   /// Picture shown while a level loads.
   type Picture: Send + 'static;
-  /// Parts read from a new game's world before the simulation takes it.
+  /// Parts read for a new game.
   type Start: Send + 'static;
   /// Parts that show a level.
   type Level: Send + 'static;
@@ -32,12 +32,12 @@ pub trait GameLoadParts: 'static {
   /// Reads the picture shown while `level` of `tree` loads, chosen by `seed`, if any.
   fn read_picture(tree: &GameFileSystem, level: &str, seed: u64) -> Option<Self::Picture>;
 
-  /// Reads the start parts of a new game from the `game` host and `world`, before the simulation takes the world.
+  /// Reads the start parts of a new game from the `game` host.
   ///
   /// # Errors
   ///
   /// Returns an error when a part the game requires does not read.
-  fn read_start(game: &GameHost, world: &GameWorldStart) -> XrfResult<Self::Start>;
+  fn read_start(game: &GameHost) -> XrfResult<Self::Start>;
 
   /// Reads the parts that show `level` of `tree`, through `host` and on `pool`.
   fn read_level(host: &Self::Host, tree: &GameFileSystem, level: &GameLevel, pool: &ThreadPool) -> Self::Level;
@@ -60,7 +60,7 @@ impl GameLoadParts for () {
     None
   }
 
-  fn read_start(_: &GameHost, _: &GameWorldStart) -> XrfResult<Self::Start> {
+  fn read_start(_: &GameHost) -> XrfResult<Self::Start> {
     Ok(())
   }
 

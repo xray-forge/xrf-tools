@@ -5,7 +5,7 @@ use xrf_game_contract::MovementHeading;
 use xrf_game_loop::LoopEvent;
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_server::{GameServerEntered, GameServerOpened, GameSimulation};
+use xrf_game_server::{GameServerEntered, GameServerOpened, GameServerPreloaded, GameSimulation};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings, GameStreamingSettings};
 use xrf_game_state::GameEvent;
 use xrf_game_weapons::WeaponEventKind;
@@ -101,7 +101,6 @@ impl GameRunning {
           camera_effects,
           crosshair,
           hands,
-          object_visuals,
         },
       level,
       environment,
@@ -122,7 +121,7 @@ impl GameRunning {
       controls,
       host,
       camera_manager: Arc::clone(camera_manager),
-      object_visuals: Arc::new(object_visuals),
+      object_visuals: Arc::default(),
       player_hud: Arc::new(GamePlayerHud::new(weapons, hands)),
       hud_visibility: Arc::clone(hud_visibility),
       screens,
@@ -213,12 +212,17 @@ impl GameRunning {
     self.weather.start(view);
   }
 
-  /// Keeps the read level `name` loaded in `view`, replacing an earlier preload of it.
+  /// Keeps the level read as `preloaded` loaded in `view`, replacing an earlier preload of it.
   ///
   /// It is pinned unless the streaming policy requested it, and the policy then chooses again, as the level may no
   /// longer be wanted. A level that is already shown is not kept, since that would load it twice.
-  pub(crate) fn preload(&mut self, view: &GameView, shown: &str, name: &str, level: Arc<dyn WorldLevelSource>) {
-    let is_requested: bool = self.forget_request(name);
+  pub(crate) fn preload(&mut self, view: &GameView, shown: &str, preloaded: GameServerPreloaded<GamePresentationLoad>) {
+    let GameServerPreloaded {
+      name,
+      level,
+      placements,
+    } = preloaded;
+    let is_requested: bool = self.forget_request(&name);
 
     if name.eq_ignore_ascii_case(shown) {
       log::info!("Level '{name}' is shown, so its preload is not kept");
@@ -226,11 +230,11 @@ impl GameRunning {
       return;
     }
 
-    let scene: RenderSceneId = view.load_level(level);
+    let scene: RenderSceneId = view.load_level(Arc::new(level));
 
     log::info!("Keeping level '{name}' loaded as scene {}", scene.0);
 
-    if let Some(index) = self.preloaded.iter().position(|preloaded| preloaded.is_named(name)) {
+    if let Some(index) = self.preloaded.iter().position(|preloaded| preloaded.is_named(&name)) {
       let before: GamePreloadedLevel = self.preloaded.swap_remove(index);
 
       if before.get_scene() != scene {
@@ -238,7 +242,9 @@ impl GameRunning {
       }
     }
 
-    self.preloaded.push(GamePreloadedLevel::new(name, scene, !is_requested));
+    self
+      .preloaded
+      .push(GamePreloadedLevel::new(name, placements, scene, !is_requested));
     self.streaming.choose_again();
   }
 

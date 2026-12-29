@@ -127,8 +127,9 @@ The server owns the save file around the body, its origin and the digest check.
 - An object of one level is a row of the registry as any other, with `ObjectRecord::is_level_scoped` set.
   `GameWorldStart::place` makes those of the actor's level after the objects of the whole world. Entering a level
   releases those of the level left and makes its own, so a save holds those of the played level alone. A ladder is
-  always one, and a volume either one or an object of the whole world, as its file says. What offline life needs is
-  never one: an item, a creature, a box of items, a smart terrain.
+  always one. A prop, a cover or a volume is either one or an object of the whole world, as its file says. What offline
+  life needs is never one: an item, a creature, a box of items, a smart terrain. Nor is a lamp, whose light is drawn
+  from the whole world's objects.
 - `GameWorldStart` (`spawn/`) is the world of a new game: its graph, what each level contains, as start squads stand on
   patrols of all of them, and the objects placed there. `set_actor` makes the player a creature of another entity, which
   the player's movement, condition and accuracy are then read from.

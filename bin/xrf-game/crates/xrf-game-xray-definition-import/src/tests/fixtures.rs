@@ -1,5 +1,6 @@
 use uuid::Uuid;
 use xray_spawn::{GraphHeader, Patrol, SpawnGraphsChunk, SpawnPlacedObjects};
+use xrf_collections::HashMap;
 
 use crate::import::xray_spawn::XraySpawn;
 
@@ -23,5 +24,6 @@ pub(crate) fn create_spawn(objects: SpawnPlacedObjects, patrols: Vec<Patrol>) ->
     },
     objects,
     patrols,
+    released: HashMap::default(),
   }
 }

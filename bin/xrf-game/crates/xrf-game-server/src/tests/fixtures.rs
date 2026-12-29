@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_game_loop::LoopSession;
-use xrf_game_state::{GameDefinitions, GamePauseReason, GameState, GameWorldStart};
+use xrf_game_state::{GameDefinitions, GamePauseReason, GameState};
 use xrf_job::parallel::ThreadPool;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -39,7 +39,7 @@ impl GameLoadParts for ShownParts {
     None
   }
 
-  fn read_start(_: &GameHost, _: &GameWorldStart) -> XrfResult<Self::Start> {
+  fn read_start(_: &GameHost) -> XrfResult<Self::Start> {
     Ok(())
   }
 

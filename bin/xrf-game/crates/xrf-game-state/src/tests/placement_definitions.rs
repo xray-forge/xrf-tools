@@ -234,7 +234,7 @@ fn reads_a_volume_with_its_level_beside_those_of_the_whole_world() {
 
 #[test]
 fn refuses_in_the_files_of_a_level_what_does_not_belong_to_it_alone() {
-  let game: GameDefinitions = read(CAMP);
+  let game: GameDefinitions = read(&format!("{CAMP}\n[entity.squad]\nalife.schedule = group\n"));
   let ladder =
     |header: &str, fields: &str| format!("[placement.{header}]\nposition = 0, 0, 0\nladder.size = 1, 4, 0.5\n{fields}");
 
@@ -253,17 +253,15 @@ fn refuses_in_the_files_of_a_level_what_does_not_belong_to_it_alone() {
       "'zat_old_camp' is the story id of [placement.zaton.old_camp] too",
     ),
     (ladder("zaton.stairs", "entity = barel"), "barel"),
+    (ladder("zaton.stairs", "entity = safe"), "which is there on every level"),
+    (ladder("zaton.stairs", "entity = wolf"), "which is there on every level"),
     (
-      ladder("zaton.stairs", "entity = safe"),
-      "is an item, a creature, a box or a smart terrain",
-    ),
-    (
-      ladder("zaton.stairs", "entity = wolf"),
-      "is an item, a creature, a box or a smart terrain",
+      ladder("zaton.stairs", "entity = squad"),
+      "which is there on every level",
     ),
     (
       ladder("zaton.stairs", "entity = smart_terrain"),
-      "is an item, a creature, a box or a smart terrain",
+      "which is there on every level",
     ),
     (
       String::from(
@@ -273,11 +271,7 @@ fn refuses_in_the_files_of_a_level_what_does_not_belong_to_it_alone() {
     ),
     (
       String::from("[placement.zaton.kit]\nentity = medkit\nposition = 0, 0, 0\nvolume.shapes.1.radius = 1\n"),
-      "is an item, a creature, a box or a smart terrain",
-    ),
-    (
-      String::from("[placement.zaton.barrel]\nentity = barrel\nposition = 0, 0, 0\n"),
-      "is neither a ladder nor a volume",
+      "which is there on every level",
     ),
   ] {
     let (_, issues): (LevelContents, Vec<String>) = read_level_contents(&text, "zaton", &game);
@@ -303,12 +297,12 @@ visual = lamp
 light = { range = 6, bone = bone_lamp }
 ",
   );
-  let lights: Vec<(&str, &str, ObjectLight)> = definitions.placements.list_lights().collect();
-  let [(level, name, light)] = &lights[..] else {
+  let lights: Vec<(&str, ObjectLight)> = definitions.placements.list_lights().collect();
+  let [(level, light)] = &lights[..] else {
     panic!("one light: {lights:?}");
   };
 
-  assert_eq!((*level, *name), ("zaton", "lamp"));
+  assert_eq!(*level, "zaton");
   assert_eq!(light.position, Vector3d::new(1.0, 2.0, 3.0));
   assert_eq!(light.direction, Vector3d::new(0.0, FRAC_PI_2, 0.0));
   assert_eq!(light.visual.as_deref(), Some("lamp"));

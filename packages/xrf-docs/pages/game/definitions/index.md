@@ -45,10 +45,11 @@ burn = 0.1
 - A ladder is a `placement` with a `ladder`: `ladder.size = 1, 4, 0.5`. It exists only while its level is played, so its
   file stands in the level's own directory too, such as `definitions/levels/zaton/placements.ltx`. A change to it shows
   the next time you enter the level.
-- A volume may stand in either place. In its level's own directory it exists only while that level is played, as an
-  anomaly or a camp does. In another file it exists for the whole game. A smart terrain needs that, and so does a volume
-  that a fact or a state machine must remember after the player leaves. While its level is
-  not played, `in_volume` finds nobody in it.
+- Any other object without a `light` may stand in either place. In its level's own directory it exists only while that
+  level is played, as a door, a barrel, a cover or an anomaly does, and is new again at each visit. In another file it
+  exists for the whole game. Items, boxes of items, creatures and smart terrains need that, and so does an object that a
+  fact or a state machine must remember after the player leaves. While a volume's level is not played, `in_volume` finds
+  nobody in it.
 - A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
 - A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
   numbered from 1 with no gap.

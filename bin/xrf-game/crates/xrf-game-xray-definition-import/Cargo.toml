@@ -38,7 +38,9 @@ xrf-game-simulation = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-item = { workspace = true }
+xrf-level-source = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }

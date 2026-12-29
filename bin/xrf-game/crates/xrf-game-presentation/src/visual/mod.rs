@@ -13,6 +13,4 @@ pub(crate) mod game_object_provider;
 pub(crate) mod game_object_visual;
 pub(crate) mod game_object_visuals;
 pub(crate) mod game_player_hud;
-pub(crate) mod game_released_objects;
 pub(crate) mod game_shot_light;
-pub(crate) mod game_spawn_mark;

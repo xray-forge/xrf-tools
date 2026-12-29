@@ -73,7 +73,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-game-presentation",
-        uses: &["xray-animation-envelope", "xray-anm", "xray-chunk", "xray-spawn"],
+        uses: &["xray-animation-envelope", "xray-anm", "xray-chunk"],
       },
       BorderException {
         name: "xrf-game-server",

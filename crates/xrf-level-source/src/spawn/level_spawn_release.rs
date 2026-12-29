@@ -1,11 +1,9 @@
 use serde::Serialize;
 use xrf_collections::HashMap;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::Ltx;
 use xrf_ltx_project::LtxProject;
 use xrf_vfs::XrayLogicalPath;
-
-use crate::report::LevelReport;
 
 /// Reason a new game releases a spawned object before the actor first enters its level, as the extended
 /// tree's `game_setup.script` does.
@@ -40,23 +38,29 @@ impl LevelSpawnRelease {
     }
   }
 
-  /// Reads the objects a new game releases, by name with the reason; missing or unreadable lists are skipped. Lists
-  /// resolve under `project`'s dialect, so DLTX `mod_` files count.
-  pub fn read_new_game(project: &LtxProject) -> HashMap<String, Self> {
+  /// Reads the objects a new game releases, by name with the reason; a missing list releases nothing. Lists resolve
+  /// under `project`'s dialect, so DLTX `mod_` files count.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the first list that does not read.
+  pub fn read_new_game(project: &LtxProject) -> XrfResult<HashMap<String, Self>> {
     let mut released: HashMap<String, Self> = HashMap::new();
 
     for release in Self::ALL {
-      match release.read_released(project) {
-        Ok(names) => {
-          for name in names {
-            released.entry(name).or_insert(release);
-          }
-        }
-        Err(error) => LevelReport::unreadable_releases(release.get_file(), &error),
+      let names: Vec<String> = release.read_released(project).map_err(|error| {
+        XrfError::invalid(format!(
+          "'{}', which lists what a new game releases, does not read: {error}",
+          release.get_file()
+        ))
+      })?;
+
+      for name in names {
+        released.entry(name).or_insert(release);
       }
     }
 
-    released
+    Ok(released)
   }
 
   /// Returns why a new game releases the object `name`, by its name in `released`. An inventory box is only ever

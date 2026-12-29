@@ -11,7 +11,6 @@ use xrf_renderer_host::ShaderOverrides;
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::sound::game_sound::GameSound;
 use crate::visual::game_lamps::GameLamps;
-use crate::visual::game_released_objects::GameReleasedObjects;
 
 /// Presentation's data that outlives each game and level: the audio server, the shader overrides, the item catalog and
 /// the lamps of every level.
@@ -55,7 +54,7 @@ impl GamePresentationHost {
       audio,
       shader_overrides,
       items: Arc::new(catalog),
-      lamps: GameLamps::new(&definitions.placements, &GameReleasedObjects::read(configs)),
+      lamps: GameLamps::new(&definitions.placements),
     })
   }
 

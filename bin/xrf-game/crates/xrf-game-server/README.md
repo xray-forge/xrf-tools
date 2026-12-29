@@ -25,8 +25,9 @@ seed, recording, save context, gameplay log and A-Life history.
   reads, and enters it at the next tick. In a replay the loop waits at the tick that enters a level until the pump has
   read it. A level that fails to read faults the replay's loop, which ends the run.
 - **Preloads** (`preload`). A windowed run can keep a second level loaded beside the current one. The preload reads at
-  lower priority, skips the simulated part, and ends with a `Preloaded` notice. A travel to a level still preloading
-  joins that read, raises its priority, and enters the level seamlessly once read.
+  lower priority, takes the objects of the level's own but neither its physics nor its AI map, and ends with a
+  `Preloaded` notice. A travel to a level still preloading joins that read, raises its priority, and enters the level
+  seamlessly once read.
 - **Restores.** A save is restored in place when the game already runs on the save's level; otherwise it opens as a new
   session.
 - **Stop.** Stopping joins the game's loop.

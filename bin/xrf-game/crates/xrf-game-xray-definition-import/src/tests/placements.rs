@@ -8,10 +8,12 @@ use xray_spawn::{
   AlifeObjectTraderAbstract, AlifeSmartCover, ClsId, GameVertexId, GraphLevel, Shape, SpawnId, SpawnPacketHeader,
   SpawnPlacedObject, SpawnPlacedObjects, SpawnSkippedObject,
 };
+use xrf_collections::HashMap;
 use xrf_dialog::DialogPartners;
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_state::PlacementDefinition;
+use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Section;
 use xrf_math::{Affine3d, Sphere, Vector3d};
 
@@ -53,6 +55,9 @@ visual = crow
 [medal]
 class = II_ATTCH
 visual = medal
+
+[inventory_box]
+class = O_INVBOX
 
 [ammo_pm]
 class = AMMO_S
@@ -175,23 +180,45 @@ fn lamp_object(name: &str, lamp: AlifeObjectHangingLamp) -> AlifeObject {
   )
 }
 
-/// Imports `placed` with the sections of [`SYSTEM`], and returns the text of its level's file and the notes about
-/// objects.
+/// Imports `placed` with the sections of [`SYSTEM`], and returns the text of its placements by name, those of the whole
+/// world and of its level together, and the notes about objects.
 fn import(placed: SpawnPlacedObjects) -> (String, Vec<String>) {
-  import_file(placed, "placements/shore.ltx")
+  let (world, notes) = import_world(placed.clone());
+  let (level, _) = import_level(placed);
+  let mut placements: Vec<&str> = world
+    .split("\n\n")
+    .chain(level.split("\n\n"))
+    .map(str::trim_end)
+    .filter(|text| !text.is_empty())
+    .collect();
+
+  placements.sort_unstable();
+
+  (
+    placements
+      .iter()
+      .map(|text| format!("{text}\n"))
+      .collect::<Vec<String>>()
+      .join("\n"),
+    notes,
+  )
+}
+
+/// Imports `placed` as [`import`] does, and returns the text of what is placed for the whole world alone.
+fn import_world(placed: SpawnPlacedObjects) -> (String, Vec<String>) {
+  import_file(&create_spawn(placed, Vec::new()), "placements/shore.ltx")
 }
 
 /// Imports `placed` as [`import`] does, and returns the text of what is read with the level alone.
 fn import_level(placed: SpawnPlacedObjects) -> (String, Vec<String>) {
-  import_file(placed, "levels/shore/placements.ltx")
+  import_file(&create_spawn(placed, Vec::new()), "levels/shore/placements.ltx")
 }
 
-/// Imports `placed` as [`import`] does, and returns the text of the file `path`.
-fn import_file(placed: SpawnPlacedObjects, path: &str) -> (String, Vec<String>) {
+/// Imports `spawn` as [`import`] does, and returns the text of the file `path`.
+fn import_file(spawn: &XraySpawn, path: &str) -> (String, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("the config reads");
-  let spawn: XraySpawn = create_spawn(placed, Vec::new());
   let import: XrayDefinitionImport =
-    XrayDefinitionImport::read(&config, &DialogPartners::default(), Some(&spawn)).expect("imported");
+    XrayDefinitionImport::read(&config, &DialogPartners::default(), Some(spawn)).expect("imported");
   let notes: Vec<String> = import
     .notes
     .iter()
@@ -377,11 +404,11 @@ fn writes_a_ladder_into_the_files_read_with_its_level() {
     "[placement.shore.stairs]\nentity = climable_object\nposition = 0, 0, 0\nladder.size = 8, 10, 12"
   );
   assert!(notes.is_empty(), "{notes:?}");
-  assert_eq!(import(ladder()).0, "", "nothing in the files of the whole world");
+  assert_eq!(import_world(ladder()).0, "", "nothing in the files of the whole world");
 }
 
 #[test]
-fn keeps_for_the_whole_world_the_volumes_that_offline_life_or_a_script_finds() {
+fn keeps_for_the_whole_world_what_offline_life_or_a_script_finds() {
   let create = |name: &str, section: &str, custom_data: &str| {
     let mut volume: AlifeObject = object(name, custom_data);
 
@@ -400,24 +427,74 @@ fn keeps_for_the_whole_world_the_volumes_that_offline_life_or_a_script_finds() {
       .map(String::from)
       .collect()
   };
-  let volumes = || {
+  let objects = || {
     placed(vec![
       create("camp", "smart_terrain", ""),
       create("field", "space_restrictor", ""),
       create("quest", "quest_zone", ""),
       create("spot", "space_restrictor", "[story_object]\nstory_id = spot"),
+      object_of("cover", "smart_cover", object("cover", "").inherited),
+      object_of(
+        "food",
+        "medal",
+        AlifeObjectInherited::CseAlifeItem(Box::new(item("food", 1.0))),
+      ),
+      lamp_object("lamp", lamp(&get_base(), u16::MAX)),
     ])
   };
 
   assert_eq!(
-    list(import(volumes())),
+    list(import_world(objects())),
     [
       "[placement.shore.camp]",
+      "[placement.shore.food]",
+      "[placement.shore.lamp]",
       "[placement.shore.quest]",
       "[placement.shore.spot]"
     ]
   );
-  assert_eq!(list(import_level(volumes())), ["[placement.shore.field]"]);
+  assert_eq!(
+    list(import_level(objects())),
+    ["[placement.shore.cover]", "[placement.shore.field]"]
+  );
+}
+
+#[test]
+fn leaves_out_what_a_new_game_takes_away() {
+  let mut spawn: XraySpawn = create_spawn(
+    placed(vec![
+      object("barrel", ""),
+      object("bread", ""),
+      object_of("chest", "inventory_box", object("chest", "").inherited),
+      object("door", ""),
+    ]),
+    Vec::new(),
+  );
+
+  spawn.released = HashMap::from_iter([
+    (String::from("barrel"), LevelSpawnRelease::RemoveObjects),
+    (String::from("bread"), LevelSpawnRelease::ReplaceItems),
+    (String::from("chest"), LevelSpawnRelease::ReplaceItems),
+  ]);
+
+  let (text, notes) = import_file(&spawn, "levels/shore/placements.ltx");
+
+  assert_eq!(
+    text,
+    "[placement.shore.door]\nentity = space_restrictor\nposition = 0, 0, 0\n"
+  );
+  assert_eq!(
+    notes,
+    [
+      "[barrel]: is left out: a new game removes it",
+      "[bread]: is left out: a new game puts another item in its place: place that one by hand",
+    ]
+  );
+  assert_eq!(
+    import_file(&spawn, "placements/shore.ltx").0,
+    "[placement.shore.chest]\nentity = inventory_box\nposition = 0, 0, 0\n",
+    "a box is never replaced"
+  );
 }
 
 #[test]
@@ -457,11 +534,10 @@ fn writes_shapes_and_a_climbable_without_a_run() {
       object_of("e_pole", "climable_object", create_climable(ball.clone())),
     ])
   };
-  let (text, notes) = import_level(yards());
-  let (pole, _) = import(yards());
+  let (text, notes) = import(yards());
   let placements: Vec<&str> = text.trim_end().split("\n\n").collect();
-  let [yard, mirrored, _] = placements[..] else {
-    panic!("three placements: {text}");
+  let [yard, mirrored, _, pole] = placements[..] else {
+    panic!("four placements: {text}");
   };
 
   assert_eq!(

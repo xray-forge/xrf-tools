@@ -88,7 +88,6 @@ impl<P: GameLoadParts> GameOpening<P> {
       build,
       derived_data,
     } = request;
-    // The parts' start needs the placed objects before the simulation takes them.
     let start = |host: GameRunHost<P>, request: GameSessionRequest, files: GameWorldFiles| {
       let definitions: &GameDefinitions = host.game.get_definitions();
       let configs: &GameConfigs = host.game.get_configs();
@@ -106,7 +105,7 @@ impl<P: GameLoadParts> GameOpening<P> {
             request.get_picture_seed(),
           )
         },
-        || P::read_start(&host.game, &world),
+        || P::read_start(&host.game),
       );
 
       if let Some(image) = image {

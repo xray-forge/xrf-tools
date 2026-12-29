@@ -3,22 +3,26 @@ use xray_spawn::{GameVertexId, Patrol, SpawnFile, SpawnGraphsChunk, SpawnPatrols
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_game_objects::EntityName;
+use xrf_level_source::LevelSpawnRelease;
 
-/// What an import takes from a spawn file: the objects it places, its patrols and the graph that says where they are.
+/// What an import takes from a spawn file: the objects it places, its patrols and the graph that says where they are;
+/// and from the configs, which of the objects never stay.
 #[derive(Clone, Debug)]
 pub(crate) struct XraySpawn {
   pub(crate) objects: SpawnPlacedObjects,
   pub(crate) patrols: Vec<Patrol>,
   pub(crate) graph: SpawnGraphsChunk,
+  /// Objects that the script of a new game takes away before the player meets them, by name.
+  pub(crate) released: HashMap<String, LevelSpawnRelease>,
 }
 
 impl XraySpawn {
-  /// Reads the spawn file `bytes`.
+  /// Reads the spawn file `bytes`, of whose objects a new game takes `released` away.
   ///
   /// # Errors
   ///
   /// Returns an error when the file's chunks do not read.
-  pub(crate) fn read(bytes: Vec<u8>) -> XrfResult<Self> {
+  pub(crate) fn read(bytes: Vec<u8>, released: HashMap<String, LevelSpawnRelease>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
 
     Ok(Self {
@@ -27,6 +31,7 @@ impl XraySpawn {
         .read_xr::<SpawnPatrolsChunk>()?
         .patrols,
       graph: SpawnFile::read_graphs_from_chunks(&chunks)?,
+      released,
     })
   }
 

@@ -60,14 +60,14 @@ impl LevelSpawnPart {
 
     LevelReport::spawn(level, path.as_str(), &read, started);
 
-    let released: HashMap<String, LevelSpawnRelease> = match configs.open(search) {
-      Ok(project) => LevelSpawnRelease::read_new_game(&project),
-      Err(error) => {
-        LevelReport::unreadable_releases(LevelConfigs::DIRECTORY, &error);
+    let released: HashMap<String, LevelSpawnRelease> = configs
+      .open(search)
+      .and_then(|project| LevelSpawnRelease::read_new_game(&project))
+      .unwrap_or_else(|error| {
+        LevelReport::unreadable_releases(&error);
 
         HashMap::new()
-      }
-    };
+      });
     let objects: Vec<AlifeObject> = read.objects;
     let releases: HashMap<usize, LevelSpawnRelease> = objects
       .iter()

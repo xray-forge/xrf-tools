@@ -3,7 +3,7 @@ use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
-use xrf_game_server::GameFileSystem;
+use xrf_game_server::{GameConfigs, GameFileSystem};
 use xrf_game_xray_definition_import::XrayDefinitionImport;
 
 use crate::launch::game_tree_options::GameTreeOptions;
@@ -35,9 +35,10 @@ impl GameRunImportXrayDefinitions {
       Some(name) => Some(String::from(name)),
       None => Self::find_spawn(files.list_spawns()?)?,
     };
+    let configs: GameConfigs = files.open_configs()?;
     let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(
-      &files.search()?,
-      files.open_configs()?.get_system(),
+      configs.get_project(),
+      configs.get_system(),
       spawn.as_deref().map(|name| files.read_spawn_file(name)).transpose()?,
     )?;
 

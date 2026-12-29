@@ -9,7 +9,8 @@ use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_graph::LevelGraph;
 use xrf_game_state::{GameDefinitions, LevelContents};
-use xrf_vfs::XraySearch;
+use xrf_level_source::LevelSpawnRelease;
+use xrf_ltx_project::LtxProject;
 
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
@@ -44,17 +45,21 @@ pub struct XrayDefinitionImport {
 }
 
 impl XrayDefinitionImport {
-  /// Reads the definitions of the tree of `search`, whose resolved `system.ltx` is `system`, and the levels,
+  /// Reads the definitions of the tree of `project`, whose resolved `system.ltx` is `system`, and the levels,
   /// placements and patrols of the spawn file `spawn`; `None` gives none. A kind without definitions gives no file.
   ///
   /// # Errors
   ///
-  /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
-  pub fn read_tree(search: &XraySearch, system: &ConfigFile, spawn: Option<Vec<u8>>) -> XrfResult<Self> {
+  /// Returns an error listing every value the game would refuse, when a list of what a new game takes away does not
+  /// read, or when a file's text cannot be formatted.
+  pub fn read_tree(project: &LtxProject, system: &ConfigFile, spawn: Option<Vec<u8>>) -> XrfResult<Self> {
     Self::read(
       system,
-      &InfoPortionImport::read_listed(search, system.get_ltx()),
-      spawn.map(XraySpawn::read).transpose()?.as_ref(),
+      &InfoPortionImport::read_listed(project.search(), system.get_ltx()),
+      spawn
+        .map(|bytes| XraySpawn::read(bytes, LevelSpawnRelease::read_new_game(project)?))
+        .transpose()?
+        .as_ref(),
     )
   }
 

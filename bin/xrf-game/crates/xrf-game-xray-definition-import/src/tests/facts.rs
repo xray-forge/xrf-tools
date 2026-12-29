@@ -1,15 +1,19 @@
 use std::path::{Path, PathBuf};
 
 use xrf_game_config::ConfigFile;
+use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_testing::GeneratedTree;
-use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
+use xrf_vfs::{XrayMountMode, XrayRoots};
 
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
-fn search(root: &Path) -> XraySearch {
-  XrayVfsHost::new(XrayVfs::new())
-    .search(&XrayRoots::one(root.to_path_buf(), XrayMountMode::Auto))
-    .expect("the tree")
+fn open(root: &Path) -> LtxProject {
+  LtxProject::open_at_roots_opt(
+    &XrayRoots::one(root.to_path_buf(), XrayMountMode::Auto),
+    Some("configs"),
+    LtxProjectOptions::default(),
+  )
+  .expect("the tree")
 }
 
 #[test]
@@ -32,7 +36,7 @@ fn writes_a_flag_for_each_listed_info_portion_and_notes_what_giving_it_does_besi
   .expect("the tree is written");
   let system: ConfigFile =
     ConfigFile::parse("system.ltx", "[info_portions]\nfiles = info_zaton, info_absent\n").expect("the config");
-  let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(&search(&root), &system, None).expect("imported");
+  let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(&open(&root), &system, None).expect("imported");
 
   assert!(import.issues.is_empty(), "{:?}", import.issues);
   assert_eq!(import.files.len(), 1);
@@ -51,4 +55,19 @@ fn writes_a_flag_for_each_listed_info_portion_and_notes_what_giving_it_does_besi
       "[6]: is left out: a condition reads '6' as a word of its own or a number: name the fact otherwise",
     ]
   );
+}
+
+#[test]
+fn refuses_a_spawn_when_the_list_of_what_a_new_game_takes_away_does_not_read() {
+  let root: PathBuf = GeneratedTree::fill(
+    "definition-import/unreadable-releases",
+    &[("configs/plugins/new_game_setup.ltx", "[remove_objects\nbarrel\n")],
+  )
+  .expect("the tree is written");
+  let system: ConfigFile = ConfigFile::parse("system.ltx", "").expect("the config");
+  let error: String = XrayDefinitionImport::read_tree(&open(&root), &system, Some(Vec::new()))
+    .expect_err("refused")
+    .to_string();
+
+  assert!(error.contains("plugins\\new_game_setup.ltx"), "{error}");
 }

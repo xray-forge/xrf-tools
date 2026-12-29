@@ -1,7 +1,9 @@
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Instant;
 
 use xrf_game_server::GameSimulation;
+use xrf_game_state::PlacementDefinitions;
 use xrf_renderer_contract::{RenderLoadReport, RenderSceneId};
 use xrf_streaming::StreamingPriority;
 
@@ -32,14 +34,20 @@ pub(crate) struct GamePreloadedLevel {
 }
 
 impl GamePreloadedLevel {
-  /// Creates the level `name` loaded as `scene`, not ready yet; `is_pinned` for one preloaded by hand.
-  pub(crate) fn new(name: &str, scene: RenderSceneId, is_pinned: bool) -> Self {
+  /// Creates the level `name`, with `placements` of its own, loaded as `scene`, not ready yet; `is_pinned` for one
+  /// preloaded by hand.
+  pub(crate) fn new(
+    name: String,
+    placements: Arc<PlacementDefinitions>,
+    scene: RenderSceneId,
+    is_pinned: bool,
+  ) -> Self {
     Self {
-      name: name.to_owned(),
+      arrival: GameArrivalPreload::new(&name, placements),
+      name,
       scene,
       is_pinned,
       priority: None,
-      arrival: GameArrivalPreload::new(name),
       is_ready: false,
       asked: None,
       kept: Instant::now(),

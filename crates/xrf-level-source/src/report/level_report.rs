@@ -205,9 +205,9 @@ impl LevelReport {
     }
   }
 
-  /// Logs that the new game release list is unreadable, so those objects are drawn.
-  pub(crate) fn unreadable_releases(file: &str, error: &impl Display) {
-    log::warn!("Objects '{file}' releases on a new game are kept, as it is unreadable: {error}");
+  /// Logs that the lists of what a new game releases are unreadable, so those objects are drawn.
+  pub(crate) fn unreadable_releases(error: &impl Display) {
+    log::warn!("Objects that a new game releases are kept: {error}");
   }
 
   /// Logs how many resolved sections the level keeps.

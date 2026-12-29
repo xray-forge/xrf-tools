@@ -5,8 +5,6 @@ use xrf_game_objects::EntityName;
 use xrf_game_state::PlacementDefinitions;
 use xrf_visual::ObjectLight;
 
-use crate::visual::game_released_objects::GameReleasedObjects;
-
 /// Lights of the objects that a tree's definitions place, by level.
 #[derive(Default)]
 pub(crate) struct GameLamps {
@@ -14,14 +12,12 @@ pub(crate) struct GameLamps {
 }
 
 impl GameLamps {
-  /// Lists the lights of `placements`, without those of the objects that a new game releases.
-  pub(crate) fn new(placements: &PlacementDefinitions, released: &GameReleasedObjects) -> Self {
+  /// Lists the lights of `placements`.
+  pub(crate) fn new(placements: &PlacementDefinitions) -> Self {
     let mut levels: HashMap<String, Vec<ObjectLight>> = HashMap::new();
 
-    for (level, name, light) in placements.list_lights() {
-      if !released.contains(name, false) {
-        levels.entry(String::from(level)).or_default().push(light);
-      }
+    for (level, light) in placements.list_lights() {
+      levels.entry(String::from(level)).or_default().push(light);
     }
 
     Self {

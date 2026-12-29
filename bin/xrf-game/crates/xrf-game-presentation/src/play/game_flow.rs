@@ -104,7 +104,7 @@ impl GameFlow {
         }
         GameServerNotice::Preloaded(preloaded) => {
           if let (Some(running), Some(simulation)) = (&mut self.running, server.get_simulation()) {
-            running.preload(view, simulation.get_level(), &preloaded.name, Arc::new(preloaded.level));
+            running.preload(view, simulation.get_level(), *preloaded);
           }
         }
         GameServerNotice::Restored(heading) => {

@@ -8,6 +8,7 @@ use xrf_game_definition::{DefinitionChoice, DefinitionPart, DefinitionWriter, Wr
 use xrf_game_objects::{ObjectTrader, ObjectVisual, PlacementKey};
 use xrf_game_simulation::SimulationCreature;
 use xrf_game_state::PlacementDefinition;
+use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Section;
 use xrf_math::glam::Vec3;
 
@@ -67,7 +68,7 @@ impl PlacementImport {
       let name: &str = &object.header.name;
       let level: Option<&str> = level.and_then(|level| levels.get(&level)).map(String::as_str);
 
-      match Self::read(object, level, entities, notes) {
+      match Self::read(object, level, &spawn.released, entities, notes) {
         Ok((_, key, _, _)) if keys.contains(&key) => {
           notes.push(DefinitionImportNote::of_section(
             name,
@@ -102,7 +103,8 @@ impl PlacementImport {
       .collect()
   }
 
-  /// Reads the placement of `object` on `level`, with the level, the key, and whether it is read with that level.
+  /// Reads the placement of `object` on `level`, with the level, the key, and whether it is read with that level. One
+  /// of `released` is left out.
   ///
   /// # Errors
   ///
@@ -110,6 +112,7 @@ impl PlacementImport {
   fn read<'l>(
     object: &AlifeObject,
     level: Option<&'l str>,
+    released: &HashMap<String, LevelSpawnRelease>,
     entities: &EntitySections<'_>,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> Result<(&'l str, PlacementKey, WrittenDefinition, bool), String> {
@@ -118,6 +121,20 @@ impl PlacementImport {
     let entity: &EntitySection<'_> = entities
       .find(&object.header.section)
       .ok_or_else(|| format!("its section [{}] gives no entity", object.header.section))?;
+
+    match LevelSpawnRelease::find(
+      released,
+      &object.header.name,
+      entity.class == AlifeClass::CseAlifeInventoryBox,
+    ) {
+      Some(LevelSpawnRelease::RemoveObjects) => return Err(String::from("a new game removes it")),
+      Some(LevelSpawnRelease::ReplaceItems) => {
+        return Err(String::from(
+          "a new game puts another item in its place: place that one by hand",
+        ));
+      }
+      None => {}
+    }
 
     if object.header.has_parent() {
       return Err(String::from(
@@ -257,14 +274,20 @@ impl PlacementImport {
     (!is_given).then_some(visual)
   }
 
-  /// Returns whether the object of `placement`, of `entity`, exists only while its level is played: a
-  /// ladder, and a volume that is no smart terrain. A volume with a story id, its own or its entity's, stays for the
-  /// whole world, as scripts find it by that from every level.
+  /// Returns whether the object of `placement`, of `entity`, exists only while its level is played, as a ladder, a
+  /// volume, a cover, a door and any other prop does.
+  ///
+  /// Offline life needs items, inventory boxes, creatures and all that it updates, as smart terrains, on every level.
+  /// A lamp is lit from the whole world's placements, and scripts find what has a story id, its own or its entity's,
+  /// from every level.
   fn is_level_scoped(placement: &WrittenDefinition, entity: &EntitySection<'_>) -> bool {
     let has_story_id: bool = placement.has_field("story_id") || entity.section.get("story_id").is_some();
+    let is_needed_offline: bool = entity.class.is_inventory_item()
+      || entity.class.is_creature()
+      || entity.class == AlifeClass::CseAlifeInventoryBox
+      || EntityImport::read_schedule(&entity.class).is_some();
 
-    placement.has_field("ladder")
-      || (placement.has_field("volume") && !has_story_id && entity.class != AlifeClass::SeSmartTerrain)
+    placement.has_field("ladder") || !(has_story_id || is_needed_offline || placement.has_field("light"))
   }
 
   /// Returns the sides of the ladder in the first shape of `climable`; `None` when that is no box, or one with less

@@ -11,7 +11,7 @@ use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, ObjectTeleports, O
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_renderer_contract::RenderSpawnCategory;
 use xrf_world::{
   WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider,
   WorldObjectRead,
@@ -19,13 +19,6 @@ use xrf_world::{
 
 use crate::visual::game_object_provider::GameObjectProvider;
 use crate::visual::game_object_visuals::GameObjectVisuals;
-use crate::visual::game_spawn_mark::GameSpawnMark;
-
-const PROP: RenderSpawnGroup = RenderSpawnGroup {
-  category: RenderSpawnCategory::Props,
-  is_released: false,
-  is_detector_hidden: false,
-};
 
 const TICK: Duration = Duration::from_millis(10);
 
@@ -450,13 +443,6 @@ fn changes_its_revision_with_what_stands_and_how() {
   };
   let crates = || vec![pose(0, 0.0, None), pose(1, 1.0, None)];
   let standing: u64 = revision_of(object_visuals(), crates());
-  let released: Arc<GameObjectVisuals> = Arc::new(GameObjectVisuals::new([GameSpawnMark {
-    id: ObjectId::of_index(1),
-    group: RenderSpawnGroup {
-      is_released: true,
-      ..PROP
-    },
-  }]));
   let barrel: GamePose = GamePose {
     visual: Some(Arc::from("barrel")),
     ..pose(1, 1.0, None)
@@ -472,7 +458,6 @@ fn changes_its_revision_with_what_stands_and_how() {
     revision_of(object_visuals(), vec![pose(0, 0.0, None), barrel]),
     standing
   );
-  assert_ne!(revision_of(released, crates()), standing);
 
   frames.publish(Instant::now(), frame(1, vec![dog(0, 0.0), dog(1, 1.0)]));
 
