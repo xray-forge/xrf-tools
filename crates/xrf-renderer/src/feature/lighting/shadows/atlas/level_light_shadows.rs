@@ -1,8 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{RenderPoolUse, StaticLayout};
-use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::LoadWorkers;
-use xrf_visual::LightDescription;
 
 use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
 use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
@@ -20,6 +18,7 @@ use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_MIN_SIZE;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::level::lights::light_key::LightKey;
 
 mod level_light_shadows_asks;
 mod level_light_shadows_faces;
@@ -44,7 +43,7 @@ enum FaceSet {
 /// Key of a face: its light, its set, and its index in the set.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct FaceKey {
-  handle: ProxyHandle<LightDescription>,
+  light: LightKey,
   set: FaceSet,
   face: usize,
 }
@@ -87,7 +86,7 @@ struct FaceDue {
 /// Record of a face drawn this frame: its light and its square.
 #[derive(Clone, Copy, Debug)]
 struct FaceDrawn {
-  handle: ProxyHandle<LightDescription>,
+  light: LightKey,
   tile: ShadowTile,
 }
 
@@ -141,8 +140,8 @@ pub(crate) struct LevelLightShadows {
   /// What the casting views' casters need of the atlases this frame.
   needs: LightShadowNeeds,
   allocator: ShadowTileAllocator,
-  entries: HashMap<ProxyHandle<LightDescription>, LightShadowEntry>,
-  /// Generation of the level's lights the entries' handles belong to (`LevelLights::get_generation`).
+  entries: HashMap<LightKey, LightShadowEntry>,
+  /// Generation of the level's own lights that their keys among the entries belong to (`LevelLights::get_generation`).
   lights: u64,
   frame: u64,
   /// Faces wanting a draw this frame, sorted by `FaceOrder` when they are offered.
@@ -225,8 +224,8 @@ impl LevelLightShadows {
   }
 
   /// Marks a light as in view this frame, before any ask, so no ask evicts it.
-  pub(crate) fn see(&mut self, handle: ProxyHandle<LightDescription>) {
-    self.entries.entry(handle).or_default().seen = self.frame;
+  pub(crate) fn see(&mut self, light: LightKey) {
+    self.entries.entry(light).or_default().seen = self.frame;
   }
 
   /// Starts a frame's asks.
@@ -246,15 +245,15 @@ impl LevelLightShadows {
   }
 
   /// Returns the faces a light lights with this frame, or `None` until every one is drawn.
-  pub(crate) fn get_set(&self, handle: ProxyHandle<LightDescription>) -> Option<&LightShadowSet> {
-    self.entries.get(&handle)?.shown.as_ref().filter(|set| set.is_drawn())
+  pub(crate) fn get_set(&self, light: LightKey) -> Option<&LightShadowSet> {
+    self.entries.get(&light)?.shown.as_ref().filter(|set| set.is_drawn())
   }
 
   /// Returns the share of a light its translucent casters take, zero until every face it lights with holds them.
-  pub(crate) fn get_translucent_strength(&self, handle: ProxyHandle<LightDescription>) -> f32 {
+  pub(crate) fn get_translucent_strength(&self, light: LightKey) -> f32 {
     self
       .entries
-      .get(&handle)
+      .get(&light)
       .filter(|entry| {
         entry
           .shown
@@ -266,8 +265,8 @@ impl LevelLightShadows {
 
   /// Marks the faces this frame drew as undrawn, for a frame that was not submitted; their lights wait for the redraw.
   pub(crate) fn abandon_frame(&mut self) {
-    for FaceDrawn { handle, tile } in std::mem::take(&mut self.drawn) {
-      let Some(entry) = self.entries.get_mut(&handle) else {
+    for FaceDrawn { light, tile } in std::mem::take(&mut self.drawn) {
+      let Some(entry) = self.entries.get_mut(&light) else {
         continue;
       };
 
@@ -282,7 +281,7 @@ impl LevelLightShadows {
     self.due.clear();
   }
 
-  /// Releases every light's faces, for when the level's lights are replaced.
+  /// Releases every light's faces.
   pub(crate) fn forget_lights(&mut self) {
     self.entries.clear();
     self.drawn.clear();

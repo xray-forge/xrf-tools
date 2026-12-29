@@ -5,7 +5,8 @@ use std::vec::Drain;
 
 use xrf_collections::HashSet;
 use xrf_renderer_contract::{
-  RenderLevelSpawn, RenderLoadFailure, RenderModelFailure, RenderObject, RenderSceneUpdate, StaticObjectTransform,
+  RenderLevelSpawn, RenderLoadFailure, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneUpdate,
+  StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
@@ -14,6 +15,7 @@ use xrf_visual::AnimationMixer;
 use crate::host::object::world_host_pose::WorldHostPose;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
+use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
@@ -27,6 +29,7 @@ use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
 use crate::level::streaming::objects::lighting::lighting_blend::LightingBlend;
 use crate::level::streaming::objects::lighting::object_estimates::ObjectEstimates;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
+use crate::level::streaming::objects::lights::object_lights::ObjectLights;
 use crate::level::streaming::objects::models::object_model::ObjectModel;
 use crate::level::streaming::objects::models::object_models::ObjectModels;
 use crate::level::streaming::objects::object_origin::ObjectOrigin;
@@ -38,7 +41,8 @@ use crate::level::streaming::spawn_filter::SpawnFilter;
 ///
 /// Each visual and pose is read once and posted as a model. An object is placed once its model is posted, its lighting
 /// is settled and its group is shown, and removed when unwanted or hidden. All but first-person objects get estimated
-/// lighting; a movable one is estimated again after moving away and blends to the result.
+/// lighting; a movable one is estimated again after moving away and blends to the result. The light a hosted object
+/// gives stands beside it ([`ObjectLights`]).
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
   workers: LoadWorkers,
@@ -49,6 +53,8 @@ pub(crate) struct LevelObjects {
   /// Models of the wanted objects, and unused ones kept for a while.
   models: ObjectModels,
   estimates: ObjectEstimates,
+  /// Lights that the host's objects give.
+  lights: ObjectLights,
   object_handles: ProxyAllocator<RenderObject>,
   /// Spawn groups hidden from the scene.
   hidden_groups: HiddenSpawnGroups,
@@ -69,6 +75,7 @@ impl LevelObjects {
       origin: ObjectOrigin::Unread,
       models: ObjectModels::new(&source, workers),
       estimates: ObjectEstimates::start(&source, workers),
+      lights: ObjectLights::new(&source, workers),
       workers: workers.clone(),
       wanted: WantedObjects::default(),
       merged: WantedObjects::default(),
@@ -163,10 +170,10 @@ impl LevelObjects {
     self.models.clear(updates, &self.source, &self.workers);
   }
 
-  /// Returns whether the origin has replied, every visual was read or failed, and every object has its first lighting
-  /// estimate; a repeated estimate does not count.
+  /// Returns whether the origin has replied, every visual and object light was read or failed, and every object has its
+  /// first lighting estimate; a repeated estimate does not count.
   ///
-  /// While no viewport shows the scene, a host is not read, so only the preloaded models count.
+  /// While no viewport shows the scene, a host is not read, so only the preloaded models and lights count.
   pub(crate) fn is_done(&self) -> bool {
     let is_read: bool = match &self.origin {
       ObjectOrigin::Unread => false,
@@ -176,6 +183,7 @@ impl LevelObjects {
 
     is_read
       && self.models.is_done()
+      && self.lights.is_done()
       && self
         .wanted
         .iter()
@@ -221,7 +229,7 @@ impl LevelObjects {
   /// Posts this frame's changes: new wants of the origin, a few finished models, lighting, and objects placed or
   /// removed.
   ///
-  /// `step` is the time since the last frame, and `hidden` filters the objects.
+  /// `step` is the time since the last frame, and `hidden` filters the objects. `light_handles` allocates their lights.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -229,8 +237,10 @@ impl LevelObjects {
     now: Instant,
     step: Duration,
     hidden: SpawnFilter<'_>,
+    light_handles: &mut ProxyAllocator<RenderPlacedLight>,
   ) {
     self.read_origin(updates, animation, now);
+    self.lights.post(updates, light_handles);
     self.is_unsettled |= self.models.post(updates);
     self.take_estimates();
     self.blend.advance(updates, &mut self.wanted, step);
@@ -284,6 +294,7 @@ impl LevelObjects {
 
         if let WorldObjectRead::Changed { revision: changed } = provider.read(now, *revision, frame) {
           *revision = Some(changed);
+          self.lights.merge(frame.object_lights.drain(..));
           self.merge(updates, animation, &mut updated);
         }
 
@@ -346,7 +357,7 @@ impl LevelObjects {
     match &self.origin {
       ObjectOrigin::Host { frame, .. } => HostedSockets {
         effects: &frame.effects,
-        lights: &frame.lights,
+        lights: &frame.socket_lights,
       },
       ObjectOrigin::Unread | ObjectOrigin::Spawn(_) => HostedSockets::default(),
     }
@@ -365,14 +376,15 @@ impl LevelObjects {
     }
   }
 
-  /// Applies this frame's provider transforms to movable objects, placed or not, and requests new lighting for those
-  /// far from their last estimate; static objects and unknown keys are ignored.
+  /// Applies this frame's provider transforms to movable objects, placed or not, and to the lights they give, and
+  /// requests new lighting for those far from their last estimate; static objects and unknown keys are ignored.
   fn apply_transforms(&mut self, updated: &mut Vec<StaticObjectTransform>) {
     let Self {
       origin,
       wanted,
       models,
       estimates,
+      lights,
       ..
     } = self;
     let ObjectOrigin::Host { frame, .. } = origin else {
@@ -380,6 +392,8 @@ impl LevelObjects {
     };
 
     for moved in frame.transforms.drain(..) {
+      lights.follow(&moved);
+
       if let Some(object) = wanted.find_mut(moved.key)
         && object.follow(moved, updated)
       {
@@ -416,6 +430,16 @@ impl LevelObjects {
   /// An unused model already read gets a full [`ObjectModels::UNUSED_GRACE`] again.
   pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
     self.is_unsettled |= self.models.preload(models);
+  }
+
+  /// Reads the lights of the host's objects again from `source`, a newer source of the same level.
+  pub(crate) fn reload_lights(&mut self, source: &Arc<dyn WorldLevelSource>) {
+    self.lights.reload(source);
+  }
+
+  /// Reads `lights` before the host lists the objects that give them.
+  pub(crate) fn preload_lights(&mut self, lights: &[WorldObjectLight]) {
+    self.lights.preload(lights);
   }
 
   /// Returns the model of each spawn visual in order; a spawned object is posed by its visual's own `idle`.

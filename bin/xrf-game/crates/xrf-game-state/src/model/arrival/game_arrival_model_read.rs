@@ -12,9 +12,9 @@ use crate::state::game_state::GameState;
 
 /// Subscribed read of the objects of `level` that come online once the player jumps there, so the view can warm them.
 ///
-/// It lists unheld objects with a visual that A-Life's first sweep there brings online: those near the arrival point,
-/// and those that never go offline. The key is the graph vertex the player stands on; the objects' visuals cannot
-/// change while they stay offline.
+/// It lists unheld objects with a visual or a light that A-Life's first sweep there brings online: those near the
+/// arrival point, and those that never go offline. The key is the graph vertex the player stands on; the objects'
+/// visuals cannot change while they stay offline.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameArrivalModelRead {
   pub level: String,
@@ -55,23 +55,19 @@ impl LoopModelRead<GameState> for GameArrivalModelRead {
         .filter(|id| objects.get_parent(*id).is_none())
         .filter_map(|id| Some((id, objects.get_records().get(id)?)))
         .filter(|(id, record)| comes_online(record.switching, record.position) || !objects.may_go_offline(*id))
-        .filter_map(|(id, record): (ObjectId, &ObjectRecord)| {
-          Some(GameArrivalObject {
-            visual: Arc::clone(&objects.get_visuals().get(id)?.name),
-            creature_type: state.find_creature_type(id),
-            is_animated: state.static_data.animation.gaits.get(&record.entity).is_some(),
-          })
+        .map(|(id, record): (ObjectId, &ObjectRecord)| GameArrivalObject {
+          visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
+          light: state.find_light(record),
+          creature_type: state.find_creature_type(id),
+          is_animated: state.static_data.animation.gaits.get(&record.entity).is_some(),
         })
+        .filter(GameArrivalObject::is_visible)
         .chain(
           self
             .placements
-            .list_visuals(&state.static_data.entities)
+            .list_arrivals(&state.static_data.entities)
             .filter(|(switching, position, _)| comes_online(*switching, *position))
-            .map(|(_, _, visual)| GameArrivalObject {
-              visual: visual.name,
-              creature_type: None,
-              is_animated: false,
-            }),
+            .map(|(_, _, object)| object),
         )
         .collect(),
     }

@@ -5,15 +5,16 @@ use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
   LevelPart, LevelParts, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
-  RenderModelFailure, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderStreamingProgress,
+  RenderModelFailure, RenderPlacedLight, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderStreamingProgress,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
-use xrf_visual::LightsDescription;
+use xrf_visual::LightDescription;
 
 use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_sector_skip::WorldSectorSkip;
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
+use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::world_level_read::WorldLevelRead;
@@ -37,7 +38,7 @@ pub(crate) struct LevelStreaming {
   sectors: LevelLoader,
   /// Scene objects, from the level's spawn or a host's provider.
   objects: LevelObjects,
-  lights: LoaderOnce<LightsDescription>,
+  lights: LoaderOnce<Vec<LightDescription>>,
   grass: LoaderOnce<Option<RenderLevelDetails>>,
   helpers: LoaderOnce<RenderLevelHelpers>,
   ai_map: LoaderOnce<Option<RenderLevelAiMap>>,
@@ -76,7 +77,7 @@ impl LevelStreaming {
   }
 
   /// Reads the level's lights on the workers.
-  fn read_lights(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<LightsDescription> {
+  fn read_lights(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<Vec<LightDescription>> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
@@ -174,6 +175,11 @@ impl LevelStreaming {
       self.lights = Self::read_lights(&self.source, workers);
     }
 
+    // The bones that object lights hang on are of the spawn's visuals.
+    if reload.contains(LevelPart::Lights) || reload.contains(LevelPart::Spawn) {
+      self.objects.reload_lights(&self.source);
+    }
+
     if reload.contains(LevelPart::Grass) {
       self.grass = Self::read_grass(&self.source, workers);
     }
@@ -218,6 +224,11 @@ impl LevelStreaming {
     self.objects.preload_models(models);
   }
 
+  /// Reads `lights` before the objects that give them arrive (`LevelObjects`).
+  pub(crate) fn preload_lights(&mut self, lights: &[WorldObjectLight]) {
+    self.objects.preload_lights(lights);
+  }
+
   /// Sets whether a viewport shows the scene; only then are its host's objects read (`LevelObjects`).
   pub(crate) fn set_shown(&mut self, is_shown: bool) {
     self.objects.set_shown(is_shown);
@@ -230,7 +241,8 @@ impl LevelStreaming {
 
   /// Posts this frame's changes: objects placed, removed and lit, lights and grass once read, and finished sectors.
   ///
-  /// `step` is the time since the last frame on the engine's clock, and `hidden` filters the objects.
+  /// `step` is the time since the last frame on the engine's clock, `hidden` filters the objects, and `light_handles`
+  /// allocates the lights they give.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -238,6 +250,7 @@ impl LevelStreaming {
     now: Instant,
     step: Duration,
     hidden: SpawnFilter<'_>,
+    light_handles: &mut ProxyAllocator<RenderPlacedLight>,
   ) {
     xrf_profiler::scope!("stream level");
 
@@ -254,13 +267,8 @@ impl LevelStreaming {
     }
 
     if let Some(lights) = self.lights.take() {
-      self.light_campfires = lights
-        .lights
-        .iter()
-        .filter_map(|light| light.source.get_campfire())
-        .collect();
+      self.light_campfires = lights.iter().filter_map(|light| light.source.get_campfire()).collect();
       self.light_motions = lights
-        .lights
         .iter()
         .filter_map(|light| light.source.get_motion().map(|motion| motion.name.clone()))
         .collect();
@@ -304,7 +312,9 @@ impl LevelStreaming {
       }
     }
 
-    self.objects.stream(updates, animation, now, step, hidden);
+    self
+      .objects
+      .stream(updates, animation, now, step, hidden, light_handles);
   }
 
   /// Returns the level's streaming progress.

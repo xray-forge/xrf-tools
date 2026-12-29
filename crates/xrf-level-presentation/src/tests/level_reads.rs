@@ -19,8 +19,8 @@ use xrf_math::Vector3d;
 use xrf_session::{SessionId, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayInputRecord, XrayMountMode, XrayRoots, XrayVfs, XrayVfsHost};
-use xrf_visual::{LightKind, LightVolumetric, LightsDescription, ObjectLight};
-use xrf_world::{WorldLevelRead, WorldLevelSource};
+use xrf_visual::{LightDescription, LightKind, LightVolumetric, ObjectLight};
+use xrf_world::{WorldLevelRead, WorldLevelSource, WorldObjectLight};
 
 use crate::render::{LevelAudio, LevelRenderSource};
 
@@ -169,11 +169,8 @@ fn leaves_the_ai_map_unread_when_asked_to() {
 }
 
 #[test]
-fn lights_the_lamps_it_is_given_and_keeps_them_for_a_later_snapshot() {
+fn reads_the_light_of_an_object_in_the_object_s_own_space() {
   let lamp: ObjectLight = ObjectLight {
-    position: Vector3d::new(1.0, 2.0, 3.0),
-    direction: Vector3d::ZERO,
-    visual: None,
     kind: LightKind::Point,
     color: [1.0; 3],
     brightness: 1.0,
@@ -192,14 +189,27 @@ fn lights_the_lamps_it_is_given_and_keeps_them_for_a_later_snapshot() {
     },
     ambient: None,
   };
-  let source: LevelRenderSource = open_level().with_lamps(Arc::from([lamp]));
-  let later: LevelRenderSource = source.follow(Arc::clone(source.get_level()));
+  let lights: Vec<Vec<LightDescription>> = open_level()
+    .read_object_lights(&[
+      WorldObjectLight {
+        light: Arc::new(lamp.clone()),
+        visual: None,
+      },
+      // Its visual is not in the level's files, so it is at its object's place.
+      WorldObjectLight {
+        light: Arc::new(ObjectLight {
+          bone: String::from("bone_lamp"),
+          ..lamp
+        }),
+        visual: Some(Arc::from("lamp")),
+      },
+    ])
+    .expect("the lights");
 
-  for source in [source, later] {
-    let lights: LightsDescription = source.read_lights().expect("the lights");
+  assert_eq!(lights.len(), 2);
 
-    assert_eq!(lights.lights.len(), 1);
-    // The engine's z is the renderer's negated.
-    assert_eq!(lights.lights[0].position, Vector3d::new(1.0, 2.0, -3.0));
+  for lights in lights {
+    assert_eq!(lights.len(), 1);
+    assert_eq!((lights[0].position, lights[0].range), (Vector3d::ZERO, 5.0));
   }
 }

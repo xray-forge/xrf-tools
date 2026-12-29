@@ -9,8 +9,9 @@ use xrf_renderer_contract::{
   RenderSpawnModels, StaticObjectHemisphere,
 };
 use xrf_streaming::{LoadNode, LoadWorkers};
-use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, SectorSize};
+use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription, SectorPackage, SectorSize};
 
+use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
@@ -72,7 +73,19 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// # Errors
   ///
   /// Returns an error when the lights cannot be collected.
-  fn read_lights(&self) -> XrfResult<LightsDescription>;
+  fn read_lights(&self) -> XrfResult<Vec<LightDescription>>;
+
+  /// Reads the lights that objects of a host give, those of each in its own space, in the order of `lights`. The
+  /// default gives none.
+  ///
+  /// A light whose visual or bone cannot be found is at its object's own place.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the level's files cannot be searched.
+  fn read_object_lights(&self, lights: &[WorldObjectLight]) -> XrfResult<Vec<Vec<LightDescription>>> {
+    Ok(vec![Vec::new(); lights.len()])
+  }
 
   /// Reads the data shared by every weather of the level, when a viewport shows the level.
   ///

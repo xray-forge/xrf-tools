@@ -23,6 +23,8 @@ use crate::lighting::lamp::light_shadow_size::{
   get_light_shadow_size, get_light_shadow_tile_size,
 };
 use crate::scene::level::level_time::LevelTime;
+use crate::scene::level::lights::level_lights::LevelLights;
+use crate::scene::level::lights::light_key::LightKey;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 
 impl LevelLightShadows {
@@ -69,7 +71,7 @@ impl LevelLightShadows {
   /// Returns `None` when the light is already kept ready this frame, or a nearer view already asked for it.
   fn choose_size(&mut self, ask: &LightShadowAsk<'_>, wanted: f32) -> Option<u32> {
     let frame: u64 = self.frame;
-    let entry: &mut LightShadowEntry = self.entries.entry(ask.handle).or_default();
+    let entry: &mut LightShadowEntry = self.entries.entry(ask.key).or_default();
 
     // A light is kept ready once a frame, and never over a view's ask.
     if !ask.is_in_view {
@@ -105,7 +107,7 @@ impl LevelLightShadows {
   /// A set shrunk while the atlas was full grows back once there is room (`grow_set`).
   fn replace_set(&mut self, ask: &LightShadowAsk<'_>, asked: u32) {
     // Taken out of the map while its faces are made, since making them may evict another light's.
-    let Some(mut entry) = self.entries.remove(&ask.handle) else {
+    let Some(mut entry) = self.entries.remove(&ask.key) else {
       return;
     };
 
@@ -134,7 +136,7 @@ impl LevelLightShadows {
       entry.next = self.create_set(ask, asked);
     }
 
-    self.entries.insert(ask.handle, entry);
+    self.entries.insert(ask.key, entry);
   }
 
   /// Creates faces for a `shrunk` set at its size, or at the largest square above its current one; `None` where none
@@ -151,7 +153,7 @@ impl LevelLightShadows {
   /// `spatial` is the light's bounding sphere, `distance` its metres from the eye, and `cone` its cone.
   fn push_candidates(&mut self, ask: &LightShadowAsk<'_>, spatial: Vec4, distance: f32, cone: f32) {
     let LightShadowAsk {
-      handle,
+      key,
       light,
       basis,
       eye,
@@ -163,7 +165,7 @@ impl LevelLightShadows {
       casters,
       ..
     } = *ask;
-    let Some(entry) = self.entries.get_mut(&handle) else {
+    let Some(entry) = self.entries.get_mut(&key) else {
       return;
     };
 
@@ -217,14 +219,14 @@ impl LevelLightShadows {
     for (set_kind, set) in [(FaceSet::Shown, &mut entry.shown), (FaceSet::Next, &mut entry.next)] {
       if let Some(set) = set {
         for (face, state) in set.faces.iter_mut().enumerate() {
-          let key: FaceKey = FaceKey {
-            handle,
+          let face_key: FaceKey = FaceKey {
+            light: key,
             set: set_kind,
             face,
           };
-          // A motion carried the light away from where its faces look from, so each is moved to where it stands now and
-          // drawn again, and the light uses the old depth meanwhile.
-          let is_moved: bool = state.view.position != basis.position;
+          // Each face of a moved light is moved to where it stands now and drawn again, and the light uses the old
+          // depth meanwhile.
+          let is_moved: bool = state.is_left_behind(light.kind, basis);
 
           if is_moved {
             state.view = Self::get_face_view(light, basis, face, set.near, set.far);
@@ -247,7 +249,7 @@ impl LevelLightShadows {
               is_current,
               by,
             },
-            key,
+            key: face_key,
             wait_most,
             is_pressing: (is_urgent && is_in_view && !is_current) || is_owed,
           };
@@ -362,6 +364,30 @@ impl LevelLightShadows {
     true
   }
 
+  /// Releases the faces of every light that is not among the shadowed ones of `lights`, and of all the level's own
+  /// lights once those were replaced, since their keys then name other lights.
+  pub(super) fn release_gone(&mut self, lights: &LevelLights) {
+    let is_replaced: bool = self.lights != lights.get_generation();
+    let Self { entries, allocator, .. } = self;
+
+    entries.retain(|key, entry| {
+      let is_kept: bool = !(is_replaced && matches!(key, LightKey::Level(_))) && lights.get_shadowed(*key).is_some();
+
+      if !is_kept {
+        entry
+          .shown
+          .take()
+          .into_iter()
+          .chain(entry.next.take())
+          .for_each(|set| Self::release_set(allocator, set));
+      }
+
+      is_kept
+    });
+
+    self.lights = lights.get_generation();
+  }
+
   pub(super) fn release_set(allocator: &mut ShadowTileAllocator, set: LightShadowSet) {
     set.faces.into_iter().for_each(|face| allocator.release(face.tile));
   }
@@ -380,7 +406,13 @@ impl LevelLightShadows {
 
   /// Returns a face's camera, built as `compute_xf_spot` builds it: at the light, along its direction or the face's
   /// axis, with a widened cone and reversed depth.
-  fn get_face_view(light: &LightDescription, basis: &LightBasis, face: usize, near: f32, far: f32) -> CameraView {
+  pub(crate) fn get_face_view(
+    light: &LightDescription,
+    basis: &LightBasis,
+    face: usize,
+    near: f32,
+    far: f32,
+  ) -> CameraView {
     let (direction, up, cone): (Vec3, Vec3, f32) = match light.kind {
       LightKind::Spot => (basis.direction, basis.up, light.cone),
       LightKind::Point => {
@@ -389,7 +421,9 @@ impl LevelLightShadows {
         (direction, up, LIGHT_SHADOW_POINT_CONE)
       }
     };
-    let view = glam::camera::rh::view::look_at_mat4(basis.position, basis.position + direction, up);
+    // From the direction itself: far from the origin a point ahead of the light would round it, and
+    // `LightShadowFace::is_left_behind` compares the two.
+    let view = glam::camera::rh::view::look_to_mat4(basis.position, direction, up);
 
     CameraView::new(
       basis.position,

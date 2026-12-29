@@ -1,17 +1,17 @@
 use xrf_math::glam::Vec3;
-use xrf_renderer_core::ProxyHandle;
 use xrf_visual::LightDescription;
 
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::lighting::lamp::light_basis::LightBasis;
+use crate::scene::level::lights::light_key::LightKey;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 /// Request of a shadowed light for its faces this frame, with the asking camera and the casters its faces are drawn
 /// from.
 #[derive(Clone, Copy)]
 pub(crate) struct LightShadowAsk<'a> {
-  pub handle: ProxyHandle<LightDescription>,
+  pub key: LightKey,
   pub light: &'a LightDescription,
   pub basis: &'a LightBasis,
   pub eye: Vec3,

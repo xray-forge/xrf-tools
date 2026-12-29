@@ -1,5 +1,4 @@
 use xrf_game_definition::Definition;
-use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_visual::{LightVolumetric, ObjectAmbientLight, ObjectLight};
 
@@ -22,7 +21,8 @@ pub struct LightPart {
   /// Distance that it reaches.
   #[field(above = 0, unit = "metres")]
   pub range: f32,
-  /// Bone of the object's visual that it hangs on. Without one it is at the object's own place.
+  /// Bone of the object's visual that it hangs on; a creature's light names none. Without one it is at the object's own
+  /// place.
   pub bone: Option<String>,
   /// Colour animation of `lanims.xr` that it plays, such as `light\light_galogen_idle`.
   pub animation: Option<String>,
@@ -44,12 +44,9 @@ pub struct LightPart {
 }
 
 impl LightPart {
-  /// Creates the light of an object at `position`, turned by `rotation` in radians, whose visual is `visual`.
-  pub fn create_light(&self, position: Vec3, rotation: Vec3, visual: Option<&str>) -> ObjectLight {
+  /// Creates the light, in the space of the object that gives it.
+  pub fn create_light(&self) -> ObjectLight {
     ObjectLight {
-      position: Vector3d::from(position),
-      direction: Vector3d::from(rotation),
-      visual: visual.map(String::from),
       kind: self.r#type.into(),
       color: self.color.to_array(),
       brightness: self.intensity,

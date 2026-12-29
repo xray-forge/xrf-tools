@@ -8,17 +8,18 @@ use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderSceneFrame, RenderSceneId, RenderSceneUpdate,
-  RenderSpawnCategory, RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorld, StaticModelMobility,
-  StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderPlacedLight, RenderSceneFrame, RenderSceneId,
+  RenderSceneUpdate, RenderSpawnCategory, RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorld,
+  StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
-use xrf_renderer_core::ProxyHandle;
+use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{BoneVisibility, HemiEstimator};
 
 use crate::contract::world_toggles::WorldToggles;
 use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_host_object::WorldHostObject;
+use crate::host::object::world_host_object_light::WorldHostObjectLight;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_frame::WorldObjectFrame;
 use crate::host::object::world_object_key::WorldObjectKey;
@@ -35,6 +36,7 @@ use crate::level::streaming::objects::models::object_models::ObjectModels;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::spawn_filter::SpawnFilter;
 use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
+use crate::tests::level::object_lights::{hosted as hosted_light, light};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 
@@ -50,6 +52,7 @@ const PROP: RenderSpawnGroup = RenderSpawnGroup {
 struct TestProviderState {
   revision: Option<u64>,
   objects: Vec<WorldHostObject>,
+  lights: Vec<WorldHostObjectLight>,
 }
 
 #[derive(Default)]
@@ -61,9 +64,14 @@ struct TestObjectProvider {
 
 impl TestObjectProvider {
   fn set(&self, revision: u64, objects: Vec<WorldHostObject>) {
+    self.set_lit(revision, objects, Vec::new());
+  }
+
+  fn set_lit(&self, revision: u64, objects: Vec<WorldHostObject>, lights: Vec<WorldHostObjectLight>) {
     *self.state.lock().unwrap_or_else(PoisonError::into_inner) = TestProviderState {
       revision: Some(revision),
       objects,
+      lights,
     };
   }
 
@@ -89,6 +97,7 @@ impl WorldObjectProvider for TestObjectProvider {
 
     self.appended.fetch_add(1, Ordering::SeqCst);
     frame.objects.extend(state.objects.iter().cloned());
+    frame.object_lights.extend(state.lights.iter().cloned());
 
     WorldObjectRead::Changed { revision }
   }
@@ -666,7 +675,9 @@ type Lighting = Option<StaticObjectHemisphere>;
 pub(super) struct Streamed {
   pub objects: LevelObjects,
   pub animation: LevelAnimation,
+  light_handles: ProxyAllocator<RenderPlacedLight>,
   provider: Arc<TestObjectProvider>,
+  reads: Arc<TestLevelReads>,
 }
 
 impl Streamed {
@@ -688,11 +699,13 @@ impl Streamed {
     ];
     // Wound both ways, so it blocks rays from either side.
     let roof: BvhTracer = BvhTracer::new(&corners, &[[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]]);
-    let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    let source: TestLevelSource = TestLevelSource {
       visuals: vec![String::from("crate")],
       hemi: Some(Arc::new(HemiEstimator::new(Arc::new(roof), &[]))),
       ..TestLevelSource::default()
-    });
+    };
+    let reads: Arc<TestLevelReads> = Arc::clone(&source.reads);
+    let source: Arc<dyn WorldLevelSource> = Arc::new(source);
     let mut objects: LevelObjects = LevelObjects::start(source, &workers);
     let mut animation: LevelAnimation = LevelAnimation::new(&workers);
     let provider: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
@@ -707,7 +720,9 @@ impl Streamed {
     Self {
       objects,
       animation,
+      light_handles: ProxyAllocator::new(),
       provider,
+      reads,
     }
   }
 
@@ -722,9 +737,14 @@ impl Streamed {
       objects: &[],
     };
 
-    self
-      .objects
-      .stream(&mut updates, &mut self.animation, now, step, hidden);
+    self.objects.stream(
+      &mut updates,
+      &mut self.animation,
+      now,
+      step,
+      hidden,
+      &mut self.light_handles,
+    );
 
     updates
   }
@@ -1060,6 +1080,71 @@ fn reads_models_given_ahead_unshown_so_its_hosts_objects_stand_on_them() {
   assert_eq!(streamed.objects.count_models(), (1, 1), "no model read again");
 }
 
+/// Counts the lights set and the lights removed.
+fn count_lights(updates: &[RenderSceneUpdate]) -> (usize, usize) {
+  let count = |is_counted: fn(&RenderSceneUpdate) -> bool| updates.iter().filter(|update| is_counted(update)).count();
+
+  (
+    count(|update| matches!(update, RenderSceneUpdate::SetLight { .. })),
+    count(|update| matches!(update, RenderSceneUpdate::RemoveLight(_))),
+  )
+}
+
+#[test]
+fn lights_the_objects_of_a_shown_scene_and_follows_the_provider_and_the_source() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let list = |key: u64| {
+    (
+      vec![hosted(key, &crate_visual, -30.0)],
+      vec![hosted_light(key, &light(5.0, false), -30.0)],
+    )
+  };
+  let count_reads = |reads: &TestLevelReads| reads.object_lights.load(Ordering::SeqCst);
+  let mut streamed: Streamed = Streamed::open(false);
+  let (objects, lights) = list(1);
+
+  streamed.provider.set_lit(1, objects, lights);
+  streamed.stream(Duration::ZERO);
+
+  assert_eq!(count_reads(&streamed.reads), 0, "nothing read while hidden");
+
+  streamed.objects.set_shown(true);
+
+  let updates: Vec<RenderSceneUpdate> = streamed.stream_until(|streamed| streamed.is_settled(1));
+
+  assert_eq!(count_lights(&updates), (1, 0));
+
+  let other: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
+  let (objects, lights) = list(2);
+
+  other.set_lit(1, objects, lights);
+  streamed
+    .objects
+    .set_provider(&mut Vec::new(), &mut streamed.animation, other);
+
+  let updates: Vec<RenderSceneUpdate> = streamed.stream_until(|streamed| streamed.is_settled(2));
+
+  assert_eq!(
+    count_lights(&updates),
+    (1, 1),
+    "the light of the other provider's object"
+  );
+
+  let newer: TestLevelSource = TestLevelSource::default();
+  let reads: Arc<TestLevelReads> = Arc::clone(&newer.reads);
+
+  streamed
+    .objects
+    .reload_lights(&(Arc::new(newer) as Arc<dyn WorldLevelSource>));
+
+  let mut updates: Vec<RenderSceneUpdate> = streamed.stream_until(|streamed| streamed.objects.is_done());
+
+  updates.extend(streamed.stream(Duration::ZERO));
+
+  assert_eq!(count_reads(&reads), 1);
+  assert_eq!(count_lights(&updates), (1, 0), "set again from the newer source");
+}
+
 fn count_removed_models(updates: &[RenderSceneUpdate]) -> usize {
   updates
     .iter()
@@ -1217,7 +1302,14 @@ fn reads_no_spawn_where_a_host_provides_the_objects_from_the_first_frame() {
     Arc::new(TestObjectProvider::default()) as Arc<dyn WorldObjectProvider>,
   );
   objects.set_shown(true);
-  objects.stream(&mut Vec::new(), &mut animation, Instant::now(), Duration::ZERO, hidden);
+  objects.stream(
+    &mut Vec::new(),
+    &mut animation,
+    Instant::now(),
+    Duration::ZERO,
+    hidden,
+    &mut ProxyAllocator::new(),
+  );
 
   assert_eq!(reads.spawn.load(Ordering::SeqCst), 0);
 }

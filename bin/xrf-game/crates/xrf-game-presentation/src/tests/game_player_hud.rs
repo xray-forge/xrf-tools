@@ -14,8 +14,8 @@ use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPla
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::EngineSpace;
 use xrf_world::{
-  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight, WorldHostObject,
-  WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldViewProvider,
+  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostObject, WorldHostSocket,
+  WorldHostSocketLight, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldViewProvider,
 };
 
 use crate::hud::game_hud_part::GameHudPart;
@@ -248,7 +248,7 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   let start: Duration = Duration::from_secs(3);
   let frame: GameFrame = drawn(0, false);
   let mut effects: Vec<WorldHostEffect> = Vec::new();
-  let mut lights: Vec<WorldHostLight> = Vec::new();
+  let mut lights: Vec<WorldHostSocketLight> = Vec::new();
   let socket: WorldHostSocket = WorldHostSocket {
     object: WorldObjectKey::new(u64::MAX),
     bone: Arc::from("wpn_body"),
@@ -328,7 +328,7 @@ fn forgets_the_shots_no_level_took() {
   let frame: GameFrame = drawn(0, false);
   let mut effects: Vec<WorldHostEffect> = Vec::new();
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
-  let mut lights: Vec<WorldHostLight> = Vec::new();
+  let mut lights: Vec<WorldHostSocketLight> = Vec::new();
 
   hud.shoot(&EntityName::new("wpn_ak74"), 7, Duration::ZERO);
   hud.forget_shots();

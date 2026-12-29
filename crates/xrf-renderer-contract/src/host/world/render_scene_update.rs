@@ -85,7 +85,8 @@ pub enum RenderSceneUpdate {
     effect: PlacedEffect,
     velocity: Vec3,
   },
-  /// Places a light beside the level's own, or replaces the one at the handle; it never casts shadows.
+  /// Places a light beside the level's own, or replaces the one at the handle. One that casts shadows keeps its kind,
+  /// range and near plane at its handle, since its shadow is drawn again only as it moves or turns.
   SetLight {
     handle: ProxyHandle<RenderPlacedLight>,
     light: LightDescription,

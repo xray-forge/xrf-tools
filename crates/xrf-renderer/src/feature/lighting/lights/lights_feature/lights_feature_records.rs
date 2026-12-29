@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::get_light_specular;
 use xrf_renderer_core::FrameEncoder;
-use xrf_visual::{LightAnimatorDescription, LightDescription};
+use xrf_visual::LightDescription;
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
@@ -61,19 +61,19 @@ impl LightsFeature {
         let Some(light) = light else {
           continue;
         };
-        // Only level lights are shadowed; placed ones are not.
-        let set: Option<&LightShadowSet> = match it.key.get_level() {
+        let set: Option<&LightShadowSet> = if is_shadowing && light.is_shadowed {
           // As in the engine, a shadowed light is not lit until its faces are drawn.
-          Some(handle) if is_shadowing && light.is_shadowed => match shadows.get_set(handle) {
+          match shadows.get_set(it.key) {
             Some(set) => Some(set),
             None => continue,
-          },
-          _ => None,
+          }
+        } else {
+          None
         };
         // The fades scale the light linearly in either model. At the anchored levels the colour is anchored over the
         // ambient. At the anchored and physical levels the specular weight follows the light; at the authored levels it
         // follows the authored colour, as `hmodel_terms` adds it in display values.
-        let authored: Vec3 = Self::get_color(lights.get_animators(), light, time) * it.fades.whole * it.share;
+        let authored: Vec3 = Self::get_color(light, time) * it.fades.whole * it.share;
         let color: Vec3 = match anchor {
           Some(under) => anchored_light(authored, under),
           None => authored_light(authored, is_linear),
@@ -97,7 +97,7 @@ impl LightsFeature {
           1.0
         };
         let mut record: LightRecord = LightRecord::of(
-          lights.get_projectors(),
+          lights.get_projector(it.key),
           light,
           it,
           color * held,
@@ -116,10 +116,7 @@ impl LightsFeature {
           // Only lights the level gives shafts scatter; a campfire or a wall lamp would glow in the dark as a ball of
           // fog.
           record.scatter.x = LightShafts::find_density(light, &it.basis, eye, engine, &settings).unwrap_or(0.0);
-          record.scatter.y = it
-            .key
-            .get_level()
-            .map_or(0.0, |handle| shadows.get_translucent_strength(handle));
+          record.scatter.y = shadows.get_translucent_strength(it.key);
 
           for (face, state) in set.faces.iter().enumerate() {
             record.faces[face] = Vec4::new(
@@ -147,8 +144,8 @@ impl LightsFeature {
   }
 
   /// Returns the light's colour this frame, from its animation where it names one.
-  fn get_color(animators: &[LightAnimatorDescription], light: &LightDescription, time: LevelTime) -> Vec3 {
-    match light.animator.and_then(|animator| animators.get(animator as usize)) {
+  fn get_color(light: &LightDescription, time: LevelTime) -> Vec3 {
+    match &light.animator {
       Some(animator) => get_animated_color(animator, time) * light.animator_scale,
       None => Vec3::from(light.color),
     }

@@ -5,7 +5,7 @@ use xrf_game_contract::CreatureType;
 use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameArrivalObject, GamePose};
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
-use xrf_world::{WorldObjectMobility, WorldObjectModel};
+use xrf_world::{WorldObjectLight, WorldObjectMobility, WorldObjectModel};
 
 use crate::visual::game_drawn_stand::GameDrawnStand;
 use crate::visual::game_idle_poses::GameIdlePoses;
@@ -56,14 +56,27 @@ impl GameObjectVisuals {
   }
 
   /// Returns the model of an object that comes online where a jump arrives, as the object provider will name it.
-  pub(crate) fn name_arrival(&self, object: &GameArrivalObject) -> WorldObjectModel {
+  /// `None` for one without a visual.
+  pub(crate) fn name_arrival(&self, object: &GameArrivalObject) -> Option<WorldObjectModel> {
     let stand: GameDrawnStand = Self::get_free_stand(object.creature_type);
 
-    WorldObjectModel {
-      visual: Arc::clone(&object.visual),
+    Some(WorldObjectModel {
+      visual: Arc::clone(object.visual.as_ref()?),
       pose: stand.idle.map(|kind| self.idle_poses.get(kind)),
       is_animated: object.is_animated,
+    })
+  }
+
+  /// Returns the light that `pose` gives, drawn or not, unless it is held or is `player`.
+  pub(crate) fn find_light(pose: &GamePose, player: ObjectId) -> Option<WorldObjectLight> {
+    if pose.holder.is_some() || pose.id == player {
+      return None;
     }
+
+    Some(WorldObjectLight {
+      light: Arc::clone(pose.light.as_ref()?),
+      visual: pose.visual.clone(),
+    })
   }
 
   /// Returns the object visual `pose` is drawn with, or `None` when it is not drawn ([`Self::find_stand`]).

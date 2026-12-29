@@ -23,8 +23,8 @@ use xrf_renderer_contract::{
 use xrf_renderer_host::{RENDERER_CACHE_CLIENT, RendererLibraries};
 use xrf_streaming::{LoadWorkers, StreamingPriority};
 use xrf_world::{
-  World, WorldLevelSource, WorldMusicCommand, WorldObjectModel, WorldObjectProvider, WorldOneShotSounds,
-  WorldSceneSound, WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
+  World, WorldLevelSource, WorldMusicCommand, WorldObjectLight, WorldObjectModel, WorldObjectProvider,
+  WorldOneShotSounds, WorldSceneSound, WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
 };
 
 use crate::render::game_draw_view::GameDrawView;
@@ -432,6 +432,11 @@ impl GameView {
   /// Reads `models` into the loaded scene `scene` ahead of the objects that will use them (`World::preload_models`).
   pub(crate) fn preload_models(&self, scene: RenderSceneId, models: &[WorldObjectModel]) {
     self.lock_world().preload_models(scene, models);
+  }
+
+  /// Reads `lights` into the loaded scene `scene` ahead of the objects that give them (`World::preload_lights`).
+  pub(crate) fn preload_lights(&self, scene: RenderSceneId, lights: &[WorldObjectLight]) {
+    self.lock_world().preload_lights(scene, lights);
   }
 
   /// Sets the streaming `priority` of the loaded scene `scene` while no viewport shows it.

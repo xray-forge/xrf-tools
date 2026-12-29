@@ -12,6 +12,7 @@ use xray_spawn::{
   SpawnPacketHeader,
 };
 use xrf_ltx::Ltx;
+use xrf_math::glam::Mat4;
 use xrf_math::{Color, Sphere, Vector3d};
 
 use crate::data::lights::light_description::LightDescription;
@@ -19,7 +20,7 @@ use crate::data::lights::light_kind::LightKind;
 use crate::data::lights::light_motion::LightMotion;
 use crate::data::lights::light_source::LightSource;
 use crate::data::lights::light_volumetric::LightVolumetric;
-use crate::data::lights::lights_description::LightsDescription;
+use crate::data::lights::object_light::ObjectLight;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::lights::lights_packer::LightsPacker;
@@ -135,7 +136,7 @@ fn lamp_pose() -> Arc<VisualRestPose> {
   Arc::new(VisualSkeleton::get_rest_pose(&lamp_visual()).expect("the lamp's bind pose to resolve"))
 }
 
-fn pack_one(object: &AlifeObject, animations: Option<&LightAnimFile>) -> LightsDescription {
+fn pack_one(object: &AlifeObject, animations: Option<&LightAnimFile>) -> Vec<LightDescription> {
   let AlifeObjectInherited::CseAlifeObjectHangingLamp(lamp) = &object.inherited else {
     unreachable!()
   };
@@ -147,10 +148,10 @@ fn pack_one(object: &AlifeObject, animations: Option<&LightAnimFile>) -> LightsD
 
 #[test]
 fn places_a_spot_on_its_bone_turned_with_the_object_into_renderer_space() {
-  let description: LightsDescription = pack_one(&object("lamp", lamp(FLAG_R2 | FLAG_SPOT | FLAG_CAST_SHADOW, 0)), None);
-  let light: &LightDescription = &description.lights[0];
+  let lights: Vec<LightDescription> = pack_one(&object("lamp", lamp(FLAG_R2 | FLAG_SPOT | FLAG_CAST_SHADOW, 0)), None);
+  let light: &LightDescription = &lights[0];
 
-  assert_eq!(description.lights.len(), 1);
+  assert_eq!(lights.len(), 1);
   assert_eq!(light.kind, LightKind::Spot);
   // One metre up to the bone, with the engine's z negated.
   assert_close(&light.position, vector(10.0, 3.0, -5.0));
@@ -167,8 +168,35 @@ fn places_a_spot_on_its_bone_turned_with_the_object_into_renderer_space() {
   assert!(light.is_shadowed);
   assert_eq!(light.source, LightSource::Lamp);
   // The engine's default projector.
-  assert_eq!(light.projector, Some(0));
-  assert_eq!(description.projectors, vec![String::from("lights\\lights_spot01")]);
+  assert_eq!(light.projector.as_deref(), Some("lights\\lights_spot01"));
+}
+
+// Placing the light later must light as placing it at once does, whichever way the object is turned.
+#[test]
+fn places_a_light_of_its_object_where_the_whole_lamp_would_have_it() {
+  let mut turned: AlifeObject = object("lamp", lamp(FLAG_R2 | FLAG_SPOT | FLAG_POINT_AMBIENT, 0));
+
+  turned.header.direction = vector(0.4, -1.1, 0.7);
+
+  let whole: Vec<LightDescription> = pack_one(&turned, None);
+  let AlifeObjectInherited::CseAlifeObjectHangingLamp(hanging) = &turned.inherited else {
+    unreachable!()
+  };
+  let light: ObjectLight = ObjectLight::of_lamp(&turned, hanging, None).expect("a lamp that is lit");
+  let place: Mat4 =
+    Mat4::from_cols_array(&VisualTransform::of_spawn(&turned.header.position, &turned.header.direction).to_matrix());
+  let own: Vec<LightDescription> = LightsPacker::new(None).describe_own_light(&light, Some(&lamp_pose()));
+
+  assert_eq!([own.len(), whole.len()], [2, 2]);
+
+  for (own, whole) in own.iter().zip(&whole) {
+    let placed: LightDescription = own.placed_at(&place);
+
+    assert_close(&placed.position, whole.position);
+    assert_close(&placed.direction, whole.direction);
+    assert_close(&placed.right, whole.right);
+    assert_eq!([placed.range, placed.cone], [whole.range, whole.cone]);
+  }
 }
 
 #[test]
@@ -177,24 +205,24 @@ fn lights_nothing_for_a_lamp_the_engine_does_not_spawn_on_r2_one_already_broken_
 
   broken.health = 0.0;
 
-  assert!(pack_one(&object("r1 only", lamp(FLAG_SPOT, 0)), None).lights.is_empty());
-  assert!(pack_one(&object("broken", broken), None).lights.is_empty());
+  assert!(pack_one(&object("r1 only", lamp(FLAG_SPOT, 0)), None).is_empty());
+  assert!(pack_one(&object("broken", broken), None).is_empty());
 
   let mut rocket: AlifeObject = object("signal", lamp(FLAG_R2, 0));
 
   rocket.header.section = String::from("lights_signal_light");
 
-  assert!(pack_one(&rocket, None).lights.is_empty());
+  assert!(pack_one(&rocket, None).is_empty());
 }
 
 #[test]
 fn adds_the_ambient_point_on_its_own_bone_at_the_ambient_power_unshadowed() {
-  let description: LightsDescription = pack_one(
+  let lights: Vec<LightDescription> = pack_one(
     &object("lamp", lamp(FLAG_R2 | FLAG_CAST_SHADOW | FLAG_POINT_AMBIENT, 0)),
     None,
   );
-  let [main, ambient] = description.lights.as_slice() else {
-    panic!("expected two lights, got {:?}", description.lights)
+  let [main, ambient] = lights.as_slice() else {
+    panic!("expected two lights, got {lights:?}")
   };
 
   assert_eq!(main.kind, LightKind::Point);
@@ -214,9 +242,9 @@ fn stands_a_lamp_whose_visual_lacks_the_bone_at_the_object_itself() {
 
   unboned.light_bone = String::from("bone_missing");
 
-  let description: LightsDescription = pack_one(&object("lamp", unboned), None);
+  let lights: Vec<LightDescription> = pack_one(&object("lamp", unboned), None);
 
-  assert_close(&description.lights[0].position, vector(10.0, 2.0, -5.0));
+  assert_close(&lights[0].position, vector(10.0, 2.0, -5.0));
 }
 
 #[test]
@@ -235,11 +263,11 @@ fn lights_each_lamp_of_the_objects_by_the_visual_it_names() {
     Some(lamp_pose())
   });
 
-  let description: LightsDescription = packer.pack();
+  let lights: Vec<LightDescription> = packer.pack();
 
-  assert_eq!(description.lights.len(), 2);
-  assert_close(&description.lights[0].position, vector(10.0, 3.0, -5.0));
-  assert_close(&description.lights[1].position, vector(20.0, 3.0, -5.0));
+  assert_eq!(lights.len(), 2);
+  assert_close(&lights[0].position, vector(10.0, 3.0, -5.0));
+  assert_close(&lights[1].position, vector(20.0, 3.0, -5.0));
   assert_eq!(reads, vec![String::from("dynamics\\light\\light_lamp"); 2]);
 }
 
@@ -259,11 +287,11 @@ fn asks_for_no_visual_where_a_lamp_names_none() {
   });
 
   assert_eq!(reads, 0);
-  assert_close(&packer.pack().lights[0].position, vector(10.0, 2.0, -5.0));
+  assert_close(&packer.pack()[0].position, vector(10.0, 2.0, -5.0));
 }
 
 #[test]
-fn resolves_animators_once_and_takes_a_version_0_library_as_bgr() {
+fn shares_an_animation_between_its_lights_and_takes_a_version_0_library_as_bgr() {
   let item = |name: &str| LightAnimItem {
     name: String::from(name),
     fps: 15.0,
@@ -303,23 +331,21 @@ fn resolves_animators_once_and_takes_a_version_0_library_as_bgr() {
       packer.add_lamp(&object, lamp, &mut |_| Some(lamp_pose()));
     }
 
-    let description: LightsDescription = packer.pack();
+    let lights: Vec<LightDescription> = packer.pack();
 
     assert_eq!(
-      description.lights.iter().map(|it| it.animator).collect::<Vec<_>>(),
-      vec![Some(0), Some(0), None]
+      lights.iter().map(|it| it.animator.is_some()).collect::<Vec<bool>>(),
+      vec![true, true, false]
     );
-    assert_eq!(description.animators.len(), 1);
-    assert_eq!(
-      description.animators[0]
-        .keys
-        .iter()
-        .map(|it| it.frame)
-        .collect::<Vec<_>>(),
-      vec![0, 20]
-    );
-    assert_eq!(description.animators[0].keys[1].color, expected.map(f32::from));
-    assert_eq!(description.lights[0].animator_scale, 2.0 / 255.0);
+
+    let [Some(first), Some(second)] = [&lights[0].animator, &lights[1].animator] else {
+      unreachable!()
+    };
+
+    assert!(Arc::ptr_eq(first, second));
+    assert_eq!(first.keys.iter().map(|it| it.frame).collect::<Vec<_>>(), vec![0, 20]);
+    assert_eq!(first.keys[1].color, expected.map(f32::from));
+    assert_eq!(lights[0].animator_scale, 2.0 / 255.0);
   }
 }
 
@@ -349,9 +375,9 @@ fn keeps_the_level_files_point_lights_and_leaves_its_sun() {
     light(LevelDynamicLight::KIND_SPOT),
   ]);
 
-  let description: LightsDescription = packer.pack();
-  let [only] = description.lights.as_slice() else {
-    panic!("expected one light, got {:?}", description.lights)
+  let lights: Vec<LightDescription> = packer.pack();
+  let [only] = lights.as_slice() else {
+    panic!("expected one light, got {lights:?}")
   };
 
   assert_eq!(only.kind, LightKind::Point);
@@ -472,16 +498,16 @@ fn lights_a_zone_its_section_lights_over_it_by_its_animation_alone() {
     packer.add_zone(&zone, None);
   }
 
-  let description: LightsDescription = packer.pack();
-  let [fire] = description.lights.as_slice() else {
-    panic!("expected the campfire alone, got {:?}", description.lights)
+  let lights: Vec<LightDescription> = packer.pack();
+  let [fire] = lights.as_slice() else {
+    panic!("expected the campfire alone, got {lights:?}")
   };
 
   assert_eq!(fire.kind, LightKind::Point);
   assert_close(&fire.position, vector(10.0, 2.7, -5.0));
   assert_eq!(fire.range, 8.0);
   assert_eq!(fire.range_jitter, 0.25);
-  assert_eq!(fire.animator, Some(0));
+  assert!(fire.animator.is_some());
   assert_eq!(fire.animator_scale, 1.0 / 255.0);
   // `idle_light_shadow` is on by default.
   assert!(fire.is_shadowed);
@@ -541,9 +567,9 @@ fn carries_a_torrid_zones_light_along_its_motion() {
     packer.add_zone(&zone, Some(&torrid));
   }
 
-  let description: LightsDescription = packer.pack();
-  let [fireball, campfire] = description.lights.as_slice() else {
-    panic!("expected the two zones' lights, got {:?}", description.lights)
+  let lights: Vec<LightDescription> = packer.pack();
+  let [fireball, campfire] = lights.as_slice() else {
+    panic!("expected the two zones' lights, got {lights:?}")
   };
 
   assert_eq!(
@@ -569,17 +595,17 @@ fn keeps_a_still_zones_light_on_in_slow_mode() {
   zone.header.section = String::from("fireball");
   packer.add_zone(&zone, None);
 
-  let description: LightsDescription = packer.pack();
+  let lights: Vec<LightDescription> = packer.pack();
 
   assert_eq!(
-    description.lights[0].source,
+    lights[0].source,
     LightSource::Zone {
       id: SpawnId(9),
       motion: None,
       is_lit_in_slow_mode: true,
     }
   );
-  assert_eq!(description.lights[0].source.get_slow_mode_zone(), None);
+  assert_eq!(lights[0].source.get_slow_mode_zone(), None);
 }
 
 #[test]
@@ -591,10 +617,9 @@ fn lights_no_zone_without_a_library_to_find_its_animation_in() {
   zone.header.section = String::from("campfire");
   packer.add_zone(&zone, None);
 
-  let description: LightsDescription = packer.pack();
+  let lights: Vec<LightDescription> = packer.pack();
 
-  assert!(description.lights.is_empty());
-  assert!(description.animators.is_empty());
+  assert!(lights.is_empty());
 }
 
 #[test]
@@ -608,7 +633,7 @@ fn takes_a_lamps_own_section_shadow_over_its_flag() {
 
   packer.add_lamp(&object, lamp, &mut |_| Some(lamp_pose()));
 
-  assert!(!packer.pack().lights[0].is_shadowed);
+  assert!(!packer.pack()[0].is_shadowed);
 }
 
 #[test]
@@ -625,9 +650,9 @@ fn shadows_the_ambient_point_where_its_section_asks() {
 
   packer.add_lamp(&object, lamp, &mut |_| Some(lamp_pose()));
 
-  let description: LightsDescription = packer.pack();
-  let [main, ambient] = description.lights.as_slice() else {
-    panic!("expected two lights, got {:?}", description.lights)
+  let lights: Vec<LightDescription> = packer.pack();
+  let [main, ambient] = lights.as_slice() else {
+    panic!("expected two lights, got {lights:?}")
   };
 
   // The main light follows its spawn flag, which this lamp leaves unset.
@@ -654,9 +679,9 @@ fn knows_a_signal_rocket_by_its_binder_where_the_configs_are_read() {
     packer.add_lamp(&object, lamp, &mut |_| Some(lamp_pose()));
   }
 
-  let description: LightsDescription = packer.pack();
-  let [lit] = description.lights.as_slice() else {
-    panic!("expected the rebound lamp alone, got {:?}", description.lights)
+  let lights: Vec<LightDescription> = packer.pack();
+  let [lit] = lights.as_slice() else {
+    panic!("expected the rebound lamp alone, got {lights:?}")
   };
 
   assert_close(&lit.position, vector(20.0, 3.0, -5.0));
@@ -670,9 +695,9 @@ fn sets_a_lamps_shafts_asked_by_its_flag_and_its_ambients_unasked() {
   asking.volumetric_intensity = 2.0;
   asking.volumetric_distance = 0.75;
 
-  let description: LightsDescription = pack_one(&object("lamp", asking), None);
-  let [main, ambient] = description.lights.as_slice() else {
-    panic!("expected two lights, got {:?}", description.lights)
+  let lights: Vec<LightDescription> = pack_one(&object("lamp", asking), None);
+  let [main, ambient] = lights.as_slice() else {
+    panic!("expected two lights, got {lights:?}")
   };
 
   assert_eq!(
@@ -694,9 +719,9 @@ fn sets_a_lamps_shafts_asked_by_its_flag_and_its_ambients_unasked() {
     })
   );
 
-  let quiet: LightsDescription = pack_one(&object("lamp", lamp(FLAG_R2 | FLAG_CAST_SHADOW, 0)), None);
+  let quiet: Vec<LightDescription> = pack_one(&object("lamp", lamp(FLAG_R2 | FLAG_CAST_SHADOW, 0)), None);
 
-  assert_eq!(quiet.lights[0].volumetric.as_ref().map(|it| it.is_asked), Some(false));
+  assert_eq!(quiet[0].volumetric.as_ref().map(|it| it.is_asked), Some(false));
 }
 
 #[test]
@@ -712,9 +737,9 @@ fn sets_a_zones_shafts_only_where_its_section_asks() {
     packer.add_zone(&zone, None);
   }
 
-  let description: LightsDescription = packer.pack();
-  let [fire, volumetric] = description.lights.as_slice() else {
-    panic!("expected two zones' lights, got {:?}", description.lights)
+  let lights: Vec<LightDescription> = packer.pack();
+  let [fire, volumetric] = lights.as_slice() else {
+    panic!("expected two zones' lights, got {lights:?}")
   };
 
   assert_eq!(fire.volumetric, None);
@@ -756,7 +781,7 @@ fn artefact(section: &str, x: f32, parent_id: u16) -> AlifeObject {
   object
 }
 
-fn pack_objects(objects: &[AlifeObject], sections: Option<&Ltx>) -> LightsDescription {
+fn pack_objects(objects: &[AlifeObject], sections: Option<&Ltx>) -> Vec<LightDescription> {
   let mut packer: LightsPacker<'_> = LightsPacker::new(None);
 
   if let Some(sections) = sections {
@@ -770,7 +795,7 @@ fn pack_objects(objects: &[AlifeObject], sections: Option<&Ltx>) -> LightsDescri
 #[test]
 fn lights_each_artefact_its_section_lights_at_its_origin_without_its_visual() {
   let ltx: Ltx = sections();
-  let description: LightsDescription = pack_objects(
+  let lights: Vec<LightDescription> = pack_objects(
     &[
       artefact("af_lit", 10.0, SpawnPacketHeader::NO_PARENT_ID),
       artefact("af_junk", 20.0, SpawnPacketHeader::NO_PARENT_ID),
@@ -779,8 +804,8 @@ fn lights_each_artefact_its_section_lights_at_its_origin_without_its_visual() {
     ],
     Some(&ltx),
   );
-  let [lit, junk] = description.lights.as_slice() else {
-    panic!("expected the two lit artefacts, got {:?}", description.lights)
+  let [lit, junk] = lights.as_slice() else {
+    panic!("expected the two lit artefacts, got {lights:?}")
   };
 
   assert_eq!(lit.kind, LightKind::Point);
@@ -819,16 +844,16 @@ fn lights_an_artefact_at_its_visuals_root_bone() {
     &mut |_| Some(Arc::clone(&root)),
   );
 
-  let description: LightsDescription = packer.pack();
+  let lights: Vec<LightDescription> = packer.pack();
 
   // The root bone is a quarter of a metre up, which the object's turn about y does not move.
-  assert_close(&description.lights[0].position, vector(10.0, 2.25, -5.0));
+  assert_close(&lights[0].position, vector(10.0, 2.25, -5.0));
 }
 
 #[test]
 fn lights_no_artefact_whose_section_the_engine_would_refuse() {
   let ltx: Ltx = sections();
-  let description: LightsDescription = pack_objects(
+  let lights: Vec<LightDescription> = pack_objects(
     &[
       artefact("af_two_fields", 10.0, SpawnPacketHeader::NO_PARENT_ID),
       artefact("af_rangeless", 20.0, SpawnPacketHeader::NO_PARENT_ID),
@@ -836,16 +861,16 @@ fn lights_no_artefact_whose_section_the_engine_would_refuse() {
     Some(&ltx),
   );
 
-  assert!(description.lights.is_empty());
+  assert!(lights.is_empty());
 }
 
 #[test]
 fn lights_no_artefact_held_or_read_without_configs() {
   let ltx: Ltx = sections();
-  let held: LightsDescription = pack_objects(&[artefact("af_lit", 10.0, 3)], Some(&ltx));
-  let unconfigured: LightsDescription =
+  let held: Vec<LightDescription> = pack_objects(&[artefact("af_lit", 10.0, 3)], Some(&ltx));
+  let unconfigured: Vec<LightDescription> =
     pack_objects(&[artefact("af_lit", 10.0, SpawnPacketHeader::NO_PARENT_ID)], None);
 
-  assert!(held.lights.is_empty());
-  assert!(unconfigured.lights.is_empty());
+  assert!(held.is_empty());
+  assert!(unconfigured.is_empty());
 }

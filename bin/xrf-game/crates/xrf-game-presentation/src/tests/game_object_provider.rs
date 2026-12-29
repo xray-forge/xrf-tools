@@ -12,9 +12,10 @@ use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::RenderSpawnCategory;
+use xrf_visual::{LightKind, LightVolumetric, ObjectLight};
 use xrf_world::{
-  WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider,
-  WorldObjectRead,
+  WorldHostObject, WorldHostObjectLight, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility,
+  WorldObjectProvider, WorldObjectRead,
 };
 
 use crate::visual::game_object_provider::GameObjectProvider;
@@ -37,6 +38,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     motion: None,
     bones: None,
     visual: (index != 2).then(|| Arc::from("crate")),
+    light: None,
     creature_type: None,
   }
 }
@@ -140,6 +142,87 @@ fn feeds_each_online_object_with_a_look_and_no_holder_by_its_id() {
   assert_eq!(read.objects[1].pick, 1);
   assert_eq!(read.objects[1].transform.w_axis.x, 1.0);
   assert_eq!(&*read.objects[1].model.visual, "crate");
+}
+
+fn lamp(index: u32, x: f32, holder: Option<u32>, light: &Arc<ObjectLight>) -> GamePose {
+  GamePose {
+    light: Some(Arc::clone(light)),
+    ..pose(index, x, holder)
+  }
+}
+
+#[test]
+fn lists_the_light_of_each_object_with_a_visual_or_without_until_it_is_held() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+  let light: Arc<ObjectLight> = Arc::new(ObjectLight {
+    kind: LightKind::Point,
+    color: [1.0; 3],
+    brightness: 1.0,
+    range: 5.0,
+    bone: String::new(),
+    animation: String::new(),
+    cone: 0.0,
+    near: 0.1,
+    projector: String::new(),
+    is_shadowed: false,
+    volumetric: LightVolumetric {
+      is_asked: false,
+      quality: 1.0,
+      intensity: 1.0,
+      distance: 1.0,
+    },
+    ambient: None,
+  });
+  let mut revisions: Vec<u64> = Vec::new();
+  let mut tick: u64 = 0;
+  let mut list = |poses: Vec<GamePose>| -> Vec<(u64, f32, bool)> {
+    let mut read: WorldObjectFrame = WorldObjectFrame::default();
+
+    tick += 1;
+    frames.publish(Instant::now(), frame(tick, poses));
+
+    let WorldObjectRead::Changed { revision } = provider.read(Instant::now(), None, &mut read) else {
+      panic!("a first read changes");
+    };
+
+    revisions.push(revision);
+    read
+      .object_lights
+      .iter()
+      .map(|WorldHostObjectLight { key, light, transform }| (key.get_raw(), transform.w_axis.x, light.visual.is_some()))
+      .collect()
+  };
+
+  // Slot 2 has no visual.
+  assert_eq!(
+    list(vec![
+      pose(0, 0.0, None),
+      lamp(1, 1.0, None, &light),
+      lamp(2, 2.0, None, &light)
+    ]),
+    [(1, 1.0, true), (2, 2.0, false)]
+  );
+  assert_eq!(
+    list(vec![
+      pose(0, 0.0, None),
+      lamp(1, 1.0, None, &light),
+      lamp(2, 3.0, None, &light)
+    ]),
+    [(1, 1.0, true), (2, 3.0, false)]
+  );
+  assert_eq!(
+    list(vec![
+      pose(0, 0.0, None),
+      lamp(1, 1.0, Some(0), &light),
+      lamp(2, 3.0, None, &light)
+    ]),
+    [(2, 3.0, false)]
+  );
+  assert_eq!(list(vec![pose(0, 0.0, None), pose(2, 3.0, None)]), []);
+
+  revisions.dedup();
+  assert_eq!(revisions.len(), 4, "each change is a new revision");
 }
 
 #[test]

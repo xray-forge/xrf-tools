@@ -46,7 +46,7 @@ use xrf_renderer_contract::{
 };
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{
-  AnimatedSkeleton, AnimationLibrary, LightsDescription, SectorPackage, VisualBounds, VisualDescription,
+  AnimatedSkeleton, AnimationLibrary, LightDescription, SectorPackage, VisualBounds, VisualDescription,
   VisualDrawRange, VisualGeometry, VisualPackage, VisualSection, VisualSkin, VisualSubmesh,
 };
 use xrf_world::{
@@ -211,7 +211,7 @@ impl WorldLevelSource for Level {
     Err(Self::none())
   }
 
-  fn read_lights(&self) -> XrfResult<LightsDescription> {
+  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
     Err(Self::none())
   }
 

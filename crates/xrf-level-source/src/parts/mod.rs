@@ -9,7 +9,9 @@ mod level;
 mod spawn;
 
 pub use console::LevelConsolePart;
-pub use drawn::{LevelDetailsPart, LevelLightsPart, LevelObjectMotionsPart, PackedLevelDetails, PackedLevelLights};
+pub use drawn::{
+  LevelDetailsPart, LevelLightsPart, LevelObjectMotionsPart, PackedLevelDetails, PackedLevelLights, PackedObjectLights,
+};
 pub use environment::{LevelEnvironment, LevelEnvironmentPart, LevelWeatherPart};
 pub use level::{
   LevelCollision, LevelCollisionForm, LevelCollisionFormPart, LevelCollisionPart, LevelGeometryPart, LevelMapArea,

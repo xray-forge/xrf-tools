@@ -412,6 +412,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
           },
         ),
       ])),
+      lights: Arc::default(),
       configs: None,
       weapons: Arc::default(),
       ballistics: BallisticsConfig::default(),

@@ -111,7 +111,7 @@ impl LevelLightShadows {
     }
 
     for key in std::mem::take(&mut self.queue) {
-      let Some(entry) = self.entries.get_mut(&key.handle) else {
+      let Some(entry) = self.entries.get_mut(&key.light) else {
         continue;
       };
       // With swaying casters in reach, the still casters are kept in a static tile, so the grass alone does not redraw
@@ -171,7 +171,7 @@ impl LevelLightShadows {
         casting,
       });
       self.drawn.push(FaceDrawn {
-        handle: key.handle,
+        light: key.light,
         tile: state.tile,
       });
     }
@@ -189,8 +189,8 @@ impl LevelLightShadows {
   }
 
   /// Returns a face of a light's shown or next set.
-  fn get_face_mut(&mut self, FaceKey { handle, set, face }: FaceKey) -> Option<&mut LightShadowFace> {
-    let entry: &mut LightShadowEntry = self.entries.get_mut(&handle)?;
+  fn get_face_mut(&mut self, FaceKey { light, set, face }: FaceKey) -> Option<&mut LightShadowFace> {
+    let entry: &mut LightShadowEntry = self.entries.get_mut(&light)?;
     let set: &mut LightShadowSet = match set {
       FaceSet::Shown => entry.shown.as_mut(),
       FaceSet::Next => entry.next.as_mut(),

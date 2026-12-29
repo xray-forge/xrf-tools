@@ -80,6 +80,7 @@ fn frame() -> LoopFrame<GameFrame> {
     motion: None,
     bones: None,
     visual: Some(Arc::from("crate")),
+    light: None,
     creature_type: None,
   };
 

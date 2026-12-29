@@ -1,6 +1,5 @@
 //! The renderer's light of an object's part.
 
-use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_visual::{LightKind, ObjectLight};
 
@@ -30,12 +29,9 @@ fn stands_at_the_object_with_its_glow_and_shafts() {
       casts_shadows: false,
     }),
   };
-  let light: ObjectLight = part.create_light(Vec3::X, Vec3::Y, Some("lamp"));
+  let light: ObjectLight = part.create_light();
 
   assert_eq!(light.kind, LightKind::Spot);
-  assert_eq!(light.position, Vector3d::new(1.0, 0.0, 0.0));
-  assert_eq!(light.direction, Vector3d::new(0.0, 1.0, 0.0));
-  assert_eq!(light.visual.as_deref(), Some("lamp"));
   assert_eq!((light.bone.as_str(), light.projector.as_str()), ("bone_lamp", ""));
   assert_eq!(light.cone, std::f32::consts::FRAC_PI_2);
   assert!(light.is_shadowed);
@@ -51,7 +47,7 @@ fn stands_at_the_object_with_its_glow_and_shafts() {
     }),
     ..part
   }
-  .create_light(Vec3::ZERO, Vec3::ZERO, None);
+  .create_light();
 
   assert!(shafts.volumetric.is_asked);
   assert_eq!(shafts.volumetric.intensity, 0.5);

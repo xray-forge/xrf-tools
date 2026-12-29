@@ -14110,7 +14110,7 @@
             },
             {
               "name": "light",
-              "about": "Light it gives, as a lamp does. It is made with the level and stays where the object was placed.",
+              "about": "Light it gives, as a lamp does. It is lit while the object is there and nobody holds it, and moves with it.",
               "shape": "part",
               "part": "light",
               "optional": true,
@@ -14390,7 +14390,7 @@
             },
             {
               "name": "bone",
-              "about": "Bone of the object's visual that it hangs on. Without one it is at the object's own place.",
+              "about": "Bone of the object's visual that it hangs on; a creature's light names none. Without one it is at the object's own place.",
               "shape": "value",
               "value": {
                 "schema": {

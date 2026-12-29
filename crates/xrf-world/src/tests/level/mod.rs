@@ -9,4 +9,5 @@ mod level_loader;
 pub(crate) mod level_object_motions;
 mod level_objects;
 mod level_streaming;
+mod object_lights;
 mod surface_tally;

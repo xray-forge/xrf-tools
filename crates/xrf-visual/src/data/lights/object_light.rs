@@ -1,25 +1,19 @@
 use xray_spawn::{AlifeObject, AlifeObjectHangingLamp};
 use xrf_ltx::Section;
-use xrf_math::Vector3d;
 
 use crate::data::lights::light_kind::LightKind;
 use crate::data::lights::light_volumetric::LightVolumetric;
 use crate::data::lights::object_ambient_light::ObjectAmbientLight;
 
-/// Light of an object placed in a level, in engine space, before its bone, animation and projector are found.
+/// Light that an object gives, such as a lamp's, before its bone, animation and projector are found.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ObjectLight {
-  /// Place of the object, and its turn about the axes in radians, as a spawn holds them.
-  pub position: Vector3d,
-  pub direction: Vector3d,
-  /// Visual of the object, which has the bones.
-  pub visual: Option<String>,
   pub kind: LightKind,
   /// Colour in `[0, 1]`, before the brightness.
   pub color: [f32; 3],
   pub brightness: f32,
   pub range: f32,
-  /// Bone the light hangs on; empty for the object itself.
+  /// Bone of the object's visual the light hangs on; empty for the object itself.
   pub bone: String,
   /// Animation that replaces the colour; empty for none.
   pub animation: String,
@@ -52,9 +46,6 @@ impl ObjectLight {
     }
 
     Some(Self {
-      position: object.header.position,
-      direction: object.header.direction,
-      visual: object.inherited.get_visual().map(String::from),
       kind: if lamp.is_spot() {
         LightKind::Spot
       } else {

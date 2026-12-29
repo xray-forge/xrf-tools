@@ -14,8 +14,8 @@ use xrf_math::glam::Mat4;
 use xrf_renderer_contract::EngineSpace;
 use xrf_visual::VisualTransform;
 use xrf_world::{
-  WorldHostCycle, WorldHostGrassBender, WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey,
-  WorldObjectMobility, WorldObjectModel, WorldObjectProvider, WorldObjectRead,
+  WorldHostCycle, WorldHostGrassBender, WorldHostObject, WorldHostObjectLight, WorldHostTransform, WorldObjectFrame,
+  WorldObjectKey, WorldObjectLight, WorldObjectMobility, WorldObjectModel, WorldObjectProvider, WorldObjectRead,
 };
 
 use crate::visual::game_creature_cycles::GameCreatureCycles;
@@ -27,8 +27,9 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// Provides the online A-Life objects of one level to the world from the loop's frames.
 ///
 /// It draws every object that is not held and has a visual (`GameObjectVisuals`), except the player, and a player HUD's
-/// hands, weapon and shot effects. Movable objects are interpolated between the two latest ticks. Walking creatures
-/// play the loop's cycle, and fallen ones are posed by their bones.
+/// hands, weapon and shot effects. It lists the light of every object that is not held, with a visual or without.
+/// Movable objects are interpolated between the two latest ticks. Walking creatures play the loop's cycle, and fallen
+/// ones are posed by their bones.
 ///
 /// The world merges the objects again only when the revision changes, computed once per tick (`get_revision`). Frames
 /// of another level are not answered, so a released scene keeps its objects.
@@ -100,7 +101,7 @@ impl GameObjectProvider {
 
   /// Returns the revision at `latest`'s tick, computed once per tick.
   ///
-  /// It changes when a drawn object, its look or the place of a static one does.
+  /// It changes when a drawn object, its look, a light or the place of what does not move does.
   fn get_revision(&self, latest: &LoopFrame<GameFrame>) -> u64 {
     if self.seen_tick.load(Ordering::Relaxed) == latest.tick {
       return self.seen_revision.load(Ordering::Relaxed);
@@ -109,13 +110,23 @@ impl GameObjectProvider {
     let mut hasher: FxHasher = FxHasher::default();
 
     for pose in &latest.state.poses {
-      let Some(object_visual) = self.object_visuals.get_drawn(pose, latest.state.player) else {
+      let object_visual: Option<GameObjectVisual> = self.object_visuals.get_drawn(pose, latest.state.player);
+      let light: Option<WorldObjectLight> = GameObjectVisuals::find_light(pose, latest.state.player);
+
+      if object_visual.is_none() && light.is_none() {
         continue;
-      };
+      }
 
-      Self::hash_visual(&mut hasher, pose, &object_visual);
+      if let Some(object_visual) = &object_visual {
+        Self::hash_visual(&mut hasher, pose, object_visual);
+      }
 
-      if object_visual.mobility != WorldObjectMobility::Movable {
+      if let Some(light) = &light {
+        hasher.write_u64(pose.id.get_raw());
+        Arc::as_ptr(&light.light).hash(&mut hasher);
+      }
+
+      if object_visual.is_none_or(|object_visual| object_visual.mobility != WorldObjectMobility::Movable) {
         for value in [
           pose.position.x,
           pose.position.y,
@@ -185,6 +196,17 @@ impl GameObjectProvider {
 
     // The poses are ordered by slot, but the world needs ascending raw keys, whose high part is the generation.
     objects.sort_unstable_by_key(|object| object.key);
+  }
+
+  /// Appends the light of each object of `latest` that gives one.
+  fn append_object_lights(latest: &GameFrame, lights: &mut Vec<WorldHostObjectLight>) {
+    lights.extend(latest.poses.iter().filter_map(|pose| {
+      Some(WorldHostObjectLight {
+        key: WorldObjectKey::new(pose.id.get_raw()),
+        light: GameObjectVisuals::find_light(pose, latest.player)?,
+        transform: Self::get_transform(pose),
+      })
+    }));
   }
 
   /// Appends the transform of each drawn movable object at `now`, and the bones of fallen ones.
@@ -328,6 +350,7 @@ impl WorldObjectProvider for GameObjectProvider {
       WorldObjectRead::Unchanged
     } else {
       self.append_objects(&read.latest.state, &mut frame.objects);
+      Self::append_object_lights(&read.latest.state, &mut frame.object_lights);
 
       WorldObjectRead::Changed { revision }
     };
@@ -338,7 +361,7 @@ impl WorldObjectProvider for GameObjectProvider {
 
     if let Some(hud) = &self.player_hud {
       hud.take_effects(&mut frame.effects);
-      hud.append_lights(&read.latest.state, read.drawn_time, &mut frame.lights);
+      hud.append_lights(&read.latest.state, read.drawn_time, &mut frame.socket_lights);
       hud.take_grass_shots(&read.latest.state, &mut frame.grass_shots);
     }
 

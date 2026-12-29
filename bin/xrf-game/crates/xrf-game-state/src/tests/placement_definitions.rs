@@ -1,6 +1,7 @@
 //! Objects that definitions place in the levels.
 
 use std::f32::consts::FRAC_PI_2;
+use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
@@ -11,7 +12,6 @@ use xrf_game_objects::{
   StoryId,
 };
 use xrf_game_volumes::LevelVolume;
-use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_visual::ObjectLight;
 
@@ -22,6 +22,7 @@ use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::level::level_contents::LevelContents;
+use crate::spawn::placement::placement_lights::PlacementLights;
 use crate::spawn::placement_parts::PlacementParts;
 
 const ENTITIES: &str = "\
@@ -264,12 +265,6 @@ fn refuses_in_the_files_of_a_level_what_does_not_belong_to_it_alone() {
       "which is there on every level",
     ),
     (
-      String::from(
-        "[placement.zaton.lamp]\nentity = barrel\nposition = 0, 0, 0\nvolume.shapes.1.radius = 1\nlight.range = 5\n",
-      ),
-      "place the lamp as an object apart",
-    ),
-    (
       String::from("[placement.zaton.kit]\nentity = medkit\nposition = 0, 0, 0\nvolume.shapes.1.radius = 1\n"),
       "which is there on every level",
     ),
@@ -282,31 +277,31 @@ fn refuses_in_the_files_of_a_level_what_does_not_belong_to_it_alone() {
 }
 
 #[test]
-fn lists_the_lights_where_their_objects_are_placed() {
-  let definitions: GameDefinitions = read(
-    "\
-[placement.jupiter.dark]
+fn gives_lights_by_the_key_of_their_object_whether_of_a_level_or_of_the_world() {
+  let text: &str = "\
+[placement.zaton.dark]
 entity = barrel
 position = 0, 0, 0
 
 [placement.zaton.lamp]
 entity = barrel
 position = 1, 2, 3
-rotation = 0, 90, 0
 visual = lamp
 light = { range = 6, bone = bone_lamp }
-",
-  );
-  let lights: Vec<(&str, ObjectLight)> = definitions.placements.list_lights().collect();
-  let [(level, light)] = &lights[..] else {
-    panic!("one light: {lights:?}");
+";
+  let (contents, issues): (LevelContents, Vec<String>) = read_level_contents(text, "zaton", &read(""));
+  let find = |lights: &PlacementLights, name: &str| -> Option<(String, f32)> {
+    let light: &Arc<ObjectLight> = lights.find(&PlacementKey::new(Some("zaton"), name).expect("a key"))?;
+
+    Some((light.bone.clone(), light.range))
   };
 
-  assert_eq!(*level, "zaton");
-  assert_eq!(light.position, Vector3d::new(1.0, 2.0, 3.0));
-  assert_eq!(light.direction, Vector3d::new(0.0, FRAC_PI_2, 0.0));
-  assert_eq!(light.visual.as_deref(), Some("lamp"));
-  assert_eq!((light.bone.as_str(), light.range), ("bone_lamp", 6.0));
+  assert!(issues.is_empty(), "{issues:?}");
+
+  for lights in [read(text).placements.create_lights(), (*contents.lights).clone()] {
+    assert_eq!(find(&lights, "lamp"), Some((String::from("bone_lamp"), 6.0)));
+    assert_eq!(find(&lights, "dark"), None);
+  }
 }
 
 #[test]
@@ -463,7 +458,12 @@ ladder.size = 1, 4, 0
 entity = launcher
 position = 0, 0, 0
 item.rounds = 1
-light.range = 1
+
+[placement.zaton.dog]
+entity = wolf
+position = 0, 0, 0
+visual = wolf
+light = { range = 1, bone = bip01_head, ambient = { range = 1, bone = bip01_head } }
 
 [placement.zaton.zone]
 entity = space_restrictor
@@ -493,8 +493,9 @@ volume.shapes.3 = { center = [1, 1, 1] }
     "[placement.zaton.zone] ladder.size: needs two sides above 0",
     "[placement.zaton.zone] ladder: is read with its level: put the placement in a file under definitions\\levels",
     "[placement.zaton.zone] switching: is for a squad",
-    "[placement.zaton.launcher] light: is on 'launcher', an item or a creature",
     "[placement.zaton.zone] light.bone: is a bone of the visual, and it has none",
+    "[placement.zaton.dog] light.bone: is of a creature",
+    "[placement.zaton.dog] light.ambient.bone: is of a creature",
     "volume.shapes.1.rotation: is for a box",
     "[placement.zaton.gear] visual: names no model",
     "[placement.zaton.gear] custom_data: gives a story id: write it as the placement's story_id",
@@ -506,5 +507,5 @@ volume.shapes.3 = { center = [1, 1, 1] }
     assert!(issues.iter().any(|issue| issue.contains(told)), "{told}: {issues:#?}");
   }
 
-  assert_eq!(issues.len(), 23, "{issues:#?}");
+  assert_eq!(issues.len(), 24, "{issues:#?}");
 }

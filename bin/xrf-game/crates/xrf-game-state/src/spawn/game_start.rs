@@ -40,6 +40,7 @@ use crate::spawn::game_start_parts::GameStartParts;
 use crate::spawn::game_supplies::GameSupplies;
 use crate::spawn::game_world_start::GameWorldStart;
 use crate::spawn::level::level_contents::LevelContents;
+use crate::spawn::placement::placement_lights::PlacementLights;
 use crate::time::game_clock::GameClock;
 
 /// Start of a new game, read from the tree spawn and the run's configs while the level opens.
@@ -50,6 +51,8 @@ pub struct GameStart {
   pub graph: Arc<WorldGraph>,
   /// Contents of the level.
   pub(crate) contents: LevelContents,
+  /// Lights that the objects of the whole world give.
+  pub(crate) lights: Arc<PlacementLights>,
   /// A-Life settings from `[alife]`.
   pub(crate) alife: AlifeSettings,
   /// Day clock from `[alife]`.
@@ -363,6 +366,7 @@ impl GameStart {
       player,
       graph,
       contents,
+      lights: Arc::new(definitions.placements.create_lights()),
       alife: settings,
       clock,
       hooks,

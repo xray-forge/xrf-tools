@@ -13,8 +13,8 @@ use xrf_math::{Affine3d, Vector3d};
 use xrf_renderer_contract::EngineSpace;
 use xrf_visual::BoneVisibility;
 use xrf_world::{
-  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight, WorldHostObject,
-  WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
+  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostObject, WorldHostSocket,
+  WorldHostSocketLight, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
 };
 
 use crate::visual::game_hands::GameHands;
@@ -148,7 +148,7 @@ impl GamePlayerHud {
   }
 
   /// Appends the last shot's flash at the fire point of `frame`'s weapon, unless it has faded by the loop's time `now`.
-  pub(crate) fn append_lights(&self, frame: &GameFrame, now: Duration, lights: &mut Vec<WorldHostLight>) {
+  pub(crate) fn append_lights(&self, frame: &GameFrame, now: Duration, lights: &mut Vec<WorldHostSocketLight>) {
     let Some(fire_point) = self.find_drawn(frame).and_then(|(_, _, hud)| hud.fire_point.as_ref()) else {
       return;
     };
@@ -162,7 +162,7 @@ impl GamePlayerHud {
       return;
     };
 
-    lights.push(WorldHostLight {
+    lights.push(WorldHostSocketLight {
       key: Self::SHOT_LIGHT_KEY,
       socket: Self::get_socket(fire_point),
       color,

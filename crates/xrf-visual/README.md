@@ -115,8 +115,9 @@ the file again. It returns `None` for a visual without a bind pose. `VisualMotio
   sector.
 - `DetailsPacker` packs a level's grass: its detail models, and each planted slot with the collision triangles under it.
 - `LightsPacker` collects a level's lights: hanging lamps on their bones, idle lights of zones, trail lights of
-  artefacts, and the level file's own lights except the sun. A host that places its own lamps gives them as
-  `ObjectLight`s. Colour animations come from `lanims.xr`.
+  artefacts, and the level file's own lights except the sun. `describe_own_light` gives the light of one object
+  (`ObjectLight`) in the object's own space, for a host whose objects carry their lights; `LightDescription::placed_at`
+  then places it. Colour animations come from `lanims.xr`.
 - `HemiEstimator` estimates the hemisphere lighting of an object from the level's collision and lights.
 
 ## Checks

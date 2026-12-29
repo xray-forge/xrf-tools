@@ -40,6 +40,7 @@ fn pose(id: ObjectId, visual: Option<&str>, creature_type: Option<CreatureType>)
     motion: None,
     bones: None,
     visual: visual.map(Arc::from),
+    light: None,
     creature_type,
   }
 }

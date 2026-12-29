@@ -10,7 +10,7 @@ use xrf_level_source::{
   LevelCollisionPart, LevelDetailsPart, LevelEnvironment, LevelEnvironmentPart, LevelGeometryPart, LevelGraphPart,
   LevelLightsPart, LevelObjectMotionsPart, LevelPlacementsPart, LevelSectionsPart, LevelSpawnPart,
   LevelSpawnVisualsPart, LevelSurfacesPart, LevelTextureReference, LevelTexturesPart, LevelWeatherPart,
-  PackedLevelDetails, PackedLevelLights, SelectedLevel,
+  PackedLevelDetails, PackedLevelLights, PackedObjectLights, SelectedLevel,
 };
 use xrf_ltx::Ltx;
 use xrf_material::{XrayReducedTextures, XraySurfaceDescriptor};
@@ -25,11 +25,12 @@ use xrf_session::{SessionPartId, SessionSnapshot};
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{
-  AnimatedSkeleton, HemiEstimator, LightsDescription, ObjectLight, SectorAttributes, SectorPackage, SectorPacker,
-  SectorSize, VisualPackage, VisualPoser,
+  AnimatedSkeleton, HemiEstimator, LightDescription, SectorAttributes, SectorPackage, SectorPacker, SectorSize,
+  VisualPackage, VisualPoser,
 };
 use xrf_world::{
-  WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldSound, WorldSoundSink,
+  WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectLight, WorldSound,
+  WorldSoundSink,
 };
 
 use crate::objects::LevelObjectsDescription;
@@ -69,8 +70,8 @@ pub struct LevelRenderSource {
   audio: LevelAudio,
   /// Whether the level's AI map is read, for the debug views that show it.
   has_ai_map: bool,
-  /// Lamps in place of the spawn's; `None` draws the spawn's.
-  lamps: Option<Arc<[ObjectLight]>>,
+  /// Whether the lamps of the level's spawn light it.
+  has_lamps: bool,
   /// Launched builds of the snapshot's parts.
   inputs: LevelInputs,
 }
@@ -105,7 +106,7 @@ impl LevelRenderSource {
       textures: Arc::new(resolver),
       audio,
       has_ai_map: true,
-      lamps: None,
+      has_lamps: true,
       inputs: LevelInputs::new(),
     }
   }
@@ -118,10 +119,10 @@ impl LevelRenderSource {
     }
   }
 
-  /// Lights the level with `lamps` in place of those of its spawn, for a game that places its own.
-  pub fn with_lamps(self, lamps: Arc<[ObjectLight]>) -> Self {
+  /// Leaves out the lamps of the level's spawn, for a host whose own objects light it.
+  pub fn without_lamps(self) -> Self {
     Self {
-      lamps: Some(lamps),
+      has_lamps: false,
       ..self
     }
   }
@@ -170,7 +171,7 @@ impl LevelRenderSource {
       textures: Arc::clone(&self.textures),
       audio: self.audio.clone(),
       has_ai_map: self.has_ai_map,
-      lamps: self.lamps.clone(),
+      has_lamps: self.has_lamps,
       inputs: LevelInputs::new(),
     }
   }
@@ -381,14 +382,30 @@ impl WorldLevelSource for LevelRenderSource {
     LevelGeometryPart::release(&self.level);
   }
 
-  fn read_lights(&self) -> XrfResult<LightsDescription> {
+  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
     let level: &SessionSnapshot<SelectedLevel> = &self.level;
     let packed: PackedLevelLights = self.read_as(WorldLevelRead::Lights, |search| {
       Ok(LevelLightsPart::pack(
         level,
         search,
         Self::read_sections(level, search).as_deref(),
-        self.lamps.as_deref(),
+        self.has_lamps,
+      ))
+    })?;
+
+    self
+      .textures
+      .extend(packed.projectors.iter().map(convert_texture_reference));
+
+    Ok(packed.lights)
+  }
+
+  fn read_object_lights(&self, lights: &[WorldObjectLight]) -> XrfResult<Vec<Vec<LightDescription>>> {
+    let packed: PackedObjectLights = self.read_as(WorldLevelRead::Lights, |search| {
+      Ok(LevelLightsPart::pack_object_lights(
+        &self.level,
+        search,
+        lights.iter().map(|it| (&*it.light, it.visual.as_deref())),
       ))
     })?;
 

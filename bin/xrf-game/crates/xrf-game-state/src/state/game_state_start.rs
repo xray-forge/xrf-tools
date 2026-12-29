@@ -123,6 +123,7 @@ impl GameState {
         creature_types: start.creatures.types,
         creature_shapes: start.creatures.shapes,
         entities: start.entities,
+        lights: start.lights,
         configs: Some(configs),
         weapons,
         ballistics: start.ballistics,

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_alife::AlifeSwitching;
@@ -12,13 +14,14 @@ use xrf_game_simulation::CharacterPart;
 use xrf_game_volumes::LevelVolume;
 use xrf_game_weapons::{DefinedWeapon, WeaponDefinitions};
 use xrf_math::glam::Vec3;
-use xrf_visual::ObjectLight;
 
+use crate::model::arrival::game_arrival_object::GameArrivalObject;
 use crate::spawn::definition_levels::DefinitionLevels;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::placement::placement_definition::PlacementDefinition;
+use crate::spawn::placement::placement_lights::PlacementLights;
 use crate::spawn::story_object::StoryObject;
 
 /// Objects that a tree's definitions place in the levels, by name.
@@ -166,6 +169,18 @@ impl PlacementDefinitions {
       .collect()
   }
 
+  /// Creates the lights that the objects give, by the keys of those objects.
+  pub(crate) fn create_lights(&self) -> PlacementLights {
+    PlacementLights::new(self.placements.iter().filter_map(|(name, placement)| {
+      let (level, own_name) = DefinitionLevels::split_name(name)?;
+
+      Some((
+        PlacementKey::new(Some(level), own_name).ok()?,
+        placement.create_light()?,
+      ))
+    }))
+  }
+
   /// Creates the volumes of the objects on `level`, in the order of their names.
   pub(crate) fn create_volumes(&self, level: &str) -> impl Iterator<Item = LevelVolume> {
     self.placements.iter().filter_map(move |(name, placement)| {
@@ -185,14 +200,28 @@ impl PlacementDefinitions {
       .filter_map(|(name, _)| Some(DefinitionLevels::split_name(name)?.1))
   }
 
-  /// Lists the visuals that the placements choose, each with the switching of its object, the placement's or else that
-  /// of its entity in `entities`, and its position in engine space.
-  pub(crate) fn list_visuals(
+  /// Lists what each placement that chooses a visual or gives light is drawn with, after the switching of its object,
+  /// the placement's or else that of its entity in `entities`, and its position in engine space.
+  pub(crate) fn list_arrivals(
     &self,
     entities: &GameEntities,
-  ) -> impl Iterator<Item = (ObjectSwitching, Vec3, ObjectVisual)> {
+  ) -> impl Iterator<Item = (ObjectSwitching, Vec3, GameArrivalObject)> {
     self.placements.values().filter_map(|placement| {
-      let visual: ObjectVisual = ObjectVisual::of_name(placement.visual.as_deref()?)?;
+      let object: GameArrivalObject = GameArrivalObject {
+        visual: placement
+          .visual
+          .as_deref()
+          .and_then(ObjectVisual::of_name)
+          .map(|visual| visual.name),
+        light: placement.create_light().map(Arc::new),
+        creature_type: None,
+        is_animated: false,
+      };
+
+      if !object.is_visible() {
+        return None;
+      }
+
       let switching: AlifeSwitching = placement.switching.unwrap_or_else(|| {
         entities
           .get(&EntityName::new(placement.entity.get_name()))
@@ -200,35 +229,17 @@ impl PlacementDefinitions {
           .unwrap_or_default()
       });
 
-      Some((switching.into(), placement.position, visual))
+      Some((switching.into(), placement.position, object))
     })
   }
 
-  /// Lists the lights of the objects, each with the name of its level.
-  pub fn list_lights(&self) -> impl Iterator<Item = (&str, ObjectLight)> {
-    self.placements.iter().filter_map(|(name, placement)| {
-      let (level, _) = DefinitionLevels::split_name(name)?;
-
-      Some((level, placement.create_light()?))
-    })
-  }
-
-  /// Reports a placement in the files of a level that gives light, which is drawn of the whole world's alone, and one
-  /// whose entity, of `definitions`, offline life needs on every level.
+  /// Reports a placement in the files of a level whose entity, of `definitions`, offline life needs on every level.
   fn check_level_scope(
     loader: &mut DefinitionLoader,
     name: &str,
     placement: &PlacementDefinition,
     definitions: &GameDefinitions,
   ) {
-    if placement.light.is_some() {
-      loader.push_failure::<PlacementDefinition>(
-        name,
-        "light",
-        "is not read with a level: place the lamp as an object apart, in a file under definitions\\placements\\",
-      );
-    }
-
     let entity: EntityName = EntityName::new(placement.entity.get_name());
 
     if definitions.items.get(&entity).is_some()
@@ -265,7 +276,7 @@ impl PlacementDefinitions {
     Self::check_item(loader, name, placement, item, weapons.get(&entity));
     Self::check_character(loader, name, placement, creature);
     Self::check_ladder(loader, name, placement, item.is_some());
-    Self::check_light(loader, name, placement, item.is_some() || creature.is_some());
+    Self::check_light(loader, name, placement, creature.is_some());
     Self::check_switching(loader, name, placement);
     Self::check_visual(loader, name, placement);
     Self::check_custom_data(loader, name, placement);
@@ -401,24 +412,17 @@ impl PlacementDefinitions {
     }
   }
 
-  /// Reports a light on what is carried or walks, which would leave it behind, and a bone where there is no visual.
-  fn check_light(loader: &mut DefinitionLoader, name: &str, placement: &PlacementDefinition, is_moved: bool) {
-    let Some(light) = &placement.light else {
-      return;
+  /// Reports a light on a bone where there is no visual, or of a creature, whose moving bones a light does not follow.
+  fn check_light(loader: &mut DefinitionLoader, name: &str, placement: &PlacementDefinition, is_creature: bool) {
+    let refusal: &str = if is_creature {
+      "is of a creature, whose bones a light does not follow"
+    } else {
+      "is a bone of the visual, and it has none"
     };
 
-    if is_moved {
-      loader.push_failure::<PlacementDefinition>(
-        name,
-        "light",
-        format!(
-          "is on '{}', an item or a creature, which would leave it behind",
-          placement.entity.get_name()
-        ),
-      );
-    }
-
-    if placement.visual.is_none() {
+    if let Some(light) = &placement.light
+      && (is_creature || placement.visual.is_none())
+    {
       let bones = [
         ("light.bone", light.bone.as_ref()),
         (
@@ -428,7 +432,7 @@ impl PlacementDefinitions {
       ];
 
       for (field, _) in bones.into_iter().filter(|(_, bone)| bone.is_some()) {
-        loader.push_failure::<PlacementDefinition>(name, field, "is a bone of the visual, and it has none");
+        loader.push_failure::<PlacementDefinition>(name, field, refusal);
       }
     }
   }

@@ -11,7 +11,8 @@ use crate::host::object::world_object_read::WorldObjectRead;
 pub trait WorldObjectProvider: Send + Sync + 'static {
   /// Fills the empty `frame` with the host's state at `now`, all of it from one moment.
   ///
-  /// Objects are appended only when the revision `known` is out of date, with `Changed` returned; otherwise the read
-  /// returns `Unchanged`. `Waiting` fills nothing and keeps the scene's objects unloaded until the host has some.
+  /// Objects and their lights are appended only when the revision `known` is out of date, with `Changed` returned;
+  /// otherwise the read returns `Unchanged`. `Waiting` fills nothing and keeps the scene's objects unloaded until the
+  /// host has some.
   fn read(&self, now: Instant, known: Option<u64>, frame: &mut WorldObjectFrame) -> WorldObjectRead;
 }

@@ -15,7 +15,6 @@ use crate::data::lights::light_kind::LightKind;
 use crate::data::lights::light_motion::LightMotion;
 use crate::data::lights::light_source::LightSource;
 use crate::data::lights::light_volumetric::LightVolumetric;
-use crate::data::lights::lights_description::LightsDescription;
 use crate::data::lights::object_light::ObjectLight;
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
@@ -29,11 +28,8 @@ pub struct LightsPacker<'a> {
   /// Resolved `system.ltx`, for the sections of spawned objects.
   sections: Option<&'a Ltx>,
   lights: Vec<LightDescription>,
-  animators: Vec<LightAnimatorDescription>,
-  /// Index of each animation looked up by name, or `None` for one the library lacks.
-  animator_indices: HashMap<String, Option<u32>>,
-  projectors: Vec<String>,
-  projector_indices: HashMap<String, u32>,
+  /// Each animation looked up by name, or `None` for one the library lacks.
+  animators: HashMap<String, Option<Arc<LightAnimatorDescription>>>,
 }
 
 impl<'a> LightsPacker<'a> {
@@ -55,10 +51,7 @@ impl<'a> LightsPacker<'a> {
       animations,
       sections: None,
       lights: Vec::new(),
-      animators: Vec::new(),
-      animator_indices: HashMap::new(),
-      projectors: Vec::new(),
-      projector_indices: HashMap::new(),
+      animators: HashMap::new(),
     }
   }
 
@@ -115,13 +108,9 @@ impl<'a> LightsPacker<'a> {
     }
   }
 
-  /// Returns the lights added, with their animators and projectors.
-  pub fn pack(self) -> LightsDescription {
-    LightsDescription {
-      lights: self.lights,
-      animators: self.animators,
-      projectors: self.projectors,
-    }
+  /// Returns the lights added.
+  pub fn pack(self) -> Vec<LightDescription> {
+    self.lights
   }
 
   /// Adds a lamp's light, if it gives any ([`ObjectLight::of_lamp`]).
@@ -132,32 +121,41 @@ impl<'a> LightsPacker<'a> {
     pose_visual: &mut dyn FnMut(&str) -> Option<Arc<VisualRestPose>>,
   ) {
     if let Some(light) = ObjectLight::of_lamp(object, lamp, self.find_section(&object.header.section)) {
-      self.add_object_light(&light, pose_visual);
+      let pose: Option<Arc<VisualRestPose>> = object.inherited.get_visual().and_then(pose_visual);
+      let place: VisualTransform = VisualTransform::of_spawn(&object.header.position, &object.header.direction);
+      let lights: Vec<LightDescription> = self.describe_object_light(&light, &place, pose.as_deref());
+
+      self.lights.extend(lights);
     }
   }
 
-  /// Adds the light of a placed object on its bone, and its ambient light when it has one. `pose_visual` returns the
-  /// rest pose of a visual, as in [`Self::add_objects`].
-  pub fn add_object_light(
+  /// Describes the light of an object whose visual rests as `pose`, in the object's own space.
+  pub fn describe_own_light(&mut self, light: &ObjectLight, pose: Option<&VisualRestPose>) -> Vec<LightDescription> {
+    self.describe_object_light(
+      light,
+      &VisualTransform::of_spawn(&Vector3d::ZERO, &Vector3d::ZERO),
+      pose,
+    )
+  }
+
+  /// Describes the light of an object at `place` on its bone, and its ambient light when it has one.
+  fn describe_object_light(
     &mut self,
     light: &ObjectLight,
-    pose_visual: &mut dyn FnMut(&str) -> Option<Arc<VisualRestPose>>,
-  ) {
-    let visual: Option<Arc<VisualRestPose>> = light.visual.as_deref().and_then(pose_visual);
-    let pose: Option<&VisualRestPose> = visual.as_deref();
-    let object_transform: VisualTransform = VisualTransform::of_spawn(&light.position, &light.direction);
-    let main: VisualTransform = Self::place_on_bone(&object_transform, pose, &light.bone);
+    place: &VisualTransform,
+    pose: Option<&VisualRestPose>,
+  ) -> Vec<LightDescription> {
+    let main: VisualTransform = Self::place_on_bone(place, pose, &light.bone);
     let color: [f32; 3] = light.color.map(|channel| channel * light.brightness);
-    let animator: Option<u32> = self.find_animator(&light.animation);
-    let projector: Option<u32> = (light.kind == LightKind::Spot).then(|| {
-      self.find_projector(if light.projector.is_empty() {
+    let animator: Option<Arc<LightAnimatorDescription>> = self.find_animator(&light.animation);
+    let projector: Option<Arc<str>> = (light.kind == LightKind::Spot).then(|| {
+      Arc::from(if light.projector.is_empty() {
         Self::DEFAULT_PROJECTOR
       } else {
-        &light.projector
+        light.projector.as_str()
       })
     });
-
-    self.lights.push(LightDescription {
+    let mut lights: Vec<LightDescription> = vec![LightDescription {
       kind: light.kind,
       position: main.c,
       direction: Self::get_direction(&main),
@@ -168,17 +166,17 @@ impl<'a> LightsPacker<'a> {
       cone: light.cone.min(Self::MAX_CONE),
       near: light.near,
       projector,
-      animator,
+      animator: animator.clone(),
       animator_scale: light.brightness / 255.0,
       is_shadowed: light.is_shadowed,
       source: LightSource::Lamp,
       volumetric: Some(light.volumetric.clone()),
-    });
+    }];
 
     if let Some(ambient) = &light.ambient {
-      let place: VisualTransform = Self::place_on_bone(&object_transform, pose, &ambient.bone);
+      let place: VisualTransform = Self::place_on_bone(place, pose, &ambient.bone);
 
-      self.lights.push(LightDescription {
+      lights.push(LightDescription {
         kind: LightKind::Point,
         position: place.c,
         direction: Self::get_direction(&place),
@@ -203,6 +201,8 @@ impl<'a> LightsPacker<'a> {
         }),
       });
     }
+
+    lights
   }
 
   /// Adds a zone's idle light, a point `idle_light_height` over the zone (`CCustomZone::Load` and `StartIdleLight`).
@@ -355,37 +355,20 @@ impl<'a> LightsPacker<'a> {
     self.sections?.section(name)
   }
 
-  /// Finds an animation by its exact name (`LALib.FindItem`) and adds it on first use.
-  fn find_animator(&mut self, name: &str) -> Option<u32> {
-    if let Some(index) = self.animator_indices.get(name) {
-      return *index;
+  /// Finds an animation by its exact name (`LALib.FindItem`), describing it on first use.
+  fn find_animator(&mut self, name: &str) -> Option<Arc<LightAnimatorDescription>> {
+    if let Some(found) = self.animators.get(name) {
+      return found.clone();
     }
 
     let animations: Option<&LightAnimFile> = self.animations;
-    let found: Option<u32> = animations
+    let found: Option<Arc<LightAnimatorDescription>> = animations
       .and_then(|file| file.find_item(name).map(|item| (file, item)))
-      .map(|(file, item)| {
-        self.animators.push(LightAnimatorDescription::of(item, file.is_bgr()));
+      .map(|(file, item)| Arc::new(LightAnimatorDescription::of(item, file.is_bgr())));
 
-        (self.animators.len() - 1) as u32
-      });
-
-    self.animator_indices.insert(name.to_owned(), found);
+    self.animators.insert(name.to_owned(), found.clone());
 
     found
-  }
-
-  fn find_projector(&mut self, reference: &str) -> u32 {
-    if let Some(index) = self.projector_indices.get(reference) {
-      return *index;
-    }
-
-    let index: u32 = self.projectors.len() as u32;
-
-    self.projectors.push(reference.to_owned());
-    self.projector_indices.insert(reference.to_owned(), index);
-
-    index
   }
 
   /// Returns `XFORM() * LL_GetTransform(bone)` in renderer space, or the object's transform when the visual lacks the

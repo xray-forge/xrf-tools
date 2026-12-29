@@ -47,6 +47,7 @@ pub(crate) mod game_state_fallen;
 pub(crate) mod game_state_health;
 pub(crate) mod game_state_inventory;
 pub(crate) mod game_state_launch;
+pub(crate) mod game_state_lights;
 pub(crate) mod game_state_look;
 pub(crate) mod game_state_parts;
 pub(crate) mod game_state_read_ahead;

@@ -5,15 +5,15 @@ use xrf_game_loop::{LoopModel, LoopSubscription};
 use xrf_game_server::GameSimulation;
 use xrf_game_state::{GameArrivalModel, GameArrivalModelRead, PlacementDefinitions};
 use xrf_renderer_contract::RenderSceneId;
-use xrf_world::WorldObjectModel;
+use xrf_world::{WorldObjectLight, WorldObjectModel};
 
 use crate::render::game_view::GameView;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// Reads ahead the models of objects that come online where a jump to a preloaded level arrives.
+/// Reads ahead the models and lights of objects that come online where a jump to a preloaded level arrives.
 ///
-/// It subscribes to the loop's arrival model at the first follow, and reads each model into the level's scene once
-/// (`World::preload_models`).
+/// It subscribes to the loop's arrival model at the first follow, and reads each model and light into the level's
+/// scene once (`World::preload_models`, `World::preload_lights`).
 pub(crate) struct GameArrivalPreload {
   /// Name of the preloaded level.
   level: String,
@@ -38,7 +38,8 @@ impl GameArrivalPreload {
     }
   }
 
-  /// Reads the new models of the loop's latest arrival model into `scene` of `view`, subscribing on the first call.
+  /// Reads the new models and lights of the loop's latest arrival model into `scene` of `view`, subscribing on the
+  /// first call.
   pub(crate) fn follow(
     &mut self,
     view: &GameView,
@@ -62,14 +63,30 @@ impl GameArrivalPreload {
       .model
       .objects
       .iter()
-      .map(|object| visuals.name_arrival(object))
+      .filter_map(|object| visuals.name_arrival(object))
       .filter(|model| self.preloaded.insert(model.clone()))
+      .collect();
+    // The scene reads a light that it has read already no second time.
+    let lights: Vec<WorldObjectLight> = latest
+      .model
+      .objects
+      .iter()
+      .filter_map(|object| {
+        Some(WorldObjectLight {
+          light: Arc::clone(object.light.as_ref()?),
+          visual: object.visual.clone(),
+        })
+      })
       .collect();
 
     self.read = Some(latest);
 
     if !models.is_empty() {
       view.preload_models(scene, &models);
+    }
+
+    if !lights.is_empty() {
+      view.preload_lights(scene, &lights);
     }
   }
 

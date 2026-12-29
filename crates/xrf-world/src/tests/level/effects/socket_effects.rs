@@ -9,15 +9,15 @@ use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, camera};
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{
-  CameraFrame, EngineSpace, RenderEmitter, RenderModelSkeleton, RenderObject, RenderSceneUpdate,
+  CameraFrame, EngineSpace, RenderEmitter, RenderModelSkeleton, RenderObject, RenderPlacedLight, RenderSceneUpdate,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimatedSkeleton;
 
 use crate::host::object::world_host_effect::WorldHostEffect;
-use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_socket::WorldHostSocket;
+use crate::host::object::world_host_socket_light::WorldHostSocketLight;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::skinned_object::SkinnedObject;
@@ -51,6 +51,7 @@ struct SocketScene {
   source: Arc<dyn WorldLevelSource>,
   library: ParticleLibrary,
   emitters: ProxyAllocator<RenderEmitter>,
+  light_handles: ProxyAllocator<RenderPlacedLight>,
   effects: SocketEffects,
   socket: WorldHostSocket,
 }
@@ -97,6 +98,7 @@ impl SocketScene {
       source,
       library: library(&[FLAME]),
       emitters: ProxyAllocator::new(),
+      light_handles: ProxyAllocator::new(),
       effects: SocketEffects::new(),
       socket,
     }
@@ -109,7 +111,7 @@ impl SocketScene {
       particles: Arc::from(FLAME),
       is_following: true,
     };
-    let light: WorldHostLight = WorldHostLight {
+    let light: WorldHostSocketLight = WorldHostSocketLight {
       key: 1,
       socket: self.socket.clone(),
       color: Vec3::ONE,
@@ -120,6 +122,7 @@ impl SocketScene {
       &mut updates,
       SocketSystems {
         emitters: &mut self.emitters,
+        light_handles: &mut self.light_handles,
         finished: &[],
         library: Some(&self.library),
       },

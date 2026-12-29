@@ -41,7 +41,7 @@ pub struct PlacementDefinition {
   pub item: ItemPart,
   /// Who the actor or stalker it is is, where its entity does not say.
   pub character: CharacterPart,
-  /// Light it gives, as a lamp does. It is made with the level and stays where the object was placed.
+  /// Light it gives, as a lamp does. It is lit while the object is there and nobody holds it, and moves with it.
   pub light: Option<LightPart>,
   /// Ladder it is. It exists only while its level is played, so it stands in the level's own directory.
   pub ladder: Option<LadderPart>,
@@ -61,10 +61,7 @@ impl PlacementDefinition {
 
   /// Creates the light it gives, if any.
   pub(crate) fn create_light(&self) -> Option<ObjectLight> {
-    self
-      .light
-      .as_ref()
-      .map(|light| light.create_light(self.position, self.get_direction(), self.visual.as_deref()))
+    self.light.as_ref().map(LightPart::create_light)
   }
 
   /// Creates the ladder it is, as the object `key`, if it is one.

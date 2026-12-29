@@ -170,9 +170,9 @@ with a note. A graph that contradicts itself, or that the game would refuse, sto
 
 Every object that the spawn places gives a `[placement.<level>.<name>]` in `placements/<level>.ltx`, in the order of the
 names. One that is needed only while its level is played gives its own in `levels/<level>/placements.ltx`: a ladder, a
-volume, a cover, a door or any other prop. The first file keeps items, boxes of items, creatures and smart terrains,
-which offline life needs, lamps with a light, and whatever has a story id, by which scripts find it from every level. A
-placement says only what its entity does not:
+volume, a cover, a door, a lamp or any other prop. The first file keeps items, boxes of items, creatures and smart
+terrains, which offline life needs, and whatever has a story id, by which scripts find it from every level. A placement
+says only what its entity does not:
 
 - its position, its rotation in degrees, and the story id in the `[story_object]` section of its custom data;
 - `switching`, where the packet's flags hold it to another than its entity's;

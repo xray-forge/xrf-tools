@@ -11,20 +11,15 @@ impl LevelLightShadows {
   /// drawn with.
   ///
   /// Every casting view's shadowed lights in view are marked seen first, so a full atlas evicts none of them. Each view
-  /// then asks for faces for its lights in view, then for those kept ready, cast from the `statics`. When the level's
-  /// lights were replaced, every face is dropped, since the handles name other lights.
+  /// then asks for faces for its lights in view, then for those kept ready, cast from the `statics`. A light that is
+  /// gone, was replaced with the level's or casts no shadow any more gives its faces back.
   pub(crate) fn settle(&mut self, views: &[&LightAsks], lights: &LevelLights, statics: &StaticScene) {
-    if self.lights != lights.get_generation() {
-      self.forget_lights();
-      self.lights = lights.get_generation();
-    }
+    self.release_gone(lights);
 
     for asks in views.iter().filter(|asks| asks.frame.is_shadowing()) {
       for it in &asks.in_view {
-        if let Some(handle) = it.key.get_level()
-          && lights.get_shadowed(handle).is_some()
-        {
-          self.see(handle);
+        if lights.get_shadowed(it.key).is_some() {
+          self.see(it.key);
         }
       }
     }
@@ -51,16 +46,12 @@ impl LevelLightShadows {
         .map(|it| (it, true))
         .chain(asks.ready.iter().map(|it| (it, false)))
       {
-        let Some((handle, light)) = it
-          .key
-          .get_level()
-          .and_then(|handle| Some((handle, lights.get_shadowed(handle)?)))
-        else {
+        let Some(light) = lights.get_shadowed(it.key) else {
           continue;
         };
 
         self.ask(&LightShadowAsk {
-          handle,
+          key: it.key,
           light,
           basis: &it.basis,
           eye: frame.camera.position,

@@ -2,6 +2,7 @@
 
 pub(crate) mod level_objects;
 pub(crate) mod lighting;
+pub(crate) mod lights;
 pub(crate) mod models;
 pub(crate) mod object_origin;
 pub(crate) mod wanted_object;

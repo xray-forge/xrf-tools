@@ -8,7 +8,7 @@ use xrf_math::glam::Mat4;
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{
   AmbientGust, LevelParts, PlacedEffect, RenderEmitter, RenderLevelPart, RenderLevelParticles, RenderMotionPose,
-  RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderViewOptions,
+  RenderParticleDefinitions, RenderParticleSource, RenderPlacedLight, RenderSceneUpdate, RenderViewOptions,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
@@ -186,6 +186,7 @@ impl LevelEffects {
     options: &RenderViewOptions,
     hosted: HostedSockets<'_>,
     places: &mut SocketPlaces<'_>,
+    light_handles: &mut ProxyAllocator<RenderPlacedLight>,
   ) {
     let library: Option<&ParticleLibrary> = self
       .systems
@@ -197,6 +198,7 @@ impl LevelEffects {
       updates,
       SocketSystems {
         emitters: &mut self.emitters,
+        light_handles,
         finished: &self.finished,
         library,
       },

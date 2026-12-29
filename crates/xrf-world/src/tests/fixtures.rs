@@ -15,11 +15,12 @@ use xrf_renderer_contract::{
 };
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{
-  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, SectorSize, VisualBounds, VisualDescription,
-  VisualPackage,
+  AnimatedSkeleton, HemiEstimator, LightDescription, LightSource, SectorPackage, SectorSize, VisualBounds,
+  VisualDescription, VisualPackage,
 };
 
 use crate::contract::world_viewport_event::WorldViewportEvent;
+use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
@@ -42,6 +43,8 @@ pub(crate) struct TestLevelReads {
   pub spawn: AtomicU32,
   pub particles: AtomicU32,
   pub details: AtomicU32,
+  /// Batches that object lights were read in.
+  pub object_lights: AtomicU32,
   /// Batches of models the spawn's visuals were read in.
   pub models: AtomicU32,
 }
@@ -202,10 +205,44 @@ impl WorldLevelSource for TestLevelSource {
     Ok(self.size.clone())
   }
 
-  fn read_lights(&self) -> XrfResult<LightsDescription> {
+  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
     self.reads.lights.fetch_add(1, Ordering::SeqCst);
 
     Err(Self::none())
+  }
+
+  /// Gives each light a main one at the object's own place, and a second above it when it has an ambient one.
+  fn read_object_lights(&self, lights: &[WorldObjectLight]) -> XrfResult<Vec<Vec<LightDescription>>> {
+    self.reads.object_lights.fetch_add(1, Ordering::SeqCst);
+
+    Ok(
+      lights
+        .iter()
+        .map(|WorldObjectLight { light, .. }| {
+          let count: u8 = if light.ambient.is_some() { 2 } else { 1 };
+
+          (0..count)
+            .map(|index| LightDescription {
+              kind: light.kind,
+              position: Vector3d::new(0.0, f32::from(index), 0.0),
+              direction: Vector3d::new(0.0, 0.0, -1.0),
+              right: Vector3d::new(1.0, 0.0, 0.0),
+              color: light.color,
+              range: light.range,
+              range_jitter: 0.0,
+              cone: light.cone,
+              near: light.near,
+              projector: None,
+              animator: None,
+              animator_scale: 0.0,
+              is_shadowed: light.is_shadowed,
+              source: LightSource::Lamp,
+              volumetric: None,
+            })
+            .collect()
+        })
+        .collect(),
+    )
   }
 
   fn read_weather(&self) -> XrfResult<WorldLevelWeather> {

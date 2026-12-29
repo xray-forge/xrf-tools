@@ -11,7 +11,7 @@ use xrf_renderer_contract::{
   RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
 };
 use xrf_vfs::{XrayAsset, XrayRoots};
-use xrf_visual::{LightsDescription, SectorPackage, VisualMesh, VisualPacker, VisualShape};
+use xrf_visual::{LightDescription, SectorPackage, VisualMesh, VisualPacker, VisualShape};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
 use crate::describe::TextureDescription;
@@ -232,8 +232,8 @@ impl WorldLevelSource for TextureRenderSource {
     Err(XrfError::not_found(format!("A texture has no sector {sector}")))
   }
 
-  fn read_lights(&self) -> XrfResult<LightsDescription> {
-    Ok(LightsDescription::default())
+  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
+    Ok(Vec::new())
   }
 
   fn read_weather(&self) -> XrfResult<WorldLevelWeather> {

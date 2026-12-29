@@ -23,6 +23,7 @@ use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_play::WorldWeatherPlay;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
 use crate::contract::world_toggles::WorldToggles;
+use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
@@ -309,6 +310,15 @@ impl World {
   pub fn preload_models(&mut self, scene: RenderSceneId, models: &[WorldObjectModel]) {
     if let Some(kept) = self.scenes.get_mut(&scene) {
       kept.preload_models(models);
+    }
+  }
+
+  /// Reads `lights` into a kept scene from the next frame on, before the objects that give them arrive, so that they
+  /// light the level's first frame. The texture of a projector is only asked for as its light is placed. An unknown
+  /// scene is ignored.
+  pub fn preload_lights(&mut self, scene: RenderSceneId, lights: &[WorldObjectLight]) {
+    if let Some(kept) = self.scenes.get_mut(&scene) {
+      kept.preload_lights(lights);
     }
   }
 

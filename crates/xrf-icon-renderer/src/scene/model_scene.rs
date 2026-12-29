@@ -10,7 +10,7 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XrayVfsHost;
-use xrf_visual::{AnimatedSkeleton, LightsDescription, SectorPackage, VisualPackage, VisualPoser};
+use xrf_visual::{AnimatedSkeleton, LightDescription, SectorPackage, VisualPackage, VisualPoser};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
 use crate::scene::SceneModel;
@@ -105,8 +105,8 @@ impl WorldLevelSource for ModelScene {
     Err(XrfError::not_found(format!("A model has no sector {sector}")))
   }
 
-  fn read_lights(&self) -> XrfResult<LightsDescription> {
-    Ok(LightsDescription::default())
+  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
+    Ok(Vec::new())
   }
 
   fn read_weather(&self) -> XrfResult<WorldLevelWeather> {

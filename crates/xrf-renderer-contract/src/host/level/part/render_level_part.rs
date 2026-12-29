@@ -1,4 +1,4 @@
-use xrf_visual::LightsDescription;
+use xrf_visual::LightDescription;
 
 use crate::host::level::ai_map::render_level_ai_map::RenderLevelAiMap;
 use crate::host::level::helpers::render_level_helpers::RenderLevelHelpers;
@@ -7,7 +7,7 @@ use crate::host::level::render_level_details::RenderLevelDetails;
 
 /// Part of a level that the world has read completely; it replaces the one the scene holds.
 pub enum RenderLevelPart {
-  Lights(LightsDescription),
+  Lights(Vec<LightDescription>),
   /// Grass, or `None` for a level without a detail library.
   Grass(Option<RenderLevelDetails>),
   /// Helpers of the level's objects.

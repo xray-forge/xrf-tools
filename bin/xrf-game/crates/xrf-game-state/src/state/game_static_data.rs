@@ -30,6 +30,7 @@ use xrf_game_weapons::WeaponConfigs;
 use xrf_physics::CharacterControllerSettings;
 
 use crate::spawn::entity::game_entities::GameEntities;
+use crate::spawn::placement::placement_lights::PlacementLights;
 
 /// Configs the game reads from the tree at its start, left out of saves and digests because a load reads them again.
 ///
@@ -56,6 +57,9 @@ pub struct GameStaticData {
   pub creature_shapes: Arc<CreatureShapes>,
   /// Entities by name: the solid props, the smart terrains and how A-Life treats each.
   pub entities: Arc<GameEntities>,
+  /// Lights that the objects of the whole world give; a level's contents have those of its own. They are only drawn.
+  #[serde(skip)]
+  pub(crate) lights: Arc<PlacementLights>,
   /// Configs of the run, used by visuals' user data and spawns. `None` for a game opened without them; its visuals then
   /// change no hit and it spawns nothing.
   #[serde(skip)]

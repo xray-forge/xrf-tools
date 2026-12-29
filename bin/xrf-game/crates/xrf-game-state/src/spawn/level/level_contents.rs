@@ -10,6 +10,7 @@ use crate::spawn::patrol::patrol_definitions::PatrolDefinitions;
 use crate::spawn::patrol::patrol_kind::PatrolKind;
 use crate::spawn::placement::placement_definitions::PlacementDefinitions;
 use crate::spawn::placement::placement_kind::PlacementKind;
+use crate::spawn::placement::placement_lights::PlacementLights;
 
 /// Contents of one level, from definition files of its own that are read with it. A game keeps those of the level it
 /// plays.
@@ -20,6 +21,8 @@ pub struct LevelContents {
   pub placements: Arc<PlacementDefinitions>,
   /// Ladders of those objects, which never move.
   pub ladders: Arc<[MovementLadder]>,
+  /// Lights that those objects give.
+  pub(crate) lights: Arc<PlacementLights>,
 }
 
 impl LevelContents {
@@ -43,6 +46,7 @@ impl LevelContents {
     Self {
       patrols: Arc::new(PatrolDefinitions::read_level(loader, level)),
       ladders: Arc::from(placements.create_ladders(level)),
+      lights: Arc::new(placements.create_lights()),
       placements: Arc::new(placements),
     }
   }

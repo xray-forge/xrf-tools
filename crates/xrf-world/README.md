@@ -71,7 +71,7 @@ A host can keep a level loaded while no viewport shows it, as the game does with
 - `set_level_priority(scene, priority)` sets the `StreamingPriority` of its loads while no viewport shows it. It starts
   low, behind every shown level, which streams at the highest.
 - `preload_models(scene, models)` reads models into the kept scene before the objects that use them arrive, so they are
-  drawn, traced and posed as soon as the level shows.
+  drawn, traced and posed as soon as the level shows. `preload_lights(scene, lights)` does so for the lights they give.
 - `unload_level(scene)` stops keeping the level. Once no viewport shows it, its scene is dropped or released as above.
 
 ### Objects
@@ -87,10 +87,15 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
   that fills a `WorldObjectFrame`: the frame's transforms, animation cycles, effects, lights, grass benders and shots,
   all from one sample of the host's state. It appends every current object (`WorldHostObject`: key, pick name, visual,
   transform and optional spawn group) in ascending key order with a revision, or returns `Unchanged`, so the world
-  merges only on new revisions. `Waiting` fills nothing and keeps the scene's objects unloaded until the first answer.
+  merges only on new revisions. With the objects it lists the light that each of them gives (`WorldHostObjectLight`),
+  even an object that is not drawn. `Waiting` fills nothing and keeps the scene's objects unloaded until the first
+  answer.
 - Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
   spawn group, such as creatures, are always shown. A change of visual, transform, group, pick name or the bones it
   shows (`bone_visibility`) re-places the object. The scene keeps the provider across reopens and renderer restarts.
+- An object's light (`WorldObjectLight`: the light, and the visual whose bone it hangs on) is read once on the workers
+  (`read_object_lights`) and stands from then on, without waiting for the object's model. It moves with the object and
+  goes when the object is no longer listed.
 - A shown scene keeps a posted model that no object uses for 30 s, so an object that returns soon, or a preloaded
   model, finds it already read. Past 128 unused models the oldest are dropped, at most 16 a frame. A scene no viewport
   shows keeps every model, so preloaded models are ready when it shows.

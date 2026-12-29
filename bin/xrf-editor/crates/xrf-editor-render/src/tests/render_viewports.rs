@@ -19,7 +19,7 @@ use xrf_renderer_contract::{
   RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, SurfaceTargetUnsafe,
 };
 use xrf_streaming::LoadWorkers;
-use xrf_visual::{LightsDescription, SectorPackage};
+use xrf_visual::{LightDescription, SectorPackage};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
 use crate::renderer::Renderer;
@@ -82,7 +82,7 @@ impl WorldLevelSource for EmptyLevel {
     Err(XrfError::not_found("sector"))
   }
 
-  fn read_lights(&self) -> XrfResult<LightsDescription> {
+  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
     Err(XrfError::not_found("lights"))
   }
 

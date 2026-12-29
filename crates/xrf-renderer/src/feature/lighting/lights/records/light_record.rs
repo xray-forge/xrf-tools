@@ -43,11 +43,11 @@ impl LightRecord {
   /// Cone cosine of a light without a cone; every point passes its test.
   pub(crate) const NO_CONE: f32 = -2.0;
 
-  /// Creates a light's view-space record, with its projector slot looked up in `projectors`.
+  /// Creates a light's view-space record, with the texture slot of its `projector`, if it has one.
   ///
   /// The shadow planes, faces and scattering stay unset until the frame fills them in.
   pub(crate) fn of(
-    projectors: &[u32],
+    projector: Option<u32>,
     light: &LightDescription,
     it: &LightInView,
     color: Vec3,
@@ -57,11 +57,9 @@ impl LightRecord {
   ) -> Self {
     let (basis, bound): (&LightBasis, Vec4) = (&it.basis, it.bound);
     let is_spot: bool = matches!(light.kind, LightKind::Spot);
-    let projector: f32 = light
-      .projector
-      .and_then(|projector| projectors.get(projector as usize))
-      .filter(|slot| **slot != TextureCache::MISSING_SLOT)
-      .map_or(Self::NO_PROJECTOR, |slot| *slot as f32);
+    let projector: f32 = projector
+      .filter(|slot| *slot != TextureCache::MISSING_SLOT)
+      .map_or(Self::NO_PROJECTOR, |slot| slot as f32);
 
     Self {
       position: view

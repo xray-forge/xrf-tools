@@ -275,11 +275,10 @@ impl PlacementImport {
   }
 
   /// Returns whether the object of `placement`, of `entity`, exists only while its level is played, as a ladder, a
-  /// volume, a cover, a door and any other prop does.
+  /// volume, a cover, a door, a lamp and any other prop does.
   ///
   /// Offline life needs items, inventory boxes, creatures and all that it updates, as smart terrains, on every level.
-  /// A lamp is lit from the whole world's placements, and scripts find what has a story id, its own or its entity's,
-  /// from every level.
+  /// Scripts find what has a story id, its own or its entity's, from every level.
   fn is_level_scoped(placement: &WrittenDefinition, entity: &EntitySection<'_>) -> bool {
     let has_story_id: bool = placement.has_field("story_id") || entity.section.get("story_id").is_some();
     let is_needed_offline: bool = entity.class.is_inventory_item()
@@ -287,7 +286,7 @@ impl PlacementImport {
       || entity.class == AlifeClass::CseAlifeInventoryBox
       || EntityImport::read_schedule(&entity.class).is_some();
 
-    placement.has_field("ladder") || !(has_story_id || is_needed_offline || placement.has_field("light"))
+    placement.has_field("ladder") || !(has_story_id || is_needed_offline)
   }
 
   /// Returns the sides of the ladder in the first shape of `climable`; `None` when that is no box, or one with less

@@ -448,14 +448,17 @@ fn keeps_for_the_whole_world_what_offline_life_or_a_script_finds() {
     [
       "[placement.shore.camp]",
       "[placement.shore.food]",
-      "[placement.shore.lamp]",
       "[placement.shore.quest]",
       "[placement.shore.spot]"
     ]
   );
   assert_eq!(
     list(import_level(objects())),
-    ["[placement.shore.cover]", "[placement.shore.field]"]
+    [
+      "[placement.shore.cover]",
+      "[placement.shore.field]",
+      "[placement.shore.lamp]"
+    ]
   );
 }
 

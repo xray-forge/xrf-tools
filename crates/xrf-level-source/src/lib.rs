@@ -23,6 +23,7 @@ pub use crate::parts::{
   LevelMapDescription, LevelMapPart, LevelObjectMotionsPart, LevelPlacements, LevelPlacementsPart, LevelSectionsPart,
   LevelSpawn, LevelSpawnPart, LevelSpawnVisualsPart, LevelStart, LevelStartOrigin, LevelStartPart, LevelSurfacesPart,
   LevelTextureReference, LevelTexturesPart, LevelWeatherPart, PackedLevelDetails, PackedLevelLights,
+  PackedObjectLights,
 };
 pub use crate::report::LevelReport;
 pub use crate::spawn::{LevelSpawnObjectDetails, LevelSpawnRelease};

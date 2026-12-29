@@ -2,9 +2,10 @@ use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_host_effect::WorldHostEffect;
 use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
-use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
+use crate::host::object::world_host_object_light::WorldHostObjectLight;
 use crate::host::object::world_host_pose::WorldHostPose;
+use crate::host::object::world_host_socket_light::WorldHostSocketLight;
 use crate::host::object::world_host_transform::WorldHostTransform;
 
 /// State of a host's objects at one scene frame, filled in one read ([`crate::WorldObjectProvider::read`]) from a
@@ -16,7 +17,9 @@ use crate::host::object::world_host_transform::WorldHostTransform;
 pub struct WorldObjectFrame {
   /// Every current object, in ascending order of unique keys; filled only when the read returns `Changed`.
   pub objects: Vec<WorldHostObject>,
-  /// Transforms of the movable objects that moved, in any order.
+  /// Every light that a current object gives, one an object, in any order; filled only when the read returns `Changed`.
+  pub object_lights: Vec<WorldHostObjectLight>,
+  /// Transforms of the movable objects that moved, in any order. Their lights follow them.
   pub transforms: Vec<WorldHostTransform>,
   /// Cycles played by animated objects ([`crate::WorldObjectModel::is_animated`]), listed every frame for every
   /// partition.
@@ -28,8 +31,8 @@ pub struct WorldObjectFrame {
   pub poses: Vec<WorldHostPose>,
   /// Effects started since the last read, each played once.
   pub effects: Vec<WorldHostEffect>,
-  /// Lights that exist this frame; one that is not listed is removed.
-  pub lights: Vec<WorldHostLight>,
+  /// Lights at sockets that exist this frame; one that is not listed is removed.
+  pub socket_lights: Vec<WorldHostSocketLight>,
   /// Creatures bending the grass this frame; one that is not listed stops bending it.
   pub grass_benders: Vec<WorldHostGrassBender>,
   /// Shots fired since the last read, each pushing the grass once.
@@ -41,21 +44,23 @@ impl WorldObjectFrame {
   pub fn clear(&mut self) {
     let Self {
       objects,
+      object_lights,
       transforms,
       cycles,
       poses,
       effects,
-      lights,
+      socket_lights,
       grass_benders,
       grass_shots,
     } = self;
 
     objects.clear();
+    object_lights.clear();
     transforms.clear();
     cycles.clear();
     poses.clear();
     effects.clear();
-    lights.clear();
+    socket_lights.clear();
     grass_benders.clear();
     grass_shots.clear();
   }

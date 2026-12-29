@@ -3,9 +3,11 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
-  AmbientGust, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId,
+  AmbientGust, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderPlacedLight, RenderSceneFeedback,
+  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture,
+  RenderViewportId,
 };
+use xrf_renderer_core::ProxyAllocator;
 use xrf_streaming::{LoadHandle, LoadWorkers, StreamingPriority};
 
 use crate::contract::level::world_level_findings::WorldLevelFindings;
@@ -15,6 +17,7 @@ use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::contract::world_toggles::WorldToggles;
+use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
@@ -57,6 +60,8 @@ pub(crate) struct WorldLevel {
   weather: LoaderSlot<Arc<WorldLevelWeather>>,
   sound: LevelSound,
   grass_benders: LevelGrassBenders,
+  /// Handles of the lights placed beside the level's own: those that objects give, and those at sockets.
+  light_handles: ProxyAllocator<RenderPlacedLight>,
   clock: LevelClock,
   /// Engine clock of the effects and particles, which never jumps as the level's clock may.
   engine_clock: EngineClock,
@@ -84,6 +89,7 @@ impl WorldLevel {
       streaming: LevelStreaming::start(source, &workers),
       animation: LevelAnimation::new(&workers),
       grass_benders: LevelGrassBenders::new(),
+      light_handles: ProxyAllocator::new(),
       clock: LevelClock::default(),
       engine_clock: EngineClock::default(),
       has_been_ready: false,
@@ -177,6 +183,11 @@ impl WorldLevel {
     }
   }
 
+  /// Reads `lights` before the objects that give them arrive (`World::preload_lights`).
+  pub(crate) fn preload_lights(&mut self, lights: &[WorldObjectLight]) {
+    self.streaming.preload_lights(lights);
+  }
+
   pub(crate) fn set_pose(&mut self, pose: &WorldModelPose) {
     self.animation.set_pose(pose);
   }
@@ -253,6 +264,7 @@ impl WorldLevel {
       now,
       self.engine_clock.get_step(),
       context.toggles.get_spawn_filter(),
+      &mut self.light_handles,
     );
     self
       .animation
@@ -270,6 +282,7 @@ impl WorldLevel {
       context.options,
       self.streaming.get_objects().list_sockets(),
       &mut places,
+      &mut self.light_handles,
     );
 
     // The first frame of a sequence restarts the ambient effects, as it does the sound schedules.
@@ -380,6 +393,7 @@ impl WorldLevel {
       now,
       self.engine_clock.get_step(),
       toggles.get_spawn_filter(),
+      &mut self.light_handles,
     );
     self.animation.take_skeletons();
     self.effects.take_read(&mut updates);

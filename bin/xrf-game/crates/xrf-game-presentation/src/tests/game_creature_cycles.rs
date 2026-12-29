@@ -53,6 +53,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         motion,
         bones: None,
         visual: visual.map(Arc::from),
+        light: None,
         creature_type: Some(CreatureType::Monster),
       }],
       level_entered: 0,
@@ -131,12 +132,13 @@ fn names_a_creature_coming_online_the_model_it_walks_as() {
 
   let online: WorldObjectModel = read.objects[0].model.clone();
   let arriving: GameArrivalObject = GameArrivalObject {
-    visual: Arc::from("creature"),
+    visual: Some(Arc::from("creature")),
+    light: None,
     creature_type: Some(CreatureType::Monster),
     is_animated: true,
   };
 
-  assert_eq!(visuals.name_arrival(&arriving), online);
+  assert_eq!(visuals.name_arrival(&arriving), Some(online));
 }
 
 #[test]

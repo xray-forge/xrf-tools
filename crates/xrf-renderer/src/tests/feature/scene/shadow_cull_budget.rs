@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{Vector3d, glam};
 use xrf_renderer_contract::{CameraView, RenderReflectionProbeResolution, RenderShadowSettings};
-use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle};
+use xrf_renderer_core::{FrameEncoder, ProxyAllocator};
 use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
@@ -17,6 +17,7 @@ use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::level::lights::light_key::LightKey;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::at;
@@ -157,8 +158,8 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
   .collect();
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &layout);
   let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
-  let lights: Vec<(ProxyHandle<LightDescription>, LightDescription)> = (0..10)
-    .map(|index| (handles.allocate(), point(index as f32 * 1.5)))
+  let lights: Vec<(LightKey, LightDescription)> = (0..10)
+    .map(|index| (LightKey::Level(handles.allocate()), point(index as f32 * 1.5)))
     .collect();
   let sway: ShadowSway<'_> = ShadowSway {
     amplitude: 0.0,
@@ -198,12 +199,12 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
       shadows.begin();
       shadows.cast(&sway, &[]);
 
-      for (handle, light) in &lights {
+      for (key, light) in &lights {
         let basis: LightBasis = LightBasis::of(light);
 
-        shadows.see(*handle);
+        shadows.see(*key);
         shadows.ask(&LightShadowAsk {
-          handle: *handle,
+          key: *key,
           light,
           basis: &basis,
           eye: Vec3::ZERO,
@@ -231,10 +232,7 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
         .for_each(|map| map.commit(&mut encoder, &shadow, (&scheduler, &mut culls)));
       shadows.prepare(device, &mut encoder, &shadow, (&scheduler, &mut culls));
 
-      let lit: usize = lights
-        .iter()
-        .filter(|(handle, _)| shadows.get_set(*handle).is_some())
-        .count();
+      let lit: usize = lights.iter().filter(|(key, _)| shadows.get_set(*key).is_some()).count();
 
       (culls.get_count() + 4 + 6, lit)
     };
@@ -272,8 +270,8 @@ fn lights_unlit_lights_in_view_at_once_without_a_cut() {
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &layout);
   let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
-  let lights: Vec<(ProxyHandle<LightDescription>, LightDescription)> = (0..10)
-    .map(|index| (handles.allocate(), point(index as f32 * 1.5)))
+  let lights: Vec<(LightKey, LightDescription)> = (0..10)
+    .map(|index| (LightKey::Level(handles.allocate()), point(index as f32 * 1.5)))
     .collect();
   let sway: ShadowSway<'_> = ShadowSway {
     amplitude: 0.0,
@@ -303,13 +301,13 @@ fn lights_unlit_lights_in_view_at_once_without_a_cut() {
     shadows.cast(&sway, &[]);
 
     // Every light in view is seen before any asks for faces, as in the scene, so none takes room from another.
-    lights.iter().for_each(|(handle, _)| shadows.see(*handle));
+    lights.iter().for_each(|(key, _)| shadows.see(*key));
 
-    for (handle, light) in &lights {
+    for (key, light) in &lights {
       let basis: LightBasis = LightBasis::of(light);
 
       shadows.ask(&LightShadowAsk {
-        handle: *handle,
+        key: *key,
         light,
         basis: &basis,
         eye: Vec3::ZERO,
@@ -328,10 +326,7 @@ fn lights_unlit_lights_in_view_at_once_without_a_cut() {
     culls.begin(statics.cull.get_list_bytes());
     shadows.prepare(device, &mut encoder, &shadow, (&scheduler, &mut culls));
 
-    let lit: usize = lights
-      .iter()
-      .filter(|(handle, _)| shadows.get_set(*handle).is_some())
-      .count();
+    let lit: usize = lights.iter().filter(|(key, _)| shadows.get_set(*key).is_some()).count();
 
     (lit, culls.is_whole())
   };

@@ -7,7 +7,7 @@ use xray_spawn::SpawnLevelObjects;
 use xrf_engine_target::XrayEngineResolution;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_session::SessionSnapshot;
-use xrf_visual::{LightsDescription, SectorOutline};
+use xrf_visual::{LightDescription, SectorOutline};
 
 use crate::level::{LevelEntry, LevelSource, SelectedLevel};
 use crate::parts::{LevelStart, LevelTextureReference};
@@ -244,19 +244,18 @@ impl LevelReport {
   }
 
   /// Logs a level's lights and how many belong to detector-hidden artefacts.
-  pub(crate) fn lights(source: &LevelSource, lights: &LightsDescription, started: Instant) {
+  pub(crate) fn lights(source: &LevelSource, lights: &[LightDescription], started: Instant) {
+    let count =
+      |is_counted: fn(&LightDescription) -> bool| -> usize { lights.iter().filter(|light| is_counted(light)).count() };
+
     log::info!(
-      "Collected lights of {} in {}: {} lights ({} of artefacts a detector reveals), {} animators, {} projectors",
+      "Collected lights of {} in {}: {} lights ({} of artefacts a detector reveals, {} animated, {} with a projector)",
       source.get_label(),
       xrf_units::format_duration(started.elapsed()),
-      lights.lights.len(),
-      lights
-        .lights
-        .iter()
-        .filter(|light| light.source.is_detector_hidden())
-        .count(),
-      lights.animators.len(),
-      lights.projectors.len()
+      lights.len(),
+      count(|light| light.source.is_detector_hidden()),
+      count(|light| light.animator.is_some()),
+      count(|light| light.projector.is_some())
     );
   }
 

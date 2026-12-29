@@ -14,6 +14,7 @@ use xrf_game_objects::{
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
+use xrf_visual::ObjectLight;
 
 use crate::fixtures::definition_fixtures::{read_definitions, read_level_contents};
 use crate::fixtures::fixture_states::{
@@ -635,6 +636,61 @@ fn places_the_objects_of_the_level_entered_and_releases_those_of_the_one_left() 
 }
 
 #[test]
+fn shows_the_light_of_a_placed_object_whether_of_the_level_or_of_the_world() {
+  let definitions: GameDefinitions = read_definitions("[entity.barrel]\n");
+  let lamp = |level: &str, range: f32| {
+    format!(
+      "[placement.{level}.lamp]\nentity = barrel\nposition = 0, 0, 0\nlight.range = {range}\nswitching = \
+       always_online\n"
+    )
+  };
+  let mut state: GameState = travel_state();
+  let everywhere: GameDefinitions = read_definitions(&format!("[entity.barrel]\n{}", lamp("shore", 3.0)));
+
+  static_data_mut(&mut state).lights = Arc::new(everywhere.placements.create_lights());
+
+  let world_wide: ObjectId = state
+    .world
+    .objects
+    .create(
+      ObjectRecord {
+        placement: Some(PlacementKey::new(Some("shore"), "lamp").expect("a key")),
+        ..record(String::from("lamp"), "barrel", Vec3::ZERO)
+      },
+      Some(*LEVEL),
+    )
+    .expect("a free id");
+
+  state.world.objects.bring_online(world_wide, 0);
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+  let list_ranges = |stepper: &LoopStepper<GameState>| -> Vec<f32> {
+    stepper
+      .get_state()
+      .get_frame()
+      .poses
+      .iter()
+      .filter_map(|pose| Some(pose.light.as_ref()?.range))
+      .collect()
+  };
+
+  assert_eq!(list_ranges(&stepper), [3.0]);
+
+  let (contents, issues): (LevelContents, Vec<String>) =
+    read_level_contents(&lamp("hilltop", 5.0), "hilltop", &definitions);
+  let mut entry: GameLevelEntry = next_level(Some(*NEXT_LEVEL), None);
+
+  assert!(issues.is_empty(), "{issues:?}");
+
+  entry.level.contents = contents;
+  stepper
+    .step([world_command(GameWorldCommand::ReplaceLevel(Box::new(entry)))])
+    .expect("a step");
+
+  assert_eq!(list_ranges(&stepper), [5.0], "the other left behind, offline");
+}
+
+#[test]
 fn takes_the_custom_data_of_the_level_entered() {
   let text: &str = "[placement.hilltop.stairs]\nentity = stairs\nposition = 0, 0, 0\nladder.size = 1, 4, 0.5\n\
      custom_data = \"[logic]\"\n";
@@ -707,7 +763,11 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
        switching = always_online\n\n\
        [placement.hilltop.hidden]\nentity = barrel\nposition = {}, {}, {}\nvisual = hidden\n\
        switching = always_offline\n\n\
+       [placement.hilltop.lamp]\nentity = barrel\nposition = {}, {}, {}\nlight.range = 7\n\n\
        [placement.hilltop.place]\nentity = barrel\nposition = 0, 0, 0\n",
+      ARRIVAL.x,
+      ARRIVAL.y,
+      ARRIVAL.z,
       ARRIVAL.x,
       ARRIVAL.y,
       ARRIVAL.z,
@@ -718,6 +778,12 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
     ),
     "hilltop",
     &read_definitions("[entity.barrel]\n"),
+  );
+  let lamp: Arc<ObjectLight> = Arc::clone(
+    contents
+      .lights
+      .find(&PlacementKey::new(Some("hilltop"), "lamp").expect("a key"))
+      .expect("the lamp's light"),
   );
   let arrival: GameArrivalModel = GameArrivalModelRead {
     level: String::from("hilltop"),
@@ -731,22 +797,32 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
     arrival.objects,
     [
       GameArrivalObject {
-        visual: Arc::from("actors\\stalker"),
+        visual: Some(Arc::from("actors\\stalker")),
+        light: None,
         creature_type: Some(CreatureType::Stalker),
         is_animated: true,
       },
       GameArrivalObject {
-        visual: Arc::from("equipments\\box"),
+        visual: Some(Arc::from("equipments\\box")),
+        light: None,
         creature_type: None,
         is_animated: false,
       },
       GameArrivalObject {
-        visual: Arc::from("barrel"),
+        visual: Some(Arc::from("barrel")),
+        light: None,
         creature_type: None,
         is_animated: false,
       },
       GameArrivalObject {
-        visual: Arc::from("door"),
+        visual: Some(Arc::from("door")),
+        light: None,
+        creature_type: None,
+        is_animated: false,
+      },
+      GameArrivalObject {
+        visual: None,
+        light: Some(lamp),
         creature_type: None,
         is_animated: false,
       },

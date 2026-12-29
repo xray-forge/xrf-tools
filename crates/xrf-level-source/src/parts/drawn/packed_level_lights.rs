@@ -1,9 +1,9 @@
-use xrf_visual::LightsDescription;
+use xrf_visual::LightDescription;
 
 use crate::parts::LevelTextureReference;
 
 /// Level lights with their resolved spot projectors.
 pub struct PackedLevelLights {
-  pub lights: LightsDescription,
+  pub lights: Vec<LightDescription>,
   pub projectors: Vec<LevelTextureReference>,
 }

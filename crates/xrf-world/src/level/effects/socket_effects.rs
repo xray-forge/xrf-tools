@@ -8,7 +8,7 @@ use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::host::object::world_host_effect::WorldHostEffect;
-use crate::host::object::world_host_light::WorldHostLight;
+use crate::host::object::world_host_socket_light::WorldHostSocketLight;
 use crate::level::effects::hosted_sockets::HostedSockets;
 use crate::level::effects::socket_effect::SocketEffect;
 use crate::level::effects::socket_place::SocketPlace;
@@ -30,7 +30,6 @@ pub(crate) struct SocketEffects {
   /// Placed lights by their host's keys, and the buffer the next frame's are collected in.
   lights: HashMap<u64, ProxyHandle<RenderPlacedLight>>,
   standing: HashMap<u64, ProxyHandle<RenderPlacedLight>>,
-  light_handles: ProxyAllocator<RenderPlacedLight>,
   played: i32,
   /// Effects missing from the library, each logged once.
   unknown: HashSet<Arc<str>>,
@@ -42,7 +41,6 @@ impl SocketEffects {
       playing: Vec::new(),
       lights: HashMap::new(),
       standing: HashMap::new(),
-      light_handles: ProxyAllocator::new(),
       played: 0,
       unknown: HashSet::new(),
     }
@@ -84,7 +82,7 @@ impl SocketEffects {
       self.start(updates, &mut systems, effect, places);
     }
 
-    self.stand(updates, hosted.lights, places);
+    self.stand(updates, systems.light_handles, hosted.lights, places);
   }
 
   /// Removes every playing effect and its particles from the scene; the lights stay.
@@ -147,7 +145,13 @@ impl SocketEffects {
   }
 
   /// Places each of `lights` where its socket is shown, and removes the earlier lights that are not among them.
-  fn stand(&mut self, updates: &mut Vec<RenderSceneUpdate>, lights: &[WorldHostLight], places: &mut SocketPlaces<'_>) {
+  fn stand(
+    &mut self,
+    updates: &mut Vec<RenderSceneUpdate>,
+    handles: &mut ProxyAllocator<RenderPlacedLight>,
+    lights: &[WorldHostSocketLight],
+    places: &mut SocketPlaces<'_>,
+  ) {
     self.standing.clear();
 
     for light in lights {
@@ -156,7 +160,7 @@ impl SocketEffects {
       };
       let handle: ProxyHandle<RenderPlacedLight> = match self.lights.remove(&light.key) {
         Some(handle) => handle,
-        None => self.light_handles.allocate(),
+        None => handles.allocate(),
       };
 
       updates.push(RenderSceneUpdate::SetLight {
@@ -167,7 +171,7 @@ impl SocketEffects {
     }
 
     for (_, handle) in self.lights.drain() {
-      self.light_handles.free(handle);
+      handles.free(handle);
       updates.push(RenderSceneUpdate::RemoveLight(handle));
     }
 
@@ -175,7 +179,7 @@ impl SocketEffects {
   }
 
   /// Creates the scene light of a host's light at `position`: a point light without shadow or animation.
-  fn describe(light: &WorldHostLight, position: Vec3) -> LightDescription {
+  fn describe(light: &WorldHostSocketLight, position: Vec3) -> LightDescription {
     LightDescription {
       kind: LightKind::Point,
       position: Vector3d::from(position),
