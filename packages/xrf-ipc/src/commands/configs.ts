@@ -13,7 +13,7 @@ import {
   ConfigsOpenRequest,
   ConfigsProjectDescriptor,
   ConfigsReadDocumentRequest,
-  ConfigsReadSectionSchemeRequest,
+  ConfigsReadSectionSchemaRequest,
   ConfigsReadSectionsRequest,
   ConfigsVerifyRequest,
 } from "#/types/xrf-editor-configs";
@@ -23,7 +23,7 @@ import {
   LtxAnchoredFinding,
   LtxResolvedIndex,
   LtxResolvedSection,
-  LtxSectionSchemeReport,
+  LtxSectionSchemaReport,
 } from "#/types/xrf-ltx-inspect";
 import { LtxProjectFormatResult, LtxProjectVerifyResult } from "#/types/xrf-ltx-project";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
@@ -39,7 +39,7 @@ export enum EConfigsCommand {
   OPEN_PROJECT = "plugin:configs|open_project",
   READ_DOCUMENT = "plugin:configs|read_document",
   READ_RESOLVED_SECTIONS = "plugin:configs|read_resolved_sections",
-  READ_SECTION_SCHEME = "plugin:configs|read_section_scheme",
+  READ_SECTION_SCHEMA = "plugin:configs|read_section_schema",
   RESTORE_PROJECT = "plugin:configs|restore_project",
   VERIFY_DIRECTORY = "plugin:configs|verify_directory",
 }
@@ -75,9 +75,9 @@ export const configsCommands = {
   /** Reads the bodies of the named sections of an entry point. */
   readResolvedSections: (request: ConfigsReadSectionsRequest) =>
     __TAURI_INVOKE<SessionSnapshot<Array<LtxResolvedSection>>>(EConfigsCommand.READ_RESOLVED_SECTIONS, { request }),
-  /** Returns the scheme of one section and how the section measures against it. */
-  readSectionScheme: (request: ConfigsReadSectionSchemeRequest) =>
-    __TAURI_INVOKE<SessionSnapshot<LtxSectionSchemeReport | null>>(EConfigsCommand.READ_SECTION_SCHEME, { request }),
+  /** Returns the schema of one section and how the section measures against it. */
+  readSectionSchema: (request: ConfigsReadSectionSchemaRequest) =>
+    __TAURI_INVOKE<SessionSnapshot<LtxSectionSchemaReport | null>>(EConfigsCommand.READ_SECTION_SCHEMA, { request }),
   /** Returns the newest configs project `tool` opened in the calling window, for a page that reloaded. */
   restoreProject: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<ConfigsProjectDescriptor>>(EConfigsCommand.RESTORE_PROJECT, { tool }),
@@ -109,7 +109,7 @@ export interface IConfigsCommandSignatures {
     typeof configsCommands.readResolvedSections,
     ["request"]
   >;
-  [EConfigsCommand.READ_SECTION_SCHEME]: IIpcCommandSignature<typeof configsCommands.readSectionScheme, ["request"]>;
+  [EConfigsCommand.READ_SECTION_SCHEMA]: IIpcCommandSignature<typeof configsCommands.readSectionSchema, ["request"]>;
   [EConfigsCommand.RESTORE_PROJECT]: IIpcCommandSignature<typeof configsCommands.restoreProject, ["tool"]>;
   [EConfigsCommand.VERIFY_DIRECTORY]: IIpcCommandSignature<
     typeof configsCommands.verifyDirectory,

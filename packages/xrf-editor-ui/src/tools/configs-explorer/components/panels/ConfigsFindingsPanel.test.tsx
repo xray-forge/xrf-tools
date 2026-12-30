@@ -16,17 +16,17 @@ import { ConfigsDocumentService } from "@/tools/configs-explorer/services/config
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
-import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
+import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 const ENTRY: string = "configs\\system.ltx";
 const OTHER: string = "configs\\items\\w_bad.ltx";
 
-const SCHEME_FINDING: LtxAnchoredFinding = {
+const SCHEMA_FINDING: LtxAnchoredFinding = {
   engineBehaviour: null,
   entry: ENTRY,
   field: "cost",
   file: OTHER,
-  kind: "scheme",
+  kind: "schema",
   line: 8,
   message: "Invalid value, unsigned 32 bit number is expected, got 'expensive'",
   section: "wpn_bad",
@@ -41,7 +41,7 @@ async function renderFindings(findings: Array<LtxAnchoredFinding>): Promise<{
     ConfigsDocumentService,
     ConfigsFindingsService,
     ConfigsResolvedService,
-    ConfigsSchemeService,
+    ConfigsSchemaService,
   ]);
   const documentService: ConfigsDocumentService = container.get(ConfigsDocumentService);
 
@@ -69,16 +69,16 @@ async function renderFindings(findings: Array<LtxAnchoredFinding>): Promise<{
 
 describe("ConfigsFindingsPanel", () => {
   it("verifies the root only once it is on screen, and says what it found", async () => {
-    const { render } = await renderFindings([SCHEME_FINDING]);
+    const { render } = await renderFindings([SCHEMA_FINDING]);
 
     await waitFor(() => expect(render.getByText(/unsigned 32 bit number/)).toBeInTheDocument());
 
-    expect(render.getByText("scheme: wpn_bad")).toBeInTheDocument();
+    expect(render.getByText("schema: wpn_bad")).toBeInTheDocument();
     expect(render.getByText("w_bad.ltx:8")).toBeInTheDocument();
   });
 
   it("opens the config a finding names, which is rarely the one on screen", async () => {
-    const { render, documentService } = await renderFindings([SCHEME_FINDING]);
+    const { render, documentService } = await renderFindings([SCHEMA_FINDING]);
 
     await waitFor(() => expect(render.getByText("w_bad.ltx:8")).toBeInTheDocument());
     await userEvent.click(render.getByText("w_bad.ltx:8"));

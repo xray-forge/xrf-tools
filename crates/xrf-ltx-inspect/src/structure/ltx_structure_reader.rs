@@ -1,14 +1,11 @@
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{
-  LTX_SCHEME_FIELD, LTX_SYMBOL_INCLUDE_WILDCARD, Ltx, LtxDocument, LtxDocumentSource, LtxItemKind, LtxResolution,
-  LtxSectionSchemes, Section,
-};
+use xrf_ltx::{LTX_SYMBOL_INCLUDE_WILDCARD, Ltx, LtxDocument, LtxDocumentSource, LtxItemKind, LtxResolution};
 
 use crate::structure::{
   LtxFileStructure, LtxStructureEntry, LtxStructureInclude, LtxStructureParent, LtxStructureParseError,
-  LtxStructureScheme, LtxStructureSection,
+  LtxStructureSection,
 };
 
 /// Reads one config as written, judged against a resolution, for [`crate::LtxRootReader`].
@@ -19,7 +16,6 @@ impl LtxStructureReader {
   pub(crate) fn read_structure(
     resolution: &LtxResolution,
     source: &dyn LtxDocumentSource,
-    declarations: Option<&LtxSectionSchemes>,
     path: &str,
     entry_points: &[String],
   ) -> XrfResult<LtxFileStructure> {
@@ -49,16 +45,12 @@ impl LtxStructureReader {
       parse_error: None,
       path: String::from(path),
       root_entries: Self::read_root_entries(&document),
-      sections: Self::read_sections(resolution, declarations, &document),
+      sections: Self::read_sections(resolution, &document),
     })
   }
 
-  /// Returns every section header, with the parents and scheme the resolution gives it.
-  fn read_sections(
-    resolution: &LtxResolution,
-    declarations: Option<&LtxSectionSchemes>,
-    document: &LtxDocument,
-  ) -> Vec<LtxStructureSection> {
+  /// Returns every section header, and whether the resolution holds each of its parents.
+  fn read_sections(resolution: &LtxResolution, document: &LtxDocument) -> Vec<LtxStructureSection> {
     let mut sections: Vec<LtxStructureSection> = Vec::new();
 
     for item in document.get_items() {
@@ -83,7 +75,6 @@ impl LtxStructureReader {
             resolves: resolution.ltx.section(parent).is_some(),
           })
           .collect(),
-        scheme: Self::read_scheme(resolution, declarations, name),
       });
     }
 
@@ -107,21 +98,6 @@ impl LtxStructureReader {
     }
 
     entries
-  }
-
-  /// Returns the scheme a section is bound to, directly or by inheritance.
-  fn read_scheme(
-    resolution: &LtxResolution,
-    declarations: Option<&LtxSectionSchemes>,
-    section: &str,
-  ) -> Option<LtxStructureScheme> {
-    let resolved: &Section = resolution.ltx.section(section)?;
-    let name: &str = resolved.get(LTX_SCHEME_FIELD)?;
-
-    Some(LtxStructureScheme {
-      is_declared: declarations.is_some_and(|declarations| declarations.contains_key(name)),
-      name: String::from(name),
-    })
   }
 
   /// Returns every `#include` with the configs it reached, none when it reached nothing.

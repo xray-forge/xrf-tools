@@ -6,7 +6,7 @@ mod declaration;
 mod findings;
 mod inventory;
 mod resolved;
-mod scheme;
+mod schema;
 mod source_location;
 mod structure;
 mod text;

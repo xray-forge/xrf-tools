@@ -25,8 +25,8 @@ pub struct LtxFinding {
 }
 
 impl LtxFinding {
-  /// Creates a finding for a section or field that breaks its scheme.
-  pub fn new_scheme<E, S, M>(entry: E, file: Option<String>, section: S, field: Option<&str>, message: M) -> Self
+  /// Creates a finding for a section or field that breaks its schema.
+  pub fn new_schema<E, S, M>(entry: E, file: Option<String>, section: S, field: Option<&str>, message: M) -> Self
   where
     E: Into<String>,
     S: Into<String>,
@@ -37,7 +37,7 @@ impl LtxFinding {
       entry: entry.into(),
       field: field.map(String::from),
       file,
-      kind: LtxFindingKind::Scheme,
+      kind: LtxFindingKind::Schema,
       message: message.into(),
       section: Some(section.into()),
     }
@@ -67,7 +67,7 @@ impl LtxFinding {
       entry: issue.path.clone(),
       field: issue.field.clone(),
       file: None,
-      kind: LtxFindingKind::Scheme,
+      kind: LtxFindingKind::Schema,
       // Nothing else says where in the file it is.
       message: match issue.schema {
         Some(_) => issue.message.clone(),
@@ -165,7 +165,7 @@ mod tests {
 
   #[test]
   fn names_the_declaring_config_beside_the_entry_point_that_reached_it() {
-    let finding: LtxFinding = LtxFinding::new_scheme(
+    let finding: LtxFinding = LtxFinding::new_schema(
       "configs/system.ltx",
       Some(String::from("configs/items/w_broken.ltx")),
       "section",
@@ -175,14 +175,14 @@ mod tests {
 
     assert_eq!(
       finding.to_string(),
-      "Ltx scheme error in 'configs/items/w_broken.ltx' resolved from 'configs/system.ltx' [section] field : message"
+      "Ltx schema error in 'configs/items/w_broken.ltx' resolved from 'configs/system.ltx' [section] field : message"
     );
     assert_eq!(finding.get_located_message(), "[section] field: message");
   }
 
   #[test]
   fn names_one_file_once_when_the_section_is_written_in_its_entry_point() {
-    let finding: LtxFinding = LtxFinding::new_scheme(
+    let finding: LtxFinding = LtxFinding::new_schema(
       "configs/system.ltx",
       Some(String::from("configs/system.ltx")),
       "section",
@@ -192,18 +192,18 @@ mod tests {
 
     assert_eq!(
       finding.to_string(),
-      "Ltx scheme error in 'configs/system.ltx' [section] : message"
+      "Ltx schema error in 'configs/system.ltx' [section] : message"
     );
     assert_eq!(finding.get_located_message(), "[section]: message");
   }
 
   #[test]
   fn names_the_entry_point_alone_when_nothing_said_where_the_section_was_declared() {
-    let finding: LtxFinding = LtxFinding::new_scheme("configs/system.ltx", None, "section", Some("field"), "message");
+    let finding: LtxFinding = LtxFinding::new_schema("configs/system.ltx", None, "section", Some("field"), "message");
 
     assert_eq!(
       finding.to_string(),
-      "Ltx scheme error in 'configs/system.ltx' [section] field : message"
+      "Ltx schema error in 'configs/system.ltx' [section] field : message"
     );
   }
 

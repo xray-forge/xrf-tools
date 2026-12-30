@@ -6,7 +6,7 @@ use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 
 use crate::finding::{LtxFinding, LtxFindingKind};
-use crate::project::{LtxProject, LtxProjectOptions, LtxProjectVerifyResult};
+use crate::project::{LtxProject, LtxProjectVerifyResult};
 
 struct ConfigFile {
   name: &'static str,
@@ -20,14 +20,7 @@ fn verify(name: &str, files: &[ConfigFile]) -> XrfResult<LtxProjectVerifyResult>
     xrf_fs::write(root.join(file.name), file.text)?;
   }
 
-  let result: LtxProjectVerifyResult = LtxProject::open_at_path_opt(
-    &root,
-    LtxProjectOptions {
-      is_with_schemes_check: true,
-      ..Default::default()
-    },
-  )?
-  .verify_entries()?;
+  let result: LtxProjectVerifyResult = LtxProject::open_at_path(&root)?.verify_entries()?;
 
   xrf_fs::remove_dir_all(root)?;
 
@@ -119,7 +112,7 @@ fn a_mistake_in_a_schema_is_reported_once_where_it_is_written_and_the_rest_is_ch
       "ammo.ltx [a] box_size: '300' is no whole number from 0 to 255",
     ]
   );
-  assert!(result.findings.iter().all(|it| it.kind == LtxFindingKind::Scheme));
+  assert!(result.findings.iter().all(|it| it.kind == LtxFindingKind::Schema));
 
   Ok(())
 }

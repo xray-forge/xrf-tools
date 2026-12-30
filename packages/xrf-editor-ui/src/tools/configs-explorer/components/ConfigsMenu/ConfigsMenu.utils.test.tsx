@@ -14,11 +14,11 @@ function mockNodeOf(payload?: LtxInventoryFile): ITreeNode<LtxInventoryFile> {
 
 describe("decorateConfigIcon", () => {
   it("should tell the three roles worth stopping on apart", () => {
-    // The theme's secondary and info colours are nearly the same light blue, so a scheme and a patch must not use both.
+    // The theme's secondary and info colours are nearly the same light blue, so a schema and a patch must not use both.
     expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.ENTRY_POINT })))?.color).toBe(
       "primary.main"
     );
-    expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.SCHEME_FILE })))?.color).toBe(
+    expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.SCHEMA_FILE })))?.color).toBe(
       "secondary.main"
     );
     expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.ATTACHMENT })))?.color).toBe(
@@ -30,8 +30,8 @@ describe("decorateConfigIcon", () => {
     expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.ENTRY_POINT })))?.title).toContain(
       "Entry point"
     );
-    expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.SCHEME_FILE })))?.title).toContain(
-      "Scheme"
+    expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.SCHEMA_FILE })))?.title).toContain(
+      "Schema"
     );
     expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.ATTACHMENT })))?.title).toContain(
       "Patch"
@@ -51,7 +51,7 @@ describe("decorateConfigIcon", () => {
     // `warning` and `error` belong to the Problems panel, and a role is not a problem.
     const colors: Array<string> = [
       { kind: ELtxInventoryRole.ENTRY_POINT } as const,
-      { kind: ELtxInventoryRole.SCHEME_FILE } as const,
+      { kind: ELtxInventoryRole.SCHEMA_FILE } as const,
       { kind: ELtxInventoryRole.ATTACHMENT } as const,
     ].map((role: LtxInventoryRole) => decorateConfigIcon(mockNodeOf(mockFileOf(role)))?.color ?? "");
 

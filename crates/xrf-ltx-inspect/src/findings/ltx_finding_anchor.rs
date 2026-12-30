@@ -110,7 +110,7 @@ impl LtxFindingAnchor {
     }
   }
 
-  /// Returns the line a finding marks: the field's for a scheme finding, the section's header for any other.
+  /// Returns the line a finding marks: the field's for a schema finding, the section's header for any other.
   fn find_finding_line(
     resolution: &LtxResolution,
     source: &dyn LtxDocumentSource,
@@ -125,7 +125,7 @@ impl LtxFindingAnchor {
     };
 
     Ok(match finding.kind {
-      LtxFindingKind::Scheme => Self::find_line(resolution, &document, section, finding.field.as_deref()),
+      LtxFindingKind::Schema => Self::find_line(resolution, &document, section, finding.field.as_deref()),
       _ => LtxDocumentScan::find_section_header_line(&document, section),
     })
   }

@@ -28,7 +28,7 @@ impl LtxProject {
 
     result
       .findings
-      .extend(self.ltx_schemas.issues.iter().map(LtxFinding::from_schema_issue));
+      .extend(self.get_schemas().issues.iter().map(LtxFinding::from_schema_issue));
 
     let verifying: JobScope = options
       .job
@@ -109,7 +109,7 @@ impl LtxProject {
     on_field_checked: &mut dyn FnMut(&XrayLogicalPath, &str, &str),
   ) -> LtxEntryVerification {
     let ltx: &Ltx = &resolution.ltx;
-    let checker: LtxSectionChecker<'_> = LtxSectionChecker::new(&self.ltx_schemas.schemas, ltx);
+    let checker: LtxSectionChecker<'_> = LtxSectionChecker::new(&self.get_schemas().schemas, ltx);
     let mut found: LtxEntryVerification = LtxEntryVerification::default();
 
     for (name, section) in ltx {
@@ -138,7 +138,7 @@ impl LtxProject {
       let declared_in: Option<&str> = section.get_origin();
 
       found.findings.extend(check.issues.into_iter().map(|issue| {
-        LtxFinding::new_scheme(
+        LtxFinding::new_schema(
           entry.as_str(),
           declared_in.map(String::from),
           name,

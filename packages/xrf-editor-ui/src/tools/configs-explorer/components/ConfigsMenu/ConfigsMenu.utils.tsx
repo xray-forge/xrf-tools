@@ -19,9 +19,9 @@ const ENTRY_POINT_DECORATION: ITreeIconDecoration = {
   title: "Entry point: nothing includes it, so it resolves on its own",
 };
 
-const SCHEME_FILE_DECORATION: ITreeIconDecoration = {
+const SCHEMA_FILE_DECORATION: ITreeIconDecoration = {
   color: "secondary.main",
-  title: "Scheme declaration: what a section bound to it may hold",
+  title: "Schema file: what the sections that take its schemas may hold",
 };
 
 const ATTACHMENT_DECORATION: ITreeIconDecoration = {
@@ -41,8 +41,8 @@ export function decorateConfigIcon(item: ITreeNode<LtxInventoryFile>): Nullable<
     case "entryPoint":
       return ENTRY_POINT_DECORATION;
 
-    case "schemeFile":
-      return SCHEME_FILE_DECORATION;
+    case "schemaFile":
+      return SCHEMA_FILE_DECORATION;
 
     case "attachment":
       return ATTACHMENT_DECORATION;

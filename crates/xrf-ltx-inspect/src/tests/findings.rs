@@ -11,16 +11,16 @@ use crate::tests::ltx_map_source::LtxMapSource;
 
 /// Lines the tests assert: `[wpn_base]` 2, `cost` 4, `[wpn_child]` 6, `description` 7.
 const WEAPONS: &str =
-  "; weapons\n[wpn_base]\n$scheme = weapon\ncost = 100\n\n[wpn_child]:wpn_base\ndescription = child\n";
+  "; weapons\n[wpn_base]\n$schema = $weapon\ncost = 100\n\n[wpn_child]:wpn_base\ndescription = child\n";
 
-fn scheme_finding(resolution: &LtxResolution, section: &str, field: Option<&str>) -> LtxFinding {
+fn schema_finding(resolution: &LtxResolution, section: &str, field: Option<&str>) -> LtxFinding {
   let declared_in: Option<String> = resolution
     .ltx
     .section(section)
     .and_then(|it| it.get_origin())
     .map(String::from);
 
-  LtxFinding::new_scheme("system.ltx", declared_in, section, field, "Invalid value")
+  LtxFinding::new_schema("system.ltx", declared_in, section, field, "Invalid value")
 }
 
 #[test]
@@ -29,9 +29,9 @@ fn a_finding_about_a_field_the_section_writes_anchors_to_that_line() -> XrfResul
   let resolution: LtxResolution = source.resolve("system.ltx")?;
 
   let findings: Vec<LtxAnchoredFinding> = LtxRootReader::new("system.ltx", "ltx", &resolution, &source)
-    .read_findings(&[scheme_finding(&resolution, "wpn_base", Some("cost"))])?;
+    .read_findings(&[schema_finding(&resolution, "wpn_base", Some("cost"))])?;
 
-  assert_eq!(findings[0].finding.kind, LtxFindingKind::Scheme);
+  assert_eq!(findings[0].finding.kind, LtxFindingKind::Schema);
   assert_eq!(findings[0].finding.file.as_deref(), Some("system.ltx"));
   assert_eq!(findings[0].line, Some(4));
   assert_eq!(findings[0].finding.section.as_deref(), Some("wpn_base"));
@@ -46,7 +46,7 @@ fn a_finding_with_no_field_anchors_to_the_header() -> XrfResult {
   let resolution: LtxResolution = source.resolve("system.ltx")?;
 
   let findings: Vec<LtxAnchoredFinding> = LtxRootReader::new("system.ltx", "ltx", &resolution, &source)
-    .read_findings(&[scheme_finding(&resolution, "wpn_base", None)])?;
+    .read_findings(&[schema_finding(&resolution, "wpn_base", None)])?;
 
   assert_eq!(findings[0].line, Some(2));
 
@@ -59,7 +59,7 @@ fn a_finding_about_an_inherited_field_anchors_to_the_header_that_pulled_it_in() 
   let resolution: LtxResolution = source.resolve("system.ltx")?;
 
   let findings: Vec<LtxAnchoredFinding> = LtxRootReader::new("system.ltx", "ltx", &resolution, &source)
-    .read_findings(&[scheme_finding(&resolution, "wpn_child", Some("cost"))])?;
+    .read_findings(&[schema_finding(&resolution, "wpn_child", Some("cost"))])?;
 
   assert_eq!(
     findings[0].line,
@@ -77,7 +77,7 @@ fn a_finding_about_a_field_the_child_writes_anchors_inside_the_child() -> XrfRes
   let resolution: LtxResolution = source.resolve("system.ltx")?;
 
   let findings: Vec<LtxAnchoredFinding> = LtxRootReader::new("system.ltx", "ltx", &resolution, &source)
-    .read_findings(&[scheme_finding(&resolution, "wpn_child", Some("description"))])?;
+    .read_findings(&[schema_finding(&resolution, "wpn_child", Some("description"))])?;
 
   assert_eq!(findings[0].line, Some(7));
 
@@ -93,7 +93,7 @@ fn a_finding_anchors_in_the_config_that_declares_the_section_not_the_entry_point
 
   let resolution: LtxResolution = source.resolve("system.ltx")?;
   let findings: Vec<LtxAnchoredFinding> = LtxRootReader::new("system.ltx", "ltx", &resolution, &source)
-    .read_findings(&[scheme_finding(&resolution, "wpn_base", Some("cost"))])?;
+    .read_findings(&[schema_finding(&resolution, "wpn_base", Some("cost"))])?;
 
   assert_eq!(findings[0].finding.file.as_deref(), Some("items\\w_base.ltx"));
   assert_eq!(findings[0].line, Some(2));
@@ -255,14 +255,14 @@ fn a_list_config_is_not_judged_for_declaring_no_section() -> XrfResult {
 
 #[test]
 fn a_finding_about_a_section_written_in_capitals_anchors_to_its_lines() -> XrfResult {
-  let source: LtxMapSource = LtxMapSource::new(&[("system.ltx", "[Wpn_A]\n$scheme = weapon\ncost = 100\n")]);
+  let source: LtxMapSource = LtxMapSource::new(&[("system.ltx", "[Wpn_A]\n$schema = $weapon\ncost = 100\n")]);
   let resolution: LtxResolution = source.resolve("system.ltx")?;
 
   // As the verification names it, by the resolved section.
   let findings: Vec<LtxAnchoredFinding> =
     LtxRootReader::new("system.ltx", "ltx", &resolution, &source).read_findings(&[
-      scheme_finding(&resolution, "wpn_a", None),
-      scheme_finding(&resolution, "wpn_a", Some("cost")),
+      schema_finding(&resolution, "wpn_a", None),
+      schema_finding(&resolution, "wpn_a", Some("cost")),
     ])?;
 
   assert_eq!(findings[0].line, Some(1));

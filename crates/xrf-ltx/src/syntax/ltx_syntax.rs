@@ -1,20 +1,10 @@
 pub(crate) const ROOT_SECTION: &str = "";
 
-pub const LTX_SCHEME_FIELD: &str = "$scheme";
-
-pub(crate) const LTX_SCHEME_STRICT_FIELD: &str = "$strict";
-
-/// File name of a scheme file.
-pub const LTX_SCHEME_LTX_FILENAME: &str = "scheme.ltx";
-
 /// File name of the root config the engine loads.
 pub const SYSTEM_LTX_FILENAME: &str = "system.ltx";
 
 /// Logical path of the root config in the game's data.
 pub const SYSTEM_LTX_LOGICAL_PATH: &str = "configs\\system.ltx";
-
-/// File name suffix of a scheme file, `*.scheme.ltx`.
-pub const LTX_SCHEME_EXTENSION: &str = ".scheme.ltx";
 
 pub(crate) const LTX_SYMBOL_COMMENT: char = ';';
 
@@ -27,17 +17,12 @@ pub(crate) const LTX_SYMBOL_INCLUDE: char = '#';
 /// A mask expands to the configs that exist, while a plain name expands to itself whether or not the file exists.
 pub const LTX_SYMBOL_INCLUDE_WILDCARD: char = '*';
 
-pub const LTX_SYMBOL_SCHEME: char = '$';
-
-pub const LTX_SYMBOL_ANY: &str = "*";
+/// First character of a field that tells the tools about its section, such as `$schema`, and the engine nothing.
+pub const LTX_SYMBOL_METADATA: char = '$';
 
 pub(crate) const LTX_SYMBOL_SECTION_OPEN: char = '[';
 
 pub(crate) const LTX_SYMBOL_SECTION_CLOSE: char = ']';
-
-pub(crate) const LTX_SYMBOL_OPTIONAL: char = '?';
-
-pub(crate) const LTX_SYMBOL_ARRAY: &str = "[]";
 
 /// Path a diagnostic shows for an `Ltx` that was not read from a file.
 pub(crate) const VIRTUAL_LTX_PATH: &str = "virtual";

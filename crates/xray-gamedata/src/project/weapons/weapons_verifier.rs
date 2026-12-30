@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use xray_ogf::OgfFile;
 use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
-use xrf_ltx::{LTX_SYMBOL_SCHEME, Ltx, LtxResolution, Section};
+use xrf_ltx::{LTX_SYMBOL_METADATA, Ltx, LtxResolution, Section};
 use xrf_vfs::XrayAssetType;
 
 use crate::project::gamedata_asset_sweep::GamedataAssetSweep;
@@ -231,8 +231,8 @@ impl WeaponsVerifier<'_> {
           }
 
           for (layer_field, layer_value) in layers {
-            // Metadata fields such as `$scheme` are not sound references.
-            if layer_field.starts_with(LTX_SYMBOL_SCHEME) {
+            // Metadata fields such as `$schema` are not sound references.
+            if layer_field.starts_with(LTX_SYMBOL_METADATA) {
               continue;
             }
 

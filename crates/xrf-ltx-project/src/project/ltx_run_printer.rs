@@ -86,7 +86,7 @@ impl LtxRunPrinter {
     }
   }
 
-  /// Prints each finding at the path to open, then the share of sections checked against a scheme.
+  /// Prints each finding at the path to open, then the share of sections checked against a schema.
   pub fn print_verify_result(project: &LtxProject, result: &LtxProjectVerifyResult, output: &OutputOptions) {
     for finding in &result.findings {
       xrf_output::error!(output, "{}", project.with_reported_paths(finding));

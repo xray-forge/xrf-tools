@@ -95,7 +95,7 @@ describe("toLexicalLine", () => {
     expect(textOf(spans, ESyntaxToken.KEY)).toEqual([]);
   });
 
-  it("colours a scheme binding like any other key", () => {
-    expect(textOf(lex("$scheme = weapon"), ESyntaxToken.KEY)).toEqual(["$scheme"]);
+  it("colours a schema binding like any other key", () => {
+    expect(textOf(lex("$schema = $weapon"), ESyntaxToken.KEY)).toEqual(["$schema"]);
   });
 });

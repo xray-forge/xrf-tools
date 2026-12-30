@@ -125,8 +125,8 @@ export enum ELtxInventoryRole {
   ENTRY_POINT = "entryPoint",
   /** Reached only through another config's `#include`; `included_by` names which. */
   INCLUDED = "included",
-  /** A scheme declaration, whatever else it is; it is not itself verified against schemes. */
-  SCHEME_FILE = "schemeFile",
+  /** A file of schemas, whatever else it is; it is read together with the others and not resolved. */
+  SCHEMA_FILE = "schemaFile",
   /** A patch for another config, as the dialect identified it. */
   ATTACHMENT = "attachment",
 }
@@ -137,8 +137,8 @@ export type LtxInventoryRole =
   | { kind: "entryPoint" }
   /** Reached only through another config's `#include`; `included_by` names which. */
   | { kind: "included" }
-  /** A scheme declaration, whatever else it is; it is not itself verified against schemes. */
-  | { kind: "schemeFile" }
+  /** A file of schemas, whatever else it is; it is read together with the others and not resolved. */
+  | { kind: "schemaFile" }
   /** A patch for another config, as the dialect identified it. */
   | { kind: "attachment" };
 
@@ -216,40 +216,59 @@ export type LtxResolvedSection = {
   fields: Array<LtxResolvedField>;
 };
 
-/** Declaration of one field in a scheme. */
-export type LtxSchemeFieldDeclaration = {
-  /** Type as the scheme spells it, such as `u32`, `enum:pistol,rifle` or `condlist`. */
-  dataType: string;
-  isArray: boolean;
-  isOptional: boolean;
-  /** Whether this is the scheme's catch-all `*` rather than a named field. */
-  isAny: boolean;
-};
-
-/** One row of a scheme report: a field's declaration and its resolved value. */
-export type LtxSchemeFieldReport = {
+/** Schema that a resolved section takes. */
+export type LtxSchemaBinding = {
+  /** Name of the schema, with its `$`. */
   name: string;
-  /** Declaration covering the field, absent when the scheme has none. */
-  declared: LtxSchemeFieldDeclaration | null;
-  /** Resolved value, absent for a declared field the section does not hold. */
-  resolved: LtxResolvedField | null;
+  state: LtxSchemaBindingState;
+  /** Origin of the `$schema` field, absent when the section's own name before the `@` gives the schema. */
+  origin: LtxResolvedFieldOrigin | null;
 };
 
-/** Report of one resolved section against its scheme, which may be inherited. */
-export type LtxSectionSchemeReport = {
+/** Whether the schema that a section names is declared. */
+export enum ELtxSchemaBindingState {
+  DECLARED = "declared",
+  /** No schema file declares the name, which verification reports. */
+  UNDECLARED = "undeclared",
+  /** The name is not found, but a schema file does not read and may declare it, so verification skips the section. */
+  UNKNOWN = "unknown",
+}
+
+/** Every `ELtxSchemaBindingState` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type LtxSchemaBindingState = `${ELtxSchemaBindingState}`;
+
+/** What a schema says of one field. */
+export type LtxSchemaFieldDeclaration = {
+  /** Type in words, such as `u32`, `f32 above 0` or `a list of section`. */
+  dataType: string;
+  /** Whether the field may be left out. */
+  isOptional: boolean;
+  /** Whether a pattern or `*` describes the field, rather than its own name. */
+  isByPattern: boolean;
+};
+
+/** One row of a schema report: what the schema says of a field, and the field's resolved value. */
+export type LtxSchemaFieldReport = {
+  name: string;
+  /** Absent when no schema describes the field. */
+  declared: LtxSchemaFieldDeclaration | null;
+  /** Absent for a described field the section does not hold. */
+  resolved: LtxResolvedField | null;
+  /** Problems of the field as verification finds them, each phrased with the field as its subject. */
+  issues: Array<string>;
+};
+
+/** Report of one resolved section against the schema it takes. */
+export type LtxSectionSchemaReport = {
   /** Engine identity of the resolved entry point. */
   entry: string;
   section: string;
-  /** The `$scheme` the resolved section carries, absent when it carries none. */
-  scheme: string | null;
-  /** Whether a scheme file declares that name; the verifier reports one that is undeclared. */
-  isDeclared: boolean;
-  /** Whether the scheme refuses fields it does not name. */
-  isStrict: boolean;
-  /** Ancestor that writes the binding, absent when it is not inherited. */
-  inheritedFrom: string | null;
-  /** Every field the scheme declares and every field the section holds, merged. */
-  fields: Array<LtxSchemeFieldReport>;
+  /** Absent when the section takes no schema. */
+  schema: LtxSchemaBinding | null;
+  /** Problems of the section as a whole, each phrased with the section as its subject. */
+  issues: Array<string>;
+  /** Every field the schema names, then the others the section holds. */
+  fields: Array<LtxSchemaFieldReport>;
 };
 
 /** One key written before the first section header, as list configs declare their members. */
@@ -288,14 +307,7 @@ export type LtxStructureParseError = {
   message: string;
 };
 
-/** Scheme a resolved section is bound to. */
-export type LtxStructureScheme = {
-  name: string;
-  /** Whether a scheme file declares it; the verifier reports one that is undeclared. */
-  isDeclared: boolean;
-};
-
-/** One section header, with the parents and scheme the resolution gives it. */
+/** One section header, with the parents it names. */
 export type LtxStructureSection = {
   /** One-based line the header was written on. */
   line: number;
@@ -304,8 +316,6 @@ export type LtxStructureSection = {
   /** Operation prefix of the header: empty, `!`, `@` or `!!`. */
   operation: string;
   parents: Array<LtxStructureParent>;
-  /** The scheme the resolved section is bound to, directly or through a parent. */
-  scheme: LtxStructureScheme | null;
 };
 
 /** Config that did not parse, recorded so the declaration search can continue. */

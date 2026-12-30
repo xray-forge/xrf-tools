@@ -5,7 +5,7 @@ import { transformError } from "@xrf/errors";
 import { call, cancelFlow, LatestFlow, TFlow } from "@xrf/flow";
 import { formatDuration } from "@xrf/format";
 import { configsCommands } from "@xrf/ipc/commands/configs";
-import { LtxSectionSchemeReport } from "@xrf/ipc/types/xrf-ltx-inspect";
+import { LtxSectionSchemaReport } from "@xrf/ipc/types/xrf-ltx-inspect";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { Logger, Timer } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
@@ -13,10 +13,10 @@ import { Nullable } from "@xrf/types";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 
 /**
- * Service that reads the scheme judging a section, and the section's fields against it.
+ * Service that reads the schema judging a section, and the section's fields against it.
  */
 @Injectable()
-export class ConfigsSchemeService {
+export class ConfigsSchemaService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
   /** Entry point the report belongs to, or null when there is none. */
@@ -28,15 +28,15 @@ export class ConfigsSchemeService {
   public section: Nullable<string> = null;
 
   /**
-   * Scheme report of that section; its value is null when the entry point has no such section.
+   * Schema report of that section; its value is null when the entry point has no such section.
    */
   @Observable()
-  public report: AsyncState<LtxSectionSchemeReport> = AsyncState.idle();
+  public report: AsyncState<LtxSectionSchemaReport> = AsyncState.idle();
 
   public constructor(private readonly projectService: ConfigsProjectService = inject(ConfigsProjectService)) {}
 
   /**
-   * Reads the scheme report of a section, unless it is already held.
+   * Reads the schema report of a section, unless it is already held.
    *
    * @param entry - Engine path of the entry point the section belongs to.
    * @param section - Section name, as the index gives it.
@@ -62,14 +62,14 @@ export class ConfigsSchemeService {
     this.report = this.report.asLoading();
 
     try {
-      const { value: report }: SessionSnapshot<Nullable<LtxSectionSchemeReport>> = yield* call(
-        configsCommands.readSectionScheme({ entry, section, sessionId })
+      const { value: report }: SessionSnapshot<Nullable<LtxSectionSchemaReport>> = yield* call(
+        configsCommands.readSectionSchema({ entry, section, sessionId })
       );
 
       this.report = this.report.asReady(report);
 
       this.log.info(
-        "Section scheme read:",
+        "Section schema read:",
         entry,
         section,
         report ? "found" : "absent",

@@ -12,7 +12,7 @@ import { ConfigsDocumentService } from "@/tools/configs-explorer/services/config
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
-import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
+import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 const PATH: string = "configs\\items\\w_empty.ltx";
 
@@ -30,7 +30,7 @@ function renderAuthored(document: ConfigsDocument): { render: RenderResult; cont
     ConfigsDocumentService,
     ConfigsFindingsService,
     ConfigsResolvedService,
-    ConfigsSchemeService,
+    ConfigsSchemaService,
   ]);
 
   return { container, render: renderWithProviders(<ConfigsAuthoredView document={document} />, { container }) };
@@ -41,7 +41,7 @@ const FINDING: LtxAnchoredFinding = {
   entry: PATH,
   field: "cost",
   file: PATH,
-  kind: "scheme",
+  kind: "schema",
   line: 2,
   message: "Invalid value",
   section: "wpn_base",

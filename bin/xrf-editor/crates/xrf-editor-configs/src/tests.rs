@@ -4,10 +4,12 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionDerived, SessionId, SessionScopes, Sessions};
-use xrf_ltx_inspect::LtxDeclarationQuery;
+use xrf_ltx_inspect::{LtxAnchoredFinding, LtxDeclarationQuery, LtxResolvedFieldOrigin, LtxSectionSchemaReport};
 use xrf_ltx_project::{LtxFormatOptions, LtxProjectFormatResult};
 use xrf_testing::GeneratedResources;
-use xrf_vfs::{XrayAsset, XrayInputRecord, XrayMountMode, XrayRevision, XrayRoots, XraySearch, XrayTransaction};
+use xrf_vfs::{
+  XrayAsset, XrayInputRecord, XrayLogicalPath, XrayMountMode, XrayRevision, XrayRoots, XraySearch, XrayTransaction,
+};
 
 use crate::format::ConfigsFormat;
 use crate::project::{ConfigsDeclarationSearch, ConfigsProjects, OpenedConfigsProject};
@@ -123,6 +125,105 @@ fn an_open_project_lists_a_config_committed_beside_it_once_read_again() {
 
   assert_eq!(followed.revision, assets.get_vfs().get_revision(), "the session moved");
   assert_eq!(followed.descriptor.inventory.files.len(), 3);
+}
+
+#[test]
+fn a_commit_to_a_schema_file_reads_the_schemas_of_an_open_project_again() {
+  let root: PathBuf = GeneratedResources::path("configs_follow/schemas");
+
+  let _ = xrf_fs::remove_dir_all(&root);
+
+  xrf_fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
+  xrf_fs::write(root.join("configs/system.ltx"), "[a]\nkey = value\n").expect("config written");
+  xrf_fs::write(root.join("configs/a.schema.ltx"), "[$a]\nkey = string\n").expect("schemas written");
+
+  let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
+  let assets: AssetMountState = AssetMountState::new();
+  let projects: ConfigsProjects = ConfigsProjects::new("configs project", &SessionScopes::default())
+    .with_derivation(&assets, OpenedConfigsProject::derive);
+  let search: XraySearch = assets.search(&roots).expect("the tree mounts");
+  let id: SessionId = SessionId::generate();
+  let read = OpenedConfigsProject::read(&search, roots, None, false).expect("it opens");
+
+  assert_eq!(read.value.descriptor.schema_count, 1);
+
+  projects
+    .begin_fixture_open(id)
+    .unwrap()
+    .commit_fixture(read, search.get_vfs().get_revision())
+    .unwrap();
+  assets
+    .commit(
+      &XrayTransaction::new(&search)
+        .with_write("configs\\a.schema.ltx", "[$a]\nkey = string\n\n[$b]\nkey = u32\n")
+        .unwrap(),
+    )
+    .expect("the schemas commit");
+
+  assert_eq!(projects.require(id).unwrap().descriptor.schema_count, 2);
+}
+
+#[test]
+fn a_schema_file_opens_with_its_own_issues_at_their_lines() {
+  let root: PathBuf = GeneratedResources::path("configs_schemas/issues");
+
+  let _ = xrf_fs::remove_dir_all(&root);
+
+  xrf_fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
+  xrf_fs::write(root.join("configs/a.schema.ltx"), "[$a]\nkey = string\ncost = u33\n").expect("schemas written");
+  xrf_fs::write(root.join("configs/b.schema.ltx"), "[$b]\nkey = string\n").expect("schemas written");
+
+  let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
+  let search: XraySearch = AssetMountState::new().search(&roots).expect("the tree mounts");
+  let opened = OpenedConfigsProject::read(&search, roots, None, false).expect("it opens");
+  let find = |path: &str| -> Vec<LtxAnchoredFinding> {
+    opened
+      .value
+      .read_document(&XrayLogicalPath::new(path).expect("a path"))
+      .expect("the schema file opens")
+      .findings
+  };
+  let findings: Vec<LtxAnchoredFinding> = find("configs\\a.schema.ltx");
+
+  assert_eq!(findings.len(), 1);
+  assert_eq!(findings[0].line, Some(3));
+  assert_eq!(findings[0].finding.file.as_deref(), Some("configs\\a.schema.ltx"));
+  assert_eq!(findings[0].finding.field.as_deref(), Some("cost"));
+  assert!(find("configs\\b.schema.ltx").is_empty());
+}
+
+#[test]
+fn a_schema_report_under_dltx_names_the_config_that_writes_the_schema_field() {
+  let root: PathBuf = GeneratedResources::path("configs_schemas/dltx");
+
+  let _ = xrf_fs::remove_dir_all(&root);
+
+  xrf_fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
+  xrf_fs::write(root.join("configs/a.schema.ltx"), "[$a]\nkey = string\n").expect("schemas written");
+  xrf_fs::write(
+    root.join("configs/system.ltx"),
+    "[base]\nkey = value\n\n[child]:base\nkey = other\n",
+  )
+  .expect("config written");
+  xrf_fs::write(root.join("configs/mod_system_a.ltx"), "![base]\n$schema = $a\n").expect("patch written");
+
+  let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
+  let search: XraySearch = AssetMountState::new().search(&roots).expect("the tree mounts");
+  let report: LtxSectionSchemaReport = OpenedConfigsProject::read(&search, roots, None, true)
+    .expect("it opens")
+    .value
+    .with_reader(&XrayLogicalPath::new(SYSTEM_LTX).expect("a path"), |reader, _| {
+      Ok(reader.read_section_schema("child"))
+    })
+    .expect("the root resolves")
+    .expect("the root holds the section");
+  let origin = report.schema.expect("a schema").origin;
+
+  // This dialect records the file that won a field, not the parent it came through.
+  assert!(
+    matches!(&origin, Some(LtxResolvedFieldOrigin::Loaded { file, .. }) if file.ends_with("mod_system_a.ltx")),
+    "{origin:?}"
+  );
 }
 
 #[test]

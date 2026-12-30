@@ -27,7 +27,7 @@ describe("toFindingMark", () => {
     // The game starts with a dialect finding and misbehaves; any other kind stops it.
     expect(toFindingMark(findingOf("dialect", FILE, 1))).toBe(ECodeLineMark.WARNING);
     expect(toFindingMark(findingOf("parse", FILE, 1))).toBe(ECodeLineMark.ERROR);
-    expect(toFindingMark(findingOf("scheme", FILE, 1))).toBe(ECodeLineMark.ERROR);
+    expect(toFindingMark(findingOf("schema", FILE, 1))).toBe(ECodeLineMark.ERROR);
     expect(toFindingMark(findingOf("inheritance", FILE, 1))).toBe(ECodeLineMark.ERROR);
     expect(toFindingMark(findingOf("include", FILE, 1))).toBe(ECodeLineMark.ERROR);
     expect(toFindingMark(findingOf("unreadable", null, null))).toBe(ECodeLineMark.ERROR);
@@ -36,7 +36,7 @@ describe("toFindingMark", () => {
 
 describe("toFindingMessage", () => {
   it("should follow the message with what the engine does, where the dialect said", () => {
-    expect(toFindingMessage(findingOf("scheme", FILE, 1))).toBe("scheme at 1");
+    expect(toFindingMessage(findingOf("schema", FILE, 1))).toBe("schema at 1");
     expect(toFindingMessage({ ...findingOf("dialect", FILE, 1), engineBehaviour: "silently dropped" })).toBe(
       "dialect at 1. silently dropped"
     );
@@ -46,7 +46,7 @@ describe("toFindingMessage", () => {
 describe("toFindingMarks", () => {
   it("should mark only the lines of the config being drawn", () => {
     const marks: ReadonlyMap<number, ECodeLineMark> = toFindingMarks(
-      [findingOf("scheme", FILE, 4), findingOf("scheme", "configs\\items\\w_other.ltx", 9)],
+      [findingOf("schema", FILE, 4), findingOf("schema", "configs\\items\\w_other.ltx", 9)],
       FILE
     );
 
@@ -60,11 +60,11 @@ describe("toFindingMarks", () => {
 
   it("should let the worst finding on a line decide its mark, whichever order they arrive in", () => {
     const warningFirst: ReadonlyMap<number, ECodeLineMark> = toFindingMarks(
-      [findingOf("dialect", FILE, 7), findingOf("scheme", FILE, 7)],
+      [findingOf("dialect", FILE, 7), findingOf("schema", FILE, 7)],
       FILE
     );
     const errorFirst: ReadonlyMap<number, ECodeLineMark> = toFindingMarks(
-      [findingOf("scheme", FILE, 7), findingOf("dialect", FILE, 7)],
+      [findingOf("schema", FILE, 7), findingOf("dialect", FILE, 7)],
       FILE
     );
 
@@ -77,8 +77,8 @@ describe("toOrderedFindings", () => {
   it("should read by config and then down the file", () => {
     // Ordering by severity would list one file twice.
     const ordered: Array<LtxAnchoredFinding> = toOrderedFindings([
-      findingOf("scheme", "configs\\z.ltx", 2),
-      findingOf("scheme", FILE, 40),
+      findingOf("schema", "configs\\z.ltx", 2),
+      findingOf("schema", FILE, 40),
       findingOf("dialect", FILE, 4),
     ]);
 

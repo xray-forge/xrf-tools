@@ -135,7 +135,6 @@ impl GamedataProject {
         dialect: Arc::clone(&options.dialect),
         // Several checks read `system.ltx` and the same config roots.
         is_caching_resolutions: true,
-        is_with_schemes_check: true,
       },
     )
     .map_err(|error| XrfError::invalid(format!("Failed to open gamedata project ltx configs: {error}")))?;

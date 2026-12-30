@@ -1,5 +1,5 @@
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_ltx::{LTX_SYMBOL_SCHEME, Section};
+use xrf_ltx::{LTX_SYMBOL_METADATA, Section};
 
 use crate::project::weapons::weapon_sound_layer_field::WeaponSoundLayerField;
 
@@ -20,8 +20,8 @@ impl WeaponSoundLayerIssue {
     let mut layers: BTreeMap<u32, BTreeSet<Option<u32>>> = BTreeMap::new();
 
     for (field_name, _) in section {
-      // Metadata fields such as `$scheme` are not sound layers.
-      if field_name.starts_with(LTX_SYMBOL_SCHEME) {
+      // Metadata fields such as `$schema` are not sound layers.
+      if field_name.starts_with(LTX_SYMBOL_METADATA) {
         continue;
       }
 
@@ -128,7 +128,7 @@ mod tests {
 
     assert!(
       WeaponSoundLayerIssue::find_all(&ltx["layered_shot"]).is_empty(),
-      "Expect $scheme to describe the section rather than be read as a sound layer"
+      "Expect $schema to describe the section rather than be read as a sound layer"
     );
   }
 

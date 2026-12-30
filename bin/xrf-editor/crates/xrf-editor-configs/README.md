@@ -1,7 +1,7 @@
 # xrf-editor-configs
 
 LTX configuration projects in XRF Editor. The page opens a project as a session over the roots it reads, then browses
-its configs, resolved sections, schemes and findings; a directory is formatted or verified as a job. Reading,
+its configs, resolved sections, schemas and findings; a directory is formatted or verified as a job. Reading,
 resolution and checks come from `xrf-ltx`, `xrf-dltx` and `xrf-ltx-inspect`.
 
 `ConfigsPlugin` manages `ConfigsProjects`, the open projects, and answers the `configs` domain.

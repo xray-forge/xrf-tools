@@ -66,7 +66,6 @@ describe("toDocumentLineSource", () => {
               { name: "wpn_base", resolves: true },
               { name: "missing_base", resolves: false },
             ],
-            scheme: null,
           },
         ],
       })
@@ -86,7 +85,7 @@ describe("toDocumentLineSource", () => {
     const lines: Array<ICodeLine> = documentLines(
       ["![wpn_ak74]"],
       structureOf({
-        sections: [{ line: 1, name: "wpn_ak74", operation: "!", parents: [], scheme: null }],
+        sections: [{ line: 1, name: "wpn_ak74", operation: "!", parents: [] }],
       })
     );
 
@@ -97,7 +96,7 @@ describe("toDocumentLineSource", () => {
     const lines: Array<ICodeLine> = documentLines(
       ["[  wpn_base  ]"],
       structureOf({
-        sections: [{ line: 1, name: "  wpn_base  ", operation: "", parents: [], scheme: null }],
+        sections: [{ line: 1, name: "  wpn_base  ", operation: "", parents: [] }],
       })
     );
 
@@ -138,7 +137,7 @@ describe("toDocumentLineSource", () => {
     const lines: Array<ICodeLine> = documentLines(
       ["[a]"],
       structureOf({
-        sections: [{ line: 9, name: "a", operation: "", parents: [], scheme: null }],
+        sections: [{ line: 9, name: "a", operation: "", parents: [] }],
       })
     );
 

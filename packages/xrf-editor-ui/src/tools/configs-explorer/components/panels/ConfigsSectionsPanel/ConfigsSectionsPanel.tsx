@@ -55,7 +55,7 @@ export function ConfigsSectionsPanel({
         return;
       }
 
-      // Revealing a section also selects it for the Scheme panel. An entry belongs to no section, so it opens at its
+      // Revealing a section also selects it for the Schema panel. An entry belongs to no section, so it opens at its
       // line and selects nothing.
       if (row.kind === "section") {
         documentService.revealSection(row.name);

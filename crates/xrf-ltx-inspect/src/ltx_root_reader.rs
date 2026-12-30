@@ -1,16 +1,17 @@
 use std::cell::RefCell;
 
 use xrf_error::XrfResult;
-use xrf_ltx::{LtxDocumentSource, LtxResolution, LtxSectionSchemes};
+use xrf_ltx::{LtxDocumentSource, LtxResolution};
 use xrf_ltx_project::LtxFinding;
+use xrf_ltx_schema::LtxSchemaSet;
 
 use crate::declaration::{LtxSourceLocation, LtxSourceLocator};
 use crate::findings::{LtxAnchoredFinding, LtxFindingAnchor};
 use crate::resolved::{LtxResolvedIndex, LtxResolvedReader, LtxResolvedSection};
-use crate::scheme::{LtxSchemeReader, LtxSectionSchemeReport};
+use crate::schema::{LtxSchemaReportReader, LtxSectionSchemaReport};
 use crate::structure::{LtxDeclaredParents, LtxFileStructure, LtxStructureReader};
 
-/// Reads one resolved root: file structure, resolved sections, scheme reports, findings and source locations.
+/// Reads one resolved root: file structure, resolved sections, schema reports, findings and source locations.
 ///
 /// Keep one reader per root rather than one per request: it reads the headers of each declaring config only once.
 pub struct LtxRootReader<'a> {
@@ -18,8 +19,8 @@ pub struct LtxRootReader<'a> {
   dialect: &'a str,
   resolution: &'a LtxResolution,
   source: &'a dyn LtxDocumentSource,
-  /// Section schemes the project declares, or `None` when the caller gave none.
-  declarations: Option<&'a LtxSectionSchemes>,
+  /// Schemas of the project, or `None` when the caller gave none.
+  schemas: Option<&'a LtxSchemaSet>,
   /// Section headers read from declaring configs, cached across calls.
   declared_parents: RefCell<LtxDeclaredParents>,
 }
@@ -34,17 +35,17 @@ impl<'a> LtxRootReader<'a> {
   ) -> Self {
     Self {
       declared_parents: RefCell::new(LtxDeclaredParents::default()),
-      declarations: None,
       dialect,
       entry,
       resolution,
+      schemas: None,
       source,
     }
   }
 
-  /// Sets the section schemes the project declares; without them, every binding is reported as undeclared.
-  pub fn with_declared_schemes(mut self, declarations: &'a LtxSectionSchemes) -> Self {
-    self.declarations = Some(declarations);
+  /// Sets the schemas of the project; without them, a schema that a section names is reported as undeclared.
+  pub fn with_schemas(mut self, schemas: &'a LtxSchemaSet) -> Self {
+    self.schemas = Some(schemas);
 
     self
   }
@@ -57,7 +58,7 @@ impl<'a> LtxRootReader<'a> {
   ///
   /// Returns an error when the config is out of scope or cannot be read, or when an include cannot be resolved.
   pub fn read_structure(&self, path: &str, entry_points: &[String]) -> XrfResult<LtxFileStructure> {
-    LtxStructureReader::read_structure(self.resolution, self.source, self.declarations, path, entry_points)
+    LtxStructureReader::read_structure(self.resolution, self.source, path, entry_points)
   }
 
   /// Returns every section of the root, with its parents, origin and field count.
@@ -102,11 +103,12 @@ impl<'a> LtxRootReader<'a> {
     LtxSourceLocator::new(self.entry, self.resolution, self.source).find(section, key)
   }
 
-  /// Returns how a section measures against its scheme, or `None` when the root does not hold the section.
-  ///
-  /// An inherited `$scheme` counts, as in verification. A section without one returns its plain fields.
-  pub fn read_section_scheme(&self, section: &str) -> Option<LtxSectionSchemeReport> {
-    LtxSchemeReader::read_section_scheme(self.entry, self.resolution, self.declarations, section)
+  /// Returns how a section measures against the schema it takes, judged as verification does, or `None` when the root
+  /// does not hold the section. A section that takes no schema returns its plain fields.
+  pub fn read_section_schema(&self, section: &str) -> Option<LtxSectionSchemaReport> {
+    let none: LtxSchemaSet = LtxSchemaSet::default();
+
+    LtxSchemaReportReader::new(self.resolution, self.schemas.unwrap_or(&none)).read(self.entry, section)
   }
 
   /// Places the findings of a verified root (`LtxProject::verify_resolved`) on source lines.

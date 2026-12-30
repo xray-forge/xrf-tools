@@ -244,13 +244,7 @@ fn a_traced_verification_names_each_field_it_checks_and_counts_the_same() -> Xrf
     "[ammo_9x18]\n$schema = $ammo\ncost = 10\nbox_size = 300\n",
   )?;
 
-  let project: LtxProject = LtxProject::open_at_path_opt(
-    &root,
-    LtxProjectOptions {
-      is_with_schemes_check: true,
-      ..Default::default()
-    },
-  )?;
+  let project: LtxProject = LtxProject::open_at_path(&root)?;
   let heard: Arc<Mutex<Vec<(String, String, String)>>> = Arc::new(Mutex::new(Vec::new()));
   let recorded: Arc<Mutex<Vec<(String, String, String)>>> = Arc::clone(&heard);
   let result = project.verify_entries_opt(LtxVerifyOptions::default().with_listener(Some(Arc::new(

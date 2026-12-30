@@ -73,7 +73,7 @@ export function ConfigsExplorerWorkspace({
           ? [
               `${formatCount(project.inventory.files.length)} configs`,
               project.isDltx ? "dltx" : "ltx",
-              ...(project.declaredSchemes.length ? [`${formatCount(project.declaredSchemes.length)} schemes`] : []),
+              ...(project.schemaCount ? [`${formatCount(project.schemaCount)} schemas`] : []),
             ]
           : [],
       [project]

@@ -7,6 +7,6 @@ pub(crate) mod list_resolved_sections;
 pub(crate) mod open_project;
 pub(crate) mod read_document;
 pub(crate) mod read_resolved_sections;
-pub(crate) mod read_section_scheme;
+pub(crate) mod read_section_schema;
 pub(crate) mod restore_project;
 pub(crate) mod verify_directory;

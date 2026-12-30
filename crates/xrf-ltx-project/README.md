@@ -86,8 +86,8 @@ The options carry the job that reports progress and takes cancellation. Canonica
 
 ## Verify
 
-`LtxProjectOptions::is_with_schemes_check`, off by default, reads every `*.schema.ltx` of the tree when the project
-opens. [xrf-ltx-schema](../xrf-ltx-schema/README.md) describes the language. A schema file is no config: it includes
+`LtxProject::get_schemas` reads every `*.schema.ltx` of the tree together, when verification or a caller first asks for
+them. [xrf-ltx-schema](../xrf-ltx-schema/README.md) describes the language. A schema file is no config: it includes
 nothing, and is no entry point.
 
 A section takes the schema that its `$schema` field names, written there or in a parent. Without one, a section named
@@ -103,7 +103,8 @@ Calls:
 Both return `findings`, one `LtxFinding` for each:
 
 - section or field that breaks its schema, or a section that names a schema no file declares;
-- issue of a schema file; while one does not read, a section naming a schema found nowhere counts as skipped;
+- issue of a schema file, from `verify_entries` only; while a schema file does not read, a section naming a schema found
+  nowhere counts as skipped;
 - statement the dialect reports the engine ignores;
 - parent declared after its child in standard LTX, which the engine refuses to start on;
 - entry point that does not resolve (the run continues past it);

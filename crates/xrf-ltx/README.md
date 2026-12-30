@@ -1,6 +1,6 @@
 # xrf-ltx
 
-Parses, resolves and formats X-Ray LTX configs, including `#include`s, section inheritance, and section schemes.
+Parses, resolves and formats X-Ray LTX configs, including `#include`s and section inheritance.
 
 LTX is the INI-like format of everything under `gamedata\configs`. A config is resolved from an entry point such as
 `system.ltx`: includes are read in, and a section written `[child]:parent` copies the fields of its parents. This crate
@@ -69,16 +69,6 @@ different sections, and trims parent names after `:`.
 
 Files are decoded as strict Windows-1251: a byte outside it is an error, not replaced.
 
-## Schemes
-
-A section opts into a scheme with a `$scheme` field, and scheme files (`scheme.ltx` and `*.scheme.ltx`) declare them.
-`LtxSchemeParser::parse_from_source` reads a set of scheme files through any `LtxDocumentSource`, and `parse_from_ltx`
-one already-resolved file. `xrf-ltx-project` checks a tree against them.
-
-Both return `LtxSchemeDeclarations`: the schemes, and an `LtxSchemeError` for each defect, such as an unknown type, a
-field declared twice or a scheme two files declare. A defect costs only its own declaration: a field of an invalid type
-accepts any value. An entry point that cannot be read declares nothing, nor do the files it includes.
-
 ## Values and records
 
 - `read_engine_bool`, `read_engine_float`, `scan_engine_float` and `read_engine_floats` read a value as the engine's
@@ -101,8 +91,6 @@ accepts any value. An entry point that cannot be read declares nothing, nor do t
 
 - Parsing, include resolution and inheritance fail at different stages, all as `XrfError`; text that does not parse
   is `Syntax`, placed at its line and column.
-- A defect of a scheme file is an `LtxSchemeError` beside the schemes that could be read, not an error.
-- A config that breaks a scheme is a finding, not an error.
 - A document that parses need not resolve under the selected dialect.
 
 ## Checks

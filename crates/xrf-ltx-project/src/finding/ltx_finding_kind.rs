@@ -7,8 +7,8 @@ use serde::Serialize;
 pub enum LtxFindingKind {
   /// A file that does not parse; the parser gives its line.
   Parse,
-  /// A section that breaks its scheme or names a scheme nothing declares, or a scheme that is not declared validly.
-  Scheme,
+  /// A section that breaks its schema or names one that nothing declares, or a schema that is not declared validly.
+  Schema,
   /// A dialect diagnostic, for a statement the engine loads and then silently ignores.
   Dialect,
   /// A section that names a parent the engine has not loaded yet, which it refuses to start on.
@@ -27,7 +27,7 @@ impl LtxFindingKind {
   pub const fn get_label(self) -> &'static str {
     match self {
       Self::Parse => "Ltx parse error",
-      Self::Scheme => "Ltx scheme error",
+      Self::Schema => "Ltx schema error",
       Self::Dialect => "Ltx dialect finding",
       Self::Inheritance => "Ltx inheritance error",
       Self::Include => "Ltx include error",

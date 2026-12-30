@@ -1,7 +1,7 @@
 # xrf-ltx-inspect
 
 Turns an [xrf-ltx-project](../xrf-ltx-project/README.md) project into serializable records for config browsers:
-inventory, structure, resolved fields, scheme reports, source lines, and findings anchored to lines.
+inventory, structure, resolved fields, schema reports, source lines, and findings anchored to lines.
 
 The records feed the editor's configs explorer and `xrf-cli ltx list`, `find` and `inspect`.
 
@@ -46,7 +46,7 @@ fn main() -> xrf_error::XrfResult {
 | Reader                 | Answers                                                                                 |
 | ---------------------- | --------------------------------------------------------------------------------------- |
 | `LtxInventoryReader`   | Every config of a project: its mount, loose file or archive, includers and role         |
-| `LtxRootReader`        | One resolved entry point: authored structure, resolved values, scheme reports, findings |
+| `LtxRootReader`        | One resolved entry point: authored structure, resolved values, schema reports, findings |
 | `LtxDeclarationReader` | Where a section or field is written, across every config                                |
 | `LtxTextReader`        | Source lines, with no project or resolution needed                                      |
 
@@ -54,8 +54,8 @@ fn main() -> xrf_error::XrfResult {
 - Use the project's `document_source`, so archived and loose configs read the same way.
 - Readers accept standard and DLTX resolutions alike, and any `LtxDocumentSource`, such as a map of strings in a test.
 
-Each config has one role, the first that applies: `SchemeFile`, `Attachment` (a DLTX patch file), `EntryPoint`,
-`Included`. A `SchemeFile` has no entry point, since schema files are read together and not resolved as configs.
+Each config has one role, the first that applies: `SchemaFile`, `Attachment` (a DLTX patch file), `EntryPoint`,
+`Included`. A `SchemaFile` has no entry point, since schema files are read together and not resolved as configs.
 
 ## Read a root
 
@@ -66,15 +66,15 @@ Keep one `LtxRootReader` per root rather than one per request: it reads each dec
 | `read_structure`      | A config as written, in the context of this root                                 |
 | `read_index`          | Section names, parents, origins and field counts, in the dialect's section order |
 | `read_sections`       | Named sections in the order asked, skipping names the root lacks, for paging     |
-| `read_section_scheme` | How a section measures against its scheme                                        |
+| `read_section_schema` | How a section measures against its schema, as verification judges it             |
 | `read_findings`       | Verification findings placed on source lines                                     |
 | `read_file_findings`  | One file's own problems, without verifying the root                              |
 | `find_location`       | The file and line that write a section's value, an ancestor's when inherited     |
 
 - `read_structure` takes the entry points that reach the config, from `LtxInventory::list_entry_points_of`. A file that
   does not parse is returned with its parse error, so a viewer can still open it.
-- Pass the project's `ltx_scheme_declarations` to `with_declared_schemes` first. Without them, every scheme binding is
-  reported as undeclared.
+- Pass `LtxProject::get_schemas` to `with_schemas` before `read_section_schema`. Without them, a schema that a section
+  names is reported as undeclared.
 - Key a cached result by its entry point: a shared config can resolve differently under another root.
 
 ## Find where something is written

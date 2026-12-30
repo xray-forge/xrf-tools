@@ -12,7 +12,7 @@ pub struct LtxVerifyOptions {
 }
 
 impl LtxVerifyOptions {
-  /// Phase a verification reports while it checks project files against their schemes.
+  /// Phase a verification reports while it checks project files against their schemas.
   pub const PHASE_VERIFY: &'static str = "verify";
 
   /// Sets the job that receives progress and provides cancellation.

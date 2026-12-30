@@ -45,10 +45,6 @@ name = "ltx"
 harness = false
 
 [[bench]]
-name = "scheme"
-harness = false
-
-[[bench]]
 name = "syntax"
 harness = false
 

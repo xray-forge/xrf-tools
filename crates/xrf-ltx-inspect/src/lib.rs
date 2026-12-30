@@ -5,7 +5,7 @@ pub(crate) mod findings;
 pub(crate) mod inventory;
 pub(crate) mod ltx_root_reader;
 pub(crate) mod resolved;
-pub(crate) mod scheme;
+pub(crate) mod schema;
 pub(crate) mod structure;
 pub(crate) mod text;
 
@@ -23,9 +23,11 @@ pub use crate::resolved::{
   LtxResolvedDiagnostic, LtxResolvedField, LtxResolvedFieldOrigin, LtxResolvedIndex, LtxResolvedIndexEntry,
   LtxResolvedSection,
 };
-pub use crate::scheme::{LtxSchemeFieldDeclaration, LtxSchemeFieldReport, LtxSectionSchemeReport};
+pub use crate::schema::{
+  LtxSchemaBinding, LtxSchemaBindingState, LtxSchemaFieldDeclaration, LtxSchemaFieldReport, LtxSectionSchemaReport,
+};
 pub use crate::structure::{
   LtxFileStructure, LtxStructureEntry, LtxStructureInclude, LtxStructureParent, LtxStructureParseError,
-  LtxStructureScheme, LtxStructureSection,
+  LtxStructureSection,
 };
 pub use crate::text::{LtxFileText, LtxTextReader};

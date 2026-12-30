@@ -1,8 +1,8 @@
 use serde::Serialize;
 
-use crate::structure::{LtxStructureParent, LtxStructureScheme};
+use crate::structure::LtxStructureParent;
 
-/// One section header, with the parents and scheme the resolution gives it.
+/// One section header, with the parents it names.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,6 +14,4 @@ pub struct LtxStructureSection {
   /// Operation prefix of the header: empty, `!`, `@` or `!!`.
   pub operation: String,
   pub parents: Vec<LtxStructureParent>,
-  /// The scheme the resolved section is bound to, directly or through a parent.
-  pub scheme: Option<LtxStructureScheme>,
 }

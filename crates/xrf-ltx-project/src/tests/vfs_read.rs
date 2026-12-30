@@ -8,6 +8,7 @@ use xrf_ltx::{Ltx, LtxDialect, LtxResolveRequest, LtxStandardDialect};
 use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{XrayLogicalPath, XrayLookupScope, XraySearch, XrayVfs};
 
+use crate::project::LtxReadCounters;
 use crate::source::LtxVfsSource;
 
 fn mount(name: &str, files: &[(&str, &str)]) -> (Arc<XrayVfs>, XrayLookupScope) {
@@ -28,7 +29,7 @@ fn read(vfs: &Arc<XrayVfs>, scope: &XrayLookupScope, logical_path: &str) -> XrfR
     LtxStandardDialect
       .resolve(
         logical_path.as_str(),
-        &LtxVfsSource::new(search),
+        &LtxVfsSource::new(search, &LtxReadCounters::default()),
         LtxResolveRequest::plain(),
       )?
       .ltx,

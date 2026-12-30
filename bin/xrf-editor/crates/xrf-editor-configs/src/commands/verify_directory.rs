@@ -47,7 +47,6 @@ pub(crate) async fn configs_verify_directory(
               // The project is verified once and dropped, so nothing would read a cached resolution.
               is_caching_resolutions: false,
               dialect: DltxDialect::select(is_dltx),
-              is_with_schemes_check: true,
             },
           )?
         };

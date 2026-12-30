@@ -21,8 +21,8 @@ export type LtxFinding = {
 export enum ELtxFindingKind {
   /** A file that does not parse; the parser gives its line. */
   PARSE = "parse",
-  /** A section that breaks its scheme or names a scheme nothing declares, or a scheme that is not declared validly. */
-  SCHEME = "scheme",
+  /** A section that breaks its schema or names one that nothing declares, or a schema that is not declared validly. */
+  SCHEMA = "schema",
   /** A dialect diagnostic, for a statement the engine loads and then silently ignores. */
   DIALECT = "dialect",
   /** A section that names a parent the engine has not loaded yet, which it refuses to start on. */

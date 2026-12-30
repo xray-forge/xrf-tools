@@ -18,3 +18,4 @@ pub use crate::project::{
 pub use crate::schema::ltx_section_check::LtxSectionCheck;
 pub use crate::schema::ltx_section_checker::LtxSectionChecker;
 pub use crate::schema::ltx_section_issue::LtxSectionIssue;
+pub use crate::schema::ltx_section_schema::LtxSectionSchema;

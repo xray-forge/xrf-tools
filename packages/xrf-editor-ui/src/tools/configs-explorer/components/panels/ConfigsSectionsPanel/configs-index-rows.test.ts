@@ -37,7 +37,7 @@ describe("configs index rows", () => {
       isListConfig(
         getStructureOf({
           rootEntries: [{ hasValue: true, line: 1, name: "loose" }],
-          sections: [{ line: 2, name: "wpn_base", operation: "", parents: [], scheme: null }],
+          sections: [{ line: 2, name: "wpn_base", operation: "", parents: [] }],
         })
       )
     ).toBe(false);
@@ -45,7 +45,7 @@ describe("configs index rows", () => {
 
   it("addresses a section by name and an entry by its line", () => {
     const sections: Array<ITreeNode<TConfigsIndexRow>> = toAuthoredIndex(
-      getStructureOf({ sections: [{ line: 4, name: "wpn_base", operation: "", parents: [], scheme: null }] })
+      getStructureOf({ sections: [{ line: 4, name: "wpn_base", operation: "", parents: [] }] })
     );
     const entries: Array<ITreeNode<TConfigsIndexRow>> = toAuthoredIndex(
       getStructureOf({ rootEntries: [{ hasValue: false, line: 7, name: "af_ear" }] })

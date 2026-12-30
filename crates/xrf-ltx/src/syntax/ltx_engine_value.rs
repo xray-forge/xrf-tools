@@ -164,7 +164,7 @@ pub fn scan_engine_float(value: &str) -> Option<(f32, usize)> {
 /// the scan stops early; the engine keeps the rest at zero.
 ///
 /// `CInifile::Load` drops space outside quotes first, so the engine joins `1 2` into `12`. This reads `1` and stops,
-/// and the scheme check refuses such a value.
+/// and the schema check refuses such a value.
 pub fn read_engine_floats(value: &str, most: usize) -> Vec<f32> {
   let mut components: Vec<f32> = Vec::with_capacity(most);
 

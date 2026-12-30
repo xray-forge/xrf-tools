@@ -10,5 +10,5 @@ pub(crate) use crate::structure::ltx_document_scan::LtxDocumentScan;
 pub(crate) use crate::structure::ltx_structure_reader::LtxStructureReader;
 pub use crate::structure::record::{
   LtxFileStructure, LtxStructureEntry, LtxStructureInclude, LtxStructureParent, LtxStructureParseError,
-  LtxStructureScheme, LtxStructureSection,
+  LtxStructureSection,
 };

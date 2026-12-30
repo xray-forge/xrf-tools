@@ -17,7 +17,7 @@ import { ConfigsFindService } from "@/tools/configs-explorer/services/configs-fi
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
-import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
+import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 const BASE: string = "configs\\items\\w_ak74.ltx";
 const PATCH: string = "configs\\mod_system_xxx.ltx";
@@ -66,7 +66,7 @@ async function renderFind(found: ConfigsDeclarationSearch): Promise<{
     ConfigsDocumentService,
     ConfigsFindingsService,
     ConfigsResolvedService,
-    ConfigsSchemeService,
+    ConfigsSchemaService,
     ConfigsFindService,
   ]);
 

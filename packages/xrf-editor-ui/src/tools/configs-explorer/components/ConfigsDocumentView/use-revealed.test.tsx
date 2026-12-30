@@ -12,7 +12,7 @@ import { ConfigsDocumentService } from "@/tools/configs-explorer/services/config
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
-import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
+import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 function revealedName(reveal: Nullable<TConfigsReveal>): Nullable<string> {
   return reveal?.kind === "section" ? reveal.section : null;
@@ -38,7 +38,7 @@ describe("useRevealed", () => {
       ConfigsDocumentService,
       ConfigsFindingsService,
       ConfigsResolvedService,
-      ConfigsSchemeService,
+      ConfigsSchemaService,
     ]);
     const documentService: ConfigsDocumentService = container.get(ConfigsDocumentService);
     const seen: Array<Nullable<string>> = [];

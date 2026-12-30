@@ -8,7 +8,7 @@ use xrf_ltx::{LtxDialect, LtxResolution, LtxResolveRequest, LtxStandardDialect};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::XrayLogicalPath;
 
-use crate::project::{LtxProject, LtxProjectOptions, LtxReadCountersSnapshot};
+use crate::project::{LtxProject, LtxProjectOptions, LtxReadCounters, LtxReadCountersSnapshot};
 use crate::source::LtxVfsSource;
 
 fn open_nested_project(name: &str, is_caching_resolutions: bool) -> XrfResult<LtxProject> {
@@ -42,6 +42,30 @@ fn opening_a_project_reads_and_parses_every_config_exactly_once() -> XrfResult {
   assert_eq!(counters.include_scans, 4);
   assert_eq!(counters.resolutions, 0);
   assert!(counters.bytes_read > 0);
+
+  Ok(())
+}
+
+#[test]
+fn schema_files_are_read_once_and_only_when_asked_for() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("ltx_read_counters/schemas")?;
+
+  xrf_fs::write(root.join("system.ltx"), "[entry]\nvalue = 1\n")?;
+  xrf_fs::write(root.join("a.schema.ltx"), "[$a]\nvalue = u32\n")?;
+  xrf_fs::write(root.join("b.schema.ltx"), "[$b]\nvalue = u32\n")?;
+
+  let project: LtxProject = LtxProject::open_at_path(&root)?;
+  let opened: LtxReadCountersSnapshot = project.get_read_counters();
+
+  project.get_schemas();
+
+  let read: LtxReadCountersSnapshot = project.get_read_counters();
+
+  project.get_schemas();
+
+  assert_eq!(opened.reads, 1, "opening reads the config alone");
+  assert_eq!(read.reads, 3);
+  assert_eq!(project.get_read_counters(), read);
 
   Ok(())
 }
@@ -158,7 +182,7 @@ fn a_read_outside_the_project_is_not_counted() -> XrfResult {
   // A plain VFS read outside the project is not counted.
   LtxStandardDialect.resolve(
     "second.ltx",
-    &LtxVfsSource::new(project.search().clone()),
+    &LtxVfsSource::new(project.search().clone(), &LtxReadCounters::default()),
     LtxResolveRequest::plain(),
   )?;
 

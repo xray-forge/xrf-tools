@@ -95,12 +95,8 @@ export type ConfigsProjectDescriptor = {
   root: string;
   /** Every config of the project and its role. */
   inventory: LtxInventory;
-  /**
-   * Names of the section schemes declared in the project's `*.scheme.ltx` files.
-   *
-   * Sent once per open rather than per document, since every structure is judged against the same set.
-   */
-  declaredSchemes: Array<string>;
+  /** Number of schemas that the project's `*.schema.ltx` files declare. */
+  schemaCount: number;
 };
 
 /** Request to read one config of an open project. */
@@ -111,8 +107,8 @@ export type ConfigsReadDocumentRequest = {
   path: string;
 };
 
-/** Request to judge one section of a resolved root by its scheme. */
-export type ConfigsReadSectionSchemeRequest = {
+/** Request to judge one section of a resolved root by its schema. */
+export type ConfigsReadSectionSchemaRequest = {
   /** Open project to read; a closed one is refused. */
   sessionId: SessionId;
   /** Engine identity of the entry point the section belongs to. */

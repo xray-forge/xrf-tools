@@ -109,8 +109,8 @@ distinctions callers act on, such as a missing file (`Io` with `ErrorKind::NotFo
 
 - `XrfError` does not serialize. An IPC command or CLI report carries it as its `Display` text.
 - A problem in the data being judged is a finding, not an error: each domain has its own finding type
-  (`xrf_ltx_project::LtxFinding`, `xrf_environment::EnvironmentFinding`). A config that breaks its scheme is a finding;
-  a scheme file that cannot itself be read is `Invalid`.
+  (`xrf_ltx_project::LtxFinding`, `xrf_environment::EnvironmentFinding`). A config that breaks its schema is a finding,
+  and so is a mistake in a schema file.
 - The crate does not log errors, choose exit codes, or decide how a UI shows them.
 
 ## Checks

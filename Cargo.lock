@@ -11444,6 +11444,7 @@ dependencies = [
  "xrf-error",
  "xrf-ltx",
  "xrf-ltx-project",
+ "xrf-ltx-schema",
  "xrf-testing",
  "xrf-vfs",
 ]

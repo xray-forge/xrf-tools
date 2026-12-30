@@ -12,7 +12,7 @@ import { ConfigsDocumentService } from "@/tools/configs-explorer/services/config
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
-import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
+import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 const ENTRY: string = "configs\\system.ltx";
 const INCLUDER: string = "configs\\includes_only.ltx";
@@ -30,7 +30,7 @@ function renderResolved(narrowedTo: Nullable<string>): RenderResult {
     ConfigsDocumentService,
     ConfigsResolvedService,
     ConfigsFindingsService,
-    ConfigsSchemeService,
+    ConfigsSchemaService,
   ]);
   const service: ConfigsResolvedService = container.get(ConfigsResolvedService);
 

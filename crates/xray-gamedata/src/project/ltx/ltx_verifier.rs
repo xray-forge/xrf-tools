@@ -34,7 +34,7 @@ impl<'a> GamedataCheck<'a> for LtxVerifier<'a> {
     let started_at: Instant = Instant::now();
 
     let format_result: LtxProjectFormatResult = self.verify_format()?;
-    let verification_result: LtxProjectVerifyResult = self.verify_schemes()?;
+    let verification_result: LtxProjectVerifyResult = self.verify_schemas()?;
     let findings: Vec<Finding> =
       Self::collect_findings(&self.project.ltx_project, &format_result, &verification_result);
 
@@ -87,7 +87,7 @@ impl LtxVerifier<'_> {
 
   fn get_rule(kind: LtxFindingKind) -> GamedataVerificationRule {
     match kind {
-      LtxFindingKind::Scheme => GamedataVerificationRule::LtxSchema,
+      LtxFindingKind::Schema => GamedataVerificationRule::LtxSchema,
       LtxFindingKind::Dialect => GamedataVerificationRule::LtxDialect,
       LtxFindingKind::Parse
       | LtxFindingKind::Inheritance
@@ -106,7 +106,7 @@ impl LtxVerifier<'_> {
       .check_format_all_files_opt(LtxFormatOptions::default().with_job(self.options.job.clone()))
   }
 
-  fn verify_schemes(&self) -> XrfResult<LtxProjectVerifyResult> {
+  fn verify_schemas(&self) -> XrfResult<LtxProjectVerifyResult> {
     self.options.job.check_cancelled()?;
 
     self
@@ -129,7 +129,7 @@ mod tests {
   use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
   #[test]
-  fn collects_format_scheme_and_unreadable_findings_with_source_paths() {
+  fn collects_format_schema_and_unreadable_findings_with_source_paths() {
     let root: PathBuf = GeneratedResources::create_dir("gamedata_ltx_findings/sources").expect("project root");
     let project: LtxProject = LtxProject::open_at_path(&root).expect("an empty project opens");
     let format_result: LtxProjectFormatResult = LtxProjectFormatResult {
@@ -138,7 +138,7 @@ mod tests {
     };
     let verification_result: LtxProjectVerifyResult = LtxProjectVerifyResult {
       findings: vec![
-        LtxFinding::new_scheme(
+        LtxFinding::new_schema(
           "configs/system.ltx",
           Some(String::from("configs/environment/weathers/test.ltx")),
           "weather",

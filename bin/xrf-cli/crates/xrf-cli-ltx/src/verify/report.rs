@@ -76,7 +76,7 @@ impl LtxVerifyReport {
   const fn get_rule(kind: LtxFindingKind) -> &'static str {
     match kind {
       LtxFindingKind::Parse => "ltx.parse",
-      LtxFindingKind::Scheme => "ltx.scheme",
+      LtxFindingKind::Schema => "ltx.schema",
       LtxFindingKind::Dialect => "ltx.dialect",
       LtxFindingKind::Inheritance => "ltx.inheritance",
       LtxFindingKind::Include => "ltx.include",

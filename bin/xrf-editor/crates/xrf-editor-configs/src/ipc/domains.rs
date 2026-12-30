@@ -14,7 +14,7 @@ macro_rules! for_each_configs_domain {
         open_project => crate::commands::open_project::configs_open_project,
         read_document => crate::commands::read_document::configs_read_document,
         read_resolved_sections => crate::commands::read_resolved_sections::configs_read_resolved_sections,
-        read_section_scheme => crate::commands::read_section_scheme::configs_read_section_scheme,
+        read_section_schema => crate::commands::read_section_schema::configs_read_section_schema,
         restore_project => crate::commands::restore_project::configs_restore_project,
         verify_directory => crate::commands::verify_directory::configs_verify_directory,
       }

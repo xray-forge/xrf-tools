@@ -15,7 +15,7 @@ import { TConfigsReveal } from "@/tools/configs-explorer/lib/reveal";
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
-import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
+import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 /**
  * View that shows the selected config.
@@ -53,7 +53,7 @@ export class ConfigsDocumentService {
   public revealed: Nullable<TConfigsReveal> = null;
 
   /**
-   * Section the Scheme panel explains, or null when none is selected.
+   * Section the Schema panel explains, or null when none is selected.
    *
    * Unlike `revealed`, it stays after the view scrolls to it.
    */
@@ -88,7 +88,7 @@ export class ConfigsDocumentService {
     private readonly projectService: ConfigsProjectService = inject(ConfigsProjectService),
     private readonly resolvedService: ConfigsResolvedService = inject(ConfigsResolvedService),
     private readonly findingsService: ConfigsFindingsService = inject(ConfigsFindingsService),
-    private readonly schemeService: ConfigsSchemeService = inject(ConfigsSchemeService)
+    private readonly schemaService: ConfigsSchemaService = inject(ConfigsSchemaService)
   ) {}
 
   /**
@@ -137,7 +137,7 @@ export class ConfigsDocumentService {
   }
 
   /**
-   * Cancels the read and clears the selection, the document, its resolution, findings and scheme report.
+   * Cancels the read and clears the selection, the document, its resolution, findings and schema report.
    *
    * The project stays open with its backend caches.
    */
@@ -152,11 +152,11 @@ export class ConfigsDocumentService {
 
     this.resolvedService.clear();
     this.findingsService.clear();
-    this.schemeService.clear();
+    this.schemaService.clear();
   }
 
   /**
-   * Asks the open view to show a section, and selects it for the Scheme panel.
+   * Asks the open view to show a section, and selects it for the Schema panel.
    *
    * @param name - Section name as the view shows it.
    */

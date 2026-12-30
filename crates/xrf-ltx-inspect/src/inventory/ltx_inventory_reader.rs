@@ -29,7 +29,7 @@ impl<'a> LtxInventoryReader<'a> {
   pub fn read(&self) -> XrfResult<LtxInventory> {
     let attachments: HashSet<String> = self.list_attachments();
     let entries: HashSet<&str> = self.project.ltx_file_entries.iter().map(|it| it.as_str()).collect();
-    let scheme_files: HashSet<&str> = self.project.ltx_schema_files.iter().map(|it| it.as_str()).collect();
+    let schema_files: HashSet<&str> = self.project.ltx_schema_files.iter().map(|it| it.as_str()).collect();
     let mut includers: Includers = self.list_includers()?;
 
     let mut files: Vec<LtxInventoryFile> = Vec::with_capacity(self.project.ltx_files.len());
@@ -41,7 +41,7 @@ impl<'a> LtxInventoryReader<'a> {
       files.push(LtxInventoryFile {
         included_by: includers.remove(path.as_str()).unwrap_or_default(),
         is_physical: asset.as_ref().is_some_and(|it| it.to_physical_path().is_some()),
-        role: Self::role_of(path, &entries, &scheme_files, &attachments),
+        role: Self::role_of(path, &entries, &schema_files, &attachments),
         source: asset
           .as_ref()
           .map_or_else(|| self.project.root.display().to_string(), XrayAsset::format_container),
@@ -52,15 +52,15 @@ impl<'a> LtxInventoryReader<'a> {
     Ok(LtxInventory { files })
   }
 
-  /// Returns a config's role, checking scheme files first, then attachments, then entry points.
+  /// Returns a config's role, checking schema files first, then attachments, then entry points.
   fn role_of(
     path: &XrayLogicalPath,
     entries: &HashSet<&str>,
-    scheme_files: &HashSet<&str>,
+    schema_files: &HashSet<&str>,
     attachments: &HashSet<String>,
   ) -> LtxInventoryRole {
-    if scheme_files.contains(path.as_str()) {
-      return LtxInventoryRole::SchemeFile;
+    if schema_files.contains(path.as_str()) {
+      return LtxInventoryRole::SchemaFile;
     }
 
     if attachments.contains(path.as_str()) {

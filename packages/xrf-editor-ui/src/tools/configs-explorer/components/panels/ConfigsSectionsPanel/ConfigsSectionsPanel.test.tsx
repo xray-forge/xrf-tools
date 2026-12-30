@@ -11,7 +11,7 @@ import { ConfigsDocumentService } from "@/tools/configs-explorer/services/config
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
-import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
+import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 import { ConfigsSectionsPanel } from "./ConfigsSectionsPanel";
 
@@ -35,7 +35,7 @@ function renderPanel(structure: LtxFileStructure): { render: RenderResult; servi
     ConfigsDocumentService,
     ConfigsResolvedService,
     ConfigsFindingsService,
-    ConfigsSchemeService,
+    ConfigsSchemaService,
   ]);
   const service: ConfigsDocumentService = container.get(ConfigsDocumentService);
 
@@ -110,8 +110,8 @@ describe("ConfigsSectionsPanel", () => {
       getStructureOf({
         path: "configs\\system.ltx",
         sections: [
-          { line: 1, name: "wpn_base", operation: "", parents: [], scheme: null },
-          { line: 5, name: "wpn_child", operation: "", parents: [], scheme: null },
+          { line: 1, name: "wpn_base", operation: "", parents: [] },
+          { line: 5, name: "wpn_child", operation: "", parents: [] },
         ],
       })
     );

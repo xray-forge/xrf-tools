@@ -106,7 +106,7 @@ fn a_file_that_does_not_read_is_reported_once_and_not_for_the_schemas_it_may_hol
 }
 
 #[test]
-fn a_header_or_a_line_of_another_dialect_is_refused_and_the_rest_is_read() {
+fn a_header_or_a_line_that_a_schema_cannot_have_is_refused_and_the_rest_is_read() {
   let reading: LtxSchemaReading = read(
     "#include \"b.schema.ltx\"\n\
      [weapon]\n\

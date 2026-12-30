@@ -74,7 +74,7 @@ impl ConfigsProject {
   ///
   /// Returns an error when the entry point cannot be resolved or a config cannot be read back.
   pub fn find_findings(&self, entry: &XrayLogicalPath) -> TauriResult<Arc<Vec<LtxAnchoredFinding>>> {
-    // A scheme finding points at the file that wrote the field, which only a recorded origin names.
+    // A schema finding points at the file that wrote the field, which only a recorded origin names.
     self.with_reader(entry, |reader, resolved| {
       if let Some(held) = resolved.get_findings() {
         return Ok(held);
@@ -139,9 +139,16 @@ impl ConfigsProject {
 
     let Some(first) = entry_points.first() else {
       // No entry point reaches this config, such as a patch attachment: its text is returned with no resolution to
-      // judge it against.
+      // judge it against. A schema file still has the issues found when the schemas were read.
       return Ok(ConfigsDocument {
-        findings: Vec::new(),
+        findings: self
+          .project
+          .get_schemas()
+          .issues
+          .iter()
+          .filter(|issue| issue.path == path.as_str())
+          .map(LtxAnchoredFinding::from)
+          .collect(),
         structure: LtxFileStructure::new_unreached(path.as_str()),
         text,
       });
@@ -150,8 +157,8 @@ impl ConfigsProject {
     let entry: XrayLogicalPath = XrayLogicalPath::new(first)?;
 
     let (structure, findings): (LtxFileStructure, Vec<LtxAnchoredFinding>) =
-      // No origins: a structure needs only each section's parents and final `$scheme`, and a plain resolution takes 0.5
-      // of the time and 0.5 of the memory of one that records origins.
+      // No origins: a structure needs only the names of the root's sections, and a plain resolution takes 0.5 of the time
+      // and 0.5 of the memory of one that records origins.
       self.with_resolution_reader(&entry, false, |reader, _| {
         let structure: LtxFileStructure = reader
           .read_structure(path.as_str(), &entry_points)
@@ -184,7 +191,7 @@ impl ConfigsProject {
       &resolved.resolution,
       &source as &dyn LtxDocumentSource,
     )
-    .with_declared_schemes(&self.project.ltx_scheme_declarations.schemes);
+    .with_schemas(&self.project.get_schemas().schemas);
 
     consumer(&reader, &resolved)
   }

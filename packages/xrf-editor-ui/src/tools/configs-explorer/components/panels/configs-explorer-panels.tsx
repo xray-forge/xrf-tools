@@ -8,7 +8,7 @@ import { IShellPanel } from "@/core/shell/panels/shell-panel";
 import { ConfigsFindingsPanel } from "@/tools/configs-explorer/components/panels/ConfigsFindingsPanel";
 import { ConfigsFindPanel } from "@/tools/configs-explorer/components/panels/ConfigsFindPanel";
 import { ConfigsMenuPanel } from "@/tools/configs-explorer/components/panels/ConfigsMenuPanel";
-import { ConfigsSchemePanel } from "@/tools/configs-explorer/components/panels/ConfigsSchemePanel";
+import { ConfigsSchemaPanel } from "@/tools/configs-explorer/components/panels/ConfigsSchemaPanel";
 import { ConfigsSectionsPanel } from "@/tools/configs-explorer/components/panels/ConfigsSectionsPanel";
 
 /**
@@ -32,9 +32,9 @@ export const CONFIGS_EXPLORER_PANELS: Array<IShellPanel> = [
   },
   {
     icon: <RuleIcon />,
-    id: "scheme",
-    label: "Scheme",
-    render: () => <ConfigsSchemePanel />,
+    id: "schema",
+    label: "Schema",
+    render: () => <ConfigsSchemaPanel />,
   },
   {
     icon: <WarningIcon />,

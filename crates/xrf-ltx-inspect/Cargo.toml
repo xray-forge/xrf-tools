@@ -15,6 +15,7 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
+xrf-ltx-schema = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [features]

@@ -6,7 +6,7 @@ import {
   LtxAnchoredFinding,
   LtxResolvedIndex,
   LtxResolvedSection,
-  LtxSectionSchemeReport,
+  LtxSectionSchemaReport,
 } from "@xrf/ipc/types/xrf-ltx-inspect";
 import { ELtxFindingKind } from "@xrf/ipc/types/xrf-ltx-project";
 
@@ -18,7 +18,7 @@ import { ConfigsDocumentService, EConfigsDocumentMode } from "@/tools/configs-ex
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
-import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
+import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 function mockDocumentOf(path: string): ConfigsDocument {
   return {
@@ -33,7 +33,7 @@ async function mockOpenedService(): Promise<IInjectedServiceMockDescriptor<Confi
     ConfigsProjectService,
     ConfigsFindingsService,
     ConfigsResolvedService,
-    ConfigsSchemeService,
+    ConfigsSchemaService,
   ]);
 
   await mockRestoredConfigsProject(container.get(ConfigsProjectService));
@@ -116,19 +116,17 @@ describe("ConfigsDocumentService", () => {
           entry,
           field: null,
           file: entry,
-          kind: ELtxFindingKind.SCHEME,
+          kind: ELtxFindingKind.SCHEMA,
           line: 1,
-          message: "Unknown scheme",
+          message: "Unknown schema",
           section: section.name,
         },
       ];
-      const report: LtxSectionSchemeReport = {
+      const report: LtxSectionSchemaReport = {
         entry,
         fields: [],
-        inheritedFrom: null,
-        isDeclared: false,
-        isStrict: false,
-        scheme: "weapon",
+        issues: [],
+        schema: { name: "$weapon", origin: { file: entry, kind: "declared" }, state: "undeclared" },
         section: section.name,
       };
 
@@ -136,20 +134,20 @@ describe("ConfigsDocumentService", () => {
         [EConfigsCommand.READ_DOCUMENT]: mockSessionRead(mockDocumentOf(entry)),
         [EConfigsCommand.LIST_RESOLVED_SECTIONS]: mockSessionRead(index),
         [EConfigsCommand.LIST_FINDINGS]: mockSessionRead(findings),
-        [EConfigsCommand.READ_SECTION_SCHEME]: mockSessionRead(report),
+        [EConfigsCommand.READ_SECTION_SCHEMA]: mockSessionRead(report),
       });
 
       const { service, container } = await mockOpenedService();
       const project = container.get(ConfigsProjectService);
       const resolved = container.get(ConfigsResolvedService);
       const findingsService = container.get(ConfigsFindingsService);
-      const scheme = container.get(ConfigsSchemeService);
+      const schema = container.get(ConfigsSchemaService);
 
       await Promise.all([
         service.select(entry),
         resolved.open(entry),
         findingsService.open(entry),
-        scheme.read(entry, section.name),
+        schema.read(entry, section.name),
       ]);
       service.selectSection(section.name);
       service.setMode(EConfigsDocumentMode.RESOLVED);
@@ -161,19 +159,19 @@ describe("ConfigsDocumentService", () => {
         [EConfigsCommand.READ_DOCUMENT]: mockSessionRead(() => pending.promise.then(() => mockDocumentOf("other.ltx"))),
         [EConfigsCommand.READ_RESOLVED_SECTIONS]: mockSessionRead(() => pending.promise.then(() => [section])),
         [EConfigsCommand.LIST_FINDINGS]: mockSessionRead(() => pending.promise.then(() => findings)),
-        [EConfigsCommand.READ_SECTION_SCHEME]: mockSessionRead(() => pending.promise.then(() => report)),
+        [EConfigsCommand.READ_SECTION_SCHEMA]: mockSessionRead(() => pending.promise.then(() => report)),
       });
 
       const reads = [
         service.select("other.ltx"),
         resolved.request([section.name]),
         findingsService.open("other.ltx"),
-        scheme.read(entry, "other_section"),
+        schema.read(entry, "other_section"),
       ];
 
       expect(service.document.value).not.toBeNull();
       expect(findingsService.findings.value).toEqual(findings);
-      expect(scheme.report.value).toEqual(report);
+      expect(schema.report.value).toEqual(report);
 
       const callsBeforeClear = mockInvoke.mock.calls.length;
 
@@ -183,7 +181,7 @@ describe("ConfigsDocumentService", () => {
       expect(service.selected).toBeNull();
       expect(resolved.index.isIdle).toBe(true);
       expect(findingsService.findings.isIdle).toBe(true);
-      expect(scheme.report.isIdle).toBe(true);
+      expect(schema.report.isIdle).toBe(true);
 
       const revision = resolved.revision;
 
@@ -208,11 +206,11 @@ describe("ConfigsDocumentService", () => {
       expect(findingsService.findings.isIdle).toBe(true);
       expect(findingsService.findings.value).toEqual([]);
       expect(findingsService.findings.error).toBeNull();
-      expect(scheme.entry).toBeNull();
-      expect(scheme.section).toBeNull();
-      expect(scheme.report.isIdle).toBe(true);
-      expect(scheme.report.value).toBeNull();
-      expect(scheme.report.error).toBeNull();
+      expect(schema.entry).toBeNull();
+      expect(schema.section).toBeNull();
+      expect(schema.report.isIdle).toBe(true);
+      expect(schema.report.value).toBeNull();
+      expect(schema.report.error).toBeNull();
       expect(project.project.value).toBe(projectValue);
       expect(service.mode).toBe(EConfigsDocumentMode.RESOLVED);
     }

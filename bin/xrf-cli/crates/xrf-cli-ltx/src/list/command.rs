@@ -58,13 +58,13 @@ impl ListCommand {
   fn describe(file: &LtxInventoryFile, is_verbose: bool) -> String {
     let role: String = match &file.role {
       LtxInventoryRole::EntryPoint => String::from("entry point"),
-      LtxInventoryRole::SchemeFile => String::from("scheme"),
+      LtxInventoryRole::SchemaFile => String::from("schema"),
       LtxInventoryRole::Attachment => String::from("attachment"),
       LtxInventoryRole::Included => String::from("included"),
     };
 
-    // Includers are shown for every role, because they decide which resolution judges a config. A scheme file included
-    // by another one would otherwise hide that; an included config's role already says it.
+    // Includers are shown for every role, because they decide which resolution judges a config. An included config's role
+    // already says it.
     let described: String = match (&file.role, file.included_by.as_slice()) {
       (_, []) => role,
       (LtxInventoryRole::Included, by) => format!("included by {}", by.join(", ")),
@@ -85,7 +85,7 @@ impl ListCommand {
   fn summarize(inventory: &LtxInventory) -> String {
     let mut entries: usize = 0;
     let mut included: usize = 0;
-    let mut schemes: usize = 0;
+    let mut schemas: usize = 0;
     let mut attachments: usize = 0;
     let mut archived: usize = 0;
 
@@ -93,7 +93,7 @@ impl ListCommand {
       match file.role {
         LtxInventoryRole::EntryPoint => entries += 1,
         LtxInventoryRole::Included => included += 1,
-        LtxInventoryRole::SchemeFile => schemes += 1,
+        LtxInventoryRole::SchemaFile => schemas += 1,
         LtxInventoryRole::Attachment => attachments += 1,
       }
 
@@ -103,7 +103,7 @@ impl ListCommand {
     }
 
     format!(
-      "{} configs: {entries} entry points, {included} included, {schemes} schemes, {attachments} attachments, \
+      "{} configs: {entries} entry points, {included} included, {schemas} schemas, {attachments} attachments, \
        {archived} archived",
       inventory.files.len()
     )

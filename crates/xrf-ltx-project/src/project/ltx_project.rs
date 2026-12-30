@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::{
-  LTX_SCHEME_EXTENSION, LTX_SCHEME_LTX_FILENAME, Ltx, LtxDialect, LtxDocument, LtxDocumentSource, LtxResolution,
-  LtxResolveRequest, LtxSchemeDeclarations, LtxSchemeParser, LtxStandardDialect, SYSTEM_LTX_FILENAME,
+  Ltx, LtxDialect, LtxDocument, LtxDocumentSource, LtxResolution, LtxResolveRequest, LtxStandardDialect,
+  SYSTEM_LTX_FILENAME,
 };
 use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaReading};
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayLogicalPath, XrayLookupScope, XrayRoots, XraySearch, XrayVfs};
@@ -25,12 +25,10 @@ pub struct LtxProject {
   pub ltx_files: Vec<XrayLogicalPath>,
   /// Schema files in scope.
   pub ltx_schema_files: Vec<XrayLogicalPath>,
-  /// Schemas of sections, with the issues of their files; none when the project opens without them.
-  pub ltx_schemas: LtxSchemaReading,
-  /// Section schemes of the earlier language, which the explorer still describes.
-  pub ltx_scheme_declarations: LtxSchemeDeclarations,
   /// Configs that patch another rather than standing alone, as the dialect planned them on opening.
   pub ltx_attachments: Vec<String>,
+  /// Schemas of sections, with the issues of their files, read when they are first asked for.
+  schemas: OnceLock<LtxSchemaReading>,
   /// Search every project file is read through.
   search: XraySearch,
   /// Logical directory that relative config paths start from; `None` for the logical root.
@@ -106,7 +104,7 @@ impl LtxProject {
     Self::assemble(root.as_ref().to_path_buf(), search, prefix, options)
   }
 
-  /// Opens a project as [`Self::open_at_search_opt`] does, but without listing files, entry points or schemas, for
+  /// Opens a project as [`Self::open_at_search_opt`] does, but without listing files or entry points, for
   /// resolving a known root such as `system.ltx`.
   ///
   /// # Errors
@@ -151,15 +149,14 @@ impl LtxProject {
       ltx_files: Vec::new(),
       ltx_attachments: Vec::new(),
       ltx_schema_files: Vec::new(),
-      ltx_schemas: LtxSchemaReading::default(),
-      ltx_scheme_declarations: Default::default(),
+      schemas: OnceLock::new(),
       prefix: None,
       root: root.as_ref().to_path_buf(),
       search: XraySearch::new(XrayVfs::new()),
     }
   }
 
-  /// Collects files, identifies entry points from includes, and reads the schemas.
+  /// Collects files and identifies entry points from includes.
   fn assemble(
     root: PathBuf,
     search: XraySearch,
@@ -170,7 +167,7 @@ impl LtxProject {
 
     let counters: Arc<LtxReadCounters> = LtxReadCounters::new_shared();
     let listings: LtxListingCache = LtxListingCache::default();
-    let source: LtxVfsSource<'_> = LtxVfsSource::new_counted(search.clone(), &counters).with_listings(&listings);
+    let source: LtxVfsSource<'_> = LtxVfsSource::new(search.clone(), &counters).with_listings(&listings);
 
     let ltx_files: Vec<XrayLogicalPath> = Self::collect_logical_paths(&search);
 
@@ -251,24 +248,6 @@ impl LtxProject {
       ltx_file_entries.push(ltx_file_path.clone());
     }
 
-    let ltx_schemas: LtxSchemaReading = if options.is_with_schemes_check {
-      Self::read_schemas(&source, &ltx_schema_files)
-    } else {
-      LtxSchemaReading::default()
-    };
-
-    let ltx_scheme_declarations: LtxSchemeDeclarations = if options.is_with_schemes_check {
-      LtxSchemeParser::parse_from_source(
-        &LtxVfsSource::new(search.clone()),
-        ltx_file_entries
-          .iter()
-          .filter(|path| Self::is_ltx_scheme_path(path))
-          .map(XrayLogicalPath::as_str),
-      )
-    } else {
-      Default::default()
-    };
-
     Ok(Self {
       counters,
       dialect: Arc::clone(&options.dialect),
@@ -279,26 +258,11 @@ impl LtxProject {
       ltx_file_entries,
       ltx_files,
       ltx_schema_files,
-      ltx_schemas,
-      ltx_scheme_declarations,
+      schemas: OnceLock::new(),
       prefix,
       root,
       search,
     })
-  }
-
-  /// Reads the schemas of `files` together, since one may name another's.
-  fn read_schemas(source: &LtxVfsSource<'_>, files: &[XrayLogicalPath]) -> LtxSchemaReading {
-    let mut reader: LtxSchemaReader = LtxSchemaReader::default();
-
-    for file in files {
-      match source.read_text(file.as_str()) {
-        Ok(text) => reader.add_text(file.as_str(), &text),
-        Err(error) => reader.add_unreadable(file.as_str(), error.to_string()),
-      }
-    }
-
-    reader.read()
   }
 
   /// Returns the LTX logical paths the search reaches, sorted for deterministic assembly.
@@ -324,11 +288,23 @@ impl LtxProject {
     path.file_name().ends_with(Self::SCHEMA_SUFFIX)
   }
 
-  /// Returns whether the file declares schemes of the earlier language.
-  fn is_ltx_scheme_path(path: &XrayLogicalPath) -> bool {
-    let name: &str = path.file_name();
+  /// Returns the schemas of every schema file in scope, with the issues of those files.
+  ///
+  /// The files are read once, together, since one may name a schema of another.
+  pub fn get_schemas(&self) -> &LtxSchemaReading {
+    self.schemas.get_or_init(|| {
+      let source: LtxVfsSource<'_> = self.source();
+      let mut reader: LtxSchemaReader = LtxSchemaReader::default();
 
-    name == LTX_SCHEME_LTX_FILENAME || name.ends_with(LTX_SCHEME_EXTENSION)
+      for file in &self.ltx_schema_files {
+        match source.read_text(file.as_str()) {
+          Ok(text) => reader.add_text(file.as_str(), &text),
+          Err(error) => reader.add_unreadable(file.as_str(), error.to_string()),
+        }
+      }
+
+      reader.read()
+    })
   }
 
   /// Returns the search this project reads its files through.
@@ -394,7 +370,7 @@ impl LtxProject {
   ///
   /// Returns an error when the config is not in scope, its bytes are not Windows-1251, or it does not parse.
   pub fn read_document(&self, logical_path: &XrayLogicalPath) -> XrfResult<Arc<LtxDocument>> {
-    LtxVfsSource::new_counted(self.search.clone(), &self.counters).read_document(logical_path.as_str())
+    LtxVfsSource::new(self.search.clone(), &self.counters).read_document(logical_path.as_str())
   }
 
   /// Reads one config's bytes as authored, counting the read.
@@ -458,7 +434,7 @@ impl LtxProject {
 
   /// Creates a counted source over this project's scope, sharing its directory listings.
   pub(crate) fn source(&self) -> LtxVfsSource<'_> {
-    LtxVfsSource::new_counted(self.search.clone(), &self.counters).with_listings(&self.listings)
+    LtxVfsSource::new(self.search.clone(), &self.counters).with_listings(&self.listings)
   }
 
   /// Resolves a config that `search` reaches under this project's dialect, without caching the result.
@@ -469,7 +445,7 @@ impl LtxProject {
   ///
   /// Returns an error if the config cannot be read or resolved.
   pub fn read_full_in_search(&self, search: &XraySearch, logical_path: &str) -> XrfResult<Ltx> {
-    let source: LtxVfsSource<'_> = LtxVfsSource::new_counted(search.clone(), &self.counters);
+    let source: LtxVfsSource<'_> = LtxVfsSource::new(search.clone(), &self.counters);
 
     self.counters.record_resolution();
 

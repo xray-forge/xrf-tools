@@ -20,7 +20,7 @@ impl GamedataCheckResult for GamedataLtxVerificationResult {
   }
 
   fn get_status(&self) -> GamedataVerificationStatus {
-    // Every finding fails the check, whether a section breaks its scheme or an entry point does not read.
+    // Every finding fails the check, whether a section breaks its schema or an entry point does not read.
     GamedataVerificationStatus::from_is_valid(
       self.format_result.invalid_files == 0 && self.verification_result.findings.is_empty(),
     )

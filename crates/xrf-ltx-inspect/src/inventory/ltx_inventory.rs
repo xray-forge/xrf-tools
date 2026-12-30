@@ -31,7 +31,7 @@ impl LtxInventory {
         continue;
       };
 
-      if matches!(file.role, LtxInventoryRole::Attachment | LtxInventoryRole::SchemeFile) {
+      if matches!(file.role, LtxInventoryRole::Attachment | LtxInventoryRole::SchemaFile) {
         continue;
       }
 

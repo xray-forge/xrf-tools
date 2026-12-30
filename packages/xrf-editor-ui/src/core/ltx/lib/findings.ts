@@ -11,7 +11,7 @@ const FINDING_MARKS: Record<LtxFindingKind, ECodeLineMark> = {
   inheritance: ECodeLineMark.ERROR,
   parse: ECodeLineMark.ERROR,
   rootKeys: ECodeLineMark.ERROR,
-  scheme: ECodeLineMark.ERROR,
+  schema: ECodeLineMark.ERROR,
   unreadable: ECodeLineMark.ERROR,
 };
 

@@ -147,7 +147,7 @@ A tuple's last values may be optional, each with its mark: `{ tuple = [string, ?
 `LtxSchemaReader::read` returns every issue with its file and line, and never stops at the first. A line that does not
 read takes any value, so a mistake in a schema is not reported again for each value it describes. A part whose schema is
 lost with a parent is the exception: the header of such a part reads as a definition of its own. A file that does not
-parse, or is of another dialect, is left out whole. `LtxSchemaSet::is_complete` is false when a file, a header or a line
+parse is left out whole. `LtxSchemaSet::is_complete` is false when a file, a header or a line
 that starts with `@` does not read: a schema or a kind that seems missing may be there.
 
 `join_fields` returns the fields that a written part may have, with those that its words join by `mapping`. Of two

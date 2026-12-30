@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
 
+use crate::project::LtxReadCounters;
 use crate::source::LtxVfsSource;
 
 fn mount_search(name: &str, files: &[(&str, &str)]) -> XraySearch {
@@ -27,7 +28,7 @@ fn reads_include_statements_and_ignores_sections() {
     )],
   );
 
-  let includes: Vec<String> = LtxVfsSource::new(search)
+  let includes: Vec<String> = LtxVfsSource::new(search, &LtxReadCounters::default())
     .read_included("configs\\system.ltx")
     .expect("includes read");
 
@@ -39,7 +40,7 @@ fn answers_an_empty_list_for_a_config_including_nothing() {
   let search: XraySearch = mount_search("none", &[("configs\\system.ltx", "[section]\nvalue = 1\n")]);
 
   assert_eq!(
-    LtxVfsSource::new(search)
+    LtxVfsSource::new(search, &LtxReadCounters::default())
       .read_included("configs\\system.ltx")
       .expect("includes read"),
     Vec::<String>::new()
@@ -53,7 +54,7 @@ fn a_config_outside_the_search_is_an_error() {
     .expect("prefix is valid");
 
   assert!(
-    LtxVfsSource::new(textures)
+    LtxVfsSource::new(textures, &LtxReadCounters::default())
       .read_included("configs\\system.ltx")
       .is_err()
   );
@@ -72,7 +73,7 @@ fn reads_include_statements_declared_after_sections() {
   );
 
   assert_eq!(
-    LtxVfsSource::new(search)
+    LtxVfsSource::new(search, &LtxReadCounters::default())
       .read_included("configs\\system.ltx")
       .expect("includes read"),
     vec!["first.ltx", "second.ltx"]

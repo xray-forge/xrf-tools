@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use xrf_ltx::{Ltx, Section, fold_section_name};
 use xrf_ltx_schema::{
   LtxSchema, LtxSchemaFields, LtxSchemaMatch, LtxSchemaPresence, LtxSchemaScalar, LtxSchemaSet, LtxSchemaType,
@@ -6,6 +8,7 @@ use xrf_text::EditDistance;
 
 use crate::schema::ltx_section_check::LtxSectionCheck;
 use crate::schema::ltx_section_issue::LtxSectionIssue;
+use crate::schema::ltx_section_schema::LtxSectionSchema;
 
 /// Checks the sections of one resolved config against the schemas they take.
 #[derive(Clone, Copy, Debug)]
@@ -25,12 +28,16 @@ impl<'a> LtxSectionChecker<'a> {
   /// Checks the section `name`. Returns `None` when it takes no schema, or names one that may be lost with a file that
   /// does not read, which is reported itself.
   pub fn check(&self, name: &str, section: &'a Section) -> Option<LtxSectionCheck<'a>> {
+    let taken: LtxSectionSchema<'a> = self.find_schema(name, section)?;
     let mut check: LtxSectionCheck<'a> = LtxSectionCheck::default();
 
-    match self.find_schema(name, section) {
-      Ok(schema) => self.check_fields(schema?, section, &mut check),
-      Err(_) if !self.schemas.is_complete() => return None,
-      Err(message) => check.issues.push(LtxSectionIssue { field: None, message }),
+    match taken.schema {
+      Some(schema) => self.check_fields(schema, section, &mut check),
+      None if !self.schemas.is_complete() => return None,
+      None => check.issues.push(LtxSectionIssue {
+        field: None,
+        message: self.describe_undeclared(&taken.name),
+      }),
     }
 
     Some(check)
@@ -38,31 +45,45 @@ impl<'a> LtxSectionChecker<'a> {
 
   /// Returns the schema of the section `name`: the one its `$schema` names, written there or in a parent, else for a
   /// name such as `wounded@guard` the schema `$wounded`, if there is one.
-  ///
-  /// # Errors
-  ///
-  /// Returns the reason that `$schema` names none, phrased with the section as its subject.
-  fn find_schema(&self, name: &str, section: &Section) -> Result<Option<&'a LtxSchema>, String> {
-    let Some(written) = section.get(Self::SCHEMA_FIELD) else {
-      return Ok(name.split_once('@').and_then(|(schema, _)| self.schemas.get(schema)));
-    };
+  pub fn find_schema(&self, name: &str, section: &Section) -> Option<LtxSectionSchema<'a>> {
+    if let Some(written) = section.get(Self::SCHEMA_FIELD) {
+      return Some(LtxSectionSchema {
+        name: String::from(written),
+        schema: written
+          .strip_prefix('$')
+          .and_then(|schema| self.schemas.get(&fold_section_name(schema))),
+      });
+    }
+
+    let (name, _) = name.split_once('@')?;
+    let name: Cow<'_, str> = fold_section_name(name);
+
+    self.schemas.get(&name).map(|schema| LtxSectionSchema {
+      name: format!("${name}"),
+      schema: Some(schema),
+    })
+  }
+
+  /// Returns the fields that `schema` describes for `section`, with those that the words written there join.
+  pub fn join_fields(&self, schema: &'a LtxSchema, section: &Section) -> LtxSchemaFields<'a> {
+    self.schemas.join_fields(schema, |name| section.get(name))
+  }
+
+  /// Returns the reason that `$schema` names no schema with `written`, phrased with the section as its subject.
+  fn describe_undeclared(&self, written: &str) -> String {
     let Some(schema) = written.strip_prefix('$') else {
-      return Err(format!(
-        "names the schema '{written}', and the name of a schema starts with '$'"
-      ));
+      return format!("names the schema '{written}', and the name of a schema starts with '$'");
     };
 
-    self.schemas.get(&fold_section_name(schema)).map(Some).ok_or_else(|| {
-      match EditDistance::find_closest(schema, self.schemas.iter().map(|(name, _)| name)) {
-        Some(closest) => format!("names the schema '{written}', which no file declares; did you mean '${closest}'?"),
-        None => format!("names the schema '{written}', which no file declares"),
-      }
-    })
+    match EditDistance::find_closest(schema, self.schemas.iter().map(|(name, _)| name)) {
+      Some(closest) => format!("names the schema '{written}', which no file declares; did you mean '${closest}'?"),
+      None => format!("names the schema '{written}', which no file declares"),
+    }
   }
 
   /// Checks each field that `section` writes, then that none it needs is missing.
   fn check_fields(&self, schema: &'a LtxSchema, section: &'a Section, check: &mut LtxSectionCheck<'a>) {
-    let fields: LtxSchemaFields<'a> = self.schemas.join_fields(schema, |name| section.get(name));
+    let fields: LtxSchemaFields<'a> = self.join_fields(schema, section);
 
     for (name, text) in section.iter().filter(|(name, _)| *name != Self::SCHEMA_FIELD) {
       if let Some(field) = fields.find(name) {

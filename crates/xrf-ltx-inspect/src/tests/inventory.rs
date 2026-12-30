@@ -21,8 +21,8 @@ fn inventory_of(files: &[(&str, LtxInventoryRole, &[&str])]) -> LtxInventory {
 fn a_schema_file_answers_no_entry_point_at_all() {
   // Resolved alone, it would fail to inherit a schema that another file declares.
   let inventory: LtxInventory = inventory_of(&[
-    ("configs\\$schema\\base.schema.ltx", LtxInventoryRole::SchemeFile, &[]),
-    ("configs\\$schema\\items.schema.ltx", LtxInventoryRole::SchemeFile, &[]),
+    ("configs\\$schema\\base.schema.ltx", LtxInventoryRole::SchemaFile, &[]),
+    ("configs\\$schema\\items.schema.ltx", LtxInventoryRole::SchemaFile, &[]),
   ]);
 
   assert!(

@@ -4,7 +4,7 @@ import { ConfigsFindService } from "@/tools/configs-explorer/services/configs-fi
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
-import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
+import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 export const container: IContainerDefinition = {
   // The open project, the selected config, three reads of that config, and the search of the project.
@@ -13,7 +13,7 @@ export const container: IContainerDefinition = {
     ConfigsDocumentService,
     ConfigsResolvedService,
     ConfigsFindingsService,
-    ConfigsSchemeService,
+    ConfigsSchemaService,
     ConfigsFindService,
   ],
 };

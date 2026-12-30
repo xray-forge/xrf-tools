@@ -9,8 +9,8 @@ pub enum LtxInventoryRole {
   EntryPoint,
   /// Reached only through another config's `#include`; `included_by` names which.
   Included,
-  /// A scheme declaration, whatever else it is; it is not itself verified against schemes.
-  SchemeFile,
+  /// A file of schemas, whatever else it is; it is read together with the others and not resolved.
+  SchemaFile,
   /// A patch for another config, as the dialect identified it.
   Attachment,
 }

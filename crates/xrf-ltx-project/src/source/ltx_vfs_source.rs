@@ -12,25 +12,17 @@ use crate::source::LtxListingCache;
 /// Document source over a search, so a search that records its reads records configs too.
 pub(crate) struct LtxVfsSource<'a> {
   search: XraySearch,
-  /// Counters of reads and parses, when a project keeps them.
-  counters: Option<&'a LtxReadCounters>,
+  /// Counters of the project's reads and parses.
+  counters: &'a LtxReadCounters,
   /// Directory listings shared between a project's sources.
   listings: Option<&'a LtxListingCache>,
 }
 
 impl<'a> LtxVfsSource<'a> {
-  pub(crate) fn new(search: XraySearch) -> Self {
-    Self {
-      counters: None,
-      listings: None,
-      search,
-    }
-  }
-
   /// Creates a source that counts every read and parse it performs.
-  pub(crate) fn new_counted(search: XraySearch, counters: &'a LtxReadCounters) -> Self {
+  pub(crate) fn new(search: XraySearch, counters: &'a LtxReadCounters) -> Self {
     Self {
-      counters: Some(counters),
+      counters,
       listings: None,
       search,
     }
@@ -46,10 +38,8 @@ impl<'a> LtxVfsSource<'a> {
   pub(crate) fn read_text(&self, logical_path: &str) -> XrfResult<String> {
     let bytes: Vec<u8> = self.search.read(logical_path)?;
 
-    if let Some(counters) = self.counters {
-      counters.record_read(bytes.len() as u64);
-      counters.record_parse();
-    }
+    self.counters.record_read(bytes.len() as u64);
+    self.counters.record_parse();
 
     Ok(XrayEncoding::WINDOWS_1251.decode(&bytes)?)
   }
@@ -64,10 +54,8 @@ impl<'a> LtxVfsSource<'a> {
     };
 
     self.search.read_parsed(&asset, |bytes| {
-      if let Some(counters) = self.counters {
-        counters.record_read(bytes.len() as u64);
-        counters.record_parse();
-      }
+      self.counters.record_read(bytes.len() as u64);
+      self.counters.record_parse();
 
       Ltx::read_document_from_str(&XrayEncoding::WINDOWS_1251.decode(&bytes)?)
     })
@@ -75,9 +63,7 @@ impl<'a> LtxVfsSource<'a> {
 
   /// Returns the files a config's include statements name, without lowering its sections.
   pub(crate) fn read_included(&self, logical_path: &str) -> XrfResult<Vec<String>> {
-    if let Some(counters) = self.counters {
-      counters.record_include_scan();
-    }
+    self.counters.record_include_scan();
 
     Ok(
       self

@@ -31,7 +31,6 @@ impl OpenedConfigsProject {
     let options: LtxProjectOptions = LtxProjectOptions {
       dialect: DltxDialect::select(is_dltx),
       is_caching_resolutions: true,
-      is_with_schemes_check: true,
     };
     let project: LtxProject = LtxProject::open_at_search_opt(
       roots.describe(),
@@ -45,17 +44,13 @@ impl OpenedConfigsProject {
       LtxInventoryReader::new(&project, &source as &dyn LtxDocumentSource).read()?
     };
     let descriptor: Arc<ConfigsProjectDescriptor> = Arc::new(ConfigsProjectDescriptor {
-      declared_schemes: project
-        .ltx_scheme_declarations
-        .schemes
-        .keys()
-        .map(String::from)
-        .collect::<Vec<String>>(),
       inventory,
       is_dltx,
       prefix,
       root: format_path(&project.root).to_string(),
       roots,
+      // Read here, so the session's inputs hold the schema files and a commit to one reads the project again.
+      schema_count: project.get_schemas().schemas.iter().count(),
     });
 
     Ok(SessionDerived::new(ConfigsProject::new(project, descriptor), inputs))

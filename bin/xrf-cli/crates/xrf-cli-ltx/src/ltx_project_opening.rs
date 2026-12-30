@@ -30,7 +30,6 @@ impl LtxProjectOpening {
       // A command reads each root once and exits, so caching would only hold memory.
       is_caching_resolutions: false,
       dialect: LtxDialectArgument::of(matches),
-      is_with_schemes_check: true,
     };
 
     match LtxInstallation::mount(path)? {

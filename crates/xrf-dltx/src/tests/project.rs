@@ -188,7 +188,6 @@ fn a_schema_file_named_as_a_patch_is_read_as_schemas() -> XrfResult {
     &root,
     LtxProjectOptions {
       dialect: Arc::new(DltxDialect),
-      is_with_schemes_check: true,
       ..Default::default()
     },
   )?

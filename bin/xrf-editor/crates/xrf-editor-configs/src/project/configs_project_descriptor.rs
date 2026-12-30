@@ -17,8 +17,6 @@ pub struct ConfigsProjectDescriptor {
   pub root: String,
   /// Every config of the project and its role.
   pub inventory: LtxInventory,
-  /// Names of the section schemes declared in the project's `*.scheme.ltx` files.
-  ///
-  /// Sent once per open rather than per document, since every structure is judged against the same set.
-  pub declared_schemes: Vec<String>,
+  /// Number of schemas that the project's `*.schema.ltx` files declare.
+  pub schema_count: usize,
 }
