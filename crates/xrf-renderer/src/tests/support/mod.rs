@@ -6,6 +6,7 @@ pub(crate) mod test_gpu;
 pub(crate) mod test_half;
 pub(crate) mod test_libraries;
 pub(crate) mod test_log;
+pub(crate) mod test_models;
 pub(crate) mod test_process;
 pub(crate) mod test_random;
 pub(crate) mod test_readback;

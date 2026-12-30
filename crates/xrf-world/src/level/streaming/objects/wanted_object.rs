@@ -89,6 +89,11 @@ impl WantedObject {
     self.place.mobility == StaticModelMobility::FirstPerson
   }
 
+  /// Returns whether posing the object needs its visual's skeleton: to play the host's motions or find hidden bones.
+  pub(crate) fn needs_skeleton(&self) -> bool {
+    self.model.is_animated || !self.bone_visibility.is_empty()
+  }
+
   /// Returns whether the provider's object equals this one in visual, pose, pick, group, mobility, attachment, bone
   /// visibility and transform.
   pub(crate) fn is_unchanged(&self, hosted: &WorldHostObject) -> bool {

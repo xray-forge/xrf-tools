@@ -7,6 +7,7 @@ use crate::host::object::world_host_object_light::WorldHostObjectLight;
 use crate::host::object::world_host_pose::WorldHostPose;
 use crate::host::object::world_host_socket_light::WorldHostSocketLight;
 use crate::host::object::world_host_transform::WorldHostTransform;
+use crate::host::object::world_object_model::WorldObjectModel;
 
 /// State of a host's objects at one scene frame, filled in one read ([`crate::WorldObjectProvider::read`]) from a
 /// single moment of the host.
@@ -19,6 +20,9 @@ pub struct WorldObjectFrame {
   pub objects: Vec<WorldHostObject>,
   /// Every light that a current object gives, one an object, in any order; filled only when the read returns `Changed`.
   pub object_lights: Vec<WorldHostObjectLight>,
+  /// Models to keep loaded with no object using them, such as those of the weapons a player carries, so an object that
+  /// takes one is drawn at once. In any order, repeats allowed; filled only when the read returns `Changed`.
+  pub resident_models: Vec<WorldObjectModel>,
   /// Transforms of the movable objects that moved, in any order. Their lights follow them.
   pub transforms: Vec<WorldHostTransform>,
   /// Cycles played by animated objects ([`crate::WorldObjectModel::is_animated`]), listed every frame for every
@@ -45,6 +49,7 @@ impl WorldObjectFrame {
     let Self {
       objects,
       object_lights,
+      resident_models,
       transforms,
       cycles,
       poses,
@@ -56,6 +61,7 @@ impl WorldObjectFrame {
 
     objects.clear();
     object_lights.clear();
+    resident_models.clear();
     transforms.clear();
     cycles.clear();
     poses.clear();

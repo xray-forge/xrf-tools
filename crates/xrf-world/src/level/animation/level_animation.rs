@@ -63,6 +63,11 @@ impl LevelAnimation {
     self.animations.get(source, visual);
   }
 
+  /// Returns whether the skeleton of `visual` was read or cannot be, requesting it on the first call.
+  pub(crate) fn is_skeleton_settled(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) -> bool {
+    self.animations.get(source, visual).is_some() || !self.animations.is_pending(visual)
+  }
+
   /// Takes in the skeletons read since the last frame.
   pub(crate) fn take_skeletons(&mut self) {
     self.animations.take_read();

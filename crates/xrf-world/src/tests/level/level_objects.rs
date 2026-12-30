@@ -8,9 +8,9 @@ use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneFrame,
-  RenderSceneId, RenderSceneUpdate, RenderSpawnCategory, RenderSpawnGroup, RenderSpawnObject, RenderViewportId,
-  RenderWorld, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting,
+  LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneFeedback,
+  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory, RenderSpawnGroup, RenderSpawnObject,
+  RenderViewportId, RenderWorld, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting,
   StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
@@ -54,6 +54,7 @@ struct TestProviderState {
   revision: Option<u64>,
   objects: Vec<WorldHostObject>,
   lights: Vec<WorldHostObjectLight>,
+  resident_models: Vec<WorldObjectModel>,
 }
 
 #[derive(Default)]
@@ -73,6 +74,15 @@ impl TestObjectProvider {
       revision: Some(revision),
       objects,
       lights,
+      resident_models: Vec::new(),
+    };
+  }
+
+  fn set_resident(&self, revision: u64, resident_models: Vec<WorldObjectModel>) {
+    *self.state.lock().unwrap_or_else(PoisonError::into_inner) = TestProviderState {
+      revision: Some(revision),
+      resident_models,
+      ..TestProviderState::default()
     };
   }
 
@@ -99,6 +109,7 @@ impl WorldObjectProvider for TestObjectProvider {
     self.appended.fetch_add(1, Ordering::SeqCst);
     frame.objects.extend(state.objects.iter().cloned());
     frame.object_lights.extend(state.lights.iter().cloned());
+    frame.resident_models.extend(state.resident_models.iter().cloned());
 
     WorldObjectRead::Changed { revision }
   }
@@ -867,6 +878,19 @@ impl Streamed {
       .expect("the object wanted")
   }
 
+  /// Has every posted model's textures uploaded, as the scene reports them.
+  fn settle(&mut self, posted: &[RenderSceneUpdate]) {
+    let settled: Vec<ProxyHandle<RenderModel>> = posted
+      .iter()
+      .filter_map(|update| match update {
+        RenderSceneUpdate::AddModel { handle, .. } => Some(*handle),
+        _ => None,
+      })
+      .collect();
+
+    self.objects.settle_models(&settled);
+  }
+
   fn is_settled(&self, key: u64) -> bool {
     let object: &WantedObject = self.find(key);
 
@@ -1422,4 +1446,143 @@ fn reads_no_spawn_where_a_host_provides_the_objects_from_the_first_frame() {
   );
 
   assert_eq!(reads.spawn.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn stands_an_object_in_play_once_its_textures_and_skeleton_are_ready() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![
+    first_person(1, &crate_visual, Some(2)),
+    animated(first_person(2, &crate_visual, None)),
+  ]);
+
+  streamed.objects.set_opened(true);
+
+  let mut posted: Vec<RenderSceneUpdate> = streamed.stream_until(|it| it.objects.count_models() == (2, 2));
+
+  posted.extend(streamed.stream(Duration::ZERO));
+  assert_eq!(streamed.find(2).standing, None, "its textures still load");
+  assert!(!streamed.objects.is_done(), "a wait for the scene waits for it too");
+
+  streamed.settle(&posted);
+
+  let started: Instant = Instant::now();
+  let placed: Vec<RenderSceneUpdate> = loop {
+    assert!(started.elapsed() < WAIT, "the objects never stood");
+    // Takes in the skeleton read meanwhile, as each frame does.
+    streamed.animation.take_skeletons();
+
+    let updates: Vec<RenderSceneUpdate> = streamed.stream(Duration::ZERO);
+
+    if streamed.find(2).standing.is_some() {
+      break updates;
+    }
+
+    std::thread::sleep(Duration::from_millis(2));
+  };
+
+  assert_eq!(streamed.animation.count_pending_skeletons(), 0);
+  assert_eq!(
+    placed
+      .iter()
+      .filter(|update| matches!(update, RenderSceneUpdate::AddObject { .. }))
+      .count(),
+    2,
+    "what hangs on it comes in the same frame"
+  );
+  assert!(streamed.objects.is_done());
+}
+
+#[test]
+fn stands_objects_before_their_textures_while_covered() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![first_person(1, &crate_visual, None)]);
+
+  streamed.objects.set_opened(true);
+  streamed.stream_until(|it| it.objects.count_models() == (1, 1));
+  streamed.stream(Duration::ZERO);
+  assert_eq!(streamed.find(1).standing, None);
+
+  streamed.objects.set_covered(true);
+  streamed.stream(Duration::ZERO);
+  assert!(streamed.find(1).standing.is_some());
+}
+
+#[test]
+fn keeps_the_models_its_host_names_resident_without_an_object() {
+  let mut streamed: Streamed = Streamed::open(true);
+
+  streamed.provider.set_resident(1, vec![crate_model()]);
+  streamed.stream_until(|it| it.objects.count_models() == (1, 1));
+
+  let past: Instant = Instant::now() + ObjectModels::UNUSED_GRACE * 2;
+
+  assert_eq!(count_removed_models(&streamed.stream_at(past, Duration::ZERO)), 0);
+
+  // Named no longer, it goes after the grace of any unused model.
+  streamed.provider.set(2, Vec::new());
+  streamed.stream_at(past, Duration::ZERO);
+  assert_eq!(
+    count_removed_models(&streamed.stream_at(past + ObjectModels::UNUSED_GRACE, Duration::ZERO)),
+    1
+  );
+}
+
+#[test]
+fn stands_an_object_in_play_once_its_scene_reports_the_model_settled() {
+  let Shown { mut world, viewport } = show(TestLevelSource {
+    visuals: vec![String::from("crate")],
+    ..TestLevelSource::default()
+  });
+  let provider: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
+
+  world.set_object_provider(viewport, Arc::clone(&provider) as Arc<dyn WorldObjectProvider>);
+
+  let scene: RenderSceneId = *world
+    .advance_scenes(Instant::now(), HashMap::new())
+    .keys()
+    .next()
+    .expect("a scene");
+  let mut advance = |settled_models: Vec<ProxyHandle<RenderModel>>| -> Vec<RenderSceneUpdate> {
+    let feedback: RenderSceneFeedback = RenderSceneFeedback {
+      has_been_ready: true,
+      settled_models,
+      ..RenderSceneFeedback::default()
+    };
+
+    world
+      .advance_scenes(Instant::now(), HashMap::from_iter([(scene, feedback)]))
+      .into_values()
+      .flat_map(|frame| frame.updates)
+      .collect()
+  };
+  let is_added = |updates: &[RenderSceneUpdate]| {
+    updates
+      .iter()
+      .any(|update| matches!(update, RenderSceneUpdate::AddObject { .. }))
+  };
+
+  advance(Vec::new());
+  provider.set(1, vec![first_person(1, &Arc::from("crate"), None)]);
+
+  let started: Instant = Instant::now();
+  let model: ProxyHandle<RenderModel> = loop {
+    assert!(started.elapsed() < WAIT, "the model was never posted");
+
+    let updates: Vec<RenderSceneUpdate> = advance(Vec::new());
+
+    assert!(!is_added(&updates));
+
+    if let Some(handle) = updates.iter().find_map(|update| match update {
+      RenderSceneUpdate::AddModel { handle, .. } => Some(*handle),
+      _ => None,
+    }) {
+      break handle;
+    }
+
+    std::thread::sleep(Duration::from_millis(2));
+  };
+
+  assert!(!is_added(&advance(Vec::new())), "its textures still load");
+  assert!(is_added(&advance(vec![model])));
 }

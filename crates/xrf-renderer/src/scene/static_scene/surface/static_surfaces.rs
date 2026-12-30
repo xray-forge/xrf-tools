@@ -79,6 +79,17 @@ impl StaticSurfaces {
     self.list_slots().flat_map(|slots| slots.textures.iter().copied())
   }
 
+  /// Returns every texture slot a model's `surfaces` sample, repeats included.
+  pub(crate) fn list_model_texture_slots<'a>(
+    &'a self,
+    surfaces: &'a [StaticModelSurfaceKey],
+  ) -> impl Iterator<Item = u32> + 'a {
+    surfaces
+      .iter()
+      .filter_map(|key| self.model_surfaces.get(key))
+      .flat_map(|held| held.slots.textures.iter().copied())
+  }
+
   /// Returns every environment slot the environment-mapped surfaces sample, repeats included.
   pub(crate) fn list_environment_slots(&self) -> impl Iterator<Item = u32> + '_ {
     self.list_slots().flat_map(|slots| slots.environments.iter().copied())

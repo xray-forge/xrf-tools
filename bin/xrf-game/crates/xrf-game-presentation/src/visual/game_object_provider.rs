@@ -32,8 +32,8 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// Movable objects are interpolated between the two latest ticks. Walking creatures play the loop's cycle, and fallen
 /// ones are posed by their bones.
 ///
-/// The world merges the objects again only when the revision changes, computed once per tick (`get_revision`). Frames
-/// of another level are not answered, so a released scene keeps its objects.
+/// The world merges the objects again only when the revision changes (`get_revision`). Frames of another level are not
+/// answered, so a released scene keeps its objects.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
@@ -100,10 +100,23 @@ impl GameObjectProvider {
     }
   }
 
-  /// Returns the revision at `latest`'s tick, computed once per tick.
+  /// Returns the revision of `latest` with what the player's slots hold, which the loop publishes apart from its frame.
+  fn get_revision(&self, latest: &LoopFrame<GameFrame>) -> u64 {
+    let mut hasher: FxHasher = FxHasher::default();
+
+    hasher.write_u64(self.get_drawn_revision(latest));
+
+    if let Some(hud) = &self.player_hud {
+      hud.hash_equipment(&mut hasher);
+    }
+
+    hasher.finish()
+  }
+
+  /// Returns the revision of what `latest` draws, computed once per tick.
   ///
   /// It changes when a drawn object, its look, a light or the place of what does not move does.
-  fn get_revision(&self, latest: &LoopFrame<GameFrame>) -> u64 {
+  fn get_drawn_revision(&self, latest: &LoopFrame<GameFrame>) -> u64 {
     if self.seen_tick.load(Ordering::Relaxed) == latest.tick {
       return self.seen_revision.load(Ordering::Relaxed);
     }
@@ -370,6 +383,10 @@ impl WorldObjectProvider for GameObjectProvider {
     } else {
       self.append_objects(&read.latest.state, &mut frame.objects);
       Self::append_object_lights(&read.latest.state, &mut frame.object_lights);
+
+      if let Some(hud) = &self.player_hud {
+        hud.append_resident_models(&mut frame.resident_models);
+      }
 
       WorldObjectRead::Changed { revision }
     };

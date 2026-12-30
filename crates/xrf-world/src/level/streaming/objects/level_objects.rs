@@ -5,8 +5,8 @@ use std::vec::Drain;
 
 use xrf_collections::HashSet;
 use xrf_renderer_contract::{
-  RenderLevelSpawn, RenderLoadFailure, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneUpdate,
-  StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight,
+  RenderSceneUpdate, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
@@ -41,10 +41,11 @@ use crate::level::streaming::spawn_filter::SpawnFilter;
 /// Scene objects by key from one origin: the level's spawn, read once, or a host's provider, read each frame.
 ///
 /// Each visual and pose is read once and posted as a model. An object is placed once its model is posted, its lighting
-/// is settled and its group is shown, and removed when unwanted or hidden. All but first-person objects get estimated
-/// lighting; a movable one is estimated again after moving away and blends to the result. An attached object is placed
-/// once its parent stands and has the bone, and takes the parent's lighting. The light a hosted object gives stands
-/// beside it ([`ObjectLights`]).
+/// is settled and its group is shown, and removed when unwanted or hidden. In play it also waits for its model's
+/// textures and the skeleton that poses it, so it never shows blank or unposed; a level that opens or is covered waits
+/// for them itself. All but first-person objects get estimated lighting; a movable one is estimated again after moving
+/// away and blends to the result. An attached object is placed once its parent stands and has the bone, and takes the
+/// parent's lighting. The light a hosted object gives stands beside it ([`ObjectLights`]).
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
   workers: LoadWorkers,
@@ -55,6 +56,8 @@ pub(crate) struct LevelObjects {
   /// Models of the wanted objects, and unused ones kept for a while.
   models: ObjectModels,
   estimates: ObjectEstimates,
+  /// Models the host keeps loaded with no object using them.
+  resident_models: Vec<WorldObjectModel>,
   /// Lights that the host's objects give.
   lights: ObjectLights,
   object_handles: ProxyAllocator<RenderObject>,
@@ -64,6 +67,10 @@ pub(crate) struct LevelObjects {
   hidden_objects: Vec<u32>,
   /// Whether a change may place or remove an object, so the wanted list needs a pass.
   is_unsettled: bool,
+  /// Whether an object waits only for its model's textures or skeleton.
+  is_awaiting_models: bool,
+  /// Whether everything the level opens with has been resident once.
+  is_opened: bool,
   blend: LightingBlend,
   /// Whether a viewport shows the scene; otherwise the host is not read and its objects stay as they were.
   is_shown: bool,
@@ -81,10 +88,13 @@ impl LevelObjects {
       workers: workers.clone(),
       wanted: WantedObjects::default(),
       merged: WantedObjects::default(),
+      resident_models: Vec::new(),
       object_handles: ProxyAllocator::new(),
       hidden_groups: HiddenSpawnGroups::default(),
       hidden_objects: Vec::new(),
       is_unsettled: false,
+      is_awaiting_models: false,
+      is_opened: false,
       blend: LightingBlend::default(),
       is_shown: false,
       source,
@@ -167,13 +177,15 @@ impl LevelObjects {
     }
 
     self.wanted.clear();
+    self.resident_models.clear();
+    self.is_awaiting_models = false;
     self.blend.clear();
     self.estimates.clear();
     self.models.clear(updates, &self.source, &self.workers);
   }
 
-  /// Returns whether the origin has replied, every visual and object light was read or failed, and every object has its
-  /// first lighting estimate; a repeated estimate does not count.
+  /// Returns whether the origin has replied, every visual and object light was read or failed, every object has its
+  /// first lighting estimate, and none waits for its model's textures or skeleton; a repeated estimate does not count.
   ///
   /// While no viewport shows the scene, a host is not read, so only the preloaded models and lights count.
   pub(crate) fn is_done(&self) -> bool {
@@ -184,6 +196,7 @@ impl LevelObjects {
     };
 
     is_read
+      && !self.is_awaiting_models
       && self.models.is_done()
       && self.lights.is_done()
       && self
@@ -225,7 +238,15 @@ impl LevelObjects {
           Self::let_go(&mut self.object_handles, animation, handle);
         }
       }
+
+      self.is_unsettled = true;
     }
+  }
+
+  /// Takes in the models whose textures the scene uploaded or failed.
+  pub(crate) fn settle_models(&mut self, settled: &[ProxyHandle<RenderModel>]) {
+    self.models.settle(settled);
+    self.is_unsettled |= self.is_awaiting_models && !settled.is_empty();
   }
 
   /// Posts this frame's changes: new wants of the origin, a few finished models, lighting, and objects placed or
@@ -255,10 +276,16 @@ impl LevelObjects {
     }
 
     if std::mem::take(&mut self.is_unsettled) {
-      self.settle(updates, animation);
+      // Repeated while it places parents that attached objects wait for, so both appear in one frame.
+      while self.settle(updates, animation) {}
 
       if self.is_shown {
-        let used: HashSet<&WorldObjectModel> = self.wanted.iter().map(|object| &object.model).collect();
+        let used: HashSet<&WorldObjectModel> = self
+          .wanted
+          .iter()
+          .map(|object| &object.model)
+          .chain(&self.resident_models)
+          .collect();
 
         self.models.find_unused(&used, now);
       }
@@ -269,10 +296,12 @@ impl LevelObjects {
     }
 
     self.attach_objects(updates, animation);
+    // Last, so an object placed this frame is posed from its first one.
+    self.cue_cycles(animation);
+    self.stand_poses(animation);
   }
 
-  /// Takes the spawn once read, or reads the provider's frame: merges changed objects, applies transforms and cues
-  /// cycles.
+  /// Takes the spawn once read, or reads the provider's frame: merges changed objects and applies transforms.
   ///
   /// All transform updates are posted in one batch.
   fn read_origin(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation, now: Instant) {
@@ -301,8 +330,6 @@ impl LevelObjects {
         }
 
         self.apply_transforms(&mut updated);
-        self.cue_cycles(animation);
-        self.stand_poses(animation);
       }
     }
 
@@ -479,8 +506,8 @@ impl LevelObjects {
 
   /// Merges the provider's objects into the wanted list in one ascending walk.
   ///
-  /// Missing keys are removed and new ones are wanted and read. A movable object that only moved goes to `updated`; any
-  /// other change re-places the object.
+  /// Missing keys are removed and new ones are wanted and read, as are the resident models. A movable object that only
+  /// moved goes to `updated`; any other change re-places the object.
   fn merge(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -495,11 +522,26 @@ impl LevelObjects {
       estimates,
       object_handles,
       is_unsettled,
+      resident_models,
+      source,
       ..
     } = self;
     let ObjectOrigin::Host { frame, .. } = origin else {
       return;
     };
+
+    std::mem::swap(resident_models, &mut frame.resident_models);
+    // A model no longer kept is found unused by the next pass.
+    *is_unsettled |= *resident_models != frame.resident_models;
+
+    for model in resident_models.iter() {
+      models.ask(model);
+
+      if model.is_animated {
+        animation.preload_skeleton(source, &model.visual);
+      }
+    }
+
     let mut release = |object: WantedObject, is_unsettled: &mut bool| {
       if let Some(handle) = object.standing {
         Self::take_out(object_handles, animation, updates, handle);
@@ -581,9 +623,17 @@ impl LevelObjects {
     self.is_shown = is_shown;
   }
 
-  /// Sets whether the host covers the picture, which raises the number of models posted per frame.
+  /// Sets whether the host covers the picture, which raises the number of models posted per frame and places objects
+  /// before their textures and skeletons arrive.
   pub(crate) fn set_covered(&mut self, is_covered: bool) {
     self.models.set_covered(is_covered);
+    self.is_unsettled |= is_covered && self.is_awaiting_models;
+  }
+
+  /// Sets whether everything the level opens with has been resident once, after which objects wait for their textures
+  /// and skeletons.
+  pub(crate) fn set_opened(&mut self, is_opened: bool) {
+    self.is_opened = is_opened;
   }
 
   /// Takes the lighting estimated since the last frame.
@@ -594,10 +644,11 @@ impl LevelObjects {
   /// Places each wanted object whose model, lighting, group and parent are ready, removes newly hidden ones, and
   /// requests lighting for objects waiting only on it.
   ///
-  /// First-person and attached objects need no estimate. The pass repeats next frame when an attached object still
-  /// waits for its parent and this pass placed any object, which may be that parent, or for the parent's skeleton. One
-  /// whose parent lacks the bone is not drawn.
-  fn settle(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
+  /// First-person and attached objects need no estimate. Returns whether another pass may place more: an attached
+  /// object still waits for its parent and this pass placed any object, which may be that parent. The pass repeats next
+  /// frame while an object waits for a skeleton. One whose parent lacks the bone is not drawn.
+  fn settle(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) -> bool {
+    let is_in_play: bool = self.is_opened && !self.models.is_covered();
     let Self {
       wanted,
       models,
@@ -606,6 +657,7 @@ impl LevelObjects {
       hidden_groups,
       hidden_objects,
       is_unsettled,
+      is_awaiting_models,
       source,
       ..
     } = self;
@@ -614,6 +666,8 @@ impl LevelObjects {
       objects: hidden_objects,
     };
     let (mut is_any_orphaned, mut is_any_placed, mut is_any_unread): (bool, bool, bool) = (false, false, false);
+
+    *is_awaiting_models = false;
 
     for index in 0..wanted.count() {
       let parent: Option<(ProxyHandle<RenderObject>, Option<StaticObjectHemisphere>)> = wanted
@@ -637,6 +691,7 @@ impl LevelObjects {
         handle: model,
         sphere,
         skeleton,
+        is_settled,
       }) = models.find(&object.model).filter(|_| is_shown)
       else {
         continue;
@@ -683,6 +738,20 @@ impl LevelObjects {
         }
       }
 
+      if is_in_play {
+        // Requested before the textures settle, so both are waited for at once.
+        let is_posed: bool =
+          skeleton.is_none() || !object.needs_skeleton() || animation.is_skeleton_settled(source, &object.model.visual);
+
+        is_any_unread |= !is_posed;
+
+        if !is_settled || !is_posed {
+          *is_awaiting_models = true;
+
+          continue;
+        }
+      }
+
       if !object.lighting.is_settled() {
         continue;
       }
@@ -709,6 +778,8 @@ impl LevelObjects {
       }
     }
 
-    *is_unsettled |= is_any_unread || (is_any_orphaned && is_any_placed);
+    *is_unsettled |= is_any_unread;
+
+    is_any_orphaned && is_any_placed
   }
 }

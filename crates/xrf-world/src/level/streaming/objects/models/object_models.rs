@@ -82,6 +82,11 @@ impl ObjectModels {
     self.is_covered = is_covered;
   }
 
+  /// Returns whether the host covers the picture.
+  pub(crate) fn is_covered(&self) -> bool {
+    self.is_covered
+  }
+
   /// Requests the model `name` unless it was requested before.
   pub(crate) fn ask(&mut self, name: &WorldObjectModel) {
     if !self.models.contains_key(name) {
@@ -128,12 +133,28 @@ impl ObjectModels {
           handle,
           sphere: model.sphere,
           skeleton: skeleton.filter(|_| model.skin.is_some()),
+          is_settled: false,
         },
       );
       updates.push(RenderSceneUpdate::AddModel { handle, model });
     }
 
     is_any
+  }
+
+  /// Records the models whose textures the scene uploaded or failed.
+  pub(crate) fn settle(&mut self, settled: &[ProxyHandle<RenderModel>]) {
+    if settled.is_empty() {
+      return;
+    }
+
+    let settled: HashSet<ProxyHandle<RenderModel>> = settled.iter().copied().collect();
+
+    for model in self.models.values_mut() {
+      if let ObjectModel::Posted { handle, is_settled, .. } = model {
+        *is_settled |= settled.contains(handle);
+      }
+    }
   }
 
   /// Records that the scene refused a model, and returns which; `None` for one dropped since.

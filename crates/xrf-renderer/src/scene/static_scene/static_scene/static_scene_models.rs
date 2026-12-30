@@ -225,6 +225,15 @@ impl StaticScene {
     true
   }
 
+  /// Returns every texture slot a model samples, repeats included; none for a model not held.
+  pub(crate) fn list_model_texture_slots(&self, handle: ProxyHandle<RenderModel>) -> impl Iterator<Item = u32> + '_ {
+    self
+      .models
+      .get(handle)
+      .into_iter()
+      .flat_map(|model| self.surfaces.list_model_texture_slots(&model.surfaces))
+  }
+
   /// Returns the largest axis scale of a matrix, by which a moved sphere grows.
   pub(crate) fn get_scale(matrix: &Mat4) -> f32 {
     [matrix.x_axis, matrix.y_axis, matrix.z_axis]

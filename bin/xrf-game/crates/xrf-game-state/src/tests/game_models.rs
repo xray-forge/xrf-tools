@@ -12,6 +12,7 @@ use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
 use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::condition::game_condition_model_read::GameConditionModelRead;
+use crate::model::equipment::game_equipment_model_read::GameEquipmentModelRead;
 use crate::model::inventory::game_inventory_model_read::GameInventoryModelRead;
 use crate::model::search::game_search_model_read::GameSearchModelRead;
 use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
@@ -73,6 +74,7 @@ where
 struct Moved {
   weapon: bool,
   condition: bool,
+  equipment: bool,
   inventory: bool,
   search: bool,
 }
@@ -80,6 +82,7 @@ struct Moved {
 struct Models {
   weapon: Watch<GameWeaponModelRead>,
   condition: Watch<GameConditionModelRead>,
+  equipment: Watch<GameEquipmentModelRead>,
   inventory: Watch<GameInventoryModelRead>,
   search: Watch<GameSearchModelRead>,
 }
@@ -89,6 +92,7 @@ impl Models {
     let mut models: Self = Self {
       weapon: Watch::new(GameWeaponModelRead),
       condition: Watch::new(GameConditionModelRead),
+      equipment: Watch::new(GameEquipmentModelRead { owner: player_id() }),
       inventory: Watch::new(GameInventoryModelRead { owner: player_id() }),
       search: Watch::new(GameSearchModelRead {
         owner: player_id(),
@@ -105,6 +109,7 @@ impl Models {
     Moved {
       weapon: self.weapon.check(state),
       condition: self.condition.check(state),
+      equipment: self.equipment.check(state),
       inventory: self.inventory.check(state),
       search: self.search.check(state),
     }
@@ -206,6 +211,10 @@ fn a_shot_and_a_hit_move_the_weapon_and_condition_keys_and_an_unmoved_key_builds
 
   assert!(!shots.is_empty(), "the player fires");
   assert!(shots.iter().all(|moved| moved.weapon), "a shot moves the weapon key");
+  assert!(
+    shots.iter().all(|moved| !moved.equipment),
+    "a shot changes nothing in a slot"
+  );
   assert!(!hits.is_empty(), "the stalker hits the player");
   assert!(
     hits.iter().all(|moved| moved.condition),
@@ -245,8 +254,16 @@ fn a_take_a_drop_and_a_search_move_the_inventory_and_search_keys_and_an_unmoved_
     moved
   };
 
+  let list_equipped = |models: &Models| -> Vec<String> {
+    let seen = models.equipment.seen.as_ref().expect("a model read");
+
+    seen.model.items.iter().map(|item| item.entity.to_string()).collect()
+  };
+  let equipped: Vec<String> = list_equipped(&models);
   let take: Moved = act(&mut models, InventoryCommand::Take { item: lying.get_raw() });
+  let taken: Vec<String> = list_equipped(&models);
   let drop: Moved = act(&mut models, InventoryCommand::Drop { item: lying.get_raw() });
+  let dropped: Vec<String> = list_equipped(&models);
   let searched: Moved = act(&mut models, InventoryCommand::Take { item: boxed.get_raw() });
   let put: Moved = act(
     &mut models,
@@ -262,10 +279,18 @@ fn a_take_a_drop_and_a_search_move_the_inventory_and_search_keys_and_an_unmoved_
     "a take moves the inventory key: {take:?}"
   );
   assert!(drop.inventory, "a drop moves the inventory key: {drop:?}");
+  assert!(
+    take.equipment && drop.equipment,
+    "the rifle enters a slot and leaves it: {take:?}, {drop:?}"
+  );
+  assert_eq!(taken.len(), equipped.len() + 1, "{taken:?}");
+  assert!(taken.iter().any(|item| item == "wpn_ak74"), "{taken:?}");
+  assert_eq!(dropped, equipped);
   assert!(place.is_some(), "the rifle dropped lies in the world");
   assert!(
     searched.inventory && searched.search,
     "a take out of the box moves both keys: {searched:?}"
   );
+  assert_eq!(list_equipped(&models), equipped, "rounds go to the pack, in no slot");
   assert!(put.inventory && put.search, "a put back moves both keys: {put:?}");
 }

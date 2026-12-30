@@ -10,13 +10,13 @@ use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::fixtures::weapon_definition_fixtures::read_weapon_definitions;
-use xrf_game_state::{GameFrame, GameHandFrame};
+use xrf_game_state::{GameEquipmentModel, GameEquippedItemModel, GameFrame, GameHandFrame};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::EngineSpace;
 use xrf_world::{
   WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostObject, WorldHostSocket,
-  WorldHostSocketLight, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldViewProvider,
+  WorldHostSocketLight, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel, WorldViewProvider,
 };
 
 use crate::hud::game_hud_part::GameHudPart;
@@ -218,6 +218,53 @@ fn stands_the_hands_before_the_eye_and_hangs_the_weapon_from_their_anchor() {
   player_hud().append_objects(&fixture_states::latest_frame(1).state, &mut objects);
 
   assert!(objects.is_empty(), "empty hands draw nothing");
+}
+
+// The models are the ones the drawn objects ask for, or keeping them would load others.
+#[test]
+fn keeps_the_models_of_the_hands_and_of_every_weapon_in_a_slot_loaded() {
+  let hud: GamePlayerHud = player_hud();
+  let mut fitted: GameFrame = drawn(0, false);
+  let hand: &mut GameHandFrame = fitted.hand.as_mut().expect("a gun in hand");
+  let appearance: Option<Arc<ItemAppearance>> = Some(Arc::new(ItemAppearance {
+    hidden_nodes: Vec::new(),
+    attachments: vec![AttachedModel {
+      item: ObjectId::of_index(8),
+      parent: hand.hand.item,
+      socket: Arc::from("socket_scope"),
+      visual: Arc::from("scope"),
+      hidden_nodes: Vec::new(),
+    }],
+  }));
+
+  hand.appearance.clone_from(&appearance);
+
+  let equipment: GameEquipmentModel = GameEquipmentModel {
+    items: vec![
+      GameEquippedItemModel {
+        entity: EntityName::new("detector_simple"),
+        appearance: None,
+      },
+      GameEquippedItemModel {
+        entity: hand.hand.entity.clone(),
+        appearance,
+      },
+    ],
+  };
+  let mut objects: Vec<WorldHostObject> = Vec::new();
+  let mut models: Vec<WorldObjectModel> = Vec::new();
+
+  hud.append_objects(&fitted, &mut objects);
+  hud.append_equipment_models(&equipment, &mut models);
+
+  assert_eq!(models.len(), 3, "{models:?}");
+  assert_eq!(
+    models,
+    objects
+      .into_iter()
+      .map(|object| object.model)
+      .collect::<Vec<WorldObjectModel>>()
+  );
 }
 
 // The first frame moves nothing, and two fifths of `aim.hands_time` completes the move.

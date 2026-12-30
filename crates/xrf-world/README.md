@@ -93,6 +93,11 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
 - Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
   spawn group, such as creatures, are always shown. A change of visual, transform, group, pick name or the bones it
   shows (`bone_visibility`) re-places the object. The scene keeps the provider across reopens and renderer restarts.
+- In play an object is placed only once its model's textures were uploaded or failed and the skeleton that poses it is
+  read, so it is never drawn blank or unposed. While the level opens or the host covers the picture, objects are placed
+  at once, as the load waits for both.
+- `WorldObjectFrame::resident_models` names models to keep loaded with no object using them, such as the weapons a
+  player carries.
 - An object may be attached to a bone of another (`WorldHostAttachment`). It is placed once its parent stands and the
   parent's skeleton is read, follows the bone as the parent is posed, and is lit as its parent. Without the bone it is
   not drawn, with a warning. Attaching to a model and hiding its bones both need its skeleton
@@ -140,7 +145,7 @@ As the renderer's `RenderWorld`, the world is called on the render thread before
    not attached does nothing.
 2. **`advance_scenes`** moves every scene to the frame's time by its driving viewport and returns its updates
    (streamed sectors and models, poses, effects, progress). It takes in what the renderer reported about the last frame:
-   sector and model failures, finished effects.
+   sector and model failures, models whose textures settled, finished effects.
 
 - The world allocates the handles of the items it posts with `xrf-renderer-core`'s `ProxyAllocator`, so the renderer
   inserts each at the handle the world already holds.

@@ -6,6 +6,7 @@ mod level_lights;
 mod level_load;
 mod level_part_staging;
 mod level_particles;
+mod level_scene_models;
 mod level_staging_trim;
 mod level_wetness;
 mod overlays;

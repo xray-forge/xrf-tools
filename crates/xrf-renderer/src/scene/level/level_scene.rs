@@ -7,9 +7,9 @@ use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
   AmbientGust, CameraFrustum, CameraView, LevelPart, LevelParts, RenderAssetSource, RenderGrassBender,
-  RenderLevelSource, RenderLighting, RenderLoadReport, RenderModelFailure, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneId, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderTextureGroup, RenderTextureReport,
-  RenderViewOptions, RenderViewportId, WeatherTextureKind,
+  RenderLevelSource, RenderLighting, RenderLoadReport, RenderModel, RenderModelFailure, RenderSceneFeedback,
+  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderTextureGroup,
+  RenderTextureReport, RenderViewOptions, RenderViewportId, WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::{LoadWorkers, StagingReservation};
@@ -100,6 +100,9 @@ pub(crate) struct LevelScene {
   /// Sectors and spawned models that failed since the last feedback to the world.
   sector_failures: Vec<RenderSectorFailure>,
   model_failures: Vec<RenderModelFailure>,
+  /// Models with textures still loading, and those whose textures settled since the last feedback to the world.
+  unsettled_models: Vec<ProxyHandle<RenderModel>>,
+  settled_models: Vec<ProxyHandle<RenderModel>>,
   /// Posted updates waiting for their turn, in the order posted.
   updates: TimeSliceQueue<RenderSceneUpdate>,
   /// Posted sectors being staged on loader threads, and the staged ones in the order they finished.
@@ -159,6 +162,8 @@ impl LevelScene {
       engine_time: Duration::ZERO,
       sector_failures: Vec::new(),
       model_failures: Vec::new(),
+      unsettled_models: Vec::new(),
+      settled_models: Vec::new(),
       updates: TimeSliceQueue::new(),
       staging: LevelSectorStaging::new(),
       geometry: LevelGeometryStaging::new(),
@@ -251,6 +256,7 @@ impl LevelScene {
     self.apply_updates(&mut context, &slice);
     self.take_staged_parts();
     self.add_sectors(&mut context, &slice, scheduler);
+    self.settle_models(textures);
 
     // Refilled in place to avoid a new allocation each frame.
     let mut slots: Vec<u32> = std::mem::take(&mut self.texture_slots);
@@ -361,12 +367,13 @@ impl LevelScene {
     self.clock.get_instant(time)
   }
 
-  /// Takes the feedback for the world since the last call: failed sectors and models, finished effects, readiness. The
-  /// viewports add whether its skeletons are drawn.
+  /// Takes the feedback for the world since the last call: failed sectors and models, models with settled textures,
+  /// finished effects, readiness. The viewports add whether its skeletons are drawn.
   pub(crate) fn take_feedback(&mut self) -> RenderSceneFeedback {
     RenderSceneFeedback {
       sector_failures: std::mem::take(&mut self.sector_failures),
       model_failures: std::mem::take(&mut self.model_failures),
+      settled_models: std::mem::take(&mut self.settled_models),
       finished_effects: self.particles.take_finished(),
       has_been_ready: self.load.has_been_ready(),
       is_skeleton_drawn: false,

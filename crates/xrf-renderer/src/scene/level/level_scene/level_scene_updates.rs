@@ -10,6 +10,7 @@ use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
+use crate::scene::texture::texture_cache::TextureCache;
 
 impl LevelScene {
   /// Queues the frame's updates in the order posted. Sectors and their geometry's growth go to the loader threads at
@@ -81,17 +82,21 @@ impl LevelScene {
       RenderSceneUpdate::AddModel { handle, model } => {
         xrf_profiler::scope!("add model");
 
-        if let Err(error) = self.statics.add_model(context, handle, &model) {
-          log::warn!("Native viewport could not add a spawned model: {error}");
+        match self.statics.add_model(context, handle, &model) {
+          Ok(()) => self.unsettled_models.push(handle),
+          Err(error) => {
+            log::warn!("Native viewport could not add a spawned model: {error}");
 
-          self.model_failures.push(RenderModelFailure {
-            handle,
-            reason: error.to_string(),
-          });
+            self.model_failures.push(RenderModelFailure {
+              handle,
+              reason: error.to_string(),
+            });
+          }
         }
       }
       RenderSceneUpdate::RemoveModel(handle) => {
         self.statics.remove_model(handle);
+        self.unsettled_models.retain(|unsettled| *unsettled != handle);
       }
       // A refused model is reported with its objects, so the world removes them.
       RenderSceneUpdate::AddObject { model, .. }
@@ -184,6 +189,26 @@ impl LevelScene {
         previous,
       } => self.statics.write_pose(handle, &current, &previous),
     }
+  }
+
+  /// Moves the models whose every texture was uploaded or failed to the feedback for the world.
+  pub(super) fn settle_models(&mut self, textures: &TextureCache) {
+    let Self {
+      statics,
+      unsettled_models,
+      settled_models,
+      ..
+    } = self;
+
+    unsettled_models.retain(|handle| {
+      let is_settled: bool = textures.is_settled(statics.list_model_texture_slots(*handle));
+
+      if is_settled {
+        settled_models.push(*handle);
+      }
+
+      !is_settled
+    });
   }
 
   /// Takes the posted parts the loader threads have built: the grass, the AI map and the helpers.

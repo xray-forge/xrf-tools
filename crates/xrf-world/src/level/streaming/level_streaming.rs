@@ -5,7 +5,8 @@ use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
   LevelPart, LevelParts, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
-  RenderModelFailure, RenderPlacedLight, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderStreamingProgress,
+  RenderModel, RenderModelFailure, RenderPlacedLight, RenderSceneUpdate, RenderSector, RenderSectorFailure,
+  RenderStreamingProgress,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
@@ -234,9 +235,21 @@ impl LevelStreaming {
     self.objects.set_shown(is_shown);
   }
 
-  /// Sets whether the host covers the picture, so models are posted at load pace (`LevelObjects`).
+  /// Sets whether the host covers the picture, so models are posted at load pace and objects placed before they can be
+  /// drawn whole (`LevelObjects`).
   pub(crate) fn set_covered(&mut self, is_covered: bool) {
     self.objects.set_covered(is_covered);
+  }
+
+  /// Sets whether the level has opened, after which an object is placed only once it can be drawn whole
+  /// (`LevelObjects`).
+  pub(crate) fn set_opened(&mut self, is_opened: bool) {
+    self.objects.set_opened(is_opened);
+  }
+
+  /// Takes in the models whose textures the scene uploaded or failed.
+  pub(crate) fn settle_models(&mut self, settled: &[ProxyHandle<RenderModel>]) {
+    self.objects.settle_models(settled);
   }
 
   /// Posts this frame's changes: objects placed, removed and lit, lights and grass once read, and finished sectors.

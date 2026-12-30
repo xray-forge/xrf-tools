@@ -7,7 +7,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_server::{GameServerEntered, GameServerOpened, GameServerPreloaded, GameSimulation};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings, GameStreamingSettings};
-use xrf_game_state::GameEvent;
+use xrf_game_state::{GameEquipmentModelRead, GameEvent};
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
 use xrf_renderer_contract::RenderSceneId;
@@ -130,7 +130,11 @@ impl GameRunning {
       host,
       camera_manager: Arc::clone(camera_manager),
       object_visuals: Arc::default(),
-      player_hud: Arc::new(GamePlayerHud::new(weapons, hands)),
+      player_hud: Arc::new(
+        GamePlayerHud::new(weapons, hands).with_equipment(simulation.get_loop().subscribe(GameEquipmentModelRead {
+          owner: simulation.get_player(),
+        })),
+      ),
       hud_visibility: Arc::clone(hud_visibility),
       screens,
       objects: None,

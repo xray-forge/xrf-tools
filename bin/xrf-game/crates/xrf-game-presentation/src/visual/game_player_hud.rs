@@ -1,9 +1,11 @@
+use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_game_loop::{LoopModel, LoopSubscription};
 use xrf_game_movement::MovementMode;
 use xrf_game_objects::EntityName;
-use xrf_game_state::{GameFrame, GameHandFrame};
+use xrf_game_state::{GameEquipmentModel, GameFrame, GameHandFrame};
 use xrf_game_weapons::{
   HudMotion, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig, WeaponHudOffset,
   WeaponHudPlacement, WeaponHudTransform,
@@ -29,10 +31,14 @@ use crate::visual::game_shot_light::GameShotLight;
 /// (`CWeapon::UpdateHUDAddonsVisibility`). Both play the motion of the weapon's state, and each shot adds a flash,
 /// flame and smoke at the fire point.
 ///
+/// The hands and the weapons in the player's slots stay loaded, so a switch draws the next one at once.
+///
 /// The offset and the muzzle's effects are kept here and never reach game state.
 pub(crate) struct GamePlayerHud {
   weapons: Arc<WeaponConfigs>,
   hands: GameHands,
+  /// Items in the player's slots; `None` keeps nothing loaded.
+  equipment: Option<LoopSubscription<GameEquipmentModel>>,
   /// Offset of the hands by aiming or a fall, and the time it was last eased.
   offset: Mutex<(GameHudOffset, Option<Instant>)>,
   /// Effects of the shots at the muzzle.
@@ -62,8 +68,79 @@ impl GamePlayerHud {
     Self {
       weapons,
       hands,
+      equipment: None,
       offset: Mutex::new((GameHudOffset::default(), None)),
       muzzle: Mutex::new(GameMuzzle::new()),
+    }
+  }
+
+  /// Keeps the hands and the weapons of `equipment` loaded.
+  pub(crate) fn with_equipment(self, equipment: LoopSubscription<GameEquipmentModel>) -> Self {
+    Self {
+      equipment: Some(equipment),
+      ..self
+    }
+  }
+
+  /// Hashes the items whose models stay loaded.
+  pub(crate) fn hash_equipment(&self, hasher: &mut impl Hasher) {
+    if let Some(latest) = self.get_equipment() {
+      latest.model.hash(hasher);
+    }
+  }
+
+  /// Appends the models that stay loaded: the hands, and each weapon in the player's slots with what is fitted to it.
+  pub(crate) fn append_resident_models(&self, models: &mut Vec<WorldObjectModel>) {
+    if let Some(latest) = self.get_equipment() {
+      self.append_equipment_models(&latest.model, models);
+    }
+  }
+
+  /// Appends the first-person models that drawing the weapons of `equipment` needs.
+  pub(crate) fn append_equipment_models(&self, equipment: &GameEquipmentModel, models: &mut Vec<WorldObjectModel>) {
+    let Some(hands) = &self.hands.visual else {
+      return;
+    };
+
+    models.push(Self::get_model(Arc::clone(hands)));
+
+    for item in &equipment.items {
+      let Some(hud) = self
+        .weapons
+        .get(&item.entity)
+        .and_then(|config| self.weapons.get_hud(&config.hud))
+      else {
+        continue;
+      };
+
+      models.push(Self::get_item_model(hud));
+      models.extend(
+        item
+          .appearance
+          .iter()
+          .flat_map(|appearance| &appearance.attachments)
+          .map(GameItemLook::get_attached_model),
+      );
+    }
+  }
+
+  fn get_equipment(&self) -> Option<Arc<LoopModel<GameEquipmentModel>>> {
+    self.equipment.as_ref()?.get_latest()
+  }
+
+  /// Returns the first-person model of a weapon.
+  fn get_item_model(hud: &WeaponHudConfig) -> WorldObjectModel {
+    Self::get_model(Arc::from(
+      hud.visual.strip_suffix(Self::VISUAL_EXTENSION).unwrap_or(&hud.visual),
+    ))
+  }
+
+  /// Returns the model of `visual`, which plays the weapon's motions.
+  fn get_model(visual: Arc<str>) -> WorldObjectModel {
+    WorldObjectModel {
+      visual,
+      pose: None,
+      is_animated: true,
     }
   }
 
@@ -212,11 +289,7 @@ impl GamePlayerHud {
     objects.push(WorldHostObject {
       key: WorldObjectKey::new(Self::HANDS_KEY),
       pick: Self::HANDS_PICK,
-      model: WorldObjectModel {
-        visual: Arc::clone(hands),
-        pose: None,
-        is_animated: true,
-      },
+      model: Self::get_model(Arc::clone(hands)),
       transform: Self::get_hands_transform(placement, &self.get_offset()),
       attachment: None,
       bone_visibility: Vec::new(),
@@ -234,16 +307,11 @@ impl GamePlayerHud {
       group: None,
       mobility: WorldObjectMobility::FirstPerson,
     };
-    let item: &str = hud.visual.strip_suffix(Self::VISUAL_EXTENSION).unwrap_or(&hud.visual);
 
     objects.push(WorldHostObject {
       key: look.key,
       pick: Self::ITEM_PICK,
-      model: WorldObjectModel {
-        visual: Arc::from(item),
-        pose: None,
-        is_animated: true,
-      },
+      model: Self::get_item_model(hud),
       transform: Self::mirror(&Self::place(&placement.item)),
       attachment: Some(WorldHostAttachment {
         parent: WorldObjectKey::new(Self::HANDS_KEY),

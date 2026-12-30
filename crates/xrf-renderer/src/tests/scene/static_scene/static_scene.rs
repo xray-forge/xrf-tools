@@ -1,47 +1,22 @@
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderModel, RenderObject, RenderSelectionTarget, StaticLayout, StaticMeshCluster, StaticModel,
-  StaticModelMobility, StaticModelPart, StaticModelPlace,
+  RenderAssetSource, RenderModel, RenderObject, RenderSelectionTarget, StaticModel, StaticModelMobility,
+  StaticModelPlace,
 };
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle};
-use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_models::create_model;
 use crate::tests::support::test_source::EmptySource;
+use crate::tests::support::test_textures::update_textures;
 use crate::tests::support::test_workers::create_workers;
-
-fn create_model(parts: usize) -> StaticModel {
-  StaticModel {
-    words: vec![0; StaticLayout::STRIDE as usize * 3],
-    indices: vec![0, 1, 2],
-    parts: (0..parts)
-      .map(|index| StaticModelPart {
-        indices: 0..3,
-        clusters: vec![StaticMeshCluster {
-          first_index: 0,
-          triangles: 1,
-          sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
-        }],
-        surface: SectorSurface {
-          shader_id: 0,
-          shader_name: Some(format!("models/part_{index}")),
-          texture_name: Some(String::from("test")),
-          hemi: None,
-        },
-        descriptor: None,
-      })
-      .collect(),
-    sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
-    bounds: [Vec3::splat(-1.0), Vec3::ONE],
-    skin: None,
-  }
-}
 
 fn place(object: u32) -> StaticModelPlace {
   StaticModelPlace {
@@ -51,6 +26,50 @@ fn place(object: u32) -> StaticModelPlace {
     group: 0,
     mobility: StaticModelMobility::Static,
   }
+}
+
+// The world stands an object of the model only then. A texture that fails to load settles too.
+#[test]
+fn lists_the_textures_a_model_waits_for_until_it_is_removed() {
+  let Some(context) = create_test_context("to load textures on") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
+  let mut scene: StaticScene = StaticScene::new(device);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let model: ProxyHandle<RenderModel> = ProxyAllocator::new().allocate();
+
+  scene
+    .add_model(
+      &mut StaticItemContext {
+        device,
+        encoder: &mut encoder,
+        textures: &mut textures,
+        source: &source,
+      },
+      model,
+      &create_model(1),
+    )
+    .unwrap();
+
+  assert!(!textures.is_settled(scene.list_model_texture_slots(model)));
+
+  let started: Instant = Instant::now();
+
+  while !textures.is_settled(scene.list_model_texture_slots(model)) {
+    assert!(
+      started.elapsed() < Duration::from_secs(10),
+      "the textures never settled"
+    );
+    std::thread::sleep(Duration::from_millis(2));
+    update_textures(&mut textures, &context);
+  }
+
+  scene.remove_model(model);
+
+  assert_eq!(scene.list_model_texture_slots(model).count(), 0);
 }
 
 #[test]

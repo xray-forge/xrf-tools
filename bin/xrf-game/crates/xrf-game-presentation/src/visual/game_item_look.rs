@@ -27,6 +27,16 @@ impl GameItemLook<'_> {
       .unwrap_or_default()
   }
 
+  /// Returns the model drawn for `attached`, which hangs at a socket.
+  pub(crate) fn get_attached_model(attached: &AttachedModel) -> WorldObjectModel {
+    WorldObjectModel {
+      visual: Arc::clone(&attached.visual),
+      pose: None,
+      // It may hide nodes, and carry models at its own sockets.
+      is_animated: true,
+    }
+  }
+
   /// Appends the models that hang at the sockets of the item's own, each by the id of its object.
   pub(crate) fn append_attachments(&self, objects: &mut Vec<WorldHostObject>) {
     let attachments: &[AttachedModel] = self.appearance.map_or(&[], |appearance| &appearance.attachments);
@@ -34,12 +44,7 @@ impl GameItemLook<'_> {
     objects.extend(attachments.iter().map(|attached| WorldHostObject {
       key: WorldObjectKey::new(attached.item.get_raw()),
       pick: attached.item.get_index(),
-      model: WorldObjectModel {
-        visual: Arc::clone(&attached.visual),
-        pose: None,
-        // It may hide nodes, and carry models at its own sockets.
-        is_animated: true,
-      },
+      model: Self::get_attached_model(attached),
       transform: Mat4::IDENTITY,
       attachment: Some(WorldHostAttachment {
         parent: if attached.parent == self.item {

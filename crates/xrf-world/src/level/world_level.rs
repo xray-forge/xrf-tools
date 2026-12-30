@@ -209,13 +209,14 @@ impl WorldLevel {
 
   /// Applies the scene's report on the last frame, whether or not a viewport drives the level now.
   ///
-  /// It covers the sectors and models the scene refused, finished effects, readiness, and whether skeletons are drawn.
-  /// The world itself reads whether the scene was evicted.
+  /// It covers the sectors and models the scene refused, the models whose textures settled, finished effects,
+  /// readiness, and whether skeletons are drawn. The world itself reads whether the scene was evicted.
   pub(crate) fn take_feedback(
     &mut self,
     RenderSceneFeedback {
       sector_failures,
       model_failures,
+      settled_models,
       finished_effects,
       has_been_ready,
       is_skeleton_drawn,
@@ -225,8 +226,10 @@ impl WorldLevel {
     self
       .streaming
       .take_failures(&mut self.animation, sector_failures, model_failures);
+    self.streaming.settle_models(&settled_models);
     self.effects.note_finished(finished_effects);
     self.has_been_ready |= has_been_ready;
+    self.streaming.set_opened(self.has_been_ready);
     self.animation.set_skeleton_drawn(is_skeleton_drawn);
   }
 
