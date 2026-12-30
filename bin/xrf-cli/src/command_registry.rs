@@ -4,19 +4,19 @@ use xrf_cli_crash::CrashGroup;
 use xrf_cli_dds::DdsGroup;
 use xrf_cli_dialog::DialogGroup;
 use xrf_cli_externs::ExternsGroup;
-use xrf_cli_gamedata::GamedataGroup;
-use xrf_cli_gamemtl::GameMtlGroup;
 use xrf_cli_icon::IconGroup;
-use xrf_cli_level::LevelGroup;
 use xrf_cli_ltx::LtxGroup;
-use xrf_cli_object::ObjectGroup;
-use xrf_cli_ogf::OgfGroup;
-use xrf_cli_omf::OmfGroup;
-use xrf_cli_particle::ParticleGroup;
-use xrf_cli_spawn::SpawnGroup;
 use xrf_cli_sprite::SpriteGroup;
-use xrf_cli_thm::ThmGroup;
 use xrf_cli_translation::TranslationGroup;
+use xrf_cli_xray_gamedata::GamedataGroup;
+use xrf_cli_xray_gamemtl::GameMtlGroup;
+use xrf_cli_xray_level::LevelGroup;
+use xrf_cli_xray_object::ObjectGroup;
+use xrf_cli_xray_ogf::OgfGroup;
+use xrf_cli_xray_omf::OmfGroup;
+use xrf_cli_xray_particle::ParticleGroup;
+use xrf_cli_xray_spawn::SpawnGroup;
+use xrf_cli_xray_thm::ThmGroup;
 
 use crate::docs::DocsGroup;
 

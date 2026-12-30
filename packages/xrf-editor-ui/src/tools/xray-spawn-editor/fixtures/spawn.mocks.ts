@@ -7,7 +7,7 @@ import {
   SpawnHeaderChunk,
   SpawnPatrolsChunk,
 } from "@xrf/ipc/types/xray-spawn";
-import { SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-spawn";
+import { SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { Vector3d } from "@xrf/ipc/types/xrf-math";
 
 /**

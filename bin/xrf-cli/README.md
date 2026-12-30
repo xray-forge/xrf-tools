@@ -7,7 +7,7 @@ The XRF command line: one binary over the workspace crates, with commands groupe
 
 A command parses its arguments, calls a crate, prints the outcome and deposits a typed result for `--json` or
 `--report`. The binary holds no format or asset rule. Commands build on `xrf-cli-core`, and each domain is
-its own crate, `xrf-cli-<domain>` without the `xray-`, which `CommandRegistry` registers.
+its own crate, `xrf-cli-<domain>`, which `CommandRegistry` registers.
 
 Help leaves out one internal group, `docs`, which stays in the binary: `docs describe` writes every command as JSON, from
 which the documentation site makes its CLI reference, and `cargo make generate-docs` runs it.

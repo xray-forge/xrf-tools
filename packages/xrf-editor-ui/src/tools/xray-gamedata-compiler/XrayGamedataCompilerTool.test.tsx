@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { fireEvent, waitFor } from "@testing-library/react";
-import { EGamedataCommand } from "@xrf/ipc/commands/gamedata";
+import { EXrayGamedataCommand } from "@xrf/ipc/commands/xray-gamedata";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 import { GamedataProfile, GamedataSurvey } from "@xrf/ipc/types/xray-asset-pipeline";
-import { GamedataCompileRequest, GamedataCompileSummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GamedataCompileRequest, GamedataCompileSummary } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { Nullable } from "@xrf/types";
 
 import { EToolId } from "@/core/routing/tool";
@@ -70,8 +70,8 @@ describe("XrayGamedataCompilerTool", () => {
     let sent: Nullable<GamedataCompileRequest> = null;
 
     mockIpcCommands({
-      [EGamedataCommand.SURVEY]: survey("dev"),
-      [EGamedataCommand.COMPILE]: ({ request }) => {
+      [EXrayGamedataCommand.SURVEY]: survey("dev"),
+      [EXrayGamedataCommand.COMPILE]: ({ request }) => {
         sent = request;
 
         return COMPILED;
@@ -105,8 +105,8 @@ describe("XrayGamedataCompilerTool", () => {
 
     setLocalStorageValue(getFieldValueStorageKey(EToolId.XRAY_GAMEDATA_COMPILER, "profile"), "dev");
     mockIpcCommands({
-      [EGamedataCommand.SURVEY]: survey("release"),
-      [EGamedataCommand.COMPILE]: ({ request }) => {
+      [EXrayGamedataCommand.SURVEY]: survey("release"),
+      [EXrayGamedataCommand.COMPILE]: ({ request }) => {
         sent = request;
 
         return COMPILED;

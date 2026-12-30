@@ -8885,19 +8885,19 @@ dependencies = [
  "xrf-cli-dds",
  "xrf-cli-dialog",
  "xrf-cli-externs",
- "xrf-cli-gamedata",
- "xrf-cli-gamemtl",
  "xrf-cli-icon",
- "xrf-cli-level",
  "xrf-cli-ltx",
- "xrf-cli-object",
- "xrf-cli-ogf",
- "xrf-cli-omf",
- "xrf-cli-particle",
- "xrf-cli-spawn",
  "xrf-cli-sprite",
- "xrf-cli-thm",
  "xrf-cli-translation",
+ "xrf-cli-xray-gamedata",
+ "xrf-cli-xray-gamemtl",
+ "xrf-cli-xray-level",
+ "xrf-cli-xray-object",
+ "xrf-cli-xray-ogf",
+ "xrf-cli-xray-omf",
+ "xrf-cli-xray-particle",
+ "xrf-cli-xray-spawn",
+ "xrf-cli-xray-thm",
  "xrf-collections",
  "xrf-cpu-check",
  "xrf-env-flags",
@@ -9029,40 +9029,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-cli-gamedata"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "serde_json",
- "xray-asset-pipeline",
- "xray-gamedata",
- "xrf-cli-core",
- "xrf-collections",
- "xrf-engine-target",
- "xrf-error",
- "xrf-fs",
- "xrf-ltx-project",
- "xrf-output",
- "xrf-report",
- "xrf-units",
- "xrf-vfs",
-]
-
-[[package]]
-name = "xrf-cli-gamemtl"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "xray-gamemtl",
- "xrf-cli-core",
- "xrf-error",
- "xrf-fs",
- "xrf-output",
-]
-
-[[package]]
 name = "xrf-cli-icon"
 version = "0.1.0"
 dependencies = [
@@ -9089,7 +9055,99 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-cli-level"
+name = "xrf-cli-ltx"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "xrf-cli-core",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-fs",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-ltx-inspect",
+ "xrf-ltx-project",
+ "xrf-output",
+ "xrf-report",
+ "xrf-testing",
+ "xrf-units",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-sprite"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "xrf-cli-core",
+ "xrf-dds",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-ltx",
+ "xrf-output",
+ "xrf-report",
+ "xrf-sprite",
+ "xrf-units",
+]
+
+[[package]]
+name = "xrf-cli-translation"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-output",
+ "xrf-report",
+ "xrf-testing",
+ "xrf-text",
+ "xrf-translation",
+ "xrf-units",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-xray-gamedata"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xray-asset-pipeline",
+ "xray-gamedata",
+ "xrf-cli-core",
+ "xrf-collections",
+ "xrf-engine-target",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-ltx-project",
+ "xrf-output",
+ "xrf-report",
+ "xrf-units",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-xray-gamemtl"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "xray-gamemtl",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-output",
+]
+
+[[package]]
+name = "xrf-cli-xray-level"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -9123,29 +9181,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-cli-ltx"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "xrf-cli-core",
- "xrf-collections",
- "xrf-error",
- "xrf-extension",
- "xrf-fs",
- "xrf-job",
- "xrf-ltx",
- "xrf-ltx-inspect",
- "xrf-ltx-project",
- "xrf-output",
- "xrf-report",
- "xrf-testing",
- "xrf-units",
- "xrf-vfs",
-]
-
-[[package]]
-name = "xrf-cli-object"
+name = "xrf-cli-xray-object"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -9165,7 +9201,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-cli-ogf"
+name = "xrf-cli-xray-ogf"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -9190,7 +9226,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-cli-omf"
+name = "xrf-cli-xray-omf"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -9209,7 +9245,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-cli-particle"
+name = "xrf-cli-xray-particle"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -9224,7 +9260,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-cli-spawn"
+name = "xrf-cli-xray-spawn"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -9246,24 +9282,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-cli-sprite"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "xrf-cli-core",
- "xrf-dds",
- "xrf-error",
- "xrf-fs",
- "xrf-ltx",
- "xrf-output",
- "xrf-report",
- "xrf-sprite",
- "xrf-units",
-]
-
-[[package]]
-name = "xrf-cli-thm"
+name = "xrf-cli-xray-thm"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -9281,25 +9300,6 @@ dependencies = [
  "xrf-output",
  "xrf-testing",
  "xrf-texture",
- "xrf-vfs",
-]
-
-[[package]]
-name = "xrf-cli-translation"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "serde_json",
- "xrf-cli-core",
- "xrf-error",
- "xrf-fs",
- "xrf-output",
- "xrf-report",
- "xrf-testing",
- "xrf-text",
- "xrf-translation",
- "xrf-units",
  "xrf-vfs",
 ]
 
@@ -9437,16 +9437,16 @@ dependencies = [
  "xrf-editor-core",
  "xrf-editor-dialogs",
  "xrf-editor-externs",
- "xrf-editor-gamedata",
  "xrf-editor-items",
  "xrf-editor-levels",
  "xrf-editor-render",
- "xrf-editor-spawn",
  "xrf-editor-sprite-equipment",
  "xrf-editor-system",
  "xrf-editor-textures",
  "xrf-editor-translations",
  "xrf-editor-visuals",
+ "xrf-editor-xray-gamedata",
+ "xrf-editor-xray-spawn",
  "xrf-env-flags",
  "xrf-error",
  "xrf-fs",
@@ -9615,31 +9615,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-editor-gamedata"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "xray-asset-pipeline",
- "xray-gamedata",
- "xrf-build-info",
- "xrf-editor-core",
- "xrf-engine-target",
- "xrf-error",
- "xrf-fs",
- "xrf-ipc",
- "xrf-job",
- "xrf-report",
- "xrf-testing",
- "xrf-units",
- "xrf-vfs",
-]
-
-[[package]]
 name = "xrf-editor-items"
 version = "0.1.0"
 dependencies = [
@@ -9756,31 +9731,6 @@ dependencies = [
  "xrf-vfs",
  "xrf-visual",
  "xrf-world",
-]
-
-[[package]]
-name = "xrf-editor-spawn"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "serde_json",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "xray-chunk",
- "xray-spawn",
- "xray-spawn-builder",
- "xrf-dltx",
- "xrf-editor-core",
- "xrf-error",
- "xrf-fs",
- "xrf-ipc",
- "xrf-job",
- "xrf-ltx",
- "xrf-testing",
- "xrf-vfs",
 ]
 
 [[package]]
@@ -9932,6 +9882,56 @@ dependencies = [
  "xrf-vfs",
  "xrf-visual",
  "xrf-world",
+]
+
+[[package]]
+name = "xrf-editor-xray-gamedata"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "xray-asset-pipeline",
+ "xray-gamedata",
+ "xrf-build-info",
+ "xrf-editor-core",
+ "xrf-engine-target",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-report",
+ "xrf-testing",
+ "xrf-units",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-editor-xray-spawn"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "xray-chunk",
+ "xray-spawn",
+ "xray-spawn-builder",
+ "xrf-dltx",
+ "xrf-editor-core",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-testing",
+ "xrf-vfs",
 ]
 
 [[package]]

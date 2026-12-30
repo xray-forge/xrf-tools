@@ -1,13 +1,13 @@
 import { Injectable } from "@wirestate/core";
 import { LeadingFlow, TFlow } from "@xrf/flow";
-import { spawnCommands } from "@xrf/ipc/commands/spawn";
+import { xraySpawnCommands } from "@xrf/ipc/commands/xray-spawn";
 import {
   ESpawnConversion,
-  SPAWN_JOB_PACK,
-  SPAWN_JOB_UNPACK,
   SpawnConversionResult,
   SpawnConvertRequest,
-} from "@xrf/ipc/types/xrf-editor-spawn";
+  XRAY_SPAWN_JOB_PACK,
+  XRAY_SPAWN_JOB_UNPACK,
+} from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
@@ -23,7 +23,7 @@ export class SpawnConversionService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
   public readonly operation: JobOperation<SpawnConversionResult> = new JobOperation(this.log, {
-    kinds: [SPAWN_JOB_PACK, SPAWN_JOB_UNPACK],
+    kinds: [XRAY_SPAWN_JOB_PACK, XRAY_SPAWN_JOB_UNPACK],
   });
 
   /**
@@ -39,8 +39,8 @@ export class SpawnConversionService {
     this.log.info("Packing spawn:", source, "to", destination);
 
     return yield* this.operation.run({
-      kind: SPAWN_JOB_PACK,
-      invoke: (id, progress) => spawnCommands.packFile(request, id, progress),
+      kind: XRAY_SPAWN_JOB_PACK,
+      invoke: (id, progress) => xraySpawnCommands.packFile(request, id, progress),
       describe: (outcome) => describeSpawnConversionOutcome(ESpawnConversion.PACK, source, destination, outcome),
     });
   }
@@ -58,8 +58,8 @@ export class SpawnConversionService {
     this.log.info("Unpacking spawn:", source, "to", destination);
 
     return yield* this.operation.run({
-      kind: SPAWN_JOB_UNPACK,
-      invoke: (id, progress) => spawnCommands.unpackFile(request, id, progress),
+      kind: XRAY_SPAWN_JOB_UNPACK,
+      invoke: (id, progress) => xraySpawnCommands.unpackFile(request, id, progress),
       describe: (outcome) => describeSpawnConversionOutcome(ESpawnConversion.UNPACK, source, destination, outcome),
     });
   }

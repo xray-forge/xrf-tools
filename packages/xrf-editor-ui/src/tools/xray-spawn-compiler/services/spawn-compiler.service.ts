@@ -1,9 +1,9 @@
 import { Injectable } from "@wirestate/core";
 import { BoundAction } from "@wirestate/mobx";
 import { LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
-import { spawnCommands } from "@xrf/ipc/commands/spawn";
+import { xraySpawnCommands } from "@xrf/ipc/commands/xray-spawn";
 import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xray-spawn-builder";
-import { SPAWN_JOB_BUILD, SpawnBuildResult } from "@xrf/ipc/types/xrf-editor-spawn";
+import { SpawnBuildResult, XRAY_SPAWN_JOB_BUILD } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { Logger } from "@xrf/logging";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
@@ -24,7 +24,7 @@ export class SpawnCompilerService {
 
   /** Build in progress. It can be cancelled between reading, building and writing; a started write finishes. */
   public readonly operation: JobOperation<SpawnBuildResult> = new JobOperation(this.log, {
-    kinds: [SPAWN_JOB_BUILD],
+    kinds: [XRAY_SPAWN_JOB_BUILD],
   });
 
   /**
@@ -50,7 +50,7 @@ export class SpawnCompilerService {
     yield* this.levels.run({
       name: "List spawn levels",
       subject: levelsRoot,
-      command: () => spawnCommands.listLevels(gamedata, levelsRoot),
+      command: () => xraySpawnCommands.listLevels(gamedata, levelsRoot),
       failure: "Could not list the levels",
       // Only a warning, because the listing runs unasked when a path changes, and the form shows the error too.
       failureSeverity: ENotificationSeverity.WARNING,
@@ -68,8 +68,8 @@ export class SpawnCompilerService {
     this.log.info("Building spawn:", request.name, "from", request.levels ?? [], "into", request.destination);
 
     yield* this.operation.run({
-      kind: SPAWN_JOB_BUILD,
-      invoke: (id: string, progress) => spawnCommands.buildSpawn(request, isDltx, id, progress),
+      kind: XRAY_SPAWN_JOB_BUILD,
+      invoke: (id: string, progress) => xraySpawnCommands.buildSpawn(request, isDltx, id, progress),
       describe: (outcome: IJobOutcome<SpawnBuildResult>): IJobNotice => describeSpawnBuildOutcome(request, outcome),
     });
   }

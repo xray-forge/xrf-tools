@@ -1,7 +1,7 @@
 import { Injectable } from "@wirestate/core";
 import { LeadingFlow, TFlow } from "@xrf/flow";
-import { gamedataCommands } from "@xrf/ipc/commands/gamedata";
-import { GAMEDATA_JOB_VERIFY, GamedataVerifySummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { xrayGamedataCommands } from "@xrf/ipc/commands/xray-gamedata";
+import { GamedataVerifySummary, XRAY_GAMEDATA_JOB_VERIFY } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { Logger } from "@xrf/logging";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
@@ -17,7 +17,7 @@ export class GamedataVerifierService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
   public readonly operation: JobOperation<GamedataVerifySummary> = new JobOperation(this.log, {
-    kinds: [GAMEDATA_JOB_VERIFY],
+    kinds: [XRAY_GAMEDATA_JOB_VERIFY],
   });
 
   /**
@@ -32,9 +32,10 @@ export class GamedataVerifierService {
     this.log.info("Verifying gamedata:", root, isStrict);
 
     yield* this.operation.run({
-      kind: GAMEDATA_JOB_VERIFY,
+      kind: XRAY_GAMEDATA_JOB_VERIFY,
       // Null runs every check.
-      invoke: (id: string, progress) => gamedataCommands.verifyProject({ ...verification, checks: null }, id, progress),
+      invoke: (id: string, progress) =>
+        xrayGamedataCommands.verifyProject({ ...verification, checks: null }, id, progress),
       describe: (outcome: IJobOutcome<GamedataVerifySummary>): IJobNotice =>
         describeGamedataVerifyOutcome(root, outcome),
     });

@@ -30,17 +30,11 @@ mod dialogs_domains;
 #[path = "crates/xrf-editor-externs/src/ipc/domains.rs"]
 mod externs_domains;
 #[macro_use]
-#[path = "crates/xrf-editor-gamedata/src/ipc/domains.rs"]
-mod gamedata_domains;
-#[macro_use]
 #[path = "crates/xrf-editor-items/src/ipc/domains.rs"]
 mod items_domains;
 #[macro_use]
 #[path = "crates/xrf-editor-levels/src/ipc/domains.rs"]
 mod levels_domains;
-#[macro_use]
-#[path = "crates/xrf-editor-spawn/src/ipc/domains.rs"]
-mod spawn_domains;
 #[macro_use]
 #[path = "crates/xrf-editor-sprite-equipment/src/ipc/domains.rs"]
 mod sprite_equipment_domains;
@@ -56,6 +50,12 @@ mod translations_domains;
 #[macro_use]
 #[path = "crates/xrf-editor-visuals/src/ipc/domains.rs"]
 mod visuals_domains;
+#[macro_use]
+#[path = "crates/xrf-editor-xray-gamedata/src/ipc/domains.rs"]
+mod xray_gamedata_domains;
+#[macro_use]
+#[path = "crates/xrf-editor-xray-spawn/src/ipc/domains.rs"]
+mod xray_spawn_domains;
 
 #[path = "src/ipc/registry/build.rs"]
 mod registry;

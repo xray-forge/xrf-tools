@@ -1,11 +1,11 @@
 import { Injectable } from "@wirestate/core";
 import { LeadingFlow, TFlow } from "@xrf/flow";
-import { gamedataCommands } from "@xrf/ipc/commands/gamedata";
+import { xrayGamedataCommands } from "@xrf/ipc/commands/xray-gamedata";
 import {
-  GAMEDATA_JOB_DECOMPILE,
   GamedataDecompileRequest,
   GamedataDecompileSummary,
-} from "@xrf/ipc/types/xrf-editor-gamedata";
+  XRAY_GAMEDATA_JOB_DECOMPILE,
+} from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { Logger } from "@xrf/logging";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
@@ -21,7 +21,7 @@ export class GamedataDecompilerService {
 
   /** Decompile job. Cancelling stops it before it writes, so the rawdata stays as it was. */
   public readonly operation: JobOperation<GamedataDecompileSummary> = new JobOperation(this.log, {
-    kinds: [GAMEDATA_JOB_DECOMPILE],
+    kinds: [XRAY_GAMEDATA_JOB_DECOMPILE],
   });
 
   /**
@@ -34,8 +34,8 @@ export class GamedataDecompilerService {
     this.log.info("Decompiling gamedata:", request.gamedata, "into", request.rawdata);
 
     yield* this.operation.run({
-      kind: GAMEDATA_JOB_DECOMPILE,
-      invoke: (id: string, progress) => gamedataCommands.decompile(request, id, progress),
+      kind: XRAY_GAMEDATA_JOB_DECOMPILE,
+      invoke: (id: string, progress) => xrayGamedataCommands.decompile(request, id, progress),
       describe: (outcome: IJobOutcome<GamedataDecompileSummary>): IJobNotice =>
         describeGamedataDecompileOutcome(request, outcome),
     });

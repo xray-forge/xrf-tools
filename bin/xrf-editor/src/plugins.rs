@@ -8,16 +8,16 @@ use xrf_editor_configs::plugin::ConfigsPlugin;
 use xrf_editor_core::plugins::{AssetsPlugin, JobsPlugin, SessionsPlugin, TransportPlugin};
 use xrf_editor_dialogs::plugin::DialogsPlugin;
 use xrf_editor_externs::plugin::ExternsPlugin;
-use xrf_editor_gamedata::plugin::GamedataPlugin;
 use xrf_editor_items::plugin::ItemsPlugin;
 use xrf_editor_levels::plugin::LevelsPlugin;
 use xrf_editor_render::plugin::RenderPlugin;
-use xrf_editor_spawn::plugin::SpawnPlugin;
 use xrf_editor_sprite_equipment::plugin::SpriteEquipmentPlugin;
 use xrf_editor_system::plugin::SystemPlugin;
 use xrf_editor_textures::plugin::TexturesPlugin;
 use xrf_editor_translations::plugin::TranslationsPlugin;
 use xrf_editor_visuals::plugin::VisualsPlugin;
+use xrf_editor_xray_gamedata::plugin::XrayGamedataPlugin;
+use xrf_editor_xray_spawn::plugin::XraySpawnPlugin;
 
 /// Returns the plugins of the application in setup order.
 ///
@@ -32,17 +32,17 @@ pub(crate) fn domain_plugins<R: Runtime>() -> Vec<TauriPlugin<R>> {
     ConfigsPlugin::init(),
     DialogsPlugin::init(),
     ExternsPlugin::init(),
-    GamedataPlugin::init(),
     ItemsPlugin::init(),
     JobsPlugin::init(),
     LevelsPlugin::init(),
     SessionsPlugin::init(),
-    SpawnPlugin::init(),
     SpriteEquipmentPlugin::init(),
     SystemPlugin::init(),
     TexturesPlugin::init(),
     TranslationsPlugin::init(),
     TransportPlugin::init(),
     VisualsPlugin::init(),
+    XrayGamedataPlugin::init(),
+    XraySpawnPlugin::init(),
   ]
 }

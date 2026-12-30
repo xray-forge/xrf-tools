@@ -1,6 +1,6 @@
 import { formatCount } from "@xrf/format";
 import { AssetTally, GamedataCompileResult, LevelPartTiming } from "@xrf/ipc/types/xray-asset-pipeline";
-import { GamedataCompileRequest, GamedataCompileSummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GamedataCompileRequest, GamedataCompileSummary } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 
 import { sumAssetTallies } from "@/core/gamedata/lib/asset-rules";

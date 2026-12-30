@@ -1,5 +1,5 @@
 import { formatDuration } from "@xrf/format";
-import { GamedataCheckSummary, GamedataVerifySummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GamedataCheckSummary, GamedataVerifySummary } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { EStatus, Status } from "@xrf/ipc/types/xrf-report";
 import { CommandResult, CommandResultFindings, ICommandResultStat, TCommandResultTone } from "@xrf/ui/command-result";

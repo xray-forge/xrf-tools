@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act, fireEvent, RenderResult, waitFor } from "@testing-library/react";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { IpcCommandMocks, listMockInvokeCalls, mockIpcCommands } from "@xrf/ipc/testing";
 
 import { EToolId } from "@/core/routing/tool";
@@ -24,7 +24,7 @@ interface IToolRender {
  * Asynchronous, because the service's restore settles after the first paint.
  */
 async function renderTool(responses: IpcCommandMocks = {}): Promise<IToolRender> {
-  mockIpcCommands({ [ESpawnCommand.RESTORE_FILE]: mockSessionResponse(null), ...responses });
+  mockIpcCommands({ [EXraySpawnCommand.RESTORE_FILE]: mockSessionResponse(null), ...responses });
 
   const { container, service } = mockInjectedService(SpawnEditorService, mockToolScope(EToolId.XRAY_SPAWN_EDITOR));
   const render: RenderResult = await act(async () =>
@@ -50,7 +50,7 @@ describe("XraySpawnEditorTool", () => {
     const {
       render: { findByTestId, queryByRole },
     }: IToolRender = await renderTool({
-      [ESpawnCommand.RESTORE_FILE]: mockSessionSnapshot(mockSpawnSession({ path: SPAWN_FILE }), "restored"),
+      [EXraySpawnCommand.RESTORE_FILE]: mockSessionSnapshot(mockSpawnSession({ path: SPAWN_FILE }), "restored"),
     });
 
     expect(await findByTestId("spawn-editor-header-table")).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe("XraySpawnEditorTool", () => {
     const {
       render: { findByRole, findByTestId },
     }: IToolRender = await renderTool({
-      [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession({ path: SPAWN_FILE })),
+      [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession({ path: SPAWN_FILE })),
     });
     const submit = await findByRole("button", { name: "Open" });
 
@@ -71,7 +71,9 @@ describe("XraySpawnEditorTool", () => {
     fireEvent.click(submit);
 
     expect(await findByTestId("spawn-editor-workspace")).toBeInTheDocument();
-    expect(listMockInvokeCalls(ESpawnCommand.OPEN_FILE)).toEqual([{ sessionId: expect.any(String), path: SPAWN_FILE }]);
+    expect(listMockInvokeCalls(EXraySpawnCommand.OPEN_FILE)).toEqual([
+      { sessionId: expect.any(String), path: SPAWN_FILE },
+    ]);
   });
 
   it("stays on the form and says why a spawn file could not be opened", async () => {
@@ -80,7 +82,7 @@ describe("XraySpawnEditorTool", () => {
     const {
       render: { findByRole, findByText, queryByTestId },
     }: IToolRender = await renderTool({
-      [ESpawnCommand.OPEN_FILE]: () => {
+      [EXraySpawnCommand.OPEN_FILE]: () => {
         throw new Error("not a spawn file");
       },
     });
@@ -98,7 +100,7 @@ describe("XraySpawnEditorTool", () => {
       render: { findByRole, getByRole },
       service,
     }: IToolRender = await renderTool({
-      [ESpawnCommand.RESTORE_FILE]: mockSessionSnapshot(mockSpawnSession({ path: SPAWN_FILE }), "restored"),
+      [EXraySpawnCommand.RESTORE_FILE]: mockSessionSnapshot(mockSpawnSession({ path: SPAWN_FILE }), "restored"),
     });
 
     await findByRole("button", { name: "Back to X-Ray spawn editor" });
@@ -106,6 +108,6 @@ describe("XraySpawnEditorTool", () => {
 
     expect(await findByRole("button", { name: "Open" })).toBeInTheDocument();
     expect(service.isOpen).toBe(false);
-    expect(listMockInvokeCalls(ESpawnCommand.CLOSE_FILE)).toEqual([{ sessionIds: ["restored"] }]);
+    expect(listMockInvokeCalls(EXraySpawnCommand.CLOSE_FILE)).toEqual([{ sessionIds: ["restored"] }]);
   });
 });

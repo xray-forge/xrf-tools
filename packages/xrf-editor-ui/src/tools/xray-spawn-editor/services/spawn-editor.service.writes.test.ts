@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { flowResult } from "@wirestate/mobx";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { listMockInvokeCalls, mockIpcCommands } from "@xrf/ipc/testing";
-import { ESpawnChunkKind, SpawnChunk } from "@xrf/ipc/types/xrf-editor-spawn";
+import { ESpawnChunkKind, SpawnChunk } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 
 import { mockSessionRead, mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockInjectedService } from "@/fixtures/utils/container";
@@ -13,7 +13,7 @@ import { SpawnEditorService } from "@/tools/xray-spawn-editor/services/spawn-edi
 async function mockOpenedService(): Promise<SpawnEditorService> {
   const { service } = mockInjectedService(SpawnEditorService);
 
-  mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
+  mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
   await service.open("C:\\game\\all.spawn");
 
   return service;
@@ -28,7 +28,7 @@ describe("SpawnEditorService writes", () => {
     await service.saveFile("C:\\out\\all.spawn", true);
     await service.saveFile("C:\\out\\new.spawn", false);
 
-    expect(listMockInvokeCalls(ESpawnCommand.SAVE_FILE)).toEqual([
+    expect(listMockInvokeCalls(EXraySpawnCommand.SAVE_FILE)).toEqual([
       { path: "C:\\out\\all.spawn", sessionId: service.sessionId, isForced: true },
       { path: "C:\\out\\new.spawn", sessionId: service.sessionId, isForced: false },
     ]);
@@ -40,7 +40,7 @@ describe("SpawnEditorService writes", () => {
 
     await service.saveUnpackedDirectory("C:\\out\\unpacked", true);
 
-    expect(listMockInvokeCalls(ESpawnCommand.SAVE_UNPACKED_DIRECTORY)).toEqual([
+    expect(listMockInvokeCalls(EXraySpawnCommand.SAVE_UNPACKED_DIRECTORY)).toEqual([
       { path: "C:\\out\\unpacked", sessionId: service.sessionId, isForced: true },
     ]);
     expect(service.operation.value).toBe("export");
@@ -52,8 +52,8 @@ describe("SpawnEditorService writes", () => {
     await service.saveFile("C:\\out\\all.spawn", true);
     await service.saveUnpackedDirectory("C:\\out\\unpacked", true);
 
-    expect(listMockInvokeCalls(ESpawnCommand.SAVE_FILE)).toHaveLength(0);
-    expect(listMockInvokeCalls(ESpawnCommand.SAVE_UNPACKED_DIRECTORY)).toHaveLength(0);
+    expect(listMockInvokeCalls(EXraySpawnCommand.SAVE_FILE)).toHaveLength(0);
+    expect(listMockInvokeCalls(EXraySpawnCommand.SAVE_UNPACKED_DIRECTORY)).toHaveLength(0);
     expect(service.operation.value).toBeNull();
   });
 
@@ -61,7 +61,7 @@ describe("SpawnEditorService writes", () => {
     const service = await mockOpenedService();
     const answer = deferred<null>();
 
-    mockIpcCommands({ [ESpawnCommand.SAVE_FILE]: () => answer.promise });
+    mockIpcCommands({ [EXraySpawnCommand.SAVE_FILE]: () => answer.promise });
 
     const saving = flowResult(service.saveFile("C:\\out\\all.spawn", true));
 
@@ -87,7 +87,7 @@ describe("SpawnEditorService writes", () => {
     const service = await mockOpenedService();
 
     mockIpcCommands({
-      [ESpawnCommand.READ_CHUNK]: mockSessionRead<SpawnChunk>({
+      [EXraySpawnCommand.READ_CHUNK]: mockSessionRead<SpawnChunk>({
         kind: ESpawnChunkKind.ALIFE_SPAWN,
         ...mockSpawnFile().alifeSpawn,
       }),
@@ -108,11 +108,11 @@ describe("SpawnEditorService writes", () => {
     const service = await mockOpenedService();
 
     mockIpcCommands({
-      [ESpawnCommand.READ_CHUNK]: mockSessionRead<SpawnChunk>({
+      [EXraySpawnCommand.READ_CHUNK]: mockSessionRead<SpawnChunk>({
         kind: ESpawnChunkKind.ALIFE_SPAWN,
         ...mockSpawnFile().alifeSpawn,
       }),
-      [ESpawnCommand.CLOSE_FILE]: () => {
+      [EXraySpawnCommand.CLOSE_FILE]: () => {
         throw new Error("backend is busy");
       },
     });

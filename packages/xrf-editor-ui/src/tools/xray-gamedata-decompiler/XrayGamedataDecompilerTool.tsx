@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { GamedataDecompileRequest } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GamedataDecompileRequest } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";

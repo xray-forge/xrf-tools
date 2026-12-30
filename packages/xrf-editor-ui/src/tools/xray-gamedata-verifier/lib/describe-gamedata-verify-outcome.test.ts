@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { GamedataCheckSummary, GamedataVerifySummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GamedataCheckSummary, GamedataVerifySummary } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";

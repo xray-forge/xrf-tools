@@ -1,6 +1,6 @@
 import { formatCount } from "@xrf/format";
 import { AssetTally, GamedataDecompileResult } from "@xrf/ipc/types/xray-asset-pipeline";
-import { GamedataDecompileSummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GamedataDecompileSummary } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { Nullable } from "@xrf/types";
 import { CommandResult, ICommandResultStat } from "@xrf/ui/command-result";
 import { BaseComponentProps } from "@xrf/ui/element-types";

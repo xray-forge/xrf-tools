@@ -55,15 +55,15 @@ pub(crate) fn configure(attributes: tauri_build::Attributes) -> tauri_build::Att
     for_each_configs_domain!(inline_plugins),
     for_each_dialogs_domain!(inline_plugins),
     for_each_externs_domain!(inline_plugins),
-    for_each_gamedata_domain!(inline_plugins),
     for_each_items_domain!(inline_plugins),
     for_each_levels_domain!(inline_plugins),
-    for_each_spawn_domain!(inline_plugins),
     for_each_sprite_equipment_domain!(inline_plugins),
     for_each_system_domain!(inline_plugins),
     for_each_textures_domain!(inline_plugins),
     for_each_translations_domain!(inline_plugins),
     for_each_visuals_domain!(inline_plugins),
+    for_each_xray_gamedata_domain!(inline_plugins),
+    for_each_xray_spawn_domain!(inline_plugins),
   ];
 
   let names: Vec<&str> = plugins.iter().flatten().map(|(name, _)| *name).collect();

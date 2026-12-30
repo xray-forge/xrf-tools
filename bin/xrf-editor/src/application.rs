@@ -163,12 +163,12 @@ mod tests {
   use xrf_editor_externs::ExternsProjects;
   use xrf_editor_levels::{SelectedLevels, SelectedScenes, ShownLevels, ShownScenes};
   use xrf_editor_render::{RenderDeviceWatchers, RenderViewports, Renderer, TextureReloads, ViewportShows, WorldState};
-  use xrf_editor_spawn::SpawnFiles;
   use xrf_editor_sprite_equipment::EquipmentSpriteDocuments;
   use xrf_editor_system::MachineProbeState;
   use xrf_editor_textures::{TextureBrowses, TextureDocuments};
   use xrf_editor_translations::TranslationProjects;
   use xrf_editor_visuals::{VisualBrowses, VisualModels, VisualPoses};
+  use xrf_editor_xray_spawn::SpawnFiles;
   use xrf_job::ExecutionRequest;
 
   use super::assemble;

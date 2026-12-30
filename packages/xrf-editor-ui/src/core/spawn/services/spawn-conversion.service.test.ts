@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { Container, EventBus } from "@wirestate/core";
 import { EJobsCommand } from "@xrf/ipc/commands/jobs";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { SessionScopeService } from "@xrf/ipc/session";
 import { listMockInvokeCalls, mockInvoke, mockIpcCommands } from "@xrf/ipc/testing";
-import { SPAWN_JOB_UNPACK, SpawnConversionResult, SpawnConvertRequest } from "@xrf/ipc/types/xrf-editor-spawn";
+import {
+  SpawnConversionResult,
+  SpawnConvertRequest,
+  XRAY_SPAWN_JOB_UNPACK,
+} from "@xrf/ipc/types/xrf-editor-xray-spawn";
 
 import { IJobSettledPayload, JOB_SETTLED_EVENT } from "@/core/jobs/lib";
 import { JobsService } from "@/core/jobs/services/jobs.service";
@@ -23,8 +27,8 @@ describe("SpawnConversionService", () => {
   beforeEach(() => mockIpcCommands({}));
 
   it.each([
-    ["pack", ESpawnCommand.PACK_FILE],
-    ["unpack", ESpawnCommand.UNPACK_FILE],
+    ["pack", EXraySpawnCommand.PACK_FILE],
+    ["unpack", EXraySpawnCommand.UNPACK_FILE],
   ] as const)("runs %s with a job identity and progress channel", async (operation, command) => {
     const result: SpawnConversionResult = { ...RESULT, operation };
 
@@ -50,7 +54,7 @@ describe("SpawnConversionService", () => {
   it("ignores repeated and opposite actions while the shared flow is running", async () => {
     const response = deferred<SpawnConversionResult>();
 
-    mockIpcCommands({ [ESpawnCommand.PACK_FILE]: () => response.promise });
+    mockIpcCommands({ [EXraySpawnCommand.PACK_FILE]: () => response.promise });
 
     const { service } = mockInjectedService(SpawnConversionService);
     const first = service.pack(convert("source", "output"));
@@ -59,8 +63,8 @@ describe("SpawnConversionService", () => {
 
     expect(service.operation.isRunning).toBe(true);
     expect([
-      ...listMockInvokeCalls(ESpawnCommand.PACK_FILE),
-      ...listMockInvokeCalls(ESpawnCommand.UNPACK_FILE),
+      ...listMockInvokeCalls(EXraySpawnCommand.PACK_FILE),
+      ...listMockInvokeCalls(EXraySpawnCommand.UNPACK_FILE),
     ]).toHaveLength(1);
 
     response.resolve(RESULT);
@@ -72,7 +76,7 @@ describe("SpawnConversionService", () => {
   it("also refuses a conversion in a new tool scope while the root jobs service tracks one", async () => {
     const response = deferred<SpawnConversionResult>();
 
-    mockIpcCommands({ [ESpawnCommand.PACK_FILE]: () => response.promise });
+    mockIpcCommands({ [EXraySpawnCommand.PACK_FILE]: () => response.promise });
 
     const { service, container } = mockInjectedService(SpawnConversionService);
     const nextTool: SpawnConversionService = new Container({
@@ -84,7 +88,7 @@ describe("SpawnConversionService", () => {
     await nextTool.unpack(convert("output", "chunks"));
 
     expect(nextTool.operation.isRunning).toBe(true);
-    expect(mockInvoke).not.toHaveBeenCalledWith(ESpawnCommand.UNPACK_FILE, expect.anything());
+    expect(mockInvoke).not.toHaveBeenCalledWith(EXraySpawnCommand.UNPACK_FILE, expect.anything());
 
     response.resolve(RESULT);
     await running;
@@ -93,7 +97,7 @@ describe("SpawnConversionService", () => {
   it("keeps a cancelled job exclusive until the backend settles and reports completed writes as success", async () => {
     const response = deferred<SpawnConversionResult>();
 
-    mockIpcCommands({ [ESpawnCommand.PACK_FILE]: () => response.promise });
+    mockIpcCommands({ [EXraySpawnCommand.PACK_FILE]: () => response.promise });
 
     const { service, container } = mockInjectedService(SpawnConversionService);
     const notices: Array<unknown> = [];
@@ -124,7 +128,7 @@ describe("SpawnConversionService", () => {
     jobs.jobs = [
       {
         id: "adopted",
-        kind: SPAWN_JOB_UNPACK,
+        kind: XRAY_SPAWN_JOB_UNPACK,
         progress: null,
         request: null,
         isCancelRequested: false,
@@ -135,12 +139,12 @@ describe("SpawnConversionService", () => {
     await service.pack(convert("source", "output"));
 
     expect(service.operation.isRunning).toBe(true);
-    expect(mockInvoke).not.toHaveBeenCalledWith(ESpawnCommand.PACK_FILE, expect.anything());
+    expect(mockInvoke).not.toHaveBeenCalledWith(EXraySpawnCommand.PACK_FILE, expect.anything());
 
     jobs.jobs = [];
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
       id: "adopted",
-      kind: SPAWN_JOB_UNPACK,
+      kind: XRAY_SPAWN_JOB_UNPACK,
       outcome: "completed",
       error: null,
       result: { ...RESULT, operation: "unpack" },
@@ -153,7 +157,7 @@ describe("SpawnConversionService", () => {
   });
 
   it("normalizes backend failures and permits a later retry", async () => {
-    mockIpcCommands({ [ESpawnCommand.PACK_FILE]: () => Promise.reject("Spawn output is busy") });
+    mockIpcCommands({ [EXraySpawnCommand.PACK_FILE]: () => Promise.reject("Spawn output is busy") });
 
     const { service } = mockInjectedService(SpawnConversionService);
 
@@ -162,7 +166,7 @@ describe("SpawnConversionService", () => {
     expect(service.operation.error).toBe("Spawn output is busy");
     expect(service.operation.isRunning).toBe(false);
 
-    mockIpcCommands({ [ESpawnCommand.PACK_FILE]: RESULT });
+    mockIpcCommands({ [EXraySpawnCommand.PACK_FILE]: RESULT });
     await service.pack(convert("source", "output"));
 
     expect(service.operation.error).toBeNull();
@@ -170,7 +174,7 @@ describe("SpawnConversionService", () => {
   });
 
   it("reports accepted cancellation without claiming output was written", async () => {
-    mockIpcCommands({ [ESpawnCommand.PACK_FILE]: { ...RESULT, outcome: "cancelled" } });
+    mockIpcCommands({ [EXraySpawnCommand.PACK_FILE]: { ...RESULT, outcome: "cancelled" } });
 
     const { service, container } = mockInjectedService(SpawnConversionService);
     const notices: Array<unknown> = [];
@@ -190,7 +194,7 @@ describe("SpawnConversionService", () => {
   it("stops publishing after deactivation while the job continues and notifies once", async () => {
     const response = deferred<SpawnConversionResult>();
 
-    mockIpcCommands({ [ESpawnCommand.PACK_FILE]: () => response.promise });
+    mockIpcCommands({ [EXraySpawnCommand.PACK_FILE]: () => response.promise });
 
     const { service, container } = mockInjectedService(SpawnConversionService);
     const jobs = container.get(JobsService);

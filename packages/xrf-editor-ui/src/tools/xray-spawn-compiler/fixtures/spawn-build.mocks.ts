@@ -1,5 +1,5 @@
 import { SpawnListedLevel } from "@xrf/ipc/types/xray-spawn-builder";
-import { SpawnBuildResult } from "@xrf/ipc/types/xrf-editor-spawn";
+import { SpawnBuildResult } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { Finding } from "@xrf/ipc/types/xrf-report";
 
 /**

@@ -1,0 +1,44 @@
+[package]
+name = "xrf-cli-xray-level"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the xray-level commands, describing, verifying, decompiling, building and compiling levels"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xray-chunk = { workspace = true }
+xray-gamemtl = { workspace = true }
+xray-level = { workspace = true }
+xray-level-compiler = { workspace = true }
+xray-level-rawdata = { workspace = true }
+xray-ogf = { workspace = true }
+xray-spawn = { workspace = true }
+xray-spawn-builder = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-job = { workspace = true }
+xrf-ltx-project = { workspace = true }
+xrf-material = { workspace = true }
+xrf-math = { workspace = true }
+xrf-output = { workspace = true }
+xrf-report = { workspace = true }
+xrf-texture = { workspace = true }
+xrf-units = { workspace = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xray-editable-level = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
+xrf-image = { workspace = true }
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true

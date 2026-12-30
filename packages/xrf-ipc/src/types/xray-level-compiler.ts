@@ -67,7 +67,7 @@ export type LevelCompileReport = {
 
 /** Request to compile a level's directory. */
 export type LevelCompileRequest = {
-  /** Level's directory, `<levels>/<level>`, holding what `level build` wrote; the compile writes there too. */
+  /** Level's directory, `<levels>/<level>`, holding what `xray-level build` wrote; the compile writes there too. */
   level: string;
   /** Steps to run, always in [`LevelCompileStep::ALL`]'s order; every step when empty. */
   steps: Array<LevelCompileStep>;

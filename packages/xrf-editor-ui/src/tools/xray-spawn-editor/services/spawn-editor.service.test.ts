@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { flowResult } from "@wirestate/mobx";
 import { cancelFlow } from "@xrf/flow";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { IpcCommandAnswer, mockInvoke, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { SpawnGraphsChunk } from "@xrf/ipc/types/xray-spawn";
-import { ESpawnChunkKind, SpawnChunk, SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-spawn";
+import { ESpawnChunkKind, SpawnChunk, SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 
 import { mockSessionResponse, mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
@@ -15,7 +15,7 @@ import { SpawnEditorService } from "@/tools/xray-spawn-editor/services/spawn-edi
 
 function answerGraphs(
   read: () => SpawnGraphsChunk | Promise<SpawnGraphsChunk>
-): IpcCommandAnswer<ESpawnCommand.READ_CHUNK> {
+): IpcCommandAnswer<EXraySpawnCommand.READ_CHUNK> {
   return async (args) =>
     mockSessionSnapshot<SpawnChunk>({ kind: ESpawnChunkKind.GRAPHS, ...(await read()) }, args.sessionId);
 }
@@ -24,7 +24,7 @@ async function mockOpenedService() {
   const { service } = mockInjectedService(SpawnEditorService);
   const session = mockSpawnSession();
 
-  mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: mockSessionResponse(session) });
+  mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(session) });
   await service.open(session.path);
 
   return { service, session };
@@ -44,10 +44,10 @@ describe("SpawnEditorService sessions", () => {
     await service.loadGraphs();
     expect(mockInvoke).not.toHaveBeenCalled();
 
-    mockIpcCommands({ [ESpawnCommand.RESTORE_FILE]: mockSessionSnapshot(session, "restored") });
+    mockIpcCommands({ [EXraySpawnCommand.RESTORE_FILE]: mockSessionSnapshot(session, "restored") });
     await service.onProvision();
 
-    expect(mockInvoke.mock.calls).toEqual([[ESpawnCommand.RESTORE_FILE, { tool: "shell" }]]);
+    expect(mockInvoke.mock.calls).toEqual([[EXraySpawnCommand.RESTORE_FILE, { tool: "shell" }]]);
     expect(service.sessionId).toBe("restored");
     expect(service.chunks.header.value).toEqual(session.header);
     expect(service.path).toBe(session.path);
@@ -65,12 +65,15 @@ describe("SpawnEditorService sessions", () => {
     const chunk = { kind, ...mockSpawnFile()[kind] } as SpawnChunk;
     const read = jest.fn((args?: Record<string, unknown>) => mockSessionSnapshot(chunk, String(args?.sessionId)));
 
-    mockIpcCommands({ [ESpawnCommand.READ_CHUNK]: read });
+    mockIpcCommands({ [EXraySpawnCommand.READ_CHUNK]: read });
     await service[load]();
     await service[load]();
 
     expect(read).toHaveBeenCalledTimes(1);
-    expect(mockInvoke).toHaveBeenCalledWith(ESpawnCommand.READ_CHUNK, { sessionId: service.sessionId, chunk: kind });
+    expect(mockInvoke).toHaveBeenCalledWith(EXraySpawnCommand.READ_CHUNK, {
+      sessionId: service.sessionId,
+      chunk: kind,
+    });
     expect(service.chunks[kind].value).toEqual(chunk);
   });
 
@@ -78,7 +81,7 @@ describe("SpawnEditorService sessions", () => {
     const { service } = await mockOpenedService();
 
     mockIpcCommands({
-      [ESpawnCommand.READ_CHUNK]: mockSessionSnapshot<SpawnChunk>({
+      [EXraySpawnCommand.READ_CHUNK]: mockSessionSnapshot<SpawnChunk>({
         kind: ESpawnChunkKind.PATROLS,
         ...mockSpawnFile().patrols,
       }),
@@ -94,7 +97,7 @@ describe("SpawnEditorService sessions", () => {
     const error = new Error("cannot read graphs");
 
     mockIpcCommands({
-      [ESpawnCommand.READ_CHUNK]: () => {
+      [EXraySpawnCommand.READ_CHUNK]: () => {
         throw error;
       },
     });
@@ -104,7 +107,7 @@ describe("SpawnEditorService sessions", () => {
     const answer = deferred<SpawnGraphsChunk>();
     const read = jest.fn(answerGraphs(() => answer.promise));
 
-    mockIpcCommands({ [ESpawnCommand.READ_CHUNK]: read });
+    mockIpcCommands({ [EXraySpawnCommand.READ_CHUNK]: read });
 
     const first = flowResult(service.loadGraphs());
     const second = flowResult(service.loadGraphs());
@@ -123,7 +126,7 @@ describe("SpawnEditorService sessions", () => {
     const answer = deferred<SessionSnapshot<SpawnSessionDescriptor>>();
     const graphs = mockSpawnFile().graphs;
 
-    mockIpcCommands({ [ESpawnCommand.READ_CHUNK]: answerGraphs(() => graphs) });
+    mockIpcCommands({ [EXraySpawnCommand.READ_CHUNK]: answerGraphs(() => graphs) });
     await service.loadGraphs();
     service.selectRow("graphs", 1, { name: "selection" });
 
@@ -131,8 +134,8 @@ describe("SpawnEditorService sessions", () => {
     const selection = service.selectedRow;
 
     mockIpcCommands({
-      [ESpawnCommand.OPEN_FILE]: () => answer.promise,
-      [ESpawnCommand.RESTORE_FILE]: mockSessionSnapshot(session),
+      [EXraySpawnCommand.OPEN_FILE]: () => answer.promise,
+      [EXraySpawnCommand.RESTORE_FILE]: mockSessionSnapshot(session),
     });
 
     const opening = flowResult(service.open("broken.spawn"));
@@ -156,11 +159,11 @@ describe("SpawnEditorService sessions", () => {
     const older = deferred<SessionSnapshot<SpawnSessionDescriptor>>();
     const latest = mockSpawnSession({ path: "latest.spawn" });
 
-    mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: () => older.promise });
+    mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: () => older.promise });
 
     const oldOpen = flowResult(service.open("old.spawn"));
 
-    mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: mockSessionResponse(latest) });
+    mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(latest) });
 
     await service.open(latest.path);
 
@@ -177,15 +180,15 @@ describe("SpawnEditorService sessions", () => {
     const older = deferred<SessionSnapshot<SpawnSessionDescriptor>>();
     const committed = mockSessionSnapshot(mockSpawnSession({ path: "committed.spawn" }), "committed");
 
-    mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: () => older.promise });
+    mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: () => older.promise });
 
     const oldOpen = flowResult(service.open(committed.value.path));
 
     mockIpcCommands({
-      [ESpawnCommand.OPEN_FILE]: () => {
+      [EXraySpawnCommand.OPEN_FILE]: () => {
         throw new Error("later open failed");
       },
-      [ESpawnCommand.RESTORE_FILE]: committed,
+      [EXraySpawnCommand.RESTORE_FILE]: committed,
     });
 
     await service.open("broken.spawn");
@@ -200,7 +203,7 @@ describe("SpawnEditorService sessions", () => {
     const { service } = await mockOpenedService();
     const answer = deferred<SessionSnapshot<SpawnSessionDescriptor>>();
 
-    mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: () => answer.promise });
+    mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: () => answer.promise });
 
     const opening = flowResult(service.open("late.spawn"));
 
@@ -217,7 +220,7 @@ describe("SpawnEditorService sessions", () => {
     const { service } = await mockOpenedService();
     const answer = deferred<SpawnGraphsChunk>();
 
-    mockIpcCommands({ [ESpawnCommand.READ_CHUNK]: answerGraphs(() => answer.promise) });
+    mockIpcCommands({ [EXraySpawnCommand.READ_CHUNK]: answerGraphs(() => answer.promise) });
 
     const reading = flowResult(service.loadGraphs());
 
@@ -227,7 +230,7 @@ describe("SpawnEditorService sessions", () => {
 
     const graphs = mockSpawnFile().graphs;
 
-    mockIpcCommands({ [ESpawnCommand.READ_CHUNK]: answerGraphs(() => graphs) });
+    mockIpcCommands({ [EXraySpawnCommand.READ_CHUNK]: answerGraphs(() => graphs) });
     await service.loadGraphs();
     answer.resolve(mockSpawnFile({ graphs: { ...graphs, levels: [] } }).graphs);
     await answer.promise;
@@ -239,8 +242,8 @@ describe("SpawnEditorService sessions", () => {
     const answer = deferred<SpawnGraphsChunk>();
 
     mockIpcCommands({
-      [ESpawnCommand.READ_CHUNK]: answerGraphs(() => answer.promise),
-      [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession({ path: "replacement.spawn" })),
+      [EXraySpawnCommand.READ_CHUNK]: answerGraphs(() => answer.promise),
+      [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession({ path: "replacement.spawn" })),
     });
 
     const reading = flowResult(service.loadGraphs());

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act, RenderResult } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { IpcCommandAnswer, listMockInvokeCalls, mockIpcCommands } from "@xrf/ipc/testing";
 import { SpawnGraphsChunk } from "@xrf/ipc/types/xray-spawn";
-import { ESpawnChunkKind, SpawnChunk } from "@xrf/ipc/types/xrf-editor-spawn";
+import { ESpawnChunkKind, SpawnChunk } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 
 import { mockSessionRead, mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockInjectedService } from "@/fixtures/utils/container";
@@ -19,11 +19,11 @@ const GRAPHS: SpawnChunk = { kind: ESpawnChunkKind.GRAPHS, ...mockSpawnFile().gr
 
 async function renderGraphs(
   route: string,
-  read: IpcCommandAnswer<ESpawnCommand.READ_CHUNK> = mockSessionRead(GRAPHS)
+  read: IpcCommandAnswer<EXraySpawnCommand.READ_CHUNK> = mockSessionRead(GRAPHS)
 ): Promise<RenderResult> {
   mockIpcCommands({
-    [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()),
-    [ESpawnCommand.READ_CHUNK]: read,
+    [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()),
+    [EXraySpawnCommand.READ_CHUNK]: read,
   });
 
   const { container, service } = mockInjectedService(SpawnEditorService);
@@ -40,7 +40,7 @@ describe("SpawnEditorGraphs", () => {
     const { findByTestId } = await renderGraphs("/xray-spawn-editor/graph/levels");
 
     expect(await findByTestId("spawn-editor-graph-levels-table")).toBeInTheDocument();
-    expect(listMockInvokeCalls(ESpawnCommand.READ_CHUNK)).toEqual([
+    expect(listMockInvokeCalls(EXraySpawnCommand.READ_CHUNK)).toEqual([
       { sessionId: expect.any(String), chunk: ESpawnChunkKind.GRAPHS },
     ]);
   });
@@ -81,10 +81,10 @@ describe("SpawnEditorGraphs", () => {
     expect(await findByRole("alert")).toHaveTextContent("Could not read this chunk");
     expect(getByRole("alert")).toHaveTextContent("graph chunk is truncated");
 
-    mockIpcCommands({ [ESpawnCommand.READ_CHUNK]: mockSessionRead(GRAPHS) });
+    mockIpcCommands({ [EXraySpawnCommand.READ_CHUNK]: mockSessionRead(GRAPHS) });
     await userEvent.click(getByRole("button", { name: "Retry" }));
 
     expect(await findByTestId("spawn-editor-graph-header-table")).toBeInTheDocument();
-    expect(listMockInvokeCalls(ESpawnCommand.READ_CHUNK)).toHaveLength(2);
+    expect(listMockInvokeCalls(EXraySpawnCommand.READ_CHUNK)).toHaveLength(2);
   });
 });

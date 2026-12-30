@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { fireEvent, waitFor } from "@testing-library/react";
-import { EGamedataCommand } from "@xrf/ipc/commands/gamedata";
+import { EXrayGamedataCommand } from "@xrf/ipc/commands/xray-gamedata";
 import { mockIpcCommands } from "@xrf/ipc/testing";
-import { GamedataDecompileRequest, GamedataDecompileSummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GamedataDecompileRequest, GamedataDecompileSummary } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { Nullable } from "@xrf/types";
 
 import { EToolId } from "@/core/routing/tool";
@@ -36,7 +36,7 @@ describe("XrayGamedataDecompilerTool", () => {
     let sent: Nullable<GamedataDecompileRequest> = null;
 
     mockIpcCommands({
-      [EGamedataCommand.DECOMPILE]: ({ request }) => {
+      [EXrayGamedataCommand.DECOMPILE]: ({ request }) => {
         sent = request;
 
         return DECOMPILED;

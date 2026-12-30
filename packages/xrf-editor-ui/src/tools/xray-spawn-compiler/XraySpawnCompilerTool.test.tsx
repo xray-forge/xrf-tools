@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { fireEvent, waitFor } from "@testing-library/react";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 import { GameSpawnRequest } from "@xrf/ipc/types/xray-spawn-builder";
 import { Nullable } from "@xrf/types";
@@ -38,8 +38,8 @@ describe("XraySpawnCompilerTool", () => {
     let sentDltx: Nullable<boolean> = null;
 
     mockIpcCommands({
-      [ESpawnCommand.LIST_LEVELS]: mockSpawnListedLevels(),
-      [ESpawnCommand.BUILD_SPAWN]: ({ request, isDltx }) => {
+      [EXraySpawnCommand.LIST_LEVELS]: mockSpawnListedLevels(),
+      [EXraySpawnCommand.BUILD_SPAWN]: ({ request, isDltx }) => {
         sent = request;
         sentDltx = isDltx;
 
@@ -87,8 +87,8 @@ describe("XraySpawnCompilerTool", () => {
 
   it("shows why the build was refused", async () => {
     mockIpcCommands({
-      [ESpawnCommand.LIST_LEVELS]: mockSpawnListedLevels(),
-      [ESpawnCommand.BUILD_SPAWN]: () => {
+      [EXraySpawnCommand.LIST_LEVELS]: mockSpawnListedLevels(),
+      [EXraySpawnCommand.BUILD_SPAWN]: () => {
         throw new Error("Level changer zat_to_jup on level zaton leads to level jupiter, which is not built");
       },
     });
@@ -106,7 +106,7 @@ describe("XraySpawnCompilerTool", () => {
   });
 
   it("holds the build back until a level is ticked, and names why", async () => {
-    mockIpcCommands({ [ESpawnCommand.LIST_LEVELS]: mockSpawnListedLevels() });
+    mockIpcCommands({ [EXraySpawnCommand.LIST_LEVELS]: mockSpawnListedLevels() });
 
     const { findByRole, getByRole, getByText } = render();
 

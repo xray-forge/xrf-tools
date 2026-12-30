@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { EventBus, WireEvent } from "@wirestate/core";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 
 import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } from "@/core/notifications/lib";
@@ -39,7 +39,7 @@ describe("SpawnEditorService notifications", () => {
   it("reports a written save", async () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
-    mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
+    mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
     await service.open("source.spawn");
 
     await service.saveFile("C:\\out\\all.spawn", true);
@@ -54,11 +54,11 @@ describe("SpawnEditorService notifications", () => {
   it("reports a save the backend refused", async () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
-    mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
+    mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
     await service.open("source.spawn");
 
     mockIpcCommands({
-      [ESpawnCommand.SAVE_FILE]: () => {
+      [EXraySpawnCommand.SAVE_FILE]: () => {
         throw new Error("destination is read only");
       },
     });
@@ -75,7 +75,7 @@ describe("SpawnEditorService notifications", () => {
   it("reports a written export", async () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
-    mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
+    mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
     await service.open("source.spawn");
 
     await service.saveUnpackedDirectory("C:\\out\\unpacked", true);
@@ -88,11 +88,11 @@ describe("SpawnEditorService notifications", () => {
   it("reports an export the backend refused", async () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
-    mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
+    mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
     await service.open("source.spawn");
 
     mockIpcCommands({
-      [ESpawnCommand.SAVE_UNPACKED_DIRECTORY]: () => {
+      [EXraySpawnCommand.SAVE_UNPACKED_DIRECTORY]: () => {
         throw new Error("no such directory");
       },
     });
@@ -108,7 +108,7 @@ describe("SpawnEditorService notifications", () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
     mockIpcCommands({
-      [ESpawnCommand.OPEN_FILE]: () => {
+      [EXraySpawnCommand.OPEN_FILE]: () => {
         throw new Error("not a spawn file");
       },
     });
@@ -126,7 +126,7 @@ describe("SpawnEditorService notifications", () => {
     const { service }: IWatchedService = watchNotifications();
 
     mockIpcCommands({
-      [ESpawnCommand.RESTORE_FILE]: () => {
+      [EXraySpawnCommand.RESTORE_FILE]: () => {
         throw new Error("backend is gone");
       },
     });
@@ -142,7 +142,7 @@ describe("SpawnEditorService notifications", () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
     mockIpcCommands({
-      [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()),
+      [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()),
     });
 
     await service.open("C:\\game\\all.spawn");

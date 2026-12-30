@@ -18,15 +18,15 @@ macro_rules! for_each_plugin_crate {
       xrf_editor_configs,
       xrf_editor_dialogs,
       xrf_editor_externs,
-      xrf_editor_gamedata,
       xrf_editor_items,
       xrf_editor_levels,
-      xrf_editor_spawn,
       xrf_editor_sprite_equipment,
       xrf_editor_system,
       xrf_editor_textures,
       xrf_editor_translations,
-      xrf_editor_visuals
+      xrf_editor_visuals,
+      xrf_editor_xray_gamedata,
+      xrf_editor_xray_spawn
     )
   };
 }

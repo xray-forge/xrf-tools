@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { act, RenderResult } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { listMockInvokeCalls, mockIpcCommands } from "@xrf/ipc/testing";
 
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
@@ -23,7 +23,7 @@ interface IActionsRender {
 }
 
 async function renderActions(): Promise<IActionsRender> {
-  mockIpcCommands({ [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
+  mockIpcCommands({ [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()) });
 
   const { container, service } = mockInjectedService(SpawnEditorService);
 
@@ -56,7 +56,7 @@ describe("SpawnEditorActions", () => {
     await userEvent.click(getByRole("button", { name: "Save spawn file" }));
 
     // The save dialog already asked about the existing file, so the save is forced.
-    expect(listMockInvokeCalls(ESpawnCommand.SAVE_FILE)).toEqual([
+    expect(listMockInvokeCalls(EXraySpawnCommand.SAVE_FILE)).toEqual([
       { path: SAVE_PATH, sessionId: service.sessionId, isForced: true },
     ]);
   });
@@ -69,7 +69,7 @@ describe("SpawnEditorActions", () => {
     await userEvent.click(getByRole("button", { name: "Save spawn file" }));
 
     expect(mockSave).toHaveBeenCalledTimes(1);
-    expect(listMockInvokeCalls(ESpawnCommand.SAVE_FILE)).toHaveLength(0);
+    expect(listMockInvokeCalls(EXraySpawnCommand.SAVE_FILE)).toHaveLength(0);
   });
 
   it("asks before exporting over a directory, and exports once confirmed", async () => {
@@ -85,11 +85,11 @@ describe("SpawnEditorActions", () => {
     const dialog = await findByRole("dialog");
 
     expect(dialog).toHaveTextContent(`Writes one file per chunk into ${EXPORT_PATH}`);
-    expect(listMockInvokeCalls(ESpawnCommand.SAVE_UNPACKED_DIRECTORY)).toHaveLength(0);
+    expect(listMockInvokeCalls(EXraySpawnCommand.SAVE_UNPACKED_DIRECTORY)).toHaveLength(0);
 
     await userEvent.click(getByRole("button", { name: "Export" }));
 
-    expect(listMockInvokeCalls(ESpawnCommand.SAVE_UNPACKED_DIRECTORY)).toEqual([
+    expect(listMockInvokeCalls(EXraySpawnCommand.SAVE_UNPACKED_DIRECTORY)).toEqual([
       { path: EXPORT_PATH, sessionId: service.sessionId, isForced: true },
     ]);
   });
@@ -105,7 +105,7 @@ describe("SpawnEditorActions", () => {
     await findByRole("dialog");
     await userEvent.click(getByRole("button", { name: "Cancel" }));
 
-    expect(listMockInvokeCalls(ESpawnCommand.SAVE_UNPACKED_DIRECTORY)).toHaveLength(0);
+    expect(listMockInvokeCalls(EXraySpawnCommand.SAVE_UNPACKED_DIRECTORY)).toHaveLength(0);
   });
 
   it("asks nothing further when no export directory was picked", async () => {
@@ -127,7 +127,7 @@ describe("SpawnEditorActions", () => {
       render: { getByRole },
     }: IActionsRender = await renderActions();
 
-    mockIpcCommands({ [ESpawnCommand.SAVE_FILE]: () => answer.promise });
+    mockIpcCommands({ [EXraySpawnCommand.SAVE_FILE]: () => answer.promise });
 
     await userEvent.click(getByRole("button", { name: "Save spawn file" }));
 

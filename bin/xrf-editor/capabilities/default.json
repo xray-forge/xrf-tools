@@ -24,18 +24,18 @@
     "configs:default",
     "dialogs:default",
     "externs:default",
-    "gamedata:default",
     "items:default",
     "jobs:default",
     "levels:default",
     "render:default",
     "sessions:default",
-    "spawn:default",
     "sprite-equipment:default",
     "system:default",
     "textures:default",
     "translations:default",
     "transport:default",
-    "visuals:default"
+    "visuals:default",
+    "xray-gamedata:default",
+    "xray-spawn:default"
   ]
 }

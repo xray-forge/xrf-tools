@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { fireEvent, waitFor, within } from "@testing-library/react";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 
 import { SpawnConversionService } from "@/core/spawn/services/spawn-conversion.service";
@@ -20,7 +20,7 @@ describe("XraySpawnPackerTool outcomes", () => {
     const forced: Array<boolean> = [];
 
     mockIpcCommands({
-      [ESpawnCommand.PACK_FILE]: ({ request }) => {
+      [EXraySpawnCommand.PACK_FILE]: ({ request }) => {
         forced.push(request.isForced);
 
         if (!request.isForced) {
@@ -54,7 +54,7 @@ describe("XraySpawnPackerTool outcomes", () => {
     const forced: Array<boolean> = [];
 
     mockIpcCommands({
-      [ESpawnCommand.PACK_FILE]: ({ request }) => {
+      [EXraySpawnCommand.PACK_FILE]: ({ request }) => {
         forced.push(request.isForced);
 
         throw new Error("C:\\ already holds what this run writes (destination); force it to replace them");

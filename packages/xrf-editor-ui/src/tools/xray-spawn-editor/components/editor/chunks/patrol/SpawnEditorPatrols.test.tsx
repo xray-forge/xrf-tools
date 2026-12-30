@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act, RenderResult } from "@testing-library/react";
-import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
+import { EXraySpawnCommand } from "@xrf/ipc/commands/xray-spawn";
 import { mockIpcCommands } from "@xrf/ipc/testing";
-import { ESpawnChunkKind, SpawnChunk } from "@xrf/ipc/types/xrf-editor-spawn";
+import { ESpawnChunkKind, SpawnChunk } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 
 import { mockSessionRead, mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockInjectedService } from "@/fixtures/utils/container";
@@ -26,8 +26,8 @@ const PATROLS: SpawnChunk = {
 
 async function renderPatrols(route: string): Promise<RenderResult> {
   mockIpcCommands({
-    [ESpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()),
-    [ESpawnCommand.READ_CHUNK]: mockSessionRead(PATROLS),
+    [EXraySpawnCommand.OPEN_FILE]: mockSessionResponse(mockSpawnSession()),
+    [EXraySpawnCommand.READ_CHUNK]: mockSessionRead(PATROLS),
   });
 
   const { container, service } = mockInjectedService(SpawnEditorService);

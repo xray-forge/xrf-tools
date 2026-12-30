@@ -1,4 +1,4 @@
-import { ESpawnConversion, SpawnConversion, SpawnConversionResult } from "@xrf/ipc/types/xrf-editor-spawn";
+import { ESpawnConversion, SpawnConversion, SpawnConversionResult } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 
 import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";

@@ -1,7 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { formatCount } from "@xrf/format";
 import { AssetRule, EGamedataProfile, GamedataProfile, GamedataSurvey } from "@xrf/ipc/types/xray-asset-pipeline";
-import { GamedataCompileRequest, GamedataCompileSummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GamedataCompileRequest, GamedataCompileSummary } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";

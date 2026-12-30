@@ -1,13 +1,13 @@
 import { Injectable } from "@wirestate/core";
 import { BoundAction } from "@wirestate/mobx";
 import { LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
-import { gamedataCommands } from "@xrf/ipc/commands/gamedata";
+import { xrayGamedataCommands } from "@xrf/ipc/commands/xray-gamedata";
 import { GamedataSurvey } from "@xrf/ipc/types/xray-asset-pipeline";
 import {
-  GAMEDATA_JOB_COMPILE,
   GamedataCompileRequest,
   GamedataCompileSummary,
-} from "@xrf/ipc/types/xrf-editor-gamedata";
+  XRAY_GAMEDATA_JOB_COMPILE,
+} from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
@@ -29,7 +29,7 @@ export class GamedataCompilerService {
 
   /** Compile job. Cancelling stops it before it writes, so the gamedata stays as it was. */
   public readonly operation: JobOperation<GamedataCompileSummary> = new JobOperation(this.log, {
-    kinds: [GAMEDATA_JOB_COMPILE],
+    kinds: [XRAY_GAMEDATA_JOB_COMPILE],
   });
 
   /** Trees of the last survey, as `rawdata` and `gamedata` joined. */
@@ -65,7 +65,7 @@ export class GamedataCompilerService {
     yield* this.survey.run({
       name: "Survey rawdata",
       subject: rawdata,
-      command: () => gamedataCommands.survey(rawdata, gamedata),
+      command: () => xrayGamedataCommands.survey(rawdata, gamedata),
       failure: "Could not survey the rawdata",
       // A warning, since the survey runs by itself when paths change and the form shows the reason.
       failureSeverity: ENotificationSeverity.WARNING,
@@ -82,8 +82,8 @@ export class GamedataCompilerService {
     this.log.info("Compiling rawdata:", request.rawdata, "into", request.gamedata, request.profile, request.targets);
 
     yield* this.operation.run({
-      kind: GAMEDATA_JOB_COMPILE,
-      invoke: (id: string, progress) => gamedataCommands.compile(request, id, progress),
+      kind: XRAY_GAMEDATA_JOB_COMPILE,
+      invoke: (id: string, progress) => xrayGamedataCommands.compile(request, id, progress),
       describe: (outcome: IJobOutcome<GamedataCompileSummary>): IJobNotice =>
         describeGamedataCompileOutcome(request, outcome),
     });

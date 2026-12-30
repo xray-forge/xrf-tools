@@ -61,13 +61,13 @@ describe("job history", () => {
         leaseKeys: ["configs:gamedata"],
         outcome: EJobOutcome.COMPLETED,
       }),
-      mockJob({ id: "c", kind: "spawn.pack", leaseKeys: ["spawn:all.spawn", "spawn:level"] }),
+      mockJob({ id: "c", kind: "xray-spawn.pack", leaseKeys: ["spawn:all.spawn", "spawn:level"] }),
     ]);
 
     expect(leases).toEqual([
       { key: "archives:out.db", id: "a", kind: "archives.pack" },
-      { key: "spawn:all.spawn", id: "c", kind: "spawn.pack" },
-      { key: "spawn:level", id: "c", kind: "spawn.pack" },
+      { key: "spawn:all.spawn", id: "c", kind: "xray-spawn.pack" },
+      { key: "spawn:level", id: "c", kind: "xray-spawn.pack" },
     ]);
   });
 });

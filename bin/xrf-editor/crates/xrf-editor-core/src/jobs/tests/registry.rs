@@ -100,12 +100,12 @@ fn an_action_group_admits_one_job() {
   let registry: Arc<JobRegistry> = new_registry();
 
   let (_job, _first): (JobHandle, JobRegistration) = registry
-    .register(JobStart::new(Uuid::new_v4(), kinds::GAMEDATA_VERIFY).with_exclusion_group("gamedata.verify"))
+    .register(JobStart::new(Uuid::new_v4(), kinds::GAMEDATA_VERIFY).with_exclusion_group("xray-gamedata.verify"))
     .expect("the first verification");
 
   assert!(
     registry
-      .register(JobStart::new(Uuid::new_v4(), kinds::GAMEDATA_VERIFY).with_exclusion_group("gamedata.verify"))
+      .register(JobStart::new(Uuid::new_v4(), kinds::GAMEDATA_VERIFY).with_exclusion_group("xray-gamedata.verify"))
       .is_err(),
     "a constant key admits one job at a time"
   );

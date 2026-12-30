@@ -1,6 +1,6 @@
 import { formatCount } from "@xrf/format";
 import { GameSpawnOutcome, GameSpawnRequest } from "@xrf/ipc/types/xray-spawn-builder";
-import { SpawnBuildResult } from "@xrf/ipc/types/xrf-editor-spawn";
+import { SpawnBuildResult } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { Nullable } from "@xrf/types";
 
 import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";

@@ -7,9 +7,7 @@ import {
 } from "@xrf/ipc/types/xrf-editor-archives";
 import { CONFIGS_JOB_CHECK_FORMAT, CONFIGS_JOB_FORMAT, CONFIGS_JOB_VERIFY } from "@xrf/ipc/types/xrf-editor-configs";
 import { JobKind } from "@xrf/ipc/types/xrf-editor-core";
-import { GAMEDATA_JOB_COMPILE, GAMEDATA_JOB_DECOMPILE, GAMEDATA_JOB_VERIFY } from "@xrf/ipc/types/xrf-editor-gamedata";
 import { LEVELS_JOB_BUILD, LEVELS_JOB_CAPTURE_MAP, LEVELS_JOB_DECOMPILE } from "@xrf/ipc/types/xrf-editor-levels";
-import { SPAWN_JOB_BUILD, SPAWN_JOB_PACK, SPAWN_JOB_UNPACK } from "@xrf/ipc/types/xrf-editor-spawn";
 import { SPRITE_EQUIPMENT_JOB_COMPOSE, SPRITE_EQUIPMENT_JOB_PACK } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import {
   TEXTURES_JOB_BUILD,
@@ -25,6 +23,12 @@ import {
   TRANSLATIONS_JOB_PARSE,
   TRANSLATIONS_JOB_VERIFY,
 } from "@xrf/ipc/types/xrf-editor-translations";
+import {
+  XRAY_GAMEDATA_JOB_COMPILE,
+  XRAY_GAMEDATA_JOB_DECOMPILE,
+  XRAY_GAMEDATA_JOB_VERIFY,
+} from "@xrf/ipc/types/xrf-editor-xray-gamedata";
+import { XRAY_SPAWN_JOB_BUILD, XRAY_SPAWN_JOB_PACK, XRAY_SPAWN_JOB_UNPACK } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { Nullable } from "@xrf/types";
 
 import { EToolId } from "@/core/routing/tool";
@@ -58,18 +62,18 @@ export const JOB_KINDS: Readonly<Record<JobKind, IJobKindDescriptor>> = {
     source: EToolId.ARCHIVES_PATCHER,
     label: "Archive patching",
   },
-  [SPAWN_JOB_BUILD]: {
-    kind: SPAWN_JOB_BUILD,
+  [XRAY_SPAWN_JOB_BUILD]: {
+    kind: XRAY_SPAWN_JOB_BUILD,
     source: EToolId.XRAY_SPAWN_COMPILER,
     label: "Spawn build",
   },
-  [SPAWN_JOB_PACK]: {
-    kind: SPAWN_JOB_PACK,
+  [XRAY_SPAWN_JOB_PACK]: {
+    kind: XRAY_SPAWN_JOB_PACK,
     source: EToolId.XRAY_SPAWN_PACKER,
     label: "Spawn packing",
   },
-  [SPAWN_JOB_UNPACK]: {
-    kind: SPAWN_JOB_UNPACK,
+  [XRAY_SPAWN_JOB_UNPACK]: {
+    kind: XRAY_SPAWN_JOB_UNPACK,
     source: EToolId.XRAY_SPAWN_UNPACKER,
     label: "Spawn unpacking",
   },
@@ -138,18 +142,18 @@ export const JOB_KINDS: Readonly<Record<JobKind, IJobKindDescriptor>> = {
     source: EToolId.SPRITE_EQUIPMENT_PACKER,
     label: "Equipment sprite packing",
   },
-  [GAMEDATA_JOB_DECOMPILE]: {
-    kind: GAMEDATA_JOB_DECOMPILE,
+  [XRAY_GAMEDATA_JOB_DECOMPILE]: {
+    kind: XRAY_GAMEDATA_JOB_DECOMPILE,
     source: EToolId.XRAY_GAMEDATA_DECOMPILER,
     label: "Gamedata decompile",
   },
-  [GAMEDATA_JOB_COMPILE]: {
-    kind: GAMEDATA_JOB_COMPILE,
+  [XRAY_GAMEDATA_JOB_COMPILE]: {
+    kind: XRAY_GAMEDATA_JOB_COMPILE,
     source: EToolId.XRAY_GAMEDATA_COMPILER,
     label: "Gamedata compile",
   },
-  [GAMEDATA_JOB_VERIFY]: {
-    kind: GAMEDATA_JOB_VERIFY,
+  [XRAY_GAMEDATA_JOB_VERIFY]: {
+    kind: XRAY_GAMEDATA_JOB_VERIFY,
     source: EToolId.XRAY_GAMEDATA_VERIFIER,
     label: "Gamedata verification",
   },

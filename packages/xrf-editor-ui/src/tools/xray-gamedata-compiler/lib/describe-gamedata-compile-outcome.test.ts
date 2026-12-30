@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { GamedataCompileResult } from "@xrf/ipc/types/xray-asset-pipeline";
-import { GamedataCompileRequest, GamedataCompileSummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GamedataCompileRequest, GamedataCompileSummary } from "@xrf/ipc/types/xrf-editor-xray-gamedata";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";

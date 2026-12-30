@@ -137,8 +137,8 @@ export const levelsCommands = {
   copyScreenshot: (path: string, target: string) =>
     __TAURI_INVOKE<null>(ELevelsCommand.COPY_SCREENSHOT, { path, target }),
   /**
-   * Decompiles a compiled level's directory into a Level Editor scene on disk, as `xray-level decompile` does,
-   * reporting each step. A cancel stops it between steps.
+   * Decompiles a compiled level's directory into a Level Editor scene on disk, as `xray-level decompile` does, reporting
+   * each step. A cancel stops it between steps.
    */
   decompileLevel: (request: LevelDecompileRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<LevelDecompileResult>(ELevelsCommand.DECOMPILE_LEVEL, { request, jobId, progress }),

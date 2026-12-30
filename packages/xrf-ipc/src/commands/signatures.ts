@@ -8,7 +8,6 @@ import { IAudioCommandSignatures } from "#/commands/audio";
 import { IConfigsCommandSignatures } from "#/commands/configs";
 import { IDialogsCommandSignatures } from "#/commands/dialogs";
 import { IExternsCommandSignatures } from "#/commands/externs";
-import { IGamedataCommandSignatures } from "#/commands/gamedata";
 import { IItemsCommandSignatures } from "#/commands/items";
 import { IItemsBulkRouteSignatures } from "#/commands/items-bulk";
 import { IJobsCommandSignatures } from "#/commands/jobs";
@@ -16,7 +15,6 @@ import { ILevelsCommandSignatures } from "#/commands/levels";
 import { ILevelsBulkRouteSignatures } from "#/commands/levels-bulk";
 import { IRenderCommandSignatures } from "#/commands/render";
 import { ISessionsCommandSignatures } from "#/commands/sessions";
-import { ISpawnCommandSignatures } from "#/commands/spawn";
 import { ISpriteEquipmentCommandSignatures } from "#/commands/sprite-equipment";
 import { ISpriteEquipmentBulkRouteSignatures } from "#/commands/sprite-equipment-bulk";
 import { ISystemCommandSignatures } from "#/commands/system";
@@ -26,6 +24,8 @@ import { ITranslationsCommandSignatures } from "#/commands/translations";
 import { ITransportCommandSignatures } from "#/commands/transport";
 import { IVisualsCommandSignatures } from "#/commands/visuals";
 import { IVisualsBulkRouteSignatures } from "#/commands/visuals-bulk";
+import { IXrayGamedataCommandSignatures } from "#/commands/xray-gamedata";
+import { IXraySpawnCommandSignatures } from "#/commands/xray-spawn";
 
 /** Every command any plugin answers, raw ones included, keyed by its wire name. */
 export interface IIpcCommandSignatures
@@ -36,19 +36,19 @@ export interface IIpcCommandSignatures
     IConfigsCommandSignatures,
     IDialogsCommandSignatures,
     IExternsCommandSignatures,
-    IGamedataCommandSignatures,
     IItemsCommandSignatures,
     IJobsCommandSignatures,
     ILevelsCommandSignatures,
     IRenderCommandSignatures,
     ISessionsCommandSignatures,
-    ISpawnCommandSignatures,
     ISpriteEquipmentCommandSignatures,
     ISystemCommandSignatures,
     ITexturesCommandSignatures,
     ITranslationsCommandSignatures,
     ITransportCommandSignatures,
-    IVisualsCommandSignatures {}
+    IVisualsCommandSignatures,
+    IXrayGamedataCommandSignatures,
+    IXraySpawnCommandSignatures {}
 
 /** Every bulk route any plugin serves, keyed by its route. */
 export interface IIpcBulkRouteSignatures

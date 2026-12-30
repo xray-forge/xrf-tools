@@ -3,9 +3,9 @@ import { BoundAction, Computed, flowResult, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
 import { XrfApplicationError } from "@xrf/errors";
 import { cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
-import { spawnCommands } from "@xrf/ipc/commands/spawn";
+import { xraySpawnCommands } from "@xrf/ipc/commands/xray-spawn";
 import { SpawnHeaderChunk } from "@xrf/ipc/types/xray-spawn";
-import { ESpawnChunkKind, SpawnChunk, SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-spawn";
+import { ESpawnChunkKind, SpawnChunk, SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { Logger } from "@xrf/logging";
 import { AnyObject, Nullable } from "@xrf/types";
@@ -62,8 +62,8 @@ export class SpawnEditorService {
   /** Open spawn file with its header. */
   public readonly file: SessionRootResource<SpawnSessionDescriptor> = new SessionRootResource(this.log, {
     subject: "spawn file",
-    close: spawnCommands.closeFile,
-    restore: spawnCommands.restoreFile,
+    close: xraySpawnCommands.closeFile,
+    restore: xraySpawnCommands.restoreFile,
     adopted: () => this.forgetChunks(),
   });
 
@@ -145,7 +145,7 @@ export class SpawnEditorService {
    */
   @BoundAction()
   public open(path: string): Promise<boolean> {
-    return flowResult(this.file.open(path, spawnCommands.openFile, path));
+    return flowResult(this.file.open(path, xraySpawnCommands.openFile, path));
   }
 
   @BoundAction()
@@ -173,7 +173,7 @@ export class SpawnEditorService {
     yield* this.operation.run({
       name: "Save spawn file",
       subject: path,
-      command: () => spawnCommands.saveFile(path, sessionId, isForced).then(() => "save"),
+      command: () => xraySpawnCommands.saveFile(path, sessionId, isForced).then(() => "save"),
       failure: "Could not save spawn file",
       success: () => ({ details: path, title: "Saved spawn file" }),
     });
@@ -196,7 +196,7 @@ export class SpawnEditorService {
     yield* this.operation.run({
       name: "Export spawn file",
       subject: path,
-      command: () => spawnCommands.saveUnpackedDirectory(path, sessionId, isForced).then(() => "export"),
+      command: () => xraySpawnCommands.saveUnpackedDirectory(path, sessionId, isForced).then(() => "export"),
       failure: "Could not export spawn file",
       success: () => ({ details: path, title: "Exported spawn file" }),
     });
@@ -251,7 +251,7 @@ export class SpawnEditorService {
     yield* read.run({
       name: `Read spawn ${kind} chunk`,
       subject: this.path,
-      command: () => spawnCommands.readChunk(sessionId, kind).then((answer) => toChunkOf(answer, kind)),
+      command: () => xraySpawnCommands.readChunk(sessionId, kind).then((answer) => toChunkOf(answer, kind)),
       failure: `Could not read the ${kind} chunk`,
     });
   }

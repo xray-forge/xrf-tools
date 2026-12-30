@@ -8,6 +8,6 @@ pub(super) const ARCHIVES_UNPACK: JobKind = JobKind::new("archives.unpack");
 pub(super) const CONFIGS_CHECK_FORMAT: JobKind = JobKind::new("configs.check-format");
 pub(super) const CONFIGS_FORMAT: JobKind = JobKind::new("configs.format");
 pub(super) const CONFIGS_VERIFY: JobKind = JobKind::new("configs.verify");
-pub(super) const GAMEDATA_VERIFY: JobKind = JobKind::new("gamedata.verify");
+pub(super) const GAMEDATA_VERIFY: JobKind = JobKind::new("xray-gamedata.verify");
 pub(super) const SPRITE_EQUIPMENT_PACK: JobKind = JobKind::new("sprite-equipment.pack");
 pub(super) const TEXTURES_SAVE: JobKind = JobKind::new("textures.save");

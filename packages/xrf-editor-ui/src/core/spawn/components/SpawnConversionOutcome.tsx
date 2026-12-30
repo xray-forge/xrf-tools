@@ -1,4 +1,4 @@
-import { ESpawnConversion, SpawnConversionResult } from "@xrf/ipc/types/xrf-editor-spawn";
+import { ESpawnConversion, SpawnConversionResult } from "@xrf/ipc/types/xrf-editor-xray-spawn";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { CommandResult } from "@xrf/ui/command-result";
 import { ReactElement } from "react";

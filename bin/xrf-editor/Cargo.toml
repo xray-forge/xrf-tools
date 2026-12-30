@@ -29,16 +29,16 @@ xrf-editor-configs = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-dialogs = { workspace = true }
 xrf-editor-externs = { workspace = true }
-xrf-editor-gamedata = { workspace = true }
 xrf-editor-items = { workspace = true }
 xrf-editor-levels = { workspace = true }
 xrf-editor-render = { workspace = true }
-xrf-editor-spawn = { workspace = true }
 xrf-editor-sprite-equipment = { workspace = true }
 xrf-editor-system = { workspace = true }
 xrf-editor-textures = { workspace = true }
 xrf-editor-translations = { workspace = true }
 xrf-editor-visuals = { workspace = true }
+xrf-editor-xray-gamedata = { workspace = true }
+xrf-editor-xray-spawn = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-ipc-typescript = { workspace = true, optional = true }
@@ -77,16 +77,16 @@ typescript-bindings = [
   "xrf-editor-core/typescript-bindings",
   "xrf-editor-dialogs/typescript-bindings",
   "xrf-editor-externs/typescript-bindings",
-  "xrf-editor-gamedata/typescript-bindings",
   "xrf-editor-items/typescript-bindings",
   "xrf-editor-levels/typescript-bindings",
   "xrf-editor-render/typescript-bindings",
-  "xrf-editor-spawn/typescript-bindings",
   "xrf-editor-sprite-equipment/typescript-bindings",
   "xrf-editor-system/typescript-bindings",
   "xrf-editor-textures/typescript-bindings",
   "xrf-editor-translations/typescript-bindings",
   "xrf-editor-visuals/typescript-bindings",
+  "xrf-editor-xray-gamedata/typescript-bindings",
+  "xrf-editor-xray-spawn/typescript-bindings",
   "xrf-ipc-typescript",
 ]
 

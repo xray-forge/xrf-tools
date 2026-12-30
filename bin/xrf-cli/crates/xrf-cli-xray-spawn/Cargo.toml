@@ -1,0 +1,32 @@
+[package]
+name = "xrf-cli-xray-spawn"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the xray-spawn commands, describing, building, packing and unpacking spawn files"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xray-spawn = { workspace = true }
+xray-spawn-builder = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-output = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+uuid = { workspace = true }
+xray-chunk = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
+xrf-dltx = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-math = { workspace = true }
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true
