@@ -9156,6 +9156,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-schema",
  "xrf-model-definition",
+ "xrf-model-gltf-import",
  "xrf-model-xray-import",
  "xrf-output",
  "xrf-report",
@@ -11472,6 +11473,7 @@ dependencies = [
  "xrf-extension",
  "xrf-fs",
  "xrf-geometry",
+ "xrf-gltf",
  "xrf-hash",
  "xrf-ipc",
  "xrf-job",
@@ -11481,6 +11483,8 @@ dependencies = [
  "xrf-material",
  "xrf-material-xray-import",
  "xrf-math",
+ "xrf-mesh",
+ "xrf-model-gltf-import",
  "xrf-profiler",
  "xrf-session",
  "xrf-testing",
@@ -11702,6 +11706,18 @@ dependencies = [
  "xrf-definition",
  "xrf-ltx",
  "xrf-ltx-schema",
+]
+
+[[package]]
+name = "xrf-model-gltf-import"
+version = "0.1.0"
+dependencies = [
+ "xrf-collections",
+ "xrf-error",
+ "xrf-gltf",
+ "xrf-math",
+ "xrf-mesh",
+ "xrf-model-definition",
 ]
 
 [[package]]

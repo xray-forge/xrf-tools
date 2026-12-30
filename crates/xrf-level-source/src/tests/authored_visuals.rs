@@ -1,0 +1,152 @@
+//! Spawned visuals that authored glTF files draw.
+
+use std::sync::Arc;
+
+use xrf_error::XrfResult;
+use xrf_gltf::json::mesh::Mode;
+use xrf_gltf::{GltfContent, GltfFormat};
+use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::fixtures::FixtureTree;
+use xrf_math::{Aabb, Vector3d};
+use xrf_model_gltf_import::fixtures::GltfPartFixture;
+use xrf_vfs::XrayLogicalPath;
+use xrf_visual::VisualSubmesh;
+
+use crate::fixtures::mount_search;
+use crate::visuals::{SpawnVisual, SpawnVisualReader, SpawnVisuals};
+
+const NAME: &str = "dynamics\\box\\plank";
+
+fn write(tree: &FixtureTree, part: GltfPartFixture, format: GltfFormat) -> XrfResult {
+  let directory = tree.root().join("meshes/dynamics/box");
+  let GltfContent { bytes, buffer } = part.write(format, "plank")?;
+
+  xrf_fs::create_dir_all(&directory)?;
+  xrf_fs::write(directory.join(format!("plank.{}", format.get_extension())), bytes)?;
+
+  if let Some(buffer) = buffer {
+    xrf_fs::write(directory.join(buffer.path), buffer.bytes)?;
+  }
+
+  Ok(())
+}
+
+fn open(tree: &FixtureTree) -> SpawnVisualReader {
+  SpawnVisualReader::new(
+    Arc::new(SpawnVisuals::new()),
+    mount_search(tree),
+    XrayTextureScope::shared(),
+  )
+}
+
+#[test]
+fn draws_an_authored_model_of_either_form_by_the_name_of_a_visual() -> XrfResult {
+  for format in GltfFormat::ALL {
+    let tree: FixtureTree =
+      FixtureTree::new(&format!("authored_visual_{}", format.get_extension())).with_texture("wood\\wood_planks");
+
+    write(&tree, GltfPartFixture::default(), format)?;
+
+    let reader: SpawnVisualReader = open(&tree);
+    let visual: Arc<SpawnVisual> = reader.get(NAME)?;
+    let part: &VisualSubmesh = &visual.package.description.submeshes[0];
+
+    assert_eq!(part.texture_name.as_deref(), Some("wood\\wood_planks"));
+    assert_eq!(part.shader_name.as_deref(), Some("models\\model"));
+    assert_eq!(visual.surfaces.len(), 1);
+    assert!(visual.textures.iter().any(|it| it.reference == "wood\\wood_planks"));
+    assert!(visual.rest.is_none());
+    assert!(reader.is_drawable(NAME));
+    assert_eq!(
+      reader.read_bounds(NAME)?,
+      Aabb {
+        min: Vector3d::new(-2.0, 0.0, 0.0),
+        max: Vector3d::new(0.0, 1.0, 0.0),
+      }
+    );
+  }
+
+  Ok(())
+}
+
+#[test]
+fn draws_an_authored_model_before_the_one_of_x_ray() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_first");
+  let ogf = tree.root().join("meshes/dynamics/box/plank.ogf");
+
+  write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
+  // Not one that reads, so the authored file has to come first.
+  xrf_fs::write(ogf, b"no model")?;
+
+  assert!(open(&tree).get(NAME).is_ok());
+
+  Ok(())
+}
+
+#[test]
+fn finds_a_model_beside_the_level_before_an_authored_one_of_the_shared_meshes() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_beside");
+  let level: XrayLogicalPath = XrayLogicalPath::new("levels\\l01_escape")?;
+  let beside = tree.root().join("levels/l01_escape/dynamics/box");
+
+  write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
+  xrf_fs::create_dir_all(&beside)?;
+  xrf_fs::write(beside.join("plank.ogf"), b"no model")?;
+
+  assert!(open(&tree).beside(Some(level.clone())).get(NAME).is_err());
+
+  let content: GltfContent = GltfPartFixture::default().write(GltfFormat::Binary, "plank")?;
+
+  xrf_fs::write(beside.join("plank.glb"), content.bytes)?;
+
+  assert!(open(&tree).beside(Some(level)).get(NAME).is_ok());
+
+  Ok(())
+}
+
+#[test]
+fn refuses_an_authored_model_with_the_reason() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_refused");
+
+  write(
+    &tree,
+    GltfPartFixture {
+      mode: Mode::Lines,
+      ..GltfPartFixture::default()
+    },
+    GltfFormat::Binary,
+  )?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let error: String = reader.get(NAME).err().expect("lines").to_string();
+
+  assert!(
+    error.contains(NAME) && error.contains("no list of triangles"),
+    "{error}"
+  );
+  assert!(!reader.is_drawable(NAME));
+
+  Ok(())
+}
+
+#[test]
+fn calls_a_model_that_does_not_pack_undrawable() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_unpacked");
+
+  write(
+    &tree,
+    GltfPartFixture {
+      indices: [0, 1, 9],
+      ..GltfPartFixture::default()
+    },
+    GltfFormat::Binary,
+  )?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let error: String = reader.get(NAME).err().expect("a vertex too many").to_string();
+
+  assert!(error.contains("vertex 9"), "{error}");
+  assert!(!reader.is_drawable(NAME));
+
+  Ok(())
+}

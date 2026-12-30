@@ -233,28 +233,17 @@ impl XraySearch {
     }))
   }
 
-  /// Finds a reference of one kind below `directory` instead of below its kind's home, as the engine's `$level$` finds
-  /// a level's own textures, descriptors and models.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the kind has no canonical home, or the reference makes no valid path below the directory.
-  pub fn find_beside(
-    &self,
-    directory: &XrayLogicalPath,
-    asset_type: XrayAssetType,
-    reference: &str,
-  ) -> XrfResult<Option<XrayAsset>> {
-    self.find(Self::join_beside(directory, asset_type, reference)?.as_str())
-  }
+  /// Finds the first of several files that may stand for one asset, such as one model in several formats. The order of
+  /// `logical_paths` decides within one root alone, so a mod's file wins over the game's whatever format either has.
+  pub fn find_first(&self, logical_paths: &[XrayLogicalPath]) -> Option<XrayAsset> {
+    for logical_path in logical_paths {
+      self.record_file(logical_path.as_str());
+    }
 
-  /// Joins a directory with the path a reference names below its kind's home.
-  fn join_beside(
-    directory: &XrayLogicalPath,
-    asset_type: XrayAssetType,
-    reference: &str,
-  ) -> XrfResult<XrayLogicalPath> {
-    directory.join(&XrayVfs::get_rules_of(asset_type)?.to_logical_path(reference))
+    self
+      .search_paths
+      .iter()
+      .find_map(|search_path| self.vfs.find_first_in(search_path.get_scope(), logical_paths))
   }
 
   /// Finds an exact logical path as [`Self::find`] does, and reports the search path that answered or the roots
@@ -280,7 +269,8 @@ impl XraySearch {
     })
   }
 
-  /// Finds a reference as [`Self::find_beside`] does, and reports it as [`Self::locate`] does.
+  /// Finds a reference of one kind below `directory` instead of below its kind's home, as the engine's `$level$` finds
+  /// a level's own textures and descriptors, and reports it as [`Self::locate`] does.
   ///
   /// # Errors
   ///
@@ -291,7 +281,9 @@ impl XraySearch {
     asset_type: XrayAssetType,
     reference: &str,
   ) -> XrfResult<XrayResolution> {
-    self.locate(Self::join_beside(directory, asset_type, reference)?.as_str())
+    let rules: XrayAssetRules = XrayVfs::get_rules_of(asset_type)?;
+
+    self.locate(directory.join(&rules.to_logical_path(reference))?.as_str())
   }
 
   /// Resolves an engine reference of one kind in the first search path that holds it.

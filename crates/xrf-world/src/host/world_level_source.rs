@@ -205,11 +205,12 @@ pub trait WorldLevelSource: RenderLevelSource {
     Err(XrfError::not_found(format!("No motions for '{visual}' to play")))
   }
 
-  /// Reads the bounding box a visual declares in its header (`ogf_header::bb`), in engine-space model coordinates.
+  /// Reads the bounding box of a visual, in engine-space model coordinates: the one its `.ogf` declares
+  /// (`ogf_header::bb`), or that of a glTF model's vertices.
   ///
   /// # Errors
   ///
-  /// Returns an error for a visual that cannot be found or whose header cannot be read.
+  /// Returns an error for a visual that cannot be found or read.
   fn read_visual_bounds(&self, visual: &str) -> XrfResult<Aabb> {
     Err(XrfError::not_found(format!("No bounds for '{visual}'")))
   }

@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use xrf_error::XrfError;
 
@@ -263,24 +264,57 @@ fn finds_a_reference_of_a_kind_beside_a_directory() {
   let search: XraySearch = XraySearch::new(vfs).with_search_path("near", XrayLookupScope::only([near_id]));
   let level: XrayLogicalPath = XrayLogicalPath::new("levels\\l01_escape").expect("a level path");
 
-  let beside: Option<XrayAsset> = search
-    .find_beside(&level, XrayAssetType::Ogf, "meshes\\brkbl#48")
+  let beside: XrayResolution = search
+    .locate_beside(&level, XrayAssetType::Ogf, "meshes\\brkbl#48")
     .expect("lookup succeeds");
 
   assert_eq!(
-    beside.as_ref().map(|it| it.get_logical_path().as_str()),
+    beside.get_asset().map(|it| it.get_logical_path().as_str()),
     Some("levels\\l01_escape\\meshes\\brkbl#48.ogf")
   );
-  assert_eq!(
+  assert!(
     search
-      .find_beside(&level, XrayAssetType::Ogf, "meshes\\absent")
-      .expect("lookup succeeds"),
-    None
+      .locate_beside(&level, XrayAssetType::Ogf, "meshes\\absent")
+      .expect("lookup succeeds")
+      .get_asset()
+      .is_none()
   );
   assert!(
-    search.find_beside(&level, XrayAssetType::Level, "level").is_err(),
+    search.locate_beside(&level, XrayAssetType::Level, "level").is_err(),
     "a kind with no home has no path below it to join"
   );
+}
+
+#[test]
+fn finds_the_first_of_several_files_in_the_highest_priority_root_with_any() {
+  let (vfs, near_id, far_id, near, far) = two_roots(
+    "first_of",
+    &["meshes/box.gltf", "meshes/box.ogf"],
+    &["meshes/box.glb", "meshes/crate.ogf"],
+  );
+  let list = |name: &str| -> Vec<XrayLogicalPath> {
+    ["glb", "gltf", "ogf"]
+      .iter()
+      .map(|it| XrayLogicalPath::new(&format!("meshes\\{name}.{it}")).expect("a path"))
+      .collect()
+  };
+  let vfs: Arc<XrayVfs> = Arc::new(vfs);
+  let split: XraySearch = XraySearch::new(Arc::clone(&vfs))
+    .with_search_path("near", XrayLookupScope::only([near_id]))
+    .with_search_path("far", XrayLookupScope::only([far_id]));
+  let stacked: XraySearch = XraySearch::new(vfs).with_search_path("both", XrayLookupScope::only([near_id, far_id]));
+
+  for search in [split, stacked] {
+    let find = |name: &str| -> Option<(String, PathBuf)> {
+      let asset: XrayAsset = search.find_first(&list(name))?;
+
+      Some((asset.get_logical_path().to_string(), asset.get_root()?.to_path_buf()))
+    };
+
+    assert_eq!(find("box"), Some((String::from("meshes\\box.gltf"), near.clone())));
+    assert_eq!(find("crate"), Some((String::from("meshes\\crate.ogf"), far.clone())));
+    assert_eq!(find("absent"), None);
+  }
 }
 
 #[test]

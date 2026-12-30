@@ -222,6 +222,7 @@ xrf-mesh = { path = "crates/xrf-mesh" }
 xrf-mesh-xray-import = { path = "crates/xrf-mesh-xray-import" }
 xrf-minidump = { path = "crates/xrf-minidump" }
 xrf-model-definition = { path = "crates/xrf-model-definition" }
+xrf-model-gltf-import = { path = "crates/xrf-model-gltf-import" }
 xrf-model-xray-import = { path = "crates/xrf-model-xray-import" }
 xrf-navigation-mesh = { path = "crates/xrf-navigation-mesh" }
 xrf-object-visual = { path = "crates/xrf-object-visual" }

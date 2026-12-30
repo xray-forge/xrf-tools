@@ -9,7 +9,7 @@ use xrf_session::SessionSnapshot;
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::AnimatedSkeleton;
 
-/// Visuals of the played level: skeletons for creature bodies and prop shells, and header bounds. Reads go through the
+/// Visuals of the played level: skeletons for creature bodies and prop shells, and bounding boxes. Reads go through the
 /// level's `LevelSpawnVisualsPart`, shared with the drawn level, so each model and motion library is parsed once.
 pub(crate) struct GameVisualSource {
   pub(crate) level: Arc<SessionSnapshot<SelectedLevel>>,

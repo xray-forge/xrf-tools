@@ -146,7 +146,9 @@ println!("{:?} answered, {} motions", texture.get_search_path(), motions.len());
   in `sounds`, `Ltx` in `configs`, `Script` in `scripts`, and `Ppe` in `anims` ([`XrayAssetType::get_rules`]).
 - An authoring extension is replaced: a `Dds` reference naming `.tga`, `.bmp` or `.ogm` resolves to the `.dds`.
 - `resolve_with_fallback` reports `Substituted` when only the fallback resolved.
-- `find_beside` and `locate_beside` look under a level's directory instead, as the engine's `$level$` does.
+- `locate_beside` looks under a level's directory instead, as the engine's `$level$` does.
+- `find_first` finds an asset that several files may hold, such as one model in several formats: the first of them in the
+  highest-priority root that has any.
 
 ## Change files
 
@@ -217,7 +219,8 @@ Recording a search's inputs ([`XraySearch::with_recording`]), retention ([`XrayC
 
 | Operation                                   | Absent asset                        | Failure                                      |
 | ------------------------------------------- | ----------------------------------- | -------------------------------------------- |
-| `find`, `find_beside`                       | `Ok(None)`                          | `Err`: invalid path, or a kind with no home  |
+| `find`                                      | `Ok(None)`                          | `Err`: invalid path                          |
+| `find_first`                                | `None`                              | n/a                                          |
 | `locate`, `resolve`                         | `Ok(XrayResolution::Missing)`       | `Err`: invalid path, reference, kind or mask |
 | `read`, `read_asset`, `read_asset_parallel` | `Err` (`NotFound`)                  | `Err`: the source's own read error           |
 | `read_size`, `read_recorded_crc`            | `None`                              | `None`                                       |

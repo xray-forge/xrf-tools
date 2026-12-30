@@ -2,6 +2,7 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_definition::{DefinitionEntry, DefinitionLocation};
 use xrf_error::XrfResult;
 use xrf_gltf::read_gltf_document;
+use xrf_model_gltf_import::GltfMaterialName;
 use xrf_report::Finding;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
@@ -107,7 +108,7 @@ impl RemapCheck<'_> {
         .materials
         .into_iter()
         .filter_map(|it| it.name)
-        .flat_map(|it| [String::from(ModelMaterial::strip_copy_number(&it)), it])
+        .flat_map(|it| [String::from(GltfMaterialName::strip_copy_number(&it)), it])
         .collect(),
     )
   }

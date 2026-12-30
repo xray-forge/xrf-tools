@@ -51,6 +51,25 @@ fn reads_the_numbers_of_arrays_back() -> XrfResult {
 }
 
 #[test]
+fn reads_indices_and_refuses_an_array_of_anything_else() -> XrfResult {
+  let glb: Vec<u8> = create(|builder| {
+    builder.push_indices(&[2, 1, u16::MAX]);
+    builder.push_key_times(&[0.0]);
+    builder.push_joints(&[[0; 4]]);
+  })?;
+  let file: GltfFile = read(&glb)?;
+  let read: Vec<Option<Vec<u32>>> = file
+    .get_document()
+    .accessors()
+    .map(|it| file.read_indices(&it).ok())
+    .collect();
+
+  assert_eq!(read, [Some(vec![2, 1, u32::from(u16::MAX)]), None, None]);
+
+  Ok(())
+}
+
+#[test]
 fn refuses_an_array_that_passes_the_end_of_its_view() -> XrfResult {
   let mut glb: Vec<u8> = create(|builder| {
     builder.push_positions(&[[1.0, 2.0, 3.0]]);

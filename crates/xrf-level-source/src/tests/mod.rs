@@ -1,3 +1,4 @@
+mod authored_visuals;
 mod console_defaults;
 mod level_entries;
 mod level_files;

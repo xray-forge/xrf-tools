@@ -14,7 +14,7 @@ pub trait ShellSource: Send + Sync {
   /// Returns an error for a rigid visual, which has no skeleton, or files that cannot be read.
   fn read_skeleton(&self, visual: &str) -> XrfResult<Arc<AnimatedSkeleton>>;
 
-  /// Reads the box the file of `visual` declares, in engine-space model terms, used as a rigid visual's shell.
+  /// Reads the bounding box of `visual`, in engine-space model terms, used as a rigid visual's shell.
   ///
   /// # Errors
   ///

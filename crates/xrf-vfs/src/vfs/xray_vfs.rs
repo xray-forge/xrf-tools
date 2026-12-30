@@ -319,6 +319,18 @@ impl XrayVfs {
     )
   }
 
+  /// Finds the winning copy of several logical paths within a scope: the first of them that the highest-priority mount
+  /// with any holds.
+  pub(crate) fn find_first_in(&self, scope: &XrayLookupScope, logical_paths: &[XrayLogicalPath]) -> Option<XrayAsset> {
+    self.mounts_in(scope).find_map(|mount| {
+      logical_paths
+        .iter()
+        .map(XrayLogicalPath::as_str)
+        .filter(|path| Self::is_within_prefix(scope, path))
+        .find_map(|path| Self::locate_at(mount, path, mount.to_source_path(path)?))
+    })
+  }
+
   /// Reads the winning copy of a logical path within a scope.
   ///
   /// # Errors

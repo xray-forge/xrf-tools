@@ -72,7 +72,7 @@ impl ShellCache {
     self.shells.values().filter(|shell| shell.is_err()).count()
   }
 
-  /// Reads the shell of `visual`: the shapes of its bones when its skeleton has any, else the box its file declares.
+  /// Reads the shell of `visual`: the shapes of its bones when its skeleton has any, else its bounding box.
   fn read(source: &dyn ShellSource, visual: &str) -> Result<ObstacleShape, String> {
     let bones: Vec<ObstaclePart> = source
       .read_skeleton(visual)

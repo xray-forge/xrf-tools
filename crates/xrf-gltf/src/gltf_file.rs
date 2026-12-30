@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use gltf::accessor::DataType;
+use gltf::accessor::{DataType, Dimensions};
 use gltf::json::validation::Checked;
 use gltf::{Accessor, Document, json};
 use xrf_error::{XrfError, XrfResult};
@@ -127,6 +127,53 @@ impl GltfFile {
   ///
   /// Returns an error when the array is sparse, has no data, or passes the end of the file's buffer.
   pub fn read_numbers(&self, accessor: &Accessor<'_>) -> XrfResult<Vec<f32>> {
+    let kind: DataType = accessor.data_type();
+    let is_normalized: bool = accessor.normalized();
+    // Listed first, so that a length which the file does not hold reserves nothing.
+    let elements = self.list_elements(accessor)?;
+    let mut numbers: Vec<f32> = Vec::with_capacity(accessor.count() * accessor.dimensions().multiplicity());
+
+    for element in elements {
+      numbers.extend(
+        element
+          .chunks_exact(kind.size())
+          .map(|it| Self::read_number(it, kind, is_normalized)),
+      );
+    }
+
+    Ok(numbers)
+  }
+
+  /// Reads the indices of an array, whatever whole number each is stored as.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the array holds anything else, is sparse, has no data, or passes the end of the file's
+  /// buffer.
+  pub fn read_indices(&self, accessor: &Accessor<'_>) -> XrfResult<Vec<u32>> {
+    let elements = self.list_elements(accessor)?;
+
+    match (accessor.dimensions(), accessor.data_type()) {
+      (Dimensions::Scalar, DataType::U8) => Ok(elements.map(|it| u32::from(it[0])).collect()),
+      (Dimensions::Scalar, DataType::U16) => Ok(
+        elements
+          .map(|it| u32::from(u16::from_le_bytes([it[0], it[1]])))
+          .collect(),
+      ),
+      (Dimensions::Scalar, DataType::U32) => Ok(
+        elements
+          .map(|it| u32::from_le_bytes([it[0], it[1], it[2], it[3]]))
+          .collect(),
+      ),
+      _ => Err(XrfError::invalid(format!(
+        "Array {} holds no indices",
+        accessor.index()
+      ))),
+    }
+  }
+
+  /// Returns the bytes of each element of an array.
+  fn list_elements(&self, accessor: &Accessor<'_>) -> XrfResult<impl Iterator<Item = &[u8]>> {
     let refuse = |reason: &str| XrfError::invalid(format!("Array {} {reason}", accessor.index()));
     let view: gltf::buffer::View<'_> = accessor
       .view()
@@ -150,19 +197,9 @@ impl GltfFile {
       return Err(refuse("passes the end of its view"));
     }
 
-    let kind: DataType = accessor.data_type();
-    let is_normalized: bool = accessor.normalized();
-    let mut numbers: Vec<f32> = Vec::with_capacity(accessor.count() * accessor.dimensions().multiplicity());
+    let size: usize = accessor.size();
 
-    for element in bytes.chunks(stride).take(accessor.count()) {
-      numbers.extend(
-        element[..accessor.size()]
-          .chunks_exact(kind.size())
-          .map(|it| Self::read_number(it, kind, is_normalized)),
-      );
-    }
-
-    Ok(numbers)
+    Ok(bytes.chunks(stride).take(accessor.count()).map(move |it| &it[..size]))
   }
 
   /// Reads one component. Its bytes are as many as `kind` has.

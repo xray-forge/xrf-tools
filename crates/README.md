@@ -89,6 +89,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-mesh](xrf-mesh/README.md)                                 | Hold the surfaces of a model, each with a material's name   |
 | [xrf-mesh-xray-import](xrf-mesh-xray-import/README.md)         | Read the geometry of X-Ray's models into `xrf-mesh`         |
 | [xrf-model-definition](xrf-model-definition/README.md)         | Write the LTX of a model, its rig and its clip sets         |
+| [xrf-model-gltf-import](xrf-model-gltf-import/README.md)       | Read authored glTF models into the types the game draws     |
 | [xrf-model-xray-import](xrf-model-xray-import/README.md)       | Turn X-Ray models into glTF ones that Blender opens         |
 | [xrf-object-visual](xrf-object-visual/README.md)               | Compile SDK `.object` files into models a renderer draws    |
 | [xrf-skeleton](xrf-skeleton/README.md)                         | Hold skeletons, hit shapes, joints and clips, of any file   |

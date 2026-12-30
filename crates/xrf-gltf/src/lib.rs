@@ -19,7 +19,7 @@ mod tests;
 /// The document's own types, as the format's JSON names them.
 pub use gltf::json;
 /// The same document with its references followed, as [`GltfFile::get_document`] returns it.
-pub use gltf::{Accessor, Animation, Document, Node, animation};
+pub use gltf::{Accessor, Animation, Document, Node, Primitive, Scene, animation};
 
 pub use crate::gltf_buffer_file::GltfBufferFile;
 pub use crate::gltf_builder::GltfBuilder;

@@ -23,6 +23,7 @@ xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-schema = { workspace = true }
 xrf-model-definition = { workspace = true }
+xrf-model-gltf-import = { workspace = true }
 xrf-model-xray-import = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
