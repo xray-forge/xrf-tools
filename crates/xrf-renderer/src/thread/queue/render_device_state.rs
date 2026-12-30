@@ -1,15 +1,19 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use xrf_dlss::Dlss;
 use xrf_renderer_contract::{RenderDeviceLoss, RenderDeviceReport, RenderDeviceSink};
 
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
+use crate::context::lost_device::LostDevice;
 
 /// Device in use by a queue's render threads, kept across threads, with a sink that is told of changes.
 #[derive(Default)]
 pub(crate) struct RenderDeviceState {
   device: Mutex<Option<RenderDeviceReport>>,
+  /// Lost device that a start on Direct3D 12 waits for, whichever thread lost it.
+  lost: Mutex<Option<LostDevice>>,
   sink: Option<Arc<dyn RenderDeviceSink>>,
 }
 
@@ -18,6 +22,7 @@ impl RenderDeviceState {
   pub(crate) fn new(sink: Option<Arc<dyn RenderDeviceSink>>) -> Self {
     Self {
       device: Mutex::default(),
+      lost: Mutex::default(),
       sink,
     }
   }
@@ -66,6 +71,46 @@ impl RenderDeviceState {
     });
   }
 
+  /// Watches the device of `context`, which is released next, if Direct3D 12 removed it.
+  pub(crate) fn watch_lost_device(&self, context: &GpuContext) {
+    let Some(lost) = LostDevice::watch(context) else {
+      return;
+    };
+
+    log::info!(
+      "The next start on Direct3D 12 waits until nothing holds the lost GPU, {} s at most",
+      LostDevice::WAIT_MOST.as_secs()
+    );
+    *self.lock_lost() = Some(lost);
+  }
+
+  /// Forgets the lost device once nothing holds it or it was waited for long enough, and returns whether Direct3D 12
+  /// may start at `now`.
+  pub(crate) fn try_forget_lost_device(&self, now: Instant) -> bool {
+    let mut watched: MutexGuard<'_, Option<LostDevice>> = self.lock_lost();
+    let Some(lost) = watched.as_ref() else {
+      return true;
+    };
+    let age: Duration = lost.get_age(now);
+
+    if lost.is_held() {
+      if age < LostDevice::WAIT_MOST {
+        return false;
+      }
+
+      log::warn!(
+        "The lost GPU is still held after {} s, so it may not start again",
+        age.as_secs()
+      );
+    } else {
+      log::info!("Nothing holds the lost GPU, {} ms after its loss", age.as_millis());
+    }
+
+    *watched = None;
+
+    true
+  }
+
   /// Tells the sink the `outcome` of a start.
   pub(crate) fn tell_start(&self, outcome: Result<(), &str>) {
     if let Some(sink) = &self.sink {
@@ -75,5 +120,9 @@ impl RenderDeviceState {
 
   fn lock(&self) -> MutexGuard<'_, Option<RenderDeviceReport>> {
     self.device.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
+  fn lock_lost(&self) -> MutexGuard<'_, Option<LostDevice>> {
+    self.lost.lock().unwrap_or_else(PoisonError::into_inner)
   }
 }

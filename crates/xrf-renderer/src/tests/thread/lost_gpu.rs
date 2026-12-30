@@ -75,6 +75,7 @@ fn loses_the_gpu_of_its_process() {
     queue.with_device_sink(Arc::clone(&heard) as Arc<dyn RenderDeviceSink>)
   });
   let drawn: RenderCapture = capture(&queue, START).expect("a frame captured");
+  let device: RenderDeviceReport = queue.describe_device().expect("the device that drew");
 
   queue.send(RenderCommand::LoseGpu);
 
@@ -88,6 +89,14 @@ fn loses_the_gpu_of_its_process() {
   };
 
   assert_eq!((again.width, again.height), (drawn.width, drawn.height));
+
+  let restarted: RenderDeviceReport = queue.describe_device().expect("the device that drew again");
+
+  assert_eq!(
+    (restarted.backend, restarted.adapter),
+    (device.backend, device.adapter),
+    "the lost GPU starts again, and none in its place"
+  );
 
   let words: Vec<Word> = heard.words.lock().unwrap_or_else(PoisonError::into_inner).clone();
   let [

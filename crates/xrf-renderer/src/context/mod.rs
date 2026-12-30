@@ -7,3 +7,4 @@ pub(crate) mod gpu_removal;
 pub(crate) mod gpu_requirements;
 pub(crate) mod gpu_tracing;
 pub(crate) mod library_versions;
+pub(crate) mod lost_device;

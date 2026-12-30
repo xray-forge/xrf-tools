@@ -103,6 +103,7 @@ impl RenderThread {
   fn let_gpu_go(&mut self) {
     if let Some(context) = self.get_context() {
       self.device.tell_loss(context, self.memory);
+      self.device.watch_lost_device(context);
     }
 
     if let Some(running) = self.running.take() {
@@ -188,10 +189,18 @@ impl RenderThread {
       self.finish_start();
     }
 
-    if self.running.is_some()
-      || self.starting.is_some()
-      || self.failure.as_ref().is_some_and(|failure| !failure.is_due())
-    {
+    if self.running.is_some() || self.starting.is_some() {
+      return;
+    }
+
+    let asked: Option<RenderBackend> = RenderBackend::get_asked(self.settings.backend);
+    let is_d3d12: bool = RenderBackend::get_preferred(asked) == RenderBackend::D3d12;
+
+    if is_d3d12 && !self.device.try_forget_lost_device(Instant::now()) {
+      return;
+    }
+
+    if self.failure.as_ref().is_some_and(|failure| !failure.is_due()) {
       return;
     }
 
@@ -199,7 +208,7 @@ impl RenderThread {
     let dlss: Option<PathBuf> =
       locate_dlss_runtime(self.libraries.as_ref()).and_then(|library| library.parent().map(PathBuf::from));
     let started: XrfResult<StartingGpu> = GpuContext::create_preferred(
-      RenderBackend::get_asked(self.settings.backend),
+      asked,
       self.settings.gpu,
       GpuLibraries {
         dxc: dxc.as_deref(),

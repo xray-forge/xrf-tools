@@ -1,4 +1,4 @@
-use std::sync::{Arc, MutexGuard, PoisonError};
+use std::sync::{Arc, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
 use xrf_collections::{HashMap, HashSet};
@@ -143,7 +143,8 @@ impl RenderThread {
   }
 
   /// Saves the pipelines once a level is first ready on this GPU, when its passes have built most of theirs. A loader
-  /// thread does it, since hashing and writing the data takes longer than a frame has to spare.
+  /// thread does it, since hashing and writing the data takes longer than a frame has to spare. While it waits its turn
+  /// it holds no pipeline, so it never keeps the device of a GPU that is released.
   fn save_level_pipelines(&mut self) {
     let Some(running) = &mut self.running else {
       return;
@@ -158,9 +159,13 @@ impl RenderThread {
       return;
     }
 
-    let kept: Arc<KeptPipelines> = Arc::clone(&running.gpu.kept_pipelines);
+    let kept: Weak<KeptPipelines> = Arc::downgrade(&running.gpu.kept_pipelines);
 
-    self.workers.submit(LoadPriority::Background, move || kept.save());
+    self.workers.submit(LoadPriority::Background, move || {
+      if let Some(kept) = kept.upgrade() {
+        kept.save();
+      }
+    });
     running.is_level_cache_saved = true;
   }
 
