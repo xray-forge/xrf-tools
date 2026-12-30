@@ -23,6 +23,7 @@ use xrf_game_contract::{
   CreatureType, CreatureTypes, MovementAction, MovementInputKind, MovementInputState, ViewState,
 };
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
+use xrf_game_definition::{DefinitionReference, DefinitionReferenceMap, DefinitionValue};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::WorldFacts;
 use xrf_game_graph::{
@@ -30,7 +31,9 @@ use xrf_game_graph::{
   WorldGraph, WorldGraphBuilder,
 };
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{CreatureInventories, CreatureInventoryDefinition, InventoryConfig, InventoryMut};
+use xrf_game_inventory::{
+  CreatureInventories, CreatureInventoryDefinition, InventoryConfig, InventoryMut, SlotDefinition, SlotDefinitions,
+};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
 use xrf_game_navigation::{Crowd, NavigationConfig, PatrolCommand, PatrolRouteType};
@@ -379,6 +382,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
               has_belt: true,
               is_auto_wield: true,
               refused_slots: Vec::new(),
+              slots: BTreeMap::from([(String::from("belt"), 0), (String::from("sidearm"), 1)]).into(),
             }),
           ),
           (
@@ -389,9 +393,11 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
               has_belt: false,
               is_auto_wield: false,
               refused_slots: vec![InventoryConfig::OUTFIT_SLOT, InventoryConfig::PDA_SLOT],
+              slots: DefinitionReferenceMap::new(),
             }),
           ),
         ])),
+        declared_slots: Arc::new(create_slots()),
         ..InventoryConfig::default()
       },
       items: Arc::default(),
@@ -815,6 +821,24 @@ pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut Ob
   };
 
   (inventory, &mut game.world.objects)
+}
+
+/// Creates the slots of the test game's player, and one that nothing has.
+fn create_slots() -> SlotDefinitions {
+  let create = |order: u32, equip_type: &str| SlotDefinition {
+    order,
+    takes: vec![DefinitionReference::parse(equip_type).expect("a name")],
+    fills_from: Vec::new(),
+    is_drawn: false,
+    is_kept_on_drop: false,
+    worn_share: None,
+  };
+
+  SlotDefinitions::new(BTreeMap::from([
+    (String::from("belt"), create(30, "artefact")),
+    (String::from("sidearm"), create(10, "pistol")),
+    (String::from("wrist"), create(20, "wrist_pda")),
+  ]))
 }
 
 /// Returns `state`'s configs for changes while a test sets its game up.

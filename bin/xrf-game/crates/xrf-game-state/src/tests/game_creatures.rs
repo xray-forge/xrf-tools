@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::ItemType;
+use xrf_game_definition::DefinitionReferenceMap;
 use xrf_game_inventory::{
   CreatureInventories, CreatureInventoryDefinition, InventoryRefusal, ItemDefinition, ItemDefinitions, LoadoutChoice,
   LoadoutItem, Loadouts, SupplyItem, SupplyList,
@@ -157,6 +158,7 @@ fn makes_a_monster_with_its_loadout() {
       has_belt: false,
       is_auto_wield: false,
       refused_slots: Vec::new(),
+      slots: DefinitionReferenceMap::new(),
     }),
   )]));
   configs.inventory.loadouts = Arc::new(Loadouts::new(

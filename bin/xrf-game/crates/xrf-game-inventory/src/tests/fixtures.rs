@@ -2,6 +2,7 @@ use std::sync::{Arc, LazyLock};
 
 use xrf_game_attributes::{AttributeModifierDefinition, AttributeName, AttributeRegistry, ModifierOperation};
 use xrf_game_contract::ItemType;
+use xrf_game_definition::DefinitionReferenceMap;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 
@@ -241,6 +242,7 @@ pub(crate) fn inventory() -> TestInventory {
             has_belt: true,
             is_auto_wield: true,
             refused_slots: Vec::new(),
+            slots: DefinitionReferenceMap::new(),
           }),
         ),
         (
@@ -251,6 +253,7 @@ pub(crate) fn inventory() -> TestInventory {
             has_belt: false,
             is_auto_wield: false,
             refused_slots: vec![InventoryConfig::OUTFIT_SLOT, InventoryConfig::PDA_SLOT],
+            slots: DefinitionReferenceMap::new(),
           }),
         ),
         (
@@ -261,6 +264,7 @@ pub(crate) fn inventory() -> TestInventory {
             has_belt: false,
             is_auto_wield: false,
             refused_slots: Vec::new(),
+            slots: DefinitionReferenceMap::new(),
           }),
         ),
       ])),

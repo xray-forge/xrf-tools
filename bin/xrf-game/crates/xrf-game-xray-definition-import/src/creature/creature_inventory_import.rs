@@ -5,6 +5,7 @@ use xrf_game_inventory::{CreatureInventoryDefinition, InventoryConfig};
 use crate::creature::creature_loadout_import::CreatureLoadoutImport;
 use crate::creature::creature_sections::CreatureSections;
 use crate::import::config_section::ConfigSection;
+use crate::slot::slot_import::SlotImport;
 
 /// Import of a creature's inventory.
 ///
@@ -19,11 +20,13 @@ impl CreatureInventoryImport {
   /// Carry weight in kilograms where no section gives one.
   const DEFAULT_WEIGHT: f32 = 50.0;
 
-  /// Reads the inventory of a creature `section` of `class`, or returns `None` for a creature that keeps none.
+  /// Reads the inventory of a creature `section` of `class`, or returns `None` for a creature that keeps none. The
+  /// actor and stalkers have the tree's `slots`; what a monster holds is in its pack.
   pub(crate) fn read(
     sections: &mut CreatureSections<'_>,
     section: ConfigSection<'_>,
     class: &AlifeClass,
+    slots: &SlotImport,
   ) -> Option<WrittenDefinition> {
     let mut inventory: DefinitionWriter = DefinitionWriter::new::<CreatureInventoryDefinition>();
 
@@ -33,6 +36,7 @@ impl CreatureInventoryImport {
         inventory.write("is_weight_limited", false);
         inventory.write("has_belt", true);
         inventory.write("is_auto_wield", true);
+        slots.write_creature(&mut inventory, true);
       }
       AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => {
         inventory.write("max_weight", Self::read_weight(sections, section));
@@ -40,6 +44,7 @@ impl CreatureInventoryImport {
           "refused_slots",
           format!("{}, {}", InventoryConfig::OUTFIT_SLOT, InventoryConfig::PDA_SLOT),
         );
+        slots.write_creature(&mut inventory, false);
       }
       AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster if CreatureLoadoutImport::find_item(section).is_some() => {
         inventory.write("max_weight", Self::read_weight(sections, section));

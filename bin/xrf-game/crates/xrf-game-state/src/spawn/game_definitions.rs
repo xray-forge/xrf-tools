@@ -18,7 +18,10 @@ use xrf_game_graph::WorldGraph;
 use xrf_game_health::{
   ArmorDefinition, ArmorDefinitions, CreatureHealthDefinition, CreatureVisualDefinition, HitImmunities,
 };
-use xrf_game_inventory::{CreatureInventoryDefinition, ItemDefinition, ItemDefinitions, LoadoutDefinition};
+use xrf_game_inventory::{
+  CreatureInventoryDefinition, EquipTypeDefinition, ItemDefinition, ItemDefinitions, LoadoutDefinition, SlotDefinition,
+  SlotDefinitions,
+};
 use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_objects::EntityName;
 use xrf_game_script::{
@@ -57,6 +60,7 @@ pub struct GameDefinitions {
   pub attributes: AttributeRegistry,
   pub damage_types: Arc<DamageTypeDefinitions>,
   pub effects: EffectDefinitions,
+  pub slots: Arc<SlotDefinitions>,
   /// Shared between every started game and the screens that list items.
   pub items: Arc<ItemDefinitions>,
   pub weapons: Arc<WeaponDefinitions>,
@@ -90,10 +94,12 @@ impl GameDefinitions {
     // The damage types come before what modifies attributes, as they declare some.
     let mut attributes: AttributeRegistry = AttributeRegistry::default();
     let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &mut attributes);
+    let slots: SlotDefinitions = SlotDefinitions::read(loader);
     let mut items: ItemDefinitions = ItemDefinitions::read(
       loader,
       &entities.list_references(|entity| entity.item.as_ref()),
       &attributes,
+      &slots,
     );
     let weapons: WeaponDefinitions = WeaponDefinitions::read(
       loader,
@@ -151,6 +157,7 @@ impl GameDefinitions {
       attributes,
       damage_types: Arc::new(damage_types),
       effects,
+      slots: Arc::new(slots),
       items: Arc::new(items),
       weapons: Arc::new(weapons),
       blasts: Arc::new(blasts),
@@ -292,6 +299,8 @@ impl GameDefinitions {
   pub fn list_kinds() -> DefinitionKinds {
     DefinitionKinds::default()
       .with::<EntityDefinition>()
+      .with::<EquipTypeDefinition>()
+      .with::<SlotDefinition>()
       .with::<ItemDefinition>()
       .with::<WeaponDefinition>()
       .with::<AmmoDefinition>()

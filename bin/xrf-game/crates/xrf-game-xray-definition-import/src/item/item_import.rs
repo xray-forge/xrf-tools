@@ -19,6 +19,8 @@ use crate::import::object_sections::ObjectSections;
 use crate::item::hit_absorption_import::HitAbsorptionImport;
 use crate::item::item_file::ItemFile;
 use crate::item::item_type_import::ItemTypeImport;
+use crate::slot::slot_import::SlotImport;
+use crate::slot::xray_slot::XraySlot;
 
 /// Import of one item section, read as `CInventoryItem::Load`, the equipment classes and the inventory screens do.
 pub(crate) struct ItemImport<'a> {
@@ -30,6 +32,8 @@ pub(crate) struct ItemImport<'a> {
   slot: Option<u8>,
   /// Protections that an artefact gives, each by its attribute with its amount.
   protections: Vec<(String, f32)>,
+  /// Slots that the tree's items fit.
+  slots: &'a SlotImport,
 }
 
 impl<'a> ItemImport<'a> {
@@ -56,18 +60,18 @@ impl<'a> ItemImport<'a> {
   /// Key of the weight that an outfit adds for a stalker wearing it (`CInventoryOwner::MaxCarryWeight`).
   const STALKER_WEIGHT: &'static str = "additional_inventory_weight2";
 
-  /// Slots, numbered from 1, of worn gear that has no class for itself.
-  const HELMET_SLOT: u8 = 12;
-  const BACKPACK_SLOT: u8 = 13;
+  /// Most artefacts that an outfit has places for, whatever its section says (`CCustomOutfit::Load`).
+  const MOST_ARTEFACTS: u32 = 5;
 
   /// Smallest share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
   const LEAST_POWER_LOSS: f32 = 0.0001;
 
-  /// Reads every item of `items`, of a tree of `game`, into one file for each group of types, and adds each to
-  /// `references`.
+  /// Reads every item of `items`, of a tree of `game` with `slots`, into one file for each group of types, and adds
+  /// each to `references`.
   pub(crate) fn read_all(
     config: &'a ConfigReader<'a>,
     items: &ObjectSections<'a>,
+    slots: &'a SlotImport,
     game: Option<GameMtlVersion>,
     references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
@@ -108,6 +112,7 @@ impl<'a> ItemImport<'a> {
         } else {
           Vec::new()
         },
+        slots,
       }
       .write(&mut item, notes);
 
@@ -130,7 +135,8 @@ impl<'a> ItemImport<'a> {
 
   /// Writes every field of the item except its usage.
   fn write(&self, item: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
-    let is_belt: bool = self.is_set("belt", false);
+    let is_belt: bool = SlotImport::is_on_belt(self.section);
+    let equip_types: Vec<&str> = self.slots.list_equip_types(self.slot, is_belt, self.r#type);
     let is_ruck_default: bool = self.is_set("default_to_ruck", true);
 
     item.write("type", self.r#type.get_name());
@@ -150,6 +156,10 @@ impl<'a> ItemImport<'a> {
 
     // The engine reads `default_to_ruck` only for an item with a slot or a place on the belt.
     item.write("is_ruck_default", (self.slot.is_none() && !is_belt) || is_ruck_default);
+
+    if !equip_types.is_empty() {
+      item.write("equip_types", equip_types.join(", "));
+    }
 
     for (field, key, default) in [
       ("can_take", "can_take", true),
@@ -187,8 +197,8 @@ impl<'a> ItemImport<'a> {
   fn write_gear(&self, item: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
     let is_outfit: bool = self.r#type == ItemType::Outfit;
     let is_artefact: bool = self.r#type == ItemType::Artefact;
-    let is_backpack: bool = !is_artefact && self.slot == Some(Self::BACKPACK_SLOT);
-    let is_helmet: bool = !is_artefact && self.slot == Some(Self::HELMET_SLOT);
+    let is_backpack: bool = !is_artefact && self.slot == Some(XraySlot::BACKPACK);
+    let is_helmet: bool = !is_artefact && self.slot == Some(XraySlot::HELMET);
 
     // X-Ray's helmet adds no weight, and its backpack has no other rate than stamina's.
     if is_outfit || is_artefact {
@@ -210,13 +220,39 @@ impl<'a> ItemImport<'a> {
     }
 
     if is_outfit {
-      item.write("gear.belt_width", self.get_whole("artefact_count"));
+      let written: u32 = self.get_whole("artefact_count");
+      let artefacts: u32 = written.min(Self::MOST_ARTEFACTS);
+      let mut closed: Vec<&str> = Vec::new();
 
-      for (field, key) in [
-        ("gear.is_helmet_allowed", "helmet_avaliable"),
-        ("gear.is_backpack_allowed", "backpack_avaliable"),
+      if written > artefacts {
+        notes.push(DefinitionImportNote::of_key(
+          self.name,
+          "artefact_count",
+          format!("{written} is more than an outfit can hold, so {artefacts} is written"),
+        ));
+      }
+
+      item.write("gear.belt_width", artefacts);
+
+      if artefacts > 0 && self.slots.is_belt_granted() {
+        item.write(&format!("grants.{}", XraySlot::BELT), artefacts);
+      }
+
+      for (field, key, slot) in [
+        ("gear.is_helmet_allowed", "helmet_avaliable", XraySlot::HELMET),
+        ("gear.is_backpack_allowed", "backpack_avaliable", XraySlot::BACKPACK),
       ] {
-        item.write(field, self.is_set(key, true));
+        let is_allowed: bool = self.is_set(key, true);
+
+        item.write(field, is_allowed);
+
+        if !is_allowed {
+          closed.extend(self.slots.find(slot).map(|slot| slot.name));
+        }
+      }
+
+      if !closed.is_empty() {
+        item.write("closes", closed.join(", "));
       }
     }
   }
@@ -304,26 +340,20 @@ impl<'a> ItemImport<'a> {
 
   /// Returns the slot numbered from 1. The section numbers slots from 0, with -1 for none.
   fn read_slot(name: &str, section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<u8> {
-    let slot: f32 = section.get_f32("slot").unwrap_or(-1.0).trunc();
+    let slot: Option<u8> = SlotImport::read_number(section);
 
-    #[expect(
-      clippy::cast_possible_truncation,
-      clippy::cast_sign_loss,
-      reason = "a whole number within a byte"
-    )]
-    if (0.0..f32::from(u8::MAX)).contains(&slot) {
-      return Some(slot as u8 + 1);
-    }
-
-    if slot != -1.0 {
+    if slot.is_none()
+      && let Some(number) = section.get_f32("slot").map(f32::trunc)
+      && number != -1.0
+    {
       notes.push(DefinitionImportNote::of_key(
         name,
         "slot",
-        format!("{slot} is no slot, so it is written with none"),
+        format!("{number} is no slot, so it is written with none"),
       ));
     }
 
-    None
+    slot
   }
 
   /// Writes the text of `key` as `field`, or nothing when it is missing or empty.

@@ -39,6 +39,7 @@ inventory [owner] - lists the items of an owner, the player by default: the id, 
   inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
   inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left
   inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from the belt, then the ruck
+  inventory slots [owner] - lists the slots an owner's definition gives it, the player's by default, in the order they fill: the places in each, the equip types it takes, and what its item does there
   inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m
   inventory take_all <holder> [owner] - moves every item of an open inventory box or dead creature to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
   inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
@@ -237,6 +238,7 @@ inventory [owner] - lists the items of an owner, the player by default: the id, 
   inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
   inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left
   inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from the belt, then the ruck
+  inventory slots [owner] - lists the slots an owner's definition gives it, the player's by default, in the order they fill: the places in each, the equip types it takes, and what its item does there
   inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m
   inventory take_all <holder> [owner] - moves every item of an open inventory box or dead creature to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
   inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
@@ -265,6 +267,9 @@ inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a 
 
 > help inventory quick_use
 inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from the belt, then the ruck
+
+> help inventory slots
+inventory slots [owner] - lists the slots an owner's definition gives it, the player's by default, in the order they fill: the places in each, the equip types it takes, and what its item does there
 
 > help inventory take
 inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m

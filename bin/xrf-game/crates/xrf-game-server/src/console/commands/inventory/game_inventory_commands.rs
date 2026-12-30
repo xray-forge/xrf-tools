@@ -11,6 +11,7 @@ use crate::console::commands::inventory::game_inventory_move_command::GameInvent
 use crate::console::commands::inventory::game_inventory_put_command::GameInventoryPutCommand;
 use crate::console::commands::inventory::game_inventory_quick_slot_command::GameInventoryQuickSlotCommand;
 use crate::console::commands::inventory::game_inventory_quick_use_command::GameInventoryQuickUseCommand;
+use crate::console::commands::inventory::game_inventory_slots_command::GameInventorySlotsCommand;
 use crate::console::commands::inventory::game_inventory_take_all_command::GameInventoryTakeAllCommand;
 use crate::console::commands::inventory::game_inventory_take_command::GameInventoryTakeCommand;
 use crate::console::commands::inventory::game_inventory_use_command::GameInventoryUseCommand;
@@ -29,6 +30,7 @@ impl GameInventoryCommands {
   /// Registers inventory commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameServerFamily>) {
     registry.register(ConsoleCommand::of::<GameInventoryCommand>());
+    registry.register(ConsoleCommand::of::<GameInventorySlotsCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryGiveCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryLoadoutCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryTakeCommand>());

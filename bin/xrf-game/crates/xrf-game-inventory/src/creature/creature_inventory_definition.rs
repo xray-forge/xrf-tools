@@ -1,7 +1,8 @@
 use serde::Serialize;
-use xrf_game_definition::Definition;
+use xrf_game_definition::{Definition, DefinitionReferenceMap};
 
 use crate::creature::creature_inventory_kind::CreatureInventoryKind;
+use crate::slot::slot_kind::SlotKind;
 
 /// Inventory of a creature: how much it carries and where it keeps it. Others may search the body of a dead creature
 /// that has one. xray16: `CInventoryOwner`.
@@ -22,4 +23,7 @@ pub struct CreatureInventoryDefinition {
   pub is_auto_wield: bool,
   /// Slots that take no item, numbered as an item's `slot`.
   pub refused_slots: Vec<u8>,
+  /// Places in each slot it has: `slots.outfit = 1`. One of 0 has places only while a worn item gives it some, and it
+  /// has no slot that is left out.
+  pub slots: DefinitionReferenceMap<SlotKind, u32>,
 }

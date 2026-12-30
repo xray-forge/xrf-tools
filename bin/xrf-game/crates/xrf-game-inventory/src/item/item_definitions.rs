@@ -2,10 +2,11 @@ use serde::Serialize;
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_attributes::{AttributeModifier, AttributeRegistry};
 use xrf_game_contract::{EntityReferences, ItemKind, ItemType, ItemTypes};
-use xrf_game_definition::{DefinitionChoice, DefinitionLoader};
+use xrf_game_definition::{DefinitionChoice, DefinitionLoader, DefinitionReference};
 use xrf_game_objects::EntityName;
 
 use crate::item::item_definition::ItemDefinition;
+use crate::slot::slot_definitions::SlotDefinitions;
 
 /// Items of a game by entity, read once with its definitions. Spawns, supplies and the ammo of a weapon name items by
 /// entity.
@@ -58,13 +59,16 @@ impl ItemDefinitions {
   /// Reads every item of `loader`, without ammo for any weapon. `references` are those of the entities.
   ///
   /// Reports a failure for an ammo box without a size, for a size on anything else, and for a modifier of an attribute
-  /// that `attributes` lacks or no system reads modifiers of.
+  /// that `attributes` lacks or no system reads modifiers of. An equip type that none of `slots` takes is a warning,
+  /// unless a failure was found, as the slot may be among those refused.
   pub fn read(
     loader: &mut DefinitionLoader,
     references: &EntityReferences<ItemKind>,
     attributes: &AttributeRegistry,
+    slots: &SlotDefinitions,
   ) -> Self {
     let definitions: BTreeMap<String, ItemDefinition> = loader.read::<ItemDefinition>();
+    let are_slots_whole: bool = !loader.has_failures();
 
     for (name, definition) in &definitions {
       let is_ammo: bool = definition.r#type == ItemType::Ammo;
@@ -84,6 +88,19 @@ impl ItemDefinitions {
           );
         }
         _ => {}
+      }
+
+      if are_slots_whole {
+        let unused = definition
+          .equip_types
+          .iter()
+          .map(DefinitionReference::get_name)
+          .filter(|equip_type| !slots.is_taken(equip_type));
+
+        for equip_type in unused {
+          loader
+            .push_warning::<ItemDefinition>(name, format!("has the equip type '{equip_type}', which no slot takes"));
+        }
       }
 
       for (index, modifier) in definition.gear.modifiers.iter().enumerate() {

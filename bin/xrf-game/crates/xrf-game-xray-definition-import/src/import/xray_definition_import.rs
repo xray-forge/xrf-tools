@@ -36,6 +36,7 @@ use crate::level::level_import::LevelImport;
 use crate::loot::loot_counts_import::LootCountsImport;
 use crate::patrol::patrol_import::PatrolImport;
 use crate::placement::placement_import::PlacementImport;
+use crate::slot::slot_import::SlotImport;
 use crate::visual::creature_visual_import::CreatureVisualImport;
 use crate::weapon::ammo_import::AmmoImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
@@ -82,17 +83,25 @@ impl XrayDefinitionImport {
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let mut references: ImportedReferences = ImportedReferences::default();
     let items: ObjectSections<'_> = ObjectSections::read(&reader, AlifeClass::is_inventory_item, &mut notes);
-    let mut texts: Vec<DefinitionText> = ItemImport::read_all(&reader, &items, files.game, &mut references, &mut notes);
+    let slots: SlotImport = SlotImport::read(&reader, &items, files.game, &mut notes);
+    let mut texts: Vec<DefinitionText> =
+      ItemImport::read_all(&reader, &items, &slots, files.game, &mut references, &mut notes);
     let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut references, &mut notes);
     let ammo: DefinitionText = AmmoImport::read_all(&items, &mut references);
     let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mut references, &mut notes);
     let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_names, &mut notes);
 
-    texts.extend([armor, ammo, firearms, huds]);
+    texts.extend([slots.write(), armor, ammo, firearms, huds]);
 
     let visuals: CreatureVisualImport<'_> = CreatureVisualImport::read(&reader, &files.visuals, &mut notes);
 
-    texts.extend(CreatureImport::read_all(&reader, &visuals, &mut references, &mut notes));
+    texts.extend(CreatureImport::read_all(
+      &reader,
+      &visuals,
+      &slots,
+      &mut references,
+      &mut notes,
+    ));
     texts.push(visuals.write());
 
     let entities: EntitySections<'_> = EntitySections::read(&reader, &mut notes);

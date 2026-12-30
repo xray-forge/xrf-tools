@@ -1,11 +1,13 @@
 use serde::Serialize;
 use xrf_game_contract::{ItemKind, ItemType};
-use xrf_game_definition::Definition;
+use xrf_game_definition::{Definition, DefinitionReference, DefinitionReferenceMap};
 
 use crate::item::item_category::ItemCategory;
 use crate::item::item_gear::ItemGear;
 use crate::item::item_picture::ItemPicture;
 use crate::item::item_usage::ItemUsage;
+use crate::slot::equip_type_kind::EquipTypeKind;
+use crate::slot::slot_kind::SlotKind;
 
 /// Inventory item: its weight, price, place, changes to its wearer, use and picture. The weapon definition says how a
 /// weapon fires, and the armour definition what an outfit or helmet protects from.
@@ -41,6 +43,13 @@ pub struct ItemDefinition {
   /// Whether a taken item goes to the ruck, rather than first to its slot or the belt.
   #[field(default = true)]
   pub is_ruck_default: bool,
+  /// Equip types of the item, by which slots take it. Without any, it is kept in the pack.
+  pub equip_types: Vec<DefinitionReference<EquipTypeKind>>,
+  /// Places that the item adds to the slots of whoever wears it: `grants.belt = 2`. A creature without the slot gets
+  /// none.
+  pub grants: DefinitionReferenceMap<SlotKind, u32>,
+  /// Slots of its wearer that take nothing while the item is worn.
+  pub closes: Vec<DefinitionReference<SlotKind>>,
   /// Whether an owner may take the item.
   #[field(default = true)]
   pub can_take: bool,
@@ -76,6 +85,9 @@ impl ItemDefinition {
       slot: None,
       is_belt: false,
       is_ruck_default: true,
+      equip_types: Vec::new(),
+      grants: DefinitionReferenceMap::new(),
+      closes: Vec::new(),
       can_take: true,
       can_trade: true,
       is_quest: false,

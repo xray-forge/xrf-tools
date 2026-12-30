@@ -7,5 +7,6 @@ pub(crate) mod fixtures;
 mod inventory;
 mod quick;
 mod search;
+mod slots;
 mod supply;
 mod usage;

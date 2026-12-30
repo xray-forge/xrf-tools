@@ -15,12 +15,17 @@ use crate::item::item_picture::ItemPicture;
 use crate::item::item_picture_place::ItemPicturePlace;
 use crate::item::item_usage::ItemUsage;
 use crate::item::item_uses::ItemUses;
+use crate::slot::slot_definitions::SlotDefinitions;
 
 /// Reads the items of `definitions`, each that of an entity of its name, and returns them with the text of each issue.
 fn read(definitions: &str) -> (ItemDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = load(definitions);
-  let items: ItemDefinitions =
-    ItemDefinitions::read(&mut loader, &refer_to_all(definitions), &AttributeRegistry::default());
+  let items: ItemDefinitions = ItemDefinitions::read(
+    &mut loader,
+    &refer_to_all(definitions),
+    &AttributeRegistry::default(),
+    &SlotDefinitions::default(),
+  );
 
   (items, list_issues(loader))
 }
@@ -142,6 +147,7 @@ fn gives_an_item_to_every_entity_that_names_it() {
       refer("tea", "tea"),
     ]),
     &AttributeRegistry::default(),
+    &SlotDefinitions::default(),
   );
 
   assert_eq!(items.len(), 2, "an item nothing declares is left out");
@@ -154,8 +160,12 @@ fn gives_an_item_to_every_entity_that_names_it() {
 #[test]
 fn warns_of_an_item_that_no_entity_names() {
   let mut loader: DefinitionLoader = load("[item.bread]\ntype = consumable\nweight = 0.3\ncost = 10\n");
-  let items: ItemDefinitions =
-    ItemDefinitions::read(&mut loader, &EntityReferences::new([]), &AttributeRegistry::default());
+  let items: ItemDefinitions = ItemDefinitions::read(
+    &mut loader,
+    &EntityReferences::new([]),
+    &AttributeRegistry::default(),
+    &SlotDefinitions::default(),
+  );
 
   assert!(items.is_empty());
   assert_eq!(

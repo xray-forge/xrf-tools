@@ -13,14 +13,13 @@ use crate::creature::creature_health_import::CreatureHealthImport;
 use crate::creature::creature_inventory_import::CreatureInventoryImport;
 use crate::creature::creature_loadout_import::CreatureLoadoutImport;
 use crate::creature::creature_locomotion_import::CreatureLocomotionImport;
-use crate::creature::creature_part::{CreaturePart, CreaturePartReader};
+use crate::creature::creature_part::CreaturePart;
 use crate::creature::creature_perception_import::CreaturePerceptionImport;
 use crate::creature::creature_sections::CreatureSections;
 use crate::creature::creature_stagger_import::CreatureStaggerImport;
 use crate::creature::creature_type_import::CreatureTypeImport;
 use crate::creature::hit_immunities_import::HitImmunitiesImport;
 use crate::creature::imported_creature::ImportedCreature;
-use crate::creature::shared_definitions::SharedDefinitions;
 use crate::difficulty::difficulty_import::DifficultyImport;
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
@@ -29,13 +28,14 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
+use crate::slot::slot_import::SlotImport;
 use crate::visual::creature_visual_import::CreatureVisualImport;
 
 /// Import of every creature section, with the definitions creatures share.
 pub(crate) struct CreatureImport<'a> {
   creatures: Vec<ImportedCreature<'a>>,
   /// Parts of creatures and of their entities, in the order they are written.
-  parts: Vec<CreaturePart>,
+  parts: Vec<CreaturePart<'a>>,
 }
 
 impl<'a> CreatureImport<'a> {
@@ -78,6 +78,7 @@ impl<'a> CreatureImport<'a> {
   pub(crate) fn read_all(
     config: &'a ConfigReader<'a>,
     visuals: &CreatureVisualImport<'a>,
+    slots: &'a SlotImport,
     references: &mut ImportedReferences,
     notes: &'a mut Vec<DefinitionImportNote>,
   ) -> Vec<DefinitionText> {
@@ -88,7 +89,7 @@ impl<'a> CreatureImport<'a> {
     let mut sections: CreatureSections<'a> = CreatureSections::new(config, notes);
     let mut import: Self = Self {
       creatures: Vec::new(),
-      parts: Self::list_parts(),
+      parts: Self::list_parts(slots),
     };
 
     for object in objects.iter() {
@@ -116,25 +117,13 @@ impl<'a> CreatureImport<'a> {
   }
 
   /// Lists the parts of creatures and of their entities, each with its reader.
-  fn list_parts() -> Vec<CreaturePart> {
-    let create = |field: &'static str, path: &'static str, read: CreaturePartReader| CreaturePart {
-      field,
-      is_of_entity: false,
-      path,
-      read,
-      definitions: SharedDefinitions::default(),
-    };
-    let create_of_entity = |field: &'static str, path: &'static str, read: CreaturePartReader| CreaturePart {
-      is_of_entity: true,
-      ..create(field, path, read)
-    };
-
+  fn list_parts(slots: &'a SlotImport) -> Vec<CreaturePart<'a>> {
     vec![
-      create(Self::HEALTH, "creatures/health.ltx", CreatureHealthImport::read),
-      create("body", "creatures/bodies.ltx", |sections, name, section, _| {
+      CreaturePart::of_creature(Self::HEALTH, "creatures/health.ltx", CreatureHealthImport::read),
+      CreaturePart::of_creature("body", "creatures/bodies.ltx", |sections, name, section, _| {
         CreatureBodyImport::read(sections, name, section)
       }),
-      create(
+      CreaturePart::of_creature(
         "perception",
         "creatures/perception.ltx",
         // The player perceives for itself.
@@ -142,23 +131,23 @@ impl<'a> CreatureImport<'a> {
           (*class != AlifeClass::SeActor).then(|| CreaturePerceptionImport::read(sections, name, section))
         },
       ),
-      create("stagger", "creatures/staggers.ltx", |sections, name, section, _| {
+      CreaturePart::of_creature("stagger", "creatures/staggers.ltx", |sections, name, section, _| {
         CreatureStaggerImport::read(sections, name, section)
       }),
-      create("attack", "creatures/attacks.ltx", |sections, name, section, _| {
+      CreaturePart::of_creature("attack", "creatures/attacks.ltx", |sections, name, section, _| {
         CreatureAttackImport::read(sections, name, section)
       }),
-      create(
+      CreaturePart::of_creature(
         "locomotion",
         "creatures/locomotion.ltx",
         |sections, name, section, _| CreatureLocomotionImport::read(sections, name, section),
       ),
-      create_of_entity(
+      CreaturePart::of_entity(
         "inventory",
         "creatures/inventories.ltx",
-        |sections, _, section, class| CreatureInventoryImport::read(sections, section, class),
+        |sections, _, section, class| CreatureInventoryImport::read(sections, section, class, slots),
       ),
-      create_of_entity("loadout", "creatures/loadouts.ltx", CreatureLoadoutImport::read),
+      CreaturePart::of_entity("loadout", "creatures/loadouts.ltx", CreatureLoadoutImport::read),
     ]
   }
 

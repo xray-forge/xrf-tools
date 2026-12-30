@@ -2143,6 +2143,26 @@
         "answer": null
       },
       {
+        "name": "inventory slots",
+        "about": "lists the slots an owner's definition gives it, the player's by default, in the order they fill: the places in each, the equip types it takes, and what its item does there",
+        "availability": "development",
+        "usage": "[owner]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "owner": {
+              "description": "Id of the owner, as `find` shows it; the player by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "inventory take",
         "about": "takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m",
         "availability": "development",
@@ -11274,6 +11294,23 @@
               },
               "default": null,
               "required": false
+            },
+            {
+              "name": "slots",
+              "about": "Places in each slot it has: `slots.outfit = 1`. One of 0 has places only while a worn item gives it some, and it has no slot that is left out.",
+              "shape": "reference_values",
+              "kind": "slot",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
             }
           ],
           "variants": null
@@ -12965,6 +13002,20 @@
       ]
     },
     {
+      "name": "equip_type",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Equip type: a name that items have and slots take, such as `rifle`. An item fits every slot that takes one of its types.",
+          "fields": [],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "event",
       "parts": [
         {
@@ -13506,6 +13557,53 @@
                 "words": []
               },
               "default": "true",
+              "required": false
+            },
+            {
+              "name": "equip_types",
+              "about": "Equip types of the item, by which slots take it. Without any, it is kept in the pack.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "equip_type",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "grants",
+              "about": "Places that the item adds to the slots of whoever wears it: `grants.belt = 2`. A creature without the slot gets none.",
+              "shape": "reference_values",
+              "kind": "slot",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "closes",
+              "about": "Slots of its wearer that take nothing while the item is worn.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "slot",
+                "words": []
+              },
+              "default": null,
               "required": false
             },
             {
@@ -15915,6 +16013,125 @@
               }
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "slot",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Slot: a place for items on a creature, and what an item in it does. A creature inventory says which slots the creature has and how many places are in each.",
+          "fields": [
+            {
+              "name": "order",
+              "about": "Place among the slots: a taken item fills the first that has room, and lists show them by it. Slots of one place go by name.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "takes",
+              "about": "Equip types of the items that may be moved into it.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "equip_type",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "fills_from",
+              "about": "Equip types of the items that go into it when taken, each among those it takes. Others go to the pack.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "equip_type",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "is_drawn",
+              "about": "Whether its item can be taken in hand.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "is_kept_on_drop",
+              "about": "Whether the command that drops what is in hand leaves its item there.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "worn_share",
+              "about": "Part of its item's modifiers that counts for the creature. Without it, the item is carried and not worn.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "full",
+                    "condition"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "full",
+                    "about": "All of them, whatever the item's condition."
+                  },
+                  {
+                    "name": "condition",
+                    "about": "As much as is left of the item's condition."
+                  }
+                ]
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
         }
       ]
     },

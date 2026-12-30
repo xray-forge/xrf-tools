@@ -5,6 +5,7 @@ use serde::Serialize;
 use crate::creature::creature_inventories::CreatureInventories;
 use crate::inventory::inventory_slot::InventorySlot;
 use crate::loadout::loadouts::Loadouts;
+use crate::slot::slot_definitions::SlotDefinitions;
 
 /// Inventory settings: the slots every inventory has, from `[inventory]` of `system.ltx` (`CInventory::CInventory`),
 /// the inventory of each creature, and the loadouts.
@@ -12,6 +13,8 @@ use crate::loadout::loadouts::Loadouts;
 pub struct InventoryConfig {
   /// Slots, starting with slot 1. Slot 0 is no slot (`NO_ACTIVE_SLOT`).
   pub slots: Vec<InventorySlot>,
+  /// Slots that the game's definitions declare.
+  pub declared_slots: Arc<SlotDefinitions>,
   /// Inventory of each creature that has one, by entity. No other creature keeps items.
   pub creatures: Arc<CreatureInventories>,
   pub loadouts: Arc<Loadouts>,
@@ -64,6 +67,7 @@ impl Default for InventoryConfig {
 
     Self {
       slots,
+      declared_slots: Arc::default(),
       creatures: Arc::default(),
       loadouts: Arc::default(),
     }

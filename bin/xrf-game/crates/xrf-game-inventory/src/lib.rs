@@ -8,6 +8,7 @@ pub(crate) mod loadout;
 pub(crate) mod quick;
 pub(crate) mod scene;
 pub(crate) mod search;
+pub(crate) mod slot;
 pub(crate) mod supply;
 
 #[cfg(test)]
@@ -53,6 +54,12 @@ pub use crate::scene::inventory_scene_mut::InventorySceneMut;
 pub use crate::scene::inventory_world::InventoryWorld;
 pub use crate::search::holder_search::HolderSearch;
 pub use crate::search::searched_holder::SearchedHolder;
+pub use crate::slot::equip_type_definition::EquipTypeDefinition;
+pub use crate::slot::equip_type_kind::EquipTypeKind;
+pub use crate::slot::slot_definition::SlotDefinition;
+pub use crate::slot::slot_definitions::SlotDefinitions;
+pub use crate::slot::slot_kind::SlotKind;
+pub use crate::slot::worn_share::WornShare;
 pub use crate::supply::supply_item::SupplyItem;
 pub use crate::supply::supply_list::SupplyList;
 pub use crate::supply::supply_loadout::SupplyLoadout;

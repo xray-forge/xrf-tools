@@ -32,6 +32,74 @@ loadout = novice
 - `has_belt` lets it use a belt, as X-Ray's actor does.
 - `refused_slots` lists the slots it puts nothing in.
 - `is_auto_wield` takes an item that goes to a slot in hand when the hand is empty.
+- `slots` gives the places it has in each declared slot (below).
+
+## Slots
+
+A game declares its slots, so none is named in the code. A mod adds a place for a second knife or a wrist PDA with
+definitions alone:
+
+```ini
+[equip_type.pistol]
+[equip_type.rifle]
+[equip_type.outfit]
+[equip_type.helmet]
+[equip_type.artefact]
+
+[slot.sidearm]
+order = 10
+takes = pistol, rifle
+fills_from = pistol
+is_drawn = true
+
+[slot.outfit]
+order = 80
+takes = outfit
+fills_from = outfit
+worn_share = full
+
+[slot.helmet]
+order = 90
+takes = helmet
+fills_from = helmet
+worn_share = full
+
+[slot.belt]
+order = 120
+takes = artefact
+worn_share = condition
+
+[creature_inventory.actor]
+max_weight = 50
+slots.sidearm = 1
+slots.outfit = 1
+slots.helmet = 1
+slots.belt = 0
+
+[item.wpn_pm]
+equip_types = pistol
+
+[item.stalker_outfit]
+equip_types = outfit
+grants.belt = 2
+closes = helmet
+```
+
+- An **equip type** is a name. An item has some, and fits every slot that `takes` one of them. An item without any is
+  kept in the pack.
+- A taken item goes to the first slot by `order` that has room and `fills_from` one of its types, else to the pack.
+- `slots.<slot>` says how many places a creature has. With 0 it has places only while a worn item `grants` some, and
+  without the key it has no such slot, whatever it wears.
+- `closes` lists the slots that take nothing while the item is worn.
+- `worn_share` makes the slot's items worn: their modifiers count in full, or by the item's condition.
+- A slot that takes nothing, or fills from a type it does not take, stops the start, as does any name that nothing
+  declares. An item with a type that no slot takes gives a warning.
+
+The console's `inventory slots` lists the slots of an owner.
+
+**Known limit:** the rules below still go by numbered slots, from an item's `slot`, `is_belt`, `is_ruck_default` and
+`gear`, a creature's `has_belt` and `refused_slots`, and the config's `[inventory]`. The game reads and checks the
+declared slots, and nothing in play goes by them yet.
 
 ## Loadouts
 

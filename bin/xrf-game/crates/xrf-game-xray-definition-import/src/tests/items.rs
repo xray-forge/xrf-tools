@@ -173,6 +173,7 @@ weight = 0
 cost = 0
 is_belt = true
 is_ruck_default = false
+equip_types = artefact
 can_take = false
 can_trade = false
 is_quest = true
@@ -209,6 +210,7 @@ is_listed = false
 weight = 0
 cost = 0
 slot = 13
+equip_types = backpack
 gear.modifiers.1 = { attribute = carry_weight, magnitude = 4 }
 gear.modifiers.2 = { attribute = power_restore, magnitude = 0.002 }
 "
@@ -226,11 +228,14 @@ is_listed = false
 weight = 8
 cost = 20000
 slot = 7
+equip_types = outfit
 gear.modifiers.1 = { attribute = carry_weight, magnitude = 10 }
 gear.modifiers.2 = { attribute = health_restore, magnitude = 0.0003 }
 gear.power_loss = 0.0001
 gear.belt_width = 3
+grants.belt = 3
 gear.is_helmet_allowed = false
+closes = helmet
 
 [item.helmet]
 type = helmet
@@ -239,6 +244,7 @@ is_listed = false
 weight = 0
 cost = 0
 slot = 12
+equip_types = helmet
 gear.modifiers.1 = { attribute = power_restore, magnitude = 0.001 }
 gear.power_loss = 0.9
 "
@@ -259,6 +265,7 @@ weight = 3.2
 cost = 9000
 slot = 3
 is_ruck_default = false
+equip_types = rifle
 picture.columns = 5
 picture.rows = 2
 picture.sheet.column = 0

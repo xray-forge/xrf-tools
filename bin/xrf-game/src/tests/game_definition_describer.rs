@@ -143,7 +143,8 @@ fn the_loader_reads_every_path_the_description_names() {
       .filter(|issue| issue.contains("nothing reads it"))
       .collect();
 
-    assert!(!lines.is_empty(), "{name}");
+    // A kind may be a name alone, such as an equip type.
+    assert_eq!(lines.is_empty(), kind.parts[0].fields.is_empty(), "{name}");
     assert_eq!(unread, Vec::<String>::new(), "{name}");
   }
 

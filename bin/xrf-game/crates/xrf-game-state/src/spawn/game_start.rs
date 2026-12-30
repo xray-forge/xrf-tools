@@ -177,6 +177,7 @@ impl GameStart {
     let effects: EffectDefinitions = definitions.effects.clone();
     let creatures: GameCreatures = definitions.creatures.clone();
     let inventory: InventoryConfig = InventoryConfig {
+      declared_slots: Arc::clone(&definitions.slots),
       creatures: Arc::clone(&creatures.inventories),
       loadouts: Arc::clone(&creatures.loadouts),
       ..InventoryConfig::read(configs.get_system(), &mut issues)

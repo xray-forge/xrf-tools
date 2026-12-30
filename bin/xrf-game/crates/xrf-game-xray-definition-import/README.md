@@ -48,6 +48,27 @@ type, weight and cost are always written:
 - the picture is its own texture (`inv_icon`) and its cells on the sheet, unless `$inventory_icon` is off, with the
   light of its model (`trail_light_color`).
 
+## Slots
+
+X-Ray numbers its slots in code, and an item names one. The slots that the tree's items fit, and the belt, become
+`equipment/slots.ltx`: a `[slot.<name>]` and the `[equip_type.<name>]` of its items for each, with the slots of the
+actor and of stalkers in their inventories:
+
+- a slot fills from its own equip type when some item of it goes to its slot when taken (`default_to_ruck` off). An item
+  that would not is noted, as the slot decides for all. Shadow of Chernobyl fills every slot whatever the items say;
+- `slot_active_N` and `slot_persistent_N` of `[inventory]` become `is_drawn` and `is_kept_on_drop`. The tree has the
+  slots up to the first missing `slot_persistent_N`. A missing `slot_active_N` is off, but in Shadow of Chernobyl, whose
+  code says which slots go in hand;
+- in Call of Pripyat, and in a tree of no known game, pistols and rifles go into each other's slots, as its inventory
+  window allows;
+- the belt has no place of its own, and an outfit `grants` it `artefact_count`, 5 at most. Shadow of Chernobyl's has
+  `max_belt` places whatever is worn;
+- an outfit with `helmet_avaliable` or `backpack_avaliable` off `closes` that slot;
+- only a helmet fits the helmet's slot, as other items that name it, such as a flare, are never worn;
+- the slot of the PDA, where notes and keys go too, and those of the artefact and of scripted animations are not
+  written, nor are slots that a mod numbers past them, so their items are kept in the pack, with a note for each slot;
+- a stalker has every slot but the outfit's and the belt. A monster has none.
+
 ## Outfits and helmets
 
 Every section of class `E_STLK` or `E_HLMET` gives an `[armor.<section>]` in `equipment/armor.ltx`:

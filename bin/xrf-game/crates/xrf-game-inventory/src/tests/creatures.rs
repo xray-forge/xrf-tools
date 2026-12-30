@@ -6,7 +6,7 @@ use xrf_collections::BTreeMap;
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_config::Severity;
 use xrf_game_contract::{ItemType, ItemTypes};
-use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionReferenceMap};
 use xrf_game_objects::EntityName;
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
@@ -66,6 +66,7 @@ fn reads_how_a_creature_carries_with_the_defaults_of_what_is_left_out() {
       has_belt: false,
       is_auto_wield: false,
       refused_slots: vec![7, 8],
+      slots: DefinitionReferenceMap::new(),
     }
   );
 }
