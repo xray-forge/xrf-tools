@@ -3,7 +3,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_extension::XrayExtensionOf;
-use xrf_texture::ImageShape;
+use xrf_image::ImageShape;
 
 use crate::browse::ArchiveSubjects;
 use crate::preview::ImageDescriptor;

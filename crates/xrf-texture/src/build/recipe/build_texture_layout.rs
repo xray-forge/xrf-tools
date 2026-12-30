@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use image::RgbaImage;
-use image::imageops::crop_imm;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
+use xrf_image::imageops::crop_imm;
 
 use crate::build::recipe::build_texture_bump_pair::BuildTextureBumpPair;
 use crate::bump::GenerateBumpProcessor;
@@ -65,8 +65,8 @@ impl BuildTextureLayout {
 mod tests {
   use std::path::{Path, PathBuf};
 
-  use image::{Rgba, RgbaImage};
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::BuildTextureLayout;
   use crate::build::recipe::build_texture_bump_pair::BuildTextureBumpPair;

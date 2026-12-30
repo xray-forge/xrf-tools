@@ -1,6 +1,7 @@
 use xray_ogf::OgfLodDefinitionChunk;
-use xrf_dds::{DdsFile, Rgba, RgbaImage};
+use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_math::Vector2d;
 
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;

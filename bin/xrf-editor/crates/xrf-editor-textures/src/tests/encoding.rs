@@ -4,12 +4,12 @@ use std::path::{Path, PathBuf};
 
 use xray_thm::ThmFormat;
 use xrf_dds::{
-  DdsEncodeAttempt, DdsEncodeCandidate, DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba,
-  RgbaImage,
+  DdsEncodeAttempt, DdsEncodeCandidate, DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality,
 };
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
 use xrf_editor_core::content::ContentStore;
 use xrf_editor_core::session::SessionId;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_material::fixtures::ThmFixture;
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};

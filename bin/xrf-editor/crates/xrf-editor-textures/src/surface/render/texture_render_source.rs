@@ -1,10 +1,11 @@
 use std::path::PathBuf;
 
 use xrf_collections::HashMap;
-use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipmaps, ImageFormat, Quality, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 use xrf_material::{XrayMaterialDescriptor, XraySurfaceDeclaration, XraySurfaceDescriptor};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,

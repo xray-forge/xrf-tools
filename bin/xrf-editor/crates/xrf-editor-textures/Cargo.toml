@@ -25,6 +25,7 @@ xrf-editor-render = { workspace = true }
 xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-image = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-material = { workspace = true }

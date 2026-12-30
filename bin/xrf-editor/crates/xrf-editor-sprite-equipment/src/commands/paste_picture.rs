@@ -1,10 +1,10 @@
 use std::path::Path;
 
-use image::RgbaImage;
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::SessionOpening;
+use xrf_image::RgbaImage;
 use xrf_sprite::EquipmentItemPicture;
 
 use crate::picture::{

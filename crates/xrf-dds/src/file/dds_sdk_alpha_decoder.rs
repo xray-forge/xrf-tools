@@ -6,8 +6,8 @@
 //! luminance layout.
 
 use ddsfile::{Dds, FourCC, PixelFormatFlags};
-use image::GrayImage;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::GrayImage;
 use xrf_job::parallel::prelude::*;
 
 use crate::file::dds_block_layout::DdsBlockLayout;
@@ -43,14 +43,14 @@ impl DdsSdkAlphaDecoder {
           let level: &[u8] = DdsBlockLayout::of_pixels(4).get_level(dds, 0)?;
 
           Ok(GrayImage::from_fn(width, height, |x, y| {
-            image::Luma([level[(y as usize * width as usize + x as usize) * 4 + 3]])
+            xrf_image::Luma([level[(y as usize * width as usize + x as usize) * 4 + 3]])
           }))
         }
         Some(bits @ (16 | 24 | 32)) => {
           // No alpha is read from it, but the level must exist before an image of its size is made.
           DdsBlockLayout::of_pixels((bits / 8) as usize).get_level(dds, 0)?;
 
-          Ok(GrayImage::from_pixel(width, height, image::Luma([u8::MAX])))
+          Ok(GrayImage::from_pixel(width, height, xrf_image::Luma([u8::MAX])))
         }
         bits => Err(XrfError::invalid(format!(
           "The SDK's image library does not load an uncompressed layout of {bits:?} bits"
@@ -150,9 +150,9 @@ mod tests {
   use std::io::Cursor;
 
   use ddsfile::{Dds, FourCC};
-  use image::{GrayImage, RgbaImage};
   use image_dds::{ImageFormat, Quality};
   use xrf_error::XrfResult;
+  use xrf_image::{GrayImage, RgbaImage};
 
   use super::DdsSdkAlphaDecoder;
   use crate::encode::dds_encoding::DdsEncoding;
@@ -251,7 +251,7 @@ mod tests {
   fn reads_dxt3_alpha_as_image_dds_does() -> XrfResult {
     let byte = |value: u32| u8::try_from(value % 256).unwrap_or_default();
     let base: RgbaImage = RgbaImage::from_fn(64, 32, |x, y| {
-      image::Rgba([byte(x * 9), byte(y * 5), byte(x ^ y), byte(x * 17 + y * 31)])
+      xrf_image::Rgba([byte(x * 9), byte(y * 5), byte(x ^ y), byte(x * 17 + y * 31)])
     });
     let bytes: Vec<u8> = DdsEncoding::new(ImageFormat::BC2RgbaUnorm, Quality::Fast)
       .encode(&DdsMipChain::build(base, DdsMipmaps::Disabled)?)?

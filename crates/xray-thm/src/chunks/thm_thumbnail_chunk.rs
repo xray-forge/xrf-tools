@@ -1,10 +1,10 @@
 use std::io::Write;
 
-use image::{Rgba, RgbaImage};
 use serde::{Deserialize, Serialize};
 use xray_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, ChunkDataSource, ChunkReader, ChunkWriter};
 use xray_lzhuf::{LzhufDecoder, LzhufEncoder};
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::{Rgba, RgbaImage};
 
 /// Preview picture of a thumbnail, `THM_CHUNK_DATA` in the engine (`ETextureParams.h`).
 ///

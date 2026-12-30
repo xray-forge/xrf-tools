@@ -1,4 +1,4 @@
-use image::{Rgba, RgbaImage};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_job::parallel::prelude::*;
 
 use crate::bump::bump_normal_cache::BumpNormalCache;
@@ -66,7 +66,7 @@ impl BumpNormalMap {
 
 #[cfg(test)]
 mod tests {
-  use image::{Rgba, RgbaImage};
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::BumpNormalMap;
   use crate::bump::grey_plane::GreyPlane;

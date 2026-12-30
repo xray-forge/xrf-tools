@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
 use arboard::{Clipboard, ImageData};
-use image::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 /// System clipboard's pictures as RGBA pixels, so a copy pasted back is identical.
 pub(crate) struct SystemClipboard;

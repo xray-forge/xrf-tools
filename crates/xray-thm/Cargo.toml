@@ -9,13 +9,13 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-image = { workspace = true }
 serde = { workspace = true }
 xray-chunk = { workspace = true }
 xray-lzhuf = { workspace = true }
 xrf-bytes = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-image = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

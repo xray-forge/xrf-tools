@@ -98,10 +98,9 @@ mod tests {
   use std::path::PathBuf;
 
   use xray_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
-  use xrf_dds::{
-    DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage,
-  };
+  use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality};
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
   use xrf_testing::GeneratedResources;
 
   use super::TextureEncodedDescriptor;

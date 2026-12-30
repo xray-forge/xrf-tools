@@ -1,11 +1,10 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use image::RgbaImage;
 use xrf_dds::DdsBasePatch;
 use xrf_error::XrfResult;
+use xrf_image::{ImageAlpha, ImageFit, RgbaImage};
 use xrf_math::Rect;
-use xrf_texture::{ImageAlpha, ImageFit};
 
 use crate::equipment::EquipmentSprite;
 

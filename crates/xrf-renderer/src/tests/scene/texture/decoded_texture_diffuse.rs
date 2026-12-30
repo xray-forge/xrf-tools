@@ -1,5 +1,6 @@
 use ddsfile::{D3DFormat, Dds, NewD3dParams};
-use xrf_dds::{DdsFile, Rgba, RgbaImage};
+use xrf_dds::DdsFile;
+use xrf_image::{Rgba, RgbaImage};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;

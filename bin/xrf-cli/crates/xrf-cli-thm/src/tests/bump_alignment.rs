@@ -3,8 +3,9 @@
 use std::path::{Path, PathBuf};
 
 use xray_thm::{ThmBumpChunk, ThmBumpMode, ThmFile};
-use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_error::XrfResult;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_testing::GeneratedResources;
 use xrf_texture::BumpAlignmentVerdict;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch};

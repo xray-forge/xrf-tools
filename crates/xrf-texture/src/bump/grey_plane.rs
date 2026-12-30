@@ -1,4 +1,4 @@
-use image::RgbaImage;
+use xrf_image::RgbaImage;
 
 /// Single plane of bytes, as the SDK's bump converter reads it; coordinates off the edge wrap.
 pub(crate) struct GreyPlane {
@@ -77,7 +77,7 @@ impl GreyPlane {
 
 #[cfg(test)]
 mod tests {
-  use image::{Rgba, RgbaImage};
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::GreyPlane;
 

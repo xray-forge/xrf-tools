@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use image::{Rgba, RgbaImage};
 use xrf_dds::{DdsFile, ImageFormat};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
 use xrf_ltx::{Ltx, LtxSectionWrite};
 use xrf_testing::GeneratedResources;

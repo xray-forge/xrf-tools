@@ -1,12 +1,12 @@
 use std::path::PathBuf;
 
-use image::RgbaImage;
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_render::Renderer;
 use xrf_icon_renderer::IconPicture;
+use xrf_image::RgbaImage;
 use xrf_renderer_contract::{RenderObjectCapture, RenderViewportId};
 
 use crate::icon::VisualIcon;

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use image::{DynamicImage, ImageFormat, ImageResult, RgbaImage};
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_fs::format_path;
 
 /// Reader of authoring images as RGBA pixels.
@@ -12,24 +12,32 @@ impl ImageFileReader {
   ///
   /// # Errors
   ///
-  /// Returns an error naming the path when the file cannot be read or its extension names no supported format.
+  /// Returns an error naming the path when the file cannot be read or decoded, or its extension names no supported
+  /// format.
   pub fn read_rgba<P: AsRef<Path>>(path: P) -> XrfResult<RgbaImage> {
     Ok(
-      Self::decode(path.as_ref())
+      Self::open(path.as_ref())
         .map_err(|error| XrfError::invalid(format!("Failed to read image {}: {error}", format_path(path.as_ref()))))?
-        .to_rgba8(),
+        .into_rgba8(),
     )
+  }
+
+  /// Reads the width and height of the image at `path` from its header, in the format its extension names.
+  ///
+  /// Only the header is read from the file, as a level map can be too large to read whole for its size.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read, its header is not valid, or its extension names no supported format.
+  pub fn read_size(path: &Path) -> XrfResult<(u32, u32)> {
+    image::image_dimensions(path).map_invalid_err()
   }
 
   /// Decodes the image at `path` in the format its extension names, as `image::open` does.
   ///
-  /// The file is read whole and decoded from a borrowed cursor like every other decode in the workspace, because
-  /// `image` compiles each codec once per reader type.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the extension names no format the decoder knows, or the file cannot be read or decoded.
-  pub fn decode(path: &Path) -> ImageResult<DynamicImage> {
+  /// The file is read whole and decoded from a borrowed cursor like every other decode of pixels, because `image` compiles each
+  /// codec once per reader type.
+  fn open(path: &Path) -> ImageResult<DynamicImage> {
     let format: ImageFormat = ImageFormat::from_path(path)?;
 
     image::load_from_memory_with_format(&xrf_fs::read(path)?, format)
@@ -41,7 +49,7 @@ mod tests {
   use std::io::Cursor;
   use std::path::PathBuf;
 
-  use image::{DynamicImage, ImageFormat, RgbImage};
+  use image::{DynamicImage, ImageFormat, RgbImage, RgbaImage};
   use xrf_testing::GeneratedResources;
 
   use super::ImageFileReader;
@@ -53,7 +61,7 @@ mod tests {
       .write_to(&mut Cursor::new(&mut bytes), format)
       .expect("picture encodes");
 
-    GeneratedResources::write(&format!("xrf-texture/image-reader/{name}"), bytes).expect("picture written")
+    GeneratedResources::write(&format!("xrf-image/image-reader/{name}"), bytes).expect("picture written")
   }
 
   #[test]
@@ -64,15 +72,20 @@ mod tests {
       ("picture.png", ImageFormat::Png),
       ("picture.tga", ImageFormat::Tga),
     ] {
-      let image: DynamicImage = ImageFileReader::decode(&written(name, format)).expect("picture decodes");
+      let image: RgbaImage = ImageFileReader::read_rgba(written(name, format)).expect("picture decodes");
 
       assert_eq!((image.width(), image.height()), (3, 2), "{name}");
+      assert_eq!(
+        ImageFileReader::read_size(&written(name, format)).expect("the header reads"),
+        (3, 2),
+        "{name}"
+      );
     }
   }
 
   #[test]
   fn the_extension_picks_the_decoder_rather_than_the_bytes() {
-    assert!(ImageFileReader::decode(&written("png-bytes.bmp", ImageFormat::Png)).is_err());
+    assert!(ImageFileReader::read_rgba(written("png-bytes.bmp", ImageFormat::Png)).is_err());
   }
 
   #[test]

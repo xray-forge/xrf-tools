@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use image::{ImageFormat, Rgba, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_editor_core::TauriResult;
+use xrf_image::{ImageFileReader, PngFile, Rgba, RgbaImage};
 use xrf_testing::GeneratedResources;
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 
@@ -26,9 +26,7 @@ fn write_map(name: &str) -> TauriResult<(PathBuf, PathBuf)> {
 
   let path: PathBuf = directory.join("map_zaton.png");
 
-  map
-    .save_with_format(&path, ImageFormat::Png)
-    .map_err(|error| error.to_string())?;
+  PngFile::encode(&map)?.write_to_path(&path)?;
   xrf_fs::write(
     path.with_extension("svg"),
     r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20"><rect x="15" y="0" width="15" height="20" fill="#ffffff"/></svg>"##,
@@ -116,8 +114,8 @@ fn lays_the_annotations_over_the_map_or_alone() -> TauriResult<()> {
     ..new_request(path, alone.clone(), MapExportFormat::Png)
   })?;
 
-  let over: RgbaImage = image::open(&over).map_err(|error| error.to_string())?.to_rgba8();
-  let alone: RgbaImage = image::open(&alone).map_err(|error| error.to_string())?.to_rgba8();
+  let over: RgbaImage = ImageFileReader::read_rgba(&over)?;
+  let alone: RgbaImage = ImageFileReader::read_rgba(&alone)?;
 
   assert_eq!(over.get_pixel(5, 10).0, [255, 0, 0, 255]);
   assert_eq!(over.get_pixel(25, 10).0, [255, 255, 255, 255]);

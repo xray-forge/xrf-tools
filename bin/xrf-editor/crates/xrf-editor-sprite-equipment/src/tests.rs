@@ -2,14 +2,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use bytes::Bytes;
-use image::{Rgba, RgbaImage};
-use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, DdsPng, Quality};
+use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, Quality};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetSource};
 use xrf_editor_core::content::{ContentHold, ContentId, ContentStore};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
 use xrf_icon_renderer::{IconQuality, IconRenderConfig, IconView, ItemRenders, ItemTree};
+use xrf_image::{PngFile, Rgba, RgbaImage};
 use xrf_item::{INVENTORY_ICON_SHEET_REFERENCE, ItemIconSheet, ItemPlaceChange};
 use xrf_job::ExecutionRequest;
 use xrf_math::Rect;
@@ -149,9 +149,8 @@ fn draft_in(store: &ContentStore, colour: Rgba<u8>, edits: EquipmentSlotEdits) -
 }
 
 fn read_corner(draft: &EquipmentSheetDraft, id: ContentId) -> Rgba<u8> {
-  image::load_from_memory(&draft.read_image(id).unwrap())
+  PngFile::decode(&draft.read_image(id).unwrap())
     .unwrap()
-    .to_rgba8()
     .get_pixel(0, 0)
     .to_owned()
 }
@@ -215,7 +214,7 @@ fn a_slot_composed_before_is_found_while_its_items_are_drawn_alike_and_its_image
   let mut drawn_otherwise: ItemRenders<'_> = ItemRenders::new(&tree, IconQuality::default());
   let red: RgbaImage = RgbaImage::from_pixel(1, 1, Rgba([255, 0, 0, 255]));
   let drafted: ContentHold = store.hold();
-  let image: ContentId = drafted.put(Arc::from(DdsPng::encode(&red).unwrap().bytes)).unwrap();
+  let image: ContentId = drafted.put(Arc::from(PngFile::encode(&red).unwrap().bytes)).unwrap();
   let picture: EquipmentSheetPicture = EquipmentSheetPicture {
     cells: bread.cells,
     sections: bread.list_sections(),
@@ -309,13 +308,12 @@ fn a_draft_is_encoded_as_the_file_it_is_named_only_with_its_items_laid_as_it_was
   assert_eq!(texture(&placed, &moved).get_pixel(0, 0), &Rgba([0; 4]));
   assert_eq!(texture(&placed, &moved).get_pixel(cell_size, 0), &red);
   assert_eq!(
-    image::load_from_memory(
+    PngFile::decode(
       &placed
         .encode(&sprites, &laid_as(&moved), &[], Path::new("sheet.png"))
         .unwrap()
     )
-    .unwrap()
-    .to_rgba8(),
+    .unwrap(),
     texture(&placed, &moved)
   );
   assert!(

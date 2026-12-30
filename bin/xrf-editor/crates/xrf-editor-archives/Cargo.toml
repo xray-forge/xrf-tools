@@ -41,10 +41,10 @@ xrf-editor-core = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-image = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
-xrf-texture = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
@@ -67,10 +67,10 @@ typescript-bindings = [
   "xrf-audio/typescript-bindings",
   "xrf-editor-audio/typescript-bindings",
   "xrf-editor-core/typescript-bindings",
+  "xrf-image/typescript-bindings",
   "xrf-ipc",
   "xrf-job/typescript-bindings",
   "xrf-math/typescript-bindings",
-  "xrf-texture/typescript-bindings",
   "xrf-vfs/typescript-bindings",
 ]
 

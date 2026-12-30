@@ -28,7 +28,6 @@ ddsfile = "0.5.2"
 # Its built-in fonts alone: without them every glyph draws as a box.
 egui = { version = "0.38.0", default-features = false, features = ["default_fonts"] }
 fileslice = { version = "0.8.0", default-features = false }
-image = { version = "0.25.10", default-features = false }
 # No default features: most users keep to UTC, so the time zone database is taken by the one that reads local time.
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 libm = "0.2.16"
@@ -198,6 +197,7 @@ xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-geometry = { path = "crates/xrf-geometry" }
 xrf-hash = { path = "crates/xrf-hash" }
 xrf-icon-renderer = { path = "crates/xrf-icon-renderer" }
+xrf-image = { path = "crates/xrf-image" }
 xrf-ini = { path = "crates/xrf-ini" }
 xrf-ipc = { path = "crates/xrf-ipc" }
 xrf-ipc-derive = { path = "crates/xrf-ipc-derive" }
@@ -333,12 +333,15 @@ opt-level = 3
 [profile.release.package.xrf-geometry]
 opt-level = 3
 
-# The crates textures are made and sounds are mixed in, at level 3 likewise: a bump pair is made in 0.77 of the time
-# and a texture converted with its mips in 0.53, for 0.3% larger binaries.
+# The crates textures and pictures are made and sounds are mixed in, at level 3 likewise: a bump pair is made in 0.77 of
+# the time and a texture converted with its mips in 0.53, for 0.3% larger binaries.
 [profile.release.package.xrf-texture]
 opt-level = 3
 
 [profile.release.package.xrf-dds]
+opt-level = 3
+
+[profile.release.package.xrf-image]
 opt-level = 3
 
 [profile.release.package.xrf-audio]

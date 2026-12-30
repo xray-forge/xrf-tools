@@ -8,9 +8,10 @@ use xray_editable_level::EditableSceneObject;
 use xray_editable_object::EditableObjectFile;
 use xray_object_rawdata::SurfaceDress;
 use xray_shaders::ShaderCompilerFile;
-use xrf_dds::{DdsFile, RgbaImage};
+use xrf_dds::DdsFile;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
+use xrf_image::RgbaImage;
 use xrf_material::XraySurfaceDraw;
 use xrf_math::{Aabb, Vector3d};
 use xrf_renderer_contract::{

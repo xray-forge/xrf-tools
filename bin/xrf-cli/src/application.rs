@@ -67,7 +67,7 @@ pub(crate) fn run() -> ExitCode {
   let reporting: ReportingOptions = ReportingArguments::of(arguments);
   let mut context: CommandContext = CommandContext::new(&reporting, build.clone());
 
-  // Every command runs inside a pool, even without `--jobs`: `image` uses Rayon under the DDS and sprite work, and
+  // Every command runs inside a pool, even without `--jobs`: the texture and level work uses Rayon throughout, and
   // Rayon's global pool has no bound. Without `--jobs` the pool takes the machine's default width.
   let requested: Option<ExecutionRequest> = JobsArgument::of(arguments);
   let plan: ExecutionPlan = requested.unwrap_or(ExecutionRequest::Auto).resolve();

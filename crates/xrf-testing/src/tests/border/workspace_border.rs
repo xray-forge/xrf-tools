@@ -14,6 +14,7 @@ impl CrateBorder {
       "xrf-fs",
       "xrf-geometry",
       "xrf-hash",
+      "xrf-image",
       "xrf-ini",
       "xrf-job",
       "xrf-ltx",

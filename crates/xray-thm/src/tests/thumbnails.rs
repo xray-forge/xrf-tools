@@ -1,7 +1,7 @@
 //! Thumbnails of sounds, objects and groups, and their detection.
 
-use image::{Rgba, RgbaImage};
 use xrf_error::XrfResult;
+use xrf_image::{Rgba, RgbaImage};
 
 use crate::chunks::thm_thumbnail_chunk::ThmThumbnailChunk;
 use crate::object::thm_group_file::ThmGroupFile;

@@ -3,9 +3,10 @@ use std::path::PathBuf;
 use xray_editable_level::EditableDetailObjectTool;
 use xray_level::{DetailModel, DetailVertex, LevelDetailsFile, LevelDetailsHeader, LevelDetailsSlot};
 use xray_object_rawdata::ObjectDecompiler;
-use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_error::XrfResult;
 use xrf_fs::DirectorySource;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_math::{Vector2d, Vector3d};
 use xrf_testing::GeneratedResources;
 

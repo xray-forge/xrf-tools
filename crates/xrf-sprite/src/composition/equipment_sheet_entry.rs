@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use image::RgbaImage;
+use xrf_image::RgbaImage;
 use xrf_math::Rect;
 
 use crate::composition::{EquipmentSheetPicture, EquipmentSheetSlot, SheetSlotContent};

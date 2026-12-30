@@ -1,6 +1,6 @@
-use image::{GenericImage, GenericImageView, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
+use xrf_image::{GenericImage, GenericImageView, RgbaImage};
 use xrf_item::{ItemIconSheet, ItemIconSource};
 use xrf_math::Rect;
 use xrf_vfs::{XrayLogicalPath, XraySearch};

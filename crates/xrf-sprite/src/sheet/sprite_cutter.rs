@@ -1,9 +1,9 @@
 use std::io::Write;
 
-use image::{GenericImageView, RgbaImage};
 use xrf_dds::{DdsFile, DdsMipmaps, ImageFormat};
 use xrf_error::XrfResult;
 use xrf_fs::{HostRelativePath, StagedTree};
+use xrf_image::{GenericImageView, RgbaImage};
 use xrf_math::Rect;
 use xrf_texture::ImageFileWriter;
 

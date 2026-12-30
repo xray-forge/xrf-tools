@@ -2,7 +2,6 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
-use image::RgbaImage;
 use tauri::ipc::Channel;
 use uuid::Uuid;
 use xrf_editor_core::TauriResult;
@@ -10,6 +9,7 @@ use xrf_editor_core::directories::EditorDirectories;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_editor_render::{CaptureFile, CaptureOutcome, Renderer};
+use xrf_image::RgbaImage;
 use xrf_job::{JobHandle, JobOutcome, JobProgress, JobScope};
 use xrf_renderer::{CaptureEvent, CaptureShot, MapAssembly};
 use xrf_renderer_contract::{RenderCapture, RenderMapCapture};

@@ -5,9 +5,9 @@ use xray_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xray_level::BuildPrjMaterial;
 use xray_object_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
 use xray_ogf::{OgfLodDefinitionChunk, OgfLodFacet, OgfLodVertex};
-use xrf_dds::{Rgba, RgbaImage};
 use xrf_error::XrfResult;
 use xrf_fs::DirectorySource;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_math::{Aabb, Matrix4x4, Vector2d, Vector3d};
 use xrf_testing::GeneratedResources;
 

@@ -9,7 +9,6 @@ rust-version.workspace = true
 
 [dependencies]
 clap = { workspace = true }
-image = { workspace = true }
 serde = { workspace = true }
 xray-ogf = { workspace = true }
 xrf-cli-core = { workspace = true }
@@ -17,6 +16,7 @@ xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-icon-renderer = { workspace = true }
+xrf-image = { workspace = true }
 xrf-item = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }

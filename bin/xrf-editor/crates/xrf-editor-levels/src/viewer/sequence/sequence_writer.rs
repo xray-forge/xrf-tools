@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
-use image::RgbaImage;
 use xrf_editor_core::TauriResult;
+use xrf_image::RgbaImage;
 use xrf_job::parallel::prelude::*;
 use xrf_renderer::{SequenceEvent, SequenceGBufferFlags, SequenceJob};
 use xrf_renderer_contract::{RenderCapture, RenderSequenceCapture};

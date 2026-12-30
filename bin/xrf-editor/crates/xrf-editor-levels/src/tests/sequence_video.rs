@@ -8,12 +8,12 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
-use image::{Rgba, RgbaImage};
 use windows::Win32::Media::MediaFoundation::{
   IMFSample, IMFSourceReader, MF_SOURCE_READER_FIRST_AUDIO_STREAM, MF_SOURCE_READER_FIRST_VIDEO_STREAM,
   MF_SOURCE_READERF_ENDOFSTREAM, MFCreateSourceReaderFromURL,
 };
 use windows::core::{HSTRING, PCWSTR};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_renderer_contract::RenderSequenceCapture;
 use xrf_testing::GeneratedResources;
 

@@ -3,12 +3,12 @@ use std::time::Instant;
 
 use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use image::RgbaImage;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedBatch, WrittenFiles, create_dir_all, format_path};
 use xrf_icon_renderer::{IconPicture, IconQuality, IconRenderConfig, ItemTree, OffscreenRenderer};
+use xrf_image::RgbaImage;
 use xrf_item::Item;
 use xrf_job::JobScope;
 use xrf_job::parallel::join;

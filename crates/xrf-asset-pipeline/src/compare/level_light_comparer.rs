@@ -3,8 +3,9 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 use xray_chunk::InMemoryChunkDataSource;
 use xray_level::{LevelFile, LevelGeomSource, LevelShaderEntry, LevelVertex, LevelVisual};
 use xrf_collections::HashMap;
-use xrf_dds::{DdsFile, RgbaImage};
+use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 use crate::compare::light_spread::LightSpread;
 

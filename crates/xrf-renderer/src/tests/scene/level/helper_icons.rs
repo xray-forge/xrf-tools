@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use image::{Rgba, RgbaImage};
 use resvg::{tiny_skia, usvg};
 use serde_json::{Value, json};
+use xrf_image::{PngFile, Rgba, RgbaImage};
 use xrf_renderer_contract::RENDER_HELPER_ICONS;
 use xrf_testing::SnapshotFile;
 
@@ -44,10 +44,8 @@ fn the_manifest_names_every_icon_in_the_atlas_order() {
 
 #[test]
 fn the_embedded_atlas_holds_a_cell_for_every_icon() {
-  let atlas: RgbaImage =
-    image::load_from_memory(RenderAssets::read(HelperIconAtlas::PATH).expect("the atlas is embedded"))
-      .expect("the atlas decodes")
-      .to_rgba8();
+  let atlas: RgbaImage = PngFile::decode(RenderAssets::read(HelperIconAtlas::PATH).expect("the atlas is embedded"))
+    .expect("the atlas decodes");
 
   assert_eq!(atlas.dimensions(), HelperIconAtlas::get_size(RENDER_HELPER_ICONS.len()));
   // Each cell draws its picture in white within its margin.

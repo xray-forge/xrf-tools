@@ -1,4 +1,4 @@
-use xrf_dds::RgbaImage;
+use xrf_image::RgbaImage;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 

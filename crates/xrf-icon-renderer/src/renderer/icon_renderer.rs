@@ -2,8 +2,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use image::RgbaImage;
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 use xrf_item::{Item, ItemCells};
 use xrf_renderer::{CaptureEvent, RenderCommand, RenderQueue};
 use xrf_renderer_contract::RenderViewportId;

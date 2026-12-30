@@ -1,7 +1,7 @@
-use image::RgbaImage;
 use xray_thm::{ThmTextureFlag, ThmTextureParamChunk};
 use xrf_dds::DdsMipChain;
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 
 /// Fade of a mip chain towards a colour, an alpha, or both, growing with the distance from the base.
 ///
@@ -119,9 +119,9 @@ impl BuildTextureFade {
 
 #[cfg(test)]
 mod tests {
-  use image::{Rgba, RgbaImage};
   use xrf_dds::{DdsMipChain, DdsMipFilter, DdsMipmaps};
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::BuildTextureFade;
 

@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 
-use image::RgbaImage;
 use uuid::Uuid;
 use xray_spawn::{
   AlifeLevelChanger, AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,
@@ -8,6 +7,7 @@ use xray_spawn::{
 };
 use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
+use xrf_image::RgbaImage;
 use xrf_level_presentation::{
   LEVEL_OBJECT_KINDS, LevelObject, LevelObjectId, LevelObjectKind, LevelObjectPlacement, LevelObjectShape,
   LevelObjectSources, LevelObjectsDescription, LevelPlacementDetails, LevelPlacementFile,

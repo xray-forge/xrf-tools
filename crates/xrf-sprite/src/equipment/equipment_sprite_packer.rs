@@ -1,15 +1,15 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use image::{GenericImage, RgbaImage};
 use xrf_collections::HashMap;
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_image::{GenericImage, ImageAlpha, ImageFileReader, ImageFit, RgbaImage};
 use xrf_item::ItemIconSheet;
 use xrf_job::{JobOutcome, JobScope};
 use xrf_math::Rect;
-use xrf_texture::{ImageAlpha, ImageFileReader, ImageFileWriter, ImageFit};
+use xrf_texture::ImageFileWriter;
 
 use crate::equipment::{EquipmentIconPath, EquipmentSprite, EquipmentSpritePackOptions, EquipmentSpritePackResult};
 use crate::job_phases::SPRITE_PHASE_PACK_EQUIPMENT;
@@ -195,7 +195,7 @@ impl EquipmentSpritePacker {
   /// Reads a PNG or DDS icon fitted into `width` by `height` pixels.
   fn read_icon_from_path(path: &Path, width: u32, height: u32) -> XrfResult<RgbaImage> {
     let image: RgbaImage = if XrayExtension::Png.matches_path(path) {
-      ImageFileReader::decode(path).map_invalid_err()?.into_rgba8()
+      ImageFileReader::read_rgba(path)?
     } else {
       DdsFile::read_from_path(path)?.decode_rgba(0)?
     };
@@ -208,7 +208,7 @@ impl EquipmentSpritePacker {
 mod tests {
   use std::path::PathBuf;
 
-  use image::{DynamicImage, RgbaImage};
+  use xrf_image::{PngFile, RgbaImage};
   use xrf_testing::GeneratedResources;
 
   use super::EquipmentSpritePacker;
@@ -218,8 +218,8 @@ mod tests {
     let path: PathBuf =
       GeneratedResources::write("equipment/icon-case/WPN_AK74.PNG", []).expect("expect a scratch icon");
 
-    DynamicImage::from(RgbaImage::new(8, 8))
-      .save(&path)
+    PngFile::encode(&RgbaImage::new(8, 8))
+      .and_then(|png| png.write_to_path(&path))
       .expect("expect the icon to be written as a PNG");
 
     let icon: RgbaImage =

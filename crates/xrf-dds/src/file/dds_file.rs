@@ -2,16 +2,15 @@ use std::io::{Cursor, Read, Write};
 use std::path::Path;
 
 use ddsfile::{Dds, DxgiFormat};
-use image::{GrayImage, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_fs::{File, StagedFile, format_path};
+use xrf_image::{GrayImage, PngFile, RgbaImage};
 
 use crate::encode::dds_image_difference::DdsImageDifference;
 use crate::file::dds_base_patch::DdsBasePatch;
 use crate::file::dds_base_patcher::DdsBasePatcher;
 use crate::file::dds_block_decoder::DdsBlockDecoder;
 use crate::file::dds_metadata::DdsMetadata;
-use crate::file::dds_png::DdsPng;
 use crate::file::dds_sdk_alpha_decoder::DdsSdkAlphaDecoder;
 use crate::file::dds_uncompressed_decoder::DdsUncompressedDecoder;
 use crate::mip::dds_mip_chain::DdsMipChain;
@@ -212,9 +211,9 @@ impl DdsFile {
   ///
   /// # Errors
   ///
-  /// Returns the errors of [`Self::decode_rgba`] and [`DdsPng::encode`].
-  pub fn to_png(&self) -> XrfResult<DdsPng> {
-    DdsPng::encode(&self.decode_rgba(0)?)
+  /// Returns the errors of [`Self::decode_rgba`] and [`PngFile::encode`].
+  pub fn to_png(&self) -> XrfResult<PngFile> {
+    PngFile::encode(&self.decode_rgba(0)?)
   }
 
   /// Returns this texture with `patches` painted over its base level in order, each reading the level as it was.
@@ -388,9 +387,9 @@ impl DdsFile {
 #[cfg(test)]
 mod tests {
   use ddsfile::{AlphaMode, Caps2, D3D10ResourceDimension, D3DFormat, Dds, DxgiFormat, NewD3dParams, NewDxgiParams};
-  use image::RgbaImage;
   use image_dds::{ImageFormat, Quality};
   use xrf_fs::StagingFaults;
+  use xrf_image::RgbaImage;
   use xrf_testing::{GeneratedResources, RefusedPublication};
 
   use super::DdsFile;

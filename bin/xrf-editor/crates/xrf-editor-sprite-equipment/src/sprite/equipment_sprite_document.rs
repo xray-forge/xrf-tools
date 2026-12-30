@@ -1,13 +1,14 @@
 use std::sync::Arc;
 
 use bytes::Bytes;
-use xrf_dds::{DdsFile, DdsPng};
+use xrf_dds::DdsFile;
 use xrf_dltx::DltxDialect;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetSource};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_error::XrfResult;
+use xrf_image::PngFile;
 use xrf_item::ItemIconSheet;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
@@ -49,7 +50,7 @@ impl EquipmentSpriteDocument {
       .then(|| assets.search_fresh(&open.roots))
       .transpose()?;
     let record: XrayInputRecord = XrayInputRecord::new();
-    let (preview, location): (DdsPng, EquipmentSheetLocation) = Self::read_sheet(
+    let (preview, location): (PngFile, EquipmentSheetLocation) = Self::read_sheet(
       search.clone().map(|search| search.with_recording(&record)).as_ref(),
       &open.sheet,
     )?;
@@ -103,7 +104,7 @@ impl EquipmentSpriteDocument {
   fn read_sheet(
     search: Option<&XraySearch>,
     source: &EquipmentSheetSource,
-  ) -> TauriResult<(DdsPng, EquipmentSheetLocation)> {
+  ) -> TauriResult<(PngFile, EquipmentSheetLocation)> {
     match source {
       EquipmentSheetSource::File { path } => Ok((
         Self::decode_preview(DdsFile::read_from_path(path))?,
@@ -114,9 +115,9 @@ impl EquipmentSpriteDocument {
   }
 
   /// Finds a sheet by its reference in the roots and decodes it.
-  fn read_located_sheet(search: &XraySearch, reference: &str) -> TauriResult<(DdsPng, EquipmentSheetLocation)> {
+  fn read_located_sheet(search: &XraySearch, reference: &str) -> TauriResult<(PngFile, EquipmentSheetLocation)> {
     let asset: XrayAsset = Self::locate_sheet(search, reference)?;
-    let preview: DdsPng = Self::decode_preview(search.read_asset(&asset).and_then(DdsFile::read_from_vec))?;
+    let preview: PngFile = Self::decode_preview(search.read_asset(&asset).and_then(DdsFile::read_from_vec))?;
 
     Ok((preview, EquipmentSheetLocation::of_asset(asset)))
   }
@@ -136,7 +137,7 @@ impl EquipmentSpriteDocument {
   }
 
   /// Converts the read sheet to a PNG.
-  fn decode_preview(read: XrfResult<DdsFile>) -> TauriResult<DdsPng> {
+  fn decode_preview(read: XrfResult<DdsFile>) -> TauriResult<PngFile> {
     read.and_then(|dds| dds.to_png()).map_err(String::from)
   }
 

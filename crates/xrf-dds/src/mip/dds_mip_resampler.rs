@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use image::RgbaImage;
+use xrf_image::RgbaImage;
 use xrf_job::parallel::prelude::*;
 
 use crate::mip::dds_mip_filter::DdsMipFilter;
@@ -217,7 +217,7 @@ impl DdsMipTaps {
 mod tests {
   use std::ops::Range;
 
-  use image::{Rgba, RgbaImage};
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::{DdsMipResampler, DdsMipSlab, DdsMipTaps};
   use crate::mip::dds_mip_filter::DdsMipFilter;

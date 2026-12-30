@@ -1,10 +1,10 @@
 use bytes::Bytes;
-use image::RgbaImage;
 use tauri::{AppHandle, Manager};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::transport::TransportResponse;
 use xrf_editor_render::{CaptureFile, Renderer};
+use xrf_image::RgbaImage;
 
 use crate::icon::VisualIcon;
 use crate::request::VisualsCaptureIconRequest;

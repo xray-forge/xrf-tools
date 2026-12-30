@@ -1,6 +1,7 @@
-use xrf_dds::{DdsFile, RgbaImage};
+use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{FileSource, HostRelativePath};
+use xrf_image::RgbaImage;
 
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 

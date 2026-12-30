@@ -1,4 +1,4 @@
-use xrf_dds::GrayImage;
+use xrf_image::GrayImage;
 use xrf_math::Vector2d;
 
 use crate::shadow::shadow_texture::ShadowTexture;

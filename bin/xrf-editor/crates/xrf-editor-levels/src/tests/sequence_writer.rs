@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
 
-use image::RgbaImage;
 use xrf_error::XrfError;
+use xrf_image::{ImageFileReader, RgbaImage};
 use xrf_renderer::{SequenceEvent, SequenceGBufferFlags};
 use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy, RenderSequenceCapture};
 use xrf_testing::GeneratedResources;
@@ -72,12 +72,9 @@ fn writes_a_references_frame_as_its_samples_mean_and_its_flags_shares() {
   let outcome: SequenceOutcome = SequenceWriter::new(directory.clone(), &REFERENCE)
     .receive(&receiver)
     .expect("the sequence to be written");
-  let picture: RgbaImage = image::open(directory.join("reference-000.png"))
-    .expect("the frame to be written")
-    .into_rgba8();
-  let flags: RgbaImage = image::open(directory.join("flags-000.png"))
-    .expect("the flags to be written")
-    .into_rgba8();
+  let picture: RgbaImage =
+    ImageFileReader::read_rgba(directory.join("reference-000.png")).expect("the frame to be written");
+  let flags: RgbaImage = ImageFileReader::read_rgba(directory.join("flags-000.png")).expect("the flags to be written");
 
   assert_eq!(outcome.times, vec![600.0]);
   assert_eq!((outcome.width, outcome.height), (2, 1));
@@ -106,9 +103,8 @@ fn writes_a_sequences_frame_as_it_comes() {
 
   assert!(directory.join("frame-000.png").exists());
   assert_eq!(
-    image::open(directory.join("flags-000.png"))
+    ImageFileReader::read_rgba(directory.join("flags-000.png"))
       .expect("the flags to be written")
-      .into_rgba8()
       .get_pixel(0, 0)
       .0,
     [0, 0, 255, 255]

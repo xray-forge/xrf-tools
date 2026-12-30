@@ -1,7 +1,8 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use xrf_editor_core::content::{ContentHold, ContentId, ContentStore};
-use xrf_icon_renderer::{IconPicture, ItemRenders};
+use xrf_icon_renderer::ItemRenders;
+use xrf_image::PngFile;
 use xrf_sprite::{EquipmentSheetEntry, EquipmentSheetPicture, EquipmentSheetSlot};
 
 use crate::draft::{EquipmentCachedEntry, EquipmentCachedSlot};
@@ -33,7 +34,7 @@ impl EquipmentSlotCache {
       .find(|it| it.is_composed_as(slot, renders))
       .map(|it| (it.picture.clone(), it.image))?;
     // Decoded without the lock, so other redraws can use the cache meanwhile.
-    let Some(image) = self.hold.get(id).and_then(|bytes| IconPicture::decode_png(&bytes).ok()) else {
+    let Some(image) = self.hold.get(id).and_then(|bytes| PngFile::decode(&bytes).ok()) else {
       self.lock().retain(|it| it.image != id);
 
       return None;

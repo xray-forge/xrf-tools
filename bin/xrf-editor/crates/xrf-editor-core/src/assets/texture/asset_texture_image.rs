@@ -1,5 +1,6 @@
-use xrf_dds::{DdsFile, RgbaImage};
+use xrf_dds::DdsFile;
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 
 /// Decoder of texture files into a PNG to show or texels to measure.
 pub struct AssetTextureImage;

@@ -2,11 +2,11 @@ use std::fmt::Write;
 use std::path::Path;
 use std::sync::LazyLock;
 
-use image::{Rgba, RgbaImage};
 use resvg::usvg::FontdbResolver;
 use resvg::{tiny_skia, usvg};
 use xrf_editor_core::TauriResult;
 use xrf_fs::StagedFile;
+use xrf_image::{ImageFileReader, Rgba, RgbaImage};
 use xrf_level_presentation::{LevelObjectKind, LevelObjectKindEntry};
 use xrf_level_source::LevelMapArea;
 
@@ -54,7 +54,7 @@ impl AnnotationCanvas {
   ///
   /// Returns an error when the map's size cannot be read.
   pub(crate) fn over_map(request: &MapAnnotationsWriteRequest) -> TauriResult<Self> {
-    let (width, height): (u32, u32) = image::image_dimensions(&request.path)
+    let (width, height): (u32, u32) = ImageFileReader::read_size(&request.path)
       .map_err(|error| format!("Failed to read map '{}': {error}", request.path.display()))?;
 
     Ok(Self {

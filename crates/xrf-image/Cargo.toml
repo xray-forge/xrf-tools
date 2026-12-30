@@ -1,0 +1,29 @@
+[package]
+name = "xrf-image"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# The formats an X-Ray tree and its authoring tools carry (`XrayExtension`); every other codec costs binary size and
+# reads nothing these tools are handed.
+image = { version = "0.25.10", default-features = false, features = ["bmp", "dds", "jpeg", "png", "tga"] }
+log = { workspace = true }
+# PNGs are written through it, as `image`'s encoder writes neither a text chunk nor the sRGB tag.
+png = "0.18.1"
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+
+[dev-dependencies]
+xrf-fs = { workspace = true, features = ["staging-faults"] }
+xrf-testing = { workspace = true }
+
+[features]
+# Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
+typescript-bindings = ["specta"]
+
+[lints]
+workspace = true

@@ -37,6 +37,7 @@ xrf-vfs = { workspace = true }
 serde_json = { workspace = true }
 xray-editable-level = { workspace = true }
 xrf-cli-core = { workspace = true, features = ["testing"] }
+xrf-image = { workspace = true }
 xrf-testing = { workspace = true }
 
 [lints]

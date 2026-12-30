@@ -5,7 +5,7 @@ use image::{DynamicImage, GenericImage, Rgba32FImage, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_fs::format_path;
 
-use crate::image_file::ImageAlpha;
+use crate::fit::ImageAlpha;
 
 /// Scaling of an image to an exact size.
 pub struct ImageFit;
@@ -114,7 +114,7 @@ mod tests {
   use image::{Rgba, RgbaImage};
 
   use super::ImageFit;
-  use crate::image_file::ImageAlpha;
+  use crate::fit::ImageAlpha;
 
   #[test]
   fn lends_no_colour_of_what_is_transparent() {

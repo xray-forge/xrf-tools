@@ -1,11 +1,11 @@
 use std::io::Write;
 use std::path::PathBuf;
 
-use image::{GenericImage, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{HostDestination, HostRelativePath, StagedTree, format_path};
+use xrf_image::{GenericImage, RgbaImage};
 use xrf_texture::ImageFileWriter;
 
 use crate::description::{
@@ -135,8 +135,8 @@ impl DescriptionSpritePacker {
 mod tests {
   use std::path::{Path, PathBuf};
 
-  use image::{Rgba, RgbaImage};
   use xrf_dds::{DdsFile, DdsMipmaps, ImageFormat};
+  use xrf_image::{Rgba, RgbaImage};
   use xrf_testing::GeneratedResources;
   use xrf_texture::ImageFileWriter;
 

@@ -16,9 +16,9 @@ use xray_ogf::{
 use xray_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xray_spawn::{LevelSpawnFile, LevelSpawnObject};
 use xrf_collections::BTreeMap;
-use xrf_dds::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::DirectorySource;
+use xrf_image::RgbaImage;
 use xrf_math::{Aabb, Matrix4x4, Sphere, Vector3d};
 use xrf_testing::GeneratedResources;
 

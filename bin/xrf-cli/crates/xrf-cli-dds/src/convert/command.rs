@@ -4,9 +4,10 @@ use std::str::FromStr;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
-use xrf_dds::{DdsEncodeAttempt, DdsEncodeCandidate, DdsFile, DdsMipChain, DdsMipmaps, Quality, RgbaImage};
+use xrf_dds::{DdsEncodeAttempt, DdsEncodeCandidate, DdsFile, DdsMipChain, DdsMipmaps, Quality};
 use xrf_error::XrfResult;
 use xrf_fs::format_path;
+use xrf_image::RgbaImage;
 use xrf_output::OutputOptions;
 
 use super::report::DdsConvertReport;

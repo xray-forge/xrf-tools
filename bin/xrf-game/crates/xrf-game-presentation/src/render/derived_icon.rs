@@ -1,9 +1,9 @@
 use std::borrow::Cow;
 
-use image::RgbaImage;
 use xrf_cache::{DerivedData, DerivedDataKey};
 use xrf_error::XrfResult;
-use xrf_icon_renderer::{IconFingerprint, IconModel, IconPicture, IconSettings};
+use xrf_icon_renderer::{IconFingerprint, IconModel, IconSettings};
+use xrf_image::{PngFile, RgbaImage};
 use xrf_item::ItemCells;
 
 use crate::render::game_icon_drawer::GameIconDrawer;
@@ -36,7 +36,7 @@ impl DerivedData for DerivedIcon<'_> {
   }
 
   fn restore(&self, bytes: Vec<u8>) -> XrfResult<RgbaImage> {
-    IconPicture::decode_png(&bytes)
+    PngFile::decode(&bytes)
   }
 
   fn derive(&self) -> XrfResult<RgbaImage> {
@@ -44,6 +44,6 @@ impl DerivedData for DerivedIcon<'_> {
   }
 
   fn save<'a>(&self, value: &'a RgbaImage) -> XrfResult<Cow<'a, [u8]>> {
-    IconPicture::encode_png(value).map(Cow::Owned)
+    PngFile::encode(value).map(|png| Cow::Owned(png.bytes))
   }
 }

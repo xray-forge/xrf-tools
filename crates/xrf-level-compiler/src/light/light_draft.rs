@@ -1,4 +1,4 @@
-use xrf_dds::RgbaImage;
+use xrf_image::RgbaImage;
 use xrf_math::Vector2d;
 use xrf_math::glam::Vec3;
 

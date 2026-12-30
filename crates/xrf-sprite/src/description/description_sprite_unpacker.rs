@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
-use image::RgbaImage;
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{HostRelativePath, StagedTree, WrittenFiles, format_path};
+use xrf_image::RgbaImage;
 use xrf_math::Rect;
 
 use crate::description::{
@@ -131,10 +131,10 @@ impl DescriptionSpriteUnpacker {
 mod tests {
   use std::path::PathBuf;
 
-  use image::RgbaImage;
   use xrf_dds::{DdsMipmaps, ImageFormat};
   use xrf_error::XrfError;
   use xrf_fs::{HostDestination, StagedTree};
+  use xrf_image::RgbaImage;
   use xrf_testing::{GeneratedResources, HostFilesystem, RefusedPublication};
   use xrf_texture::ImageFileWriter;
 

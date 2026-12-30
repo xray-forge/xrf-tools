@@ -1,9 +1,9 @@
 //! Painting of patches over the base level of a single-level texture, changing only the blocks they touch.
 
 use ddsfile::{Dds, Header};
-use image::{RgbaImage, imageops};
 use image_dds::{ImageFormat, Quality, Surface};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
+use xrf_image::{RgbaImage, imageops};
 use xrf_job::parallel::prelude::*;
 use xrf_math::Rect;
 
@@ -234,9 +234,9 @@ impl<'a> DdsBasePatcher<'a> {
 mod tests {
   use std::sync::Arc;
 
-  use image::{Rgba, RgbaImage};
   use image_dds::{ImageFormat, Quality};
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
   use xrf_math::Rect;
 
   use crate::encode::dds_encoding::DdsEncoding;

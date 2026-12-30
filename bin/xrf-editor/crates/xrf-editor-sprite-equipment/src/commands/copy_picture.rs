@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use image::RgbaImage;
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::SessionSnapshot;
+use xrf_image::RgbaImage;
 
 use crate::draft::EquipmentSheetDrafts;
 use crate::picture::{CopiedPicture, EquipmentPastedPictures, EquipmentPictureSource, SystemClipboard};

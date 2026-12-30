@@ -5,8 +5,9 @@ use xray_level::{
 };
 use xray_object_rawdata::{DetailParameters, ObjectCompiler};
 use xrf_bytes::FormatWidth;
-use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality};
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 use crate::build::level_build_atlas::LevelBuildAtlas;
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;

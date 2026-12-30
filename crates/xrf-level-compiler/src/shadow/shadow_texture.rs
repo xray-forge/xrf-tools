@@ -1,4 +1,4 @@
-use xrf_dds::GrayImage;
+use xrf_image::GrayImage;
 use xrf_math::Vector2d;
 
 /// Alpha of a texture as the SDK's compilers read it, one byte a texel, top row first.

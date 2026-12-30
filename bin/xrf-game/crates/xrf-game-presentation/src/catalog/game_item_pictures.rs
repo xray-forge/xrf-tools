@@ -1,6 +1,6 @@
-use image::RgbaImage;
 use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayImage;
+use xrf_image::RgbaImage;
 use xrf_item::ItemIcon;
 use xrf_sprite::ItemIconPictures;
 

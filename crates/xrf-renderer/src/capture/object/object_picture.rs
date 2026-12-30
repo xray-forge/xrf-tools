@@ -1,5 +1,5 @@
-use image::{Rgba, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_math::glam::UVec2;
 use xrf_renderer_contract::RenderCapture;
 

@@ -6,11 +6,11 @@ use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
+use xrf_image::ImageFileReader;
 use xrf_job::JobHandle;
 use xrf_output::OutputOptions;
 use xrf_texture::{
   GenerateBumpFormat, GenerateBumpGloss, GenerateBumpOptions, GenerateBumpProcessor, GenerateBumpResult,
-  ImageFileReader,
 };
 
 use super::report::DdsMakeBumpReport;

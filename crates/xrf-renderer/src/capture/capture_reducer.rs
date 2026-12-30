@@ -1,5 +1,5 @@
-use image::imageops::FilterType;
-use image::{ImageBuffer, Rgba, RgbaImage, imageops};
+use xrf_image::imageops::FilterType;
+use xrf_image::{ImageBuffer, Rgba, RgbaImage, imageops};
 use xrf_job::parallel::prelude::*;
 
 /// Downsamples a supersampled drawing with a Lanczos filter, as `CDemoRecord` does.
@@ -48,8 +48,8 @@ impl CaptureReducer {
 
 #[cfg(test)]
 mod tests {
-  use image::imageops::FilterType;
-  use image::{Rgba, RgbaImage, imageops};
+  use xrf_image::imageops::FilterType;
+  use xrf_image::{Rgba, RgbaImage, imageops};
 
   use super::CaptureReducer;
 

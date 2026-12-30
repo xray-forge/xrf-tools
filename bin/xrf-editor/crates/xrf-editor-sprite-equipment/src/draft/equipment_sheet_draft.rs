@@ -2,12 +2,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use image::RgbaImage;
 use xrf_collections::HashMap;
 use xrf_editor_core::content::{ContentId, ContentStore};
 use xrf_editor_core::session::SessionId;
 use xrf_error::{XrfError, XrfResult};
 use xrf_icon_renderer::{IconRenderer, ItemRenders, ItemTree};
+use xrf_image::RgbaImage;
 use xrf_item::{Item, ItemIconRender, ItemIconSheet};
 use xrf_job::JobHandle;
 use xrf_math::Rect;

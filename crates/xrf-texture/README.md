@@ -1,10 +1,11 @@
 # xrf-texture
 
 X-Ray texture recipes and the operations that build them: textures from `.thm` descriptors, bump pairs, and texture
-measurements, plus the image reading, fitting and writing they share.
+measurements.
 
-It sits above [xrf-dds](../xrf-dds/README.md), which reads and encodes DDS files, and below the CLI's `dds` commands,
-the editor's texture editor and [xrf-sprite](../xrf-sprite/README.md)'s sprite sheets. For THM dependency
+It sits above [xrf-dds](../xrf-dds/README.md), which reads and encodes DDS files, and
+[xrf-image](../xrf-image/README.md), which reads, scales and writes other pictures, and below the CLI's `dds`
+commands, the editor's texture editor and [xrf-sprite](../xrf-sprite/README.md)'s sprite sheets. For THM dependency
 resolution, use [xrf-material](../xrf-material/README.md).
 
 ## Choose an operation
@@ -20,18 +21,15 @@ resolution, use [xrf-material](../xrf-material/README.md).
 
 The shared parts:
 
-- `ImageFileReader::read_rgba` reads authoring input as BMP, DDS, JPEG, PNG or TGA, chosen by extension. No other
-  `image` codec is built.
-- `ImageFit` scales an image into a rectangle, letterboxed, and `ImageFileWriter` writes DDS or PNG. `ImageAlpha` tells
-  how alpha affects averaging: `Coverage` for an icon, where transparent pixels lend no colour, or `Data` for a bump
-  map, where each channel averages on its own.
+- `ImageFileWriter` writes an image as a DDS file and compares the sheet it replaces.
 - `TextureEncodingFormat` and `TextureEncodingQuality` are the five formats and three effort levels the editor offers;
   `to_candidate` and `to_quality` turn them into encoder inputs.
 
 ## Build from a THM recipe
 
 ```rust,no_run
-use xrf_dds::{Quality, Rgba, RgbaImage};
+use xrf_dds::Quality;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_texture::{BuildTextureOptions, BuildTextureProcessor, BuildTextureRecipe};
 use xray_thm::{ThmFile, ThmFormat};
 

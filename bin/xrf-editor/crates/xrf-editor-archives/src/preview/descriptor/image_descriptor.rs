@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_texture::ImageShape;
+use xrf_image::ImageShape;
 
 /// Shape and media type of a picture that the webview draws itself.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -9,8 +9,9 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobStart};
 use xrf_editor_render::TextureReloads;
+use xrf_image::ImageFileReader;
 use xrf_job::JobProgress;
-use xrf_texture::{BuildTextureOptions, ImageFileReader};
+use xrf_texture::BuildTextureOptions;
 
 use crate::edit::{TextureBuildOutcome, TexturesBuildRequest};
 use crate::ipc::textures::TEXTURES_JOB_BUILD;

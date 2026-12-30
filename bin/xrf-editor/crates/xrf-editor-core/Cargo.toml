@@ -33,6 +33,7 @@ xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-hash = { workspace = true }
+xrf-image = { workspace = true }
 xrf-ipc-typescript = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-logging = { workspace = true }

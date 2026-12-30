@@ -2,10 +2,10 @@ use std::time::Instant;
 
 use xray_level::{BuildCformFile, BuildCformRaycastFace, BuildPrjFile};
 use xrf_collections::BTreeMap;
-use xrf_dds::RgbaImage;
 use xrf_error::XrfResult;
 use xrf_fs::FileSource;
 use xrf_geometry::BvhTracer;
+use xrf_image::RgbaImage;
 use xrf_job::{JobHandle, parallel};
 
 use crate::geometry::collision::geometry_ray_model::GeometryRayModel;

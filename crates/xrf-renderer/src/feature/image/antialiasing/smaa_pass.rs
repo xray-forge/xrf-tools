@@ -1,4 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::{PngFile, RgbaImage};
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
 use crate::asset::render_assets::RenderAssets;
@@ -35,15 +36,13 @@ impl SmaaPass {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = SmaaParameters::create_layout(device);
-    let area: image::RgbImage =
-      image::load_from_memory_with_format(RenderAssets::read(AREA_TEXTURE)?, image::ImageFormat::Png)
-        .map_err(|error| XrfError::internal(format!("SMAA's area texture does not decode: {error}")))?
-        .to_rgb8();
-    let search: image::GrayImage =
-      image::load_from_memory_with_format(RenderAssets::read(SEARCH_TEXTURE)?, image::ImageFormat::Png)
-        .map_err(|error| XrfError::internal(format!("SMAA's search texture does not decode: {error}")))?
-        .to_luma8();
+    let area: RgbaImage = PngFile::decode(RenderAssets::read(AREA_TEXTURE)?)
+      .map_err(|error| XrfError::internal(format!("SMAA's area texture does not decode: {error}")))?;
+    let search: RgbaImage = PngFile::decode(RenderAssets::read(SEARCH_TEXTURE)?)
+      .map_err(|error| XrfError::internal(format!("SMAA's search texture does not decode: {error}")))?;
     let area_texels: Vec<u8> = area.pixels().flat_map(|it| [it.0[0], it.0[1]]).collect();
+    // The search texture is grey, so any colour channel holds its value.
+    let search_texels: Vec<u8> = search.pixels().map(|it| it.0[0]).collect();
 
     Ok(Self {
       pipelines: PipelineSet::new(source.cache, Self::create_pipelines(source, &layout)?),
@@ -59,7 +58,7 @@ impl SmaaPass {
         queue,
         (search.width(), search.height()),
         wgpu::TextureFormat::R8Unorm,
-        search.as_raw(),
+        &search_texels,
       ),
       linear: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("smaa linear"),

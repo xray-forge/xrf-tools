@@ -1,6 +1,6 @@
-use image::RgbaImage;
 use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain};
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 use xrf_job::JobHandle;
 
 use crate::build::build_texture_options::BuildTextureOptions;
@@ -136,12 +136,12 @@ impl BuildTextureProcessor {
 mod tests {
   use std::path::PathBuf;
 
-  use image::{Rgba, RgbaImage};
   use xray_thm::{
     ThmFile, ThmFormat, ThmMipFilter, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk, ThmTextureType,
   };
   use xrf_dds::{DdsFile, Quality};
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
   use xrf_testing::GeneratedResources;
 
   use super::BuildTextureProcessor;

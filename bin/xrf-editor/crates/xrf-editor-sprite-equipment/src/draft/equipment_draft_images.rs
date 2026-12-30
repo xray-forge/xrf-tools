@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
 use bytes::Bytes;
-use image::RgbaImage;
 use xrf_collections::{HashMap, OrderedMap};
-use xrf_dds::DdsPng;
 use xrf_editor_core::content::{ContentHold, ContentId, ContentStore};
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::{PngFile, RgbaImage};
 use xrf_math::Rect;
 use xrf_sprite::EquipmentSheet;
 
@@ -90,7 +89,7 @@ impl EquipmentDraftImages {
   fn find_or_encode(hold: &ContentHold, image: &RgbaImage, known: Option<ContentId>) -> XrfResult<Arc<[u8]>> {
     match known.and_then(|id| hold.get(id)) {
       Some(bytes) => Ok(bytes),
-      None => Ok(Arc::from(DdsPng::encode(image)?.bytes)),
+      None => Ok(Arc::from(PngFile::encode(image)?.bytes)),
     }
   }
 }

@@ -1,5 +1,6 @@
-use xrf_dds::{DdsFile, RgbaImage};
+use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::build::level_build_details::LevelBuildDetails;

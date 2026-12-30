@@ -7,10 +7,10 @@ rust-version.workspace = true
 
 [dependencies]
 ddsfile = { workspace = true }
-image = { workspace = true, features = ["png"] }
 image_dds = "0.7.2"
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-image = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 

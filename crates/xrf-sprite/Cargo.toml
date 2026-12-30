@@ -6,7 +6,6 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-image = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
@@ -15,6 +14,7 @@ xrf-dds = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-image = { workspace = true }
 xrf-item = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }

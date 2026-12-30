@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
-use image::RgbaImage;
 use image_dds::Quality;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 use crate::encode::dds_encode_candidate::DdsEncodeCandidate;
 use crate::encode::dds_encoding::DdsEncoding;
@@ -91,9 +91,9 @@ impl DdsEncodeAttempt {
 
 #[cfg(test)]
 mod tests {
-  use image::{Rgba, RgbaImage};
   use image_dds::Quality;
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::DdsEncodeAttempt;
   use crate::encode::dds_encode_candidate::DdsEncodeCandidate;

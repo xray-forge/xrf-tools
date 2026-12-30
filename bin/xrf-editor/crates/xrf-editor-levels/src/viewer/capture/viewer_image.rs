@@ -1,10 +1,8 @@
-use std::io::Cursor;
 use std::path::Path;
 
-use image::codecs::tga::TgaEncoder;
-use image::{ExtendedColorType, ImageEncoder, ImageFormat, ImageReader, Rgba, RgbaImage};
 use xrf_dds::DdsEncoding;
 use xrf_editor_core::TauriResult;
+use xrf_image::{PngFile, Rgba, RgbaImage, TgaFile};
 
 /// Image operations of a level map's export: reading a capture, sizing, flattening and encoding it.
 pub(crate) struct ViewerImage;
@@ -61,18 +59,8 @@ impl ViewerImage {
   pub(crate) fn read_capture(source: &Path) -> TauriResult<RgbaImage> {
     let bytes: Vec<u8> =
       xrf_fs::read(source).map_err(|error| format!("Failed to read '{}': {error}", source.display()))?;
-    // A borrowed cursor, as in every other decode, because `image` compiles each codec once per reader type.
-    let mut reader: ImageReader<Cursor<&[u8]>> =
-      ImageReader::with_format(Cursor::new(bytes.as_slice()), ImageFormat::Png);
 
-    reader.no_limits();
-
-    Ok(
-      reader
-        .decode()
-        .map_err(|error| format!("Failed to decode '{}': {error}", source.display()))?
-        .to_rgba8(),
-    )
+    PngFile::decode_unlimited(&bytes).map_err(|error| format!("Failed to decode '{}': {error}", source.display()))
   }
 
   /// Encodes `image` as a PNG; `target` only names the file in errors.
@@ -81,28 +69,17 @@ impl ViewerImage {
   ///
   /// Returns an error when it cannot be encoded.
   pub(crate) fn encode_png(image: &RgbaImage, target: &Path) -> TauriResult<Vec<u8>> {
-    let mut png: Vec<u8> = Vec::new();
-
-    image
-      .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
-      .map_err(|error| format!("Failed to encode '{}': {error}", target.display()))?;
-
-    Ok(png)
+    PngFile::encode(image)
+      .map(|png| png.bytes)
+      .map_err(|error| format!("Failed to encode '{}': {error}", target.display()))
   }
 
-  /// Encodes `image` as an uncompressed 32-bit TGA, as `CDemoRecord` writes; `target` only names the file in errors.
+  /// Encodes `image` as an uncompressed 32-bit TGA; `target` only names the file in errors.
   ///
   /// # Errors
   ///
   /// Returns an error when it cannot be encoded.
   pub(crate) fn encode_tga(image: &RgbaImage, target: &Path) -> TauriResult<Vec<u8>> {
-    let mut tga: Vec<u8> = Vec::new();
-
-    TgaEncoder::new(&mut tga)
-      .disable_rle()
-      .write_image(image.as_raw(), image.width(), image.height(), ExtendedColorType::Rgba8)
-      .map_err(|error| format!("Failed to encode '{}': {error}", target.display()))?;
-
-    Ok(tga)
+    TgaFile::encode(image).map_err(|error| format!("Failed to encode '{}': {error}", target.display()))
   }
 }

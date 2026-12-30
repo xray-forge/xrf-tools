@@ -1,7 +1,7 @@
 use xray_editable_object::EditableObjectFile;
 use xray_level::{BuildPrjLod, BuildPrjLodFace};
-use xrf_dds::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 use xrf_math::{Aabb, Vector2d};
 
 use crate::build::level_build_atlas::LevelBuildAtlas;

@@ -84,7 +84,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-material](xrf-material/README.md)             | Resolve THM dependencies and shader alpha behavior          |
 | [xrf-object-visual](xrf-object-visual/README.md)   | Compile SDK `.object` files into models a renderer draws    |
 | [xrf-sprite](xrf-sprite/README.md)                 | Pack, unpack and check UI and inventory sprite sheets       |
-| [xrf-texture](xrf-texture/README.md)               | Build texture recipes and bump pairs, read and fit images   |
+| [xrf-texture](xrf-texture/README.md)               | Build texture recipes and bump pairs, and measure textures  |
 | [xrf-visual](xrf-visual/README.md)                 | Prepare OGF geometry and animation data for viewers         |
 | [xrf-weapon](xrf-weapon/README.md)                 | Read the addons a weapon takes and the bones that show them |
 
@@ -136,6 +136,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-game-wire](xrf-game-wire/README.md)                         | Share the native game's control protocol with its MCP bridge           |
 | [xrf-geometry](xrf-geometry/README.md)                           | Trace rays and boxes against triangles as the engine's CDB does        |
 | [xrf-hash](xrf-hash/README.md)                                   | Compute every hash the workspace uses: content keys, CRC-32, FNV-1a    |
+| [xrf-image](xrf-image/README.md)                                 | Read, write and scale pictures as RGBA pixels, PNG and TGA included    |
 | [xrf-job](xrf-job/README.md)                                     | Report progress, request cancellation, and plan worker limits          |
 | [xrf-logging](xrf-logging/README.md)                             | Log to the console and per-run log files                               |
 | [xrf-machine-info](xrf-machine-info/README.md)                   | Read the facts of the machine an application runs on                   |

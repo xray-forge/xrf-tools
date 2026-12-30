@@ -1,4 +1,4 @@
-use image::RgbaImage;
+use xrf_image::RgbaImage;
 
 /// Source of the pair's gloss, which the specular response is read from.
 pub enum GenerateBumpGloss {

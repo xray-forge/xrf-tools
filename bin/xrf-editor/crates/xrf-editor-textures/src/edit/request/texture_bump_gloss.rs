@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_editor_core::TauriResult;
-use xrf_texture::{GenerateBumpGloss, ImageFileReader};
+use xrf_image::ImageFileReader;
+use xrf_texture::GenerateBumpGloss;
 
 /// Gloss source of a generated bump pair.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use image::RgbaImage;
-use xrf_dds::{DdsBasePatch, DdsFile, DdsMetadata, DdsPng};
+use xrf_dds::{DdsBasePatch, DdsFile, DdsMetadata};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_image::{PngFile, RgbaImage};
 use xrf_item::ItemPlaceChange;
 use xrf_math::Rect;
 
@@ -188,7 +188,7 @@ impl<'a> EquipmentSheetMoves<'a> {
 
     let image: RgbaImage = DdsBasePatch::paint_sized(&texture.decode_rgba(0)?, width, height, &patches)?;
 
-    Ok(DdsPng::encode(&image)?.bytes)
+    Ok(PngFile::encode(&image)?.bytes)
   }
 
   /// Requires every item to lie on the sheet after the moves, and no moved one to lie over another slot.

@@ -26,6 +26,7 @@ xrf-dds = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-geometry = { workspace = true }
+xrf-image = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-profiler = { workspace = true }

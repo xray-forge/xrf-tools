@@ -1,6 +1,7 @@
 use serde::Serialize;
-use xrf_dds::{DdsFile, RgbaImage};
+use xrf_dds::DdsFile;
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 use xrf_math::{luminance, srgb_decoded};
 
 use crate::albedo::AlbedoVerdict;

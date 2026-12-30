@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use image::RgbaImage;
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 use xrf_item::ItemCells;
 use xrf_job::ExecutionRequest;
 use xrf_renderer_host::RendererLibraries;

@@ -1,5 +1,5 @@
-use image::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 use crate::encode::dds_image_squares::DdsImageSquares;
 
@@ -43,8 +43,8 @@ impl DdsImageDifference {
 
 #[cfg(test)]
 mod tests {
-  use image::{Rgba, RgbaImage};
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::DdsImageDifference;
 

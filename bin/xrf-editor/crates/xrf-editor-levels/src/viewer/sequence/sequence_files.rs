@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use image::RgbaImage;
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::CaptureFile;
+use xrf_image::RgbaImage;
 use xrf_job::parallel;
 
 /// Writes a sequence's pictures as PNG on the worker pool, a few at a time, while more frames arrive.

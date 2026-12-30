@@ -1,5 +1,5 @@
-use image::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 use crate::mip::dds_mip_resampler::DdsMipResampler;
 use crate::mip::dds_mipmaps::DdsMipmaps;
@@ -120,8 +120,8 @@ impl DdsMipChain {
 
 #[cfg(test)]
 mod tests {
-  use image::{Rgba, RgbaImage};
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::DdsMipChain;
   use crate::mip::dds_mip_filter::DdsMipFilter;

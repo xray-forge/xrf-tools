@@ -3,7 +3,6 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use image::RgbaImage;
 use xray_ogf::OgfFile;
 use xrf_cli_core::arguments::{InputArgument, XrayRootsArguments};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
@@ -13,6 +12,7 @@ use xrf_icon_renderer::{
   IconModel, IconPicture, IconQuality, IconRenderConfig, IconSettings, IconView, ModelFiles, OffscreenRenderer,
   SceneModel,
 };
+use xrf_image::RgbaImage;
 use xrf_item::ItemCells;
 use xrf_output::OutputOptions;
 use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};

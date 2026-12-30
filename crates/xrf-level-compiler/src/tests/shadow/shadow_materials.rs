@@ -5,10 +5,11 @@ use xray_level::{
 };
 use xray_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xray_thm::{ThmFile, ThmFormat, ThmTextureParamChunk};
-use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_error::XrfResult;
 use xrf_fs::DirectorySource;
 use xrf_geometry::TraceHit;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_math::Vector2d;
 use xrf_testing::GeneratedResources;
 

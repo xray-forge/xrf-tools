@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
-use xrf_dds::{
-  DdsEncodeAttempt, DdsEncodeCandidate, DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, RgbaImage,
-};
+use xrf_dds::{DdsEncodeAttempt, DdsEncodeCandidate, DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::FileStamp;
 use xrf_editor_core::content::{ContentHold, ContentId, ContentStore};
+use xrf_image::RgbaImage;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 

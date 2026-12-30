@@ -11,7 +11,6 @@ path = "src/lib.rs"
 [dependencies]
 ash = { workspace = true }
 bytemuck = { workspace = true }
-image = { workspace = true, features = ["png"] }
 log = { workspace = true }
 notify = { workspace = true }
 pollster = { workspace = true }
@@ -28,6 +27,7 @@ xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-hash = { workspace = true }
+xrf-image = { workspace = true }
 xrf-job = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }

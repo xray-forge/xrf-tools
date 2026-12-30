@@ -1,7 +1,6 @@
-use image::imageops::{self, FilterType};
-use image::{ImageBuffer, Luma};
 use serde::Serialize;
-use xrf_dds::RgbaImage;
+use xrf_image::imageops::{self, FilterType};
+use xrf_image::{ImageBuffer, Luma, RgbaImage};
 use xrf_math::simd::prelude::*;
 use xrf_math::simd::{Level, dispatch, f32x8};
 

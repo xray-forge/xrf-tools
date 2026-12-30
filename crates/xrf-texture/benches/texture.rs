@@ -9,8 +9,9 @@ use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
 use xrf_bench::{BatchSize, Criterion, SyntheticPicture, bench_main};
-use xrf_dds::{DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, Quality, Rgba, RgbaImage};
+use xrf_dds::{DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, Quality};
 use xrf_error::XrfResult;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_job::JobHandle;
 use xrf_texture::{
   BuildTextureAdvancedChain, BuildTextureFade, BumpAlignment, GenerateBumpFormat, GenerateBumpGloss,

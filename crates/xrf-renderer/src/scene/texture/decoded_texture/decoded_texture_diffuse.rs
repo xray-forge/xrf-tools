@@ -1,6 +1,7 @@
 use xrf_cache::DerivedDataKey;
-use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, ImageFormat, Quality, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, ImageFormat, Quality};
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;

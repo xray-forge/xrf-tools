@@ -1,5 +1,5 @@
-use xrf_dds::RgbaImage;
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::trees::level_lod_strip::LevelLodStrip;

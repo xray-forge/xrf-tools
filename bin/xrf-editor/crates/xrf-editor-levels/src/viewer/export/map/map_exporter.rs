@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
-use image::imageops::FilterType;
-use image::{RgbaImage, imageops};
 use xrf_dds::{DdsFile, DdsMipChain};
 use xrf_editor_core::TauriResult;
 use xrf_fs::StagedFile;
+use xrf_image::imageops::FilterType;
+use xrf_image::{ImageFileReader, RgbaImage, imageops};
 
 use crate::viewer::export::map::annotations::AnnotationCanvas;
 use crate::viewer::export::map::{MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest};
@@ -44,7 +44,7 @@ impl MapExporter {
         return Err(Self::refuse_svg());
       };
 
-      let (width, height): (u32, u32) = image::image_dimensions(source)
+      let (width, height): (u32, u32) = ImageFileReader::read_size(source)
         .map_err(|error| format!("Failed to read map '{}': {error}", source.display()))?;
 
       StagedFile::write(target, svg.as_bytes())

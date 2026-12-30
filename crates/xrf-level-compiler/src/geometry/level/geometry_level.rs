@@ -8,9 +8,9 @@ use xray_ogf::{
   OgfModelType, OgfSlideWindow, OgfSwiContainerChunk, OgfSwiDataChunk, OgfTreeColor, OgfTreeDefinitionChunk,
 };
 use xrf_collections::{BTreeSet, HashMap};
-use xrf_dds::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::ProgressiveWindow;
+use xrf_image::RgbaImage;
 use xrf_job::{JobHandle, JobScope, parallel};
 use xrf_math::Sphere;
 

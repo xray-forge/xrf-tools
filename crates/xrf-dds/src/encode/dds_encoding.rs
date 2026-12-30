@@ -1,7 +1,7 @@
 use ddsfile::{Caps, Caps2, D3DFormat, Dds, NewD3dParams};
-use image::RgbaImage;
 use image_dds::{ImageFormat, Mipmaps, Quality, Surface, SurfaceRgba8};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
+use xrf_image::RgbaImage;
 use xrf_job::parallel::prelude::*;
 
 use crate::encode::dds_bc1_cut_out::DdsBc1CutOut;
@@ -230,9 +230,9 @@ impl DdsEncoding {
 #[cfg(test)]
 mod tests {
   use ddsfile::Dds;
-  use image::{Rgba, RgbaImage};
   use image_dds::{ImageFormat, Quality, SurfaceRgba8};
   use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::DdsEncoding;
   use crate::encode::dds_encode_candidate::DdsEncodeCandidate;

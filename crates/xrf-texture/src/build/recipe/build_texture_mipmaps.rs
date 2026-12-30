@@ -1,7 +1,7 @@
-use image::RgbaImage;
 use xray_thm::{ThmMipFilter, ThmTextureFlag, ThmTextureParamChunk};
 use xrf_dds::{DdsMipChain, DdsMipFilter, DdsMipmaps};
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 
 use crate::build::recipe::build_texture_advanced_chain::BuildTextureAdvancedChain;
 use crate::build::recipe::build_texture_fade::BuildTextureFade;

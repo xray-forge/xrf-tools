@@ -1,4 +1,4 @@
-use xrf_dds::RgbaImage;
+use xrf_image::RgbaImage;
 
 use crate::light::implicit::implicit_map::ImplicitMap;
 use crate::light::light_draft::LightDraft;

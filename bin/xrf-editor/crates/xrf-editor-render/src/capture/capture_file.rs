@@ -1,13 +1,12 @@
-use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
-use image::{ImageFormat, RgbaImage};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_error::XrfResult;
 use xrf_fs::StagedFile;
+use xrf_image::{PngFile, RgbaImage};
 use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy};
 
 use crate::renderer::RenderAnswer;
@@ -65,12 +64,8 @@ impl CaptureFile {
   ///
   /// Returns an error when the picture cannot be encoded.
   pub fn encode_png(picture: &RgbaImage, name: &str) -> TauriResult<Vec<u8>> {
-    let mut png: Vec<u8> = Vec::new();
-
-    picture
-      .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
-      .map_err(|error| format!("Failed to encode {name}: {error}"))?;
-
-    Ok(png)
+    PngFile::encode(picture)
+      .map(|png| png.bytes)
+      .map_err(|error| format!("Failed to encode {name}: {error}"))
   }
 }

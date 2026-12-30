@@ -17,14 +17,6 @@ export enum EGenerateBumpFormat {
 /** Every `EGenerateBumpFormat` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type GenerateBumpFormat = `${EGenerateBumpFormat}`;
 
-/** Size and format of a picture a webview can render, read from its header alone. */
-export type ImageShape = {
-  width: number;
-  height: number;
-  /** Format recognised from the bytes, whatever the file's name says. */
-  format: string;
-};
-
 /** Format offered for writing a texture. */
 export enum ETextureEncodingFormat {
   BC1 = "bc1",

@@ -1,6 +1,6 @@
-use image::RgbaImage;
-use image::imageops::FilterType;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::imageops::FilterType;
+use xrf_image::{PngFile, RgbaImage};
 use xrf_renderer_contract::RENDER_HELPER_ICONS;
 
 use crate::asset::render_assets::RenderAssets;
@@ -42,10 +42,8 @@ impl HelperIconAtlas {
   ///
   /// Returns an error when it does not decode or its size does not match the icon count.
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> XrfResult<Self> {
-    let image: RgbaImage =
-      image::load_from_memory_with_format(RenderAssets::read(Self::PATH)?, image::ImageFormat::Png)
-        .map_err(|error| XrfError::internal(format!("The helper icon atlas does not decode: {error}")))?
-        .to_rgba8();
+    let image: RgbaImage = PngFile::decode(RenderAssets::read(Self::PATH)?)
+      .map_err(|error| XrfError::internal(format!("The helper icon atlas does not decode: {error}")))?;
     let (width, height) = Self::get_size(RENDER_HELPER_ICONS.len());
 
     if image.dimensions() != (width, height) {
@@ -74,7 +72,7 @@ impl HelperIconAtlas {
 
     for mip in 0..Self::MIPS {
       if mip > 0 {
-        level = image::imageops::resize(&level, level.width() / 2, level.height() / 2, FilterType::Triangle);
+        level = xrf_image::imageops::resize(&level, level.width() / 2, level.height() / 2, FilterType::Triangle);
       }
 
       queue.write_texture(

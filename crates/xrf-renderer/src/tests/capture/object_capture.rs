@@ -1,5 +1,5 @@
-use image::RgbaImage;
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
   RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderCapture,

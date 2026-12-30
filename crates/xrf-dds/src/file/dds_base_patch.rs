@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use image::{GenericImage, GenericImageView, Rgba, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
+use xrf_image::{GenericImage, GenericImageView, Rgba, RgbaImage};
 use xrf_math::Rect;
 
 /// Change to one rectangle of a texture's base level, painted over the patches before it.

@@ -1,5 +1,5 @@
-use image::{RgbaImage, imageops};
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::{RgbaImage, imageops};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::capture::capture_reducer::CaptureReducer;

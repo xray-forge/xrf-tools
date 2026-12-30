@@ -1,8 +1,8 @@
 //! Parallel decoding of one level of a flat block-compressed surface, in stripes.
 
 use ddsfile::Dds;
-use image::RgbaImage;
 use image_dds::{ImageFormat, Surface};
+use xrf_image::RgbaImage;
 use xrf_job::parallel::prelude::*;
 
 use crate::encode::dds_image_squares::DdsImageSquares;
@@ -125,9 +125,9 @@ impl<'a> DdsBlockDecoder<'a> {
 #[cfg(test)]
 mod tests {
   use ddsfile::Dds;
-  use image::{Rgba, RgbaImage};
   use image_dds::{ImageFormat, Quality};
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::DdsBlockDecoder;
   use crate::encode::dds_encoding::DdsEncoding;

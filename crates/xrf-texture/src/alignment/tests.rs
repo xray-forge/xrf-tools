@@ -1,5 +1,5 @@
-use image::imageops::{self, FilterType};
-use xrf_dds::{Rgba, RgbaImage};
+use xrf_image::imageops::{self, FilterType};
+use xrf_image::{Rgba, RgbaImage};
 
 use crate::alignment::{BumpAlignment, BumpAlignmentVerdict};
 

@@ -1,5 +1,6 @@
-use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality};
 use xrf_error::XrfResult;
+use xrf_image::{Rgba, RgbaImage};
 
 use crate::albedo::{AlbedoVerdict, TextureAlbedo};
 

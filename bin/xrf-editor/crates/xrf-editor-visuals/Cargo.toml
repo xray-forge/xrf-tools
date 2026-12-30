@@ -11,7 +11,6 @@ build = "../xrf-editor-core/build.rs"
 
 [dependencies]
 bytes = { workspace = true }
-image = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
@@ -26,6 +25,7 @@ xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-icon-renderer = { workspace = true }
+xrf-image = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-object-visual = { workspace = true }

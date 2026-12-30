@@ -1,11 +1,11 @@
-use image::{GenericImageView, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
+use xrf_image::{GenericImageView, ImageAlpha, ImageFit, PngFile, RgbaImage};
 
 use crate::crop::{CropTextureOptions, CropTextureResult};
-use crate::image_file::{ImageAlpha, ImageFileWriter, ImageFit};
+use crate::image_file::ImageFileWriter;
 
 pub struct CropTextureProcessor {}
 
@@ -40,7 +40,7 @@ impl CropTextureProcessor {
     };
 
     if XrayExtension::Png.matches_path(&options.output_path) {
-      ImageFileWriter::write_png(&options.output_path, &result)?;
+      PngFile::encode(&result)?.write_to_path(&options.output_path)?;
     } else {
       ImageFileWriter::write_dds(
         &options.output_path,
@@ -61,8 +61,8 @@ impl CropTextureProcessor {
 mod tests {
   use std::path::PathBuf;
 
-  use image::RgbaImage;
   use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
+  use xrf_image::RgbaImage;
   use xrf_testing::GeneratedResources;
 
   use super::CropTextureProcessor;

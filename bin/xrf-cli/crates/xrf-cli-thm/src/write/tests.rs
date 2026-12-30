@@ -6,7 +6,8 @@ use serde_json::Value;
 use xray_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk};
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command_for_result;
-use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_testing::GeneratedResources;
 
 use crate::write::command::WriteCommand;

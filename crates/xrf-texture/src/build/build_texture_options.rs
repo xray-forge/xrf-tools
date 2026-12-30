@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use image::RgbaImage;
 use xray_thm::ThmFile;
 use xrf_dds::Quality;
+use xrf_image::RgbaImage;
 
 use crate::build::build_texture_normal_map::BuildTextureNormalMap;
 

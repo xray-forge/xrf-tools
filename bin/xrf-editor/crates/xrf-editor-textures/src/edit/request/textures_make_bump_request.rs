@@ -4,10 +4,9 @@ use serde::{Deserialize, Serialize};
 use xrf_dds::DdsMipFilter;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::jobs::JobResource;
+use xrf_image::ImageFileReader;
 use xrf_job::JobHandle;
-use xrf_texture::{
-  GenerateBumpFormat, GenerateBumpOptions, GenerateBumpProcessor, ImageFileReader, TextureEncodingQuality,
-};
+use xrf_texture::{GenerateBumpFormat, GenerateBumpOptions, GenerateBumpProcessor, TextureEncodingQuality};
 
 use crate::edit::request::TextureBumpGloss;
 

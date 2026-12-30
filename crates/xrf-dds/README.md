@@ -4,7 +4,7 @@ Reads, writes, encodes and compares DDS textures, and says which renderer path c
 
 It is the workspace's only DDS reader: texture building, sprite sheets, the CLI's `dds` commands, the editor's
 texture views and the renderer's texture upload all go through it. For texture recipes and sprite sheets, use
-[xrf-texture](../xrf-texture/README.md).
+[xrf-texture](../xrf-texture/README.md); the pixels are [xrf-image](../xrf-image/README.md)'s `RgbaImage`.
 
 ## Inspect a texture
 
@@ -68,7 +68,8 @@ one pass.
 ## Encode pixels and mipmaps
 
 ```rust
-use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
+use xrf_image::{Rgba, RgbaImage};
 
 fn main() -> xrf_error::XrfResult {
   let pixels = RgbaImage::from_pixel(4, 4, Rgba([255, 0, 0, 255]));

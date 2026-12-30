@@ -1,6 +1,6 @@
-use image::RgbaImage;
 use xray_thm::{ThmFile, ThmFormat, ThmTextureType};
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 /// External normal map a bump descriptor names, with the map's own descriptor.
 ///

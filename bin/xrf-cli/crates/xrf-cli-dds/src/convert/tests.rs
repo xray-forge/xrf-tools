@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use serde_json::Value;
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command_for_result;
-use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_testing::GeneratedResources;
 
 use crate::convert::command::ConvertCommand;

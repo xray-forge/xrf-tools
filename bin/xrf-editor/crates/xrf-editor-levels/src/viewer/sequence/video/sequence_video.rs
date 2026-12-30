@@ -3,8 +3,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 #[cfg(windows)]
 use std::time::Duration;
 
-use image::RgbaImage;
 use xrf_editor_core::TauriResult;
+use xrf_image::RgbaImage;
 use xrf_renderer_contract::RenderSequenceCapture;
 
 use crate::viewer::recording::writer::MediaProbe;

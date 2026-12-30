@@ -1,9 +1,10 @@
 use xray_level::{BuildCformFile, BuildPrjFile, LevelCformFile, LevelFile, LevelGeomFile, LevelLightsFile};
 use xray_shaders::ShaderCompilerFile;
 use xrf_collections::BTreeMap;
-use xrf_dds::{DdsEncoding, DdsMipChain, ImageFormat, Quality, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsMipChain, ImageFormat, Quality};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_portable_path;
+use xrf_image::RgbaImage;
 use xrf_job::JobHandle;
 
 use crate::compile::compiler_output::CompilerOutput;

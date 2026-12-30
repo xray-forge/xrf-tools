@@ -3,9 +3,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use image::{Rgba, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::XrfResult;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_item::ItemPlaceChange;
 use xrf_math::Rect;
 use xrf_texture::ImageFileWriter;

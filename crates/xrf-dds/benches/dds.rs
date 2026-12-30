@@ -8,7 +8,8 @@ use std::hint::black_box;
 
 use ddsfile::{D3DFormat, Dds, NewD3dParams};
 use xrf_bench::{BatchSize, BenchmarkId, Criterion, SyntheticPicture, bench_main};
-use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality};
+use xrf_image::{Rgba, RgbaImage};
 
 /// Side of the picture in texels, a common size for a world texture.
 const SIDE: u32 = 1024;

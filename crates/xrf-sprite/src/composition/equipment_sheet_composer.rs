@@ -1,12 +1,11 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use image::{GenericImage, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
+use xrf_image::{GenericImage, ImageAlpha, ImageFit, RgbaImage};
 use xrf_item::{Item, ItemIconSheet};
 use xrf_job::{JobHandle, JobScope};
 use xrf_math::Rect;
-use xrf_texture::{ImageAlpha, ImageFit};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::composition::{

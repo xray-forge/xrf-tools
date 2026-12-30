@@ -1,12 +1,12 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
-use image::RgbaImage;
 use xrf_cache::{DerivedData, DerivedDataCache};
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayImage;
 use xrf_hash::ContentKey;
 use xrf_icon_renderer::{IconModel, IconRenderer, IconSettings};
+use xrf_image::RgbaImage;
 use xrf_item::ItemCells;
 use xrf_renderer::EmbeddedShaders;
 

@@ -1,5 +1,5 @@
-use image::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 
 use crate::mip::dds_mip_chain::DdsMipChain;
 
@@ -97,8 +97,8 @@ impl<'a> DdsSurfaceLevels<'a> {
 
 #[cfg(test)]
 mod tests {
-  use image::RgbaImage;
   use xrf_error::XrfResult;
+  use xrf_image::RgbaImage;
 
   use super::DdsSurfaceLevels;
   use crate::mip::dds_mip_chain::DdsMipChain;

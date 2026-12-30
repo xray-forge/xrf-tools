@@ -2,9 +2,9 @@
 
 use std::hint::black_box;
 
-use image::{Rgba, RgbaImage};
 use xray_thm::{ThmObjectFile, ThmSoundFile, ThmThumbnailChunk};
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
+use xrf_image::{Rgba, RgbaImage};
 
 /// Creates a preview with gradients and flat areas, so LZHUF meets both runs and noise.
 fn preview() -> RgbaImage {

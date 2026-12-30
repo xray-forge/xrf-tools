@@ -1,5 +1,6 @@
-use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, RgbaImage};
+use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality};
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 use xrf_math::{Aabb, Vector2d, Vector3d};
 
 /// Impostor layout of an object (`CEditableObject::GetLODFrame`): eight quads through the middle of its box, each

@@ -14,6 +14,7 @@ xrf-cli-core = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-image = { workspace = true }
 xrf-job = { workspace = true }
 xrf-output = { workspace = true }
 xrf-texture = { workspace = true }

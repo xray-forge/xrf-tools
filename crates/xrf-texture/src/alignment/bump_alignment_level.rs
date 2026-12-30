@@ -1,5 +1,6 @@
-use xrf_dds::{DdsFile, DdsMetadata, RgbaImage};
+use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_error::XrfResult;
+use xrf_image::RgbaImage;
 
 use crate::alignment::BumpAlignment;
 

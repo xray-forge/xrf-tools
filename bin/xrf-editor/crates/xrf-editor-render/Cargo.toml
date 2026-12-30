@@ -10,7 +10,6 @@ rust-version.workspace = true
 build = "../xrf-editor-core/build.rs"
 
 [dependencies]
-image = { workspace = true, features = ["png", "tga"] }
 log = { workspace = true }
 notify = { workspace = true }
 serde = { workspace = true }
@@ -25,6 +24,7 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-icon-renderer = { workspace = true }
+xrf-image = { workspace = true }
 xrf-job = { workspace = true }
 xrf-material = { workspace = true }
 xrf-profiler = { workspace = true }

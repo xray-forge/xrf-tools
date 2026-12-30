@@ -1,11 +1,8 @@
 use std::path::Path;
 
-use image::RgbaImage;
-use xrf_dds::{
-  DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipmaps, DdsPng, ImageFormat as DDSImageFormat, Quality,
-};
+use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipmaps, ImageFormat as DDSImageFormat, Quality};
 use xrf_error::XrfResult;
-use xrf_fs::StagedFile;
+use xrf_image::RgbaImage;
 
 use crate::image_file::ImageFileReshape;
 
@@ -31,11 +28,6 @@ impl ImageFileWriter {
   /// Encodes an image as [`Self::write_dds`] does, without writing it.
   pub fn encode_dds(image: &RgbaImage, format: DDSImageFormat, mipmaps: DdsMipmaps) -> XrfResult<DdsFile> {
     DdsEncoding::new(format, Quality::Slow).encode(&DdsMipChain::build(image.clone(), mipmaps)?)
-  }
-
-  /// Writes an image as a PNG file, staged so that a failed write leaves the replaced file.
-  pub fn write_png(path: &Path, image: &RgbaImage) -> XrfResult {
-    Ok(StagedFile::write(path, &DdsPng::encode(image)?.bytes)?)
   }
 
   /// Compares the shape of the sheet about to be written at `path` with the one it replaces, if any.
@@ -64,29 +56,5 @@ impl ImageFileWriter {
         mipmap_levels: metadata.mipmap_levels,
       },
     )
-  }
-}
-
-#[cfg(test)]
-mod tests {
-  use std::path::PathBuf;
-
-  use image::RgbaImage;
-  use xrf_fs::StagingFaults;
-  use xrf_testing::{GeneratedResources, RefusedPublication};
-
-  use super::ImageFileWriter;
-
-  #[test]
-  fn keeps_the_previous_png_when_publication_fails() {
-    let path: PathBuf = GeneratedResources::create_dir("image_file_writer/publication")
-      .expect("expect a test directory")
-      .join("picture.png");
-
-    xrf_fs::write(&path, b"previous").expect("expect the previous file to be written");
-    StagingFaults::fail_next_write();
-
-    assert!(ImageFileWriter::write_png(&path, &RgbaImage::new(4, 4)).is_err());
-    RefusedPublication::assert_left_previous(&path, b"previous");
   }
 }

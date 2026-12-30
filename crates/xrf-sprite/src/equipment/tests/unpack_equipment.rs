@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use image::{Rgba, RgbaImage};
 use xrf_dds::ImageFormat;
 use xrf_error::XrfError;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_ltx::{Ltx, LtxSectionWrite};
 use xrf_testing::GeneratedResources;
 

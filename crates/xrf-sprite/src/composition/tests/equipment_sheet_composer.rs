@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use image::{Rgba, RgbaImage};
 use xrf_dds::ImageFormat;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_item::{Item, ItemIconSheet, ItemPlaceChange};
 use xrf_job::JobHandle;
 use xrf_ltx::Ltx;

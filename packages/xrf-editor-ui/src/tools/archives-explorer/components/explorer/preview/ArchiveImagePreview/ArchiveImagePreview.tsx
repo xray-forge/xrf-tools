@@ -1,6 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { AsyncState } from "@xrf/async";
-import { ImageShape } from "@xrf/ipc/types/xrf-texture";
+import { ImageShape } from "@xrf/ipc/types/xrf-image";
 import { useKeepPreviousValue } from "@xrf/react/keep-previous-value";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";

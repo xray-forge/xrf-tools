@@ -3,8 +3,8 @@
 import { ArchiveDescriptor, ArchiveFileDescriptor, ArchiveVolumeFormat } from "#/types/xrf-archive";
 import { ArchivePackConfig, ArchivePatchConfig } from "#/types/xrf-archive-pack";
 import { AssetTextureShape } from "#/types/xrf-editor-core";
+import { ImageShape } from "#/types/xrf-image";
 import { SessionId } from "#/types/xrf-session";
-import { ImageShape } from "#/types/xrf-texture";
 import { XrayAssetContainer, XrayPathCollision, XrayRoots, XraySourceKind } from "#/types/xrf-vfs";
 
 /** Job that compares two trees without writing. */

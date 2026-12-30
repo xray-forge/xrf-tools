@@ -1,6 +1,6 @@
-use image::RgbaImage;
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 use xrf_item::Item;
 use xrf_vfs::XrayLogicalPath;
 

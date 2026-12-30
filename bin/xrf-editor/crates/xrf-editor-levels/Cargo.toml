@@ -10,7 +10,6 @@ rust-version.workspace = true
 build = "../xrf-editor-core/build.rs"
 
 [dependencies]
-image = { workspace = true, features = ["png", "tga"] }
 log = { workspace = true }
 # Rasterises a level map's annotations, which it draws as an SVG.
 resvg = { workspace = true, features = ["text", "system-fonts"] }
@@ -45,6 +44,7 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-geometry = { workspace = true }
+xrf-image = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 # The details step's GPU backend, traced on D3D12 through the DXC the editor bundles for the renderer.

@@ -1,11 +1,11 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use image::{GenericImage, GenericImageView, RgbaImage};
-use xrf_dds::{DdsBasePatch, DdsPng, ImageFormat};
+use xrf_dds::{DdsBasePatch, ImageFormat};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
+use xrf_image::{GenericImage, GenericImageView, PngFile, RgbaImage};
 use xrf_math::Rect;
 use xrf_texture::ImageFileWriter;
 
@@ -123,7 +123,7 @@ impl EquipmentSheet {
     if XrayExtension::Dds.matches_path(path) {
       ImageFileWriter::encode_dds(&image, Self::FORMAT, ImageFileWriter::UI_MIPMAPS)?.write_to_bytes()
     } else {
-      Ok(DdsPng::encode(&image)?.bytes)
+      Ok(PngFile::encode(&image)?.bytes)
     }
   }
 }

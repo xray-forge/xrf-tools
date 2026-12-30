@@ -4,8 +4,8 @@
 //! `A8` alpha-only (the bitmap font atlases), `R5G6B5`, 16-bit alpha-luminance, `X8R8G8B8` and `L8`.
 
 use ddsfile::{Caps2, Dds, PixelFormatFlags};
-use image::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 use xrf_job::parallel::prelude::*;
 
 use crate::file::dds_block_layout::DdsBlockLayout;
@@ -192,7 +192,7 @@ mod tests {
   use std::io::Cursor;
 
   use ddsfile::Dds;
-  use image::RgbaImage;
+  use xrf_image::RgbaImage;
 
   use super::DdsUncompressedDecoder;
 

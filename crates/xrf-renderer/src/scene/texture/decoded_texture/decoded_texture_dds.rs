@@ -1,8 +1,7 @@
-use image::imageops::{self, FilterType};
-use xrf_dds::{
-  D3DFormat, DdsFile, DdsFormat, DdsMetadata, DdsMipChain, DdsMipFilter, DdsMipmaps, DxgiFormat, RgbaImage,
-};
+use xrf_dds::{D3DFormat, DdsFile, DdsFormat, DdsMetadata, DdsMipChain, DdsMipFilter, DdsMipmaps, DxgiFormat};
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
+use xrf_image::imageops::{self, FilterType};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 

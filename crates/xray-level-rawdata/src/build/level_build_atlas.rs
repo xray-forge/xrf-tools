@@ -1,4 +1,4 @@
-use xrf_dds::{Rgba, RgbaImage};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_math::Vector2d;
 
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;

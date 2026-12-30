@@ -1,6 +1,6 @@
-use image::RgbaImage;
 use xrf_dds::DdsMipChain;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 use xrf_job::parallel::prelude::*;
 
 use crate::build::recipe::build_texture_fade::BuildTextureFade;
@@ -118,9 +118,9 @@ impl BuildTextureAdvancedChain {
 
 #[cfg(test)]
 mod tests {
-  use image::{Rgba, RgbaImage};
   use xrf_dds::DdsMipChain;
   use xrf_error::XrfResult;
+  use xrf_image::{Rgba, RgbaImage};
 
   use super::BuildTextureAdvancedChain;
   use crate::build::recipe::build_texture_fade::BuildTextureFade;

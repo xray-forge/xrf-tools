@@ -1,10 +1,10 @@
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
-use image::RgbaImage;
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::Renderer;
 use xrf_icon_renderer::IconPicture;
+use xrf_image::RgbaImage;
 use xrf_renderer::CaptureEvent;
 use xrf_renderer_contract::{RenderObjectCapture, RenderViewportId};
 

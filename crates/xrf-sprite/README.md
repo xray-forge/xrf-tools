@@ -3,8 +3,9 @@
 X-Ray UI sprite sheets: the inventory icon sheet the equipment sections lay out, and the sheets an XML texture
 description lays out. It packs icons into a sheet, cuts a sheet back into icons, and checks a layout.
 
-It sits above [xrf-texture](../xrf-texture/README.md), which reads, fits and writes the images, and below the CLI's
-`sprite` commands and the editor's sprite editor.
+It sits above [xrf-image](../xrf-image/README.md), which reads and fits the images, and
+[xrf-texture](../xrf-texture/README.md), which writes the sheets, and below the CLI's `sprite` commands and the
+editor's sprite editor.
 
 ## Choose an operation
 

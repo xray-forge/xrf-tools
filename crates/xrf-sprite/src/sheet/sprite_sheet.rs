@@ -1,6 +1,6 @@
-use image::RgbaImage;
 use xrf_dds::DdsEncoding;
 use xrf_error::{XrfError, XrfResult};
+use xrf_image::RgbaImage;
 use xrf_math::Rect;
 
 /// Canvas that sprites are packed into.
@@ -55,8 +55,8 @@ impl SpriteSheet {
 
 #[cfg(test)]
 mod tests {
-  use image::RgbaImage;
   use xrf_error::XrfResult;
+  use xrf_image::RgbaImage;
   use xrf_math::Rect;
 
   use super::SpriteSheet;
