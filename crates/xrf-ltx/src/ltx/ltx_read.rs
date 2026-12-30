@@ -115,8 +115,18 @@ impl Ltx {
 
 impl Ltx {
   /// Returns the canonical text of an LTX file's text.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the text does not parse, or the canonical text would lose some of it.
   pub fn format_from_str(buf: &str) -> XrfResult<String> {
-    Self::read_document_from_str(buf)?.to_formatted()
+    let formatted: String = Self::read_document_from_str(buf)?.to_formatted()?;
+
+    if formatted != buf {
+      LtxDocument::ensure_text_kept(buf, &formatted)?;
+    }
+
+    Ok(formatted)
   }
 
   /// Returns whether the given LTX bytes are already formatted canonically.

@@ -218,6 +218,48 @@ fn formatting_refuses_a_value_leaving_a_quote_open_naming_its_section_and_key() 
 }
 
 #[test]
+fn formatting_refuses_to_lose_text_naming_the_line() {
+  assert_eq!(
+    Ltx::format_from_str("[s]\nx=1\n\n#include base \"a.ltx\" ; note\n")
+      .expect_err("a word the rendering drops")
+      .to_string(),
+    "Invalid error: Formatting would change the text of line 4 from '#include base \"a.ltx\" ; note' to \
+     '#include \"a.ltx\" ; note'"
+  );
+
+  for (source, formatted) in [
+    ("a = 1 // why\n", "a = 1\r\n"),
+    ("a = 1\nb = 2\n", "a = 1\r\n"),
+    ("a = 1\nb = 2\n", "b = 2\r\na = 1\r\n"),
+    ("a = мова\n", "a = мов\r\n"),
+    ("a = \"b\"\n", "a = b\r\n"),
+    ("a = b, c\n", "a = b c\r\n"),
+  ] {
+    assert!(
+      LtxDocument::ensure_text_kept(source, formatted).is_err(),
+      "{source:?} as {formatted:?}"
+    );
+  }
+}
+
+#[test]
+fn formatting_may_change_spacing_and_the_signs_around_text() -> XrfResult {
+  for source in [
+    "[a]:b, ,c,\n",
+    "![a]:b,,c\n>d=e,,f\n",
+    "[a]:\n",
+    "[a]caption // note\n",
+    "x=1;\ny = ; note\r// z\n",
+    "\u{a0}\n#include(\"a.ltx\")//why\n",
+    "#include \"a.ltx\n",
+  ] {
+    Ltx::format_from_str(source)?;
+  }
+
+  Ok(())
+}
+
+#[test]
 fn formatting_a_patch_file_keeps_its_prefixes_outside_the_brackets() -> XrfResult {
   let document: LtxDocument = Ltx::read_document_from_str("![wpn_ak74]:base\n!cost\n>ammo_class=a,b\n")?;
 

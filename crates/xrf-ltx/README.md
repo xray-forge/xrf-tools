@@ -59,7 +59,8 @@ does:
 
 ## Format
 
-- `Ltx::format_from_str` renders canonical text for one document.
+- `Ltx::format_from_str` renders canonical text for one document. It fails, naming the line, rather than lose text that
+  the canonical form has no place for, such as a word between `#include` and the file's name.
 - `Ltx::is_formatted` checks whether bytes are already canonical.
 - `Ltx::format_file` checks one file on disk and, when asked, rewrites it.
 
