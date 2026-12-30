@@ -6,6 +6,7 @@ use xrf_game_definition::{
   DefinitionShape, DefinitionVariant, DefinitionVariants,
 };
 
+use crate::knockback::body_build::BodyBuild;
 use crate::knockback::push::blast_push::BlastPush;
 use crate::knockback::push::blow_push::BlowPush;
 use crate::knockback::push::push_rule::PushRule;
@@ -22,6 +23,40 @@ pub enum HitPush {
 }
 
 impl HitPush {
+  /// Returns the least speed in m/s at which it knocks down a body of `build`, or `None` for one it never does.
+  pub(crate) fn find_knockdown_speed(&self, build: &BodyBuild, is_player: bool) -> Option<f32> {
+    match self {
+      Self::Blast(_) => Some(build.knockdown_speed),
+      Self::Blow(blow) => Some(blow.knockdown),
+      Self::Shot(shot) => (!is_player).then_some(shot.knockdown),
+      Self::None => None,
+    }
+  }
+
+  /// Returns the least speed in m/s at which it shoves a body on its feet, or `None` for one it never does.
+  pub(crate) fn find_shove_speed(&self, is_player: bool) -> Option<f32> {
+    match self {
+      Self::Blast(blast) => Some(blast.shove),
+      Self::Blow(blow) if is_player => Some(blow.player_shove),
+      Self::Blow(blow) => Some(blow.creature_shove),
+      Self::Shot(shot) => (!is_player).then_some(shot.creature_shove),
+      Self::None => None,
+    }
+  }
+
+  /// Returns the factor on the impulse of a hit that kills a creature of `build`: 1 for a blast.
+  pub(crate) fn get_fatal_factor(&self, build: &BodyBuild) -> f32 {
+    match self {
+      Self::Blast(_) | Self::None => 1.0,
+      Self::Blow(_) | Self::Shot(_) => build.fatal_factor,
+    }
+  }
+
+  /// Returns whether it throws a body that is down once more.
+  pub(crate) fn throws_fallen(&self) -> bool {
+    matches!(self, Self::Blast(_))
+  }
+
   fn describe_rule() -> DefinitionFieldSchema {
     DefinitionFieldSchema::new::<PushRule>("rule", "Rule of the push, which picks the speeds beside it.")
   }

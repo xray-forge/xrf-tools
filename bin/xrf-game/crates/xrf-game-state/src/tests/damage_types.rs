@@ -2,9 +2,9 @@
 //! refuses.
 
 use xrf_game_attributes::{AttributeId, AttributeModifier, AttributeRange, AttributeRegistry, ModifierOperation};
-use xrf_game_contract::DamageTypes;
+use xrf_game_contract::{DamageTypes, HitKind};
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_movement::{BlowPush, HitPush};
+use xrf_game_movement::{BlowPush, HitPush, KnockbackRule};
 
 use crate::damage::damage_type_definitions::DamageTypeDefinitions;
 use crate::fixtures::definition_fixtures::{create_loader, read_definitions};
@@ -23,7 +23,7 @@ fn numbers_types_by_their_order_then_their_name_and_reads_the_speeds_of_each_pus
     "[damage_type.bullet]\norder = 70\narmor = plates\npush.rule = none\n\
      [damage_type.my_mod.frost]\norder = 10\narmor = flat\npush.rule = none\n\
      [damage_type.cut]\norder = 10\narmor = flat\n\
-     push = { rule = blow, player_shove = 0.5, creature_shove = 2, knockdown = 3 }\n",
+     push = { rule = blow, player_shove = 0.5, creature_shove = 2, knockdown = 3 }\nstops_player = true\n",
   );
   let damage_types: &DamageTypeDefinitions = &definitions.damage_types;
   let names: &DamageTypes = damage_types.get_names();
@@ -39,22 +39,23 @@ fn numbers_types_by_their_order_then_their_name_and_reads_the_speeds_of_each_pus
     assert_eq!(names.get_name(id), Some(name));
   }
 
-  let push_of = |name: &str| {
-    names
-      .find(name)
-      .and_then(|id| damage_types.get(id))
-      .map(|damage_type| damage_type.push)
-  };
-
   assert_eq!(
-    push_of("cut"),
-    Some(HitPush::Blow(BlowPush {
-      player_shove: 0.5,
-      creature_shove: 2.0,
-      knockdown: 3.0,
-    }))
+    damage_types.get_knockback(HitKind::Wound),
+    KnockbackRule {
+      push: HitPush::Blow(BlowPush {
+        player_shove: 0.5,
+        creature_shove: 2.0,
+        knockdown: 3.0,
+      }),
+      stops_player: true,
+    }
   );
-  assert_eq!(push_of("bullet"), Some(HitPush::None));
+  assert_eq!(damage_types.get_knockback(HitKind::FireWound), KnockbackRule::NONE);
+  assert_eq!(
+    damage_types.get_knockback(HitKind::Explosion),
+    KnockbackRule::NONE,
+    "no definition declares it"
+  );
 }
 
 #[test]

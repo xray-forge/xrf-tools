@@ -36,6 +36,7 @@ pub use crate::input::movement_sprint::MovementSprint;
 pub use crate::knockback::body_build::BodyBuild;
 pub use crate::knockback::knockback::Knockback;
 pub use crate::knockback::knockback_context::KnockbackContext;
+pub use crate::knockback::knockback_rule::KnockbackRule;
 pub use crate::knockback::push::blast_push::BlastPush;
 pub use crate::knockback::push::blow_push::BlowPush;
 pub use crate::knockback::push::hit_push::HitPush;

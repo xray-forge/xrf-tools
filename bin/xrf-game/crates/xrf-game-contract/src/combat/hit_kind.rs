@@ -2,7 +2,7 @@ use serde::Serialize;
 
 /// Kind of a hit, in the order of `ALife::EHitType`.
 ///
-/// It names the damage type that says what the hit does, and the knockback reads it by itself.
+/// It names the damage type that says what the hit does.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HitKind {

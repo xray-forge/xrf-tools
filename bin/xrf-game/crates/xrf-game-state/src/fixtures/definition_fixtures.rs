@@ -3,14 +3,14 @@ use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, D
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::level::level_contents::LevelContents;
 
-/// Damage types of the fixtures' hits, with the armour and the effects of X-Ray's. None of them pushes.
+/// Damage types of the fixtures' hits, with the armour, the effects and the pushes of X-Ray's.
 pub const DAMAGE_TYPES: &str = "\
 [damage_type.burn]
 order = 10
 armor = flat
 armor_share = 0.1
 is_bone_scaled = true
-push.rule = none
+push = { rule = shot, creature_shove = 3, knockdown = 3 }
 
 [damage_type.radiation]
 order = 40
@@ -19,32 +19,34 @@ armor_share = 0.1
 takes_health = false
 takes_stamina = false
 fills = radiation
-push.rule = none
+push = { rule = shot, creature_shove = 3, knockdown = 3 }
 
 [damage_type.cut]
 order = 60
 armor = flat
 is_bone_scaled = true
 opens_wound = true
-push.rule = none
+stops_player = true
+push = { rule = blow, player_shove = 0.5, creature_shove = 3, knockdown = 3 }
 
 [damage_type.bullet]
 order = 70
 armor = plates
 is_bone_scaled = true
 opens_wound = true
-push.rule = none
+push = { rule = shot, creature_shove = 3, knockdown = 3 }
 
 [damage_type.impact]
 order = 80
 armor = flat
-push.rule = none
+stops_player = true
+push = { rule = shot, creature_shove = 3, knockdown = 3 }
 
 [damage_type.explosion]
 order = 90
 armor = flat
 opens_wound = true
-push.rule = none
+push = { rule = blast, shove = 0.5 }
 ";
 
 /// Reads `definitions` and asserts that they have no issue.

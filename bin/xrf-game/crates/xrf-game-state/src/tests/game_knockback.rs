@@ -11,12 +11,12 @@ use xrf_game_movement::{
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::fixture_states::{
   patrol_state, player_id, record, static_data_mut, walker_id, walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::spawn::game_creatures::GameCreatures;
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_blast_command::GameBlastCommand;
 use crate::state::game_blast_error::GameBlastError;
@@ -56,11 +56,12 @@ fn monster_state(entity: &str, distance: f32) -> (GameState, ObjectId) {
     MovementMode::Walk,
   );
 
-  let creatures: GameCreatures = read_definitions(CREATURES).creatures;
+  let definitions: GameDefinitions = read_definitions(&format!("{DAMAGE_TYPES}{CREATURES}"));
   let data = static_data_mut(&mut state);
 
-  data.creature_shapes = creatures.shapes;
-  data.monster_attacks = creatures.attacks;
+  data.damage_types = definitions.damage_types;
+  data.creature_shapes = definitions.creatures.shapes;
+  data.monster_attacks = definitions.creatures.attacks;
   data.blasts = BlastConfigs::read(&configs);
 
   let level: Option<LevelId> = state.world.objects.get_level(walker_id());

@@ -99,16 +99,23 @@ the hop.
 ## Knockback
 
 `Knockback::step` turns the tick's hits into launches and falls, after health took them. A hit adds its impulse over the
-body's mass, at most 10 m/s, to the velocity. Of several hits in one tick only the hardest throws.
+body's mass, at most 10 m/s, to the velocity. Of the hits of one tick that push a body, only the hardest throws it.
 
-- **The player** follows X-Ray's `CPHMovementControl::ApplyHit`. On the ground a burn, shock, strike or wound stops it,
-  and a wound or explosion throws it from 0.5 m/s, with enough lift for the 0.3 s X-Ray pushes. The limit holds a boar's
-  charge, 22 m/s by its config, to a throw of 5 m instead of 6 m.
-- **Other creatures**, which X-Ray never throws, are thrown by an explosion from 0.5 m/s and by any other hit from 3
-  m/s. A rifle bullet gives a man about 2 m/s and throws no one.
-- **A knockdown** takes the blast speed of the creature's `BodyBuild`, or 3 m/s from any other hit, for the player only
-  a wound. One that got up lately is only shoved: for 3 s the player, 1 s the rest.
-- **The dead** fall as the killing hit struck, times `ph_skel_fatal_impulse_factor` unless it was an explosion.
+Whom a hit moves, and from which speed, is in the definition of its damage type. The caller hands it over as a
+`KnockbackRule`: whether the hit stops the player on the ground, and its push (`HitPush`), one of four rules:
+
+| Rule    | Shoves                                                       | Knocks down                                         |
+| ------- | ------------------------------------------------------------ | --------------------------------------------------- |
+| `blast` | anyone, from `shove`                                         | anyone, from the blast speed of its own `BodyBuild` |
+| `blow`  | the player from `player_shove`, others from `creature_shove` | anyone, from `knockdown`                            |
+| `shot`  | creatures from `creature_shove`, never the player            | creatures from `knockdown`, never the player        |
+| `none`  | nobody                                                       | nobody                                              |
+
+- **A shoved player** gets enough lift for the 0.3 s that X-Ray pushes its actor (`CPHMovementControl::ApplyHit`). The
+  limit of 10 m/s holds a boar's charge, 22 m/s by its config, to a throw of 5 m instead of 6 m.
+- **Other creatures**, which X-Ray never throws, are thrown up off the ground.
+- **One that got up lately** is only shoved, at most at 3 m/s: for 3 s the player, 1 s the rest.
+- **The dead** fall as the killing hit struck, times `ph_skel_fatal_impulse_factor` unless it was a blast.
 
 ## Knockdown
 
@@ -122,7 +129,7 @@ again, in `MovementMode::Down`. The `Knockdown` row alone holds the fall, so it 
 - **Rising:** the living get up after 0.5 s where there is room (`StandSearch`): where they lie, or up to a metre aside.
   The player may also get up crouched. After 2 s without room a creature gets up on the nearest floor with some, and the
   player where it was knocked down. Bodies lying on one that gets up fall again.
-- **Thrown again:** a blast throws the living that are down once more, and the dead each time. Other hits only push a
+- **Thrown again:** a blast throws the living that are down once more, and the dead each time. Other pushes only move a
   body that still falls.
 - **Budget:** at most `PART_BUDGET` parts fall at once, about 23 people. Past it the living are thrown on their feet,
   and the dead play their death motion and fall once there is room.
