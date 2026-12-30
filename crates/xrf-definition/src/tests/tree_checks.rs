@@ -62,6 +62,10 @@ fn a_kind_without_a_schema_fails_and_tells_the_closest() {
     check(SCHEMAS, "[rul.a]\nevent = hit\n"),
     ["base.ltx:1: failure: [rul.a]: no schema governs the kind 'rul'; did you mean 'rule'?"]
   );
+  assert_eq!(
+    check("", "[rule.a]\n"),
+    ["base.ltx:1: failure: [rule.a]: no schema governs the kind 'rule'"]
+  );
 }
 
 #[test]

@@ -1,12 +1,15 @@
 //! Definitions checked against schemas.
 
-use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaReading, LtxSchemaSet};
+use xrf_ltx_schema::{LtxSchema, LtxSchemaReader, LtxSchemaReading, LtxSchemaSet};
 
+use crate::check::definition_check::DefinitionCheck;
 use crate::check::definition_checker::DefinitionChecker;
+use crate::check::definition_tree_checker::DefinitionTreeChecker;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::names::definition_key::DefinitionKey;
 use crate::names::definition_kind_parts::DefinitionKindParts;
 use crate::names::definition_names::DefinitionNames;
+use crate::source::definition_layer::DefinitionLayer;
 use crate::tests::fixtures::{BASE, MOD, layer};
 use crate::tree::definition_tree::DefinitionTree;
 
@@ -33,38 +36,51 @@ fn read(files: &[&str]) -> LtxSchemaReading {
 
 /// Checks the definition `[a.one]` that holds `body` against `schemas`, as [`check`] does.
 fn check_against(schemas: &LtxSchemaSet, body: &str) -> Vec<String> {
-  let mut issues: DefinitionIssues = DefinitionIssues::default();
-  let tree: DefinitionTree = DefinitionTree::read(
-    &[layer(&[(BASE, &format!("[a.one]\n{body}\n"))])],
-    &DefinitionKindParts::from(schemas),
-    &mut issues,
-  );
-  let key: DefinitionKey = DefinitionKey {
-    kind: String::from("a"),
-    name: String::from("one"),
-  };
-  let references = DefinitionChecker::check(schemas, &key, tree.get(&key).expect("a definition"), &mut issues);
+  let (tree, mut issues) = read_tree(schemas, &[layer(&[(BASE, &format!("[a.one]\n{body}\n"))])]);
+  let check: DefinitionCheck = check_one(schemas, &tree, "one");
 
+  issues.append(check.issues);
   issues.sort();
 
   issues
     .iter()
     .map(|issue| {
-      let severity: String = issue.severity.to_string();
-
       format!(
-        "{} {severity}: {}: {}",
+        "{} {}: {}: {}",
         issue.location.line,
+        issue.severity,
         issue.field.as_deref().unwrap_or_default(),
         issue.message
       )
     })
     .chain(
-      references
+      check
+        .references
         .iter()
         .map(|used| format!("{} -> {}", used.path, used.target)),
     )
     .collect()
+}
+
+/// Reads `layers` with the parts of the kinds of `schemas`.
+fn read_tree(schemas: &LtxSchemaSet, layers: &[DefinitionLayer]) -> (DefinitionTree, DefinitionIssues) {
+  let mut issues: DefinitionIssues = DefinitionIssues::default();
+  let tree: DefinitionTree = DefinitionTree::read(layers, &DefinitionKindParts::from(schemas), &mut issues);
+
+  (tree, issues)
+}
+
+/// Checks the definition `name` of the kind `a` in `tree`.
+fn check_one(schemas: &LtxSchemaSet, tree: &DefinitionTree, name: &str) -> DefinitionCheck {
+  let key: DefinitionKey = DefinitionKey::new("a", name);
+  let schema: &LtxSchema = schemas.find_kind("a").expect("a schema of the kind");
+
+  DefinitionChecker::check(schemas, schema, &key, tree.get(&key).expect("a definition"))
+}
+
+/// Returns each of `issues` as a line.
+fn list_lines(issues: &DefinitionIssues) -> Vec<String> {
+  issues.iter().map(ToString::to_string).collect()
 }
 
 #[test]
@@ -193,6 +209,14 @@ fn a_mistake_against_each_keyword_is_found_at_its_line() {
       ],
     ),
     (
+      "x = $c[]\n[$c]\ny = f32",
+      "x.01.y = a",
+      &[
+        "2 failure: x.01: '01' is no number of a list: write 1, 2, 3",
+        "2 failure: x.01.y: 'a' is no number",
+      ],
+    ),
+    (
       "\"wp_\\d+\" = f32\n* = bool",
       "wp_1 = true\nz = 2",
       &[
@@ -247,7 +271,8 @@ fn a_field_in_another_shape_is_told_how_to_write_it() {
                       by_name = { keys = { reference = $b }, values = f32, optional = true }\n[$c]\ny = ?f32";
   let cases: &[(&str, &str)] = &[
     ("value.y = 1", "value: holds one value, not fields of its own"),
-    ("list.y = 1", "list: is a list on one line, split by commas"),
+    // At the first line, whichever name comes first.
+    ("list.z = 1\nlist.y = 1", "list: is a list on one line, split by commas"),
     ("part = 1", "part: holds fields of its own, not a value"),
     (
       "records = 1",
@@ -267,12 +292,16 @@ fn a_field_in_another_shape_is_told_how_to_write_it() {
     ),
     ("parts.y = 1", "parts.y: holds fields of its own, not a value"),
     (
-      "parts.1.y = 1",
+      "parts.1.y = a",
       "parts.1: is a part under a name of its own, which is no number",
     ),
     (
       "values = 1",
       "values: holds values, each under a name of its own, not one",
+    ),
+    (
+      "values.a.b = 1",
+      "values: holds values, each under a name without a dot",
     ),
     (
       "by_name = 1",
@@ -340,67 +369,34 @@ fn a_mistake_in_a_schema_is_not_repeated_for_what_it_describes() {
     let reading: LtxSchemaReading = read(files);
 
     assert_eq!(reading.issues.len(), 1, "{files:?}: {:?}", reading.issues);
-    assert_eq!(check_against(&reading.schemas, body), Vec::<String>::new(), "{files:?}");
+
+    let (mut tree, mut issues) = read_tree(&reading.schemas, &[layer(&[(BASE, &format!("[a.one]\n{body}\n"))])]);
+
+    DefinitionTreeChecker::check(&mut tree, &reading.schemas, &mut issues);
+
+    assert_eq!(list_lines(&issues), Vec::<String>::new(), "{files:?}");
   }
-}
-
-#[test]
-fn a_reference_to_nothing_is_reported_where_it_stands() {
-  let schemas: LtxSchemaSet = read(&["[$a]\n@kind = a\nx = { reference = $a }"]).schemas;
-  let mut issues: DefinitionIssues = DefinitionIssues::default();
-  let tree: DefinitionTree = DefinitionTree::read(
-    &[layer(&[(BASE, "[a.one]\nx = two\n[a.two]\nx = onne\n")])],
-    &DefinitionKindParts::from(&schemas),
-    &mut issues,
-  );
-
-  for (name, entry) in tree.list_kind("a") {
-    let key: DefinitionKey = DefinitionKey {
-      kind: String::from("a"),
-      name: String::from(name),
-    };
-    let references = DefinitionChecker::check(&schemas, &key, entry, &mut issues);
-
-    tree.check_references(&references, &DefinitionNames::default(), &mut issues);
-  }
-
-  assert_eq!(
-    issues.iter().map(ToString::to_string).collect::<Vec<String>>(),
-    ["base.ltx:4: failure: [a.two] x: nothing declares [a.onne]; did you mean 'one'?"]
-  );
 }
 
 #[test]
 fn a_reference_is_looked_up_among_the_names_read_apart_and_not_in_a_tree_that_lost_a_file() {
   let schemas: LtxSchemaSet = read(&["[$a]\n@kind = a\nx = { reference = $a }"]).schemas;
   let find = |files: &[(&str, &str)], others: &DefinitionNames| -> Vec<String> {
-    let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let tree: DefinitionTree = DefinitionTree::read(&[layer(files)], &DefinitionKindParts::from(&schemas), &mut issues);
-    let mut found: DefinitionIssues = DefinitionIssues::default();
-    let key: DefinitionKey = DefinitionKey {
-      kind: String::from("a"),
-      name: String::from("one"),
-    };
-    let references = DefinitionChecker::check(&schemas, &key, tree.get(&key).expect("a definition"), &mut found);
+    let (tree, _) = read_tree(&schemas, &[layer(files)]);
+    let DefinitionCheck { mut issues, references } = check_one(&schemas, &tree, "one");
 
-    tree.check_references(&references, others, &mut found);
+    tree.check_references(&references, others, &mut issues);
 
-    found.iter().map(ToString::to_string).collect()
+    list_lines(&issues)
   };
   let one: (&str, &str) = (BASE, "[a.one]\nx = far\n");
-  let mut issues: DefinitionIssues = DefinitionIssues::default();
-  let others: DefinitionNames = DefinitionTree::read(
-    &[layer(&[(BASE, "[a.far]\n")])],
-    &DefinitionKindParts::from(&schemas),
-    &mut issues,
-  )
-  .collect_names();
+  let (others, _) = read_tree(&schemas, &[layer(&[(BASE, "[a.far]\n")])]);
 
   assert_eq!(
     find(&[one], &DefinitionNames::default()),
     ["base.ltx:2: failure: [a.one] x: nothing declares [a.far]"]
   );
-  assert_eq!(find(&[one], &others), Vec::<String>::new());
+  assert_eq!(find(&[one], &others.collect_names()), Vec::<String>::new());
   assert_eq!(
     find(&[one, ("lost.ltx", "[a.far")], &DefinitionNames::default()),
     Vec::<String>::new()
@@ -410,44 +406,14 @@ fn a_reference_is_looked_up_among_the_names_read_apart_and_not_in_a_tree_that_lo
 #[test]
 fn a_field_that_a_patch_takes_away_is_missing_at_the_patch() {
   let schemas: LtxSchemaSet = read(&["[$a]\n@kind = a\nx = f32"]).schemas;
-  let mut issues: DefinitionIssues = DefinitionIssues::default();
-  let tree: DefinitionTree = DefinitionTree::read(
+  let (tree, _) = read_tree(
+    &schemas,
     &[layer(&[(BASE, "[a.one]\nx = 1\n")]), layer(&[(MOD, "![a.one]\n!x\n")])],
-    &DefinitionKindParts::from(&schemas),
-    &mut issues,
   );
-  let key: DefinitionKey = DefinitionKey {
-    kind: String::from("a"),
-    name: String::from("one"),
-  };
-
-  DefinitionChecker::check(&schemas, &key, tree.get(&key).expect("a definition"), &mut issues);
 
   assert_eq!(
-    issues.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    list_lines(&check_one(&schemas, &tree, "one").issues),
     ["mod.ltx:2: failure: [a.one] x: is missing, as this line takes it away"]
-  );
-}
-
-#[test]
-fn a_kind_without_a_schema_is_reported_at_its_header() {
-  let schemas = LtxSchemaReader::default().read().schemas;
-  let mut issues: DefinitionIssues = DefinitionIssues::default();
-  let tree: DefinitionTree = DefinitionTree::read(
-    &[layer(&[(BASE, "[a.one]\nx = 1\n")])],
-    &DefinitionKindParts::from(&schemas),
-    &mut issues,
-  );
-  let key: DefinitionKey = DefinitionKey {
-    kind: String::from("a"),
-    name: String::from("one"),
-  };
-
-  DefinitionChecker::check(&schemas, &key, tree.get(&key).expect("a definition"), &mut issues);
-
-  assert_eq!(
-    issues.iter().map(ToString::to_string).collect::<Vec<String>>(),
-    ["base.ltx:1: failure: [a.one]: no schema governs the kind 'a'"]
   );
 }
 

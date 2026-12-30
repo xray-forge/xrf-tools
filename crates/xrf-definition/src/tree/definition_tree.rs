@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use xrf_job::parallel::prelude::*;
 use xrf_text::EditDistance;
 
 use crate::issue::definition_issue::DefinitionIssue;
@@ -37,7 +38,7 @@ impl DefinitionTree {
   ///
   /// Every issue is added to `issues`. A file that does not parse is left out whole.
   pub fn read(layers: &[DefinitionLayer], kind_parts: &DefinitionKindParts, issues: &mut DefinitionIssues) -> Self {
-    let failures: usize = issues.count_failures();
+    let mut is_complete: bool = true;
     let files: Vec<Vec<DefinitionFile>> = layers
       .iter()
       .map(|layer| {
@@ -47,13 +48,26 @@ impl DefinitionTree {
         // whichever separator and case their paths have.
         sources.sort_by_cached_key(|source| source.path.to_lowercase().replace('\\', "/"));
 
-        sources
+        let parsed: Vec<Result<DefinitionFile, DefinitionIssues>> = sources
+          .into_par_iter()
+          // A few files hold most of the text, and may stand beside each other.
+          .with_max_len(1)
+          .map(|source| DefinitionFile::parse(source, kind_parts))
+          .collect();
+
+        parsed
           .into_iter()
-          .filter_map(|source| DefinitionFile::parse(source, kind_parts, issues))
+          .filter_map(|file| {
+            file
+              .map_err(|failures| {
+                is_complete = false;
+                issues.append(failures);
+              })
+              .ok()
+          })
           .collect()
       })
       .collect();
-    let is_complete: bool = issues.count_failures() == failures;
 
     Self::merge(files, is_complete, issues)
   }
@@ -87,13 +101,7 @@ impl DefinitionTree {
 
     for (kind, entries) in &tree.kinds {
       for (name, entry) in entries {
-        entry.check_lists(
-          &DefinitionKey {
-            kind: kind.clone(),
-            name: name.clone(),
-          },
-          issues,
-        );
+        entry.check_lists(&DefinitionKey::new(kind, name), issues);
       }
     }
 
@@ -200,10 +208,9 @@ impl DefinitionTree {
 
   /// Adds `names` of `kind` as those that exist without a definition, so definitions may name them.
   pub fn declare_built_in<'n>(&mut self, kind: &str, names: impl IntoIterator<Item = &'n str>) {
-    self.built_in.extend(names.into_iter().map(|name| DefinitionKey {
-      kind: String::from(kind),
-      name: String::from(name),
-    }));
+    self
+      .built_in
+      .extend(names.into_iter().map(|name| DefinitionKey::new(kind, name)));
   }
 
   /// Reports each definition of `kind` that declares a name which exists without one.
@@ -244,10 +251,7 @@ impl DefinitionTree {
       let Some(closest) = EditDistance::find_closest(last, fields.clone()) else {
         continue;
       };
-      let key: DefinitionKey = DefinitionKey {
-        kind: String::from(kind),
-        name: String::from(name),
-      };
+      let key: DefinitionKey = DefinitionKey::new(kind, name);
 
       issues.push(
         DefinitionIssue::of_definition(

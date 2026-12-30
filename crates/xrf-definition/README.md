@@ -4,8 +4,8 @@ Reads definition files: LTX text whose every header names a kind and a definitio
 merges the changes of later layers over earlier ones and reports every issue with its file and line.
 
 It knows no kind and does not access the disk. The caller passes layers of files as bytes, and the parts of each kind.
-What a field may hold is checked in one of two ways: `DefinitionChecker` compares the merged fields with a schema, and
-[xrf-game-definition](../../bin/xrf-game/crates/xrf-game-definition/README.md) reads them into the game's own types.
+What a field may hold is checked in one of two ways: `DefinitionTreeChecker` compares the merged fields with a schema,
+and [xrf-game-definition](../../bin/xrf-game/crates/xrf-game-definition/README.md) reads them into the game's own types.
 
 ```rust
 use xrf_definition::{
@@ -111,7 +111,7 @@ naming the line that deletes it: patch or delete that too. A part is not deleted
 
 ## Schemas
 
-`DefinitionChecker::check` compares one definition with the schema that governs its kind, from the
+`DefinitionTreeChecker::check` compares each definition with the schema that governs its kind, from the
 [xrf-ltx-schema](../xrf-ltx-schema/README.md) files or any other source. `DefinitionKindParts::from` takes the parts of
 each kind from the same schemas, so they are read before the first definition.
 
@@ -122,9 +122,11 @@ alone, and so are rules between fields, the directory a definition stands in, an
 A part takes a header of its own only when the kind's schema declares its field by name. One that a pattern, `*` or a
 `mapping` allows is written below the definition: `fire.rate = 570`.
 
-The check returns the references it met. `DefinitionTreeChecker::check` runs it over a whole tree, then reports each
-reference to what no definition declares. A kind's schema lists the names that exist without a definition as
-`@built_in`.
+The check also reports each reference to what no definition declares. A kind's schema lists the names that exist
+without a definition as `@built_in`.
+
+Files are parsed, and definitions checked, in parallel on the pool installed around the caller. Issues keep one order
+whatever the number of threads.
 
 ## Issues
 

@@ -5,6 +5,7 @@ use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
 use crate::names::definition_key::DefinitionKey;
+use crate::tree::definition_entry_child::DefinitionEntryChild;
 use crate::tree::definition_entry_field::DefinitionEntryField;
 use crate::tree::definition_entry_part::DefinitionEntryPart;
 
@@ -102,6 +103,23 @@ impl DefinitionEntry {
       .fields
       .range(prefix.clone()..)
       .map_while(move |(path, field)| Some((path.strip_prefix(&prefix)?, field)))
+  }
+
+  /// Returns what stands directly in the part at `path`, by name; an empty `path` is the definition itself.
+  pub(crate) fn list_children(&self, path: &str) -> BTreeMap<&str, DefinitionEntryChild<'_>> {
+    let mut children: BTreeMap<&str, DefinitionEntryChild<'_>> = BTreeMap::new();
+    let mut add = |path, field| match str::split_once(path, '.') {
+      Some((name, _)) => children.entry(name).or_default().is_part = true,
+      None => children.entry(path).or_default().field = Some(field),
+    };
+
+    if path.is_empty() {
+      self.list_fields().for_each(|(path, field)| add(path, field));
+    } else {
+      self.list_under(path).for_each(|(rest, field)| add(rest, field));
+    }
+
+    children
   }
 
   /// Returns whether anything is written at `path` or under it.

@@ -11,6 +11,13 @@ pub struct DefinitionKey {
 }
 
 impl DefinitionKey {
+  pub(crate) fn new(kind: &str, name: &str) -> Self {
+    Self {
+      kind: String::from(kind),
+      name: String::from(name),
+    }
+  }
+
   /// Checks one name between dots. Only lowercase is allowed, so two names never differ by case alone.
   ///
   /// # Errors

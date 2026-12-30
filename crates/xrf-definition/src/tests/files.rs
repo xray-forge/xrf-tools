@@ -6,6 +6,14 @@ use crate::source::definition_source::DefinitionSource;
 use crate::tests::fixtures::{BASE, Loaded, RIFLE, load, load_layers, load_mod};
 
 #[test]
+fn a_name_inside_a_record_is_checked_at_any_depth() {
+  assert_eq!(
+    load("[weapon.a]\nfire = { rate = { Slow = 1 } }\n").lines(),
+    ["base.ltx:2: failure: [weapon.a] fire: 'Slow' is no name: write lowercase letters, digits, '_' and '-'"]
+  );
+}
+
+#[test]
 fn a_header_names_a_kind_and_a_definition_in_lowercase() {
   let tell = |header: &str| load(&format!("\n{header}\nrate = 1\n")).lines();
 

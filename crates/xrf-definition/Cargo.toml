@@ -13,6 +13,7 @@ path = "src/lib.rs"
 [dependencies]
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
+xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-schema = { workspace = true }
 xrf-report = { workspace = true }

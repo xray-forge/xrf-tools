@@ -9440,6 +9440,7 @@ version = "0.1.0"
 dependencies = [
  "xrf-collections",
  "xrf-error",
+ "xrf-job",
  "xrf-ltx",
  "xrf-ltx-schema",
  "xrf-report",

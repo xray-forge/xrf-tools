@@ -9,7 +9,6 @@ pub(crate) mod tree;
 #[cfg(test)]
 mod tests;
 
-pub use crate::check::definition_checker::DefinitionChecker;
 pub use crate::check::definition_tree_checker::DefinitionTreeChecker;
 pub use crate::issue::definition_issue::DefinitionIssue;
 pub use crate::issue::definition_issues::DefinitionIssues;

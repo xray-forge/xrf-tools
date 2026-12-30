@@ -25,29 +25,27 @@ impl DefinitionFile {
   /// Byte order mark that some editors put at the start of a UTF-8 file.
   const BYTE_ORDER_MARK: &'static [u8] = b"\xEF\xBB\xBF";
 
-  /// Parses `source`, whose headers name definitions of the kinds in `kind_parts`, or returns `None` when anything in it
-  /// does not parse, adding each failure to `issues`.
+  /// Parses `source`, whose headers name definitions of the kinds in `kind_parts`.
   ///
-  /// A file is taken whole or not at all, so the fields under a broken header are not reported as missing.
-  pub(crate) fn parse(
-    source: &DefinitionSource,
-    kind_parts: &DefinitionKindParts,
-    issues: &mut DefinitionIssues,
-  ) -> Option<Self> {
+  /// # Errors
+  ///
+  /// Returns each failure when anything in it does not parse. A file is taken whole or not at all, so the fields under a
+  /// broken header are not reported as missing.
+  pub(crate) fn parse(source: &DefinitionSource, kind_parts: &DefinitionKindParts) -> Result<Self, DefinitionIssues> {
     let file: Arc<str> = Arc::from(source.path.as_str());
     let locate = |line: u32| DefinitionLocation {
       file: Arc::clone(&file),
       line,
     };
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
     let document: LtxDocument = match Self::read_document(&source.bytes) {
       Ok(document) => document,
       Err((line, message)) => {
         issues.push(DefinitionIssue::of_file(locate(line), message));
 
-        return None;
+        return Err(issues);
       }
     };
-    let failures: usize = issues.count_failures();
     let mut parts: Vec<DefinitionFilePart> = Vec::new();
     // Lines under a header that does not parse are skipped, since the header is already reported.
     let mut is_skipping: bool = false;
@@ -114,7 +112,11 @@ impl DefinitionFile {
       }
     }
 
-    (issues.count_failures() == failures).then_some(Self { parts })
+    if issues.is_empty() {
+      Ok(Self { parts })
+    } else {
+      Err(issues)
+    }
   }
 
   /// Decodes and parses `bytes`, or returns the failing line and the reason.
@@ -174,14 +176,7 @@ impl DefinitionFile {
       ));
     }
 
-    Ok((
-      operation,
-      DefinitionKey {
-        kind: String::from(kind),
-        name: String::from(definition),
-      },
-      String::from(path),
-    ))
+    Ok((operation, DefinitionKey::new(kind, definition), String::from(path)))
   }
 
   /// Parses the line `name` with its `value` under `part`, or returns the reason it is refused.
