@@ -56,8 +56,7 @@ burn = 0.1
 - A record may stand on one line in braces, where a list, a position or a colour needs square brackets. The two lines
   `bullets.plates.1.bones = bip01_spine, bip01_spine1` and `bullets.plates.1.armor = 0.3` mean the same.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
-  `robbed and item_count(actor, medkit) >= 2`. The game's functions are under
-  [Script functions](../script-functions.md).
+  `robbed and item_count(actor, medkit) >= 2`. [Conditions](../conditions.md) explains how to write one.
 - `;` and `//` start a comment. A text holding either stands in quotes, and so does one starting with `[` or `{`.
 - A header starting with `!` changes a definition that another file declares: `![armor.my_vest]`. Without the mark, a
   second definition of one name is refused. Under it a line sets a field, `!weight` unsets one, and `>` and `<` add to a

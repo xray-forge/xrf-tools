@@ -12,6 +12,7 @@ export const GAME_AREA: IArea = {
         { text: "Controls", link: "/game/controls" },
         { text: "Saves and files", link: "/game/files" },
         { text: "Game data", link: "/game/game-data" },
+        { text: "Conditions", link: "/game/conditions" },
         { text: "Developer tools", link: "/game/developer-tools" },
         { text: "Automation", link: "/game/automation" },
       ],

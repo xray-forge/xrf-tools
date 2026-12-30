@@ -141,6 +141,8 @@ finds them.
 
 Condlists are used in the logic of NPCs and places. In `{+info} one, two`, the result is `one` if the player has the
 info portion `info`, and `two` if not. An entry can also have actions between `%` signs, which run when it is chosen.
+The [XRF book](https://xray-forge.github.io/xrf-book/script_engine/configs_condlists.html) describes them in full, and
+[Conditions](/game/conditions#condlists-in-x-ray-configs) says how the native game reads them.
 
 ## Fields that start with `$`
 
