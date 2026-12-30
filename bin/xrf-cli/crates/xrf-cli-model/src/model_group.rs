@@ -13,7 +13,6 @@ impl ModelGroup {
       category: Some(CommandCategory::Assets),
       commands: vec![
         crate::import_xray::ImportXrayCommand::new_box(),
-        crate::export_blender_template::ExportBlenderTemplateCommand::new_box(),
         crate::verify::VerifyCommand::new_box(),
         crate::link_textures::LinkTexturesCommand::new_box(),
       ],

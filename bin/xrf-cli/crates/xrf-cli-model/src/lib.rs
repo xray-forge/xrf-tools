@@ -1,6 +1,5 @@
 #![doc = include_str!("../README.md")]
 
-pub(crate) mod export_blender_template;
 pub(crate) mod import_xray;
 pub(crate) mod link_textures;
 pub(crate) mod model_file;

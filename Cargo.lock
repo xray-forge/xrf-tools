@@ -9151,7 +9151,6 @@ dependencies = [
  "xrf-extension",
  "xrf-fs",
  "xrf-gltf",
- "xrf-hash",
  "xrf-image",
  "xrf-job",
  "xrf-ltx",

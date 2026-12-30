@@ -2752,39 +2752,6 @@
           ]
         },
         {
-          "name": "export-blender-template",
-          "fullName": "xrf-cli model export-blender-template",
-          "about": "Write the template that sets Blender up for glTF models: the frame rate of clips, and textures as references",
-          "usage": "xrf-cli model export-blender-template [OPTIONS] --dest <dest>",
-          "examples": [
-            {
-              "about": "Write the template to install in Blender",
-              "line": "xrf-cli model export-blender-template --dest ./xrf-blender-template.zip"
-            }
-          ],
-          "requiredChoices": [],
-          "arguments": [
-            {
-              "id": "dest",
-              "display": "-d, --dest <dest>",
-              "help": "Archive (.zip) to write, for Install Application Template in Blender's menu",
-              "isPositional": false,
-              "isRequired": true,
-              "defaultValue": null,
-              "values": []
-            },
-            {
-              "id": "force",
-              "display": "-f, --force",
-              "help": "Replace a file that is already at the destination",
-              "isPositional": false,
-              "isRequired": false,
-              "defaultValue": null,
-              "values": []
-            }
-          ]
-        },
-        {
           "name": "verify",
           "fullName": "xrf-cli model verify",
           "about": "Check glTF models for what an export from Blender breaks, and that they have what their .ltx files name",

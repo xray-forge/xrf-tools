@@ -2,23 +2,26 @@
 
 The `model` commands of `xrf-cli`, for glTF models.
 
-| Command                   | Purpose                                                                             |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| `import-xray`             | Turns X-Ray models and motion banks into glTF files with definitions and textures   |
-| `export-blender-template` | Writes the application template that sets Blender up for the models                 |
-| `verify`                  | Checks glTF models for what an export breaks, and against their definitions         |
-| `link-textures`           | Replaces the pictures that an export put into a model by references to its textures |
+| Command         | Purpose                                                                             |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `import-xray`   | Turns X-Ray models and motion banks into glTF files with definitions and textures   |
+| `verify`        | Checks glTF models for what an export breaks, and against their definitions         |
+| `link-textures` | Replaces the pictures that an export put into a model by references to its textures |
 
 ## Edit a model in Blender
 
-1. Write the template with `export-blender-template --dest xrf-blender-template.zip`. In Blender, open the menu of the
-   Blender icon and choose Install Application Template.
-2. Choose File > New > XRF, then import the model. Start from a new file for each model.
-3. Export over the file in its own format, and run `verify` on it.
+Blender's defaults add a cube to the model, move the keys of clips off their frames and copy the textures, so:
 
-The template empties the scene, sets 30 frames a second and tells the exporter to keep references to textures. Blender's
-own defaults break all three: a plain export adds a cube to the model, moves the keys of clips off their frames and
-embeds the textures, or copies them beside a `.gltf`.
+1. Start from a new file for each model, and delete the cube, the camera and the light in it.
+2. For clips, set the scene's frame rate to the `rate` of the clip set, which is 30 in an import. Set it before the
+   import, as Blender turns the times of keys into frames while it reads them.
+3. Import the file, and export it over itself in its own format. For a `.gltf` that is glTF Separate with Keep Original
+   on.
+4. After a `.glb`, run `link-textures` on it, as Blender puts a copy of the textures in.
+5. Run `verify` on the file. It reports a cube, keys off their frames and copied textures.
+
+`verify` does not see a frame rate that was set after the import. The clips then come out shorter, at 24/30 of their
+length with Blender's default rate, and pass. Take the old file back and start again.
 
 ## Import from X-Ray
 
