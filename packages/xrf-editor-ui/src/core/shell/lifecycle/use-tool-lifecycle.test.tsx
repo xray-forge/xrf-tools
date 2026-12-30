@@ -7,7 +7,7 @@ import { useToolBusy } from "@/core/shell/lifecycle";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { noop } from "@/lib/callbacks/noop";
 
-const BACK: { name: string } = { name: "Back to Spawn editor" };
+const BACK: { name: string } = { name: "Back to X-Ray spawn editor" };
 
 function Busy({ isBusy }: { isBusy: boolean }): ReactElement {
   useToolBusy(isBusy);
@@ -32,7 +32,7 @@ function renderToolbar(editor: ReactElement) {
       {editor}
       <EditorToolbar onBack={noop} />
     </>,
-    { route: "/spawn-editor" }
+    { route: "/xray-spawn-editor" }
   );
 }
 

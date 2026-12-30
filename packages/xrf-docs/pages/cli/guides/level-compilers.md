@@ -1,8 +1,8 @@
 # Level compilers
 
-[`level compile`](/cli/level/compile) has compilers of its own in place of the SDK's xrLC, xrDO_Light and xrAI. This
-page explains what they do, how to choose the quality of the light and how the result compares with the SDK's.
-[Build and compile a level](/cli/guides/build-level) shows how to run them.
+[`xray-level compile`](/cli/xray-level/compile) has compilers of its own in place of the SDK's xrLC, xrDO_Light and
+xrAI. This page explains what they do, how to choose the quality of the light and how the result compares with the
+SDK's. [Build and compile a level](/cli/guides/build-level) shows how to run them.
 
 ## Steps
 
@@ -13,14 +13,14 @@ page explains what they do, how to choose the quality of the light and how the r
 | `details`  | `build.details`, `build.cform`, `build.lights` | `level.details`, the grass and its light                            | xrDO_Light  |
 | `ai`       | `build.aimap`, `build.cform`                   | `level.ai`, the AI map                                              | xrAI        |
 
-`level build` writes the first inputs. `geometry` also writes `build.cform` and `build.lights` for the later steps. The
-game reads none of the `build.*` inputs.
+`xray-level build` writes the first inputs. `geometry` also writes `build.cform` and `build.lights` for the later steps.
+The game reads none of the `build.*` inputs.
 
 Steps run in this order, whatever order you name them in.
 
 ## Quality of the light
 
-[`--quality`](/cli/level/compile#quality) takes one of two values:
+[`--quality`](/cli/xray-level/compile#quality) takes one of two values:
 
 | Quality | Lights                                                                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -38,8 +38,8 @@ distant geometry gets simpler, and whether terrain gets its own light textures. 
 tracing, and the processor otherwise. The output names what each step used, and a warning says why the graphics card was
 not used.
 
-- [`--backend cpu`](/cli/level/compile#backend) gives the reference result. Use it when two compiles must match exactly,
-  or when results on different computers must be the same.
+- [`--backend cpu`](/cli/xray-level/compile#backend) gives the reference result. Use it when two compiles must match
+  exactly, or when results on different computers must be the same.
 - `--backend gpu` stops with an error if the graphics card cannot trace rays.
 
 The light of the two results differs at a few points in a thousand, by a few steps of brightness.
@@ -59,8 +59,8 @@ With `scene`, the time depends on the scene's build options and can be longer.
 The `ai` step also works out the cover at each node, that is, how open it is in four directions for someone who stands
 or crouches. It traces that against the level's geometry, so it needs the result of `geometry`.
 
-To compile the AI map before the geometry, add `--ai-covers none`. The step then needs only the files of `level build`,
-and sets the cover of every node to 0.
+To compile the AI map before the geometry, add `--ai-covers none`. The step then needs only the files of
+`xray-level build`, and sets the cover of every node to 0.
 
 A `level.ai` replaced with `--force` keeps its identity if the nodes and links are the same. If they changed, it gets a
 new one, and the game's spawn has to be [built again](/cli/guides/build-level#update-the-game-s-spawn).

@@ -1,4 +1,4 @@
-//! Tests what `thm info` reports for each kind of thumbnail, and what it refuses.
+//! Tests what `xray-thm info` reports for each kind of thumbnail, and what it refuses.
 
 use std::path::{Path, PathBuf};
 

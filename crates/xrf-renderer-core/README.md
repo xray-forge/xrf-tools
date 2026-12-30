@@ -176,7 +176,7 @@ A buffer that grows is replaced, so whatever binds it compares `get_generation` 
   it whole. What needs them, such as `xrf-dlss` and `xrf-reflex`, names its group and then asks the device whether it
   has it.
 - `RayQueryDevice::request` starts a windowless device that traces rays in compute shaders, for tools such as
-  `xrf-level-compiler`. It tries D3D12 first where `dxc` names `dxcompiler.dll`, then Vulkan; on Apple platforms, Metal
+  `xray-level-compiler`. It tries D3D12 first where `dxc` names `dxcompiler.dll`, then Vulkan; on Apple platforms, Metal
   only.
 
 ## Checks

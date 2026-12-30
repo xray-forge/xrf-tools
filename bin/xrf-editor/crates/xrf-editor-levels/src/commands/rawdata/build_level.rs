@@ -3,6 +3,7 @@ use std::sync::Arc;
 use tauri::State;
 use tauri::ipc::Channel;
 use uuid::Uuid;
+use xray_level_compiler::LevelCompileRequest;
 use xray_level_rawdata::LevelBuildRequest;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::directories::CompilerLibraries;
@@ -10,14 +11,13 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_fs::format_path;
 use xrf_job::JobProgress;
-use xrf_level_compiler::LevelCompileRequest;
 
 use crate::ipc::levels::LEVELS_JOB_BUILD;
 use crate::rawdata::level_build_result::LevelBuildResult;
 use crate::rawdata::level_build_run::LevelBuildRun;
 
-/// Builds a Level Editor scene into a level directory, as `level build` does, then compiles it when `compile` is given,
-/// as `level compile` does, in one job.
+/// Builds a Level Editor scene into a level directory, as `xray-level build` does, then compiles it when `compile` is
+/// given, as `xray-level compile` does, in one job.
 ///
 /// A cancel stops the build between steps and the compile within its running step. The compile always works on the
 /// directory the build wrote and is forced when the build is ([`LevelBuildRun::new`]).

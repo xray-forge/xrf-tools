@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xray_ogf::OgfResidue;
 
-/// Visual whose bytes `ogf fix` changed, or would change on a dry run.
+/// Visual whose bytes `xray-ogf fix` changed, or would change on a dry run.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfFixFileReport {

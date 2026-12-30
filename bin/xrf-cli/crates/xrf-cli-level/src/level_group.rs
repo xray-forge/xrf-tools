@@ -1,14 +1,14 @@
 use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
-/// Command group of the `level` domain.
+/// Command group of the `xray-level` domain.
 pub struct LevelGroup;
 
 impl LevelGroup {
   /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
-      slug: "level",
-      label: "Level",
+      slug: "xray-level",
+      label: "X-Ray level",
       about: "Inspect, check, decompile, build and compile levels",
       category: Some(CommandCategory::Levels),
       commands: vec![

@@ -1,9 +1,9 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { LevelCompileReport } from "#/types/xray-level-compiler";
 import { LevelBuildReport, LevelDecompileReport } from "#/types/xray-level-rawdata";
 import { XrayEngineChoice } from "#/types/xrf-engine-target";
 import { JobOutcome } from "#/types/xrf-job";
-import { LevelCompileReport } from "#/types/xrf-level-compiler";
 import { LevelObjectKind } from "#/types/xrf-level-presentation";
 import { LevelMapArea, LevelSource } from "#/types/xrf-level-source";
 import { Vector2d, Vector3d } from "#/types/xrf-math";

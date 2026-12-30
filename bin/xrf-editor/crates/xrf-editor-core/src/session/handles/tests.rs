@@ -220,7 +220,7 @@ fn a_released_scope_closes_only_its_own_handles_in_every_session() {
   let models: Sessions<&'static str> = Sessions::new("models", &scopes);
   let (viewer, editor): (SessionScope, SessionScope) = (
     SessionScope::new("main", "level-viewer"),
-    SessionScope::new("main", "level-editor"),
+    SessionScope::new("main", "xray-level-editor"),
   );
   let level: SessionId = open(&levels, &scopes, &viewer, "open");
   let model: SessionId = open(&models, &scopes, &viewer, "open");
@@ -257,7 +257,7 @@ fn a_page_keeps_the_scopes_it_reports_live_and_a_closed_window_takes_every_one()
   let levels: Sessions<&'static str> = Sessions::new("levels", &scopes);
   let (live, left, elsewhere): (SessionScope, SessionScope, SessionScope) = (
     SessionScope::new("main", "level-viewer"),
-    SessionScope::new("main", "level-editor"),
+    SessionScope::new("main", "xray-level-editor"),
     SessionScope::new("second", "level-viewer"),
   );
   let ids: Vec<SessionId> = [&live, &left, &elsewhere]

@@ -7,7 +7,7 @@ use crate::info::level_shaders_report::LevelShadersReport;
 use crate::info::level_structure_report::LevelStructureReport;
 use crate::info::level_visuals_report::LevelVisualsReport;
 
-/// Report of `level info`.
+/// Report of `xray-level info`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelInfoReport {

@@ -1,15 +1,15 @@
 # Find where a file comes from
 
 An installed game can hold several files of the same path: one in an archive of the game, one in the archive of a patch
-and one in `gamedata`. The engine uses only one of them. [`gamedata list`](/cli/gamedata/list) shows which, without
-starting the game.
+and one in `gamedata`. The engine uses only one of them. [`xray-gamedata list`](/cli/xray-gamedata/list) shows which,
+without starting the game.
 
 ## Look up a file
 
 `--prefix` limits the list to a file or a directory:
 
 ```powershell
-xrf-cli gamedata list C:\Games\Anomaly --prefix configs\system.ltx
+xrf-cli xray-gamedata list C:\Games\Anomaly --prefix configs\system.ltx
 ```
 
 ```txt
@@ -30,7 +30,7 @@ Below them, each file has the archive or directory it comes from in brackets.
 what a mod replaces:
 
 ```powershell
-xrf-cli gamedata list C:\Games\Anomaly --prefix textures --shadowed
+xrf-cli xray-gamedata list C:\Games\Anomaly --prefix textures --shadowed
 ```
 
 Being hidden is not an error. It is how patches and mods work. The command warns only about two files of one path in the
@@ -41,7 +41,7 @@ same place, because then nothing decides which of them counts.
 The console shows at most 40 files. The report has all of them:
 
 ```powershell
-xrf-cli gamedata list C:\Games\Anomaly --prefix textures --report ./files.json
+xrf-cli xray-gamedata list C:\Games\Anomaly --prefix textures --report ./files.json
 ```
 
 An archive that cannot be opened is named in a warning, and its files are missing from the list.
@@ -52,7 +52,7 @@ If the directory you name lies inside an installed game, the command lists the w
 directory and nothing else, add `--source directory`:
 
 ```powershell
-xrf-cli gamedata list ./gamedata --source directory
+xrf-cli xray-gamedata list ./gamedata --source directory
 ```
 
 `--loose` keeps the whole game but leaves out what is in archives.
@@ -60,5 +60,5 @@ xrf-cli gamedata list ./gamedata --source directory
 You can name several directories to see how they combine, such as a mod over a game. The first one wins:
 
 ```powershell
-xrf-cli gamedata list ./my-mod ./gamedata --source directory --shadowed
+xrf-cli xray-gamedata list ./my-mod ./gamedata --source directory --shadowed
 ```

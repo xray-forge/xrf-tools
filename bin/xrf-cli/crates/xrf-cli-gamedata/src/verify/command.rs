@@ -2,15 +2,15 @@ use std::path::PathBuf;
 
 use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+use xray_gamedata::{
+  GamedataProject, GamedataProjectReadOptions, GamedataProjectVerifyOptions, GamedataRunPrinter,
+  GamedataVerificationReport, GamedataVerificationType,
+};
 use xrf_cli_core::arguments::{EngineTargetArgument, InputArgument, JobsArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::report::ReportVerdict;
 use xrf_cli_core::terminal::CliJob;
 use xrf_fs::format_path;
-use xrf_gamedata::{
-  GamedataProject, GamedataProjectReadOptions, GamedataProjectVerifyOptions, GamedataRunPrinter,
-  GamedataVerificationReport, GamedataVerificationType,
-};
 use xrf_output::{OutputKind, OutputOptions};
 
 use super::report::GamedataVerifyReport;
@@ -34,11 +34,11 @@ impl GenericCommand for VerifyCommand {
     &[
       CommandExample {
         about: "Check a whole gamedata directory",
-        line: "xrf-cli gamedata verify ./gamedata",
+        line: "xrf-cli xray-gamedata verify ./gamedata",
       },
       CommandExample {
         about: "Check it with half of the processor's threads and save a report",
-        line: "xrf-cli gamedata verify ./gamedata --jobs 50% --report ./report.json",
+        line: "xrf-cli xray-gamedata verify ./gamedata --jobs 50% --report ./report.json",
       },
     ]
   }
@@ -161,9 +161,9 @@ mod tests {
   use std::path::PathBuf;
 
   use clap::ArgMatches;
+  use xray_gamedata::GamedataVerificationType;
   use xrf_cli_core::arguments::InputArgument;
   use xrf_cli_core::command::GenericCommand;
-  use xrf_gamedata::GamedataVerificationType;
 
   use super::VerifyCommand;
 

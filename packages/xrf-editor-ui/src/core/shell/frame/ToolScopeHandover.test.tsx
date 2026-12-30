@@ -45,7 +45,7 @@ function OutgoingEditor(): ReactElement {
     []
   );
 
-  return <button onClick={() => navigate("/spawn-editor", { replace: true })}>leave</button>;
+  return <button onClick={() => navigate("/xray-spawn-editor", { replace: true })}>leave</button>;
 }
 
 const TOOL_METADATA = { description: "", icon: <span>t</span>, label: "Tool", status: EToolStatus.READY };
@@ -56,7 +56,7 @@ const OUTGOING_TOOL: IToolDescriptor = createToolDescriptor(
 );
 
 const INCOMING_TOOL: IToolDescriptor = createToolDescriptor(
-  { ...TOOL_METADATA, group: EToolGroupId.SPAWNS, id: EToolId.SPAWN_EDITOR, path: "/spawn-editor" },
+  { ...TOOL_METADATA, group: EToolGroupId.SPAWNS, id: EToolId.XRAY_SPAWN_EDITOR, path: "/xray-spawn-editor" },
   { load: async () => ({ Component: () => <div>incoming editor</div>, container: { bindings: [] } }) }
 );
 
@@ -80,7 +80,7 @@ describe("panel handover between tools", () => {
           <ApplicationShellFrame>
             <Routes>
               <Route path={"/archives-explorer/*"} element={<OutgoingEditor />} />
-              <Route path={"/spawn-editor/*"} element={<div>incoming editor</div>} />
+              <Route path={"/xray-spawn-editor/*"} element={<div>incoming editor</div>} />
             </Routes>
           </ApplicationShellFrame>
         </StandInTools>,

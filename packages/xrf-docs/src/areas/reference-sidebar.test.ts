@@ -4,10 +4,10 @@ import { createSidebar } from "#/areas/reference-sidebar";
 
 describe("createSidebar", () => {
   const pages: Array<string> = [
-    "cli/level/index",
-    "cli/level/verify",
-    "cli/level/build-all",
-    "cli/level/build",
+    "cli/xray-level/index",
+    "cli/xray-level/verify",
+    "cli/xray-level/build-all",
+    "cli/xray-level/build",
     "cli/archive/index",
     "cli/shared-options",
     "game/settings/index",
@@ -26,13 +26,13 @@ describe("createSidebar", () => {
         items: [
           { text: "archive", link: "/cli/archive/", collapsed: true, items: [] },
           {
-            text: "level",
-            link: "/cli/level/",
+            text: "xray-level",
+            link: "/cli/xray-level/",
             collapsed: true,
             items: [
-              { text: "build", link: "/cli/level/build" },
-              { text: "build-all", link: "/cli/level/build-all" },
-              { text: "verify", link: "/cli/level/verify" },
+              { text: "build", link: "/cli/xray-level/build" },
+              { text: "build-all", link: "/cli/xray-level/build-all" },
+              { text: "verify", link: "/cli/xray-level/verify" },
             ],
           },
         ],

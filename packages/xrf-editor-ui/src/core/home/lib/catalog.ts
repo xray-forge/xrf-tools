@@ -1,6 +1,6 @@
 import { Nullable } from "@xrf/types";
 
-import { EToolGroupId, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
+import { EToolGroupId, EToolTag, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 
 /**
  * Tool with its group, which ranked results no longer show by position.
@@ -25,6 +25,26 @@ export interface ICatalogSection {
 export interface ICatalogGroupFilter {
   group: IToolGroup;
   count: number;
+}
+
+/**
+ * Tag filter with the number of tools that have the tag.
+ */
+export interface ICatalogTagFilter {
+  tag: EToolTag;
+  count: number;
+}
+
+/**
+ * Creates one filter per tag that any of the tools has, in the order the tags are declared.
+ */
+export function toCatalogTagFilters(tools: ReadonlyArray<IToolDescriptor>): Array<ICatalogTagFilter> {
+  return Object.values(EToolTag)
+    .map((tag: EToolTag): ICatalogTagFilter => ({
+      tag,
+      count: tools.filter((tool: IToolDescriptor) => tool.tag === tag).length,
+    }))
+    .filter(({ count }: ICatalogTagFilter) => count > 0);
 }
 
 /**

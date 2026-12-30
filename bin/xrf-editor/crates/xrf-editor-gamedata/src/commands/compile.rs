@@ -16,8 +16,8 @@ use crate::ipc::gamedata::GAMEDATA_JOB_COMPILE;
 use crate::request::GamedataCompileRequest;
 use crate::round_trip::GamedataCompileSummary;
 
-/// Compiles a rawdata tree into a gamedata as `xrf-cli gamedata compile` does. One compile runs at a time and can be
-/// cancelled until it writes.
+/// Compiles a rawdata tree into a gamedata as `xrf-cli xray-gamedata compile` does. One compile runs at a time and can
+/// be cancelled until it writes.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "compile")]
 pub(crate) async fn gamedata_compile(

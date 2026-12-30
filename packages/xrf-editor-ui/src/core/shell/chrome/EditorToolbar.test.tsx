@@ -20,9 +20,9 @@ function Publisher({ document }: { document: IToolDocument }): ReactElement {
 
 describe("EditorToolbar", () => {
   it("resolves its title from the route rather than a caller supplied string", () => {
-    const { getByText } = renderWithProviders(<EditorToolbar />, { route: "/spawn-editor/alife" });
+    const { getByText } = renderWithProviders(<EditorToolbar />, { route: "/xray-spawn-editor/alife" });
 
-    expect(getByText("Spawn editor")).toBeInTheDocument();
+    expect(getByText("X-Ray spawn editor")).toBeInTheDocument();
   });
 
   it("names every tool the way the roster does, including nested routes", () => {
@@ -30,7 +30,7 @@ describe("EditorToolbar", () => {
       ["/archives-explorer", "Archives explorer"],
       ["/archives-unpacker", "Archives unpacker"],
       ["/sprite-equipment-editor", "Sprite equipment editor"],
-      ["/visuals-explorer", "Visuals explorer"],
+      ["/xray-visuals-explorer", "X-Ray visuals explorer"],
       ["/translations-editor", "Translations editor"],
     ];
 
@@ -52,28 +52,30 @@ describe("EditorToolbar", () => {
   });
 
   it("leaves the tool segment inert when nothing is open", () => {
-    const { getByText, queryByRole } = renderWithProviders(<EditorToolbar />, { route: "/spawn-editor" });
+    const { getByText, queryByRole } = renderWithProviders(<EditorToolbar />, { route: "/xray-spawn-editor" });
 
     // A clickable segment means there is something to close.
-    expect(getByText("Spawn editor")).toBeInTheDocument();
-    expect(queryByRole("button", { name: "Back to Spawn editor" })).not.toBeInTheDocument();
+    expect(getByText("X-Ray spawn editor")).toBeInTheDocument();
+    expect(queryByRole("button", { name: "Back to X-Ray spawn editor" })).not.toBeInTheDocument();
   });
 
   it("closes through the tool segment rather than through a button of its own", async () => {
     const onBack = jest.fn();
 
-    const { getByLabelText } = renderWithProviders(<EditorToolbar onBack={onBack} />, { route: "/spawn-editor" });
+    const { getByLabelText } = renderWithProviders(<EditorToolbar onBack={onBack} />, { route: "/xray-spawn-editor" });
 
-    await userEvent.click(getByLabelText("Back to Spawn editor"));
+    await userEvent.click(getByLabelText("Back to X-Ray spawn editor"));
 
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("names the closing segment so its spoken name still contains what is written on it", () => {
-    const { getByLabelText } = renderWithProviders(<EditorToolbar onBack={() => {}} />, { route: "/spawn-editor" });
+    const { getByLabelText } = renderWithProviders(<EditorToolbar onBack={() => {}} />, {
+      route: "/xray-spawn-editor",
+    });
 
     // Voice control finds a button only when its accessible name contains the visible text.
-    expect(getByLabelText("Back to Spawn editor")).toHaveTextContent("Spawn editor");
+    expect(getByLabelText("Back to X-Ray spawn editor")).toHaveTextContent("X-Ray spawn editor");
   });
 
   it("divides its controls from the window's, and only when it has some", () => {
@@ -110,7 +112,7 @@ describe("EditorToolbar", () => {
           </IconButton>
         }
       />,
-      { route: "/spawn-editor" }
+      { route: "/xray-spawn-editor" }
     );
 
     expect(getComputedStyle(getByLabelText("Refresh")).height).toBe("24px");
@@ -118,11 +120,11 @@ describe("EditorToolbar", () => {
 
   it("sets the path smaller than the names it follows", () => {
     const { getByText } = renderWithProviders(<EditorToolbar subtitle={"C:\\game\\all.spawn"} />, {
-      route: "/spawn-editor",
+      route: "/xray-spawn-editor",
     });
 
     const path: number = Number.parseFloat(getComputedStyle(getByText("C:\\game\\all.spawn")).fontSize);
-    const name: number = Number.parseFloat(getComputedStyle(getByText("Spawn editor")).fontSize);
+    const name: number = Number.parseFloat(getComputedStyle(getByText("X-Ray spawn editor")).fontSize);
 
     // A path is context, not a heading, so it is smaller than the tool's name.
     expect(path).toBeLessThan(name);
@@ -130,11 +132,11 @@ describe("EditorToolbar", () => {
 
   it("renders the open document as the last breadcrumb segment", () => {
     const { getByText } = renderWithProviders(<EditorToolbar subtitle={"C:\\game\\all.spawn"} />, {
-      route: "/spawn-editor",
+      route: "/xray-spawn-editor",
     });
 
     expect(getByText("C:\\game\\all.spawn")).toBeInTheDocument();
-    expect(getByText("Spawn editor")).toBeInTheDocument();
+    expect(getByText("X-Ray spawn editor")).toBeInTheDocument();
   });
 
   it("draws undo and redo for an open document, naming the step and the chord", async () => {
@@ -150,7 +152,7 @@ describe("EditorToolbar", () => {
     }
 
     const { getByRole, queryByRole, getByTestId, queryByTestId, rerender } = renderWithProviders(renderContent(tool), {
-      route: "/spawn-editor",
+      route: "/xray-spawn-editor",
     });
 
     expect(getByTestId("editor-toolbar-separator")).toBeInTheDocument();

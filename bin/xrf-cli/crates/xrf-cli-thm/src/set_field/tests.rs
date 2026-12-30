@@ -1,4 +1,4 @@
-//! Tests what `thm set-field` changes, keeps and refuses.
+//! Tests what `xray-thm set-field` changes, keeps and refuses.
 
 use std::path::{Path, PathBuf};
 

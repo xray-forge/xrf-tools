@@ -25,7 +25,7 @@ impl GenericCommand for BuildCommand {
   fn list_examples(&self) -> &'static [CommandExample] {
     &[CommandExample {
       about: "Build a scene with everything its compile needs",
-      line: "xrf-cli level build ./rawdata/levels/zaton.level --dest ./gamedata/levels/zaton --game-materials ./gamedata/gamemtl.xr",
+      line: "xrf-cli xray-level build ./rawdata/levels/zaton.level --dest ./gamedata/levels/zaton --game-materials ./gamedata/gamemtl.xr",
     }]
   }
 
@@ -35,10 +35,10 @@ impl GenericCommand for BuildCommand {
         "Build an SDK Level Editor scene into a level directory, as the editor's Build does. It writes level.game, \
           level.env_mod and level.fog_vol, and, where the scene has the parts, level.spawn, level_rs.spawn, \
           level.ps_static, level.snd_static, level.snd_env and level.wallmarks. With --game-materials it also writes \
-          the files `level compile` reads: build.prj with the scene's build options, level.ltx, level.hom and level.som \
-          for occluding objects, build.details and build_details.dds for details, build.aimap for an AI map, \
-          level_lods.dds and level_lods_nm.dds for impostors of multi-use objects, and meshes/brkbl#<n>.ogf for each \
-          breakable part",
+          the files `xray-level compile` reads: build.prj with the scene's build options, level.ltx, level.hom and \
+          level.som for occluding objects, build.details and build_details.dds for details, build.aimap for an AI \
+          map, level_lods.dds and level_lods_nm.dds for impostors of multi-use objects, and meshes/brkbl#<n>.ogf for \
+          each breakable part",
       )
       .arg(
         Arg::new("dest")
@@ -52,8 +52,8 @@ impl GenericCommand for BuildCommand {
         Arg::new("objects")
           .help(
             "Objects root ($objects$) to read the scene's objects from. Each object comes from the first root that \
-              has it. By default, the objects directory beside the scene's levels directory, where `level decompile` \
-              writes them. Repeatable. Needs --game-materials",
+              has it. By default, the objects directory beside the scene's levels directory, where \
+              `xray-level decompile` writes them. Repeatable. Needs --game-materials",
           )
           .long("objects")
           .action(ArgAction::Append)
@@ -66,7 +66,7 @@ impl GenericCommand for BuildCommand {
             "Textures root ($game_textures$) with the textures of detail objects, merged into build_details.dds, and \
               the impostor strips of multi-use objects (lod/lod_<object>.dds and _nm), merged into level_lods.dds and \
               level_lods_nm.dds. By default, gamedata/textures beside the scene's rawdata directory, where \
-              `level decompile` writes them. The breakables' engine shaders are checked against shaders.xr of the \
+              `xray-level decompile` writes them. The breakables' engine shaders are checked against shaders.xr of the \
               same gamedata, if it exists. Needs --game-materials",
           )
           .long("textures")

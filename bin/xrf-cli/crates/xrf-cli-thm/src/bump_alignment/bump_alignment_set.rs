@@ -30,7 +30,7 @@ pub(crate) enum BumpAlignmentOutcome {
   },
   /// Diffuse held by no root, as for a descriptor left behind by a removed texture.
   MissingDiffuse,
-  /// Bump held by no root, so the renderer binds its replacement; `gamedata verify` reports it.
+  /// Bump held by no root, so the renderer binds its replacement; `xray-gamedata verify` reports it.
   MissingBump,
   Unread {
     reason: String,

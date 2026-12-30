@@ -1,12 +1,12 @@
 # Inspect and repair models
 
-The [`ogf`](/cli/ogf/) commands show what a model is made of, and change its references without touching its geometry.
-To change the geometry, [decompile the model](/cli/guides/model-sources).
+The [`ogf`](/cli/xray-ogf/) commands show what a model is made of, and change its references without touching its
+geometry. To change the geometry, [decompile the model](/cli/guides/model-sources).
 
 ## See what a model uses
 
 ```powershell
-xrf-cli ogf info ./gamedata/meshes/dynamics/balon/bidon.ogf
+xrf-cli xray-ogf info ./gamedata/meshes/dynamics/balon/bidon.ogf
 ```
 
 ```txt
@@ -25,11 +25,11 @@ The output has the textures, shaders, bones and motion files of the model, and w
 ## Check models
 
 ```powershell
-xrf-cli ogf verify ./gamedata/meshes --root ./gamedata
+xrf-cli xray-ogf verify ./gamedata/meshes --root ./gamedata
 ```
 
 The command reads one model or all models of a directory, checks their geometry and bounds, and looks for their
-textures. [`--root`](/cli/ogf/verify#root) adds a place to look for textures, which you need for a model outside
+textures. [`--root`](/cli/xray-ogf/verify#root) adds a place to look for textures, which you need for a model outside
 `gamedata`.
 
 It exits with code 3 if a model is damaged. Add `--verbose` to see each finding.
@@ -39,7 +39,7 @@ It exits with code 3 if a model is damaged. Add `--verbose` to see each finding.
 Use this after you move or rename a texture:
 
 ```powershell
-xrf-cli ogf patch-texture-refs ./gamedata/meshes/my_bidon.ogf `
+xrf-cli xray-ogf patch-texture-refs ./gamedata/meshes/my_bidon.ogf `
   --from 'prop\prop_bidon' --to 'prop\my_bidon'
 ```
 
@@ -53,7 +53,7 @@ Other models may use the texture too. [Check the gamedata](/cli/guides/check-gam
 A model lists the `.omf` files with its motions. This replaces the whole list:
 
 ```powershell
-xrf-cli ogf patch-motion-refs ./wpn_ak74_hud.ogf `
+xrf-cli xray-ogf patch-motion-refs ./wpn_ak74_hud.ogf `
   --refs 'dynamics\weapons\wpn_ak74\wpn_ak74_hud_animation'
 ```
 
@@ -72,11 +72,12 @@ If anything other than the references would change, they write nothing.
 ## Remove leftover bytes
 
 Some models of Anomaly and Call of Chernobyl have bytes that the engine never reads, such as text at the end of the
-file. [`gamedata verify`](/cli/guides/gamedata-rules#meshes) reports them as `meshes.chunk-residue`. To remove them:
+file. [`xray-gamedata verify`](/cli/guides/gamedata-rules#meshes) reports them as `meshes.chunk-residue`. To remove
+them:
 
 ```powershell
-xrf-cli ogf fix ./gamedata/meshes --dry-run
-xrf-cli ogf fix ./gamedata/meshes
+xrf-cli xray-ogf fix ./gamedata/meshes --dry-run
+xrf-cli xray-ogf fix ./gamedata/meshes
 ```
 
 The models look and move as before. Models without such bytes are not touched. A model that the command cannot repair

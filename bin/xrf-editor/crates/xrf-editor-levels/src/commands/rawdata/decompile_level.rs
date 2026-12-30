@@ -13,8 +13,8 @@ use xrf_job::{JobOutcome, JobProgress};
 use crate::ipc::levels::LEVELS_JOB_DECOMPILE;
 use crate::rawdata::level_decompile_result::LevelDecompileResult;
 
-/// Decompiles a compiled level's directory into a Level Editor scene on disk, as `level decompile` does, reporting each
-/// step. A cancel stops it between steps.
+/// Decompiles a compiled level's directory into a Level Editor scene on disk, as `xray-level decompile` does, reporting
+/// each step. A cancel stops it between steps.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "decompile_level")]
 pub(crate) async fn levels_decompile_level(

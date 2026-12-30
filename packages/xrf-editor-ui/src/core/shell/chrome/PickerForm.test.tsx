@@ -13,21 +13,21 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 describe("PickerForm", () => {
   it("carries the standard toolbar so the frame does not change between a form and a workspace", () => {
     const { getByText } = renderWithProviders(<PickerForm title={"Provide spawn file to open"} />, {
-      route: "/spawn-editor",
+      route: "/xray-spawn-editor",
     });
 
-    expect(getByText("Spawn editor")).toBeInTheDocument();
+    expect(getByText("X-Ray spawn editor")).toBeInTheDocument();
     expect(getByText("Provide spawn file to open")).toBeInTheDocument();
   });
 
   it("carries no back button of its own, leaving the way out to the menu's File › Close", () => {
-    const { queryByLabelText } = renderWithProviders(<PickerForm title={"Open"} />, { route: "/spawn-editor" });
+    const { queryByLabelText } = renderWithProviders(<PickerForm title={"Open"} />, { route: "/xray-spawn-editor" });
 
     expect(queryByLabelText("Close document")).not.toBeInTheDocument();
   });
 
   it("draws no progress of its own, leaving the one running command to the caption band", () => {
-    const busy = renderWithProviders(<PickerForm title={"Open"} isLoading />, { route: "/spawn-editor" });
+    const busy = renderWithProviders(<PickerForm title={"Open"} isLoading />, { route: "/xray-spawn-editor" });
 
     // The shell draws the progress bar for a busy tool, so the form must not draw a second one.
     expect(busy.queryByRole("progressbar")).not.toBeInTheDocument();
@@ -35,7 +35,7 @@ describe("PickerForm", () => {
 
   it("surfaces an error without hiding the form", () => {
     const { getByText } = renderWithProviders(<PickerForm title={"Open"} error={"Failed to read file"} />, {
-      route: "/spawn-editor",
+      route: "/xray-spawn-editor",
     });
 
     expect(getByText("Failed to read file")).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe("PickerForm", () => {
   it("says what the command touches before it is run", () => {
     const { getByText } = renderWithProviders(
       <PickerForm title={"Unpack"} description={"Writes the chunks into the destination directory."} />,
-      { route: "/spawn-unpacker" }
+      { route: "/xray-spawn-unpacker" }
     );
 
     expect(getByText("Writes the chunks into the destination directory.")).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe("PickerForm", () => {
 
   it("keeps the actions with the parameters they act on", () => {
     const { getByText } = renderWithProviders(<PickerForm title={"Open"} submitLabel={"Open file"} />, {
-      route: "/spawn-editor",
+      route: "/xray-spawn-editor",
     });
 
     // Both buttons sit inside the form's panel.
@@ -132,11 +132,11 @@ describe("PickerForm", () => {
   });
 
   describe("committing its fields", () => {
-    const VALUE_KEY: string = "xrf.form.spawn-editor.file";
-    const RECENTS_KEY: string = "xrf.form-recents.spawn-editor.file";
+    const VALUE_KEY: string = "xrf.form.xray-spawn-editor.file";
+    const RECENTS_KEY: string = "xrf.form-recents.xray-spawn-editor.file";
 
     function SpawnPickerForm(): ReactElement {
-      const file: IPathField = usePathField({ tool: EToolId.SPAWN_EDITOR, id: "file" });
+      const file: IPathField = usePathField({ tool: EToolId.XRAY_SPAWN_EDITOR, id: "file" });
 
       return (
         <PickerForm title={"Open spawn"} submitLabel={"Open"} onSubmit={() => undefined}>
@@ -152,7 +152,7 @@ describe("PickerForm", () => {
     it("records the paths its rows hold, without any of them being named here", () => {
       setLocalStorageValue(VALUE_KEY, "C:\\projects\\all.spawn");
 
-      const { getByText } = renderWithProviders(<SpawnPickerForm />, { route: "/spawn-editor" });
+      const { getByText } = renderWithProviders(<SpawnPickerForm />, { route: "/xray-spawn-editor" });
 
       expect(getLocalStorageValue(RECENTS_KEY)).toBeNull();
 
@@ -169,7 +169,7 @@ describe("PickerForm", () => {
         <PickerForm title={"Open spawn"} submitLabel={"Open"} isLoading onSubmit={() => undefined}>
           <div>parameters</div>
         </PickerForm>,
-        { route: "/spawn-editor" }
+        { route: "/xray-spawn-editor" }
       );
 
       fireEvent.click(getByText("Open"));

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
-use xrf_asset_pipeline::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler};
+use xray_asset_pipeline::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::{JobHandle, JobOutcome};
 
@@ -17,7 +17,7 @@ pub struct GamedataCompileSummary {
 }
 
 impl GamedataCompileSummary {
-  /// Compiles the rawdata of `request` into its gamedata under `job`, as `xrf-cli gamedata compile` does.
+  /// Compiles the rawdata of `request` into its gamedata under `job`, as `xrf-cli xray-gamedata compile` does.
   ///
   /// The compile record names `tool`, and level rays are traced with `dxc` when given. A cancel returns a cancelled
   /// summary rather than an error.

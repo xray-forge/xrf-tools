@@ -1,14 +1,14 @@
 use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
-/// Command group of the `gamedata` domain.
+/// Command group of the `xray-gamedata` domain.
 pub struct GamedataGroup;
 
 impl GamedataGroup {
   /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
-      slug: "gamedata",
-      label: "Gamedata",
+      slug: "xray-gamedata",
+      label: "X-Ray gamedata",
       about: "List, check, compare, decompile and compile the unpacked files of a game",
       category: Some(CommandCategory::Archives),
       commands: vec![

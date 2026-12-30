@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 
 import {
   getCatalogSummary,
@@ -10,6 +10,7 @@ import {
   toCatalogSearchText,
   toCatalogSecondaryText,
   toCatalogSections,
+  toCatalogTagFilters,
   toRankedSections,
 } from "./catalog";
 
@@ -35,7 +36,7 @@ const SPAWNS: IToolGroup = mockGroup(EToolGroupId.SPAWNS, "Spawns");
 const TEXTURES: IToolGroup = mockGroup(EToolGroupId.TEXTURES, "Textures");
 
 const TOOLS: Array<IToolDescriptor> = [
-  mockTool(EToolId.SPAWN_EDITOR, EToolGroupId.SPAWNS),
+  mockTool(EToolId.XRAY_SPAWN_EDITOR, EToolGroupId.SPAWNS),
   mockTool(EToolId.ARCHIVES_EXPLORER, EToolGroupId.ARCHIVES),
   mockTool(EToolId.ARCHIVES_PACKER, EToolGroupId.ARCHIVES, EToolStatus.PLANNED),
 ];
@@ -97,7 +98,7 @@ describe("getCatalogSummary", () => {
 
   it("says tool and group in the singular", () => {
     const sections: Array<ICatalogSection> = toCatalogSections(
-      [mockTool(EToolId.SPAWN_EDITOR, EToolGroupId.SPAWNS)],
+      [mockTool(EToolId.XRAY_SPAWN_EDITOR, EToolGroupId.SPAWNS)],
       [SPAWNS]
     );
 
@@ -109,13 +110,29 @@ describe("catalog search text", () => {
   it("ranks an entry by its label alone", () => {
     const [{ entries }]: Array<ICatalogSection> = toCatalogSections(TOOLS, [SPAWNS]);
 
-    expect(toCatalogSearchText(entries[0])).toBe(EToolId.SPAWN_EDITOR);
+    expect(toCatalogSearchText(entries[0])).toBe(EToolId.XRAY_SPAWN_EDITOR);
   });
 
   it("matches the description and the group name without ranking by them", () => {
     const [{ entries }]: Array<ICatalogSection> = toCatalogSections(TOOLS, [SPAWNS]);
 
-    expect(toCatalogSecondaryText(entries[0])).toBe(`${EToolId.SPAWN_EDITOR} description Spawns`);
+    expect(toCatalogSecondaryText(entries[0])).toBe(`${EToolId.XRAY_SPAWN_EDITOR} description Spawns`);
+  });
+});
+
+describe("toCatalogTagFilters", () => {
+  it("counts the tools that have each tag", () => {
+    const tools: Array<IToolDescriptor> = [
+      { ...mockTool(EToolId.XRAY_SPAWN_EDITOR, EToolGroupId.SPAWNS), tag: EToolTag.XRAY },
+      { ...mockTool(EToolId.XRAY_SPAWN_PACKER, EToolGroupId.SPAWNS), tag: EToolTag.XRAY },
+      mockTool(EToolId.ARCHIVES_EXPLORER, EToolGroupId.ARCHIVES),
+    ];
+
+    expect(toCatalogTagFilters(tools)).toEqual([{ tag: EToolTag.XRAY, count: 2 }]);
+  });
+
+  it("offers no filter for a tag that no tool has", () => {
+    expect(toCatalogTagFilters([mockTool(EToolId.ARCHIVES_EXPLORER, EToolGroupId.ARCHIVES)])).toEqual([]);
   });
 });
 

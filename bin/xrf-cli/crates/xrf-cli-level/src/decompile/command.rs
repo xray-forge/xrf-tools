@@ -26,7 +26,7 @@ impl GenericCommand for DecompileCommand {
   fn list_examples(&self) -> &'static [CommandExample] {
     &[CommandExample {
       about: "Decompile a level into a Level Editor scene",
-      line: "xrf-cli level decompile ./gamedata/levels/zaton --dest ./rawdata/levels/zaton.level",
+      line: "xrf-cli xray-level decompile ./gamedata/levels/zaton --dest ./rawdata/levels/zaton.level",
     }]
   }
 

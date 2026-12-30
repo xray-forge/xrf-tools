@@ -314,7 +314,7 @@ A multi-use object is written once in its own space, with a reference per placem
 `eoUsingLOD` first gets an impostor (`BuildObjectLOD`): a material of `level_lods` and eight quads through its box. The
 512 by 64 strips are merged into `level_lods.dds` and `level_lods_nm.dds`, DXT5 with mips, up to 4096 a side.
 `LevelBuildImpostorLimit::Sdk` keeps SDK 0.7's 2048, which holds 128 strips, and refuses more
-(`level build --sdk-impostor-atlas`).
+(`xray-level build --sdk-impostor-atlas`).
 
 ### Details and the AI map
 

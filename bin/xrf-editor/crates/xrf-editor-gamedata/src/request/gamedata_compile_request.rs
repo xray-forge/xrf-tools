@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use xrf_asset_pipeline::{GamedataProfile, GamedataTargets};
+use xray_asset_pipeline::{GamedataProfile, GamedataTargets};
 
 /// Request to compile a rawdata tree into a gamedata.
 #[derive(Clone, Debug, Deserialize, Serialize)]

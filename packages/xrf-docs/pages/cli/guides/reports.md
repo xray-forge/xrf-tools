@@ -9,7 +9,7 @@ Every `verify` command exits with code 3 if the check fails, and with 0 if it pa
 PowerShell:
 
 ```powershell
-xrf-cli gamedata verify ./gamedata --silent
+xrf-cli xray-gamedata verify ./gamedata --silent
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 ```
 
@@ -21,7 +21,7 @@ Code 1 is different from 3: the check could not finish, so its result says nothi
 prints it. The other messages then go to standard error, so the output has nothing but the report:
 
 ```powershell
-$report = xrf-cli gamedata verify ./gamedata --json | ConvertFrom-Json
+$report = xrf-cli xray-gamedata verify ./gamedata --json | ConvertFrom-Json
 $report.result.checks.findings | Group-Object ruleId | Select-Object Count, Name
 ```
 
@@ -43,7 +43,7 @@ All reports have the same frame:
   once.
 - If the command fails, `error` says why.
 
-### Reports of `gamedata verify`
+### Reports of `xray-gamedata verify`
 
 `result.status` is the outcome, and `result.checks` has one entry for each check, with a list of `findings`:
 
@@ -62,8 +62,8 @@ scripts, not the message, whose wording can change.
 ## Limit the load
 
 Commands that do much work use all cores of the processor. To leave some free, such as on a shared build server, set
-[`--jobs`](/cli/gamedata/verify#jobs) to a number of cores or a share of them:
+[`--jobs`](/cli/xray-gamedata/verify#jobs) to a number of cores or a share of them:
 
 ```powershell
-xrf-cli gamedata verify ./gamedata --jobs 50%
+xrf-cli xray-gamedata verify ./gamedata --jobs 50%
 ```

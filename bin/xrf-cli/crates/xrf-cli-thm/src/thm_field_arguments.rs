@@ -6,13 +6,13 @@ use xray_thm::{
 use xrf_cli_core::arguments::ArgumentChoice;
 use xrf_error::{XrfError, XrfResult};
 
-/// Descriptor field flags shared by `thm write` and `thm set-field`.
+/// Descriptor field flags shared by `xray-thm write` and `xray-thm set-field`.
 ///
 /// clap knows every choice, so a misspelt value is a usage error.
 pub(crate) struct ThmFieldArguments;
 
 impl ThmFieldArguments {
-  /// Group of every field flag; `thm set-field` requires one member.
+  /// Group of every field flag; `xray-thm set-field` requires one member.
   pub(crate) const GROUP: &'static str = "fields";
 
   const TEXTURE_TYPE: &'static str = "texture-type";

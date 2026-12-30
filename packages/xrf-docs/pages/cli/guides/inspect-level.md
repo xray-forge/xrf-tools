@@ -3,26 +3,26 @@
 Four commands read a compiled level, the files the game loads from `levels\<name>`, and report on it. None of them
 changes a file.
 
-| Command                             | Answers                                                |
-| ----------------------------------- | ------------------------------------------------------ |
-| [`info`](/cli/level/info)           | What the level holds                                   |
-| [`verify`](/cli/level/verify)       | Whether the game can draw it and find paths on it      |
-| [`materials`](/cli/level/materials) | Which game material lies beneath each surface          |
-| [`albedo`](/cli/level/albedo)       | Which textures are darker or brighter than real matter |
+| Command                                  | Answers                                                |
+| ---------------------------------------- | ------------------------------------------------------ |
+| [`info`](/cli/xray-level/info)           | What the level holds                                   |
+| [`verify`](/cli/xray-level/verify)       | Whether the game can draw it and find paths on it      |
+| [`materials`](/cli/xray-level/materials) | Which game material lies beneath each surface          |
+| [`albedo`](/cli/xray-level/albedo)       | Which textures are darker or brighter than real matter |
 
 ## Choose the level
 
 Name a directory of unpacked level files:
 
 ```powershell
-xrf-cli level info ./gamedata/levels/zaton
+xrf-cli xray-level info ./gamedata/levels/zaton
 ```
 
 Or name a level of an installed game, which may keep it in archives. `--root` is the directory of the game and `--level`
 the name of the level:
 
 ```powershell
-xrf-cli level info --root C:\Games\Anomaly --level zaton
+xrf-cli xray-level info --root C:\Games\Anomaly --level zaton
 ```
 
 ```txt
@@ -40,7 +40,7 @@ With `--root` alone, the command fails and lists the levels it found.
 ## Check a level
 
 ```powershell
-xrf-cli level verify ./gamedata/levels/zaton
+xrf-cli xray-level verify ./gamedata/levels/zaton
 ```
 
 The check fails, with exit code 3, when:
@@ -62,11 +62,11 @@ have no `level.ai`; the checks of the AI map are skipped for them.
 ## Find the game material of a surface
 
 A game material decides how footsteps on a surface sound, how a bullet passes through it and whether grass grows on it.
-A compiled level stores materials only in its collision geometry, `level.cform`. `level materials` finds the collision
-beneath each drawn surface and reports the materials there by area:
+A compiled level stores materials only in its collision geometry, `level.cform`. `xray-level materials` finds the
+collision beneath each drawn surface and reports the materials there by area:
 
 ```powershell
-xrf-cli level materials --root C:\Games\Anomaly --level zaton --report zaton-materials.json
+xrf-cli xray-level materials --root C:\Games\Anomaly --level zaton --report zaton-materials.json
 ```
 
 ```txt
@@ -84,11 +84,11 @@ With `--root`, the names come from the game's `gamemtl.xr`. A level named by its
 ## Measure how dark the textures are
 
 Albedo is the part of the light that a surface reflects. In reality it lies between about 0.03, charcoal, and 0.9, fresh
-snow. `level albedo` compares the textures of the level with that range, which helps to find textures that will look
-wrong under physically based lighting:
+snow. `xray-level albedo` compares the textures of the level with that range, which helps to find textures that will
+look wrong under physically based lighting:
 
 ```powershell
-xrf-cli level albedo --root C:\Games\Anomaly --level zaton --report zaton-albedo.json
+xrf-cli xray-level albedo --root C:\Games\Anomaly --level zaton --report zaton-albedo.json
 ```
 
 ```txt

@@ -21,7 +21,7 @@ The command reads every config as the game does, and exits with code 3 if it fin
 
 An `#include` of a file that does not exist is not reported, although it stops the game.
 
-[`gamedata verify`](/cli/guides/check-gamedata) makes the same check under
+[`xray-gamedata verify`](/cli/guides/check-gamedata) makes the same check under
 [rule names of its own](/cli/guides/gamedata-rules#ltx), and also looks at what the values refer to, such as textures
 and sounds.
 

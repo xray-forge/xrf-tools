@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-use xrf_asset_pipeline::AssetRefusal;
+use xray_asset_pipeline::AssetRefusal;
 use xrf_cli_core::command::{CommandError, CommandResult};
 use xrf_cli_core::terminal::SourceReachability;
 use xrf_output::OutputOptions;

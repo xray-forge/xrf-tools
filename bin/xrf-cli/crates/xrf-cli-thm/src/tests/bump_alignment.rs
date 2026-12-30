@@ -1,4 +1,4 @@
-//! Tests how `thm bump-alignment` gathers the sets of a root's descriptors and finds their files.
+//! Tests how `xray-thm bump-alignment` gathers the sets of a root's descriptors and finds their files.
 
 use std::path::{Path, PathBuf};
 

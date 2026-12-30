@@ -9,7 +9,7 @@ instead.
 ## Convert to text and back
 
 ```powershell
-xrf-cli spawn unpack ./gamedata/spawns/all.spawn --dest ./all_spawn
+xrf-cli xray-spawn unpack ./gamedata/spawns/all.spawn --dest ./all_spawn
 ```
 
 | File                                                   | Contents                                            |
@@ -23,29 +23,29 @@ xrf-cli spawn unpack ./gamedata/spawns/all.spawn --dest ./all_spawn
 After your changes:
 
 ```powershell
-xrf-cli spawn pack ./all_spawn --dest ./all.spawn
-xrf-cli spawn verify ./all.spawn
+xrf-cli xray-spawn pack ./all_spawn --dest ./all.spawn
+xrf-cli xray-spawn verify ./all.spawn
 ```
 
 A file that you unpack and pack without changes stays the same, byte for byte.
 
-`spawn verify` only tells whether the file can be read. To check that its objects fit the configs, copy it to `gamedata`
-and run:
+`xray-spawn verify` only tells whether the file can be read. To check that its objects fit the configs, copy it to
+`gamedata` and run:
 
 ```powershell
-xrf-cli gamedata verify ./gamedata --checks spawns
+xrf-cli xray-gamedata verify ./gamedata --checks spawns
 ```
 
 Then start a new game: a saved game has its own copy of the objects.
 
 ## The spawn of a level
 
-Each level has a file of its own, `level.spawn`, with the objects of that level. `spawn build` puts these files
+Each level has a file of its own, `level.spawn`, with the objects of that level. `xray-spawn build` puts these files
 together. The same commands work on it:
 
 ```powershell
-xrf-cli spawn info ./gamedata/levels/jupiter/level.spawn
-xrf-cli spawn unpack ./gamedata/levels/jupiter/level.spawn --dest ./jupiter_spawn
+xrf-cli xray-spawn info ./gamedata/levels/jupiter/level.spawn
+xrf-cli xray-spawn unpack ./gamedata/levels/jupiter/level.spawn --dest ./jupiter_spawn
 ```
 
 `info` counts the objects of each kind, and `unpack` writes them to `level_spawns.ltx`.

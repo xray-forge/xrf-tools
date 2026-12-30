@@ -1,4 +1,4 @@
-//! Tests what `thm write` gives a texture without a descriptor, and when it refuses.
+//! Tests what `xray-thm write` gives a texture without a descriptor, and when it refuses.
 
 use std::path::{Path, PathBuf};
 

@@ -9,7 +9,7 @@ describe("getNameTokens", () => {
     ["-d", "-d, --dest <dest>"],
     ["--report", "--report <PATH>"],
     ["path", "<path>"],
-    ["XRF-CLI level build", "xrf-cli level build"],
+    ["XRF-CLI xray-level build", "xrf-cli xray-level build"],
     ["view.shadows.bias", "view.shadows.bias"],
     ["view shadows bias", "view.shadows.bias"],
   ])("has the token of %s for the entry %s", (query, title) => {

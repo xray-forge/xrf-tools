@@ -38,7 +38,7 @@ see what would be written without writing it.
 ## Check the files
 
 ```powershell
-xrf-cli gamedata verify C:\Work\gamedata
+xrf-cli xray-gamedata verify C:\Work\gamedata
 ```
 
 The command reads the files and lists the problems it finds, such as a config that refers to a missing texture. The

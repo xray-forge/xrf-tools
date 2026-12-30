@@ -20,6 +20,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xray-efd](xray-efd/README.md)                               | Read and write `.efd` evaluation function data                                 |
 | [xray-gamemtl](xray-gamemtl/README.md)                       | Read and write `gamemtl.xr` game materials and the pairs between them          |
 | [xray-level](xray-level/README.md)                           | Read compiled levels, one module per file the game ships, and write companions |
+| [xray-level-compiler](xray-level-compiler/README.md)         | Compile a built level in steps: geometry, details, AI map                      |
 | [xray-level-rawdata](xray-level-rawdata/README.md)           | Decompile a level into a Level Editor scene, and build the scene back          |
 | [xray-light-anim](xray-light-anim/README.md)                 | Read and write light animation libraries                                       |
 | [xray-lzhuf](xray-lzhuf/README.md)                           | Compress and decompress X-Ray LZHUF payloads                                   |
@@ -34,7 +35,6 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xray-spawn-builder](xray-spawn-builder/README.md)           | Build a game's game spawn from its levels, as xrAI `-s` does                   |
 | [xray-thm](xray-thm/README.md)                               | Read and write `.thm` texture descriptors, bump pairs and SDK thumbnails       |
 | [xrf-dds](xrf-dds/README.md)                                 | Decode, encode, and compare DDS textures and mipmaps                           |
-| [xrf-level-compiler](xrf-level-compiler/README.md)           | Compile a built level in steps: geometry, details, AI map                      |
 | [xrf-lz4](xrf-lz4/README.md)                                 | Compress and decompress LZ4 blocks                                             |
 | [xrf-lz77](xrf-lz77/README.md)                               | Find and copy the repeated bytes the archive codecs build on                   |
 | [xrf-lzo](xrf-lzo/README.md)                                 | Compress and decompress an archive's LZO entries                               |
@@ -73,20 +73,20 @@ use which. Each game format has a crate of its own, and a structure two formats 
 
 ### Game data, assets, and verification
 
-| Crate                                              | Purpose                                                     |
-| -------------------------------------------------- | ----------------------------------------------------------- |
-| [xrf-asset-pipeline](xrf-asset-pipeline/README.md) | Decompile a whole gamedata into rawdata and compile it back |
-| [xrf-character](xrf-character/README.md)           | Read NPC profiles and specific characters                   |
-| [xrf-gamedata](xrf-gamedata/README.md)             | Validate assembled game data and asset references           |
-| [xrf-icon-renderer](xrf-icon-renderer/README.md)   | Draw inventory icons from models, with no window            |
-| [xrf-item](xrf-item/README.md)                     | Read inventory items: their sort, icon, model and addons    |
-| [xrf-level-source](xrf-level-source/README.md)     | Open a compiled level for a host as data, part by part      |
-| [xrf-material](xrf-material/README.md)             | Resolve THM dependencies and shader alpha behavior          |
-| [xrf-object-visual](xrf-object-visual/README.md)   | Compile SDK `.object` files into models a renderer draws    |
-| [xrf-sprite](xrf-sprite/README.md)                 | Pack, unpack and check UI and inventory sprite sheets       |
-| [xrf-texture](xrf-texture/README.md)               | Build texture recipes and bump pairs, and measure textures  |
-| [xrf-visual](xrf-visual/README.md)                 | Prepare OGF geometry and animation data for viewers         |
-| [xrf-weapon](xrf-weapon/README.md)                 | Read the addons a weapon takes and the bones that show them |
+| Crate                                                | Purpose                                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| [xray-asset-pipeline](xray-asset-pipeline/README.md) | Decompile a whole gamedata into rawdata and compile it back |
+| [xray-gamedata](xray-gamedata/README.md)             | Validate assembled game data and asset references           |
+| [xrf-character](xrf-character/README.md)             | Read NPC profiles and specific characters                   |
+| [xrf-icon-renderer](xrf-icon-renderer/README.md)     | Draw inventory icons from models, with no window            |
+| [xrf-item](xrf-item/README.md)                       | Read inventory items: their sort, icon, model and addons    |
+| [xrf-level-source](xrf-level-source/README.md)       | Open a compiled level for a host as data, part by part      |
+| [xrf-material](xrf-material/README.md)               | Resolve THM dependencies and shader alpha behavior          |
+| [xrf-object-visual](xrf-object-visual/README.md)     | Compile SDK `.object` files into models a renderer draws    |
+| [xrf-sprite](xrf-sprite/README.md)                   | Pack, unpack and check UI and inventory sprite sheets       |
+| [xrf-texture](xrf-texture/README.md)                 | Build texture recipes and bump pairs, and measure textures  |
+| [xrf-visual](xrf-visual/README.md)                   | Prepare OGF geometry and animation data for viewers         |
+| [xrf-weapon](xrf-weapon/README.md)                   | Read the addons a weapon takes and the bones that show them |
 
 ### Rendering
 

@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 
 import { mockInjectedService } from "@/fixtures/utils/container";
 import { LEVEL_VIEWER_TOOL } from "@/tools/level-viewer";
-import { VISUALS_EXPLORER_TOOL } from "@/tools/visuals-explorer";
+import { XRAY_VISUALS_EXPLORER_TOOL } from "@/tools/xray-visuals-explorer";
 
 import { ShellToolService } from "./shell-tool.service";
 
@@ -39,11 +39,11 @@ describe("ShellToolService", () => {
     const newer = jest.fn();
 
     service.follow(LEVEL_VIEWER_TOOL, false, older);
-    service.follow(VISUALS_EXPLORER_TOOL, false, newer);
+    service.follow(XRAY_VISUALS_EXPLORER_TOOL, false, newer);
     service.release(older);
     service.close();
 
-    expect(service.tool).toBe(VISUALS_EXPLORER_TOOL);
+    expect(service.tool).toBe(XRAY_VISUALS_EXPLORER_TOOL);
     expect(newer).toHaveBeenCalledTimes(1);
 
     service.release(newer);

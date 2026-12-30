@@ -4,7 +4,7 @@ use crate::fix::ogf_fix_file_report::OgfFixFileReport;
 use crate::fix::ogf_fix_finding_report::OgfFixFindingReport;
 use crate::fix::ogf_fix_outcome::OgfFixOutcome;
 
-/// Report of `ogf fix`: normalized visuals in `files`, failed ones in `findings`, and the others counted in
+/// Report of `xray-ogf fix`: normalized visuals in `files`, failed ones in `findings`, and the others counted in
 /// `unchanged`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

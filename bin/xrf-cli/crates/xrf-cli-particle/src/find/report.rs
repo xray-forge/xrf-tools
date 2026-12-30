@@ -3,7 +3,7 @@ use xray_particles::ParticleActionType;
 
 use crate::find::particle_find_match::ParticleFindMatch;
 
-/// Report of `particle find`: the queries and every match, effects first, each in the library's order.
+/// Report of `xray-particle find`: the queries and every match, effects first, each in the library's order.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ParticleFindReport {

@@ -38,7 +38,7 @@ fn a_packed_spawn_opens_described_and_a_failed_open_leaves_no_binding() {
 
   let scopes: SessionScopes = SessionScopes::default();
   let files: SpawnFiles = SpawnFiles::new("spawn file", &scopes);
-  let tool: SessionScope = SessionScope::new("main", "spawn-editor");
+  let tool: SessionScope = SessionScope::new("main", "xray-spawn-editor");
   let execution: ExecutionState = ExecutionState::new(ExecutionRequest::Auto).unwrap();
   let bind = || {
     let id: SessionId = SessionId::generate();

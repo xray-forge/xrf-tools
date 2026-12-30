@@ -1,4 +1,4 @@
-//! Visuals in the shapes `ogf fix` meets.
+//! Visuals in the shapes `xray-ogf fix` meets.
 
 use std::path::PathBuf;
 

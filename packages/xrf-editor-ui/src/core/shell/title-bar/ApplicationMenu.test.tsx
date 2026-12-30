@@ -24,7 +24,7 @@ import { clearLocalStorage } from "@/core/storage";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { SPRITE_EQUIPMENT_EDITOR_MENU } from "@/tools/sprite-equipment-editor/menus";
 
-const PLANNED_ROUTE: string = "/level-compiler";
+const PLANNED_ROUTE: string = "/xray-level-compiler";
 
 function Location({ unsavedCount = 0, isBusy = false }: { unsavedCount?: number; isBusy?: boolean }): ReactElement {
   const { pathname } = useLocation();

@@ -2,14 +2,14 @@
 
 Two commands turn a Level Editor scene into a level the game loads. They need no SDK:
 
-1. [`level build`](/cli/level/build) writes what the scene places, such as spawns and sounds, and the input of the
-   compilers.
-2. [`level compile`](/cli/level/compile) turns that input into geometry, light, grass and the AI map.
+1. [`xray-level build`](/cli/xray-level/build) writes what the scene places, such as spawns and sounds, and the input of
+   the compilers.
+2. [`xray-level compile`](/cli/xray-level/compile) turns that input into geometry, light, grass and the AI map.
 
 You need:
 
 - the scene, a `.level` file with its directory of parts. It can come from the Level Editor or from
-  [`level decompile`](/cli/guides/decompile-level);
+  [`xray-level decompile`](/cli/guides/decompile-level);
 - the objects the scene places, in `rawdata/objects`;
 - the `gamedata` directory of the game, with `gamemtl.xr`, `shaders_xrlc.xr` and the textures with their `.thm` files.
 
@@ -19,21 +19,21 @@ The examples run in the directory that holds `gamedata` and `rawdata`, and write
 level stays as it is:
 
 ```powershell
-xrf-cli level build ./rawdata/levels/zaton.level `
+xrf-cli xray-level build ./rawdata/levels/zaton.level `
   --dest ./compiled/levels/zaton --game-materials ./gamedata/gamemtl.xr
 ```
 
 The output names every file it wrote and whether it is new, changed or the same as before.
 
 - Objects are read from `objects` beside the scene's `levels` directory. If they are elsewhere, or in several places,
-  give each directory with [`--objects`](/cli/level/build#objects).
+  give each directory with [`--objects`](/cli/xray-level/build#objects).
 - Textures of grass and distant trees are read from `gamedata/textures` beside `rawdata`. Name another directory with
-  [`--textures`](/cli/level/build#textures).
+  [`--textures`](/cli/xray-level/build#textures).
 
 ## Compile the level
 
 ```powershell
-xrf-cli level compile ./compiled/levels/zaton --gamedata ./gamedata --quality draft
+xrf-cli xray-level compile ./compiled/levels/zaton --gamedata ./gamedata --quality draft
 ```
 
 `--quality draft` estimates the light quickly. Leave it out for the final compile, which lights the level as the scene's
@@ -51,7 +51,7 @@ Underground levels often have no grass, and multiplayer levels no AI map. A deco
 build.details". Name the steps the level has:
 
 ```powershell
-xrf-cli level compile ./compiled/levels/labx8 --gamedata ./gamedata --steps geometry,light,ai
+xrf-cli xray-level compile ./compiled/levels/labx8 --gamedata ./gamedata --steps geometry,light,ai
 ```
 
 :::
@@ -59,7 +59,7 @@ xrf-cli level compile ./compiled/levels/labx8 --gamedata ./gamedata --steps geom
 ## Check the result
 
 ```powershell
-xrf-cli level verify ./compiled/levels/zaton
+xrf-cli xray-level verify ./compiled/levels/zaton
 ```
 
 [Inspect a level](/cli/guides/inspect-level#check-a-level) explains the findings. Then keep a copy of the game's level
@@ -92,11 +92,11 @@ A game does not read the `level.spawn` of a level. It starts from one file built
 `spawns/all.spawn`. Build that file again after a change to the entities or the AI map:
 
 ```powershell
-xrf-cli spawn build ./gamedata --force
+xrf-cli xray-spawn build ./gamedata --force
 ```
 
-This replaces `./gamedata/spawns/all.spawn`. [`spawn build`](/cli/spawn/build) lists the options, such as another
-destination.
+This replaces `./gamedata/spawns/all.spawn`. [`xray-spawn build`](/cli/xray-spawn/build) lists the options, such as
+another destination.
 
 If you compile a level again without changing its AI map, `level.ai` keeps its identity and the existing spawn still
 fits.

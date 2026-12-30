@@ -1,0 +1,70 @@
+[package]
+name = "xray-level-compiler"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+bytemuck = { workspace = true, features = ["extern_crate_alloc"] }
+log = { workspace = true }
+pollster = { workspace = true }
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+uuid = { workspace = true }
+xray-chunk = { workspace = true }
+xray-level = { workspace = true }
+xray-ogf = { workspace = true }
+xray-shaders = { workspace = true }
+xray-thm = { workspace = true }
+xrf-bytes = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-geometry = { workspace = true }
+xrf-image = { workspace = true }
+xrf-job = { workspace = true }
+xrf-math = { workspace = true }
+xrf-profiler = { workspace = true }
+xrf-renderer-core = { workspace = true }
+xrf-report = { workspace = true }
+xrf-units = { workspace = true }
+
+[dev-dependencies]
+xrf-bench = { workspace = true }
+xrf-testing = { workspace = true }
+
+# A terrain's normals and a 360,000-node AI map compiled, covers left out.
+[[bench]]
+name = "compile"
+harness = false
+
+# The AI map's covers mixed from its corner nodes'.
+[[bench]]
+name = "covers"
+harness = false
+
+# A chart's texels given the points they are lit at, its borders filled, its size tried smaller, and a page packed with
+# charts.
+[[bench]]
+name = "light"
+harness = false
+
+[features]
+# Emits TypeScript mirrors of the compile's request and report and the types they hold. Nothing in a normal build turns
+# this on.
+typescript-bindings = [
+  "specta",
+  "xray-level/typescript-bindings",
+  "xrf-collections/typescript-bindings",
+  "xrf-job/typescript-bindings",
+  "xrf-renderer-core/typescript-bindings",
+  "xrf-report/typescript-bindings",
+]
+
+[lints]
+workspace = true

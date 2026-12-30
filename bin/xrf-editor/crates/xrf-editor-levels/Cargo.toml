@@ -25,6 +25,8 @@ xray-editable-level = { workspace = true }
 xray-editable-object = { workspace = true }
 xray-gamemtl = { workspace = true }
 xray-level = { workspace = true }
+# The details step's GPU backend, traced on D3D12 through the DXC the editor bundles for the renderer.
+xray-level-compiler = { workspace = true }
 xray-level-rawdata = { workspace = true }
 xray-light-anim = { workspace = true }
 xray-object-rawdata = { workspace = true }
@@ -47,8 +49,6 @@ xrf-geometry = { workspace = true }
 xrf-image = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
-# The details step's GPU backend, traced on D3D12 through the DXC the editor bundles for the renderer.
-xrf-level-compiler = { workspace = true }
 xrf-level-presentation = { workspace = true }
 xrf-level-source = { workspace = true }
 xrf-ltx = { workspace = true }
@@ -98,6 +98,7 @@ typescript-bindings = [
   "specta",
   "tauri-specta",
   "xray-level/typescript-bindings",
+  "xray-level-compiler/typescript-bindings",
   "xray-level-rawdata/typescript-bindings",
   "xray-spawn/typescript-bindings",
   "xrf-editor-core/typescript-bindings",
@@ -106,7 +107,6 @@ typescript-bindings = [
   "xrf-environment/typescript-bindings",
   "xrf-ipc",
   "xrf-job/typescript-bindings",
-  "xrf-level-compiler/typescript-bindings",
   "xrf-level-presentation/typescript-bindings",
   "xrf-level-source/typescript-bindings",
   "xrf-ltx-project/typescript-bindings",

@@ -22,7 +22,7 @@ export const TEXTURES_EDITOR_PANELS: Array<IShellPanel> = [
     icon: <EditNoteIcon />,
     id: ETexturePanelId.DESCRIPTOR,
     isOpenByDefault: true,
-    label: "Descriptor",
+    label: "X-Ray descriptor",
     render: () => <TextureDescriptorPanel />,
   },
   {

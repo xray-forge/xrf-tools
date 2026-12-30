@@ -143,7 +143,8 @@ fn keeps_a_value_the_sdk_has_no_name_for() {
 
 #[test]
 fn serializes_an_engine_value_as_the_number_the_file_stores() {
-  // `thm patch-bump` reports the previous mode, and its readers expect the number the descriptor carries, not a name.
+  // `xray-thm patch-bump` reports the previous mode, and its readers expect the number the descriptor carries, not a
+  // name.
   let file: ThmFile = ThmFile {
     texture_type: Some(ThmTextureType::BumpMap),
     ..ThmFile::new_texture()

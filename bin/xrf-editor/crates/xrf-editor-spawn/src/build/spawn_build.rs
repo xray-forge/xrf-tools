@@ -11,7 +11,7 @@ use crate::build::SpawnBuildResult;
 use crate::build::spawn_staged_writer::SpawnStagedWriter;
 use crate::ipc::spawn::SPAWN_JOB_BUILD;
 
-/// Job that builds a game spawn as `xrf-cli spawn build` does.
+/// Job that builds a game spawn as `xrf-cli xray-spawn build` does.
 ///
 /// One build runs at a time and holds the spawn file it writes. A build can be cancelled between stages until it
 /// writes.

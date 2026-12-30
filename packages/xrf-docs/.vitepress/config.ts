@@ -26,7 +26,7 @@ export default defineConfigWithTheme<IThemeConfig>({
   description: "Documentation of the XRF Tools CLI, editor and game for the X-Ray 1.6 engine.",
   lang: "en",
   base: BASE,
-  // The deployed address is `/cli/level/build`, with no extension.
+  // The deployed address is `/cli/xray-level/build`, with no extension.
   cleanUrls: true,
   // The pages written by hand and those of the reference share one address space.
   srcDir: ".",

@@ -7,13 +7,13 @@ export const TEXTURES_EDITOR_HELP: IToolHelp = {
     "output files immediately.",
   workflow: [
     "Open one `.dds` texture or its `.thm` descriptor. Use `Also search in` when referenced assets live elsewhere.",
-    "Edit the `Descriptor` panel, which offers a new descriptor when the texture has none.",
+    "Edit the `X-Ray descriptor` panel, which offers a new descriptor when the texture has none.",
     "Change what you came to change. `Primary` holds what the engine reads at load time; `Authoring metadata` holds " +
       "everything only the converter reads, which is most of a descriptor.",
     "In `Formats`, use `Weigh formats` to compare candidates, then choose an encoding to preview it beside the original.",
     "Use `Bump` to generate a bump pair from a height map and optional normal and gloss inputs.",
     "Undo and Redo step through every field change and encoding choice, past a save too; the changed field is " +
-      "marked in `Descriptor`. `Save` writes what is unsaved. `Discard` puts every field and the texture back to " +
+      "marked in `X-Ray descriptor`. `Save` writes what is unsaved. `Discard` puts every field and the texture back to " +
       "what the files say, as one step Undo takes back.",
     "`Save as…` saves your changes to a copy under a new texture name and opens the copy. The original is not changed.",
   ],
@@ -54,5 +54,5 @@ export const TEXTURES_EDITOR_HELP: IToolHelp = {
     "The `bump` and `detail` names are not checked against the roots yet, so a name that resolves to nothing is " +
       "written as typed.",
   ],
-  relatedTools: [EToolId.TEXTURES_EXPLORER, EToolId.VISUALS_EXPLORER],
+  relatedTools: [EToolId.TEXTURES_EXPLORER, EToolId.XRAY_VISUALS_EXPLORER],
 };

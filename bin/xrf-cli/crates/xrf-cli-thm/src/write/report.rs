@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xray_thm::ThmFile;
 
-/// Report of `thm write`: the descriptor's content and destination.
+/// Report of `xray-thm write`: the descriptor's content and destination.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ThmWriteReport {

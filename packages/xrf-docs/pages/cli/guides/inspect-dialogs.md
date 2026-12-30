@@ -80,4 +80,4 @@ This counts dialogs, phrases and links, and finds files that do not read and ele
 [`--strict`](/cli/dialog/info#strict), these are only warnings, because the engine tolerates most of them.
 
 It does not check that characters, functions and texts exist. The [`dialogs`](/cli/guides/gamedata-rules#dialogs) check
-of `gamedata verify` does.
+of `xray-gamedata verify` does.

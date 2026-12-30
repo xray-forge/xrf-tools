@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use xrf_asset_pipeline::{AssetRule, GamedataProfile, GamedataTargets};
+use xray_asset_pipeline::{AssetRule, GamedataProfile, GamedataTargets};
 use xrf_error::XrfResult;
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_testing::GeneratedResources;

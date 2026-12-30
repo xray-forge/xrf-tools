@@ -1,0 +1,74 @@
+[package]
+name = "xray-gamedata"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+uuid = { workspace = true, features = ["v4"] }
+xray-animation-envelope = { workspace = true }
+xray-anm = { workspace = true }
+xray-chunk = { workspace = true }
+xray-gamemtl = { workspace = true }
+xray-level = { workspace = true }
+xray-ogf = { workspace = true }
+xray-omf = { workspace = true }
+xray-particles = { workspace = true }
+xray-ppe = { workspace = true }
+xray-shaders = { workspace = true }
+xray-sound = { workspace = true }
+xray-spawn = { workspace = true }
+xray-thm = { workspace = true }
+xrf-bytes = { workspace = true }
+xrf-character = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-dialog = { workspace = true }
+xrf-engine-target = { workspace = true }
+xrf-enum-derive = { workspace = true }
+xrf-environment = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-job = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-ltx-project = { workspace = true }
+xrf-lua = { workspace = true }
+xrf-material = { workspace = true }
+xrf-output = { workspace = true }
+xrf-profiler = { workspace = true }
+xrf-report = { workspace = true }
+xrf-text = { workspace = true }
+xrf-units = { workspace = true }
+xrf-vfs = { workspace = true }
+xrf-xml = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xray-spawn = { workspace = true, features = ["mocks"] }
+xrf-bench = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
+xrf-material = { workspace = true, features = ["fixtures"] }
+xrf-math = { workspace = true }
+xrf-testing = { workspace = true }
+
+# Measures the pattern rather than the private call site, which is what the decision needs: whether the linear scan is
+# expensive at a realistic skeleton size.
+[[bench]]
+name = "bone_matching"
+harness = false
+
+# Opening a 400-weapon tree and running its ltx and weapons checks alone.
+[[bench]]
+name = "verify"
+harness = false
+
+[features]
+# Emits TypeScript mirrors of the types a command takes or answers. Nothing in a normal build turns this on.
+typescript-bindings = ["specta", "xrf-report/typescript-bindings"]
+
+[lints]
+workspace = true

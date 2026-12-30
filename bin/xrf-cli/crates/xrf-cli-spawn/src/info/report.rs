@@ -4,7 +4,7 @@ use xray_spawn::AnySpawnFile;
 use crate::info::game_spawn_report::GameSpawnReport;
 use crate::info::spawn_level_report::SpawnLevelReport;
 
-/// Report of `spawn info`, tagged by the `kind` of spawn file.
+/// Report of `xray-spawn info`, tagged by the `kind` of spawn file.
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub(crate) enum SpawnInfoReport {

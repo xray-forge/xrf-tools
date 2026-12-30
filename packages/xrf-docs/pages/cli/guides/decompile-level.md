@@ -1,8 +1,8 @@
 # Decompile a level
 
-[`level decompile`](/cli/level/decompile) turns a compiled level back into a scene that the SDK's Level Editor opens. Use
-it to change a level whose sources you do not have, then [build and compile it](/cli/guides/build-level). An outdoor
-level [needs some preparation](#prepare-an-outdoor-level-for-compiling) before that.
+[`xray-level decompile`](/cli/xray-level/decompile) turns a compiled level back into a scene that the SDK's Level Editor
+opens. Use it to change a level whose sources you do not have, then [build and compile it](/cli/guides/build-level). An
+outdoor level [needs some preparation](#prepare-an-outdoor-level-for-compiling) before that.
 
 You need the level as files on disk, in the `gamedata` directory it belongs to. A level that is still in an archive has
 to be [unpacked](/start/game-files#unpack-a-game) first. To decompile everything in `gamedata` at once, see
@@ -13,7 +13,7 @@ to be [unpacked](/start/game-files#unpack-a-game) first. To decompile everything
 From the directory that holds `gamedata`:
 
 ```powershell
-xrf-cli level decompile ./gamedata/levels/zaton --dest ./rawdata/levels/zaton.level
+xrf-cli xray-level decompile ./gamedata/levels/zaton --dest ./rawdata/levels/zaton.level
 ```
 
 The name of the `.level` file becomes the name of the level. The command writes:
@@ -61,14 +61,14 @@ The compiler forgets which game material and compiler shader a surface had. The 
 beneath the surface and from the way it is lit. It reads `gamemtl.xr` and `shaders_xrlc.xr` of the level's `gamedata`
 for this.
 
-To give every surface the editor's defaults instead, use [`--surfaces defaults`](/cli/level/decompile#surfaces).
+To give every surface the editor's defaults instead, use [`--surfaces defaults`](/cli/xray-level/decompile#surfaces).
 
 ## Reuse the original objects
 
 If you have a library of objects, such as the SDK's `rawdata/objects`, name it:
 
 ```powershell
-xrf-cli level decompile ./gamedata/levels/zaton --dest ./rawdata/levels/zaton.level `
+xrf-cli xray-level decompile ./gamedata/levels/zaton --dest ./rawdata/levels/zaton.level `
   --library C:\SDK\rawdata\objects
 ```
 
@@ -78,8 +78,9 @@ stays in the sectors.
 
 ## Prepare an outdoor level for compiling
 
-Two things of an outdoor level do not come back with the scene. [`gamedata decompile`](/cli/guides/gamedata-sources)
-takes care of both by itself, so it is the easier way for such a level.
+Two things of an outdoor level do not come back with the scene.
+[`xray-gamedata decompile`](/cli/guides/gamedata-sources) takes care of both by itself, so it is the easier way for such
+a level.
 
 ### Keep the grass
 
@@ -108,7 +109,7 @@ To read another game spawn, such as `spawns/test.spawn`, add `--spawn test`. The
 ## Decompile again
 
 An existing scene is never replaced by accident: the command stops before it writes anything. With
-[`--force`](/cli/level/decompile#force) it replaces the scene **and your changes to it**, and removes the parts and
+[`--force`](/cli/xray-level/decompile#force) it replaces the scene **and your changes to it**, and removes the parts and
 objects of this level that it no longer writes.
 
 The same level always gives the same scene.

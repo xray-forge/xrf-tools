@@ -7,7 +7,7 @@ const BORDER: CrateBorder = CrateBorder {
   shared: &["xrf-shared"],
   test_support: &["xrf-support"],
   importers: &["xrf-importer"],
-  tools: &["xrf-tool"],
+  tools: &["xray-tool", "xrf-tool"],
   exceptions: &[BorderException {
     name: "xrf-game",
     uses: &["xray-mesh"],
@@ -43,6 +43,10 @@ fn list_crates() -> Vec<WorkspaceCrate> {
     ("xray-spawn", vec![depend("xray-mesh", None, false)]),
     ("xrf-importer", vec![depend("xray-spawn", None, false)]),
     ("xrf-tool", vec![depend("xray-mesh", None, false)]),
+    (
+      "xray-tool",
+      vec![depend("xray-mesh", None, false), depend("xrf-tool", None, false)],
+    ),
     (
       "xrf-game",
       vec![
@@ -109,6 +113,7 @@ fn takes_every_use_the_sides_allow() {
 fn refuses_a_use_across_the_border_in_every_table() {
   for (user, used, rule) in [
     ("xray-mesh", "xrf-game", "an X-Ray crate works without XRF"),
+    ("xray-mesh", "xray-tool", "an X-Ray crate works without XRF"),
     ("xrf-shared", "xrf-game", "a shared crate knows neither side"),
     ("xrf-shared", "xray-mesh", "a shared crate knows neither side"),
     ("xrf-support", "xrf-game", "test support serves every side"),

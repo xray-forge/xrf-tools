@@ -11,7 +11,7 @@ function heading(level: number, id: string, title: string): string {
 describe("readSearchRecords", () => {
   it("splits a page into its headings with their parents and text", () => {
     const html: string = `<nav>Menu</nav><div class="vp-doc"><div>
-      ${heading(1, "build", "<code>xrf-cli level build</code>")}
+      ${heading(1, "build", "<code>xrf-cli xray-level build</code>")}
       <p>Writes a level.</p>
       <div class="language-txt"><button>Copy</button><span class="lang">txt</span><pre><code>level build</code></pre></div>
       ${heading(2, "options", "Options")}
@@ -29,7 +29,7 @@ describe("readSearchRecords", () => {
       {
         path: "cli/level/build",
         area: "CLI",
-        title: "xrf-cli level build",
+        title: "xrf-cli xray-level build",
         parents: [],
         text: "Writes a level. level build",
       },
@@ -37,14 +37,14 @@ describe("readSearchRecords", () => {
         path: "cli/level/build#dest",
         area: "CLI",
         title: "-d, --dest <dest>",
-        parents: ["xrf-cli level build", "Options"],
+        parents: ["xrf-cli xray-level build", "Options"],
         text: "Path to write. one two Replaces files. Template",
       },
       {
         path: "cli/level/build#examples",
         area: "CLI",
         title: "Examples",
-        parents: ["xrf-cli level build"],
+        parents: ["xrf-cli xray-level build"],
         text: "",
       },
     ]);

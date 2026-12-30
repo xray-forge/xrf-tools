@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { userEvent } from "@testing-library/user-event";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 import { renderWithProviders } from "@/fixtures/utils/render";
 
@@ -13,9 +13,9 @@ function mockTool(overrides: Partial<IToolDescriptor> = {}): IToolDescriptor {
     description: "Browse and edit a packed spawn file",
     group: EToolGroupId.SPAWNS,
     icon: <span />,
-    id: EToolId.SPAWN_EDITOR,
+    id: EToolId.XRAY_SPAWN_EDITOR,
     label: "Spawn editor",
-    path: "/spawn-editor",
+    path: "/xray-spawn-editor",
     status: EToolStatus.READY,
     ...overrides,
   };
@@ -29,6 +29,18 @@ const GROUP: IToolGroup = {
 };
 
 describe("HomeCard", () => {
+  it("shows the tag of a tool that has one, and nothing for a tool without", () => {
+    const { queryByText, rerender } = renderWithProviders(
+      <HomeCard tool={mockTool({ tag: EToolTag.XRAY })} group={GROUP} onOpen={jest.fn()} />
+    );
+
+    expect(queryByText("X-Ray")).toBeInTheDocument();
+
+    rerender(<HomeCard tool={mockTool()} group={GROUP} onOpen={jest.fn()} />);
+
+    expect(queryByText("X-Ray")).not.toBeInTheDocument();
+  });
+
   it("still opens after hover and focus encounter a failed preload", async () => {
     const load = jest.fn(async () => {
       throw new Error("Runtime unavailable");

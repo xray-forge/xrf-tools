@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_asset_pipeline::{GamedataDecompileOptions, GamedataDecompileResult, GamedataDecompiler};
+use xray_asset_pipeline::{GamedataDecompileOptions, GamedataDecompileResult, GamedataDecompiler};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_vfs::{XraySearch, XraySearchPlan};
@@ -16,7 +16,7 @@ pub struct GamedataDecompileSummary {
 }
 
 impl GamedataDecompileSummary {
-  /// Decompiles the gamedata of `request` into its rawdata under `job`, as `xrf-cli gamedata decompile` does.
+  /// Decompiles the gamedata of `request` into its rawdata under `job`, as `xrf-cli xray-gamedata decompile` does.
   ///
   /// The decompile record names `tool`. A cancel returns a cancelled summary rather than an error.
   ///

@@ -28,7 +28,7 @@ export interface ISearchResult {
   /** Address with the site's base path. */
   url: string;
   title: string;
-  /** Area and headings above the entry, such as `CLI › xrf-cli level build`. */
+  /** Area and headings above the entry, such as `CLI › xrf-cli xray-level build`. */
   trail: string;
   /** Text under the entry's heading. */
   text: string;

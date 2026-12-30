@@ -1,14 +1,14 @@
 use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
-/// Command group of the `omf` domain.
+/// Command group of the `xray-omf` domain.
 pub struct OmfGroup;
 
 impl OmfGroup {
   /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
-      slug: "omf",
-      label: "OMF",
+      slug: "xray-omf",
+      label: "X-Ray OMF",
       about: "Inspect, copy, filter, rename and repack OMF model animations",
       category: Some(CommandCategory::Assets),
       commands: vec![

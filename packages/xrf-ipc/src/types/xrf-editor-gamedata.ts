@@ -5,9 +5,9 @@ import {
   GamedataDecompileResult,
   GamedataProfile,
   GamedataTargets,
-} from "#/types/xrf-asset-pipeline";
+} from "#/types/xray-asset-pipeline";
+import { GamedataVerificationType } from "#/types/xray-gamedata";
 import { XrayEngineChoice } from "#/types/xrf-engine-target";
-import { GamedataVerificationType } from "#/types/xrf-gamedata";
 import { JobOutcome } from "#/types/xrf-job";
 import { Status } from "#/types/xrf-report";
 

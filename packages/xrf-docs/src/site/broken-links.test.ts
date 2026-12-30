@@ -15,13 +15,13 @@ describe("findBrokenLinks", () => {
     const site: ISite = createSite(
       {
         "cli/index.html": `
-          <a href="/docs/cli/level/build">page</a>
-          <a href="level/build#dest">heading of a relative page</a>
+          <a href="/docs/cli/xray-level/build">page</a>
+          <a href="xray-level/build#dest">heading of a relative page</a>
           <a href="#here">heading of this page</a><h2 id="here">Here</h2>
           <a href="https://example.com/missing">outside</a>
           <img src="/docs/mark.svg">
         `,
-        "cli/level/build.html": `<h3 id="dest">--dest</h3>`,
+        "cli/xray-level/build.html": `<h3 id="dest">--dest</h3>`,
       },
       ["mark.svg"]
     );

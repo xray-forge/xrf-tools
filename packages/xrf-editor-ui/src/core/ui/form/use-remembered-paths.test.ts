@@ -6,10 +6,10 @@ import { clearLocalStorage, getLocalStorageValue, setLocalStorageValue } from "@
 import { useRememberedPaths } from "@/core/ui/form/use-remembered-paths";
 
 describe("useRememberedPaths", () => {
-  const STORAGE_KEY: string = "xrf.form.level-decompiler.libraries";
+  const STORAGE_KEY: string = "xrf.form.xray-level-decompiler.libraries";
 
   function renderField() {
-    return renderHook(() => useRememberedPaths({ tool: EToolId.LEVEL_DECOMPILER, id: "libraries" }));
+    return renderHook(() => useRememberedPaths({ tool: EToolId.XRAY_LEVEL_DECOMPILER, id: "libraries" }));
   }
 
   beforeEach(() => {

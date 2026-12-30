@@ -4,7 +4,7 @@ use xray_omf::OmfFile;
 use crate::info::omf_motion_report::OmfMotionReport;
 use crate::info::omf_part_report::OmfPartReport;
 
-/// Report of `omf info`.
+/// Report of `xray-omf info`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OmfInfoReport {

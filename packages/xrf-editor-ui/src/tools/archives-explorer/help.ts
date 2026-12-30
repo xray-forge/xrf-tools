@@ -45,7 +45,7 @@ export const ARCHIVES_EXPLORER_HELP: IToolHelp = {
     "`Game` and `Gamedata` modes omit volume metadata such as offsets, stored sizes and CRCs. Open archives " +
       "through `Directory` or `Archive` to inspect those details and shared payloads.",
     "The explorer does not edit or repack archives. Binary descriptions are summaries, not validation reports; " +
-      "use `gamedata verify` to check game data.",
+      "use `xray-gamedata verify` to check game data.",
   ],
   relatedTools: [EToolId.ARCHIVES_UNPACKER, EToolId.ARCHIVES_PACKER],
 };

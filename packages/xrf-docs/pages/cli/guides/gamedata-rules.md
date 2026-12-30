@@ -1,11 +1,10 @@
 # Checks and rules
 
-Each finding of [`gamedata verify`](/cli/guides/check-gamedata) names a rule. This page says what every rule means, by
-the check it belongs to. The names of the checks are the values of
-[`--checks`](/cli/gamedata/verify#checks).
+Each finding of [`xray-gamedata verify`](/cli/guides/check-gamedata) names a rule. This page says what every rule means,
+by the check it belongs to. The names of the checks are the values of [`--checks`](/cli/xray-gamedata/verify#checks).
 
 A finding is a failure unless the table says "Warning". Warnings fail the check only with
-[`--strict`](/cli/gamedata/verify#strict).
+[`--strict`](/cli/xray-gamedata/verify#strict).
 
 ## Always checked
 
@@ -136,7 +135,7 @@ Compares the levels with each other, with the game's list of levels and with the
 | `levels.game-material`     | Collision is made of a material that `gamemtl.xr` does not have, or of one for moving objects. The level does not load |
 
 If the identity of `level.ai` does not match, [build the spawn again](/cli/guides/build-level#update-the-game-s-spawn).
-[`level verify`](/cli/guides/inspect-level#check-a-level) checks the geometry of one level more closely.
+[`xray-level verify`](/cli/guides/inspect-level#check-a-level) checks the geometry of one level more closely.
 
 ## ltx
 
@@ -163,16 +162,16 @@ others leave out what they would look up in it.
 
 ## meshes
 
-| Rule                       | Found when                                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `meshes.read`              | A model does not read                                                                                                |
-| `meshes.validation`        | A model uses a texture or shader that does not exist, or its geometry is damaged                                     |
-| `meshes.motion-validation` | A motion file that a model uses does not exist, or does not fit its bones                                            |
-| `meshes.motion-read`       | A motion file that a model uses does not read                                                                        |
-| `meshes.motion-label`      | The names inside a motion file differ from its list of motions                                                       |
-| `meshes.game-material`     | A bone is made of a material that does not exist, or of one for things that do not move. This stops the engine       |
-| `meshes.shader-library`    | `shaders.xr` does not read                                                                                           |
-| `meshes.chunk-residue`     | A model has bytes the engine never reads, or a wrong size of one part. [`ogf fix`](/cli/ogf/fix) repairs known cases |
+| Rule                       | Found when                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `meshes.read`              | A model does not read                                                                                                          |
+| `meshes.validation`        | A model uses a texture or shader that does not exist, or its geometry is damaged                                               |
+| `meshes.motion-validation` | A motion file that a model uses does not exist, or does not fit its bones                                                      |
+| `meshes.motion-read`       | A motion file that a model uses does not read                                                                                  |
+| `meshes.motion-label`      | The names inside a motion file differ from its list of motions                                                                 |
+| `meshes.game-material`     | A bone is made of a material that does not exist, or of one for things that do not move. This stops the engine                 |
+| `meshes.shader-library`    | `shaders.xr` does not read                                                                                                     |
+| `meshes.chunk-residue`     | A model has bytes the engine never reads, or a wrong size of one part. [`xray-ogf fix`](/cli/xray-ogf/fix) repairs known cases |
 
 ## particles
 
@@ -209,10 +208,10 @@ others leave out what they would look up in it.
 
 ## sounds
 
-| Rule                | Found when                                                                                               |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `sounds.files`      | A sound does not read. With [`--strict`](/cli/gamedata/verify#strict), every sound is decoded to its end |
-| `sounds.references` | A config, an XML file or a pair of materials names a sound that does not exist                           |
+| Rule                | Found when                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `sounds.files`      | A sound does not read. With [`--strict`](/cli/xray-gamedata/verify#strict), every sound is decoded to its end |
+| `sounds.references` | A config, an XML file or a pair of materials names a sound that does not exist                                |
 
 ## spawns
 
@@ -222,14 +221,14 @@ others leave out what they would look up in it.
 
 ## textures
 
-| Rule                        | Found when                                                                          | What to do                                                              |
-| --------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `textures.read`             | A texture or its `.thm` does not read                                               | Replace the file                                                        |
-| `textures.dds`              | The texture has a format that the engine does not support                           | [Convert it](/cli/dds/convert)                                          |
-| `textures.bump`             | The `.thm` names a bump map that does not exist                                     | Restore the file, or [change or turn off the bump](/cli/thm/patch-bump) |
-| `textures.bump-companion`   | Warning. The bump map exists, but its second file, whose name ends in `#`, does not | Restore it, or [make both files again](/cli/dds/make-bump)              |
-| `textures.bump-declaration` | Warning. The `.thm` names a bump map in a way that the engine ignores               | [Correct the `.thm`](/cli/thm/patch-bump)                               |
-| `textures.chunk-residue`    | Warning. The `.thm` has bytes that the engine never reads                           | Harmless. Saving the `.thm` again removes them                          |
+| Rule                        | Found when                                                                          | What to do                                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `textures.read`             | A texture or its `.thm` does not read                                               | Replace the file                                                             |
+| `textures.dds`              | The texture has a format that the engine does not support                           | [Convert it](/cli/dds/convert)                                               |
+| `textures.bump`             | The `.thm` names a bump map that does not exist                                     | Restore the file, or [change or turn off the bump](/cli/xray-thm/patch-bump) |
+| `textures.bump-companion`   | Warning. The bump map exists, but its second file, whose name ends in `#`, does not | Restore it, or [make both files again](/cli/dds/make-bump)                   |
+| `textures.bump-declaration` | Warning. The `.thm` names a bump map in a way that the engine ignores               | [Correct the `.thm`](/cli/xray-thm/patch-bump)                               |
+| `textures.chunk-residue`    | Warning. The `.thm` has bytes that the engine never reads                           | Harmless. Saving the `.thm` again removes them                               |
 
 ## weapons
 

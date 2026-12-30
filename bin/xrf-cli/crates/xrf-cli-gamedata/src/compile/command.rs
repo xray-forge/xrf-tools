@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use clap::builder::PossibleValue;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_asset_pipeline::{
+use xray_asset_pipeline::{
   AssetRule, GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile, GamedataTargets,
 };
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
@@ -25,7 +25,7 @@ impl GenericCommand for CompileCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the rawdata, as written by `gamedata decompile`")
+    CommandInput::path("Path to the rawdata, as written by `xray-gamedata decompile`")
   }
 
   fn declare(&self, command: Command) -> Command {

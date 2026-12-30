@@ -1,12 +1,12 @@
 # Edit texture descriptors
 
 A `.thm` file beside a texture describes it: which bump map and detail texture it has, and how the SDK converts it. The
-[`thm`](/cli/thm/) commands show and change these files without the SDK.
+[`thm`](/cli/xray-thm/) commands show and change these files without the SDK.
 
 ## Read a descriptor
 
 ```powershell
-xrf-cli thm info ./gamedata/textures/wall/wall_border_01.thm
+xrf-cli xray-thm info ./gamedata/textures/wall/wall_border_01.thm
 ```
 
 ```txt
@@ -27,7 +27,7 @@ The names are those of the SDK's texture editor.
 A texture without a `.thm` loads, but it cannot have a bump map or a detail texture. Create one:
 
 ```powershell
-xrf-cli thm write ./gamedata/textures/mtl/mtl_fence_05.dds
+xrf-cli xray-thm write ./gamedata/textures/mtl/mtl_fence_05.dds
 ```
 
 This writes `mtl_fence_05.thm` beside the texture. Size and format come from the texture, and the rest are the defaults
@@ -40,8 +40,8 @@ A descriptor has no name for the format BC7. For such a texture, name another on
 Name one `.thm`, or a directory to change all of its textures:
 
 ```powershell
-xrf-cli thm set-field ./gamedata/textures/wall --detail-scale 4 --dry-run
-xrf-cli thm set-field ./gamedata/textures/wall --detail-scale 4
+xrf-cli xray-thm set-field ./gamedata/textures/wall --detail-scale 4 --dry-run
+xrf-cli xray-thm set-field ./gamedata/textures/wall --detail-scale 4
 ```
 
 ```txt
@@ -51,7 +51,7 @@ Dry run, nothing written; descriptors that would change: 9, already as named: 0,
 The files are changed in place, so try it with `--dry-run` first. A directory includes the descriptors of its bump maps,
 such as `wall_border_01_bump.thm`. Name single files to change something that bump maps must keep, such as `--format`.
 
-These options are used most; the [reference](/cli/thm/set-field) has all of them:
+These options are used most; the [reference](/cli/xray-thm/set-field) has all of them:
 
 | To change                                   | Use                               |
 | ------------------------------------------- | --------------------------------- |
@@ -66,7 +66,7 @@ Each option changes only its own field, while the SDK's editor sometimes changes
 example, also needs its flag:
 
 ```powershell
-xrf-cli thm set-field ./gamedata/textures/wall/wall_border_01.thm `
+xrf-cli xray-thm set-field ./gamedata/textures/wall/wall_border_01.thm `
   --detail-name 'detail\detail_beton_det4' --set-flag flDiffuseDetail
 ```
 

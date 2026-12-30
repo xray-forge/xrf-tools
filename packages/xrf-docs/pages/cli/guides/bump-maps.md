@@ -32,13 +32,13 @@ The engine does not look for `_bump` files by itself. It reads the name from the
 texture has one, change it:
 
 ```powershell
-xrf-cli thm set-field ./gamedata/textures/wall/wall.thm --bump-mode use --bump-name 'wall\wall_bump'
+xrf-cli xray-thm set-field ./gamedata/textures/wall/wall.thm --bump-mode use --bump-name 'wall\wall_bump'
 ```
 
 If it has none, [create it](/cli/guides/texture-descriptors#create-a-descriptor) with the same options:
 
 ```powershell
-xrf-cli thm write ./gamedata/textures/wall/wall.dds --bump-mode use --bump-name 'wall\wall_bump'
+xrf-cli xray-thm write ./gamedata/textures/wall/wall.dds --bump-mode use --bump-name 'wall\wall_bump'
 ```
 
 The name is relative to `textures`, with backslashes and without an ending.
@@ -46,7 +46,7 @@ The name is relative to `textures`, with backslashes and without an ending.
 ## 3. Check it
 
 ```powershell
-xrf-cli gamedata verify ./gamedata --checks textures --verbose
+xrf-cli xray-gamedata verify ./gamedata --checks textures --verbose
 ```
 
 If the named texture does not exist, the engine uses a flat one instead, so the surface has no relief but still costs as
@@ -54,11 +54,11 @@ much to draw. This happens when a `.thm` is copied from another project. The che
 
 ## Change or remove a bump map
 
-[`thm patch-bump`](/cli/thm/patch-bump) changes only this entry:
+[`xray-thm patch-bump`](/cli/xray-thm/patch-bump) changes only this entry:
 
 ```powershell
-xrf-cli thm patch-bump ./wpn_pm.thm --to 'wpn\wpn_pm\wpn_pm_bump'
-xrf-cli thm patch-bump ./tile_walls_red_01.thm --off
+xrf-cli xray-thm patch-bump ./wpn_pm.thm --to 'wpn\wpn_pm\wpn_pm_bump'
+xrf-cli xray-thm patch-bump ./tile_walls_red_01.thm --off
 ```
 
 `--to` changes the name. It does not turn on a bump map that is turned off; the command in step 2 does. `--off` turns it
@@ -67,10 +67,10 @@ off and clears the name.
 ## Find bump maps that do not fit
 
 A texture pack can replace a texture and forget its bump map. Nothing is missing then, but the relief shows cracks where
-the picture has none. [`thm bump-alignment`](/cli/thm/bump-alignment) compares each texture with its bump map:
+the picture has none. [`xray-thm bump-alignment`](/cli/xray-thm/bump-alignment) compares each texture with its bump map:
 
 ```powershell
-xrf-cli thm bump-alignment ./gamedata --source directory --prefix textures\wall
+xrf-cli xray-thm bump-alignment ./gamedata --source directory --prefix textures\wall
 ```
 
 ```txt
@@ -86,5 +86,5 @@ fits only roughly, and is counted apart.
 To check a pack together with the game it is for, name both, the pack first:
 
 ```powershell
-xrf-cli thm bump-alignment ./texture-pack C:\Games\Anomaly --source auto --report ./bumps.json
+xrf-cli xray-thm bump-alignment ./texture-pack C:\Games\Anomaly --source auto --report ./bumps.json
 ```

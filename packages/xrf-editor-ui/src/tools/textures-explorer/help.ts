@@ -83,5 +83,5 @@ export const TEXTURES_EXPLORER_HELP: IToolHelp = {
       "therefore has to sit under one; a `.dds` on a desktop belongs to no tree and names no texture. A tree holding " +
       "only textures is enough, and whatever `Also search in` names is still searched behind it for the bump pair.",
   ],
-  relatedTools: [EToolId.TEXTURES_EDITOR, EToolId.VISUALS_EXPLORER, EToolId.ARCHIVES_EXPLORER],
+  relatedTools: [EToolId.TEXTURES_EDITOR, EToolId.XRAY_VISUALS_EXPLORER, EToolId.ARCHIVES_EXPLORER],
 };

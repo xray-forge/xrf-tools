@@ -3,7 +3,7 @@ use xrf_report::Report;
 
 use crate::verify::ogf_verification_stats::OgfVerificationStats;
 
-/// Report of `ogf verify`: its checks beside its stats.
+/// Report of `xray-ogf verify`: its checks beside its stats.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfVerifyReport<'a> {

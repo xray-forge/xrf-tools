@@ -21,7 +21,7 @@ function HandOver({ isBusy }: { isBusy: boolean }): ReactElement {
 
       <button
         type={"button"}
-        onClick={() => handOverPaths(EToolId.LEVEL_COMPILER, { source: "C:\\rawdata\\levels\\labx8.level" })}
+        onClick={() => handOverPaths(EToolId.XRAY_LEVEL_COMPILER, { source: "C:\\rawdata\\levels\\labx8.level" })}
       >
         Hand over
       </button>
@@ -35,22 +35,24 @@ describe("useHandOverPaths", () => {
   });
 
   it("opens the other tool holding the paths handed over", async () => {
-    const { getByTestId, getByText } = renderWithProviders(<HandOver isBusy={false} />, { route: "/level-editor" });
+    const { getByTestId, getByText } = renderWithProviders(<HandOver isBusy={false} />, {
+      route: "/xray-level-editor",
+    });
 
     await userEvent.click(getByText("Hand over"));
 
-    expect(getByTestId("route")).toHaveTextContent("/level-compiler");
-    expect(getLocalStorageValue(getFieldValueStorageKey(EToolId.LEVEL_COMPILER, "source"))).toBe(
+    expect(getByTestId("route")).toHaveTextContent("/xray-level-compiler");
+    expect(getLocalStorageValue(getFieldValueStorageKey(EToolId.XRAY_LEVEL_COMPILER, "source"))).toBe(
       "C:\\rawdata\\levels\\labx8.level"
     );
   });
 
   it("stays, remembering nothing, while work running holds the tool", async () => {
-    const { getByTestId, getByText } = renderWithProviders(<HandOver isBusy={true} />, { route: "/level-editor" });
+    const { getByTestId, getByText } = renderWithProviders(<HandOver isBusy={true} />, { route: "/xray-level-editor" });
 
     await userEvent.click(getByText("Hand over"));
 
-    expect(getByTestId("route")).toHaveTextContent("/level-editor");
-    expect(getLocalStorageValue(getFieldValueStorageKey(EToolId.LEVEL_COMPILER, "source"))).toBeNull();
+    expect(getByTestId("route")).toHaveTextContent("/xray-level-editor");
+    expect(getLocalStorageValue(getFieldValueStorageKey(EToolId.XRAY_LEVEL_COMPILER, "source"))).toBeNull();
   });
 });

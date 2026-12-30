@@ -4,7 +4,7 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { GamedataSurvey } from "#/types/xrf-asset-pipeline";
+import { GamedataSurvey } from "#/types/xray-asset-pipeline";
 import {
   GamedataCompileRequest,
   GamedataCompileSummary,
@@ -26,14 +26,14 @@ export enum EGamedataCommand {
 /** Commands */
 export const gamedataCommands = {
   /**
-   * Compiles a rawdata tree into a gamedata as `xrf-cli gamedata compile` does. One compile runs at a time and can be
-   * cancelled until it writes.
+   * Compiles a rawdata tree into a gamedata as `xrf-cli xray-gamedata compile` does. One compile runs at a time and can
+   * be cancelled until it writes.
    */
   compile: (request: GamedataCompileRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<GamedataCompileSummary>(EGamedataCommand.COMPILE, { request, jobId, progress }),
   /**
-   * Decompiles a gamedata into a rawdata tree as `xrf-cli gamedata decompile` does. One decompile runs at a time and can
-   * be cancelled.
+   * Decompiles a gamedata into a rawdata tree as `xrf-cli xray-gamedata decompile` does. One decompile runs at a time
+   * and can be cancelled.
    */
   decompile: (request: GamedataDecompileRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<GamedataDecompileSummary>(EGamedataCommand.DECOMPILE, { request, jobId, progress }),

@@ -20,7 +20,10 @@ interface ISelectionProps {
   tool: TShellContributionTool;
 }
 
-function renderRightSelection(toolPanelId: string = "bones", tool: TShellContributionTool = EToolId.VISUALS_EXPLORER) {
+function renderRightSelection(
+  toolPanelId: string = "bones",
+  tool: TShellContributionTool = EToolId.XRAY_VISUALS_EXPLORER
+) {
   return renderHook(({ panels, tool }: ISelectionProps): IPanelSelection => usePanelSelection("right", panels, tool), {
     initialProps: { panels: toRightPanels(toolPanelId), tool },
   });
@@ -62,29 +65,29 @@ describe("usePanelSelection", () => {
     expect(result.current.activePanel).toBeNull();
 
     // A side closed by hand stays closed, without falling back to a default-open panel.
-    rerender({ panels: toRightPanels("bones"), tool: EToolId.VISUALS_EXPLORER });
+    rerender({ panels: toRightPanels("bones"), tool: EToolId.XRAY_VISUALS_EXPLORER });
 
     expect(result.current.activePanel).toBeNull();
   });
 
   it("restores the tool's remembered selection over its default-open panel", () => {
-    setLocalStorageValue("xrf.panels.right.visuals-explorer", "notifications");
+    setLocalStorageValue("xrf.panels.right.xray-visuals-explorer", "notifications");
 
     expect(renderRightSelection().result.current.activePanelId).toBe("notifications");
   });
 
   it("remembers each tool's choice apart, so another tool still opens its own default", () => {
-    const { result, rerender } = renderRightSelection("bones", EToolId.VISUALS_EXPLORER);
+    const { result, rerender } = renderRightSelection("bones", EToolId.XRAY_VISUALS_EXPLORER);
 
     act(() => result.current.onTogglePanel("notifications"));
     rerender({ panels: toRightPanels("findings"), tool: EToolId.DIALOGS_EDITOR });
 
     expect(result.current.activePanelId).toBe("findings");
 
-    rerender({ panels: toRightPanels("bones"), tool: EToolId.VISUALS_EXPLORER });
+    rerender({ panels: toRightPanels("bones"), tool: EToolId.XRAY_VISUALS_EXPLORER });
 
     expect(result.current.activePanelId).toBe("notifications");
-    expect(getLocalStorageValue("xrf.panels.right.visuals-explorer")).toBe("notifications");
+    expect(getLocalStorageValue("xrf.panels.right.xray-visuals-explorer")).toBe("notifications");
   });
 
   it("reads nothing from the choice once kept for every tool at once", () => {

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_report::Report;
 
-/// Report of `omf repack --verify`.
+/// Report of `xray-omf repack --verify`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OmfRepackVerifyReport {

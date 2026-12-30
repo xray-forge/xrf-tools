@@ -1,14 +1,14 @@
 use xrf_cli_core::command::{CommandCategory, CommandGroup, GenericCommand};
 
-/// Command group of the `thm` domain.
+/// Command group of the `xray-thm` domain.
 pub struct ThmGroup;
 
 impl ThmGroup {
   /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
-      slug: "thm",
-      label: "THM",
+      slug: "xray-thm",
+      label: "X-Ray THM",
       about: "Inspect, write and edit THM texture descriptors",
       category: Some(CommandCategory::Assets),
       commands: vec![

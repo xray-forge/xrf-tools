@@ -1,4 +1,4 @@
-//! Tests what `ogf fix` writes, reports and refuses.
+//! Tests what `xray-ogf fix` writes, reports and refuses.
 
 use std::path::{Path, PathBuf};
 

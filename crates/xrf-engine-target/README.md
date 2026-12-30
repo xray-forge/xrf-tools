@@ -6,7 +6,7 @@ The two engines read the same configs differently, and a tree does not say which
 the engine or leaves it to detection. The CLI spells the choice `--engine auto|vanilla|extended`.
 
 Readers whose behaviour differs by engine take an `XrayEngine`: [xrf-environment](../xrf-environment/README.md),
-particle simulation, and the `xrf-gamedata` checks built on them.
+particle simulation, and the `xray-gamedata` checks built on them.
 
 ```rust
 use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineEvidence, XrayEngineResolution};

@@ -8246,6 +8246,46 @@ dependencies = [
 ]
 
 [[package]]
+name = "xray-asset-pipeline"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "specta",
+ "uuid",
+ "xray-chunk",
+ "xray-editable-level",
+ "xray-editable-object",
+ "xray-gamemtl",
+ "xray-level",
+ "xray-level-compiler",
+ "xray-level-rawdata",
+ "xray-object-rawdata",
+ "xray-ogf",
+ "xray-particles",
+ "xray-shaders",
+ "xray-spawn",
+ "xray-spawn-builder",
+ "xray-thm",
+ "xrf-collections",
+ "xrf-dds",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-fs",
+ "xrf-hash",
+ "xrf-image",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-ltx-project",
+ "xrf-math",
+ "xrf-profiler",
+ "xrf-testing",
+ "xrf-text",
+ "xrf-units",
+ "xrf-vfs",
+]
+
+[[package]]
 name = "xray-chunk"
 version = "0.1.0"
 dependencies = [
@@ -8306,6 +8346,55 @@ dependencies = [
 ]
 
 [[package]]
+name = "xray-gamedata"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "specta",
+ "uuid",
+ "xray-animation-envelope",
+ "xray-anm",
+ "xray-chunk",
+ "xray-gamemtl",
+ "xray-level",
+ "xray-ogf",
+ "xray-omf",
+ "xray-particles",
+ "xray-ppe",
+ "xray-shaders",
+ "xray-sound",
+ "xray-spawn",
+ "xray-thm",
+ "xrf-bench",
+ "xrf-bytes",
+ "xrf-character",
+ "xrf-collections",
+ "xrf-dds",
+ "xrf-dialog",
+ "xrf-engine-target",
+ "xrf-enum-derive",
+ "xrf-environment",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-fs",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-ltx-project",
+ "xrf-lua",
+ "xrf-material",
+ "xrf-math",
+ "xrf-output",
+ "xrf-profiler",
+ "xrf-report",
+ "xrf-testing",
+ "xrf-text",
+ "xrf-units",
+ "xrf-vfs",
+ "xrf-xml",
+]
+
+[[package]]
 name = "xray-gamemtl"
 version = "0.1.0"
 dependencies = [
@@ -8340,6 +8429,38 @@ dependencies = [
  "xrf-report",
  "xrf-testing",
  "xrf-text",
+]
+
+[[package]]
+name = "xray-level-compiler"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "log",
+ "pollster",
+ "serde",
+ "specta",
+ "uuid",
+ "xray-chunk",
+ "xray-level",
+ "xray-ogf",
+ "xray-shaders",
+ "xray-thm",
+ "xrf-bench",
+ "xrf-bytes",
+ "xrf-collections",
+ "xrf-dds",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-geometry",
+ "xrf-image",
+ "xrf-job",
+ "xrf-math",
+ "xrf-profiler",
+ "xrf-renderer-core",
+ "xrf-report",
+ "xrf-testing",
+ "xrf-units",
 ]
 
 [[package]]
@@ -8656,46 +8777,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-asset-pipeline"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "specta",
- "uuid",
- "xray-chunk",
- "xray-editable-level",
- "xray-editable-object",
- "xray-gamemtl",
- "xray-level",
- "xray-level-rawdata",
- "xray-object-rawdata",
- "xray-ogf",
- "xray-particles",
- "xray-shaders",
- "xray-spawn",
- "xray-spawn-builder",
- "xray-thm",
- "xrf-collections",
- "xrf-dds",
- "xrf-error",
- "xrf-extension",
- "xrf-fs",
- "xrf-hash",
- "xrf-image",
- "xrf-job",
- "xrf-level-compiler",
- "xrf-ltx",
- "xrf-ltx-project",
- "xrf-math",
- "xrf-profiler",
- "xrf-testing",
- "xrf-text",
- "xrf-units",
- "xrf-vfs",
-]
-
-[[package]]
 name = "xrf-audio"
 version = "0.1.0"
 dependencies = [
@@ -8954,13 +9035,13 @@ dependencies = [
  "clap",
  "serde",
  "serde_json",
- "xrf-asset-pipeline",
+ "xray-asset-pipeline",
+ "xray-gamedata",
  "xrf-cli-core",
  "xrf-collections",
  "xrf-engine-target",
  "xrf-error",
  "xrf-fs",
- "xrf-gamedata",
  "xrf-ltx-project",
  "xrf-output",
  "xrf-report",
@@ -9018,6 +9099,7 @@ dependencies = [
  "xray-editable-level",
  "xray-gamemtl",
  "xray-level",
+ "xray-level-compiler",
  "xray-level-rawdata",
  "xray-ogf",
  "xray-spawn",
@@ -9029,7 +9111,6 @@ dependencies = [
  "xrf-fs",
  "xrf-image",
  "xrf-job",
- "xrf-level-compiler",
  "xrf-ltx-project",
  "xrf-material",
  "xrf-math",
@@ -9543,13 +9624,13 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "uuid",
- "xrf-asset-pipeline",
+ "xray-asset-pipeline",
+ "xray-gamedata",
  "xrf-build-info",
  "xrf-editor-core",
  "xrf-engine-target",
  "xrf-error",
  "xrf-fs",
- "xrf-gamedata",
  "xrf-ipc",
  "xrf-job",
  "xrf-report",
@@ -9598,6 +9679,7 @@ dependencies = [
  "xray-editable-object",
  "xray-gamemtl",
  "xray-level",
+ "xray-level-compiler",
  "xray-level-rawdata",
  "xray-light-anim",
  "xray-object-rawdata",
@@ -9622,7 +9704,6 @@ dependencies = [
  "xrf-ini",
  "xrf-ipc",
  "xrf-job",
- "xrf-level-compiler",
  "xrf-level-presentation",
  "xrf-level-source",
  "xrf-ltx",
@@ -11017,55 +11098,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-gamedata"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "specta",
- "uuid",
- "xray-animation-envelope",
- "xray-anm",
- "xray-chunk",
- "xray-gamemtl",
- "xray-level",
- "xray-ogf",
- "xray-omf",
- "xray-particles",
- "xray-ppe",
- "xray-shaders",
- "xray-sound",
- "xray-spawn",
- "xray-thm",
- "xrf-bench",
- "xrf-bytes",
- "xrf-character",
- "xrf-collections",
- "xrf-dds",
- "xrf-dialog",
- "xrf-engine-target",
- "xrf-enum-derive",
- "xrf-environment",
- "xrf-error",
- "xrf-extension",
- "xrf-fs",
- "xrf-job",
- "xrf-ltx",
- "xrf-ltx-project",
- "xrf-lua",
- "xrf-material",
- "xrf-math",
- "xrf-output",
- "xrf-profiler",
- "xrf-report",
- "xrf-testing",
- "xrf-text",
- "xrf-units",
- "xrf-vfs",
- "xrf-xml",
-]
-
-[[package]]
 name = "xrf-geometry"
 version = "0.1.0"
 dependencies = [
@@ -11229,38 +11261,6 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-profiler",
- "xrf-units",
-]
-
-[[package]]
-name = "xrf-level-compiler"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "log",
- "pollster",
- "serde",
- "specta",
- "uuid",
- "xray-chunk",
- "xray-level",
- "xray-ogf",
- "xray-shaders",
- "xray-thm",
- "xrf-bench",
- "xrf-bytes",
- "xrf-collections",
- "xrf-dds",
- "xrf-error",
- "xrf-fs",
- "xrf-geometry",
- "xrf-image",
- "xrf-job",
- "xrf-math",
- "xrf-profiler",
- "xrf-renderer-core",
- "xrf-report",
- "xrf-testing",
  "xrf-units",
 ]
 

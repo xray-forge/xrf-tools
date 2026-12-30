@@ -34,10 +34,10 @@ describe("VisualPreviewLayout footer", () => {
     const onBack = jest.fn();
     const view = renderWithProviders(<VisualPreviewLayout onBack={onBack} />, {
       bindings: BINDINGS,
-      route: "/visuals-explorer",
+      route: "/xray-visuals-explorer",
     });
 
-    fireEvent.click(view.getByRole("button", { name: "Back to Visuals explorer" }));
+    fireEvent.click(view.getByRole("button", { name: "Back to X-Ray visuals explorer" }));
 
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(view.queryByRole("button", { name: "Open visual" })).not.toBeInTheDocument();

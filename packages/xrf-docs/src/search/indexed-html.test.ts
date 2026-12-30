@@ -11,14 +11,14 @@ describe("toIndexedHtml", () => {
         path: "cli/level/build#dest",
         area: "CLI",
         title: "-d, --dest <dest>",
-        parents: ["xrf-cli level build", 'The "Options" & more'],
+        parents: ["xrf-cli xray-level build", 'The "Options" & more'],
         text: "Path of <name>.",
       })
     );
 
     expect(document.querySelector("[data-pagefind-meta=title]")?.text).toBe("-d, --dest <dest>");
     expect(document.querySelector("[data-pagefind-meta=trail]")?.text).toBe(
-      'CLI › xrf-cli level build › The "Options" & more'
+      'CLI › xrf-cli xray-level build › The "Options" & more'
     );
     expect(document.querySelector("[data-pagefind-meta=text]")?.text).toBe("Path of <name>.");
     expect(document.querySelector("[data-pagefind-meta=names]")?.text.split(" ")).toContain(toNameToken("dest"));

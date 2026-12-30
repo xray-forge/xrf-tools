@@ -58,7 +58,7 @@ reads them, and of two files with one path, the game uses the one it reads last.
 Then check that the game would use the file from the patch:
 
 ```powershell
-xrf-cli gamedata list C:\Games\Anomaly --prefix configs\system.ltx --shadowed
+xrf-cli xray-gamedata list C:\Games\Anomaly --prefix configs\system.ltx --shadowed
 ```
 
 ```txt

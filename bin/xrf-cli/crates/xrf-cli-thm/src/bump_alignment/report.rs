@@ -4,7 +4,7 @@ use xrf_texture::{BumpAlignment, BumpAlignmentVerdict};
 use crate::bump_alignment::bump_alignment_set::{BumpAlignmentOutcome, BumpAlignmentSet};
 use crate::bump_alignment::bump_alignment_survey::BumpAlignmentSurvey;
 
-/// Report of `thm bump-alignment`: a summary, then every set.
+/// Report of `xray-thm bump-alignment`: a summary, then every set.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct BumpAlignmentReport<'a> {

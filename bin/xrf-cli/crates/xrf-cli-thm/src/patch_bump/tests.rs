@@ -1,4 +1,4 @@
-//! Tests what `thm patch-bump` changes, keeps and refuses.
+//! Tests what `xray-thm patch-bump` changes, keeps and refuses.
 
 use std::path::{Path, PathBuf};
 

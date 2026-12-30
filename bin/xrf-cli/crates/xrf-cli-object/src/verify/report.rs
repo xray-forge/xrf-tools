@@ -2,7 +2,7 @@ use serde::Serialize;
 use xray_object_rawdata::ObjectGeometryStats;
 use xrf_report::Report;
 
-/// Report of `object verify`: its checks beside its geometry stats.
+/// Report of `xray-object verify`: its checks beside its geometry stats.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ObjectVerifyReport<'a> {

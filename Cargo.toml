@@ -55,12 +55,15 @@ windows = "0.62.2"
 xray-animation-envelope = { path = "crates/xray-animation-envelope" }
 xray-anm = { path = "crates/xray-anm" }
 xray-archive = { path = "crates/xray-archive" }
+xray-asset-pipeline = { path = "crates/xray-asset-pipeline" }
 xray-chunk = { path = "crates/xray-chunk" }
 xray-editable-level = { path = "crates/xray-editable-level" }
 xray-editable-object = { path = "crates/xray-editable-object" }
 xray-efd = { path = "crates/xray-efd" }
+xray-gamedata = { path = "crates/xray-gamedata" }
 xray-gamemtl = { path = "crates/xray-gamemtl" }
 xray-level = { path = "crates/xray-level" }
+xray-level-compiler = { path = "crates/xray-level-compiler" }
 xray-level-rawdata = { path = "crates/xray-level-rawdata" }
 xray-light-anim = { path = "crates/xray-light-anim" }
 xray-lzhuf = { path = "crates/xray-lzhuf" }
@@ -78,7 +81,6 @@ xray-thm = { path = "crates/xray-thm" }
 xrf-archive = { path = "crates/xrf-archive" }
 xrf-archive-pack = { path = "crates/xrf-archive-pack" }
 xrf-archive-stats = { path = "crates/xrf-archive-stats" }
-xrf-asset-pipeline = { path = "crates/xrf-asset-pipeline" }
 xrf-audio = { path = "crates/xrf-audio" }
 xrf-audio-scene = { path = "crates/xrf-audio-scene" }
 xrf-bench = { path = "crates/xrf-bench" }
@@ -187,7 +189,6 @@ xrf-game-wire = { path = "crates/xrf-game-wire" }
 xrf-game-world = { path = "bin/xrf-game/crates/xrf-game-world" }
 xrf-game-xray-definition-import = { path = "bin/xrf-game/crates/xrf-game-xray-definition-import" }
 xrf-game-xray-world-import = { path = "bin/xrf-game/crates/xrf-game-xray-world-import" }
-xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-geometry = { path = "crates/xrf-geometry" }
 xrf-hash = { path = "crates/xrf-hash" }
 xrf-icon-renderer = { path = "crates/xrf-icon-renderer" }
@@ -198,7 +199,6 @@ xrf-ipc-derive = { path = "crates/xrf-ipc-derive" }
 xrf-ipc-typescript = { path = "crates/xrf-ipc-typescript" }
 xrf-item = { path = "crates/xrf-item" }
 xrf-job = { path = "crates/xrf-job" }
-xrf-level-compiler = { path = "crates/xrf-level-compiler" }
 xrf-level-presentation = { path = "crates/xrf-level-presentation" }
 xrf-level-source = { path = "crates/xrf-level-source" }
 xrf-logging = { path = "crates/xrf-logging" }
@@ -321,7 +321,7 @@ opt-level = 3
 
 # The crates a level build's own CPU work runs in, at level 3 likewise: a whole level builds in about 0.8 of the time,
 # its geometry in 0.6, for a 1.6% larger command line.
-[profile.release.package.xrf-level-compiler]
+[profile.release.package.xray-level-compiler]
 opt-level = 3
 
 [profile.release.package.xrf-geometry]

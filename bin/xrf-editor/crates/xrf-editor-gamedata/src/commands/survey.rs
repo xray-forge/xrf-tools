@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use tauri::State;
-use xrf_asset_pipeline::{GamedataCompiler, GamedataSurvey};
+use xray_asset_pipeline::{GamedataCompiler, GamedataSurvey};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_job::JobHandle;

@@ -6,11 +6,11 @@ import { Typography } from "@xrf/ui/typography";
 import { ReactElement } from "react";
 
 import { toAccentColor, useHomeActions } from "@/core/home/lib";
-import { EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
+import { EToolStatus, IToolDescriptor, IToolGroup, TOOL_TAG_LABELS } from "@/core/routing/tool";
 
 import { HomeGroupLabel } from "../HomeGroupLabel";
 
-const ROW_COLUMNS: string = `${TREE.iconWidth}px 240px minmax(0, 1fr)`;
+const ROW_COLUMNS: string = `${TREE.iconWidth}px 304px minmax(0, 1fr)`;
 const NAMED_ROW_COLUMNS: string = `${ROW_COLUMNS} 132px`;
 
 interface IHomeRowProps extends BaseComponentProps {
@@ -61,6 +61,7 @@ export function HomeRow({
             {tool.label}
           </Typography>
 
+          {tool.tag ? <StatusPill label={TOOL_TAG_LABELS[tool.tag]} /> : null}
           {tool.status === EToolStatus.PLANNED ? <StatusPill label={"Planned"} /> : null}
         </div>
 

@@ -1,7 +1,7 @@
-import { AssetRule, AssetTally, EAssetRule } from "@xrf/ipc/types/xrf-asset-pipeline";
+import { AssetRule, AssetTally, EAssetRule } from "@xrf/ipc/types/xray-asset-pipeline";
 
 /**
- * Asset rules in the order `xrf-cli gamedata compile --kinds` lists them, each before the rules that build on it.
+ * Asset rules in the order `xrf-cli xray-gamedata compile --kinds` lists them, each before the rules that build on it.
  */
 export const ASSET_RULES: ReadonlyArray<AssetRule> = [
   EAssetRule.KEPT,

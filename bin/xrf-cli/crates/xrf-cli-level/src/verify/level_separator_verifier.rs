@@ -103,7 +103,8 @@ impl LevelSeparatorVerifier {
 
   /// Reads the class of each object section from the installation's configs.
   ///
-  /// A level directory, or configs that do not read, use the built-in table of vanilla sections, as `spawn build` does.
+  /// A level directory, or configs that do not read, use the built-in table of vanilla sections, as `xray-spawn build`
+  /// does.
   fn read_classes(assets: &LevelAssets) -> SpawnSectionClasses {
     let LevelAssets::Asset { search, .. } = assets else {
       return SpawnSectionClasses::default();

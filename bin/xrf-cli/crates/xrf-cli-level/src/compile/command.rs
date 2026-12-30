@@ -2,19 +2,19 @@ use std::path::{Path, PathBuf};
 
 use clap::builder::PossibleValue;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+use xray_level_compiler::{
+  AiMapCovers, AiMapGuid, LevelCompileReport, LevelCompileRequest, LevelCompileStep, LevelCompileStepRun,
+  LevelCompiler, LightQuality, RayBackend,
+};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
 use xrf_cli_core::bundled_library::BundledLibrary;
 use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
-use xrf_level_compiler::{
-  AiMapCovers, AiMapGuid, LevelCompileReport, LevelCompileRequest, LevelCompileStep, LevelCompileStepRun,
-  LevelCompiler, LightQuality, RayBackend,
-};
 use xrf_output::OutputOptions;
 
-/// Compiles a level directory written by `level build` in steps: the geometry, its light (vertices, lightmaps and
+/// Compiles a level directory written by `xray-level build` in steps: the geometry, its light (vertices, lightmaps and
 /// terrain), the details' light and the AI map.
 #[derive(Default)]
 pub(crate) struct CompileCommand;
@@ -25,18 +25,18 @@ impl GenericCommand for CompileCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the level directory, <levels>/<level>, written by `level build`")
+    CommandInput::path("Path to the level directory, <levels>/<level>, written by `xray-level build`")
   }
 
   fn list_examples(&self) -> &'static [CommandExample] {
     &[
       CommandExample {
         about: "Compile a built level",
-        line: "xrf-cli level compile ./gamedata/levels/zaton",
+        line: "xrf-cli xray-level compile ./gamedata/levels/zaton",
       },
       CommandExample {
         about: "Compile it again with a quick estimate of the light",
-        line: "xrf-cli level compile ./gamedata/levels/zaton --quality draft --force",
+        line: "xrf-cli xray-level compile ./gamedata/levels/zaton --quality draft --force",
       },
     ]
   }
@@ -44,14 +44,12 @@ impl GenericCommand for CompileCommand {
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Compile a level directory written by `level build` into the files the game loads. The compile first checks that \
-          every input of the chosen steps exists, with a .thm for every texture that build.prj names",
+        "Compile a level directory written by `xray-level build` into the files the game loads. The compile first \
+          checks that every input of the chosen steps exists, with a .thm for every texture that build.prj names",
       )
       .arg(
         Arg::new("steps")
-          .help(
-            "Steps to run, comma-separated. They always run in the order they are listed in. Every step by default",
-          )
+          .help("Steps to run, comma-separated. They always run in the order they are listed in. Every step by default")
           .long("steps")
           .value_delimiter(',')
           .value_parser(

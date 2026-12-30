@@ -1,12 +1,13 @@
 # xrf-cli
 
-The XRF command line: one binary over the workspace crates, with commands grouped by domain (`archive`, `crash`, `dds`,
-`dialog`, `externs`, `gamedata`, `gamemtl`, `icon`, `level`, `ltx`, `object`, `ogf`, `omf`, `particle`,
-`spawn`, `sprite`, `thm`, `translation`).
+The XRF command line: one binary over the workspace crates, with commands grouped by domain: `archive`, `crash`, `dds`,
+`dialog`, `externs`, `icon`, `ltx`, `sprite`, `translation`, and those that work only on X-Ray's own files,
+`xray-gamedata`, `xray-gamemtl`, `xray-level`, `xray-object`, `xray-ogf`, `xray-omf`, `xray-particle`, `xray-spawn` and
+`xray-thm`.
 
 A command parses its arguments, calls a crate, prints the outcome and deposits a typed result for `--json` or
 `--report`. The binary holds no format or asset rule. Commands build on `xrf-cli-core`, and each domain is
-its own crate, `xrf-cli-<domain>`, which `CommandRegistry` registers.
+its own crate, `xrf-cli-<domain>` without the `xray-`, which `CommandRegistry` registers.
 
 Help leaves out one internal group, `docs`, which stays in the binary: `docs describe` writes every command as JSON, from
 which the documentation site makes its CLI reference, and `cargo make generate-docs` runs it.
@@ -15,9 +16,9 @@ which the documentation site makes its CLI reference, and `cargo make generate-d
 
 `icon` draws with the renderer and needs a GPU, but no display.
 
-`level compile` and `gamedata compile` trace light, detail and AI map rays with GPU ray queries when the machine
-supports them, and on the CPU otherwise. They use D3D12 when DXC's `dxcompiler.dll` is in the `bin/` directory beside
-the CLI, as the Windows release ships it, and Vulkan otherwise.
+`xray-level compile` and `xray-gamedata compile` trace light, detail and AI map rays with GPU ray queries when the
+machine supports them, and on the CPU otherwise. They use D3D12 when DXC's `dxcompiler.dll` is in the `bin/` directory
+beside the CLI, as the Windows release ships it, and Vulkan otherwise.
 
 No other command starts a GPU.
 

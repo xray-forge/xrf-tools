@@ -1,11 +1,11 @@
 use std::path::Path;
 
 use serde::Serialize;
+use xray_gamedata::GamedataVerificationCheckReport;
 use xrf_fs::format_portable_path;
-use xrf_gamedata::GamedataVerificationCheckReport;
 use xrf_report::{CheckReport, Finding};
 
-/// One check of a `gamedata verify` run, with a one-line summary.
+/// One check of a `xray-gamedata verify` run, with a one-line summary.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GamedataVerifyCheckReport {

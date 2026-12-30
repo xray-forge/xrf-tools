@@ -1,0 +1,43 @@
+import { useInjection } from "@wirestate/react";
+import { Nullable } from "@xrf/types";
+import { EditorPanelEmpty, EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
+import { BaseComponentProps } from "@xrf/ui/element-types";
+import { ReactElement } from "react";
+
+import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
+import { ISpawnRowSelection, SpawnEditorService } from "@/tools/xray-spawn-editor/services/spawn-editor.service";
+
+import { formatSpawnRowDetailsValue } from "./SpawnRowDetailsPanel.utils";
+
+/**
+ * Panel with every field of the selected row, including those the tables have no column for.
+ */
+export function SpawnRowDetailsPanel({
+  "data-testid": dataTestId = "spawn-row-details-panel",
+  id,
+  className,
+}: BaseComponentProps): ReactElement {
+  const spawnEditorService: SpawnEditorService = useInjection(SpawnEditorService);
+
+  const selection: Nullable<ISpawnRowSelection> = spawnEditorService.selectedRow;
+
+  if (!selection) {
+    return (
+      <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Nothing selected"}>
+        <EditorPanelEmpty label={"Pick a row in any chunk table to inspect it here."} />
+      </EditorPanel>
+    );
+  }
+
+  const entries: Array<[string, unknown]> = Object.entries(selection.row);
+
+  return (
+    <EditorPanel data-testid={dataTestId} id={id} className={className} title={selection.source}>
+      <EditorPanelSection title={"Properties"}>
+        {entries.map(([key, value]: [string, unknown]) => (
+          <EditorPanelProperty key={key} label={key} value={formatSpawnRowDetailsValue(value)} isMonospace />
+        ))}
+      </EditorPanelSection>
+    </EditorPanel>
+  );
+}

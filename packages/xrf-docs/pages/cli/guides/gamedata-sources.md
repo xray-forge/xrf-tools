@@ -3,8 +3,8 @@
 Models, spawns and levels in `gamedata` are compiled: the game loads them, but the SDK's editors cannot open them. Two
 commands convert the whole directory to editable sources and back:
 
-- [`gamedata decompile`](/cli/gamedata/decompile) writes `rawdata`, a directory with the sources;
-- [`gamedata compile`](/cli/gamedata/compile) builds a `gamedata` directory from it.
+- [`xray-gamedata decompile`](/cli/xray-gamedata/decompile) writes `rawdata`, a directory with the sources;
+- [`xray-gamedata compile`](/cli/xray-gamedata/compile) builds a `gamedata` directory from it.
 
 Files that are already editable, such as configs and scripts, are copied as they are.
 
@@ -13,7 +13,7 @@ Files that are already editable, such as configs and scripts, are copied as they
 From the directory that holds `gamedata`:
 
 ```powershell
-xrf-cli gamedata decompile ./gamedata --dest ./rawdata
+xrf-cli xray-gamedata decompile ./gamedata --dest ./rawdata
 ```
 
 You can also name the directory of an installed game, whose archives are read together with its loose files.
@@ -39,7 +39,7 @@ uses.
 Leave out the multiplayer levels, or keep a file compiled:
 
 ```powershell
-xrf-cli gamedata decompile ./gamedata --dest ./rawdata `
+xrf-cli xray-gamedata decompile ./gamedata --dest ./rawdata `
   --exclude levels/mp_* --keep particles.xr
 ```
 
@@ -49,7 +49,7 @@ spawn is kept compiled, because it can only be built from all of its levels.
 ## Compile
 
 ```powershell
-xrf-cli gamedata compile ./rawdata --dest ./compiled --profile dev
+xrf-cli xray-gamedata compile ./rawdata --dest ./compiled --profile dev
 ```
 
 Write to a directory of its own, not over the original `gamedata`. The command refuses a directory with files that it did
@@ -77,11 +77,11 @@ Parts of a level are rebuilt on their own too. After you move a spawn element, t
 To build even less, name levels or kinds of files. The rest is left as it is, and files that are out of date are listed:
 
 ```powershell
-xrf-cli gamedata compile ./rawdata --dest ./compiled --profile dev --levels zaton,jupiter
-xrf-cli gamedata compile ./rawdata --dest ./compiled --profile dev --kinds model,particles
+xrf-cli xray-gamedata compile ./rawdata --dest ./compiled --profile dev --levels zaton,jupiter
+xrf-cli xray-gamedata compile ./rawdata --dest ./compiled --profile dev --kinds model,particles
 ```
 
-[`--kinds`](/cli/gamedata/compile#kinds) lists the kinds.
+[`--kinds`](/cli/xray-gamedata/compile#kinds) lists the kinds.
 
 The directory `.xrf-build` in the result holds files that later runs reuse. The game does not read it. If you delete it,
 the next run takes longer.
@@ -109,7 +109,7 @@ command warns when it replaces one.
 Compile the sources before you change anything, and compare the result with the original:
 
 ```powershell
-xrf-cli gamedata compare ./compiled --reference ./gamedata
+xrf-cli xray-gamedata compare ./compiled --reference ./gamedata
 ```
 
 ```txt
@@ -133,7 +133,7 @@ the game changed one of those too, the command refuses it and exits with code 3:
 Merge the two versions yourself. Or take the game's, which **discards your changes to that file**:
 
 ```powershell
-xrf-cli gamedata decompile ./gamedata --dest ./rawdata --force configs/system.ltx
+xrf-cli xray-gamedata decompile ./gamedata --dest ./rawdata --force configs/system.ltx
 ```
 
 ## Keep it in a repository
@@ -147,7 +147,7 @@ If you commit the compiled files too, `--check` tells whether they match the sou
 code 3 if anything is out of date:
 
 ```powershell
-xrf-cli gamedata compile ./rawdata --dest ./compiled --profile dev --check
+xrf-cli xray-gamedata compile ./rawdata --dest ./compiled --profile dev --check
 ```
 
 The [editor](/editor/) has the same decompiler and compiler, with a window instead of options.

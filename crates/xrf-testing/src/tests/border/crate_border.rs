@@ -9,7 +9,8 @@ pub(super) struct CrateBorder {
   pub(super) test_support: &'static [&'static str],
   /// Turn X-Ray's files into our own model.
   pub(super) importers: &'static [&'static str],
-  /// Work on X-Ray's files for the people who edit, build and check them.
+  /// Work on X-Ray's files for the people who edit, build and check them. One named `xray-*` still counts as ours: it
+  /// may use our crates, and no other `xray-*` crate may use it.
   pub(super) tools: &'static [&'static str],
   /// Still use X-Ray's crates in what the game or the editor shows.
   pub(super) exceptions: &'static [BorderException],
@@ -47,7 +48,7 @@ impl CrateBorder {
   }
 
   fn find_side(&self, name: &str) -> CrateSide {
-    if name.starts_with("xray-") {
+    if name.starts_with("xray-") && !self.tools.contains(&name) {
       CrateSide::XRay
     } else if self.shared.contains(&name) {
       CrateSide::Shared

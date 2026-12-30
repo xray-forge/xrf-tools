@@ -1,11 +1,11 @@
-import { LevelStepTiming } from "@xrf/ipc/types/xrf-asset-pipeline";
+import { LevelStepTiming } from "@xrf/ipc/types/xray-asset-pipeline";
 import {
   ELevelCompileStepRun,
   ERayTraceDevice,
   LevelCompileReport,
   LevelCompileStep,
   LevelCompileStepReport,
-} from "@xrf/ipc/types/xrf-level-compiler";
+} from "@xrf/ipc/types/xray-level-compiler";
 import { Nullable } from "@xrf/types";
 import { ICommandResultStat } from "@xrf/ui/command-result";
 

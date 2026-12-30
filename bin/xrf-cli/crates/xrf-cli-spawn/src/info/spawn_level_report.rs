@@ -3,7 +3,7 @@ use xray_spawn::LevelSpawnFile;
 
 use crate::info::spawn_level_section_report::SpawnLevelSectionReport;
 
-/// Report of `spawn info` for a level's spawn list, with its objects counted by section.
+/// Report of `xray-spawn info` for a level's spawn list, with its objects counted by section.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpawnLevelReport {

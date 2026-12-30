@@ -95,7 +95,7 @@ Parsing details matching the engine:
 - The strike settings' `altitude` is a range on the vanilla engine and one number on the extended one
   (`ThunderboltSettingsKey::get_altitude`). Both clamp `min_dist_factor` to `MAX_DIST_FACTOR`.
 
-Whether textures, sounds and models exist is checked by `xrf-gamedata`, which holds the asset index; its `environment`
+Whether textures, sounds and models exist is checked by `xray-gamedata`, which holds the asset index; its `environment`
 check reports these findings by rule.
 
 ## Two engines

@@ -22,7 +22,7 @@ impl GenericCommand for DecompileCommand {
   fn list_examples(&self) -> &'static [CommandExample] {
     &[CommandExample {
       about: "Decompile a model for the SDK",
-      line: "xrf-cli object decompile ./meshes/barrel.ogf --dest ./rawdata/objects/barrel.object",
+      line: "xrf-cli xray-object decompile ./meshes/barrel.ogf --dest ./rawdata/objects/barrel.object",
     }]
   }
 

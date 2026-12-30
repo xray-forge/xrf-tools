@@ -2,7 +2,8 @@ use serde::Serialize;
 
 use crate::list::particle_list_entry::ParticleListEntry;
 
-/// Report of `particle list`: the effects and groups that pass the filter, effects first, each in the library's order.
+/// Report of `xray-particle list`: the effects and groups that pass the filter, effects first, each in the library's
+/// order.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ParticleListReport {

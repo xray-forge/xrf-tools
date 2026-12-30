@@ -21,7 +21,7 @@ xrf-cli icon render ./gamedata/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.ogf `
 | Change the number of pixels       | [`--density`](/cli/icon/render#density), 200 for each cell by default                           |
 | Change one setting of the light   | [`--set`](/cli/icon/render#set), with a [name from below](#settings), such as `rim_intensity=5` |
 
-[`ogf info`](/cli/guides/repair-models#see-what-a-model-uses) lists the bones of a model.
+[`xray-ogf info`](/cli/guides/repair-models#see-what-a-model-uses) lists the bones of a model.
 
 ## Draw the items of a game
 

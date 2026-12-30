@@ -2,7 +2,7 @@ use serde::Serialize;
 use xray_level::{LevelAiGraphStats, LevelGeometryStats};
 use xrf_report::Report;
 
-/// Report of `level verify`: its checks beside its stats, with no AI stats when the level's AI map is missing or
+/// Report of `xray-level verify`: its checks beside its stats, with no AI stats when the level's AI map is missing or
 /// unreadable.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

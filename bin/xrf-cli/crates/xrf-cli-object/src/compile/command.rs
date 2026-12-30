@@ -24,7 +24,7 @@ impl GenericCommand for CompileCommand {
   fn list_examples(&self) -> &'static [CommandExample] {
     &[CommandExample {
       about: "Compile an SDK object into a model",
-      line: "xrf-cli object compile ./rawdata/objects/barrel.object --dest ./meshes/barrel.ogf",
+      line: "xrf-cli xray-object compile ./rawdata/objects/barrel.object --dest ./meshes/barrel.ogf",
     }]
   }
 

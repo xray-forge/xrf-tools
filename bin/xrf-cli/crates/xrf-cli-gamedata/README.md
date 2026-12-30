@@ -10,8 +10,8 @@ The `gamedata` commands of `xrf-cli`, for whole gamedata trees and installations
 | `compile`   | Builds rawdata back into gamedata                                                  |
 | `compare`   | Compares one gamedata with another                                                 |
 
-`xrf-vfs` mounts the roots, `xrf-gamedata` owns the checks, and `xrf-asset-pipeline` decompiles, compiles and compares.
-This crate owns the arguments, the asset listing and the reports.
+`xrf-vfs` mounts the roots, `xray-gamedata` owns the checks, and `xray-asset-pipeline` decompiles, compiles and
+compares. This crate owns the arguments, the asset listing and the reports.
 
 ## Checks
 

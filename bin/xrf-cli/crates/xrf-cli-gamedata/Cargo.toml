@@ -10,13 +10,13 @@ rust-version.workspace = true
 [dependencies]
 clap = { workspace = true }
 serde = { workspace = true }
-xrf-asset-pipeline = { workspace = true }
+xray-asset-pipeline = { workspace = true }
+xray-gamedata = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-gamedata = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }

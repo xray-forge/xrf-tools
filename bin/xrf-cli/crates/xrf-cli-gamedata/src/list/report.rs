@@ -8,7 +8,7 @@ use crate::list::asset_listing::AssetListing;
 use crate::list::gamedata_asset_report::GamedataAssetReport;
 use crate::list::gamedata_mount_report::GamedataMountReport;
 
-/// Report of `gamedata list`.
+/// Report of `xray-gamedata list`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GamedataListReport {

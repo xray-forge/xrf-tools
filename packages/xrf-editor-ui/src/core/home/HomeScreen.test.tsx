@@ -4,7 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { Container } from "@wirestate/core";
 
 import { KeybindCommandsService } from "@/core/commands";
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 import { FOCUS_SEARCH_KEYBIND_COMMAND } from "@/core/search/commands";
 import { TCatalogView } from "@/core/settings/lib/catalog-view";
 import { SettingsService } from "@/core/settings/services/settings.service";
@@ -20,10 +20,11 @@ const TOOLS: ReadonlyArray<IToolDescriptor> = [
     description: "Browse packed spawn files",
     group: EToolGroupId.SPAWNS,
     icon: <span />,
-    id: EToolId.SPAWN_EDITOR,
+    id: EToolId.XRAY_SPAWN_EDITOR,
     label: "Spawn editor",
-    path: "/spawn-editor",
+    path: "/xray-spawn-editor",
     status: EToolStatus.READY,
+    tag: EToolTag.XRAY,
   },
   {
     Component: () => null,
@@ -114,6 +115,19 @@ describe("HomeScreen", () => {
       expect(getByText("No tools match")).toBeInTheDocument();
     }
   );
+
+  it("shows the X-Ray tools alone while their tag is pressed", async () => {
+    const { getByRole, getByTestId } = renderHome();
+
+    await userEvent.click(getByRole("button", { name: "X-Ray 1" }));
+
+    expect(getByRole("button", { name: "X-Ray 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(getToolNames(getByTestId("home-catalog"))).toEqual(["Spawn editor"]);
+
+    await userEvent.click(getByRole("button", { name: "X-Ray 1" }));
+
+    expect(getToolNames(getByTestId("home-catalog"))).toHaveLength(TOOLS.length);
+  });
 
   it.each<TCatalogView>(["rows", "grid"])("returns to All when a selected group disappears in %s", async (view) => {
     const container: Container = mockContainer();

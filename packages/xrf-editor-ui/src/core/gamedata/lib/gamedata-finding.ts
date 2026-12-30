@@ -1,4 +1,4 @@
-import { AssetRefusal } from "@xrf/ipc/types/xrf-asset-pipeline";
+import { AssetRefusal } from "@xrf/ipc/types/xray-asset-pipeline";
 
 /**
  * File that a decompile or a compile reported, with the finding and its reason.

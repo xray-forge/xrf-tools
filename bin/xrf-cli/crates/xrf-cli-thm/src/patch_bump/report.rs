@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xray_thm::ThmBumpMode;
 
-/// Report of `thm patch-bump`: the previous bump declaration, and the file's size before and after.
+/// Report of `xray-thm patch-bump`: the previous bump declaration, and the file's size before and after.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ThmPatchBumpReport {

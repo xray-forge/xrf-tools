@@ -45,7 +45,7 @@ export function TextureMaterialPanel({
         <EditorPanelEmpty
           label={
             "This file sits outside a game tree, so there is nothing to resolve a bump pair or a detail against. " +
-            "What its descriptor declares is in the Descriptor panel."
+            "What its descriptor declares is in the X-Ray descriptor panel."
           }
         />
       </EditorPanel>

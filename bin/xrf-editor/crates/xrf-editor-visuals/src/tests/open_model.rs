@@ -28,7 +28,7 @@ fn application() -> App<MockRuntime> {
 #[test]
 fn a_visual_that_cannot_be_read_opens_nothing_and_leaves_no_binding() {
   let application: App<MockRuntime> = application();
-  let tool: SessionScope = SessionScope::new("main", "visuals-explorer");
+  let tool: SessionScope = SessionScope::new("main", "xray-visuals-explorer");
   let directory: PathBuf = GeneratedResources::path("visuals/open/unreadable");
   let path: PathBuf = directory.join("stalker.ogf");
   let session_id: SessionId = SessionId::generate();

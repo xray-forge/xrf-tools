@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use clap::{Arg, ArgMatches, Command, value_parser};
-use xrf_asset_pipeline::{GamedataCompareOptions, GamedataComparer, GamedataComparison};
+use xray_asset_pipeline::{GamedataCompareOptions, GamedataComparer, GamedataComparison};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;

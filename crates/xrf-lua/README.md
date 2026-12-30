@@ -3,7 +3,7 @@
 Checks LuaJIT syntax and extracts method calls, defined functions and names from X-Ray's gameplay `.script` files and
 renderer shader scripts (`.s`).
 
-- `xrf-gamedata`'s `scripts` check validates syntax with this crate.
+- `xray-gamedata`'s `scripts` check validates syntax with this crate.
 - `xray-shaders` reads a shader script's passes from its method calls, such as
   `shader:begin("vertex", "pixel"):blend(true, blend.srcalpha, blend.one)`.
 

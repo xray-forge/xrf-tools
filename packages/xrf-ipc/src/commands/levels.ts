@@ -4,6 +4,7 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
+import { LevelCompileRequest } from "#/types/xray-level-compiler";
 import { LevelBuildRequest, LevelDecompileRequest } from "#/types/xray-level-rawdata";
 import { SessionRestore } from "#/types/xrf-editor-core";
 import {
@@ -32,7 +33,6 @@ import {
 import { CaptureOutcome } from "#/types/xrf-editor-render";
 import { WeatherCycleId } from "#/types/xrf-environment";
 import { JobProgress } from "#/types/xrf-job";
-import { LevelCompileRequest } from "#/types/xrf-level-compiler";
 import { LevelObjectsDescription } from "#/types/xrf-level-presentation";
 import {
   LevelConsoleDefaults,
@@ -103,8 +103,8 @@ export enum ELevelsCommand {
 /** Commands */
 export const levelsCommands = {
   /**
-   * Builds a Level Editor scene into a level directory, as `level build` does, then compiles it when `compile` is given,
-   * as `level compile` does, in one job.
+   * Builds a Level Editor scene into a level directory, as `xray-level build` does, then compiles it when `compile` is
+   * given, as `xray-level compile` does, in one job.
    *
    * A cancel stops the build between steps and the compile within its running step. The compile always works on the
    * directory the build wrote and is forced when the build is ([`LevelBuildRun::new`]).
@@ -137,8 +137,8 @@ export const levelsCommands = {
   copyScreenshot: (path: string, target: string) =>
     __TAURI_INVOKE<null>(ELevelsCommand.COPY_SCREENSHOT, { path, target }),
   /**
-   * Decompiles a compiled level's directory into a Level Editor scene on disk, as `level decompile` does, reporting each
-   * step. A cancel stops it between steps.
+   * Decompiles a compiled level's directory into a Level Editor scene on disk, as `xray-level decompile` does,
+   * reporting each step. A cancel stops it between steps.
    */
   decompileLevel: (request: LevelDecompileRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<LevelDecompileResult>(ELevelsCommand.DECOMPILE_LEVEL, { request, jobId, progress }),

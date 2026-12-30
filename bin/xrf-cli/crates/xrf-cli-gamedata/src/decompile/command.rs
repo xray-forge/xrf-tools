@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_asset_pipeline::{GamedataDecompileOptions, GamedataDecompileResult, GamedataDecompiler};
+use xray_asset_pipeline::{GamedataDecompileOptions, GamedataDecompileResult, GamedataDecompiler};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
@@ -12,7 +12,7 @@ use xrf_vfs::{XrayLogicalPath, XraySearch, XraySearchPlan};
 use crate::asset_pattern_argument::AssetPatternArgument;
 use crate::findings_printer::FindingsPrinter;
 
-/// Decompiles a whole gamedata into the rawdata `gamedata compile` builds it back from.
+/// Decompiles a whole gamedata into the rawdata `xray-gamedata compile` builds it back from.
 #[derive(Default)]
 pub(crate) struct DecompileCommand;
 

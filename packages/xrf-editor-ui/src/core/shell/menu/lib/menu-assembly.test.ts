@@ -39,23 +39,25 @@ describe("defineMenu", () => {
 describe("defineMenuExtension", () => {
   it("prefixes each section with its owner, so an added section never meets one the menu declares", () => {
     const extension: IMenuExtension<"top"> = defineMenuExtension(SLOTTED, {
-      owner: EToolId.LEVEL_EDITOR,
+      owner: EToolId.XRAY_LEVEL_EDITOR,
       sections: ["top"],
     });
 
-    expect(extension.sections.top).toEqual({ id: "level-editor/top", menuId: "test/slotted" });
-    expect(() => defineMenuExtension(SLOTTED, { owner: EToolId.LEVEL_EDITOR, sections: [] })).toThrow(/no section/);
+    expect(extension.sections.top).toEqual({ id: "xray-level-editor/top", menuId: "test/slotted" });
+    expect(() => defineMenuExtension(SLOTTED, { owner: EToolId.XRAY_LEVEL_EDITOR, sections: [] })).toThrow(
+      /no section/
+    );
   });
 });
 
 describe("assembleMenus", () => {
   it("draws the sections a tool adds at the menu's extension point, or after its last without one", () => {
     const open: IMenuExtension<"open" | "compile"> = defineMenuExtension(SLOTTED, {
-      owner: EToolId.LEVEL_EDITOR,
+      owner: EToolId.XRAY_LEVEL_EDITOR,
       sections: ["open", "compile"],
     });
     const tail: IMenuExtension<"extra"> = defineMenuExtension(FIRST, {
-      owner: EToolId.LEVEL_EDITOR,
+      owner: EToolId.XRAY_LEVEL_EDITOR,
       sections: ["extra"],
     });
     const contributions: Array<IMenuContribution> = [

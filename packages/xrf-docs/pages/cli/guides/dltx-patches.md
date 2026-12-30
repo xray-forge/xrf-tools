@@ -10,7 +10,7 @@ Other X-Ray games have no such patches, so commands do not apply them by default
 
 ```powershell
 xrf-cli ltx verify C:\Games\Anomaly --dltx
-xrf-cli gamedata verify C:\Games\Anomaly --dltx
+xrf-cli xray-gamedata verify C:\Games\Anomaly --dltx
 ```
 
 All commands that read `system.ltx` or other configs have the option.

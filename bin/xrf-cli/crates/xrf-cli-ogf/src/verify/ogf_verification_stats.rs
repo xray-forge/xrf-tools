@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
 
-/// Counts collected by an `ogf verify` sweep.
+/// Counts collected by an `xray-ogf verify` sweep.
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfVerificationStats {

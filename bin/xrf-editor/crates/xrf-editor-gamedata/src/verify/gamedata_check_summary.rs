@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use xrf_gamedata::{GamedataVerificationCheckReport, GamedataVerificationType};
+use xray_gamedata::{GamedataVerificationCheckReport, GamedataVerificationType};
 use xrf_report::Status;
 
 /// Verdict of one check.

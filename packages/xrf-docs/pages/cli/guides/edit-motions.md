@@ -1,13 +1,13 @@
 # Edit motion files
 
 An `.omf` file holds the motions of a model, such as the shots and reloads of a weapon. Configs name them in fields such
-as `anm_shots`. The [`omf`](/cli/omf/) commands select, rename and copy motions, which you need when you use the motions
-of one weapon for another. They cannot change the movement itself.
+as `anm_shots`. The [`omf`](/cli/xray-omf/) commands select, rename and copy motions, which you need when you use the
+motions of one weapon for another. They cannot change the movement itself.
 
 ## List the motions
 
 ```powershell
-xrf-cli omf info ./wpn_abakan_hud_animation.omf --verbose
+xrf-cli xray-omf info ./wpn_abakan_hud_animation.omf --verbose
 ```
 
 ```txt
@@ -22,7 +22,7 @@ A motion with the flag `0b10` plays once and stops. Without it, the motion repea
 ## Keep only some motions
 
 ```powershell
-xrf-cli omf filter-motions ./shared.omf --dest ./wpn_ak74_hud_animation.omf `
+xrf-cli xray-omf filter-motions ./shared.omf --dest ./wpn_ak74_hud_animation.omf `
   --keep idle --keep-prefix ak_74_
 ```
 
@@ -41,16 +41,16 @@ Write the old and new names to a JSON file:
 ```
 
 ```powershell
-xrf-cli omf rename-motions ./shared.omf --dest ./wpn_ak74_hud_animation.omf --map ./names.json
+xrf-cli xray-omf rename-motions ./shared.omf --dest ./wpn_ak74_hud_animation.omf --map ./names.json
 ```
 
-Motions that are not in the file keep their names. Add [`--strict`](/cli/omf/rename-motions#strict) if every motion
+Motions that are not in the file keep their names. Add [`--strict`](/cli/xray-omf/rename-motions#strict) if every motion
 should be in it. Then change the names in the configs too.
 
 ## Copy a motion
 
 ```powershell
-xrf-cli omf duplicate-motion ./wpn_hand_pm_hud_animation.omf `
+xrf-cli xray-omf duplicate-motion ./wpn_hand_pm_hud_animation.omf `
   --from pm_idle --to pm_idle_bore --play-once
 ```
 
@@ -66,11 +66,11 @@ waits for its end, so the weapon stays in it forever if the motion repeats. If t
 
 ## Check the result
 
-All three commands take [`--dry-run`](/cli/omf/filter-motions#dry-run) to try a change without writing. Afterwards,
+All three commands take [`--dry-run`](/cli/xray-omf/filter-motions#dry-run) to try a change without writing. Afterwards,
 check that the model and the configs find their motions:
 
 ```powershell
-xrf-cli gamedata verify ./gamedata --checks animations,meshes,weapons
+xrf-cli xray-gamedata verify ./gamedata --checks animations,meshes,weapons
 ```
 
 If a file does not read at all, it is damaged. Take it from the game's archives again; the commands cannot repair it.

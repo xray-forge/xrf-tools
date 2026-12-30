@@ -1,13 +1,13 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use xrf_editor_core::TauriResult;
-use xrf_editor_core::jobs::JobPhase;
-use xrf_error::{XrfError, XrfResult};
-use xrf_gamedata::{
+use xray_gamedata::{
   GamedataProject, GamedataProjectReadOptions, GamedataProjectVerifyOptions, GamedataVerificationReport,
   GamedataVerificationType,
 };
+use xrf_editor_core::TauriResult;
+use xrf_editor_core::jobs::JobPhase;
+use xrf_error::{XrfError, XrfResult};
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 use xrf_report::Status;
 
@@ -99,8 +99,8 @@ mod tests {
   use std::sync::{Arc, Mutex};
   use std::time::Duration;
 
+  use xray_gamedata::GamedataVerificationType;
   use xrf_editor_core::jobs::JobPhase;
-  use xrf_gamedata::GamedataVerificationType;
   use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
   use xrf_report::Status;
   use xrf_testing::GeneratedResources;

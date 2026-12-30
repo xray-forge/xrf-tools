@@ -1,4 +1,4 @@
-//! Tests how `level albedo` gathers a level's base textures and finds their files.
+//! Tests how `xray-level albedo` gathers a level's base textures and finds their files.
 
 use std::path::{Path, PathBuf};
 

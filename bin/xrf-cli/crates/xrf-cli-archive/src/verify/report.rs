@@ -13,7 +13,8 @@ pub(crate) struct ArchiveVerifyReport {
   overrides: Vec<ArchiveVerifyOverrideReport>,
   /// Entries no engine lookup can reach; not part of the verdict.
   ///
-  /// This command judges whether payloads read back; `gamedata verify` judges whether a project's files can be reached.
+  /// This command judges whether payloads read back; `xray-gamedata verify` judges whether a project's files can be
+  /// reached.
   unreachable: Vec<XrayPathCollision>,
   #[serde(flatten)]
   report: Report,

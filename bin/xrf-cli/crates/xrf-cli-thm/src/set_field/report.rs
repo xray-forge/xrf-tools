@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// Report of `thm set-field`: the changed descriptors, and the number left unchanged or skipped.
+/// Report of `xray-thm set-field`: the changed descriptors, and the number left unchanged or skipped.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ThmSetFieldReport {

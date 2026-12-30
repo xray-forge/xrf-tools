@@ -411,13 +411,13 @@ impl<'a> OgfVerifier<'a> {
     ))
   }
 
-  /// Formats a corner as `ogf info` prints it.
+  /// Formats a corner as `xray-ogf info` prints it.
   fn describe_point(point: &Vector3d) -> String {
     format!("[{}, {}, {}]", point.x, point.y, point.z)
   }
 
-  /// Returns the subject of a finding: the path relative to the swept root, with forward slashes, as `gamedata verify`
-  /// names assets.
+  /// Returns the subject of a finding: the path relative to the swept root, with forward slashes, as `xray-gamedata
+  /// verify` names assets.
   fn subject(&self, path: &Path) -> String {
     format_portable_path(path.strip_prefix(self.root).unwrap_or(path))
   }

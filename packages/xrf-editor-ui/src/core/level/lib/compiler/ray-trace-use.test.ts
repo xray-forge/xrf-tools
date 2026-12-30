@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { RayTraceDevice } from "@xrf/ipc/types/xrf-level-compiler";
+import { RayTraceDevice } from "@xrf/ipc/types/xray-level-compiler";
 
 import { describeRayTraceUse, getRayTraceStats, hasRayTraceFallback, listRayTraceUses } from "./ray-trace-use";
 

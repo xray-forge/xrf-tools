@@ -1,5 +1,5 @@
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_asset_pipeline::AssetPattern;
+use xray_asset_pipeline::AssetPattern;
 
 /// Option that names gamedata files by pattern.
 pub(crate) struct AssetPatternArgument {

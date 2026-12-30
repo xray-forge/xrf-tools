@@ -2,15 +2,15 @@ use std::path::Path;
 use std::time::Duration;
 
 use serde::Serialize;
+use xray_gamedata::GamedataVerificationReport;
 use xrf_cli_core::reports::SkippedMountReport;
 use xrf_engine_target::XrayEngineResolution;
-use xrf_gamedata::GamedataVerificationReport;
 use xrf_report::Status;
 use xrf_vfs::{XrayCacheStats, XrayReadTraceSummary, XraySkippedMount};
 
 use super::gamedata_verify_check_report::GamedataVerifyCheckReport;
 
-/// Report of `gamedata verify`.
+/// Report of `xray-gamedata verify`.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GamedataVerifyReport {
@@ -60,10 +60,10 @@ mod tests {
   use std::path::{Path, PathBuf};
   use std::time::Duration;
 
-  use xrf_engine_target::XrayEngineResolution;
-  use xrf_gamedata::{
+  use xray_gamedata::{
     Finding, GamedataCheckResult, GamedataVerificationReport, GamedataVerificationStatus, GamedataVerificationType,
   };
+  use xrf_engine_target::XrayEngineResolution;
   use xrf_report::RuleId;
   use xrf_vfs::{XrayCacheStats, XrayReadTraceHotPath, XrayReadTraceSummary, XraySkippedMount};
 

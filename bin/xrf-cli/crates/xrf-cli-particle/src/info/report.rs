@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xray_particles::ParticlesFile;
 
-/// Report of `particle info`.
+/// Report of `xray-particle info`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ParticleInfoReport {

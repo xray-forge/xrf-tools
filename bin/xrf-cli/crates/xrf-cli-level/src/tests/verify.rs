@@ -1,4 +1,4 @@
-//! Tests what `level verify` checks beyond the geometry and the AI map's graph.
+//! Tests what `xray-level verify` checks beyond the geometry and the AI map's graph.
 
 use std::path::PathBuf;
 

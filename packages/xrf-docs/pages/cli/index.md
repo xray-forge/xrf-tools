@@ -23,7 +23,7 @@ xrf-cli archive pack --help
 `gamedata` is the directory with the unpacked files of a game or a mod. To check all of it, run:
 
 ```powershell
-xrf-cli gamedata verify ./gamedata
+xrf-cli xray-gamedata verify ./gamedata
 ```
 
 The [exit code](#exit-codes) tells whether the check passed. [Check gamedata](/cli/guides/check-gamedata) shows how to

@@ -84,7 +84,7 @@ export function TextureDescriptorPanel({
 
   if (!description || !form || !vocabulary) {
     return (
-      <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Descriptor"}>
+      <EditorPanel data-testid={dataTestId} id={id} className={className} title={"X-Ray descriptor"}>
         <EditorPanelEmpty
           label={
             description
@@ -102,7 +102,7 @@ export function TextureDescriptorPanel({
   );
 
   return (
-    <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Descriptor"}>
+    <EditorPanel data-testid={dataTestId} id={id} className={className} title={"X-Ray descriptor"}>
       {description.targets === null ? (
         <EditorPopoverNote>
           This texture is served out of an archive, so there is no file to write. Fields can be read, not saved.

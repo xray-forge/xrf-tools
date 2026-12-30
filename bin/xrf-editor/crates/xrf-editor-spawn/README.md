@@ -10,8 +10,8 @@ packing, unpacking and building a game spawn as jobs. `xray-spawn` reads the for
 - Packing and unpacking share one lane, so one conversion runs at a time. A conversion can be cancelled only before it
   starts writing.
 - Saves and conversions refuse an existing output, compared in any letter case, unless forced.
-- A game spawn is built from a game's levels as `xrf-cli spawn build` builds it. One build runs at a time and can be
-  cancelled between stages until it writes.
+- A game spawn is built from a game's levels as `xrf-cli xray-spawn build` builds it. One build runs at a time and can
+  be cancelled between stages until it writes.
 
 ## In the application
 

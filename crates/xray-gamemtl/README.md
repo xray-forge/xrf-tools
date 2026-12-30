@@ -6,8 +6,8 @@ Reads and writes `gamemtl.xr`, the game material library:
 - **pairs**, which decide what happens when two materials meet: step and impact sounds, particles and marks.
 
 `GameMtlFile` holds the library. It is used by the editor's archive describer and grass packing (which asks which
-materials are passable), by `xrf-cli gamemtl info`, and by [xrf-gamedata](../xrf-gamedata/README.md), which checks the
-library and everything resolved against it.
+materials are passable), by `xrf-cli xray-gamemtl info`, and by [xray-gamedata](../xray-gamedata/README.md), which
+checks the library and everything resolved against it.
 
 ## Read and write a library
 
@@ -137,7 +137,7 @@ Reads reject:
 Chunks the engine does not know are skipped, as the engine skips them.
 
 The crate does not resolve sound, particle or mark names to assets, or check the engine's other load-time asserts;
-`xrf-gamedata`'s `materials` check does both.
+`xray-gamedata`'s `materials` check does both.
 
 ## Checks
 

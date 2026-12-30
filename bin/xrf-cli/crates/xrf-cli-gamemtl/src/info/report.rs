@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xray_gamemtl::{GameMtlFile, GameMtlVersion};
 
-/// Report of `gamemtl info`.
+/// Report of `xray-gamemtl info`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameMtlInfoReport {

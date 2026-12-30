@@ -20,34 +20,14 @@ export enum EToolId {
   CONFIGS_VERIFIER = "configs-verifier",
   DIALOGS_EDITOR = "dialogs-editor",
   EXPORTS_EXPLORER = "exports-explorer",
-  GAMEDATA_COMPARER = "gamedata-comparer",
-  GAMEDATA_COMPILER = "gamedata-compiler",
-  GAMEDATA_DECOMPILER = "gamedata-decompiler",
-  GAMEDATA_VERIFIER = "gamedata-verifier",
-  GAME_MATERIALS_EDITOR = "game-materials-editor",
   INFO_PORTIONS_EXPLORER = "info-portions-explorer",
-  LEVEL_COMPILER = "level-compiler",
-  LEVEL_DECOMPILER = "level-decompiler",
-  LEVEL_EDITOR = "level-editor",
   LEVEL_VIEWER = "level-viewer",
-  LIGHT_ANIMATIONS_EDITOR = "light-animations-editor",
   LUA_EXPORTS_EXPLORER = "lua-exports-explorer",
   LUA_FORMATTER = "lua-formatter",
   LUA_VERIFIER = "lua-verifier",
   MINIMAP_EDITOR = "minimap-editor",
-  OBJECT_LIBRARY_EDITOR = "object-library-editor",
-  PARTICLES_EDITOR = "particles-editor",
-  PARTICLES_EXPLORER = "particles-explorer",
-  POSTPROCESS_EDITOR = "postprocess-editor",
-  SHADERS_EDITOR = "shaders-editor",
-  SHADERS_EXPLORER = "shaders-explorer",
   SOUNDS_EDITOR = "sounds-editor",
   SOUNDS_EXPLORER = "sounds-explorer",
-  SOUND_ENVIRONMENTS_EDITOR = "sound-environments-editor",
-  SPAWN_COMPILER = "spawn-compiler",
-  SPAWN_EDITOR = "spawn-editor",
-  SPAWN_PACKER = "spawn-packer",
-  SPAWN_UNPACKER = "spawn-unpacker",
   SPRITE_DESCRIPTION_EDITOR = "sprite-description-editor",
   SPRITE_DESCRIPTION_PACKER = "sprite-description-packer",
   SPRITE_DESCRIPTION_UNPACKER = "sprite-description-unpacker",
@@ -62,11 +42,31 @@ export enum EToolId {
   TRANSLATIONS_FORMATTER = "translations-formatter",
   TRANSLATIONS_PARSER = "translations-parser",
   TRANSLATIONS_VERIFIER = "translations-verifier",
-  VISUALS_CONVERTER = "visuals-converter",
-  VISUALS_EDITOR = "visuals-editor",
-  VISUALS_EXPLORER = "visuals-explorer",
-  VISUALS_SEQUENCER = "visuals-sequencer",
   WEATHER_EDITOR = "weather-editor",
+  XRAY_GAMEDATA_COMPARER = "xray-gamedata-comparer",
+  XRAY_GAMEDATA_COMPILER = "xray-gamedata-compiler",
+  XRAY_GAMEDATA_DECOMPILER = "xray-gamedata-decompiler",
+  XRAY_GAMEDATA_VERIFIER = "xray-gamedata-verifier",
+  XRAY_GAME_MATERIALS_EDITOR = "xray-game-materials-editor",
+  XRAY_LEVEL_COMPILER = "xray-level-compiler",
+  XRAY_LEVEL_DECOMPILER = "xray-level-decompiler",
+  XRAY_LEVEL_EDITOR = "xray-level-editor",
+  XRAY_LIGHT_ANIMATIONS_EDITOR = "xray-light-animations-editor",
+  XRAY_OBJECT_LIBRARY_EDITOR = "xray-object-library-editor",
+  XRAY_PARTICLES_EDITOR = "xray-particles-editor",
+  XRAY_PARTICLES_EXPLORER = "xray-particles-explorer",
+  XRAY_POSTPROCESS_EDITOR = "xray-postprocess-editor",
+  XRAY_SHADERS_EDITOR = "xray-shaders-editor",
+  XRAY_SHADERS_EXPLORER = "xray-shaders-explorer",
+  XRAY_SOUND_ENVIRONMENTS_EDITOR = "xray-sound-environments-editor",
+  XRAY_SPAWN_COMPILER = "xray-spawn-compiler",
+  XRAY_SPAWN_EDITOR = "xray-spawn-editor",
+  XRAY_SPAWN_PACKER = "xray-spawn-packer",
+  XRAY_SPAWN_UNPACKER = "xray-spawn-unpacker",
+  XRAY_VISUALS_CONVERTER = "xray-visuals-converter",
+  XRAY_VISUALS_EDITOR = "xray-visuals-editor",
+  XRAY_VISUALS_EXPLORER = "xray-visuals-explorer",
+  XRAY_VISUALS_SEQUENCER = "xray-visuals-sequencer",
 }
 
 /**
@@ -110,6 +110,21 @@ export enum EToolStatus {
 }
 
 /**
+ * Trait that tools of any group can share, which the home screen shows and filters by.
+ */
+export enum EToolTag {
+  /** Works only on X-Ray's own files. */
+  XRAY = "xray",
+}
+
+/**
+ * Names of the tags, as the home screen shows them.
+ */
+export const TOOL_TAG_LABELS: Record<EToolTag, string> = {
+  [EToolTag.XRAY]: "X-Ray",
+};
+
+/**
  * Help of a tool, beyond its home screen description.
  *
  * It covers nuances and limitations rather than the visible controls. Backticks render as code; no other markup works.
@@ -148,6 +163,7 @@ export interface IToolMetadata {
   icon: ReactElement;
   path: string;
   status: EToolStatus;
+  tag?: EToolTag;
   /** Help of the tool, or absent when it has none. */
   help?: IToolHelp;
   /** Commands available inside this tool, except the root ones. */

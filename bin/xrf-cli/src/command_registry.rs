@@ -33,19 +33,19 @@ impl CommandRegistry {
       DialogGroup::declare(),
       DocsGroup::declare(),
       ExternsGroup::declare(),
+      IconGroup::declare(),
+      LtxGroup::declare(),
+      SpriteGroup::declare(),
+      TranslationGroup::declare(),
       GamedataGroup::declare(),
       GameMtlGroup::declare(),
-      IconGroup::declare(),
       LevelGroup::declare(),
-      LtxGroup::declare(),
       ObjectGroup::declare(),
       OgfGroup::declare(),
       OmfGroup::declare(),
       ParticleGroup::declare(),
       SpawnGroup::declare(),
-      SpriteGroup::declare(),
       ThmGroup::declare(),
-      TranslationGroup::declare(),
     ]
   }
 }

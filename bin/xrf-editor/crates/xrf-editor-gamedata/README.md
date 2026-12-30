@@ -1,7 +1,8 @@
 # xrf-editor-gamedata
 
 Gamedata projects in XRF Editor. The plugin verifies a gamedata, decompiles it into rawdata and compiles it back, each
-as a job, as `xrf-cli gamedata` does. `xrf-gamedata` provides the checks and `xrf-asset-pipeline` the conversions.
+as a job, as `xrf-cli xray-gamedata` does. `xray-gamedata` provides the checks and `xray-asset-pipeline` the
+conversions.
 
 ## Behaviour
 

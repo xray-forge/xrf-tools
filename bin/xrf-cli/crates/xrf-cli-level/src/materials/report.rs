@@ -3,7 +3,7 @@ use xray_gamemtl::GameMtlFile;
 use xray_level::{LevelShaderEntry, LevelShadersChunk, LevelSurfaceMaterial, LevelSurfaceMaterials};
 use xrf_collections::BTreeSet;
 
-/// Report of `level materials`: a summary, then each shader table entry with the materials beneath it.
+/// Report of `xray-level materials`: a summary, then each shader table entry with the materials beneath it.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelMaterialsReport {

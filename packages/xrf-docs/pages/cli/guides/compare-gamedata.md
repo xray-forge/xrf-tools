@@ -1,10 +1,10 @@
 # Compare two gamedata directories
 
-[`gamedata compare`](/cli/gamedata/compare) tells whether two directories give the same game. Use it to check that
-[compiled sources](/cli/guides/gamedata-sources) match the original, or to see what a mod changes:
+[`xray-gamedata compare`](/cli/xray-gamedata/compare) tells whether two directories give the same game. Use it to check
+that [compiled sources](/cli/guides/gamedata-sources) match the original, or to see what a mod changes:
 
 ```powershell
-xrf-cli gamedata compare ./compiled --reference ./gamedata
+xrf-cli xray-gamedata compare ./compiled --reference ./gamedata
 ```
 
 ```txt
@@ -18,8 +18,8 @@ Check failed: 1 finding(s)
 It exits with code 0 when they are the same, and 3 when a file differs, is missing or exists only in the compared
 directory. Both paths can also be installed games.
 
-Leave files out of both sides with [`--exclude`](/cli/gamedata/compare#exclude), such as `--exclude levels/mp_*`. The
-compiler's records and the files of a repository, such as `.git` and a readme, are always left out.
+Leave files out of both sides with [`--exclude`](/cli/xray-gamedata/compare#exclude), such as `--exclude levels/mp_*`.
+The compiler's records and the files of a repository, such as `.git` and a readme, are always left out.
 
 ## When different files count as the same
 

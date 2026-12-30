@@ -76,7 +76,7 @@ describe("SpawnConversionService", () => {
 
     const { service, container } = mockInjectedService(SpawnConversionService);
     const nextTool: SpawnConversionService = new Container({
-      bindings: [...mockToolScope("spawn-packer"), SpawnConversionService],
+      bindings: [...mockToolScope("xray-spawn-packer"), SpawnConversionService],
       parent: container,
     }).get(SpawnConversionService);
     const running = service.pack(convert("source", "output"));

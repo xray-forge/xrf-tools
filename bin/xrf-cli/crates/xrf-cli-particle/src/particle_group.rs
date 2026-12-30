@@ -3,15 +3,15 @@ use xrf_cli_core::packed_file;
 
 use crate::particles_file_format::ParticlesFileFormat;
 
-/// Command group of the `particle` domain.
+/// Command group of the `xray-particle` domain.
 pub struct ParticleGroup;
 
 impl ParticleGroup {
   /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
-      slug: "particle",
-      label: "Particle",
+      slug: "xray-particle",
+      label: "X-Ray particle",
       about: "List, search, inspect, check, unpack and pack particle effects",
       category: Some(CommandCategory::Assets),
       commands: vec![

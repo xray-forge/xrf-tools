@@ -60,17 +60,17 @@ export const JOB_KINDS: Readonly<Record<JobKind, IJobKindDescriptor>> = {
   },
   [SPAWN_JOB_BUILD]: {
     kind: SPAWN_JOB_BUILD,
-    source: EToolId.SPAWN_COMPILER,
+    source: EToolId.XRAY_SPAWN_COMPILER,
     label: "Spawn build",
   },
   [SPAWN_JOB_PACK]: {
     kind: SPAWN_JOB_PACK,
-    source: EToolId.SPAWN_PACKER,
+    source: EToolId.XRAY_SPAWN_PACKER,
     label: "Spawn packing",
   },
   [SPAWN_JOB_UNPACK]: {
     kind: SPAWN_JOB_UNPACK,
-    source: EToolId.SPAWN_UNPACKER,
+    source: EToolId.XRAY_SPAWN_UNPACKER,
     label: "Spawn unpacking",
   },
   [ARCHIVES_JOB_EXTRACT]: {
@@ -140,17 +140,17 @@ export const JOB_KINDS: Readonly<Record<JobKind, IJobKindDescriptor>> = {
   },
   [GAMEDATA_JOB_DECOMPILE]: {
     kind: GAMEDATA_JOB_DECOMPILE,
-    source: EToolId.GAMEDATA_DECOMPILER,
+    source: EToolId.XRAY_GAMEDATA_DECOMPILER,
     label: "Gamedata decompile",
   },
   [GAMEDATA_JOB_COMPILE]: {
     kind: GAMEDATA_JOB_COMPILE,
-    source: EToolId.GAMEDATA_COMPILER,
+    source: EToolId.XRAY_GAMEDATA_COMPILER,
     label: "Gamedata compile",
   },
   [GAMEDATA_JOB_VERIFY]: {
     kind: GAMEDATA_JOB_VERIFY,
-    source: EToolId.GAMEDATA_VERIFIER,
+    source: EToolId.XRAY_GAMEDATA_VERIFIER,
     label: "Gamedata verification",
   },
   [LEVELS_JOB_CAPTURE_MAP]: {
@@ -160,12 +160,12 @@ export const JOB_KINDS: Readonly<Record<JobKind, IJobKindDescriptor>> = {
   },
   [LEVELS_JOB_DECOMPILE]: {
     kind: LEVELS_JOB_DECOMPILE,
-    source: EToolId.LEVEL_DECOMPILER,
+    source: EToolId.XRAY_LEVEL_DECOMPILER,
     label: "Level decompile",
   },
   [LEVELS_JOB_BUILD]: {
     kind: LEVELS_JOB_BUILD,
-    source: EToolId.LEVEL_COMPILER,
+    source: EToolId.XRAY_LEVEL_COMPILER,
     label: "Level build",
   },
   [TEXTURES_JOB_SAVE]: {

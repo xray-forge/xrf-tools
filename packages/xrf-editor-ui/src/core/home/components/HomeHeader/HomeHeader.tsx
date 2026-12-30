@@ -4,12 +4,13 @@ import { cn } from "@xrf/ui/theme";
 import { Typography } from "@xrf/ui/typography";
 import { KeyboardEvent, ReactElement, RefObject } from "react";
 
-import { ICatalogGroupFilter } from "@/core/home/lib";
-import { EToolGroupId } from "@/core/routing/tool";
+import { ICatalogGroupFilter, ICatalogTagFilter } from "@/core/home/lib";
+import { EToolGroupId, EToolTag } from "@/core/routing/tool";
 import { TCatalogView } from "@/core/settings/lib/catalog-view";
 
 import { HomeGroupFilters } from "./HomeGroupFilters";
 import { HomeSearchField } from "./HomeSearchField";
+import { HomeTagFilters } from "./HomeTagFilters";
 import { HomeViewToggle } from "./HomeViewToggle";
 
 interface IHomeHeaderProps extends BaseComponentProps {
@@ -19,6 +20,9 @@ interface IHomeHeaderProps extends BaseComponentProps {
   query: string;
   /** Selected group, or null for all groups. */
   selectedGroupId: Nullable<EToolGroupId>;
+  /** Selected tag, or null for tools with any tag or none. */
+  selectedTag: Nullable<EToolTag>;
+  tagFilters: ReadonlyArray<ICatalogTagFilter>;
   totalCount: number;
   /** Count of the tools and groups shown, after the group filter. */
   summary: string;
@@ -27,11 +31,12 @@ interface IHomeHeaderProps extends BaseComponentProps {
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   onQueryChange: (query: string) => void;
   onSelectGroup: (groupId: Nullable<EToolGroupId>) => void;
+  onSelectTag: (tag: Nullable<EToolTag>) => void;
   onSelectView: (view: TCatalogView) => void;
 }
 
 /**
- * Header of the home screen: title, tool counts, search field, group filters and view switch.
+ * Header of the home screen: title, tool counts, search field, group and tag filters, and view switch.
  */
 export function HomeHeader({
   "data-testid": dataTestId = "home-header",
@@ -41,6 +46,8 @@ export function HomeHeader({
   inputRef,
   query,
   selectedGroupId,
+  selectedTag,
+  tagFilters,
   totalCount,
   summary,
   view,
@@ -48,6 +55,7 @@ export function HomeHeader({
   onKeyDown,
   onQueryChange,
   onSelectGroup,
+  onSelectTag,
   onSelectView,
 }: IHomeHeaderProps): ReactElement {
   return (
@@ -83,12 +91,17 @@ export function HomeHeader({
         <HomeViewToggle view={view} onSelectView={onSelectView} />
       </div>
 
-      <HomeGroupFilters
-        filters={filters}
-        selectedGroupId={selectedGroupId}
-        totalCount={totalCount}
-        onSelectGroup={onSelectGroup}
-      />
+      <div className={"flex items-start gap-4"}>
+        <HomeGroupFilters
+          className={"min-w-0 grow"}
+          filters={filters}
+          selectedGroupId={selectedGroupId}
+          totalCount={totalCount}
+          onSelectGroup={onSelectGroup}
+        />
+
+        <HomeTagFilters filters={tagFilters} selectedTag={selectedTag} onSelectTag={onSelectTag} />
+      </div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ describe("AREAS", () => {
 describe("getAreaTitle", () => {
   it("names the area of a page, and none for the home page", () => {
     expect(getAreaTitle("cli/")).toBe("CLI");
-    expect(getAreaTitle("cli/level/build")).toBe("CLI");
+    expect(getAreaTitle("cli/xray-level/build")).toBe("CLI");
     expect(getAreaTitle("")).toBeNull();
     expect(getAreaTitle("404")).toBeNull();
   });

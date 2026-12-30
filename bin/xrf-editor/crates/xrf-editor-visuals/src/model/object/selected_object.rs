@@ -8,7 +8,7 @@ use xrf_vfs::XraySearch;
 
 use crate::model::object::selected_object_description::SelectedObjectDescription;
 
-/// Opens an SDK `.object` by compiling it in memory as `xrf-cli object compile` does, so it shows as any model.
+/// Opens an SDK `.object` by compiling it in memory as `xrf-cli xray-object compile` does, so it shows as any model.
 pub struct SelectedObject;
 
 impl SelectedObject {

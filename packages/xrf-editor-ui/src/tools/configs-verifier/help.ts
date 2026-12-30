@@ -28,7 +28,7 @@ export const CONFIGS_VERIFIER_HELP: IToolHelp = {
     "Field validation covers only the rules declared by section schemes. A pass does not guarantee that " +
       "the configs will work in the game.",
     "This tool reports problems without fixing or formatting files. Use Configs formatter to check or " +
-      "rewrite formatting, or Gamedata verifier for checks across other asset types.",
+      "rewrite formatting, or X-Ray gamedata verifier for checks across other asset types.",
   ],
-  relatedTools: [EToolId.CONFIGS_FORMATTER, EToolId.GAMEDATA_VERIFIER],
+  relatedTools: [EToolId.CONFIGS_FORMATTER, EToolId.XRAY_GAMEDATA_VERIFIER],
 };

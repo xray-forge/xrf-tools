@@ -17,11 +17,11 @@ impl PackedFileFormat for SpawnFileFormat {
   const READ_CHECK: &'static str = "spawn.read";
   const PACK_EXAMPLES: &'static [CommandExample] = &[CommandExample {
     about: "Pack a game spawn unpacked before",
-    line: "xrf-cli spawn pack ./all_spawn --dest ./gamedata/spawns/all.spawn --force",
+    line: "xrf-cli xray-spawn pack ./all_spawn --dest ./gamedata/spawns/all.spawn --force",
   }];
   const UNPACK_EXAMPLES: &'static [CommandExample] = &[CommandExample {
     about: "Unpack a game spawn to edit it",
-    line: "xrf-cli spawn unpack ./gamedata/spawns/all.spawn --dest ./all_spawn",
+    line: "xrf-cli xray-spawn unpack ./gamedata/spawns/all.spawn --dest ./all_spawn",
   }];
 
   type File = AnySpawnFile;

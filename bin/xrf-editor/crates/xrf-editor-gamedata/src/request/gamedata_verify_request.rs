@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+use xray_gamedata::GamedataVerificationType;
 use xrf_engine_target::XrayEngineChoice;
-use xrf_gamedata::GamedataVerificationType;
 
 /// Request to verify a gamedata project.
 #[derive(Clone, Debug, Deserialize, Serialize)]

@@ -19,7 +19,7 @@ import { VisualMotionService } from "@/core/visuals/services/visual-motion";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
 import { renderWithProviders } from "@/fixtures/utils/render";
-import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
+import { VisualsService } from "@/tools/xray-visuals-explorer/services/visuals";
 
 async function renderVisibility(
   names: Array<string> = ["wpn_body", "wpn_scope", "wpn_silencer", "magazin"]
