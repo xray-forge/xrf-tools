@@ -5,8 +5,9 @@ use xrf_fs::format_path;
 use xrf_job::{JobOutcome, JobScope};
 use xrf_ltx::Ltx;
 use xrf_text::XrayEncoding;
-use xrf_vfs::{XrayTransaction, require_writable_path};
+use xrf_vfs::{XrayLogicalPath, XrayTransaction, require_writable_path};
 
+use crate::project::format::ltx_format_failures::LtxFormatFailures;
 use crate::project::{LtxFormatOptions, LtxProject, LtxProjectFormatResult};
 
 impl LtxProject {
@@ -35,8 +36,8 @@ impl LtxProject {
   ///
   /// # Errors
   ///
-  /// Returns an error, without calling `write`, when any config is archived, cannot be read or does not parse; or the
-  /// error `write` returns.
+  /// Returns an error, without calling `write`, when a config is archived or, naming each, when some cannot be read or
+  /// do not parse; or the error `write` returns.
   pub fn format_all_files_with(
     &self,
     options: LtxFormatOptions,
@@ -44,6 +45,7 @@ impl LtxProject {
   ) -> XrfResult<LtxProjectFormatResult> {
     let files: Vec<PathBuf> = self.writable_files()?;
     let mut result: LtxProjectFormatResult = LtxProjectFormatResult::new();
+    let mut failures: LtxFormatFailures = LtxFormatFailures::default();
     let mut rewrites: Vec<(PathBuf, Vec<u8>)> = Vec::new();
 
     result.startup_duration = options.job.elapsed();
@@ -62,23 +64,20 @@ impl LtxProject {
 
       options.job.set_detail(Some(format_path(&file).to_string()));
 
-      let existing: String = XrayEncoding::WINDOWS_1251.decode(&self.read_counted_bytes(logical_path)?)?;
-      let formatted: String = Ltx::format_from_str(&existing)?;
+      let formatted: XrfResult<Option<Vec<u8>>> = self
+        .read_counted_bytes(logical_path)
+        .and_then(|bytes| Ltx::format_bytes(&bytes));
 
-      if existing == formatted {
-        result.valid_files += 1;
-      } else {
-        result.invalid_files += 1;
-        result.to_format.push(file.clone());
-        // Encoded back to the Windows-1251 it was read in.
-        rewrites.push((file, XrayEncoding::WINDOWS_1251.encode(&formatted)?));
+      if let Some(rewrite) = failures.take(&file, formatted) {
+        result.record_checked(file.clone(), rewrite.is_none());
+        rewrites.extend(rewrite.map(|bytes| (file, bytes)));
       }
 
-      result.total_files += 1;
       formatting.advance();
     }
 
     options.job.set_detail(None);
+    failures.ensure_none()?;
 
     if !rewrites.is_empty() {
       write(rewrites)?;
@@ -95,9 +94,10 @@ impl LtxProject {
   ///
   /// # Errors
   ///
-  /// Returns an error when a config cannot be read or parsed.
+  /// Returns an error that names every config which cannot be read or parsed.
   pub fn check_format_all_files_opt(&self, options: LtxFormatOptions) -> XrfResult<LtxProjectFormatResult> {
     let mut result: LtxProjectFormatResult = LtxProjectFormatResult::new();
+    let mut failures: LtxFormatFailures = LtxFormatFailures::default();
 
     // Not `LtxFilesFormatter::check_format_opt`, which reads host files rather than the project's VFS.
     result.startup_duration = options.job.elapsed();
@@ -114,19 +114,28 @@ impl LtxProject {
         break;
       }
 
-      // Formatting is checked on the authored bytes, while the rendering comes from the document the project already
-      // holds.
-      let contents: Vec<u8> = self.read_counted_bytes(logical_path)?;
-      let formatted: bool =
-        XrayEncoding::WINDOWS_1251.decode(&contents)? == self.read_document(logical_path)?.to_formatted()?;
+      let path: PathBuf = self.path_of(logical_path);
 
-      result.record_checked(self.path_of(logical_path), formatted);
+      if let Some(is_formatted) = failures.take(&path, self.is_config_formatted(logical_path)) {
+        result.record_checked(path, is_formatted);
+      }
+
       checking.advance();
     }
+
+    failures.ensure_none()?;
 
     result.duration = options.job.elapsed();
 
     Ok(result)
+  }
+
+  /// Returns whether a config's authored bytes match its rendering, which comes from the document the project already
+  /// holds.
+  fn is_config_formatted(&self, logical_path: &XrayLogicalPath) -> XrfResult<bool> {
+    let contents: Vec<u8> = self.read_counted_bytes(logical_path)?;
+
+    Ok(XrayEncoding::WINDOWS_1251.decode(&contents)? == self.read_document(logical_path)?.to_formatted()?)
   }
 
   /// Returns the physical paths of all project files, in `ltx_files` order, refusing when one is archived.

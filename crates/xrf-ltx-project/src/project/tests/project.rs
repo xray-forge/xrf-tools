@@ -284,6 +284,93 @@ fn a_traced_verification_names_each_field_it_checks_and_counts_the_same() -> Xrf
 }
 
 #[test]
+fn an_include_of_no_file_is_reported_once_at_the_config_that_writes_it() -> XrfResult {
+  let root: PathBuf = GeneratedTree::fill(
+    "project/missing_includes",
+    &[
+      (
+        "system.ltx",
+        "#include \"parts\\weapons.ltx\"\n#include \"generated.ltx\"\n",
+      ),
+      (
+        "other.ltx",
+        "#include \"parts\\weapons.ltx\"\n#include \"empty\\*.ltx\"\n",
+      ),
+      ("parts/weapons.ltx", "#include \"absent.ltx\"\n[weapon]\na = 1\n"),
+      ("generated.ts", "// generates generated.ltx\n"),
+    ],
+  )?;
+  let findings: Vec<LtxFinding> = LtxProject::open_at_path(&root)?.verify_entries()?.findings;
+
+  assert_eq!(
+    findings
+      .iter()
+      .map(|it| (it.kind, it.file.as_deref(), it.get_located_message()))
+      .collect::<Vec<(LtxFindingKind, Option<&str>, String)>>(),
+    vec![(
+      LtxFindingKind::Include,
+      Some("parts\\weapons.ltx"),
+      String::from("Include 'absent.ltx' resolved to no file")
+    )]
+  );
+
+  xrf_fs::remove_dir_all(root)?;
+
+  Ok(())
+}
+
+#[test]
+fn a_missing_include_written_twice_is_reported_once() -> XrfResult {
+  let root: PathBuf = GeneratedTree::fill(
+    "project/repeated_missing_include",
+    &[("system.ltx", "#include \"absent.ltx\"\n#include \"absent.ltx\"\n")],
+  )?;
+  let findings: Vec<LtxFinding> = LtxProject::open_at_path(&root)?.verify_entries()?.findings;
+
+  assert_eq!(
+    findings
+      .iter()
+      .filter(|finding| finding.kind == LtxFindingKind::Include)
+      .count(),
+    1
+  );
+
+  xrf_fs::remove_dir_all(root)?;
+
+  Ok(())
+}
+
+#[test]
+fn an_include_of_an_ignored_config_is_not_missing() -> XrfResult {
+  let root: PathBuf = GeneratedTree::fill(
+    "project/ignored_includes",
+    &[
+      ("system.ltx", "#include \"misc\\items.ltx\"\n#include \"absent.ltx\"\n"),
+      ("misc/items.ltx", "[item]\na = 1\n"),
+    ],
+  )?;
+  let search: XraySearch = XrayRoots::one(root.clone(), XrayMountMode::Directory)
+    .to_search_plan()?
+    .ignoring(&[String::from("misc")])?
+    .open_in(XrayVfs::new())?;
+  let project: LtxProject = LtxProject::open_at_search_opt(&root, &search, None, LtxProjectOptions::default())?;
+
+  assert_eq!(
+    project
+      .verify_entries()?
+      .findings
+      .iter()
+      .map(LtxFinding::get_located_message)
+      .collect::<Vec<String>>(),
+    ["Include 'absent.ltx' resolved to no file"]
+  );
+
+  xrf_fs::remove_dir_all(root)?;
+
+  Ok(())
+}
+
+#[test]
 fn a_parent_the_engine_has_not_loaded_yet_is_reported() -> XrfResult {
   let root: PathBuf = GeneratedTree::fill(
     "project/late_parents",

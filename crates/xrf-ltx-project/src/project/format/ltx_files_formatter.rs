@@ -1,23 +1,27 @@
 use std::path::PathBuf;
 
-use xrf_error::XrfResult;
-use xrf_fs::format_path;
+use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{StagedFile, format_path};
 use xrf_job::{JobOutcome, JobScope};
 use xrf_ltx::Ltx;
 
+use crate::project::format::ltx_format_failures::LtxFormatFailures;
 use crate::project::{LtxFormatOptions, LtxProjectFormatResult};
 
 /// Formatter of a list of LTX files on disk.
 pub struct LtxFilesFormatter {}
 
 impl LtxFilesFormatter {
-  /// Formats the given LTX files, rewriting the ones that are not formatted yet.
+  /// Formats the given LTX files, rewriting the ones that are not formatted yet once every one is read.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file cannot be read, parsed, or rewritten.
+  /// Returns an error that names every file which cannot be read or parsed, with no file changed, or the error of a
+  /// rewrite.
   pub fn format_opt(files: &[PathBuf], options: LtxFormatOptions) -> XrfResult<LtxProjectFormatResult> {
     let mut result: LtxProjectFormatResult = LtxProjectFormatResult::new();
+    let mut failures: LtxFormatFailures = LtxFormatFailures::default();
+    let mut rewrites: Vec<(&PathBuf, Vec<u8>)> = Vec::new();
 
     result.startup_duration = options.job.elapsed();
 
@@ -33,21 +37,27 @@ impl LtxFilesFormatter {
         break;
       }
 
-      // Files are rewritten one at a time, so the detail names the current one.
       options.job.set_detail(Some(format_path(file).to_string()));
 
-      if Ltx::format_file(file, true)? {
-        result.invalid_files += 1;
-        result.to_format.push(file.clone());
-      } else {
-        result.valid_files += 1;
+      let formatted: XrfResult<Option<Vec<u8>>> = xrf_fs::read(file)
+        .map_err(XrfError::from)
+        .and_then(|bytes| Ltx::format_bytes(&bytes));
+
+      if let Some(rewrite) = failures.take(file, formatted) {
+        result.record_checked(file.clone(), rewrite.is_none());
+        rewrites.extend(rewrite.map(|bytes| (file, bytes)));
       }
 
-      result.total_files += 1;
       formatting.advance();
     }
 
     options.job.set_detail(None);
+    failures.ensure_none()?;
+
+    for (file, bytes) in rewrites {
+      // Staged, so a failed write leaves the file unchanged.
+      StagedFile::write(file, &bytes)?;
+    }
 
     result.duration = options.job.elapsed();
 
@@ -58,9 +68,10 @@ impl LtxFilesFormatter {
   ///
   /// # Errors
   ///
-  /// Returns an error when a file cannot be read or parsed.
+  /// Returns an error that names every file which cannot be read or parsed.
   pub fn check_format_opt(files: &[PathBuf], options: LtxFormatOptions) -> XrfResult<LtxProjectFormatResult> {
     let mut result: LtxProjectFormatResult = LtxProjectFormatResult::new();
+    let mut failures: LtxFormatFailures = LtxFormatFailures::default();
 
     result.startup_duration = options.job.elapsed();
 
@@ -76,9 +87,18 @@ impl LtxFilesFormatter {
         break;
       }
 
-      result.record_checked(file.clone(), Ltx::is_formatted(&xrf_fs::read(file)?)?);
+      let is_formatted: XrfResult<bool> = xrf_fs::read(file)
+        .map_err(XrfError::from)
+        .and_then(|bytes| Ltx::is_formatted(&bytes));
+
+      if let Some(is_formatted) = failures.take(file, is_formatted) {
+        result.record_checked(file.clone(), is_formatted);
+      }
+
       checking.advance();
     }
+
+    failures.ensure_none()?;
 
     result.duration = options.job.elapsed();
 
@@ -145,6 +165,36 @@ mod tests {
     assert_eq!(result.valid_files, 1);
     assert_eq!(result.invalid_files, 0);
     assert!(result.to_format.is_empty());
+
+    xrf_fs::remove_dir_all(root)?;
+
+    Ok(())
+  }
+
+  #[test]
+  fn names_every_broken_file_and_changes_none() -> XrfResult {
+    let root: PathBuf = create_root("broken")?;
+    let files: Vec<PathBuf> = ["first.ltx", "second.ltx", "third.ltx"]
+      .map(|name| root.join(name))
+      .to_vec();
+
+    xrf_fs::write(&files[0], "[a]\nkey=value\n")?;
+    xrf_fs::write(&files[1], "[b\n")?;
+    xrf_fs::write(&files[2], "[c]\nkey=value\n[d\n")?;
+
+    for result in [
+      LtxFilesFormatter::format(&files),
+      LtxFilesFormatter::check_format(&files),
+    ] {
+      let error: String = result.expect_err("broken files to be refused").to_string();
+
+      assert!(error.contains("2 file(s)"), "{error}");
+      assert!(error.contains("second.ltx: Syntax error: 1:1"), "{error}");
+      assert!(error.contains("third.ltx: Syntax error: 3:1"), "{error}");
+      assert!(!error.contains("first.ltx"), "{error}");
+    }
+
+    assert_eq!(xrf_fs::read_to_string(&files[0])?, "[a]\nkey=value\n");
 
     xrf_fs::remove_dir_all(root)?;
 

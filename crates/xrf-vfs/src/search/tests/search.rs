@@ -6,6 +6,7 @@ use crate::asset::{XrayAsset, XrayAssetType};
 use crate::mount::XrayMountId;
 use crate::path::XrayLogicalPath;
 use crate::search::{XrayLookupScope, XrayResolution, XraySearch, XraySearchedSource};
+use crate::source::XrayDirectorySource;
 use crate::vfs::XrayVfs;
 use crate::vfs::tests::fixtures::{FakeArchiveSource, directory};
 
@@ -351,4 +352,29 @@ fn lists_the_sources_it_searches_in_search_order_and_once_each() {
     [None, None],
     "a mount made by hand is named by no plan"
   );
+}
+
+#[test]
+fn a_path_under_an_ignored_prefix_is_ignored_rather_than_absent() {
+  let root: PathBuf = directory("search_ignored", &["configs/wip/draft.ltx", "configs/system.ltx"]);
+  let mut vfs: XrayVfs = XrayVfs::new();
+
+  vfs
+    .mount(
+      "",
+      Box::new(XrayDirectorySource::read_ignoring(&root, &[String::from("configs\\wip")]).expect("the tree indexes")),
+    )
+    .expect("the tree mounts");
+
+  let search: XraySearch = XraySearch::new(vfs).with_search_path("root", XrayLookupScope::all());
+
+  for (path, is_ignored) in [
+    ("configs\\wip\\draft.ltx", true),
+    ("configs\\system.ltx", false),
+    ("configs\\absent.ltx", false),
+  ] {
+    assert_eq!(search.is_ignored(path).expect("a valid path"), is_ignored, "{path}");
+  }
+
+  assert!(search.find("configs\\wip\\draft.ltx").expect("a valid path").is_none());
 }

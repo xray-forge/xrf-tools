@@ -4,15 +4,18 @@ use std::sync::Arc;
 use xrf_collections::OrderedSet;
 use xrf_error::XrfResult;
 use xrf_fs::format_path;
+use xrf_job::parallel::prelude::*;
 use xrf_job::{JobOutcome, JobScope};
-use xrf_ltx::{LTX_SCHEME_FIELD, LTX_SYMBOL_ANY, Ltx, LtxResolution};
+use xrf_ltx::{LTX_SCHEME_FIELD, LTX_SYMBOL_ANY, Ltx, LtxDocumentSource, LtxResolution};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::finding::LtxFinding;
 use crate::project::{LtxEntryVerification, LtxProject, LtxProjectVerifyResult, LtxVerifyEvent, LtxVerifyOptions};
+use crate::source::LtxVfsSource;
 
 impl LtxProject {
-  /// Verifies every entry point of the project: each must resolve, and its sections must follow their schemes.
+  /// Verifies every entry point of the project: each must resolve, and its sections must follow their schemes. Every
+  /// `#include` must also name a file, whichever entry point reads it.
   ///
   /// Each field checked against a scheme goes to the options' listener as [`LtxVerifyEvent::FieldChecked`].
   pub fn verify_entries_opt(&self, options: LtxVerifyOptions) -> XrfResult<LtxProjectVerifyResult> {
@@ -24,6 +27,9 @@ impl LtxProject {
     let verifying: JobScope = options
       .job
       .enter(LtxVerifyOptions::PHASE_VERIFY, Some(self.ltx_file_entries.len() as u64));
+
+    // First, since a section of a missing file is what later findings report as unknown.
+    result.findings.extend(self.find_missing_includes());
 
     for entry in &self.ltx_file_entries {
       // The outcome tells a partial result from a complete one.
@@ -219,6 +225,33 @@ impl LtxProject {
     }
 
     found
+  }
+
+  /// Returns a finding for each missing file that an `#include` in the project names, in the order of its files.
+  fn find_missing_includes(&self) -> Vec<LtxFinding> {
+    let source: LtxVfsSource<'_> = self.source();
+
+    self
+      .ltx_files
+      .par_iter()
+      .flat_map_iter(|file| {
+        // A config that cannot be read, or an include that names no valid path, is reported when its entry resolves.
+        let statements: OrderedSet<String> = source
+          .read_included(file.as_str())
+          .unwrap_or_default()
+          .into_iter()
+          .collect();
+
+        statements
+          .into_iter()
+          .filter(|statement| {
+            source
+              .is_include_missing(Ltx::directory_of(file.as_str()), statement)
+              .unwrap_or(false)
+          })
+          .map(|statement| LtxFinding::new_missing_include(file.as_str(), file.as_str(), &statement))
+      })
+      .collect()
   }
 
   /// Returns the path to show for a logical one, unchanged when it is not a valid logical path.

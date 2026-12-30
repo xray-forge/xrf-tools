@@ -216,6 +216,23 @@ impl XraySearch {
     Ok(self.find_path(logical_path)?.map(|(_, asset)| asset))
   }
 
+  /// Returns whether a source this search reaches leaves out the path because of an ignored prefix, so that a file there
+  /// would exist without being found.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the path is not a valid X-Ray logical path.
+  pub fn is_ignored(&self, logical_path: &str) -> XrfResult<bool> {
+    let logical_path: XrayLogicalPath = XrayLogicalPath::new(logical_path)?;
+
+    Ok(self.list_sources().iter().any(|source| {
+      source
+        .mount
+        .to_source_path(logical_path.as_str())
+        .is_some_and(|path| source.mount.get_source().find_ignored_prefix(path).is_some())
+    }))
+  }
+
   /// Finds a reference of one kind below `directory` instead of below its kind's home, as the engine's `$level$` finds
   /// a level's own textures, descriptors and models.
   ///

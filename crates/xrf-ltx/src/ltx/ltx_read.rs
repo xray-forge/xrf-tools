@@ -119,11 +119,6 @@ impl Ltx {
     Self::read_document_from_str(buf)?.to_formatted()
   }
 
-  /// Returns the canonical text of an LTX file on disk.
-  pub(crate) fn format_from_file<P: AsRef<Path>>(filename: P) -> XrfResult<String> {
-    Self::format_from_str(&XrayEncoding::WINDOWS_1251.read_to_string(&mut File::open(filename.as_ref())?)?)
-  }
-
   /// Returns whether the given LTX bytes are already formatted canonically.
   ///
   /// # Errors
@@ -180,13 +175,9 @@ mod test {
     Ok(())
   }
 
-  fn assert_formats(case: &str, input: &str, expected: &str) {
-    let path: PathBuf =
-      GeneratedResources::write(&GeneratedResources::sample_name(file!(), &format!("{case}.ltx")), input)
-        .expect("generated LTX input to be written");
-
+  fn assert_formats(input: &str, expected: &str) {
     assert_eq!(
-      Ltx::format_from_file(path)
+      Ltx::format_from_str(input)
         .expect("input to format")
         .split("\r\n")
         .collect::<Vec<&str>>(),
@@ -235,7 +226,6 @@ Stuff = Other
   #[test]
   fn formats_includes_inheritance_and_blank_runs() {
     assert_formats(
-      "formats_includes_inheritance_and_blank_runs",
       NOT_FORMATTED_INCLUDES_INHERITANCE_AND_BLANK_RUNS,
       FORMATTED_INCLUDES_INHERITANCE_AND_BLANK_RUNS,
     );
@@ -285,7 +275,6 @@ Stuff = Other ; with comment
   #[test]
   fn formats_trailing_comments_and_empty_sections() {
     assert_formats(
-      "formats_trailing_comments_and_empty_sections",
       NOT_FORMATTED_TRAILING_COMMENTS_AND_EMPTY_SECTIONS,
       FORMATTED_TRAILING_COMMENTS_AND_EMPTY_SECTIONS,
     );
@@ -338,7 +327,6 @@ field1 =
   #[test]
   fn formats_section_header_comments_and_paths() {
     assert_formats(
-      "formats_section_header_comments_and_paths",
       NOT_FORMATTED_SECTION_HEADER_COMMENTS_AND_PATHS,
       FORMATTED_SECTION_HEADER_COMMENTS_AND_PATHS,
     );
@@ -370,7 +358,6 @@ value3 ; another comment
   #[test]
   fn formats_include_comments_and_bare_values() {
     assert_formats(
-      "formats_include_comments_and_bare_values",
       NOT_FORMATTED_INCLUDE_COMMENTS_AND_BARE_VALUES,
       FORMATTED_INCLUDE_COMMENTS_AND_BARE_VALUES,
     );

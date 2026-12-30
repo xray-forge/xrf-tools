@@ -119,8 +119,8 @@ impl LtxFieldScheme {
       LtxFieldDataType::TypeAny => Ok(()),
       LtxFieldDataType::TypeBool => self.validate_bool_type(field_data),
       LtxFieldDataType::TypeCondlist => self.validate_condlist_type(field_data),
-      LtxFieldDataType::TypeConst(_) => self.validate_const(field_data),
-      LtxFieldDataType::TypeEnum(_) => self.validate_enum_type(field_data),
+      LtxFieldDataType::TypeConst(expected) => Self::validate_const(expected, field_data),
+      LtxFieldDataType::TypeEnum(words) => Self::validate_enum_type(words, field_data),
       LtxFieldDataType::TypeF32 => self.validate_f32_type(field_data),
       LtxFieldDataType::TypeI16 => self.validate_i16_type(field_data),
       LtxFieldDataType::TypeI32 => self.validate_i32_type(field_data),
@@ -247,23 +247,14 @@ impl LtxFieldScheme {
   }
 
   /// Checks a value against the words of an enum.
-  fn validate_enum_type(&self, value: &str) -> Result<(), String> {
-    match &self.data_type {
-      LtxFieldDataType::TypeEnum(allowed_values) => {
-        if allowed_values.is_empty() {
-          Err(String::from("Unexpected enum check - list of possible values is empty"))
-        } else if allowed_values.contains(&value.into()) {
-          Ok(())
-        } else {
-          Err(format!(
-            "Invalid value, one of possible values [{}] expected, got '{value}'",
-            allowed_values.join(",")
-          ))
-        }
-      }
-      _ => Err(String::from(
-        "Unexpected enum type check, trying to validate enum with non-enum field",
-      )),
+  fn validate_enum_type(words: &[String], value: &str) -> Result<(), String> {
+    if words.iter().any(|word| word == value) {
+      Ok(())
+    } else {
+      Err(format!(
+        "Invalid value, one of possible values [{}] expected, got '{value}'",
+        words.join(",")
+      ))
     }
   }
 
@@ -317,22 +308,13 @@ impl LtxFieldScheme {
   }
 
   /// Checks a value against a constant.
-  fn validate_const(&self, value: &str) -> Result<(), String> {
-    match &self.data_type {
-      LtxFieldDataType::TypeConst(const_value) => {
-        if const_value.is_empty() {
-          Err(String::from("Unexpected const check - value is empty"))
-        } else if const_value != value {
-          Err(format!(
-            "Invalid value, constant '{const_value}' is expected, got '{value}'"
-          ))
-        } else {
-          Ok(())
-        }
-      }
-      _ => Err(String::from(
-        "Unexpected const type check, trying to validate const with non-const field",
-      )),
+  fn validate_const(expected: &str, value: &str) -> Result<(), String> {
+    if value == expected {
+      Ok(())
+    } else {
+      Err(format!(
+        "Invalid value, constant '{expected}' is expected, got '{value}'"
+      ))
     }
   }
 
@@ -664,42 +646,26 @@ mod tests {
 
   #[test]
   fn test_enum_validation() {
-    let mut scheme: LtxFieldScheme =
-      LtxFieldScheme::new_with_optional_type("test_section", "test_field", LtxFieldDataType::TypeVector);
+    let words: [String; 3] = ["a", "b_c", "d"].map(String::from);
 
-    assert!(scheme.validate_enum_type("a").is_err());
+    for value in ["a", "b_c", "d"] {
+      assert!(LtxFieldScheme::validate_enum_type(&words, value).is_ok(), "{value}");
+    }
 
-    scheme.data_type = LtxFieldDataType::TypeEnum(vec![String::from("a"), String::from("b_c"), String::from("d")]);
-
-    assert!(scheme.validate_enum_type("a").is_ok());
-    assert!(scheme.validate_enum_type("b_c").is_ok());
-    assert!(scheme.validate_enum_type("d").is_ok());
-
-    assert!(scheme.validate_enum_type("").is_err());
-    assert!(scheme.validate_enum_type("e").is_err());
-    assert!(scheme.validate_enum_type("f").is_err());
-    assert!(scheme.validate_enum_type("1").is_err());
+    for value in ["", "e", "f", "1"] {
+      assert!(LtxFieldScheme::validate_enum_type(&words, value).is_err(), "{value}");
+    }
   }
 
   #[test]
   fn test_const_validation() {
-    let mut scheme: LtxFieldScheme =
-      LtxFieldScheme::new_with_optional_type("test_section", "test_field", LtxFieldDataType::TypeVector);
-
-    assert!(scheme.validate_const("a").is_err());
-
-    scheme.data_type = LtxFieldDataType::TypeConst(String::from("fixed value"));
-
-    assert!(scheme.validate_const("fixed value").is_ok());
-
-    assert!(scheme.validate_const("").is_err());
-    assert!(scheme.validate_const("fixed").is_err());
+    assert!(LtxFieldScheme::validate_const("fixed value", "fixed value").is_ok());
+    assert!(LtxFieldScheme::validate_const("fixed value", "").is_err());
+    assert!(LtxFieldScheme::validate_const("fixed value", "fixed").is_err());
 
     // Both stay quoted, so a constant containing spaces has clear bounds.
     assert_eq!(
-      scheme
-        .validate_const("other")
-        .expect_err("Expected mismatching constant to be rejected"),
+      LtxFieldScheme::validate_const("fixed value", "other").expect_err("Expected mismatching constant to be rejected"),
       "Invalid value, constant 'fixed value' is expected, got 'other'"
     );
   }
@@ -708,8 +674,6 @@ mod tests {
   fn test_tuple_validation() {
     let mut scheme: LtxFieldScheme =
       LtxFieldScheme::new_with_optional_type("test_section", "test_field", LtxFieldDataType::TypeVector);
-
-    assert!(scheme.validate_enum_type("a").is_err());
 
     scheme.data_type = LtxFieldDataType::TypeTuple(
       vec![
@@ -739,8 +703,6 @@ mod tests {
   fn test_tuple_validation_optionals() {
     let mut scheme: LtxFieldScheme =
       LtxFieldScheme::new_with_optional_type("test_section", "test_field", LtxFieldDataType::TypeVector);
-
-    assert!(scheme.validate_enum_type("a").is_err());
 
     scheme.data_type = LtxFieldDataType::TypeTuple(
       vec![
@@ -781,6 +743,26 @@ mod tests {
     assert!(scheme.validate_tuple_type("a,b").is_err());
     assert!(scheme.validate_tuple_type("a,b,c").is_err());
     assert!(scheme.validate_tuple_type("a,b,c,d").is_err());
+  }
+
+  #[test]
+  fn judges_the_words_and_constants_inside_a_tuple() -> XrfResult {
+    let ltx: Ltx = Ltx::new();
+    let scheme: LtxFieldScheme = LtxFieldScheme::new_with_type(
+      "test_section",
+      "test_field",
+      LtxFieldDataType::from_field_data("test_field", "test_section", "tuple:(enum:left,right),f32,?const:loop")?,
+    );
+
+    for value in ["left, 1.5", "right, 2, loop"] {
+      assert!(scheme.validate_value(&ltx, value).is_ok(), "{value}");
+    }
+
+    for value in ["up, 1.5", ", 1.5", "left, x", "left, 1.5, once"] {
+      assert!(scheme.validate_value(&ltx, value).is_err(), "{value}");
+    }
+
+    Ok(())
   }
 
   #[test]

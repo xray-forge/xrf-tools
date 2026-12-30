@@ -16,6 +16,8 @@ pub struct EquipmentSpritePackResult {
   pub saved_at: PathBuf,
   pub saved_width: u32,
   pub saved_height: u32,
+  /// Whether the icons were drawn over the sheet that was there, which keeps everything else it shows.
+  pub is_update: bool,
   pub packed_count: u32,
   pub skipped_count: u32,
 }

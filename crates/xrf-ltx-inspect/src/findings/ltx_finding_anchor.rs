@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_ltx::{LtxDocument, LtxDocumentSource, LtxFieldOrigin, LtxResolution};
+use xrf_ltx::{Ltx, LtxDocument, LtxDocumentSource, LtxFieldOrigin, LtxResolution};
 use xrf_ltx_project::{LtxFinding, LtxFindingKind};
 
 use crate::findings::LtxAnchoredFinding;
@@ -26,9 +26,13 @@ impl LtxFindingAnchor {
       .collect()
   }
 
-  /// Returns one file's own problems, read from its structure without a resolution: a parse error, an include that
-  /// reached nothing, or keys above the first section header.
-  pub(crate) fn read_file_findings(entry: &str, structure: &LtxFileStructure) -> Vec<LtxAnchoredFinding> {
+  /// Returns one file's own problems, read from its structure without a resolution: a parse error, an include of a
+  /// missing file, or keys above the first section header.
+  pub(crate) fn read_file_findings(
+    entry: &str,
+    source: &dyn LtxDocumentSource,
+    structure: &LtxFileStructure,
+  ) -> Vec<LtxAnchoredFinding> {
     let mut findings: Vec<LtxAnchoredFinding> = Vec::new();
 
     if let Some(parse_error) = &structure.parse_error {
@@ -62,19 +66,22 @@ impl LtxFindingAnchor {
       ));
     }
 
+    let directory: &str = Ltx::directory_of(&structure.path);
+
     for include in &structure.includes {
-      if !include.resolved.is_empty() {
+      let is_missing: bool = include.resolved.is_empty()
+        && source
+          .is_include_missing(directory, &include.statement)
+          .unwrap_or(false);
+
+      if !is_missing {
         continue;
       }
 
-      findings.push(Self::file_finding(
-        LtxFindingKind::Include,
-        entry,
-        structure,
-        Some(include.line),
-        format!("Include '{}' resolved to no file", include.statement),
-        None,
-      ));
+      findings.push(LtxAnchoredFinding {
+        finding: LtxFinding::new_missing_include(entry, &structure.path, &include.statement),
+        line: Some(include.line),
+      });
     }
 
     findings

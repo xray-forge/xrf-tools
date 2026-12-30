@@ -3,6 +3,7 @@
 mod equipment_grid_overlap;
 mod equipment_grid_verifier;
 mod equipment_icon_path;
+mod equipment_sheet_canvas;
 mod equipment_slot_claim;
 mod equipment_sprite;
 mod equipment_sprite_pack_options;

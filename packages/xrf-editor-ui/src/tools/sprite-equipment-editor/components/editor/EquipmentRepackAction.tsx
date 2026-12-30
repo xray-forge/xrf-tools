@@ -15,7 +15,7 @@ import {
 } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 /**
- * Toolbar action that rebuilds the open sheet from its unpacked icons.
+ * Toolbar action that draws the unpacked icons over the open sheet.
  */
 export function EquipmentRepackAction({
   "data-testid": dataTestId = "equipment-repack-action",
@@ -58,7 +58,7 @@ export function EquipmentRepackAction({
           !targets
             ? "This sheet was not opened from files a repack can write"
             : repackSourcePath
-              ? "Rebuild the sprite from its unpacked icons"
+              ? "Draw the unpacked icons over the sprite"
               : "No unpacked icons beside the sprite"
         }
         icon={<Inventory2Icon />}
@@ -73,11 +73,11 @@ export function EquipmentRepackAction({
         confirmLabel={"Repack"}
         description={
           <>
-            The sprite is rebuilt from the icons in
+            The icons in
             <Typography className={"monospace py-1"} component={"div"} variant={"caption"}>
               {repackSourcePath}
             </Typography>
-            overwriting
+            are drawn over
             <Typography className={"monospace py-1"} component={"div"} variant={"caption"}>
               {targets?.sheet}
             </Typography>

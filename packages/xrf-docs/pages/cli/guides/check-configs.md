@@ -21,6 +21,7 @@ The command reads every config with the files it includes, and exits with code 3
 | Rule              | Found when                                                                                                                                               |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ltx.unreadable`  | A config has a syntax error or two sections of one name, or a section inherits from one that does not exist. Nothing else in the config is checked       |
+| `ltx.include`     | A config includes a file that does not exist, which stops the game                                                                                       |
 | `ltx.inheritance` | A section inherits from one that comes later, which stops the game                                                                                       |
 | `ltx.scheme`      | A value does not fit [the schema](#describe-a-section-with-a-schema) of its section, or the schema does not exist                                        |
 | `ltx.dialect`     | Only with [`--dltx`](/cli/guides/dltx-patches), which Anomaly needs. A patch or a parent has no effect, such as a patch of a section that does not exist |
@@ -29,7 +30,8 @@ A file that no other file includes is read by itself. If it is left over and the
 inherit from ones that it cannot find, as in the first line above. Such a finding does not concern the game.
 [List the files](/cli/guides/inspect-configs#list-the-files) to see what includes a file.
 
-An `#include` of a file that does not exist is not reported, although it stops the game.
+The configs of a mod often include files that only the game has. If you check the mod's directory by itself, every such
+file is reported as missing.
 
 [`xray-gamedata verify`](/cli/guides/check-gamedata) makes the same check under
 [rule names of its own](/cli/guides/gamedata-rules#ltx), and also looks at what the values refer to, such as textures
@@ -54,8 +56,8 @@ Format issues with 567/1944 files in 175 ms
 Check failed: 567 finding(s)
 ```
 
-If a file has a syntax error, the command stops there and does not name the file. The files before it are already
-formatted. Run `ltx verify` to find the error, correct it and format again.
+If any file has a syntax error, no file is changed. The command names every such file and its error. Correct them and
+format again.
 
 Configs in archives cannot be rewritten. If you name an installed game, the command lists them, so that you know they
 were not formatted.
@@ -104,5 +106,5 @@ ammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap
 - The field name `*` stands for all fields that the schema does not name.
 - A list of tuples needs another sign between the values of one tuple, because commas separate the tuples.
   `tuple@pipe:string,f32[]` describes `a|1, b|2`.
-- A tuple cannot hold an `enum` or a `const`, and a `section` in it is not looked up.
+- An `enum` in a `tuple` needs brackets, as in `tuple:(enum:left,right),f32`. A `section` in a tuple is not looked up.
 - A section without `$scheme` is not checked against any schema.

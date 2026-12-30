@@ -43,6 +43,7 @@ describe("SpriteEquipmentEditorService object urls", () => {
       savedAt: SHEET_PATH,
       savedWidth: 1024,
       savedHeight: 512,
+      isUpdate: true,
       packedCount: 12,
       skippedCount: 0,
       duration: 1000,

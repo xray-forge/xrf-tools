@@ -442,7 +442,7 @@ impl LtxProject {
   }
 
   /// Creates a counted source over this project's scope, sharing its directory listings.
-  fn source(&self) -> LtxVfsSource<'_> {
+  pub(crate) fn source(&self) -> LtxVfsSource<'_> {
     LtxVfsSource::new_counted(self.search.clone(), &self.counters).with_listings(&self.listings)
   }
 

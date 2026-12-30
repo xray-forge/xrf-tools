@@ -63,6 +63,8 @@ export type EquipmentSpritePackResult = {
   savedAt: string;
   savedWidth: number;
   savedHeight: number;
+  /** Whether the icons were drawn over the sheet that was there, which keeps everything else it shows. */
+  isUpdate: boolean;
   packedCount: number;
   skippedCount: number;
 };

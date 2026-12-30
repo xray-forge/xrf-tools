@@ -1,17 +1,21 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_collections::HashMap;
+use xrf_collections::{HashMap, HashSet};
 use xrf_dds::DdsFile;
-use xrf_error::{MapXrfErr, XrfError, XrfResult};
+use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_image::{GenericImage, ImageAlpha, ImageFileReader, ImageFit, RgbaImage};
+use xrf_image::{ImageAlpha, ImageFileReader, ImageFit, RgbaImage};
 use xrf_item::ItemIconSheet;
 use xrf_job::{JobOutcome, JobScope};
 use xrf_math::Rect;
 use xrf_texture::ImageFileWriter;
 
-use crate::equipment::{EquipmentIconPath, EquipmentSprite, EquipmentSpritePackOptions, EquipmentSpritePackResult};
+use crate::equipment::equipment_sheet_canvas::EquipmentSheetCanvas;
+use crate::equipment::{
+  EquipmentIconPath, EquipmentSlotClaim, EquipmentSprite, EquipmentSpritePackOptions, EquipmentSpritePackResult,
+};
 use crate::job_phases::SPRITE_PHASE_PACK_EQUIPMENT;
 use crate::report::SpriteNotice;
 use crate::sheet::SpriteSheet;
@@ -21,23 +25,44 @@ pub struct EquipmentSpritePacker {}
 /// Icon drawn into a slot, with its section.
 struct DrawnIcon<'a> {
   section: &'a str,
-  icon: RgbaImage,
+  icon: Arc<RgbaImage>,
 }
 
 impl EquipmentSpritePacker {
   /// Draws every declared icon into one sheet and writes it, unless cancelled first.
+  ///
+  /// A sheet already at the output path keeps everything outside the drawn icons, block for block when it has one level:
+  /// items that are not marked and pictures only the interface uses have no icon to draw them from.
   ///
   /// Each notice goes to the options' listener as it occurs.
   ///
   /// # Errors
   ///
   /// Returns an error when the config has no usable cell size, no icon is declared or readable, one is unreadable in
-  /// strict mode, the sheet would be too large, or it cannot be written.
+  /// strict mode, the sheet would be too large, the one there cannot be read, or the new one cannot be written.
   pub fn pack_sprites(options: EquipmentSpritePackOptions) -> XrfResult<EquipmentSpritePackResult> {
     let started_at: Instant = Instant::now();
-    let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(&options.ltx);
+    let mut sprites: Vec<EquipmentSprite> = EquipmentSprite::new_list_from_ltx(&options.ltx);
     let sheet: ItemIconSheet = ItemIconSheet::read(&options.ltx)?;
-    let mut image: RgbaImage = SpriteSheet::create(sprites.iter().map(|sprite| sheet.get_pixels(&sprite.cells)))?;
+    let empty_count: u32 = Self::count_unmarked(&sprites);
+
+    sprites.retain(|sprite| sprite.claim == EquipmentSlotClaim::Declared);
+
+    // A sheet that cannot be read is refused rather than replaced, since its pictures would be lost.
+    let replaced: Option<DdsFile> = options
+      .output_path
+      .is_file()
+      .then(|| DdsFile::read_from_path(&options.output_path))
+      .transpose()?;
+    let mut canvas: EquipmentSheetCanvas = EquipmentSheetCanvas::new(
+      replaced,
+      SpriteSheet::measure(sprites.iter().map(|sprite| sheet.get_pixels(&sprite.cells)))?,
+    );
+
+    if !canvas.is_update() {
+      canvas.empty_count = empty_count;
+    }
+
     let mut packed_count: u32 = 0;
     let mut skipped: Vec<&str> = Vec::new();
     // `_nimble`, `_snag` and `pri_a15_` variants inherit their base weapon's grid position, so sections may share a
@@ -59,7 +84,9 @@ impl EquipmentSpritePacker {
       let rect: Rect<u32> = sheet.get_pixels(&sprite.cells);
 
       if let Some(icon) = Self::read_icon(&options, sprite, rect)? {
-        image.copy_from(&icon, rect.x, rect.y).map_invalid_err()?;
+        let icon: Arc<RgbaImage> = Arc::new(icon);
+
+        canvas.draw(Arc::clone(&icon), rect.x, rect.y);
         Self::claim_slot(&options, &mut drawn, sprite, icon);
         packed_count += 1;
       } else {
@@ -72,11 +99,12 @@ impl EquipmentSpritePacker {
     options.job.set_detail(None);
 
     Ok(EquipmentSpritePackResult {
-      outcome: Self::publish(&options, &image, packed_count, &skipped)?,
+      outcome: Self::publish(&options, &canvas, packed_count, &skipped)?,
       duration: started_at.elapsed(),
       saved_at: options.output_path.clone(),
-      saved_width: image.width(),
-      saved_height: image.height(),
+      saved_width: canvas.width,
+      saved_height: canvas.height,
+      is_update: canvas.is_update(),
       packed_count,
       skipped_count: skipped.len() as u32,
     })
@@ -85,7 +113,7 @@ impl EquipmentSpritePacker {
   /// Writes the sheet unless the run was cancelled, and returns the outcome. A write that has started always finishes.
   fn publish(
     options: &EquipmentSpritePackOptions,
-    image: &RgbaImage,
+    canvas: &EquipmentSheetCanvas,
     packed_count: u32,
     skipped: &[&str],
   ) -> XrfResult<JobOutcome> {
@@ -97,33 +125,51 @@ impl EquipmentSpritePacker {
 
     if let Some(replaced) = ImageFileWriter::compare_replaced_dds(
       &options.output_path,
-      image.width(),
-      image.height(),
+      canvas.width,
+      canvas.height,
       ImageFileWriter::UI_MIPMAP_LEVELS,
     ) {
       SpriteNotice::SheetReshaped {
         path: options.output_path.clone(),
-        width: image.width(),
-        height: image.height(),
+        width: canvas.width,
+        height: canvas.height,
         mipmap_levels: ImageFileWriter::UI_MIPMAP_LEVELS,
         replaced,
       }
       .hand_to(options.listener.as_ref());
     }
 
-    // A listener may cancel on the notice, before the existing sheet is replaced.
+    if canvas.empty_count > 0 {
+      SpriteNotice::UnmarkedSlotsEmpty {
+        count: canvas.empty_count,
+      }
+      .hand_to(options.listener.as_ref());
+    }
+
+    // A listener may cancel on a notice, before the existing sheet is replaced.
     if options.job.is_cancelled() {
       return Ok(JobOutcome::Cancelled);
     }
 
-    ImageFileWriter::write_dds(
-      &options.output_path,
-      image,
-      options.dds_compression_format,
-      ImageFileWriter::UI_MIPMAPS,
-    )?;
+    canvas
+      .encode(options.dds_compression_format)?
+      .write_to_path(&options.output_path)?;
 
     Ok(JobOutcome::Completed)
+  }
+
+  /// Returns the number of slots that no declared icon covers any part of.
+  fn count_unmarked(sprites: &[EquipmentSprite]) -> u32 {
+    let (declared, others): (Vec<&EquipmentSprite>, Vec<&EquipmentSprite>) = sprites
+      .iter()
+      .partition(|sprite| sprite.claim == EquipmentSlotClaim::Declared);
+
+    others
+      .into_iter()
+      .map(|sprite| sprite.cells)
+      .filter(|cells| declared.iter().all(|it| it.cells.intersect(cells).is_none()))
+      .collect::<HashSet<Rect<u32>>>()
+      .len() as u32
   }
 
   /// Claims a sprite's slot, with a notice when it already holds different art.
@@ -133,7 +179,7 @@ impl EquipmentSpritePacker {
     options: &EquipmentSpritePackOptions,
     drawn: &mut HashMap<(u32, u32), DrawnIcon<'a>>,
     sprite: &'a EquipmentSprite,
-    icon: RgbaImage,
+    icon: Arc<RgbaImage>,
   ) {
     let claimed: DrawnIcon<'_> = DrawnIcon {
       section: &sprite.section,

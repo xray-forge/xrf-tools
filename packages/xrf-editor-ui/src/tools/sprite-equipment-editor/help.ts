@@ -3,7 +3,7 @@ import { EToolId, IToolHelp } from "@/core/routing/tool";
 export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
   summary:
     "Inspect an equipment sprite alongside the configuration that maps inventory items to its cells. " +
-    "Make the sheet anew from the items' models and compare it with the one in use, or rebuild it from loose icons.",
+    "Make the sheet anew from the items' models and compare it with the one in use, or draw loose icons over it.",
   workflow: [
     "Choose the equipment `.dds` and the `system.ltx` that describes its icons.",
     "Choose `LTX` for standard configuration rules or `DLTX` for patch rules, then select `Open`.",
@@ -30,7 +30,7 @@ export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
     "Opening reads the sprite and configuration without writing either file.",
     "Repack looks for a sibling directory named after the sprite without its extension: " +
       "`ui_icon_equipment.dds` uses `ui_icon_equipment`. The action is unavailable when that source is absent.",
-    "Repack uses the open project's system configuration and DLTX choice, then reloads the rebuilt sprite.",
+    "Repack uses the open project's system configuration and DLTX choice, then reloads the sprite.",
     "Several sections can share one cell, so cell details may list more than one item.",
   ],
   limitations: [

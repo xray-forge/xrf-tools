@@ -166,8 +166,11 @@ fn a_parse_error_carries_its_own_line() -> XrfResult {
 }
 
 #[test]
-fn an_include_that_reached_nothing_is_a_finding_on_its_statement() -> XrfResult {
-  let source: LtxMapSource = LtxMapSource::new(&[("system.ltx", "[wpn_base]\ncost = 100\n#include \"absent.ltx\"\n")]);
+fn an_include_of_a_missing_file_is_a_finding_on_its_statement() -> XrfResult {
+  let source: LtxMapSource = LtxMapSource::new(&[(
+    "system.ltx",
+    "#include \"mods\\*.ltx\"\n[wpn_base]\ncost = 100\n#include \"absent.ltx\"\n",
+  )]);
 
   let resolution: LtxResolution = source.resolve("system.ltx")?;
   let structure: LtxFileStructure =
@@ -176,9 +179,9 @@ fn an_include_that_reached_nothing_is_a_finding_on_its_statement() -> XrfResult 
   let findings: Vec<LtxAnchoredFinding> =
     LtxRootReader::new("system.ltx", "ltx", &resolution, &source).read_file_findings(&structure);
 
-  assert_eq!(findings.len(), 1);
+  assert_eq!(findings.len(), 1, "a mask may match nothing");
   assert_eq!(findings[0].finding.kind, LtxFindingKind::Include);
-  assert_eq!(findings[0].line, Some(3));
+  assert_eq!(findings[0].line, Some(4));
 
   Ok(())
 }

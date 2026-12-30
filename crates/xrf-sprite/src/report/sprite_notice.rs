@@ -23,6 +23,8 @@ pub enum SpriteNotice {
     previous: String,
     section: String,
   },
+  /// Slots of items not marked with `$inventory_icon = true` left empty on a new sheet.
+  UnmarkedSlotsEmpty { count: u32 },
   /// Equipment icon whose slot lies outside the sheet it is cut from, not written.
   IconOutsideSheet { section: String },
   /// Described sprite that could not be read, left out of the named sheet.

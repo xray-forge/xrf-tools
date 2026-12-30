@@ -78,6 +78,9 @@ that declares the section.
 - `format_all_files_opt` rewrites files in place, and refuses the whole run when any config is archived.
 - `LtxFilesFormatter` does the same for a list of files on disk.
 
+All read their configs before the first write. When some do not parse, the error names each of them and nothing changes.
+A cancelled run writes the ones it has read.
+
 The options carry the job that reports progress and takes cancellation. Canonical text is that of
 `xrf_ltx::Ltx::format_from_str`.
 
@@ -98,7 +101,9 @@ Both return `findings`, one `LtxFinding` for each:
 - section or field that breaks its scheme;
 - statement the dialect reports the engine ignores;
 - parent declared after its child in standard LTX, which the engine refuses to start on;
-- entry point that does not resolve (the run continues past it).
+- entry point that does not resolve (the run continues past it);
+- `#include` that names no file, from `verify_entries` only: once for each config that writes it. A mask may match
+  nothing, and a config that the search ignores, or that a `.ts` file beside it generates, counts as there.
 
 Every finding fails the verification. `outcome` says whether a cancelled run stopped early. Findings name configs by
 engine path; `with_reported_paths` renders them as files on disk where they are loose.

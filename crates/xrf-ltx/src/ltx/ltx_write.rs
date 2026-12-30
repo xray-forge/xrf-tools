@@ -18,25 +18,19 @@ impl LtxWrite for Ltx {
 }
 
 impl Ltx {
-  /// Returns whether the file differs from its canonical rendering, rewriting it when `write` is set.
+  /// Returns a config's bytes formatted canonically, or `None` when they already are.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, decoded as Windows-1251 or parsed, or the rewrite fails.
-  pub fn format_file<P: AsRef<Path>>(filename: P, write: bool) -> XrfResult<bool> {
-    let formatted: String = Self::format_from_file(&filename)?;
-    let existing: String =
-      XrayEncoding::WINDOWS_1251.read_to_string(&mut xrf_fs::OpenOptions::new().read(true).open(filename.as_ref())?)?;
+  /// Returns an error when the bytes cannot be decoded as Windows-1251 or parsed.
+  pub fn format_bytes(bytes: &[u8]) -> XrfResult<Option<Vec<u8>>> {
+    let existing: String = XrayEncoding::WINDOWS_1251.decode(bytes)?;
+    let formatted: String = Self::format_from_str(&existing)?;
 
     if existing == formatted {
-      Ok(false)
+      Ok(None)
     } else {
-      if write {
-        // Encoded back to the Windows-1251 it was read in. Staged, so a failed write leaves the source unchanged.
-        StagedFile::write(filename.as_ref(), &XrayEncoding::WINDOWS_1251.encode_owned(formatted)?)?;
-      }
-
-      Ok(true)
+      Ok(Some(XrayEncoding::WINDOWS_1251.encode_owned(formatted)?))
     }
   }
 

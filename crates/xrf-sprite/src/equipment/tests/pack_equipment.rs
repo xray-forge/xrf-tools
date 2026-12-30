@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use xrf_dds::{DdsFile, ImageFormat};
+use xrf_dds::{DdsFile, DdsMipFilter, DdsMipmaps, ImageFormat};
 use xrf_image::{Rgba, RgbaImage};
 use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
 use xrf_ltx::{Ltx, LtxSectionWrite};
@@ -193,14 +193,137 @@ fn completed_pack_publishes_every_icon() {
 
     let image = DdsFile::read_from_path(&path).unwrap().decode_rgba(0).unwrap();
     assert_eq!(image.dimensions(), (100, 52));
-    for (_, y, pixel) in image.enumerate_pixels() {
-      if y < 50 {
+    for (x, y, pixel) in image.enumerate_pixels() {
+      // The replaced sheet is white too, 52 pixels a side.
+      if y < 50 || (existing && x < 52) {
         assert_eq!(pixel.0, [255, 255, 255, 255]);
       } else {
         assert_eq!(pixel.0[3], 0);
       }
     }
   }
+}
+
+/// Adds an item to the config that places itself without marking its icon.
+fn place_unmarked(ltx: &mut Ltx, section: &str, x: u32) {
+  ltx
+    .with_section(section)
+    .set("inv_grid_x", x)
+    .set("inv_grid_y", "0")
+    .set("inv_grid_width", "1")
+    .set("inv_grid_height", "1");
+}
+
+#[test]
+fn draws_over_the_sheet_there_was_and_keeps_the_rest_of_it() {
+  let mut options = options("drawn-over", 1, false);
+  let path: PathBuf = options.output_path.clone();
+  let recorder: SpriteNoticeRecorder = SpriteNoticeRecorder::default();
+  let red: Rgba<u8> = Rgba([255, 0, 0, 255]);
+
+  // Larger than the one marked icon needs, so it must not shrink either.
+  ImageFileWriter::write_dds(
+    &path,
+    &RgbaImage::from_pixel(152, 100, red),
+    ImageFormat::BC3RgbaUnorm,
+    ImageFileWriter::UI_MIPMAPS,
+  )
+  .unwrap();
+  place_unmarked(&mut options.ltx, "unmarked", 2);
+  options.listener = recorder.new_listener();
+
+  let result = EquipmentSpritePacker::pack_sprites(options).unwrap();
+  let image: RgbaImage = DdsFile::read_from_path(&path).unwrap().decode_rgba(0).unwrap();
+
+  assert!(result.is_update);
+  assert_eq!(image.dimensions(), (152, 100));
+  assert_eq!(
+    image.get_pixel(25, 25).0,
+    [255, 255, 255, 255],
+    "the marked icon is new"
+  );
+  assert_eq!(*image.get_pixel(125, 25), red, "the unmarked item keeps its picture");
+  assert_eq!(*image.get_pixel(75, 75), red, "so does an area no item has");
+  assert_eq!(recorder.list_notices(), []);
+}
+
+#[test]
+fn notices_the_unmarked_slots_a_new_sheet_leaves_empty() {
+  let mut options = options("unmarked-new", 1, false);
+  let recorder: SpriteNoticeRecorder = SpriteNoticeRecorder::default();
+
+  // The first shares the marked item's slot, and the last two share theirs.
+  place_unmarked(&mut options.ltx, "variant_of_marked", 0);
+  place_unmarked(&mut options.ltx, "unmarked", 2);
+  place_unmarked(&mut options.ltx, "variant_of_unmarked", 2);
+  options.listener = recorder.new_listener();
+
+  let result = EquipmentSpritePacker::pack_sprites(options).unwrap();
+
+  assert!(!result.is_update);
+  assert_eq!(result.saved_width, 52, "an empty slot does not widen the sheet");
+  assert_eq!(recorder.list_notices(), [SpriteNotice::UnmarkedSlotsEmpty { count: 1 }]);
+}
+
+#[test]
+fn a_run_that_writes_nothing_says_nothing_of_empty_slots() {
+  let mut options = options("unmarked-refused", 2, false);
+  let recorder: SpriteNoticeRecorder = SpriteNoticeRecorder::default();
+
+  options.is_strict = true;
+  xrf_fs::remove_file(options.source.join("icon_0.png")).unwrap();
+  place_unmarked(&mut options.ltx, "unmarked", 4);
+  options.listener = recorder.new_listener();
+
+  assert!(EquipmentSpritePacker::pack_sprites(options).is_err());
+  assert!(matches!(
+    recorder.list_notices().as_slice(),
+    [SpriteNotice::IconUnreadable { .. }]
+  ));
+}
+
+#[test]
+fn refuses_to_replace_a_sheet_it_cannot_read() {
+  let options = options("unreadable-sheet", 1, false);
+  let path: PathBuf = options.output_path.clone();
+
+  xrf_fs::write(&path, b"not a sheet").unwrap();
+
+  assert!(EquipmentSpritePacker::pack_sprites(options).is_err());
+  assert_eq!(xrf_fs::read(&path).unwrap(), b"not a sheet");
+}
+
+#[test]
+fn a_sheet_with_mip_levels_keeps_its_pictures_with_one_level() {
+  let options = options("mipped-sheet", 1, false);
+  let path: PathBuf = options.output_path.clone();
+  let red: Rgba<u8> = Rgba([255, 0, 0, 255]);
+
+  ImageFileWriter::write_dds(
+    &path,
+    &RgbaImage::from_pixel(128, 64, red),
+    ImageFormat::BC3RgbaUnorm,
+    DdsMipmaps::Filtered(DdsMipFilter::Box),
+  )
+  .unwrap();
+  EquipmentSpritePacker::pack_sprites(options).unwrap();
+
+  let sheet: DdsFile = DdsFile::read_from_path(&path).unwrap();
+
+  assert_eq!(sheet.metadata().mipmap_levels, 1);
+  assert_eq!(*sheet.decode_rgba(0).unwrap().get_pixel(100, 25), red);
+}
+
+#[test]
+fn unmarked_items_alone_are_no_sheet_to_pack() {
+  let mut options = options("unmarked-only", 0, true);
+  let path: PathBuf = options.output_path.clone();
+  let before: Vec<u8> = xrf_fs::read(&path).unwrap();
+
+  place_unmarked(&mut options.ltx, "unmarked", 0);
+
+  assert!(EquipmentSpritePacker::pack_sprites(options).is_err());
+  assert_eq!(xrf_fs::read(&path).unwrap(), before);
 }
 
 #[test]

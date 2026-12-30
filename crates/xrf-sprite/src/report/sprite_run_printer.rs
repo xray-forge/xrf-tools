@@ -47,6 +47,10 @@ impl SpriteRunPrinter {
         "Slot {x}:{y} is claimed by '{previous}' and '{section}' with different icons, only the last one packed \
          survives"
       ),
+      SpriteNotice::UnmarkedSlotsEmpty { count } => format!(
+        "Left {count} slot(s) of the new sheet empty, as their items are not marked with $inventory_icon = true. To keep \
+         their pictures, pack over a copy of the sheet that has them"
+      ),
       SpriteNotice::IconOutsideSheet { section } => {
         format!("Skip icon of '{section}', it reaches outside the sheet")
       }
@@ -121,9 +125,20 @@ impl SpriteRunPrinter {
     }
   }
 
-  /// Prints how many icons a completed equipment pack drew and in which format, and nothing for a cancelled one.
+  /// Prints how many icons a completed equipment pack drew, and whether onto a new sheet of `format` or over the one that
+  /// was there, and nothing for a cancelled one.
   pub fn print_equipment_pack(result: &EquipmentSpritePackResult, format: ImageFormat, output: &OutputOptions) {
-    if result.outcome == JobOutcome::Completed {
+    if result.outcome != JobOutcome::Completed {
+      return;
+    }
+
+    if result.is_update {
+      xrf_output::info!(
+        output,
+        "Packed {} icons over the sheet there was, which keeps its other pictures",
+        result.packed_count
+      );
+    } else {
       xrf_output::info!(output, "Packed {} icons in {format} format", result.packed_count);
     }
   }

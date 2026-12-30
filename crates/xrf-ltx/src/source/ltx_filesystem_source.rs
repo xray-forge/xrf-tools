@@ -31,6 +31,12 @@ impl LtxDocumentSource for LtxFilesystemSource {
     }
   }
 
+  fn is_accounted_for(&self, logical_path: &str) -> XrfResult<bool> {
+    let path: &Path = Path::new(logical_path);
+
+    Ok(path.is_file() || Self::is_raw_ts_variant_existing(path))
+  }
+
   /// Refuses a match whose name is not valid Unicode, since a lossy name would silently read a different file or none.
   fn resolve_include(&self, directory: &str, statement: &str) -> XrfResult<Vec<String>> {
     Self::resolve_include_paths(Path::new(directory), statement)?

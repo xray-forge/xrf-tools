@@ -5,7 +5,7 @@ import { JobOutcome } from "#/types/xrf-job";
 /** Problem in a config tree, with the entry point it was found under and the config it is about. */
 export type LtxFinding = {
   kind: LtxFindingKind;
-  /** Entry point whose resolution produced the finding. */
+  /** Entry point whose resolution produced the finding, or the config itself for a problem of that file alone. */
   entry: string;
   /** Config to open, where one is known. */
   file: string | null;

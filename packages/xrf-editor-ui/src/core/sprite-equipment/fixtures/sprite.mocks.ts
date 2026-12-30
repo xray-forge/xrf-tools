@@ -115,6 +115,7 @@ export function mockEquipmentSpritePackResult(
     savedAt: "C:\\out\\equipment.dds",
     savedWidth: 1024,
     savedHeight: 512,
+    isUpdate: false,
     packedCount: 12,
     skippedCount: 2,
     ...overrides,

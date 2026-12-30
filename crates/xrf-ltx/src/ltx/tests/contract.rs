@@ -128,11 +128,9 @@ fn resolves_a_vanilla_shaped_tree() -> XrfResult {
 
 #[test]
 fn formats_a_vanilla_shaped_entry_point() -> XrfResult {
-  let root: PathBuf = tree("vanilla_format", &[("system.ltx", VANILLA_SYSTEM)]);
-
   // Only whitespace is normalized, and a blank line precedes every section header but the first.
   assert_formatted(
-    &Ltx::format_from_file(root.join("system.ltx"))?,
+    &Ltx::format_from_str(VANILLA_SYSTEM)?,
     "; Vanilla-shaped entry point
 #include \"sections\\base.ltx\"
 #include \"sections\\items.ltx\"

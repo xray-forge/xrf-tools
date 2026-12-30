@@ -23,17 +23,14 @@ xrf-cli sprite pack-equipment ./icons --system-ltx ./gamedata/configs/system.ltx
 
 - You can save an icon as `.png`. If there is a `.png` and a `.dds` of the same name, the `.png` is used.
 - An icon of another size is scaled to fit its place, without changing its proportions.
-- With `--strict`, nothing is written if an icon is missing. Without it, the place of a missing icon stays empty.
+- With `--strict`, nothing is written if an icon is missing. Without it, the place of a missing icon stays as it was.
 - If a warning says that two items claim a slot with different icons, they share one place. Change the icons of both.
 
-::: warning The sheet has only marked items
+If there is a sheet at `--dest`, the icons are drawn over it and everything else on it stays. So you can
+[mark](#mark-the-items) only the items that you want to change. Keep a copy of the sheet, as the old icons are replaced.
 
-`pack-equipment` replaces the sheet at `--dest` with a new one that has only the items [marked](#mark-the-items) in the
-configs. All other icons are lost. Keep a copy of the old sheet, and mark every item before you unpack it.
-
-To change a few icons and keep the rest, [draw them from models](/cli/guides/draw-icons#make-a-sheet-for-other-games).
-
-:::
+If there is no sheet at `--dest`, the new one has only the marked items. A warning then says how many places are empty.
+After you move many icons, start with a new sheet like this, so that no old pictures are left at their former places.
 
 ### Mark the items
 

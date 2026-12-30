@@ -72,6 +72,12 @@ fn main() -> xrf_error::XrfResult {
 `$inventory_icon_path`), fits it into its rectangle, and writes the whole sheet once at the end, so a cancelled run
 replaces nothing.
 
+- A sheet already at the output path is drawn over. Everything outside the icons stays, and the sheet grows but never
+  shrinks. A moved icon leaves its old picture behind.
+- A sheet of one mip level keeps its format, and the blocks no icon touches stay byte for byte. One with more levels is
+  encoded anew, with one level, in the format of the options.
+- A file there that cannot be read as DDS fails the run.
+- On a new sheet, a notice counts the slots left empty because no item of theirs declares an icon.
 - An unreadable icon is skipped with a notice, or fails the run when `is_strict` is set. A run that reads none fails
   either way, so it never writes a blank sheet over the one there.
 - A slot claimed by two sections with different art gets a notice; the last packed wins.

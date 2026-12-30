@@ -38,7 +38,10 @@ impl GenericCommand for PackEquipmentCommand {
       )
       .arg(
         Arg::new("dest")
-          .help("Path of the equipment sprite DDS file to write")
+          .help(
+            "Path of the equipment sprite DDS file to write. If it exists, the icons are drawn over it and the rest of \
+              it is kept",
+          )
           .short('d')
           .long("dest")
           .required(true)

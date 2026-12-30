@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_extension::XrayExtension;
 use xrf_ltx::{Ltx, LtxDocument, LtxDocumentSource, LtxIncludeMask};
 use xrf_text::XrayEncoding;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
@@ -99,6 +100,23 @@ impl LtxDocumentSource for LtxVfsSource<'_> {
     }
 
     self.read_document(logical_path).map(Some)
+  }
+
+  /// A config is generated when a `.ts` file is beside its place, and left out when the search ignores it.
+  fn is_accounted_for(&self, logical_path: &str) -> XrfResult<bool> {
+    if self.search.find(logical_path)?.is_some() || self.search.is_ignored(logical_path)? {
+      return Ok(true);
+    }
+
+    match logical_path.strip_suffix(XrayExtension::Ltx.as_str()) {
+      Some(stem) => Ok(
+        self
+          .search
+          .find(&format!("{stem}{}", XrayExtension::Ts.as_str()))?
+          .is_some(),
+      ),
+      None => Ok(false),
+    }
   }
 
   /// Resolves the statement against the logical directory of the config that wrote it, with either slash as a

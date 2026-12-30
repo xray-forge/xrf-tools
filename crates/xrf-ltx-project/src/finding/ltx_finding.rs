@@ -11,7 +11,7 @@ use crate::finding::LtxFindingKind;
 #[serde(rename_all = "camelCase")]
 pub struct LtxFinding {
   pub kind: LtxFindingKind,
-  /// Entry point whose resolution produced the finding.
+  /// Entry point whose resolution produced the finding, or the config itself for a problem of that file alone.
   pub entry: String,
   /// Config to open, where one is known.
   pub file: Option<String>,
@@ -74,6 +74,21 @@ impl LtxFinding {
         late.parent, late.child
       ),
       section: Some(late.child),
+    }
+  }
+
+  /// Creates a finding for an `#include` of `file` that names no file, read under `entry`.
+  pub fn new_missing_include(entry: &str, file: &str, statement: &str) -> Self {
+    Self {
+      engine_behaviour: Some(String::from(
+        "the engine stops with \"Can't find include file\" when it reads the config",
+      )),
+      entry: String::from(entry),
+      field: None,
+      file: Some(String::from(file)),
+      kind: LtxFindingKind::Include,
+      message: format!("Include '{statement}' resolved to no file"),
+      section: None,
     }
   }
 
