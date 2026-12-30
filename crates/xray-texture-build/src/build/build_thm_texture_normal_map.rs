@@ -17,7 +17,7 @@ impl BuildThmTextureNormalMap {
   ///
   /// Returns an error when the map's descriptor is not a normal map, its format is not 32-bit RGBA, or its size is not
   /// the source's.
-  pub fn accept(self, name: &str, size: (u32, u32)) -> XrfResult<RgbaImage> {
+  pub(crate) fn accept(self, name: &str, size: (u32, u32)) -> XrfResult<RgbaImage> {
     if self.descriptor.texture_type.unwrap_or_default() != ThmTextureType::NormalMap {
       return Err(XrfError::invalid(format!(
         "External normal map '{name}' is not described as a normal map, the only type the SDK takes for one"

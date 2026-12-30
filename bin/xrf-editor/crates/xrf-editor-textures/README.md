@@ -5,6 +5,8 @@ descriptor, shows it, and saves, builds and re-encodes it.
 
 [`xrf-texture`](../../../../crates/xrf-texture/README.md) reads and writes the `.dds` files, and
 [`xray-thm`](../../../../crates/xray-thm/README.md) the `.thm` descriptors beside them.
+[`xray-texture-build`](../../../../crates/xray-texture-build/README.md) builds a `.dds` from a picture as its `.thm`
+says.
 
 ## Behaviour
 

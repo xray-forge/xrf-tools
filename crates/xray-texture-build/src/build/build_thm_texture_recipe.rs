@@ -1,13 +1,12 @@
 use xray_thm::{ThmBumpChunk, ThmFile, ThmFormat, ThmMipFilter, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
 use xrf_dds::{DdsMipFilter, ImageFormat};
 use xrf_error::{XrfError, XrfResult};
-
-use crate::build::{
+use xrf_texture::{
   BuildTextureAdvancedChain, BuildTextureBumpPair, BuildTextureFade, BuildTextureLayout, BuildTextureMipmaps,
-  BuildTextureRecipe, BuildTextureSettings,
+  BuildTextureRecipe, BuildTextureSettings, GenerateBumpFormat,
 };
-use crate::bump::GenerateBumpFormat;
-use crate::descriptor::build_thm_texture_omission::BuildThmTextureOmission;
+
+use crate::build::build_thm_texture_omission::BuildThmTextureOmission;
 
 /// Build recipe read from a descriptor, as the SDK's `DXTCompress` reads it (`xray/trunk/xrDXT/DXT.cpp`).
 #[derive(Clone, Debug, PartialEq)]

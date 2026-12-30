@@ -7,14 +7,14 @@ use xrf_dds::{DdsFile, DdsMipFilter, Quality};
 use xrf_error::XrfResult;
 use xrf_image::{Rgba, RgbaImage};
 use xrf_testing::GeneratedResources;
+use xrf_texture::{
+  BuildTextureBumpPair, BuildTextureRecipe, GenerateBumpFormat, GenerateBumpOptions, TextureDiskWriter,
+};
 
-use crate::build::{BuildTextureBumpPair, BuildTextureRecipe};
-use crate::bump::{GenerateBumpFormat, GenerateBumpOptions};
-use crate::descriptor::{
+use crate::build::{
   BuildThmTextureNormalMap, BuildThmTextureOmission, BuildThmTextureOptions, BuildThmTextureProcessor,
   BuildThmTextureRecipe, BuildThmTextureResult,
 };
-use crate::output::TextureDiskWriter;
 
 fn descriptor(format: ThmFormat, flags: &[ThmTextureFlag], mip_filter: ThmMipFilter) -> ThmFile {
   let mut file: ThmFile = ThmFile::new_texture();
@@ -35,7 +35,7 @@ fn descriptor(format: ThmFormat, flags: &[ThmTextureFlag], mip_filter: ThmMipFil
 }
 
 fn options(case: &str, descriptor: ThmFile, source: RgbaImage) -> BuildThmTextureOptions {
-  let destination: PathBuf = GeneratedResources::path(&format!("xrf-texture/build/{case}.dds"));
+  let destination: PathBuf = GeneratedResources::path(&format!("xray-texture-build/build/{case}.dds"));
 
   xrf_fs::create_dir_all(destination.parent().expect("case directory")).expect("scratch directory");
 

@@ -10,6 +10,7 @@ rust-version.workspace = true
 [dependencies]
 clap = { workspace = true }
 serde = { workspace = true }
+xray-texture-build = { workspace = true }
 xray-thm = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-dds = { workspace = true }

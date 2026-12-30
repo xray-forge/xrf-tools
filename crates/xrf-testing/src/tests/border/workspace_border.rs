@@ -39,6 +39,7 @@ impl CrateBorder {
       "xray-asset-pipeline",
       "xray-gamedata",
       "xray-level-compiler",
+      "xray-texture-build",
       "xrf-archive-pack",
       "xrf-cli-icon",
       "xrf-cli-xray-gamemtl",
@@ -54,7 +55,6 @@ impl CrateBorder {
       "xrf-editor-textures",
       "xrf-editor-visuals",
       "xrf-editor-xray-spawn",
-      "xrf-texture",
     ],
     exceptions: &[
       BorderException {

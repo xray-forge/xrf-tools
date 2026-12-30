@@ -1,0 +1,20 @@
+[package]
+name = "xray-texture-build"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+xray-thm = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-error = { workspace = true }
+xrf-image = { workspace = true }
+xrf-texture = { workspace = true }
+
+[dev-dependencies]
+xrf-fs = { workspace = true }
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true

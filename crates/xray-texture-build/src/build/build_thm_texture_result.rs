@@ -1,5 +1,6 @@
-use crate::build::BuildTextureResult;
-use crate::descriptor::build_thm_texture_omission::BuildThmTextureOmission;
+use xrf_texture::BuildTextureResult;
+
+use crate::build::build_thm_texture_omission::BuildThmTextureOmission;
 
 /// Result of a texture build from a descriptor.
 #[derive(Clone, Debug, PartialEq)]

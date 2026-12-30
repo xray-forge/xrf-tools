@@ -1,9 +1,10 @@
 use serde::Serialize;
+use xray_texture_build::{BuildThmTextureOptions, BuildThmTextureProcessor, BuildThmTextureResult};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_fs::format_portable_path;
 use xrf_job::{JobHandle, JobOutcome};
-use xrf_texture::{BuildThmTextureOptions, BuildThmTextureProcessor, BuildThmTextureResult, GenerateBumpResult};
+use xrf_texture::GenerateBumpResult;
 
 use crate::edit::{TextureBuildOmissionReport, TextureStagedWriter};
 

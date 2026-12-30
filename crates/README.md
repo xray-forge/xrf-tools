@@ -79,6 +79,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | -------------------------------------------------------------- | ----------------------------------------------------------- |
 | [xray-asset-pipeline](xray-asset-pipeline/README.md)           | Decompile a whole gamedata into rawdata and compile it back |
 | [xray-gamedata](xray-gamedata/README.md)                       | Validate assembled game data and asset references           |
+| [xray-texture-build](xray-texture-build/README.md)             | Build a texture as its `.thm` says, and describe a DDS      |
 | [xrf-character](xrf-character/README.md)                       | Read NPC profiles and specific characters                   |
 | [xrf-icon-renderer](xrf-icon-renderer/README.md)               | Draw inventory icons from models, with no window            |
 | [xrf-item](xrf-item/README.md)                                 | Read inventory items: their sort, icon, model and addons    |
@@ -87,7 +88,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-material-xray-import](xrf-material-xray-import/README.md) | Read X-Ray's THM and shader files into `xrf-material`       |
 | [xrf-object-visual](xrf-object-visual/README.md)               | Compile SDK `.object` files into models a renderer draws    |
 | [xrf-sprite](xrf-sprite/README.md)                             | Pack, unpack and check UI and inventory sprite sheets       |
-| [xrf-texture](xrf-texture/README.md)                           | Build texture recipes and bump pairs, and measure textures  |
+| [xrf-texture](xrf-texture/README.md)                           | Build textures and bump pairs, and measure textures         |
 | [xrf-visual](xrf-visual/README.md)                             | Prepare OGF geometry and animation data for viewers         |
 | [xrf-weapon](xrf-weapon/README.md)                             | Read the addons a weapon takes and the bones that show them |
 

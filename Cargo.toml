@@ -77,6 +77,7 @@ xray-skeleton = { path = "crates/xray-skeleton" }
 xray-sound = { path = "crates/xray-sound" }
 xray-spawn = { path = "crates/xray-spawn" }
 xray-spawn-builder = { path = "crates/xray-spawn-builder" }
+xray-texture-build = { path = "crates/xray-texture-build" }
 xray-thm = { path = "crates/xray-thm" }
 xrf-archive = { path = "crates/xrf-archive" }
 xrf-archive-pack = { path = "crates/xrf-archive-pack" }

@@ -5,7 +5,6 @@ mod alignment;
 mod build;
 mod bump;
 mod crop;
-mod descriptor;
 mod encoding;
 mod image_file;
 mod output;
@@ -22,10 +21,6 @@ pub use crate::bump::{
   GenerateBumpFormat, GenerateBumpGloss, GenerateBumpOptions, GenerateBumpProcessor, GenerateBumpResult,
 };
 pub use crate::crop::{CropTextureOptions, CropTextureProcessor, CropTextureResult};
-pub use crate::descriptor::{
-  BuildThmTextureNormalMap, BuildThmTextureOmission, BuildThmTextureOptions, BuildThmTextureProcessor,
-  BuildThmTextureRecipe, BuildThmTextureResult, TextureEncodedDescriptor,
-};
 pub use crate::encoding::{TextureEncodingFormat, TextureEncodingQuality};
 pub use crate::image_file::{ImageFileReshape, ImageFileWriter};
 pub use crate::output::{TextureDiskWriter, TextureFileWriter};

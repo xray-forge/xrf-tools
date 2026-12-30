@@ -1,8 +1,7 @@
 use xray_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
 use xrf_dds::{D3DFormat, DdsFormat, DdsMetadata, DxgiFormat};
 use xrf_error::{XrfError, XrfResult};
-
-use crate::encoding::TextureEncodingFormat;
+use xrf_texture::TextureEncodingFormat;
 
 /// Descriptor the SDK gives a texture that has none (`CImageManager::CreateTextureThumbnail`,
 /// `xray/trunk/editors/ECore/Editor/ImageManager.cpp`).
@@ -122,7 +121,7 @@ mod tests {
   use super::TextureEncodedDescriptor;
 
   fn encoded(case: &str, format: ImageFormat, mipmaps: DdsMipmaps) -> XrfResult<DdsFile> {
-    let path: PathBuf = GeneratedResources::path(&format!("xrf-texture/encoded_descriptor/{case}.dds"));
+    let path: PathBuf = GeneratedResources::path(&format!("xray-texture-build/encoded_descriptor/{case}.dds"));
 
     xrf_fs::create_dir_all(path.parent().expect("case directory"))?;
     DdsEncoding::new(format, Quality::Fast)

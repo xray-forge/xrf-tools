@@ -16,7 +16,7 @@ specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
-xray-chunk = { workspace = true }
+xray-texture-build = { workspace = true }
 xray-thm = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }

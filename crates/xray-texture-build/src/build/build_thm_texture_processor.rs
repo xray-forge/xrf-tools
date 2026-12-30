@@ -1,12 +1,13 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_image::RgbaImage;
+use xrf_texture::{
+  BuildTextureOptions, BuildTextureProcessor, BuildTextureRecipe, BuildTextureResult, TextureFileWriter,
+};
 
-use crate::build::{BuildTextureOptions, BuildTextureProcessor, BuildTextureRecipe, BuildTextureResult};
-use crate::descriptor::build_thm_texture_normal_map::BuildThmTextureNormalMap;
-use crate::descriptor::build_thm_texture_options::BuildThmTextureOptions;
-use crate::descriptor::build_thm_texture_recipe::BuildThmTextureRecipe;
-use crate::descriptor::build_thm_texture_result::BuildThmTextureResult;
-use crate::output::TextureFileWriter;
+use crate::build::build_thm_texture_normal_map::BuildThmTextureNormalMap;
+use crate::build::build_thm_texture_options::BuildThmTextureOptions;
+use crate::build::build_thm_texture_recipe::BuildThmTextureRecipe;
+use crate::build::build_thm_texture_result::BuildThmTextureResult;
 
 /// Builder of a texture from a source image, as its descriptor says.
 ///

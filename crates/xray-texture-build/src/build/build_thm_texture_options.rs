@@ -4,7 +4,7 @@ use xray_thm::ThmFile;
 use xrf_dds::Quality;
 use xrf_image::RgbaImage;
 
-use crate::descriptor::build_thm_texture_normal_map::BuildThmTextureNormalMap;
+use crate::build::build_thm_texture_normal_map::BuildThmTextureNormalMap;
 
 /// Inputs of a texture build from a descriptor.
 pub struct BuildThmTextureOptions {

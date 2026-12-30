@@ -1,12 +1,13 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use xray_texture_build::{BuildThmTextureNormalMap, BuildThmTextureRecipe};
 use xray_thm::ThmFile;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::jobs::JobResource;
 use xrf_fs::format_path;
 use xrf_image::ImageFileReader;
-use xrf_texture::{BuildThmTextureNormalMap, BuildThmTextureRecipe, TextureEncodingQuality};
+use xrf_texture::TextureEncodingQuality;
 
 use crate::describe::TextureFiles;
 use crate::edit::TextureDescriptorForm;

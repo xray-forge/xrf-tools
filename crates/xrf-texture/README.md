@@ -1,20 +1,16 @@
 # xrf-texture
 
-Builds textures and bump pairs from pictures, from plain settings or an X-Ray `.thm` descriptor, and measures
-textures.
+Builds textures and bump pairs from pictures and plain settings, and measures textures.
 
 It builds on [xrf-dds](../xrf-dds/README.md) for DDS files and [xrf-image](../xrf-image/README.md) for other pictures.
-The CLI's `dds` commands, the editor's texture editor and [xrf-sprite](../xrf-sprite/README.md) use it. For THM
-dependency resolution, use [xrf-material-xray-import](../xrf-material-xray-import/README.md).
+The CLI's `dds` commands, the editor's texture editor and [xrf-sprite](../xrf-sprite/README.md) use it. To build
+from an X-Ray `.thm` descriptor, use [xray-texture-build](../xray-texture-build/README.md).
 
 ## Choose an operation
 
 | Operation                                        | Does                                                             |
 | ------------------------------------------------ | ---------------------------------------------------------------- |
 | `BuildTextureProcessor::build_into`              | Builds a texture or a bump pair from a source image and settings |
-| `BuildThmTextureProcessor::build_into`           | The same from a `.thm` descriptor (the SDK's `DXTCompress`)      |
-| `BuildThmTextureRecipe::of`                      | Reads a descriptor as settings                                   |
-| `TextureEncodedDescriptor::of`                   | Describes a DDS that has no `.thm`, as the SDK does              |
 | `GenerateBumpProcessor::generate`                | Produces a bump pair from a height map and gloss                 |
 | `CropTextureProcessor::crop`                     | Extracts a DDS region, optionally fits it, writes PNG or DDS     |
 | `TextureAlbedo::read`, `AlbedoVerdict`           | Measures a diffuse texture's albedo and judges it                |
@@ -71,61 +67,7 @@ fn main() -> xrf_error::XrfResult {
   the gloss in its alpha. `BuildTextureResult::bump` holds the companion's path and the gloss verdict.
 - `BuildTextureOptions::normal_map` replaces a pair's derived normals. A single texture refuses one.
 
-## Build from a THM descriptor
-
-`BuildThmTextureProcessor` reads a descriptor into such a recipe, as the SDK's `DXTCompress` does, and builds it:
-
-```rust,no_run
-use xrf_dds::Quality;
-use xrf_image::{Rgba, RgbaImage};
-use xrf_texture::{BuildThmTextureOptions, BuildThmTextureProcessor, BuildThmTextureRecipe, TextureDiskWriter};
-use xray_thm::{ThmFile, ThmFormat};
-
-fn main() -> xrf_error::XrfResult {
-  // A descriptor as the SDK starts one, asking for DXT5 with a mip chain; a real one is read with `ThmFile`.
-  let mut descriptor = ThmFile::new_texture();
-
-  if let Some(parameters) = descriptor.texture_param.as_mut() {
-    parameters.format = ThmFormat::Dxt5;
-  }
-
-  let described = BuildThmTextureRecipe::of(&descriptor)?;
-
-  println!("{:?}, omitting {:?}", described.recipe, described.omissions);
-
-  let built = BuildThmTextureProcessor::build_into(
-    BuildThmTextureOptions {
-      destination: "output/example.dds".into(),
-      source: RgbaImage::from_pixel(64, 64, Rgba([128, 128, 255, 255])),
-      descriptor,
-      normal_map: None,
-      quality: Quality::Normal,
-    },
-    &mut TextureDiskWriter,
-  )?;
-
-  println!("{} levels written to {}", built.texture.mipmap_levels, built.texture.destination.display());
-
-  Ok(())
-}
-```
-
-The descriptor decides everything, and nothing is taken from the file being replaced. DXT1, DXT3, DXT5 and RGBA map to
-BC1, BC2, BC3 and uncompressed RGBA, and DXT1 Alpha to BC1 with a cut-out. Any other format is refused, and so is a
-descriptor without texture parameters, unless it is a bump's.
-
-| Descriptor                    | Built as                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------ |
-| Image, normal map, terrain    | One texture (`BuildTextureLayout::Planar`)                                     |
-| Cube map                      | A cube from a strip of six faces (`BuildTextureLayout::CubeStrip`)             |
-| Bump map                      | A bump pair, as `DXTCompressBump` builds (`BuildTextureRecipe::BumpPair`)      |
-| `Advanced` mip filter         | The SDK's own chain (`BuildTextureAdvancedChain`), fade included               |
-| Any other filter, mip maps on | A chain the filter reduces from the base, faded as nvDXT fades it (`Filtered`) |
-
-**Bump descriptors** always make a DXT5 pair with a box chain, since `DXTCompressBump` reads neither the descriptor's
-format nor its mip settings. A descriptor that names an external normal map needs `BuildThmTextureOptions::normal_map`,
-which only the caller can find. Like the SDK, the build refuses a map that is not a 32-bit RGBA normal map of the
-source's size, and refuses one the descriptor does not name.
+### Mip chains and fades
 
 **The `Advanced` chain** ports `Build32MipLevel`. Each level is the 2×2 average of the one above, fades towards
 `fade_color` by `fade_amount` percent from level `fade_delay` on, and has its alpha raised by an eighth. The chain stops
@@ -136,10 +78,6 @@ blue, and refuses a level with an odd side.
 infers it: each level from `fade_delay` on moves `fade_amount` percent of the way towards `fade_color` from the faded
 level above, rounded, in its own channels, with alpha not raised. It matches the vanilla textures that fade this way
 within DXT noise.
-
-**Omissions** list the settings the descriptor has and the builder does not apply: the colour border, the alpha border
-and binary alpha. The SDK passes them to nvDXT, and no shipped texture shows their effect. Dithering is not an omission,
-because nvDXT dithers only conversions to 16 bits and documents even that as disabled.
 
 ## Bump pairs
 
@@ -199,8 +137,9 @@ largest level within 512 texels a side, so a survey can release a file before co
 
 ## Errors
 
-These are errors: unsupported recipes, missing texture parameters, invalid crop bounds, and read or write failures.
-Check results too: omissions and cancelled outcomes describe runs that returned `Ok`.
+These are errors: a source that does not fit the recipe's layout or mips, a normal map given for a single texture or
+in another size, invalid crop bounds, and read or write failures. Check results too: a cancelled outcome describes a
+run that returned `Ok`.
 
 The optional `typescript-bindings` feature derives frontend type metadata.
 

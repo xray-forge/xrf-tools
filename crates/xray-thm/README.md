@@ -6,7 +6,7 @@ what the engine loads it as, and which bump pair goes with it. It is the SDK's `
 
 `ThmFile` holds one. The SDK's other thumbnails share the extension and are read here too.
 [xrf-material-xray-import](../xrf-material-xray-import/README.md) resolves what a descriptor makes the renderer bind,
-and [xrf-texture](../xrf-texture/README.md) builds a texture from one.
+and [xray-texture-build](../xray-texture-build/README.md) builds a texture from one.
 
 ## Read and write a descriptor
 

@@ -8704,6 +8704,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "xray-texture-build"
+version = "0.1.0"
+dependencies = [
+ "xray-thm",
+ "xrf-dds",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-image",
+ "xrf-testing",
+ "xrf-texture",
+]
+
+[[package]]
 name = "xray-thm"
 version = "0.1.0"
 dependencies = [
@@ -9290,6 +9303,7 @@ dependencies = [
  "clap",
  "serde",
  "serde_json",
+ "xray-texture-build",
  "xray-thm",
  "xrf-cli-core",
  "xrf-dds",
@@ -9822,7 +9836,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "uuid",
- "xray-chunk",
+ "xray-texture-build",
  "xray-thm",
  "xrf-archive-pack",
  "xrf-collections",
@@ -11943,7 +11957,6 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "specta",
- "xray-thm",
  "xrf-bench",
  "xrf-dds",
  "xrf-error",
