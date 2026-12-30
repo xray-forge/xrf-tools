@@ -16,7 +16,8 @@ keep the same import.
 
 - Prefer the crate's own calls. `read_file` and `open_file` name the file in their error, and `StagedFile` never leaves
   a half-written file. `read`, `File::open` and `write` do neither.
-- `xrf_fs::walkdir` walks a directory tree; only this crate depends on `walkdir`.
+- `xrf_fs::walkdir` walks a directory tree, and `FileSlice` reads a part of an open file as a file of its own. Only
+  this crate depends on `walkdir` and `fileslice`.
 - Build scripts, `xrf-error` and `xrf-collections` use `std::fs` directly; this crate depends on the last two.
 
 ## Opening a file

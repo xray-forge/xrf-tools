@@ -1,8 +1,8 @@
 use std::io::{Read, SeekFrom};
 
-use fileslice::FileSlice;
 use xrf_bytes::LittleEndian;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::FileSlice;
 
 use crate::chunk_constants::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_FIELD_SIZE};
 use crate::reader::chunk_children::ChunkChildren;

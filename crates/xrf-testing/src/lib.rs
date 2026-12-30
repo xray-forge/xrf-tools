@@ -12,7 +12,7 @@ mod test_skip;
 #[cfg(test)]
 mod tests;
 
-pub use fileslice::FileSlice;
+pub use xrf_fs::FileSlice;
 
 pub use crate::generated_resources::GeneratedResources;
 pub use crate::generated_tree::GeneratedTree;

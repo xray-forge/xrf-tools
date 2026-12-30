@@ -6,7 +6,6 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-fileslice = { workspace = true }
 serde = { workspace = true }
 xrf-bytes = { workspace = true }
 xrf-error = { workspace = true }

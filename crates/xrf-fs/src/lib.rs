@@ -14,6 +14,8 @@ pub use std::fs::{
   remove_file, rename, set_permissions, symlink_metadata, write,
 };
 
+/// Part of an open file, read as a file of its own; clones share the handle.
+pub use fileslice::FileSlice;
 /// Walks of a directory tree; a module, since [`DirEntry`] here is the standard library's.
 pub use walkdir;
 

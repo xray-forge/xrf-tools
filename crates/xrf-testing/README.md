@@ -85,8 +85,8 @@ absolute paths.
 
 ### Files
 
-- The operations write the bytes they are given and validate no format. `FileSlice` from the `fileslice` crate is
-  re-exported for binary-format tests.
+- The operations write the bytes they are given and validate no format. `xrf_fs::FileSlice` is re-exported for
+  binary-format tests.
 - `GeneratedTree` takes relative paths separated by `\` or `/`, so an X-Ray logical path serves as it is.
 - File operations return `std::io::Result`, keeping the error kind and naming the path.
 - `sample_name(file!(), "x.chunk")` gives `<stem>/x.chunk` (with the host's separator), so one source file's tests share

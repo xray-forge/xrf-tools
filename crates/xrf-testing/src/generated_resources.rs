@@ -4,8 +4,7 @@ use std::str::RSplitN;
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use fileslice::FileSlice;
-use xrf_fs::{File, OpenOptions};
+use xrf_fs::{File, FileSlice, OpenOptions};
 
 /// Files a test generates, in one directory per test process under the workspace's `target/test-resources`.
 ///

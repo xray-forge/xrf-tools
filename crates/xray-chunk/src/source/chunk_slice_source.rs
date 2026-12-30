@@ -1,7 +1,7 @@
 use std::io::{Seek, SeekFrom};
 use std::ops::RangeBounds;
 
-use fileslice::FileSlice;
+use xrf_fs::FileSlice;
 
 use crate::source::chunk_data_source::ChunkDataSource;
 

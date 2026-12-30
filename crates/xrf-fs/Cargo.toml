@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+fileslice = { version = "0.8.0", default-features = false }
 log = { workspace = true }
 walkdir = "2.5.0"
 xrf-collections = { workspace = true }

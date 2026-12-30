@@ -4,7 +4,7 @@ use std::ops::RangeBounds;
 /// A seekable window of bytes a [`crate::ChunkReader`] reads from, which can cut sub-windows for its children.
 ///
 /// `start_pos`, `cursor_pos` and `end_pos` use the source's own coordinates: offsets into the file for a
-/// [`fileslice::FileSlice`], offsets from the window's start for an [`crate::InMemoryChunkDataSource`]. Seeking and
+/// [`xrf_fs::FileSlice`], offsets from the window's start for an [`crate::InMemoryChunkDataSource`]. Seeking and
 /// slicing always count from the window's start.
 pub trait ChunkDataSource: Read + Clone {
   /// Returns the start of this window.

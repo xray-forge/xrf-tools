@@ -3,9 +3,8 @@ use std::io::{Read, SeekFrom};
 use std::path::Path;
 use std::sync::Arc;
 
-use fileslice::FileSlice;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{File, open_file};
+use xrf_fs::{File, FileSlice, open_file};
 
 use crate::iterator::chunk_iterator::ChunkIterator;
 use crate::reader::chunk_children::ChunkChildren;
@@ -262,8 +261,8 @@ impl<T: ChunkDataSource> fmt::Debug for ChunkReader<T> {
 
 #[cfg(test)]
 mod tests {
-  use fileslice::FileSlice;
   use xrf_error::XrfResult;
+  use xrf_fs::FileSlice;
   use xrf_testing::GeneratedResources;
 
   use crate::reader::chunk_children::ChunkChildren;

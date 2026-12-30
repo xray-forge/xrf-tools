@@ -2,7 +2,6 @@
 
 use std::hint::black_box;
 
-use fileslice::FileSlice;
 use xray_chunk::{
   ChunkDataSource, ChunkField, ChunkFieldKind, ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldRecorder,
   ChunkFieldReplay, ChunkFieldSource, ChunkFieldWriter, ChunkReadWrite, ChunkReader, ChunkRecord, ChunkWriter,
@@ -12,6 +11,7 @@ use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_bytes::LittleEndian;
 use xrf_collections::VecDeque;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::FileSlice;
 use xrf_testing::GeneratedResources;
 
 /// Vertices in the in-memory number groups: about 2.4 MB, a large OGF's vertex chunk.

@@ -2,9 +2,9 @@
 
 use std::hint::black_box;
 
-use fileslice::FileSlice;
 use xray_chunk::{ChunkDataSource, ChunkReader, ChunkSizePackedIterator, InMemoryChunkDataSource};
 use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
+use xrf_fs::FileSlice;
 use xrf_testing::GeneratedResources;
 
 /// Payload sizes for the bytes-dominated shape.
