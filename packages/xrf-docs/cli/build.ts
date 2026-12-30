@@ -1,7 +1,10 @@
 /**
  * Builds the site, fails on links that lead nowhere, and writes the search index into it.
+ *
+ * `--allow-lfs-pointers` accepts images and videos not fetched from Git LFS, for a build that is only checked.
  */
 import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
 
 import { build, resolveConfig } from "vitepress";
 
@@ -14,6 +17,8 @@ import { type ISite, readSite } from "#/site/site-page";
 
 const ROOT: string = resolve(import.meta.dirname, "..");
 
+const { values: options } = parseArgs({ options: { "allow-lfs-pointers": { type: "boolean", default: false } } });
+
 await build(ROOT);
 
 const { outDir, site: siteData } = await resolveConfig(ROOT, "build", "production");
@@ -24,7 +29,9 @@ failOnAny(
   findBrokenLinks(site, siteData.base).map(({ href, page, reason }) => `/${page} -> ${href}: ${reason}`)
 );
 
-failOnAny("Files not fetched from Git LFS, run `git lfs pull`", await findLfsPointers(outDir, site.files));
+if (!options["allow-lfs-pointers"]) {
+  failOnAny("Files not fetched from Git LFS, run `git lfs pull`", await findLfsPointers(outDir, site.files));
+}
 
 const records: Array<ISearchRecord> = site.pages.flatMap(readSearchRecords);
 

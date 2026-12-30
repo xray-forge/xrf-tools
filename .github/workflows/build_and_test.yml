@@ -72,6 +72,10 @@ jobs:
       - name: Lint TypeScript members
         run: pnpm run lint
 
+      # Fails on a broken link. The images and videos stay Git LFS pointers, as the check reads only their names.
+      - name: Check the documentation site
+        run: pnpm --filter @xrf/docs run build --allow-lfs-pointers
+
       - name: Save frontend tool state
         if: ${{ github.ref == 'refs/heads/main' && steps.frontend-tools.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6

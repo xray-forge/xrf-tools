@@ -120,7 +120,7 @@ script = "pnpm run typecheck && pnpm run test && pnpm run lint"
 [tasks.verify]
 description = "Run every check that CI runs. Use it before pushing."
 category = "Verification"
-dependencies = ["check-format", "lint", "test", "test-derive", "test-doc", "verify-ui"]
+dependencies = ["check-format", "lint", "test", "test-derive", "test-doc", "verify-ui", "build-docs"]
 
 [tasks.test-game]
 description = "Run the tests of the native game's crates (bin/xrf-game), its MCP bridge (bin/xrf-game-mcp) and their wire (crates/xrf-game-wire), but for their documentation examples, which test-doc runs."
