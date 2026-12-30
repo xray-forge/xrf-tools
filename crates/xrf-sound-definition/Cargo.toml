@@ -1,0 +1,23 @@
+[package]
+name = "xrf-sound-definition"
+version = "0.1.0"
+publish = false
+description = "Settings of sounds: how far they carry, the rules that give them to files by path, and their schemas"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-ltx-schema = { workspace = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+xrf-definition = { workspace = true }
+
+[lints]
+workspace = true

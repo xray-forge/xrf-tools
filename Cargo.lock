@@ -12042,6 +12042,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-sound-definition"
+version = "0.1.0"
+dependencies = [
+ "xrf-collections",
+ "xrf-definition",
+ "xrf-error",
+ "xrf-ltx",
+ "xrf-ltx-schema",
+ "xrf-vfs",
+]
+
+[[package]]
 name = "xrf-sprite"
 version = "0.1.0"
 dependencies = [
