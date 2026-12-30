@@ -52,7 +52,7 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
   assert_eq!(rifle.magazine_size, 30);
   assert_eq!(rifle.ammo_classes, [EntityName::new(FMJ), EntityName::new(AP)]);
   assert_eq!(rifle.condition_queue_shot_dec, rifle.condition_shot_dec);
-  assert!(rifle.is_zoom_enabled);
+  assert!(rifle.is_aim_enabled);
   assert_eq!(
     rifle.sounds.shot,
     [

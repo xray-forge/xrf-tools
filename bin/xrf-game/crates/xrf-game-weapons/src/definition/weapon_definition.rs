@@ -2,6 +2,7 @@ use xrf_game_contract::EntityKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 
 use crate::definition::weapon_aim::WeaponAim;
+use crate::definition::weapon_aim_recoil_definition::WeaponAimRecoilDefinition;
 use crate::definition::weapon_bullet::WeaponBullet;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_dispersion_definition::WeaponDispersionDefinition;
@@ -12,9 +13,9 @@ use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
 use crate::definition::weapon_reload::WeaponReload;
+use crate::definition::weapon_sight::WeaponSight;
 use crate::definition::weapon_sounds::WeaponSounds;
 use crate::definition::weapon_wear::WeaponWear;
-use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition;
 
 /// Firearm: its loading, firing, wear, first-person look and sounds. What fits it is the item's to say, in its slots.
 #[derive(Clone, Debug, Definition, PartialEq)]
@@ -38,7 +39,7 @@ pub struct WeaponDefinition {
   /// View recoil from the hip.
   pub recoil: WeaponRecoilDefinition,
   /// View recoil values that differ while aiming.
-  pub zoom_recoil: WeaponZoomRecoilDefinition,
+  pub aim_recoil: WeaponAimRecoilDefinition,
   /// Jamming as the weapon wears.
   pub misfire: WeaponMisfire,
   /// Condition lost by the shots.
@@ -50,6 +51,8 @@ pub struct WeaponDefinition {
   pub hud_field_of_view: f32,
   /// Aiming down the sights.
   pub aim: WeaponAim,
+  /// Sight of the weapon itself, open or a scope built in. Without one, aiming magnifies nothing.
+  pub sight: Option<WeaponSight>,
   /// Flame, smoke and flash of a shot.
   pub muzzle: WeaponMuzzle,
   /// Flame, smoke and flash of a suppressed shot, instead of those of `muzzle`.

@@ -161,7 +161,7 @@ max_vertical = 50
 max_horizontal = 5
 step_horizontal = 0.35
 
-[weapon.wpn_ak74.zoom_recoil]
+[weapon.wpn_ak74.aim_recoil]
 dispersion = 0.9
 
 [weapon.wpn_ak74.misfire]
@@ -444,6 +444,79 @@ worn_share = full
       .collect::<Vec<&str>>(),
     ["wpn_ak74", "wpn_abakan"],
     "one place in the picture is kept of the two scopes'"
+  );
+}
+
+#[test]
+fn a_sight_magnifies_as_x_ray_s_view_narrows_and_a_scope_may_zoom_out() {
+  let configs: &str = "\
+[wpn_ak74]
+class = WP_AK74
+scope_status = 2
+scopes_sect = place
+zoom_enabled = true
+scope_zoom_factor = 50
+
+[place]
+scope_name = wpn_addon_scope
+scope_x = 0
+scope_y = 0
+
+[wpn_addon_scope]
+class = WP_SCOPE
+scope_zoom_factor = 25
+scope_dynamic_zoom = on
+
+[wpn_g36]
+class = WP_AK74
+scope_status = 1
+zoom_enabled = true
+scope_zoom_factor = 40
+
+[wpn_blind]
+class = WP_AK74
+zoom_enabled = false
+
+[wpn_vague]
+class = WP_AK74
+zoom_enabled = true
+";
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(
+    &ConfigFile::parse("system.ltx", configs).expect("the config"),
+    &XrayConfigFiles::default(),
+    None,
+  )
+  .expect("imported");
+  let firearms: String = text(&import, "weapons/firearms.ltx");
+  let list = |name: &str| -> Vec<&str> {
+    firearms
+      .split(&format!("[weapon.{name}"))
+      .skip(1)
+      .flat_map(|part| part.split("\n\n").next().unwrap_or_default().lines())
+      .filter(|line| line.contains("magnification"))
+      .collect()
+  };
+
+  assert_eq!(
+    text(&import, "weapons/attachments.ltx"),
+    "[weapon_attachment.wpn_addon_scope.sight]\nmagnification = 4.05\nzoom.least_magnification = 1.78\n"
+  );
+  assert_eq!(list("wpn_ak74"), ["magnification = 1.97"]);
+  assert_eq!(
+    list("wpn_g36"),
+    ["magnification = 2.49"],
+    "a scope built in is the gun's own"
+  );
+  assert!(list("wpn_blind").is_empty(), "it takes no aim");
+  assert!(list("wpn_vague").is_empty());
+  assert_eq!(
+    import
+      .notes
+      .iter()
+      .filter(|note| note.key.as_deref() == Some("scope_zoom_factor"))
+      .map(|note| note.section.as_str())
+      .collect::<Vec<&str>>(),
+    ["wpn_vague"]
   );
 }
 

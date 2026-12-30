@@ -5,4 +5,5 @@ pub(crate) mod weapon_import;
 pub(crate) mod weapon_kind_import;
 pub(crate) mod weapon_mount;
 pub(crate) mod weapon_mount_import;
+pub(crate) mod weapon_sight_import;
 pub(crate) mod weapon_sound_import;

@@ -35,6 +35,9 @@ pub(crate) enum GameAction {
   Fire,
   /// Aiming down the sights while held, X-Ray's `kWPN_ZOOM`.
   Aim,
+  /// Zoom in and out of the sight aimed through, X-Ray's `kWPN_ZOOM_INC` and `kWPN_ZOOM_DEC`. The wheel does it too.
+  ZoomIn,
+  ZoomOut,
   /// Reload, X-Ray's `kWPN_RELOAD`.
   Reload,
   /// Reload with the next ammo type, X-Ray's `kWPN_NEXT`.
@@ -53,7 +56,7 @@ pub(crate) enum GameAction {
 
 impl GameAction {
   /// Every bound action.
-  pub(crate) const ALL: [Self; 28] = [
+  pub(crate) const ALL: [Self; 30] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -73,6 +76,8 @@ impl GameAction {
     Self::Pause,
     Self::Fire,
     Self::Aim,
+    Self::ZoomIn,
+    Self::ZoomOut,
     Self::Reload,
     Self::NextAmmoType,
     Self::NextFireMode,
@@ -106,6 +111,8 @@ impl GameAction {
       Self::Pause => "pause",
       Self::Fire => "wpn_fire",
       Self::Aim => "wpn_zoom",
+      Self::ZoomIn => "wpn_zoom_inc",
+      Self::ZoomOut => "wpn_zoom_dec",
       Self::Reload => "wpn_reload",
       Self::NextAmmoType => "wpn_next",
       Self::NextFireMode => "wpn_firemode_next",
@@ -140,6 +147,8 @@ impl GameAction {
       Self::Pause => "pauses or resumes the game",
       Self::Fire => "pulls the trigger while held",
       Self::Aim => "raises the sights while held",
+      Self::ZoomIn => "zooms the sight in",
+      Self::ZoomOut => "zooms the sight out",
       Self::Reload => "reloads the weapon in hand",
       Self::NextAmmoType => "reloads with the next ammo type carried",
       Self::NextFireMode => "turns the fire mode forward",
@@ -200,6 +209,8 @@ impl GameAction {
       Self::QuickSave => Some(GameBindingPress::QuickSave),
       Self::QuickLoad => Some(GameBindingPress::QuickLoad),
       Self::Pause => Some(GameBindingPress::Pause),
+      Self::ZoomIn => weapon(WeaponCommand::Zoom { is_in: true }),
+      Self::ZoomOut => weapon(WeaponCommand::Zoom { is_in: false }),
       Self::Reload => weapon(WeaponCommand::Reload),
       Self::NextAmmoType => weapon(WeaponCommand::NextAmmoType),
       Self::NextFireMode => weapon(WeaponCommand::FireMode { is_next: true }),

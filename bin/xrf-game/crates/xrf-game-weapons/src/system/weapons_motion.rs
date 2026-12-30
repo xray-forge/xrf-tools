@@ -106,7 +106,7 @@ impl Weapons<'_> {
       return;
     }
 
-    let (full, empty): (&str, &str) = if hand.is_zoomed {
+    let (full, empty): (&str, &str) = if hand.is_aiming {
       ("anm_idle_aim", "anm_idle_aim_empty")
     } else {
       ("anm_idle", "anm_idle_empty")
@@ -149,13 +149,13 @@ impl Weapons<'_> {
       WeaponKind::DoubleBarrel if rounds == 1 => "anm_shot_1",
       WeaponKind::DoubleBarrel => "anm_shot_2",
       _ if rounds > 1 || !self.has_motion(config, "anm_shot_l") => {
-        if hand.is_zoomed && self.has_motion(config, "anm_shots_aim") {
+        if hand.is_aiming && self.has_motion(config, "anm_shots_aim") {
           "anm_shots_aim"
         } else {
           "anm_shots"
         }
       }
-      _ if hand.is_zoomed && self.has_motion(config, "anm_shots_aim_l") => "anm_shots_aim_l",
+      _ if hand.is_aiming && self.has_motion(config, "anm_shots_aim_l") => "anm_shots_aim_l",
       _ => "anm_shot_l",
     };
 
@@ -192,12 +192,12 @@ impl Weapons<'_> {
   }
 
   /// Lowers the weapon from the sights and restarts the idle motion of an idle weapon (`OnZoomOut`).
-  pub(crate) fn zoom_out(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    if !hand.is_zoomed {
+  pub(crate) fn lower_sights(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+    if !hand.is_aiming {
       return;
     }
 
-    hand.is_zoomed = false;
+    hand.is_aiming = false;
     self.play_idle(hand, config, context);
   }
 

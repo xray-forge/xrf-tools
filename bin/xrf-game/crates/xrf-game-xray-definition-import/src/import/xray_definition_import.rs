@@ -101,7 +101,7 @@ impl XrayDefinitionImport {
     let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mounts, &mut references, &mut notes);
     let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_names, &mut notes);
 
-    let attachments: DefinitionText = WeaponAttachmentImport::read_all(&mounts, &mut references);
+    let attachments: DefinitionText = WeaponAttachmentImport::read_all(&items, &mounts, &mut references, &mut notes);
 
     texts.extend([slots.write(), mounts.write(), armor, ammo, firearms, attachments, huds]);
 

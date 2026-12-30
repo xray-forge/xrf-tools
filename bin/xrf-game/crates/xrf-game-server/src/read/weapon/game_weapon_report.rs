@@ -1,6 +1,6 @@
 use xrf_game_objects::EntityName;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
-use xrf_game_weapons::WeaponMotionPlay;
+use xrf_game_weapons::{ActiveSight, WeaponMotionPlay, WeaponSight};
 
 use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
 
@@ -13,6 +13,8 @@ pub struct GameWeaponReport {
   pub(crate) recoil: (f32, f32),
   /// Whether its shots are suppressed.
   pub(crate) is_suppressed: bool,
+  /// Entity of the scope that its sight belongs to; `None` for its own.
+  pub(crate) sight_entity: Option<EntityName>,
   /// Its attributes as they are now.
   pub(crate) attributes: Vec<GameWeaponAttributeReading>,
 }
@@ -35,6 +37,7 @@ impl GameWeaponReport {
       appearance,
       now,
       dispersion,
+      sight,
     } = &self.hand;
     let weapon: &GameWeaponModel = &self.weapon;
     let motion: String = hand.motion.as_ref().map_or_else(
@@ -56,7 +59,7 @@ impl GameWeaponReport {
         hand.entity,
         hand.item.get_raw(),
         hand.state.get_name(),
-        if hand.is_zoomed { ", aimed" } else { "" },
+        if hand.is_aiming { ", aimed" } else { "" },
         if self.is_suppressed { ", suppressed" } else { "" }
       ),
       motion,
@@ -75,6 +78,7 @@ impl GameWeaponReport {
     ]
     .into();
 
+    lines.extend(sight.as_ref().map(|sight| self.describe_sight(sight)));
     lines.extend(self.attributes.iter().map(GameWeaponAttributeReading::describe));
 
     if let Some(appearance) = appearance {
@@ -98,5 +102,30 @@ impl GameWeaponReport {
     }
 
     lines
+  }
+
+  /// Describes `sight`: its magnification with the zoom's range, and whose it is.
+  fn describe_sight(&self, sight: &ActiveSight) -> String {
+    let ActiveSight {
+      sight: WeaponSight {
+        magnification: greatest,
+        zoom,
+      },
+      item,
+      magnification,
+      ..
+    } = sight;
+
+    format!(
+      "sight x{magnification:.2}{}{}",
+      zoom.map_or_else(String::new, |zoom| format!(
+        " of x{:.2} to x{greatest:.2} in {} steps",
+        zoom.least_magnification, zoom.steps
+      )),
+      match (item, &self.sight_entity) {
+        (Some(item), Some(entity)) => format!(", {entity} (item {})", item.get_raw()),
+        _ => String::from(", its own"),
+      }
+    )
   }
 }

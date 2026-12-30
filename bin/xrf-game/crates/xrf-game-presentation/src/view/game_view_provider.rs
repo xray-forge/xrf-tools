@@ -112,6 +112,7 @@ impl WorldViewProvider for GameViewProvider {
       teleport,
       cut,
       fade,
+      magnification,
     } = self.get_camera(&read, now);
     // A free camera shows no hands, and the player may hide them.
     let first_person_field_of_view: Option<f32> = self
@@ -125,6 +126,7 @@ impl WorldViewProvider for GameViewProvider {
         position: camera.position,
         forward: camera.get_forward(),
         up: camera.get_up(),
+        field_of_view: PlayerLens::magnify(self.lens.field_of_view, magnification),
         first_person_field_of_view,
         ..self.lens
       },

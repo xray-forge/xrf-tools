@@ -171,7 +171,7 @@ impl GameOverlay {
     }
   }
 
-  /// Returns the tangent of half the world lens's horizontal field of view in `window`.
+  /// Returns the tangent of half the world lens's horizontal field of view in `window`, without a sight.
   fn get_half_width_tangent(window: &PlatformWindow) -> f32 {
     let PlatformSize { width, height } = window.get_size();
     let aspect: f32 = if height == 0 { 1.0 } else { width as f32 / height as f32 };
@@ -425,7 +425,8 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
         is_menu,
         is_actor_view: context.flow.get_camera_manager().get_view_target() == GameViewTarget::Actor,
         visibility: context.flow.get_hud_visibility(),
-        half_width_tangent: Self::get_half_width_tangent(context.window),
+        half_width_tangent: Self::get_half_width_tangent(context.window)
+          / context.flow.get_camera_manager().get_magnification(),
         catalog: host.map(|host| host.get_items().as_ref()),
         icons: &self.item_icons,
       })

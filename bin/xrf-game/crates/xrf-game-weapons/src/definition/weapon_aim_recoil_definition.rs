@@ -2,7 +2,7 @@ use xrf_game_definition::Definition;
 
 /// View recoil while aiming. A value left out is the same as from the hip.
 #[derive(Clone, Debug, Default, Definition, PartialEq)]
-pub struct WeaponZoomRecoilDefinition {
+pub struct WeaponAimRecoilDefinition {
   /// Speed the view sinks back at.
   #[field(min = 0, unit = "degrees a second")]
   pub relax_speed: Option<f32>,

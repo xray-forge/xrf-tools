@@ -1,11 +1,13 @@
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, RowMut, Store};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
+use crate::definition::weapon_attachment_definition::WeaponAttachmentDefinition;
+use crate::definition::weapon_sight::WeaponSight;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
@@ -164,13 +166,52 @@ impl<'a> Weapons<'a> {
     fitted: &[ObjectId],
   ) -> bool {
     config.is_suppressed
-      || fitted.iter().any(|item| {
-        objects
-          .get_records()
-          .get(*item)
-          .and_then(|record| configs.get_attachment(&record.entity))
-          .is_some_and(|attachment| attachment.is_suppressing)
-      })
+      || Self::list_attachments(configs, objects, fitted).any(|(_, attachment)| attachment.is_suppressing)
+  }
+
+  /// Returns the sight that a weapon of `config` is aimed through: that of the first of the `fitted` items to have one,
+  /// with the item, else the weapon's own. `None` for a weapon that takes no aim, or that has no sight.
+  pub fn find_sight<'c>(
+    configs: &'c WeaponConfigs,
+    config: &'c WeaponConfig,
+    objects: &ObjectRegistry,
+    fitted: &[ObjectId],
+  ) -> Option<(Option<ObjectId>, &'c WeaponSight)> {
+    if !config.is_aim_enabled {
+      return None;
+    }
+
+    Self::list_attachments(configs, objects, fitted)
+      .find_map(|(item, attachment)| Some((Some(item), attachment.sight.as_ref()?)))
+      .or_else(|| Some((None, config.sight.as_ref()?)))
+  }
+
+  /// Returns the sight of the weapon in `hand`, of `config`, as [`Self::find_sight`] does.
+  pub(crate) fn find_hand_sight<'c>(
+    &'c self,
+    hand: &WeaponHand,
+    config: &'c WeaponConfig,
+    context: &HolderContext<'_>,
+  ) -> Option<(Option<ObjectId>, &'c WeaponSight)> {
+    Self::find_sight(
+      self.configs,
+      config,
+      context.objects,
+      &context.inventory.list_fitted(context.objects, hand.item),
+    )
+  }
+
+  /// Lists what each of the `fitted` items does to its weapon, without those that do nothing.
+  fn list_attachments<'c>(
+    configs: &'c WeaponConfigs,
+    objects: &ObjectRegistry,
+    fitted: &[ObjectId],
+  ) -> impl Iterator<Item = (ObjectId, &'c WeaponAttachmentDefinition)> {
+    fitted.iter().filter_map(|item| {
+      let record: &ObjectRecord = objects.get_records().get(*item)?;
+
+      Some((*item, configs.get_attachment(&record.entity)?))
+    })
   }
 
   /// Returns whether `weapon` is jammed.

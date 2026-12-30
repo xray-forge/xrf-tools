@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_inventory::ItemAppearance;
-use xrf_game_weapons::WeaponHand;
+use xrf_game_weapons::{ActiveSight, WeaponHand};
 
 /// Player's drawn firearm in a frame: its state and motion for the first-person hands, and its dispersion for the
 /// crosshair. The rounds are in the subscribed `GameWeaponModel`.
@@ -15,4 +15,6 @@ pub struct GameHandFrame {
   pub now: u64,
   /// Dispersion of the player's shots in radians, which opens the crosshair.
   pub dispersion: f32,
+  /// Sight of the firearm, aimed through or not; `None` for one that has none.
+  pub sight: Option<ActiveSight>,
 }

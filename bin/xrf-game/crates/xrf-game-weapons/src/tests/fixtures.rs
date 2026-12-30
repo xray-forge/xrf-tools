@@ -19,6 +19,8 @@ pub(crate) const PUMP: &str = "wpn_spas12";
 pub(crate) const RIFLE_HUD: &str = "wpn_ak74_hud";
 /// Attachment that suppresses the shots.
 pub(crate) const SUPPRESSOR: &str = "suppressor";
+/// Scope of eight times, which zooms out to twice in two steps.
+pub(crate) const SCOPE: &str = "scope";
 /// Two ammo types of the rifle, 30 to a box, and one of the shotgun, 10 to a box.
 pub(crate) const FMJ: &str = "ammo_5.45x39_fmj";
 pub(crate) const AP: &str = "ammo_5.45x39_ap";
@@ -68,7 +70,7 @@ recoil.max_vertical = 2
 recoil.max_horizontal = 50
 recoil.step_horizontal = 1
 recoil.is_returning = false
-zoom_recoil.dispersion = 0.25
+aim_recoil.dispersion = 0.25
 misfire.start_condition = 0.7
 misfire.end_condition = 0.1
 misfire.start_probability = 0.01
@@ -77,6 +79,7 @@ wear.first_shot = 0.001
 hud = wpn_ak74_hud
 hud_field_of_view = 41.5
 aim.hands_time = 0.2
+sight.magnification = 1.5
 muzzle.flame = weapons\\generic_weapon05
 muzzle.smoke = weapons\\generic_shoot_00
 muzzle.light.color = 0.6, 0.5, 0.3
@@ -147,6 +150,11 @@ sounds.close.1.files = weapons\\spas12_close
 
 [weapon_attachment.suppressor]
 is_suppressing = true
+
+[weapon_attachment.scope]
+sight.magnification = 8
+sight.zoom.least_magnification = 2
+sight.zoom.steps = 2
 
 [weapon_hud.wpn_ak74_hud]
 visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud

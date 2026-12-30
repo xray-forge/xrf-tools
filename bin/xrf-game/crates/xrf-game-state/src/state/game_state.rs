@@ -18,7 +18,7 @@ use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
-use xrf_game_weapons::{AmmoDefinition, WeaponHand, WeaponHolder};
+use xrf_game_weapons::{ActiveSight, AmmoDefinition, WeaponConfig, WeaponConfigs, WeaponHand, WeaponHolder, Weapons};
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::Vec3;
@@ -466,6 +466,23 @@ impl GameState {
       appearance: self.get_inventory().find_appearance(&self.world.objects, hand.item),
       now: self.world.stores.weapons.now,
       dispersion: holder.dispersion.current,
+      sight: self.find_sight(hand),
+    })
+  }
+
+  /// Returns the sight of the firearm in `hand`; `None` for one that has none.
+  fn find_sight(&self, hand: &WeaponHand) -> Option<ActiveSight> {
+    let configs: &WeaponConfigs = &self.static_data.weapons;
+    let config: &WeaponConfig = configs.get(&hand.entity)?;
+    let objects: &ObjectRegistry = &self.world.objects;
+    let fitted: Vec<ObjectId> = self.get_inventory().list_fitted(objects, hand.item);
+    let (item, sight) = Weapons::find_sight(configs, config, objects, &fitted)?;
+
+    Some(ActiveSight {
+      sight: *sight,
+      item,
+      magnification: sight.get_magnification(hand.zoom.get_steps_out(item)),
+      raise_time: config.aim_hands_time,
     })
   }
 }

@@ -37,11 +37,16 @@ impl GameRead for GameWeaponRead {
 
     Some(GameWeaponReport {
       is_suppressed: Weapons::is_suppressed(configs, config, objects, &fitted),
-      attributes: GameWeaponAttributeReading::list(&modifiers, config, hand.hand.is_zoomed),
+      attributes: GameWeaponAttributeReading::list(&modifiers, config, hand.hand.is_aiming),
       recoil: holder
         .recoil
         .filter(|recoil| recoil.weapon == hand.hand.item)
         .map_or((0.0, 0.0), |recoil| (recoil.vertical, recoil.horizontal)),
+      sight_entity: hand
+        .sight
+        .as_ref()
+        .and_then(|sight| objects.get_entity(sight.item?))
+        .cloned(),
       weapon: GameWeaponModelRead.build(state)?,
       hand,
     })

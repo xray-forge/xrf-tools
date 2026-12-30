@@ -1,10 +1,10 @@
 //! Lines of the `weapon` read.
 
 use xrf_game_attributes::ModifierOperation;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
-use xrf_game_weapons::{WeaponMotionPlay, WeaponState};
+use xrf_game_weapons::{ActiveSight, WeaponMotionPlay, WeaponSight, WeaponSightZoom, WeaponState};
 
 use crate::read::inspect::game_inspect_modifier::GameInspectModifier;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
@@ -18,7 +18,7 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
   hand.now = 1_300_000;
   hand.dispersion = 1.5_f32.to_radians();
   hand.hand.state = WeaponState::Reload;
-  hand.hand.is_zoomed = true;
+  hand.hand.is_aiming = true;
   hand.hand.motion = Some(WeaponMotionPlay {
     alias: String::from("anm_reload"),
     variant: 0,
@@ -27,12 +27,25 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
     state: WeaponState::Reload,
     mark: None,
   });
+  hand.sight = Some(ActiveSight {
+    sight: WeaponSight {
+      magnification: 8.0,
+      zoom: Some(WeaponSightZoom {
+        least_magnification: 2.0,
+        steps: 2,
+      }),
+    },
+    item: Some(ObjectId::of_index(9)),
+    magnification: 4.0,
+    raise_time: 0.2,
+  });
 
   let report: GameWeaponReport = GameWeaponReport {
     hand,
     weapon: fixture_states::loaded_rifle(Some(-1)),
     recoil: (0.5_f32.to_radians(), (-0.25_f32).to_radians()),
     is_suppressed: true,
+    sight_entity: Some(EntityName::new("scope")),
     attributes: vec![
       GameWeaponAttributeReading {
         name: "weapon_hit_power",
@@ -70,6 +83,7 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
       "rounds 27/30, carried 90, fire mode A",
       "ammo ammo_5_45x39_fmj",
       "dispersion 1.50 degrees",
+      "sight x4.00 of x2.00 to x8.00 in 2 steps, scope (item 9)",
       "weapon_hit_power 0.440, from 0.500 by ×0.8 of 12 silencer, +0 ×1.1 of timed effects",
       "weapon_impulse 100.000",
       "recoil 0.50 degrees up, -0.25 aside"
@@ -87,6 +101,7 @@ fn says_no_motion_or_ammo_and_leaves_the_fire_mode_out_of_a_weapon_without_modes
     },
     recoil: (0.0, 0.0),
     is_suppressed: false,
+    sight_entity: None,
     attributes: Vec::new(),
   };
 

@@ -125,7 +125,7 @@ fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn()
   let mut aimed: GameHandFrame = fixture_states::drawn_rifle();
   let loaded: GameWeaponModel = fixture_states::loaded_rifle(None);
 
-  aimed.hand.is_zoomed = true;
+  aimed.hand.is_aiming = true;
 
   assert_eq!(
     GameHud::create(of_weapon(&aimed, &loaded), &config, 1.0).map(|hud| hud.crosshair),

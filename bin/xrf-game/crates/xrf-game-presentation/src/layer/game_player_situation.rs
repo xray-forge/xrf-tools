@@ -16,7 +16,7 @@ pub struct GamePlayerSituation<'a> {
   pub is_replaying: bool,
   /// Input state of the latest frame; `None` without a game or before the first frame.
   pub taken: Option<GamePlayerTaken>,
-  /// Mouse sensitivity in radians per count.
+  /// Mouse sensitivity in radians per count, without a sight.
   pub sensitivity: f32,
   /// Time of the input.
   pub now: Instant,

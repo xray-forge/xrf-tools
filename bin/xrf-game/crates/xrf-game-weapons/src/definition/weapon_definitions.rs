@@ -1,6 +1,6 @@
 use xrf_collections::BTreeMap;
 use xrf_game_contract::EntityReferences;
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionLoader, DefinitionType};
 use xrf_game_objects::EntityName;
 
 use crate::definition::ammo_definition::AmmoDefinition;
@@ -12,6 +12,7 @@ use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 use crate::definition::weapon_kind::WeaponKind;
+use crate::definition::weapon_sight::WeaponSight;
 
 /// Firearms, rounds, attachments and huds of a game. Huds are found by name, the others by entity.
 #[derive(Clone, Debug, Default)]
@@ -83,6 +84,14 @@ impl WeaponDefinitions {
       loader.push_warning::<AmmoDefinition>(name, "names no damage type, so its bullets hurt nobody");
     }
 
+    for (name, weapon) in &weapons {
+      Self::check_sight::<WeaponDefinition>(loader, name, weapon.sight.as_ref());
+    }
+
+    for (name, attachment) in &attachments {
+      Self::check_sight::<WeaponAttachmentDefinition>(loader, name, attachment.sight.as_ref());
+    }
+
     weapon_references.check_used(loader, &weapons);
     ammo_references.check_used(loader, &named_ammo);
     attachment_references.check_used(loader, &attachments);
@@ -108,6 +117,23 @@ impl WeaponDefinitions {
       ammo,
       attachments: attachment_references.key_by_entity(&attachments),
       huds: loader.read::<WeaponHudDefinition>(),
+    }
+  }
+
+  /// Reports a failure where the `sight` of the definition `name` zooms out to no less than it magnifies at most.
+  fn check_sight<T: DefinitionType>(loader: &mut DefinitionLoader, name: &str, sight: Option<&WeaponSight>) {
+    if let Some(WeaponSight {
+      magnification,
+      zoom: Some(zoom),
+      ..
+    }) = sight
+      && zoom.least_magnification >= *magnification
+    {
+      loader.push_failure::<T>(
+        name,
+        "sight.zoom.least_magnification",
+        format!("is not below the magnification, {magnification}"),
+      );
     }
   }
 

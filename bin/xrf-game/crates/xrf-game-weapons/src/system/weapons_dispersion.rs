@@ -55,11 +55,11 @@ impl Weapons<'_> {
       &context.shooter,
       &ammo,
       angular_speed,
-      hand.is_zoomed,
+      hand.is_aiming,
     );
     let base: f32 = context
       .get_modifiers(hand.item)
-      .get_current(WeaponAttribute::Dispersion, config, hand.is_zoomed);
+      .get_current(WeaponAttribute::Dispersion, config, hand.is_aiming);
     let target: f32 = Self::get_weapon_dispersion(base, &config.ballistics, &ammo, condition) + holder;
     let now: u64 = self.now;
 

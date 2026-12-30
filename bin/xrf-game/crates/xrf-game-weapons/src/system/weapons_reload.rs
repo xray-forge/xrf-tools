@@ -19,14 +19,14 @@ impl Weapons<'_> {
         return;
       }
 
-      self.zoom_out(hand, config, context);
+      self.lower_sights(hand, config, context);
       hand.reload_stage = WeaponReloadStage::Open;
       self.switch_state(hand, WeaponState::Reload, context);
 
       return;
     }
 
-    self.zoom_out(hand, config, context);
+    self.lower_sights(hand, config, context);
     self.try_reload(hand, config, context);
   }
 

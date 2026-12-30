@@ -13,4 +13,6 @@ pub(crate) struct GameDrawnCamera {
   pub(crate) cut: u64,
   /// Share the frame fades to black, from 0 to 1 (`WorldHostView::fade`).
   pub(crate) fade: f32,
+  /// How many times larger it shows things than the player's lens alone.
+  pub(crate) magnification: f32,
 }

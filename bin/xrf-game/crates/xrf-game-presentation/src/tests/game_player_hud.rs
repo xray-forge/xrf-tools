@@ -54,6 +54,10 @@ motions.idle.speed = 2
 ";
 
 fn player_hud() -> GamePlayerHud {
+  create_player_hud(HUD)
+}
+
+fn create_player_hud(hud: &str) -> GamePlayerHud {
   let motion: HandsMotion = HandsMotion {
     length: 2.0,
     speed: 1.0,
@@ -64,7 +68,7 @@ fn player_hud() -> GamePlayerHud {
   let rifle: String = RIFLE_DEFINITIONS.replace("hud = wpn_ak74_hud\n", RIFLE);
   let weapons: WeaponConfigs = WeaponConfigs::read(
     &system,
-    &read_weapon_definitions(&system, &format!("{rifle}{HUD}")),
+    &read_weapon_definitions(&system, &format!("{rifle}{hud}")),
     "actor",
     &HandsMotions::new([(String::from("hand_idle"), motion)]),
     &mut ConfigIssues::default(),
@@ -79,10 +83,10 @@ fn player_hud() -> GamePlayerHud {
   )
 }
 
-fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
+fn drawn(started: u64, is_aiming: bool) -> GameFrame {
   let mut weapon: GameHandFrame = fixture_states::drawn_rifle();
 
-  weapon.hand.is_zoomed = is_zoomed;
+  weapon.hand.is_aiming = is_aiming;
   weapon.hand.motion = Some(WeaponMotionPlay {
     alias: String::from("anm_idle"),
     variant: 0,
@@ -288,6 +292,28 @@ fn eases_the_hands_toward_the_sights_while_aiming() {
   assert!((lifts[1] - 0.05).abs() < 1e-5, "half way: {lifts:?}");
   assert!((lifts[2] - 0.05).abs() < 1e-5, "held while paused: {lifts:?}");
   assert!((lifts[3] - 0.1).abs() < 1e-5, "at the sights: {lifts:?}");
+}
+
+// Unturned, the hands' `x` points ahead and their `y` up.
+#[test]
+fn a_turn_to_the_sights_goes_right_down_and_anticlockwise() {
+  let aim = |rotation: &str| -> Mat4 {
+    let hud: GamePlayerHud = create_player_hud(&HUD.replace(
+      "placement.aim_offset.position = 0, 0.1, 0",
+      &format!("placement.aim_offset.rotation = {rotation}"),
+    ));
+    let start: Instant = Instant::now();
+    let mut transforms: Vec<WorldHostTransform> = Vec::new();
+
+    hud.append_transforms(&drawn(0, true), start, false, &mut transforms);
+    hud.append_transforms(&drawn(0, true), start + Duration::from_secs(1), false, &mut transforms);
+
+    transforms[1].transform
+  };
+
+  assert!(aim("0, 1.5707964, 0").x_axis.abs_diff_eq(Vec3::X.extend(0.0), 1e-5));
+  assert!(aim("1.5707964, 0, 0").x_axis.abs_diff_eq(Vec3::NEG_Y.extend(0.0), 1e-5));
+  assert!(aim("0, 0, 1.5707964").y_axis.abs_diff_eq(Vec3::NEG_X.extend(0.0), 1e-5));
 }
 
 #[test]

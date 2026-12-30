@@ -22,4 +22,7 @@ pub enum WeaponCommand {
   /// Reload with the next ammo type carried (`kWPN_NEXT`).
   #[state(tag = 4)]
   NextAmmoType,
+  /// Zoom by a step in or out of the sight aimed through (`kWPN_ZOOM_INC`, `kWPN_ZOOM_DEC`).
+  #[state(tag = 5)]
+  Zoom { is_in: bool },
 }

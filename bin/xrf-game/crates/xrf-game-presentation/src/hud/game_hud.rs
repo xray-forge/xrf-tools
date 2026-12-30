@@ -48,7 +48,7 @@ impl GameHud {
     let mut hud: UiHud = UiHud::default();
 
     if let Some(hand) = hand {
-      hud.crosshair = (!hand.hand.is_zoomed).then(|| UiCrosshair {
+      hud.crosshair = (!hand.hand.is_aiming).then(|| UiCrosshair {
         radius: config.get_radius(hand.dispersion, half_width_tangent),
         length: config.length,
         color: config.get_rgba(),

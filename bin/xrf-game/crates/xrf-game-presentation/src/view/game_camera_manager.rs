@@ -14,6 +14,7 @@ use crate::view::game_control_rotation::GameControlRotation;
 use crate::view::game_cover::GameCover;
 use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_free_flight::GameFreeFlight;
+use crate::view::game_sight_view::GameSightView;
 use crate::view::game_view::GameView;
 use crate::view::game_view_marks::GameViewMarks;
 use crate::view::game_view_target::GameViewTarget;
@@ -34,6 +35,8 @@ pub struct GameCameraManager {
   view: Mutex<GameView>,
   /// Camera effects of the drawn actor view, advanced by the view provider's frames.
   effects: Mutex<GameCameraEffects>,
+  /// Way of the actor's eye to the sight aimed through, advanced by the view provider's frames.
+  sights: Mutex<GameSightView>,
   /// Black cover of the drawn view across a jump.
   cover: Mutex<GameCover>,
 }
@@ -81,6 +84,11 @@ impl GameCameraManager {
       GameViewTarget::Actor => effects.apply(&self.get_actor_camera(read), &read.latest, seconds),
       GameViewTarget::FreeCamera(flight) => flight.get_camera(now),
     };
+    let is_actor: bool = view.target == GameViewTarget::Actor;
+    let mut sights: MutexGuard<'_, GameSightView> = self.lock_sights();
+
+    sights.advance(read.latest.state.hand.as_ref().filter(|_| is_actor), seconds);
+
     let marks: GameViewMarks = GameViewMarks {
       restores: read.latest.restores,
       teleports: read.latest.state.teleports,
@@ -88,7 +96,7 @@ impl GameCameraManager {
     };
     let before: Option<GameViewMarks> = drawn.replace(marks);
     let told: Option<TeleportKind> = match before {
-      Some(before) => marks.find_teleport_since(&before, view.target == GameViewTarget::Actor),
+      Some(before) => marks.find_teleport_since(&before, is_actor),
       None => Some(TeleportKind::Cut),
     };
     let mut cover: MutexGuard<'_, GameCover> = self.lock_cover();
@@ -109,7 +117,13 @@ impl GameCameraManager {
       teleport,
       cut,
       fade: cover.get_fade(now),
+      magnification: if is_actor { sights.get_magnification() } else { 1.0 },
     }
+  }
+
+  /// Returns how many times larger the actor's view shows things by the sight aimed through, 1 without one.
+  pub(crate) fn get_magnification(&self) -> f32 {
+    self.lock_sights().get_magnification()
   }
 
   /// Returns the number of the cut declared for the latest restored save, 0 before any.
@@ -286,6 +300,10 @@ impl GameCameraManager {
 
   fn lock(&self) -> MutexGuard<'_, GameView> {
     self.view.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
+  fn lock_sights(&self) -> MutexGuard<'_, GameSightView> {
+    self.sights.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
   fn lock_cover(&self) -> MutexGuard<'_, GameCover> {

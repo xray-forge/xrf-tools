@@ -63,7 +63,7 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
   assert_near(read.camera.position, Vec3::new(4.0, 5.0, 6.0));
   assert_near(read.camera.forward, -Vec3::X);
   assert_near(read.camera.up, Vec3::Y);
-  assert_eq!(read.camera.field_of_view, 75.0);
+  assert!((read.camera.field_of_view - 75.0).abs() < 1e-3);
 
   let clock = read.clock.expect("the game runs the day");
 

@@ -265,7 +265,7 @@ fn aiming_raises_the_aimed_idle_and_a_reload_lowers_it() {
   scene.command(WeaponCommand::Aim { is_down: true });
   scene.run(0.01);
 
-  assert!(scene.get_hand().is_zoomed);
+  assert!(scene.get_hand().is_aiming);
   assert_eq!(
     scene.get_hand().motion.as_ref().map(|it| it.alias.as_str()),
     Some("anm_idle_aim")
@@ -273,7 +273,7 @@ fn aiming_raises_the_aimed_idle_and_a_reload_lowers_it() {
 
   scene.command(WeaponCommand::Reload);
   scene.run(0.01);
-  assert!(!scene.get_hand().is_zoomed);
+  assert!(!scene.get_hand().is_aiming);
   assert_eq!(scene.get_hand().state, WeaponState::Reload);
 }
 

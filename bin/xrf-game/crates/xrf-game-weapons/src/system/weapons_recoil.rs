@@ -28,9 +28,9 @@ impl Weapons<'_> {
   ) {
     let modifiers: WeaponModifiers<'_> = context.get_modifiers(hand.item);
     let camera: CameraRecoil = CameraRecoil {
-      dispersion: modifiers.get_current(WeaponAttribute::Recoil, config, hand.is_zoomed),
-      dispersion_increment: modifiers.get_current(WeaponAttribute::RecoilIncrement, config, hand.is_zoomed),
-      ..*config.get_recoil(hand.is_zoomed)
+      dispersion: modifiers.get_current(WeaponAttribute::Recoil, config, hand.is_aiming),
+      dispersion_increment: modifiers.get_current(WeaponAttribute::RecoilIncrement, config, hand.is_aiming),
+      ..*config.get_recoil(hand.is_aiming)
     };
     let mode: u8 = self.get_item_or_new(hand.item, config).fire_mode;
     let is_single_shot: bool = config.fire_modes.is_empty() || config.get_queue_size(mode) == 1;

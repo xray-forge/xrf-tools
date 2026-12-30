@@ -4,6 +4,7 @@ use xrf_game_serialization::StateSerialize;
 use crate::state::weapon_motion_play::WeaponMotionPlay;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
+use crate::state::weapon_zoom::WeaponZoom;
 
 /// Firearm a holder has drawn and its current action, as X-Ray's `CWeaponMagazined` and `CWeaponShotgun` keep it
 /// between frames.
@@ -20,7 +21,8 @@ pub struct WeaponHand {
   /// Whether a motion blocks every other action (`SetPending`).
   pub is_pending: bool,
   /// Whether the holder aims down the sights (`m_zoom_params.m_bIsZoomModeNow`).
-  pub is_zoomed: bool,
+  pub is_aiming: bool,
+  pub zoom: WeaponZoom,
   /// Whether the trigger is held (`bWorking`).
   pub is_working: bool,
   /// Whether the first shot of a pull is still due after the trigger was released (`m_bFireSingleShot`).
@@ -51,7 +53,8 @@ impl WeaponHand {
       state: WeaponState::Showing,
       motion: None,
       is_pending: false,
-      is_zoomed: false,
+      is_aiming: false,
+      zoom: WeaponZoom::default(),
       is_working: false,
       is_single_shot: false,
       shot_timer: 0.0,

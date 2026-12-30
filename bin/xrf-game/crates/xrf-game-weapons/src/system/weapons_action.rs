@@ -6,6 +6,7 @@ use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
+use crate::state::weapon_zoom::WeaponZoom;
 use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
 
@@ -27,6 +28,20 @@ impl Weapons<'_> {
       WeaponCommand::Fire { is_down: true } => self.press_trigger(hand, config, context),
       WeaponCommand::Fire { is_down: false } => hand.is_working = false,
       WeaponCommand::Aim { is_down } => self.aim(hand, is_down, config, context),
+      WeaponCommand::Zoom { is_in } if hand.is_aiming => {
+        if let Some((item, sight)) = self.find_hand_sight(hand, config, context) {
+          let steps_out: u8 = hand.zoom.get_steps_out(item);
+
+          hand.zoom = WeaponZoom {
+            item,
+            steps_out: if is_in {
+              steps_out.saturating_sub(1)
+            } else {
+              steps_out.saturating_add(1).min(sight.get_zoom_steps())
+            },
+          };
+        }
+      }
       WeaponCommand::Reload if !hand.is_pending => {
         let rounds: u16 = Self::get_rounds(context.objects, hand.item);
         let is_misfired: bool = self.is_misfired(hand.item);
@@ -40,7 +55,10 @@ impl Weapons<'_> {
         self.switch_fire_mode(hand, config, context);
       }
       WeaponCommand::NextAmmoType if !hand.is_pending => self.switch_ammo_type(hand, config, context),
-      WeaponCommand::Reload | WeaponCommand::FireMode { .. } | WeaponCommand::NextAmmoType => {}
+      WeaponCommand::Reload
+      | WeaponCommand::FireMode { .. }
+      | WeaponCommand::NextAmmoType
+      | WeaponCommand::Zoom { .. } => {}
     }
   }
 
@@ -108,12 +126,12 @@ impl Weapons<'_> {
   /// Raises a free weapon to the sights while `kWPN_ZOOM` is held and lowers it on release, through the raise and lower
   /// motions where the hud has them.
   fn aim(&mut self, hand: &mut WeaponHand, is_down: bool, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    if !config.is_zoom_enabled {
+    if !config.is_aim_enabled {
       return;
     }
 
     if is_down {
-      if hand.is_zoomed || hand.is_pending {
+      if hand.is_aiming || hand.is_pending {
         return;
       }
 
@@ -121,14 +139,14 @@ impl Weapons<'_> {
         self.switch_state(hand, WeaponState::AimStart, context);
       }
 
-      hand.is_zoomed = true;
+      hand.is_aiming = true;
       self.play_idle(hand, config, context);
-    } else if hand.is_zoomed {
+    } else if hand.is_aiming {
       if hand.state != WeaponState::AimEnd && self.has_motion(config, "anm_idle_aim_end") {
         self.switch_state(hand, WeaponState::AimEnd, context);
       }
 
-      self.zoom_out(hand, config, context);
+      self.lower_sights(hand, config, context);
     }
   }
 

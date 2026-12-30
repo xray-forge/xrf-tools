@@ -208,7 +208,7 @@ impl Weapons<'_> {
       WeaponState::Hiding if previous != WeaponState::Hiding => {
         // The recoil stops where it stands (`on_weapon_hide`).
         self.recoil = None;
-        self.zoom_out(hand, config, context);
+        self.lower_sights(hand, config, context);
         hand.is_working = false;
         self.emit(hand, WeaponEventKind::Hide, context);
         self.play_hide(hand, config, context);

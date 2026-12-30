@@ -342,7 +342,7 @@ impl GamePlayerHud {
     let target: GameHudOffset = if frame.mode == MovementMode::Down {
       GameHudOffset::LOWERED
     } else {
-      let WeaponHudOffset { position, rotation } = if hand.is_zoomed {
+      let WeaponHudOffset { position, rotation } = if hand.is_aiming {
         hud.placement.aim_offset
       } else {
         hud.placement.rest_offset
@@ -407,12 +407,13 @@ impl GamePlayerHud {
 
   /// Returns the hands' transform from the eye in renderer space: `offset` over the placement.
   ///
-  /// It is `trans * attach_offset` of `player_hud::update` without the eye's own transform, which the view applies.
+  /// It is `trans * attach_offset` of `player_hud::update` without the eye's own transform, which the view applies. The
+  /// offset turns about each axis as `Fmatrix::rotateX` and its kin do, the other way round than `setHPB` does.
   fn get_hands_transform(placement: &WeaponHudPlacement, offset: &GameHudOffset) -> Mat4 {
-    let turned: Affine3d = Affine3d::from_heading_pitch_bank(0.0, 0.0, offset.rotation.z).compose(
-      &Affine3d::from_heading_pitch_bank(offset.rotation.y, 0.0, 0.0).compose(&Affine3d::from_heading_pitch_bank(
+    let turned: Affine3d = Affine3d::from_heading_pitch_bank(0.0, 0.0, -offset.rotation.z).compose(
+      &Affine3d::from_heading_pitch_bank(-offset.rotation.y, 0.0, 0.0).compose(&Affine3d::from_heading_pitch_bank(
         0.0,
-        offset.rotation.x,
+        -offset.rotation.x,
         0.0,
       )),
     );

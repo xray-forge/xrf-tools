@@ -28,6 +28,7 @@ To climb a ladder, walk into it while looking at it. Look down to climb down.
 | 1 to 6             | Take the item of a slot in your hands, or put it away     |
 | Left mouse button  | Fire                                                      |
 | Right mouse button | Aim while held                                            |
+| Mouse wheel        | Zoom in or out of a scope that zooms, while you aim       |
 | R                  | Reload                                                    |
 | Y                  | Reload with the next type of ammo                         |
 | 0, 9               | Next or previous fire mode                                |
@@ -75,6 +76,7 @@ restores its original key.
 | `quick_use_1` to `quick_use_4`           | Uses the item of a quick slot                           |
 | `wpn_1` to `wpn_6`                       | Takes the item of a slot in your hands, or puts it away |
 | `wpn_fire`, `wpn_zoom`                   | Fires, or aims, while held                              |
+| `wpn_zoom_inc`, `wpn_zoom_dec`           | Zooms in or out of the scope, as the wheel does         |
 | `wpn_reload`, `wpn_next`                 | Reloads, with the same or the next type of ammo         |
 | `wpn_firemode_next`, `wpn_firemode_prev` | Switches to the next or previous fire mode              |
 | `quick_save`, `quick_load`               | Saves as the next quick save, or loads the newest save  |

@@ -1,11 +1,15 @@
+use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionWriter;
 use xrf_game_weapons::{WeaponAttachmentDefinition, WeaponAttribute};
 use xrf_weapon::WeaponAddonKind;
 
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_section::ConfigSection;
+use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::import::object_sections::ObjectSections;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
+use crate::weapon::weapon_sight_import::WeaponSightImport;
 
 /// Import of what the attachments of a tree do to the guns they fit.
 pub(crate) struct WeaponAttachmentImport;
@@ -25,14 +29,37 @@ impl WeaponAttachmentImport {
     (WeaponAttribute::RecoilIncrement, "cam_dispersion_inc_k", 1.0),
   ];
 
-  /// Writes what each silencer of `mounts` does, and adds each to `references`.
-  pub(crate) fn read_all(mounts: &WeaponMountImport, references: &mut ImportedReferences) -> DefinitionText {
+  /// Writes what each silencer and scope of `items` that `mounts` has does, and adds each to `references`.
+  pub(crate) fn read_all(
+    items: &ObjectSections<'_>,
+    mounts: &WeaponMountImport,
+    references: &mut ImportedReferences,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
 
-    for name in mounts.list_items_of(WeaponAddonKind::Silencer) {
+    let silencers: BTreeSet<&str> = mounts.list_items_of(WeaponAddonKind::Silencer);
+    let scopes: BTreeSet<&str> = mounts.list_items_of(WeaponAddonKind::Scope);
+
+    for name in &silencers | &scopes {
+      let is_suppressing: bool = silencers.contains(name);
       let mut attachment: DefinitionWriter = DefinitionWriter::new::<WeaponAttachmentDefinition>();
 
-      attachment.write("is_suppressing", true);
+      attachment.write("is_suppressing", is_suppressing);
+
+      let has_sight: bool = scopes.contains(name)
+        && items.find(name).is_some_and(|item| {
+          WeaponSightImport {
+            section: item.section,
+            is_scope: true,
+          }
+          .write(&mut attachment, notes)
+        });
+
+      if !is_suppressing && !has_sight {
+        continue;
+      }
+
       references.add(name, "weapon_attachment", name);
       text.push(name, &attachment.finish());
     }

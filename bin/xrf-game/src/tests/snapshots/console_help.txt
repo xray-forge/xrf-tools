@@ -110,6 +110,8 @@ weapon - shows the player's drawn firearm: its state and motion, its loaded and 
   weapon mode_prev - selects the previous fire mode, as its key does
   weapon release - releases the trigger, as releasing its key does
   weapon reload - reloads the drawn firearm, as its key does
+  weapon zoom_in - zooms the sight aimed through in by a step, as its key does
+  weapon zoom_out - zooms the sight aimed through out by a step, as its key does
 weather - shows the current weather: its cycle, time, keyframes and effect
   weather fx [effect] - plays a weather effect, or stops the current one, as X-Ray's level.set_weather_fx
   weather list [all] - lists the weather cycles of the level, starting with the one it begins in, or with all, every cycle of the game
@@ -143,7 +145,7 @@ attributes set <attribute> <value> [creature] - sets the stored value of a creat
 
 > help bind
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
-action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
+action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_zoom_inc, wpn_zoom_dec, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
 
 > help blast
 blast <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. It hurts and throws every creature in reach
@@ -504,6 +506,8 @@ weapon - shows the player's drawn firearm: its state and motion, its loaded and 
   weapon mode_prev - selects the previous fire mode, as its key does
   weapon release - releases the trigger, as releasing its key does
   weapon reload - reloads the drawn firearm, as its key does
+  weapon zoom_in - zooms the sight aimed through in by a step, as its key does
+  weapon zoom_out - zooms the sight aimed through out by a step, as its key does
 
 > help weapon aim
 weapon aim - raises the sights, as its key does, until `weapon lower`
@@ -528,6 +532,12 @@ weapon release - releases the trigger, as releasing its key does
 
 > help weapon reload
 weapon reload - reloads the drawn firearm, as its key does
+
+> help weapon zoom_in
+weapon zoom_in - zooms the sight aimed through in by a step, as its key does
+
+> help weapon zoom_out
+weapon zoom_out - zooms the sight aimed through out by a step, as its key does
 
 > help weather
 weather - shows the current weather: its cycle, time, keyframes and effect
@@ -555,7 +565,7 @@ audio. is a group of 6 variables; `settings list audio.` lists them
 cache. is a group of 1 variables; `settings list cache.` lists them
 
 > help input
-input. is a group of 58 variables; `settings list input.` lists them
+input. is a group of 62 variables; `settings list input.` lists them
 
 > help interface
 interface. is a group of 4 variables; `settings list interface.` lists them

@@ -26,7 +26,7 @@ use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, configs};
 use crate::tests::scene_inventory::SceneInventory;
 
 pub(crate) struct Scene {
-  configs: WeaponConfigs,
+  pub(crate) configs: WeaponConfigs,
   pub(crate) attributes: AttributeRegistry,
   pub(crate) attribute_rows: Store<CreatureAttributes, Online>,
   pub(crate) stores: WeaponStores,

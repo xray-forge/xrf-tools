@@ -3557,6 +3557,32 @@
         "answer": null
       },
       {
+        "name": "weapon zoom_in",
+        "about": "zooms the sight aimed through in by a step, as its key does",
+        "availability": "development",
+        "usage": "",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "weapon zoom_out",
+        "about": "zooms the sight aimed through out by a step, as its key does",
+        "availability": "development",
+        "usage": "",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "weather",
         "about": "shows the current weather: its cycle, time, keyframes and effect",
         "availability": "development",
@@ -16325,10 +16351,10 @@
               "required": true
             },
             {
-              "name": "zoom_recoil",
+              "name": "aim_recoil",
               "about": "View recoil values that differ while aiming.",
               "shape": "part",
-              "part": "zoom_recoil",
+              "part": "aim_recoil",
               "optional": false,
               "default": null,
               "required": false
@@ -16389,6 +16415,15 @@
               "shape": "part",
               "part": "aim",
               "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "sight",
+              "about": "Sight of the weapon itself, open or a scope built in. Without one, aiming magnifies nothing.",
+              "shape": "part",
+              "part": "sight",
+              "optional": true,
               "default": null,
               "required": false
             },
@@ -17011,7 +17046,7 @@
         },
         {
           "paths": [
-            "zoom_recoil"
+            "aim_recoil"
           ],
           "container": "single",
           "about": "View recoil while aiming. A value left out is the same as from the hip.",
@@ -17272,7 +17307,7 @@
             },
             {
               "name": "hands_time",
-              "about": "Time the hands take to cover about 0.4 of the way to the sights or back.",
+              "about": "Time the hands take to cover about 0.9 of the way to the sights or back.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -17284,6 +17319,83 @@
                 "words": []
               },
               "default": "0.25",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "sight"
+          ],
+          "container": "single",
+          "about": "Sight that a firearm is aimed through: its own, or a scope fitted in it.",
+          "fields": [
+            {
+              "name": "magnification",
+              "about": "How many times larger things look than without the sight. One that zooms magnifies so at most.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "zoom",
+              "about": "Zoom of a sight whose magnification the holder changes. Without one it is fixed.",
+              "shape": "part",
+              "part": "sight.zoom",
+              "optional": true,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "sight.zoom"
+          ],
+          "container": "single",
+          "about": "Zoom of a sight, from its magnification down to a lesser one.",
+          "fields": [
+            {
+              "name": "least_magnification",
+              "about": "Magnification of the sight zoomed out, below its greatest.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "steps",
+              "about": "Number of steps from the greatest magnification to the least.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "3",
               "required": false
             }
           ],
@@ -17771,6 +17883,92 @@
                 "words": []
               },
               "default": "false",
+              "required": false
+            },
+            {
+              "name": "sight",
+              "about": "Sight of a scope, which the weapon is aimed through instead of its own.",
+              "shape": "part",
+              "part": "sight",
+              "optional": true,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "sight"
+          ],
+          "container": "single",
+          "about": "Sight that a firearm is aimed through: its own, or a scope fitted in it.",
+          "fields": [
+            {
+              "name": "magnification",
+              "about": "How many times larger things look than without the sight. One that zooms magnifies so at most.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "zoom",
+              "about": "Zoom of a sight whose magnification the holder changes. Without one it is fixed.",
+              "shape": "part",
+              "part": "sight.zoom",
+              "optional": true,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "sight.zoom"
+          ],
+          "container": "single",
+          "about": "Zoom of a sight, from its magnification down to a lesser one.",
+          "fields": [
+            {
+              "name": "least_magnification",
+              "about": "Magnification of the sight zoomed out, below its greatest.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "steps",
+              "about": "Number of steps from the greatest magnification to the least.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "3",
               "required": false
             }
           ],

@@ -19,8 +19,9 @@ use crate::layer::game_player_taken::GamePlayerTaken;
 
 /// Turns events no layer above kept into the player's input.
 ///
-/// While the view follows the actor, the mouse turns the control rotation and bound keys become commands. With a free
-/// camera, the mouse turns it, movement keys fly it, the wheel sets its speed and Escape ends the flight.
+/// While the view follows the actor, the mouse turns the control rotation, the wheel zooms the sight aimed through and
+/// bound keys become commands. With a free camera, the mouse turns it, movement keys fly it, the wheel sets its speed
+/// and Escape ends the flight.
 ///
 /// While the player is held, their keys are dropped, as in X-Ray. Keys already down when the hold begins are released,
 /// and stay so until pressed again.
@@ -46,6 +47,8 @@ pub struct GamePlayerInput {
   is_trigger_held: bool,
   /// Whether the sights were last sent raised.
   is_sights_held: bool,
+  /// Part of a notch that the wheel turned while the sights are held, from -1 to 1.
+  wheel: f32,
 }
 
 impl GamePlayerInput {
@@ -81,16 +84,48 @@ impl GamePlayerInput {
     // The next drawn frame already uses the turned rotation. A held player's camera stands still.
     if let PlatformEventKind::MouseMoved { dx, dy, .. } = event.kind {
       if !situation.is_held {
-        situation
-          .camera_manager
-          .get_control_rotation()
-          .turn(dx, dy, situation.sensitivity);
+        situation.camera_manager.get_control_rotation().turn(
+          dx,
+          dy,
+          // What is seen moves across the view as fast through a sight as without one.
+          situation.sensitivity / situation.camera_manager.get_magnification(),
+        );
       }
 
       return GameInputReply::Handled;
     }
 
+    if let PlatformEventKind::MouseWheel { dy, .. } = event.kind
+      && self.is_sights_held
+    {
+      return self.zoom(dy, situation, acts);
+    }
+
     press.map_or(GameInputReply::Unhandled, |press| self.press(press, situation, acts))
+  }
+
+  /// Zooms the sight by a step for each whole notch of the wheel, which turned by `notches`. A smooth wheel or a
+  /// trackpad turns by parts of one.
+  fn zoom(
+    &mut self,
+    notches: f32,
+    situation: &GamePlayerSituation<'_>,
+    acts: &mut Vec<GamePlayerAct>,
+  ) -> GameInputReply {
+    if self.wheel * notches < 0.0 {
+      self.wheel = 0.0;
+    }
+
+    self.wheel += notches;
+
+    while self.wheel.abs() >= 1.0 {
+      let is_in: bool = self.wheel > 0.0;
+
+      self.wheel -= self.wheel.signum();
+      self.press(GameBindingPress::Weapon(WeaponCommand::Zoom { is_in }), situation, acts);
+    }
+
+    GameInputReply::Handled
   }
 
   /// Handles the bound key `press`, dropping it while the player is held and leaving the overlay's keys to it.
@@ -204,7 +239,10 @@ impl GamePlayerInput {
     match control {
       GameControl::Input(input) => self.held.note(input.kind, tick),
       GameControl::Weapon(WeaponCommand::Fire { is_down: true }) => self.is_trigger_held = true,
-      GameControl::Weapon(WeaponCommand::Aim { is_down: true }) => self.is_sights_held = true,
+      GameControl::Weapon(WeaponCommand::Aim { is_down: true }) => {
+        self.is_sights_held = true;
+        self.wheel = 0.0;
+      }
       _ => {}
     }
   }

@@ -177,7 +177,7 @@ impl Weapons<'_> {
       WeaponAttribute::HitPower,
       WeaponAttribute::Impulse,
     ]
-    .map(|attribute| modifiers.get_current(attribute, config, hand.is_zoomed));
+    .map(|attribute| modifiers.get_current(attribute, config, hand.is_aiming));
 
     context.shots.push(Shot {
       weapon: hand.item,

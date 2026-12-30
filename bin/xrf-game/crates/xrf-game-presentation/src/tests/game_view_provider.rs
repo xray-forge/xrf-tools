@@ -11,6 +11,7 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderSettleReport;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldViewProvider};
 
+use crate::tests::fixtures::aimed_rifle;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_cover::GameCover;
 use crate::view::game_drawn_camera::GameDrawnCamera;
@@ -462,6 +463,27 @@ fn tells_each_drawn_frame_the_strongest_jump_since_the_frame_drawn_before() {
   assert!(camera_manager.follow_actor());
   assert_eq!(draw(6), Some(TeleportKind::Cut), "back on the actor");
   assert_eq!(draw(6), None);
+}
+
+// Four times the size is a quarter of the tangent of half the angle.
+#[test]
+fn a_sight_narrows_the_lens_of_the_actors_view_alone() {
+  let start: Instant = Instant::now();
+  let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let camera_manager: Arc<GameCameraManager> = Arc::default();
+  let provider: GameViewProvider = GameViewProvider::new(
+    Arc::clone(&snapshots),
+    Arc::clone(&camera_manager),
+    GameViewProvider::create_lens(),
+  );
+  let mut frame: LoopFrame<GameFrame> = create_frame(0, Vec3::ZERO);
+
+  frame.state.hand = Some(aimed_rifle(4.0, 0.0));
+  snapshots.publish(start, frame);
+
+  assert!((provider.read(start).camera.field_of_view - 18.97).abs() < 0.01);
+  assert!(camera_manager.follow_free(MovementCamera::default(), start));
+  assert!((provider.read(start).camera.field_of_view - 67.5).abs() < 0.01);
 }
 
 #[test]

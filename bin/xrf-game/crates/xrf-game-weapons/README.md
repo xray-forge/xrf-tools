@@ -82,7 +82,7 @@ armor_piercing = 0.65
 - `kind` is the way the weapon loads: `magazined` for rifles and pistols (without the grenade launcher), `shotgun` for
   one that may load a round at a time (`reload.is_by_round`), and `double_barrel`.
 - A mode is `single`, `automatic` or the number of shots in a burst. A new weapon starts in the last.
-- Angles are in degrees and rates in rounds a minute. `zoom_recoil` holds only the values that differ while aiming.
+- Angles are in degrees and rates in rounds a minute. `aim_recoil` holds only the values that differ while aiming.
 - `hit_power` is the damage of a shot, the same for every holder. What the player deals is multiplied by the game's
   `damage_dealt`.
 - `damage_type` is the damage type of a round's bullets. A round without one hurts nobody, which the load warns of.
@@ -90,6 +90,8 @@ armor_piercing = 0.65
   ([attachments](../xrf-game-inventory/README.md#attachments)). What they do is in [Attachments](#attachments).
 - `muzzle` is the flame, smoke and flash of a shot, at the hud's `fire_point`. Each may be left out.
   `suppressed_muzzle` is the same of a suppressed shot, which has none of `muzzle`.
+- `sight` is what the weapon itself is aimed through, its open sights or a scope built in
+  ([Sights](#sights)). Without one, aiming magnifies nothing.
 - `is_suppressed` says that a part built into the weapon suppresses every shot.
 - `sounds` has a field for each action of the weapon. Its layers, numbered from 1, play together, and each plays one of
   its `files`. `sounds.player` holds the sounds that differ in the player's hands. Without a
@@ -136,7 +138,25 @@ weapon_attachment = suppressor
 - `WeaponModifiers` reads them whenever a value is needed and keeps nothing. The console's `weapon` shows each
   attribute with the items that change it.
 - **Anything else** an attachment does is a field of its `[weapon_attachment.<name>]`. `is_suppressing` gives the shots
-  the weapon's suppressed sounds and muzzle effects, and creatures hear that sound as far as it carries.
+  the weapon's suppressed sounds and muzzle effects, and creatures hear that sound as far as it carries. `sight` is
+  that of a scope.
+
+## Sights
+
+A weapon and an attachment say what is seen through them by the same `sight`:
+
+```ini
+[weapon_attachment.scope]
+sight.magnification = 8
+sight.zoom.least_magnification = 2
+sight.zoom.steps = 3
+```
+
+- The first fitted item with a sight is aimed through instead of the weapon's own (`Weapons::find_sight`).
+- `magnification` is how many times larger things look, whatever the view's own angle is.
+- `zoom` lets the holder change it, by steps that each change the size by the same share. The weapon in hand
+  keeps the step until it is put away or another sight is fitted, which comes zoomed in. A least magnification not below the greatest fails to
+  load.
 
 ## Configs
 

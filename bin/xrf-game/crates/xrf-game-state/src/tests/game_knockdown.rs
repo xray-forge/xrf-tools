@@ -5,19 +5,21 @@ use std::time::Duration;
 
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BodyRayHit, BulletTargets};
-use xrf_game_contract::ItemType;
+use xrf_game_contract::{ItemType, WeaponCommand};
 use xrf_game_inventory::ItemDefinitions;
 use xrf_game_movement::{Knockdown, MovementMode, Mover};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_script::{BinderUpdate, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue};
 use xrf_math::glam::{Mat4, Vec3};
 
-use crate::fixtures::fixture_falls::{PLAYER, WALKER, fall_state, fallen_stepper, knock_down};
+use crate::fixtures::combat_fixtures::{arm, armed_walking_state};
+use crate::fixtures::fixture_falls::{PLAYER, WALKER, creature_shapes, fall_state, fallen_stepper, knock_down};
 use crate::fixtures::fixture_states::{
-  PRIMARY_SLOT, create_item, edit_inventory, player_id, static_data_mut, walker_id, world_command,
+  PRIMARY_SLOT, create_item, edit_inventory, player_control, player_id, static_data_mut, walker_id, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::script::resolved_hooks::ResolvedHooks;
+use crate::state::game_control::GameControl;
 use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
@@ -259,6 +261,36 @@ fn the_player_falls_with_its_eye_and_a_new_pose_or_flight_stands_it_at_once() {
   stepper.step([world_command(GameWorldCommand::Noclip)]);
   assert_eq!(mode(&stepper, player_id()), Some(MovementMode::Fly));
   assert!(down(&stepper, player_id()).is_none());
+}
+
+#[test]
+fn a_player_lowers_its_sights_as_it_falls_and_gets_up_with_them_lowered() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = armed_walking_state();
+
+    static_data_mut(&mut game).creature_shapes = creature_shapes();
+    arm(&mut game, (player_id(), 30));
+
+    game
+  });
+  let is_aiming = |stepper: &SyncTestStepper| {
+    stepper
+      .get_state()
+      .get_hand_frame()
+      .is_some_and(|hand| hand.hand.is_aiming)
+  };
+
+  stepper.run([], 60);
+  stepper.step([player_control(GameControl::Weapon(WeaponCommand::Aim {
+    is_down: true,
+  }))]);
+  assert!(is_aiming(&stepper));
+  stepper.step([knock_down(player_id())]);
+  stepper.step([]);
+  assert!(down(&stepper, player_id()).is_some());
+  assert!(!is_aiming(&stepper));
+  step_until(&mut stepper, |stepper| down(stepper, player_id()).is_none());
+  assert!(!is_aiming(&stepper));
 }
 
 #[test]

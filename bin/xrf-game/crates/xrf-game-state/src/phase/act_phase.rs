@@ -69,10 +69,16 @@ impl GameState {
             (!row.weapon.is_empty()).then(|| std::mem::take(&mut row.weapon))
           });
 
-        // A knocked-down holder releases its trigger and does nothing else with its weapon.
+        // A knocked-down holder releases its trigger, lowers its sights and does nothing else with its weapon.
         for (id, _) in self.world.stores.knockdowns.iter() {
           if self.world.stores.weapons.holders.contains(id) {
-            commands.insert(id, vec![WeaponCommand::Fire { is_down: false }]);
+            commands.insert(
+              id,
+              vec![
+                WeaponCommand::Fire { is_down: false },
+                WeaponCommand::Aim { is_down: false },
+              ],
+            );
           }
         }
 

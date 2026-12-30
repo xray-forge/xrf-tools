@@ -6,7 +6,7 @@ pub struct WeaponAim {
   /// Whether the weapon can be aimed.
   #[field(default = true)]
   pub is_enabled: bool,
-  /// Time the hands take to cover about 0.4 of the way to the sights or back.
+  /// Time the hands take to cover about 0.9 of the way to the sights or back.
   #[field(default = 0.25, min = 0, unit = "seconds")]
   pub hands_time: f32,
 }

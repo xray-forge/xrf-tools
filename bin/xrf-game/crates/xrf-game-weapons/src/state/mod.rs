@@ -1,3 +1,4 @@
+pub(crate) mod active_sight;
 pub(crate) mod weapon_dispersion;
 pub(crate) mod weapon_hand;
 pub(crate) mod weapon_holder;
@@ -7,3 +8,4 @@ pub(crate) mod weapon_recoil;
 pub(crate) mod weapon_reload_stage;
 pub(crate) mod weapon_state;
 pub(crate) mod weapon_stores;
+pub(crate) mod weapon_zoom;

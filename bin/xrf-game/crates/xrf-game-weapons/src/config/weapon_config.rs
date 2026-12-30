@@ -9,6 +9,7 @@ use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
+use crate::definition::weapon_sight::WeaponSight;
 use crate::definition::weapon_sounds::WeaponSounds;
 
 /// Runtime values of a firearm, made from its definition. Angles are in radians and fire rates in seconds a shot.
@@ -37,9 +38,11 @@ pub struct WeaponConfig {
   pub is_tri_state_reload: bool,
   pub is_empty_close: bool,
   /// Whether the weapon aims down the sights.
-  pub is_zoom_enabled: bool,
-  /// Seconds the hands take to cover about 0.4 of the way to the sights or back.
+  pub is_aim_enabled: bool,
+  /// Seconds the hands take to cover about 0.9 of the way to the sights or back.
   pub aim_hands_time: f32,
+  /// Sight of the weapon itself, for when none is fitted.
+  pub sight: Option<WeaponSight>,
   /// Vertical field of view of the first-person lens while the weapon is drawn, in degrees.
   pub hud_field_of_view: f32,
   /// Motion mark at which a reload fills the magazine. `None` takes the first mark the reload motion reaches, else its
@@ -56,7 +59,7 @@ pub struct WeaponConfig {
   pub ballistics: WeaponBallistics,
   /// View recoil from the hip, and while aiming.
   pub recoil: CameraRecoil,
-  pub zoom_recoil: CameraRecoil,
+  pub aim_recoil: CameraRecoil,
 }
 
 impl WeaponConfig {
@@ -86,8 +89,9 @@ impl WeaponConfig {
       condition_queue_shot_dec: definition.wear.next_shot.unwrap_or(definition.wear.first_shot),
       is_tri_state_reload: definition.reload.is_by_round,
       is_empty_close: definition.reload.is_empty_close,
-      is_zoom_enabled: definition.aim.is_enabled,
+      is_aim_enabled: definition.aim.is_enabled,
       aim_hands_time: definition.aim.hands_time,
+      sight: definition.sight,
       hud_field_of_view: definition.hud_field_of_view,
       reload_mark: definition.reload.mark.clone(),
       has_bullet_bones: definition.reload.has_round_bones,
@@ -96,14 +100,14 @@ impl WeaponConfig {
       suppressed_muzzle: definition.suppressed_muzzle.clone(),
       is_suppressed: definition.is_suppressed,
       ballistics: WeaponBallistics::of_definition(&definition.bullet, &definition.dispersion),
-      zoom_recoil: recoil.with_zoom(&definition.zoom_recoil),
+      aim_recoil: recoil.with_aim(&definition.aim_recoil),
       recoil,
     }
   }
 
   /// Returns the view recoil from the hip, or while aiming.
   pub const fn get_recoil(&self, is_aiming: bool) -> &CameraRecoil {
-    if is_aiming { &self.zoom_recoil } else { &self.recoil }
+    if is_aiming { &self.aim_recoil } else { &self.recoil }
   }
 
   /// Returns the effects at the muzzle of a shot.

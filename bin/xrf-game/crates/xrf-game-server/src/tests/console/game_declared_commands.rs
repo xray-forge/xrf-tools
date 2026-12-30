@@ -99,6 +99,8 @@ use crate::console::commands::weapon::game_weapon_mode_next_command::GameWeaponM
 use crate::console::commands::weapon::game_weapon_mode_prev_command::GameWeaponModePrevCommand;
 use crate::console::commands::weapon::game_weapon_release_command::GameWeaponReleaseCommand;
 use crate::console::commands::weapon::game_weapon_reload_command::GameWeaponReloadCommand;
+use crate::console::commands::weapon::game_weapon_zoom_in_command::GameWeaponZoomInCommand;
+use crate::console::commands::weapon::game_weapon_zoom_out_command::GameWeaponZoomOutCommand;
 use crate::console::game_server_pace::GameServerPace;
 use crate::fixtures::fixture_server::read_back;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
@@ -303,6 +305,8 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   read_back::<GameWeaponAimCommand>(&CommandNoArguments {});
   read_back::<GameWeaponLowerCommand>(&CommandNoArguments {});
   read_back::<GameWeaponReloadCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponZoomInCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponZoomOutCommand>(&CommandNoArguments {});
   read_back::<GameWeaponAmmoCommand>(&CommandNoArguments {});
   read_back::<GameWeaponModeNextCommand>(&CommandNoArguments {});
   read_back::<GameWeaponModePrevCommand>(&CommandNoArguments {});

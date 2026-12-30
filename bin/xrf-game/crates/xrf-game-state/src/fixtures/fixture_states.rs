@@ -275,6 +275,7 @@ pub fn drawn_rifle() -> GameHandFrame {
     appearance: None,
     now: 0,
     dispersion: 0.0,
+    sight: None,
   }
 }
 

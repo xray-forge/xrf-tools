@@ -92,6 +92,15 @@ gets the muzzle effects of its `silencer_` keys as `suppressed_muzzle`, and `snd
 suppressed shot. Without that sound X-Ray changes neither, so its ordinary effects are written there. With a silencer
 built in, the gun `is_suppressed`, and nothing scales its numbers, as in X-Ray.
 
+A scope gets a `[weapon_attachment.<section>]` with its `sight`, and a gun that aims has one of its own, for its open
+sights or the scope built in:
+
+- `scope_zoom_factor`, an angle of view in X-Ray's units, becomes the magnification that it gives X-Ray's default view;
+- `scope_dynamic_zoom` becomes a `zoom` down to the least that X-Ray takes, in its three steps.
+
+Not imported, and not noted: `scope_texture`, the picture that X-Ray lays over the whole view, `scope_nightvision` and
+`scope_alive_detector`.
+
 Noted: a missing key, for which no attachment is written, an addon that is not an item, left out, and a gun that draws
 the items of one kind at different places of its picture, as only the first one's place is written.
 

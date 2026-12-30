@@ -290,6 +290,7 @@ anm_close_empty = hands_close_empty, item, 2, 0.1
 
 [wpn_addon_scope_x2.7]
 class = WP_SCOPE
+scope_zoom_factor = 40
 
 [ammo_12.70_buck]
 class = AMMO_S
@@ -324,7 +325,7 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
   assert_eq!(shotgun.sounds.player.reload_jammed[0].files, ["reload_misfire_actor"]);
   // Every value differs from its default, so a misspelled field of the import shows as a warning above.
   assert_eq!(shotgun.recoil.relax_speed, 5.0);
-  assert_eq!(shotgun.zoom_recoil.step_horizontal, Some(1.0));
+  assert_eq!(shotgun.aim_recoil.step_horizontal, Some(1.0));
   assert_eq!(
     definitions
       .weapons

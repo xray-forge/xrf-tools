@@ -2,12 +2,13 @@ use std::time::{Duration, Instant};
 
 use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, WeaponCommand};
 use xrf_game_inventory::InventoryCommand;
-use xrf_game_loop::LoopPace;
+use xrf_game_loop::{LoopFrame, LoopPace, LoopSnapshots};
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
 use xrf_game_server::GameFlowStage;
 use xrf_game_settings::GameInputSettings;
-use xrf_game_state::{GameControl, GamePauseReason};
+use xrf_game_state::fixtures::fixture_states::{drawn_rifle, latest_frame};
+use xrf_game_state::{GameControl, GameFrame, GameHandFrame, GamePauseReason};
 use xrf_math::glam::Vec3;
 
 use crate::input::game_binding_press::GameBindingPress;
@@ -18,7 +19,7 @@ use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
-use crate::tests::fixtures::create_actions;
+use crate::tests::fixtures::{aimed_rifle, create_actions};
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_free_flight::GameFreeFlight;
 
@@ -121,6 +122,64 @@ fn key(name: &str, is_down: bool) -> PlatformEventKind {
     is_down,
     is_repeat: false,
   }
+}
+
+#[test]
+fn the_wheel_zooms_only_while_the_sights_are_held() {
+  let mut player: Player = Player::new();
+  let wheel = |dy: f32| PlatformEventKind::MouseWheel { dx: 0.0, dy };
+  let sights = |is_down: bool| PlatformEventKind::MouseButton {
+    button: PlatformMouseButton::Right,
+    is_down,
+    x: 0.0,
+    y: 0.0,
+  };
+  let zoom = |is_in: bool| {
+    vec![GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::Zoom {
+      is_in,
+    }))]
+  };
+
+  assert_eq!(player.take(wheel(1.0)).1, []);
+  player.take(sights(true));
+  assert_eq!(player.take(wheel(1.0)), (GameInputReply::Handled, zoom(true)));
+  assert_eq!(player.take(wheel(-1.0)).1, zoom(false));
+  assert_eq!(player.take(wheel(2.0)).1, [zoom(true), zoom(true)].concat());
+  assert_eq!(
+    [0.25, 0.25, 0.25, 0.25, 0.5].map(|dy| player.take(wheel(dy)).1.len()),
+    [0, 0, 0, 1, 0],
+    "a smooth wheel adds up to a notch"
+  );
+  assert_eq!(player.take(wheel(-0.75)).1, [], "turned back, it starts anew");
+  player.take(sights(false));
+  assert_eq!(player.take(wheel(-1.0)).1, []);
+}
+
+#[test]
+fn the_mouse_turns_the_look_as_many_times_slower_as_a_sight_magnifies() {
+  let turn = |hand: GameHandFrame| -> f32 {
+    let mut player: Player = Player::new();
+    let snapshots: LoopSnapshots<GameFrame> = LoopSnapshots::default();
+    let mut frame: LoopFrame<GameFrame> = latest_frame(1);
+
+    frame.state.hand = Some(hand);
+    snapshots.publish(player.now, frame);
+    player
+      .camera_manager
+      .get_drawn_camera(&snapshots.read(player.now).expect("a frame"), player.now, &mut None);
+
+    player.take(mouse(100.0, 0.0));
+    player
+      .camera_manager
+      .get_control_rotation()
+      .take_changed()
+      .expect("turned")
+      .yaw
+  };
+  let (plain, magnified): (f32, f32) = (turn(drawn_rifle()), turn(aimed_rifle(4.0, 0.0)));
+
+  assert!(plain != 0.0);
+  assert!((magnified * 4.0 - plain).abs() < 1e-5, "{magnified} to {plain}");
 }
 
 fn mouse(dx: f32, dy: f32) -> PlatformEventKind {

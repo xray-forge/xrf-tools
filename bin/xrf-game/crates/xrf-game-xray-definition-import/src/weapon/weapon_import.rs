@@ -15,6 +15,7 @@ use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
 use crate::weapon::weapon_kind_import::WeaponKindImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
+use crate::weapon::weapon_sight_import::WeaponSightImport;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
 
 /// Import of one firearm section, read as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes do.
@@ -25,6 +26,8 @@ pub(crate) struct WeaponImport<'a> {
   kind: WeaponKind,
   /// Whether a silencer is built in or may be fitted.
   silencer: Option<WeaponAddonStatus>,
+  /// Whether a scope is built in or may be fitted.
+  scope: Option<WeaponAddonStatus>,
   weapon: DefinitionWriter,
   notes: &'a mut Vec<DefinitionImportNote>,
 }
@@ -78,6 +81,7 @@ impl WeaponImport<'_> {
         section: *section,
         kind,
         silencer: mounts.find_status(definition_name, WeaponAddonKind::Silencer),
+        scope: mounts.find_status(definition_name, WeaponAddonKind::Scope),
         weapon: DefinitionWriter::new::<WeaponDefinition>(),
         notes,
       }
@@ -142,6 +146,15 @@ impl WeaponImport<'_> {
     }
 
     self.write_aim();
+
+    if self.section.get_bool("zoom_enabled") == Some(true) {
+      WeaponSightImport {
+        section: self.section,
+        is_scope: self.scope == Some(WeaponAddonStatus::Permanent),
+      }
+      .write(&mut self.weapon, self.notes);
+    }
+
     self.write_muzzle("muzzle", "");
 
     let is_suppressible: bool = matches!(
@@ -421,7 +434,7 @@ impl WeaponImport<'_> {
       "is_returning",
       self.section.get_f32("cam_return").is_none_or(|it| it.trunc() == 1.0),
     );
-    self.weapon.start_part("zoom_recoil");
+    self.weapon.start_part("aim_recoil");
 
     for (field, key, is_magnitude) in [
       ("relax_speed", "cam_relax_speed", true),
