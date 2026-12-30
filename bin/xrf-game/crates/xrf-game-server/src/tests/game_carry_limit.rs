@@ -1,11 +1,11 @@
 use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeName, ModifierOperation};
 use xrf_game_effects::{
-  AttributeModifierDefinition, EffectApplication, EffectDefinition, EffectDefinitions, EffectDuration, EffectEvent,
-  EffectId, EffectStacking, Effects, EffectsContext,
+  AttributeModifierDefinition, EffectApplication, EffectClock, EffectDefinition, EffectDefinitions, EffectDuration,
+  EffectEvent, EffectEventKind, EffectId, EffectSource, EffectStacking, EffectTime, Effects, EffectsContext,
 };
-use xrf_game_loop::{LoopModelRead, LoopStepper};
-use xrf_game_objects::ObjectCreature;
+use xrf_game_loop::{LoopModelRead, LoopStepper, LoopTime};
+use xrf_game_objects::{EntityName, ObjectCreature};
 use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state, static_data_mut};
 use xrf_game_state::{GameConditionModel, GameConditionModelRead, GameEffectModel, GameEvent, GameState};
 
@@ -31,6 +31,7 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
       operation: ModifierOperation::Add,
       magnitude: 20.0,
     }],
+    clock: EffectClock::Simulation,
     stacking: EffectStacking::default(),
   };
   let definitions: EffectDefinitions = EffectDefinitions::new(
@@ -41,22 +42,30 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
     .find("drug_booster_boost_max_weight")
     .expect("the booster's effect");
 
+  let source: EffectSource = EffectSource::Item {
+    item: player_id(),
+    entity: EntityName::new("drug_booster"),
+  };
+
   static_data_mut(&mut game).effects = definitions;
 
   Effects::apply(
     EffectApplication {
       target: player_id(),
       effects: &[effect],
-      source: "drug_booster",
+      source: &source,
     },
+    &mut Vec::new(),
     EffectsContext {
       definitions: &game.static_data.effects,
       registry: &game.static_data.attributes,
       active: &mut game.world.stores.effects,
       attributes: &mut game.world.stores.attributes,
       events: &mut Vec::new(),
-      changes: &mut Vec::new(),
-      tick: 0,
+      time: EffectTime {
+        simulation: LoopTime::new(STEP),
+        game: 0,
+      },
     },
   );
 
@@ -85,7 +94,7 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
     condition.effects,
     vec![GameEffectModel {
       key: String::from("drug_booster_boost_max_weight"),
-      remaining: Some(STEP * 4),
+      remaining: Some(1),
       stacks: 1,
     }]
   );
@@ -94,7 +103,8 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
   assert!((read.inventory.max_weight_kg - boosted.max_carry).abs() < 1e-4);
   let mut events: Vec<GameEvent> = Vec::new();
 
-  for _ in 0..5 {
+  // It ends five ticks after tick 0, once that tick has weighed the load.
+  for _ in 0..6 {
     events.extend(stepper.step([]).expect("a step"));
   }
 
@@ -102,9 +112,11 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
 
   assert!((boosted.max_carry - plain.max_carry - 20.0).abs() < 1e-4);
   assert!((boosted.extra - plain.extra - 20.0).abs() < 1e-4);
-  assert!(events.contains(&GameEvent::Effect(EffectEvent::Expired {
+  assert!(events.contains(&GameEvent::Effect(EffectEvent {
+    kind: EffectEventKind::Expired,
     target: player_id(),
     effect,
+    source,
   })));
   assert!(stepper.get_state().world.stores.effects.get(player_id()).is_none());
 }

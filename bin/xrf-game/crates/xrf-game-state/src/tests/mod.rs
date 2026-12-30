@@ -16,6 +16,7 @@ mod game_damage_model;
 mod game_damage_sources;
 mod game_death_loot;
 mod game_definitions;
+mod game_effects;
 mod game_entities;
 mod game_expressions;
 mod game_facts;

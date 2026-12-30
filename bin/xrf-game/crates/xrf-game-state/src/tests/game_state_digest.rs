@@ -11,7 +11,8 @@ use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_contract::{ItemType, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
-  ActiveEffect, ActiveEffects, EffectDefinition, EffectDefinitions, EffectDuration, EffectId, EffectStacking,
+  ActiveEffect, ActiveEffects, EffectClock, EffectDefinition, EffectDefinitions, EffectDuration, EffectId,
+  EffectSource, EffectStacking,
 };
 use xrf_game_expression::ExpressionRoles;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
@@ -550,6 +551,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     let tick: u64 = game.progress.time.get_tick();
     let lasting: EffectDefinition = EffectDefinition {
       duration: EffectDuration::Infinite,
+      clock: EffectClock::Simulation,
       changes: Vec::new(),
       modifiers: Vec::new(),
       stacking: EffectStacking::default(),
@@ -562,8 +564,12 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     let effects: ActiveEffects = ActiveEffects {
       effects: vec![ActiveEffect {
         effect,
-        source: String::from("test"),
-        remaining: None,
+        source: EffectSource::Item {
+          item: walker_id(),
+          entity: EntityName::new("medkit"),
+        },
+        applied: tick,
+        end: None,
         stacks: 1,
       }],
     };

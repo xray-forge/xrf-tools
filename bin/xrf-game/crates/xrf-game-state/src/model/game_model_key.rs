@@ -1,7 +1,8 @@
 /// Key of a subscribed model: the table stamps, the direct values (as bits) and the store row ticks it is built from,
 /// each in read order.
 ///
-/// Values are read directly where their row changes far more often than they do. An absent row is `None`.
+/// Values are read directly where their row changes far more often than they do, or where they change as time passes
+/// and their row does not. An absent row is `None`.
 ///
 /// `is_fresh` tells whether a row changed at or after the tick of the key. Two writes around the game time step can
 /// share a tick, and equal ticks alone would miss the second. The flag turns off at the next key when nothing more is

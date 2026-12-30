@@ -6,7 +6,7 @@ use xrf_game_definition::DefinitionChoice;
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StackPolicy {
-  /// Replaces the effect with the new one, as X-Ray does for a booster of a kind already running.
+  /// Replaces the effect with the new one.
   Replace,
   /// Restarts the duration of the effect.
   RefreshDuration,

@@ -15,7 +15,7 @@ use crate::phase::resolve_phase::ResolvePhase;
 use crate::phase::simulate_phase::SimulatePhase;
 use crate::phase::think_phase::ThinkPhase;
 
-/// Results a tick's phases pass to later phases; each channel names the one phase that writes it.
+/// Results a tick's phases pass to later phases; each `TickChannel` names the one phase that writes it.
 ///
 /// Publish turns them into events and empties them, so they are empty between ticks. A faulted tick leaves them filled,
 /// but a fault stops the loop.
@@ -49,6 +49,9 @@ pub(crate) struct GameChannels {
   pub(crate) attribute_changes: TickChannel<CreatureAttributeChange, ResolvePhase>,
   /// Effect events on creatures: put on, replaced, run out.
   pub(crate) effect_events: TickChannel<EffectEvent, ResolvePhase>,
+  /// Removals of the effects of creatures that died or left the online world. No phase writes them but the hand-off
+  /// of the registry's lifecycle, which also follows each command, before the tick opens.
+  pub(crate) ended_effects: Vec<EffectEvent>,
   /// Health taken by each hit.
   pub(crate) damages: TickChannel<CreatureDamage, ResolvePhase>,
   /// Creatures that died this tick.
@@ -62,7 +65,7 @@ pub(crate) struct GameChannels {
 }
 
 impl GameChannels {
-  /// Returns whether every channel is empty.
+  /// Returns whether every channel that a phase writes is empty, as they are when a tick opens.
   pub(crate) fn is_empty(&self) -> bool {
     let Self {
       strikes,
@@ -78,6 +81,7 @@ impl GameChannels {
       use_cues,
       attribute_changes,
       effect_events,
+      ended_effects: _,
       hits,
       damages,
       deaths,

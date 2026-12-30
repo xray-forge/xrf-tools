@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use xrf_collections::BTreeMap;
 use xrf_game_attributes::AttributeValues;
 use xrf_game_contract::Hit;
@@ -134,7 +132,7 @@ impl<'a> Health<'a> {
 
       let condition: CreatureCondition = HealthOverrides::find(overrides, id).apply(&defined.health.condition);
       let left: ObjectCreature = ObjectCreature {
-        health: Self::apply_loss(&mut stores.spared, id, loss, creature, &condition, time.tick, time.step),
+        health: Self::apply_loss(&mut stores.spared, id, loss, creature, &condition, time),
       };
 
       objects.set_creature(id, left);
@@ -246,19 +244,20 @@ impl<'a> Health<'a> {
     loss: f32,
     creature: ObjectCreature,
     condition: &CreatureCondition,
-    tick: u64,
-    step: Duration,
+    time: &LoopTime,
   ) -> f32 {
     let mut health: f32 = creature.health;
-    let is_spared: bool = spared.get(id).is_some_and(|until| tick <= *until);
+    let is_spared: bool = spared.get(id).is_some_and(|until| time.tick <= *until);
 
     if !is_spared {
       if health > condition.killing_hit_threshold && health - loss < 0.0 {
         health = condition.last_chance_health;
         spared.insert(
           id,
-          tick.saturating_add(Self::count_ticks(condition.get_invulnerable_time(), step)),
-          tick,
+          time
+            .tick
+            .saturating_add(time.count_ticks(condition.get_invulnerable_time())),
+          time.tick,
         );
       } else {
         health -= loss;
@@ -311,14 +310,6 @@ impl<'a> Health<'a> {
       } else if conditions.all(|(value, limp)| *value > limp.end) {
         limping.remove(id);
       }
-    }
-  }
-
-  /// Returns the ticks of length `step` that `span` lasts, rounded up, or 0 for a step without length.
-  fn count_ticks(span: Duration, step: Duration) -> u64 {
-    match step.as_nanos() {
-      0 => 0,
-      step => u64::try_from(span.as_nanos().div_ceil(step)).unwrap_or(u64::MAX),
     }
   }
 }

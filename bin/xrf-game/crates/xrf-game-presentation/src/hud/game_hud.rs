@@ -91,7 +91,7 @@ impl GameHud {
     };
 
     match effect.remaining {
-      Some(remaining) => format!("{}{stacks} {} s", effect.key, remaining.as_secs_f32().ceil()),
+      Some(remaining) => format!("{}{stacks} {remaining} s", effect.key),
       None => format!("{}{stacks}", effect.key),
     }
   }

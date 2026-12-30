@@ -17,6 +17,14 @@ impl LoopTime {
     Self { tick: 0, step }
   }
 
+  /// Returns the ticks that `span` lasts, rounded up, or 0 when a tick has no length.
+  pub fn count_ticks(&self, span: Duration) -> u64 {
+    match self.step.as_nanos() {
+      0 => 0,
+      step => u64::try_from(span.as_nanos().div_ceil(step)).unwrap_or(u64::MAX),
+    }
+  }
+
   /// Returns the time one step later.
   pub(crate) fn next(&self) -> Self {
     Self {

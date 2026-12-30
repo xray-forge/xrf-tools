@@ -530,7 +530,12 @@ fn keeps_the_attributes_of_a_creature_through_a_save_by_their_names() {
     extended.static_data.attributes.find("immunity_bullet"),
     game.static_data.attributes.find("immunity_bullet")
   );
-  assert_eq!(load(&mut extended, &body), Ok(Vec::new()));
+
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = extended.read_saved(&body).expect("a body");
+
+  // Not reconciled, which would take off modifiers that no effect of the player gives.
+  assert!(notes.is_empty(), "{notes:?}");
+  extended.load_saved(saved).expect("loaded");
 
   for damage_type in ["bullet", "burn", "cut", "radiation"] {
     assert_eq!(get_immunity(&extended, damage_type), Some(0.5), "{damage_type}");

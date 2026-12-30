@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use xrf_error::XrfResult;
+use xrf_game_effects::EffectTime;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::ObjectLifecycle;
 use xrf_game_serialization::StateSerialize;
@@ -47,6 +48,19 @@ impl GameTime {
     LoopTime {
       tick: self.tick,
       step: self.step,
+    }
+  }
+
+  /// Takes the tick length of `other`, the time this one replaces in the same loop.
+  pub(crate) fn keep_step(&mut self, other: &Self) {
+    self.step = other.step;
+  }
+
+  /// Returns the moment of the loop's `time` on both clocks that effects run on.
+  pub(crate) fn get_effect_time(&self, time: &LoopTime) -> EffectTime {
+    EffectTime {
+      simulation: *time,
+      game: self.elapsed,
     }
   }
 

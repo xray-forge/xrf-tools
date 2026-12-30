@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_game_effects::Effects;
 use xrf_game_facts::FactId;
 use xrf_game_serialization::{
   StateEncoder, StateKeyChanges, StateKeys, StateReadMode, StateReadNote, StateReader, StateResources, StateSerialize,
@@ -48,8 +49,8 @@ impl GameSaved {
 
   /// Fits a save that was read to the game of `static_data`, whose definitions may have changed since as `changes`
   /// tells, and returns a line for each part that no longer fits and is dropped, moved or added. Changed rules and
-  /// state machines are evaluated on the next tick, objects on a changed level take its nearest graph vertices, and a
-  /// difficulty that the save lacks starts at its default preset.
+  /// state machines are evaluated on the next tick, the modifiers of effects are summed again, objects on a changed
+  /// level take its nearest graph vertices, and a difficulty that the save lacks starts at its default preset.
   ///
   /// Prove the save by its digest before this, and put it in place ([`GameState::load_saved`]) after.
   ///
@@ -59,13 +60,14 @@ impl GameSaved {
       facts,
       world_rules,
       state_machines,
+      time,
       // Of objects, which name no definition by a key.
-      time: _,
       transfers: _,
       life_changes: _,
       // Read by the names of the events, so one no longer declared is already left out.
       emitted_events: _,
     } = &mut self.progress;
+    let tick: u64 = time.get_tick();
     let changed_facts: Vec<FactId> = static_data.facts.list_changed(changes);
     let mut dropped: Vec<String> = facts.reconcile(&static_data.facts);
 
@@ -78,6 +80,13 @@ impl GameSaved {
       added
         .into_iter()
         .map(|difficulty| format!("the save lacks the difficulty '{difficulty}', which starts at its default preset")),
+    );
+
+    Effects::reconcile(
+      &static_data.effects,
+      &self.world.stores.effects,
+      &mut self.world.stores.attributes,
+      tick,
     );
 
     let moved: usize = self.world.objects.reconcile(&static_data.graph, changes);

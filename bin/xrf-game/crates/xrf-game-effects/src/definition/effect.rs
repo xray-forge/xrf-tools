@@ -1,6 +1,7 @@
 use xrf_game_attributes::{AttributeBase, AttributeId, AttributeModifier, AttributeName, AttributeRegistry};
 
 use crate::definition::attribute_change::AttributeChange;
+use crate::definition::effect_clock::EffectClock;
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_stacking::EffectStacking;
@@ -10,6 +11,8 @@ use crate::definition::stack_policy::StackPolicy;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Effect {
   pub duration: EffectDuration,
+  /// Clock the duration runs on.
+  pub clock: EffectClock,
   /// Changes made once, when the effect is put on.
   pub changes: Vec<AttributeChange>,
   /// Changes that hold for as long as the effect lasts.
@@ -29,6 +32,7 @@ impl Effect {
   ) -> Self {
     let EffectDefinition {
       duration,
+      clock,
       changes,
       modifiers,
       stacking,
@@ -97,12 +101,20 @@ impl Effect {
       );
     }
 
+    if *clock != EffectClock::default() && !matches!(duration, EffectDuration::HasDuration(_)) {
+      refuse(
+        "clock",
+        String::from("runs a duration in seconds, and this effect has none"),
+      );
+    }
+
     if stacking.limit.is_some() && stacking.policy != StackPolicy::Stack {
       refuse("stacking.limit", String::from("counts only under the 'stack' policy"));
     }
 
     Self {
       duration: *duration,
+      clock: *clock,
       changes,
       modifiers,
       stacking: stacking.clone(),

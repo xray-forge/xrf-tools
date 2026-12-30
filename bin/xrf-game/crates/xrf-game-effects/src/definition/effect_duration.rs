@@ -9,9 +9,9 @@ use xrf_game_definition::{DefinitionChoiceValue, DefinitionValue, DefinitionValu
 pub enum EffectDuration {
   /// Changes that apply once, such as the satiety of food or the health of a medkit.
   Instant,
-  /// Modifiers that hold for this real time, as X-Ray counts a booster's `boost_time`.
+  /// Modifiers that hold for this time on the clock the effect names.
   HasDuration(Duration),
-  /// Modifiers that hold until the source takes them off, such as a worn outfit or an artefact on the belt.
+  /// Modifiers that hold until the effect is removed.
   Infinite,
 }
 
@@ -24,7 +24,7 @@ impl DefinitionValue for EffectDuration {
       },
       DefinitionChoiceValue {
         name: "infinite",
-        help: "Lasts until its source takes it off",
+        help: "Lasts until it is removed",
       },
     ])
   }

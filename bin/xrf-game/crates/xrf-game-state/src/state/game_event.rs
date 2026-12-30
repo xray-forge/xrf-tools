@@ -20,7 +20,7 @@ pub enum GameEvent {
   Shot(Shot),
   /// Bullet hit on a level face or a body's bone.
   Bullet(BulletHit),
-  /// Effect put on, replaced or run out on a creature.
+  /// Effect put on, replaced, run out or removed on a creature.
   Effect(EffectEvent),
   /// Item a creature used, whether or not it was spent.
   Use(ItemUse),

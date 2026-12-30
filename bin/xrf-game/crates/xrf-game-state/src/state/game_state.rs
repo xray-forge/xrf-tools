@@ -6,6 +6,7 @@ use xrf_game_ballistics::{BulletHit, BulletTarget};
 use xrf_game_collision::CreatureShape;
 use xrf_game_contract::{DamageTypeId, DamageTypeKind, DamageTypes, Hit, MovementHeading, ViewState};
 use xrf_game_definition::DefinitionReference;
+use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_graph::{GraphVertex, GraphVertexId, LevelId, WorldGraph};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
@@ -629,8 +630,8 @@ impl LoopState for GameState {
           volumes: _,
           entered: _,
         },
-      // Filled and emptied within a tick; events keep the ids as they were when written.
-      channels: _,
+      // Filled and emptied within a tick; events keep the ids as they were when written. The effects below tell theirs.
+      channels,
       // Functions resolved at the start, not keyed by objects.
       hooks: _,
       script_callbacks,
@@ -658,6 +659,19 @@ impl LoopState for GameState {
     ) {
       log::error!("Bodies gone left their actors in the physics world: {error}");
     }
+
+    Effects::forget(
+      objects,
+      &lifecycle,
+      EffectsContext {
+        definitions: &static_data.effects,
+        registry: &static_data.attributes,
+        active: &mut stores.effects,
+        attributes: &mut stores.attributes,
+        events: &mut channels.ended_effects,
+        time: time.get_effect_time(&time.get_loop_time()),
+      },
+    );
 
     // Places of items released or offline are removed with the stores' rows first; then owners brought online place
     // what they hold, as they take their children on spawning.

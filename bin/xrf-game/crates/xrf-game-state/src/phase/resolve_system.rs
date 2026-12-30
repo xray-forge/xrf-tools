@@ -3,10 +3,9 @@
 pub enum ResolveSystem {
   /// Bullets in flight, including those fired this tick, and the blasts set off.
   Ballistics,
-  /// Effects, counted down and summed into attribute modifiers before anything reads them, as `UpdateBoosters` runs
-  /// before the condition updates.
+  /// Effects, taken off when they end and summed into attribute modifiers before anything reads them.
   Effects,
-  /// Items used this tick; their effects start after the running ones were counted down.
+  /// Items used this tick; their effects start after those that end this tick are off.
   Uses,
   /// Health, taken by the tick's hits and changed by its instant changes.
   Health,

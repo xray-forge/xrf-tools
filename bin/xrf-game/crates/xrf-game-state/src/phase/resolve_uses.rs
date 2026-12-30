@@ -1,7 +1,8 @@
 use xrf_collections::OrderedMap;
 use xrf_game_contract::{SoundCue, SoundKind};
-use xrf_game_effects::{EffectApplication, EffectId, Effects, EffectsContext};
+use xrf_game_effects::{EffectApplication, EffectId, EffectSource, Effects, EffectsContext};
 use xrf_game_inventory::{InventoryMut, InventoryRefusal, ItemUse};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::GameWorld;
 
@@ -15,21 +16,21 @@ impl GameState {
   /// The inventory checks each use again, since the item may be gone, and asks the `inventory.use` guard. The item then
   /// loses a use, its effects start on the user, and the use and its sound are reported. Instant changes to health,
   /// stamina and wounds go to the systems that keep those attributes.
-  pub(crate) fn step_uses(&mut self, phase: &ResolvePhase, tick: u64) {
-    let uses: OrderedMap<ObjectId, Vec<ObjectId>> = self.world.stores.take_requests(tick, |row| {
+  pub(crate) fn step_uses(&mut self, phase: &ResolvePhase, time: &LoopTime) {
+    let uses: OrderedMap<ObjectId, Vec<ObjectId>> = self.world.stores.take_requests(time.tick, |row| {
       (!row.items.is_empty()).then(|| std::mem::take(&mut row.items))
     });
 
     for (user, items) in uses {
       for item in items {
-        if let Err(refusal) = self.make_use(phase, user, item, tick) {
+        if let Err(refusal) = self.make_use(phase, user, item, time) {
           log::debug!("{user} does not use {item}: {refusal}");
         }
       }
     }
   }
 
-  /// Makes `user`'s use of `item` at `tick`.
+  /// Makes `user`'s use of `item` at the tick of `time`.
   ///
   /// # Errors
   ///
@@ -39,10 +40,11 @@ impl GameState {
     phase: &ResolvePhase,
     user: ObjectId,
     item: ObjectId,
-    tick: u64,
+    time: &LoopTime,
   ) -> Result<(), InventoryRefusal> {
     let Self {
       world: GameWorld { objects, stores, .. },
+      progress,
       static_data,
       hooks,
       channels,
@@ -58,7 +60,7 @@ impl GameState {
       config: &static_data.inventory,
       items: &static_data.items,
       stores: inventory,
-      tick,
+      tick: time.tick,
     };
     let used: ItemUse = held.use_item(objects, &hooks.inventory, user, item)?;
     let put: Vec<EffectId> = static_data
@@ -75,16 +77,19 @@ impl GameState {
       EffectApplication {
         target: user,
         effects: &put,
-        source: used.entity.as_str(),
+        source: &EffectSource::Item {
+          item,
+          entity: used.entity.clone(),
+        },
       },
+      channels.attribute_changes.write(phase),
       EffectsContext {
         definitions: &static_data.effects,
         registry: &static_data.attributes,
         active: effects,
         attributes,
         events: channels.effect_events.write(phase),
-        changes: channels.attribute_changes.write(phase),
-        tick,
+        time: progress.time.get_effect_time(time),
       },
     );
 

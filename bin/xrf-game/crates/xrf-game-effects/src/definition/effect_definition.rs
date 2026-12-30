@@ -4,6 +4,7 @@ use xrf_game_definition::Definition;
 
 use crate::definition::attribute_change_definition::AttributeChangeDefinition;
 use crate::definition::attribute_modifier_definition::AttributeModifierDefinition;
+use crate::definition::effect_clock::EffectClock;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_stacking::EffectStacking;
 
@@ -15,6 +16,9 @@ pub struct EffectDefinition {
   /// Time the effect lasts.
   #[field(default = "instant", unit = "seconds")]
   pub duration: EffectDuration,
+  /// Clock the duration runs on.
+  #[field(default = "simulation")]
+  pub clock: EffectClock,
   /// Changes made once, when the effect is put on.
   pub changes: Vec<AttributeChangeDefinition>,
   /// Changes that hold for as long as the effect lasts.

@@ -20,7 +20,9 @@ modifiers.1.magnitude = 0.01
 stacking.group = health
 ```
 
-- `duration` is a number of seconds, `infinite` until the source takes the effect off, or `instant` (the default).
+- `duration` is a number of seconds, `infinite` until the effect is removed, or `instant` (the default).
+- `clock` says which seconds those are: `simulation` (the default), seconds of play whatever the time factor, or `game`,
+  seconds of the world's day.
 - `changes` apply once, when the effect is put on. `modifiers` hold while it lasts. Each adds, unless its `operation` is
   `multiply`.
 - `stacking.group` names the group of the effect. Only one effect of a group is on a creature at a time, and an effect
@@ -30,7 +32,7 @@ stacking.group = health
 `EffectDefinitions::read` finds the attributes in the game's registry, so an effect may change those of a damage type
 (`immunity_bullet`). It reports a failure at the line of an attribute that the game lacks and of every part that would
 change nothing: a change to a rate or a factor, a modifier on health, stamina or wounds, modifiers of an instant effect,
-and a limit without the `stack` policy.
+a clock without a duration, and a limit without the `stack` policy.
 
 An item's definition names the effects a use of it puts on.
 
@@ -43,13 +45,22 @@ An item's definition names the effects a use of it puts on.
 - A lasting effect takes its group's slot by the group's policy: replace, refresh, extend, or stack up to a limit. A
   different definition in the same group is replaced.
 
-## Stepping
+An `ActiveEffect` keeps its `EffectSource` (the used item and its entity), the tick it was applied at and its
+`EffectEnd`, a moment on the effect's clock. None of them changes as time passes. An effect refreshed, extended or
+stacked keeps the source and the tick it was first applied with.
 
-`Effects::step` counts lasting effects down in real seconds (the loop's step), as X-Ray counts boosters, while the rates
-they raise run in game time. Using one clock for both would change every item's total effect. An expired effect comes
-off, and its creature's modifiers are summed again.
+## Ending
 
-Each application, replacement and expiry is an `EffectEvent`, for scripts and the HUD.
+An effect ends in one of three ways, and its creature's modifiers are then summed again:
+
+- **Its time runs out.** `Effects::step` compares each end with the present and writes nothing until one has come.
+- **It is removed.** `Effects::remove` takes an `EffectQuery`: every effect, those of a source, or that of a group.
+- **Its creature ends.** `Effects::forget` removes every effect of a creature that died, went offline or was released.
+
+The clock is that of the effect's duration alone. The rates an effect raises run in game time whatever its clock, so a
+change of the time factor changes what an effect of the `simulation` clock gives in all.
+
+Each application, replacement, expiry and removal is an `EffectEvent` with the effect's source, for scripts and the HUD.
 
 ## Checks
 

@@ -8,6 +8,7 @@ use xrf_error::XrfResult;
 use xrf_game_loop::{LoopOutcome, LoopSpans, LoopState, LoopStepper};
 
 use crate::fixtures::fixture_states::{STEP, load_body, save_body};
+use crate::phase::game_channels::GameChannels;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
@@ -206,8 +207,10 @@ impl SyncTestStepper {
     let played: SyncTestTick = SyncTestTick::step(&mut self.played, Self::copy(&commands));
     let digest: GameStateDigest = GameStateDigest::of(self.played.get_time().tick, self.played.get_state());
 
+    let channels: &GameChannels = &self.played.get_state().channels;
+
     assert!(
-      self.played.get_state().channels.is_empty(),
+      channels.is_empty() && channels.ended_effects.is_empty(),
       "a channel holds something after tick {tick}"
     );
 

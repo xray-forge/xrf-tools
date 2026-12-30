@@ -2,10 +2,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, WeaponCommand};
+use xrf_game_effects::{EffectEvent, EffectEventKind, EffectSource};
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
-use xrf_game_script::{BinderUpdate, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue};
+use xrf_game_script::{
+  BinderUpdate, GameAction, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue, SetHealthAction,
+};
 use xrf_game_vitals::StaminaConfig;
 
 use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, set_health};
@@ -37,16 +40,22 @@ cost = 10
 
 [item.medkit.usage]
 sound = interface\\inv_medkit
-effects = medkit
+effects = medkit, medkit_carry
 
 [effect.medkit]
 changes.1.attribute = health
 changes.1.amount = 0.3
 changes.2.attribute = power
 changes.2.amount = 0.2
+
+[effect.medkit_carry]
+duration = 10
+modifiers.1.attribute = carry_weight
+modifiers.1.magnitude = 5
 ";
 
-/// The player is at half health and half stamina; the medkit's one use gives 0.3 health and 0.2 stamina.
+/// The player is at half health and half stamina; the medkit's one use gives 0.3 health and 0.2 stamina, and carry
+/// weight for ten seconds.
 fn holding_a_medkit() -> (GameState, ObjectId) {
   let mut game: GameState = state();
   let definitions: GameDefinitions = read_definitions(&format!("{STALKER_DEFINITIONS}{DEFINITIONS}"));
@@ -60,6 +69,7 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
     .world
     .objects
     .set_creature(player_id(), ObjectCreature { health: 0.5 });
+  game.world.objects.bring_online(player_id(), 0);
 
   let config: StaminaConfig = game.static_data.stamina;
 
@@ -127,8 +137,57 @@ fn the_player_uses_a_medkit_at_the_next_tick_healing_and_resting_and_spending_it
   );
 }
 
+/// The binder kills the player on the tick after the use, past the systems that report a death.
 #[test]
-fn a_use_is_refused_at_once_for_a_dead_owner_and_dropped_for_an_item_gone_by_its_tick() {
+fn death_of_any_cause_ends_in_its_tick_what_a_used_item_put_on() {
+  let (mut stepper, medkit): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let (mut game, medkit) = holding_a_medkit();
+    let mut module: ScriptModule = ScriptModule::default();
+
+    module.set_function(
+      "dying_binder",
+      ScriptFunction::Binder(Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
+        if api.get_value(object, "is_doomed").is_some() {
+          SetHealthAction { health: 0.0 }.run(api, object);
+        }
+
+        api.set_value(object, "is_doomed", ScriptValue::Bool(true));
+      }) as Arc<BinderUpdate>),
+    );
+    game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+    assert!(game.open_scripts(0).bind(player_id(), "dying_binder"));
+
+    (game, medkit)
+  });
+  let list_told = |events: Vec<GameEvent>| -> Vec<(EffectEventKind, EffectSource)> {
+    events
+      .into_iter()
+      .filter_map(|event| match event {
+        GameEvent::Effect(EffectEvent { kind, source, .. }) => Some((kind, source)),
+        _ => None,
+      })
+      .collect()
+  };
+  let source: EffectSource = EffectSource::Item {
+    item: medkit,
+    entity: EntityName::new(MEDKIT),
+  };
+
+  assert_eq!(
+    list_told(stepper.step([use_command(medkit)])),
+    [
+      (EffectEventKind::Applied, source.clone()),
+      (EffectEventKind::Applied, source.clone())
+    ]
+  );
+  assert!(stepper.get_state().world.stores.effects.contains(player_id()));
+  assert_eq!(list_told(stepper.step([])), [(EffectEventKind::Removed, source)]);
+  assert!(!stepper.get_state().world.objects.is_alive(player_id()));
+  assert!(stepper.get_state().world.stores.effects.is_empty());
+}
+
+#[test]
+fn a_use_is_refused_at_once_for_a_dead_or_offline_owner_and_dropped_for_an_item_gone_by_its_tick() {
   let (mut dead, medkit) = holding_a_medkit();
 
   dead
@@ -138,6 +197,15 @@ fn a_use_is_refused_at_once_for_a_dead_owner_and_dropped_for_an_item_gone_by_its
 
   assert_eq!(
     dead.apply(use_command(medkit)),
+    LoopOutcome::Refused(GameError::Inventory(InventoryRefusal::CannotUse))
+  );
+
+  let (mut offline, medkit) = holding_a_medkit();
+
+  offline.world.objects.take_offline(player_id());
+
+  assert_eq!(
+    offline.apply(use_command(medkit)),
     LoopOutcome::Refused(GameError::Inventory(InventoryRefusal::CannotUse))
   );
 
@@ -175,6 +243,7 @@ fn a_stalker_no_controller_drives_uses_an_item_too() {
     let stalker: ObjectId = ObjectId::of_index(0);
 
     game.world.objects.set_creature(stalker, ObjectCreature { health: 0.5 });
+    game.world.objects.bring_online(stalker, 0);
 
     let (mut inventory, objects) = edit_inventory(&mut game);
     let medkit: ObjectId = inventory
@@ -239,7 +308,6 @@ fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick() {
       ),
     );
     game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
-    game.world.objects.bring_online(player_id(), 0);
     assert!(game.open_scripts(0).bind(player_id(), "asking_binder"));
 
     (game, medkit)
@@ -261,15 +329,7 @@ fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick() {
 
 #[test]
 fn a_quick_slot_uses_the_medkit_it_names_at_the_next_tick_and_is_refused_once_none_is_left() {
-  let (mut stepper, medkit): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
-    let (mut game, medkit) = holding_a_medkit();
-    // The player is offline, so its medkit has no place yet; a quick slot finds only items on the belt or in the ruck.
-    let (mut inventory, objects) = edit_inventory(&mut game);
-
-    assert_eq!(inventory.place_held(objects, player_id()), 1);
-
-    (game, medkit)
-  });
+  let (mut stepper, medkit): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(holding_a_medkit);
   let use_quick = || player_control(GameControl::Inventory(InventoryCommand::UseQuick { slot: 1 }));
 
   stepper.step([player_control(GameControl::Inventory(InventoryCommand::SetQuick {

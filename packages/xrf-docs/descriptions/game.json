@@ -12130,11 +12130,39 @@
                   },
                   {
                     "name": "infinite",
-                    "about": "Lasts until its source takes it off"
+                    "about": "Lasts until it is removed"
                   }
                 ]
               },
               "default": "instant",
+              "required": false
+            },
+            {
+              "name": "clock",
+              "about": "Clock the duration runs on.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "simulation",
+                    "game"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "simulation",
+                    "about": "Seconds of play, whatever the time factor."
+                  },
+                  {
+                    "name": "game",
+                    "about": "Seconds of the world's day, which pass faster with the time factor and at once when time is advanced."
+                  }
+                ]
+              },
+              "default": "simulation",
               "required": false
             },
             {
@@ -12404,7 +12432,7 @@
                 "words": [
                   {
                     "name": "replace",
-                    "about": "Replaces the effect with the new one, as X-Ray does for a booster of a kind already running."
+                    "about": "Replaces the effect with the new one."
                   },
                   {
                     "name": "refresh_duration",

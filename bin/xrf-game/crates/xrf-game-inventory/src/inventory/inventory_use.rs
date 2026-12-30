@@ -33,7 +33,11 @@ impl<'a> Inventory<'a> {
     }
 
     match usage {
-      Some(usage) if registry.is_alive(owner) && self.get_uses_left(registry, item) > 0 => Ok(usage),
+      Some(usage)
+        if registry.is_alive(owner) && registry.is_online(owner) && self.get_uses_left(registry, item) > 0 =>
+      {
+        Ok(usage)
+      }
       _ => Err(InventoryRefusal::CannotUse),
     }
   }

@@ -222,7 +222,7 @@ impl GameStores {
     alife.enter_level();
   }
 
-  /// Forgets the rows of objects released or offline at `tick`, in every store but the six skipped below, each by its
+  /// Forgets the rows of objects released or offline at `tick`, in every store but the seven skipped below, each by its
   /// policy. Every field is named, so a new one does not build until it is handled.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     let Self {
@@ -240,7 +240,8 @@ impl GameStores {
       blasts: _,
       health,
       attributes,
-      effects,
+      // `GameState::apply_deferred` has the effects system forget them, because it tells each removal.
+      effects: _,
       views,
       attacks,
       staggers,
@@ -263,7 +264,6 @@ impl GameStores {
     weapons.forget(lifecycle, tick);
     health.forget(lifecycle);
     attributes.forget(lifecycle);
-    effects.forget(lifecycle);
     views.forget(lifecycle);
     attacks.forget(lifecycle);
     staggers.forget(lifecycle);

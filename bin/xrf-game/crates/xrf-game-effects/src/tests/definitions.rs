@@ -4,6 +4,7 @@ use xrf_game_attributes::{AttributeId, AttributeModifier, ModifierOperation};
 use xrf_game_serialization::StateKeySpace;
 
 use crate::definition::effect::Effect;
+use crate::definition::effect_clock::EffectClock;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_id::EffectId;
@@ -17,6 +18,7 @@ fn reads_an_effect_whole_and_by_its_defaults() {
     "\
 [effect.rage]
 duration = 2.5
+clock = game
 modifiers.1.attribute = power_restore
 modifiers.1.operation = multiply
 modifiers.1.magnitude = 1.5
@@ -37,6 +39,7 @@ duration = infinite
     get("rage"),
     Some(&Effect {
       duration: EffectDuration::HasDuration(Duration::from_millis(2_500)),
+      clock: EffectClock::Game,
       changes: Vec::new(),
       modifiers: vec![AttributeModifier {
         attribute: AttributeId::POWER_RESTORE,
@@ -58,6 +61,7 @@ duration = infinite
     get("nothing"),
     Some(&Effect {
       duration: EffectDuration::Instant,
+      clock: EffectClock::Simulation,
       changes: Vec::new(),
       modifiers: Vec::new(),
       stacking: EffectStacking::default(),
@@ -77,6 +81,7 @@ changes.2.amount = 1
 
 [effect.health]
 duration = infinite
+clock = game
 modifiers.1.attribute = health
 modifiers.1.magnitude = 1
 
@@ -93,13 +98,14 @@ changes.1.attribute = helth
 changes.1.amount = 1
 ",
   );
-  let starts: [&str; 6] = [
+  let starts: [&str; 7] = [
     "effects.ltx:4: failure: [effect.food] changes.2.attribute: is a rate or a factor",
-    "effects.ltx:9: failure: [effect.health] modifiers.1.attribute: is a value no system reads modifiers of",
-    "effects.ltx:13: failure: [effect.lost] modifiers: hold while an effect lasts, and this one is instant",
-    "effects.ltx:15: failure: [effect.lost] stacking.limit: counts only under the 'stack' policy",
-    "effects.ltx:18: failure: [effect.short] duration: '0' is neither a number of seconds above 0",
-    "effects.ltx:21: failure: [effect.typo] changes.1.attribute: 'helth' is no attribute of this game",
+    "effects.ltx:9: failure: [effect.health] clock: runs a duration in seconds",
+    "effects.ltx:10: failure: [effect.health] modifiers.1.attribute: is a value no system reads modifiers of",
+    "effects.ltx:14: failure: [effect.lost] modifiers: hold while an effect lasts, and this one is instant",
+    "effects.ltx:16: failure: [effect.lost] stacking.limit: counts only under the 'stack' policy",
+    "effects.ltx:19: failure: [effect.short] duration: '0' is neither a number of seconds above 0",
+    "effects.ltx:22: failure: [effect.typo] changes.1.attribute: 'helth' is no attribute of this game",
   ];
 
   assert_eq!(issues.len(), starts.len(), "{issues:?}");
@@ -108,7 +114,7 @@ changes.1.amount = 1
     assert!(issue.starts_with(start), "{issue} is not {start}");
   }
 
-  assert!(issues[5].contains("'health'"), "names the nearest: {}", issues[5]);
+  assert!(issues[6].contains("'health'"), "names the nearest: {}", issues[6]);
 }
 
 #[test]
@@ -128,7 +134,7 @@ fn finds_every_effect_by_the_name_a_save_keeps() {
   let definitions: EffectDefinitions = definitions();
   let count: u32 = definitions.get_count();
 
-  assert_eq!(count, 9);
+  assert_eq!(count, 11);
 
   for index in 0..count {
     let name: &str = definitions.find_key(index).expect("a name");

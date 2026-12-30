@@ -138,7 +138,7 @@ impl GameState {
 
     let GameSaved {
       mut world,
-      progress,
+      mut progress,
       rules,
       level: GameSavedLevel {
         graph_level: _,
@@ -165,6 +165,7 @@ impl GameState {
     let mut replaced: GameWorld<GameStores> = std::mem::replace(&mut self.world, world);
 
     self.level.obstacles.release(&mut self.level.physics);
+    progress.time.keep_step(&self.progress.time);
     self.progress = progress;
     self.rules = rules;
     self.difficulty = difficulty;

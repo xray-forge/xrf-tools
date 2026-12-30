@@ -69,19 +69,15 @@ impl GameState {
           hits: self.channels.blast_hits.write(&phase),
         })?;
       }
-      ResolveSystem::Effects => Effects::step(
-        time,
-        EffectsContext {
-          definitions: &self.static_data.effects,
-          registry: &self.static_data.attributes,
-          active: &mut self.world.stores.effects,
-          attributes: &mut self.world.stores.attributes,
-          events: self.channels.effect_events.write(&phase),
-          changes: self.channels.attribute_changes.write(&phase),
-          tick: time.tick,
-        },
-      ),
-      ResolveSystem::Uses => self.step_uses(&phase, time.tick),
+      ResolveSystem::Effects => Effects::step(EffectsContext {
+        definitions: &self.static_data.effects,
+        registry: &self.static_data.attributes,
+        active: &mut self.world.stores.effects,
+        attributes: &mut self.world.stores.attributes,
+        events: self.channels.effect_events.write(&phase),
+        time: self.progress.time.get_effect_time(time),
+      }),
+      ResolveSystem::Uses => self.step_uses(&phase, time),
       ResolveSystem::Health => {
         // Crashes first, then creatures' strikes, since movement and strikes come before firing.
         let crashes = self

@@ -1,7 +1,5 @@
 //! Player's HUD: the crosshair, the weapon readout, and the condition bars with the effects.
 
-use std::time::Duration;
-
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::EntityName;
 use xrf_game_state::fixtures::fixture_states;
@@ -160,7 +158,7 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
     effects: vec![
       GameEffectModel {
         key: String::from("bread_boost_health_restore"),
-        remaining: Some(Duration::from_millis(4_200)),
+        remaining: Some(5),
         stacks: 1,
       },
       GameEffectModel {

@@ -119,7 +119,7 @@ A `GameModelKey` names a model's inputs, and a model is rebuilt only when its ke
 
 - registry table stamps;
 - values read directly where their row changes far more often than they do, such as the holder's aim, satiety and a
-  creature's position;
+  creature's position, or where they change as time passes and their row does not, as the time an effect has left;
 - store row ticks, with `is_fresh` so a write in the same tick as the last build is not missed.
 
 `tests/game_models.rs` asserts through a fight and a search that an unchanged key builds an equal model.

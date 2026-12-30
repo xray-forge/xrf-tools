@@ -3,15 +3,18 @@ use std::time::Duration;
 use xrf_game_attributes::{AttributeRegistry, AttributeValues, CreatureAttributeChange, CreatureAttributes};
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_world::{Online, Store};
 
 use crate::active::active_effects::ActiveEffects;
+use crate::active::effect_source::EffectSource;
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::definition::effect_id::EffectId;
 use crate::system::effect_application::EffectApplication;
 use crate::system::effect_event::EffectEvent;
+use crate::system::effect_event_kind::EffectEventKind;
+use crate::system::effect_time::EffectTime;
 use crate::system::effects::Effects;
 use crate::system::effects_context::EffectsContext;
 
@@ -68,6 +71,16 @@ duration = 10
 modifiers.1.attribute = carry_weight
 modifiers.1.magnitude = 5
 stacking.policy = extend_duration
+
+[effect.hunger]
+duration = 60
+clock = game
+modifiers.1.attribute = power_restore
+modifiers.1.magnitude = -0.001
+
+[effect.hidden]
+duration = infinite
+stacking.group = visibility
 ";
 
 /// Reads the effects of `text`, a definition file, and returns them with each issue as a line.
@@ -102,7 +115,8 @@ pub(crate) struct Scene {
   pub active: Store<ActiveEffects, Online>,
   pub attributes: Store<CreatureAttributes, Online>,
   pub events: Vec<EffectEvent>,
-  pub changes: Vec<CreatureAttributeChange>,
+  /// Moment on both clocks, with a tick of 10 ms; a test moves it.
+  pub time: EffectTime,
 }
 
 impl Default for Scene {
@@ -113,34 +127,82 @@ impl Default for Scene {
       active: Store::default(),
       attributes: Store::default(),
       events: Vec::new(),
-      changes: Vec::new(),
+      time: EffectTime {
+        simulation: LoopTime::new(Duration::from_millis(10)),
+        game: 0,
+      },
     }
   }
 }
 
 impl Scene {
-  /// Puts the effects `names` on `target` at `tick`, and returns the changes left to other systems.
-  pub(crate) fn put_on(&mut self, target: ObjectId, names: &[&str], tick: u64) -> Vec<CreatureAttributeChange> {
-    let effects: Vec<EffectId> = names
-      .iter()
-      .map(|name| self.definitions.find(name).expect("a defined effect"))
-      .collect();
+  /// Returns the source of a use of the item of number `item`.
+  pub(crate) fn source(item: u64) -> EffectSource {
+    EffectSource::Item {
+      item: ObjectId::of_raw(item).expect("an item's id"),
+      entity: EntityName::new("test"),
+    }
+  }
+
+  /// Puts the effects `names` on `target` as a use of item 1, and returns the changes left to other systems.
+  pub(crate) fn put_on(&mut self, target: ObjectId, names: &[&str]) -> Vec<CreatureAttributeChange> {
+    self.put_on_from(target, names, &Self::source(1))
+  }
+
+  /// Puts the effects `names` on `target` from `source`, and returns the changes left to other systems.
+  pub(crate) fn put_on_from(
+    &mut self,
+    target: ObjectId,
+    names: &[&str],
+    source: &EffectSource,
+  ) -> Vec<CreatureAttributeChange> {
+    let effects: Vec<EffectId> = names.iter().map(|name| self.find(name)).collect();
+    let mut changes: Vec<CreatureAttributeChange> = Vec::new();
 
     Effects::apply(
       EffectApplication {
         target,
         effects: &effects,
-        source: "test",
+        source,
       },
-      self.context(tick),
+      &mut changes,
+      self.context(),
     );
 
-    std::mem::take(&mut self.changes)
+    changes
   }
 
-  /// Steps the effects from `tick` by `step` of real time.
-  pub(crate) fn step(&mut self, tick: u64, step: Duration) {
-    Effects::step(&LoopTime { tick, step }, self.context(tick));
+  /// Steps the effects at tick `tick`.
+  pub(crate) fn step(&mut self, tick: u64) {
+    self.time.simulation.tick = tick;
+
+    Effects::step(self.context());
+  }
+
+  /// Returns the effect named `name`.
+  pub(crate) fn find(&self, name: &str) -> EffectId {
+    self.definitions.find(name).expect("a defined effect")
+  }
+
+  /// Returns the names of the effects on `target`, in order.
+  pub(crate) fn list(&self, target: ObjectId) -> Vec<&str> {
+    self.active.get(target).map_or_else(Vec::new, |row| {
+      row
+        .effects
+        .iter()
+        .filter_map(|held| self.definitions.get_name(held.effect))
+        .collect()
+    })
+  }
+
+  /// Returns the names of the effects told as `kind`, in order.
+  pub(crate) fn list_told(&self, kind: EffectEventKind) -> Vec<&str> {
+    self
+      .events
+      .iter()
+      .filter(|event| event.kind == kind)
+      .filter_map(|event| self.definitions.get_name(event.effect))
+      .collect()
   }
 
   /// Returns the current attribute values of `target`.
@@ -148,15 +210,14 @@ impl Scene {
     AttributeValues::new(&self.registry, self.attributes.get(target))
   }
 
-  fn context(&mut self, tick: u64) -> EffectsContext<'_> {
+  pub(crate) fn context(&mut self) -> EffectsContext<'_> {
     EffectsContext {
       definitions: &self.definitions,
       registry: &self.registry,
       active: &mut self.active,
       attributes: &mut self.attributes,
       events: &mut self.events,
-      changes: &mut self.changes,
-      tick,
+      time: self.time,
     }
   }
 }

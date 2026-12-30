@@ -25,7 +25,7 @@ pub enum InventoryRefusal {
   AlreadyThere,
   /// Slot is empty, or its item cannot be taken in hand.
   CannotActivate,
-  /// Item is not eatable or has no use left, or its owner is dead.
+  /// Item is not eatable or has no use left, or its owner is dead or offline.
   CannotUse,
   /// Use refused by the `inventory.use` guard.
   UseRefused,
@@ -75,7 +75,7 @@ impl Display for InventoryRefusal {
       Self::BeltRefused => "the belt does not take it",
       Self::AlreadyThere => "it is there already",
       Self::CannotActivate => "the slot holds nothing to take in hand",
-      Self::CannotUse => "it cannot be used, none of it is left, or its owner is dead",
+      Self::CannotUse => "it cannot be used, none of it is left, or its owner is dead or offline",
       Self::UseRefused => "the use guard refused it",
       Self::OwnerDead => "the one searching is dead",
       Self::NotSearchable => "it is neither an inventory box nor a dead body",

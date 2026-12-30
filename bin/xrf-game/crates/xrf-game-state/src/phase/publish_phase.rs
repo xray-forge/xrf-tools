@@ -22,6 +22,7 @@ impl GameState {
       use_cues,
       attribute_changes,
       effect_events,
+      ended_effects,
       hits,
       damages,
       deaths,
@@ -41,6 +42,8 @@ impl GameState {
     events.extend(use_cues.take().into_iter().map(GameEvent::Sound));
     events.extend(damages.take().into_iter().map(GameEvent::Damage));
     events.extend(deaths.take().into_iter().map(GameEvent::Death));
+    // After the deaths that ended them.
+    events.extend(ended_effects.drain(..).map(GameEvent::Effect));
     events.extend(contact_cues.take().into_iter().map(GameEvent::Sound));
     events.extend(alife_events.take().into_iter().map(GameEvent::Alife));
     strikes.clear();

@@ -1,25 +1,26 @@
-use std::time::Duration;
-
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeSet, HashMap};
 use xrf_game_attributes::{
   AttributeAggregate, AttributeBase, AttributeId, CreatureAttributeChange, CreatureAttributes,
 };
-use xrf_game_loop::LoopTime;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
 use xrf_game_world::{Online, Store};
 
 use crate::active::active_effect::ActiveEffect;
 use crate::active::active_effects::ActiveEffects;
+use crate::active::effect_end::EffectEnd;
 use crate::definition::effect::Effect;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::stack_policy::StackPolicy;
 use crate::system::effect_application::EffectApplication;
 use crate::system::effect_event::EffectEvent;
+use crate::system::effect_event_kind::EffectEventKind;
+use crate::system::effect_query::EffectQuery;
+use crate::system::effect_time::EffectTime;
 use crate::system::effects_context::EffectsContext;
 
-/// Rules for the effects on creatures: putting them on by their stacking, counting them down and taking them off. They
-/// are like the effect container of Unreal's `UAbilitySystemComponent`.
+/// Rules for the effects on creatures: putting them on by their stacking, and taking them off when their time runs
+/// out, when asked and with their creature. They are like the effect container of Unreal's `UAbilitySystemComponent`.
 ///
 /// The attribute modifiers of a creature are always the sum of the effects on it.
 #[derive(Clone, Copy, Debug)]
@@ -29,18 +30,22 @@ impl Effects {
   /// Puts the effects of `application` on its target, in order.
   ///
   /// Instant changes to stored attributes apply to the target's row. Those to attributes of other systems (health,
-  /// stamina, wounds) are added to the context's changes for those systems. Lasting effects stack by the policy of
+  /// stamina, wounds) are added to `changes` for those systems. Lasting effects stack by the policy of
   /// their group, and the target's modifiers are summed again once.
-  pub fn apply(application: EffectApplication<'_>, context: EffectsContext<'_>) {
+  pub fn apply(
+    application: EffectApplication<'_>,
+    changes: &mut Vec<CreatureAttributeChange>,
+    context: EffectsContext<'_>,
+  ) {
     let EffectsContext {
       definitions,
       registry,
       active,
       attributes,
       events,
-      changes,
-      tick,
+      time,
     } = context;
+    let tick: u64 = time.simulation.tick;
     let EffectApplication {
       target,
       effects,
@@ -66,13 +71,19 @@ impl Effects {
         }
       }
 
-      let remaining: Option<Duration> = match definition.duration {
+      let applied: EffectEvent = EffectEvent {
+        kind: EffectEventKind::Applied,
+        target,
+        effect,
+        source: source.clone(),
+      };
+      let end: Option<EffectEnd> = match definition.duration {
         EffectDuration::Instant => {
-          events.push(EffectEvent::Applied { target, effect });
+          events.push(applied);
 
           continue;
         }
-        EffectDuration::HasDuration(duration) => Some(duration),
+        EffectDuration::HasDuration(duration) => Some(EffectEnd::new(definition.clock, duration, &time)),
         EffectDuration::Infinite => None,
       };
 
@@ -89,24 +100,28 @@ impl Effects {
         .position(|held| definitions.is_same_stack(held.effect, effect));
       let put: ActiveEffect = ActiveEffect {
         effect,
-        source: String::from(source),
-        remaining,
+        source: source.clone(),
+        applied: tick,
+        end,
         stacks: 1,
       };
 
       match held {
         None => row.effects.push(put),
         Some(index) if row.effects[index].effect != effect => {
-          events.push(EffectEvent::Replaced {
+          let replaced: ActiveEffect = std::mem::replace(&mut row.effects[index], put);
+
+          events.push(EffectEvent {
+            kind: EffectEventKind::Replaced,
             target,
-            effect: row.effects[index].effect,
+            effect: replaced.effect,
+            source: replaced.source,
           });
-          row.effects[index] = put;
         }
-        Some(index) => Self::stack(&mut row.effects[index], put, definition),
+        Some(index) => Self::stack(&mut row.effects[index], put, definition, &time),
       }
 
-      events.push(EffectEvent::Applied { target, effect });
+      events.push(applied);
     }
 
     let sums: Vec<AttributeAggregate> = Self::sum_modifiers(definitions, active.get(target));
@@ -114,80 +129,130 @@ impl Effects {
     Self::set_modifiers(attributes, target, sums, tick);
   }
 
-  /// Counts down every lasting effect by the tick's step, removes those whose time ran out, and sums the modifiers of
-  /// their creatures again.
-  pub fn step(time: &LoopTime, context: EffectsContext<'_>) {
-    let EffectsContext {
-      definitions,
-      active,
-      attributes,
-      events,
-      tick,
-      ..
-    } = context;
-    let mut changed: Vec<ObjectId> = Vec::new();
+  /// Removes the effects of `target` that `query` chooses, and tells each removal.
+  pub fn remove(target: ObjectId, query: EffectQuery<'_>, mut context: EffectsContext<'_>) {
+    let definitions: &EffectDefinitions = context.definitions;
 
-    for (target, mut row) in active.iter_mut(tick) {
-      // A row with only infinite effects is left unwritten, so it keeps its changed tick.
-      if row.effects.iter().all(|held| held.remaining.is_none()) {
-        continue;
-      }
+    Self::take_off(&mut context, target, EffectEventKind::Removed, |held| {
+      query.matches(held, definitions)
+    });
+  }
 
-      let before: usize = row.effects.len();
+  /// Removes every effect of each creature that `lifecycle` says died, went offline or was released, and tells each
+  /// removal. So neither the dead nor the offline hold an effect.
+  pub fn forget(objects: &ObjectRegistry, lifecycle: &ObjectLifecycle, mut context: EffectsContext<'_>) {
+    let ended = lifecycle
+      .get_life_changes()
+      .iter()
+      .filter(|id| !objects.is_alive(**id))
+      .chain(lifecycle.get_released())
+      .chain(lifecycle.get_offline());
 
-      for held in &mut row.effects {
-        // The countdown uses real seconds, although the rates it modifies use game time. X-Ray does the same:
-        // `CActorCondition::UpdateBoosters` divides the frame's game time by the time factor. A single clock would
-        // change the total effect of every item.
-        held.remaining = held.remaining.map(|remaining| remaining.saturating_sub(time.step));
-      }
-
-      row.effects.retain(|held| {
-        let is_over: bool = held.remaining == Some(Duration::ZERO);
-
-        if is_over {
-          events.push(EffectEvent::Expired {
-            target,
-            effect: held.effect,
-          });
-        }
-
-        !is_over
-      });
-
-      if row.effects.len() != before {
-        changed.push(target);
-      }
+    for &target in ended {
+      Self::take_off(&mut context, target, EffectEventKind::Removed, |_| true);
     }
+  }
 
-    for target in changed {
-      let sums: Vec<AttributeAggregate> = Self::sum_modifiers(definitions, active.get(target));
+  /// Sums the modifiers of every creature again, for a save read with definitions that may have changed since. Rows
+  /// whose sums stay the same are left unwritten.
+  pub fn reconcile(
+    definitions: &EffectDefinitions,
+    active: &Store<ActiveEffects, Online>,
+    attributes: &mut Store<CreatureAttributes, Online>,
+    tick: u64,
+  ) {
+    let targets: BTreeSet<ObjectId> = active
+      .iter()
+      .map(|(target, _)| target)
+      .chain(attributes.iter().map(|(target, _)| target))
+      .collect();
 
-      Self::set_modifiers(attributes, target, sums, tick);
+    for target in targets {
+      let held: CreatureAttributes = attributes.get(target).cloned().unwrap_or_default();
+      let mut summed: CreatureAttributes = held.clone();
 
-      if active.get(target).is_some_and(|row| row.effects.is_empty()) {
-        active.remove(target);
+      summed.set_aggregates(Self::sum_modifiers(definitions, active.get(target)));
+
+      if summed != held {
+        attributes.insert(target, summed, tick);
       }
     }
   }
 
+  /// Removes the effects whose end has come. While none has, no row is written.
+  pub fn step(mut context: EffectsContext<'_>) {
+    let time: EffectTime = context.time;
+    let is_over = |held: &ActiveEffect| held.end.is_some_and(|end| end.is_over(&time));
+    let targets: Vec<ObjectId> = context
+      .active
+      .iter()
+      .filter(|(_, row)| row.effects.iter().any(is_over))
+      .map(|(target, _)| target)
+      .collect();
+
+    for target in targets {
+      Self::take_off(&mut context, target, EffectEventKind::Expired, is_over);
+    }
+  }
+
+  /// Removes the effects of `target` that `is_chosen` returns true for, tells each as `kind`, and sums the target's
+  /// modifiers again. A target without any keeps its rows unwritten, and one left without effects loses its row.
+  fn take_off(
+    context: &mut EffectsContext<'_>,
+    target: ObjectId,
+    kind: EffectEventKind,
+    is_chosen: impl Fn(&ActiveEffect) -> bool,
+  ) {
+    let tick: u64 = context.time.simulation.tick;
+
+    if !context
+      .active
+      .get(target)
+      .is_some_and(|row| row.effects.iter().any(&is_chosen))
+    {
+      return;
+    }
+
+    if let Some(mut row) = context.active.get_mut(target, tick) {
+      for held in row.effects.extract_if(.., |held| is_chosen(held)) {
+        context.events.push(EffectEvent {
+          kind,
+          target,
+          effect: held.effect,
+          source: held.source,
+        });
+      }
+    }
+
+    let sums: Vec<AttributeAggregate> = Self::sum_modifiers(context.definitions, context.active.get(target));
+
+    Self::set_modifiers(context.attributes, target, sums, tick);
+
+    if context.active.get(target).is_some_and(|row| row.effects.is_empty()) {
+      context.active.remove(target);
+    }
+  }
+
   /// Applies `put` to `held`, an effect of the same definition, by the policy of the definition.
-  fn stack(held: &mut ActiveEffect, put: ActiveEffect, definition: &Effect) {
+  fn stack(held: &mut ActiveEffect, put: ActiveEffect, definition: &Effect, time: &EffectTime) {
     match definition.stacking.policy {
       StackPolicy::Replace => *held = put,
-      StackPolicy::RefreshDuration => held.remaining = put.remaining,
+      StackPolicy::RefreshDuration => held.end = put.end,
       StackPolicy::ExtendDuration => {
-        held.remaining = held
-          .remaining
-          .zip(put.remaining)
-          .map(|(held, put)| held.saturating_add(put));
+        held.end = match (held.end, put.end, definition.duration) {
+          (Some(end), Some(next), EffectDuration::HasDuration(duration)) if end.is_same_clock(next) => {
+            Some(end.extend(duration, time))
+          }
+          // Put on by a definition that has changed since, which has another clock or none.
+          _ => put.end,
+        };
       }
       StackPolicy::Stack => {
         held.stacks = held
           .stacks
           .saturating_add(1)
           .min(definition.stacking.limit.unwrap_or(u16::MAX));
-        held.remaining = put.remaining;
+        held.end = put.end;
       }
     }
   }
