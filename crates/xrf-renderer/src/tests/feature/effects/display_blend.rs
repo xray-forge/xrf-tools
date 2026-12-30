@@ -1,26 +1,27 @@
+use std::sync::Arc;
+
 use wgpu::util::DeviceExt;
 use xrf_collections::BTreeSet;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderRect};
 use xrf_renderer_core::{
-  BufferInit, FrameEncoder, FrameGraph, GraphBindings, GraphCompileOptions, GraphRuntime, StorageValue,
+  BufferInit, FrameEncoder, FrameGraph, GraphBindings, GraphCompileOptions, GraphRuntime, PipelineCache, StorageValue,
 };
 
+use crate::context::gpu_context::GpuContext;
 use crate::feature::effects::display_blend::display_blend_parameters::DisplayBlendParameters;
 use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
-use crate::feature::view::level_passes::LevelPasses;
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::view_targets::ViewTargets;
+use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::create_test_context;
-use crate::tests::support::test_gpu::build_test_gpu;
+use crate::tests::support::test_context::{create_test_context, get_test_pipelines};
 use crate::tests::support::test_readback::read_mapped;
-use crate::thread::gpu::gpu_state::GpuState;
 
 // The rows are no multiple of a workgroup's; a row takes the 512 bytes a copy aligns to.
 const SIZE: (u32, u32) = (64, 37);
@@ -29,10 +30,17 @@ const ONE: u16 = 0x3c00;
 
 type Texels = Vec<[u16; 4]>;
 
-fn lay(gpu: &GpuState, shaders: &ShaderLibrary, drawn_in: &[((u32, u32), [u16; 4])], tiles: &ScreenTiles) -> Texels {
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
-  let passes: LevelPasses<'_> = gpu.get_level_passes(shaders);
-  let view: ViewBinding = ViewBinding::new(device, &gpu.view_layout);
+fn lay(context: &GpuContext, drawn_in: &[((u32, u32), [u16; 4])], tiles: &ScreenTiles) -> Texels {
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let cache: Arc<PipelineCache> = get_test_pipelines(context);
+  let view_layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+  let source: PipelineSource<'_> = PipelineSource {
+    cache: &cache,
+    device,
+    shaders: &ShaderLibrary::default(),
+  };
+  let pass: DisplayBlendPass = DisplayBlendPass::new(source, &view_layout).unwrap();
+  let view: ViewBinding = ViewBinding::new(device, &view_layout);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
   let camera: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.1, 100.0);
   let rect: RenderRect = RenderRect {
@@ -112,7 +120,7 @@ fn lay(gpu: &GpuState, shaders: &ShaderLibrary, drawn_in: &[((u32, u32), [u16; 4
   graph
     .add_compute_pass("blend test")
     .parameters(&parameters)
-    .record(|context| passes.effects.display_blend.record(context, &view, &parameters, &rects));
+    .record(|context| pass.record(context, &view, &parameters, &rects));
 
   let commands: Vec<wgpu::CommandBuffer> = graph
     .compile(&GraphCompileOptions::default())
@@ -159,8 +167,6 @@ fn lays_a_layer_only_where_it_was_drawn_and_keeps_every_other_texel() {
   let Some(context) = create_test_context("to blend with") else {
     return;
   };
-  let shaders: ShaderLibrary = ShaderLibrary::default();
-  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let covered: [u16; 4] = [0, 0, 0, ONE];
   let added: [u16; 4] = [0x3000, 0x3000, 0x3000, 0];
   let drawn_in: [((u32, u32), [u16; 4]); 4] = [
@@ -169,14 +175,14 @@ fn lays_a_layer_only_where_it_was_drawn_and_keeps_every_other_texel() {
     ((22, 9), covered),
     ((SIZE.0 - 1, SIZE.1 - 1), added),
   ];
-  let whole: Texels = lay(&gpu, &shaders, &drawn_in, &ScreenTiles::new_whole());
+  let whole: Texels = lay(&context, &drawn_in, &ScreenTiles::new_whole());
 
   assert_eq!(list_changed(&whole), drawn_in.iter().map(|(at, _)| *at).collect());
   assert_eq!(whole[0], [0, 0, 0, SCENE[3]], "the scene keeps its alpha");
   assert!(whole.iter().all(|texel| texel[3] == SCENE[3]));
   assert!(whole.last().unwrap()[0] > SCENE[0], "added light brightens");
 
-  assert!(list_changed(&lay(&gpu, &shaders, &[], &ScreenTiles::new_whole())).is_empty());
+  assert!(list_changed(&lay(&context, &[], &ScreenTiles::new_whole())).is_empty());
 }
 
 // Two rectangles that meet inside a workgroup of the upper one.
@@ -185,8 +191,6 @@ fn blends_a_texel_once_where_rectangles_of_tiles_meet() {
   let Some(context) = create_test_context("to blend with") else {
     return;
   };
-  let shaders: ShaderLibrary = ShaderLibrary::default();
-  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let added: [u16; 4] = [0x3000, 0x3000, 0x3000, 0];
   let drawn_in: Vec<((u32, u32), [u16; 4])> = (0..SIZE.1)
     .flat_map(|y| (0..SIZE.0).map(move |x| ((x, y), added)))
@@ -204,8 +208,8 @@ fn blends_a_texel_once_where_rectangles_of_tiles_meet() {
   assert_eq!(rects.len(), 2);
   assert!(!rects[0].height.is_multiple_of(DisplayBlendPass::WORKGROUP));
 
-  let once: [u16; 4] = lay(&gpu, &shaders, &drawn_in, &ScreenTiles::new_whole())[0];
-  let laid: Texels = lay(&gpu, &shaders, &drawn_in, &tiles);
+  let once: [u16; 4] = lay(&context, &drawn_in, &ScreenTiles::new_whole())[0];
+  let laid: Texels = lay(&context, &drawn_in, &tiles);
 
   assert_eq!(
     list_changed(&laid).len() as u32,
@@ -219,8 +223,6 @@ fn looks_only_in_the_screen_tiles_it_is_given() {
   let Some(context) = create_test_context("to blend with") else {
     return;
   };
-  let shaders: ShaderLibrary = ShaderLibrary::default();
-  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let covered: [u16; 4] = [0, 0, 0, ONE];
   let corner: Vec2 = Vec2::new(0.5, -0.5);
   let mut tiles: ScreenTiles = ScreenTiles::default();
@@ -228,7 +230,7 @@ fn looks_only_in_the_screen_tiles_it_is_given() {
   // The middle of the lower right quarter, in clip space as the identity projects it.
   tiles.cover_hull(Mat4::IDENTITY, &[corner.extend(0.5), corner.extend(0.5)]);
 
-  let laid: Texels = lay(&gpu, &shaders, &[((4, 4), covered), ((48, 27), covered)], &tiles);
+  let laid: Texels = lay(&context, &[((4, 4), covered), ((48, 27), covered)], &tiles);
 
   assert_eq!(list_changed(&laid), BTreeSet::from([(48, 27)]));
 }

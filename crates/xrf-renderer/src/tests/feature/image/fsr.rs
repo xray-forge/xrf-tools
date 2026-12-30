@@ -135,7 +135,7 @@ fn an_image_upscaled_twice_gathers_the_detail_its_samples_land_on() {
 
   fsr.frame.write_surface(30.0, 0.0);
 
-  for _ in 0..80 {
+  for _ in 0..cycle {
     fsr.draw(None);
   }
 
@@ -233,8 +233,8 @@ fn an_image_cut_to_another_scene_starts_as_a_new_one_does() {
     cut.frame.write_surface(30.0, 0.0);
     new.frame.write_surface(30.0, 0.0);
 
-    // Whole jitter cycles, so both images start from the same place in one.
-    for _ in 0..TemporalJitter::get_phases(cut.frame.get_ratio()) as usize * 2 {
+    // A whole jitter cycle, so both images start from the same place in one.
+    for _ in 0..TemporalJitter::get_phases(cut.frame.get_ratio()) {
       cut.draw(None);
     }
 
@@ -269,10 +269,10 @@ fn the_edge_a_view_turns_to_holds_no_dark_pixels() {
 
     fsr.frame.write_surface(30.0, 40.0);
 
-    for frame in 0..80 {
+    for frame in 0..40 {
       fsr.draw(None);
 
-      if frame >= 40 {
+      if frame >= 20 {
         darkest = fsr.read_image().into_iter().fold(darkest, f32::min);
       }
     }

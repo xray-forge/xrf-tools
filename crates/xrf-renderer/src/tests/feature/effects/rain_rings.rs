@@ -38,7 +38,7 @@ fn the_rings_draw_into_their_first_level_and_reduce_into_the_rest() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let gpu: GpuState = build_test_gpu(context).unwrap();
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
   let scope: wgpu::ErrorScopeGuard = device.push_error_scope(wgpu::ErrorFilter::Validation);
   let passes: LevelPasses<'_> = gpu.get_level_passes(&shaders);

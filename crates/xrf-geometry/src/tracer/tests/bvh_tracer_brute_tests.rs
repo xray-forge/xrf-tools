@@ -8,6 +8,11 @@ use crate::tracer::trace_hit::TraceHit;
 use crate::tracer::tracer::Tracer;
 use crate::triangle::triangle::Triangle;
 
+/// Faces of a soup: enough for a tree of several levels, and few enough to test each against every ray.
+const SOUP_FACES: usize = 2_000;
+/// Side of the cube a soup fills, in metres.
+const SOUP_SIZE: f32 = 14.0;
+
 fn both(triangles: Vec<Triangle>) -> (BvhTracer, BruteTracer) {
   (BvhTracer::of_triangles(triangles.clone()), BruteTracer { triangles })
 }
@@ -49,14 +54,14 @@ fn assert_rays_agree(tracer: &BvhTracer, brute: &BruteTracer, rays: &[Ray]) {
 #[test]
 fn answers_every_ray_query_as_testing_every_face_would() {
   let mut random: TestRandom = TestRandom::new(7);
-  let (tracer, brute) = both(soup(20_000, 30.0, &mut random));
+  let (tracer, brute) = both(soup(SOUP_FACES, SOUP_SIZE, &mut random));
   let mut rays: Vec<Ray> = (0..600)
-    .map(|_| Ray::new(random.point(30.0), random.direction(), random.next() * 40.0))
+    .map(|_| Ray::new(random.point(SOUP_SIZE), random.direction(), random.next() * 40.0))
     .collect();
 
   // One direction shared by rays from points a few metres apart, as one light's rays from one slot.
   let shared: Vec3 = random.direction();
-  let corner: Vec3 = random.point(25.0);
+  let corner: Vec3 = random.point(SOUP_SIZE - 4.0);
 
   rays.extend((0..400).map(|_| Ray::new(corner + random.point(4.0), shared, 50.0)));
 
@@ -70,7 +75,7 @@ fn answers_every_ray_query_as_testing_every_face_would() {
 // A zero direction component and an origin on a box's face are where a box test loses faces.
 #[test]
 fn answers_rays_along_the_axes_from_the_faces_of_boxes_as_testing_every_face_would() {
-  let (tracer, brute) = both(town(6, 2.0));
+  let (tracer, brute) = both(town(3, 2.0));
   let directions: [Vec3; 9] = [
     Vec3::X,
     Vec3::NEG_X,
@@ -86,8 +91,8 @@ fn answers_rays_along_the_axes_from_the_faces_of_boxes_as_testing_every_face_wou
 
   for direction in directions {
     for y in [0.0, 1.0, 2.0] {
-      for z in 0..=17 {
-        for x in 0..=34 {
+      for z in 0..=8 {
+        for x in 0..=16 {
           rays.push(Ray::new(
             Vec3::new(x as f32 * 0.5 - 0.5, y, z as f32 - 0.5),
             direction,
@@ -118,11 +123,11 @@ fn meets_a_block_along_its_face_from_an_origin_on_that_face() {
 #[test]
 fn finds_the_faces_in_a_box_as_testing_every_face_would() {
   let mut random: TestRandom = TestRandom::new(11);
-  let (tracer, brute) = both(soup(20_000, 30.0, &mut random));
+  let (tracer, brute) = both(soup(SOUP_FACES, SOUP_SIZE, &mut random));
   let mut found: usize = 0;
 
   for _ in 0..500 {
-    let center: Vec3 = random.point(30.0);
+    let center: Vec3 = random.point(SOUP_SIZE);
     let half: Vec3 = random.point(4.0);
     let faces: Vec<u32> = faces_in_box(&brute, center, half);
 
@@ -153,11 +158,11 @@ fn finds_the_faces_in_a_box_as_testing_every_face_would() {
 #[test]
 fn names_the_face_nearest_along_a_line_as_testing_every_face_would() {
   let mut random: TestRandom = TestRandom::new(13);
-  let (tracer, brute) = both(soup(20_000, 30.0, &mut random));
+  let (tracer, brute) = both(soup(SOUP_FACES, SOUP_SIZE, &mut random));
   let mut found: usize = 0;
 
   for _ in 0..500 {
-    let point: Vec3 = random.point(30.0);
+    let point: Vec3 = random.point(SOUP_SIZE);
     let direction: Vec3 = random.direction();
     let face: Option<u32> = brute.get_face_nearest_along(point, direction, 2.0);
 

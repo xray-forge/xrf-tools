@@ -337,7 +337,7 @@ fn a_cull_of_every_cascade_keeps_for_each_cut_what_its_own_cull_keeps() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let mut gpu: GpuState = build_test_gpu(context).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut scene: StaticScene = StaticScene::new(&gpu.context.device);
@@ -430,7 +430,7 @@ fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let mut gpu: GpuState = build_test_gpu(context).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut scene: StaticScene = StaticScene::new(&gpu.context.device);
@@ -514,7 +514,7 @@ fn draws_a_first_person_object_whole_and_casts_no_shadow() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let mut gpu: GpuState = build_test_gpu(context).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut scene: StaticScene = StaticScene::new(&gpu.context.device);
@@ -576,7 +576,7 @@ fn a_second_view_of_a_shared_scene_counts_its_own_cull_alone() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let mut gpu: GpuState = build_test_gpu(context).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut scene: StaticScene = StaticScene::new(&gpu.context.device);

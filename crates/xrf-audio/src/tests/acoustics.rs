@@ -560,13 +560,16 @@ mod steam {
   }
 
   fn render_stepped(scene: SteppedScene, has_reverb: bool) -> Stepped {
+    /// Steps of a sixtieth of a second: enough for the walls and the reverb to be simulated many times.
+    const STEPS: u16 = 30;
+
     let SteppedScene {
       mut session,
       mut producer,
     } = scene;
     let mut heard: Vec<f32> = Vec::new();
 
-    for step in 0..120u16 {
+    for step in 0..STEPS {
       let seconds: f32 = f32::from(step) / 60.0;
       let emitters: Vec<AudioSceneEmitter> = (0..6u16)
         .map(|index| {

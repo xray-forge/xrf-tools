@@ -266,7 +266,7 @@ fn a_movable_object_past_the_maps_near_plane_is_drawn_onto_it() {
   }
 
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let mut gpu: GpuState = build_test_gpu(context).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
 
   for (height, depth, place) in [

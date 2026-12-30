@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphBufferAccess, GraphCompileOptions, GraphDepthAttachment, GraphRuntime, GraphTexture,
   GraphTextureAccess, GraphTextureDescriptor, PassParameters, PipelineCache, StorageArrayMut,
@@ -15,7 +17,7 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::shader::fixtures::get_constant;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_test_context, get_test_pipelines};
 use crate::tests::support::test_readback::read_mapped;
 
 /// A row of half float texels is a whole number of a copy's row alignment.
@@ -98,7 +100,7 @@ fn vs_test_water(@builtin(vertex_index) index: u32) -> WaterVarying {
 fn draw_frame(context: &GpuContext, water_at: Option<f32>) -> WaterFrameRead {
   let (device, queue) = (&context.device, &context.queue);
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let cache: PipelineCache = PipelineCache::new();
+  let cache: Arc<PipelineCache> = get_test_pipelines(context);
   let source: PipelineSource<'_> = PipelineSource {
     cache: &cache,
     device,

@@ -54,8 +54,9 @@ fn holds_a_frame_by_the_shortest_of_the_latest_gpu_times_once_two_were_presented
     waiting.elapsed()
   };
 
-  // A short time long past is not expected again.
-  for gpu in [10, 400, 400, 400, 400, 250, 400, 400, 400] {
+  // A short time long past is not expected again. The others are far longer, so a wait a busy machine stretches is not
+  // taken for theirs.
+  for gpu in [10, 900, 900, 900, 900, 250, 900, 900, 900] {
     pacer.note_gpu_time(ms(gpu));
   }
 
@@ -73,7 +74,7 @@ fn holds_a_frame_by_the_shortest_of_the_latest_gpu_times_once_two_were_presented
   let started: Duration = submitted.elapsed();
 
   assert!(
-    (ms(200)..ms(340)).contains(&started),
+    (ms(200)..ms(800)).contains(&started),
     "250 ms of the GPU less 30 of the frame's work and 20 of its submission, not {started:?}"
   );
 

@@ -1,14 +1,18 @@
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::RenderBackend;
+use xrf_renderer_core::PipelineCache;
 use xrf_testing::GpuRequirement;
 
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::tests::support::test_libraries::checkout_dxc;
 use crate::tests::support::test_log::TestLog;
+
+/// Context every test of the process shares, or why no backend started one.
+static SHARED: OnceLock<Result<GpuContext, String>> = OnceLock::new();
 
 /// Returns the headless context every test of the process shares, on the first backend of the platform that starts, as
 /// the application does, with D3D12 compiling through the checkout's DXC.
@@ -27,8 +31,6 @@ use crate::tests::support::test_log::TestLog;
 /// named by wgpu's error in the log (`TestLog`).
 #[track_caller]
 pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
-  static SHARED: OnceLock<Result<GpuContext, String>> = OnceLock::new();
-
   TestLog::note_test();
 
   let context: Option<GpuContext> = accept(SHARED.get_or_init(start).clone(), what);
@@ -45,6 +47,19 @@ pub(crate) fn create_own_test_context(what: &str) -> Option<GpuContext> {
   TestLog::note_test();
 
   accept(start(), what)
+}
+
+/// Returns the pipelines of the shipped shaders on `context`'s device: one cache for every test on the shared device, a
+/// new one on a test's own. Compiling the same shaders again takes far longer than most tests.
+pub(crate) fn get_test_pipelines(context: &GpuContext) -> Arc<PipelineCache> {
+  static PIPELINES: OnceLock<Arc<PipelineCache>> = OnceLock::new();
+
+  let create = || Arc::new(PipelineCache::with_driver_cache(&context.device, None));
+
+  match SHARED.get() {
+    Some(Ok(shared)) if shared.device == context.device => Arc::clone(PIPELINES.get_or_init(create)),
+    _ => create(),
+  }
 }
 
 /// Waits until the GPU is done and every `GpuReadback` this thread requested is back.

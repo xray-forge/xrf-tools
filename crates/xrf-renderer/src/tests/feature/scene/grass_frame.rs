@@ -37,7 +37,9 @@ use crate::scene::level::grass::grass_textures::GrassTextures;
 use crate::scene::level::grass::level_grass::LevelGrass;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::{create_own_test_context, create_test_context, wait_for_readbacks};
+use crate::tests::support::test_context::{
+  create_own_test_context, create_test_context, get_test_pipelines, wait_for_readbacks,
+};
 use crate::tests::support::test_readback::read_buffer;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_time::frame_at;
@@ -151,7 +153,7 @@ impl GrassFrames {
   fn new(context: &GpuContext) -> Self {
     let device: &wgpu::Device = &context.device;
     let shaders: ShaderLibrary = ShaderLibrary::default();
-    let cache: PipelineCache = PipelineCache::new();
+    let cache: Arc<PipelineCache> = get_test_pipelines(context);
     let source: PipelineSource<'_> = PipelineSource {
       cache: &cache,
       device,

@@ -358,6 +358,11 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# Every shader is parsed and validated by it, which takes most of a development build's start and of the renderer's tests
+# unoptimised: at level 3 those tests run in about 0.9 of the time.
+[profile.dev.package.naga]
+opt-level = 3
+
 # Its tests look for their own lines in a dump, also in CI, which builds the rest without any debug information.
 [profile.dev.package.xrf-minidump]
 debug = "line-tables-only"

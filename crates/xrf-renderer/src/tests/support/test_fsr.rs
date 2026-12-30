@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_math::glam::Vec2;
 use xrf_renderer_contract::RenderDebugView;
 use xrf_renderer_core::{
@@ -16,6 +18,7 @@ use crate::frame::targets::view_target_uses::ViewTargetUses;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
+use crate::tests::support::test_context::get_test_pipelines;
 use crate::tests::support::test_upscaled_frame::TestUpscaledFrame;
 
 /// FSR over a small frame.
@@ -37,7 +40,7 @@ impl TestFsr {
   pub(crate) fn new(context: GpuContext, size: u32, scene: impl Fn(Vec2) -> f32 + 'static) -> Self {
     let device: &wgpu::Device = &context.device;
     let shaders: ShaderLibrary = ShaderLibrary::default();
-    let cache: PipelineCache = PipelineCache::new();
+    let cache: Arc<PipelineCache> = get_test_pipelines(&context);
     let display: (u32, u32) = (TestUpscaledFrame::DISPLAY, TestUpscaledFrame::DISPLAY);
 
     Self {

@@ -165,7 +165,7 @@ fn lists_the_tiles_whose_pixels_a_light_may_reach() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let mut gpu: GpuState = build_test_gpu(context).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let view: CameraView = create_view();
   let depth: f32 = view.projection.project_point3(Vec3::NEG_Z * DISTANCE).z;

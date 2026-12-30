@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_math::glam::{Mat4, Vec2, Vec4};
 use xrf_renderer_contract::RenderRect;
 use xrf_renderer_core::{
@@ -17,6 +19,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
+use crate::tests::support::test_context::get_test_pipelines;
 use crate::tests::support::test_upscaled_frame::TestUpscaledFrame;
 
 /// TAA over a small frame seen by a standing camera.
@@ -38,7 +41,7 @@ impl TestTemporal {
   pub(crate) fn new(context: GpuContext, size: u32, scene: impl Fn(Vec2) -> f32 + 'static) -> Self {
     let device: &wgpu::Device = &context.device;
     let shaders: ShaderLibrary = ShaderLibrary::default();
-    let cache: PipelineCache = PipelineCache::new();
+    let cache: Arc<PipelineCache> = get_test_pipelines(&context);
     let view_layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
     let create = |format: wgpu::TextureFormat| {
       History::new(|_| {

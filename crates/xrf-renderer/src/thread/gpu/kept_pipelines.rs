@@ -44,6 +44,16 @@ impl KeptPipelines {
     }
   }
 
+  /// Wraps a cache that is never saved.
+  #[cfg(test)]
+  pub(crate) fn unsaved(cache: Arc<PipelineCache>) -> Self {
+    Self {
+      cache,
+      entry: None,
+      saved: Mutex::new(None),
+    }
+  }
+
   /// Returns whether nothing is saved for this adapter yet.
   pub(crate) fn is_unsaved(&self) -> bool {
     self.lock_saved().is_none()

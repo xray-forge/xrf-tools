@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_math::glam;
 use xrf_renderer_contract::{CameraFrame, CameraJumps, RenderRect};
 use xrf_renderer_core::{FrameEncoder, PipelineCache};
@@ -7,7 +9,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_test_context, get_test_pipelines};
 use crate::tests::support::test_gpu::build_test_gpu;
 use crate::tests::support::test_readback::read_mapped;
 use crate::window::grid_pass::GridPass;
@@ -22,7 +24,7 @@ fn draws_sky_over_ground_offscreen() {
   let device: &wgpu::Device = &context.device;
   let format: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let cache: PipelineCache = PipelineCache::new();
+  let cache: Arc<PipelineCache> = get_test_pipelines(&context);
   let source: PipelineSource<'_> = PipelineSource {
     cache: &cache,
     device,
@@ -139,9 +141,8 @@ fn builds_every_pass() {
   let Some(context) = create_test_context("to draw with") else {
     return;
   };
-  let shaders: ShaderLibrary = ShaderLibrary::default();
 
-  match build_test_gpu(context, &shaders) {
+  match build_test_gpu(context) {
     Ok(gpu) => assert!(gpu.image.smaa.is_some(), "SMAA decodes its embedded lookup textures"),
     Err(error) => panic!("A pass cannot be built: {error}"),
   }

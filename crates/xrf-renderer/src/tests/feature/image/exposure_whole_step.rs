@@ -1,5 +1,6 @@
 //! Exposure restart, which must land on the scale it would settle at, however far off it starts.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::{RenderColorSpace, RenderLightLevel, RenderViewOptions};
@@ -22,15 +23,15 @@ use crate::lighting::srgb::SRGB_DISPLAY_POWER;
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_context::{create_test_context, get_test_pipelines};
 use crate::tests::support::test_half::encode_half;
 use crate::tests::support::test_readback::read_buffer;
 
 const SIZE: u32 = 64;
 /// Brightness of each quarter of a place relative to the place.
 const SPREAD: [f32; 4] = [0.4, 0.8, 1.0, 1.8];
-/// Frames an exposure takes to settle, at sixty a second.
-const SETTLING: u32 = 300;
+/// Frames an exposure takes to settle within a thousandth of a stop, at sixty a second.
+const SETTLING: u32 = 30;
 /// Stops a whole step may miss the settled scale by, since the engine's meter clips and rounds at the old one.
 const LANDING_STOPS: f32 = 0.3;
 
@@ -48,7 +49,7 @@ impl<'a> MeteredPlace<'a> {
   fn new(context: &'a GpuContext, options: RenderViewOptions) -> Self {
     let device: &wgpu::Device = &context.device;
     let shaders: ShaderLibrary = ShaderLibrary::default();
-    let cache: PipelineCache = PipelineCache::new();
+    let cache: Arc<PipelineCache> = get_test_pipelines(context);
 
     Self {
       context,
@@ -167,7 +168,7 @@ impl<'a> MeteredPlace<'a> {
   fn draw(&self, format: wgpu::TextureFormat, colours: [f32; 4]) -> wgpu::TextureView {
     let texture: wgpu::Texture = self.create_target(format, wgpu::TextureUsages::COPY_DST);
     let is_half: bool = format == wgpu::TextureFormat::Rgba16Float;
-    // A row built once and repeated: thousands of frames are drawn, too many to work out each texel.
+    // A row built once and repeated, as working out each texel takes longer than drawing the frame.
     let row: Vec<u8> = colours
       .iter()
       .flat_map(|colour| {

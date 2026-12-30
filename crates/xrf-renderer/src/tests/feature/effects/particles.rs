@@ -380,7 +380,7 @@ fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting()
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let gpu: GpuState = build_test_gpu(context).unwrap();
 
   for level in LEVELS {
     let options: RenderViewOptions = options_at(level);
@@ -442,7 +442,7 @@ fn stacked_smoke_and_fire_blend_over_any_ground_as_display_values_do() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let gpu: GpuState = build_test_gpu(context).unwrap();
   let land: f32 = get_depth(create_camera().get_view_projection(), 50.0);
   // The engine's curve and its display's, whose white is 1.7.
   let encode = |light: f32| (light * (1.0 + light / 2.89) / (1.0 + light)).powf(1.0 / 2.2);
@@ -509,7 +509,7 @@ fn first_person_sprites_draw_before_the_world_and_among_first_person_objects() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let gpu: GpuState = build_test_gpu(context).unwrap();
   let camera: CameraView = create_camera();
   let lens: FirstPersonLens = FirstPersonLens::of(&camera, Some(40.0)).expect("a lens over a perspective");
   let options: RenderViewOptions = options_at(None);

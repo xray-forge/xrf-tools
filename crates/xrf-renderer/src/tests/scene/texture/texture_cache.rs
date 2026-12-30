@@ -8,7 +8,7 @@ use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_dds::D3DFormat;
 use xrf_dds::fixtures::DdsFileFixture;
 use xrf_error::{XrfError, XrfResult};
-use xrf_job::testing::{TEST_WORKER_NAME, create_test_pool};
+use xrf_job::testing::TEST_WORKER_NAME;
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState};
 use xrf_streaming::{LoadHandle, LoadPriority, LoadWorkers, StreamingPriority};
 
@@ -20,13 +20,10 @@ use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_textures::update_textures;
-use crate::tests::support::test_workers::create_workers;
+use crate::tests::support::test_workers::{create_single_worker, create_workers};
 
 /// Longer than any load should take, even with several suites on the machine, so a hung load fails the test.
 const WAIT: Duration = Duration::from_secs(30);
-
-/// Time allowed for a read that should not come; such a wait always runs to its end.
-const QUIET: Duration = Duration::from_secs(5);
 
 struct GatedSource {
   gate: Mutex<Receiver<()>>,
@@ -435,6 +432,17 @@ fn hold(workers: &LoadWorkers) -> Sender<()> {
   open
 }
 
+/// Waits until everything queued on single-worker `workers` has run: a load of the lowest class queued last runs last.
+fn finish_loads(workers: &LoadWorkers) {
+  let (told, heard) = channel::<()>();
+
+  assert_eq!(workers.get_width(), 1, "loads run one after another");
+  workers.submit(LoadPriority::Background, move || {
+    let _ = told.send(());
+  });
+  heard.recv_timeout(WAIT).expect("the queued loads run");
+}
+
 // Terrain heights take longest, so they start ahead of every other queued texture.
 #[test]
 fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
@@ -443,7 +451,7 @@ fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
   };
   let (told, heard) = channel();
   let source: Arc<dyn RenderAssetSource> = Arc::new(ReadTellingSource { told: Mutex::new(told) });
-  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(1)));
+  let workers: LoadWorkers = create_single_worker();
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
   let open: Sender<()> = hold(&workers);
 
@@ -476,7 +484,7 @@ fn moves_a_texture_still_loading_for_a_scene_behind_under_a_scene_ahead_asking_f
   };
   let (told, heard) = channel();
   let source: Arc<dyn RenderAssetSource> = Arc::new(ReadTellingSource { told: Mutex::new(told) });
-  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(1)));
+  let workers: LoadWorkers = create_single_worker();
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
   let handle: LoadHandle = workers.create_handle();
   let behind: LoadWorkers = workers.with_handle(&handle);
@@ -503,10 +511,10 @@ fn moves_a_texture_still_loading_for_a_scene_behind_under_a_scene_ahead_asking_f
     ["third", "first", "second"],
     "the texture asked for ahead is read before those still queued behind, once"
   );
-  assert!(
-    heard.recv_timeout(QUIET / 5).is_err(),
-    "the load moved ahead is not read again"
-  );
+
+  finish_loads(&workers);
+
+  assert!(heard.try_recv().is_err(), "the load moved ahead is not read again");
 }
 
 struct CountingSource {
@@ -549,16 +557,10 @@ impl RenderAssetSource for CountingSource {
   }
 }
 
-fn wait_reads(
-  cache: &mut TextureCache,
-  context: &GpuContext,
-  reads: &dyn Fn() -> usize,
-  count: usize,
-  within: Duration,
-) -> usize {
+fn wait_reads(cache: &mut TextureCache, context: &GpuContext, reads: &dyn Fn() -> usize, count: usize) -> usize {
   let started: Instant = Instant::now();
 
-  while reads() < count && started.elapsed() < within {
+  while reads() < count && started.elapsed() < WAIT {
     std::thread::sleep(Duration::from_millis(5));
   }
 
@@ -576,18 +578,20 @@ fn reloads_a_texture_by_its_file_name_and_its_source_forgets_it() {
   };
   let counting: Arc<CountingSource> = CountingSource::new(1);
   let source: Arc<dyn RenderAssetSource> = Arc::clone(&counting) as Arc<dyn RenderAssetSource>;
-  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let workers: LoadWorkers = create_single_worker();
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
   let slot: u32 = cache.request(r"ston\Ston_01", TextureRole::Base, &source, &mut BTreeSet::new());
-  let reads = || counting.get_reads();
 
   assert_eq!(settle(&mut cache, &context, slot), RenderTextureState::Missing);
-  assert_eq!(wait_reads(&mut cache, &context, &reads, 1, WAIT), 1);
+  assert_eq!(counting.get_reads(), 1);
 
   cache.reload(&[String::from("other")]);
-  assert_eq!(wait_reads(&mut cache, &context, &reads, 2, QUIET), 1);
+  finish_loads(&workers);
+  assert_eq!(counting.get_reads(), 1);
 
   cache.reload(&[String::from("ston_01")]);
-  assert_eq!(wait_reads(&mut cache, &context, &reads, 2, WAIT), 2);
+  finish_loads(&workers);
+  assert_eq!(counting.get_reads(), 2);
   assert_eq!(*counting.forgotten.lock().unwrap(), vec![String::from("ston_01")]);
 }
 
@@ -599,7 +603,8 @@ fn reloads_a_texture_a_reopened_source_finds_changed_on_disk() {
   let first: Arc<CountingSource> = CountingSource::new(1);
   let same: Arc<CountingSource> = CountingSource::new(1);
   let changed: Arc<CountingSource> = CountingSource::new(2);
-  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let workers: LoadWorkers = create_single_worker();
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
   let slot: u32 = cache.request(
     "ston_01",
     TextureRole::Base,
@@ -616,7 +621,8 @@ fn reloads_a_texture_a_reopened_source_finds_changed_on_disk() {
     &(Arc::clone(&same) as Arc<dyn RenderAssetSource>),
     &mut BTreeSet::new(),
   );
-  assert_eq!(wait_reads(&mut cache, &context, &|| same.get_reads(), 1, QUIET), 0);
+  finish_loads(&workers);
+  assert_eq!(same.get_reads(), 0);
 
   cache.request(
     "ston_01",
@@ -624,7 +630,8 @@ fn reloads_a_texture_a_reopened_source_finds_changed_on_disk() {
     &(Arc::clone(&changed) as Arc<dyn RenderAssetSource>),
     &mut BTreeSet::new(),
   );
-  assert_eq!(wait_reads(&mut cache, &context, &|| changed.get_reads(), 1, WAIT), 1);
+  finish_loads(&workers);
+  assert_eq!(changed.get_reads(), 1);
 }
 
 struct BreakingSource {
@@ -695,7 +702,7 @@ fn loads_a_texture_a_reopened_source_finds_where_none_was() {
     &(Arc::clone(&with) as Arc<dyn RenderAssetSource>),
     &mut BTreeSet::new(),
   );
-  assert_eq!(wait_reads(&mut cache, &context, &|| with.get_reads(), 1, WAIT), 1);
+  assert_eq!(wait_reads(&mut cache, &context, &|| with.get_reads(), 1), 1);
 }
 
 // A scene requests all its textures at once, so one closed early leaves most of them queued.
@@ -733,7 +740,7 @@ fn reads_nothing_queued_for_a_slot_freed_before_its_load_started() {
   cache.request("open", TextureRole::Base, &asset_source, &mut BTreeSet::new());
   gate.wait();
 
-  assert_eq!(wait_reads(&mut cache, &context, &|| source.get_reads(), 1, WAIT), 1);
+  assert_eq!(wait_reads(&mut cache, &context, &|| source.get_reads(), 1), 1);
 }
 
 struct DetailedSource {
