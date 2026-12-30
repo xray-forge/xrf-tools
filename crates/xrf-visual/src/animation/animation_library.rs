@@ -49,6 +49,11 @@ impl AnimationLibrary {
     Ok(Self::of_omf(OmfFile::read_from_bytes(bytes)?))
   }
 
+  /// Returns the motions and partitions as the file stores them.
+  pub(crate) fn get_bank(&self) -> &SkeletonMotionBank {
+    &self.bank
+  }
+
   /// Returns the partitions the motions play on.
   pub fn get_parts(&self) -> &[SkeletonPart] {
     &self.bank.parts

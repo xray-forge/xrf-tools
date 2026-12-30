@@ -1,7 +1,12 @@
+use std::sync::Arc;
+
+use xrf_collections::HashMap;
 use xrf_renderer_contract::RenderTextureQuality;
 
 use crate::scene::texture::streaming::streamed_texture::StreamedTexture;
+use crate::scene::texture::streaming::texture_footprint::TextureFootprint;
 use crate::scene::texture::texture_cache::TextureCache;
+use crate::scene::texture::texture_cache::streamed_texture_read::StreamedTextureRead;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 use crate::scene::texture::texture_mip_chain::TextureMipChain;
 use crate::scene::texture::texture_mip_policy::TextureMipPolicy;
@@ -56,6 +61,12 @@ impl TextureCache {
       })
   }
 
+  /// Sets the `footprints` by slot that first reads of streamed textures choose their mips by; without one, a texture is
+  /// first read at `MIN_STREAMED_SIZE`.
+  pub(crate) fn set_footprints(&self, footprints: Arc<HashMap<u32, TextureFootprint>>) {
+    self.footprints.set(footprints);
+  }
+
   /// Sets the size the views need of a streamed slot, and loads it again when that changes its mips.
   pub(crate) fn stream(&mut self, slot: u32, size: u32) {
     self.slots[slot as usize].streamed_size = size;
@@ -100,6 +111,19 @@ impl TextureCache {
       TextureMipPolicy::Streamed | TextureMipPolicy::Limited => limit,
       TextureMipPolicy::Unlimited => u32::MAX,
     }
+  }
+
+  /// Returns the read of a streamed slot whose mips the streamer cannot have chosen, since its size is not known yet.
+  pub(super) fn get_streamed_read(&self, slot: u32) -> Option<StreamedTextureRead> {
+    let held: &TextureSlot = &self.slots[slot as usize];
+
+    (self.is_streaming && held.policy == TextureMipPolicy::Streamed && held.chain.is_none()).then(|| {
+      StreamedTextureRead {
+        slot,
+        footprints: self.footprints.clone(),
+        limit_size: self.get_quality(held).get_max_size(),
+      }
+    })
   }
 
   fn get_quality(&self, slot: &TextureSlot) -> RenderTextureQuality {

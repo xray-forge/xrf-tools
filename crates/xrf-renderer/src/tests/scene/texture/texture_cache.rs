@@ -9,6 +9,7 @@ use xrf_dds::D3DFormat;
 use xrf_dds::fixtures::DdsFileFixture;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::TEST_WORKER_NAME;
+use xrf_math::glam::Vec2;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureQuality, RenderTextureState,
 };
@@ -18,6 +19,7 @@ use crate::context::gpu_context::GpuContext;
 use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
+use crate::scene::texture::streaming::texture_footprint::TextureFootprint;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 use crate::tests::support::test_context::create_test_context;
@@ -779,6 +781,40 @@ fn loads_a_texture_apart_for_a_source_with_a_quality_of_its_own() {
   assert_eq!(request(&mut cache, &full), icon);
   cache.retain(&HashSet::from_iter([level]), &mut StreamingPool::new("textures"), true);
   assert_eq!(request(&mut cache, &following), level);
+}
+
+// A second read of every sharp texture would make opening a level longer.
+#[test]
+fn a_streamed_texture_is_first_read_with_the_mips_its_views_need() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(OnceSource {
+    detailed: DetailedSource { quality: None },
+    is_read: AtomicBool::new(false),
+  });
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let near: TextureFootprint = TextureFootprint {
+    load: Vec2::splat(1.0 / 1024.0),
+    keep: Vec2::splat(1.0 / 1024.0),
+  };
+
+  cache.set_quality(RenderTextureQuality::Full, true);
+  cache.set_footprints(Arc::new(HashMap::from_iter([(1, near)])));
+
+  let slot: u32 = cache.request_streamed("wall", TextureRole::Base, &source, &mut BTreeSet::new());
+
+  assert_eq!(slot, 1, "the slot measured");
+  assert!(matches!(
+    settle(&mut cache, &context, slot),
+    RenderTextureState::Loaded { width: 1024, .. }
+  ));
+  assert_eq!(
+    cache.list_streamed().map(|texture| texture.mip).collect::<Vec<u32>>(),
+    [0],
+    "chosen, so the streamer loads nothing more"
+  );
+  assert!(cache.has_settled_mips());
 }
 
 /// Source of a detailed texture that can be read only once.

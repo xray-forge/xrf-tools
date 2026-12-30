@@ -134,6 +134,7 @@ impl TextureCache {
 
     held.chain = chain;
     held.has_failed_mips = false;
+    held.adopt_mips();
 
     // Written even when it has none, since the slot may have held another texture.
     let size: [u32; 2] = chain.map_or([0; 2], |chain| [chain.width, chain.height]);

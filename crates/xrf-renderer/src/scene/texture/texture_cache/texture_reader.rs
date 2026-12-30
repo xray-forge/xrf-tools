@@ -13,18 +13,21 @@ use crate::scene::texture::sequence::texture_sequence_frame::TextureSequenceFram
 use crate::scene::texture::texture_cache::derived_diffuse::DerivedDiffuse;
 use crate::scene::texture::texture_cache::derived_heights::DerivedHeights;
 use crate::scene::texture::texture_cache::rebuilt_diffuse::RebuiltDiffuse;
+use crate::scene::texture::texture_cache::streamed_texture_read::StreamedTextureRead;
 use crate::scene::texture::texture_mip_chain::TextureMipChain;
 use crate::scene::texture::texture_role::TextureRole;
 
 /// Reader of a slot's texture on a loader thread, by its reference and role.
 ///
-/// Keeps the levels within `max_size` texels a side, and derived textures, whole, in the renderer's cache, if there is
-/// one.
+/// Keeps the levels within `max_size` texels a side, or more where a first read finds its views need them. Derived
+/// textures are kept whole in the renderer's cache, if there is one.
 pub(super) struct TextureReader {
   pub(super) source: Arc<dyn RenderAssetSource>,
   pub(super) reference: String,
   pub(super) role: TextureRole,
   pub(super) max_size: u32,
+  /// First read of a streamed texture; `None` when its mips are already chosen.
+  pub(super) streamed: Option<StreamedTextureRead>,
   pub(super) derived_data: Option<Arc<dyn DerivedDataCache>>,
 }
 
@@ -54,9 +57,13 @@ impl TextureReader {
     })
   }
 
-  /// Returns a whole texture cut to its levels within `max_size`.
+  /// Returns a whole texture cut to the levels it keeps.
   fn limit(&self, mut texture: DecodedTexture) -> LoadedTexture {
-    let chain: TextureMipChain = texture.limit_size(self.max_size);
+    let max_size: u32 = self
+      .streamed
+      .as_ref()
+      .map_or(self.max_size, |streamed| streamed.find_size(&texture, self.max_size));
+    let chain: TextureMipChain = texture.limit_size(max_size);
 
     LoadedTexture::Still { texture, chain }
   }

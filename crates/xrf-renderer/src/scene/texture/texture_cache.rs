@@ -18,6 +18,7 @@ use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
+use crate::scene::texture::streaming::texture_footprints::TextureFootprints;
 use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
 use crate::scene::texture::texture_cache::texture_binding_source::TextureBindingSource;
 use crate::scene::texture::texture_cache::texture_load::TextureLoad;
@@ -31,6 +32,7 @@ mod derived_diffuse;
 mod derived_heights;
 mod ready_texture;
 mod rebuilt_diffuse;
+mod streamed_texture_read;
 mod texture_binding;
 mod texture_binding_source;
 mod texture_cache_binding;
@@ -60,7 +62,8 @@ const MAX_SLOTS: u32 = 16_384;
 /// array with another sampler, and a source with its own quality gets separate slots.
 ///
 /// The textures of the levels' own surfaces are streamed: `TextureStreamer` sets the size each needs, and the texture is
-/// loaded again with other mips when it changes (`TextureMipPolicy`).
+/// loaded again with other mips when it changes (`TextureMipPolicy`). Its first read looks up the size by itself, once
+/// the views are measured.
 pub(crate) struct TextureCache {
   layout: wgpu::BindGroupLayout,
   /// Bindings of the array, one a filtering, the renderer's first.
@@ -78,6 +81,8 @@ pub(crate) struct TextureCache {
   quality: RenderTextureQuality,
   /// Whether the streamed textures keep only the mips their views need, or every mip of their quality.
   is_streaming: bool,
+  /// Footprints by which loader threads choose the mips of a streamed texture's first read.
+  footprints: TextureFootprints,
   /// Whether terrain heights are loaded; until a view first reads them, their neutral placeholder is bound.
   is_heights_wanted: bool,
   sender: Sender<TextureLoad>,
@@ -200,6 +205,7 @@ impl TextureCache {
       index: TextureSlotIndex::default(),
       quality: RenderTextureQuality::default(),
       is_streaming: false,
+      footprints: TextureFootprints::default(),
       is_heights_wanted: false,
       free: Vec::new(),
       sender,

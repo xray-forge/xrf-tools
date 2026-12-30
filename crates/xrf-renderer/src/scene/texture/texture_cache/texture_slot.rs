@@ -117,9 +117,22 @@ impl TextureSlot {
     self.has_failed_mips = true;
 
     if let Some(chain) = self.chain {
-      self.max_size = chain.get_size(chain.first_mip);
-      self.streamed_size = self.max_size;
+      self.choose_size(chain.get_size(chain.first_mip));
     }
+  }
+
+  /// Counts the mips its first read kept past its least size as chosen (`StreamedTextureRead`).
+  pub(super) fn adopt_mips(&mut self) {
+    if let Some(chain) = self.chain
+      && chain.get_size(chain.first_mip) > self.max_size
+    {
+      self.choose_size(chain.get_size(chain.first_mip));
+    }
+  }
+
+  fn choose_size(&mut self, size: u32) {
+    self.max_size = size;
+    self.streamed_size = size;
   }
 
   /// Streams it from the mips it was last loaded with, not from the least a streamed texture starts at.

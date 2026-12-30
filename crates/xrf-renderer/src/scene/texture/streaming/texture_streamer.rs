@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_collections::HashMap;
 use xrf_renderer_contract::RenderSceneId;
 use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers};
@@ -26,9 +28,9 @@ struct MeasuredScene {
 pub(crate) struct TextureStreamer {
   /// Scenes of the last measurement, finished or running.
   measured: Vec<MeasuredScene>,
-  task: Option<LoadNode<HashMap<u32, TextureFootprint>>>,
+  task: Option<LoadNode<Arc<HashMap<u32, TextureFootprint>>>>,
   /// Smallest footprint on each texture slot by the last finished measurement.
-  footprints: HashMap<u32, TextureFootprint>,
+  footprints: Arc<HashMap<u32, TextureFootprint>>,
   /// Whether the mips must be chosen again.
   is_selection_due: bool,
   /// Revision of the cache at the last choice (`TextureCache::get_revision`).
@@ -87,7 +89,7 @@ impl TextureStreamer {
     if let Some(task) = self.task.take_if(|task| !task.is_pending()) {
       // One that settled with nothing was dropped with its workers, so the scenes are measured again.
       match task.get() {
-        Some(footprints) => self.footprints.clone_from(footprints),
+        Some(footprints) => self.footprints = Arc::clone(footprints),
         None => self.measured.clear(),
       }
 
@@ -154,7 +156,7 @@ impl TextureStreamer {
           scene.measure(&mut footprints);
         }
 
-        footprints
+        Arc::new(footprints)
       }),
     );
   }
@@ -194,6 +196,11 @@ impl TextureStreamer {
 
     self.has_warned = step > 0 && (self.has_warned || step > 1);
     self.budget_step = step;
+    // Over the budget, a texture is first read at its least size, and grows once it fits.
+    textures.set_footprints(match step {
+      0 => Arc::clone(&self.footprints),
+      _ => Arc::default(),
+    });
 
     for texture in &streamed {
       let mip: u32 = self.choose_mip(texture, step);

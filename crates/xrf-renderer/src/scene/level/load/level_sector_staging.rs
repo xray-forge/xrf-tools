@@ -95,13 +95,14 @@ impl LevelSectorStaging {
 
   /// Sends a placed sector to have its records written on `workers`.
   ///
-  /// It does not wait for the staging budget, whose bytes its geometry holds until the scene adds it.
+  /// It goes ahead of the textures' loads, which would hold a few milliseconds of work back until most are read. It does
+  /// not wait for the staging budget, whose bytes its geometry holds until the scene adds it.
   pub(crate) fn place(&mut self, workers: &LoadWorkers, uploads: &UploadContext, mut sector: LevelPlacedSector) {
     let (sender, uploads): (Sender<_>, UploadContext) = (self.written_sender.clone(), uploads.clone());
 
     self.sectors += 1;
     self.bytes += sector.bytes;
-    let _: LoadNode<()> = workers.launch(LoadPriority::Normal, "sector records", &[], move || {
+    let _: LoadNode<()> = workers.launch(LoadPriority::Critical, "sector records", &[], move || {
       let staged: XrfResult<StaticStagedRecords> = sector.placed.stage(&uploads);
       let _ = sender.send(LevelWrittenSector { sector, staged });
     });

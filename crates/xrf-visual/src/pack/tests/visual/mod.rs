@@ -3,6 +3,7 @@ mod cluster_table;
 mod conversion;
 mod extent;
 mod motion;
+mod motion_files;
 mod packer;
 mod poser;
 mod rest_pose;

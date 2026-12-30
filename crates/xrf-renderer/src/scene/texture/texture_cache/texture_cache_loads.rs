@@ -8,6 +8,7 @@ use xrf_streaming::{LoadNode, LoadPriority, StagingBudget};
 use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_cache::ready_texture::ReadyTexture;
+use crate::scene::texture::texture_cache::streamed_texture_read::StreamedTextureRead;
 use crate::scene::texture::texture_cache::texture_load::TextureLoad;
 use crate::scene::texture::texture_cache::texture_reader::TextureReader;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
@@ -130,6 +131,7 @@ impl TextureCache {
     wanted: impl FnOnce(&TextureReader) -> bool + Send + 'static,
   ) {
     let max_size: u32 = self.get_max_size(&self.slots[slot as usize]);
+    let streamed: Option<StreamedTextureRead> = self.get_streamed_read(slot);
     let held: &mut TextureSlot = &mut self.slots[slot as usize];
 
     held.max_size = max_size;
@@ -148,6 +150,7 @@ impl TextureCache {
       reference: reference.clone(),
       role: *role,
       max_size,
+      streamed,
       derived_data: self.derived_data.clone(),
     };
     let (sender, generation) = (self.sender.clone(), held.get_generation());

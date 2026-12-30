@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use xray_ogf::{OgfBone, OgfBoneIkData, OgfBonesChunk, OgfFile, OgfIkDataChunk, OgfSkeleton};
-use xray_omf::OmfFile;
 use xray_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonPart};
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::{XrayAsset, XraySearch};
@@ -101,8 +100,7 @@ impl VisualMotions {
       .iter()
       .flat_map(|dependency| dependency.resolution.get_assets())
       .filter_map(|asset| {
-        search
-          .read_parsed(asset, AnimationLibrary::read_from_bytes)
+        Self::read_library(search, asset)
           .inspect_err(|error| log::warn!("Animations '{}' cannot be read: {error}", asset.get_logical_path()))
           .ok()
       });
@@ -122,11 +120,11 @@ impl VisualMotions {
 
     for dependency in &dependencies.motions {
       for asset in dependency.resolution.get_assets() {
-        let Ok(omf) = Self::read_omf(search, asset) else {
+        let Ok(library) = Self::read_library(search, asset) else {
           continue;
         };
 
-        for name in omf.bank.list_motion_names() {
+        for name in library.list_names() {
           if !names.iter().any(|it| it == name) {
             names.push(String::from(name));
           }
@@ -160,12 +158,14 @@ impl VisualMotions {
       for asset in dependency.resolution.get_assets() {
         searched += 1;
 
-        let Ok(omf) = Self::read_omf(search, asset) else {
+        let Ok(library) = Self::read_library(search, asset) else {
           continue;
         };
 
-        if let Some(motion) = omf.bank.find_motion(name) {
-          return read(&self.bones, &self.binds, &omf.bank.parts, motion)
+        let bank: &SkeletonMotionBank = library.get_bank();
+
+        if let Some(motion) = bank.find_motion(name) {
+          return read(&self.bones, &self.binds, &bank.parts, motion)
             .map_err(|error| XrfError::invalid(format!("Failed to {verb} motion '{name}': {error}")));
         }
       }
@@ -176,13 +176,8 @@ impl VisualMotions {
     )))
   }
 
-  /// Reads and parses one animation file.
-  fn read_omf(search: &XraySearch, asset: &XrayAsset) -> XrfResult<OmfFile> {
-    let bytes: Vec<u8> = search
-      .read_asset(asset)
-      .map_err(|error| XrfError::invalid(format!("Failed to read '{}': {error}", asset.get_logical_path())))?;
-
-    OmfFile::read_from_bytes(bytes)
-      .map_err(|error| XrfError::invalid(format!("Failed to parse '{}': {error}", asset.get_logical_path())))
+  /// Reads one animation file, parsed once and shared through the search's cache.
+  fn read_library(search: &XraySearch, asset: &XrayAsset) -> XrfResult<Arc<AnimationLibrary>> {
+    search.read_parsed(asset, AnimationLibrary::read_from_bytes)
   }
 }
