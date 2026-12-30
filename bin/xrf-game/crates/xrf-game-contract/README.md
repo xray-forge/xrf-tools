@@ -41,9 +41,9 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
   it.
 - `MoveInput` is either `Keys`, a `MovementInputState` that the body's own rules turn into motion, or the `Velocity`
   that an AI computed.
-- `CreatureRequests` holds one-shot requests: use-key presses, firearm commands, items to use and a launch off the
-  ground, each list in the order given. The system that acts on a part consumes all of it at its next step. A creature
-  with no requests has no row.
+- `CreatureRequests` holds one-shot requests: use-key presses, firearm commands, an item to take in hand, items to use,
+  a launch off the ground, a knockdown and a stagger, each list in the order given. The system that acts on a part
+  consumes all of it at its next step. A creature with no requests has no row.
 - `MovementInputState` holds the `MovementAction`s held, the count of sprint toggle presses and the toggled lean.
   Whether sprinting is on belongs to the body, as with vanilla `g_sprint_toggle on`. The lean works like
   `g_lookout_toggle`: a press leans that way or stands up, and releasing every key keeps it.

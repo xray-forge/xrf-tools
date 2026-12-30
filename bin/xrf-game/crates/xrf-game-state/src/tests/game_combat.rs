@@ -4,10 +4,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{Bullet, BulletHit};
 use xrf_game_behaviour::AttackOrder;
-use xrf_game_contract::{Hit, MovementAction, Shot, ShotAim, SoundKind, ViewState, WeaponCommand};
+use xrf_game_contract::{Hit, ItemType, MovementAction, Shot, ShotAim, SoundKind, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
+use xrf_game_inventory::{InventoryCommand, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_sound::{MaterialSoundSet, MaterialSoundTable};
@@ -19,7 +21,7 @@ use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_s
 use crate::fixtures::definition_fixtures::DAMAGE_TYPES;
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use crate::fixtures::fixture_states::{
-  edit_inventory, player_control, player_id, press, static_data_mut, world_command,
+  control_command, edit_inventory, player_control, player_id, press, static_data_mut, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
@@ -27,6 +29,7 @@ use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
+use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
@@ -82,6 +85,68 @@ fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
     "the player dies once, killed by the stalker"
   );
   assert!(deaths[0].weapon.is_some(), "by the stalker's rifle");
+}
+
+#[test]
+fn a_stalker_told_to_attack_takes_its_most_expensive_firearm_in_hand_and_another_when_it_loses_that() {
+  const PRICED: &str = "wpn_priced";
+  const BINOCULARS: &str = "wpn_binoc";
+  let (mut stepper, (stalker, priced)) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = armed_state();
+    let stalker: ObjectId = add_shooter(&mut game);
+    let mut items: BTreeMap<EntityName, ItemDefinition> = game
+      .static_data
+      .items
+      .iter()
+      .map(|(entity, item)| (entity.clone(), item.clone()))
+      .collect();
+    let rifle: ItemDefinition = items[&EntityName::new("wpn_ak74")].clone();
+
+    items.insert(
+      EntityName::new(BINOCULARS),
+      ItemDefinition {
+        cost: 200,
+        r#type: ItemType::Binoculars,
+        ..rifle.clone()
+      },
+    );
+    items.insert(EntityName::new(PRICED), ItemDefinition { cost: 100, ..rifle });
+    static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new(items, &AttributeRegistry::default()));
+
+    let (mut inventory, objects) = edit_inventory(&mut game);
+
+    for entity in [BINOCULARS, "wpn_ak74"] {
+      inventory
+        .give(objects, stalker, &EntityName::new(entity))
+        .expect("given");
+    }
+
+    let priced: ObjectId = inventory
+      .give(objects, stalker, &EntityName::new(PRICED))
+      .expect("the one that costs more");
+
+    (game, (stalker, priced))
+  });
+  let get_held = |stepper: &SyncTestStepper| {
+    let game: &GameState = stepper.get_state();
+
+    game
+      .get_inventory()
+      .get_active_item(&game.world.objects, stalker)
+      .and_then(|item| Some(game.world.objects.get_records().get(item)?.entity.clone()))
+  };
+
+  assert_eq!(get_held(&stepper), None);
+  attack(&mut stepper, stalker);
+  assert_eq!(get_held(&stepper), Some(EntityName::new(PRICED)));
+
+  stepper.step([control_command(GameControlCommand {
+    creature: stalker.get_raw(),
+    control: GameControl::Inventory(InventoryCommand::Drop { item: priced.get_raw() }),
+  })]);
+  assert_eq!(get_held(&stepper), None);
+  attack(&mut stepper, stalker);
+  assert_eq!(get_held(&stepper), Some(EntityName::new("wpn_ak74")));
 }
 
 /// Has a stalker shoot the player of a game at `preset` of a difficulty, and returns the health each hit took and the

@@ -28,8 +28,9 @@ impl SlotDefinitions {
 
   /// Reads every slot and equip type of `loader`.
   ///
-  /// It is a failure for a slot to take nothing, to fill from an equip type that it does not take, to have an input
-  /// action when its item is never in hand, and to be named as commands name the pack or empty hands.
+  /// It is a failure for a slot to take nothing, to fill from an equip type that it does not take, to be refilled when
+  /// it fills from none, to have an input action when its item is never in hand, and to be named as commands name the
+  /// pack or empty hands.
   pub fn read(loader: &mut DefinitionLoader) -> Self {
     // An equip type is its name alone, which the references to it are checked against.
     loader.read::<EquipTypeDefinition>();
@@ -53,6 +54,14 @@ impl SlotDefinitions {
             format!("names '{}', which the slot does not take", filling.get_name()),
           );
         }
+      }
+
+      if slot.is_refilled && slot.fills_from.is_empty() {
+        loader.push_failure::<SlotDefinition>(
+          name,
+          "is_refilled",
+          "needs an equip type in 'fills_from' to refill from",
+        );
       }
 
       if slot.input_action.is_some() && !slot.is_drawn {

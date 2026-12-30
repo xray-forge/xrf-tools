@@ -58,6 +58,10 @@ impl GameSlotsReport {
         parts.push(String::from("kept on drop"));
       }
 
+      if slot.is_refilled {
+        parts.push(String::from("refilled"));
+      }
+
       if let Some(share) = slot.worn_share {
         parts.push(String::from(match share {
           WornShare::Full => "worn in full",

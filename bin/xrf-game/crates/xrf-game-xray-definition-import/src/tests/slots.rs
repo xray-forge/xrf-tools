@@ -306,3 +306,15 @@ fn notes_the_slots_that_become_none_with_the_items_that_name_them() {
     ]
   );
 }
+
+#[test]
+fn a_thrown_grenade_is_the_only_item_whose_slot_is_refilled() {
+  const GRENADE: &str = "\n[grenade_f1]\nclass = G_F1\nslot = 3\ndefault_to_ruck = false\n";
+  let slots: String = read(&import(GRENADE, GameMtlVersion::CallOfPripyat), "equipment/slots.ltx");
+
+  assert!(
+    slots.contains("fills_from = grenade\nis_drawn = true\ninput_action = wpn_4\nis_refilled = true\n"),
+    "{slots}"
+  );
+  assert_eq!(slots.matches("is_refilled").count(), 1);
+}

@@ -61,6 +61,7 @@ impl GameState {
         self.step_movers(time, &phase)?;
         self.tell_movement(time.tick);
       }
+      ActSystem::Equip => self.step_equips(time.tick),
       ActSystem::Weapons => {
         // Taken from every creature, a holder or not, so no command waits for a weapon its creature lacks.
         let mut commands: OrderedMap<ObjectId, Vec<WeaponCommand>> =
@@ -139,6 +140,37 @@ impl GameState {
     }
 
     Ok(())
+  }
+
+  /// Has each living creature that asked for it take an item in hand, in id order. A refusal is logged, and the request
+  /// of a knocked-down creature is dropped.
+  fn step_equips(&mut self, tick: u64) {
+    let asked: OrderedMap<ObjectId, ObjectId> = self.world.stores.take_requests(tick, |row| {
+      row.equip?;
+      row.equip.take()
+    });
+    let GameWorld {
+      objects,
+      stores: GameStores {
+        inventory, knockdowns, ..
+      },
+      ..
+    } = &mut self.world;
+    let mut inventory: InventoryMut<'_> = InventoryMut {
+      config: &self.static_data.inventory,
+      items: &self.static_data.items,
+      stores: inventory,
+      tick,
+    };
+
+    for (creature, item) in asked {
+      if objects.is_alive(creature)
+        && !knockdowns.contains(creature)
+        && let Err(refusal) = inventory.equip(objects, creature, item)
+      {
+        log::debug!("{creature} does not take {item} in hand: {refusal}");
+      }
+    }
   }
 
   /// Moves every mover by its intent, in id order; the player is moved like any creature.

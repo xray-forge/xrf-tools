@@ -477,6 +477,36 @@ impl<'a> InventoryMut<'a> {
     Ok(Some(slot))
   }
 
+  /// Takes `item`, which `owner` holds, in hand, from the slot of [`Inventory::find_drawn_slot`]. An item that is not
+  /// in the slot yet goes there as by [`Self::move_to`], and the slot's one item to the pack (`CObjectActionShow`).
+  ///
+  /// # Errors
+  ///
+  /// Refuses what [`Inventory::find_drawn_slot`] refuses, and an item that loses its place as it is put there.
+  pub fn equip(&mut self, registry: &ObjectRegistry, owner: ObjectId, item: ObjectId) -> Result<(), InventoryRefusal> {
+    let slot: SlotId = self.get().find_drawn_slot(registry, owner, item)?;
+    let place: ItemPlace = ItemPlace::Slot(slot);
+
+    if self.get().get_place(item) != Some(place) {
+      self.move_to(registry, owner, item, place)?;
+    }
+
+    let read: Inventory<'_> = self.get();
+    let first: ObjectId = read
+      .get_slot_item(registry, owner, slot)
+      .filter(|_| read.get_place(item) == Some(place))
+      .ok_or(InventoryRefusal::SlotRefused)?;
+
+    // The hand holds the first item of its slot.
+    if first != item {
+      self.swap_order(first, item);
+    }
+
+    self.set_active(owner, slot);
+
+    Ok(())
+  }
+
   /// Returns the slot `name`.
   ///
   /// # Errors
@@ -648,9 +678,18 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// Takes `item`, which `owner` lets go of, out of its place and out of the hand.
+  /// Takes `item`, which `owner` lets go of, out of its place and out of the hand. In a slot that is refilled, the next
+  /// item takes its place among the slot's items, and so in hand.
   pub(crate) fn leave_place(&mut self, registry: &ObjectRegistry, owner: ObjectId, item: ObjectId) {
-    let left: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
+    let entry: Option<ItemEntry> = self.stores.places.remove(item);
+    let left: Option<ItemPlace> = entry.map(|entry| entry.place);
+
+    if let Some(entry) = entry
+      && let ItemPlace::Slot(slot) = entry.place
+      && let Some(next) = self.get().find_refill(registry, owner, slot, item)
+    {
+      self.stores.places.insert(next, entry, self.tick);
+    }
 
     self.leave_hand(registry, owner, left);
     self.settle_worn(registry, owner, [left, None]);
@@ -665,6 +704,17 @@ impl<'a> InventoryMut<'a> {
     };
 
     self.stores.places.insert(item, entry, self.tick);
+  }
+
+  /// Swaps the order in which two items of one slot were placed.
+  fn swap_order(&mut self, first: ObjectId, second: ObjectId) {
+    if let (Some(former), Some(latter)) = (
+      self.stores.places.get(first).copied(),
+      self.stores.places.get(second).copied(),
+    ) {
+      self.stores.places.insert(first, latter, self.tick);
+      self.stores.places.insert(second, former, self.tick);
+    }
   }
 
   fn set_active(&mut self, owner: ObjectId, slot: SlotId) {

@@ -216,6 +216,7 @@ impl SlotImport {
       }
 
       writer.write("is_kept_on_drop", is_kept_on_drop);
+      writer.write("is_refilled", *is_filled && slot.is_refilled());
 
       if let Some(share) = slot.worn_share {
         writer.write("worn_share", share);

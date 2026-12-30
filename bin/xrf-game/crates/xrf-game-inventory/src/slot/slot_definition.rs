@@ -27,6 +27,10 @@ pub struct SlotDefinition {
   /// Whether the command that drops what is in hand leaves its item there.
   #[field(default = false)]
   pub is_kept_on_drop: bool,
+  /// Whether the next item in the pack moves up when its owner lets go of one: another of the same entity, else the
+  /// first that fills the slot.
+  #[field(default = false)]
+  pub is_refilled: bool,
   /// Part of its item's modifiers that counts for the creature. Without it, the item is carried and not worn.
   pub worn_share: Option<WornShare>,
 }

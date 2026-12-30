@@ -1,8 +1,9 @@
+use std::cmp::Reverse;
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
-use xrf_game_contract::{CreatureRequests, ShotAim, WeaponCommand};
+use xrf_game_contract::{CreatureRequests, ItemType, ShotAim, WeaponCommand};
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
@@ -19,9 +20,10 @@ use crate::monster::monster_attack::MonsterAttack;
 /// Fixed controller of creatures ordered to attack, used until they have a decision layer.
 ///
 /// A creature with a firearm aims from its eye at its target's chest. Once every [`AttackOrder::PERIOD`] ticks it
-/// presses the trigger, releasing it on the next tick, or reloads when the magazine is empty. A monster strikes a
-/// target in reach once a period and leaps at one farther away. The controller never moves a creature toward its
-/// target, and it keeps no state.
+/// presses the trigger, releasing it on the next tick, or reloads when the magazine is empty. With empty hands, or
+/// something else in them, it first takes in hand the most expensive firearm it carries. A monster strikes a target in
+/// reach once a period and leaps at one farther away. The controller never moves a creature toward its target, and it
+/// keeps no state.
 pub struct AttackController;
 
 impl AttackController {
@@ -67,6 +69,12 @@ impl AttackController {
         // A creature that falls or staggers releases its trigger.
         let command: Option<WeaponCommand> = if gait == AttackGait::Helpless {
           Some(WeaponCommand::Fire { is_down: false })
+        } else if order.find_turn(tick).is_some()
+          && let Some(firearm) = Self::find_firearm_to_equip(objects, inventory, attacker)
+        {
+          requests.get_mut_or_default(attacker, tick).equip = Some(firearm);
+
+          None
         } else {
           Self::find_weapon_command(time, &order, objects, inventory, attacker)
         };
@@ -133,6 +141,31 @@ impl AttackController {
       order.target,
       objects.get_records().get(order.target)?.position,
     ))
+  }
+
+  /// Returns the firearm that `attacker` takes in hand: the most expensive of those it can, the first of equals, or
+  /// `None` with a firearm in hand already (`CAI_Stalker::update_best_item_info`).
+  fn find_firearm_to_equip(objects: &ObjectRegistry, inventory: Inventory<'_>, attacker: ObjectId) -> Option<ObjectId> {
+    let is_firearm = |item: ObjectId| {
+      inventory
+        .find_definition(objects, item)
+        .is_some_and(|definition| definition.r#type == ItemType::Firearm)
+    };
+
+    if inventory.get_active_item(objects, attacker).is_some_and(is_firearm) {
+      return None;
+    }
+
+    inventory
+      .get_held_items(objects, attacker)
+      .filter(|item| is_firearm(*item) && inventory.find_drawn_slot(objects, attacker, *item).is_ok())
+      .min_by_key(|item| {
+        Reverse(
+          inventory
+            .find_definition(objects, *item)
+            .map_or(0, |definition| definition.cost),
+        )
+      })
   }
 
   /// Returns the command `attacker` gives the firearm in its hands at the tick of `time`, if any.

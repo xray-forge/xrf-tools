@@ -1229,7 +1229,7 @@
       },
       {
         "name": "attack",
-        "about": "makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. The target is the player by default, and off stops the attack",
+        "about": "makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. With no firearm there, it first takes the most expensive one it has. The target is the player by default, and off stops the attack",
         "availability": "development",
         "usage": "<creature> [target|off]",
         "input": {
@@ -16014,6 +16014,21 @@
             {
               "name": "is_kept_on_drop",
               "about": "Whether the command that drops what is in hand leaves its item there.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "is_refilled",
+              "about": "Whether the next item in the pack moves up when its owner lets go of one: another of the same entity, else the first that fills the slot.",
               "shape": "value",
               "value": {
                 "schema": {

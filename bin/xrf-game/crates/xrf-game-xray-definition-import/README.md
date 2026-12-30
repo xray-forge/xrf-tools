@@ -59,6 +59,7 @@ actor and of stalkers in their inventories:
 - `slot_active_N` and `slot_persistent_N` of `[inventory]` become `is_drawn` and `is_kept_on_drop`. The tree has the
   slots up to the first missing `slot_persistent_N`. A missing `slot_active_N` is off, but in Shadow of Chernobyl, whose
   code says which slots go in hand. A drawn slot from 1 to 6 gets the `input_action` of its key, `wpn_1` to `wpn_6`;
+- the grenades' slot `is_refilled`, as X-Ray puts the next grenade there after a throw;
 - in Call of Pripyat, and in a tree of no known game, pistols and rifles go into each other's slots, as its inventory
   window allows;
 - the belt has no place of its own, and an outfit `grants` it `artefact_count`, 5 at most. Shadow of Chernobyl's has

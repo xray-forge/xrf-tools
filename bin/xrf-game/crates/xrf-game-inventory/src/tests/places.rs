@@ -2,7 +2,7 @@
 
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_definition::{DefinitionReference, DefinitionValue};
-use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
@@ -22,8 +22,20 @@ const WORLD: FixtureWorld = FixtureWorld {
 
 /// Creates an owner holding an item of each of `entities`, taken in turn.
 fn hold(inventory: &mut TestInventory, entities: &[&str]) -> (ObjectRegistry, ObjectId, Vec<ObjectId>) {
+  hold_by(actor, inventory, entities)
+}
+
+/// Creates an owner with `create`, holding an item of each of `entities`, taken in turn.
+fn hold_by(
+  create: fn(&mut ObjectRegistry) -> ObjectId,
+  inventory: &mut TestInventory,
+  entities: &[&str],
+) -> (ObjectRegistry, ObjectId, Vec<ObjectId>) {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
-  let owner: ObjectId = actor(&mut registry);
+  let owner: ObjectId = create(&mut registry);
+
+  registry.set_creature(owner, ObjectCreature { health: 1.0 });
+
   let items: Vec<ObjectId> = entities
     .iter()
     .map(|entity| {
@@ -532,4 +544,154 @@ fn slots_of_any_other_names_work_alike() {
     (HELMET_SLOT, ItemPlace::PACK),
     "the second outfit closes the helmet's slot"
   );
+}
+
+/// Creates a slot of bolts that is refilled, which artefacts fill too.
+fn refilled() -> TestInventory {
+  let mut inventory: TestInventory = inventory();
+
+  inventory.edit_slot(BOLT_SLOT, |slot| slot.is_refilled = true);
+  inventory.edit_item(ARTEFACT, |artefact| {
+    artefact.equip_types = vec![DefinitionReference::parse(BOLT_SLOT).expect("a name")];
+  });
+
+  inventory
+}
+
+/// Has `owner` drop `item` where it stands.
+fn drop(inventory: &mut TestInventory, registry: &mut ObjectRegistry, owner: ObjectId, item: ObjectId) {
+  let place: ObjectPlace = registry.get_place(owner).expect("a place");
+
+  inventory
+    .edit()
+    .drop_item(registry, owner, item, place)
+    .expect("dropped");
+}
+
+#[test]
+fn a_refilled_slot_takes_the_next_of_the_same_entity_then_any_that_fills_it_and_keeps_it_in_hand() {
+  let mut inventory: TestInventory = refilled();
+  let (mut registry, owner, items) = hold(&mut inventory, &[BOLT, ARTEFACT, BOLT, BREAD]);
+
+  for next in [Some(items[2]), Some(items[1]), None] {
+    let held: ObjectId = inventory.get().get_active_item(&registry, owner).expect("in hand");
+
+    drop(&mut inventory, &mut registry, owner, held);
+    assert_eq!(inventory.get().get_active_item(&registry, owner), next);
+  }
+
+  assert_eq!(inventory.get().get_active_slot(owner), None);
+  assert_eq!(inventory.get().get_place(items[3]), Some(ItemPlace::Pack));
+}
+
+#[test]
+fn a_refilled_slot_of_several_places_has_the_next_item_in_hand_before_the_others() {
+  let mut inventory: TestInventory = refilled();
+
+  inventory.set_places("actor", BOLT_SLOT, 2);
+
+  let (mut registry, owner, items) = hold(&mut inventory, &[BOLT, ARTEFACT, BOLT]);
+  let bolts: Option<ItemPlace> = Some(slot_place(BOLT_SLOT));
+
+  assert_eq!(list_places(&inventory, &items), [bolts, bolts, Some(ItemPlace::Pack)]);
+  drop(&mut inventory, &mut registry, owner, items[0]);
+  assert_eq!(list_places(&inventory, &items[1..]), [bolts, bolts]);
+  assert_eq!(inventory.get().get_active_item(&registry, owner), Some(items[2]));
+}
+
+#[test]
+fn a_slot_is_refilled_as_its_item_is_used_up() {
+  let mut inventory: TestInventory = inventory();
+
+  inventory.edit_slot(WRIST_SLOT, |slot| slot.is_refilled = true);
+  inventory.edit_item(BREAD, |bread| {
+    bread.equip_types = vec![DefinitionReference::parse(WRIST_SLOT).expect("a name")];
+  });
+
+  let (mut registry, owner, breads) = hold(&mut inventory, &[BREAD, BREAD]);
+
+  for _ in 0..2 {
+    inventory
+      .edit()
+      .use_item(&mut registry, &fixtures::HOOKS, owner, breads[0])
+      .expect("eaten");
+  }
+
+  assert_eq!(list_places(&inventory, &breads), [None, Some(slot_place(WRIST_SLOT))]);
+}
+
+#[test]
+fn a_slot_is_not_refilled_as_its_item_is_moved_away_nor_when_its_owner_is_dead() {
+  let mut inventory: TestInventory = refilled();
+  let (mut registry, owner, items) = hold_by(stalker, &mut inventory, &[BOLT, BOLT, BOLT]);
+
+  inventory
+    .edit()
+    .move_to(&registry, owner, items[0], ItemPlace::Pack)
+    .expect("put away");
+  assert_eq!(list_places(&inventory, &items), [Some(ItemPlace::Pack); 3]);
+
+  drop(&mut inventory, &mut registry, owner, items[0]);
+  assert_eq!(list_places(&inventory, &items[1..]), [Some(ItemPlace::Pack); 2]);
+
+  inventory
+    .edit()
+    .move_to(&registry, owner, items[1], slot_place(BOLT_SLOT))
+    .expect("moved back");
+  registry.set_creature(owner, ObjectCreature { health: 0.0 });
+  drop(&mut inventory, &mut registry, owner, items[1]);
+  assert_eq!(inventory.get().get_place(items[2]), Some(ItemPlace::Pack));
+}
+
+#[test]
+fn equipping_an_item_puts_it_in_its_slot_and_in_hand() {
+  let mut inventory: TestInventory = inventory();
+  let (mut registry, owner, items) = hold_by(stalker, &mut inventory, &[RIFLE, SECOND_RIFLE, BOLT, BREAD]);
+  let pack: Option<ItemPlace> = Some(ItemPlace::Pack);
+  let primary: Option<ItemPlace> = Some(slot_place(PRIMARY_SLOT));
+
+  assert_eq!(
+    inventory.get().get_active_slot(owner),
+    None,
+    "a stalker draws nothing by itself"
+  );
+
+  // One in its slot, one that takes the place of another, and the same again, which stays in hand.
+  for (equipped, places) in [
+    (items[0], [primary, pack]),
+    (items[1], [pack, primary]),
+    (items[1], [pack, primary]),
+    (items[2], [pack, primary]),
+  ] {
+    inventory.edit().equip(&registry, owner, equipped).expect("equipped");
+    assert_eq!(inventory.get().get_active_item(&registry, owner), Some(equipped));
+    assert_eq!(list_places(&inventory, &items[..2]), places);
+  }
+
+  let lying: ObjectId = item(&mut registry, RIFLE);
+
+  assert_eq!(
+    inventory.edit().equip(&registry, owner, items[3]),
+    Err(InventoryRefusal::SlotRefused)
+  );
+  assert_eq!(
+    inventory.edit().equip(&registry, owner, lying),
+    Err(InventoryRefusal::NotHeld)
+  );
+  assert_eq!(inventory.get().get_active_item(&registry, owner), Some(items[2]));
+}
+
+#[test]
+fn equipping_one_of_several_items_of_a_slot_puts_that_one_in_hand() {
+  let mut inventory: TestInventory = inventory();
+
+  inventory.set_places("stalker", PRIMARY_SLOT, 2);
+
+  let (registry, owner, rifles) = hold_by(stalker, &mut inventory, &[RIFLE, SECOND_RIFLE]);
+
+  for rifle in [rifles[1], rifles[0]] {
+    inventory.edit().equip(&registry, owner, rifle).expect("equipped");
+    assert_eq!(inventory.get().get_active_item(&registry, owner), Some(rifle));
+    assert_eq!(list_places(&inventory, &rifles), [Some(slot_place(PRIMARY_SLOT)); 2]);
+  }
 }

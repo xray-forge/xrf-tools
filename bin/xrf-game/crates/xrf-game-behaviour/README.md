@@ -18,7 +18,8 @@ systems' rows, such as an `Inventory`, but no system depends on this crate.
   attack command adds or removes one, and gives firearms to an attacker that is not a monster.
 - `AttackController` is a fixed controller, used until there is a decision layer. It keeps no state. A monster attacks
   as described below. Any other attacker presses the trigger every `PERIOD` (50) ticks from the order's tick and
-  releases it on the next tick, or reloads when the magazine in hand is empty.
+  releases it on the next tick, or reloads when the magazine in hand is empty. With no firearm in hand, it takes out
+  the most expensive one it carries instead, so it draws another when it loses one.
 - An order ends when its attacker or target is dead or gone. Every end of an order must call
   `AttackController::release_trigger`, or an automatic weapon would keep firing.
 - `AttackController::find_aim` returns the current aim, from the attacker's eye (1.6 m) at the target's chest (1.3 m).

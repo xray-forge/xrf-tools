@@ -45,6 +45,7 @@ impl GameSystem {
       Self::Act(ActSystem::Obstacles) => "obstacles",
       Self::Act(ActSystem::Knockdowns) => "knockdowns",
       Self::Act(ActSystem::Movement) => "movement",
+      Self::Act(ActSystem::Equip) => "equip",
       Self::Act(ActSystem::Weapons) => "weapons",
       Self::Resolve(ResolveSystem::Ballistics) => "ballistics",
       Self::Resolve(ResolveSystem::Effects) => "effects",

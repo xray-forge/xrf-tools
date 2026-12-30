@@ -104,6 +104,7 @@ fn slots(naming: Naming) -> SlotDefinitions {
       is_drawn: false,
       input_action: None,
       is_kept_on_drop: false,
+      is_refilled: false,
       worn_share: None,
     };
 
@@ -304,6 +305,18 @@ impl TestInventory {
 
     edit(items.get_mut(&EntityName::new(entity)).expect("an item"));
     self.items = Arc::new(ItemDefinitions::new(items, &AttributeRegistry::default()));
+  }
+
+  /// Changes the definition of the slot `name`.
+  pub(crate) fn edit_slot(&mut self, name: &str, edit: impl FnOnce(&mut SlotDefinition)) {
+    let read: &SlotDefinitions = &self.config.slots;
+    let mut slots: BTreeMap<String, SlotDefinition> = read
+      .iter()
+      .filter_map(|(id, slot)| Some((String::from(read.get_name(id)?), slot.clone())))
+      .collect();
+
+    edit(slots.get_mut(name).expect("a slot"));
+    self.config.slots = Arc::new(SlotDefinitions::new(slots));
   }
 
   /// Gives the creatures of `entity` `places` in the slot `name`.

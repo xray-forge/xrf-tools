@@ -497,6 +497,7 @@ impl LoopState for GameState {
     GameSystem::Act(ActSystem::Obstacles),
     GameSystem::Act(ActSystem::Knockdowns),
     GameSystem::Act(ActSystem::Movement),
+    GameSystem::Act(ActSystem::Equip),
     GameSystem::Act(ActSystem::Weapons),
     GameSystem::Resolve(ResolveSystem::Ballistics),
     GameSystem::Resolve(ResolveSystem::Effects),

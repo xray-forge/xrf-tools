@@ -53,7 +53,8 @@ impl GameAttackCommand {
 impl CommandDeclaration for GameAttackCommand {
   const NAME: &'static str = "attack";
   const ABOUT: &'static str = "makes a creature aim from its eye at the target's chest and pull the trigger of the \
-    firearm in its hands every half second. The target is the player by default, and off stops the attack";
+    firearm in its hands every half second. With no firearm there, it first takes the most expensive one it has. \
+    The target is the player by default, and off stops the attack";
 
   type Availability = Development;
   type Arguments = GameAttackArguments;

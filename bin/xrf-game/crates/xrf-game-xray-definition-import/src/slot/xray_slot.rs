@@ -17,6 +17,7 @@ pub(crate) struct XraySlot {
 impl XraySlot {
   pub(crate) const PISTOL: u8 = 2;
   pub(crate) const RIFLE: u8 = 3;
+  pub(crate) const GRENADE: u8 = 4;
   pub(crate) const BOLT: u8 = 6;
   pub(crate) const OUTFIT: u8 = 7;
   pub(crate) const HELMET: u8 = 12;
@@ -34,7 +35,7 @@ impl XraySlot {
     Self::drawn(Self::PISTOL, "sidearm", 10, "pistol"),
     Self::drawn(Self::RIFLE, "primary", 20, "rifle"),
     Self::drawn(1, "knife", 30, "knife"),
-    Self::drawn(4, "grenade", 40, "grenade"),
+    Self::drawn(Self::GRENADE, "grenade", 40, "grenade"),
     Self::drawn(5, "binoculars", 50, "binoculars"),
     Self::drawn(Self::BOLT, "bolt", 60, "bolt"),
     Self::carried(9, "detector", 70, "detector"),
@@ -51,6 +52,11 @@ impl XraySlot {
       worn_share: Some("condition"),
     },
   ];
+
+  /// Returns whether the next item moves up as its item goes, which X-Ray does for a thrown grenade alone.
+  pub(crate) fn is_refilled(self) -> bool {
+    self.number == Some(Self::GRENADE)
+  }
 
   /// Returns the action of the controls that draws the slot's item, or `None` for a slot without one.
   pub(crate) fn get_input_action(self) -> Option<String> {

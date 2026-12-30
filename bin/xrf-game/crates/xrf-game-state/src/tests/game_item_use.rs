@@ -289,6 +289,7 @@ fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick() {
   let ask = |medkit: ObjectId| CreatureRequests {
     use_presses: 1,
     weapon: vec![WeaponCommand::Reload],
+    equip: Some(medkit),
     items: vec![medkit],
     ..CreatureRequests::default()
   };

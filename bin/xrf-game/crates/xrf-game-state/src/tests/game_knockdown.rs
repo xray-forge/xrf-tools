@@ -1,15 +1,23 @@
 //! Knocked-down creatures and the player fall, lie, get up and go on.
 
 use std::sync::Arc;
+use std::time::Duration;
 
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BodyRayHit, BulletTargets};
+use xrf_game_contract::ItemType;
+use xrf_game_inventory::ItemDefinitions;
 use xrf_game_movement::{Knockdown, MovementMode, Mover};
-use xrf_game_objects::{ObjectCreature, ObjectId};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
+use xrf_game_script::{BinderUpdate, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue};
 use xrf_math::glam::{Mat4, Vec3};
 
 use crate::fixtures::fixture_falls::{PLAYER, WALKER, fall_state, fallen_stepper, knock_down};
-use crate::fixtures::fixture_states::{player_id, walker_id, world_command};
+use crate::fixtures::fixture_states::{
+  PRIMARY_SLOT, create_item, edit_inventory, player_id, static_data_mut, walker_id, world_command,
+};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
+use crate::script::resolved_hooks::ResolvedHooks;
 use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
@@ -86,6 +94,61 @@ fn a_creature_falls_lies_out_of_the_way_and_goes_on_from_where_it_got_up() {
       .find(walker_id())
       .is_some_and(|entry| entry.obstacle.is_some())
   );
+}
+
+#[test]
+fn a_creature_asked_to_take_a_firearm_in_hand_does_so_only_once_it_is_up() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = fall_state();
+    let rifle: EntityName = EntityName::new("wpn_ak74");
+
+    static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new(
+      [(rifle.clone(), create_item(ItemType::Firearm, PRIMARY_SLOT))],
+      &AttributeRegistry::default(),
+    ));
+
+    let (mut inventory, objects) = edit_inventory(&mut game);
+
+    let rifle: ObjectId = inventory.give(objects, walker_id(), &rifle).expect("given");
+    let mut module: ScriptModule = ScriptModule::default();
+
+    // Asks at every tick but the first, after which the creature falls.
+    module.set_function(
+      "arming_binder",
+      ScriptFunction::Binder(
+        Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
+          if api.get_value(object, "seen").is_some() {
+            assert!(api.request(object, |requests| requests.equip = Some(rifle)));
+          }
+
+          api.set_value(object, "seen", ScriptValue::Bool(true));
+        }) as Arc<BinderUpdate>,
+      ),
+    );
+    game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+    assert!(game.open_scripts(0).bind(walker_id(), "arming_binder"));
+
+    game
+  });
+  let is_armed = |stepper: &SyncTestStepper| {
+    let game: &GameState = stepper.get_state();
+
+    game
+      .get_inventory()
+      .get_active_item(&game.world.objects, walker_id())
+      .is_some()
+  };
+
+  stepper.step([]);
+  stepper.step([knock_down(walker_id())]);
+  step_until(&mut stepper, |stepper| {
+    let is_down: bool = down(stepper, walker_id()).is_some();
+
+    assert!(!is_down || !is_armed(stepper));
+
+    !is_down
+  });
+  step_until(&mut stepper, is_armed);
 }
 
 #[test]

@@ -96,11 +96,14 @@ closes = helmet
 - `is_drawn` lets the hands take the slot's item, and `input_action` names the key that asks for it: `wpn_1` to
   `wpn_6`, one slot each. Another name, or one that an earlier slot has, leaves the slot without a key, as the log
   says. `is_kept_on_drop` keeps the item in hand when its owner drops it.
+- `is_refilled` moves the next item up from the pack when its owner lets go of one in the slot: another of the same
+  entity, else the first that fills the slot. It stays in hand if the one before was. An item moved to the pack by its
+  owner is not replaced.
 - `worn_share` makes the slot's items worn: their modifiers count in full, or by the item's condition.
-- A slot that takes nothing, or fills from a type it does not take, stops the start, as does any name that nothing
-  declares, a slot with an `input_action` that is not drawn, one named `pack` or `none`, and an item that closes a slot
-  it is worn in or grants places there. An item with a type that no slot takes gives a warning, and so does one with
-  `gear`, `grants` or `closes` that no slot wears.
+- A slot that takes nothing, fills from a type it does not take, or is refilled from none stops the start, as does any
+  name that nothing declares, a slot with an `input_action` that is not drawn, one named `pack` or `none`, and an item
+  that closes a slot it is worn in or grants places there. An item with a type that no slot takes gives a warning, and
+  so does one with `gear`, `grants` or `closes` that no slot wears.
 
 The console's `inventory slots` lists the slots of an owner with the places it has now.
 
@@ -129,6 +132,8 @@ items.bread = { item = bread, chance = 0.5 }
   place it swaps with the item there, which goes to the pack, so an outfit put on over another leaves on the belt what
   it has room for. A full slot of several places refuses. Taking an item never swaps.
 - **The hand** (`activate`) holds a slot, and the item placed there first. It empties once the slot does.
+- **Equipping** (`equip`) takes an item in hand from wherever its owner has it. One in the pack goes to a slot first, a
+  full one of one place by a swap. Creatures equip through their `CreatureRequests`; `is_auto_wield` is not needed.
 - The rest of dropping and drawing follows X-Ray's rules.
 
 ## Commands
@@ -265,8 +270,8 @@ picture.sheet.row = 0
 
 ## Not modelled
 
-Weight by uses left (`use_condition`, `empty_weight`), slots blocked by an animation, waiting for the old item to hide
-before the hand changes, and a slot refilled from the pack once it empties, as X-Ray does with grenades.
+Weight by uses left (`use_condition`, `empty_weight`), slots blocked by an animation, and waiting for the old item to
+hide before the hand changes.
 
 ## Checks
 

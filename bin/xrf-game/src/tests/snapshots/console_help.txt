@@ -3,7 +3,7 @@ help [name] - lists the commands. With the name of a command or variable, descri
 alife - shows the state of A-Life: its online objects and squads, its switch distances and its last update
   alife events [count] - lists A-Life's events, newest first, each with its tick and the id of its object: 50 by default and at most 200, of the last 5000 kept
   alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
-attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. The target is the player by default, and off stops the attack
+attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. With no firearm there, it first takes the most expensive one it has. The target is the player by default, and off stops the attack
 attributes - lists its commands: set
   attributes set <attribute> <value> [creature] - sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
@@ -129,7 +129,7 @@ alife events [count] - lists A-Life's events, newest first, each with its tick a
 alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
 
 > help attack
-attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. The target is the player by default, and off stops the attack
+attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. With no firearm there, it first takes the most expensive one it has. The target is the player by default, and off stops the attack
 
 > help attributes
 attributes - lists its commands: set

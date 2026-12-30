@@ -134,6 +134,7 @@ pub(crate) fn create_slot_actions(slots: &[(&str, &str)]) -> GameSlotActions {
           is_drawn: true,
           input_action: Some(String::from(*action)),
           is_kept_on_drop: false,
+          is_refilled: false,
           worn_share: None,
         };
 

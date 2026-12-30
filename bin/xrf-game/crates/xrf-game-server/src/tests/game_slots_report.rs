@@ -26,6 +26,7 @@ fn create_slot(takes: &[&str], fills_from: &[&str]) -> SlotDefinition {
     is_drawn: false,
     input_action: None,
     is_kept_on_drop: false,
+    is_refilled: false,
     worn_share: None,
   }
 }
@@ -43,6 +44,7 @@ fn lists_each_slot_with_its_places_and_what_it_does() {
           is_drawn: true,
           input_action: Some(String::from("wpn_2")),
           is_kept_on_drop: true,
+          is_refilled: true,
           ..create_slot(&["pistol", "rifle"], &["pistol"])
         },
       },
@@ -80,7 +82,7 @@ fn lists_each_slot_with_its_places_and_what_it_does() {
     report.describe(),
     Ok(vec![
       String::from("actor (982) has 4 slots"),
-      String::from("sidearm  1  takes pistol, rifle  fills from pistol  drawn by wpn_2  kept on drop"),
+      String::from("sidearm  1  takes pistol, rifle  fills from pistol  drawn by wpn_2  kept on drop  refilled"),
       String::from("wrist    0  1 of its own  takes pda  fills from pda  drawn"),
       String::from("suit     1  takes outfit  fills from outfit  worn in full"),
       String::from("belt     2  0 of its own  takes artefact  worn by condition"),

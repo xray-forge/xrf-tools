@@ -14,6 +14,8 @@ pub struct CreatureRequests {
   pub use_presses: u8,
   /// Commands to the firearm in hand, in the order given.
   pub weapon: Vec<WeaponCommand>,
+  /// Item it holds to take in hand, moved to a slot first when it is in none.
+  pub equip: Option<ObjectId>,
   /// Items to use from its inventory, in the order given.
   pub items: Vec<ObjectId>,
   /// Change of velocity in metres a second to leave the ground with, as for a jump.
@@ -35,12 +37,19 @@ impl CreatureRequests {
     let Self {
       use_presses,
       weapon,
+      equip,
       items,
       launch,
       knockdown,
       stagger,
     } = self;
 
-    *use_presses == 0 && weapon.is_empty() && items.is_empty() && launch.is_none() && knockdown.is_none() && !stagger
+    *use_presses == 0
+      && weapon.is_empty()
+      && equip.is_none()
+      && items.is_empty()
+      && launch.is_none()
+      && knockdown.is_none()
+      && !stagger
   }
 }

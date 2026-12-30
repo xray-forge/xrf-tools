@@ -1,5 +1,5 @@
 use xrf_game_attributes::{AttributeId, AttributeSource};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
 use crate::inventory::inventory_config::InventoryConfig;
@@ -261,6 +261,88 @@ impl<'a> Inventory<'a> {
       .filter(|(_, slot)| slot.is_filled_by(definition))
       .map(|(id, _)| id)
       .find(|id| self.has_room(registry, owner, inventory, *id, item))
+  }
+
+  /// Returns the item that moves up from the pack of `owner` to `slot` when `owner` lets go of `item`, which was there:
+  /// the first of the same entity, else the first that fills the slot (`CGrenade::PutNextToSlot`). It is `None` for a
+  /// slot that is not refilled or has no place left, and for a dead owner.
+  pub(crate) fn find_refill(
+    self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    slot: SlotId,
+    item: ObjectId,
+  ) -> Option<ObjectId> {
+    let definition: &SlotDefinition = self.config.slots.get(slot).filter(|slot| slot.is_refilled)?;
+    let inventory: &CreatureInventoryDefinition = self.find_inventory(registry, owner)?;
+    let entity: &EntityName = &registry.get_records().get(item)?.entity;
+
+    if !registry.is_alive(owner) {
+      return None;
+    }
+
+    registry
+      .get_children(owner)
+      .iter()
+      .filter_map(|child| Some((*child, self.stores.places.get(*child)?)))
+      .filter(|(_, entry)| entry.place == ItemPlace::Pack)
+      .filter(|(child, _)| {
+        self
+          .find_definition(registry, *child)
+          .is_some_and(|item| definition.is_filled_by(item))
+          && self.has_room(registry, owner, inventory, slot, *child)
+      })
+      .min_by_key(|(child, entry)| {
+        let is_other: bool = registry
+          .get_records()
+          .get(*child)
+          .is_none_or(|record| record.entity != *entity);
+
+        (is_other, entry.order)
+      })
+      .map(|(child, _)| child)
+  }
+
+  /// Returns the slot from which `owner` takes `item`, which it holds, in hand: the one that `item` is in, else the
+  /// first of those it fills, one with a place left before one where it takes the place of another.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an owner without an inventory, an item `owner` does not hold, and one that no drawn slot has a place for.
+  pub fn find_drawn_slot(
+    self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    item: ObjectId,
+  ) -> Result<SlotId, InventoryRefusal> {
+    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
+
+    if registry.get_parent(item) != Some(owner) {
+      return Err(InventoryRefusal::NotHeld);
+    }
+
+    if let Some(place @ ItemPlace::Slot(slot)) = self.get_place(item)
+      && self.is_drawn(place)
+    {
+      return Ok(slot);
+    }
+
+    let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
+
+    self
+      .config
+      .slots
+      .iter()
+      .filter(|(_, slot)| slot.is_drawn && slot.is_filled_by(definition))
+      .filter_map(|(slot, _)| {
+        self
+          .find_replaced(registry, owner, inventory, slot, item)
+          .ok()
+          .map(|replaced| (slot, replaced.is_some()))
+      })
+      .min_by_key(|(_, is_replacing)| *is_replacing)
+      .map(|(slot, _)| slot)
+      .ok_or(InventoryRefusal::SlotRefused)
   }
 
   /// Returns whether the items of `place` can be taken in hand.
