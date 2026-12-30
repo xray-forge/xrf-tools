@@ -4,9 +4,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_contract::Hit;
 use xrf_game_contract::fixtures::damage_type_fixtures::damage_type;
-use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_world::{Online, RandomStreams, Store};

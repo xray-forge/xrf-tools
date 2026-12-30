@@ -1,11 +1,10 @@
 //! Sets off blasts near and far, in the open and behind walls.
 
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_contract::Hit;
 use xrf_game_contract::fixtures::damage_type_fixtures::{damage_type, damage_type_names, damage_types};
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
-use xrf_game_definition::{
-  DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource, DefinitionValue,
-};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionReference, DefinitionValue};
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;

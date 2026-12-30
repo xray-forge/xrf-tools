@@ -1,8 +1,8 @@
 use xrf_collections::{BTreeMap, BTreeSet};
 
-use crate::tree::definition_key::DefinitionKey;
+use crate::names::definition_key::DefinitionKey;
 
-/// Names of a game's definitions by kind, for texts that name one after the load.
+/// Names of definitions by kind, for texts that name one after the files are read.
 #[derive(Clone, Debug, Default)]
 pub struct DefinitionNames {
   pub(crate) kinds: BTreeMap<String, BTreeSet<String>>,

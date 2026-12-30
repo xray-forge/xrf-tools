@@ -1,6 +1,7 @@
 //! Events read from definitions: what is refused, what an action may emit and what is warned of.
 
-use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 
 use crate::event::declaration::event_checks::EventChecks;

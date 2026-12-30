@@ -4,7 +4,8 @@ use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 
 use xrf_collections::HashMap;
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::ItemPart;
 use xrf_game_objects::{

@@ -2,10 +2,9 @@
 
 use std::path::Path;
 
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_error::XrfResult;
-use xrf_game_definition::{
-  Definition, DefinitionKind, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource,
-};
+use xrf_game_definition::{Definition, DefinitionKind, DefinitionKinds, DefinitionLoader};
 use xrf_game_state::GameDefinitions;
 use xrf_game_wire::{GameDefinitionKindDescription, GameDefinitionPartDescription, GameFieldShape};
 use xrf_text::LineEndings;

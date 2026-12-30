@@ -2,11 +2,10 @@
 
 use std::sync::Arc;
 
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_game_contract::DamageTypeKind;
 use xrf_game_contract::fixtures::damage_type_fixtures::damage_type_names;
-use xrf_game_definition::{
-  DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource,
-};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionReference};
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::ObstaclePart;
 

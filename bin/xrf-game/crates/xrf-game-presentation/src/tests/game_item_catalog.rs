@@ -1,6 +1,7 @@
 //! Item catalog: the listed items with their shelves, names and icons.
 
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_objects::EntityName;
 use xrf_game_settings::GameItemPictureSource;
 use xrf_game_state::GameDefinitions;

@@ -1,12 +1,13 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_game_attributes::{AttributeDefinition, AttributeId, AttributeRange, AttributeRegistry};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::fixtures::damage_type_fixtures::damage_types;
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
 use xrf_game_contract::{CreatureType, DamageTypeId, DamageTypes};
-use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_objects::EntityName;
 
 use crate::config::health_configs::HealthConfigs;

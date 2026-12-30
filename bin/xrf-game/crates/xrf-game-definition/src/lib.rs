@@ -1,11 +1,8 @@
 #![doc = include_str!("../README.md")]
 
-pub(crate) mod issue;
 pub(crate) mod load;
 pub(crate) mod read;
 pub(crate) mod schema;
-pub(crate) mod source;
-pub(crate) mod tree;
 pub(crate) mod write;
 
 #[cfg(test)]
@@ -16,12 +13,8 @@ extern crate self as xrf_game_definition;
 
 pub use xrf_game_definition_derive::{Definition, DefinitionChoice};
 
-pub use crate::issue::definition_issue::DefinitionIssue;
-pub use crate::issue::definition_issues::DefinitionIssues;
-pub use crate::issue::definition_location::DefinitionLocation;
 pub use crate::load::definition_kinds::DefinitionKinds;
 pub use crate::load::definition_loader::DefinitionLoader;
-pub use crate::load::definition_names::DefinitionNames;
 pub use crate::read::definition_argument_issue::DefinitionArgumentIssue;
 pub use crate::read::definition_arguments::DefinitionArguments;
 pub use crate::read::definition_field::DefinitionField;
@@ -47,8 +40,5 @@ pub use crate::schema::definition_shape::DefinitionShape;
 pub use crate::schema::definition_value_type::DefinitionValueType;
 pub use crate::schema::definition_variant::DefinitionVariant;
 pub use crate::schema::definition_variants::DefinitionVariants;
-pub use crate::source::definition_layer::DefinitionLayer;
-pub use crate::source::definition_source::DefinitionSource;
-pub use crate::tree::definition_key::DefinitionKey;
 pub use crate::write::definition_writer::DefinitionWriter;
 pub use crate::write::written_definition::WrittenDefinition;

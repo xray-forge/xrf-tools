@@ -1,5 +1,5 @@
+use xrf_definition::DefinitionIssue;
 use xrf_game_config::ConfigFile;
-use xrf_game_definition::DefinitionIssue;
 
 use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;

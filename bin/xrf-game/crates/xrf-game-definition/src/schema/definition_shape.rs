@@ -41,6 +41,19 @@ impl DefinitionShape {
     )
   }
 
+  /// Returns whether the field holds parts, which may stand under headers of their own.
+  pub(crate) fn holds_parts(&self) -> bool {
+    match self {
+      Self::Value(_) | Self::List(_) => false,
+      Self::Part(_)
+      | Self::Records(_)
+      | Self::Map(_)
+      | Self::OrderedMap(_)
+      | Self::NamedValues(_)
+      | Self::ReferenceValues { .. } => true,
+    }
+  }
+
   /// Returns whether the field takes values split by commas, so it may stand in square brackets.
   pub(crate) fn is_split(&self) -> bool {
     matches!(self, Self::List(_) | Self::Value(DefinitionValueType::Vector))

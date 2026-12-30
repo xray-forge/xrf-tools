@@ -1,7 +1,8 @@
 use std::time::Duration;
 
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_attributes::{AttributeRegistry, AttributeValues, CreatureAttributeChange, CreatureAttributes};
-use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_world::{Online, Store};

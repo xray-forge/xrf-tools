@@ -1,10 +1,9 @@
 //! Item definitions, their defaults and the issues reported at their lines.
 
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
 use xrf_game_contract::{EntityReferences, ItemType};
-use xrf_game_definition::{
-  DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource, DefinitionValue,
-};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionReference, DefinitionValue};
 use xrf_game_objects::EntityName;
 
 use crate::item::item_category::ItemCategory;

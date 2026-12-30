@@ -1,11 +1,11 @@
 //! Fields that a part keeps, read again after the load with some changed.
 
 use xrf_collections::OrderedMap;
+use xrf_definition::DefinitionNames;
 
 use crate::Definition;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
-use crate::load::definition_names::DefinitionNames;
 use crate::read::definition_fields::DefinitionFields;
 use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_reader::DefinitionReader;

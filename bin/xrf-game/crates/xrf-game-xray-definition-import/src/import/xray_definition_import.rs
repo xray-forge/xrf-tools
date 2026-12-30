@@ -3,10 +3,11 @@ use std::path::{Path, PathBuf};
 
 use xray_spawn::AlifeClass;
 use xrf_collections::BTreeSet;
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_game_config::ConfigFile;
-use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_graph::LevelGraph;
 use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_level_source::LevelSpawnRelease;

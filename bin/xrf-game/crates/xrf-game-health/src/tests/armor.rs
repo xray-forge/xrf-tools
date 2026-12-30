@@ -1,5 +1,5 @@
+use xrf_definition::DefinitionIssues;
 use xrf_game_contract::Hit;
-use xrf_game_definition::DefinitionIssues;
 use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::config::health_configs::HealthConfigs;

@@ -1,11 +1,12 @@
 //! Values under the names of definitions: their reading, their references, their refusals and their writing.
 
+use xrf_definition::DefinitionLayer;
+
 use crate::Definition;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::read::definition_reference_map::DefinitionReferenceMap;
 use crate::schema::definition_kind::DefinitionKind;
-use crate::source::definition_layer::DefinitionLayer;
 use crate::tests::fixtures::{BASE, Effect, EffectKind, MOD, RIFLE, layer};
 use crate::write::definition_writer::DefinitionWriter;
 

@@ -1,0 +1,21 @@
+[package]
+name = "xrf-definition"
+version = "0.1.0"
+publish = false
+description = "Definition files: LTX text with a kind and a name in each header, merged over layers of patches"
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-report = { workspace = true }
+xrf-text = { workspace = true }
+
+[lints]
+workspace = true

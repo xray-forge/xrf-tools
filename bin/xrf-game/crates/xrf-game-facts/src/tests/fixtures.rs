@@ -1,8 +1,7 @@
 //! Facts of every type, loaded from text beside a kind that they name.
 
-use xrf_game_definition::{
-  Definition, DefinitionKind, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource,
-};
+use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_game_definition::{Definition, DefinitionKind, DefinitionKinds, DefinitionLoader};
 
 use crate::definition::fact_definition::FactDefinition;
 use crate::definition::fact_definitions::FactDefinitions;

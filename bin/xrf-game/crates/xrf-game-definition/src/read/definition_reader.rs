@@ -1,12 +1,13 @@
 use std::borrow::Cow;
 
 use xrf_collections::{BTreeMap, BTreeSet, OrderedMap};
+use xrf_definition::{
+  DefinitionEntry, DefinitionEntryField, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLocation,
+  DefinitionSyntax,
+};
 use xrf_game_expression::ExpressionScope;
 use xrf_ltx::LtxValue;
 
-use crate::issue::definition_issue::DefinitionIssue;
-use crate::issue::definition_issues::DefinitionIssues;
-use crate::issue::definition_location::DefinitionLocation;
 use crate::read::definition_field::DefinitionField;
 use crate::read::definition_fields::DefinitionFields;
 use crate::read::definition_part::DefinitionPart;
@@ -15,10 +16,6 @@ use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_path_error::DefinitionPathError;
 use crate::schema::definition_presence::DefinitionPresence;
-use crate::source::definition_syntax::DefinitionSyntax;
-use crate::tree::definition_entry::DefinitionEntry;
-use crate::tree::definition_entry_field::DefinitionEntryField;
-use crate::tree::definition_key::DefinitionKey;
 
 /// Reads the fields of one definition, or of a part of it, into Rust types.
 ///
@@ -179,7 +176,7 @@ impl<'a> DefinitionReader<'a> {
   pub(crate) fn read_value<T: DefinitionValue>(&mut self, field: &DefinitionFieldSchema) -> Option<T> {
     let path: String = self.join(field.name);
 
-    if let Some(DefinitionEntryField { value, location }) = self.entry.fields.get(&path) {
+    if let Some(DefinitionEntryField { value, location }) = self.entry.get_field(&path) {
       return match Self::get_text(value, field) {
         Ok(text) => self.parse(&text, field, &path, location),
         Err(message) => self.refuse(location, &path, message),
@@ -188,7 +185,7 @@ impl<'a> DefinitionReader<'a> {
 
     if let DefinitionPresence::Default(text) = field.presence {
       // Bounds are checked here too, so a default its own field refuses is reported.
-      return self.parse(text, field, &path, &self.entry.location);
+      return self.parse(text, field, &path, self.entry.get_location());
     }
 
     // Written as if it held fields of its own, which the check of the fields reports.
@@ -202,7 +199,7 @@ impl<'a> DefinitionReader<'a> {
 
     // A field missing from a part is reported at the part's first written line, otherwise at the definition's header.
     let location: DefinitionLocation = if self.path.is_empty() {
-      self.entry.location.clone()
+      self.entry.get_location().clone()
     } else {
       self.entry.locate(&self.path).clone()
     };
@@ -213,7 +210,7 @@ impl<'a> DefinitionReader<'a> {
   /// Reads `field` as values split by commas, empty when left out.
   pub(crate) fn read_values<T: DefinitionValue>(&mut self, field: &DefinitionFieldSchema) -> Option<Vec<T>> {
     let path: String = self.join(field.name);
-    let Some(DefinitionEntryField { value, location }) = self.entry.fields.get(&path) else {
+    let Some(DefinitionEntryField { value, location }) = self.entry.get_field(&path) else {
       return Some(Vec::new());
     };
 
@@ -296,13 +293,13 @@ impl<'a> DefinitionReader<'a> {
   fn check_fields<T: DefinitionPart>(&mut self) {
     let mut told: BTreeMap<String, DefinitionIssue> = BTreeMap::new();
     let find_text = |path: &str| -> Option<String> {
-      match &self.entry.fields.get(path)?.value {
+      match &self.entry.get_field(path)?.value {
         LtxValue::Text(text) => Some(text.clone()),
         _ => None,
       }
     };
 
-    for (path, DefinitionEntryField { location, .. }) in &self.entry.fields {
+    for (path, DefinitionEntryField { location, .. }) in self.entry.list_fields() {
       let Err(error) = T::describe().find_field(path, &find_text) else {
         continue;
       };

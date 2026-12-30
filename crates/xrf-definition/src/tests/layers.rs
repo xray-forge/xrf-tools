@@ -1,0 +1,70 @@
+//! Repeats and changes of nothing, refused or warned of.
+
+use crate::tests::fixtures::{BASE, Loaded, RIFLE, layer, load, load_layers, load_mod, weapon};
+
+#[test]
+fn a_rewrite_without_the_mark_is_refused_naming_both_files() {
+  let loaded: Loaded = load_mod("[weapon.wpn_ak74]\nhud_scale = 2\n\n[weapon.wpn_ak74.sway]\namplitude = 0.1\n");
+
+  assert_eq!(
+    loaded.lines(),
+    ["mod.ltx:1: failure: [weapon.wpn_ak74]: is declared already at base.ltx:1: mark the header with '!' to change it"]
+  );
+  assert_eq!(
+    loaded.find(&weapon("wpn_ak74"), "hud_scale"),
+    Some((String::from("0.5"), String::from("base.ltx:2"))),
+    "nothing of it is taken"
+  );
+  assert_eq!(loaded.find(&weapon("wpn_ak74"), "sway.amplitude"), None);
+}
+
+#[test]
+fn a_patch_of_what_nothing_declares_is_refused() {
+  assert_eq!(
+    load_mod("![weapon.wpn_ak47]\nfire.rate = 600\n").lines(),
+    [
+      "mod.ltx:1: failure: [weapon.wpn_ak47]: patches nothing in the files read with it: nothing declares [weapon.wpn_ak47]; did you mean 'wpn_ak74'?"
+    ]
+  );
+}
+
+#[test]
+fn undoing_what_is_not_there_is_a_warning() {
+  assert_eq!(
+    load_mod("![weapon.wpn_ak74]\n!sway\n<fire.modes = burst\n").lines(),
+    [
+      "mod.ltx:2: warning: [weapon.wpn_ak74] sway: is not set, so unsetting it changes nothing",
+      "mod.ltx:3: warning: [weapon.wpn_ak74] fire.modes: does not hold 'burst', so removing it changes nothing",
+    ]
+  );
+}
+
+#[test]
+fn nothing_is_written_twice_in_a_layer() {
+  assert_eq!(
+    load("[effect.a]\nkind = timed\nkind = instant\n[effect.a]\n").lines(),
+    [
+      "base.ltx:3: failure: [effect.a] kind: is written already at base.ltx:2",
+      "base.ltx:4: failure: [effect.a]: this header is written already at base.ltx:1",
+    ]
+  );
+  assert_eq!(
+    load_layers(&[layer(&[
+      ("a.ltx", "[effect.a]\nkind = timed\n"),
+      ("b.ltx", "[effect.a.changes]\n"),
+    ])])
+    .lines(),
+    ["b.ltx:1: failure: [effect.a]: is declared already at a.ltx:1: one file writes a whole definition"]
+  );
+  assert_eq!(
+    load_layers(&[
+      layer(&[(BASE, RIFLE)]),
+      layer(&[
+        ("a.ltx", "![weapon.wpn_ak74.fire]\nrate = 1\n"),
+        ("b.ltx", "![weapon.wpn_ak74]\n!fire.rate\n"),
+      ]),
+    ])
+    .lines(),
+    ["b.ltx:2: failure: [weapon.wpn_ak74] fire.rate: is changed already at a.ltx:2"]
+  );
+}

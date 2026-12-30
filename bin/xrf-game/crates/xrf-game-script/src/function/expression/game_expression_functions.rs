@@ -1,4 +1,5 @@
-use xrf_game_definition::{DefinitionArguments, DefinitionNames};
+use xrf_definition::DefinitionNames;
+use xrf_game_definition::DefinitionArguments;
 use xrf_game_expression::{
   ExpressionArgumentError, ExpressionCall, ExpressionEntityArgument, ExpressionFunction, ExpressionFunctions,
 };

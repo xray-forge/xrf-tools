@@ -30,6 +30,7 @@ xrf-text = { workspace = true }
 xrf-weapon = { workspace = true }
 
 [dev-dependencies]
+xrf-definition = { workspace = true }
 xrf-game-contract = { workspace = true, features = ["fixtures"] }
 xrf-game-graph = { workspace = true }
 

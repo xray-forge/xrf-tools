@@ -1,4 +1,5 @@
-use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionNames, DefinitionSource};
+use xrf_definition::{DefinitionLayer, DefinitionNames, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 
 use crate::combat::damage_type_id::DamageTypeId;
 use crate::definition::damage_types::DamageTypes;

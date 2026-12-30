@@ -1,4 +1,5 @@
 use xrf_collections::BTreeMap;
+use xrf_definition::DefinitionKindParts;
 
 use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_type::DefinitionType;
@@ -38,29 +39,18 @@ impl DefinitionKinds {
     self.schemas.contains_key(kind)
   }
 
-  pub(crate) fn get(&self, kind: &str) -> Option<&'static DefinitionSchema> {
-    self.schemas.get(kind).copied()
-  }
-
   /// Returns the names of the kinds, in order.
   pub(crate) fn list_names(&self) -> impl Iterator<Item = &'static str> {
     self.schemas.keys().copied()
   }
 
-  /// Splits `text`, a header after its `kind`, into the definition's name and the path inside it.
-  ///
-  /// The name runs up to the first segment that is a part of the kind, and is one segment for an unknown kind.
-  pub(crate) fn split_name<'t>(&self, kind: &str, text: &'t str) -> (&'t str, &'t str) {
-    let schema: Option<&DefinitionSchema> = self.get(kind);
-    let end: Option<usize> = text
-      .match_indices('.')
-      .find(|(dot, _)| {
-        let next: &str = text[dot + 1..].split('.').next().unwrap_or_default();
-
-        schema.is_none_or(|schema| schema.has_part(next))
+  /// Returns the parts of each kind, by which a header's name is told from the path after it.
+  pub(crate) fn collect_parts(&self) -> DefinitionKindParts {
+    self
+      .schemas
+      .iter()
+      .fold(DefinitionKindParts::default(), |parts, (kind, schema)| {
+        parts.with(kind, schema.list_parts())
       })
-      .map(|(dot, _)| dot);
-
-    end.map_or((text, ""), |dot| (&text[..dot], &text[dot + 1..]))
   }
 }

@@ -3,18 +3,13 @@ use std::fmt::{Display, Formatter};
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
+use xrf_definition::{DefinitionEntry, DefinitionIssues, DefinitionKey, DefinitionLocation, DefinitionNames};
 use xrf_ltx::LtxValue;
 
-use crate::issue::definition_issues::DefinitionIssues;
-use crate::issue::definition_location::DefinitionLocation;
-use crate::load::definition_names::DefinitionNames;
 use crate::read::definition_field_issue::DefinitionFieldIssue;
 use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_reader::DefinitionReader;
 use crate::read::definition_reference_use::DefinitionReferenceUse;
-use crate::tree::definition_entry::DefinitionEntry;
-use crate::tree::definition_entry_field::DefinitionEntryField;
-use crate::tree::definition_key::DefinitionKey;
 
 /// Fields of a part as they are written, each by its whole path, such as `fire.rate`.
 ///
@@ -84,19 +79,7 @@ impl DefinitionFields {
       kind: String::new(),
       name: String::new(),
     };
-    let mut entry: DefinitionEntry = DefinitionEntry::new(0, location.clone());
-
-    for (path, value) in &self.fields {
-      entry.set(
-        0,
-        path.clone(),
-        DefinitionEntryField {
-          value: value.clone(),
-          location: location.clone(),
-        },
-      );
-    }
-
+    let entry: DefinitionEntry = DefinitionEntry::of_fields(&location, self.fields.clone());
     let mut issues: DefinitionIssues = DefinitionIssues::default();
     let mut references: Vec<DefinitionReferenceUse> = Vec::new();
     let part: Option<T> = DefinitionReader::read_definition(&key, &entry, None, &mut issues, &mut references);

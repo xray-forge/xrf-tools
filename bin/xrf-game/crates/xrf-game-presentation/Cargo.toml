@@ -86,6 +86,7 @@ xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]
+xrf-definition = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-server = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }

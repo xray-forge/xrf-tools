@@ -1,6 +1,7 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
-use xrf_game_definition::{DefinitionFieldIssue, DefinitionFields, DefinitionLoader, DefinitionNames};
+use xrf_definition::DefinitionNames;
+use xrf_game_definition::{DefinitionFieldIssue, DefinitionFields, DefinitionLoader};
 use xrf_text::EditDistance;
 
 use crate::difficulty::difficulty_choice::DifficultyChoice;

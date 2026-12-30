@@ -1,6 +1,6 @@
+use xrf_definition::DefinitionIssues;
 use xrf_math::glam::Vec3;
 
-use crate::issue::definition_issues::DefinitionIssues;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::schema::definition_kind::DefinitionKind;

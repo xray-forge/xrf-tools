@@ -1,9 +1,10 @@
 //! Arguments of a call read as a definition's fields are.
 
+use xrf_definition::DefinitionNames;
+
 use crate::Definition;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
-use crate::load::definition_names::DefinitionNames;
 use crate::read::definition_arguments::DefinitionArguments;
 use crate::read::definition_reference::DefinitionReference;
 use crate::tests::fixtures::{BASE, Effect, EffectKind, FireMode, RIFLE, Weapon, layer};

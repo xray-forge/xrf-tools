@@ -1,6 +1,7 @@
 use xrf_collections::BTreeMap;
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_config::ConfigFile;
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::Select;
 use xrf_game_simulation::{SquadDescription, SquadSize};
 

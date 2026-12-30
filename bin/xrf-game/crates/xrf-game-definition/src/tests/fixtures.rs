@@ -1,14 +1,12 @@
 //! Two kinds shaped like a game's, and loads of them from text.
 
 use xrf_collections::BTreeMap;
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 
-use crate::issue::definition_issues::DefinitionIssues;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::read::definition_reference::DefinitionReference;
 use crate::schema::definition_kind::DefinitionKind;
-use crate::source::definition_layer::DefinitionLayer;
-use crate::source::definition_source::DefinitionSource;
 use crate::{Definition, DefinitionChoice};
 
 /// Path of the first layer's file.

@@ -1,8 +1,8 @@
+use xrf_definition::DefinitionKey;
 use xrf_game_expression::{Condition, ExpressionEntity, ExpressionError, ExpressionScope};
 use xrf_math::glam::Vec3;
 
 use crate::schema::definition_value_type::DefinitionValueType;
-use crate::tree::definition_key::DefinitionKey;
 
 /// Type read from one text of a definition.
 pub trait DefinitionValue: Sized {

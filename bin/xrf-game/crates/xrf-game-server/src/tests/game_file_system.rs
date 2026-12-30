@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use xrf_game_definition::DefinitionLayer;
+use xrf_definition::DefinitionLayer;
 use xrf_game_state::GameDefinitions;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_testing::GeneratedTree;

@@ -6,7 +6,8 @@ use xrf_ltx::{Ltx, LtxDocument, LtxItemKind, LtxKeyOperation, LtxSectionOperatio
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
-use crate::load::definition_kinds::DefinitionKinds;
+use crate::names::definition_key::DefinitionKey;
+use crate::names::definition_kind_parts::DefinitionKindParts;
 use crate::source::definition_file_part::DefinitionFilePart;
 use crate::source::definition_header_operation::DefinitionHeaderOperation;
 use crate::source::definition_line::DefinitionLine;
@@ -14,7 +15,6 @@ use crate::source::definition_operation::DefinitionOperation;
 use crate::source::definition_source::DefinitionSource;
 use crate::source::definition_statement::DefinitionStatement;
 use crate::source::definition_syntax::DefinitionSyntax;
-use crate::tree::definition_key::DefinitionKey;
 
 /// Definition file parsed by itself: its headers with their lines, every name checked for spelling.
 #[derive(Clone, Debug)]
@@ -26,13 +26,13 @@ impl DefinitionFile {
   /// Byte order mark that some editors put at the start of a UTF-8 file.
   const BYTE_ORDER_MARK: &'static [u8] = b"\xEF\xBB\xBF";
 
-  /// Parses `source`, whose headers name definitions of `kinds`, or returns `None` when anything in it does not parse,
-  /// adding each failure to `issues`.
+  /// Parses `source`, whose headers name definitions of the kinds in `kind_parts`, or returns `None` when anything in it
+  /// does not parse, adding each failure to `issues`.
   ///
   /// A file is taken whole or not at all, so the fields under a broken header are not reported as missing.
   pub(crate) fn parse(
     source: &DefinitionSource,
-    kinds: &DefinitionKinds,
+    kind_parts: &DefinitionKindParts,
     issues: &mut DefinitionIssues,
   ) -> Option<Self> {
     let file: Arc<str> = Arc::from(source.path.as_str());
@@ -71,7 +71,7 @@ impl DefinitionFile {
         } => {
           let header = line
             .check_header()
-            .and_then(|()| Self::read_header(name, *operation, parents, kinds));
+            .and_then(|()| Self::read_header(name, *operation, parents, kind_parts));
 
           is_skipping = header.is_err();
 
@@ -141,7 +141,7 @@ impl DefinitionFile {
     name: &str,
     operation: LtxSectionOperation,
     parents: &[Box<str>],
-    kinds: &DefinitionKinds,
+    kind_parts: &DefinitionKindParts,
   ) -> Result<(DefinitionHeaderOperation, DefinitionKey, String), String> {
     let operation: DefinitionHeaderOperation = match operation {
       LtxSectionOperation::Declare => DefinitionHeaderOperation::Declare,
@@ -167,7 +167,7 @@ impl DefinitionFile {
         "a header names a kind and a definition, split by a dot: [weapon.wpn_ak74]",
       ));
     };
-    let (definition, path) = kinds.split_name(kind, rest);
+    let (definition, path) = kind_parts.split_name(kind, rest);
 
     if operation == DefinitionHeaderOperation::Delete && !path.is_empty() {
       return Err(format!(

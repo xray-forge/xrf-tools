@@ -1,6 +1,7 @@
 //! Exit code of `import-xray-definitions`.
 
-use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_xray_definition_import::XrayDefinitionImport;
 
 use crate::run::game_exit::GameExit;

@@ -32,6 +32,7 @@ xrf-random = { workspace = true }
 
 [dev-dependencies]
 xray-level = { workspace = true }
+xrf-definition = { workspace = true }
 xrf-game-contract = { workspace = true, features = ["fixtures"] }
 
 [lints]

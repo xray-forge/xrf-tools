@@ -1,5 +1,4 @@
-use crate::issue::definition_location::DefinitionLocation;
-use crate::tree::definition_key::DefinitionKey;
+use xrf_definition::{DefinitionKey, DefinitionLocation};
 
 /// Reference to another definition, kept until every definition is read.
 #[derive(Clone, Debug)]

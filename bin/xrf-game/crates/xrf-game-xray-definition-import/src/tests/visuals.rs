@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_config::ConfigFile;
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_health::DefinedVisual;
 use xrf_game_state::GameDefinitions;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};

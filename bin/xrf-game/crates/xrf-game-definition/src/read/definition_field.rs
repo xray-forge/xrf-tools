@@ -1,4 +1,5 @@
 use xrf_collections::{BTreeMap, OrderedMap};
+use xrf_definition::DefinitionSyntax;
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_item::DefinitionItem;
@@ -7,7 +8,6 @@ use crate::read::definition_reader::DefinitionReader;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
-use crate::source::definition_syntax::DefinitionSyntax;
 
 /// Type of a struct's field: an item, an `Option` of one that may be left out, a `Vec` for a list, or parts by
 /// their names: a `BTreeMap`, or an `OrderedMap` where the order written counts.

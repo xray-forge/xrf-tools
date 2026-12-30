@@ -1,4 +1,5 @@
-use xrf_game_definition::{DefinitionArgumentIssue, DefinitionArguments, DefinitionNames};
+use xrf_definition::DefinitionNames;
+use xrf_game_definition::{DefinitionArgumentIssue, DefinitionArguments};
 use xrf_game_expression::ExpressionType;
 
 use crate::function::expression::game_function_call::GameFunctionCall;

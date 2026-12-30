@@ -1,5 +1,6 @@
 //! Loading of imported definitions as the game does it.
 
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_ballistics::BlastDefinition;
 use xrf_game_behaviour::{
   AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
@@ -7,7 +8,7 @@ use xrf_game_behaviour::{
 };
 use xrf_game_collision::CreatureShape;
 use xrf_game_config::ConfigFile;
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource, DefinitionValue};
+use xrf_game_definition::{DefinitionLoader, DefinitionReference, DefinitionValue};
 use xrf_game_health::{
   ArmorDefinition, BoneHitScale, CreatureCondition, CreatureHunger, CreatureLimp, DamageRule, DamageRules,
   DefinedCreature, SkinArmor,

@@ -1,5 +1,6 @@
+use xrf_definition::DefinitionKey;
 use xrf_dialog::{DialogInfoPortion, DialogListedFiles, DialogPartners, DialogProjectMode};
-use xrf_game_definition::{DefinitionKey, DefinitionWriter};
+use xrf_game_definition::DefinitionWriter;
 use xrf_game_facts::FactDefinition;
 use xrf_ltx::Ltx;
 use xrf_vfs::XraySearch;

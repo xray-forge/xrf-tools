@@ -17,6 +17,7 @@ tier = "script"
 log = { workspace = true }
 serde = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-definition = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }

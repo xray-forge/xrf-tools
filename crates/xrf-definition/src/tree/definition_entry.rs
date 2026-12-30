@@ -1,22 +1,23 @@
 use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_ltx::LtxValue;
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
+use crate::names::definition_key::DefinitionKey;
 use crate::tree::definition_entry_field::DefinitionEntryField;
 use crate::tree::definition_entry_part::DefinitionEntryPart;
-use crate::tree::definition_key::DefinitionKey;
 
 /// Definition with every layer merged, its fields by their whole paths.
 #[derive(Clone, Debug)]
-pub(crate) struct DefinitionEntry {
+pub struct DefinitionEntry {
   /// Index in the load order of the layer that declares the definition.
   pub(crate) layer: usize,
   /// Location of the header that declares the definition.
   pub(crate) location: DefinitionLocation,
   pub(crate) fields: BTreeMap<String, DefinitionEntryField>,
   /// Parts that hold a field, by their whole paths.
-  pub(crate) parts: BTreeMap<String, DefinitionEntryPart>,
+  parts: BTreeMap<String, DefinitionEntryPart>,
   /// Line of the patch that last took each field away, by its whole path.
   unset: BTreeMap<String, DefinitionLocation>,
   /// Number of parts written so far, those cleared since too.
@@ -34,6 +35,44 @@ impl DefinitionEntry {
       unset: BTreeMap::new(),
       written: 0,
     }
+  }
+
+  /// Creates a definition of `fields`, each a path and its value, all written at `location`.
+  pub fn of_fields(location: &DefinitionLocation, fields: impl IntoIterator<Item = (String, LtxValue)>) -> Self {
+    let mut entry: Self = Self::new(0, location.clone());
+
+    for (path, value) in fields {
+      entry.set(
+        0,
+        path,
+        DefinitionEntryField {
+          value,
+          location: location.clone(),
+        },
+      );
+    }
+
+    entry
+  }
+
+  /// Returns the line of the header that declares the definition.
+  pub fn get_location(&self) -> &DefinitionLocation {
+    &self.location
+  }
+
+  /// Returns the field at `path`, none for a part.
+  pub fn get_field(&self, path: &str) -> Option<&DefinitionEntryField> {
+    self.fields.get(path)
+  }
+
+  /// Returns every field by its whole path, in the order of the paths.
+  pub fn list_fields(&self) -> impl Iterator<Item = (&str, &DefinitionEntryField)> {
+    self.fields.iter().map(|(path, field)| (path.as_str(), field))
+  }
+
+  /// Returns the whole paths of the parts that hold a field.
+  pub fn list_parts(&self) -> impl Iterator<Item = &str> {
+    self.parts.keys().map(String::as_str)
   }
 
   /// Sets the field at `path`, as `layer` writes it. A part it is the first field of takes the next place.
@@ -56,7 +95,7 @@ impl DefinitionEntry {
   }
 
   /// Returns the fields under `path`, each with the rest of its path: `rate` for `fire.rate` under `fire`.
-  pub(crate) fn list_under<'a>(&'a self, path: &str) -> impl Iterator<Item = (&'a str, &'a DefinitionEntryField)> {
+  pub fn list_under<'a>(&'a self, path: &str) -> impl Iterator<Item = (&'a str, &'a DefinitionEntryField)> {
     let prefix: String = format!("{path}.");
 
     self
@@ -66,12 +105,12 @@ impl DefinitionEntry {
   }
 
   /// Returns whether anything is written at `path` or under it.
-  pub(crate) fn holds(&self, path: &str) -> bool {
+  pub fn holds(&self, path: &str) -> bool {
     self.fields.contains_key(path) || self.list_under(path).next().is_some()
   }
 
   /// Returns the numbers of the records in the list at `path`, in order.
-  pub(crate) fn list_numbers(&self, path: &str) -> BTreeSet<u32> {
+  pub fn list_numbers(&self, path: &str) -> BTreeSet<u32> {
     self
       .list_under(path)
       .filter_map(|(rest, _)| Self::parse_number(rest.split('.').next()?))
@@ -80,7 +119,7 @@ impl DefinitionEntry {
 
   /// Returns the names of the parts in the map at `path`, in the order first written: those of a later layer come
   /// after, and one that a patch changes keeps its place.
-  pub(crate) fn list_names(&self, path: &str) -> Vec<&str> {
+  pub fn list_names(&self, path: &str) -> Vec<&str> {
     let names: BTreeSet<&str> = self
       .list_under(path)
       .filter_map(|(rest, _)| rest.split('.').next())
@@ -112,7 +151,7 @@ impl DefinitionEntry {
   }
 
   /// Returns the line to report for an issue with `path`: the first field written at or under it, else the header.
-  pub(crate) fn locate(&self, path: &str) -> &DefinitionLocation {
+  pub fn locate(&self, path: &str) -> &DefinitionLocation {
     self
       .fields
       .get(path)
@@ -157,7 +196,7 @@ impl DefinitionEntry {
   }
 
   /// Returns the line of the patch that took the field at `path` away, or a field under it; `None` when none did.
-  pub(crate) fn find_unset(&self, path: &str) -> Option<&DefinitionLocation> {
+  pub fn find_unset(&self, path: &str) -> Option<&DefinitionLocation> {
     let prefix: String = format!("{path}.");
 
     self.unset.get(path).or_else(|| {
@@ -224,7 +263,7 @@ impl DefinitionEntry {
   }
 
   /// Returns whether `name` is only digits, as a record's name must be.
-  pub(crate) fn is_numbered(name: &str) -> bool {
+  pub fn is_numbered(name: &str) -> bool {
     !name.is_empty() && name.chars().all(|it| it.is_ascii_digit())
   }
 

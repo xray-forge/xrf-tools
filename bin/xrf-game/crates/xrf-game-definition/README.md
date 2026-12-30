@@ -8,84 +8,18 @@ It defines no kinds and does not access the disk. The caller passes layers of fi
 
 ## Files
 
-A definition is a header with its kind and its name, followed by its fields. A dot goes one level deeper, in a header or
-in a field, and both spellings mean the same.
-
-```ltx
-[weapon.wpn_ak74]
-hud_scale = 0.5
-on_hit = bleeding
-
-[weapon.wpn_ak74.fire]
-rate = 570
-modes = single, automatic
-
-[effect.bleeding.changes]
-1 = { attribute = health, amount = -0.1 }
-2.attribute = power
-2.amount = -0.2
-```
-
-- Names are lowercase letters, digits, `_`, `-` and dots, which make a namespace: `[state_machine.jup_b32.scanner_1]` is
-  the state machine `jup_b32.scanner_1`. A header's name ends at the first segment that is one of its kind's own parts,
-  so `[weapon.wpn_ak74.fire]` is still the part `fire`.
-- A part that is a map has a name of the author's in place of a number: `states.scanning.final = true`. Where the order
-  of its parts counts, it is the order they are written in, a later layer's last.
-- A list of values is one line, separated by commas: `modes = single, automatic`, or `modes = [single, automatic]`. A
-  list of records is numbered from 1 with no gap.
-- A position, a rotation or a colour is three numbers, written as a list of values: `position = 0.02, -0.01, 0.15`.
-- A part or a numbered record may be one line in braces, which shortens its dotted fields: `1 = { amount = 2 }` is
-  `1.amount = 2`. Records nest: `1 = { bones = [head, neck], steps.1 = { wait = 5 } }`.
-- Inside braces a list needs its square brackets. Commas in brackets, quotes or parentheses do not split.
-- A text takes quotes when it starts with `[` or `{`, when it contains `;` or `//`, or when it contains a comma inside a
-  list or braces. Only the first quoted text of a line can contain `;` or `//`.
-- A comment starts at `;`, or at `//` with a space before it. Text that LTX would pass over or read otherwise than it
-  looks is refused: anything else after a header's bracket, an unquoted `https://`, and a comment that ends up in the
-  value.
-- A file is UTF-8, and a definition is written whole in one file. There is no `#include` and no parent.
-
-## Layers
-
-A layer is the base game or a mod, and later ones build on earlier ones. Only a header marked `!` changes an existing
-definition, and only one marked `!!` deletes it.
+[xrf-definition](../../../../crates/xrf-definition/README.md) has the syntax of the files and the rules of their layers,
+with an example of each.
 
 The game loads one layer so far, a tree's whole `definitions` directory. In it `!` changes what another file declares,
 two files that set one field are refused, and `!!` finds nothing to delete. The files under `levels/<level>/` are read
 apart, so a patch of what one of them declares stands among them too.
 
-```ltx
-![weapon.wpn_ak74]
-fire.rate = 600
-!hud_scale
->fire.modes = burst
-<fire.modes = single
-
-![effect.bleeding]
-changes.2.amount = -0.3
-changes.1 = { attribute = satiety, amount = -0.1 }
->changes = { attribute = health, amount = -0.1 }
-```
-
-The first patch sets a field, unsets another so its default returns, adds to a list and removes from one. In the second,
-a dot writes one field of a record, braces write the record whole, and `>` with braces adds one after the last.
-Unsetting a part or a numbered list clears all of it, and the same patch may then write it again.
-
-A number is no name: two mods that each write `changes.3` mean two records, and the later one is warned of. Adding with
-`>` gives each its own. A named part that a patch changes keeps its place, and one that it unsets and writes again goes
-last. The order of files inside a layer never matters, and that of its lines only decides the order of the parts it
-adds.
-
-`!![weapon.wpn_ak74]` deletes the whole definition that earlier layers made, and takes no lines of its own. The same
-layer, or a later one, may declare the name anew. A layer that still patches what an earlier one deleted is warned of,
-since mods may do both. What still refers to a deleted definition is a failure that names the line deleting it: patch or
-delete that too. A part is not deleted but unset, as `!sway`.
-
 ## Kinds
 
 ```rust
-use xrf_game_definition::{
-  Definition, DefinitionKind, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource,
-};
+use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_game_definition::{Definition, DefinitionKind, DefinitionKinds, DefinitionLoader};
 
 struct WeaponKind;
 

@@ -1,7 +1,8 @@
 //! New games settled from their definitions and what a start chooses, and the creature the player plays.
 
 use xrf_collections::BTreeMap;
-use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_objects::{EntityName, ObjectVisual};
 

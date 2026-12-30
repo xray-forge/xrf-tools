@@ -4,10 +4,10 @@ use std::time::Instant;
 
 use xray_gamemtl::GameMtlFile;
 use xray_level::LevelAiFile;
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_dltx::DltxDialect;
 use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineDetector, XrayEngineResolution};
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_graph::{LevelGraph, WorldGraph};
 use xrf_game_state::LevelDefinitions;
 use xrf_level_source::LevelSource;

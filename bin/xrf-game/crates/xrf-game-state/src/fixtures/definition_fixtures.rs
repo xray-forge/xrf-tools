@@ -1,4 +1,5 @@
-use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::level::level_contents::LevelContents;

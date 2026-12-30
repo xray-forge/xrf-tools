@@ -4,7 +4,7 @@ use xrf_ltx::LtxValue;
 /// Syntax of a field's value: LTX with lists and records, which X-Ray's configs do not have.
 ///
 /// Every error is phrased with the field as its subject.
-pub(crate) struct DefinitionSyntax;
+pub struct DefinitionSyntax;
 
 impl DefinitionSyntax {
   /// Parses `text`, the whole value of a field.
@@ -21,7 +21,7 @@ impl DefinitionSyntax {
   /// # Errors
   ///
   /// Returns the reason a text does not split.
-  pub(crate) fn split_items(value: &LtxValue) -> Result<Vec<LtxValue>, String> {
+  pub fn split_items(value: &LtxValue) -> Result<Vec<LtxValue>, String> {
     value.to_items().map_err(Self::describe)
   }
 
@@ -30,7 +30,7 @@ impl DefinitionSyntax {
   /// # Errors
   ///
   /// Returns the reason a text does not split, or that an item is a list or a record.
-  pub(crate) fn split_texts(value: &LtxValue) -> Result<Vec<String>, String> {
+  pub fn split_texts(value: &LtxValue) -> Result<Vec<String>, String> {
     Self::split_items(value)?
       .into_iter()
       .map(|item| match item {

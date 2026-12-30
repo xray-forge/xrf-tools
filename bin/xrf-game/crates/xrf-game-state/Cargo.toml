@@ -20,6 +20,7 @@ xray-gamemtl = { workspace = true }
 xray-level = { workspace = true, optional = true }
 xrf-character = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-definition = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-alife = { workspace = true }

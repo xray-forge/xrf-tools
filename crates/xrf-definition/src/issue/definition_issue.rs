@@ -3,11 +3,11 @@ use std::fmt::{self, Display, Formatter};
 use xrf_report::Severity;
 
 use crate::issue::definition_location::DefinitionLocation;
-use crate::tree::definition_key::DefinitionKey;
+use crate::names::definition_key::DefinitionKey;
 
-/// Problem in a game's definitions.
+/// Problem in definition files.
 ///
-/// A failure refuses the game. A warning marks something nothing reads or that changes nothing.
+/// A failure means the definitions cannot be used. A warning marks something nothing reads or that changes nothing.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DefinitionIssue {
   pub location: DefinitionLocation,
@@ -32,7 +32,7 @@ impl DefinitionIssue {
   }
 
   /// Creates a failure of the definition `key`.
-  pub(crate) fn of_definition(location: &DefinitionLocation, key: &DefinitionKey, message: impl Into<String>) -> Self {
+  pub fn of_definition(location: &DefinitionLocation, key: &DefinitionKey, message: impl Into<String>) -> Self {
     Self {
       key: Some(key.clone()),
       ..Self::of_file(location.clone(), message)
@@ -40,12 +40,7 @@ impl DefinitionIssue {
   }
 
   /// Creates a failure of the field at `path` of the definition `key`.
-  pub(crate) fn of_field(
-    location: &DefinitionLocation,
-    key: &DefinitionKey,
-    path: &str,
-    message: impl Into<String>,
-  ) -> Self {
+  pub fn of_field(location: &DefinitionLocation, key: &DefinitionKey, path: &str, message: impl Into<String>) -> Self {
     Self {
       field: Some(String::from(path)),
       ..Self::of_definition(location, key, message)
@@ -53,7 +48,7 @@ impl DefinitionIssue {
   }
 
   /// Turns the issue into a warning.
-  pub(crate) fn into_warning(self) -> Self {
+  pub fn into_warning(self) -> Self {
     Self {
       severity: Severity::Warning,
       ..self

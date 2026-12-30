@@ -1,9 +1,10 @@
 use std::time::{Duration, Instant};
 
 use xrf_collections::BTreeMap;
+use xrf_definition::{DefinitionIssue, DefinitionIssues};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
-use xrf_game_definition::{DefinitionIssue, DefinitionIssues, DefinitionLoader};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_job::parallel::prelude::*;
 use xrf_report::Severity;

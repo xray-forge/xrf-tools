@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{ItemType, ItemTypes};
-use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_ltx::{Ltx, LtxResolution};

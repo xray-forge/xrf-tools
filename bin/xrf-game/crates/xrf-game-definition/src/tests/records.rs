@@ -1,13 +1,12 @@
 //! Lists in brackets and records on one line: their reading, their patches, their refusals and their writing.
 
+use xrf_definition::{DefinitionIssues, DefinitionLayer};
 use xrf_math::glam::Vec3;
 
 use crate::Definition;
-use crate::issue::definition_issues::DefinitionIssues;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::schema::definition_kind::DefinitionKind;
-use crate::source::definition_layer::DefinitionLayer;
 use crate::tests::fixtures::{BASE, MOD, layer};
 use crate::write::definition_writer::DefinitionWriter;
 

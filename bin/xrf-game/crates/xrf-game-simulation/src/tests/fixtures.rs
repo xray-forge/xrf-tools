@@ -1,6 +1,7 @@
 //! Facts the tests' condlists read as info portions.
 
-use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 
 /// Loads the facts of `text`.

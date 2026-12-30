@@ -1,7 +1,7 @@
 use crate::issue::definition_location::DefinitionLocation;
+use crate::names::definition_key::DefinitionKey;
 use crate::source::definition_header_operation::DefinitionHeaderOperation;
 use crate::source::definition_statement::DefinitionStatement;
-use crate::tree::definition_key::DefinitionKey;
 
 /// Header of a definition file with the lines under it: `[weapon.wpn_ak74.fire]`.
 #[derive(Clone, Debug)]

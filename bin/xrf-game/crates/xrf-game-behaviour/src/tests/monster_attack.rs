@@ -2,11 +2,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_contract::fixtures::damage_type_fixtures::{damage_type, damage_type_names, damage_types};
 use xrf_game_contract::{DamageTypes, Hit, MovementHeading};
-use xrf_game_definition::{
-  DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource, DefinitionValue,
-};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionReference, DefinitionValue};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;

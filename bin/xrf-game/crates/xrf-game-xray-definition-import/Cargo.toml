@@ -18,6 +18,7 @@ xray-chunk = { workspace = true }
 xray-ogf = { workspace = true }
 xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-definition = { workspace = true }
 xrf-dialog = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }

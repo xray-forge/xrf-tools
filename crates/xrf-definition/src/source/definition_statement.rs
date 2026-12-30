@@ -1,8 +1,8 @@
 use xrf_ltx::{LtxValue, LtxValueField};
 
 use crate::issue::definition_location::DefinitionLocation;
+use crate::names::definition_key::DefinitionKey;
 use crate::source::definition_operation::DefinitionOperation;
-use crate::tree::definition_key::DefinitionKey;
 
 /// Field line of a definition file.
 #[derive(Clone, Debug)]

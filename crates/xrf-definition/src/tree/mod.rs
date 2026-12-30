@@ -3,6 +3,5 @@
 pub(crate) mod definition_entry;
 pub(crate) mod definition_entry_field;
 pub(crate) mod definition_entry_part;
-pub(crate) mod definition_key;
 pub(crate) mod definition_patch;
 pub(crate) mod definition_tree;

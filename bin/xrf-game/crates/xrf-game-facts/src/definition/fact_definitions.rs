@@ -1,5 +1,6 @@
 use serde::{Serialize, Serializer};
-use xrf_game_definition::{DefinitionKey, DefinitionKind, DefinitionLoader, DefinitionNames};
+use xrf_definition::{DefinitionKey, DefinitionNames};
+use xrf_game_definition::{DefinitionKind, DefinitionLoader};
 use xrf_game_expression::{ExpressionFact, ExpressionNames};
 use xrf_game_serialization::{StateKeyChanges, StateKeySpace};
 use xrf_text::EditDistance;

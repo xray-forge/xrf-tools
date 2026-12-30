@@ -1,0 +1,49 @@
+//! Names in headers, and the names a tree collects.
+
+use crate::names::definition_kind_parts::DefinitionKindParts;
+use crate::names::definition_names::DefinitionNames;
+use crate::tests::fixtures::{RIFLE, load, weapon};
+use crate::tree::definition_tree::DefinitionTree;
+
+#[test]
+fn a_name_ends_at_the_first_part_of_its_kind() {
+  let parts: DefinitionKindParts = DefinitionKindParts::default().with("weapon", ["fire", "sway"]);
+
+  assert_eq!(parts.split_name("weapon", "wpn_ak74"), ("wpn_ak74", ""));
+  assert_eq!(parts.split_name("weapon", "jup_b32.launcher"), ("jup_b32.launcher", ""));
+  assert_eq!(
+    parts.split_name("weapon", "jup_b32.launcher.fire.sway"),
+    ("jup_b32.launcher", "fire.sway")
+  );
+}
+
+#[test]
+fn a_name_of_an_unknown_kind_is_one_segment() {
+  assert_eq!(
+    DefinitionKindParts::default().split_name("wepon", "jup_b32.launcher"),
+    ("jup_b32", "launcher")
+  );
+}
+
+#[test]
+fn a_tree_collects_a_name_declared_without_a_file() {
+  let mut tree: DefinitionTree = load("").tree;
+
+  tree.declare_native(weapon("wpn_knife"));
+
+  assert!(tree.is_declared(&weapon("wpn_knife")));
+  assert_eq!(tree.collect_names().ensure_declared(&weapon("wpn_knife")), Ok(()));
+}
+
+#[test]
+fn a_tree_collects_its_names_and_tells_the_closest() {
+  let names: DefinitionNames = load(RIFLE).tree.collect_names();
+
+  assert_eq!(names.ensure_declared(&weapon("wpn_ak74")), Ok(()));
+  assert_eq!(
+    names.ensure_declared(&weapon("wpn_ak47")),
+    Err(String::from(
+      "nothing declares [weapon.wpn_ak47]; did you mean 'wpn_ak74'?"
+    ))
+  );
+}

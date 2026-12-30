@@ -1,3 +1,4 @@
+use xrf_definition::DefinitionEntry;
 use xrf_text::EditDistance;
 
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
@@ -5,7 +6,6 @@ use crate::schema::definition_path_error::DefinitionPathError;
 use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
 use crate::schema::definition_variants::DefinitionVariants;
-use crate::tree::definition_entry::DefinitionEntry;
 
 /// Fields of a definition or of a part of one, used for its reading, its checks and its documentation.
 #[derive(Clone, Debug)]
@@ -25,18 +25,16 @@ impl DefinitionSchema {
 
   /// Returns whether the field `name` holds parts, which may stand under headers of their own.
   pub fn has_part(&self, name: &str) -> bool {
-    self.fields.iter().any(|field| {
-      field.name == name
-        && matches!(
-          field.shape,
-          DefinitionShape::Part(_)
-            | DefinitionShape::Records(_)
-            | DefinitionShape::Map(_)
-            | DefinitionShape::OrderedMap(_)
-            | DefinitionShape::NamedValues(_)
-            | DefinitionShape::ReferenceValues { .. }
-        )
-    })
+    self.list_parts().any(|part| part == name)
+  }
+
+  /// Returns the names of the fields that hold parts.
+  pub(crate) fn list_parts(&self) -> impl Iterator<Item = &'static str> {
+    self
+      .fields
+      .iter()
+      .filter(|field| field.shape.holds_parts())
+      .map(|field| field.name)
   }
 
   /// Returns the field at `path`, which must be a value or a list of values. `find_text` returns the text written at a

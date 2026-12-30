@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_definition::DefinitionNames;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BlastDefinition, BlastDefinitions};
@@ -9,7 +10,7 @@ use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, SectionNames};
 use xrf_game_contract::ItemType;
 use xrf_game_death::{LootCountsDefinition, LootCountsDefinitions};
-use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionNames, DefinitionType};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionType};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
 use xrf_game_expression::Condition;
 use xrf_game_facts::{FactDefinition, FactDefinitions};

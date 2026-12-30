@@ -57,6 +57,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | Crate                                            | Purpose                                                                       |
 | ------------------------------------------------ | ----------------------------------------------------------------------------- |
 | [xray-shaders](xray-shaders/README.md)           | Parse shader scripts and resolve source imports                               |
+| [xrf-definition](xrf-definition/README.md)       | Read definition files, and merge the layers that patch them                   |
 | [xrf-dialog](xrf-dialog/README.md)               | Read dialog trees, source ranges, and translated phrases                      |
 | [xrf-dltx](xrf-dltx/README.md)                   | Resolve the extended engine's DLTX patch dialect                              |
 | [xrf-engine-target](xrf-engine-target/README.md) | Name which engine a game data tree targets: vanilla or extended               |

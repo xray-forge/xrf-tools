@@ -1,6 +1,5 @@
+use xrf_definition::DefinitionSyntax;
 use xrf_ltx::LtxValue;
-
-use crate::source::definition_syntax::DefinitionSyntax;
 
 /// Field of a definition being written.
 #[derive(Clone, Debug)]

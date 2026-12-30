@@ -1,6 +1,5 @@
-use xrf_game_definition::{
-  Definition, DefinitionKind, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource,
-};
+use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_game_definition::{Definition, DefinitionKind, DefinitionKinds, DefinitionLoader};
 use xrf_game_expression::{Condition, ExpressionContext, ExpressionError, ExpressionRoles, ExpressionScope};
 use xrf_random::RandomAddress;
 

@@ -1,7 +1,8 @@
 //! World joined from the levels that definitions declare and the graph of each.
 
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_error::XrfResult;
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_graph::{GraphEdge, GraphVertexId, LevelGraph, LevelGraphVertex, WorldGraph};
 use xrf_math::glam::Vec3;
 

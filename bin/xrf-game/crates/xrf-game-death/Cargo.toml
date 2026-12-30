@@ -29,6 +29,7 @@ xrf-text = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
+xrf-definition = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-ltx = { workspace = true }
 

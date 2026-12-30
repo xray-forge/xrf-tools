@@ -2,11 +2,11 @@ use std::fmt::{self, Debug, Formatter};
 use std::marker::PhantomData;
 
 use serde::{Serialize, Serializer};
+use xrf_definition::DefinitionKey;
 
 use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_value_type::DefinitionValueType;
-use crate::tree::definition_key::DefinitionKey;
 
 /// Name of a definition of kind `K`.
 ///

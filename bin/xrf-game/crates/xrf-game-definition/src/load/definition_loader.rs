@@ -1,25 +1,20 @@
 use std::sync::Arc;
 
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::BTreeMap;
+use xrf_definition::{
+  DefinitionEntry, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLayer, DefinitionNames, DefinitionTree,
+};
 use xrf_game_expression::ExpressionScope;
 use xrf_hash::ContentKey;
 use xrf_text::EditDistance;
 
-use crate::issue::definition_issue::DefinitionIssue;
-use crate::issue::definition_issues::DefinitionIssues;
 use crate::load::definition_kinds::DefinitionKinds;
-use crate::load::definition_names::DefinitionNames;
 use crate::read::definition_reader::DefinitionReader;
 use crate::read::definition_reference::DefinitionReference;
 use crate::read::definition_reference_use::DefinitionReferenceUse;
 use crate::read::definition_type::DefinitionType;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_kind_schema::DefinitionKindSchema;
-use crate::source::definition_file::DefinitionFile;
-use crate::source::definition_layer::DefinitionLayer;
-use crate::tree::definition_entry::DefinitionEntry;
-use crate::tree::definition_key::DefinitionKey;
-use crate::tree::definition_tree::DefinitionTree;
 
 /// Loads a game's definitions: merges the layers, reads the requested kinds, then checks references between
 /// definitions.
@@ -31,32 +26,18 @@ pub struct DefinitionLoader {
   issues: DefinitionIssues,
   references: Vec<DefinitionReferenceUse>,
   kinds: DefinitionKinds,
-  /// Whether every file parsed. When one did not, a missing definition may be in it, so it is not reported.
-  is_complete: bool,
 }
 
 impl DefinitionLoader {
   /// Parses the files of `layers`, definitions of `kinds`, and merges them in order, starting with the base game's.
   pub fn new(kinds: DefinitionKinds, layers: &[DefinitionLayer]) -> Self {
     let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let files: Vec<Vec<DefinitionFile>> = layers
-      .iter()
-      .map(|layer| {
-        layer
-          .files
-          .iter()
-          .filter_map(|source| DefinitionFile::parse(source, &kinds, &mut issues))
-          .collect()
-      })
-      .collect();
-    let is_complete: bool = issues.count_failures() == 0;
 
     Self {
-      tree: DefinitionTree::merge(files, is_complete, &mut issues),
+      tree: DefinitionTree::read(layers, &kinds.collect_parts(), &mut issues),
       issues,
       references: Vec::new(),
       kinds,
-      is_complete,
     }
   }
 
@@ -125,18 +106,7 @@ impl DefinitionLoader {
 
   /// Returns the names of every definition, including any that does not read.
   pub fn collect_names(&self) -> DefinitionNames {
-    DefinitionNames {
-      kinds: self
-        .tree
-        .list_kinds()
-        .map(|kind| {
-          let declared = self.tree.list_kind(kind).map(|(name, _)| name);
-          let names: BTreeSet<String> = declared.chain(self.tree.list_native(kind)).map(String::from).collect();
-
-          (String::from(kind), names)
-        })
-        .collect(),
-    }
+    self.tree.collect_names()
   }
 
   /// Returns a fingerprint of what `T`'s definition `name` says once every layer is merged, so a save can tell that a
@@ -145,14 +115,12 @@ impl DefinitionLoader {
   pub fn find_fingerprint<T: DefinitionType>(&self, name: &str) -> Option<u64> {
     let entry: &DefinitionEntry = self.tree.get(&Self::create_key::<T>(name))?;
     let fields = entry
-      .fields
-      .iter()
-      .flat_map(|(path, field)| [path.clone(), field.value.to_string()]);
+      .list_fields()
+      .flat_map(|(path, field)| [String::from(path), field.value.to_string()]);
     let orders = entry
-      .parts
-      .keys()
+      .list_parts()
       .filter(|path| T::describe().is_ordered(path))
-      .flat_map(|path| [path.clone(), entry.list_names(path).join(", ")]);
+      .flat_map(|path| [String::from(path), entry.list_names(path).join(", ")]);
     let written: Vec<String> = fields.chain(orders).collect();
     let parts: Vec<&[u8]> = written.iter().map(String::as_bytes).collect();
     let key: [u8; 16] = ContentKey::of_parts(&parts);
@@ -201,7 +169,7 @@ impl DefinitionLoader {
     if let Some(entry) = self.tree.get(&key) {
       self
         .issues
-        .push(DefinitionIssue::of_definition(&entry.location, &key, message));
+        .push(DefinitionIssue::of_definition(entry.get_location(), &key, message));
     }
   }
 
@@ -221,7 +189,7 @@ impl DefinitionLoader {
 
         self
           .issues
-          .push(DefinitionIssue::of_definition(&entry.location, &key, message));
+          .push(DefinitionIssue::of_definition(entry.get_location(), &key, message));
       }
     }
   }
@@ -236,7 +204,7 @@ impl DefinitionLoader {
     if let Some(entry) = self.tree.get(&key) {
       self
         .issues
-        .push(DefinitionIssue::of_definition(&entry.location, &key, message).into_warning());
+        .push(DefinitionIssue::of_definition(entry.get_location(), &key, message).into_warning());
     }
   }
 
@@ -269,7 +237,7 @@ impl DefinitionLoader {
 
   /// Finishes as [`Self::finish`] does for files that may name definitions of others, whose names are `others`.
   pub fn finish_among(mut self, others: &DefinitionNames) -> DefinitionIssues {
-    if self.is_complete {
+    if self.tree.is_complete() {
       for DefinitionReferenceUse {
         target,
         key,
@@ -301,7 +269,7 @@ impl DefinitionLoader {
 
         self.issues.push(
           DefinitionIssue::of_definition(
-            &entry.location,
+            entry.get_location(),
             &key,
             format!("nothing reads definitions of kind '{kind}'{advice}"),
           )
@@ -341,7 +309,7 @@ impl DefinitionLoader {
 
         self.issues.push(
           DefinitionIssue::of_definition(
-            &entry.location,
+            entry.get_location(),
             &key,
             format!("is a definition of its own beside [{kind}.{parent}]; did you mean its field '{closest}'?"),
           )

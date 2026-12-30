@@ -4,14 +4,14 @@ use xrf_report::Severity;
 
 use crate::issue::definition_issue::DefinitionIssue;
 
-/// Every issue of a game's definitions, collected over a whole load.
+/// Every issue of the definition files read together.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct DefinitionIssues {
   issues: Vec<DefinitionIssue>,
 }
 
 impl DefinitionIssues {
-  pub(crate) fn push(&mut self, issue: DefinitionIssue) {
+  pub fn push(&mut self, issue: DefinitionIssue) {
     self.issues.push(issue);
   }
 
@@ -21,7 +21,7 @@ impl DefinitionIssues {
   }
 
   /// Sorts the issues by file, then by line.
-  pub(crate) fn sort(&mut self) {
+  pub fn sort(&mut self) {
     self.issues.sort_by(|left, right| left.location.cmp(&right.location));
   }
 
@@ -33,7 +33,7 @@ impl DefinitionIssues {
     self.issues.is_empty()
   }
 
-  /// Returns the number of failures, which refuse the game.
+  /// Returns the number of failures; with any, the definitions cannot be used.
   pub fn count_failures(&self) -> usize {
     self.iter().filter(|issue| issue.severity == Severity::Failure).count()
   }

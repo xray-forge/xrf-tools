@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_game_config::ConfigFile;
-use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_weapons::WeaponDefinitions;
 
 use crate::fixtures::definition_fixtures::DAMAGE_TYPES;

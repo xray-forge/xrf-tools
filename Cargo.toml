@@ -111,6 +111,7 @@ xrf-collections = { path = "crates/xrf-collections" }
 xrf-cpu-check = { path = "crates/xrf-cpu-check" }
 xrf-crash = { path = "crates/xrf-crash" }
 xrf-dds = { path = "crates/xrf-dds" }
+xrf-definition = { path = "crates/xrf-definition" }
 xrf-dialog = { path = "crates/xrf-dialog" }
 xrf-directories = { path = "crates/xrf-directories" }
 xrf-dlss = { path = "crates/xrf-dlss" }

@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_expression::{
   Condition, ConditionReport, ConditionTermValue, ExpressionContext, ExpressionError, ExpressionRole,
   ExpressionRoleEntity, ExpressionScope,

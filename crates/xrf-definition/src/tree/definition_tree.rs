@@ -5,32 +5,59 @@ use xrf_collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
-use crate::load::definition_names::DefinitionNames;
+use crate::names::definition_key::DefinitionKey;
+use crate::names::definition_kind_parts::DefinitionKindParts;
+use crate::names::definition_names::DefinitionNames;
 use crate::source::definition_file::DefinitionFile;
 use crate::source::definition_file_part::DefinitionFilePart;
 use crate::source::definition_header_operation::DefinitionHeaderOperation;
+use crate::source::definition_layer::DefinitionLayer;
 use crate::tree::definition_entry::DefinitionEntry;
 use crate::tree::definition_entry_field::DefinitionEntryField;
-use crate::tree::definition_key::DefinitionKey;
 use crate::tree::definition_patch::DefinitionPatch;
 
-/// All definitions of a game with their layers merged, by kind and then by name.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct DefinitionTree {
+/// Definitions of every layer merged, by kind and then by name.
+#[derive(Clone, Debug)]
+pub struct DefinitionTree {
   kinds: BTreeMap<String, BTreeMap<String, DefinitionEntry>>,
   /// Line that deletes each definition no layer declared again since.
   deleted: BTreeMap<DefinitionKey, DefinitionLocation>,
   /// Those the game declares itself, without a definition.
   native: BTreeSet<DefinitionKey>,
+  /// Whether every file parsed. When one did not, what seems missing may be in it.
+  is_complete: bool,
 }
 
 impl DefinitionTree {
-  /// Merges `layers` in load order, starting with the base game's.
+  /// Parses the files of `layers`, definitions of the kinds in `kind_parts`, and merges them in order, starting with
+  /// the base game's.
   ///
-  /// `is_complete` says whether every file parsed. When one did not, a patch's missing target may be in it, so it is
-  /// not reported.
-  pub(crate) fn merge(layers: Vec<Vec<DefinitionFile>>, is_complete: bool, issues: &mut DefinitionIssues) -> Self {
-    let mut tree: Self = Self::default();
+  /// Every issue is added to `issues`. A file that does not parse is left out whole.
+  pub fn read(layers: &[DefinitionLayer], kind_parts: &DefinitionKindParts, issues: &mut DefinitionIssues) -> Self {
+    let failures: usize = issues.count_failures();
+    let files: Vec<Vec<DefinitionFile>> = layers
+      .iter()
+      .map(|layer| {
+        layer
+          .files
+          .iter()
+          .filter_map(|source| DefinitionFile::parse(source, kind_parts, issues))
+          .collect()
+      })
+      .collect();
+    let is_complete: bool = issues.count_failures() == failures;
+
+    Self::merge(files, is_complete, issues)
+  }
+
+  /// Merges `layers` in load order. A patch's missing target is not reported when `is_complete` is false.
+  fn merge(layers: Vec<Vec<DefinitionFile>>, is_complete: bool, issues: &mut DefinitionIssues) -> Self {
+    let mut tree: Self = Self {
+      kinds: BTreeMap::new(),
+      deleted: BTreeMap::new(),
+      native: BTreeSet::new(),
+      is_complete,
+    };
 
     for (layer, files) in layers.into_iter().enumerate() {
       let parts: Vec<DefinitionFilePart> = files
@@ -44,9 +71,9 @@ impl DefinitionTree {
         .into_iter()
         .partition(|part| part.operation == DefinitionHeaderOperation::Delete);
 
-      tree.delete(deletions, is_complete, issues);
+      tree.delete(deletions, issues);
       tree.declare(layer, declarations, issues);
-      tree.patch(layer, patches, is_complete, issues);
+      tree.patch(layer, patches, issues);
       tree.check_bare(&bare, issues);
     }
 
@@ -65,8 +92,29 @@ impl DefinitionTree {
     tree
   }
 
+  /// Returns whether every file parsed. When one did not, a definition that seems missing may be in it.
+  pub fn is_complete(&self) -> bool {
+    self.is_complete
+  }
+
+  /// Returns the names of every definition, and of those the game declares itself.
+  pub fn collect_names(&self) -> DefinitionNames {
+    let declared = self
+      .kinds
+      .iter()
+      .flat_map(|(kind, entries)| entries.keys().map(move |name| (kind, name)));
+    let native = self.native.iter().map(|key| (&key.kind, &key.name));
+    let mut kinds: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+
+    for (kind, name) in declared.chain(native) {
+      kinds.entry(kind.clone()).or_default().insert(name.clone());
+    }
+
+    DefinitionNames { kinds }
+  }
+
   /// Returns the definitions of `kind` by name.
-  pub(crate) fn list_kind(&self, kind: &str) -> impl Iterator<Item = (&str, &DefinitionEntry)> {
+  pub fn list_kind(&self, kind: &str) -> impl Iterator<Item = (&str, &DefinitionEntry)> {
     self
       .kinds
       .get(kind)
@@ -76,11 +124,11 @@ impl DefinitionTree {
   }
 
   /// Returns the kinds that have a definition.
-  pub(crate) fn list_kinds(&self) -> impl Iterator<Item = &str> {
+  pub fn list_kinds(&self) -> impl Iterator<Item = &str> {
     self.kinds.keys().map(String::as_str)
   }
 
-  pub(crate) fn contains(&self, key: &DefinitionKey) -> bool {
+  pub fn contains(&self, key: &DefinitionKey) -> bool {
     self.get(key).is_some()
   }
 
@@ -90,8 +138,9 @@ impl DefinitionTree {
     self.describe_missing_among(key, &DefinitionNames::default())
   }
 
-  /// Returns the reason `key` is not found as [`Self::describe_missing`] does, when `others` might declare it too.
-  pub(crate) fn describe_missing_among(&self, key: &DefinitionKey, others: &DefinitionNames) -> String {
+  /// Returns the reason `key` is not found: the line that deletes it, or the closest name of its kind when one is
+  /// close, those of `others` among them.
+  pub fn describe_missing_among(&self, key: &DefinitionKey, others: &DefinitionNames) -> String {
     if let Some(location) = self.deleted.get(key) {
       return format!("nothing declares [{key}], as {location} deletes it");
     }
@@ -106,17 +155,17 @@ impl DefinitionTree {
     )
   }
 
-  pub(crate) fn get(&self, key: &DefinitionKey) -> Option<&DefinitionEntry> {
+  pub fn get(&self, key: &DefinitionKey) -> Option<&DefinitionEntry> {
     self.kinds.get(&key.kind)?.get(&key.name)
   }
 
   /// Adds `key` as one the game declares itself, which definitions may name.
-  pub(crate) fn declare_native(&mut self, key: DefinitionKey) {
+  pub fn declare_native(&mut self, key: DefinitionKey) {
     self.native.insert(key);
   }
 
   /// Returns whether a definition or the game itself declares `key`.
-  pub(crate) fn is_declared(&self, key: &DefinitionKey) -> bool {
+  pub fn is_declared(&self, key: &DefinitionKey) -> bool {
     self.contains(key) || self.native.contains(key)
   }
 
@@ -155,7 +204,7 @@ impl DefinitionTree {
   }
 
   /// Deletes the definitions that `parts`, one layer's, name. Deleting one that no earlier layer declares is a warning.
-  fn delete(&mut self, parts: Vec<DefinitionFilePart>, is_complete: bool, issues: &mut DefinitionIssues) {
+  fn delete(&mut self, parts: Vec<DefinitionFilePart>, issues: &mut DefinitionIssues) {
     for DefinitionFilePart { key, location, .. } in parts {
       let is_deleted: bool = self
         .kinds
@@ -164,7 +213,7 @@ impl DefinitionTree {
 
       if is_deleted {
         self.deleted.insert(key, location);
-      } else if is_complete {
+      } else if self.is_complete {
         let reason: String = if self.deleted.contains_key(&key) {
           self.describe_missing(&key)
         } else {
@@ -259,12 +308,12 @@ impl DefinitionTree {
 
   /// Applies the patches of `layer`. A patch of an undeclared definition is a failure, reported once a header, and one
   /// of a deleted definition a warning, since nothing is left to change.
-  fn patch(&mut self, layer: usize, parts: Vec<DefinitionFilePart>, is_complete: bool, issues: &mut DefinitionIssues) {
+  fn patch(&mut self, layer: usize, parts: Vec<DefinitionFilePart>, issues: &mut DefinitionIssues) {
     let mut patches: BTreeMap<DefinitionKey, DefinitionPatch> = BTreeMap::new();
 
     for part in parts {
       if !self.contains(&part.key) {
-        if is_complete {
+        if self.is_complete {
           let issue: DefinitionIssue = DefinitionIssue::of_definition(
             &part.location,
             &part.key,

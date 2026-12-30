@@ -3,9 +3,10 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
+use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_config::Severity;
 use xrf_game_contract::{ItemType, ItemTypes};
-use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_objects::EntityName;
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;

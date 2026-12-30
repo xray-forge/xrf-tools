@@ -4,12 +4,12 @@ use xrf_ltx::LtxValue;
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
 use crate::issue::definition_location::DefinitionLocation;
+use crate::names::definition_key::DefinitionKey;
 use crate::source::definition_operation::DefinitionOperation;
 use crate::source::definition_statement::DefinitionStatement;
 use crate::source::definition_syntax::DefinitionSyntax;
 use crate::tree::definition_entry::DefinitionEntry;
 use crate::tree::definition_entry_field::DefinitionEntryField;
-use crate::tree::definition_key::DefinitionKey;
 
 /// Changes one layer makes to one definition, gathered from all its files before any applies, so their order never
 /// matters.

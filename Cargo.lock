@@ -9352,6 +9352,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-definition"
+version = "0.1.0"
+dependencies = [
+ "xrf-collections",
+ "xrf-error",
+ "xrf-ltx",
+ "xrf-report",
+ "xrf-text",
+]
+
+[[package]]
 name = "xrf-dialog"
 version = "0.1.0"
 dependencies = [
@@ -10058,6 +10069,7 @@ dependencies = [
  "xrf-collections",
  "xrf-cpu-check",
  "xrf-crash",
+ "xrf-definition",
  "xrf-directories",
  "xrf-env-flags",
  "xrf-error",
@@ -10161,6 +10173,7 @@ dependencies = [
  "xray-gamemtl",
  "xray-level",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-game-config",
  "xrf-game-contract",
@@ -10181,6 +10194,7 @@ dependencies = [
  "log",
  "serde",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-game-contract",
  "xrf-game-definition",
@@ -10223,6 +10237,7 @@ dependencies = [
  "xray-ogf",
  "xray-skeleton",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-game-contract",
  "xrf-game-definition",
@@ -10282,6 +10297,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-game-command",
  "xrf-game-definition",
@@ -10297,6 +10313,7 @@ dependencies = [
  "log",
  "serde",
  "xrf-collections",
+ "xrf-definition",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-definition",
@@ -10317,13 +10334,12 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-collections",
- "xrf-error",
+ "xrf-definition",
  "xrf-game-definition-derive",
  "xrf-game-expression",
  "xrf-hash",
  "xrf-ltx",
  "xrf-math",
- "xrf-report",
  "xrf-text",
 ]
 
@@ -10356,6 +10372,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-game-attributes",
  "xrf-game-contract",
@@ -10399,6 +10416,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-game-definition",
  "xrf-game-expression",
@@ -10424,6 +10442,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-collections",
+ "xrf-definition",
  "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-contract",
@@ -10452,6 +10471,7 @@ dependencies = [
  "log",
  "serde",
  "xrf-collections",
+ "xrf-definition",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-definition",
@@ -10602,6 +10622,7 @@ dependencies = [
  "xrf-cache",
  "xrf-collections",
  "xrf-dds",
+ "xrf-definition",
  "xrf-directories",
  "xrf-env-flags",
  "xrf-environment",
@@ -10677,6 +10698,7 @@ dependencies = [
  "log",
  "serde",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-game-contract",
  "xrf-game-definition",
@@ -10731,6 +10753,7 @@ dependencies = [
  "xrf-cache",
  "xrf-character",
  "xrf-collections",
+ "xrf-definition",
  "xrf-dltx",
  "xrf-engine-target",
  "xrf-error",
@@ -10814,6 +10837,7 @@ version = "0.1.0"
 dependencies = [
  "xrf-character",
  "xrf-collections",
+ "xrf-definition",
  "xrf-engine-target",
  "xrf-error",
  "xrf-game-config",
@@ -10862,6 +10886,7 @@ dependencies = [
  "xrf-bench",
  "xrf-character",
  "xrf-collections",
+ "xrf-definition",
  "xrf-engine-target",
  "xrf-error",
  "xrf-game-alife",
@@ -11006,6 +11031,7 @@ dependencies = [
  "log",
  "serde",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-game-config",
  "xrf-game-contract",
@@ -11053,6 +11079,7 @@ dependencies = [
  "xray-ogf",
  "xray-spawn",
  "xrf-collections",
+ "xrf-definition",
  "xrf-dialog",
  "xrf-error",
  "xrf-fs",

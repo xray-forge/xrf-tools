@@ -1,6 +1,6 @@
+use xrf_definition::DefinitionNames;
 use xrf_ltx::LtxValue;
 
-use crate::load::definition_names::DefinitionNames;
 use crate::read::definition_argument_issue::DefinitionArgumentIssue;
 use crate::read::definition_field_issue::DefinitionFieldIssue;
 use crate::read::definition_fields::DefinitionFields;
