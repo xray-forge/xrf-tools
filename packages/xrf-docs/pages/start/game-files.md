@@ -10,15 +10,15 @@ tells the engine where the archives and the other files are.
 
 `gamedata` is a directory with the same files unpacked, in directories by kind:
 
-| Directory  | Contents                                               |
-| ---------- | ------------------------------------------------------ |
-| `configs`  | Text files, `.ltx` and `.xml`, that describe the game  |
-| `levels`   | Levels                                                 |
-| `meshes`   | Models and their animations                            |
-| `scripts`  | Lua scripts                                            |
-| `sounds`   | Sounds, `.ogg`                                         |
-| `spawns`   | Where the objects of the world are placed at the start |
-| `textures` | Textures, `.dds`, and their descriptors, `.thm`        |
+| Directory  | Contents                                                                  |
+| ---------- | ------------------------------------------------------------------------- |
+| `configs`  | Text files, [`.ltx`](/start/ltx-files) and `.xml`, that describe the game |
+| `levels`   | Levels                                                                    |
+| `meshes`   | Models and their animations                                               |
+| `scripts`  | Lua scripts                                                               |
+| `sounds`   | Sounds, `.ogg`                                                            |
+| `spawns`   | Where the objects of the world are placed at the start                    |
+| `textures` | Textures, `.dds`, and their descriptors, `.thm`                           |
 
 An installed game can have a `gamedata` directory too. The engine takes a file from there before one of the same path in
 an archive, which is how most mods change a game.

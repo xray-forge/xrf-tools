@@ -1,7 +1,8 @@
 # Check and format configs
 
-Two commands work on `.ltx` and `.ini` files alone, without the rest of the game. [`ltx verify`](/cli/ltx/verify) finds
-mistakes in them, and [`ltx format`](/cli/ltx/format) gives them all the same layout.
+Two commands work on [`.ltx` and `.ini` files](/start/ltx-files) alone, without the rest of the game.
+[`ltx verify`](/cli/ltx/verify) finds mistakes in them, and [`ltx format`](/cli/ltx/format) gives them all the same
+layout.
 
 ## Find mistakes
 
@@ -25,6 +26,9 @@ The command reads every config with the files it includes, and exits with code 3
 | `ltx.inheritance` | A section inherits from one that comes later, which stops the game                                                                                       |
 | `ltx.scheme`      | A section does not fit [its schema](#describe-a-section-with-a-schema), or the schema has an error or does not exist                                     |
 | `ltx.dialect`     | Only with [`--dltx`](/cli/guides/dltx-patches), which Anomaly needs. A patch or a parent has no effect, such as a patch of a section that does not exist |
+
+[What happens with a mistake](/start/ltx-files#what-happens-with-a-mistake) lists what the game does with such
+mistakes, and which ones the command does not find.
 
 A file that no other file includes is read by itself. If it is left over and the game never opens it, its sections may
 inherit from ones that it cannot find, as in the first line above. Such a finding does not concern the game.
