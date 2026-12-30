@@ -100,7 +100,6 @@ cost = 1
 box_size = 30
 
 [weapon.wpn_ak74]
-kind = magazined
 ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
 magazine_size = 30
 fire.rate = 600

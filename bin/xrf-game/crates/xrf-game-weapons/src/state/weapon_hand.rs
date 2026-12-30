@@ -38,7 +38,7 @@ pub struct WeaponHand {
   /// Whether the reload only clears a jam (`bClearJamOnly`).
   pub is_clearing_jam: bool,
   pub reload_stage: WeaponReloadStage,
-  /// Whether a shotgun's reload began on an empty tube (`BeginReloadWasEmpty`).
+  /// Whether a reload by single cartridges began on an empty tube (`BeginReloadWasEmpty`).
   pub was_empty: bool,
   /// Whether the pending mode switch goes forward (`m_nextFireMode`).
   pub is_next_mode: bool,

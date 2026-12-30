@@ -1,6 +1,8 @@
 # xrf-game-weapons
 
-Firearms as X-Ray's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` model them.
+Firearms: their definitions, how they fire, reload and jam, and what the hands and the ear are given of it. They behave
+as in X-Ray, but no type or field names a sort of firearm: a rifle, a pump shotgun and a double barrel differ by their
+fire modes, their reload and their motions alone.
 
 ## Definitions
 
@@ -10,7 +12,6 @@ may share one. [xrf-definition](../../../../crates/xrf-definition/README.md) has
 
 ```ini
 [weapon.wpn_ak74]
-kind = magazined
 ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
 magazine_size = 30
 hud = wpn_ak74_hud
@@ -74,14 +75,18 @@ shot.motion = ak74_shoot
 reload.motion = ak74_reload
 reload.speed = 1.538
 
+[weapon_hud.wpn_ak74_hud.empty_motions]
+reload.motion = ak74_reload_empty
+
 [ammo.ammo_5_45x39_ap]
 damage_type = bullet
 armor_piercing = 0.65
 ```
 
-- `kind` is the way the weapon loads: `magazined` for rifles and pistols (without the grenade launcher), `shotgun` for
-  one that may load a round at a time (`reload.is_by_round`), and `double_barrel`.
-- A mode is `single`, `automatic` or the number of shots in a burst. A new weapon starts in the last.
+- A mode is `single`, `automatic` or the number of shots in a burst. A weapon has at least one, and a new weapon starts
+  in the last.
+- A reload fills the weapon at once. With `reload.is_by_round` it opens the weapon, loads one round at a time and closes
+  it, and the trigger stops it early.
 - Angles are in degrees and rates in rounds a minute. `aim_recoil` holds only the values that differ while aiming.
 - `hit_power` is the damage of a shot, the same for every holder. What the player deals is multiplied by the game's
   `damage_dealt`.
@@ -99,10 +104,12 @@ armor_piercing = 0.65
 - `placement` places the hands before the eye and the weapon on the hands, in metres and degrees. `rest_offset` and
   `aim_offset` move the hands, with rotations in radians.
 - `motions` has a field for each action. `motion` is the motion of the hands, and `item_motion` that of the weapon
-  model, by default of the same name. A field ending in `_empty` is for a weapon with nothing loaded, and one ending in
-  a number is for a double barrel with that many rounds.
+  model, by default of the same name. `empty_motions` and `last_round_motions` hold the ones that differ with nothing
+  loaded and with one round left, the last shot among them. An action of one of these goes before any of `motions`.
+- A reload that puts in one round alone, as into one of two barrels, plays `motions.reload_one` where the hud has it,
+  and then the sound `reload_one`.
 - An `ammo` field left out does not change the shot.
-- A weapon without ammo fails to load, as do an unknown ammo or hud and a sound layer without files.
+- A weapon without ammo or a fire mode fails to load, as do an unknown ammo or hud and a sound layer without files.
 
 ## Attachments
 
@@ -154,9 +161,9 @@ sight.zoom.steps = 3
 
 - The first fitted item with a sight is aimed through instead of the weapon's own (`Weapons::find_sight`).
 - `magnification` is how many times larger things look, whatever the view's own angle is.
-- `zoom` lets the holder change it, by steps that each change the size by the same share. The weapon in hand
-  keeps the step until it is put away or another sight is fitted, which comes zoomed in. A least magnification not below the greatest fails to
-  load.
+- `zoom` lets the holder change it, by steps that each change the size by the same share. The weapon in hand keeps the
+  step until it is put away or another sight is fitted, which comes zoomed in. A least magnification not below the
+  greatest fails to load.
 
 ## Configs
 
@@ -198,7 +205,7 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
   of another type into boxes.
   - A living holder with unlimited ammo (every stalker) needs no box for a round that `can_be_unlimited`. The rounds it
     had loaded go to its boxes, without a new box.
-  - The tube of a shotgun holds one ammo type, where X-Ray would stack several.
+  - A tube holds one ammo type, where X-Ray would stack several.
 - **Sounds** come out as `SoundCue`s from 1.5 m above the holder's feet, one file of every layer. The player's own
   sounds come first. The `SoundKind` of a cue is a draw, a holster, a shot, an empty click, or a reload for any other
   handling.

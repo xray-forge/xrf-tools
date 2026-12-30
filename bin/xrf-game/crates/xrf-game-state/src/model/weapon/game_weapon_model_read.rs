@@ -56,7 +56,7 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
     let ammo: Option<EntityName> = config
       .zip(row)
       .and_then(|(config, row)| config.get_loaded_ammo(row.ammo_type).cloned());
-    let fire_mode: Option<i8> = config.filter(|config| !config.fire_modes.is_empty()).map(|config| {
+    let fire_mode: Option<i8> = config.map(|config| {
       let mode: u8 = state
         .world
         .stores

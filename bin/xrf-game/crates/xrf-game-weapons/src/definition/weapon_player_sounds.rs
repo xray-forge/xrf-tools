@@ -1,7 +1,6 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::definition::weapon_sound_line::WeaponSoundLine;
 use crate::event::weapon_event_kind::WeaponEventKind;
@@ -34,10 +33,11 @@ pub struct WeaponPlayerSounds {
 }
 
 impl WeaponPlayerSounds {
-  /// Returns the layers that `event` of a weapon of class `kind` may play. The first list with layers wins.
+  /// Returns the layers that `event` may play. The first list with layers wins.
   ///
-  /// Returns no list for an event the player hears as everyone does.
-  pub(crate) fn list_for(&self, event: WeaponEventKind, kind: WeaponKind) -> Vec<&[WeaponSoundLayer]> {
+  /// Returns no list for an event the player hears as everyone does, as a reload of one round is unless it clears a
+  /// jam.
+  pub(crate) fn list_for(&self, event: WeaponEventKind) -> Vec<&[WeaponSoundLayer]> {
     match event {
       WeaponEventKind::Show => vec![&self.draw],
       WeaponEventKind::Hide => vec![&self.holster],
@@ -54,8 +54,11 @@ impl WeaponPlayerSounds {
       .collect(),
       WeaponEventKind::EmptyClick { is_misfired: true } => vec![&self.jammed_click],
       WeaponEventKind::EmptyClick { is_misfired: false } => vec![&self.empty_click],
-      // X-Ray's `CWeaponBM16::PlayReloadSound` plays no separate sound for the actor.
-      WeaponEventKind::Reload { .. } if kind == WeaponKind::DoubleBarrel => Vec::new(),
+      WeaponEventKind::Reload {
+        is_single: true,
+        is_misfired: false,
+        ..
+      } => Vec::new(),
       WeaponEventKind::Reload { is_misfired: true, .. } => vec![&self.reload_jammed, &self.reload],
       WeaponEventKind::Reload { is_empty: true, .. } => vec![&self.reload_empty, &self.reload],
       WeaponEventKind::Reload { .. } => vec![&self.reload],

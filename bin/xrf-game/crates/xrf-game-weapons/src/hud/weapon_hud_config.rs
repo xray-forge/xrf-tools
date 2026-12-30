@@ -3,9 +3,11 @@ use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigIssue, ConfigIssues, Severity};
 
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
+use crate::definition::weapon_hud_motions_definition::WeaponHudMotionsDefinition;
 use crate::hud::hands_motions::HandsMotions;
 use crate::hud::hud_motion::HudMotion;
 use crate::hud::hud_motions::HudMotions;
+use crate::hud::weapon_action::WeaponAction;
 use crate::hud::weapon_fire_point::WeaponFirePoint;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 
@@ -36,9 +38,38 @@ impl WeaponHudConfig {
     hands: &HandsMotions,
     issues: &mut ConfigIssues,
   ) -> Self {
-    let mut motions: BTreeMap<String, Vec<HudMotion>> = BTreeMap::new();
+    let mut resolve = |path: &str, motions: &WeaponHudMotionsDefinition| -> BTreeMap<WeaponAction, Vec<HudMotion>> {
+      Self::resolve(name, path, motions, hands, issues)
+    };
+    let motions: HudMotions = HudMotions::new(
+      resolve("motions", &definition.motions),
+      BTreeMap::from([
+        (0, resolve("empty_motions", &definition.empty_motions)),
+        (1, resolve("last_round_motions", &definition.last_round_motions)),
+      ]),
+    );
 
-    for given in definition.motions.list_given() {
+    Self {
+      visual: definition.visual.clone(),
+      placement: definition.placement,
+      motions,
+      is_full_shot_motion: definition.is_full_shot_motion,
+      fire_point: definition.fire_point.clone(),
+    }
+  }
+
+  /// Returns the variants of each of `motions`, the part `path` of the hud `name`, adding an issue for each motion the
+  /// hands lack.
+  fn resolve(
+    name: &str,
+    path: &str,
+    motions: &WeaponHudMotionsDefinition,
+    hands: &HandsMotions,
+    issues: &mut ConfigIssues,
+  ) -> BTreeMap<WeaponAction, Vec<HudMotion>> {
+    let mut resolved: BTreeMap<WeaponAction, Vec<HudMotion>> = BTreeMap::new();
+
+    for given in motions.list_given() {
       let variants: Vec<HudMotion> = hands.resolve(given.motion);
       let base: &str = &given.motion.motion;
 
@@ -53,21 +84,15 @@ impl WeaponHudConfig {
         issues.push(ConfigIssue {
           file: String::from(Self::ISSUE_FILE),
           section: Some(format!("weapon_hud.{name}")),
-          key: Some(format!("motions.{}.motion", given.field)),
+          key: Some(format!("{path}.{}.motion", given.action.get_name())),
           message,
           severity,
         });
       }
 
-      motions.insert(String::from(given.alias), variants);
+      resolved.insert(given.action, variants);
     }
 
-    Self {
-      visual: definition.visual.clone(),
-      placement: definition.placement,
-      motions: HudMotions::new(motions),
-      is_full_shot_motion: definition.is_full_shot_motion,
-      fire_point: definition.fire_point.clone(),
-    }
+    resolved
   }
 }

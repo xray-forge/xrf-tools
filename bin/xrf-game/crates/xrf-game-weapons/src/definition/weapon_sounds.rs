@@ -1,7 +1,6 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_player_sounds::WeaponPlayerSounds;
 use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::definition::weapon_sound_line::WeaponSoundLine;
@@ -24,37 +23,37 @@ pub struct WeaponSounds {
   pub empty_click: Vec<WeaponSoundLayer>,
   /// Trigger pulled while the weapon is jammed. Defaults to `empty_click`.
   pub jammed_click: Vec<WeaponSoundLayer>,
-  /// Reloading, for a double barrel both barrels.
+  /// Reloading.
   pub reload: Vec<WeaponSoundLayer>,
   /// Reloading with nothing loaded. Defaults to `reload`.
   pub reload_empty: Vec<WeaponSoundLayer>,
   /// Clearing a jam. Defaults to `reload`.
   pub reload_jammed: Vec<WeaponSoundLayer>,
-  /// Loading one barrel of a double barrel.
-  pub reload_1: Vec<WeaponSoundLayer>,
+  /// Reloading when only one round goes in, as into one of two barrels. Defaults to `reload`.
+  pub reload_one: Vec<WeaponSoundLayer>,
   /// Switching the fire mode.
   pub switch_mode: Vec<WeaponSoundLayer>,
-  /// Opening a shotgun that loads one round at a time.
+  /// Opening a weapon that loads one round at a time.
   pub open: Vec<WeaponSoundLayer>,
-  /// Loading one round of a shotgun that loads one round at a time.
+  /// Loading one round of a weapon that loads one at a time.
   pub add_cartridge: Vec<WeaponSoundLayer>,
-  /// Closing a shotgun that loads one round at a time.
+  /// Closing a weapon that loads one round at a time.
   pub close: Vec<WeaponSoundLayer>,
-  /// Closing a shotgun that was opened empty. Defaults to `close`.
+  /// Closing a weapon that was opened empty. Defaults to `close`.
   pub close_empty: Vec<WeaponSoundLayer>,
   /// Sounds that differ in the player's own hands.
   pub player: WeaponPlayerSounds,
 }
 
 impl WeaponSounds {
-  /// Returns the layers that `event` of a weapon of class `kind` plays, or none where the weapon is silent. The
+  /// Returns the layers that `event` plays, or none where the weapon is silent. The
   /// player's own sounds come first where `is_player` is set.
   ///
   /// A suppressed shot plays as any other only where the weapon has no sound for it.
   ///
   /// xray16: `PlaySoundShot`, `PlayReloadSound`, `OnEmptyClick`, `switch2_Showing`, `switch2_Hiding`, `OnNextFireMode`
-  /// and the shotgun's reload stages.
-  pub(crate) fn find_played(&self, event: WeaponEventKind, kind: WeaponKind, is_player: bool) -> &[WeaponSoundLayer] {
+  /// and the stages of a reload by single cartridges.
+  pub(crate) fn find_played(&self, event: WeaponEventKind, is_player: bool) -> &[WeaponSoundLayer] {
     let suppressed: [Option<&Vec<WeaponSoundLayer>>; 2] = if matches!(
       event,
       WeaponEventKind::Shot {
@@ -74,13 +73,8 @@ impl WeaponSounds {
       .into_iter()
       .flatten()
       .map(Vec::as_slice)
-      .chain(
-        is_player
-          .then(|| self.player.list_for(event, kind))
-          .into_iter()
-          .flatten(),
-      )
-      .chain(self.list_for(event, kind))
+      .chain(is_player.then(|| self.player.list_for(event)).into_iter().flatten())
+      .chain(self.list_for(event))
       .find(|layers| !layers.is_empty())
       .unwrap_or_default()
   }
@@ -98,7 +92,7 @@ impl WeaponSounds {
       ("reload", &self.reload),
       ("reload_empty", &self.reload_empty),
       ("reload_jammed", &self.reload_jammed),
-      ("reload_1", &self.reload_1),
+      ("reload_one", &self.reload_one),
       ("switch_mode", &self.switch_mode),
       ("open", &self.open),
       ("add_cartridge", &self.add_cartridge),
@@ -110,9 +104,8 @@ impl WeaponSounds {
     .chain(self.player.list_lines())
   }
 
-  /// Returns the layers that `event` of a weapon of class `kind` may play in anyone's hands. The first list with layers
-  /// wins.
-  fn list_for(&self, event: WeaponEventKind, kind: WeaponKind) -> Vec<&[WeaponSoundLayer]> {
+  /// Returns the layers that `event` may play in anyone's hands. The first list with layers wins.
+  fn list_for(&self, event: WeaponEventKind) -> Vec<&[WeaponSoundLayer]> {
     match event {
       WeaponEventKind::Show => vec![&self.draw],
       WeaponEventKind::Hide => vec![&self.holster],
@@ -120,12 +113,20 @@ impl WeaponSounds {
       WeaponEventKind::Shot { .. } => vec![&self.shot],
       WeaponEventKind::EmptyClick { is_misfired: true } => vec![&self.jammed_click, &self.empty_click],
       WeaponEventKind::EmptyClick { is_misfired: false } => vec![&self.empty_click],
-      // X-Ray's `CWeaponBM16::PlayReloadSound` plays no separate sound for an empty or jammed weapon.
-      WeaponEventKind::Reload { is_single: true, .. } if kind == WeaponKind::DoubleBarrel => vec![&self.reload_1],
-      WeaponEventKind::Reload { .. } if kind == WeaponKind::DoubleBarrel => vec![&self.reload],
-      WeaponEventKind::Reload { is_misfired: true, .. } => vec![&self.reload_jammed, &self.reload],
-      WeaponEventKind::Reload { is_empty: true, .. } => vec![&self.reload_empty, &self.reload],
-      WeaponEventKind::Reload { .. } => vec![&self.reload],
+      WeaponEventKind::Reload {
+        is_empty,
+        is_misfired,
+        is_single,
+      } => [
+        is_misfired.then_some(&self.reload_jammed),
+        is_single.then_some(&self.reload_one),
+        is_empty.then_some(&self.reload_empty),
+        Some(&self.reload),
+      ]
+      .into_iter()
+      .flatten()
+      .map(Vec::as_slice)
+      .collect(),
       WeaponEventKind::SwitchMode => vec![&self.switch_mode],
       WeaponEventKind::Open => vec![&self.open],
       WeaponEventKind::AddCartridge => vec![&self.add_cartridge],

@@ -1,3 +1,4 @@
+use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigIssues, Severity};
 
 use crate::config::weapon_configs::WeaponConfigs;
@@ -7,6 +8,7 @@ use crate::definition::weapon_hud_motions_definition::WeaponHudMotionsDefinition
 use crate::hud::hands_motions::HandsMotions;
 use crate::hud::hud_motion::HudMotion;
 use crate::hud::hud_motions::HudMotions;
+use crate::hud::weapon_action::WeaponAction;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 use crate::tests::fixtures::{RIFLE_HUD, configs, motion};
@@ -15,7 +17,7 @@ use crate::tests::fixtures::{RIFLE_HUD, configs, motion};
 fn a_motion_holding_at_its_end_lasts_its_length_over_the_rates_less_its_early_end() {
   let configs: WeaponConfigs = configs();
   let motions: &HudMotions = &configs.get_hud(RIFLE_HUD).expect("read").motions;
-  let reload: &[HudMotion] = motions.get_variants("anm_reload");
+  let reload: &[HudMotion] = motions.get_variants(WeaponAction::Reload, None);
 
   assert_eq!(reload.len(), 2, "the base and its second variant");
   assert_eq!(
@@ -30,7 +32,7 @@ fn a_motion_holding_at_its_end_lasts_its_length_over_the_rates_less_its_early_en
   );
   assert_eq!(reload[1].motion, "hand_reload2");
   assert_eq!(reload[1].duration, Some(650));
-  assert_eq!(motions.get("anm_shots", 0).and_then(|it| it.duration), Some(200));
+  assert_eq!(motions.get_variants(WeaponAction::Shot, None)[0].duration, Some(200));
 }
 
 #[test]
@@ -38,15 +40,15 @@ fn a_loop_never_ends_and_a_missing_base_plays_the_lowered_hands() {
   let configs: WeaponConfigs = configs();
   let motions: &HudMotions = &configs.get_hud(RIFLE_HUD).expect("read").motions;
 
-  assert_eq!(motions.get("anm_idle", 0).and_then(|it| it.duration), None);
+  assert_eq!(motions.get_variants(WeaponAction::Idle, None)[0].duration, None);
   assert_eq!(
     motions
-      .get("anm_idle_aim", 0)
+      .get_variants(WeaponAction::Aim, None)
+      .first()
       .map(|it| (it.motion.as_str(), it.item_motion.as_str())),
     Some(("hand_idle_doun", "hand_idle_doun"))
   );
-  assert!(motions.has("anm_idle_aim"));
-  assert!(!motions.has("anm_reload_empty"));
+  assert!(motions.get_variants(WeaponAction::ReloadJammed, None).is_empty());
 }
 
 #[test]
@@ -68,6 +70,8 @@ fn a_motion_the_hands_lack_is_a_warning_with_the_fallback_and_a_failure_without_
       idle: motion_of("hand_idle"),
       ..WeaponHudMotionsDefinition::default()
     },
+    empty_motions: WeaponHudMotionsDefinition::default(),
+    last_round_motions: WeaponHudMotionsDefinition::default(),
     is_full_shot_motion: true,
   };
   let read = |hands: &[&str]| -> Vec<(String, Severity)> {
@@ -85,4 +89,24 @@ fn a_motion_the_hands_lack_is_a_warning_with_the_fallback_and_a_failure_without_
     [(format!("{missing}: 'hand_idle_doun' plays"), Severity::Warning)]
   );
   assert_eq!(read(&[]), [], "hands that did not read are an issue of their own");
+}
+
+#[test]
+fn a_motion_for_the_rounds_loaded_goes_before_the_motion_of_any_count() {
+  let motions = |actions: &[WeaponAction]| -> BTreeMap<WeaponAction, Vec<HudMotion>> {
+    actions.iter().map(|action| (*action, Vec::new())).collect()
+  };
+  let hud: HudMotions = HudMotions::new(
+    motions(&[WeaponAction::Shot, WeaponAction::ShotAimed]),
+    BTreeMap::from([(1, motions(&[WeaponAction::Shot]))]),
+  );
+  let aimed: [WeaponAction; 2] = [WeaponAction::ShotAimed, WeaponAction::Shot];
+
+  assert_eq!(hud.find(&aimed, 5), Some((WeaponAction::ShotAimed, None)));
+  assert_eq!(
+    hud.find(&aimed, 1),
+    Some((WeaponAction::Shot, Some(1))),
+    "the last shot shows, though not aimed"
+  );
+  assert_eq!(hud.find(&[WeaponAction::Reload], 1), None);
 }

@@ -1,8 +1,8 @@
 use xray_spawn::AlifeClass;
-use xrf_collections::BTreeSet;
+use xrf_collections::BTreeMap;
 use xrf_game_config::SectionNames;
-use xrf_game_definition::{DefinitionChoice, DefinitionWriter, WrittenDefinition};
-use xrf_game_weapons::{WeaponDefinition, WeaponKind};
+use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
+use xrf_game_weapons::WeaponDefinition;
 use xrf_weapon::{WeaponAddonKind, WeaponAddonStatus};
 
 use crate::entity::imported_references::ImportedReferences;
@@ -13,7 +13,7 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
-use crate::weapon::weapon_kind_import::WeaponKindImport;
+use crate::weapon::firearm_class::FirearmClass;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 use crate::weapon::weapon_sight_import::WeaponSightImport;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
@@ -23,7 +23,7 @@ pub(crate) struct WeaponImport<'a> {
   /// Name of the section.
   name: &'a str,
   section: ConfigSection<'a>,
-  kind: WeaponKind,
+  class: FirearmClass,
   /// Whether a silencer is built in or may be fitted.
   silencer: Option<WeaponAddonStatus>,
   /// Whether a scope is built in or may be fitted.
@@ -45,27 +45,27 @@ impl WeaponImport<'_> {
   /// Vertical first-person field of view at a share of one, in degrees.
   const LENS_DEGREES: f32 = 83.0;
 
-  /// Reads every firearm of `items`, whose attachments are in `mounts`, returning the names of their hud sections and
-  /// the file, and adds each to `references`.
+  /// Reads every firearm of `items`, whose attachments are in `mounts`, returning their hud sections, each with the
+  /// class of its firearm, and the file, and adds each to `references`.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
     mounts: &WeaponMountImport,
     references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
-  ) -> (BTreeSet<String>, DefinitionText) {
+  ) -> (BTreeMap<String, FirearmClass>, DefinitionText) {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
-    let mut huds: BTreeSet<String> = BTreeSet::new();
+    let mut huds: BTreeMap<String, FirearmClass> = BTreeMap::new();
 
     for ObjectSection {
       name,
       definition_name,
       section,
-      class,
       alife_class,
+      ..
     } in items.iter()
     {
-      let Some(kind) = WeaponKindImport::read(class) else {
+      let Some(firearm_class) = section.get("class").and_then(FirearmClass::read) else {
         if alife_class.is_weapon() && section.get("ammo_class").is_some() {
           notes.push(DefinitionImportNote::of_section(
             name,
@@ -79,7 +79,7 @@ impl WeaponImport<'_> {
       let weapon: WrittenDefinition = WeaponImport {
         name,
         section: *section,
-        kind,
+        class: firearm_class,
         silencer: mounts.find_status(definition_name, WeaponAddonKind::Silencer),
         scope: mounts.find_status(definition_name, WeaponAddonKind::Scope),
         weapon: DefinitionWriter::new::<WeaponDefinition>(),
@@ -99,9 +99,8 @@ impl WeaponImport<'_> {
     mut self,
     config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
-    huds: &mut BTreeSet<String>,
+    huds: &mut BTreeMap<String, FirearmClass>,
   ) -> WrittenDefinition {
-    self.weapon.write("kind", self.kind.get_name());
     self
       .weapon
       .write("is_suppressed", self.silencer == Some(WeaponAddonStatus::Permanent));
@@ -171,6 +170,7 @@ impl WeaponImport<'_> {
       section: self.section,
       config,
       is_suppressible,
+      is_double_barrel: self.class == FirearmClass::DoubleBarrel,
     }
     .write(&mut self.weapon, self.notes);
 
@@ -178,13 +178,23 @@ impl WeaponImport<'_> {
   }
 
   /// Writes the hud and the first-person field of view.
-  fn write_hud(&mut self, config: &ConfigReader<'_>, huds: &mut BTreeSet<String>) {
+  fn write_hud(&mut self, config: &ConfigReader<'_>, huds: &mut BTreeMap<String, FirearmClass>) {
     let hud: &str = self.section.get("hud").unwrap_or_default();
 
     if let Some(hud) = config.find(hud) {
       let hud: &str = hud.get_name();
 
-      huds.insert(String::from(hud));
+      let first: FirearmClass = *huds.entry(String::from(hud)).or_insert(self.class);
+
+      if (first == FirearmClass::DoubleBarrel) != (self.class == FirearmClass::DoubleBarrel) {
+        self.note(
+          "hud",
+          format!(
+            "[{hud}] is read for {first:?}, a gun before this one, so motions of this one's class may be missing"
+          ),
+        );
+      }
+
       self.weapon.write("hud", SectionNames::get_name(hud));
     } else {
       self.note(
@@ -324,12 +334,9 @@ impl WeaponImport<'_> {
       self.weapon.write("burst_rate", burst_rate);
     }
 
-    let modes: Vec<String> = self.read_modes();
+    let modes: String = self.read_modes();
 
-    if !modes.is_empty() {
-      self.weapon.write("modes", modes.join(", "));
-    }
-
+    self.weapon.write("modes", modes);
     self
       .weapon
       .write("is_burst_rate_first", self.section.get_bool("cycle_down") == Some(true));
@@ -337,18 +344,15 @@ impl WeaponImport<'_> {
 
   /// Writes the reload fields.
   fn write_reload(&mut self) {
-    let is_shotgun: bool = self.kind != WeaponKind::Magazined;
+    let is_by_round: bool = self.class.may_load_by_round() && self.section.get_bool("tri_state_reload") == Some(true);
 
     self.weapon.start_part("reload");
 
     for (field, is_set) in [
-      (
-        "is_by_round",
-        is_shotgun && self.section.get_bool("tri_state_reload") == Some(true),
-      ),
+      ("is_by_round", is_by_round),
       (
         "is_empty_close",
-        is_shotgun && self.section.get_bool("bas_state_reload") == Some(true),
+        is_by_round && self.section.get_bool("bas_state_reload") == Some(true),
       ),
       ("has_round_bones", self.section.get("bullet_bones").is_some()),
     ] {
@@ -360,8 +364,9 @@ impl WeaponImport<'_> {
     }
   }
 
-  /// Returns the definition's word for each of `fire_modes`.
-  fn read_modes(&mut self) -> Vec<String> {
+  /// Returns the definition's word for each of `fire_modes`. Without any the firearm is automatic, and a class that
+  /// fires one round a pull has that mode alone.
+  fn read_modes(&mut self) -> String {
     let mut modes: Vec<String> = Vec::new();
 
     for mode in self
@@ -383,7 +388,22 @@ impl WeaponImport<'_> {
       }
     }
 
-    modes
+    if self.class.is_single_shot() {
+      if modes.iter().any(|mode| mode != "single") {
+        self.note(
+          "fire_modes",
+          "names more than one shot a pull, which its class never fires, so it is written as single",
+        );
+      }
+
+      return String::from("single");
+    }
+
+    if modes.is_empty() {
+      return String::from("automatic");
+    }
+
+    modes.join(", ")
   }
 
   fn write_bullet(&mut self) {

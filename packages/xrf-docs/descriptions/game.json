@@ -16565,39 +16565,6 @@
           "about": "Firearm: its loading, firing, wear, first-person look and sounds. What fits it is the item's to say, in its slots.",
           "fields": [
             {
-              "name": "kind",
-              "about": "Way the weapon loads and moves.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "enum": [
-                    "magazined",
-                    "shotgun",
-                    "double_barrel"
-                  ],
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": null,
-                "words": [
-                  {
-                    "name": "magazined",
-                    "about": "Magazine filled whole, X-Ray's `CWeaponMagazined`."
-                  },
-                  {
-                    "name": "shotgun",
-                    "about": "Tube that may be filled one round at a time, X-Ray's `CWeaponShotgun`."
-                  },
-                  {
-                    "name": "double_barrel",
-                    "about": "Two barrels, with motions for the rounds left, X-Ray's `CWeaponBM16`."
-                  }
-                ]
-              },
-              "default": null,
-              "required": true
-            },
-            {
               "name": "ammo",
               "about": "Entities of the ammo the weapon takes, at least one. A new weapon is loaded with the first.",
               "shape": "list",
@@ -16836,7 +16803,7 @@
             },
             {
               "name": "modes",
-              "about": "Fire modes the weapon switches between. A number is a burst of that many shots. A new weapon starts in the last one, and a weapon without modes is automatic.",
+              "about": "Fire modes the weapon switches between. A number is a burst of that many shots. A new weapon starts in the last one. At least one is needed.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -16898,7 +16865,7 @@
           "fields": [
             {
               "name": "is_by_round",
-              "about": "Whether a shotgun opens, loads one round at a time and closes.",
+              "about": "Whether the weapon opens, loads one round at a time and closes, as one with a tube does. Any other is filled at once.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -16913,7 +16880,7 @@
             },
             {
               "name": "is_empty_close",
-              "about": "Whether a shotgun opened empty closes after its first round.",
+              "about": "Whether a weapon that loads one round at a time closes after its first round when it was opened empty.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -17934,7 +17901,7 @@
             },
             {
               "name": "reload",
-              "about": "Reloading, for a double barrel both barrels.",
+              "about": "Reloading.",
               "shape": "records",
               "part": "sounds.draw",
               "default": null,
@@ -17957,8 +17924,8 @@
               "required": false
             },
             {
-              "name": "reload_1",
-              "about": "Loading one barrel of a double barrel.",
+              "name": "reload_one",
+              "about": "Reloading when only one round goes in, as into one of two barrels. Defaults to `reload`.",
               "shape": "records",
               "part": "sounds.draw",
               "default": null,
@@ -17974,7 +17941,7 @@
             },
             {
               "name": "open",
-              "about": "Opening a shotgun that loads one round at a time.",
+              "about": "Opening a weapon that loads one round at a time.",
               "shape": "records",
               "part": "sounds.draw",
               "default": null,
@@ -17982,7 +17949,7 @@
             },
             {
               "name": "add_cartridge",
-              "about": "Loading one round of a shotgun that loads one round at a time.",
+              "about": "Loading one round of a weapon that loads one at a time.",
               "shape": "records",
               "part": "sounds.draw",
               "default": null,
@@ -17990,7 +17957,7 @@
             },
             {
               "name": "close",
-              "about": "Closing a shotgun that loads one round at a time.",
+              "about": "Closing a weapon that loads one round at a time.",
               "shape": "records",
               "part": "sounds.draw",
               "default": null,
@@ -17998,7 +17965,7 @@
             },
             {
               "name": "close_empty",
-              "about": "Closing a shotgun that was opened empty. Defaults to `close`.",
+              "about": "Closing a weapon that was opened empty. Defaults to `close`.",
               "shape": "records",
               "part": "sounds.draw",
               "default": null,
@@ -18028,7 +17995,7 @@
             "sounds.reload",
             "sounds.reload_empty",
             "sounds.reload_jammed",
-            "sounds.reload_1",
+            "sounds.reload_one",
             "sounds.switch_mode",
             "sounds.open",
             "sounds.add_cartridge",
@@ -18352,6 +18319,24 @@
               "required": false
             },
             {
+              "name": "empty_motions",
+              "about": "Motions of the empty weapon, where they differ. Closing one that was opened empty counts too.",
+              "shape": "part",
+              "part": "motions",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "last_round_motions",
+              "about": "Motions of the weapon with one round left, where they differ. The shot of the last round is one of them.",
+              "shape": "part",
+              "part": "motions",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
               "name": "is_full_shot_motion",
               "about": "Whether the motion of a shot plays to its end after the trigger is released.",
               "shape": "value",
@@ -18580,7 +18565,9 @@
         },
         {
           "paths": [
-            "motions"
+            "motions",
+            "empty_motions",
+            "last_round_motions"
           ],
           "container": "single",
           "about": "Motions of the hands and a weapon. Each is played where the weapon has that action.",
@@ -18588,42 +18575,6 @@
             {
               "name": "draw",
               "about": "Drawing the weapon.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "draw_empty",
-              "about": "Drawing the weapon empty. Defaults to `draw`.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "draw_0",
-              "about": "Drawing a double barrel with no round loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "draw_1",
-              "about": "Drawing a double barrel with one round loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "draw_2",
-              "about": "Drawing a double barrel with both rounds loaded.",
               "shape": "part",
               "part": "motions.draw",
               "optional": true,
@@ -18640,42 +18591,6 @@
               "required": false
             },
             {
-              "name": "holster_empty",
-              "about": "Putting the weapon away empty. Defaults to `holster`.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "holster_0",
-              "about": "Putting a double barrel away with no round loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "holster_1",
-              "about": "Putting a double barrel away with one round loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "holster_2",
-              "about": "Putting a double barrel away with both rounds loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
               "name": "idle",
               "about": "Holding the weapon still.",
               "shape": "part",
@@ -18685,80 +18600,8 @@
               "required": false
             },
             {
-              "name": "idle_empty",
-              "about": "Holding the weapon still while empty. Defaults to `idle`.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "idle_0",
-              "about": "Holding a double barrel still with no round loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "idle_1",
-              "about": "Holding a double barrel still with one round loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "idle_2",
-              "about": "Holding a double barrel still with both rounds loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
               "name": "aim",
-              "about": "Aiming the weapon.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "aim_empty",
-              "about": "Aiming the weapon while empty. Defaults to `aim`.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "aim_0",
-              "about": "Aiming a double barrel with no round loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "aim_1",
-              "about": "Aiming a double barrel with one round loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "aim_2",
-              "about": "Aiming a double barrel with both rounds loaded.",
+              "about": "Holding the weapon at the eye.",
               "shape": "part",
               "part": "motions.draw",
               "optional": true,
@@ -18775,26 +18618,8 @@
               "required": false
             },
             {
-              "name": "aim_start_empty",
-              "about": "Raising the weapon to the eye while empty. Defaults to `aim_start`.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
               "name": "aim_end",
               "about": "Lowering the weapon from the eye. Without this motion it is lowered at once.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "aim_end_empty",
-              "about": "Lowering the weapon from the eye while empty. Defaults to `aim_end`.",
               "shape": "part",
               "part": "motions.draw",
               "optional": true,
@@ -18820,42 +18645,6 @@
               "required": false
             },
             {
-              "name": "last_shot",
-              "about": "Firing the last round. Defaults to the motion of any other shot.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "last_shot_aimed",
-              "about": "Firing the last round while aiming. Defaults to `last_shot`.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "shot_1",
-              "about": "Firing a double barrel with one round loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "shot_2",
-              "about": "Firing a double barrel with both rounds loaded.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
               "name": "reload",
               "about": "Reloading.",
               "shape": "part",
@@ -18865,8 +18654,8 @@
               "required": false
             },
             {
-              "name": "reload_empty",
-              "about": "Reloading while empty. Defaults to `reload`.",
+              "name": "reload_one",
+              "about": "Reloading when only one round goes in, as into one of two barrels. Defaults to `reload`.",
               "shape": "part",
               "part": "motions.draw",
               "optional": true,
@@ -18883,24 +18672,6 @@
               "required": false
             },
             {
-              "name": "reload_1",
-              "about": "Loading one barrel of a double barrel.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "reload_2",
-              "about": "Loading both barrels of a double barrel.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
               "name": "switch_mode",
               "about": "Switching the fire mode. Without this motion it is switched at once.",
               "shape": "part",
@@ -18910,17 +18681,8 @@
               "required": false
             },
             {
-              "name": "switch_mode_empty",
-              "about": "Switching the fire mode while empty. Defaults to `switch_mode`.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
               "name": "open",
-              "about": "Opening a shotgun that loads one round at a time.",
+              "about": "Opening a weapon that loads one round at a time.",
               "shape": "part",
               "part": "motions.draw",
               "optional": true,
@@ -18929,7 +18691,7 @@
             },
             {
               "name": "add_cartridge",
-              "about": "Loading one round of a shotgun that loads one round at a time.",
+              "about": "Loading one round of a weapon that loads one at a time.",
               "shape": "part",
               "part": "motions.draw",
               "optional": true,
@@ -18938,16 +18700,7 @@
             },
             {
               "name": "close",
-              "about": "Closing a shotgun that loads one round at a time.",
-              "shape": "part",
-              "part": "motions.draw",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "close_empty",
-              "about": "Closing a shotgun that was opened empty. Defaults to `close`.",
+              "about": "Closing a weapon that loads one round at a time.",
               "shape": "part",
               "part": "motions.draw",
               "optional": true,
@@ -18960,46 +18713,20 @@
         {
           "paths": [
             "motions.draw",
-            "motions.draw_empty",
-            "motions.draw_0",
-            "motions.draw_1",
-            "motions.draw_2",
             "motions.holster",
-            "motions.holster_empty",
-            "motions.holster_0",
-            "motions.holster_1",
-            "motions.holster_2",
             "motions.idle",
-            "motions.idle_empty",
-            "motions.idle_0",
-            "motions.idle_1",
-            "motions.idle_2",
             "motions.aim",
-            "motions.aim_empty",
-            "motions.aim_0",
-            "motions.aim_1",
-            "motions.aim_2",
             "motions.aim_start",
-            "motions.aim_start_empty",
             "motions.aim_end",
-            "motions.aim_end_empty",
             "motions.shot",
             "motions.shot_aimed",
-            "motions.last_shot",
-            "motions.last_shot_aimed",
-            "motions.shot_1",
-            "motions.shot_2",
             "motions.reload",
-            "motions.reload_empty",
+            "motions.reload_one",
             "motions.reload_jammed",
-            "motions.reload_1",
-            "motions.reload_2",
             "motions.switch_mode",
-            "motions.switch_mode_empty",
             "motions.open",
             "motions.add_cartridge",
-            "motions.close",
-            "motions.close_empty"
+            "motions.close"
           ],
           "container": "single",
           "about": "Motion the hands and the weapon play together.",

@@ -3,6 +3,7 @@ use xrf_game_contract::WeaponCommand;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event_kind::WeaponEventKind;
+use crate::hud::weapon_action::WeaponAction;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
@@ -12,7 +13,7 @@ use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
   /// Applies `command`, as X-Ray's `CWeapon::Action` and its subclasses. A busy weapon ignores the trigger, reload and
-  /// fire mode, but the trigger still stops a shotgun's reload.
+  /// fire mode, but the trigger still stops a reload by single cartridges.
   pub(crate) fn act_on(&mut self, hand: &mut WeaponHand, command: WeaponCommand, context: &mut HolderContext<'_>) {
     let configs: &WeaponConfigs = self.share_configs();
     let Some(config) = configs.get(&hand.entity) else {
@@ -22,7 +23,7 @@ impl Weapons<'_> {
     match command {
       WeaponCommand::Fire { is_down } if hand.is_pending => {
         if is_down {
-          self.stop_tri_state(hand, config, context);
+          self.stop_round_reload(hand, config, context);
         }
       }
       WeaponCommand::Fire { is_down: true } => self.press_trigger(hand, config, context),
@@ -109,15 +110,15 @@ impl Weapons<'_> {
     }
   }
 
-  /// Stops a shotgun's reload by the trigger: one more cartridge goes in, and the action closes after the current
+  /// Stops a reload by single cartridges by the trigger: one more goes in, and the action closes after the current
   /// motion (`CWeaponShotgun::Action`).
-  fn stop_tri_state(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+  fn stop_round_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let is_adding: bool = matches!(
       hand.reload_stage,
       WeaponReloadStage::AddCartridge | WeaponReloadStage::CloseEmpty
     );
 
-    if config.is_tri_state_reload && hand.state == WeaponState::Reload && is_adding {
+    if config.is_reload_by_round && hand.state == WeaponState::Reload && is_adding {
       self.add_cartridge(hand, config, context);
       hand.reload_stage = WeaponReloadStage::Close;
     }
@@ -135,14 +136,14 @@ impl Weapons<'_> {
         return;
       }
 
-      if hand.state != WeaponState::AimStart && self.has_motion(config, "anm_idle_aim_start") {
+      if hand.state != WeaponState::AimStart && self.has_motion(hand, config, WeaponAction::AimStart, context.objects) {
         self.switch_state(hand, WeaponState::AimStart, context);
       }
 
       hand.is_aiming = true;
       self.play_idle(hand, config, context);
     } else if hand.is_aiming {
-      if hand.state != WeaponState::AimEnd && self.has_motion(config, "anm_idle_aim_end") {
+      if hand.state != WeaponState::AimEnd && self.has_motion(hand, config, WeaponAction::AimEnd, context.objects) {
         self.switch_state(hand, WeaponState::AimEnd, context);
       }
 
@@ -157,16 +158,9 @@ impl Weapons<'_> {
       return;
     }
 
-    if self.has_motion(config, "anm_switch_mode") {
-      let alias: &str =
-        if Self::get_rounds(context.objects, hand.item) == 0 && self.has_motion(config, "anm_switch_mode_empty") {
-          "anm_switch_mode_empty"
-        } else {
-          "anm_switch_mode"
-        };
-
+    if self.has_motion(hand, config, WeaponAction::SwitchMode, context.objects) {
       hand.is_pending = true;
-      self.play(hand, alias, WeaponState::SwitchMode, config, context);
+      self.play_action(hand, WeaponAction::SwitchMode, WeaponState::SwitchMode, config, context);
     } else {
       self.turn_fire_mode(hand, config);
     }

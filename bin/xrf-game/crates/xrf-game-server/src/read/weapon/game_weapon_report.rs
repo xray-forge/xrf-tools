@@ -42,14 +42,20 @@ impl GameWeaponReport {
     let weapon: &GameWeaponModel = &self.weapon;
     let motion: String = hand.motion.as_ref().map_or_else(
       || String::from("no motion"),
-      |motion: &WeaponMotionPlay| match motion.end {
-        Some(end) => format!(
-          "motion {} {} of {} ms",
-          motion.alias,
-          now.saturating_sub(motion.started) / 1_000,
-          end.saturating_sub(motion.started) / 1_000
-        ),
-        None => format!("motion {} looping", motion.alias),
+      |motion: &WeaponMotionPlay| {
+        let name: String = match motion.rounds {
+          Some(rounds) => format!("{} at {rounds} rounds", motion.action.get_name()),
+          None => String::from(motion.action.get_name()),
+        };
+
+        match motion.end {
+          Some(end) => format!(
+            "motion {name}, {} of {} ms",
+            now.saturating_sub(motion.started) / 1_000,
+            end.saturating_sub(motion.started) / 1_000
+          ),
+          None => format!("motion {name}, looping"),
+        }
       },
     );
 

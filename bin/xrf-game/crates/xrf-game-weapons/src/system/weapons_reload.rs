@@ -9,10 +9,10 @@ use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// Starts a reload after lowering the weapon from the sights (`Reload`, `TryReload`). A shotgun that loads single
+  /// Starts a reload after lowering the weapon from the sights (`Reload`, `TryReload`). A weapon that loads single
   /// cartridges opens if it has room and a cartridge to load.
   pub(crate) fn reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    if config.is_tri_state_reload {
+    if config.is_reload_by_round {
       let rounds: u16 = Self::get_rounds(context.objects, hand.item);
 
       if rounds >= config.magazine_size || !self.has_cartridges(hand, config, context, 1) {

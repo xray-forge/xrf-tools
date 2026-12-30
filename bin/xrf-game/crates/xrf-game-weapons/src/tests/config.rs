@@ -6,7 +6,6 @@ use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
-use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_light::WeaponLight;
 use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_sound_layer::WeaponSoundLayer;
@@ -22,11 +21,11 @@ fn firearms_rounds_and_huds_are_found_by_name() {
 
   assert_eq!(configs.len(), 3);
   assert_eq!(
-    configs.get(&EntityName::new(SHOTGUN)).map(|it| it.kind),
-    Some(WeaponKind::DoubleBarrel)
+    configs.get(&EntityName::new(SHOTGUN)).map(|it| it.magazine_size),
+    Some(2)
   );
   assert_eq!(
-    configs.get(&EntityName::new(PUMP)).map(|it| it.is_tri_state_reload),
+    configs.get(&EntityName::new(PUMP)).map(|it| it.is_reload_by_round),
     Some(true)
   );
   assert_eq!(configs.get_ammo(&EntityName::new(AP)).wear_factor, 2.0);
@@ -44,7 +43,6 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
   let configs: WeaponConfigs = configs();
   let rifle: &WeaponConfig = configs.get(&EntityName::new(RIFLE)).expect("read");
 
-  assert_eq!(rifle.kind, WeaponKind::Magazined);
   assert_eq!(rifle.hud, RIFLE_HUD);
   assert!((rifle.shot_time - 0.1).abs() < 1e-6);
   assert!((rifle.mode_shot_time - 0.05).abs() < 1e-6);
@@ -68,7 +66,7 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
   );
   assert_eq!(
     configs.list_sounds().count(),
-    15,
+    14,
     "every weapon's, the player's own included"
   );
   assert_eq!(
@@ -139,7 +137,8 @@ fn modes_start_at_the_last_and_bursts_fire_at_the_burst_rate() {
   assert_eq!(rifle.get_queue_size(2), -1);
   assert_eq!(rifle.get_shot_time(3, 0), rifle.mode_shot_time);
   assert_eq!(rifle.get_shot_time(-1, 0), rifle.shot_time);
-  assert_eq!(shotgun.get_queue_size(0), -1, "no modes fire an endless queue");
+  assert_eq!(rifle.get_queue_size(9), -1, "a mode the weapon lacks is its last");
+  assert_eq!(shotgun.get_queue_size(0), 1);
   assert_eq!(shotgun.get_wear(1), 0.002);
   assert_eq!(shotgun.get_wear(2), 0.004);
   assert_eq!(shotgun.muzzle.light, None);

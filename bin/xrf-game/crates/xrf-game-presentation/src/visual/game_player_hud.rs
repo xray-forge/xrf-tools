@@ -372,11 +372,15 @@ impl GamePlayerHud {
     let Some((hand, _, hud)) = self.find_drawn(frame) else {
       return;
     };
-    let Some((motion, play)) = hand
-      .motion
-      .as_ref()
-      .and_then(|play| Some((hud.motions.get(&play.alias, play.variant)?, play.started)))
-    else {
+    let Some((motion, play)) = hand.motion.as_ref().and_then(|play| {
+      Some((
+        hud
+          .motions
+          .get_variants(play.action, play.rounds)
+          .get(usize::from(play.variant))?,
+        play.started,
+      ))
+    }) else {
       return;
     };
     let HudMotion {

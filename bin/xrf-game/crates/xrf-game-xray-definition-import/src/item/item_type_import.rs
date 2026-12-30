@@ -1,7 +1,7 @@
 use xray_spawn::{AlifeClass, ClsId};
 use xrf_game_contract::ItemType;
 
-use crate::weapon::weapon_kind_import::WeaponKindImport;
+use crate::weapon::firearm_class::FirearmClass;
 
 /// Import of an item's type from X-Ray's class.
 pub(crate) struct ItemTypeImport;
@@ -14,7 +14,7 @@ impl ItemTypeImport {
       ClsId::WpBinoc => return ItemType::Binoculars,
       ClsId::WpScope | ClsId::WpSilen | ClsId::WpGLaun => return ItemType::Attachment,
       ClsId::SFood => return ItemType::Consumable,
-      _ if WeaponKindImport::read(class).is_some() => return ItemType::Firearm,
+      _ if FirearmClass::of_cls_id(class).is_some() => return ItemType::Firearm,
       _ => {}
     }
 

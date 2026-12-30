@@ -2,8 +2,9 @@ use xrf_game_contract::WeaponCommand;
 use xrf_game_objects::{ObjectAmmo, ObjectCreature, ObjectId, ObjectTrader};
 
 use crate::event::weapon_event_kind::WeaponEventKind;
+use crate::hud::weapon_action::WeaponAction;
 use crate::state::weapon_state::WeaponState;
-use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE};
+use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, SHOTGUN};
 use crate::tests::scene::Scene;
 
 fn drawn_rifle(rounds: u16) -> (Scene, ObjectId) {
@@ -267,8 +268,8 @@ fn aiming_raises_the_aimed_idle_and_a_reload_lowers_it() {
 
   assert!(scene.get_hand().is_aiming);
   assert_eq!(
-    scene.get_hand().motion.as_ref().map(|it| it.alias.as_str()),
-    Some("anm_idle_aim")
+    scene.get_hand().motion.as_ref().map(|it| it.action),
+    Some(WeaponAction::Aim)
   );
 
   scene.command(WeaponCommand::Reload);
@@ -343,4 +344,97 @@ fn another_slot_taken_hides_the_drawn_weapon_before_its_own_shows() {
   assert_eq!(scene.get_hand().state, WeaponState::Showing);
   assert_eq!(scene.count_events(|kind| *kind == WeaponEventKind::Hide), 1);
   assert_eq!(scene.count_events(|kind| *kind == WeaponEventKind::Show), 2);
+}
+
+#[test]
+fn a_double_barrel_fires_once_a_pull_and_shows_the_rounds_it_fires_and_loads() {
+  let mut scene: Scene = Scene::new();
+  let gun: ObjectId = scene.give(SHOTGUN);
+  let play = |scene: &Scene| -> Option<(WeaponAction, Option<u16>)> {
+    scene.get_hand().motion.as_ref().map(|it| (it.action, it.rounds))
+  };
+
+  scene.give(BUCK);
+  scene.load(gun, 2, 0);
+  scene.activate(scene.player, gun);
+  scene.run(0.6);
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.run(0.05);
+  assert_eq!(play(&scene), Some((WeaponAction::Shot, None)));
+
+  scene.run(1.0);
+  assert_eq!(scene.get_rounds(gun), 1, "a held trigger fires no second round");
+
+  scene.command(WeaponCommand::Fire { is_down: false });
+  scene.command(WeaponCommand::Reload);
+  scene.run(0.01);
+  assert_eq!(play(&scene), Some((WeaponAction::ReloadOne, None)));
+  scene.run(1.0);
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.command(WeaponCommand::Fire { is_down: false });
+  scene.run(1.0);
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.run(0.05);
+  assert_eq!(
+    play(&scene),
+    Some((WeaponAction::Shot, Some(1))),
+    "the last round's own"
+  );
+
+  scene.command(WeaponCommand::Fire { is_down: false });
+  scene.run(1.0);
+  assert_eq!(play(&scene), Some((WeaponAction::Idle, Some(0))));
+  scene.command(WeaponCommand::Reload);
+  scene.run(0.01);
+  assert_eq!(play(&scene), Some((WeaponAction::Reload, Some(0))), "both barrels");
+}
+
+#[test]
+fn a_pump_that_began_its_reload_empty_closes_by_its_empty_motion() {
+  for (rounds, expected) in [(0, Some(0)), (3, None)] {
+    let mut scene: Scene = Scene::new();
+    let pump: ObjectId = scene.give(PUMP);
+    let mut closed: Option<Option<u16>> = None;
+
+    scene.give(BUCK);
+    scene.load(pump, rounds, 0);
+    scene.activate(scene.player, pump);
+    scene.run(0.6);
+    scene.command(WeaponCommand::Reload);
+
+    for _ in 0..300 {
+      scene.run(0.01);
+
+      if let Some(play) = &scene.get_hand().motion
+        && play.action == WeaponAction::Close
+      {
+        closed = Some(play.rounds);
+      }
+    }
+
+    assert_eq!(closed, Some(expected), "from {rounds} rounds");
+  }
+}
+
+#[test]
+fn a_pump_reloaded_with_its_trigger_held_fires_on_the_next_pull() {
+  let mut scene: Scene = Scene::new();
+  let pump: ObjectId = scene.give(PUMP);
+
+  scene.give(BUCK);
+  scene.load(pump, 4, 0);
+  scene.activate(scene.player, pump);
+  scene.run(0.6);
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.run(0.05);
+  assert_eq!(scene.get_rounds(pump), 3);
+  scene.command(WeaponCommand::Reload);
+  scene.run(0.1);
+  scene.command(WeaponCommand::Fire { is_down: false });
+  scene.run(3.0);
+  assert_eq!(scene.get_rounds(pump), 4);
+
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.run(0.05);
+  assert_eq!(scene.get_rounds(pump), 3);
 }

@@ -11,6 +11,7 @@ pub struct GameWeaponModel {
   pub ammo: Option<EntityName>,
   /// Rounds of that ammo in the player's boxes.
   pub carried: u32,
-  /// Shots per pull in the chosen fire mode, -1 for automatic; `None` for a weapon with one mode.
+  /// Shots per pull in the chosen fire mode, -1 for automatic; `None` for a weapon that no
+  /// definition describes.
   pub fire_mode: Option<i8>,
 }

@@ -2,10 +2,10 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
-use crate::definition::weapon_kind::WeaponKind;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hud::hud_motion::HudMotion;
+use crate::hud::weapon_action::WeaponAction;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_motion_play::WeaponMotionPlay;
@@ -17,14 +17,30 @@ impl Weapons<'_> {
   /// Mark that only shows the rounds of a model that shows them.
   const BULLETS_MARK: &'static str = "lmg_reload";
 
-  /// Plays a random variant of `alias`, which ends as `state` (`CHudItem::PlayHUDMotion`).
+  /// Plays a random variant of the hud's motion for `action` with the rounds loaded, which ends as `state`.
+  pub(crate) fn play_action(
+    &mut self,
+    hand: &mut WeaponHand,
+    action: WeaponAction,
+    state: WeaponState,
+    config: &WeaponConfig,
+    context: &mut HolderContext<'_>,
+  ) {
+    let rounds: u16 = Self::get_rounds(context.objects, hand.item);
+
+    self.play(hand, &[action], rounds, state, config, context);
+  }
+
+  /// Plays a random variant of the motion that [`HudMotions::find`](crate::HudMotions::find) picks from `actions` with
+  /// `rounds` loaded, which ends as `state` (`CHudItem::PlayHUDMotion`).
   ///
-  /// An alias the hud lacks leaves the last motion running, as in X-Ray. A reload keeps the first mark that fills the
-  /// magazine.
+  /// Actions the hud has no motion for leave the last motion running, as in X-Ray. A reload keeps the first mark that
+  /// fills the magazine.
   pub(crate) fn play(
     &mut self,
     hand: &mut WeaponHand,
-    alias: &str,
+    actions: &[WeaponAction],
+    rounds: u16,
     state: WeaponState,
     config: &WeaponConfig,
     context: &mut HolderContext<'_>,
@@ -33,14 +49,12 @@ impl Weapons<'_> {
     let Some(hud) = configs.get_hud(&config.hud) else {
       return;
     };
-
-    if !hud.motions.has(alias) {
-      log::debug!("Weapon '{}' has no hud motion {alias}", hand.entity);
+    let Some((action, rounds)) = hud.motions.find(actions, rounds) else {
+      log::debug!("Weapon '{}' has no hud motion of {actions:?}", hand.entity);
 
       return;
-    }
-
-    let variants: &[HudMotion] = hud.motions.get_variants(alias);
+    };
+    let variants: &[HudMotion] = hud.motions.get_variants(action, rounds);
     let variant: usize = Self::draw_below(
       self.next_stream(Self::MOTION_DOMAIN, hand.item, context.random),
       variants.len(),
@@ -59,7 +73,8 @@ impl Weapons<'_> {
     };
 
     hand.motion = Some(WeaponMotionPlay {
-      alias: String::from(alias),
+      action,
+      rounds,
       variant: u8::try_from(variant).unwrap_or(0),
       started: now,
       end,
@@ -68,12 +83,20 @@ impl Weapons<'_> {
     });
   }
 
-  /// Returns whether the weapon's hud has `alias` (`HudAnimationExist`).
-  pub(crate) fn has_motion(&self, config: &WeaponConfig, alias: &str) -> bool {
-    self
-      .get_configs()
-      .get_hud(&config.hud)
-      .is_some_and(|hud| hud.motions.has(alias))
+  /// Returns whether the weapon's hud has a motion for `action` with the rounds loaded (`HudAnimationExist`).
+  pub(crate) fn has_motion(
+    &self,
+    hand: &WeaponHand,
+    config: &WeaponConfig,
+    action: WeaponAction,
+    objects: &ObjectRegistry,
+  ) -> bool {
+    self.get_configs().get_hud(&config.hud).is_some_and(|hud| {
+      hud
+        .motions
+        .find(&[action], Self::get_rounds(objects, hand.item))
+        .is_some()
+    })
   }
 
   /// Returns whether the motion of a shot plays out before the weapon idles (`rpm_anim_fix`).
@@ -84,21 +107,17 @@ impl Weapons<'_> {
       .is_none_or(|hud: &WeaponHudConfig| hud.is_full_shot_motion)
   }
 
-  /// Plays the draw motion by the rounds loaded (`PlayAnimShow`).
+  /// Plays the draw motion (`PlayAnimShow`).
   pub(crate) fn play_show(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    let alias: String = self.pick_by_rounds(hand, "anm_show", "anm_show_empty", config, context.objects);
-
-    self.play(hand, &alias, WeaponState::Showing, config, context);
+    self.play_action(hand, WeaponAction::Draw, WeaponState::Showing, config, context);
   }
 
-  /// Plays the holster motion by the rounds loaded (`PlayAnimHide`).
+  /// Plays the holster motion (`PlayAnimHide`).
   pub(crate) fn play_hide(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    let alias: String = self.pick_by_rounds(hand, "anm_hide", "anm_hide_empty", config, context.objects);
-
-    self.play(hand, &alias, WeaponState::Hiding, config, context);
+    self.play_action(hand, WeaponAction::Holster, WeaponState::Hiding, config, context);
   }
 
-  /// Plays the idle motion of an idle weapon by the rounds loaded, and the aimed one while aiming (`PlayAnimIdle`).
+  /// Plays the idle motion of an idle weapon, and the aimed one while aiming (`PlayAnimIdle`).
   ///
   /// The moving and sprinting idles loop in the same way and end nothing, so presentation picks them.
   pub(crate) fn play_idle(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
@@ -106,89 +125,87 @@ impl Weapons<'_> {
       return;
     }
 
-    let (full, empty): (&str, &str) = if hand.is_aiming {
-      ("anm_idle_aim", "anm_idle_aim_empty")
+    let action: WeaponAction = if hand.is_aiming {
+      WeaponAction::Aim
     } else {
-      ("anm_idle", "anm_idle_empty")
+      WeaponAction::Idle
     };
-    let alias: String = self.pick_by_rounds(hand, full, empty, config, context.objects);
 
-    self.play(hand, &alias, WeaponState::Idle, config, context);
+    self.play_action(hand, action, WeaponState::Idle, config, context);
   }
 
-  /// Plays the raise or lower motion, and the empty one for an empty magazine (`switch2_StartAim`, `switch2_EndAim`).
+  /// Plays the raise or lower motion (`switch2_StartAim`, `switch2_EndAim`).
   pub(crate) fn play_aim_edge(
     &mut self,
     hand: &mut WeaponHand,
     config: &WeaponConfig,
     context: &mut HolderContext<'_>,
   ) {
-    let base: &str = if hand.state == WeaponState::AimStart {
-      "anm_idle_aim_start"
+    let action: WeaponAction = if hand.state == WeaponState::AimStart {
+      WeaponAction::AimStart
     } else {
-      "anm_idle_aim_end"
-    };
-    let empty: String = format!("{base}_empty");
-    let alias: &str = if Self::get_rounds(context.objects, hand.item) == 0 && self.has_motion(config, &empty) {
-      &empty
-    } else {
-      base
+      WeaponAction::AimEnd
     };
     let state: WeaponState = hand.state;
 
-    self.play(hand, alias, state, config, context);
+    self.play_action(hand, action, state, config, context);
   }
 
-  /// Plays the motion of a shot before its round leaves (`PlayAnimShoot`).
-  ///
-  /// The last round and aiming have motions of their own where the hud gives them. A double barrel uses the barrels
-  /// loaded.
+  /// Plays the motion of a shot before its round leaves, which it counts as loaded (`PlayAnimShoot`).
   pub(crate) fn play_shot(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
-    let alias: &str = match config.kind {
-      WeaponKind::DoubleBarrel if rounds == 1 => "anm_shot_1",
-      WeaponKind::DoubleBarrel => "anm_shot_2",
-      _ if rounds > 1 || !self.has_motion(config, "anm_shot_l") => {
-        if hand.is_aiming && self.has_motion(config, "anm_shots_aim") {
-          "anm_shots_aim"
-        } else {
-          "anm_shots"
-        }
-      }
-      _ if hand.is_aiming && self.has_motion(config, "anm_shots_aim_l") => "anm_shots_aim_l",
-      _ => "anm_shot_l",
+    let actions: &[WeaponAction] = if hand.is_aiming {
+      &[WeaponAction::ShotAimed, WeaponAction::Shot]
+    } else {
+      &[WeaponAction::Shot]
     };
 
-    self.play(hand, alias, WeaponState::Fire, config, context);
+    self.play(hand, actions, rounds, WeaponState::Fire, config, context);
   }
 
-  /// Plays the reload motion (`PlayAnimReload`).
+  /// Returns whether a reload puts in one round alone, for a hud that shows it: one is missing, or the holder has no
+  /// second one. A reload with another type of ammo loads the weapon anew.
   ///
-  /// A jam uses its clearing motion where the hud has one, which then only clears the jam. An empty magazine uses the
-  /// empty reload. A double barrel loads one barrel or both by the rounds it holds and carries.
-  pub(crate) fn play_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+  /// An empty weapon may switch its ammo type, as [`Self::has_cartridges`] does.
+  pub(crate) fn is_single_reload(
+    &self,
+    hand: &WeaponHand,
+    config: &WeaponConfig,
+    context: &mut HolderContext<'_>,
+  ) -> bool {
+    let ammo_type: u8 = Self::get_ammo_type(context.objects, hand.item);
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
-    let is_misfired: bool = self.is_misfired(hand.item);
-    let alias: &str = if config.kind == WeaponKind::DoubleBarrel {
-      let ammo_type: u8 = Self::get_ammo_type(context.objects, hand.item);
-      let is_same_type: bool = hand.next_ammo_type.is_none_or(|next| next == ammo_type);
 
-      if (rounds == 1 || !self.has_cartridges(hand, config, context, 2)) && is_same_type {
-        "anm_reload_1"
-      } else {
-        "anm_reload_2"
-      }
-    } else if is_misfired && rounds != 0 && self.has_motion(config, "anm_reload_misfire") {
+    self.has_motion(hand, config, WeaponAction::ReloadOne, context.objects)
+      && hand.next_ammo_type.is_none_or(|next| next == ammo_type)
+      && (rounds + 1 == config.magazine_size || !self.has_cartridges(hand, config, context, 2))
+  }
+
+  /// Plays the reload motion (`PlayAnimReload`), which `is_single` for one round alone.
+  ///
+  /// A jam uses its clearing motion where the hud has one, which then only clears the jam.
+  pub(crate) fn play_reload(
+    &mut self,
+    hand: &mut WeaponHand,
+    is_single: bool,
+    config: &WeaponConfig,
+    context: &mut HolderContext<'_>,
+  ) {
+    let rounds: u16 = Self::get_rounds(context.objects, hand.item);
+    let action: WeaponAction = if rounds != 0
+      && self.is_misfired(hand.item)
+      && self.has_motion(hand, config, WeaponAction::ReloadJammed, context.objects)
+    {
       hand.is_clearing_jam = true;
 
-      "anm_reload_misfire"
-    } else if rounds == 0 && self.has_motion(config, "anm_reload_empty") {
-      "anm_reload_empty"
+      WeaponAction::ReloadJammed
+    } else if is_single {
+      WeaponAction::ReloadOne
     } else {
-      "anm_reload"
+      WeaponAction::Reload
     };
 
-    self.play(hand, alias, WeaponState::Reload, config, context);
+    self.play_action(hand, action, WeaponState::Reload, config, context);
   }
 
   /// Lowers the weapon from the sights and restarts the idle motion of an idle weapon (`OnZoomOut`).
@@ -219,29 +236,6 @@ impl Weapons<'_> {
   /// Returns the loaded ammo type of `weapon`.
   pub(crate) fn get_ammo_type(objects: &ObjectRegistry, weapon: ObjectId) -> u8 {
     objects.get_weapons().get(weapon).map_or(0, |row| row.ammo_type)
-  }
-
-  /// Returns the alias of `(full, empty)` for the rounds loaded. The empty one needs an empty magazine and a hud that
-  /// has it. A double barrel uses its numbered alias, `_0` to `_2`.
-  fn pick_by_rounds(
-    &self,
-    hand: &WeaponHand,
-    full: &str,
-    empty: &str,
-    config: &WeaponConfig,
-    objects: &ObjectRegistry,
-  ) -> String {
-    let rounds: u16 = Self::get_rounds(objects, hand.item);
-
-    if config.kind == WeaponKind::DoubleBarrel {
-      return format!("{full}_{}", rounds.min(2));
-    }
-
-    if rounds == 0 && self.has_motion(config, empty) {
-      String::from(empty)
-    } else {
-      String::from(full)
-    }
   }
 
   /// Returns the millisecond at which a reload motion fills the magazine.

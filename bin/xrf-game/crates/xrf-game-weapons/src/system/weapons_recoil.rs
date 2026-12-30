@@ -17,8 +17,8 @@ impl Weapons<'_> {
   ///
   /// The climb is as the weapon's modifiers leave it.
   ///
-  /// Another weapon starts a new recoil, and the same weapon updates its values. A weapon without modes counts as
-  /// single-shot, as X-Ray's `GetCurrentFireMode` returns 1. The draws use the weapon's next stream of the tick.
+  /// Another weapon starts a new recoil, and the same weapon updates its values. The draws use the weapon's next stream
+  /// of the tick.
   pub(crate) fn kick(
     &mut self,
     hand: &WeaponHand,
@@ -33,7 +33,7 @@ impl Weapons<'_> {
       ..*config.get_recoil(hand.is_aiming)
     };
     let mode: u8 = self.get_item_or_new(hand.item, config).fire_mode;
-    let is_single_shot: bool = config.fire_modes.is_empty() || config.get_queue_size(mode) == 1;
+    let is_single_shot: bool = config.get_queue_size(mode) == 1;
     let mut stream: RandomStream = self.next_stream(Self::RECOIL_DOMAIN, hand.item, context.random);
     let recoil: &mut WeaponRecoil = match &mut self.recoil {
       Some(recoil) if recoil.weapon == hand.item => {

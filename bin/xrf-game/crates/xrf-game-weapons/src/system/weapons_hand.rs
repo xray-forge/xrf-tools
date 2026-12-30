@@ -4,9 +4,9 @@ use xrf_game_world::RowMut;
 
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
-use crate::definition::weapon_kind::WeaponKind;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
+use crate::hud::weapon_action::WeaponAction;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_item::WeaponItem;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
@@ -139,8 +139,8 @@ impl Weapons<'_> {
       return false;
     };
 
-    if state == WeaponState::Reload && config.is_tri_state_reload {
-      self.on_tri_state_end(hand, config, context);
+    if state == WeaponState::Reload && config.is_reload_by_round {
+      self.on_round_reload_end(hand, config, context);
 
       return true;
     }
@@ -176,7 +176,7 @@ impl Weapons<'_> {
     true
   }
 
-  /// Enters `state` and starts its motion and sounds (`OnStateSwitch`). A shotgun that loads single cartridges enters
+  /// Enters `state` and starts its motion and sounds (`OnStateSwitch`). A weapon that loads single cartridges enters
   /// its reload stage.
   pub(crate) fn switch_state(&mut self, hand: &mut WeaponHand, state: WeaponState, context: &mut HolderContext<'_>) {
     let configs: &WeaponConfigs = self.share_configs();
@@ -192,13 +192,8 @@ impl Weapons<'_> {
       WeaponState::Fire => {
         hand.is_single_shot = true;
         hand.shots = 0;
-
-        // A shotgun fires one round a pull (`CWeaponShotgun::switch2_Fire`).
-        if config.kind != WeaponKind::Magazined {
-          hand.is_working = false;
-        }
       }
-      WeaponState::Reload if config.is_tri_state_reload => self.enter_tri_state(hand, config, context),
+      WeaponState::Reload if config.is_reload_by_round => self.enter_round_reload(hand, config, context),
       WeaponState::Reload => self.enter_reload(hand, config, context),
       WeaponState::Showing => {
         self.emit(hand, WeaponEventKind::Show, context);
@@ -231,6 +226,7 @@ impl Weapons<'_> {
   fn enter_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
     let is_misfired: bool = self.is_misfired(hand.item);
+    let is_single: bool = self.is_single_reload(hand, config, context);
 
     hand.is_working = false;
     hand.needs_reload = true;
@@ -239,17 +235,19 @@ impl Weapons<'_> {
       WeaponEventKind::Reload {
         is_empty: rounds == 0,
         is_misfired: is_misfired && rounds > 0,
-        is_single: config.kind == WeaponKind::DoubleBarrel && rounds == 1,
+        is_single,
       },
       context,
     );
-    self.play_reload(hand, config, context);
+    self.play_reload(hand, is_single, config, context);
     hand.is_pending = true;
   }
 
-  /// Enters the current stage of a shotgun's reload (`CWeaponShotgun::OnStateSwitch`). A full tube or a holder without
-  /// cartridges closes the action at once.
-  fn enter_tri_state(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+  /// Enters the current stage of a reload by single cartridges and releases the trigger
+  /// (`CWeaponShotgun::OnStateSwitch`). A full tube or a holder without cartridges closes the action at once.
+  fn enter_round_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+    hand.is_working = false;
+
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
 
     if rounds >= config.magazine_size || !self.has_cartridges(hand, config, context, 1) {
@@ -263,25 +261,25 @@ impl Weapons<'_> {
       WeaponReloadStage::Open => {
         hand.was_empty = rounds == 0;
         self.emit(hand, WeaponEventKind::Open, context);
-        self.play(hand, "anm_open", WeaponState::Reload, config, context);
+        self.play_action(hand, WeaponAction::Open, WeaponState::Reload, config, context);
         hand.is_pending = true;
       }
       WeaponReloadStage::AddCartridge => {
         self.emit(hand, WeaponEventKind::AddCartridge, context);
-        self.play(hand, "anm_add_cartridge", WeaponState::Reload, config, context);
+        self.play_action(hand, WeaponAction::AddCartridge, WeaponState::Reload, config, context);
         hand.is_pending = true;
       }
       WeaponReloadStage::Close | WeaponReloadStage::CloseEmpty => self.close_action(hand, config, context),
     }
   }
 
-  /// Closes a shotgun's action and allows other actions again (`switch2_EndReload`). A reload that began empty uses the
+  /// Closes the action and allows other actions again (`switch2_EndReload`). A reload that began empty uses the
   /// empty sound and motion.
   fn close_action(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    let alias: &str = if hand.was_empty && self.has_motion(config, "anm_close_empty") {
-      "anm_close_empty"
+    let rounds: u16 = if hand.was_empty {
+      0
     } else {
-      "anm_close"
+      Self::get_rounds(context.objects, hand.item)
     };
 
     hand.is_pending = false;
@@ -292,12 +290,19 @@ impl Weapons<'_> {
       },
       context,
     );
-    self.play(hand, alias, WeaponState::Reload, config, context);
+    self.play(
+      hand,
+      &[WeaponAction::Close],
+      rounds,
+      WeaponState::Reload,
+      config,
+      context,
+    );
   }
 
-  /// Moves a shotgun's reload on after a motion (`CWeaponShotgun::OnAnimationEnd`). Opening leads to adding cartridges
-  /// until none goes in, and closing leads to idle.
-  fn on_tri_state_end(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+  /// Moves a reload by single cartridges on after a motion (`CWeaponShotgun::OnAnimationEnd`). Opening leads to adding
+  /// cartridges until none goes in, and closing leads to idle.
+  fn on_round_reload_end(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     match hand.reload_stage {
       WeaponReloadStage::Open => {
         hand.reload_stage = WeaponReloadStage::AddCartridge;

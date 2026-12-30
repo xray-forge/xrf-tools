@@ -12,7 +12,7 @@ pub struct WeaponFire {
   #[field(above = 0, unit = "rounds a minute")]
   pub burst_rate: Option<f32>,
   /// Fire modes the weapon switches between. A number is a burst of that many shots. A new weapon starts in the last
-  /// one, and a weapon without modes is automatic.
+  /// one. At least one is needed.
   pub modes: Vec<FireMode>,
   /// Whether automatic fire starts at the burst rate, for one shot less than the longest burst.
   #[field(default = false)]

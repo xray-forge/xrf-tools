@@ -46,7 +46,6 @@ disp_crouch_no_acc_factor = -0.5
 
 pub(crate) const DEFINITIONS: &str = "\
 [weapon.wpn_ak74]
-kind = magazined
 ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
 magazine_size = 30
 fire.rate = 600
@@ -99,10 +98,10 @@ sounds.player.first_shot.1.files = weapons\\ak74_first
 sounds.player.first_shot.1.volume = 0.9
 
 [weapon.wpn_toz34]
-kind = double_barrel
 ammo = ammo_12x70_buck
 magazine_size = 2
 fire.rate = 300
+fire.modes = single
 bullet.speed = 0
 bullet.distance = 0
 bullet.hit_power = 0
@@ -120,14 +119,13 @@ wear.next_shot = 0.004
 hud = wpn_toz34_hud
 aim.is_enabled = false
 sounds.reload.1.files = weapons\\bm16_reload
-sounds.reload_1.1.files = weapons\\bm16_reload_one
-sounds.reload_empty.1.files = weapons\\bm16_reload_empty
+sounds.reload_one.1.files = weapons\\bm16_reload_one
 
 [weapon.wpn_spas12]
-kind = shotgun
 ammo = ammo_12x70_buck
 magazine_size = 4
 fire.rate = 120
+fire.modes = single
 reload.is_by_round = true
 bullet.speed = 0
 bullet.distance = 0
@@ -177,6 +175,15 @@ motions.holster.motion = hand_hide
 
 [weapon_hud.wpn_toz34_hud]
 visual = dynamics\\weapons\\wpn_bm16\\wpn_bm16_hud
+motions.idle.motion = hand_idle
+motions.draw.motion = hand_draw
+motions.holster.motion = hand_hide
+motions.shot.motion = hand_shoot
+motions.reload.motion = hand_reload
+motions.reload_one.motion = hand_add
+empty_motions.idle.motion = hand_idle_doun
+empty_motions.reload.motion = hand_reload2
+last_round_motions.shot.motion = hand_close
 
 [weapon_hud.wpn_spas12_hud]
 visual = dynamics\\weapons\\wpn_spas12\\wpn_spas12_hud
@@ -187,6 +194,7 @@ motions.shot.motion = hand_shoot
 motions.open.motion = hand_open
 motions.add_cartridge.motion = hand_add
 motions.close.motion = hand_close
+empty_motions.close.motion = hand_shoot
 
 [damage_type.bullet]
 

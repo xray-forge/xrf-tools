@@ -1,14 +1,17 @@
 use xrf_game_serialization::StateSerialize;
 
+use crate::hud::weapon_action::WeaponAction;
 use crate::state::weapon_state::WeaponState;
 
 /// Hud motion that a drawn weapon plays, as X-Ray's `CHudItem::PlayHUDMotion` keeps it. Times are microseconds of loop
 /// time.
 #[derive(Clone, Debug, PartialEq, Eq, StateSerialize)]
 pub struct WeaponMotionPlay {
-  /// Alias of the motion, the `anm_*` key of an X-Ray hud section.
-  pub alias: String,
-  /// Index of the variant drawn for the alias.
+  #[state(required)]
+  pub action: WeaponAction,
+  /// Count of rounds loaded that the motion is for; `None` for the motion of any count.
+  pub rounds: Option<u16>,
+  /// Index of the variant drawn.
   pub variant: u8,
   pub started: u64,
   /// End of the motion. `None` for a loop, which never ends a state.

@@ -30,10 +30,7 @@ impl Weapons<'_> {
       };
       let position: Vec3 = Self::get_holder_position(objects, event.owner) + Vec3::Y * Self::SOUND_HEIGHT;
 
-      for layer in config
-        .sounds
-        .find_played(event.kind, config.kind, event.owner == player)
-      {
+      for layer in config.sounds.find_played(event.kind, event.owner == player) {
         let index: usize = Self::draw_below(random.next(Self::SOUND_DOMAIN, event.weapon, tick), layer.files.len());
 
         if let Some(file) = layer.files.get(index) {

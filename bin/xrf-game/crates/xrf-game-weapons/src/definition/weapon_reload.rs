@@ -3,10 +3,11 @@ use xrf_game_definition::Definition;
 /// Reloading of a weapon.
 #[derive(Clone, Debug, Default, Definition, Eq, PartialEq)]
 pub struct WeaponReload {
-  /// Whether a shotgun opens, loads one round at a time and closes.
+  /// Whether the weapon opens, loads one round at a time and closes, as one with a tube does. Any other is filled at
+  /// once.
   #[field(default = false)]
   pub is_by_round: bool,
-  /// Whether a shotgun opened empty closes after its first round.
+  /// Whether a weapon that loads one round at a time closes after its first round when it was opened empty.
   #[field(default = false)]
   pub is_empty_close: bool,
   /// Mark of the reload motion at which the rounds are loaded. Defaults to its first mark, else its end.

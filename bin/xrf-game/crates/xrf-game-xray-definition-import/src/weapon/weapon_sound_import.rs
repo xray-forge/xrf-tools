@@ -15,11 +15,22 @@ pub(crate) struct WeaponSoundImport<'a> {
   pub(crate) config: &'a ConfigReader<'a>,
   /// Whether the firearm takes a silencer or has one built in.
   pub(crate) is_suppressible: bool,
+  /// Whether X-Ray plays its reloads by `snd_reload` and `snd_reload_1` alone (`CWeaponBM16::PlayReloadSound`).
+  pub(crate) is_double_barrel: bool,
 }
 
 impl WeaponSoundImport<'_> {
   /// Key of the sound of a suppressed shot, as X-Ray spells it.
   pub(crate) const SUPPRESSED_SHOT: &'static str = "snd_silncer_shot";
+
+  /// Keys of the reloads that a double barrel never plays.
+  const UNPLAYED_BY_BARRELS: [&'static str; 5] = [
+    "snd_reload_empty",
+    "snd_reload_misfire",
+    "snd_reload_actor",
+    "snd_reload_empty_actor",
+    "snd_reload_misfire_actor",
+  ];
 
   /// Field of each event and the key it is read from.
   const EVENTS: [(&'static str, &'static str); 26] = [
@@ -33,7 +44,7 @@ impl WeaponSoundImport<'_> {
     ("reload", "snd_reload"),
     ("reload_empty", "snd_reload_empty"),
     ("reload_jammed", "snd_reload_misfire"),
-    ("reload_1", "snd_reload_1"),
+    ("reload_one", "snd_reload_1"),
     ("switch_mode", "snd_switch_mode"),
     ("open", "snd_open_weapon"),
     ("add_cartridge", "snd_add_cartridge"),
@@ -57,7 +68,9 @@ impl WeaponSoundImport<'_> {
     weapon.start_part("sounds");
 
     for (event, key) in Self::EVENTS {
-      if key == Self::SUPPRESSED_SHOT && !self.is_suppressible {
+      if (key == Self::SUPPRESSED_SHOT && !self.is_suppressible)
+        || (self.is_double_barrel && Self::UNPLAYED_BY_BARRELS.contains(&key))
+      {
         continue;
       }
 

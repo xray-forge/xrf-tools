@@ -20,19 +20,19 @@ runs that build and passes every argument after the task name to the game.
 
 The game takes a verb and its own arguments. With no verb it opens on its [menu](#the-menu).
 
-| Command                                  | Runs                                                                                                                      |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `xrf-game [window options]`              | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                             |
-| `xrf-game start [seed]`                  | A [new game](#a-new-game). `--game <name>` starts another than the default one.                                           |
-| `xrf-game load <file>`                   | A game from a save file, with the save's seed and difficulties.                                                           |
-| `xrf-game replay <file>`                 | A recording replayed in the window, with its seed and mode, then played on.                                               |
-| `xrf-game verify <file>`                 | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                                    |
-| `xrf-game console [file\|-]`             | [Console lines](#console-without-a-window) from a file or standard input, with no window.                                 |
-| `xrf-game validate-configs [--json]`     | A [check of the tree's configs](#checking-configs), with no game.                                                         |
-| `xrf-game import-xray-definitions <dir>` | [Definition files](#definition-files) written from the tree's X-Ray configs and spawn. `--force` replaces existing files. |
-| `xrf-game export-shaders [directory]`    | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                           |
-| `xrf-game export-schemas <directory>`    | The [schemas](../../crates/xrf-ltx-schema/README.md) of the definitions this build reads, a file for each kind.           |
-| `xrf-game help [--json]`                 | The help, or with `--json` the game's description.                                                                        |
+| Command                                  | Runs                                                                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `xrf-game [window options]`              | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                                     |
+| `xrf-game start [seed]`                  | A [new game](#a-new-game). `--game <name>` starts another than the default one.                                                   |
+| `xrf-game load <file>`                   | A game from a save file, with the save's seed and difficulties.                                                                   |
+| `xrf-game replay <file>`                 | A recording replayed in the window, with its seed and mode, then played on.                                                       |
+| `xrf-game verify <file>`                 | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                                            |
+| `xrf-game console [file\|-]`             | [Console lines](#console-without-a-window) from a file or standard input, with no window.                                         |
+| `xrf-game validate-configs [--json]`     | A [check of the tree's configs](#checking-configs), with no game.                                                                 |
+| `xrf-game import-xray-definitions <dir>` | [Definition files](#definition-files) written from the tree's X-Ray configs, sounds and spawn. `--force` replaces existing files. |
+| `xrf-game export-shaders [directory]`    | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                                   |
+| `xrf-game export-schemas <directory>`    | The [schemas](../../crates/xrf-ltx-schema/README.md) of the definitions this build reads, a file for each kind.                   |
+| `xrf-game help [--json]`                 | The help, or with `--json` the game's description.                                                                                |
 
 Options go after the verb. The window options go with the menu, `start`, `load` and `replay`.
 
@@ -251,8 +251,8 @@ object in another one exists for the whole game. The game reads each of these ki
 | `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds          | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
 | `blast`                                                      | The blast of what explodes, such as a grenade                      | [xrf-game-ballistics](crates/xrf-game-ballistics/README.md) |
 
-`xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs and spawn
-([xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md)). If one of the files exists it
+`xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs, sounds and
+spawn ([xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md)). If one of the files exists it
 writes nothing, unless `--force` is given. It loads the files as the game does and lists each issue; exit code 3 means
 the game refuses them until they are mended. `--spawn <name>` chooses the spawn whose levels, objects and patrols are
 read when the tree has several. The game reads no spawn. A tree without definitions starts no game, as nothing places

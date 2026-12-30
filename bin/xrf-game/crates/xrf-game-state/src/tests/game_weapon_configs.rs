@@ -5,7 +5,9 @@ use std::sync::Arc;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_objects::EntityName;
-use xrf_game_weapons::{HandsMotions, HudMotion, WeaponConfigs, WeaponDefinitions, WeaponHudConfig, WeaponState};
+use xrf_game_weapons::{
+  HandsMotions, HudMotion, WeaponAction, WeaponConfigs, WeaponDefinitions, WeaponHudConfig, WeaponState,
+};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, arm, armed_state};
 use crate::fixtures::fixture_states::{player_id, static_data_mut};
@@ -115,7 +117,7 @@ fn reads_each_hud_motion_by_the_length_rate_end_and_marks_of_the_hands_clip() {
   let hud: WeaponHudConfig = read_hud(&configs, &FixtureSkeletons::of_hands());
 
   assert_eq!(
-    hud.motions.get_variants("anm_show"),
+    hud.motions.get_variants(WeaponAction::Draw, None),
     [HudMotion {
       motion: String::from("hand_draw"),
       item_motion: String::from("wpn_draw"),
@@ -127,7 +129,7 @@ fn reads_each_hud_motion_by_the_length_rate_end_and_marks_of_the_hands_clip() {
     }]
   );
   assert_eq!(
-    hud.motions.get_variants("anm_idle"),
+    hud.motions.get_variants(WeaponAction::Idle, None),
     [HudMotion {
       motion: String::from("hand_idle"),
       item_motion: String::from("wpn_idle"),

@@ -1,7 +1,7 @@
 # xrf-game-xray-definition-import
 
-Writes the native game's definition files from a tree's X-Ray configs and spawn. The game reads only definitions, so a
-tree made for X-Ray is imported once, and the written files are edited from then on.
+Writes the native game's definition files from a tree's X-Ray configs, sounds and spawn. The game reads only definitions,
+so a tree made for X-Ray is imported once, and the written files are edited from then on.
 
 `XrayDefinitionImport::read_tree` takes the tree's config project, its resolved `system.ltx` and the bytes of its spawn
 file, and returns the files as text and the levels' graphs, with a note for everything it did not import.
@@ -121,6 +121,10 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
 - `[weapon.<section>]` in `weapons/firearms.ltx`: how every section whose class is a rifle, pistol or shotgun fires,
   loads, wears and jams. Angles stay in degrees and rates in rounds a minute.
   - `fire_modes` become `single`, `automatic` (-1) or the shots of a burst.
+  - X-Ray's class decides the rest in code, so the import writes it. A pistol, a sniper rifle, a double barrel and a
+    shotgun of class `WP_SHOTG` fire once a pull, whatever their `fire_modes`, with a note where they name more. Any
+    other firearm without `fire_modes` is automatic. Only a shotgun or a double barrel loads one round at a time
+    (`tri_state_reload`).
   - `hit_power` lists a value for each difficulty, the hardest first, of which that one is written, with a note where
     they differ.
   - Down the sights (`zoom_cam_*`), only what differs from the hip is written.
@@ -128,7 +132,9 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
     under `player`. A layer has one volume, so a layer whose sounds differ takes the first one's, with a note.
   - `hud_fov` and its modifier become degrees; `light_disabled` leaves the flash out.
 - `[weapon_hud.<section>]` in `weapons/huds.ltx`: each section a firearm's `hud` names, once. Widescreen lines (`_16x9`)
-  win. Only the `anm_*` motions the game plays are written, without a weapon's motion named like the hands' one.
+  win. Only the `anm_*` motions the game plays are written, without a weapon's motion named like the hands' one. Those
+  of an empty weapon (`_empty`, a double barrel's `_0`) go in `empty_motions`, and those of the last round
+  (`anm_shot_l`, a double barrel's `_1`) in `last_round_motions`.
 - `[ammo.<section>]` in `weapons/ammo.ltx`: the effect of each ammo section's round on a shot, whose bullets deal
   `bullet` damage.
 - `[blast.<section>]` in `weapons/blasts.ltx`: the blast of each entity with a `blast_r` above 0, unlike a smoke
@@ -355,6 +361,16 @@ false until something sets it. An info portion that a tree gives without declari
 Noted: an id that is no definition's name, or that a condition could not read, such as `6`, left out; the info portions
 that giving one takes away (`<disable>`) and the dialogs it opens (`<dialog>`), which setting a fact does not do; a
 listed file that is missing or does not read.
+
+## Sounds
+
+The settings in the comments of the tree's `.ogg` files become presets and rules in `sounds/`, a file for each directory
+right under `sounds`. [xrf-sound-xray-import](../../../../crates/xrf-sound-xray-import/README.md) makes them, and stops the
+import when they would give a sound other settings than its own. The sounds stay where they are.
+
+Noted: a sound that does not read, left out; one without a comment, which has the defaults; how many sounds have each type
+for the AI, which no setting holds. The game reads every file in `sounds/`, so the import names those there that it does
+not write.
 
 ## Checks
 

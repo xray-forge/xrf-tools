@@ -11,7 +11,6 @@ use crate::definition::weapon_attachment_kind::WeaponAttachmentKind;
 use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
-use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_sight::WeaponSight;
 
 /// Firearms, rounds, attachments and huds of a game. Huds are found by name, the others by entity.
@@ -27,8 +26,8 @@ impl WeaponDefinitions {
   /// Reads every weapon, round, attachment and hud of `loader`, by the entities that refer to them in
   /// `weapon_references`, `ammo_references` and `attachment_references`.
   ///
-  /// Reports a failure for each weapon that takes no ammo or an entity without rounds, loads a magazine one round at a
-  /// time, and for each sound layer without files.
+  /// Reports a failure for each weapon that takes no ammo or an entity without rounds, has no fire mode, or closes
+  /// after one round though it is filled at once, and for each sound layer without files.
   pub fn read(
     loader: &mut DefinitionLoader,
     weapon_references: &EntityReferences<WeaponDefinitionKind>,
@@ -65,15 +64,20 @@ impl WeaponDefinitions {
         }
       }
 
-      if weapon.kind == WeaponKind::Magazined {
-        for (path, is_set) in [
-          ("reload.is_by_round", weapon.reload.is_by_round),
-          ("reload.is_empty_close", weapon.reload.is_empty_close),
-        ] {
-          if is_set {
-            loader.push_failure::<WeaponDefinition>(name, path, "is for a shotgun, and a magazine is filled whole");
-          }
-        }
+      if weapon.fire.modes.is_empty() {
+        loader.push_failure::<WeaponDefinition>(
+          name,
+          "fire.modes",
+          "is missing, so a pull of the trigger fires nothing",
+        );
+      }
+
+      if weapon.reload.is_empty_close && !weapon.reload.is_by_round {
+        loader.push_failure::<WeaponDefinition>(
+          name,
+          "reload.is_empty_close",
+          "is for a weapon that loads one round at a time, by `reload.is_by_round`",
+        );
       }
     }
 

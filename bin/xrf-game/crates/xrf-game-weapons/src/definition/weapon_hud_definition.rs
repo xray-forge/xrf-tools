@@ -17,6 +17,10 @@ pub struct WeaponHudDefinition {
   pub fire_point: Option<WeaponFirePoint>,
   /// Motions of the hands and the weapon.
   pub motions: WeaponHudMotionsDefinition,
+  /// Motions of the empty weapon, where they differ. Closing one that was opened empty counts too.
+  pub empty_motions: WeaponHudMotionsDefinition,
+  /// Motions of the weapon with one round left, where they differ. The shot of the last round is one of them.
+  pub last_round_motions: WeaponHudMotionsDefinition,
   /// Whether the motion of a shot plays to its end after the trigger is released.
   #[field(default = true)]
   pub is_full_shot_motion: bool,

@@ -14,7 +14,7 @@ pub enum WeaponState {
   /// Firing the shots of a pull (`eFire`).
   #[state(tag = 2)]
   Fire,
-  /// Loading the magazine, or a shotgun's tube one cartridge at a time (`eReload`).
+  /// Loading the magazine, or a tube one cartridge at a time (`eReload`).
   #[state(tag = 3)]
   Reload,
   /// Being put away (`eHiding`). The weapon is hidden at the end of the motion.

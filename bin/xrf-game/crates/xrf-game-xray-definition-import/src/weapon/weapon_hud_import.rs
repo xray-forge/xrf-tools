@@ -1,4 +1,4 @@
-use xrf_collections::BTreeSet;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::WeaponHudDefinition;
@@ -8,12 +8,15 @@ use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::weapon::firearm_class::FirearmClass;
 
 /// Import of one hud section, read as `hud_item_measures::load` and `player_hud_motion_container::load` do.
 pub(crate) struct WeaponHudImport<'a> {
   /// Name of the section.
   name: &'a str,
   section: ConfigSection<'a>,
+  /// Class of the firearm it draws.
+  class: FirearmClass,
   hud: DefinitionWriter,
   notes: &'a mut Vec<DefinitionImportNote>,
 }
@@ -25,62 +28,106 @@ impl WeaponHudImport<'_> {
   /// Bone used when `fire_bone` is empty.
   const FIRE_BONE: &'static str = "wpn_body";
 
-  /// Field of each motion and the key it is read from.
-  const MOTIONS: [(&'static str, &'static str); 41] = [
-    ("draw", "anm_show"),
-    ("draw_empty", "anm_show_empty"),
-    ("draw_0", "anm_show_0"),
-    ("draw_1", "anm_show_1"),
-    ("draw_2", "anm_show_2"),
-    ("holster", "anm_hide"),
-    ("holster_empty", "anm_hide_empty"),
-    ("holster_0", "anm_hide_0"),
-    ("holster_1", "anm_hide_1"),
-    ("holster_2", "anm_hide_2"),
-    ("idle", "anm_idle"),
-    ("idle_empty", "anm_idle_empty"),
-    ("idle_0", "anm_idle_0"),
-    ("idle_1", "anm_idle_1"),
-    ("idle_2", "anm_idle_2"),
-    ("aim", "anm_idle_aim"),
-    ("aim_empty", "anm_idle_aim_empty"),
-    ("aim_0", "anm_idle_aim_0"),
-    ("aim_1", "anm_idle_aim_1"),
-    ("aim_2", "anm_idle_aim_2"),
-    ("aim_start", "anm_idle_aim_start"),
-    ("aim_start_empty", "anm_idle_aim_start_empty"),
-    ("aim_end", "anm_idle_aim_end"),
-    ("aim_end_empty", "anm_idle_aim_end_empty"),
-    ("shot", "anm_shots"),
-    ("shot_aimed", "anm_shots_aim"),
-    ("last_shot", "anm_shot_l"),
-    ("last_shot_aimed", "anm_shots_aim_l"),
-    ("shot_1", "anm_shot_1"),
-    ("shot_2", "anm_shot_2"),
-    ("reload", "anm_reload"),
-    ("reload_empty", "anm_reload_empty"),
-    ("reload_jammed", "anm_reload_misfire"),
-    ("reload_1", "anm_reload_1"),
-    ("reload_2", "anm_reload_2"),
-    ("switch_mode", "anm_switch_mode"),
-    ("switch_mode_empty", "anm_switch_mode_empty"),
-    ("open", "anm_open"),
-    ("add_cartridge", "anm_add_cartridge"),
-    ("close", "anm_close"),
-    ("close_empty", "anm_close_empty"),
+  /// Motions of a firearm by the part that holds them, each with its field and the key it is read from.
+  const MOTIONS: [(&'static str, &'static [(&'static str, &'static str)]); 3] = [
+    (
+      "motions",
+      &[
+        ("draw", "anm_show"),
+        ("holster", "anm_hide"),
+        ("idle", "anm_idle"),
+        ("aim", "anm_idle_aim"),
+        ("aim_start", "anm_idle_aim_start"),
+        ("aim_end", "anm_idle_aim_end"),
+        ("shot", "anm_shots"),
+        ("shot_aimed", "anm_shots_aim"),
+        ("reload", "anm_reload"),
+        ("reload_jammed", "anm_reload_misfire"),
+        ("switch_mode", "anm_switch_mode"),
+        ("open", "anm_open"),
+        ("add_cartridge", "anm_add_cartridge"),
+        ("close", "anm_close"),
+      ],
+    ),
+    (
+      "empty_motions",
+      &[
+        ("draw", "anm_show_empty"),
+        ("holster", "anm_hide_empty"),
+        ("idle", "anm_idle_empty"),
+        ("aim", "anm_idle_aim_empty"),
+        ("aim_start", "anm_idle_aim_start_empty"),
+        ("aim_end", "anm_idle_aim_end_empty"),
+        ("reload", "anm_reload_empty"),
+        ("switch_mode", "anm_switch_mode_empty"),
+        ("close", "anm_close_empty"),
+      ],
+    ),
+    (
+      "last_round_motions",
+      &[("shot", "anm_shot_l"), ("shot_aimed", "anm_shots_aim_l")],
+    ),
   ];
 
-  /// Reads the sections named in `huds`, in the config's order.
+  /// The same of a double barrel, whose keys end in the rounds loaded.
+  const BARREL_MOTIONS: [(&'static str, &'static [(&'static str, &'static str)]); 3] = [
+    (
+      "motions",
+      &[
+        ("draw", "anm_show_2"),
+        ("holster", "anm_hide_2"),
+        ("idle", "anm_idle_2"),
+        ("aim", "anm_idle_aim_2"),
+        ("aim_start", "anm_idle_aim_start"),
+        ("aim_end", "anm_idle_aim_end"),
+        ("shot", "anm_shot_2"),
+        ("reload", "anm_reload_2"),
+        ("reload_one", "anm_reload_1"),
+        ("switch_mode", "anm_switch_mode"),
+        ("open", "anm_open"),
+        ("add_cartridge", "anm_add_cartridge"),
+        ("close", "anm_close"),
+      ],
+    ),
+    (
+      "empty_motions",
+      &[
+        ("draw", "anm_show_0"),
+        ("holster", "anm_hide_0"),
+        ("idle", "anm_idle_0"),
+        ("aim", "anm_idle_aim_0"),
+        ("aim_start", "anm_idle_aim_start_empty"),
+        ("aim_end", "anm_idle_aim_end_empty"),
+        ("switch_mode", "anm_switch_mode_empty"),
+        ("close", "anm_close_empty"),
+      ],
+    ),
+    (
+      "last_round_motions",
+      &[
+        ("draw", "anm_show_1"),
+        ("holster", "anm_hide_1"),
+        ("idle", "anm_idle_1"),
+        ("aim", "anm_idle_aim_1"),
+        ("shot", "anm_shot_1"),
+      ],
+    ),
+  ];
+
+  /// Reads the sections named in `huds`, each with the class of its firearm, in the config's order.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
-    huds: &BTreeSet<String>,
+    huds: &BTreeMap<String, FirearmClass>,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
     let mut names: BTreeSet<String> = BTreeSet::new();
 
     for (name, _) in config.get_system() {
-      let Some(section) = huds.get(name).and_then(|name| config.find(name)) else {
+      let Some(class) = huds.get(name) else {
+        continue;
+      };
+      let Some(section) = config.find(name) else {
         continue;
       };
 
@@ -90,6 +137,7 @@ impl WeaponHudImport<'_> {
         let hud: WrittenDefinition = WeaponHudImport {
           name,
           section,
+          class: *class,
           hud: DefinitionWriter::new::<WeaponHudDefinition>(),
           notes,
         }
@@ -173,38 +221,64 @@ impl WeaponHudImport<'_> {
       .write("anchor", self.section.get("attach_place_idx").unwrap_or("0"));
   }
 
-  /// Writes each motion the game plays: the hands' motion, the weapon's when it differs, its speed and its early end.
+  /// Writes each motion the game plays. A double barrel names one for every count of rounds, so those that are the same
+  /// as with both barrels loaded are left out.
   fn write_motions(&mut self) {
-    self.hud.start_part("motions");
+    let is_double_barrel: bool = self.class == FirearmClass::DoubleBarrel;
+    let parts: &[(&str, &[(&str, &str)])] = if is_double_barrel {
+      &Self::BARREL_MOTIONS
+    } else {
+      &Self::MOTIONS
+    };
+    let mut full: BTreeMap<&str, &str> = BTreeMap::new();
 
-    for (field, key) in Self::MOTIONS {
-      let Some(line) = self.section.get(key) else {
-        continue;
-      };
-      let items: Vec<&str> = line.split(',').map(str::trim).collect();
-      let motion: &str = items.first().copied().unwrap_or_default();
+    for (index, (part, motions)) in parts.iter().enumerate() {
+      self.hud.start_part(part);
 
-      if motion.is_empty() {
-        self.note(key, "names no motion, so it is left out");
+      for (field, key) in *motions {
+        let Some(line) = self.section.get(key) else {
+          continue;
+        };
 
-        continue;
+        if is_double_barrel && full.get(field) == Some(&line) {
+          continue;
+        }
+
+        if index == 0 {
+          full.insert(field, line);
+        }
+
+        self.write_motion(field, key, line);
       }
+    }
+  }
 
-      self.hud.write(&format!("{field}.motion"), motion);
+  /// Writes the motion of `line` as `field`: the hands' motion, the weapon's when it differs, its speed and its early
+  /// end.
+  fn write_motion(&mut self, field: &str, key: &str, line: &str) {
+    let items: Vec<&str> = line.split(',').map(str::trim).collect();
+    let motion: &str = items.first().copied().unwrap_or_default();
 
-      if let Some(item_motion) = items.get(1).filter(|item| !item.is_empty() && **item != motion) {
-        self.hud.write(&format!("{field}.item_motion"), item_motion);
-      }
+    if motion.is_empty() {
+      self.note(key, "names no motion, so it is left out");
 
-      for (part, index, default) in [("speed", 2, 1.0), ("early_end", 3, 0.0)] {
-        let number: Option<f32> = items.get(index).and_then(|number| number.parse().ok());
+      return;
+    }
 
-        // 0 means the default, for the speed and the early end alike.
-        self.hud.write(
-          &format!("{field}.{part}"),
-          number.filter(|number| *number != 0.0).unwrap_or(default),
-        );
-      }
+    self.hud.write(&format!("{field}.motion"), motion);
+
+    if let Some(item_motion) = items.get(1).filter(|item| !item.is_empty() && **item != motion) {
+      self.hud.write(&format!("{field}.item_motion"), item_motion);
+    }
+
+    for (part, index, default) in [("speed", 2, 1.0), ("early_end", 3, 0.0)] {
+      let number: Option<f32> = items.get(index).and_then(|number| number.parse().ok());
+
+      // 0 means the default, for the speed and the early end alike.
+      self.hud.write(
+        &format!("{field}.{part}"),
+        number.filter(|number| *number != 0.0).unwrap_or(default),
+      );
     }
   }
 

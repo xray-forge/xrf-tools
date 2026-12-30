@@ -6,7 +6,6 @@ use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::definition::defined_weapon::DefinedWeapon;
 use crate::definition::fire_mode::FireMode;
 use crate::definition::weapon_definition::WeaponDefinition;
-use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_sight::WeaponSight;
@@ -15,7 +14,6 @@ use crate::definition::weapon_sounds::WeaponSounds;
 /// Runtime values of a firearm, made from its definition. Angles are in radians and fire rates in seconds a shot.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct WeaponConfig {
-  pub kind: WeaponKind,
   /// Name of the hud that draws the weapon.
   pub hud: String,
   /// Seconds between shots, normally and at the burst rate.
@@ -23,7 +21,7 @@ pub struct WeaponConfig {
   pub mode_shot_time: f32,
   /// Whether the first shots of a burst fire at the burst rate.
   pub is_cycle_down: bool,
-  /// Shots a trigger pull fires in each mode, -1 for automatic. Empty for a weapon with one mode.
+  /// Shots a trigger pull fires in each mode, -1 for automatic; at least one.
   pub fire_modes: Vec<i8>,
   /// Rounds in a full magazine.
   pub magazine_size: u16,
@@ -33,9 +31,9 @@ pub struct WeaponConfig {
   /// Condition lost by the first shot of a pull, and by each later one.
   pub condition_shot_dec: f32,
   pub condition_queue_shot_dec: f32,
-  /// Whether a shotgun opens, loads one cartridge at a time and closes, and whether an action opened empty closes after
-  /// its first cartridge.
-  pub is_tri_state_reload: bool,
+  /// Whether the weapon opens, loads one cartridge at a time and closes, and whether one opened empty closes after its
+  /// first cartridge.
+  pub is_reload_by_round: bool,
   pub is_empty_close: bool,
   /// Whether the weapon aims down the sights.
   pub is_aim_enabled: bool,
@@ -70,7 +68,6 @@ impl WeaponConfig {
     let recoil: CameraRecoil = CameraRecoil::of_definition(&definition.recoil);
 
     Self {
-      kind: definition.kind,
       hud: String::from(definition.hud.get_name()),
       shot_time,
       mode_shot_time: definition.fire.burst_rate.map_or(shot_time, |rate| 60.0 / rate),
@@ -87,7 +84,7 @@ impl WeaponConfig {
       misfire: definition.misfire,
       condition_shot_dec: definition.wear.first_shot,
       condition_queue_shot_dec: definition.wear.next_shot.unwrap_or(definition.wear.first_shot),
-      is_tri_state_reload: definition.reload.is_by_round,
+      is_reload_by_round: definition.reload.is_by_round,
       is_empty_close: definition.reload.is_empty_close,
       is_aim_enabled: definition.aim.is_enabled,
       aim_hands_time: definition.aim.hands_time,
@@ -129,10 +126,15 @@ impl WeaponConfig {
       .or_else(|| self.ammo_classes.first())
   }
 
-  /// Returns the shots a pull fires in mode `index`, -1 for automatic. A weapon without modes is automatic, X-Ray's
-  /// `WEAPON_ININITE_QUEUE`.
+  /// Returns the shots a pull fires in mode `index`, -1 for automatic. An index past the modes, as one saved before the
+  /// weapon lost a mode, is the last.
   pub fn get_queue_size(&self, index: u8) -> i8 {
-    self.fire_modes.get(usize::from(index)).copied().unwrap_or(-1)
+    self
+      .fire_modes
+      .get(usize::from(index))
+      .or_else(|| self.fire_modes.last())
+      .copied()
+      .unwrap_or(1)
   }
 
   /// Returns the mode of a new weapon, the last one listed (`m_iCurFireMode = ModesCount - 1`).

@@ -11,7 +11,7 @@ use xrf_game_state::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use xrf_game_state::{GameEquipmentModel, GameEquippedItemModel, GameFrame, GameHandFrame};
-use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
+use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponAction, WeaponConfigs, WeaponMotionPlay, WeaponState};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::EngineSpace;
 use xrf_world::{
@@ -88,7 +88,8 @@ fn drawn(started: u64, is_aiming: bool) -> GameFrame {
 
   weapon.hand.is_aiming = is_aiming;
   weapon.hand.motion = Some(WeaponMotionPlay {
-    alias: String::from("anm_idle"),
+    action: WeaponAction::Idle,
+    rounds: None,
     variant: 0,
     started,
     end: None,

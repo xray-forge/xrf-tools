@@ -4,7 +4,7 @@ use xrf_game_attributes::ModifierOperation;
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
-use xrf_game_weapons::{ActiveSight, WeaponMotionPlay, WeaponSight, WeaponSightZoom, WeaponState};
+use xrf_game_weapons::{ActiveSight, WeaponAction, WeaponMotionPlay, WeaponSight, WeaponSightZoom, WeaponState};
 
 use crate::read::inspect::game_inspect_modifier::GameInspectModifier;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
@@ -20,7 +20,8 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
   hand.hand.state = WeaponState::Reload;
   hand.hand.is_aiming = true;
   hand.hand.motion = Some(WeaponMotionPlay {
-    alias: String::from("anm_reload"),
+    action: WeaponAction::Reload,
+    rounds: Some(0),
     variant: 0,
     started: 1_000_000,
     end: Some(3_500_000),
@@ -79,7 +80,7 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
     report.describe(),
     [
       "wpn_ak74 (item 7) reload, aimed, suppressed",
-      "motion anm_reload 300 of 2500 ms",
+      "motion reload at 0 rounds, 300 of 2500 ms",
       "rounds 27/30, carried 90, fire mode A",
       "ammo ammo_5_45x39_fmj",
       "dispersion 1.50 degrees",
@@ -92,7 +93,7 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
 }
 
 #[test]
-fn says_no_motion_or_ammo_and_leaves_the_fire_mode_out_of_a_weapon_without_modes() {
+fn says_no_motion_or_ammo_and_leaves_out_a_fire_mode_that_no_definition_tells() {
   let report: GameWeaponReport = GameWeaponReport {
     hand: fixture_states::drawn_rifle(),
     weapon: GameWeaponModel {

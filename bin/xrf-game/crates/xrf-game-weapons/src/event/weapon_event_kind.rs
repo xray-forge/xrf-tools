@@ -17,15 +17,17 @@ pub enum WeaponEventKind {
   EmptyClick {
     is_misfired: bool,
   },
-  /// Reload started (`sndReload` and its empty, misfire and single-barrel variants).
+  /// Reload started (`sndReload` and its empty, misfire and one-round variants).
   Reload {
     is_empty: bool,
     is_misfired: bool,
+    /// Whether one round alone goes in, which the hud has a motion for.
     is_single: bool,
   },
   /// Fire mode switched (`sndSwitchMode`).
   SwitchMode,
-  /// Shotgun action opened, cartridge added or action closed (`sndOpen`, `sndAddCartridge`, `sndClose`).
+  /// Weapon that loads one round at a time opened, cartridge added or action closed (`sndOpen`, `sndAddCartridge`,
+  /// `sndClose`).
   Open,
   AddCartridge,
   Close {

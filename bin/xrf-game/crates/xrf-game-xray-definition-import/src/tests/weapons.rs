@@ -130,7 +130,6 @@ fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
     rifle,
     "\
 [weapon.wpn_ak74]
-kind = magazined
 is_suppressed = true
 ammo = ammo_5_45x39_ap
 magazine_size = 30
@@ -221,7 +220,7 @@ reload.early_end = 0.1
 "
   );
   assert!(
-    broken.starts_with("\nkind = double_barrel\nmagazine_size = 1\n"),
+    broken.starts_with("\nmagazine_size = 1\n") && broken.contains("\nmodes = single\n"),
     "{broken}"
   );
 
@@ -256,6 +255,119 @@ reload.early_end = 0.1
     failures.contains(&String::from("[weapon.wpn_broken] hud: is missing")),
     "what the game refuses is told of the written files: {failures:#?}"
   );
+}
+
+const PULLS: &str = "\
+[wpn_pm]
+class = WP_PM
+hud = wpn_pm_hud
+
+[wpn_vss]
+class = WP_VAL
+
+[wpn_usp]
+class = WP_USP45
+
+[wpn_spas12]
+class = WP_ASHTG
+fire_modes = 1, -1
+tri_state_reload = on
+
+[wpn_pump]
+class = WP_SHOTG
+fire_modes = 1, -1
+tri_state_reload = on
+
+[wpn_bm16]
+class = WP_BM16
+hud = wpn_bm16_hud
+bas_state_reload = on
+snd_reload = both
+snd_reload_1 = one
+snd_reload_empty = never
+snd_reload_actor = never
+
+[wpn_pm_hud]
+anm_idle = idle
+anm_idle_empty = idle_empty
+anm_shot_l = last
+anm_shots_aim = aimed
+anm_shots_aim_l = aimed
+
+[wpn_bm16_hud]
+anm_idle_0 = idle_0
+anm_idle_1 = idle
+anm_idle_2 = idle
+anm_idle_aim_1 = aim_1
+anm_shot_1 = shot_1
+anm_shot_2 = shot_2
+anm_reload_1 = reload_1
+anm_reload_2 = reload_2
+";
+
+#[test]
+fn an_xray_class_becomes_the_modes_the_reload_and_the_motions_it_had_in_code() {
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(
+    &ConfigFile::parse("system.ltx", PULLS).expect("the config"),
+    &XrayConfigFiles::default(),
+    None,
+  )
+  .expect("imported");
+  let firearms: String = text(&import, "weapons/firearms.ltx");
+  let fields: Vec<&str> = firearms
+    .lines()
+    .filter(|line| {
+      ["modes", "is_by_round", "is_empty_close"]
+        .iter()
+        .any(|field| line.starts_with(field))
+        || line.ends_with(".fire]")
+    })
+    .collect();
+
+  assert_eq!(
+    fields,
+    [
+      "[weapon.wpn_pm.fire]",
+      "modes = single",
+      "[weapon.wpn_vss.fire]",
+      "modes = automatic",
+      "[weapon.wpn_usp.fire]",
+      "modes = single",
+      "[weapon.wpn_spas12.fire]",
+      "modes = single, automatic",
+      "is_by_round = true",
+      "[weapon.wpn_pump.fire]",
+      "modes = single",
+      "is_by_round = true",
+      "[weapon.wpn_bm16.fire]",
+      "modes = single",
+    ],
+    "a rifle alone is automatic without modes, and what is filled at once has nothing to close"
+  );
+  assert!(import.notes.iter().any(|note| {
+    note.to_string()
+      == "[wpn_pump] fire_modes: names more than one shot a pull, which its class never fires, so it is written as \
+          single"
+  }));
+
+  assert!(
+    firearms.ends_with("[weapon.wpn_bm16.sounds]\nreload.1.files = both\nreload_one.1.files = one\n"),
+    "{firearms}"
+  );
+
+  let huds: String = text(&import, "weapons/huds.ltx");
+
+  for part in [
+    "[weapon_hud.wpn_pm_hud.motions]\nidle.motion = idle\nshot_aimed.motion = aimed\n",
+    "[weapon_hud.wpn_pm_hud.empty_motions]\nidle.motion = idle_empty\n",
+    "[weapon_hud.wpn_pm_hud.last_round_motions]\nshot.motion = last\nshot_aimed.motion = aimed\n",
+    "[weapon_hud.wpn_bm16_hud.motions]\nidle.motion = idle\nshot.motion = shot_2\nreload.motion = \
+     reload_2\nreload_one.motion = reload_1\n",
+    "[weapon_hud.wpn_bm16_hud.empty_motions]\nidle.motion = idle_0\n",
+    "[weapon_hud.wpn_bm16_hud.last_round_motions]\naim.motion = aim_1\nshot.motion = shot_1\n",
+  ] {
+    assert!(huds.contains(part), "{part}\n{huds}");
+  }
 }
 
 const ATTACHMENTS: &str = "\

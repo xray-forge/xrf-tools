@@ -8,7 +8,6 @@ use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_dispersion_definition::WeaponDispersionDefinition;
 use crate::definition::weapon_fire::WeaponFire;
 use crate::definition::weapon_hud_kind::WeaponHudKind;
-use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
@@ -21,8 +20,6 @@ use crate::definition::weapon_wear::WeaponWear;
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = WeaponDefinitionKind)]
 pub struct WeaponDefinition {
-  /// Way the weapon loads and moves.
-  pub kind: WeaponKind,
   /// Entities of the ammo the weapon takes, at least one. A new weapon is loaded with the first.
   pub ammo: Vec<DefinitionReference<EntityKind>>,
   /// Rounds in a full magazine.

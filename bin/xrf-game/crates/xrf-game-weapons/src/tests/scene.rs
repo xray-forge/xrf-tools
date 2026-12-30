@@ -22,7 +22,7 @@ use crate::state::weapon_stores::WeaponStores;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
 use crate::system::weapons_context::WeaponsContext;
-use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, configs};
+use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, SHOTGUN, configs};
 use crate::tests::scene_inventory::SceneInventory;
 
 pub(crate) struct Scene {
@@ -114,7 +114,10 @@ impl Scene {
         .expect("given");
     }
 
-    assert!([RIFLE, PUMP].contains(&entity), "the scene gives no '{entity}'");
+    assert!(
+      [RIFLE, PUMP, SHOTGUN].contains(&entity),
+      "the scene gives no '{entity}'"
+    );
 
     let firearm: ObjectId = Self::create(&mut self.objects, entity);
 

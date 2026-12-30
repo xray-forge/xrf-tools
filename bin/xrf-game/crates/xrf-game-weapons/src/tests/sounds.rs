@@ -1,7 +1,6 @@
 use xrf_game_contract::{SoundKind, WeaponCommand};
 use xrf_game_objects::ObjectId;
 
-use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_player_sounds::WeaponPlayerSounds;
 use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::definition::weapon_sounds::WeaponSounds;
@@ -89,9 +88,9 @@ fn layers(file: &str) -> Vec<WeaponSoundLayer> {
   }]
 }
 
-fn played(sounds: &WeaponSounds, event: WeaponEventKind, kind: WeaponKind, is_player: bool) -> String {
+fn played(sounds: &WeaponSounds, event: WeaponEventKind, is_player: bool) -> String {
   sounds
-    .find_played(event, kind, is_player)
+    .find_played(event, is_player)
     .iter()
     .flat_map(|layer| layer.files.clone())
     .collect()
@@ -116,7 +115,7 @@ fn a_shot_falls_back_through_the_players_own_sounds_and_then_everyones() {
     },
     ..WeaponSounds::default()
   };
-  let play = |sounds: &WeaponSounds, is_player: bool| played(sounds, misfired, WeaponKind::Magazined, is_player);
+  let play = |sounds: &WeaponSounds, is_player: bool| played(sounds, misfired, is_player);
 
   assert_eq!(play(&sounds, true), "player misfired");
   assert_eq!(
@@ -137,30 +136,39 @@ fn a_shot_falls_back_through_the_players_own_sounds_and_then_everyones() {
 }
 
 #[test]
-fn a_double_barrel_reloads_on_its_own_two_sounds_in_anyones_hands() {
-  let sounds: WeaponSounds = WeaponSounds {
+fn a_reload_plays_the_first_sound_there_is_for_a_jam_one_round_and_an_empty_weapon() {
+  let mut sounds: WeaponSounds = WeaponSounds {
     reload: layers("both"),
-    reload_1: layers("one"),
+    reload_one: layers("one"),
     reload_empty: layers("empty"),
-    player: WeaponPlayerSounds {
-      reload: layers("player"),
-      ..WeaponPlayerSounds::default()
-    },
+    reload_jammed: layers("jammed"),
     ..WeaponSounds::default()
   };
-  let reload = |is_empty: bool, is_single: bool, kind: WeaponKind| {
+  let reload = |sounds: &WeaponSounds, is_empty: bool, is_misfired: bool, is_single: bool| {
     let event: WeaponEventKind = WeaponEventKind::Reload {
       is_empty,
-      is_misfired: false,
+      is_misfired,
       is_single,
     };
 
-    played(&sounds, event, kind, true)
+    played(sounds, event, true)
   };
 
-  assert_eq!(reload(true, false, WeaponKind::DoubleBarrel), "both");
-  assert_eq!(reload(false, true, WeaponKind::DoubleBarrel), "one");
-  assert_eq!(reload(true, false, WeaponKind::Magazined), "player");
+  assert_eq!(reload(&sounds, false, false, false), "both");
+  assert_eq!(reload(&sounds, true, false, false), "empty");
+  assert_eq!(reload(&sounds, true, false, true), "one");
+  assert_eq!(reload(&sounds, false, true, true), "jammed");
+
+  sounds.player.reload = layers("player");
+  assert_eq!(reload(&sounds, true, false, false), "player");
+  assert_eq!(
+    reload(&sounds, false, false, true),
+    "one",
+    "the player's is of a whole reload"
+  );
+
+  sounds.reload_one.clear();
+  assert_eq!(reload(&sounds, false, false, true), "both");
 }
 
 #[test]

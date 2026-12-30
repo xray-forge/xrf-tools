@@ -5,7 +5,6 @@ use xrf_game_contract::{Shot, ViewState, WeaponCommand};
 use xrf_game_objects::ObjectId;
 
 use crate::attribute::weapon_attribute::WeaponAttribute;
-use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_player_sounds::WeaponPlayerSounds;
 use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::definition::weapon_sounds::WeaponSounds;
@@ -294,7 +293,7 @@ fn a_suppressed_shot_without_a_sound_of_its_own_plays_as_any_other() {
     rounds: 1,
   };
   let play = |sounds: &WeaponSounds, is_suppressed: bool, is_player: bool| {
-    sounds.find_played(shot(is_suppressed), WeaponKind::Magazined, is_player)[0].files[0].clone()
+    sounds.find_played(shot(is_suppressed), is_player)[0].files[0].clone()
   };
   let mut sounds: WeaponSounds = WeaponSounds {
     shot: layers("shot"),
