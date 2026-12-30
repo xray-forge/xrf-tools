@@ -35,7 +35,7 @@ pub trait LtxDialect: Debug + Send + Sync {
   /// # Errors
   ///
   /// Returns an error for anything the dialect refuses, which in both dialects is what the engine would refuse to start
-  /// on.
+  /// on, or for includes and parents nested past the limits that keep the stack from running out.
   fn resolve(&self, root: &str, source: &dyn LtxDocumentSource, request: LtxResolveRequest)
   -> XrfResult<LtxResolution>;
 

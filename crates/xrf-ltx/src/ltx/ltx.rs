@@ -21,6 +21,10 @@ pub struct Ltx {
 }
 
 impl Ltx {
+  /// Greatest number of sections resolved one inside another, each inheriting the next, so a hostile config cannot
+  /// exhaust the stack. A parent that is resolved before its child takes no place in it.
+  pub const MAX_INHERITANCE_DEPTH: usize = 256;
+
   /// Creates an empty config.
   pub fn new() -> Self {
     Self::default()
@@ -30,8 +34,8 @@ impl Ltx {
   ///
   /// # Errors
   ///
-  /// Returns an error when a parent is not declared anywhere in the config, sections inherit each other in a cycle, or
-  /// an include was not merged.
+  /// Returns an error when a parent is not declared anywhere in the config, sections inherit each other in a cycle or
+  /// past [`Self::MAX_INHERITANCE_DEPTH`], or an include was not merged.
   pub fn into_inherited(self) -> XrfResult<Self> {
     LtxInheritConvertor::convert(self)
   }

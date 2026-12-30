@@ -17,8 +17,9 @@ impl LtxInventory {
     self.files.iter().find(|file| file.path == path)
   }
 
-  /// Returns the sorted entry points whose resolution reaches a config; an entry point returns itself.
+  /// Returns the sorted configs that no other includes and whose resolution reaches a config, itself among them.
   ///
+  /// A config that only a loop of includes reaches returns none, since nothing resolves it.
   /// An attachment returns none, since the config it patches is not recorded, and neither does a schema file, which
   /// is read together with the others and not resolved as a config.
   pub fn list_entry_points_of(&self, path: &str) -> Vec<String> {

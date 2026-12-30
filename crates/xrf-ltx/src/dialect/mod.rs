@@ -13,4 +13,4 @@ pub use crate::dialect::resolution::{
   LtxFieldOrigin, LtxProvenance, LtxResolution, LtxResolutionDiagnostic, LtxResolveRequest,
 };
 pub use crate::dialect::standard::LtxStandardDialect;
-pub(crate) use crate::dialect::standard::{LtxLoadOrder, LtxOpenSection, LtxStandardLowering};
+pub(crate) use crate::dialect::standard::{LtxIncludeMerger, LtxLoadOrder, LtxOpenSection, LtxStandardLowering};

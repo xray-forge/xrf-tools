@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use crate::dialect::LtxLateParent;
 use crate::document::{LtxCheck, LtxDocument, LtxItemKind};
 use crate::ltx::Ltx;
-use crate::source::LtxDocumentSource;
+use crate::source::{LtxDocumentSource, LtxIncludeChain};
 use crate::syntax::fold_section_name;
 
 /// Walk of a root and its includes in the order the engine loads them, to find parents named before they are loaded.
@@ -13,6 +13,7 @@ use crate::syntax::fold_section_name;
 /// the end of its file closes it. So a section above an `#include` is no parent to that file's sections until then.
 pub(crate) struct LtxLoadOrder<'a> {
   source: &'a dyn LtxDocumentSource,
+  chain: LtxIncludeChain,
   /// Sections closed so far.
   loaded: HashSet<String>,
   late: Vec<LtxLateParent>,
@@ -23,7 +24,7 @@ impl<'a> LtxLoadOrder<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error when a config cannot be read or an include cannot be resolved.
+  /// Returns an error when a config cannot be read, an include cannot be resolved, or includes form a loop.
   pub(crate) fn find_late_parents(root: &str, source: &'a dyn LtxDocumentSource) -> XrfResult<Vec<LtxLateParent>> {
     let Some(document) = source.read_document(root)? else {
       return Ok(Vec::new());
@@ -35,6 +36,7 @@ impl<'a> LtxLoadOrder<'a> {
 
     let mut order: Self = Self {
       source,
+      chain: LtxIncludeChain::default(),
       loaded: HashSet::default(),
       late: Vec::new(),
     };
@@ -47,6 +49,8 @@ impl<'a> LtxLoadOrder<'a> {
   /// Walks one config, and each file it includes where the `#include` stands.
   fn load(&mut self, logical_path: &str, document: &LtxDocument) -> XrfResult {
     let mut open: Option<String> = None;
+
+    self.chain.enter(logical_path)?;
 
     for item in document.get_items() {
       match &item.kind {
@@ -85,6 +89,7 @@ impl<'a> LtxLoadOrder<'a> {
     }
 
     self.loaded.extend(open);
+    self.chain.leave();
 
     Ok(())
   }

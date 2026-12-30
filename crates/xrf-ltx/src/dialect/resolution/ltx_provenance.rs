@@ -58,8 +58,28 @@ impl LtxProvenance {
   /// section alone.
   pub fn list_lineage<'a>(&'a self, section: &'a str, key: &str) -> Vec<&'a str> {
     let mut lineage: Vec<&str> = Vec::new();
+    let mut open: Vec<&str> = vec![section];
 
-    self.extend_lineage(section, key, &mut lineage);
+    while let Some(section) = open.pop() {
+      // Already searched through another parent, without finding the key.
+      if lineage.contains(&section) {
+        continue;
+      }
+
+      lineage.push(section);
+
+      if self.get(section, key).is_some_and(|origin| !origin.is_inherited()) {
+        break;
+      }
+
+      // The last parent is searched first, with its own, so it is taken off the end.
+      open.extend(
+        Self::find(&self.parents, section)
+          .into_iter()
+          .flatten()
+          .map(|parent| &**parent),
+      );
+    }
 
     lineage
   }
@@ -85,24 +105,6 @@ impl LtxProvenance {
       Cow::Owned(folded) => held.get(&*folded),
       Cow::Borrowed(_) => None,
     })
-  }
-
-  /// Adds `section` and its ancestors to `lineage`, in search order; returns whether one of them writes `key`.
-  fn extend_lineage<'a>(&'a self, section: &'a str, key: &str, lineage: &mut Vec<&'a str>) -> bool {
-    // Already searched through another parent, without finding the key.
-    if lineage.contains(&section) {
-      return false;
-    }
-
-    lineage.push(section);
-
-    self.get(section, key).is_some_and(|origin| !origin.is_inherited())
-      || Self::find(&self.parents, section).is_some_and(|parents| {
-        parents
-          .iter()
-          .rev()
-          .any(|parent| self.extend_lineage(parent, key, lineage))
-      })
   }
 
   /// Releases spare capacity.

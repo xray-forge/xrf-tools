@@ -42,7 +42,7 @@ Paths inside a project are logical: lower-case engine paths with `\` separators,
 | `open_lean_at_search_opt` | The same, but lists nothing up front: for resolving a known root only.             |
 
 Opening lists every `.ltx` file, reads each one's includes in parallel, and records the entry points
-(`ltx_file_entries`: configs no other config includes).
+(`ltx_file_entries`: configs no other config includes, and one of each loop of includes that nothing else reaches).
 
 A project opened over a search, which `search()` returns, keeps the caller's mounts and cache; parsed documents are kept
 according to that VFS snapshot's cache policy.

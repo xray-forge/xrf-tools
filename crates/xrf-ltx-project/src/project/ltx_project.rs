@@ -3,7 +3,6 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
-use xrf_job::parallel::prelude::*;
 use xrf_ltx::{
   Ltx, LtxDialect, LtxDocument, LtxDocumentSource, LtxResolution, LtxResolveRequest, LtxStandardDialect,
   SYSTEM_LTX_FILENAME,
@@ -11,7 +10,7 @@ use xrf_ltx::{
 use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaReading};
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayLogicalPath, XrayLookupScope, XrayRoots, XraySearch, XrayVfs};
 
-use crate::project::{LtxProjectOptions, LtxReadCounters, LtxReadCountersSnapshot, LtxResolvedRoot};
+use crate::project::{LtxIncludeGraph, LtxProjectOptions, LtxReadCounters, LtxReadCountersSnapshot, LtxResolvedRoot};
 use crate::source::{LtxListingCache, LtxVfsSource};
 
 /// LTX project over one VFS scope, naming loose and archived configs alike by logical path.
@@ -19,7 +18,8 @@ use crate::source::{LtxListingCache, LtxVfsSource};
 pub struct LtxProject {
   /// Location shown in project output, on the host filesystem.
   pub root: PathBuf,
-  /// LTX entry points not included by another config in scope.
+  /// Configs to resolve so that every config in scope is read: those no other includes, and one of each loop of includes
+  /// that nothing else reaches.
   pub ltx_file_entries: Vec<XrayLogicalPath>,
   /// Every LTX logical path in scope.
   pub ltx_files: Vec<XrayLogicalPath>,
@@ -175,50 +175,7 @@ impl LtxProject {
     let (ltx_schema_files, configs): (Vec<XrayLogicalPath>, Vec<XrayLogicalPath>) =
       ltx_files.iter().cloned().partition(Self::is_schema_path);
 
-    // In parallel, since parsing every config for its includes takes over 0.5 of opening a project. The document cache
-    // loads a config once, even when two threads miss it together.
-    let (included, unreadable): (Vec<XrayLogicalPath>, Vec<XrayLogicalPath>) = configs
-      .par_iter()
-      .map(|path| {
-        let directory: &str = Ltx::directory_of(path.as_str());
-
-        match source.read_included(path.as_str()) {
-          Ok(includes) => includes
-            .iter()
-            .map(|include| source.resolve_include(directory, include))
-            .collect::<XrfResult<Vec<Vec<String>>>>()
-            .and_then(|resolved| {
-              resolved
-                .iter()
-                .flatten()
-                .map(|reached| XrayLogicalPath::new(reached))
-                .collect::<XrfResult<Vec<XrayLogicalPath>>>()
-            })
-            .map_err(|_| path),
-          // Its include list is unknown, so it becomes an entry point and the verifier reports the reason.
-          Err(_) => Err(path),
-        }
-      })
-      .fold(
-        || (Vec::new(), Vec::new()),
-        |(mut included, mut unreadable), reached| {
-          match reached {
-            Ok(reached) => included.extend(reached),
-            Err(path) => unreadable.push(path.clone()),
-          }
-
-          (included, unreadable)
-        },
-      )
-      .reduce(
-        || (Vec::new(), Vec::new()),
-        |(mut included, mut unreadable), (reached, unread)| {
-          included.extend(reached);
-          unreadable.extend(unread);
-
-          (included, unreadable)
-        },
-      );
+    let graph: LtxIncludeGraph<'_> = LtxIncludeGraph::read(&configs, &source);
 
     // Under DLTX a `mod_system_a.ltx` patches `system.ltx`; verified alone, each of its overrides would look like a
     // patch of an undeclared section.
@@ -230,23 +187,7 @@ impl LtxProject {
       &source,
     )?;
 
-    let mut ltx_file_entries: Vec<XrayLogicalPath> = Vec::new();
-
-    // Configs that no other config includes are entry points.
-    for ltx_file_path in &configs {
-      // An unreadable config is always an entry point, so the verifier reaches it and reports the reason.
-      if unreadable.contains(ltx_file_path) {
-        ltx_file_entries.push(ltx_file_path.clone());
-
-        continue;
-      }
-
-      if included.contains(ltx_file_path) || attachments.iter().any(|it| it == ltx_file_path.as_str()) {
-        continue;
-      }
-
-      ltx_file_entries.push(ltx_file_path.clone());
-    }
+    let ltx_file_entries: Vec<XrayLogicalPath> = graph.list_entries(&attachments);
 
     Ok(Self {
       counters,

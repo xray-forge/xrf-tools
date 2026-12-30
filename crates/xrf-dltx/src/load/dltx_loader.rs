@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{
-  LtxDocument, LtxDocumentSource, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxTextInterner, fold_section_name,
+  LtxDocument, LtxDocumentSource, LtxIncludeChain, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxTextInterner,
+  fold_section_name,
 };
 
 use crate::discovery::dltx_attachment::DltxAttachment;
@@ -18,6 +19,7 @@ use crate::resolve::dltx_diagnostic::DltxDiagnostic;
 /// until every file is read, so a mod file may patch a section declared anywhere.
 pub(crate) struct DltxLoader<'a> {
   source: &'a dyn LtxDocumentSource,
+  chain: LtxIncludeChain,
   records: DltxLoadResult,
   /// Interner of keys, values and file names across the whole tree.
   text: LtxTextInterner,
@@ -31,6 +33,7 @@ pub(crate) struct DltxLoader<'a> {
 impl<'a> DltxLoader<'a> {
   pub(crate) fn new(source: &'a dyn LtxDocumentSource) -> Self {
     Self {
+      chain: LtxIncludeChain::default(),
       open_fields: Vec::new(),
       open_list_operations: Vec::new(),
       records: DltxLoadResult::default(),
@@ -83,6 +86,8 @@ impl<'a> DltxLoader<'a> {
       return Ok(());
     };
 
+    self.chain.enter(logical_path)?;
+
     // One handle per file, shared by every item it declares.
     let filename: Arc<str> = self
       .text
@@ -131,6 +136,7 @@ impl<'a> DltxLoader<'a> {
     }
 
     self.file_open_fields(current.as_ref());
+    self.chain.leave();
 
     Ok(())
   }

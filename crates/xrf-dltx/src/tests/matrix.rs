@@ -1,6 +1,7 @@
 //! DLTX compatibility matrix: one test per rule the engine resolves by.
 
 use xrf_error::XrfResult;
+use xrf_ltx::Ltx;
 
 use crate::load::dltx_loader::DltxLoader;
 use crate::resolve::dltx_resolve_result::DltxResolveResult;
@@ -484,6 +485,46 @@ fn an_inheritance_cycle_is_an_error_naming_the_chain() -> XrfResult {
 
   assert!(error.contains("Inheritance cycle"), "{error}");
   assert!(error.contains("->"), "{error}");
+
+  Ok(())
+}
+
+#[test]
+fn a_line_of_parents_too_deep_to_resolve_is_an_error() -> XrfResult {
+  let nest = |sections: usize| -> XrfResult<DltxResolveResult> {
+    let children: String = (1..sections)
+      .map(|index| format!("[s{:05}]:s{index:05}\n", index - 1))
+      .collect();
+
+    resolve(
+      "system.ltx",
+      &[("system.ltx", &format!("{children}[s{:05}]\na = 1\n", sections - 1))],
+    )
+  };
+
+  assert_eq!(nest(Ltx::MAX_INHERITANCE_DEPTH)?.get("s00000", "a"), Some("1"));
+
+  let error: String = nest(20_000).expect_err("a deeper line to be refused").to_string();
+
+  assert!(error.contains("more than 256 sections inherit one another"), "{error}");
+
+  Ok(())
+}
+
+#[test]
+fn a_loop_of_includes_is_an_error_naming_the_configs() -> XrfResult {
+  let error: String = resolve(
+    "system.ltx",
+    &[
+      ("system.ltx", "#include \"a.ltx\"\n"),
+      ("a.ltx", "#include \"b.ltx\"\n"),
+      ("b.ltx", "#include \"a.ltx\"\n"),
+    ],
+  )
+  .expect_err("a loop to be refused")
+  .to_string();
+
+  assert!(error.contains("Include cycle: a.ltx -> b.ltx -> a.ltx;"), "{error}");
 
   Ok(())
 }

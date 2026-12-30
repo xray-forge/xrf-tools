@@ -121,7 +121,7 @@ export type LtxInventoryFile = {
 
 /** Every `kind` the `LtxInventoryRole` union is told apart by, so a switch or a comparison names one. */
 export enum ELtxInventoryRole {
-  /** Included by no other config, so it resolves on its own. */
+  /** Resolved on its own: included by no other config, or chosen from a loop of includes that nothing else reaches. */
   ENTRY_POINT = "entryPoint",
   /** Reached only through another config's `#include`; `included_by` names which. */
   INCLUDED = "included",
@@ -133,7 +133,7 @@ export enum ELtxInventoryRole {
 
 /** Role of a config in its project. */
 export type LtxInventoryRole =
-  /** Included by no other config, so it resolves on its own. */
+  /** Resolved on its own: included by no other config, or chosen from a loop of includes that nothing else reaches. */
   | { kind: "entryPoint" }
   /** Reached only through another config's `#include`; `included_by` names which. */
   | { kind: "included" }

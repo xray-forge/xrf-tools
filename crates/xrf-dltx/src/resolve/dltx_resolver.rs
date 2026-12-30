@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxKeyOperation, LtxTextInterner};
+use xrf_ltx::{Ltx, LtxKeyOperation, LtxTextInterner};
 
 use crate::load::dltx_item::DltxItem;
 use crate::load::dltx_load_result::DltxLoadResult;
@@ -74,7 +74,8 @@ impl<'a> DltxResolver<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error for an inheritance cycle, which the engine refuses to start on.
+  /// Returns an error for an inheritance cycle, which the engine refuses to start on, or for a line of inheritance past
+  /// [`Ltx::MAX_INHERITANCE_DEPTH`].
   pub(crate) fn resolve_all(mut self) -> XrfResult<DltxResolveResult> {
     for section in self.loaded.base.keys().cloned().collect::<Vec<String>>() {
       self.resolve_section(&section)?;
@@ -126,6 +127,13 @@ impl<'a> DltxResolver<'a> {
       return Err(XrfError::invalid(format!(
         "Inheritance cycle in patched configs: {}; the engine refuses to start",
         chain.join(" -> ")
+      )));
+    }
+
+    if self.visiting.len() == Ltx::MAX_INHERITANCE_DEPTH {
+      return Err(XrfError::invalid(format!(
+        "Failed to inherit section '{section}' in patched configs, more than {} sections inherit one another",
+        Ltx::MAX_INHERITANCE_DEPTH
       )));
     }
 

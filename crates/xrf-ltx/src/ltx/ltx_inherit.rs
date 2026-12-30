@@ -180,6 +180,13 @@ impl LtxInheritConvertor {
       return Ok(());
     }
 
+    if self.resolving.len() == Ltx::MAX_INHERITANCE_DEPTH {
+      return Err(XrfError::invalid(format!(
+        "Failed to inherit section '{section_name}', more than {} sections inherit one another",
+        Ltx::MAX_INHERITANCE_DEPTH
+      )));
+    }
+
     if section.inherited.is_empty() {
       self.attribute_own(section_name, section, None);
 

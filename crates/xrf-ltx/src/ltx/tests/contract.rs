@@ -396,6 +396,60 @@ fn refuses_sections_that_inherit_each_other() {
 }
 
 #[test]
+fn sections_inherit_down_to_the_deepest_line_that_is_resolved() -> XrfResult {
+  let nest = |sections: usize| -> String {
+    (1..sections)
+      .rev()
+      .map(|index| format!("[s{index}]:s{}\n", index - 1))
+      .collect()
+  };
+  let resolve = |text: &str| -> XrfResult<Ltx> { Ltx::read_from_str(text)?.into_inherited() };
+  let base: &str = "[s0]\na = 1\n";
+  let deepest: Ltx = resolve(&format!("{}{base}", nest(Ltx::MAX_INHERITANCE_DEPTH)))?;
+
+  assert_eq!(deepest.section("s255").and_then(|section| section.get("a")), Some("1"));
+
+  // A parent resolved already takes no place in the line.
+  let deepest: Ltx = resolve(&format!("{base}{}", nest(Ltx::MAX_INHERITANCE_DEPTH + 1)))?;
+
+  assert_eq!(deepest.section("s256").and_then(|section| section.get("a")), Some("1"));
+
+  let error: String = resolve(&format!("{}{base}", nest(20_000)))
+    .expect_err("a deeper line to be refused")
+    .to_string();
+
+  assert!(error.contains("more than 256 sections inherit one another"), "{error}");
+
+  Ok(())
+}
+
+#[test]
+fn refuses_includes_that_form_a_loop() {
+  let root: PathBuf = tree(
+    "include_loop",
+    &[
+      ("system.ltx", "#include \"parts\\a.ltx\"\n"),
+      ("parts/a.ltx", "#include \"b.ltx\"\n[a]\n"),
+      ("parts/b.ltx", "#include \"..\\parts\\a.ltx\"\n[b]\n"),
+      ("own.ltx", "#include \"own.ltx\"\n"),
+    ],
+  );
+
+  // Its path is longer on each turn, so no config is met twice.
+  let error: String = dump_full(&root, "system.ltx")
+    .expect_err("a loop of two configs to be refused")
+    .to_string();
+
+  assert!(error.contains("more than 64 configs include one another"), "{error}");
+
+  let error: String = dump_full(&root, "own.ltx")
+    .expect_err("a config including itself to be refused")
+    .to_string();
+
+  assert!(error.contains("Include cycle: "), "{error}");
+}
+
+#[test]
 fn a_later_parent_wins_over_an_earlier_one_and_own_keys_win_over_both() -> XrfResult {
   let ltx: Ltx = Ltx::read_from_str(
     "[first]\nshared = first\nonly_first = 1\n\n[second]\nshared = second\nonly_second = 2\n\n[child]:first,second\nshared = own\n",

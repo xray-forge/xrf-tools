@@ -5,7 +5,7 @@ use serde::Serialize;
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LtxInventoryRole {
-  /// Included by no other config, so it resolves on its own.
+  /// Resolved on its own: included by no other config, or chosen from a loop of includes that nothing else reaches.
   EntryPoint,
   /// Reached only through another config's `#include`; `included_by` names which.
   Included,

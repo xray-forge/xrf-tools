@@ -278,6 +278,38 @@ fn a_traced_verification_names_each_field_it_checks_and_counts_the_same() -> Xrf
 }
 
 #[test]
+fn a_loop_of_includes_that_nothing_else_reaches_is_reported_once() -> XrfResult {
+  let root: PathBuf = GeneratedTree::fill(
+    "project/include_loop",
+    &[
+      ("system.ltx", "#include \"weapons.ltx\"\n[system]\n"),
+      (
+        "weapons.ltx",
+        "#include \"ammo.ltx\"\n#include \"system.ltx\"\n[weapon]\n",
+      ),
+      ("ammo.ltx", "[ammo]:weapon\n"),
+    ],
+  )?;
+  let project: LtxProject = LtxProject::open_at_path(&root)?;
+
+  assert_eq!(project.ltx_file_entries, vec![XrayLogicalPath::new("system.ltx")?]);
+
+  let findings: Vec<LtxFinding> = project.verify_entries()?.findings;
+
+  assert_eq!(findings.len(), 1, "{findings:?}");
+  assert!(
+    findings[0]
+      .get_located_message()
+      .contains("Include cycle: system.ltx -> weapons.ltx -> system.ltx;"),
+    "{findings:?}"
+  );
+
+  xrf_fs::remove_dir_all(root)?;
+
+  Ok(())
+}
+
+#[test]
 fn an_include_of_no_file_is_reported_once_at_the_config_that_writes_it() -> XrfResult {
   let root: PathBuf = GeneratedTree::fill(
     "project/missing_includes",

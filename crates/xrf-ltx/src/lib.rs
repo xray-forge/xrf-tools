@@ -24,7 +24,7 @@ pub use crate::document::{
 };
 pub use crate::editing::LtxSourceEditor;
 pub use crate::ltx::{Ltx, Section};
-pub use crate::source::{LtxDocumentSource, LtxIncludeMask};
+pub use crate::source::{LtxDocumentSource, LtxIncludeChain, LtxIncludeMask};
 pub use crate::syntax::{
   LTX_SYMBOL_INCLUDE_WILDCARD, LTX_SYMBOL_METADATA, SYSTEM_LTX_FILENAME, SYSTEM_LTX_LOGICAL_PATH, fold_section_name,
   is_value_kept, read_engine_bool, read_engine_float, read_engine_floats, scan_engine_float,
