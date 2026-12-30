@@ -14,7 +14,7 @@ export const DIALOGS_EDITOR_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.DIALOGS_EDITOR,
     label: "Dialogs editor",
     path: "/dialogs-editor",
-    platform: EToolPlatform.XRAY,
+    platform: EToolPlatform.XRF,
     status: EToolStatus.PLANNED,
   },
   {

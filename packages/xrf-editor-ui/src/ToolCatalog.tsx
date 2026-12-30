@@ -4,7 +4,6 @@ import { BlurOnIcon } from "@xrf/ui/icons/blur-on";
 import { CodeIcon } from "@xrf/ui/icons/code";
 import { FactCheckIcon } from "@xrf/ui/icons/fact-check";
 import { ForumIcon } from "@xrf/ui/icons/forum";
-import { GradientIcon } from "@xrf/ui/icons/gradient";
 import { GraphicEqIcon } from "@xrf/ui/icons/graphic-eq";
 import { ImageIcon } from "@xrf/ui/icons/image";
 import { LayersIcon } from "@xrf/ui/icons/layers";
@@ -65,8 +64,6 @@ import { XRAY_OBJECT_LIBRARY_EDITOR_TOOL } from "@/tools/xray-object-library-edi
 import { XRAY_PARTICLES_EDITOR_TOOL } from "@/tools/xray-particles-editor";
 import { XRAY_PARTICLES_EXPLORER_TOOL } from "@/tools/xray-particles-explorer";
 import { XRAY_POSTPROCESS_EDITOR_TOOL } from "@/tools/xray-postprocess-editor";
-import { XRAY_SHADERS_EDITOR_TOOL } from "@/tools/xray-shaders-editor";
-import { XRAY_SHADERS_EXPLORER_TOOL } from "@/tools/xray-shaders-explorer";
 import { XRAY_SOUND_ENVIRONMENTS_EDITOR_TOOL } from "@/tools/xray-sound-environments-editor";
 import { XRAY_SPAWN_COMPILER_TOOL } from "@/tools/xray-spawn-compiler";
 import { XRAY_SPAWN_EDITOR_TOOL } from "@/tools/xray-spawn-editor";
@@ -117,8 +114,6 @@ export const TOOL_CATALOG: IToolCatalog = {
     LUA_EXPORTS_EXPLORER_TOOL,
     LUA_VERIFIER_TOOL,
     LUA_FORMATTER_TOOL,
-    XRAY_SHADERS_EXPLORER_TOOL,
-    XRAY_SHADERS_EDITOR_TOOL,
     SOUNDS_EXPLORER_TOOL,
     SOUNDS_EDITOR_TOOL,
     XRAY_SOUND_ENVIRONMENTS_EDITOR_TOOL,
@@ -205,12 +200,6 @@ export const TOOL_CATALOG: IToolCatalog = {
       id: EToolGroupId.SCRIPTS,
       label: "Scripts",
       icon: <CodeIcon />,
-    },
-    {
-      accent: CATALOG_ACCENT.shaders,
-      id: EToolGroupId.SHADERS,
-      label: "Shaders",
-      icon: <GradientIcon />,
     },
     {
       accent: CATALOG_ACCENT.sounds,

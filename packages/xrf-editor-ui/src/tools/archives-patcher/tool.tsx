@@ -14,7 +14,7 @@ export const ARCHIVES_PATCHER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.ARCHIVES_PATCHER,
     label: "Archives patcher",
     path: "/archives-patcher",
-    platform: EToolPlatform.XRAY,
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   {

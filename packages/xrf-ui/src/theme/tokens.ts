@@ -337,7 +337,6 @@ export const CATALOG_ACCENT = {
   materials: { light: "#77634c", dark: "#cfb18f" },
   particles: { light: "#a53679", dark: "#f07ec3" },
   scripts: { light: "#08778a", dark: "#2bd0df" },
-  shaders: { light: "#6548a3", dark: "#b99aea" },
   sounds: { light: "#197f78", dark: "#62cfc6" },
   spawns: { light: "#59730c", dark: "#a4d83b" },
   sprites: { light: "#8934c4", dark: "#d087ff" },
