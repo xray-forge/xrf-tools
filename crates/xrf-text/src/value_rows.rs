@@ -190,7 +190,7 @@ impl<'a> Serializer for &'a mut ValueRows {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::BTreeMap;
+  use xrf_collections::BTreeMap;
 
   use super::*;
 

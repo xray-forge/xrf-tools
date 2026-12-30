@@ -1,6 +1,6 @@
-use std::collections::VecDeque;
 use std::time::Duration;
 
+use xrf_collections::VecDeque;
 use xrf_renderer_contract::{RenderFrameHitch, RenderFrameRate, RenderHitchCause};
 
 use crate::frame::timing::hitch::frame_parts::FrameParts;

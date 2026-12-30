@@ -1,6 +1,7 @@
-use std::fs::{self, File};
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
+
+use xrf_fs::File;
 
 use crate::bridge::game_bridge_build::GameBridgeBuild;
 
@@ -12,8 +13,8 @@ impl BuildDirectory {
   fn new(test: &str) -> Self {
     let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-build-{test}-{}", std::process::id()));
 
-    let _ = fs::remove_dir_all(&directory);
-    fs::create_dir_all(&directory).expect("the directory");
+    let _ = xrf_fs::remove_dir_all(&directory);
+    xrf_fs::create_dir_all(&directory).expect("the directory");
 
     Self { directory }
   }
@@ -31,7 +32,7 @@ impl BuildDirectory {
 
 impl Drop for BuildDirectory {
   fn drop(&mut self) {
-    let _ = fs::remove_dir_all(&self.directory);
+    let _ = xrf_fs::remove_dir_all(&self.directory);
   }
 }
 
@@ -86,7 +87,7 @@ fn tells_nothing_of_the_same_an_older_or_no_build() {
     None
   );
 
-  fs::remove_file(&built).expect("removed");
+  xrf_fs::remove_file(&built).expect("removed");
 
   assert_eq!(GameBridgeBuild::new(running, built).describe_newer(), None);
 }

@@ -838,8 +838,8 @@ fn owns_a_written_breakable_part_where_it_builds_the_geometry() -> XrfResult {
     ..LevelBuildRequest::default()
   };
 
-  std::fs::create_dir_all(directory.join(LevelBreakableConversion::DIRECTORY))?;
-  std::fs::write(directory.join(&path), b"part")?;
+  xrf_fs::create_dir_all(directory.join(LevelBreakableConversion::DIRECTORY))?;
+  xrf_fs::write(directory.join(&path), b"part")?;
 
   assert_eq!(
     request(Some(PathBuf::from("gamemtl.xr")))
@@ -924,7 +924,7 @@ fn reads_the_objects_beside_a_decompiled_scene_where_no_root_is_named() -> XrfRe
     "none where the rawdata keeps no objects"
   );
 
-  std::fs::create_dir_all(rawdata.join("objects"))?;
+  xrf_fs::create_dir_all(rawdata.join("objects"))?;
 
   assert_eq!(request(Vec::new()).get_objects_roots(), [rawdata.join("objects")]);
   assert_eq!(

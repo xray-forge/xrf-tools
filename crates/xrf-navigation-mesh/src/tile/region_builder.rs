@@ -1,5 +1,6 @@
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet};
+
+use xrf_collections::{BTreeMap, BTreeSet};
 
 use crate::heightfield::walkable_cell::WalkableCell;
 use crate::tile::tile_cells::TileCells;

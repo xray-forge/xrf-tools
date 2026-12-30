@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use xrf_collections::BTreeMap;
 
 use crate::build::polygon_entries::PolygonEntries;
 use crate::heightfield::walkable_heightfield::WalkableHeightfield;

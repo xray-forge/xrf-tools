@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_math::glam::Vec2;
 
 use crate::{NavigationLinkKind, NavigationMesh, NavigationMeshBuilder, WalkableCell, WalkableHeightfield};

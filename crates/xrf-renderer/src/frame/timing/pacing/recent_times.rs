@@ -1,5 +1,6 @@
-use std::collections::VecDeque;
 use std::time::Duration;
+
+use xrf_collections::VecDeque;
 
 /// Times a repeated piece of work took over its last runs.
 #[derive(Debug, Default)]

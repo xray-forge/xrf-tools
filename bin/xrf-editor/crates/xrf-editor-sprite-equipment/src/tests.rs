@@ -552,7 +552,7 @@ fn a_save_as_is_refused_over_any_file_the_roots_read_as_the_sheet_and_writes_els
   let assets: AssetMountState = AssetMountState::new();
   let document: EquipmentSpriteDocument = EquipmentSpriteDocument::read(&assets, open).unwrap();
   let sheet: PathBuf = root.join("textures/ui/ui_icon_equipment.dds");
-  let before: Vec<u8> = std::fs::read(&sheet).unwrap();
+  let before: Vec<u8> = xrf_fs::read(&sheet).unwrap();
   let save_as = |path: PathBuf| {
     document.save_as(
       &assets,
@@ -578,14 +578,14 @@ fn a_save_as_is_refused_over_any_file_the_roots_read_as_the_sheet_and_writes_els
     let refusal: String = save_as(path.clone()).unwrap_err();
 
     assert!(refusal.ends_with("Use Save to write over the open sheet"), "{refusal}");
-    assert!(!path.exists() || std::fs::read(&path).unwrap() == before);
+    assert!(!path.exists() || xrf_fs::read(&path).unwrap() == before);
   }
 
   let elsewhere: PathBuf = root.join("textures/ui/copy.dds");
 
   save_as(elsewhere.clone()).unwrap();
 
-  assert_eq!(std::fs::read(&elsewhere).unwrap(), before);
+  assert_eq!(xrf_fs::read(&elsewhere).unwrap(), before);
 }
 
 /// Case shared with the page's own check of slot moves.
