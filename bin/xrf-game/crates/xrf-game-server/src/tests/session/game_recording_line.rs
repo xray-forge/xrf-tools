@@ -120,7 +120,7 @@ fn forms() -> Vec<GameRecordedCommand> {
     }),
     GameWorldCommand::Stagger(7311),
     GameWorldCommand::Blast(GameBlastCommand {
-      section: String::from("grenade_f1"),
+      entity: EntityName::new("grenade_f1"),
       position: Vec3::new(1.0, 2.0, 3.0),
     }),
     GameWorldCommand::Give {

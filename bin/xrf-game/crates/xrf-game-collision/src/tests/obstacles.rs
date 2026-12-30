@@ -47,6 +47,8 @@ impl Scene {
         mass: 80.0,
         knockdown_speed: CreatureShape::KNOCKDOWN_SPEED,
         killing_impulse_factor: CreatureShape::FATAL_FACTOR,
+        crash_damage_type: None,
+        injurious_crash_damage_type: None,
       })
       .expect("a man's form"),
     );

@@ -2,6 +2,7 @@ use xray_spawn::AlifeClass;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::AmmoDefinition;
 
+use crate::damage::hit_type::HitType;
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_section::ConfigSection;
 use crate::import::definition_text::DefinitionText;
@@ -42,6 +43,8 @@ impl AmmoImport {
 
   fn read(section: ConfigSection<'_>) -> WrittenDefinition {
     let mut round: DefinitionWriter = DefinitionWriter::new::<AmmoDefinition>();
+
+    round.write("damage_type", HitType::BULLET.damage_type);
 
     for (field, key) in Self::FACTORS {
       round.write(field, section.get_f32(key).unwrap_or(1.0));

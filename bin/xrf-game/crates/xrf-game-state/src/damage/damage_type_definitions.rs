@@ -4,7 +4,7 @@ use std::sync::Arc;
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeBase, AttributeDefinition, AttributeRange, AttributeRegistry};
-use xrf_game_contract::{DamageTypeId, DamageTypes, HitKind};
+use xrf_game_contract::{DamageTypeId, DamageTypes};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_health::{DamageRule, DamageRules};
 use xrf_game_movement::KnockbackRule;
@@ -95,16 +95,12 @@ impl DamageTypeDefinitions {
     self.types.get(id.get_index())
   }
 
-  /// Returns the rule by which a hit of `kind` moves the body it strikes. A hit of an undeclared type moves nobody.
-  pub(crate) fn get_knockback(&self, kind: HitKind) -> KnockbackRule {
-    self
-      .names
-      .find(kind.get_damage_type())
-      .and_then(|id| self.get(id))
-      .map_or(KnockbackRule::NONE, |definition| KnockbackRule {
-        push: definition.push,
-        stops_player: definition.stops_player,
-      })
+  /// Returns the rule by which a hit of the type `id` moves the body it strikes. One of another game moves nobody.
+  pub(crate) fn get_knockback(&self, id: DamageTypeId) -> KnockbackRule {
+    self.get(id).map_or(KnockbackRule::NONE, |definition| KnockbackRule {
+      push: definition.push,
+      stops_player: definition.stops_player,
+    })
   }
 
   /// Returns the types as health takes their hits, with the attributes of `attributes`, the registry they were read

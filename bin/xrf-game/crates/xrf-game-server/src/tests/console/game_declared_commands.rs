@@ -313,7 +313,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
 
   read_back::<GameStaggerCommand>(&GameStaggerArguments { creature: 12 });
   read_back::<GameBlastCommand>(&GameBlastArguments {
-    section: String::from("grenade_f1"),
+    entity: String::from("grenade_f1"),
     x: -3.5,
     y: 0.25,
     z: 12.0,

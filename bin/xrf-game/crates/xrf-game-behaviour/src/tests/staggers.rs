@@ -4,7 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
-use xrf_game_contract::{Hit, HitKind};
+use xrf_game_contract::Hit;
+use xrf_game_contract::fixtures::damage_type_fixtures::damage_type;
 use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId};
@@ -65,7 +66,7 @@ impl Room {
   fn hit(target: u32, bone: Option<&str>, power: f32) -> Hit {
     Hit {
       bone: bone.map(String::from),
-      kind: HitKind::FireWound,
+      damage_type: damage_type("bullet"),
       direction: Vec3::Z,
       ..Scene::hit(Scene::PLAYER, target, power)
     }

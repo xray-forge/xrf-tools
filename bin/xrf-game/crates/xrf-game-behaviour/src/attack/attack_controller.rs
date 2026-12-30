@@ -42,6 +42,7 @@ impl AttackController {
     time: &LoopTime,
     AttackContext {
       definitions,
+      damage_types,
       orders,
       objects,
       inventory,
@@ -86,7 +87,7 @@ impl AttackController {
         continue;
       }
 
-      if let Some(hit) = attack.find_hit(time, &order, gait) {
+      if let Some(hit) = attack.find_hit(time, &order, gait, damage_types) {
         strikes.push(hit);
 
         if gait == AttackGait::InAir {

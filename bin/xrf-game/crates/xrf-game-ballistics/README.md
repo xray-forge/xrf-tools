@@ -39,8 +39,8 @@ the speed lost.
 The caller passes the bodies a bullet can hit as `BulletTargets` (`()` for none). The shooter's own body is ignored for
 the first 3 m of flight (`parent_ignore_distance`).
 
-The caller also passes the living player, because X-Ray lets another creature's bullet miss the actor. The chance to
-hit falls linearly from 1 at the muzzle to the weapon's `hit_probability_gd_novice` after `[bullet_manager]`
+The caller also passes the living player, because X-Ray lets another creature's bullet miss the actor. The chance to hit
+falls linearly from 1 at the muzzle to the weapon's `hit_probability_gd_novice` after `[bullet_manager]`
 `hit_probability_max_dist` metres of flight (3 m by default). It is drawn where a traced line first meets one of the
 player's shapes. A bullet that misses flies on as if the player were not there.
 
@@ -48,8 +48,23 @@ Each shot's dispersion and each bullet's impacts in a tick draw from their own r
 
 ## Blasts
 
-A `Blast` is the wave of an exploding section at a place (`CExplosive`). `BlastConfigs` reads every section with a
-`blast_r` above 0: grenades, rockets, barrels, gas tanks.
+A `Blast` is the wave of an exploding entity at a place (`CExplosive`). A `blast` definition
+([xrf-game-definition](../xrf-game-definition/README.md)) describes it, and each entity that explodes names one:
+grenades, barrels, gas tanks. `BlastDefinitions` holds them by entity.
+
+```ltx
+[entity.grenade_f1]
+blast = grenade_f1
+
+[blast.grenade_f1]
+radius = 6
+power = 3
+impulse = 150
+up_throw = 1.2
+damage_type = explosion
+```
+
+`damage_type` is required, and a type that the game does not declare fails the load.
 
 - A blast reaches every `BlastTarget` within its radius at once. Its power and impulse are three times weaker at the
   radius than at the centre.
@@ -57,8 +72,8 @@ A `Blast` is the wave of an exploding section at a place (`CExplosive`). `BlastC
   at random.
 - Each level face on the way takes a share by its material's shoot factor, as it does of a bullet: a bush shelters no
   one and stone does. Bodies and obstacles shelter nothing.
-- A body is thrown away from the blast and up by `up_throw_factor`, at twice the section's `blast_impulse`. At X-Ray's
-  impulse, which moves only the actor among the living, a grenade would knock down only those it kills. The power is as
+- A body is thrown away from the blast and up by `up_throw`, at twice the definition's `impulse`. At X-Ray's impulse,
+  which moves only the actor among the living, a grenade would knock down only those it kills. The power is as
   configured.
 
 Fragments, light, particles and sound are not built.

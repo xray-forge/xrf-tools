@@ -1,4 +1,4 @@
-use xrf_game_contract::{Hit, HitKind};
+use xrf_game_contract::Hit;
 use xrf_game_definition::DefinitionIssues;
 use xrf_game_objects::{EntityName, ObjectId};
 
@@ -7,7 +7,7 @@ use crate::damage::damage_rule::DamageRule;
 use crate::definition::armor_definition::ArmorDefinition;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
-use crate::tests::fixtures::{configs, read_armors};
+use crate::tests::fixtures::{configs, find_damage_type, read_armors};
 use crate::tests::scene::{Scene, bullet};
 use crate::tests::scene_worn::SceneWorn;
 
@@ -35,9 +35,9 @@ fn wearer(is_helmeted: bool) -> Wearer {
   }
 }
 
-fn hit(target: ObjectId, kind: HitKind, power: f32) -> Hit {
+fn hit(target: ObjectId, damage_type: &str, power: f32) -> Hit {
   Hit {
-    kind,
+    damage_type: find_damage_type(damage_type),
     ..bullet(target, Some("bip01_spine"), power, 0.0)
   }
 }
@@ -183,8 +183,7 @@ fn takes_its_protection_off_other_damage_types() {
     outfit,
     ..
   } = wearer(false);
-  let damages: Vec<CreatureDamage> =
-    scene.step(&[hit(stalker, HitKind::Strike, 0.5), hit(stalker, HitKind::Burn, 0.5)]);
+  let damages: Vec<CreatureDamage> = scene.step(&[hit(stalker, "impact", 0.5), hit(stalker, "burn", 0.5)]);
 
   // A strike loses the whole protection and wears the vest to 0.95. The burn then loses a tenth of what is left.
   assert_near(damages[0].lost, 0.5 - 0.2);

@@ -21,6 +21,7 @@ xrf-dialog = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-game-alife = { workspace = true }
+xrf-game-ballistics = { workspace = true }
 xrf-game-behaviour = { workspace = true }
 xrf-game-collision = { workspace = true }
 xrf-game-config = { workspace = true }

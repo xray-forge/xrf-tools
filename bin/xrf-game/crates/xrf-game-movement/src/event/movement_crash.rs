@@ -5,6 +5,6 @@ pub struct MovementCrash {
   pub power: f32,
   /// Contact speed in m/s, with the material's factors applied.
   pub speed: f32,
-  /// Whether the material burns, which makes the hit radiation rather than a strike (`DefineCollisionHitType`).
+  /// Whether the material burns, for which a body may name another damage type (`DefineCollisionHitType`).
   pub is_injurious: bool,
 }

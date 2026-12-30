@@ -20,6 +20,7 @@ xray-ogf = { workspace = true, optional = true }
 xray-skeleton = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
+xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-job = { workspace = true }
@@ -29,6 +30,7 @@ xrf-visual = { workspace = true }
 
 [dev-dependencies]
 xray-ogf = { workspace = true }
+xrf-game-contract = { workspace = true, features = ["fixtures"] }
 xrf-game-graph = { workspace = true }
 
 [features]

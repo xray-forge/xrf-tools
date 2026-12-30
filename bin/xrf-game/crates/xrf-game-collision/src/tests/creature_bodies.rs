@@ -2,7 +2,11 @@
 
 use std::sync::Arc;
 
-use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_contract::DamageTypeKind;
+use xrf_game_contract::fixtures::damage_type_fixtures::damage_type_names;
+use xrf_game_definition::{
+  DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource,
+};
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::ObstaclePart;
 
@@ -22,14 +26,15 @@ fn read(definitions: &str) -> (CreatureBodies, DefinitionIssues) {
   );
   let bodies: CreatureBodies = CreatureBodies::read(&mut loader);
 
-  (bodies, loader.finish())
+  (bodies, loader.finish_among(&damage_type_names()))
 }
 
 #[test]
 fn makes_a_form_of_each_body() {
   let (bodies, issues): (CreatureBodies, DefinitionIssues) = read(
-    "[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n\
-     [creature_body.boar]\nheight = 1.2\nradius = 0.55\nmass = 250\nknockdown_speed = 2\nkilling_impulse_factor = 12\n",
+    "[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\ncrash_damage_type = impact\n\
+     [creature_body.boar]\nheight = 1.2\nradius = 0.55\nmass = 250\nknockdown_speed = 2\nkilling_impulse_factor = 12\n\
+     crash_damage_type = impact\ninjurious_crash_damage_type = burn\n[creature_body.crow]\nheight = 0.5\nradius = 0.2\nmass = 2\n",
   );
   let stalker: Arc<CreatureShape> = bodies.find("stalker").expect("the stalker's");
   let boar: Arc<CreatureShape> = bodies.find("boar").expect("the boar's");
@@ -54,6 +59,20 @@ fn makes_a_form_of_each_body() {
   );
   assert_eq!((boar.knockdown_speed, boar.fatal_factor), (2.0, 12.0));
   assert!(bodies.find("dog").is_none());
+
+  for (body, crash, injurious) in [
+    ("stalker", Some("impact"), Some("impact")),
+    ("boar", Some("impact"), Some("burn")),
+    ("crow", None, None),
+  ] {
+    let shape: Arc<CreatureShape> = bodies.find(body).expect("a body");
+    let name = |damage_type: &Option<DefinitionReference<DamageTypeKind>>| {
+      damage_type.as_ref().map(|name| name.get_name().to_owned())
+    };
+
+    assert_eq!(name(&shape.crash_damage_type).as_deref(), crash, "{body}");
+    assert_eq!(name(&shape.injurious_crash_damage_type).as_deref(), injurious, "{body}");
+  }
 }
 
 #[test]
@@ -93,13 +112,15 @@ fn stands_a_capsule_on_its_feet_unless_its_middle_is_elsewhere() {
     mass: 80.0,
     knockdown_speed: 0.8,
     killing_impulse_factor: 6.0,
+    crash_damage_type: None,
+    injurious_crash_damage_type: None,
   };
 
   assert_capsule(&stalker, 0.9, 0.55);
   assert_capsule(
     &CreatureBodyDefinition {
       center_height: Some(0.2),
-      ..stalker
+      ..stalker.clone()
     },
     0.2,
     0.55,

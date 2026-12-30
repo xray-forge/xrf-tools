@@ -1,14 +1,16 @@
-use xrf_game_contract::Hit;
+use xrf_game_contract::{DamageTypes, Hit};
 use xrf_physics::PhysicsWorld;
 
 use crate::blast::blast::Blast;
-use crate::blast::blast_configs::BlastConfigs;
+use crate::blast::blast_definitions::BlastDefinitions;
 use crate::blast::blast_target::BlastTarget;
 use crate::config::bullet_materials::BulletMaterials;
 
 /// Inputs of a blast step, the blasts to set off and the hits it writes.
 pub struct BlastContext<'a> {
-  pub configs: &'a BlastConfigs,
+  pub definitions: &'a BlastDefinitions,
+  /// Damage types of the game, one of which each blast names.
+  pub damage_types: &'a DamageTypes,
   /// Materials of the level, which stop a blast as they stop bullets.
   pub materials: &'a BulletMaterials,
   /// Blasts to set off, all drained by the step.

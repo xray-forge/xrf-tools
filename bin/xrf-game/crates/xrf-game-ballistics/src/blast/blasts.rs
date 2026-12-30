@@ -1,11 +1,11 @@
 use xrf_error::XrfResult;
-use xrf_game_contract::Hit;
+use xrf_game_contract::{DamageTypeId, Hit};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
 use crate::blast::blast::Blast;
-use crate::blast::blast_config::BlastConfig;
 use crate::blast::blast_context::BlastContext;
+use crate::blast::blast_definition::BlastDefinition;
 use crate::blast::blast_target::BlastTarget;
 use crate::config::bullet_materials::BulletMaterials;
 
@@ -19,7 +19,7 @@ impl Blasts {
   /// Factor by which a blast is weaker at its radius than at its centre (`exp_dist_extinction_factor`).
   const EDGE_FALLOFF: f32 = 3.0;
 
-  /// Factor on the section's impulse.
+  /// Factor on a definition's impulse.
   ///
   /// X-Ray's impulses, which move only the actor among the living, knock a man down only so near that the blast kills
   /// him. Doubled, a grenade also knocks down some it leaves alive.
@@ -38,7 +38,8 @@ impl Blasts {
   /// Returns an error when a blast is out of the physics world's range.
   pub fn step(
     BlastContext {
-      configs,
+      definitions,
+      damage_types,
       materials,
       blasts,
       physics,
@@ -47,21 +48,25 @@ impl Blasts {
     }: BlastContext<'_>,
   ) -> XrfResult<()> {
     for Blast {
-      section,
+      entity,
       position,
       owner,
     } in blasts.drain(..)
     {
-      let Some(config) = configs.get(&section) else {
-        log::warn!("Nothing named {section} explodes, so its blast at {position} is dropped");
+      let Some(blast) = definitions.get(&entity) else {
+        log::warn!("Nothing of the entity {entity} explodes, so its blast at {position} is dropped");
 
+        continue;
+      };
+      // A load refuses a blast of an undeclared type.
+      let Some(damage_type): Option<DamageTypeId> = damage_types.find(blast.damage_type.get_name()) else {
         continue;
       };
       let source: Vec3 = position + Vec3::Y * Self::LIFT;
       let reached: usize = hits.len();
 
       for target in targets {
-        let share: f32 = Self::find_share(physics, materials, config, source, target)?;
+        let share: f32 = Self::find_share(physics, materials, blast, source, target)?;
 
         if share < Self::LEAST_SHARE {
           continue;
@@ -74,16 +79,16 @@ impl Blasts {
           owner,
           weapon: None,
           bone: None,
-          kind: config.kind,
-          power: config.power * share,
+          damage_type,
+          power: blast.power * share,
           armor_piercing: 0.0,
-          direction: (away + Vec3::Y * config.up_throw).normalize_or(Vec3::Y),
-          impulse: config.impulse * Self::IMPULSE_SCALE * share,
+          direction: (away + Vec3::Y * blast.up_throw).normalize_or(Vec3::Y),
+          impulse: blast.impulse * Self::IMPULSE_SCALE * share,
         });
       }
 
       log::debug!(
-        "{section} exploded at {position}, reaching {} bodies",
+        "{entity} exploded at {position}, reaching {} bodies",
         hits.len() - reached
       );
     }
@@ -97,7 +102,7 @@ impl Blasts {
   fn find_share(
     physics: &PhysicsWorld,
     materials: &BulletMaterials,
-    config: &BlastConfig,
+    blast: &BlastDefinition,
     source: Vec3,
     target: &BlastTarget,
   ) -> XrfResult<f32> {
@@ -105,7 +110,7 @@ impl Blasts {
       return Ok(1.0);
     }
 
-    if target.get_center().distance(source) > config.radius + target.height / 2.0 {
+    if target.get_center().distance(source) > blast.radius + target.height / 2.0 {
       return Ok(0.0);
     }
 
@@ -115,7 +120,7 @@ impl Blasts {
     for point in points {
       let ray: Vec3 = point - source;
       let falloff: f32 =
-        config.radius.powi(2) / (ray.length_squared() * (Self::EDGE_FALLOFF - 1.0) + config.radius.powi(2));
+        blast.radius.powi(2) / (ray.length_squared() * (Self::EDGE_FALLOFF - 1.0) + blast.radius.powi(2));
 
       share += falloff
         * target.get_shown_share(ray.normalize_or(Vec3::X))

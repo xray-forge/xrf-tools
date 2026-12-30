@@ -1,4 +1,5 @@
-use xrf_game_definition::Definition;
+use xrf_game_contract::DamageTypeKind;
+use xrf_game_definition::{Definition, DefinitionReference};
 
 use crate::creature::creature_body_kind::CreatureBodyKind;
 
@@ -25,4 +26,9 @@ pub struct CreatureBodyDefinition {
   /// Factor on the impulse of the hit that kills the creature.
   #[field(default = 6.0, min = 0)]
   pub killing_impulse_factor: f32,
+  /// Damage type of a landing too hard for the body; without it, no landing hurts.
+  pub crash_damage_type: Option<DefinitionReference<DamageTypeKind>>,
+  /// Damage type of such a landing on ground that hurts by itself, such as burning ground; by default, that of any
+  /// other landing.
+  pub injurious_crash_damage_type: Option<DefinitionReference<DamageTypeKind>>,
 }

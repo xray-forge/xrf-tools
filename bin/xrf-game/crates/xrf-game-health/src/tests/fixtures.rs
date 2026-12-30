@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeDefinition, AttributeId, AttributeRange, AttributeRegistry};
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::fixtures::damage_type_fixtures::damage_types;
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
 use xrf_game_contract::{CreatureType, DamageTypeId, DamageTypes};
 use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
@@ -171,21 +172,11 @@ pub(crate) fn find_attribute(name: &str) -> AttributeId {
 /// Damage types of the tests, with the rules of X-Ray's hit types, and one that armour does not answer.
 pub(crate) fn damage_rules() -> DamageRules {
   let attributes: AttributeRegistry = attributes();
-  let names: DamageTypes = DamageTypes::new(
-    [
-      "burn",
-      "shock",
-      "chemical",
-      "radiation",
-      "psychic",
-      "cut",
-      "bullet",
-      "impact",
-      "explosion",
-      "hunger",
-    ]
-    .map(String::from),
-  );
+  let mut names: Vec<String> = damage_types().iter().map(|(_, name)| String::from(name)).collect();
+
+  names.push(String::from("hunger"));
+
+  let names: DamageTypes = DamageTypes::new(names);
 
   DamageRules::new(names.iter().map(|(id, name)| DamageRule {
     id,

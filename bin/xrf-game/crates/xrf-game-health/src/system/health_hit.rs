@@ -89,7 +89,7 @@ impl<'a> Health<'a> {
     equipment: &dyn CreatureEquipment,
     values: AttributeValues<'_>,
   ) -> Option<CreatureHarm> {
-    let rule: &DamageRule = self.get_configs().get_rules().find(hit.kind.get_damage_type())?;
+    let rule: &DamageRule = self.get_configs().get_rules().get(hit.damage_type)?;
 
     self.take_as(rule, hit, objects, modify, equipment, values)
   }

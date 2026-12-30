@@ -1,4 +1,5 @@
 mod armor;
+mod blasts;
 mod consumables;
 mod creatures;
 mod damage_types;

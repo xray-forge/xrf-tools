@@ -1,11 +1,13 @@
 use serde::Serialize;
 use xrf_error::XrfResult;
+use xrf_game_contract::DamageTypeKind;
+use xrf_game_definition::DefinitionReference;
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstaclePart, ObstacleShape};
 
 use crate::creature::creature_body_definition::CreatureBodyDefinition;
 
-/// Form of a creature's body in the physics world: a capsule, its mass, and how easily blows knock it down.
+/// Form of a creature's body in the physics world: a capsule, its mass, and what blows and landings do to it.
 #[derive(Clone, Debug, Serialize)]
 pub struct CreatureShape {
   /// Shape others collide with.
@@ -19,6 +21,10 @@ pub struct CreatureShape {
   pub knockdown_speed: f32,
   /// Factor on the impulse of the hit that kills the creature.
   pub fatal_factor: f32,
+  /// Damage type of a landing too hard for the body.
+  pub crash_damage_type: Option<DefinitionReference<DamageTypeKind>>,
+  /// Damage type of such a landing on ground that hurts by itself.
+  pub injurious_crash_damage_type: Option<DefinitionReference<DamageTypeKind>>,
 }
 
 impl CreatureShape {
@@ -44,6 +50,12 @@ impl CreatureShape {
       mass: body.mass,
       knockdown_speed: body.knockdown_speed,
       fatal_factor: body.killing_impulse_factor,
+      crash_damage_type: body.crash_damage_type.clone(),
+      injurious_crash_damage_type: body
+        .injurious_crash_damage_type
+        .as_ref()
+        .or(body.crash_damage_type.as_ref())
+        .cloned(),
     })
   }
 

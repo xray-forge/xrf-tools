@@ -10,7 +10,7 @@ pub struct CollisionMaterial {
   pub bounce_damage_factor: f32,
   /// Whether the actor passes into the material, which counts the whole speed (`flPassable`).
   pub is_passable: bool,
-  /// Whether the material burns, so a crash on it is radiation rather than a strike (`flInjurious`).
+  /// Whether the material burns, for which a body may name another damage type of its crash (`flInjurious`).
   pub is_injurious: bool,
 }
 

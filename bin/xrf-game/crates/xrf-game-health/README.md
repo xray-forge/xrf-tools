@@ -99,8 +99,7 @@ bullet = 0.015
 ## Hits
 
 A `Hit` (from [xrf-game-contract](../xrf-game-contract/README.md)) names the target, the attacker, the weapon, the bone,
-the hit kind, the power and the armour piercing. The kind names its damage type (`HitKind::get_damage_type`), and a hit
-of a type that the game does not declare does nothing. Its power is reduced in this order:
+the damage type, the power and the armour piercing. Its power is reduced in this order:
 
 1. by the stalker's rank;
 2. for a type with the armour rule `plates`, by the hit bone's armour on a stalker, or by the hide on a monster (see

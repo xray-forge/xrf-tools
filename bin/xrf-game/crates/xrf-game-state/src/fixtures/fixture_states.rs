@@ -14,7 +14,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits, CreatureKind};
 use xrf_game_attributes::AttributeRegistry;
-use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
+use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::BodyModelCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
@@ -420,7 +420,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       ballistics: BallisticsConfig::default(),
       bullet_materials: BulletMaterials::default(),
       health: HealthConfigs::default(),
-      blasts: BlastConfigs::default(),
+      blasts: Arc::default(),
       monster_attacks: Arc::default(),
       staggers: Arc::default(),
       perception: read_definitions(LISTENER_DEFINITIONS).creatures.perceptions,

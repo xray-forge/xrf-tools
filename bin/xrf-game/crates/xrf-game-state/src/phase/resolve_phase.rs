@@ -61,7 +61,8 @@ impl GameState {
         )?;
 
         Blasts::step(BlastContext {
-          configs: &self.static_data.blasts,
+          definitions: &self.static_data.blasts,
+          damage_types: self.static_data.damage_types.get_names(),
           materials: &self.static_data.bullet_materials,
           physics: &self.level.physics,
           targets: &self.find_blast_targets(),
@@ -90,7 +91,7 @@ impl GameState {
           .get()
           .iter()
           .filter_map(|told| match told.event {
-            MovementEvent::Landing(landing) => landing.crash.map(|crash| Self::get_crash_hit(told.mover, crash)),
+            MovementEvent::Landing(landing) => self.find_crash_hit(told.mover, landing.crash?),
             MovementEvent::Step(_) | MovementEvent::Jump(_) => None,
           });
         let bullets = self
@@ -98,7 +99,7 @@ impl GameState {
           .bullet_hits
           .get()
           .iter()
-          .filter_map(|hit| self.get_creature_hit(hit));
+          .filter_map(|hit| self.find_creature_hit(hit));
         let hits: Vec<Hit> = crashes
           .chain(self.channels.strikes.get().iter().cloned())
           .chain(bullets)

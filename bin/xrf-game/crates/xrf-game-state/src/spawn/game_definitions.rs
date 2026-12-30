@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_attributes::AttributeRegistry;
+use xrf_game_ballistics::{BlastDefinition, BlastDefinitions};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, SectionNames};
@@ -56,6 +57,7 @@ pub struct GameDefinitions {
   /// Shared between every started game and the screens that list items.
   pub items: Arc<ItemDefinitions>,
   pub weapons: Arc<WeaponDefinitions>,
+  pub blasts: Arc<BlastDefinitions>,
   pub armors: Arc<ArmorDefinitions>,
   pub loot_counts: Arc<LootCountsDefinitions>,
   pub difficulties: Arc<DifficultyDefinitions>,
@@ -96,6 +98,8 @@ impl GameDefinitions {
       items = items.with_ammo_classes(entity, weapon.ammo_classes.clone());
     }
 
+    let blasts: BlastDefinitions =
+      BlastDefinitions::read(loader, &entities.list_references(|entity| entity.blast.as_ref()));
     let mut attributes: AttributeRegistry = AttributeRegistry::default();
     let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &mut attributes);
     let armors: ArmorDefinitions = ArmorDefinitions::read(
@@ -140,6 +144,7 @@ impl GameDefinitions {
       effects,
       items: Arc::new(items),
       weapons: Arc::new(weapons),
+      blasts: Arc::new(blasts),
       armors: Arc::new(armors),
       loot_counts: Arc::new(loot_counts),
       difficulties: Arc::new(difficulties),
@@ -282,6 +287,7 @@ impl GameDefinitions {
       .with::<WeaponDefinition>()
       .with::<AmmoDefinition>()
       .with::<WeaponHudDefinition>()
+      .with::<BlastDefinition>()
       .with::<ArmorDefinition>()
       .with::<DamageTypeDefinition>()
       .with::<EffectDefinition>()

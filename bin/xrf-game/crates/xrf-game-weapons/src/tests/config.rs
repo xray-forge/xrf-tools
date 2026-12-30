@@ -1,3 +1,4 @@
+use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_objects::EntityName;
 use xrf_math::Vector2d;
 use xrf_math::glam::Vec3;
@@ -206,6 +207,7 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   assert_eq!(
     *configs.get_ammo(&EntityName::new(AP)),
     AmmoDefinition {
+      damage_type: Some(DefinitionReference::parse("bullet").expect("a name")),
       distance_factor: 1.2,
       dispersion_factor: 0.8,
       camera_dispersion_factor: 2.0,

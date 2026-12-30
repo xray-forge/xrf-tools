@@ -182,10 +182,14 @@ motions.open.motion = hand_open
 motions.add_cartridge.motion = hand_add
 motions.close.motion = hand_close
 
+[damage_type.bullet]
+
 [ammo.ammo_5_45x39_fmj]
+damage_type = bullet
 wear_factor = 1
 
 [ammo.ammo_5_45x39_ap]
+damage_type = bullet
 distance_factor = 1.2
 dispersion_factor = 0.8
 camera_dispersion_factor = 2
@@ -195,6 +199,7 @@ wear_factor = 2
 armor_piercing = 0.3
 
 [ammo.ammo_12x70_buck]
+damage_type = bullet
 wear_factor = 1.5
 pellets = 8
 is_ricochet_allowed = false

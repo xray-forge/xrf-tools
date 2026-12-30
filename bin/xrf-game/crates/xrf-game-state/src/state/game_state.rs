@@ -1,8 +1,11 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{BulletHit, BulletTarget};
-use xrf_game_contract::{Hit, HitKind, MovementHeading, ViewState};
+use xrf_game_collision::CreatureShape;
+use xrf_game_contract::{DamageTypeId, DamageTypeKind, DamageTypes, Hit, MovementHeading, ViewState};
+use xrf_game_definition::DefinitionReference;
 use xrf_game_graph::{GraphVertex, GraphVertexId, LevelId, WorldGraph};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
@@ -14,7 +17,7 @@ use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
-use xrf_game_weapons::WeaponHolder;
+use xrf_game_weapons::{AmmoDefinition, WeaponHolder};
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::Vec3;
@@ -411,10 +414,11 @@ impl GameState {
     }
   }
 
-  /// Returns the hit of a bullet on a body, always a fire wound (`CBulletManager::DynamicObjectHit`), with the bone
-  /// named by the creature's skeleton; `None` for a level face.
-  pub(crate) fn get_creature_hit(&self, hit: &BulletHit) -> Option<Hit> {
+  /// Returns the hit of a bullet on a body (`CBulletManager::DynamicObjectHit`), of its round's damage type and with
+  /// the bone named by the creature's skeleton; `None` for a level face and a round without a type.
+  pub(crate) fn find_creature_hit(&self, hit: &BulletHit) -> Option<Hit> {
     let target: BulletTarget = hit.target?;
+    let ammo: Cow<'_, AmmoDefinition> = self.static_data.weapons.get_ammo(&hit.ammo);
 
     Some(Hit {
       target: target.object,
@@ -427,7 +431,7 @@ impl GameState {
         .get(target.object)
         .and_then(|body| body.model.get_bone_name(usize::from(target.bone)))
         .map(String::from),
-      kind: HitKind::FireWound,
+      damage_type: self.find_damage_type(ammo.damage_type.as_ref()?)?,
       power: hit.power,
       armor_piercing: hit.armor_piercing,
       direction: hit.direction,
@@ -435,24 +439,40 @@ impl GameState {
     })
   }
 
-  /// Returns the hit of a crash on `mover` itself, as the collision `SHit` in `CActor::UpdateCL`: a strike, or
-  /// radiation on a burning material, without bone, weapon or armour piercing.
-  pub(crate) fn get_crash_hit(mover: ObjectId, crash: MovementCrash) -> Hit {
-    Hit {
+  /// Returns the hit of a crash on `mover` itself, as the collision `SHit` in `CActor::UpdateCL`, without bone, weapon
+  /// or armour piercing. Its damage type is the one that the mover's body names for the ground; `None` without one.
+  pub(crate) fn find_crash_hit(&self, mover: ObjectId, crash: MovementCrash) -> Option<Hit> {
+    let shape: &CreatureShape = self
+      .static_data
+      .creature_shapes
+      .find(self.world.objects.get_entity(mover)?)?;
+    let damage_type: &DefinitionReference<DamageTypeKind> = if crash.is_injurious {
+      shape.injurious_crash_damage_type.as_ref()?
+    } else {
+      shape.crash_damage_type.as_ref()?
+    };
+
+    Some(Hit {
       target: mover,
       owner: mover,
       weapon: None,
       bone: None,
-      kind: if crash.is_injurious {
-        HitKind::Radiation
-      } else {
-        HitKind::Strike
-      },
+      damage_type: self.find_damage_type(damage_type)?,
       power: crash.power,
       armor_piercing: 0.0,
       direction: Vec3::ZERO,
       impulse: 0.0,
-    }
+    })
+  }
+
+  /// Returns the damage type that a definition refers to. A load refuses a reference to an undeclared one.
+  fn find_damage_type(&self, reference: &DefinitionReference<DamageTypeKind>) -> Option<DamageTypeId> {
+    self.static_data.damage_types.get_names().find(reference.get_name())
+  }
+
+  /// Returns the damage types of the game, by whose ids its hits name theirs.
+  pub fn get_damage_types(&self) -> &Arc<DamageTypes> {
+    self.static_data.damage_types.get_names()
   }
 
   /// Returns the player's drawn firearm for a frame, with the weapons system's clock and the player's dispersion;

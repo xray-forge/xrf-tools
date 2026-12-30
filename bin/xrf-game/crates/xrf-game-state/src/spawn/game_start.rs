@@ -8,7 +8,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureKind};
 use xrf_game_attributes::AttributeRegistry;
-use xrf_game_ballistics::{BallisticsConfig, BlastConfigs};
+use xrf_game_ballistics::{BallisticsConfig, BlastDefinitions};
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig, LootCountsDefinitions};
 use xrf_game_effects::EffectDefinitions;
@@ -72,8 +72,8 @@ pub struct GameStart {
   pub(crate) material_sounds: MaterialSoundsConfig,
   /// Bullet settings from `[bullet_manager]`.
   pub(crate) ballistics: BallisticsConfig,
-  /// Blast settings by explosive section.
-  pub(crate) blasts: BlastConfigs,
+  /// Blast of each entity that explodes.
+  pub(crate) blasts: Arc<BlastDefinitions>,
   /// Creatures the tree defines.
   pub(crate) creatures: GameCreatures,
   /// Entities by name.
@@ -166,7 +166,6 @@ impl GameStart {
     let world_facts: WorldFacts = Self::create_facts(&definitions.facts, &facts)?;
     let material_sounds: MaterialSoundsConfig = GameStartConfigs::read_material_sounds(configs, &mut issues);
     let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
-    let blasts: BlastConfigs = BlastConfigs::read(configs.get_system());
     let attributes: AttributeRegistry = definitions.attributes.clone();
     let health: HealthConfigs = HealthConfigs::new(
       definitions.damage_types.get_rules(&attributes),
@@ -394,7 +393,7 @@ impl GameStart {
       world_facts,
       material_sounds,
       ballistics,
-      blasts,
+      blasts: Arc::clone(&definitions.blasts),
       creatures,
       entities: Arc::clone(&definitions.entities),
       health,

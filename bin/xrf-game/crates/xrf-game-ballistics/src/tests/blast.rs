@@ -1,27 +1,51 @@
 //! Sets off blasts near and far, in the open and behind walls.
 
-use xrf_game_config::ConfigFile;
-use xrf_game_contract::{Hit, HitKind};
-use xrf_game_objects::ObjectId;
+use xrf_game_contract::Hit;
+use xrf_game_contract::fixtures::damage_type_fixtures::{damage_type, damage_type_names, damage_types};
+use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
+use xrf_game_definition::{
+  DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource, DefinitionValue,
+};
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
 use crate::blast::blast::Blast;
-use crate::blast::blast_config::BlastConfig;
-use crate::blast::blast_configs::BlastConfigs;
 use crate::blast::blast_context::BlastContext;
+use crate::blast::blast_definition::BlastDefinition;
+use crate::blast::blast_definitions::BlastDefinitions;
 use crate::blast::blast_target::BlastTarget;
 use crate::blast::blasts::Blasts;
 use crate::tests::fixtures::{BUSH, Level, PLANK, STONE, materials};
 
-fn configs() -> BlastConfigs {
-  BlastConfigs::read(
-    &ConfigFile::parse(
-      "system.ltx",
-      "[grenade]\nblast = 3\nblast_r = 6\nblast_impulse = 150\nup_throw_factor = 1.2\nhit_type_blast = explosion\n\
-       [smoke]\nblast_r = 0\n[broken]\nblast_r = 5\nhit_type_blast = noise\n[knife]\ncost = 5\n",
-    )
-    .expect("the configs"),
+const BLASTS: &str = "\
+[blast.grenade]
+radius = 6
+power = 3
+impulse = 150
+up_throw = 1.2
+damage_type = explosion
+";
+
+fn read(definitions: &str) -> (BlastDefinitions, Vec<String>) {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(
+    DefinitionKinds::default().with::<BlastDefinition>(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("blasts.ltx"),
+        bytes: definitions.as_bytes().to_vec(),
+      }],
+    }],
+  );
+  let blasts: BlastDefinitions = BlastDefinitions::read(&mut loader, &refer_to_all(definitions));
+
+  (
+    blasts,
+    loader
+      .finish_among(&damage_type_names())
+      .iter()
+      .map(ToString::to_string)
+      .collect(),
   )
 }
 
@@ -39,13 +63,14 @@ fn explode(level: &Level, feet: &[Vec3]) -> Vec<Hit> {
   let targets: Vec<BlastTarget> = (1..).zip(feet).map(|(index, feet)| target(index, *feet)).collect();
   let mut hits: Vec<Hit> = Vec::new();
   let mut blasts: Vec<Blast> = vec![Blast {
-    section: String::from("grenade"),
+    entity: EntityName::new("grenade"),
     position: Vec3::ZERO,
     owner: ObjectId::of_index(0),
   }];
 
   Blasts::step(BlastContext {
-    configs: &configs(),
+    definitions: &read(BLASTS).0,
+    damage_types: &damage_types(),
     materials: &materials(),
     blasts: &mut blasts,
     physics: &physics,
@@ -60,23 +85,30 @@ fn explode(level: &Level, feet: &[Vec3]) -> Vec<Hit> {
 }
 
 #[test]
-fn reads_what_explodes_and_leaves_what_does_not() {
-  let configs: BlastConfigs = configs();
+fn reads_the_blast_of_each_entity_that_names_one_and_refuses_one_without_a_reach_or_a_damage_type() {
+  let (blasts, issues): (BlastDefinitions, Vec<String>) = read(BLASTS);
 
+  assert!(issues.is_empty(), "{issues:?}");
   assert_eq!(
-    configs.get("grenade"),
-    Some(&BlastConfig {
+    blasts.get(&EntityName::new("grenade")),
+    Some(&BlastDefinition {
       radius: 6.0,
       power: 3.0,
       impulse: 150.0,
       up_throw: 1.2,
-      kind: HitKind::Explosion,
+      damage_type: DefinitionReference::parse("explosion").expect("a name"),
     })
   );
+  assert_eq!(blasts.get(&EntityName::new("knife")), None);
 
-  for section in ["smoke", "broken", "knife"] {
-    assert_eq!(configs.get(section), None, "{section}");
-  }
+  assert_eq!(
+    read("[blast.smoke]\nradius = 0\npower = 1\ndamage_type = smoke\n[blast.dud]\nradius = 1\npower = 1\n").1,
+    [
+      "blasts.ltx:2: failure: [blast.smoke] radius: is 0, and takes a number above 0 metres",
+      "blasts.ltx:4: failure: [blast.smoke] damage_type: nothing declares [damage_type.smoke]",
+      "blasts.ltx:5: failure: [blast.dud] damage_type: is missing",
+    ]
+  );
 }
 
 #[test]
@@ -95,11 +127,12 @@ fn hits_bodies_in_reach_harder_the_nearer_and_throws_them_away_and_up() {
   assert_eq!(
     (hits[0].power, hits[0].impulse),
     (3.0, 300.0),
-    "whole within the body, thrown twice as hard as its section names"
+    "whole within the body, thrown twice as hard as its definition names"
   );
   assert!(hits[0].power > hits[1].power && hits[1].power > hits[2].power);
 
   for hit in &hits {
+    assert_eq!(hit.damage_type, damage_type("explosion"));
     assert!((hit.impulse / hit.power - 100.0).abs() < 1e-3, "both fall alike");
     assert!(
       hit.direction.is_normalized() && hit.direction.y > 0.6,

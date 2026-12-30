@@ -16,7 +16,7 @@ use xrf_math::glam::Vec3;
 use xrf_visual::ObjectLight;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
-use crate::fixtures::definition_fixtures::{create_loader, read_definitions, read_level_contents};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, create_loader, read_definitions, read_level_contents};
 use crate::fixtures::fixture_states::graph_named;
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -401,7 +401,7 @@ fn moves_and_removes_a_placement_by_a_patch_of_a_later_layer() {
 #[test]
 fn reports_the_placements_that_do_not_read() {
   let issues: Vec<String> = list_issues(&format!(
-    "{RIFLE_DEFINITIONS}{RIFLE_HUD}{}",
+    "{RIFLE_DEFINITIONS}{RIFLE_HUD}{DAMAGE_TYPES}{}",
     "\
 [entity.addon]
 item = addon

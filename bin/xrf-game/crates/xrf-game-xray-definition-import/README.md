@@ -72,7 +72,11 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
   - `hud_fov` and its modifier become degrees; `light_disabled` leaves the flash out.
 - `[weapon_hud.<section>]` in `weapons/huds.ltx`: each section a firearm's `hud` names, once. Widescreen lines (`_16x9`)
   win. Only the `anm_*` motions the game plays are written, without a weapon's motion named like the hands' one.
-- `[ammo.<section>]` in `weapons/ammo.ltx`: the effect of each ammo section's round on a shot.
+- `[ammo.<section>]` in `weapons/ammo.ltx`: the effect of each ammo section's round on a shot, whose bullets deal
+  `bullet` damage.
+- `[blast.<section>]` in `weapons/blasts.ltx`: the blast of each entity with a `blast_r` above 0, unlike a smoke
+  grenade. One without a `hit_type_blast` that X-Ray knows is noted and does not explode. A rocket is no entity, as no
+  level holds one, so its blast is not imported.
 
 Noted:
 
@@ -95,14 +99,14 @@ inventory and loadout:
   visuals name stay in the configs, where the game still reads them. The actor names none when the
   [difficulty](#difficulty) gives its immunities.
 - `[creature_body.<name>]` in `creatures/bodies.ltx`: the capsule of its first box (`ph_box0_center`, `ph_box0_size`),
-  as wide as the box is narrow, and its mass.
+  as wide as the box is narrow, and its mass. A hard landing deals `impact`, and `radiation` on burning ground.
 - `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: its hearing, a monster's when it
   has `SoundThreshold` and a stalker's otherwise, and its memory limits.
 - `[creature_stagger.<name>]` in `creatures/staggers.ltx`, for one whose `critical_wound_threshold` is not below zero:
   the bones and motions of its `body_parts_section_id`, or a monster's of its `critical_wound_*` keys.
 - `[creature_attack.<name>]` in `creatures/attacks.ltx`: the `stand_*` rows of its `attack_params` section, in the order
-  of their names, and its leap when it has a `jump_delay`. The moment in a motion at which a strike lands is not
-  imported.
+  of their names, and its leap when it has a `jump_delay`. Every strike deals `cut`. The moment in a motion at which it
+  lands is not imported.
 - `[creature_locomotion.<name>]` in `creatures/locomotion.ltx`: a stalker's `movement_speeds` section, or a monster's
   `Velocity_WalkFwdNormal`, `Velocity_RunFwdNormal` and `Accel_Calm`.
 - `[creature_inventory.<name>]` in `creatures/inventories.ltx`: the actor's and a stalker's rules from X-Ray's code,
@@ -130,8 +134,8 @@ every place, such as a smart terrain, a cover or a ladder:
   for squads, which switch with their members;
 - `alife.schedule` for stalkers, monsters, smart terrains and squads, which are updated offline;
 
-- `item`, `weapon`, `ammo`, `armor`, `creature`, `inventory` and `loadout`, each naming the definition that the section
-  gave.
+- `item`, `weapon`, `ammo`, `armor`, `blast`, `creature`, `inventory` and `loadout`, each naming the definition that the
+  section gave.
 
 Every section with a known class gets one, even an empty one, since only an entity can be placed or made. The keys of
 these sections that nothing reads are not noted.
@@ -169,7 +173,7 @@ is noted, and none drop. A file that does not read stops the import.
 X-Ray's hit types have their rules in its code, so every tree gets the same `game/damage_types.ltx`: `burn`, `shock`,
 `chemical`, `radiation`, `psychic`, `cut`, `bullet`, `impact` and `explosion`. `HitType` lists the hit type that each
 is, and `DamageTypeImport` tells why three of X-Ray's have none. Immunities, armour, difficulties and boosters name
-these types.
+these types, and so does what deals damage.
 
 ## Difficulty
 

@@ -70,7 +70,7 @@ impl<'a> ConfigSection<'a> {
     self.get(key).is_some()
   }
 
-  /// Counts `keys` as read, since the game reads them of the config itself.
+  /// Counts `keys` as read, since the game or another import reads them.
   pub(crate) fn skip(self, keys: &[&str]) {
     for key in keys {
       self.reader.mark(self.name, key);

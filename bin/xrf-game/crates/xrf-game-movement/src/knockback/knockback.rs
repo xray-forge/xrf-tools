@@ -56,7 +56,7 @@ impl Knockback {
     let mut hardest: BTreeMap<ObjectId, (&Hit, HitPush)> = BTreeMap::new();
 
     for hit in context.hits {
-      let KnockbackRule { push, stops_player } = (context.get_rule)(hit.kind);
+      let KnockbackRule { push, stops_player } = (context.get_rule)(hit.damage_type);
 
       if stops_player && !Knockdowns::is_dead(context.knockdown.objects, hit.target) {
         Self::stop_player(&mut context.knockdown, hit.target);

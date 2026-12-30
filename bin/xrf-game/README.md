@@ -244,6 +244,7 @@ object in another one exists for the whole game. The game reads each of these ki
 | `level`                                                      | A level of the world, and its links to others                      | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `entity`, `placement`, `patrol`                              | What an object is; an object placed in a level; a path in one      | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds          | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
+| `blast`                                                      | The blast of what explodes, such as a grenade                      | [xrf-game-ballistics](crates/xrf-game-ballistics/README.md) |
 
 `xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs and spawn
 ([xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md)). If one of the files exists it
@@ -366,7 +367,7 @@ Common commands; `help` lists all of them:
 | `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.            |
 | `knockdown <id> [forward] [up]`              | Knock a creature or the player down, in m/s; it gets up again.                    |
 | `stagger <id>`                               | Have a creature stagger as if hits wore it down.                                  |
-| `blast <section> <x> <y> <z>`                | Set off a section's blast at a place; it hurts and throws the creatures there.    |
+| `blast <entity> <x> <y> <z>`                 | Set off an entity's blast at a place; it hurts and throws the creatures there.    |
 | `alife events [count]`                       | Show recent A-Life switches.                                                      |
 | `log level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                            |
 | `settings list [part]`, `settings save`      | List the settings, or save those changed.                                         |

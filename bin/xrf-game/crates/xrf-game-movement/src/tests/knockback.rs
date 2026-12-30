@@ -1,7 +1,8 @@
 //! Throws bodies by the hits they take.
 
 use xrf_collections::OrderedMap;
-use xrf_game_contract::{Hit, HitKind};
+use xrf_game_contract::fixtures::damage_type_fixtures::{damage_type, damage_types};
+use xrf_game_contract::{DamageTypeId, DamageTypes, Hit};
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
@@ -26,32 +27,35 @@ const MASS: f32 = 80.0;
 const GOING: Vec3 = Vec3::new(1.0, 0.0, 2.0);
 
 /// Rules of X-Ray's hit types, but the psychic one pushes nobody.
-fn rule_of(kind: HitKind) -> KnockbackRule {
+fn rule_of(id: DamageTypeId) -> KnockbackRule {
+  let types: DamageTypes = damage_types();
+  let name: &str = types.get_name(id).expect("a damage type");
+
   KnockbackRule {
-    push: match kind {
-      HitKind::Explosion => HitPush::Blast(BlastPush { shove: 0.5 }),
-      HitKind::Wound => HitPush::Blow(BlowPush {
+    push: match name {
+      "explosion" => HitPush::Blast(BlastPush { shove: 0.5 }),
+      "cut" => HitPush::Blow(BlowPush {
         player_shove: 0.5,
         creature_shove: 3.0,
         knockdown: 3.0,
       }),
-      HitKind::Telepatic => HitPush::None,
+      "psychic" => HitPush::None,
       _ => HitPush::Shot(ShotPush {
         creature_shove: 3.0,
         knockdown: 3.0,
       }),
     },
-    stops_player: matches!(kind, HitKind::Shock | HitKind::Strike | HitKind::Wound),
+    stops_player: matches!(name, "shock" | "impact" | "cut"),
   }
 }
 
-fn hit(kind: HitKind, impulse: f32) -> Hit {
+fn hit(name: &str, impulse: f32) -> Hit {
   Hit {
     target: player_id(),
     owner: player_id(),
     weapon: None,
     bone: None,
-    kind,
+    damage_type: damage_type(name),
     power: 0.1,
     armor_piercing: 0.0,
     direction: Vec3::X,
@@ -96,7 +100,7 @@ fn knock_back(scene: &mut FallScene, hits: &[Hit]) {
   knock_back_by(scene, hits, &rule_of);
 }
 
-fn knock_back_by(scene: &mut FallScene, hits: &[Hit], get_rule: &dyn Fn(HitKind) -> KnockbackRule) {
+fn knock_back_by(scene: &mut FallScene, hits: &[Hit], get_rule: &dyn Fn(DamageTypeId) -> KnockbackRule) {
   Knockback::step(KnockbackContext {
     hits,
     asked: &OrderedMap::default(),
@@ -135,19 +139,19 @@ fn find_fall(scene: &FallScene) -> Option<Vec3> {
 
 #[test]
 fn stops_the_actor_on_the_ground_and_throws_it_by_wounds_and_explosions_alone() {
-  for (kind, air_time, velocity, launch) in [
-    (HitKind::Wound, 0.0, Vec3::ZERO, Some(thrown(2.0))),
-    (HitKind::Explosion, 0.0, GOING, Some(thrown(2.0))),
-    (HitKind::Strike, 0.0, Vec3::ZERO, None),
-    (HitKind::Shock, 0.0, Vec3::ZERO, None),
-    (HitKind::FireWound, 0.0, GOING, None),
-    (HitKind::Radiation, 0.0, GOING, None),
-    (HitKind::Wound, 0.5, GOING, Some(Vec3::X * 2.0)),
-    (HitKind::Strike, 0.5, GOING, None),
+  for (name, air_time, velocity, launch) in [
+    ("cut", 0.0, Vec3::ZERO, Some(thrown(2.0))),
+    ("explosion", 0.0, GOING, Some(thrown(2.0))),
+    ("impact", 0.0, Vec3::ZERO, None),
+    ("shock", 0.0, Vec3::ZERO, None),
+    ("bullet", 0.0, GOING, None),
+    ("radiation", 0.0, GOING, None),
+    ("cut", 0.5, GOING, Some(Vec3::X * 2.0)),
+    ("impact", 0.5, GOING, None),
   ] {
-    let mover: Mover = strike(MovementMode::Walk, 1.0, air_time, &[hit(kind, 160.0)]);
+    let mover: Mover = strike(MovementMode::Walk, 1.0, air_time, &[hit(name, 160.0)]);
 
-    assert_eq!((mover.velocity, mover.launch), (velocity, launch), "{kind:?}");
+    assert_eq!((mover.velocity, mover.launch), (velocity, launch), "{name:?}");
   }
 }
 
@@ -155,10 +159,10 @@ fn stops_the_actor_on_the_ground_and_throws_it_by_wounds_and_explosions_alone() 
 fn only_stops_the_actor_by_a_wound_that_hardly_pushes_or_pushes_nowhere() {
   let still: Hit = Hit {
     direction: Vec3::ZERO,
-    ..hit(HitKind::Wound, 800.0)
+    ..hit("cut", 800.0)
   };
 
-  for hit in [hit(HitKind::Wound, 20.0), still] {
+  for hit in [hit("cut", 20.0), still] {
     let mover: Mover = strike(MovementMode::Walk, 1.0, 0.0, &[hit]);
 
     assert_eq!((mover.velocity, mover.launch), (Vec3::ZERO, None));
@@ -167,14 +171,14 @@ fn only_stops_the_actor_by_a_wound_that_hardly_pushes_or_pushes_nowhere() {
 
 #[test]
 fn throws_a_creature_by_a_blast_or_a_hard_hit_and_up_off_the_ground() {
-  let throw = |kind: HitKind, speed: f32| strike(MovementMode::NavWalk, 1.0, 0.0, &[hit(kind, speed * MASS)]).launch;
+  let throw = |name: &str, speed: f32| strike(MovementMode::NavWalk, 1.0, 0.0, &[hit(name, speed * MASS)]).launch;
 
-  assert_eq!(throw(HitKind::FireWound, 2.0), None, "a bullet throws no man");
-  assert_eq!(throw(HitKind::Wound, 2.9), None);
-  assert_eq!(throw(HitKind::Explosion, 0.4), None);
+  assert_eq!(throw("bullet", 2.0), None, "a bullet throws no man");
+  assert_eq!(throw("cut", 2.9), None);
+  assert_eq!(throw("explosion", 0.4), None);
 
-  for (kind, speed) in [(HitKind::Wound, 5.0), (HitKind::Explosion, 1.0)] {
-    let launch: Vec3 = throw(kind, speed).expect("it is thrown");
+  for (name, speed) in [("cut", 5.0), ("explosion", 1.0)] {
+    let launch: Vec3 = throw(name, speed).expect("it is thrown");
 
     assert!((launch.length() - speed).abs() < 1e-4 && launch.x > 0.0, "{launch}");
     assert!(launch.y > 0.25 * speed, "{launch} leaves the ground");
@@ -187,16 +191,12 @@ fn throws_by_the_hardest_hit_of_a_tick_no_faster_than_its_limit() {
     MovementMode::Walk,
     1.0,
     0.0,
-    &[
-      hit(HitKind::Wound, 80.0),
-      hit(HitKind::Wound, 240.0),
-      hit(HitKind::Wound, 160.0),
-    ],
+    &[hit("cut", 80.0), hit("cut", 240.0), hit("cut", 160.0)],
   );
 
   assert_eq!(mover.launch, Some(thrown(3.0)));
 
-  let mover: Mover = strike(MovementMode::Walk, 1.0, 0.0, &[hit(HitKind::Wound, 1800.0)]);
+  let mover: Mover = strike(MovementMode::Walk, 1.0, 0.0, &[hit("cut", 1800.0)]);
 
   assert_eq!(mover.launch, Some(thrown(Knockback::MOST_SPEED)));
 }
@@ -208,7 +208,7 @@ fn leaves_the_dead_and_the_flying_as_they_go() {
     (MovementMode::Walk, 0.0),
     (MovementMode::Fly, 1.0),
   ] {
-    let mover: Mover = strike(mode, health, 0.0, &[hit(HitKind::Explosion, 800.0)]);
+    let mover: Mover = strike(mode, health, 0.0, &[hit("explosion", 800.0)]);
 
     assert_eq!((mover.velocity, mover.launch), (GOING, None), "{mode:?}");
   }
@@ -216,23 +216,23 @@ fn leaves_the_dead_and_the_flying_as_they_go() {
 
 #[test]
 fn knocks_down_by_a_blast_past_the_bodys_threshold_and_any_other_hit_past_one_for_all() {
-  for (mode, kind, speed, is_down) in [
-    (MovementMode::NavWalk, HitKind::Explosion, 1.1, true),
-    (MovementMode::NavWalk, HitKind::Explosion, 0.9, false),
-    (MovementMode::NavWalk, HitKind::FireWound, 3.1, true),
-    (MovementMode::NavWalk, HitKind::Wound, 2.9, false),
-    (MovementMode::Walk, HitKind::Wound, 3.1, true),
-    (MovementMode::Walk, HitKind::FireWound, 9.0, false),
-    (MovementMode::Walk, HitKind::Explosion, 1.1, true),
-    (MovementMode::Fly, HitKind::Explosion, 9.0, false),
+  for (mode, name, speed, is_down) in [
+    (MovementMode::NavWalk, "explosion", 1.1, true),
+    (MovementMode::NavWalk, "explosion", 0.9, false),
+    (MovementMode::NavWalk, "bullet", 3.1, true),
+    (MovementMode::NavWalk, "cut", 2.9, false),
+    (MovementMode::Walk, "cut", 3.1, true),
+    (MovementMode::Walk, "bullet", 9.0, false),
+    (MovementMode::Walk, "explosion", 1.1, true),
+    (MovementMode::Fly, "explosion", 9.0, false),
   ] {
     let mut scene: FallScene = scene(mode, 1.0, 0.0, true);
 
-    knock_back(&mut scene, &[hit(kind, speed * MASS)]);
+    knock_back(&mut scene, &[hit(name, speed * MASS)]);
     assert_eq!(
       find_fall(&scene).is_some(),
       is_down,
-      "{mode:?} by {kind:?} at {speed} m/s"
+      "{mode:?} by {name:?} at {speed} m/s"
     );
   }
 }
@@ -242,7 +242,7 @@ fn only_shoves_one_that_got_up_lately() {
   let mut scene: FallScene = scene(MovementMode::Walk, 1.0, 0.0, true);
 
   scene.movers.get_mut(player_id(), 0).expect("a mover").steady_until = 100;
-  knock_back(&mut scene, &[hit(HitKind::Wound, 8.0 * MASS)]);
+  knock_back(&mut scene, &[hit("cut", 8.0 * MASS)]);
 
   assert_eq!(find_fall(&scene), None);
 
@@ -254,7 +254,7 @@ fn only_shoves_one_that_got_up_lately() {
 #[test]
 fn throws_one_that_is_down_again_once() {
   let mut scene: FallScene = scene(MovementMode::NavWalk, 1.0, 0.0, true);
-  let blast: Hit = hit(HitKind::Explosion, 2.0 * MASS);
+  let blast: Hit = hit("explosion", 2.0 * MASS);
 
   knock_back(&mut scene, std::slice::from_ref(&blast));
 
@@ -277,18 +277,18 @@ fn throws_one_that_is_down_again_once() {
 
 #[test]
 fn only_nudges_one_that_is_down_by_the_hardest_hit_other_than_a_blast() {
-  for kind in [HitKind::Wound, HitKind::FireWound] {
+  for name in ["cut", "bullet"] {
     let mut scene: FallScene = scene(MovementMode::NavWalk, 1.0, 0.0, true);
 
-    knock_back(&mut scene, &[hit(HitKind::Explosion, 2.0 * MASS)]);
+    knock_back(&mut scene, &[hit("explosion", 2.0 * MASS)]);
 
     let before: Vec3 = find_fall(&scene).expect("it falls");
 
-    knock_back(&mut scene, &[hit(kind, 9.0 * MASS)]);
+    knock_back(&mut scene, &[hit(name, 9.0 * MASS)]);
 
     let nudge: f32 = (find_fall(&scene).expect("it falls") - before).length();
 
-    assert!(nudge > 0.0 && nudge <= 1.0 + 1e-3, "{nudge} m/s by {kind:?}");
+    assert!(nudge > 0.0 && nudge <= 1.0 + 1e-3, "{nudge} m/s by {name:?}");
   }
 }
 
@@ -296,7 +296,7 @@ fn only_nudges_one_that_is_down_by_the_hardest_hit_other_than_a_blast() {
 fn moves_nobody_by_a_hit_that_pushes_nowhere_even_from_no_speed() {
   let crash: Hit = Hit {
     direction: Vec3::ZERO,
-    ..hit(HitKind::Strike, 0.0)
+    ..hit("impact", 0.0)
   };
   let rule: KnockbackRule = KnockbackRule {
     push: HitPush::Blow(BlowPush {
@@ -318,20 +318,16 @@ fn moves_nobody_by_a_hit_that_pushes_nowhere_even_from_no_speed() {
 
 #[test]
 fn drops_the_dead_as_what_killed_them_struck_and_those_nothing_struck_where_they_stand() {
-  for (kind, speed) in [
-    (HitKind::FireWound, 3.0),
-    (HitKind::Wound, 3.0),
-    (HitKind::Explosion, 0.5),
-  ] {
+  for (name, speed) in [("bullet", 3.0), ("cut", 3.0), ("explosion", 0.5)] {
     let mut struck: FallScene = scene(MovementMode::NavWalk, 0.0, 0.0, true);
 
-    knock_back(&mut struck, &[hit(kind, 0.5 * MASS)]);
+    knock_back(&mut struck, &[hit(name, 0.5 * MASS)]);
 
     let thrown: Vec3 = find_fall(&struck).expect("it falls") - GOING;
 
     assert!(
       (thrown - Vec3::X * speed).length() < 1e-3,
-      "six times as hard but by a blast: {thrown} by {kind:?}"
+      "six times as hard but by a blast: {thrown} by {name:?}"
     );
   }
 
@@ -342,7 +338,7 @@ fn drops_the_dead_as_what_killed_them_struck_and_those_nothing_struck_where_they
 }
 
 #[test]
-fn moves_each_body_from_the_speeds_of_the_rule_and_no_hit_kind_by_its_name() {
+fn moves_each_body_from_the_speeds_of_the_rule_and_no_damage_type_by_its_name() {
   let blow = |player_shove: f32, creature_shove: f32, knockdown: f32| {
     HitPush::Blow(BlowPush {
       player_shove,
@@ -378,10 +374,10 @@ fn moves_each_body_from_the_speeds_of_the_rule_and_no_hit_kind_by_its_name() {
     (MovementMode::Walk, HitPush::None, false, false),
     (MovementMode::NavWalk, HitPush::None, false, false),
   ] {
-    for kind in [HitKind::Explosion, HitKind::FireWound, HitKind::Wound] {
+    for name in ["explosion", "bullet", "cut"] {
       let mut scene: FallScene = scene(mode, 1.0, 0.0, true);
 
-      knock_back_by(&mut scene, &[hit(kind, 2.0 * MASS)], &|_| KnockbackRule {
+      knock_back_by(&mut scene, &[hit(name, 2.0 * MASS)], &|_| KnockbackRule {
         push,
         stops_player: false,
       });
@@ -399,7 +395,7 @@ fn moves_each_body_from_the_speeds_of_the_rule_and_no_hit_kind_by_its_name() {
 
 #[test]
 fn hides_no_push_behind_a_harder_hit_that_pushes_nobody() {
-  let hits: [Hit; 2] = [hit(HitKind::Telepatic, 9.0 * MASS), hit(HitKind::Wound, 2.0 * MASS)];
+  let hits: [Hit; 2] = [hit("psychic", 9.0 * MASS), hit("cut", 2.0 * MASS)];
 
   assert_eq!(
     strike(MovementMode::Walk, 1.0, 0.0, &hits).launch,

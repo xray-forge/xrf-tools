@@ -1,14 +1,12 @@
 //! Monsters shove and leap at the player, and blasts throw everyone in reach.
 
-use xrf_game_ballistics::BlastConfigs;
 use xrf_game_behaviour::{AttackJump, AttackOrder};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_config::ConfigFile;
 use xrf_game_graph::LevelId;
 use xrf_game_movement::{
   Knockdown, MovementCamera, MovementEvent, MovementMode, Mover, MoverEvent, WalkMode, WalkStance,
 };
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
@@ -34,19 +32,16 @@ const CREATURES: &str = "\
 [creature_inventory.actor]\nmax_weight = 50\n\
 [creature.stalker]\ntype = stalker\nbody = stalker\n[creature.actor]\ntype = actor\nbody = stalker\n[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n\
 [creature.boar]\ntype = monster\nbody = boar\nattack = boar\n[creature_body.boar]\nheight = 1\nradius = 0.4\nmass = 250\n\
-[creature_attack.boar.strikes]\n1.hit.power = 0.1\n1.hit.impulse = 1800\n1.hit.direction = 0, 1, 2\n\
+[creature_attack.boar.strikes]\n1.hit.damage_type = cut\n1.hit.power = 0.1\n1.hit.impulse = 1800\n1.hit.direction = 0, 1, 2\n\
 1.reach.distance = 3\n1.reach.min_yaw = -1\n1.reach.max_yaw = 1\n1.reach.min_pitch = -1\n1.reach.max_pitch = 1\n\
 [creature.dog]\ntype = monster\nbody = dog\nattack = dog\n[creature_body.dog]\nheight = 0.8\nradius = 0.3\nmass = 40\n\
 [creature_attack.dog.jump]\ndelay = 5\nspeed_factor = 1.5\nmin_distance = 2\nmax_distance = 7\nmax_angle = 0.6\n\
-max_height = 2\nstrike_distance = 1.7\nhit.power = 0.1\nhit.impulse = 100\nhit.direction = 0, 0, 1\n";
-
-const CONFIGS: &str =
-  "[gas]\nblast = 1\nblast_r = 6\nblast_impulse = 1500\nup_throw_factor = 1\nhit_type_blast = explosion\n";
+max_height = 2\nstrike_distance = 1.7\nhit.damage_type = cut\nhit.power = 0.1\nhit.impulse = 100\nhit.direction = 0, 0, 1\n\
+[entity.gas]\nblast = gas\n[blast.gas]\nradius = 6\npower = 1\nimpulse = 1500\nup_throw = 1\ndamage_type = explosion\n";
 
 /// The monster stands `distance` in front of the player and faces it.
 fn monster_state(entity: &str, distance: f32) -> (GameState, ObjectId) {
   let mut state: GameState = patrol_state();
-  let configs: ConfigFile = ConfigFile::parse("system.ltx", CONFIGS).expect("the configs");
   let eye: Vec3 = PLAYER + Vec3::Y * WalkMode::default().get_eye_height(WalkStance::Standing);
 
   state.level.physics = walking_state().level.physics;
@@ -62,7 +57,7 @@ fn monster_state(entity: &str, distance: f32) -> (GameState, ObjectId) {
   data.damage_types = definitions.damage_types;
   data.creature_shapes = definitions.creatures.shapes;
   data.monster_attacks = definitions.creatures.attacks;
-  data.blasts = BlastConfigs::read(&configs);
+  data.blasts = definitions.blasts;
 
   let level: Option<LevelId> = state.world.objects.get_level(walker_id());
   let monster: ObjectId = state
@@ -95,7 +90,7 @@ fn attack(attacker: ObjectId) -> GameCommand {
 
 fn blast(position: Vec3) -> GameBlastCommand {
   GameBlastCommand {
-    section: String::from("gas"),
+    entity: EntityName::new("gas"),
     position,
   }
 }
@@ -142,8 +137,8 @@ fn a_boar_shoves_the_player_off_its_feet_and_away() {
 }
 
 /// The player has a body that can fall.
-fn embodied_state(section: &str, distance: f32) -> (GameState, ObjectId) {
-  let (mut state, monster) = monster_state(section, distance);
+fn embodied_state(entity: &str, distance: f32) -> (GameState, ObjectId) {
+  let (mut state, monster) = monster_state(entity, distance);
 
   state.world.objects.set_visual(
     player_id(),
@@ -310,14 +305,14 @@ fn a_blast_throws_the_player_and_the_creatures_it_reaches_away_from_it() {
 #[test]
 fn refuses_to_explode_what_does_not_and_where_no_body_can_be() {
   let (mut state, _) = monster_state("boar", 5.0);
-  let section: String = String::from("stalker");
+  let entity: EntityName = EntityName::new("stalker");
 
   assert_eq!(
     state.blast(GameBlastCommand {
-      section: section.clone(),
+      entity: entity.clone(),
       position: PLAYER,
     }),
-    Err(GameBlastError::NoBlast { section })
+    Err(GameBlastError::NoBlast { entity })
   );
   assert!(matches!(
     state.blast(blast(Vec3::X * 1e9)),

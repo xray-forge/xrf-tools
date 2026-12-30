@@ -6,6 +6,7 @@ use xrf_item::{ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSheet}
 
 use crate::consumable::consumable_effect::ConsumableEffect;
 use crate::consumable::consumable_import::ConsumableImport;
+use crate::damage::blast_import::BlastImport;
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
@@ -27,9 +28,6 @@ pub(crate) struct ItemImport<'a> {
 }
 
 impl<'a> ItemImport<'a> {
-  /// Keys of an explosive's blast, which the game reads of the config itself.
-  const BLAST_KEYS: [&'static str; 5] = ["blast", "blast_impulse", "blast_r", "hit_type_blast", "up_throw_factor"];
-
   /// Keys of an artefact's light in the world, which its viewers read of the config itself.
   const LIGHT_KEYS: [&'static str; 3] = ["idle_light_shadow", "lights_enabled", "trail_light_range"];
 
@@ -59,7 +57,7 @@ impl<'a> ItemImport<'a> {
       let r#type: ItemType = ItemTypeImport::read(class);
       let section: ConfigSection<'_> = *section;
 
-      section.skip(&Self::BLAST_KEYS);
+      section.skip(&BlastImport::KEYS);
 
       if r#type == ItemType::Artefact {
         section.skip(&Self::LIGHT_KEYS);

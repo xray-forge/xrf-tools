@@ -21,7 +21,6 @@ impl<'a> EntitySections<'a> {
   /// kept, and the other noted unless the imports of items and creatures do.
   pub(crate) fn read(config: &ConfigReader<'a>, notes: &mut Vec<DefinitionImportNote>) -> Self {
     let mut sections: Vec<EntitySection<'a>> = Vec::new();
-    let mut names: Vec<&str> = Vec::new();
     let mut indexes: BTreeMap<String, usize> = BTreeMap::new();
 
     // The sections are not opened, so keys of zones and props that nothing reads are not noted one by one.
@@ -41,7 +40,7 @@ impl<'a> EntitySections<'a> {
             name,
             &format!(
               "takes the same name as [{}], so its objects are of that entity",
-              names[*first]
+              sections[*first].name
             ),
           ));
         }
@@ -50,8 +49,8 @@ impl<'a> EntitySections<'a> {
       }
 
       indexes.insert(definition_name.clone(), sections.len());
-      names.push(name);
       sections.push(EntitySection {
+        name,
         definition_name,
         section,
         class,

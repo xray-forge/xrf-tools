@@ -2,8 +2,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
-use xrf_game_contract::{Hit, HitKind, MovementHeading};
-use xrf_game_definition::{DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_contract::fixtures::damage_type_fixtures::{damage_type, damage_type_names, damage_types};
+use xrf_game_contract::{DamageTypes, Hit, MovementHeading};
+use xrf_game_definition::{
+  DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource, DefinitionValue,
+};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
@@ -21,6 +24,7 @@ fn strike(is_running: bool, impulse: f32, direction: Vec3) -> MonsterStrike {
   MonsterStrike {
     is_running,
     hit: StrikeHit {
+      damage_type: DefinitionReference::parse("cut").expect("a name"),
       power: 1.0,
       impulse,
       direction,
@@ -42,16 +46,20 @@ fn fails_an_attack_whose_bounds_leave_nothing_between_them_and_warns_of_one_that
     &[DefinitionLayer {
       files: vec![DefinitionSource {
         path: String::from("attacks.ltx"),
-        bytes: b"[creature_attack.dog.strikes]\n1.hit.power = 0.2\n1.hit.impulse = 100\n1.hit.direction = 0, 0, 2\n\
+        bytes: b"[creature_attack.dog.strikes]\n1.hit.damage_type = cut\n1.hit.power = 0.2\n1.hit.impulse = 100\n1.hit.direction = 0, 0, 2\n\
         1.reach.distance = 1.5\n1.reach.min_yaw = 0.7\n1.reach.max_yaw = 0.5\n\
         [creature_attack.dog.jump]\nmin_distance = 7\nmax_distance = 6\nmax_angle = 0.6\nstrike_distance = 1.7\n\
-        hit.power = 0.4\nhit.impulse = 150\nhit.direction = 1, 0, 0\n[creature_attack.sheep]\n"
+        hit.damage_type = cut\nhit.power = 0.4\nhit.impulse = 150\nhit.direction = 1, 0, 0\n[creature_attack.sheep]\n"
           .to_vec(),
       }],
     }],
   );
   let attacks: BTreeMap<String, Arc<CreatureAttackDefinition>> = CreatureAttackDefinition::read_all(&mut loader);
-  let issues: Vec<String> = loader.finish().iter().map(ToString::to_string).collect();
+  let issues: Vec<String> = loader
+    .finish_among(&damage_type_names())
+    .iter()
+    .map(ToString::to_string)
+    .collect();
 
   assert_eq!(attacks.len(), 2);
   assert_eq!(issues.len(), 3, "{issues:?}");
@@ -127,15 +135,21 @@ fn leaps_from_between_its_distances_at_what_stands_ahead_and_about_as_high() {
 
 #[test]
 fn pushes_its_target_the_way_the_strike_names_turned_as_the_monster_faces() {
-  let hit: Hit = strike(false, 1800.0, Vec3::new(0.0, 1.0, 2.0)).hit.create(
-    ObjectId::of_index(3),
-    MovementHeading::of(Vec3::X),
-    ObjectId::of_index(4),
-  );
+  let strike: StrikeHit = strike(false, 1800.0, Vec3::new(0.0, 1.0, 2.0)).hit;
+  let create = |damage_types: &DamageTypes| {
+    strike.create(
+      ObjectId::of_index(3),
+      MovementHeading::of(Vec3::X),
+      ObjectId::of_index(4),
+      damage_types,
+    )
+  };
+  let hit: Hit = create(&damage_types()).expect("a hit");
   let expected: Vec3 = Vec3::new(2.0, 1.0, 0.0).normalize();
 
-  assert_eq!((hit.kind, hit.impulse), (HitKind::Wound, 1800.0));
+  assert_eq!((hit.damage_type, hit.impulse), (damage_type("cut"), 1800.0));
   assert!(hit.direction.abs_diff_eq(expected, 1e-5), "{}", hit.direction);
+  assert_eq!(create(&DamageTypes::default()), None, "a type of another game");
 }
 
 #[test]
@@ -166,6 +180,7 @@ fn strikes_once_a_period_each_strike_of_its_gait_in_turn() {
         },
         &order,
         gait,
+        &damage_types(),
       )
       .map(|hit| hit.impulse)
   };

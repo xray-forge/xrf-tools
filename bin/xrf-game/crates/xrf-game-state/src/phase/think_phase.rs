@@ -98,6 +98,7 @@ impl GameState {
           time,
           AttackContext {
             definitions: &self.static_data.monster_attacks,
+            damage_types: self.static_data.damage_types.get_names(),
             orders: attacks,
             objects: &self.world.objects,
             inventory: Inventory {

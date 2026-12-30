@@ -1,14 +1,14 @@
 //! Values that the game sets for one creature in place of its own.
 
 use xrf_game_attributes::AttributeId;
-use xrf_game_contract::{Hit, HitKind};
+use xrf_game_contract::Hit;
 use xrf_game_objects::ObjectId;
 
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::health_overrides::HealthOverrides;
 use crate::hit::hit_immunities_source::HitImmunitiesSource;
-use crate::tests::fixtures::{VEST_VISUAL, find_attribute, immune_to};
+use crate::tests::fixtures::{VEST_VISUAL, find_attribute, find_damage_type, immune_to};
 use crate::tests::scene::{Scene, bullet};
 use crate::tests::scene_worn::SceneWorn;
 
@@ -114,7 +114,7 @@ fn scales_the_wound_and_the_radiation_of_a_hit_but_not_the_wear_of_armour() {
       .step(&[
         bullet(player, Some("bip01_spine"), 0.5, 0.3),
         Hit {
-          kind: HitKind::Radiation,
+          damage_type: find_damage_type("radiation"),
           ..bullet(player, None, 0.4, 0.0)
         },
       ])

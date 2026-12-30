@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_game_contract::{Hit, MovementHeading};
+use xrf_game_contract::{DamageTypes, Hit, MovementHeading};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
@@ -52,7 +52,13 @@ impl<'a> MonsterAttack<'a> {
   ///
   /// In the air it strikes once a leap, as it passes its target. On the ground it strikes once a period, with the first
   /// strike for its gait that reaches; the search starts one strike later each period.
-  pub(crate) fn find_hit(&self, time: &LoopTime, order: &AttackOrder, gait: AttackGait) -> Option<Hit> {
+  pub(crate) fn find_hit(
+    &self,
+    time: &LoopTime,
+    order: &AttackOrder,
+    gait: AttackGait,
+    damage_types: &DamageTypes,
+  ) -> Option<Hit> {
     let hit: &StrikeHit = match gait {
       AttackGait::Helpless => return None,
       AttackGait::InAir => {
@@ -76,7 +82,7 @@ impl<'a> MonsterAttack<'a> {
       }
     };
 
-    Some(hit.create(self.attacker, self.heading, self.target))
+    hit.create(self.attacker, self.heading, self.target, damage_types)
   }
 
   /// Returns the change of velocity for a leap at the target at the tick of `time`, or `None` when it does not leap.

@@ -15,6 +15,7 @@ use xrf_ltx_project::LtxProject;
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
 use crate::creature::creature_sections::CreatureSections;
+use crate::damage::blast_import::BlastImport;
 use crate::damage::damage_type_import::DamageTypeImport;
 use crate::difficulty::difficulty_import::DifficultyImport;
 use crate::entity::entity_import::EntityImport;
@@ -90,6 +91,7 @@ impl XrayDefinitionImport {
 
     let entities: EntitySections<'_> = EntitySections::read(&reader, &mut notes);
 
+    texts.push(BlastImport::read_all(&reader, &entities, &mut references, &mut notes));
     texts.extend(EntityImport::read_all(&entities, &references));
     texts.push(InfoPortionImport::read_all(&files.partners, &mut notes));
     texts.push(DamageTypeImport::read_all());

@@ -2,6 +2,7 @@ use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 
 use crate::creature::creature_sections::CreatureSections;
+use crate::damage::hit_type::HitType;
 use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
 
@@ -62,6 +63,10 @@ impl CreatureBodyImport {
     ] {
       body.write(field, section.get_f32(key).unwrap_or(default));
     }
+
+    // `CActor::UpdateCL`.
+    body.write("crash_damage_type", HitType::STRIKE.damage_type);
+    body.write("injurious_crash_damage_type", HitType::RADIATION.damage_type);
 
     Some(body.finish())
   }

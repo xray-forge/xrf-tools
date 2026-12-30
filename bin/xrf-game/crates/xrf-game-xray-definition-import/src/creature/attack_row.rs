@@ -2,6 +2,8 @@ use std::f32::consts::FRAC_PI_2;
 
 use xrf_game_definition::DefinitionWriter;
 
+use crate::damage::hit_type::HitType;
+
 /// Strike of a monster, a row of its `attack_params` section (`SAAParam`).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct AttackRow {
@@ -53,6 +55,7 @@ impl AttackRow {
   pub(crate) fn write_hit(&self, attack: &mut DefinitionWriter, path: &str) {
     let [x, y, z] = self.direction;
 
+    attack.write(&format!("{path}.damage_type"), HitType::WOUND.damage_type);
     attack.write(&format!("{path}.power"), self.power);
     attack.write(&format!("{path}.impulse"), self.impulse);
     attack.write(&format!("{path}.direction"), format_args!("{x}, {y}, {z}"));

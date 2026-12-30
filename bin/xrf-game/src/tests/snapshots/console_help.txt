@@ -5,7 +5,7 @@ alife - shows the state of A-Life: its online objects and squads, its switch dis
   alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
 attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. The target is the player by default, and off stops the attack
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
-blast <section> <x> <y> <z> - sets off the explosion of a section at a place, as if the player caused it. It hurts and throws every creature in reach
+blast <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. It hurts and throws every creature in reach
 camera - lists its commands: free, goto, pose
   camera free [on|off] - switches between a free camera, which leaves the actor in place, and the actor's view
   camera goto <object> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
@@ -127,7 +127,7 @@ bind <action> [key|none] [second] - binds an action to a key instead of the tree
 action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
 
 > help blast
-blast <section> <x> <y> <z> - sets off the explosion of a section at a place, as if the player caused it. It hurts and throws every creature in reach
+blast <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. It hurts and throws every creature in reach
 
 > help camera
 camera - lists its commands: free, goto, pose

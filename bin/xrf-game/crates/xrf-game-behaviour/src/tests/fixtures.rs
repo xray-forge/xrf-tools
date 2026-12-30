@@ -4,7 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
-use xrf_game_contract::{Hit, HitKind, SoundCue, SoundKind};
+use xrf_game_contract::fixtures::damage_type_fixtures::damage_type;
+use xrf_game_contract::{Hit, SoundCue, SoundKind};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_sound::SoundRangeCache;
@@ -146,7 +147,7 @@ impl Scene {
       owner: ObjectId::of_index(attacker),
       weapon: None,
       bone: None,
-      kind: HitKind::Strike,
+      damage_type: damage_type("impact"),
       power,
       armor_piercing: 0.0,
       direction: Vec3::ZERO,

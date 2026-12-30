@@ -80,12 +80,12 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
   - each pellet's speed, power, impulse, range and piercing, with the round's factors applied;
   - the weapon's chance to hit the player from far away.
 - `Hit` is damage a creature takes, as the X-Ray `SHit`. It names the target, the object that caused it, the weapon if
-  any, the bone hit (none when no bone), the hit kind, the power, the armour piercing, and the direction and impulse it
-  pushes with.
+  any, the bone hit (none when no bone), the damage type, the power, the armour piercing, and the direction and impulse
+  it pushes with.
 - `ViewState` is the extra turn that recoil gives a creature's view beyond its controller's heading. It is game state,
   so a kick changes aim without presentation. Presentation only interpolates it between ticks.
-- `HitKind` lists the X-Ray hit types in engine order. Each kind names its damage type (`HitKind::get_damage_type`),
-  which says what weakens the hit and what it does.
+- `Hit::damage_type` says what weakens the hit and what it does. What deals the hit names the type in its definition: a
+  round, a monster's strike, a blast, a creature's body for its hard landings.
 - `DamageTypes` holds the names of the damage types that a tree defines, each at its `DamageTypeId`. The game state
   reads them once. An id holds only within one game, so saves and digests use the name.
 

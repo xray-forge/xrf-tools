@@ -5,7 +5,7 @@ use xrf_game_expression::Select;
 use xrf_game_simulation::{SquadDescription, SquadSize};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
-use crate::fixtures::definition_fixtures::{read_definitions, read_level_contents};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions, read_level_contents};
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::level::level_contents::LevelContents;
 
@@ -30,7 +30,7 @@ fn list_issues(definitions: &str) -> Vec<String> {
 
 #[test]
 fn warns_of_a_firearm_with_no_weapon_and_of_a_weapon_nobody_holds() {
-  let armed: String = format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}");
+  let armed: String = format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}{DAMAGE_TYPES}");
 
   assert_eq!(list_issues(&armed), Vec::<String>::new());
   assert_eq!(
@@ -218,7 +218,7 @@ fn tells_of_each_squad_without_an_entity_and_of_each_member_that_is_no_creature(
 
 #[test]
 fn warns_of_a_weapon_on_another_item_and_of_ammo_with_only_its_item_or_its_rounds() {
-  let armed: String = format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}");
+  let armed: String = format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}{DAMAGE_TYPES}");
   let bread: &str = "[item.bread]\ntype = consumable\nweight = 0.3\ncost = 1\n";
 
   assert_eq!(
@@ -235,6 +235,7 @@ fn warns_of_a_weapon_on_another_item_and_of_ammo_with_only_its_item_or_its_round
     [
       "game.ltx:1: warning: [entity.shells]: is ammo and names no rounds, so no weapon takes it",
       "game.ltx:3: warning: [entity.powder]: names rounds and is no ammo, so nobody carries a box of them",
+      "game.ltx:10: warning: [ammo.shells]: names no damage type, so its bullets hurt nobody",
     ]
   );
 }

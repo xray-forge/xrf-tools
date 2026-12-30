@@ -1263,14 +1263,14 @@
       },
       {
         "name": "blast",
-        "about": "sets off the explosion of a section at a place, as if the player caused it. It hurts and throws every creature in reach",
+        "about": "sets off the explosion of an entity at a place, as if the player caused it. It hurts and throws every creature in reach",
         "availability": "development",
-        "usage": "<section> <x> <y> <z>",
+        "usage": "<entity> <x> <y> <z>",
         "input": {
           "additionalProperties": false,
           "properties": {
-            "section": {
-              "description": "Section that explodes, such as grenade_f1",
+            "entity": {
+              "description": "Entity that explodes, such as grenade_f1",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1289,7 +1289,7 @@
             }
           },
           "required": [
-            "section",
+            "entity",
             "x",
             "y",
             "z"
@@ -9316,6 +9316,21 @@
           "about": "Effect of a round on a shot, as X-Ray's `CCartridge`. Each factor multiplies the weapon's own value.",
           "fields": [
             {
+              "name": "damage_type",
+              "about": "Damage type of its bullets; without it, they hurt nobody.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "distance_factor",
               "about": "Factor on the flight distance.",
               "shape": "value",
@@ -9711,6 +9726,99 @@
       ]
     },
     {
+      "name": "blast",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Blast wave of what explodes, such as a grenade or a gas tank (`CExplosive::Load`).",
+          "fields": [
+            {
+              "name": "radius",
+              "about": "Distance it reaches.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "power",
+              "about": "Power of its hits at the centre before the target's protection; 1 is a creature's full health.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "impulse",
+              "about": "Impulse of its push at the centre.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "newton-seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "up_throw",
+              "about": "Upward length added to the unit direction away from the blast, by which it throws bodies up.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "damage_type",
+              "about": "Damage type of its hits.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "creature",
       "parts": [
         {
@@ -9955,8 +10063,23 @@
           "about": "Hit of a monster's body on its target.",
           "fields": [
             {
+              "name": "damage_type",
+              "about": "Damage type of the hit.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
               "name": "power",
-              "about": "Power of the wound before the target's protection; 1 is a creature's full health.",
+              "about": "Power of the hit before the target's protection; 1 is a creature's full health.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -10332,6 +10455,36 @@
                 "words": []
               },
               "default": "6.0",
+              "required": false
+            },
+            {
+              "name": "crash_damage_type",
+              "about": "Damage type of a landing too hard for the body; without it, no landing hurts.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "injurious_crash_damage_type",
+              "about": "Damage type of such a landing on ground that hurts by itself, such as burning ground; by default, that of any other landing.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
               "required": false
             }
           ],
@@ -12296,6 +12449,21 @@
                 },
                 "unit": null,
                 "reference": "ammo",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "blast",
+              "about": "Blast it explodes with; without it, it does not explode.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "blast",
                 "words": []
               },
               "default": null,

@@ -2,7 +2,7 @@
 //! refuses.
 
 use xrf_game_attributes::{AttributeId, AttributeModifier, AttributeRange, AttributeRegistry, ModifierOperation};
-use xrf_game_contract::{DamageTypes, HitKind};
+use xrf_game_contract::{DamageTypeId, DamageTypes};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_movement::{BlowPush, HitPush, KnockbackRule};
 
@@ -32,6 +32,8 @@ fn numbers_types_by_their_order_then_their_name_and_reads_the_speeds_of_each_pus
     names.iter().map(|(_, name)| name).collect::<Vec<&str>>(),
     ["cut", "my_mod.frost", "bullet"]
   );
+  let find = |name: &str| -> DamageTypeId { names.find(name).expect("a damage type") };
+
   assert_eq!(names.find("lost"), None);
 
   for (id, name) in names.iter() {
@@ -40,7 +42,7 @@ fn numbers_types_by_their_order_then_their_name_and_reads_the_speeds_of_each_pus
   }
 
   assert_eq!(
-    damage_types.get_knockback(HitKind::Wound),
+    damage_types.get_knockback(find("cut")),
     KnockbackRule {
       push: HitPush::Blow(BlowPush {
         player_shove: 0.5,
@@ -50,12 +52,7 @@ fn numbers_types_by_their_order_then_their_name_and_reads_the_speeds_of_each_pus
       stops_player: true,
     }
   );
-  assert_eq!(damage_types.get_knockback(HitKind::FireWound), KnockbackRule::NONE);
-  assert_eq!(
-    damage_types.get_knockback(HitKind::Explosion),
-    KnockbackRule::NONE,
-    "no definition declares it"
-  );
+  assert_eq!(damage_types.get_knockback(find("bullet")), KnockbackRule::NONE);
 }
 
 #[test]

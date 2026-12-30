@@ -30,6 +30,7 @@ xrf-math = { workspace = true }
 xrf-random = { workspace = true }
 
 [dev-dependencies]
+xrf-game-contract = { workspace = true, features = ["fixtures"] }
 xrf-game-sound = { workspace = true, features = ["fixtures"] }
 
 [lints]

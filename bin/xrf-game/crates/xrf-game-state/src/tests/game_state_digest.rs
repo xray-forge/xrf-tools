@@ -634,7 +634,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     let owner: ObjectId = game.world.player;
 
     game.world.stores.blasts.push(Blast {
-      section: String::from("grenade_f1"),
+      entity: EntityName::new("grenade_f1"),
       position: Vec3::X,
       owner,
     });

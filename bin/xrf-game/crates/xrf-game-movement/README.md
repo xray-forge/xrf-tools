@@ -58,7 +58,8 @@ released or offline bodies from the physics world. On a level entry, the game te
   `s_fJumpTime` passed. In the air the keys barely steer (`air_control_param`).
 - **Landing** follows `s_fFallTime` off the ground. Above 4 m/s it also holds a landing state for `s_fLandingTime1`.
 - **Fall damage** starts above `ph_crash_speed_min` and takes all health at `ph_crash_speed_max`. The contact speed
-  depends on the ground's material (`CollisionMaterial`), and a burning material deals radiation instead of a strike.
+  depends on the ground's material (`CollisionMaterial`), and the damage type is the body's: one for burning materials,
+  one for any other.
 - **Falling out of the level:** 10 m below the lowest face, the actor is placed back where it last stood on ground, or
   held where it is when it never did. A warning names the spot. X-Ray leaves such an actor falling forever.
 

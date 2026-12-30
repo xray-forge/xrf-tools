@@ -336,11 +336,15 @@ radius = 0.5
 center_height = 0.2
 mass = 250
 killing_impulse_factor = 12
+crash_damage_type = impact
+injurious_crash_damage_type = radiation
 
 [creature_body.lost]
 height = 1.8
 radius = 0.35
 mass = 94
+crash_damage_type = impact
+injurious_crash_damage_type = radiation
 "
   );
   assert_eq!(
@@ -385,6 +389,7 @@ recovery = 0.5
     read("creatures/attacks.ltx"),
     "\
 [creature_attack.boar.strikes]
+1.hit.damage_type = cut
 1.hit.power = 0.2
 1.hit.impulse = 100
 1.hit.direction = 0, 0, 2
@@ -392,6 +397,7 @@ recovery = 0.5
 1.reach.min_yaw = -0.7
 1.reach.max_yaw = 0.7
 2.is_running = true
+2.hit.damage_type = cut
 2.hit.power = 1
 2.hit.impulse = 1800
 2.hit.direction = 0, 1, 2
@@ -408,6 +414,7 @@ min_distance = 3
 max_distance = 6
 max_angle = 0.6
 strike_distance = 1.7
+hit.damage_type = cut
 hit.power = 0.4
 hit.impulse = 150
 hit.direction = 1, 0, 0

@@ -12,12 +12,12 @@ impl GameState {
   ///
   /// # Errors
   ///
-  /// Returns an error for a section that does not explode and for a position outside the physics world's frame.
+  /// Returns an error for an entity that does not explode and for a position outside the physics world's frame.
   pub(crate) fn blast(&mut self, command: GameBlastCommand) -> Result<(), GameBlastError> {
-    let GameBlastCommand { section, position } = command;
+    let GameBlastCommand { entity, position } = command;
 
-    if self.static_data.blasts.get(&section).is_none() {
-      return Err(GameBlastError::NoBlast { section });
+    if self.static_data.blasts.get(&entity).is_none() {
+      return Err(GameBlastError::NoBlast { entity });
     }
 
     if !PhysicsWorld::is_in_frame(position) {
@@ -25,7 +25,7 @@ impl GameState {
     }
 
     self.world.stores.blasts.push(Blast {
-      section,
+      entity,
       position,
       owner: self.world.player,
     });

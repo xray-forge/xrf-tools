@@ -33,6 +33,7 @@ xrf-units = { workspace = true }
 
 [dev-dependencies]
 xray-level = { workspace = true }
+xrf-game-contract = { workspace = true, features = ["fixtures"] }
 xrf-navigation-mesh = { workspace = true, features = ["fixtures"] }
 
 [lints]

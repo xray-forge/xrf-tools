@@ -35,6 +35,7 @@ type = monster
 attack = dog
 
 [creature_attack.dog.strikes]
+1.hit.damage_type = cut
 1.hit.power = 0.2
 1.hit.impulse = 100
 1.hit.direction = 0, 1, 4
@@ -45,11 +46,13 @@ delay = 3
 max_distance = 7
 max_angle = 0.5
 strike_distance = 2
+hit.damage_type = cut
 hit.power = 0.2
 hit.impulse = 100
 hit.direction = 0, 1, 4
 ```
 
+- **Hits.** `damage_type` is required: the type of damage that the strike deals.
 - **Strikes.** Once a `PERIOD` a monster lands the first of its strikes that reaches the target, starting one strike
   later each time. A strike with `is_running`, such as a boar's charge, needs a running monster (`AttackGait`).
 - **Leaps.** When no strike reaches, a monster with a `jump` leaps (`CControlJump`) at a target within its distances,

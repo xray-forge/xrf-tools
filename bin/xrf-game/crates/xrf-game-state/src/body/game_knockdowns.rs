@@ -43,7 +43,7 @@ impl GameKnockdowns<'_> {
         hits,
         asked,
         knockdown: context,
-        get_rule: &|kind| static_data.damage_types.get_knockback(kind),
+        get_rule: &|damage_type| static_data.damage_types.get_knockback(damage_type),
         get_build: &|entity| static_data.get_build(entity),
         find_part: &|id, bone| bodies.find_part(id, bone),
       })

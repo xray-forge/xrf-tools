@@ -120,9 +120,11 @@ hud = wpn_ak74_hud
 sounds.shot.1.files = weapons\\ak74_shot
 
 [ammo.ammo_5_45x39_fmj]
+damage_type = bullet
 wear_factor = 1
 
 [ammo.ammo_5_45x39_ap]
+damage_type = bullet
 wear_factor = 1
 ";
 

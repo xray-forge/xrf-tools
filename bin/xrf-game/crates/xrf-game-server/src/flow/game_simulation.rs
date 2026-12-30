@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use xrf_error::XrfResult;
-use xrf_game_contract::MovementHeading;
+use xrf_game_contract::{DamageTypes, MovementHeading};
 use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace, LoopStatus, LoopSubscription};
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
@@ -36,6 +36,8 @@ pub struct GameSimulation {
   levels: GameLevelLoader,
   /// Seed of the game, kept so reading it needs no request to the loop.
   seed: u64,
+  /// Damage types of the game, for the names of those its hits have.
+  damage_types: Arc<DamageTypes>,
   /// Rules of the game, kept fresh by the loop.
   rules: LoopSubscription<GameRules>,
   /// Recording the game writes or replays; `None` for a live game.
@@ -67,6 +69,7 @@ impl GameSimulation {
     } = session;
     let seed: u64 = state.world.random.get_seed();
     let player: ObjectId = state.world.player;
+    let damage_types: Arc<DamageTypes> = Arc::clone(state.get_damage_types());
 
     let game_loop: GameLoop<GameState> = state.start_loop(tick, loop_session)?;
 
@@ -77,6 +80,7 @@ impl GameSimulation {
       level,
       levels,
       seed,
+      damage_types,
       recording,
       replay_verdict,
       save_context,
@@ -170,10 +174,10 @@ impl GameSimulation {
         }
         GameEvent::Damage(damage) => {
           log::debug!(
-            "Damage to object {} at tick {}: {:?} {:.3} on {}, lost {:.3}, wound {:.3}, health {:.3}",
+            "Damage to object {} at tick {}: {} {:.3} on {}, lost {:.3}, wound {:.3}, health {:.3}",
             damage.hit.target,
             told.tick,
-            damage.hit.kind,
+            self.damage_types.get_name(damage.hit.damage_type).unwrap_or("unknown"),
             damage.hit.power,
             damage.hit.bone.as_deref().unwrap_or("none"),
             damage.lost,

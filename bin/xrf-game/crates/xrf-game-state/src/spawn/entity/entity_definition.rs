@@ -1,5 +1,6 @@
 use serde::Serialize;
 use xrf_game_alife::AlifePart;
+use xrf_game_ballistics::BlastKind;
 use xrf_game_contract::{EntityKind, ItemKind};
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_health::ArmorKind;
@@ -19,6 +20,8 @@ pub struct EntityDefinition {
   pub weapon: Option<DefinitionReference<WeaponDefinitionKind>>,
   /// Rounds it is a box of.
   pub ammo: Option<DefinitionReference<AmmoKind>>,
+  /// Blast it explodes with; without it, it does not explode.
+  pub blast: Option<DefinitionReference<BlastKind>>,
   /// Protection it gives when worn.
   pub armor: Option<DefinitionReference<ArmorKind>>,
   /// Creature it is; without it, the object neither lives nor moves.

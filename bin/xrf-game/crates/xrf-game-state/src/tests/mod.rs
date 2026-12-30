@@ -13,6 +13,7 @@ mod game_creature_paths;
 mod game_creatures;
 mod game_custom_data;
 mod game_damage_model;
+mod game_damage_sources;
 mod game_death_loot;
 mod game_definitions;
 mod game_entities;

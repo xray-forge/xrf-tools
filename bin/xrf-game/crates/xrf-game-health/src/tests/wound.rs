@@ -1,5 +1,5 @@
 use xrf_game_attributes::AttributeId;
-use xrf_game_contract::{Hit, HitKind};
+use xrf_game_contract::Hit;
 use xrf_game_objects::ObjectId;
 
 use crate::hit::creature_damage::CreatureDamage;
@@ -144,7 +144,7 @@ fn opens_no_wound_by_a_strike_or_on_the_dead() {
 
   let damages: Vec<CreatureDamage> = scene.step(&[
     Hit {
-      kind: HitKind::Strike,
+      damage_type: find_damage_type("impact"),
       ..bullet(stalker, Some("bip01_spine"), 1.0, 0.0)
     },
     bullet(dead, Some("bip01_spine"), 1.0, 0.0),

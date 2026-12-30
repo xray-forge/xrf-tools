@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
-use xrf_game_contract::{CreatureRequests, Hit};
+use xrf_game_contract::{CreatureRequests, DamageTypes, Hit};
 use xrf_game_inventory::Inventory;
 use xrf_game_objects::{EntityName, ObjectRegistry};
 use xrf_game_world::{Online, Store};
@@ -14,6 +14,8 @@ use crate::monster::creature_attack_definition::CreatureAttackDefinition;
 pub struct AttackContext<'a> {
   /// Body attacks of creatures by entity; a creature without one attacks with a firearm.
   pub definitions: &'a BTreeMap<EntityName, Arc<CreatureAttackDefinition>>,
+  /// Damage types of the game, one of which each strike names.
+  pub damage_types: &'a DamageTypes,
   /// Orders of the attackers, removed when they end.
   pub orders: &'a mut Store<AttackOrder, Online>,
   /// Life, position and firearm rounds of every object.

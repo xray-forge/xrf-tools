@@ -22,6 +22,7 @@ impl EntityImport {
     let mut texts: BTreeMap<EntityFile, DefinitionText> = BTreeMap::new();
 
     for EntitySection {
+      name: _,
       definition_name,
       section,
       class,

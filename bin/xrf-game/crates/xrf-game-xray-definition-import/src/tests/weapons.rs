@@ -124,7 +124,7 @@ fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
 
   assert_eq!(
     text(&import, "weapons/ammo.ltx"),
-    "[ammo.ammo_5_45x39_ap]\nwear_factor = 1.2\narmor_piercing = 0.65\n"
+    "[ammo.ammo_5_45x39_ap]\ndamage_type = bullet\nwear_factor = 1.2\narmor_piercing = 0.65\n"
   );
   assert_eq!(
     rifle,

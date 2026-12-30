@@ -11,9 +11,10 @@ pub(crate) mod target;
 mod tests;
 
 pub use crate::blast::blast::Blast;
-pub use crate::blast::blast_config::BlastConfig;
-pub use crate::blast::blast_configs::BlastConfigs;
 pub use crate::blast::blast_context::BlastContext;
+pub use crate::blast::blast_definition::BlastDefinition;
+pub use crate::blast::blast_definitions::BlastDefinitions;
+pub use crate::blast::blast_kind::BlastKind;
 pub use crate::blast::blast_target::BlastTarget;
 pub use crate::blast::blasts::Blasts;
 pub use crate::config::ballistics_config::BallisticsConfig;

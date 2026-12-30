@@ -21,6 +21,7 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-contract = { workspace = true }
+xrf-game-definition = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-serialization = { workspace = true }
@@ -31,6 +32,7 @@ xrf-random = { workspace = true }
 
 [dev-dependencies]
 xray-level = { workspace = true }
+xrf-game-contract = { workspace = true, features = ["fixtures"] }
 
 [lints]
 workspace = true

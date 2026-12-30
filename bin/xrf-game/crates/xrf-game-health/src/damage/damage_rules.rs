@@ -1,4 +1,5 @@
 use serde::Serialize;
+use xrf_game_contract::DamageTypeId;
 
 use crate::damage::damage_rule::DamageRule;
 
@@ -15,6 +16,11 @@ impl DamageRules {
     Self {
       rules: rules.into_iter().collect(),
     }
+  }
+
+  /// Returns the rule of the type `id`, or `None` for the id of another game.
+  pub fn get(&self, id: DamageTypeId) -> Option<&DamageRule> {
+    self.rules.get(id.get_index())
   }
 
   /// Returns the rule of the type `name`, or `None` for a name that no definition declares.

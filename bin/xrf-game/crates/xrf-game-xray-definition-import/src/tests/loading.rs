@@ -1,13 +1,13 @@
 //! Loading of imported definitions as the game does it.
 
+use xrf_game_ballistics::BlastDefinition;
 use xrf_game_behaviour::{
   AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
   MemoryCapacity, MonsterJump, MonsterStrike, SoundFactors, StaggerPart, StrikeHit,
 };
 use xrf_game_collision::CreatureShape;
 use xrf_game_config::ConfigFile;
-use xrf_game_contract::HitKind;
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionReference, DefinitionSource, DefinitionValue};
 use xrf_game_health::{
   ArmorDefinition, BoneHitScale, CreatureCondition, CreatureHunger, CreatureLimp, DamageRule, DamageRules,
   DefinedCreature, SkinArmor,
@@ -20,6 +20,7 @@ use xrf_game_weapons::WeaponDefinition;
 use xrf_math::glam::Vec3;
 use xrf_weapon::WeaponAddons;
 
+use crate::damage::hit_type::HitType;
 use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
@@ -128,8 +129,8 @@ fn every_hit_type_of_xray_has_an_imported_damage_type_that_its_boosters_change()
     "strike",
     "explosion",
   ] {
-    let hit: HitKind = HitKind::find(name).expect("a hit type");
-    let rule: Option<&DamageRule> = rules.find(hit.get_damage_type());
+    let hit_type: HitType = HitType::find(name).expect("a hit type");
+    let rule: Option<&DamageRule> = rules.find(hit_type.damage_type);
 
     assert!(
       rule.is_some_and(|rule| rule.immunity.is_some()),
@@ -356,6 +357,36 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
       &mut |key, problem| panic!("{key} {problem}"),
     )),
     "the addons every other viewer reads of the section"
+  );
+}
+
+const GRENADE: &str = "\
+[grenade.f1]
+$spawn = weapons\\f1
+class = G_F1_S
+inv_weight = 0.6
+cost = 100
+blast = 3
+blast_r = 6
+blast_impulse = 150
+up_throw_factor = 1.2
+hit_type_blast = explosion
+";
+
+#[test]
+fn reads_every_field_of_a_blast_an_import_writes() {
+  let (import, definitions, issues) = import(GRENADE);
+
+  assert!(issues.is_empty(), "{:?} {issues:?}", import.notes);
+  assert_eq!(
+    definitions.blasts.get(&EntityName::new("grenade.f1")),
+    Some(&BlastDefinition {
+      radius: 6.0,
+      power: 3.0,
+      impulse: 150.0,
+      up_throw: 1.2,
+      damage_type: DefinitionReference::parse("explosion").expect("a name"),
+    })
   );
 }
 
@@ -644,6 +675,7 @@ fn reads_every_field_of_staggers_attacks_and_locomotion_an_import_writes() {
       strikes: vec![MonsterStrike {
         is_running: true,
         hit: StrikeHit {
+          damage_type: DefinitionReference::parse("cut").expect("a name"),
           power: 0.2,
           impulse: 100.0,
           direction: Vec3::new(1.0, 2.0, 3.0),
@@ -665,6 +697,7 @@ fn reads_every_field_of_staggers_attacks_and_locomotion_an_import_writes() {
         max_height: Some(2.5),
         strike_distance: 2.0,
         hit: StrikeHit {
+          damage_type: DefinitionReference::parse("cut").expect("a name"),
           power: 0.4,
           impulse: 150.0,
           direction: Vec3::new(0.0, 1.0, 4.0),

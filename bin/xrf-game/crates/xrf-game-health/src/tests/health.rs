@@ -1,9 +1,10 @@
-use xrf_game_contract::{Hit, HitKind};
+use xrf_game_contract::Hit;
 use xrf_game_objects::ObjectId;
 use xrf_game_serialization::StateHasher;
 
 use crate::hit::creature_damage::CreatureDamage;
 use crate::system::health::Health;
+use crate::tests::fixtures::find_damage_type;
 use crate::tests::scene::{Scene, bullet};
 use crate::wound::creature_wounds::CreatureWounds;
 
@@ -178,7 +179,7 @@ fn takes_no_health_for_radiation_or_from_objects_without_a_creature_section() {
   let stalker: ObjectId = scene.add_stalker(50);
   let unknown: ObjectId = scene.add("box");
   let radiation: Hit = Hit {
-    kind: HitKind::Radiation,
+    damage_type: find_damage_type("radiation"),
     ..bullet(stalker, None, 1.0, 0.0)
   };
   let damages: Vec<CreatureDamage> = scene.step(&[radiation, bullet(unknown, None, 1.0, 0.0)]);

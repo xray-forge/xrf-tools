@@ -101,6 +101,13 @@ impl WeaponDefinitions {
       }
     }
 
+    for name in named_ammo
+      .iter()
+      .filter_map(|(name, ammo)| ammo.damage_type.is_none().then_some(name))
+    {
+      loader.push_warning::<AmmoDefinition>(name, "names no damage type, so its bullets hurt nobody");
+    }
+
     weapon_references.check_used(loader, &weapons);
     ammo_references.check_used(loader, &named_ammo);
 

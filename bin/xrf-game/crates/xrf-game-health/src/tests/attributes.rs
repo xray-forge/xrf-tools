@@ -1,8 +1,8 @@
 use xrf_game_attributes::AttributeId;
-use xrf_game_contract::{Hit, HitKind};
+use xrf_game_contract::Hit;
 use xrf_game_objects::ObjectId;
 
-use crate::tests::fixtures::find_attribute;
+use crate::tests::fixtures::{find_attribute, find_damage_type};
 use crate::tests::scene::{Scene, bullet};
 
 const TIME_FACTOR: f32 = 100.0;
@@ -13,7 +13,7 @@ fn assert_near(actual: f32, expected: f32) {
 
 fn radiation(target: ObjectId, power: f32) -> Hit {
   Hit {
-    kind: HitKind::Radiation,
+    damage_type: find_damage_type("radiation"),
     ..bullet(target, None, power, 0.0)
   }
 }

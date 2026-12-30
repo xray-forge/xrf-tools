@@ -5,7 +5,7 @@ use xrf_game_attributes::{
   AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributeChange,
   CreatureAttributes, ModifierOperation,
 };
-use xrf_game_contract::{Hit, HitKind};
+use xrf_game_contract::Hit;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
@@ -28,7 +28,7 @@ use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::state::health_stores::HealthStores;
 use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
-use crate::tests::fixtures::{attributes, configs, visual};
+use crate::tests::fixtures::{attributes, configs, find_damage_type, visual};
 use crate::tests::scene_equipment::SceneEquipment;
 use crate::tests::scene_worn::SceneWorn;
 use crate::wound::creature_wounds::CreatureWounds;
@@ -316,7 +316,7 @@ pub(crate) fn bullet(target: ObjectId, bone: Option<&str>, power: f32, armor_pie
     owner: target,
     weapon: None,
     bone: bone.map(String::from),
-    kind: HitKind::FireWound,
+    damage_type: find_damage_type("bullet"),
     power,
     armor_piercing,
     direction: Vec3::ZERO,

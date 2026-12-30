@@ -1,5 +1,6 @@
 use serde::Serialize;
-use xrf_game_definition::Definition;
+use xrf_game_contract::DamageTypeKind;
+use xrf_game_definition::{Definition, DefinitionReference};
 
 use crate::definition::ammo_kind::AmmoKind;
 
@@ -7,6 +8,8 @@ use crate::definition::ammo_kind::AmmoKind;
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = AmmoKind)]
 pub struct AmmoDefinition {
+  /// Damage type of its bullets; without it, they hurt nobody.
+  pub damage_type: Option<DefinitionReference<DamageTypeKind>>,
   /// Factor on the flight distance.
   #[field(default = 1.0, min = 0)]
   pub distance_factor: f32,
@@ -46,6 +49,7 @@ impl Default for AmmoDefinition {
   /// Creates a round that changes nothing, the same as a definition without fields.
   fn default() -> Self {
     Self {
+      damage_type: None,
       distance_factor: 1.0,
       dispersion_factor: 1.0,
       camera_dispersion_factor: 1.0,

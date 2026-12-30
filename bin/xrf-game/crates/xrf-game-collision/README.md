@@ -46,12 +46,16 @@ height = 0.8
 radius = 0.35
 center_height = 0.2
 mass = 40
+crash_damage_type = impact
 ```
 
 - A body lower than it is wide is a failure.
 - Leave out `center_height` for a body that stands on its feet. X-Ray sinks some monsters into the ground.
 - `knockdown_speed` is the least speed a blast must give the body to knock it down, 0.8 m/s by default.
 - `killing_impulse_factor` multiplies the impulse of the hit that kills the creature, 6 by default.
+- `crash_damage_type` is the damage type of a landing too hard for the body. Without it, no landing hurts the creature.
+- `injurious_crash_damage_type` is the type on ground that hurts by itself, such as burning ground. By default it is
+  that of any other landing.
 
 ## Limits
 

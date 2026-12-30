@@ -80,6 +80,7 @@ reload.motion = ak74_reload
 reload.speed = 1.538
 
 [ammo.ammo_5_45x39_ap]
+damage_type = bullet
 armor_piercing = 0.65
 ```
 
@@ -89,6 +90,7 @@ armor_piercing = 0.65
 - Angles are in degrees and rates in rounds a minute. `zoom_recoil` holds only the values that differ while aiming.
 - `hit_power` is the damage of a shot, the same for every holder. What the player deals is multiplied by the game's
   `damage_dealt`.
+- `damage_type` is the damage type of a round's bullets. A round without one hurts nobody, which the load warns of.
 - `addons` has a slot for a `scope`, a `silencer` and a `grenade_launcher`. A slot lists the items that fit, numbered
   from 1, with their picture's offset from the weapon's in inventory cells. `is_built_in` marks a fixed addon, which
   leaves no room for others, and a slot left out takes nothing. `is_scope_own_model` marks a scope with a separate
