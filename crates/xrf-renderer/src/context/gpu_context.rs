@@ -57,7 +57,7 @@ impl GpuContext {
   /// Size in bytes of the allocator's memory blocks; a larger resource gets its own block.
   ///
   /// Small blocks limit the memory lost to holes left by streamed textures.
-  pub(crate) const MEMORY_BLOCK: u64 = 16 * 1024 * 1024;
+  pub(crate) const MEMORY_BLOCK: u64 = 4 * 1024 * 1024;
 
   /// Starts a hardware GPU on a backend: `gpu` if the backend has it, otherwise the backend's automatic choice.
   ///
