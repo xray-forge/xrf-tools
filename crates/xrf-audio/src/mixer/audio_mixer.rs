@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_audio_scene::AudioBus;
-use xrf_collections::rtrb::{Consumer, Producer};
+use xrf_collections::rtrb::{Consumer, Producer, PushError};
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 use crate::acoustics::effects::stereo_buffers::StereoBuffers;
@@ -343,7 +343,7 @@ impl AudioMixer {
     // full. If it were, a debug build stops here, and a release build leaks the tap rather than freeing it on this
     // thread.
     if let Some(tap) = tap
-      && let Err(xrf_collections::rtrb::PushError::Full(tap)) = retired.push(tap)
+      && let Err(PushError::Full(tap)) = retired.push(tap)
     {
       debug_assert!(false, "the retired taps' ring is full");
       std::mem::forget(tap);
@@ -396,7 +396,7 @@ impl AudioMixer {
     // The ring holds one entry per slot, and a slot is reused only after its voice came back, so the ring is never
     // full. If it were, a debug build stops here, and a release build leaks the voice rather than freeing it on this
     // thread.
-    if let Err(xrf_collections::rtrb::PushError::Full(voice)) = retired.push(voice) {
+    if let Err(PushError::Full(voice)) = retired.push(voice) {
       debug_assert!(false, "the retired voices' ring is full");
       std::mem::forget(voice);
     }
