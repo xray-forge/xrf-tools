@@ -111,8 +111,8 @@ start with `of_point` and call `include_point` (`Fbox::modify`). `merge` and `tr
 depends on `glam`. `Vector3d` and `Vector2d` convert to and from its `f32` and `f64` vectors with `From`, component by
 component and in the same space. Convert through it rather than by components.
 
-`xrf_math::libm` computes sines, cosines and angles in software. Use it where a simulation must give the same bits on
-every platform, which `f32::sin` does not promise.
+`xrf_math::libm` re-exports [`libm`](https://docs.rs/libm), which computes sines, cosines and angles in software. Use it
+where a result must have the same bits on every platform. `f32::sin` and its siblings may differ between platforms.
 
 `xrf_math::simd` re-exports [`fearless_simd`](https://docs.rs/fearless_simd) for the few loops worth vectorizing by
 hand.

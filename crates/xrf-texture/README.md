@@ -3,10 +3,9 @@
 X-Ray texture recipes and the operations that build them: textures from `.thm` descriptors, bump pairs, and texture
 measurements.
 
-It sits above [xrf-dds](../xrf-dds/README.md), which reads and encodes DDS files, and
-[xrf-image](../xrf-image/README.md), which reads, scales and writes other pictures, and below the CLI's `dds`
-commands, the editor's texture editor and [xrf-sprite](../xrf-sprite/README.md)'s sprite sheets. For THM dependency
-resolution, use [xrf-material](../xrf-material/README.md).
+It builds on [xrf-dds](../xrf-dds/README.md) for DDS files and [xrf-image](../xrf-image/README.md) for other pictures.
+The CLI's `dds` commands, the editor's texture editor and [xrf-sprite](../xrf-sprite/README.md) use it. For THM
+dependency resolution, use [xrf-material](../xrf-material/README.md).
 
 ## Choose an operation
 
@@ -21,7 +20,8 @@ resolution, use [xrf-material](../xrf-material/README.md).
 
 The shared parts:
 
-- `ImageFileWriter` writes an image as a DDS file and compares the sheet it replaces.
+- `ImageFileWriter` writes an image as a DDS file. Its `compare_replaced_dds` checks the file about to be replaced, and
+  reports one that cannot be read, or whose size or number of mip levels differs from the new image's.
 - `TextureEncodingFormat` and `TextureEncodingQuality` are the five formats and three effort levels the editor offers;
   `to_candidate` and `to_quality` turn them into encoder inputs.
 

@@ -3,9 +3,9 @@
 Reads, writes, encodes and compares DDS textures, and says which renderer path can load each one.
 
 Texture building, sprite sheets, the CLI's `dds` commands, the editor's texture views and the renderer's texture upload
-all read DDS through it; only a DDS given as a source picture is read by `ImageFileReader` of
-[xrf-image](../xrf-image/README.md), whose `RgbaImage` holds the pixels here too. For texture recipes and sprite sheets,
-use [xrf-texture](../xrf-texture/README.md).
+all read DDS files through it. The exception is a DDS used as a source picture, which
+[xrf-image](../xrf-image/README.md) reads. Decoded pixels are that crate's `RgbaImage`. For texture recipes and sprite
+sheets, use [xrf-texture](../xrf-texture/README.md).
 
 ## Inspect a texture
 
@@ -139,5 +139,7 @@ A header can be readable even when the payload cannot be decoded.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-dds` from the repository root. The `fixtures` feature exports `DdsFileFixture`, which
-writes a legacy header over bytes a test chooses: cubes, volumes, levels cut short and exact blocks.
+Run `cargo test --locked -p xrf-dds` from the repository root.
+
+The `fixtures` feature, for tests only, exports `DdsFileFixture`. It writes a legacy DDS header followed by the bytes a
+test supplies, so a test can build cubes, volumes and files with missing data.

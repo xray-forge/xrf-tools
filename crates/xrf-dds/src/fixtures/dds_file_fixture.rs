@@ -46,7 +46,7 @@ impl DdsFileFixture {
     self
   }
 
-  /// Returns the file's bytes, with `payload` after the header as it is.
+  /// Returns the file's bytes: the header, then `payload` unchanged.
   pub fn to_bytes(self, payload: Vec<u8>) -> Vec<u8> {
     let mut dds: Dds = Dds::new_d3d(NewD3dParams {
       width: self.width,

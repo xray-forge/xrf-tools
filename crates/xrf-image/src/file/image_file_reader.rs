@@ -35,8 +35,8 @@ impl ImageFileReader {
 
   /// Decodes the image at `path` in the format its extension names, as `image::open` does.
   ///
-  /// The file is read whole and decoded from a borrowed cursor like every other decode of pixels, because `image`
-  /// compiles each codec once per reader type.
+  /// Reads the file whole and decodes it from memory, as every decode of pixels here does, because `image` compiles
+  /// each codec again for every reader type.
   fn open(path: &Path) -> ImageResult<DynamicImage> {
     let format: ImageFormat = ImageFormat::from_path(path)?;
 
