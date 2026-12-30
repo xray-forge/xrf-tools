@@ -109,7 +109,7 @@ impl<'a> LtxParser<'a> {
 
     let span: LtxSpan = self.span_here();
 
-    // Kept whole with its comment, which every `parse_*_from_line` splits off itself.
+    // Kept whole with its comment, which every `parse_*_from_line` cuts off with `strip_engine_comment`.
     let line: &'a str = self.parse_until_eol();
 
     if self.is_preserving_source {
@@ -328,37 +328,31 @@ impl LtxParser<'_> {
       return self.error("Failed to parse empty section statement");
     }
 
-    let Some(section_ends_at) = line.find(LTX_SYMBOL_SECTION_CLOSE) else {
+    let kept: &str = strip_engine_comment(line);
+    let Some(section_ends_at) = kept.find(LTX_SYMBOL_SECTION_CLOSE) else {
       return self.error("Failed to parse section statement without closing bracket ']'");
     };
 
     let section: &str = &line[1..section_ends_at];
-    let after_header: &str = &line[section_ends_at + 1..];
-    let remainder: &str = after_header.trim();
+    let after_header: &str = &kept[section_ends_at + 1..];
 
     let header = |parents: Box<[&'line str]>, comment: Option<&'line str>| LtxItemKind::Section {
-      comment: comment.filter(|it| !it.is_empty()),
+      comment,
       name: section,
       operation,
       parents,
     };
 
-    if remainder.is_empty() {
-      Ok(header(Box::default(), None))
-    } else if let Some(remainder) = after_header.strip_prefix(LTX_SYMBOL_INHERIT) {
-      // Parents count only straight after the bracket, as `CInifile::Load` looks for `]:`. The rest is cut at `;` or
-      // `//`, so a comment never reads as a parent's name.
-      let inherited: &str = strip_engine_comment(remainder);
-      let comment: Option<&str> = Self::strip_comment_marker(&remainder[inherited.len()..]);
-
+    // Parents count only straight after the bracket, as `CInifile::Load` looks for `]:`.
+    if let Some(inherited) = after_header.strip_prefix(LTX_SYMBOL_INHERIT) {
       let parents: Box<[&str]> = inherited
         .split(',')
         .map(str::trim)
         .filter(|it| !it.is_empty())
         .collect();
 
-      Ok(header(parents, comment))
-    } else if remainder.starts_with(LTX_SYMBOL_INHERIT) {
+      Ok(header(parents, Self::read_trailing_comment(&line[kept.len()..])))
+    } else if after_header.trim_start().starts_with(LTX_SYMBOL_INHERIT) {
       // `CInifile::Load` looks for `]:` only, so the engine would load `[child] : base` with no parent.
       self.error(format!(
         "Failed to parse section statement '{line}': parents follow ']' directly, as in '[{section}]:base'"
@@ -369,9 +363,17 @@ impl LtxParser<'_> {
       // it.
       Ok(header(
         Box::default(),
-        Some(Self::strip_comment_marker(remainder).unwrap_or(remainder)),
+        Self::read_trailing_comment(&line[section_ends_at + 1..]),
       ))
     }
+  }
+
+  /// Returns the text after a statement as its comment, without the marker it may open with, or `None` when there is
+  /// none.
+  fn read_trailing_comment(rest: &str) -> Option<&str> {
+    let rest: &str = rest.trim();
+
+    Some(Self::strip_comment_marker(rest).unwrap_or(rest)).filter(|it| !it.is_empty())
   }
 
   /// Returns the trimmed text of a comment that `rest` opens with `;` or `//`, or `None` when it opens with neither.
@@ -385,20 +387,26 @@ impl LtxParser<'_> {
   /// Parses the file and comment of an include statement.
   ///
   /// The name is what stands between the first two quotes, as `CInifile` reads it, so `#include "file.ltx"` and
-  /// `#include("file.ltx")` both name `file.ltx`.
+  /// `#include("file.ltx")` both name `file.ltx`. The engine ignores any text after the name, which is kept whole as
+  /// the comment.
   fn parse_include_from_line<'line>(&self, line: &'line str) -> XrfResult<LtxItemKind<&'line str>> {
-    let (include, comment) = match line.trim().split_once(LTX_SYMBOL_COMMENT) {
-      Some((include, comment)) => (include.trim(), Some(comment.trim())),
-      None => (line.trim(), None),
-    };
-
-    let Some(name) = include
-      .strip_prefix(Self::INCLUDE_DIRECTIVE)
-      .and_then(|rest| rest.split('"').nth(1))
+    let kept: &str = strip_engine_comment(line).trim_end();
+    let Some(name_starts_at) = kept
+      .find('"')
+      .filter(|_| kept.starts_with(Self::INCLUDE_DIRECTIVE))
+      .map(|quote| quote + 1)
     else {
       return self.error(format!(
-        "Expected correct '#include \"config.ltx\"' statement, got '{include}'"
+        "Expected correct '#include \"config.ltx\"' statement, got '{kept}'"
       ));
+    };
+
+    let (name, rest): (&str, &str) = match kept[name_starts_at..].find('"') {
+      Some(length) => (
+        &kept[name_starts_at..name_starts_at + length],
+        &line[name_starts_at + length + 1..],
+      ),
+      None => (&kept[name_starts_at..], &line[kept.len()..]),
     };
 
     if name.is_empty() {
@@ -415,7 +423,7 @@ impl LtxParser<'_> {
     }
 
     Ok(LtxItemKind::Include {
-      comment: comment.filter(|it| !it.is_empty()),
+      comment: Self::read_trailing_comment(rest.trim_start().strip_prefix(')').unwrap_or(rest)),
       path: name,
     })
   }
@@ -435,7 +443,6 @@ impl LtxParser<'_> {
     }
 
     let kept: &str = strip_engine_comment(line);
-    let comment: Option<&str> = Self::strip_comment_marker(&line[kept.len()..]);
     let data: &str = kept.trim();
 
     // Searched by byte, which is faster than `split_once` with a character.
@@ -466,7 +473,7 @@ impl LtxParser<'_> {
     }
 
     Ok(LtxItemKind::Key {
-      comment: comment.filter(|it| !it.is_empty()),
+      comment: Self::read_trailing_comment(&line[kept.len()..]),
       name: key,
       operation,
       value,
@@ -710,7 +717,7 @@ mod test {
       "#include \"file.ltx\"",
       "#include(\"file.ltx\")",
       "#include   \"file.ltx\"",
-      "#include\t\"file.ltx\" trailing",
+      "#include\t\"file.ltx\" ;",
     ] {
       assert_eq!(
         parser.parse_include_from_line(line).unwrap(),
@@ -718,11 +725,39 @@ mod test {
         "for {line}"
       );
     }
+  }
 
-    assert_eq!(
-      parser.parse_include_from_line("#include \"file.ltx\" ; why").unwrap(),
-      include("file.ltx", Some("why"))
-    );
+  #[test]
+  fn keeps_text_after_an_include_as_its_comment() {
+    let parser: LtxParser<'_> = Default::default();
+
+    for (line, path, comment) in [
+      ("#include \"file.ltx\" ; why", "file.ltx", "why"),
+      ("#include \"file.ltx\" // why", "file.ltx", "why"),
+      ("#include(\"file.ltx\")// why ; now", "file.ltx", "why ; now"),
+      ("#include \"file.ltx\" why", "file.ltx", "why"),
+      // The first `/` is the path's, so the engine keeps the `//` and ignores it as text after the name.
+      ("#include \"a/file.ltx\" // why", "a/file.ltx", "why"),
+      ("#include \"a;b.ltx\" ; why", "a;b.ltx", "why"),
+    ] {
+      assert_eq!(
+        parser.parse_include_from_line(line).unwrap(),
+        include(path, Some(comment)),
+        "for {line}"
+      );
+    }
+  }
+
+  #[test]
+  fn refuses_a_statement_its_comment_cuts_short() {
+    for input in [
+      "#include ; \"file.ltx\"\n",
+      "#include // \"file.ltx\"\n",
+      "[a ; b]\n",
+      "[a // b]\n",
+    ] {
+      assert!(Ltx::read_document_from_str(input).is_err(), "{input:?}");
+    }
   }
 
   #[test]
