@@ -6,9 +6,9 @@
 
 use std::hint::black_box;
 
-use ddsfile::{D3DFormat, Dds, NewD3dParams};
 use xrf_bench::{BatchSize, BenchmarkId, Criterion, SyntheticPicture, bench_main};
-use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality};
+use xrf_dds::fixtures::DdsFileFixture;
+use xrf_dds::{D3DFormat, DdsEncoding, DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality};
 use xrf_image::{Rgba, RgbaImage};
 
 /// Side of the picture in texels, a common size for a world texture.
@@ -29,21 +29,9 @@ fn encoded(format: ImageFormat) -> DdsFile {
 
 /// Creates an `A8` file of the picture's alpha, a layout `image_dds` refuses and the mask expansion decodes.
 fn alpha_only() -> DdsFile {
-  let mut dds: Dds = Dds::new_d3d(NewD3dParams {
-    height: SIDE,
-    width: SIDE,
-    depth: None,
-    format: D3DFormat::A8,
-    mipmap_levels: None,
-    caps2: None,
-  })
-  .expect("an A8 header builds");
-  let mut bytes: Vec<u8> = Vec::new();
+  let alpha: Vec<u8> = picture().pixels().map(|pixel| pixel[3]).collect();
 
-  dds.data = picture().pixels().map(|pixel| pixel[3]).collect();
-  dds.write(&mut bytes).expect("an A8 file writes");
-
-  DdsFile::read_from_vec(bytes).expect("an A8 file reads")
+  DdsFile::read_from_vec(DdsFileFixture::new(D3DFormat::A8, SIDE, SIDE).to_bytes(alpha)).expect("an A8 file reads")
 }
 
 fn bench_mip_chain(criterion: &mut Criterion) {

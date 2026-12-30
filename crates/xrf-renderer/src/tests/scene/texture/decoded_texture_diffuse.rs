@@ -1,5 +1,5 @@
-use ddsfile::{D3DFormat, Dds, NewD3dParams};
-use xrf_dds::DdsFile;
+use xrf_dds::fixtures::DdsFileFixture;
+use xrf_dds::{D3DFormat, DdsFile};
 use xrf_image::{Rgba, RgbaImage};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
@@ -17,18 +17,8 @@ fn create_block(colour: u16, solid: u32) -> [u8; 8] {
 
 /// An 8x8 DXT1 file whose second level is solid grey, as from a compressor that averaged the cut texels' black into it.
 fn create_darkened_atlas() -> Vec<u8> {
-  let mut dds: Dds = Dds::new_d3d(NewD3dParams {
-    width: 8,
-    height: 8,
-    depth: None,
-    format: D3DFormat::DXT1,
-    mipmap_levels: Some(2),
-    caps2: None,
-  })
-  .expect("a DXT1 file");
   let (white, grey): (u16, u16) = (0xffff, 0x8410);
-
-  dds.data = [
+  let blocks: Vec<u8> = [
     create_block(white, 4),
     create_block(white, 0),
     create_block(white, 4),
@@ -37,33 +27,17 @@ fn create_darkened_atlas() -> Vec<u8> {
   ]
   .concat();
 
-  let mut bytes: Vec<u8> = Vec::new();
-
-  dds.write(&mut bytes).expect("a written DDS");
-
-  bytes
+  DdsFileFixture::new(D3DFormat::DXT1, 8, 8)
+    .with_levels(2)
+    .to_bytes(blocks)
 }
 
 fn create_white_texture(alpha: impl Fn(u32, u32) -> u8) -> Vec<u8> {
-  let mut dds: Dds = Dds::new_d3d(NewD3dParams {
-    width: 16,
-    height: 16,
-    depth: None,
-    format: D3DFormat::A8B8G8R8,
-    mipmap_levels: Some(1),
-    caps2: None,
-  })
-  .expect("an eight-bit file");
-
-  dds.data = (0..16 * 16)
+  let texels: Vec<u8> = (0..16 * 16)
     .flat_map(|index| [255, 255, 255, alpha(index % 16, index / 16)])
     .collect();
 
-  let mut bytes: Vec<u8> = Vec::new();
-
-  dds.write(&mut bytes).expect("a written DDS");
-
-  bytes
+  DdsFileFixture::new(D3DFormat::A8B8G8R8, 16, 16).to_bytes(texels)
 }
 
 fn rebuild_levels(bytes: &[u8]) -> Vec<RgbaImage> {

@@ -54,7 +54,6 @@ windows = { workspace = true, features = [
 objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice"] }
 
 [dev-dependencies]
-ddsfile = { workspace = true }
 naga = { workspace = true }
 # Rasterises the helper icons' pictures into their atlas, which the generator test writes.
 resvg = { workspace = true }
@@ -62,6 +61,7 @@ serde_json = { workspace = true }
 # The engine's own light animation arithmetic, which the renderer's is held to.
 xray-light-anim = { workspace = true }
 xrf-bench = { workspace = true }
+xrf-dds = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
 # The limits of the settings that shaders repeat.
 xrf-setting-schema = { workspace = true }

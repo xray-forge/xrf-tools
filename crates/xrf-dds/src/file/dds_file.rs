@@ -386,7 +386,7 @@ impl DdsFile {
 
 #[cfg(test)]
 mod tests {
-  use ddsfile::{AlphaMode, Caps2, D3D10ResourceDimension, D3DFormat, Dds, DxgiFormat, NewD3dParams, NewDxgiParams};
+  use ddsfile::{AlphaMode, D3D10ResourceDimension, D3DFormat, Dds, DxgiFormat, NewDxgiParams};
   use image_dds::{ImageFormat, Quality};
   use xrf_fs::StagingFaults;
   use xrf_image::RgbaImage;
@@ -394,6 +394,7 @@ mod tests {
 
   use super::DdsFile;
   use crate::encode::dds_encoding::DdsEncoding;
+  use crate::fixtures::DdsFileFixture;
   use crate::mip::dds_mip_chain::DdsMipChain;
   use crate::mip::dds_mip_filter::DdsMipFilter;
   use crate::mip::dds_mipmaps::DdsMipmaps;
@@ -629,18 +630,11 @@ mod tests {
 
   #[test]
   fn counts_a_volumes_levels_by_its_depth_too() {
-    let volume: Dds = Dds::new_d3d(NewD3dParams {
-      height: 4,
-      width: 4,
-      depth: Some(16),
-      format: D3DFormat::DXT1,
-      mipmap_levels: Some(5),
-      caps2: Some(Caps2::VOLUME),
-    })
-    .expect("expect the test DDS to be constructible");
-    let mut bytes: Vec<u8> = Vec::new();
-
-    volume.write(&mut bytes).expect("expect the test DDS to serialize");
+    // Slices of the five levels: sixteen, eight, four, two and one, of one block each.
+    let bytes: Vec<u8> = DdsFileFixture::new(D3DFormat::DXT1, 4, 4)
+      .with_depth(16)
+      .with_levels(5)
+      .to_bytes(vec![0; 31 * 8]);
 
     assert_eq!(
       DdsFile::read_metadata_from_bytes(&bytes)

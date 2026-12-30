@@ -9267,6 +9267,7 @@ dependencies = [
  "ddsfile",
  "image_dds",
  "xrf-bench",
+ "xrf-dds",
  "xrf-error",
  "xrf-fs",
  "xrf-image",
@@ -11630,7 +11631,6 @@ version = "0.1.0"
 dependencies = [
  "ash",
  "bytemuck",
- "ddsfile",
  "log",
  "naga",
  "notify",

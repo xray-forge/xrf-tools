@@ -6,7 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-ddsfile = { workspace = true }
+ddsfile = "0.5.2"
 image_dds = "0.7.2"
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
@@ -16,8 +16,13 @@ xrf-math = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
+xrf-dds = { workspace = true, features = ["fixtures"] }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-testing = { workspace = true }
+
+[features]
+# Exports the builder of DDS files whose bytes a test chooses.
+fixtures = []
 
 [lints]
 workspace = true

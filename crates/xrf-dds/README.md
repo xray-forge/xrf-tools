@@ -138,4 +138,5 @@ A header can be readable even when the payload cannot be decoded.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-dds` from the repository root.
+Run `cargo test --locked -p xrf-dds` from the repository root. The `fixtures` feature exports `DdsFileFixture`, which
+writes a legacy header over bytes a test chooses: cubes, volumes, levels cut short and exact blocks.

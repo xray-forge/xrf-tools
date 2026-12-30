@@ -1,4 +1,5 @@
-use ddsfile::{Caps2, D3DFormat, Dds, FourCC, NewD3dParams, PixelFormat, PixelFormatFlags};
+use xrf_dds::D3DFormat;
+use xrf_dds::fixtures::DdsFileFixture;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
@@ -41,35 +42,16 @@ fn reads_a_volume_as_an_array_and_a_cube_as_a_cube() {
   );
 }
 
-fn create_dxt1(size: (u32, u32), depth: Option<u32>, levels: u32, caps2: Option<Caps2>) -> Dds {
-  Dds::new_d3d(NewD3dParams {
-    width: size.0,
-    height: size.1,
-    depth,
-    format: D3DFormat::DXT1,
-    mipmap_levels: Some(levels),
-    caps2,
-  })
-  .expect("a DXT1 file")
-}
-
-fn encode_dds(dds: &Dds) -> Vec<u8> {
-  let mut bytes: Vec<u8> = Vec::new();
-
-  dds.write(&mut bytes).expect("a written DDS");
-
-  bytes
+fn create_dxt1(width: u32, height: u32) -> DdsFileFixture {
+  DdsFileFixture::new(D3DFormat::DXT1, width, height)
 }
 
 // A file with fewer levels than its header claims is drawn from those it holds.
 #[test]
 fn keeps_the_whole_levels_of_a_chain_cut_short_in_its_file() {
-  let mut dds: Dds = create_dxt1((16, 16), None, 5, None);
-
   // 16x16 is 128 bytes of BC1 and 8x8 is 32: the file stops partway into the third level.
-  dds.data.truncate(128 + 32 + 4);
-
-  let decoded: DecodedTexture = DecodedTexture::from_dds(&encode_dds(&dds)).expect("a decoded texture");
+  let bytes: Vec<u8> = create_dxt1(16, 16).with_levels(5).to_bytes(vec![0; 128 + 32 + 4]);
+  let decoded: DecodedTexture = DecodedTexture::from_dds(&bytes).expect("a decoded texture");
 
   assert_eq!(decoded.levels.len(), 2);
   assert!(!decoded.is_expanded);
@@ -79,7 +61,7 @@ fn keeps_the_whole_levels_of_a_chain_cut_short_in_its_file() {
 #[test]
 fn expands_a_block_texture_whose_base_is_not_whole_blocks() {
   let decoded: DecodedTexture =
-    DecodedTexture::from_dds(&encode_dds(&create_dxt1((6, 6), None, 1, None))).expect("a decoded texture");
+    DecodedTexture::from_dds(&create_dxt1(6, 6).to_bytes(vec![0; 4 * 8])).expect("a decoded texture");
 
   assert!(decoded.is_expanded);
   assert_eq!((decoded.width, decoded.height), (6, 6));
@@ -88,15 +70,11 @@ fn expands_a_block_texture_whose_base_is_not_whole_blocks() {
 
 #[test]
 fn reads_a_cube_as_six_faces_and_a_volume_as_a_layer_a_slice() {
-  let mut cube: Dds = create_dxt1((4, 4), None, 1, Some(Caps2::CUBEMAP | Caps2::CUBEMAP_ALLFACES));
-  let mut volume: Dds = create_dxt1((4, 4), Some(3), 1, Some(Caps2::VOLUME));
-
   // One 4x4 block of BC1 is eight bytes: six for a cube's faces, three for a volume's slices.
-  cube.data = vec![0; 6 * 8];
-  volume.data = vec![0; 3 * 8];
-
-  let cube: DecodedTexture = DecodedTexture::from_dds(&encode_dds(&cube)).expect("a decoded cube");
-  let volume: DecodedTexture = DecodedTexture::from_dds(&encode_dds(&volume)).expect("a decoded volume");
+  let cube: Vec<u8> = create_dxt1(4, 4).with_cube_faces().to_bytes(vec![0; 6 * 8]);
+  let volume: Vec<u8> = create_dxt1(4, 4).with_depth(3).to_bytes(vec![0; 3 * 8]);
+  let cube: DecodedTexture = DecodedTexture::from_dds(&cube).expect("a decoded cube");
+  let volume: DecodedTexture = DecodedTexture::from_dds(&volume).expect("a decoded volume");
 
   assert_eq!(cube.layers, DecodedTexture::CUBE_FACES);
   assert!(!cube.is_volume);
@@ -104,49 +82,31 @@ fn reads_a_cube_as_six_faces_and_a_volume_as_a_layer_a_slice() {
   assert!(volume.is_volume);
 }
 
-fn create_cube(format: D3DFormat) -> Dds {
-  Dds::new_d3d(NewD3dParams {
-    width: 2,
-    height: 2,
-    depth: None,
-    format,
-    mipmap_levels: Some(1),
-    caps2: Some(Caps2::CUBEMAP | Caps2::CUBEMAP_ALLFACES),
-  })
-  .expect("a cube")
-}
-
 // High dynamic range skies of modded trees are cubes of half floats, red first under either API's name.
 #[test]
 fn reads_a_half_float_cube_as_its_texels() {
-  let mut cube: Dds = create_cube(D3DFormat::A16B16G16R16F);
-
-  // Named by its FourCC, as in real files; `ddsfile` writes this format as 64-bit RGB, which no reader accepts.
-  cube.header.spf = PixelFormat {
-    flags: PixelFormatFlags::FOURCC,
-    fourcc: Some(FourCC(FourCC::A16B16G16R16F)),
-    ..PixelFormat::default()
-  };
   // Four texels of eight bytes a face, each byte the face's number.
-  cube.data = (0..6u8).flat_map(|face| [face; 32]).collect();
-
-  let decoded: DecodedTexture = DecodedTexture::from_dds(&encode_dds(&cube)).expect("a decoded cube");
+  let faces: Vec<u8> = (0..6u8).flat_map(|face| [face; 32]).collect();
+  let cube: Vec<u8> = DdsFileFixture::new(D3DFormat::A16B16G16R16F, 2, 2)
+    .with_cube_faces()
+    .to_bytes(faces.clone());
+  let decoded: DecodedTexture = DecodedTexture::from_dds(&cube).expect("a decoded cube");
 
   assert_eq!(decoded.format, wgpu::TextureFormat::Rgba16Float);
   assert_eq!(decoded.layers, DecodedTexture::CUBE_FACES);
   assert!(!decoded.is_expanded);
-  assert_eq!(decoded.levels, vec![cube.data]);
+  assert_eq!(decoded.levels, vec![faces]);
 }
 
 // No GPU format has three bytes a texel, so a 24-bit sky, as in a modded tree's nights, gains an opaque alpha.
 #[test]
 fn widens_a_24_bit_cube_to_four_bytes_a_texel() {
-  let mut cube: Dds = create_cube(D3DFormat::R8G8B8);
-
   // Four texels of blue, green, red a face, with the face's number in blue.
-  cube.data = (0..6u8).flat_map(|face| [face, 1, 2].repeat(4)).collect();
-
-  let decoded: DecodedTexture = DecodedTexture::from_dds(&encode_dds(&cube)).expect("a decoded cube");
+  let faces: Vec<u8> = (0..6u8).flat_map(|face| [face, 1, 2].repeat(4)).collect();
+  let cube: Vec<u8> = DdsFileFixture::new(D3DFormat::R8G8B8, 2, 2)
+    .with_cube_faces()
+    .to_bytes(faces);
+  let decoded: DecodedTexture = DecodedTexture::from_dds(&cube).expect("a decoded cube");
   let widened: Vec<u8> = (0..6u8).flat_map(|face| [face, 1, 2, u8::MAX].repeat(4)).collect();
 
   assert_eq!(decoded.format, wgpu::TextureFormat::Bgra8Unorm);
@@ -207,22 +167,21 @@ fn finds_blue_by_a_blocks_endpoints_or_a_texels_channel() {
 // The GPU refuses such a texture with an error that no slot sees.
 #[test]
 fn refuses_a_cube_or_volume_no_texture_is_made_of() {
-  let refuse = |size: (u32, u32), depth: Option<u32>, caps2: Caps2| {
-    let mut dds: Dds = create_dxt1(size, depth, 1, Some(caps2));
-
-    dds.data = vec![0; 8 * 64];
-
-    DecodedTexture::from_dds(&encode_dds(&dds))
+  let refuse = |file: DdsFileFixture| {
+    DecodedTexture::from_dds(&file.to_bytes(vec![0; 8 * 64]))
       .err()
       .map(|error| error.to_string())
       .unwrap_or_default()
   };
-  let cube: Caps2 = Caps2::CUBEMAP | Caps2::CUBEMAP_ALLFACES;
 
-  assert!(refuse((8, 4), None, cube).contains("no square faces"));
-  assert!(refuse((6, 6), None, cube).contains("not whole"));
-  assert!(refuse((6, 4), Some(2), Caps2::VOLUME).contains("not whole"));
-  assert_eq!(refuse((4, 4), None, cube), "", "a cube of whole blocks is read");
+  assert!(refuse(create_dxt1(8, 4).with_cube_faces()).contains("no square faces"));
+  assert!(refuse(create_dxt1(6, 6).with_cube_faces()).contains("not whole"));
+  assert!(refuse(create_dxt1(6, 4).with_depth(2)).contains("not whole"));
+  assert_eq!(
+    refuse(create_dxt1(4, 4).with_cube_faces()),
+    "",
+    "a cube of whole blocks is read"
+  );
 }
 
 #[test]

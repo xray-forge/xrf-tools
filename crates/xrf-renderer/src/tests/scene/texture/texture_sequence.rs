@@ -1,4 +1,5 @@
-use ddsfile::{D3DFormat, Dds, NewD3dParams};
+use xrf_dds::D3DFormat;
+use xrf_dds::fixtures::DdsFileFixture;
 
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
 use crate::scene::texture::sequence::texture_sequence::TextureSequence;
@@ -86,27 +87,17 @@ const TIMING: TextureSequenceTiming = TextureSequenceTiming {
 
 fn dds(format: D3DFormat, width: u32, levels: u32, fill: u8) -> Vec<u8> {
   let block: usize = if format == D3DFormat::DXT1 { 8 } else { 16 };
-  let mut file: Dds = Dds::new_d3d(NewD3dParams {
-    width,
-    height: width,
-    depth: None,
-    format,
-    mipmap_levels: Some(levels),
-    caps2: None,
-  })
-  .expect("a DDS frame");
-  let mut bytes: Vec<u8> = Vec::new();
-
-  file.data = (0..levels)
+  let payload: Vec<u8> = (0..levels)
     .flat_map(|level| {
       let blocks: usize = ((width >> level).max(1).div_ceil(4) as usize).pow(2);
 
       vec![fill; blocks * block]
     })
     .collect();
-  file.write(&mut bytes).expect("a written frame");
 
-  bytes
+  DdsFileFixture::new(format, width, width)
+    .with_levels(levels)
+    .to_bytes(payload)
 }
 
 fn frame(name: &str, bytes: Vec<u8>, dropped_levels: u32) -> TextureSequenceFrame {

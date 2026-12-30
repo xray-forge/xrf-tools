@@ -3,9 +3,10 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Barrier, Mutex};
 use std::time::{Duration, Instant};
 
-use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
 use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_collections::{BTreeSet, HashMap, HashSet};
+use xrf_dds::D3DFormat;
+use xrf_dds::fixtures::DdsFileFixture;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::{TEST_WORKER_NAME, create_test_pool};
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState};
@@ -77,22 +78,12 @@ impl RenderAssetSource for CubeSource {
   }
 
   fn read_texture(&self, _: &str) -> XrfResult<Option<Vec<u8>>> {
-    let mut cube: Dds = Dds::new_d3d(NewD3dParams {
-      width: 4,
-      height: 4,
-      depth: None,
-      format: D3DFormat::DXT1,
-      mipmap_levels: Some(1),
-      caps2: Some(Caps2::CUBEMAP | Caps2::CUBEMAP_ALLFACES),
-    })
-    .expect("a DXT1 cube");
-    let mut bytes: Vec<u8> = Vec::new();
-
     // One 4x4 block of BC1 a face.
-    cube.data = vec![0; 6 * 8];
-    cube.write(&mut bytes).expect("a written cube");
-
-    Ok(Some(bytes))
+    Ok(Some(
+      DdsFileFixture::new(D3DFormat::DXT1, 4, 4)
+        .with_cube_faces()
+        .to_bytes(vec![0; 6 * 8]),
+    ))
   }
 }
 
@@ -105,22 +96,10 @@ impl RenderAssetSource for DistortionSource {
   }
 
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    let mut flat: Dds = Dds::new_d3d(NewD3dParams {
-      width: 4,
-      height: 4,
-      depth: None,
-      format: D3DFormat::DXT1,
-      mipmap_levels: Some(1),
-      caps2: None,
-    })
-    .expect("a DXT1 texture");
-    let mut bytes: Vec<u8> = Vec::new();
     let first: u16 = if reference == "blue" { 0x001f } else { 0xf800 };
+    let block: Vec<u8> = [first.to_le_bytes().as_slice(), &[0; 6]].concat();
 
-    flat.data = [first.to_le_bytes().as_slice(), &[0; 6]].concat();
-    flat.write(&mut bytes).expect("a written texture");
-
-    Ok(Some(bytes))
+    Ok(Some(DdsFileFixture::new(D3DFormat::DXT1, 4, 4).to_bytes(block)))
   }
 }
 
@@ -136,22 +115,12 @@ impl RenderAssetSource for SequenceSource {
       return Ok(None);
     }
 
-    let mut flat: Dds = Dds::new_d3d(NewD3dParams {
-      width: 8,
-      height: 8,
-      depth: None,
-      format: D3DFormat::DXT1,
-      mipmap_levels: Some(2),
-      caps2: None,
-    })
-    .expect("a DXT1 texture");
-    let mut bytes: Vec<u8> = Vec::new();
-
     // Four blocks at the top level, one below.
-    flat.data = vec![0; 5 * 8];
-    flat.write(&mut bytes).expect("a written texture");
-
-    Ok(Some(bytes))
+    Ok(Some(
+      DdsFileFixture::new(D3DFormat::DXT1, 8, 8)
+        .with_levels(2)
+        .to_bytes(vec![0; 5 * 8]),
+    ))
   }
 
   fn read_texture_sequence(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
@@ -781,22 +750,12 @@ impl RenderAssetSource for DetailedSource {
   }
 
   fn read_texture(&self, _: &str) -> XrfResult<Option<Vec<u8>>> {
-    let mut texture: Dds = Dds::new_d3d(NewD3dParams {
-      width: 16,
-      height: 16,
-      depth: None,
-      format: D3DFormat::DXT1,
-      mipmap_levels: Some(3),
-      caps2: None,
-    })
-    .expect("a DXT1 texture");
-    let mut bytes: Vec<u8> = Vec::new();
-
     // Sixteen blocks at the top level, then four and one.
-    texture.data = vec![0; 21 * 8];
-    texture.write(&mut bytes).expect("a written texture");
-
-    Ok(Some(bytes))
+    Ok(Some(
+      DdsFileFixture::new(D3DFormat::DXT1, 16, 16)
+        .with_levels(3)
+        .to_bytes(vec![0; 21 * 8]),
+    ))
   }
 }
 
@@ -979,21 +938,7 @@ struct BumpSource;
 
 impl BumpSource {
   fn create_bump() -> Vec<u8> {
-    let mut bump: Dds = Dds::new_d3d(NewD3dParams {
-      width: 8,
-      height: 8,
-      depth: None,
-      format: D3DFormat::A8R8G8B8,
-      mipmap_levels: Some(1),
-      caps2: None,
-    })
-    .expect("an 8 by 8 bump");
-    let mut bytes: Vec<u8> = Vec::new();
-
-    bump.data = [128, 255, 128, 128].repeat(64);
-    bump.write(&mut bytes).expect("a written bump");
-
-    bytes
+    DdsFileFixture::new(D3DFormat::A8R8G8B8, 8, 8).to_bytes([128, 255, 128, 128].repeat(64))
   }
 }
 

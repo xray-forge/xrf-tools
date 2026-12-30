@@ -3,7 +3,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use ddsfile::{D3DFormat, Dds, NewD3dParams};
+use xrf_dds::D3DFormat;
+use xrf_dds::fixtures::DdsFileFixture;
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{RenderAssetSource, WeatherTextureKind};
 use xrf_renderer_core::UploadContext;
@@ -65,21 +66,7 @@ impl RenderAssetSource for CountingSource {
 }
 
 fn write_flat(side: u32) -> Vec<u8> {
-  let mut flat: Dds = Dds::new_d3d(NewD3dParams {
-    width: side,
-    height: side,
-    depth: None,
-    format: D3DFormat::DXT1,
-    mipmap_levels: Some(1),
-    caps2: None,
-  })
-  .expect("a DXT1 texture");
-  let mut bytes: Vec<u8> = Vec::new();
-
-  flat.data = vec![0; (side * side / 2) as usize];
-  flat.write(&mut bytes).expect("a written texture");
-
-  bytes
+  DdsFileFixture::new(D3DFormat::DXT1, side, side).to_bytes(vec![0; (side * side / 2) as usize])
 }
 
 fn wait_until(what: &str, mut is_done: impl FnMut() -> bool) {

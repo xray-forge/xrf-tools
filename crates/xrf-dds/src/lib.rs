@@ -6,6 +6,9 @@ pub(crate) mod file;
 pub(crate) mod mip;
 pub(crate) mod renderer;
 
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
+
 pub use ddsfile::{D3DFormat, DxgiFormat};
 pub use image_dds::{ImageFormat, Quality};
 
