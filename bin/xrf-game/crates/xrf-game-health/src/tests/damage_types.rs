@@ -1,13 +1,12 @@
 //! Hits under damage types of any names: health takes its rules from the definitions, never from a name it knows.
 
-use xrf_game_attributes::AttributeId;
 use xrf_game_contract::Hit;
 use xrf_game_objects::ObjectId;
 
 use crate::damage::damage_rule::DamageRule;
 use crate::damage::damage_rules::DamageRules;
 use crate::hit::creature_harm::CreatureHarm;
-use crate::tests::fixtures::{ARMORS, CREATURES, configs_of, damage_rules};
+use crate::tests::fixtures::{ARMORS, CREATURES, configs_of, damage_rules, find_attribute};
 use crate::tests::scene::{Scene, bullet};
 
 fn rename(name: &str) -> String {
@@ -32,8 +31,8 @@ fn weigh_all(mut scene: Scene) -> Vec<CreatureHarm> {
   let boar: ObjectId = scene.add("boar");
 
   scene.wear(stalker, Some("vest_outfit"), Some("bare_helmet"));
-  scene.boost(actor, AttributeId::PROTECTION_RADIATION, 0.3);
-  scene.boost(boar, AttributeId::IMMUNITY_BULLET, -0.1);
+  scene.boost(actor, find_attribute("protection_radiation"), 0.3);
+  scene.boost(boar, find_attribute("immunity_bullet"), -0.1);
 
   let mut harms: Vec<CreatureHarm> = Vec::new();
 

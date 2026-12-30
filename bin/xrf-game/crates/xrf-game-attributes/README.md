@@ -5,14 +5,15 @@ and a current value: the base with the modifiers of active effects applied. An e
 ends when the effect does.
 
 The crate holds data only, with no system: effects write modifiers, and the systems that act on a value read it.
-Definition files may name only the built-in attributes.
 
 ## Parts
 
 - **`AttributeRegistry`** lists every attribute a game knows. The built-in ones have `AttributeId` constants: satiety,
-  radiation, alcohol, health, stamina, wounds, the health, wound, stamina and radiation rates, carry weight, an immunity
-  per damage type, and the zone protections. A tree may declare more. Ids hold within one game; saves use the
-  attribute's name.
+  radiation, alcohol, health, stamina, wounds, the health, wound, stamina and radiation rates, and carry weight. A
+  game's definitions make more (`declare`): each damage type brings `immunity_<type>` and `protection_<type>`. Ids hold
+  within one game; saves use the attribute's name.
+- **`AttributeName`** is an attribute as a definition file writes it. `AttributeRegistry::resolve` finds it once the
+  registry holds every attribute, and a name that no attribute has fails the load.
 - **`AttributeBase`** says where a base comes from:
   - **stored:** kept in the creature's row, starting from its default;
   - **configured:** given by the owning system from its config, such as a rate or an immunity;

@@ -4,13 +4,15 @@ use std::sync::LazyLock;
 use xrf_collections::HashMap;
 use xrf_game_definition::DefinitionChoiceValue;
 use xrf_game_serialization::StateKeySpace;
+use xrf_text::EditDistance;
 
 use crate::attribute::attribute_definition::AttributeDefinition;
 use crate::attribute::attribute_id::AttributeId;
+use crate::attribute::attribute_name::AttributeName;
 use crate::attribute::attribute_range::AttributeRange;
 
-/// Attributes of a game, found by id and by name: the built-in ones at their `AttributeId` constants, then the declared
-/// ones. It is read once at a game's start and never saved or digested.
+/// Attributes of a game, found by id and by name: the built-in ones at their `AttributeId` constants, then those that
+/// its definitions make. It is read once at a game's start and never saved or digested.
 #[derive(Clone, Debug)]
 pub struct AttributeRegistry {
   definitions: Vec<AttributeDefinition>,
@@ -23,8 +25,8 @@ impl Default for AttributeRegistry {
     let definitions: Vec<AttributeDefinition> = Vec::from(Self::BUILT_IN);
     let by_name: HashMap<Cow<'static, str>, AttributeId> = definitions
       .iter()
-      .enumerate()
-      .map(|(index, definition)| (definition.name.clone(), Self::get_id(index)))
+      .zip(0..)
+      .map(|(definition, index)| (definition.name.clone(), AttributeId::built_in(index)))
       .collect();
 
     Self { definitions, by_name }
@@ -33,10 +35,7 @@ impl Default for AttributeRegistry {
 
 impl AttributeRegistry {
   /// Built-in attributes, each at the index of its `AttributeId` constant.
-  ///
-  /// Immunities never fall below 0, so a boost past an immunity makes a hit harmless. X-Ray's
-  /// `GetHitImmunity() - boost` has no limit and would heal.
-  const BUILT_IN: [AttributeDefinition; 23] = [
+  const BUILT_IN: [AttributeDefinition; AttributeId::BUILT_IN_COUNT as usize] = [
     AttributeDefinition::stored("satiety", "How fed a creature is, 0 to 1", 1.0, AttributeRange::SHARE),
     AttributeDefinition::stored(
       "radiation",
@@ -63,66 +62,6 @@ impl AttributeRegistry {
     AttributeDefinition::configured(
       "carry_weight",
       "Kilograms added to what a creature carries",
-      AttributeRange::ANY,
-    ),
-    AttributeDefinition::configured(
-      "immunity_burn",
-      "The factor a burn hit's power is taken by",
-      AttributeRange::NON_NEGATIVE,
-    ),
-    AttributeDefinition::configured(
-      "immunity_shock",
-      "The factor a shock hit's power is taken by",
-      AttributeRange::NON_NEGATIVE,
-    ),
-    AttributeDefinition::configured(
-      "immunity_radiation",
-      "The factor a radiation hit's power is taken by",
-      AttributeRange::NON_NEGATIVE,
-    ),
-    AttributeDefinition::configured(
-      "immunity_psychic",
-      "The factor a psychic hit's power is taken by",
-      AttributeRange::NON_NEGATIVE,
-    ),
-    AttributeDefinition::configured(
-      "immunity_chemical",
-      "The factor a chemical hit's power is taken by",
-      AttributeRange::NON_NEGATIVE,
-    ),
-    AttributeDefinition::configured(
-      "immunity_explosion",
-      "The factor an explosion hit's power is taken by",
-      AttributeRange::NON_NEGATIVE,
-    ),
-    AttributeDefinition::configured(
-      "immunity_impact",
-      "The factor an impact hit's power is taken by",
-      AttributeRange::NON_NEGATIVE,
-    ),
-    AttributeDefinition::configured(
-      "immunity_bullet",
-      "The factor a bullet's hit's power is taken by",
-      AttributeRange::NON_NEGATIVE,
-    ),
-    AttributeDefinition::configured(
-      "immunity_cut",
-      "The factor a cutting hit's power is taken by",
-      AttributeRange::NON_NEGATIVE,
-    ),
-    AttributeDefinition::configured(
-      "protection_radiation",
-      "What a zone's radiation harm is lessened by",
-      AttributeRange::ANY,
-    ),
-    AttributeDefinition::configured(
-      "protection_psychic",
-      "What a zone's psychic harm is lessened by",
-      AttributeRange::ANY,
-    ),
-    AttributeDefinition::configured(
-      "protection_chemical",
-      "What a zone's chemical harm is lessened by",
       AttributeRange::ANY,
     ),
   ];
@@ -153,7 +92,7 @@ impl AttributeRegistry {
       return None;
     }
 
-    let id: AttributeId = AttributeId::new(index);
+    let id: AttributeId = AttributeId::declared(index, &definition.name);
 
     self.by_name.insert(definition.name.clone(), id);
     self.definitions.push(definition);
@@ -164,6 +103,25 @@ impl AttributeRegistry {
   /// Returns the attribute named `name`.
   pub fn find(&self, name: &str) -> Option<AttributeId> {
     self.by_name.get(name).copied()
+  }
+
+  /// Returns the attribute that a definition file names `name`.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason that the game has no such attribute, naming the closest one, phrased with the field as its
+  /// subject.
+  pub fn resolve(&self, name: &AttributeName) -> Result<AttributeId, String> {
+    let name: &str = name.as_str();
+
+    self.find(name).ok_or_else(|| {
+      let names = self.definitions.iter().map(|definition| definition.name.as_ref());
+
+      match EditDistance::find_closest(name, names) {
+        Some(closest) => format!("'{name}' is no attribute of this game; did you mean '{closest}'?"),
+        None => format!("'{name}' is no attribute of this game"),
+      }
+    })
   }
 
   /// Returns the definition of `attribute`, or `None` for an id of another registry.
@@ -177,11 +135,6 @@ impl AttributeRegistry {
 
   pub fn is_empty(&self) -> bool {
     self.definitions.is_empty()
-  }
-
-  /// Returns the id of the built-in attribute at `index`. The built-in table is far shorter than `u16`.
-  fn get_id(index: usize) -> AttributeId {
-    AttributeId::new(u16::try_from(index).unwrap_or(u16::MAX))
   }
 }
 

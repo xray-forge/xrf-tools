@@ -20,6 +20,7 @@ xrf-error = { workspace = true }
 xrf-game-definition = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-serialization = { workspace = true }
+xrf-text = { workspace = true }
 
 [lints]
 workspace = true

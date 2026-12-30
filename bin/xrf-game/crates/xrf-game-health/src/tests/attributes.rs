@@ -2,6 +2,7 @@ use xrf_game_attributes::AttributeId;
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::ObjectId;
 
+use crate::tests::fixtures::find_attribute;
 use crate::tests::scene::{Scene, bullet};
 
 const TIME_FACTOR: f32 = 100.0;
@@ -30,7 +31,7 @@ fn takes_a_hit_by_the_immunity_its_modifiers_lower() {
   let stalker: ObjectId = boosted.add_stalker(50);
 
   // The boost takes off half of the bullet immunity of 0.5, as a booster lowers `GetHitImmunity`.
-  boosted.boost(stalker, AttributeId::IMMUNITY_BULLET, -0.25);
+  boosted.boost(stalker, find_attribute("immunity_bullet"), -0.25);
 
   let boosted_lost: f32 = boosted.step(&[bullet(stalker, None, 0.2, 0.0)]).remove(0).lost;
 
@@ -47,7 +48,7 @@ fn brings_radiation_by_a_radiation_hit_less_its_protection_and_takes_no_health()
   assert_near(scene.get_attribute(actor, AttributeId::RADIATION), 0.2);
   assert_near(scene.get_health(actor), 1.0);
 
-  scene.boost(actor, AttributeId::PROTECTION_RADIATION, 0.15);
+  scene.boost(actor, find_attribute("protection_radiation"), 0.15);
   scene.step(&[radiation(actor, 0.2)]);
 
   assert_near(scene.get_attribute(actor, AttributeId::RADIATION), 0.25);

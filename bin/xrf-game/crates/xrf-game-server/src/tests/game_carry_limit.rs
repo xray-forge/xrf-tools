@@ -1,8 +1,8 @@
 use xrf_collections::BTreeMap;
-use xrf_game_attributes::{AttributeId, AttributeModifier, ModifierOperation};
+use xrf_game_attributes::{AttributeName, ModifierOperation};
 use xrf_game_effects::{
-  EffectApplication, EffectDefinition, EffectDefinitions, EffectDuration, EffectEvent, EffectId, EffectStacking,
-  Effects, EffectsContext,
+  AttributeModifierDefinition, EffectApplication, EffectDefinition, EffectDefinitions, EffectDuration, EffectEvent,
+  EffectId, EffectStacking, Effects, EffectsContext,
 };
 use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::ObjectCreature;
@@ -26,17 +26,17 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
   let booster: EffectDefinition = EffectDefinition {
     duration: EffectDuration::HasDuration(STEP * 5),
     changes: Vec::new(),
-    modifiers: vec![AttributeModifier {
-      attribute: AttributeId::CARRY_WEIGHT,
+    modifiers: vec![AttributeModifierDefinition {
+      attribute: AttributeName::new("carry_weight"),
       operation: ModifierOperation::Add,
       magnitude: 20.0,
     }],
     stacking: EffectStacking::default(),
   };
-  let definitions: EffectDefinitions = EffectDefinitions::new(BTreeMap::from([(
-    String::from("drug_booster_boost_max_weight"),
-    booster,
-  )]));
+  let definitions: EffectDefinitions = EffectDefinitions::new(
+    BTreeMap::from([(String::from("drug_booster_boost_max_weight"), booster)]),
+    &game.static_data.attributes,
+  );
   let effect: EffectId = definitions
     .find("drug_booster_boost_max_weight")
     .expect("the booster's effect");

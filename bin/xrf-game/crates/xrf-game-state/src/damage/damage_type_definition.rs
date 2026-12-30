@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_game_attributes::AttributeId;
+use xrf_game_attributes::AttributeName;
 use xrf_game_contract::DamageTypeKind;
 use xrf_game_definition::Definition;
 use xrf_game_health::ArmorRule;
@@ -22,9 +22,9 @@ pub struct DamageTypeDefinition {
   /// Whether its power takes stamina.
   #[field(default = true)]
   pub takes_stamina: bool,
-  /// Attribute that its power adds to, one that every creature holds an amount of: `satiety`, `radiation` or
-  /// `alcohol`.
-  pub fills: Option<AttributeId>,
+  /// Attribute that its power adds to: `satiety`, `radiation` or `alcohol`, the only ones a creature holds an amount
+  /// of.
+  pub fills: Option<AttributeName>,
   /// Whether the bone hit scales the health it takes.
   #[field(default = false)]
   pub is_bone_scaled: bool,

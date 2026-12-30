@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
-use xrf_game_attributes::AttributeId;
+use xrf_game_attributes::{AttributeDefinition, AttributeId, AttributeRange, AttributeRegistry};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
 use xrf_game_contract::{CreatureType, DamageTypeId, DamageTypes};
@@ -146,8 +146,31 @@ pub(crate) fn system() -> ConfigFile {
   ConfigFile::parse("system.ltx", SYSTEM).expect("parsed")
 }
 
+/// Attributes of the tests: the built-in ones, an immunity to bullets and a protection from radiation.
+pub(crate) fn attributes() -> AttributeRegistry {
+  let mut attributes: AttributeRegistry = AttributeRegistry::default();
+
+  for (name, range) in [
+    ("immunity_bullet", AttributeRange::NON_NEGATIVE),
+    ("protection_radiation", AttributeRange::ANY),
+  ] {
+    attributes.declare(AttributeDefinition::configured(
+      name,
+      "An attribute of a damage type",
+      range,
+    ));
+  }
+
+  attributes
+}
+
+pub(crate) fn find_attribute(name: &str) -> AttributeId {
+  attributes().find(name).expect("an attribute")
+}
+
 /// Damage types of the tests, with the rules of X-Ray's hit types, and one that armour does not answer.
 pub(crate) fn damage_rules() -> DamageRules {
+  let attributes: AttributeRegistry = attributes();
   let names: DamageTypes = DamageTypes::new(
     [
       "burn",
@@ -182,8 +205,8 @@ pub(crate) fn damage_rules() -> DamageRules {
     fills: (name == "radiation").then_some(AttributeId::RADIATION),
     is_bone_scaled: matches!(name, "burn" | "cut" | "bullet"),
     opens_wound: matches!(name, "cut" | "bullet" | "explosion"),
-    immunity: (name == "bullet").then_some(AttributeId::IMMUNITY_BULLET),
-    protection: (name == "radiation").then_some(AttributeId::PROTECTION_RADIATION),
+    immunity: attributes.find(&format!("immunity_{name}")),
+    protection: attributes.find(&format!("protection_{name}")),
   }))
 }
 

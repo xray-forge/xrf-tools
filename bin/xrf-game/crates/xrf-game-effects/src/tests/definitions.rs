@@ -3,7 +3,7 @@ use std::time::Duration;
 use xrf_game_attributes::{AttributeId, AttributeModifier, ModifierOperation};
 use xrf_game_serialization::StateKeySpace;
 
-use crate::definition::effect_definition::EffectDefinition;
+use crate::definition::effect::Effect;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_id::EffectId;
@@ -35,7 +35,7 @@ duration = infinite
   assert!(issues.is_empty(), "{issues:?}");
   assert_eq!(
     get("rage"),
-    Some(&EffectDefinition {
+    Some(&Effect {
       duration: EffectDuration::HasDuration(Duration::from_millis(2_500)),
       changes: Vec::new(),
       modifiers: vec![AttributeModifier {
@@ -56,7 +56,7 @@ duration = infinite
   );
   assert_eq!(
     get("nothing"),
-    Some(&EffectDefinition {
+    Some(&Effect {
       duration: EffectDuration::Instant,
       changes: Vec::new(),
       modifiers: Vec::new(),
@@ -85,8 +85,10 @@ modifiers.1.attribute = radiation
 modifiers.1.magnitude = 1
 stacking.limit = 2
 
-[effect.typo]
+[effect.short]
 duration = 0
+
+[effect.typo]
 changes.1.attribute = helth
 changes.1.amount = 1
 ",
@@ -96,8 +98,8 @@ changes.1.amount = 1
     "effects.ltx:9: failure: [effect.health] modifiers.1.attribute: is a value no system reads modifiers of",
     "effects.ltx:13: failure: [effect.lost] modifiers: hold while an effect lasts, and this one is instant",
     "effects.ltx:15: failure: [effect.lost] stacking.limit: counts only under the 'stack' policy",
-    "effects.ltx:18: failure: [effect.typo] duration: '0' is neither a number of seconds above 0",
-    "effects.ltx:19: failure: [effect.typo] changes.1.attribute: ",
+    "effects.ltx:18: failure: [effect.short] duration: '0' is neither a number of seconds above 0",
+    "effects.ltx:21: failure: [effect.typo] changes.1.attribute: 'helth' is no attribute of this game",
   ];
 
   assert_eq!(issues.len(), starts.len(), "{issues:?}");

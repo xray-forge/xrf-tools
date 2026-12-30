@@ -8,7 +8,7 @@ use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::health_overrides::HealthOverrides;
 use crate::hit::hit_immunities_source::HitImmunitiesSource;
-use crate::tests::fixtures::{VEST_VISUAL, immune_to};
+use crate::tests::fixtures::{VEST_VISUAL, find_attribute, immune_to};
 use crate::tests::scene::{Scene, bullet};
 use crate::tests::scene_worn::SceneWorn;
 
@@ -146,7 +146,7 @@ fn lets_modifiers_change_an_override_and_gives_the_hook_the_power_it_leaves() {
     immunities: immune_to("bullet", 0.8),
     ..HealthOverrides::new(player)
   });
-  scene.boost(player, AttributeId::IMMUNITY_BULLET, -0.2);
+  scene.boost(player, find_attribute("immunity_bullet"), -0.2);
   scene.raise_hit_power(0.1);
 
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(player, Some("bip01_spine"), 1.0, 0.5)]);

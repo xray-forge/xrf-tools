@@ -1,8 +1,9 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
-use xrf_game_attributes::{AttributeBase, AttributeDefinition, AttributeRegistry};
+use xrf_game_attributes::{AttributeBase, AttributeDefinition, AttributeRange, AttributeRegistry};
 use xrf_game_contract::{DamageTypeId, DamageTypes};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_health::{DamageRule, DamageRules};
@@ -28,23 +29,41 @@ impl Serialize for DamageTypeDefinitions {
 }
 
 impl DamageTypeDefinitions {
-  /// Reads every damage type of `loader`.
+  /// Start of the name of the attribute that is a creature's immunity to a type.
+  const IMMUNITY: &str = "immunity_";
+  /// Start of the name of the attribute that is a creature's protection from a type.
+  const PROTECTION: &str = "protection_";
+
+  /// Reads every damage type of `loader`, and adds to `attributes` the immunity to it and the protection from it.
   ///
-  /// It is a failure for a type to fill an attribute of `attributes` that creatures hold no amount of.
-  pub(crate) fn read(loader: &mut DefinitionLoader, attributes: &AttributeRegistry) -> Self {
+  /// A type that does not read has its attributes too, so the effects that name them are not reported beside it.
+  ///
+  /// It is a failure for a type to fill an attribute that the game lacks, or that creatures hold no amount of.
+  pub(crate) fn read(loader: &mut DefinitionLoader, attributes: &mut AttributeRegistry) -> Self {
+    for name in loader.list_names::<DamageTypeDefinition>() {
+      Self::declare_attributes(name, attributes);
+    }
+
     let read: BTreeMap<String, DamageTypeDefinition> = loader.read();
 
     for (name, damage_type) in &read {
-      let filled: Option<&AttributeDefinition> = damage_type.fills.and_then(|id| attributes.get(id));
+      let Some(filled) = &damage_type.fills else {
+        continue;
+      };
+      let problem: Option<String> = match attributes.resolve(filled) {
+        Ok(id) => (!attributes
+          .get(id)
+          .is_some_and(|known| matches!(known.base, AttributeBase::Stored { .. })))
+        .then(|| {
+          let filled: &str = filled.as_str();
 
-      if let Some(AttributeDefinition { name: filled, base, .. }) = filled
-        && !matches!(base, AttributeBase::Stored { .. })
-      {
-        loader.push_failure::<DamageTypeDefinition>(
-          name,
-          "fills",
-          format!("is '{filled}', which a hit cannot add to: it adds to 'satiety', 'radiation' or 'alcohol'"),
-        );
+          format!("is '{filled}', which a hit cannot add to: it adds to 'satiety', 'radiation' or 'alcohol'")
+        }),
+        Err(message) => Some(message),
+      };
+
+      if let Some(problem) = problem {
+        loader.push_failure::<DamageTypeDefinition>(name, "fills", problem);
       }
     }
 
@@ -75,8 +94,8 @@ impl DamageTypeDefinitions {
     self.types.get(id.get_index())
   }
 
-  /// Returns the types as health takes their hits, with the attributes of `attributes` that change them:
-  /// `immunity_<type>`, and `protection_<type>` for a type that fills an attribute.
+  /// Returns the types as health takes their hits, with the attributes of `attributes`, the registry they were read
+  /// with. A type has its protection only if it fills an attribute.
   ///
   /// X-Ray also takes a booster's protection off its telepatic and chemical burn hits (`ConditionHit`), which this game
   /// does not model yet.
@@ -93,22 +112,53 @@ impl DamageTypeDefinitions {
         opens_wound,
         stops_player: _,
         push: _,
-      } = *definition;
+      } = definition;
 
       DamageRule {
         id,
         name: String::from(name),
-        armor,
-        armor_share,
-        takes_health,
-        takes_stamina,
-        fills,
-        is_bone_scaled,
-        opens_wound,
-        immunity: attributes.find(&format!("immunity_{name}")),
-        protection: fills.and_then(|_| attributes.find(&format!("protection_{name}"))),
+        armor: *armor,
+        armor_share: *armor_share,
+        takes_health: *takes_health,
+        takes_stamina: *takes_stamina,
+        fills: fills.as_ref().and_then(|filled| attributes.find(filled.as_str())),
+        is_bone_scaled: *is_bone_scaled,
+        opens_wound: *opens_wound,
+        immunity: attributes.find(&format!("{}{name}", Self::IMMUNITY)),
+        protection: fills
+          .as_ref()
+          .and_then(|_| attributes.find(&format!("{}{name}", Self::PROTECTION))),
       }
     }))
+  }
+
+  /// Adds the attributes of the damage type `name` to `attributes`.
+  ///
+  /// An immunity never falls below 0, so a boost past it makes a hit harmless. X-Ray's `GetHitImmunity() - boost` has
+  /// no limit and would heal.
+  fn declare_attributes(name: &str, attributes: &mut AttributeRegistry) {
+    let declared: [(&str, &'static str, AttributeRange); 2] = [
+      (
+        Self::IMMUNITY,
+        "Factor on the power of hits of a damage type",
+        AttributeRange::NON_NEGATIVE,
+      ),
+      (
+        Self::PROTECTION,
+        "Amount taken off the power of hits of a damage type",
+        AttributeRange::ANY,
+      ),
+    ];
+
+    for (start, help, range) in declared {
+      // No other attribute starts so, so the name is free.
+      attributes.declare(AttributeDefinition {
+        name: Cow::Owned(format!("{start}{name}")),
+        help,
+        base: AttributeBase::Configured,
+        range,
+      });
+    }
   }
 }
 

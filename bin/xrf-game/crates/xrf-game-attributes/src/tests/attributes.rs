@@ -1,4 +1,6 @@
+use crate::attribute::attribute_definition::AttributeDefinition;
 use crate::attribute::attribute_id::AttributeId;
+use crate::attribute::attribute_range::AttributeRange;
 use crate::attribute::attribute_registry::AttributeRegistry;
 use crate::creature::attribute_values::AttributeValues;
 use crate::creature::creature_attributes::CreatureAttributes;
@@ -73,17 +75,21 @@ fn adds_every_modifier_to_the_base_before_multiplying() {
 }
 
 #[test]
-fn holds_an_immunity_boosted_past_its_factor_at_zero() {
-  let registry: AttributeRegistry = AttributeRegistry::default();
+fn holds_a_factor_boosted_past_its_base_at_zero() {
+  let mut registry: AttributeRegistry = AttributeRegistry::default();
+  let immunity: AttributeId = registry
+    .declare(AttributeDefinition::configured(
+      "immunity_frost",
+      "A factor",
+      AttributeRange::NON_NEGATIVE,
+    ))
+    .expect("a free name");
   let mut row: CreatureAttributes = CreatureAttributes::default();
 
-  row.set_aggregates(vec![aggregate(
-    AttributeId::IMMUNITY_BURN,
-    &[(ModifierOperation::Add, -1.5)],
-  )]);
+  row.set_aggregates(vec![aggregate(immunity, &[(ModifierOperation::Add, -1.5)])]);
 
   assert_eq!(
-    AttributeValues::new(&registry, Some(&row)).get_current(AttributeId::IMMUNITY_BURN, 1.0),
+    AttributeValues::new(&registry, Some(&row)).get_current(immunity, 1.0),
     0.0
   );
 }

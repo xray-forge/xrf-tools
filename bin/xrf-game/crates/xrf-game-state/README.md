@@ -49,8 +49,8 @@ what it takes or adds to, whether it opens a wound, and how it pushes. The state
 armour from health and the push from movement, so neither system names the other.
 
 `DamageTypeDefinitions` gives each type an id by its `order`, then by its name, and health its table of rules
-(`get_rules`), with the attribute `immunity_<type>` where the registry has it, and `protection_<type>` for a type that
-fills an attribute: the psychic and chemical protections change nothing yet. Hits still carry the `HitKind` of
+(`get_rules`). It adds two attributes a type to the game's registry, which effects then change: `immunity_<type>`, and
+`protection_<type>`, which so far protects only from a type that fills an attribute. Hits still carry the `HitKind` of
 [xrf-game-contract](../xrf-game-contract/README.md), which names their type, and nothing in play reads `push` and
 `stops_player` yet.
 

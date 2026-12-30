@@ -1,9 +1,9 @@
 use serde::Serialize;
-use xrf_game_attributes::AttributeModifier;
 use xrf_game_contract::EffectKind;
 use xrf_game_definition::Definition;
 
-use crate::definition::attribute_change::AttributeChange;
+use crate::definition::attribute_change_definition::AttributeChangeDefinition;
+use crate::definition::attribute_modifier_definition::AttributeModifierDefinition;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_stacking::EffectStacking;
 
@@ -16,9 +16,9 @@ pub struct EffectDefinition {
   #[field(default = "instant", unit = "seconds")]
   pub duration: EffectDuration,
   /// Changes made once, when the effect is put on.
-  pub changes: Vec<AttributeChange>,
+  pub changes: Vec<AttributeChangeDefinition>,
   /// Changes that hold for as long as the effect lasts.
-  pub modifiers: Vec<AttributeModifier>,
+  pub modifiers: Vec<AttributeModifierDefinition>,
   /// Rule for an effect of the same group that is already on the creature.
   pub stacking: EffectStacking,
 }

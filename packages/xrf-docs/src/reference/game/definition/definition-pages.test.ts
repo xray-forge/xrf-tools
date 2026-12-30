@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 
 import { createDefinitionPages } from "#/reference/game/definition/definition-pages";
 import { writeDefinitionTemplate } from "#/reference/game/definition/definition-template";
+import { describeDefinitionValue } from "#/reference/game/definition/definition-text";
 import type { IGameDefinitionKind, IGameValue, TGameField, TGameFieldShape } from "#/reference/game/game-description";
 import type { IJsonSchema } from "#/reference/json-schema";
 
@@ -172,6 +173,18 @@ describe("createDefinitionPages", () => {
     ]) {
       expect(effect).toContain(text);
     }
+  });
+});
+
+describe("describeDefinitionValue", () => {
+  it("tells words that definitions add to from a closed list of them", () => {
+    const words = [{ name: "health", about: "Health." }];
+
+    expect(describeDefinitionValue(createValue({ type: "string", enum: ["health"] }, { words }))).toBe("one word");
+    expect(describeDefinitionValue(createValue({ type: "string" }, { words }))).toBe(
+      "one word, or a name that other definitions make"
+    );
+    expect(describeDefinitionValue(createValue({ type: "string" }))).toBe("text");
   });
 });
 

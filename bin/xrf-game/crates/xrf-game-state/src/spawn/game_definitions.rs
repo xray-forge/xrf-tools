@@ -49,6 +49,8 @@ use crate::spawn::placement::placement_definitions::PlacementDefinitions;
 /// Definitions of a tree, one field per kind, but for what is read with each level ([`LevelContents`]).
 #[derive(Clone, Debug, Default)]
 pub struct GameDefinitions {
+  /// Built-in attributes, and those of the damage types.
+  pub attributes: AttributeRegistry,
   pub damage_types: Arc<DamageTypeDefinitions>,
   pub effects: EffectDefinitions,
   /// Shared between every started game and the screens that list items.
@@ -94,8 +96,8 @@ impl GameDefinitions {
       items = items.with_ammo_classes(entity, weapon.ammo_classes.clone());
     }
 
-    let attributes: AttributeRegistry = AttributeRegistry::default();
-    let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &attributes);
+    let mut attributes: AttributeRegistry = AttributeRegistry::default();
+    let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &mut attributes);
     let armors: ArmorDefinitions = ArmorDefinitions::read(
       loader,
       &entities.list_references(|entity| entity.armor.as_ref()),
@@ -133,6 +135,7 @@ impl GameDefinitions {
     }
 
     Self {
+      attributes,
       damage_types: Arc::new(damage_types),
       effects,
       items: Arc::new(items),

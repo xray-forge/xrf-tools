@@ -1,4 +1,10 @@
-import { describeDefinitionValue, findPart, isWord, joinPath } from "#/reference/game/definition/definition-text";
+import {
+  describeDefinitionValue,
+  findPart,
+  isWord,
+  isWordOrName,
+  joinPath,
+} from "#/reference/game/definition/definition-text";
 import type {
   IGameDefinitionKind,
   IGameDefinitionPart,
@@ -171,7 +177,9 @@ function listValue(field: TGameField, value: IGameValue, path: string, optional:
   return [
     ...wrapComment(field.about),
     ...wrapComment(`Takes ${describeDefinitionValue(value)}${SEVERAL[field.shape] ?? ""}.${need}`),
-    ...(isWord(value) ? wrapComment(`Words: ${value.words.map((word) => word.name).join(", ")}.`) : []),
+    ...(isWord(value) || isWordOrName(value)
+      ? wrapComment(`Words: ${value.words.map((word) => word.name).join(", ")}.`)
+      : []),
     `${isEmpty ? "" : "; "}${path} =${field.default === null ? "" : ` ${field.default}`}`,
   ];
 }

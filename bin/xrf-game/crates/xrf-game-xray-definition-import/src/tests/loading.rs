@@ -1,6 +1,5 @@
 //! Loading of imported definitions as the game does it.
 
-use xrf_game_attributes::{AttributeId, AttributeRegistry};
 use xrf_game_behaviour::{
   AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
   MemoryCapacity, MonsterJump, MonsterStrike, SoundFactors, StaggerPart, StrikeHit,
@@ -113,7 +112,8 @@ fn reads_everything_an_import_writes_with_no_issue() {
 
 #[test]
 fn every_hit_type_of_xray_has_an_imported_damage_type_that_its_boosters_change() {
-  let rules: DamageRules = import("").1.damage_types.get_rules(&AttributeRegistry::default());
+  let definitions: GameDefinitions = import("").1;
+  let rules: DamageRules = definitions.damage_types.get_rules(&definitions.attributes);
 
   for name in [
     "burn",
@@ -137,13 +137,13 @@ fn every_hit_type_of_xray_has_an_imported_damage_type_that_its_boosters_change()
     );
   }
 
-  assert_eq!(
-    rules
-      .iter()
-      .filter_map(|rule| rule.protection.map(|protection| (rule.name.as_str(), protection)))
-      .collect::<Vec<_>>(),
-    [("radiation", AttributeId::PROTECTION_RADIATION)]
-  );
+  let protected: Vec<&str> = rules
+    .iter()
+    .filter(|rule| rule.protection.is_some())
+    .map(|rule| rule.name.as_str())
+    .collect();
+
+  assert_eq!(protected, ["radiation"]);
 }
 
 const SHOTGUN: &str = "\

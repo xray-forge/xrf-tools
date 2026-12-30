@@ -121,13 +121,13 @@ assert_eq!(weapons["wpn_ak74"].hud_scale, 1.0);
 
 A field is an `f32`, `u8`, `u16`, `u32`, `bool`, `String`, a `Vec3`, an enum deriving `DefinitionChoice`, a
 `DefinitionReference` to another definition, or a struct deriving `Definition`. A type with its own text form implements
-`DefinitionValue`. A `Condition` or an `ExpressionEntity` ([xrf-game-expression](../xrf-game-expression/README.md))
-names facts and functions, so its kind is read with `DefinitionLoader::read_in`, which is given what they may name.
-`Option` makes a field optional, `Vec` makes it a list and a `BTreeMap<String, T>` of parts makes it a map, an
-`OrderedMap` one whose order counts. `DefinitionNamedValues<T>` holds plain values under names of their own
-(`roles.scanner = actor`), and `DefinitionReferenceMap<K, T>` holds them under the names of definitions of a kind
-(`protection.burn = 0.1`), each of which must be declared. The
-[derive's README](../xrf-game-definition-derive/README.md) lists the attributes.
+`DefinitionValue`, and describes itself as an `OpenChoice` when definitions add to its words. A `Condition` or an
+`ExpressionEntity` ([xrf-game-expression](../xrf-game-expression/README.md)) names facts and functions, so its kind is
+read with `DefinitionLoader::read_in`, which is given what they may name. `Option` makes a field optional, `Vec` makes
+it a list and a `BTreeMap<String, T>` of parts makes it a map, an `OrderedMap` one whose order counts.
+`DefinitionNamedValues<T>` holds plain values under names of their own (`roles.scanner = actor`), and
+`DefinitionReferenceMap<K, T>` holds them under the names of definitions of a kind (`protection.burn = 0.1`), each of
+which must be declared. The [derive's README](../xrf-game-definition-derive/README.md) lists the attributes.
 
 A part may have further fields that the word of one of its own picks (`DefinitionVariants`), as an action has its
 parameters. The derive makes none: such a part implements `DefinitionPart` itself.

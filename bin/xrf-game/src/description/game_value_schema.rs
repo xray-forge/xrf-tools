@@ -30,7 +30,10 @@ impl GameValueSchema {
         "maxItems": 3,
       }),
       DefinitionValueType::Flag => json!({ "type": "boolean" }),
-      DefinitionValueType::Text | DefinitionValueType::Reference(_) => json!({ "type": "string" }),
+      // The words of an open choice stand beside its schema, which takes any name.
+      DefinitionValueType::Text | DefinitionValueType::Reference(_) | DefinitionValueType::OpenChoice(_) => {
+        json!({ "type": "string" })
+      }
       // Not formats that JSON Schema names, which it allows: a tool offers its own editor by them.
       DefinitionValueType::Condition => json!({ "type": "string", "format": "condition" }),
       DefinitionValueType::Entity => json!({ "type": "string", "format": "entity" }),

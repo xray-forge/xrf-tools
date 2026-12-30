@@ -24,10 +24,10 @@ impl StateKey {
   }
 
   /// Creates the key of the entry at `index` in a table whose order the code fixes. Its digest is the index.
-  pub fn fixed(index: u32) -> Self {
+  pub const fn fixed(index: u32) -> Self {
     Self {
       index,
-      digest: u64::from(index),
+      digest: index as u64,
     }
   }
 
@@ -36,8 +36,8 @@ impl StateKey {
     self.index
   }
 
-  /// Returns the entry's digest.
-  pub(crate) fn get_digest(self) -> u64 {
+  /// Returns the entry's digest, which is the same in every game that has the entry.
+  pub fn get_digest(self) -> u64 {
     self.digest
   }
 }

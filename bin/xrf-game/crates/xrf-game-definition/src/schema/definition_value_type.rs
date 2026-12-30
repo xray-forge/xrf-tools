@@ -20,6 +20,8 @@ pub enum DefinitionValueType {
   Text,
   /// One of these words.
   Choice(&'static [DefinitionChoiceValue]),
+  /// One of these words, or a name that the game's definitions make.
+  OpenChoice(&'static [DefinitionChoiceValue]),
   /// Number, or one of these words.
   NumberOrChoice(&'static [DefinitionChoiceValue]),
   /// Name of a definition of this kind.
@@ -34,7 +36,7 @@ impl DefinitionValueType {
   /// Returns the words this type takes, empty for a type without words.
   pub fn get_choices(&self) -> &'static [DefinitionChoiceValue] {
     match self {
-      Self::Choice(choices) | Self::NumberOrChoice(choices) => choices,
+      Self::Choice(choices) | Self::OpenChoice(choices) | Self::NumberOrChoice(choices) => choices,
       _ => &[],
     }
   }
@@ -49,7 +51,13 @@ impl DefinitionValueType {
         }
       }
       Self::Vector => matches!((Vec3::parse(left), Vec3::parse(right)), (Ok(left), Ok(right)) if left == right),
-      Self::Flag | Self::Text | Self::Choice(_) | Self::Reference(_) | Self::Condition | Self::Entity => left == right,
+      Self::Flag
+      | Self::Text
+      | Self::Choice(_)
+      | Self::OpenChoice(_)
+      | Self::Reference(_)
+      | Self::Condition
+      | Self::Entity => left == right,
     }
   }
 

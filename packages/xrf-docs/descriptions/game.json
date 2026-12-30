@@ -11450,35 +11450,10 @@
             },
             {
               "name": "fills",
-              "about": "Attribute that its power adds to, one that every creature holds an amount of: `satiety`, `radiation` or `alcohol`.",
+              "about": "Attribute that its power adds to: `satiety`, `radiation` or `alcohol`, the only ones a creature holds an amount of.",
               "shape": "value",
               "value": {
                 "schema": {
-                  "enum": [
-                    "satiety",
-                    "radiation",
-                    "alcohol",
-                    "health",
-                    "power",
-                    "wounds",
-                    "health_restore",
-                    "wounds_healing",
-                    "power_restore",
-                    "radiation_decay",
-                    "carry_weight",
-                    "immunity_burn",
-                    "immunity_shock",
-                    "immunity_radiation",
-                    "immunity_psychic",
-                    "immunity_chemical",
-                    "immunity_explosion",
-                    "immunity_impact",
-                    "immunity_bullet",
-                    "immunity_cut",
-                    "protection_radiation",
-                    "protection_psychic",
-                    "protection_chemical"
-                  ],
                   "type": "string"
                 },
                 "unit": null,
@@ -11527,54 +11502,6 @@
                   {
                     "name": "carry_weight",
                     "about": "Kilograms added to what a creature carries"
-                  },
-                  {
-                    "name": "immunity_burn",
-                    "about": "The factor a burn hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_shock",
-                    "about": "The factor a shock hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_radiation",
-                    "about": "The factor a radiation hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_psychic",
-                    "about": "The factor a psychic hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_chemical",
-                    "about": "The factor a chemical hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_explosion",
-                    "about": "The factor an explosion hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_impact",
-                    "about": "The factor an impact hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_bullet",
-                    "about": "The factor a bullet's hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_cut",
-                    "about": "The factor a cutting hit's power is taken by"
-                  },
-                  {
-                    "name": "protection_radiation",
-                    "about": "What a zone's radiation harm is lessened by"
-                  },
-                  {
-                    "name": "protection_psychic",
-                    "about": "What a zone's psychic harm is lessened by"
-                  },
-                  {
-                    "name": "protection_chemical",
-                    "about": "What a zone's chemical harm is lessened by"
                   }
                 ]
               },
@@ -12049,35 +11976,10 @@
           "fields": [
             {
               "name": "attribute",
-              "about": "Attribute to change.",
+              "about": "Attribute to change: a built-in one, or `immunity_` or `protection_` followed by the name of a damage type.",
               "shape": "value",
               "value": {
                 "schema": {
-                  "enum": [
-                    "satiety",
-                    "radiation",
-                    "alcohol",
-                    "health",
-                    "power",
-                    "wounds",
-                    "health_restore",
-                    "wounds_healing",
-                    "power_restore",
-                    "radiation_decay",
-                    "carry_weight",
-                    "immunity_burn",
-                    "immunity_shock",
-                    "immunity_radiation",
-                    "immunity_psychic",
-                    "immunity_chemical",
-                    "immunity_explosion",
-                    "immunity_impact",
-                    "immunity_bullet",
-                    "immunity_cut",
-                    "protection_radiation",
-                    "protection_psychic",
-                    "protection_chemical"
-                  ],
                   "type": "string"
                 },
                 "unit": null,
@@ -12126,54 +12028,6 @@
                   {
                     "name": "carry_weight",
                     "about": "Kilograms added to what a creature carries"
-                  },
-                  {
-                    "name": "immunity_burn",
-                    "about": "The factor a burn hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_shock",
-                    "about": "The factor a shock hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_radiation",
-                    "about": "The factor a radiation hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_psychic",
-                    "about": "The factor a psychic hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_chemical",
-                    "about": "The factor a chemical hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_explosion",
-                    "about": "The factor an explosion hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_impact",
-                    "about": "The factor an impact hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_bullet",
-                    "about": "The factor a bullet's hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_cut",
-                    "about": "The factor a cutting hit's power is taken by"
-                  },
-                  {
-                    "name": "protection_radiation",
-                    "about": "What a zone's radiation harm is lessened by"
-                  },
-                  {
-                    "name": "protection_psychic",
-                    "about": "What a zone's psychic harm is lessened by"
-                  },
-                  {
-                    "name": "protection_chemical",
-                    "about": "What a zone's chemical harm is lessened by"
                   }
                 ]
               },
@@ -12207,35 +12061,10 @@
           "fields": [
             {
               "name": "attribute",
-              "about": "Attribute to change.",
+              "about": "Attribute to change: a built-in one, or `immunity_` or `protection_` followed by the name of a damage type.",
               "shape": "value",
               "value": {
                 "schema": {
-                  "enum": [
-                    "satiety",
-                    "radiation",
-                    "alcohol",
-                    "health",
-                    "power",
-                    "wounds",
-                    "health_restore",
-                    "wounds_healing",
-                    "power_restore",
-                    "radiation_decay",
-                    "carry_weight",
-                    "immunity_burn",
-                    "immunity_shock",
-                    "immunity_radiation",
-                    "immunity_psychic",
-                    "immunity_chemical",
-                    "immunity_explosion",
-                    "immunity_impact",
-                    "immunity_bullet",
-                    "immunity_cut",
-                    "protection_radiation",
-                    "protection_psychic",
-                    "protection_chemical"
-                  ],
                   "type": "string"
                 },
                 "unit": null,
@@ -12284,54 +12113,6 @@
                   {
                     "name": "carry_weight",
                     "about": "Kilograms added to what a creature carries"
-                  },
-                  {
-                    "name": "immunity_burn",
-                    "about": "The factor a burn hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_shock",
-                    "about": "The factor a shock hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_radiation",
-                    "about": "The factor a radiation hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_psychic",
-                    "about": "The factor a psychic hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_chemical",
-                    "about": "The factor a chemical hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_explosion",
-                    "about": "The factor an explosion hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_impact",
-                    "about": "The factor an impact hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_bullet",
-                    "about": "The factor a bullet's hit's power is taken by"
-                  },
-                  {
-                    "name": "immunity_cut",
-                    "about": "The factor a cutting hit's power is taken by"
-                  },
-                  {
-                    "name": "protection_radiation",
-                    "about": "What a zone's radiation harm is lessened by"
-                  },
-                  {
-                    "name": "protection_psychic",
-                    "about": "What a zone's psychic harm is lessened by"
-                  },
-                  {
-                    "name": "protection_chemical",
-                    "about": "What a zone's chemical harm is lessened by"
                   }
                 ]
               },

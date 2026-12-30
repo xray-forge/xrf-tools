@@ -10,7 +10,7 @@ use xrf_game_world::{Online, Store};
 
 use crate::active::active_effect::ActiveEffect;
 use crate::active::active_effects::ActiveEffects;
-use crate::definition::effect_definition::EffectDefinition;
+use crate::definition::effect::Effect;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::stack_policy::StackPolicy;
@@ -172,7 +172,7 @@ impl Effects {
   }
 
   /// Applies `put` to `held`, an effect of the same definition, by the policy of the definition.
-  fn stack(held: &mut ActiveEffect, put: ActiveEffect, definition: &EffectDefinition) {
+  fn stack(held: &mut ActiveEffect, put: ActiveEffect, definition: &Effect) {
     match definition.stacking.policy {
       StackPolicy::Replace => *held = put,
       StackPolicy::RefreshDuration => held.remaining = put.remaining,

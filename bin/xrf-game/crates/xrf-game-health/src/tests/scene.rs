@@ -28,7 +28,7 @@ use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::state::health_stores::HealthStores;
 use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
-use crate::tests::fixtures::{configs, visual};
+use crate::tests::fixtures::{attributes, configs, visual};
 use crate::tests::scene_equipment::SceneEquipment;
 use crate::tests::scene_worn::SceneWorn;
 use crate::wound::creature_wounds::CreatureWounds;
@@ -65,7 +65,7 @@ impl Scene {
       overrides: None,
       visuals: CreatureVisualConfigs::default(),
       stores: HealthStores::default(),
-      registry: AttributeRegistry::default(),
+      registry: attributes(),
       attributes: Store::default(),
       changes: Vec::new(),
       deaths: Vec::new(),

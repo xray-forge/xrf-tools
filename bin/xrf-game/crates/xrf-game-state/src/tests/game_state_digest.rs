@@ -554,7 +554,10 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       modifiers: Vec::new(),
       stacking: EffectStacking::default(),
     };
-    let definitions: EffectDefinitions = EffectDefinitions::new(BTreeMap::from([(String::from("test"), lasting)]));
+    let definitions: EffectDefinitions = EffectDefinitions::new(
+      BTreeMap::from([(String::from("test"), lasting)]),
+      &game.static_data.attributes,
+    );
     let effect: EffectId = definitions.find("test").expect("the effect");
     let effects: ActiveEffects = ActiveEffects {
       effects: vec![ActiveEffect {

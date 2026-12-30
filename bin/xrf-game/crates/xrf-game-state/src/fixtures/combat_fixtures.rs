@@ -144,8 +144,10 @@ pub(crate) const SHOT: &str = "weapons\\ak74_shot";
 /// Ticks to run an attack: a draw, then six pulls.
 pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackOrder::PERIOD;
 
-/// Gives `configs` the damage types, creatures and armour of `definitions`, with every rank taking hits whole.
+/// Gives `configs` the attributes, damage types, creatures and armour of `definitions`, with every rank taking hits
+/// whole.
 pub(crate) fn set_health(configs: &mut GameStaticData, definitions: &GameDefinitions) {
+  configs.attributes = definitions.attributes.clone();
   configs.damage_types = Arc::clone(&definitions.damage_types);
   configs.health = HealthConfigs::new(
     definitions.damage_types.get_rules(&configs.attributes),

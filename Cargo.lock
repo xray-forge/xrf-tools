@@ -10068,6 +10068,7 @@ dependencies = [
  "xrf-game-definition",
  "xrf-game-objects",
  "xrf-game-serialization",
+ "xrf-text",
 ]
 
 [[package]]
@@ -10972,7 +10973,6 @@ dependencies = [
  "xrf-error",
  "xrf-fs",
  "xrf-game-alife",
- "xrf-game-attributes",
  "xrf-game-behaviour",
  "xrf-game-collision",
  "xrf-game-config",

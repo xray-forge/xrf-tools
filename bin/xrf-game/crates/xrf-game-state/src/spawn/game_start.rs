@@ -167,7 +167,7 @@ impl GameStart {
     let material_sounds: MaterialSoundsConfig = GameStartConfigs::read_material_sounds(configs, &mut issues);
     let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
     let blasts: BlastConfigs = BlastConfigs::read(configs.get_system());
-    let attributes: AttributeRegistry = AttributeRegistry::default();
+    let attributes: AttributeRegistry = definitions.attributes.clone();
     let health: HealthConfigs = HealthConfigs::new(
       definitions.damage_types.get_rules(&attributes),
       Arc::clone(&definitions.creatures.healths),

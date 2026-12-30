@@ -1,13 +1,12 @@
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
-use xrf_game_attributes::{AttributeBase, AttributeId, AttributeRegistry};
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_serialization::StateKeySpace;
 
+use crate::definition::effect::Effect;
 use crate::definition::effect_definition::EffectDefinition;
-use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_id::EffectId;
-use crate::definition::stack_policy::StackPolicy;
 
 /// Effects of a game by id and by name. They are read once at its start and never saved or digested.
 #[derive(Clone, Debug, Default)]
@@ -16,47 +15,64 @@ pub struct EffectDefinitions {
   names: Vec<String>,
   /// Definition of each name, by the same index.
   definitions: Vec<EffectDefinition>,
+  /// Effect of each definition, by the same index.
+  effects: Vec<Effect>,
   /// Fingerprint of each definition read from a tree, by the same index (`DefinitionLoader::find_fingerprint`).
   fingerprints: Vec<Option<u64>>,
 }
 
 impl EffectDefinitions {
-  /// Creates the table from `definitions` by name.
-  pub fn new(definitions: BTreeMap<String, EffectDefinition>) -> Self {
-    let (names, definitions): (Vec<String>, Vec<EffectDefinition>) = definitions.into_iter().unzip();
+  /// Creates the table from `definitions` by name, with the attributes of `registry`. A part of one that names no
+  /// attribute is left out.
+  pub fn new(definitions: BTreeMap<String, EffectDefinition>, registry: &AttributeRegistry) -> Self {
+    let effects: Vec<Effect> = definitions
+      .values()
+      .map(|definition| Effect::resolve(definition, registry, &mut |_, _| {}))
+      .collect();
 
-    Self {
-      names,
-      definitions,
-      fingerprints: Vec::new(),
-    }
+    Self::of_effects(definitions, effects)
   }
 
-  /// Reads every effect of `loader`, and reports a failure for each part that would change nothing.
+  /// Reads every effect of `loader`, and reports a failure for each attribute that `registry` lacks and for each part
+  /// that would change nothing.
   ///
   /// Such parts are an instant change to an attribute without a value of its own, a modifier on an attribute whose
   /// modifiers no system reads, modifiers of an instant effect, and a limit that no policy uses.
   pub fn read(loader: &mut DefinitionLoader, registry: &AttributeRegistry) -> Self {
     let definitions: BTreeMap<String, EffectDefinition> = loader.read::<EffectDefinition>();
 
-    for (name, definition) in &definitions {
-      Self::check(definition, registry, &mut |path, message| {
-        loader.push_failure::<EffectDefinition>(name, path, message);
-      });
-    }
+    let effects: Vec<Effect> = definitions
+      .iter()
+      .map(|(name, definition)| {
+        Effect::resolve(definition, registry, &mut |path, message| {
+          loader.push_failure::<EffectDefinition>(name, path, message);
+        })
+      })
+      .collect();
 
     Self {
       fingerprints: definitions
         .keys()
         .map(|name| loader.find_fingerprint::<EffectDefinition>(name))
         .collect(),
-      ..Self::new(definitions)
+      ..Self::of_effects(definitions, effects)
     }
   }
 
-  /// Returns the definition of `effect`, or `None` for an id of other definitions.
-  pub fn get(&self, effect: EffectId) -> Option<&EffectDefinition> {
-    self.definitions.get(effect.get_index())
+  fn of_effects(definitions: BTreeMap<String, EffectDefinition>, effects: Vec<Effect>) -> Self {
+    let (names, definitions): (Vec<String>, Vec<EffectDefinition>) = definitions.into_iter().unzip();
+
+    Self {
+      names,
+      definitions,
+      effects,
+      fingerprints: Vec::new(),
+    }
+  }
+
+  /// Returns the effect of the id `effect`, or `None` for an id of other definitions.
+  pub fn get(&self, effect: EffectId) -> Option<&Effect> {
+    self.effects.get(effect.get_index())
   }
 
   /// Returns the name of `effect`, or `None` for an id of other definitions.
@@ -88,46 +104,6 @@ impl EffectDefinitions {
 
   pub fn is_empty(&self) -> bool {
     self.definitions.is_empty()
-  }
-
-  /// Calls `refuse` for each part of `definition` that would change nothing, with the path of its field.
-  fn check(definition: &EffectDefinition, registry: &AttributeRegistry, refuse: &mut dyn FnMut(&str, String)) {
-    let base = |attribute: AttributeId| registry.get(attribute).map(|known| known.base);
-
-    for (index, change) in definition.changes.iter().enumerate() {
-      if !matches!(
-        base(change.attribute),
-        Some(AttributeBase::Stored { .. } | AttributeBase::Owned)
-      ) {
-        refuse(
-          &format!("changes.{}.attribute", index + 1),
-          String::from("is a rate or a factor, with no value to change at once: write it under modifiers"),
-        );
-      }
-    }
-
-    for (index, modifier) in definition.modifiers.iter().enumerate() {
-      if !matches!(
-        base(modifier.attribute),
-        Some(AttributeBase::Stored { .. } | AttributeBase::Configured)
-      ) {
-        refuse(
-          &format!("modifiers.{}.attribute", index + 1),
-          String::from("is a value no system reads modifiers of: write it under changes"),
-        );
-      }
-    }
-
-    if definition.duration == EffectDuration::Instant && !definition.modifiers.is_empty() {
-      refuse(
-        "modifiers",
-        String::from("hold while an effect lasts, and this one is instant: give it a duration"),
-      );
-    }
-
-    if definition.stacking.limit.is_some() && definition.stacking.policy != StackPolicy::Stack {
-      refuse("stacking.limit", String::from("counts only under the 'stack' policy"));
-    }
   }
 }
 

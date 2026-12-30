@@ -21,15 +21,16 @@ stacking.group = health
 ```
 
 - `duration` is a number of seconds, `infinite` until the source takes the effect off, or `instant` (the default).
-- `changes` apply once, when the effect is put on. `modifiers` hold while it lasts. Each adds, unless its `operation`
-  is `multiply`.
+- `changes` apply once, when the effect is put on. `modifiers` hold while it lasts. Each adds, unless its `operation` is
+  `multiply`.
 - `stacking.group` names the group of the effect. Only one effect of a group is on a creature at a time, and an effect
   without a group is alone in its own.
 - `stacking.policy` is `replace` (the default), `refresh_duration`, `extend_duration`, or `stack` up to a `limit`.
 
-`EffectDefinitions::read` reports a failure at the line of every part that would change nothing: a change to a rate or a
-factor, a modifier on health, stamina or wounds, modifiers of an instant effect, and a limit without the `stack`
-policy.
+`EffectDefinitions::read` finds the attributes in the game's registry, so an effect may change those of a damage type
+(`immunity_bullet`). It reports a failure at the line of an attribute that the game lacks and of every part that would
+change nothing: a change to a rate or a factor, a modifier on health, stamina or wounds, modifiers of an instant effect,
+and a limit without the `stack` policy.
 
 An item's definition names the effects a use of it puts on.
 

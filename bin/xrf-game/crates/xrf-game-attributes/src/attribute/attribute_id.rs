@@ -1,58 +1,48 @@
-use serde::{Serialize, Serializer};
-use xrf_error::{XrfError, XrfResult};
-use xrf_game_definition::{DefinitionValue, DefinitionValueType};
-use xrf_game_serialization::{StateKey, StateReader, StateSerialize, StateWriter};
+use std::cmp::Ordering;
 
-use crate::attribute::attribute_registry::AttributeRegistry;
+use xrf_error::XrfResult;
+use xrf_game_serialization::{StateKey, StateReader, StateSerialize, StateWriter};
 
 /// Id of an attribute of creatures, like Unreal's `FGameplayAttribute`: its index in the game's `AttributeRegistry`.
 ///
-/// The built-in attributes have the fixed indices below, and those a tree declares follow. The index holds only within
-/// one game, so a save uses the name of the attribute.
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub struct AttributeId(u16);
+/// The built-in attributes have the fixed indices below, and those that a game's definitions make follow. The index
+/// holds only within one game, so a save uses the name of the attribute.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct AttributeId(StateKey);
+
+impl Ord for AttributeId {
+  /// Compares the digests, which are the same in every game, so a sorted list of attributes is still sorted once a game
+  /// that numbers them otherwise loads it.
+  fn cmp(&self, other: &Self) -> Ordering {
+    let key = |id: &Self| (id.0.get_digest(), id.0.get_index());
+
+    key(self).cmp(&key(other))
+  }
+}
+
+impl PartialOrd for AttributeId {
+  fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+    Some(self.cmp(other))
+  }
+}
 
 impl StateSerialize for AttributeId {
-  /// Writes the registry name to a save, and the index to the digest.
+  /// Writes the registry name to a save. The digest takes a built-in attribute by its index and another by its name, so
+  /// neither depends on the other attributes of the game.
   fn write<W: StateWriter>(&self, writer: &mut W) {
-    match writer.is_digest() {
-      true => writer.write_u16(self.0),
-      false => writer.write_key(Self::SPACE, StateKey::fixed(u32::from(self.0))),
+    match u16::try_from(self.get_index()) {
+      Ok(index) if writer.is_digest() && index < Self::BUILT_IN_COUNT => writer.write_u16(index),
+      _ => writer.write_key(Self::SPACE, self.0),
     }
   }
 
   fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
-    let index: u32 = reader.read_key(Self::SPACE)?.get_index();
+    let key: StateKey = reader.read_key(Self::SPACE)?;
 
-    u16::try_from(index)
-      .map(Self)
-      .map_err(|_| XrfError::serialization(format!("Attribute {index} is past the attributes' ids")))
-  }
-}
-
-impl Serialize for AttributeId {
-  /// Writes a built-in attribute by its name, as definition files do, and one declared by scripts by its number.
-  fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    match AttributeRegistry::list_choices().get(self.get_index()) {
-      Some(choice) => serializer.serialize_str(choice.name),
-      None => serializer.serialize_u16(self.0),
-    }
-  }
-}
-
-impl DefinitionValue for AttributeId {
-  fn describe() -> DefinitionValueType {
-    DefinitionValueType::Choice(AttributeRegistry::list_choices())
-  }
-
-  /// Reads the name of a built-in attribute.
-  fn parse(text: &str) -> Result<Self, String> {
-    AttributeRegistry::list_choices()
-      .iter()
-      .position(|choice| choice.name == text)
-      .and_then(|index| u16::try_from(index).ok())
-      .map(Self)
-      .ok_or_else(|| <Self as DefinitionValue>::describe().describe_mismatch(text))
+    Ok(match u16::try_from(key.get_index()) {
+      Ok(index) if index < Self::BUILT_IN_COUNT => Self::built_in(index),
+      _ => Self(key),
+    })
   }
 }
 
@@ -60,53 +50,46 @@ impl AttributeId {
   /// Key space under which attributes are saved.
   pub const SPACE: &'static str = "attributes";
 
+  /// Count of the built-in attributes, which are the first of every registry.
+  pub(crate) const BUILT_IN_COUNT: u16 = 11;
+
   /// Satiety of a creature, from 0 to 1 (xray16: `m_fSatiety`).
-  pub const SATIETY: Self = Self(0);
+  pub const SATIETY: Self = Self::built_in(0);
   /// Radiation that a creature holds, from 0 to 1 (xray16: `m_fRadiation`).
-  pub const RADIATION: Self = Self(1);
+  pub const RADIATION: Self = Self::built_in(1);
   /// Drunkenness of a creature, from 0 to 1 (xray16: `m_fAlcohol`).
-  pub const ALCOHOL: Self = Self(2);
+  pub const ALCOHOL: Self = Self::built_in(2);
   /// Health, which the health system keeps in the creature's record.
-  pub const HEALTH: Self = Self(3);
+  pub const HEALTH: Self = Self::built_in(3);
   /// Stamina (xray16: power), which vitals keeps in the creature's stamina row.
-  pub const POWER: Self = Self(4);
+  pub const POWER: Self = Self::built_in(4);
   /// Open wounds, which the health system keeps. An instant change closes each damage type of each wound by its size.
   /// X-Ray's `CWound::Incarnation` likewise takes `wounds_heal_perc` as a size and not a share.
-  pub const WOUNDS: Self = Self(5);
+  pub const WOUNDS: Self = Self::built_in(5);
   /// Health regained in a game second (xray16: `m_fV_HealthRestore`).
-  pub const HEALTH_RESTORE: Self = Self(6);
+  pub const HEALTH_RESTORE: Self = Self::built_in(6);
   /// Size by which each damage type of a wound closes in a game second (xray16: `m_fV_WoundIncarnation`).
-  pub const WOUNDS_HEALING: Self = Self(7);
+  pub const WOUNDS_HEALING: Self = Self::built_in(7);
   /// Stamina restored in a game second at full satiety (xray16: `m_fV_SatietyPower`).
-  pub const POWER_RESTORE: Self = Self(8);
+  pub const POWER_RESTORE: Self = Self::built_in(8);
   /// Radiation lost in a game second (xray16: `m_fV_Radiation`).
-  pub const RADIATION_DECAY: Self = Self(9);
+  pub const RADIATION_DECAY: Self = Self::built_in(9);
   /// Weight added to both carry limits, in kilograms (xray16: `BoostMaxWeight`).
-  pub const CARRY_WEIGHT: Self = Self(10);
-  /// Factors on the power of each damage type, `immunity_` before its name (xray16: `CHitImmunity`, less
-  /// `m_fBoost*Immunity`).
-  pub const IMMUNITY_BURN: Self = Self(11);
-  pub const IMMUNITY_SHOCK: Self = Self(12);
-  pub const IMMUNITY_RADIATION: Self = Self(13);
-  pub const IMMUNITY_PSYCHIC: Self = Self(14);
-  pub const IMMUNITY_CHEMICAL: Self = Self(15);
-  pub const IMMUNITY_EXPLOSION: Self = Self(16);
-  pub const IMMUNITY_IMPACT: Self = Self(17);
-  pub const IMMUNITY_BULLET: Self = Self(18);
-  pub const IMMUNITY_CUT: Self = Self(19);
-  /// Amounts taken off the power of a damage type, `protection_` before its name (xray16: `m_fBoost*Protection`). The
-  /// health system takes the first off radiation hits, and nothing reads the other two yet.
-  pub const PROTECTION_RADIATION: Self = Self(20);
-  pub const PROTECTION_PSYCHIC: Self = Self(21);
-  pub const PROTECTION_CHEMICAL: Self = Self(22);
+  pub const CARRY_WEIGHT: Self = Self::built_in(10);
 
-  /// Creates the id of the attribute at `index` of its registry.
-  pub(crate) const fn new(index: u16) -> Self {
-    Self(index)
+  /// Creates the id of the built-in attribute at `index`.
+  pub(crate) const fn built_in(index: u16) -> Self {
+    Self(StateKey::fixed(index as u32))
+  }
+
+  /// Creates the id of the attribute `name`, at `index` of its registry, that a game's definitions make.
+  pub(crate) fn declared(index: u16, name: &str) -> Self {
+    Self(StateKey::named(u32::from(index), name))
   }
 
   /// Returns the index in its registry.
   pub fn get_index(self) -> usize {
-    usize::from(self.0)
+    // An index comes from a `u16`, so it fits.
+    self.0.get_index() as usize
   }
 }

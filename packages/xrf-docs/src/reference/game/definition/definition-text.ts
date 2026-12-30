@@ -16,6 +16,13 @@ export function isWord({ schema }: IGameValue): boolean {
 }
 
 /**
+ * Returns whether a value is one of its words or a name that other definitions make.
+ */
+export function isWordOrName({ schema, words }: IGameValue): boolean {
+  return schema.type === "string" && !schema.enum && words.length > 0;
+}
+
+/**
  * Joins the path of a part, empty for the definition itself, with the name of a field in it.
  */
 export function joinPath(owner: string, name: string): string {
@@ -32,6 +39,10 @@ export function describeDefinitionValue(value: IGameValue): string {
 
   if (isWord(value)) {
     return "one word";
+  }
+
+  if (isWordOrName(value)) {
+    return "one word, or a name that other definitions make";
   }
 
   const schema: IJsonSchema = value.schema.anyOf?.[0] ?? value.schema;

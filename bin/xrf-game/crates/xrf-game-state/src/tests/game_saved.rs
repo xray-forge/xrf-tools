@@ -3,6 +3,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_attributes::{
+  AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributes,
+  ModifierOperation,
+};
 use xrf_game_contract::{DamageTypeId, MovementAction, MovementInputKind};
 use xrf_game_graph::{GraphVertex, LevelId, WorldGraphBuilder};
 use xrf_game_health::CreatureWounds;
@@ -477,4 +481,81 @@ fn keeps_wounds_through_a_save_by_the_names_of_their_damage_types() {
   other
     .load_saved(saved)
     .expect("loaded without the wounds of a lost type");
+}
+
+/// Returns the factor on the power of hits of `damage_type` that the player's modifiers leave of 1, or `None` for a
+/// game without the type.
+fn get_immunity(game: &GameState, damage_type: &str) -> Option<f32> {
+  let attributes: &AttributeRegistry = &game.static_data.attributes;
+  let immunity: AttributeId = attributes.find(&format!("immunity_{damage_type}"))?;
+
+  Some(AttributeValues::new(attributes, game.world.stores.attributes.get(player_id())).get_current(immunity, 1.0))
+}
+
+#[test]
+fn keeps_the_attributes_of_a_creature_through_a_save_by_their_names() {
+  let mut game: GameState = shooting_state(DAMAGE_TYPES).0;
+  let attributes: &AttributeRegistry = &game.static_data.attributes;
+  let halve = |damage_type: &str| {
+    let attribute: AttributeId = attributes
+      .find(&format!("immunity_{damage_type}"))
+      .expect("an attribute");
+    let mut aggregate: AttributeAggregate = AttributeAggregate::new(attribute);
+
+    aggregate.add_modifier(
+      &AttributeModifier {
+        attribute,
+        operation: ModifierOperation::Multiply,
+        magnitude: 0.5,
+      },
+      1,
+    );
+
+    aggregate
+  };
+  let mut row: CreatureAttributes = CreatureAttributes::default();
+
+  row.set_base(AttributeId::SATIETY, 0.25, attributes);
+  row.set_aggregates(["bullet", "burn", "cut", "radiation"].map(halve).into());
+  game.world.stores.attributes.insert(player_id(), row, 0);
+
+  let body: Vec<u8> = save(&game);
+  // Another type before the rest, so a game numbers the attributes of all of them otherwise.
+  let mut extended: GameState = shooting_state(&format!(
+    "[damage_type.acid]\norder = 1\narmor = none\npush.rule = none\n{DAMAGE_TYPES}"
+  ))
+  .0;
+
+  assert_ne!(
+    extended.static_data.attributes.find("immunity_bullet"),
+    game.static_data.attributes.find("immunity_bullet")
+  );
+  assert_eq!(load(&mut extended, &body), Ok(Vec::new()));
+
+  for damage_type in ["bullet", "burn", "cut", "radiation"] {
+    assert_eq!(get_immunity(&extended, damage_type), Some(0.5), "{damage_type}");
+  }
+
+  assert_eq!(get_immunity(&extended, "impact"), Some(1.0));
+  assert_eq!(
+    AttributeValues::new(
+      &extended.static_data.attributes,
+      extended.world.stores.attributes.get(player_id())
+    )
+    .get_value(AttributeId::SATIETY),
+    0.25
+  );
+  assert_eq!(GameStateDigest::of(0, &extended), GameStateDigest::of(0, &game));
+
+  let mut other: GameState = shooting_state(&DAMAGE_TYPES.replace("damage_type.bullet", "damage_type.slug")).0;
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = other.read_saved(&body).expect("a body");
+
+  assert!(
+    notes.iter().any(|note| format!("{note:?}").contains("immunity_bullet")),
+    "{notes:?}"
+  );
+  other
+    .load_saved(saved)
+    .expect("loaded without the modifiers of a lost type");
+  assert_eq!(get_immunity(&other, "burn"), Some(0.5));
 }

@@ -1,4 +1,7 @@
 pub(crate) mod attribute_change;
+pub(crate) mod attribute_change_definition;
+pub(crate) mod attribute_modifier_definition;
+pub(crate) mod effect;
 pub(crate) mod effect_definition;
 pub(crate) mod effect_definitions;
 pub(crate) mod effect_duration;
