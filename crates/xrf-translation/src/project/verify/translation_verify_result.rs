@@ -4,6 +4,7 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_collections::OrderedMap;
 use xrf_fs::format_portable_path;
+use xrf_job::JobOutcome;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId};
 
 use crate::project::describe::translation_finding::TranslationFinding;
@@ -15,7 +16,7 @@ use crate::project::verify::translation_verify_language_summary::TranslationVeri
 #[serde(rename_all = "camelCase")]
 pub struct TranslationVerifyResult {
   /// Whether the run checked every source or was cancelled between them.
-  pub outcome: xrf_job::JobOutcome,
+  pub outcome: JobOutcome,
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,

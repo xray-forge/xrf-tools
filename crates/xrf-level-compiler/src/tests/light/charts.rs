@@ -3,6 +3,7 @@ use std::ops::ControlFlow;
 use xray_level::{BuildPrjFile, BuildPrjName, BuildPrjShader};
 use xray_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_geometry::BvhTracer;
+use xrf_job::JobHandle;
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector2d, Vector3d};
 
@@ -260,7 +261,7 @@ fn lights_an_implicit_map_over_its_faces_texture_coordinates_and_keeps_the_textu
   let map: ImplicitMap = ImplicitLighter {
     lighter: &lighter,
     coordinates: &coordinates,
-    job: &xrf_job::JobHandle::inert(),
+    job: &JobHandle::inert(),
   }
   .light(String::from("ground"), vec![[10, 20, 30, 255]; 16], 4, 4, &[0, 1])
   .expect("the CPU lights a map");
@@ -276,7 +277,7 @@ fn lights_an_implicit_map_over_its_faces_texture_coordinates_and_keeps_the_textu
   assert!(map.base.iter().all(|texel| *texel == [10, 20, 30, 0]));
 
   // A cancel stops the map before its first band.
-  let cancelled: xrf_job::JobHandle = xrf_job::JobHandle::inert();
+  let cancelled: JobHandle = JobHandle::inert();
 
   cancelled.cancel();
 

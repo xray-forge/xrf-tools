@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{HostDestination, HostRelativePath, StagedTree, format_path};
+use xrf_job::{JobOutcome, JobScope};
 use xrf_vfs::{XrayAsset, XrayRoots, XraySearch};
 
 use crate::json::translation_json_reader::TranslationJsonReader;
@@ -73,12 +74,12 @@ impl TranslationBuilder {
 
     TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::BuildStarted { sources: assets.len() });
 
-    let building: xrf_job::JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
+    let building: JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
 
     for asset in &assets {
       // A cancelled build still publishes the tables it finished.
       if options.job.is_cancelled() {
-        result.outcome = xrf_job::JobOutcome::Cancelled;
+        result.outcome = JobOutcome::Cancelled;
 
         break;
       }

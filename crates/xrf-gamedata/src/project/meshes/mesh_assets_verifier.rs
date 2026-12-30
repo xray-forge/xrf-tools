@@ -559,13 +559,15 @@ impl<'a> MeshAssetsVerifier<'a> {
 
 #[cfg(test)]
 mod tests {
+  use xrf_job::JobHandle;
+
   use super::MeshAssetsVerifier;
 
   #[test]
   fn accepts_a_connected_skeleton_with_one_root() {
     let findings: Vec<String> = MeshAssetsVerifier::skeleton_topology_findings(
       [("root", ""), ("spine", "root"), ("head", "spine")],
-      &xrf_job::JobHandle::inert(),
+      &JobHandle::inert(),
     );
 
     assert!(findings.is_empty());
@@ -581,7 +583,7 @@ mod tests {
         ("leg", "foot"),
         ("foot", "leg"),
       ],
-      &xrf_job::JobHandle::inert(),
+      &JobHandle::inert(),
     );
 
     assert!(

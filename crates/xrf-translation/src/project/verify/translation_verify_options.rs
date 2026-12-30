@@ -1,9 +1,11 @@
+use xrf_job::JobHandle;
+
 use crate::language::translation_language::TranslationLanguage;
 use crate::project::events::translation_listener::TranslationListener;
 
 pub struct TranslationVerifyOptions {
   /// Job that receives progress and can cancel the run.
-  pub job: xrf_job::JobHandle,
+  pub job: JobHandle,
   pub is_strict: bool,
   /// Listener that receives the run's events, if any.
   pub listener: Option<TranslationListener>,

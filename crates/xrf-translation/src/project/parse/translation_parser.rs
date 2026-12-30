@@ -5,6 +5,7 @@ use xrf_collections::OrderedMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{HostDestination, HostFileName, HostRelativePath, format_path};
+use xrf_job::{JobOutcome, JobScope};
 use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::json::translation_json_reader::TranslationJsonReader;
@@ -85,12 +86,12 @@ impl TranslationParser {
 
     let destination: HostDestination = HostDestination::new(&options.output_directory, options.link_policy);
 
-    let parsing: xrf_job::JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
+    let parsing: JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
 
     for asset in &assets {
       // Each source is written whole through a staged replace, so stopping here leaves no file half-written.
       if options.job.is_cancelled() {
-        result.outcome = xrf_job::JobOutcome::Cancelled;
+        result.outcome = JobOutcome::Cancelled;
 
         break;
       }

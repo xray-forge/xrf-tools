@@ -2,6 +2,7 @@ use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::prelude::*;
+use xrf_job::{JobOutcome, JobScope};
 
 use crate::project::events::GamedataEvent;
 use crate::project::gamedata_check_schedule::GamedataCheckSchedule;
@@ -44,7 +45,7 @@ impl GamedataProject {
     // One level over the selected checks, advanced once per finished check. A check running alone nests its own levels
     // in it, such as `checks 0/1` above `verify 400/2000`. Concurrent checks report to handles without a sink, since
     // one stack would show them as nested and their details would replace the list of running checks.
-    let verifying: xrf_job::JobScope = options.job.enter(PHASE_CHECKS, Some(checks.len() as u64));
+    let verifying: JobScope = options.job.enter(PHASE_CHECKS, Some(checks.len() as u64));
 
     // Checks run together, since many of them are serial and would add their time to the parallel ones.
     //
@@ -104,7 +105,7 @@ impl GamedataProject {
 
     // In selection order, whatever order the checks finished in.
     if reports.iter().any(Option::is_none) {
-      result.set_outcome(xrf_job::JobOutcome::Cancelled);
+      result.set_outcome(JobOutcome::Cancelled);
     }
 
     for report in reports.into_iter().flatten() {

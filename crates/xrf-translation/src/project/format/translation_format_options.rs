@@ -1,3 +1,4 @@
+use xrf_job::JobHandle;
 use xrf_text::LineEndings;
 
 use crate::project::events::translation_listener::TranslationListener;
@@ -12,7 +13,7 @@ use crate::project::events::translation_listener::TranslationListener;
 #[derive(Default)]
 pub struct TranslationFormatOptions {
   /// Job that receives progress and can cancel the run.
-  pub job: xrf_job::JobHandle,
+  pub job: JobHandle,
   /// Listener that receives the run's events, if any.
   pub listener: Option<TranslationListener>,
   /// Line endings to write, or `None` to keep each file's own.
@@ -25,7 +26,7 @@ pub struct TranslationFormatOptions {
 impl TranslationFormatOptions {
   /// Sets the job that receives progress and can cancel the run.
   #[must_use]
-  pub fn with_job(mut self, job: xrf_job::JobHandle) -> Self {
+  pub fn with_job(mut self, job: JobHandle) -> Self {
     self.job = job;
     self
   }

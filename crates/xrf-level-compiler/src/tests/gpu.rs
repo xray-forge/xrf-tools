@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Facing, Ray};
+use xrf_job::JobHandle;
 use xrf_math::glam::Vec3;
 use xrf_renderer_core::{GpuInstanceFlags, RayQueryDevice, RayQueryDeviceDescriptor};
 use xrf_testing::TestSkip;
@@ -211,11 +212,7 @@ fn lights_a_chart_by_a_lamp_and_the_sun_as_the_cpu_does() -> XrfResult {
 
     let tracing: RayTracing = RayTracing::new(RayBackend::Gpu, dxc.clone(), None);
     let on_gpu: Vec<LitChart> = charts::light_by(&mesh, &lights, |lighter, floor| {
-      LightBackend::start(&tracing, lighter)?.light_charts(
-        lighter,
-        std::slice::from_ref(floor),
-        &xrf_job::JobHandle::inert(),
-      )
+      LightBackend::start(&tracing, lighter)?.light_charts(lighter, std::slice::from_ref(floor), &JobHandle::inert())
     })?;
 
     assert_eq!(on_gpu, std::slice::from_ref(&on_cpu), "{dxc:?}");

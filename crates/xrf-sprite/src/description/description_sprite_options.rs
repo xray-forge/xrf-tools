@@ -2,13 +2,14 @@ use std::path::PathBuf;
 
 use xrf_dds::ImageFormat;
 use xrf_fs::HostLinkPolicy;
+use xrf_job::JobHandle;
 
 use crate::report::SpriteListener;
 
 /// Options of a texture description run, packing or unpacking.
 pub struct DescriptionSpriteOptions {
   /// Receiver of progress; the run cannot be cancelled.
-  pub job: xrf_job::JobHandle,
+  pub job: JobHandle,
   /// Receiver of the run's notices, if any.
   pub listener: Option<SpriteListener>,
   pub description: PathBuf,

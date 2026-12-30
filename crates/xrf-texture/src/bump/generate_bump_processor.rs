@@ -327,7 +327,7 @@ mod tests {
   use xrf_dds::{DdsFile, DdsMipFilter, DxgiFormat, Quality};
   use xrf_error::XrfResult;
   use xrf_image::{Rgba, RgbaImage};
-  use xrf_job::JobHandle;
+  use xrf_job::{JobHandle, JobOutcome};
   use xrf_testing::GeneratedResources;
 
   use super::GenerateBumpProcessor;
@@ -639,7 +639,7 @@ mod tests {
 
     let result: GenerateBumpResult = GenerateBumpProcessor::generate(&stopped)?;
 
-    assert_eq!(result.outcome, xrf_job::JobOutcome::Cancelled);
+    assert_eq!(result.outcome, JobOutcome::Cancelled);
     assert!(!result.bump.exists() && !result.companion.exists());
     assert!(
       result.gloss_power > 0.0,

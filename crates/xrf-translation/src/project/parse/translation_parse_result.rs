@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use xrf_fs::format_portable_path;
+use xrf_job::JobOutcome;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 
 use crate::project::parse::translation_parse_stats::TranslationParseStats;
@@ -13,7 +14,7 @@ use crate::project::parse::translation_parse_stats::TranslationParseStats;
 #[serde(rename_all = "camelCase")]
 pub struct TranslationParseResult {
   /// Whether the run read every table or was cancelled between them.
-  pub outcome: xrf_job::JobOutcome,
+  pub outcome: JobOutcome,
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
@@ -32,7 +33,7 @@ pub struct TranslationParseResult {
 impl TranslationParseResult {
   pub fn new(language: &str, is_dry_run: bool) -> Self {
     Self {
-      outcome: xrf_job::JobOutcome::Completed,
+      outcome: JobOutcome::Completed,
       duration: Duration::ZERO,
       language: language.to_owned(),
       is_dry_run,

@@ -3,6 +3,7 @@ use std::time::Instant;
 
 use xrf_error::XrfResult;
 use xrf_fs::format_path;
+use xrf_job::{JobOutcome, JobScope};
 use xrf_vfs::{XrayAsset, XrayRoots, XraySearch};
 
 use crate::json::translation_json_reader::TranslationJsonReader;
@@ -64,14 +65,14 @@ impl TranslationVerifier {
 
     TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::VerifyStarted { sources: assets.len() });
 
-    let verifying: xrf_job::JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
+    let verifying: JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
     // Ids of each source, for the checks across sources.
     let mut defined: Vec<(String, Vec<String>)> = Vec::new();
 
     for asset in &assets {
       // The outcome tells that a cancelled verification covers only part of the sources.
       if options.job.is_cancelled() {
-        result.outcome = xrf_job::JobOutcome::Cancelled;
+        result.outcome = JobOutcome::Cancelled;
 
         break;
       }

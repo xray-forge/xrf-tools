@@ -1,4 +1,5 @@
 use xrf_collections::HashSet;
+use xrf_job::JobHandle;
 
 use crate::project::events::{GamedataEvent, GamedataListener};
 use crate::project::gamedata_verification_type::GamedataVerificationType;
@@ -11,7 +12,7 @@ pub struct GamedataProjectVerifyOptions {
   /// finishes. Otherwise, by default, all checks run at once, which is faster, and the listener gets them at the end.
   pub is_followed: bool,
   /// Handle for progress and cancellation.
-  pub job: xrf_job::JobHandle,
+  pub job: JobHandle,
   pub is_strict: bool,
   pub checks: Vec<GamedataVerificationType>,
 }
