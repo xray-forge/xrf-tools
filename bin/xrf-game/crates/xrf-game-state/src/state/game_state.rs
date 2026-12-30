@@ -111,30 +111,6 @@ impl GameState {
       .map_or_else(MovementHeading::default, |intent| intent.heading)
   }
 
-  /// Teleports the player's record to its body's feet on the played graph level, so the registry's level index and
-  /// every reader of the actor's position agree.
-  ///
-  /// The record gets the level's game vertex nearest the feet, `None` off the graph. Returns `false` and changes
-  /// nothing without a player record or body.
-  pub(crate) fn teleport_player(&mut self) -> bool {
-    let (Some(standing), Some(body)) = (self.world.objects.get_place(self.world.player), self.get_player_body()) else {
-      return false;
-    };
-    let feet: Vec3 = body.get_feet();
-    let level: Option<LevelId> = self.level.graph_level;
-
-    self.world.objects.teleport_to(
-      self.world.player,
-      ObjectPlace {
-        position: feet,
-        direction: standing.direction,
-        level,
-        game_vertex: level.and_then(|level| self.static_data.graph.find_nearest_on_level(level, feet)),
-      },
-      TeleportCause::LevelStart,
-    )
-  }
-
   /// Returns the game vertex a jump to another level departs from: the player's own, or else the nearest on its level.
   /// `None` while the player is off the graph.
   pub(crate) fn find_departure(&self) -> Option<GraphVertexId> {

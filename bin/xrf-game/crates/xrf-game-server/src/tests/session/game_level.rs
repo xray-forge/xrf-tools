@@ -4,11 +4,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use xray_gamemtl::GameMtlFile;
-use xrf_game_movement::MovementCamera;
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_level_source::{LevelSpawnVisualsPart, SpawnVisuals};
-use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_session::SessionId;
 use xrf_testing::GeneratedTree;
@@ -43,21 +41,14 @@ fn mount_host(name: &str) -> GameHost {
 }
 
 #[test]
-fn opens_a_level_with_no_start_above_the_origin() {
-  let host: GameHost = mount_host("start");
+fn opens_a_level_the_tree_lists_and_no_other() {
+  let host: GameHost = mount_host("listed");
   let tree: &GameFileSystem = host.get_file_system();
   let pool: ThreadPool = create_test_pool(1);
 
   assert_eq!(GameLevel::list_levels(tree).expect("the levels list"), vec![LEVEL_NAME]);
 
-  let level: GameLevel = GameLevel::open(&host, LEVEL_NAME, &pool).expect("the level opens");
-  let camera: MovementCamera =
-    GameSessionParts::of_level(&level, PhysicsWorld::new().expect("a world"), tree, test_build()).camera;
-
-  assert_eq!(
-    camera,
-    MovementCamera::looking_at(Vec3::Y * 2.0, Vec3::new(0.0, 2.0, 1.0))
-  );
+  assert!(GameLevel::open(&host, LEVEL_NAME, &pool).is_ok());
   assert!(
     GameLevel::open(&host, "elsewhere", &pool).is_err(),
     "a level the tree lacks does not open"

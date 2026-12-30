@@ -35,7 +35,8 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, L
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
 use xrf_game_navigation::{Crowd, NavigationConfig, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{
-  EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
+  EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
+  TeleportCause,
 };
 use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
 use xrf_game_serialization::StateReadNote;
@@ -470,7 +471,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
     pool: None,
   };
 
-  assert!(state.teleport_player(), "the player's record");
+  assert!(place_player_record(&mut state), "the player's record");
 
   state
 }
@@ -640,10 +641,34 @@ pub fn travel_state() -> GameState {
   state
 }
 
+/// Teleports the player's record to its body's feet on the played graph level, at the level's game vertex nearest them.
+/// Returns whether the player has a record and a body.
+pub fn place_player_record(state: &mut GameState) -> bool {
+  let (Some(standing), Some(body)) = (
+    state.world.objects.get_place(state.world.player),
+    state.get_player_body(),
+  ) else {
+    return false;
+  };
+  let feet: Vec3 = body.get_feet();
+  let level: Option<LevelId> = state.level.graph_level;
+
+  state.world.objects.teleport_to(
+    state.world.player,
+    ObjectPlace {
+      position: feet,
+      direction: standing.direction,
+      level,
+      game_vertex: level.and_then(|level| state.static_data.graph.find_nearest_on_level(level, feet)),
+    },
+    TeleportCause::LevelStart,
+  )
+}
+
 /// Gives `state` the test graph and places the player's record on it again.
 pub fn give_travel_graph(state: &mut GameState) {
   static_data_mut(state).graph = Arc::new(graph());
-  assert!(state.teleport_player(), "the player's record");
+  assert!(place_player_record(state), "the player's record");
 }
 
 /// Creates the entry of the next level, as built beside the loop.

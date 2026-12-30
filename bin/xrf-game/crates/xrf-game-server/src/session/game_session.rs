@@ -65,7 +65,6 @@ impl GameSession {
       map,
     } = read;
     let GameSessionParts {
-      camera,
       visuals,
       physics,
       build,
@@ -76,7 +75,6 @@ impl GameSession {
       GameStateParts {
         seed: request.game.seed,
         rules: request.game.rules.clone(),
-        camera,
         mode: request.mode,
         configs: Arc::<GameConfigs>::clone(host.get_configs()),
         materials: host.get_materials(),

@@ -8,7 +8,7 @@ use xray_level::LevelCformFile;
 use xrf_collections::BTreeMap;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_inventory::LoadoutChoice;
-use xrf_game_movement::{MovementCamera, MovementMode};
+use xrf_game_movement::MovementMode;
 use xrf_game_objects::{EntityName, ObjectPlace};
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
@@ -440,20 +440,15 @@ fn answers_the_simulations_read_error_before_the_levels() {
   );
 }
 
-/// The level names no start, so the camera starts above the origin.
 #[test]
 fn opens_a_game_and_its_level_through_the_one_opening() {
   let tree: OpeningTree = OpeningTree::write("with-level");
-  let GameLevelSession { session, level } = tree
+  let GameLevelSession { session, .. } = tree
     .open_with_level(&request(None), world_start())
     .expect("the game opens");
 
   assert_eq!(session.level, LEVEL_NAME);
   assert_eq!(session.tick, 0);
-  assert_eq!(
-    level.get_start_camera(),
-    MovementCamera::looking_at(Vec3::Y * 2.0, Vec3::new(0.0, 2.0, 1.0))
-  );
 
   for stage in [
     GameSessionReadStage::Start,

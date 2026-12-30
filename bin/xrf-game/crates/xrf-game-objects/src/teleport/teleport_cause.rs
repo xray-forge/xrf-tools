@@ -13,7 +13,7 @@ pub enum TeleportCause {
   Spawn,
   /// Item dropped at its holder's feet.
   Drop,
-  /// Player placed on the level by a new game or a level change.
+  /// Player placed on another level by a level change.
   LevelStart,
 }
 

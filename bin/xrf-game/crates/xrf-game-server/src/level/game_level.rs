@@ -1,33 +1,23 @@
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_movement::MovementCamera;
 use xrf_game_state::GameLevelVisuals;
 use xrf_job::parallel::ThreadPool;
-use xrf_level_source::{
-  LevelEntry, LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart, OpenedLevel,
-  SelectedLevel,
-};
-use xrf_math::glam::Vec3;
+use xrf_level_source::{LevelEntry, LevelEnvironment, LevelEnvironmentPart, LevelSource, OpenedLevel, SelectedLevel};
 use xrf_session::{SessionDerived, SessionId, SessionSnapshot};
 use xrf_vfs::{XrayRevision, XraySearch};
-use xrf_visual::convert_vector;
 
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_visual_source::GameVisualSource;
 
-/// Level opened from the game tree, with its start and environment when they read.
+/// Level opened from the game tree, with its environment when it reads.
 pub struct GameLevel {
   snapshot: Arc<SessionSnapshot<SelectedLevel>>,
-  start: Option<LevelStart>,
   environment: Option<Arc<LevelEnvironment>>,
 }
 
 impl GameLevel {
-  /// Camera height above the origin, in metres, for a level without a start.
-  const FALLBACK_HEIGHT: f32 = 2.0;
-
   /// Lists the names of `tree`'s levels that have geometry, sorted.
   ///
   /// # Errors
@@ -98,20 +88,15 @@ impl GameLevel {
     Ok(Self::new(snapshot, &search))
   }
 
-  /// Creates the level of `snapshot`, reading its start and weather through `search`.
+  /// Creates the level of `snapshot`, reading its weather through `search`.
   fn new(snapshot: Arc<SessionSnapshot<SelectedLevel>>, search: &XraySearch) -> Self {
-    let start: Option<LevelStart> = LevelStartPart::get(&snapshot, search);
     // Kept with the level's parts, so later reads share it. A failure leaves the level without a weather cycle and is
     // logged only here.
     let environment: Option<Arc<LevelEnvironment>> = LevelEnvironmentPart::get(&snapshot, search)
       .inspect_err(|error| log::warn!("The level's weather does not read, so it plays none: {error}"))
       .ok();
 
-    Self {
-      snapshot,
-      start,
-      environment,
-    }
+    Self { snapshot, environment }
   }
 
   pub fn get_snapshot(&self) -> &Arc<SessionSnapshot<SelectedLevel>> {
@@ -135,20 +120,5 @@ impl GameLevel {
       skeletons: Arc::<GameVisualSource>::clone(&visuals),
       shells: visuals,
     }
-  }
-
-  /// Returns the start camera in engine space: the level's start, else above the origin looking along `+z`.
-  pub(crate) fn get_start_camera(&self) -> MovementCamera {
-    let Some(start) = &self.start else {
-      return MovementCamera::looking_at(
-        Vec3::Y * Self::FALLBACK_HEIGHT,
-        Vec3::new(0.0, Self::FALLBACK_HEIGHT, 1.0),
-      );
-    };
-    // The start is in the renderer's space, which differs from the engine's only in `z`.
-    let position: Vec3 = Vec3::from(convert_vector(&start.position));
-    let direction: Vec3 = Vec3::from(convert_vector(&start.direction));
-
-    MovementCamera::looking_at(position, position + direction)
   }
 }

@@ -12,8 +12,8 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::ItemType;
 use xrf_game_graph::GraphLevel;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses, LoadoutChoice, LoadoutItem};
-use xrf_game_movement::{MovementCamera, MovementMode};
-use xrf_game_objects::{EntityName, ObjectId, PlacementKey};
+use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
+use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, PlacementKey, TeleportCause};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
@@ -91,12 +91,15 @@ fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRa
   let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(system, &[]));
   let start: GameStart = read_start(world_start(), &configs, definitions, None).expect("the start reads");
 
+  open(start, configs, sounds)
+}
+
+fn open(start: GameStart, configs: Arc<TextConfigSource>, sounds: Arc<FixtureSoundRanges>) -> GameState {
   GameState::of_start(
     start,
     GameStateParts {
       seed: SEED,
       rules: GameRules::default(),
-      camera: MovementCamera::looking_at(START, START + Vec3::Z),
       mode: MovementMode::Walk,
       configs,
       materials: &GameMtlFile::new(Vec::new(), Vec::new()),
@@ -118,6 +121,41 @@ fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() 
   let state: GameState = start(SYSTEM, &GameDefinitions::default(), Arc::default());
 
   assert_pinned(&GameStateDigests::of(0, &state), "OPENED", OPENED, OPENED_FIELDS);
+}
+
+#[test]
+fn stands_the_player_where_it_is_placed_facing_as_placed() {
+  let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(SYSTEM, &[]));
+  let mut world: GameWorldStart = world_start();
+  let placed: ObjectPlace = ObjectPlace {
+    direction: Vec3::new(0.25, 0.5, 0.25),
+    ..world.objects.get_place(world.player).expect("the actor's place")
+  };
+
+  world.objects.teleport_to(world.player, placed, TeleportCause::Spawn);
+
+  let state: GameState = open(
+    read_start(world, &configs, &GameDefinitions::default(), None).expect("the start reads"),
+    configs,
+    Arc::default(),
+  );
+  let camera: MovementCamera = *state.get_player_body().expect("the player's body").get_camera();
+  let eye: f32 = state
+    .static_data
+    .movement
+    .modes
+    .walk
+    .get_eye_height(WalkStance::Standing);
+
+  assert_eq!(state.world.objects.get_place(state.world.player), Some(placed));
+  assert_eq!(camera.position, START + Vec3::Y * eye);
+  // Level: the placement's pitch and bank are the model's.
+  assert_eq!(
+    state.get_player_heading(),
+    camera.get_heading(),
+    "the look and the intent agree"
+  );
+  assert!((camera.get_heading().yaw + 0.5).abs() < 1.0e-5 && camera.get_heading().pitch.abs() < 1.0e-5);
 }
 
 #[test]

@@ -12,15 +12,14 @@ use xray_level::{
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_graph::{GraphVertexId, WorldGraphBuilder};
-use xrf_game_movement::{MovementCamera, MovementMode};
+use xrf_game_movement::MovementMode;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::difficulty_fixtures::DIFFICULTIES;
-use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, SEED, START, SYSTEM, world_start};
+use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, SEED, SYSTEM, world_start};
 use xrf_game_state::fixtures::fixture_states::{fixture_visuals, floor_geometry};
 use xrf_game_state::{GameRules, GameStateDigest, GameWorldStart, NewGame};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
-use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_testing::{GeneratedResources, GeneratedTree};
 
@@ -154,8 +153,8 @@ impl OpeningTree {
     self.recordings.join(format!("{name}.jsonl"))
   }
 
-  /// Opens the game of `request` in `world` with the fixtures' skeletons and shells, a camera at [`START`] and the
-  /// tests' build. The stages go to the tree's [`StageLog`].
+  /// Opens the game of `request` in `world` with the fixtures' skeletons and shells and the tests' build. The stages
+  /// go to the tree's [`StageLog`].
   ///
   /// # Errors
   ///
@@ -179,7 +178,6 @@ impl OpeningTree {
     GameSession::open(
       read,
       GameSessionParts {
-        camera: MovementCamera::looking_at(START, START + Vec3::Z),
         visuals: fixture_visuals(),
         physics,
         build: test_build(),

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xray_gamemtl::GameMtlFile;
 use xrf_game_config::ConfigSource;
-use xrf_game_movement::{MovementCamera, MovementMode};
+use xrf_game_movement::MovementMode;
 use xrf_game_sound::SoundRangeSource;
 use xrf_job::parallel::ThreadPool;
 use xrf_physics::PhysicsWorld;
@@ -15,8 +15,6 @@ use crate::state::level::game_level_visuals::GameLevelVisuals;
 pub struct GameStateParts<'a> {
   pub seed: u64,
   pub rules: GameRules,
-  /// Eye of the player, at the level's start camera.
-  pub camera: MovementCamera,
   /// Movement mode of the player, from the request.
   pub mode: MovementMode,
   /// Configs of the run, kept by the state for reads in play.

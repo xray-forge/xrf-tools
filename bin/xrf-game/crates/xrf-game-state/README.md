@@ -180,8 +180,8 @@ The server owns the save file around the body, its origin and the digest check.
   their step. Of two objects with one story id the first keeps it, and the other is logged.
 - `GameStart::read` builds the start from it, a `ConfigSource`, pre-read characters (`GameStartCharacters`), the engine
   and the seed (`GameStartParts`).
-- `GameState::of_start` builds the state from the start and `GameStateParts`: the player's camera and mode, the level's
-  physics, navigation mesh (`GameLevelMap`) and visuals, sound ranges (`SoundRangeSource`), and the thread pool.
+- `GameState::of_start` builds the state from the start and `GameStateParts`: the player's movement mode, the
+  level's physics, navigation mesh (`GameLevelMap`) and visuals, sound ranges (`SoundRangeSource`), and the thread pool.
 
 The server passes in what it read from a tree; tests pass text configs and a world in memory. The crate reads no build
 identity and uses only the thread pool it is given. `GameState::start_loop` (`run/`) starts every run's loop, from the

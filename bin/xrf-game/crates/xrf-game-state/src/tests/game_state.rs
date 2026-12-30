@@ -19,8 +19,8 @@ use xrf_visual::ObjectLight;
 use crate::fixtures::definition_fixtures::{read_definitions, read_level_contents};
 use crate::fixtures::fixture_states::{
   ARRIVAL, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, ground_mesh, holds_player, latest_frame, next_level,
-  player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
-  world_command,
+  place_player_record, player_control, player_id, press, record, state, static_data_mut, stepper, travel_state,
+  walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::arrival::game_arrival_model::GameArrivalModel;
@@ -940,7 +940,7 @@ fn stands_the_player_on_no_level_where_the_graph_holds_none_and_the_switch_rests
   let mut game: GameState = state();
 
   game.level.graph_level = None;
-  assert!(game.teleport_player());
+  assert!(place_player_record(&mut game));
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
 

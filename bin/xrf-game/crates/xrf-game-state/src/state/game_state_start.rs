@@ -8,15 +8,17 @@ use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{BodyModelCache, SkeletonSource};
 use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
 use xrf_game_config::{ConfigIssueLog, ConfigIssues};
-use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementModes};
+use xrf_game_contract::MovementHeading;
+use xrf_game_movement::{CollisionMaterials, FlyMode, MovementCamera, MovementConfig, MovementModes, WalkStance};
 use xrf_game_navigation::{Crowd, NavigationConfig};
-use xrf_game_objects::ObjectRegistry;
+use xrf_game_objects::{ObjectPlace, ObjectRegistry};
 use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
 use xrf_game_sound::{MaterialSoundTable, SoundRangeCache, SoundRangeSource};
 use xrf_game_volumes::VolumeIndex;
 use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_job::parallel::ThreadPool;
+use xrf_math::glam::Vec3;
 
 use crate::difficulty::difficulty_values::DifficultyValues;
 use crate::phase::game_channels::GameChannels;
@@ -48,7 +50,6 @@ impl GameState {
     let GameStateParts {
       seed,
       mut rules,
-      camera,
       mode,
       configs,
       materials,
@@ -58,6 +59,8 @@ impl GameState {
       map,
       pool,
     } = parts;
+
+    let camera: MovementCamera = Self::find_start_camera(&start)?;
 
     start.difficulties.complete(&mut rules.difficulties);
 
@@ -189,16 +192,25 @@ impl GameState {
 
     state.world.objects.forget_creation();
 
-    // Movement starts at the level's camera, so the actor is moved to its spawn place before the first frame, which
-    // must not show a teleport.
-    if !state.teleport_player() {
-      return Err(XrfError::internal(format!(
-        "the game holds no record of its player {}",
-        state.world.player
-      )));
-    }
-
     Ok(state)
+  }
+
+  /// Returns the eye of the player standing where `start` places it, level and facing as the placement does.
+  ///
+  /// # Errors
+  ///
+  /// Returns an internal error when the start has no record of its player.
+  fn find_start_camera(start: &GameStart) -> XrfResult<MovementCamera> {
+    let place: ObjectPlace = start
+      .objects
+      .get_place(start.player)
+      .ok_or_else(|| XrfError::internal(format!("the game holds no record of its player {}", start.player)))?;
+    let eye: f32 = start.player_config.walk.get_eye_height(WalkStance::Standing);
+
+    Ok(MovementCamera::facing(
+      place.position + Vec3::Y * eye,
+      MovementHeading::of_angles(place.direction),
+    ))
   }
 
   /// Creates the body model cache over `skeletons`, with bone materials named by the ids in `materials`. Visuals of

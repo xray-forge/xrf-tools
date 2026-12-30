@@ -23,7 +23,7 @@ const NEXT_LEVEL_NAME: &str = "beyond";
 /// Seed of every game the tests open.
 pub const SEED: u64 = 7;
 
-/// Place of the actor and of the level's start camera on the floor, away from the graph's vertex at the origin.
+/// Place of the actor on the floor, away from the graph's vertex at the origin.
 pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 
 /// Digest of the new game of [`world_start`] at tick 0, opened from a tree or from text configs.
@@ -31,7 +31,7 @@ pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 /// It changes with what a new game reads from its configs and world, how the state is built from it, and the digested
 /// data. Older recordings then differ at their first digest: record the replays kept as checks again, then set the new
 /// digest here.
-pub const OPENED: &str = "5e56831381c0c43a";
+pub const OPENED: &str = "c8e4d16836505786";
 
 /// Value of each field in the opened game, which shows what moved when [`OPENED`] changes.
 pub const OPENED_FIELDS: &str = "
@@ -49,8 +49,8 @@ pub const OPENED_FIELDS: &str = "
   world.objects.visuals e754364a
   world.objects.used_characters e754364a
   world.objects.online e754364a
-  world.objects.teleports 41bb2531
-  world.objects.cuts 41bb2531
+  world.objects.teleports e754364a
+  world.objects.cuts e754364a
   world.objects.levels ba155f41
   world.objects.parents e754364a
   world.objects.children e754364a
@@ -62,7 +62,7 @@ pub const OPENED_FIELDS: &str = "
   world.stores.intents baabbfb6
   world.stores.requests e754364a
   world.stores.movers 999c8c4d
-  world.stores.character_bodies 968e8a8a
+  world.stores.character_bodies 769592f3
   world.stores.knockdowns e754364a
   world.stores.stamina 4d9eec77
   world.stores.inventory d22eedd7
