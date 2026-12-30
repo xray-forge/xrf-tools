@@ -1,8 +1,8 @@
 name: LFS assets
 description: >
   Replaces the Git LFS pointers a checkout leaves in the given directories with the files they name, so tests, packages
-  and the site read the real bytes. The objects come from a cache keyed on their list, so a run downloads them from LFS
-  only when that list changes, sparing the repository's LFS bandwidth.
+  and the site read the real bytes. The objects come from a cache keyed on the directories and the list of their objects,
+  so a run downloads them from LFS only when that list changes, sparing the repository's LFS bandwidth.
 
 inputs:
   include:
@@ -14,20 +14,24 @@ inputs:
 runs:
   using: composite
   steps:
+    # The directories are part of the key, or `prune-caches` would take the caches of two lists for generations of one. A
+    # key takes no commas.
     - name: List the LFS objects
+      id: list
       shell: bash
       env:
         INCLUDE: ${{ inputs.include }}
       run: |
         mkdir -p target
         git lfs ls-files --long --include="$INCLUDE" | cut -d ' ' -f 1 | sort > target/lfs-objects.txt
+        echo "directories=${INCLUDE//[^A-Za-z0-9]/-}" >> "$GITHUB_OUTPUT"
 
     - name: Restore the LFS objects
       id: restore
       uses: actions/cache/restore@v6
       with:
         path: .git/lfs
-        key: lfs-assets-${{ runner.os }}-${{ hashFiles('target/lfs-objects.txt') }}
+        key: lfs-assets-${{ runner.os }}-${{ steps.list.outputs.directories }}-${{ hashFiles('target/lfs-objects.txt') }}
 
     # Fetches only the objects the cache did not hold, then writes the files into the tree.
     - name: Pull the LFS files
