@@ -1,4 +1,5 @@
-use xray_ogf::{OgfBone, OgfBoneIkData, OgfFile};
+use xray_ogf::{OgfBone, OgfBoneIkData};
+use xrf_skeleton::Skeleton;
 use xrf_skeleton_xray_import::XraySkeletonImport;
 
 use crate::data::visual::skeleton::bind_transform::BindTransform;
@@ -10,13 +11,8 @@ use crate::data::visual::skeleton::visual_transform::VisualTransform;
 pub struct VisualSkeleton;
 
 impl VisualSkeleton {
-  /// Returns the bind pose, or `None` for a visual without bones or with a bone that has no bind transform.
-  pub fn get_rest_pose(file: &OgfFile) -> Option<VisualRestPose> {
-    let bones: Vec<VisualBone> = Self::convert_bones(
-      &file.bones.as_ref()?.bones,
-      file.ik_data.as_ref().map(|it| it.bones.as_slice()),
-    );
-
+  /// Returns the bind pose of `bones`, or `None` for no bones or one that has no bind transform.
+  pub fn get_rest_pose(bones: &[VisualBone]) -> Option<VisualRestPose> {
     VisualRestPose::new(
       bones.iter().map(|it| it.name.clone()).collect(),
       bones
@@ -24,6 +20,27 @@ impl VisualSkeleton {
         .map(|it| it.bind_transform.clone())
         .collect::<Option<Vec<VisualTransform>>>()?,
     )
+  }
+
+  /// Converts a skeleton into the renderer's.
+  pub fn convert_skeleton(skeleton: &Skeleton) -> Vec<VisualBone> {
+    let locals: Vec<BindTransform> = skeleton.bones.iter().map(|it| BindTransform::from(&it.bind)).collect();
+    let parents: Vec<Option<usize>> = skeleton.bones.iter().map(|it| it.parent).collect();
+
+    skeleton
+      .bones
+      .iter()
+      .zip(BindTransform::compose_chain(&locals, &parents))
+      .map(|(bone, bind)| VisualBone {
+        name: bone.name.clone(),
+        parent: bone
+          .parent
+          .map(|it| skeleton.bones[it].name.clone())
+          .unwrap_or_default(),
+        parent_index: bone.parent.map(|it| it as u32),
+        bind_transform: bind.as_ref().map(BindTransform::to_renderer_space),
+      })
+      .collect()
   }
 
   /// Converts bones into the renderer's skeleton, with bind transforms when `ik_data` has one record per bone.

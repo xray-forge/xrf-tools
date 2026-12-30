@@ -1,22 +1,16 @@
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 use xrf_gltf::json::mesh::Mode;
 use xrf_gltf::json::scene::UnitQuaternion;
-use xrf_gltf::json::{Index, Node, Skin};
-use xrf_gltf::{GltfBuilder, GltfFile, GltfFormat};
+use xrf_gltf::json::{Index, Node};
+use xrf_gltf::{GltfBuilder, GltfFile};
 use xrf_mesh::Mesh;
 
 use crate::GltfModelImport;
 use crate::fixtures::GltfPartFixture;
+use crate::tests::model_file::create_file;
 
-/// Reads the model whose root node `create` returns.
 fn read(create: impl FnOnce(&mut GltfBuilder) -> Index<Node>) -> XrfResult<Vec<Mesh>> {
-  let mut builder: GltfBuilder = GltfBuilder::new("test");
-  let root: Index<Node> = create(&mut builder);
-  let bytes: Vec<u8> = builder.into_content(root, GltfFormat::Binary, "test")?.bytes;
-
-  GltfModelImport::read_meshes(&GltfFile::read(&bytes, |path| {
-    Err(XrfError::not_found(path.to_owned()))
-  })?)
+  GltfModelImport::new(&create_file(create)?)?.read_meshes()
 }
 
 fn read_part(part: GltfPartFixture) -> XrfResult<Vec<Mesh>> {
@@ -192,31 +186,6 @@ fn refuses_a_part_it_cannot_draw_as_written() {
 }
 
 #[test]
-fn refuses_a_model_that_bones_move() {
-  let error: String = read(|builder| {
-    let bone: Index<Node> = builder.push(Node::default());
-    let skin: Index<Skin> = builder.push(Skin {
-      extensions: None,
-      extras: Default::default(),
-      inverse_bind_matrices: None,
-      joints: vec![bone],
-      name: None,
-      skeleton: None,
-    });
-
-    part_on(Node {
-      skin: Some(skin),
-      ..GltfPartFixture::default().node
-    })
-    .push_into(builder)
-  })
-  .expect_err("a skinned model")
-  .to_string();
-
-  assert!(error.contains("part is moved by bones"), "{error}");
-}
-
-#[test]
 fn refuses_nodes_that_go_round_and_a_scene_that_draws_nothing() {
   let round = read(|builder| {
     builder.push(Node {
@@ -245,9 +214,9 @@ fn refuses_nodes_that_share_a_mesh_past_what_a_model_may_draw() -> XrfResult {
     "buffers": [{ "byteLength": 60000000, "uri": "test.bin" }]
   }"#;
   let file: GltfFile = GltfFile::read(text.as_bytes(), |_| Ok(vec![0; 60_000_000]))?;
-  let error: String = GltfModelImport::read_meshes(&file).unwrap_err().to_string();
+  let error: String = GltfModelImport::new(&file).err().expect("too much").to_string();
 
-  assert!(error.contains("draws 10000000 array elements"), "{error}");
+  assert!(error.contains("has 10000000 array elements"), "{error}");
 
   Ok(())
 }

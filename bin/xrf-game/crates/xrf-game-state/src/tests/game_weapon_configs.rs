@@ -92,19 +92,20 @@ fn leaves_the_firearms_untimed_where_the_hands_model_has_no_skeleton() {
 }
 
 #[test]
-fn asks_for_the_hands_models_skeleton_once_and_reads_the_firearms() {
+fn asks_for_the_hands_models_skeleton_once_and_reports_one_without_motions() {
   let configs: TextConfigSource = configs(&format!("{RIFLE}{}", hands_section()));
   let skeletons: FixtureSkeletons = FixtureSkeletons::of_fixture();
-  let weapons: WeaponConfigs = GameWeaponConfigs::read(
-    &configs,
-    &definitions(&configs),
-    "actor",
-    &skeletons,
-    &mut ConfigIssues::default(),
-  );
+  let mut issues: ConfigIssues = ConfigIssues::default();
+  let weapons: WeaponConfigs =
+    GameWeaponConfigs::read(&configs, &definitions(&configs), "actor", &skeletons, &mut issues);
 
   assert!(weapons.get(&EntityName::new("wpn_ak74")).is_some());
   assert_eq!(skeletons.count_reads(), 1);
+  assert!(
+    issues
+      .iter()
+      .any(|it| it.to_string().contains("its skeleton holds none"))
+  );
 }
 
 /// The hands' motion is named `Hand_Draw`; names are lowercased on reading.

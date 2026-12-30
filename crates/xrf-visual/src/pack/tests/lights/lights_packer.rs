@@ -25,6 +25,7 @@ use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::lights::lights_packer::LightsPacker;
 use crate::pack::tests::fixtures::{MODEL_TYPE_SKELETON_ANIM, bones, vector, visual};
+use crate::pack::visual::visual_packer::VisualPacker;
 use crate::pack::visual::visual_skeleton::VisualSkeleton;
 
 const FLAG_CAST_SHADOW: u16 = AlifeObjectHangingLamp::FLAG_CAST_SHADOW;
@@ -133,7 +134,10 @@ fn lamp_visual() -> OgfFile {
 }
 
 fn lamp_pose() -> Arc<VisualRestPose> {
-  Arc::new(VisualSkeleton::get_rest_pose(&lamp_visual()).expect("the lamp's bind pose to resolve"))
+  Arc::new(
+    VisualSkeleton::get_rest_pose(&VisualPacker::pack(&lamp_visual()).description.bones)
+      .expect("the lamp's bind pose to resolve"),
+  )
 }
 
 fn pack_one(object: &AlifeObject, animations: Option<&LightAnimFile>) -> Vec<LightDescription> {

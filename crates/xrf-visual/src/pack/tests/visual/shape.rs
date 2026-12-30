@@ -1,7 +1,8 @@
 //! Tests of shapes and meshes built in code.
 
-use xrf_math::Vector3d;
-use xrf_mesh::{Mesh, MeshDetailLevel};
+use xrf_math::{Affine3d, Vector3d};
+use xrf_mesh::{Mesh, MeshDetailLevel, MeshSkin};
+use xrf_skeleton::{Bone, Skeleton};
 
 use crate::data::visual::geometry::visual_geometry::VisualGeometry;
 use crate::data::visual::geometry::visual_skip_cause::VisualSkipCause;
@@ -182,4 +183,44 @@ fn makes_no_sphere_of_too_few_or_too_many_segments() {
   assert!(VisualShape::create_sphere(1.0, 16, 1).is_none());
   assert!(VisualShape::create_sphere(1.0, 256, 256).is_none());
   assert!(VisualShape::create_sphere(1.0, 255, 255).is_some());
+}
+
+#[test]
+fn packs_a_model_with_its_bones_and_skips_a_part_that_names_another() {
+  let lid: Affine3d = Affine3d::IDENTITY.with_translation(Vector3d::new(0.0, 1.0, 2.0));
+  let skeleton: Skeleton = Skeleton {
+    bones: vec![Bone::new("body", None, lid), Bone::new("lid", Some(0), lid)],
+  };
+  let bind = |bone: u16| -> Mesh {
+    let sides: Vec<Mesh> = VisualShape::create_box(2.0, 1.0, 0.5).into();
+    let mut mesh: Mesh = sides[0].clone();
+
+    mesh.skin = Some(MeshSkin {
+      bones: vec![[bone, 0, 0, 0]; mesh.positions.len()],
+      weights: vec![[1.0, 0.0, 0.0, 0.0]; mesh.positions.len()],
+    });
+
+    mesh
+  };
+  let package: VisualPackage = VisualPacker::pack_model(vec![bind(1), bind(2)], &skeleton);
+  let [body, lid] = &package.description.bones[..] else {
+    panic!("{:?}", package.description.bones);
+  };
+
+  assert_eq!((body.parent.as_str(), body.parent_index), ("", None));
+  assert_eq!((lid.parent.as_str(), lid.parent_index), ("body", Some(0)));
+  assert_eq!(
+    lid.bind_transform.as_ref().map(|it| it.c),
+    Some(Vector3d::new(0.0, 2.0, -4.0))
+  );
+  assert!(
+    package.description.submeshes[0]
+      .geometry()
+      .is_some_and(|it| it.skin.is_some())
+  );
+  assert!(
+    package.description.submeshes[1]
+      .skipped()
+      .is_some_and(|(_, reason)| reason.contains("bone 2"))
+  );
 }

@@ -55,7 +55,7 @@ fn reads_indices_and_refuses_an_array_of_anything_else() -> XrfResult {
   let glb: Vec<u8> = create(|builder| {
     builder.push_indices(&[2, 1, u16::MAX]);
     builder.push_key_times(&[0.0]);
-    builder.push_joints(&[[0; 4]]);
+    builder.push_joints(&[[4, 3, 2, 1]]);
   })?;
   let file: GltfFile = read(&glb)?;
   let read: Vec<Option<Vec<u32>>> = file
@@ -64,7 +64,10 @@ fn reads_indices_and_refuses_an_array_of_anything_else() -> XrfResult {
     .map(|it| file.read_indices(&it).ok())
     .collect();
 
-  assert_eq!(read, [Some(vec![2, 1, u32::from(u16::MAX)]), None, None]);
+  assert_eq!(
+    read,
+    [Some(vec![2, 1, u32::from(u16::MAX)]), None, Some(vec![4, 3, 2, 1])]
+  );
 
   Ok(())
 }

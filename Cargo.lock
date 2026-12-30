@@ -11492,6 +11492,7 @@ dependencies = [
  "xrf-model-gltf-import",
  "xrf-profiler",
  "xrf-session",
+ "xrf-skeleton",
  "xrf-testing",
  "xrf-text",
  "xrf-units",
@@ -11723,6 +11724,7 @@ dependencies = [
  "xrf-math",
  "xrf-mesh",
  "xrf-model-definition",
+ "xrf-skeleton",
 ]
 
 [[package]]

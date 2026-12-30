@@ -13,6 +13,9 @@ pub struct GltfPartFixture {
   pub indices: [u16; 3],
   /// Normal of every vertex, or `None` for a part without normals.
   pub normal: Option<[f32; 3]>,
+  /// Bones of each vertex by their place in a skin, or `None` for a part that none moves.
+  pub joints: Option<[[u16; 4]; 3]>,
+  pub weights: [[f32; 4]; 3],
 }
 
 impl Default for GltfPartFixture {
@@ -27,6 +30,8 @@ impl Default for GltfPartFixture {
       positions: [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
       indices: [0, 1, 2],
       normal: Some([0.0, 0.0, 1.0]),
+      joints: None,
+      weights: [[1.0, 0.0, 0.0, 0.0]; 3],
     }
   }
 }
@@ -49,6 +54,14 @@ impl GltfPartFixture {
 
     if let Some(normal) = self.normal {
       attributes.push((Checked::Valid(Semantic::Normals), builder.push_normals(&[normal; 3])));
+    }
+
+    if let Some(joints) = self.joints {
+      attributes.push((Checked::Valid(Semantic::Joints(0)), builder.push_joints(&joints)));
+      attributes.push((
+        Checked::Valid(Semantic::Weights(0)),
+        builder.push_weights(&self.weights),
+      ));
     }
 
     let indices: Index<Accessor> = builder.push_indices(&self.indices);

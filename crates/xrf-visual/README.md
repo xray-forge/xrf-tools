@@ -33,8 +33,9 @@ fn main() -> xrf_error::XrfResult {
 
 - A `VisualPackage` pairs one `VisualDescription` with one byte buffer. Keep them together: the description's
   `VisualSection`s are little-endian byte ranges into that buffer, not separate arrays or file offsets.
-- `VisualPacker::pack_meshes` packs the meshes of [xrf-mesh](../xrf-mesh/README.md) the same way, such as the boxes and
-  spheres of `VisualShape`. An OGF's parts are read into the same type before they are packed.
+- `VisualPacker::pack_model` packs the meshes of [xrf-mesh](../xrf-mesh/README.md) the same way, with the skeleton that
+  moves them. `VisualPacker::pack_meshes` does so for rigid ones, such as those of `VisualShape`. An OGF's
+  parts are read into the same type before they are packed.
 
 ## Geometry and draw ranges
 

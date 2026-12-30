@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use gltf::accessor::{DataType, Dimensions};
+use gltf::accessor::DataType;
 use gltf::json::validation::Checked;
 use gltf::{Accessor, Document, json};
 use xrf_error::{XrfError, XrfResult};
@@ -144,7 +144,7 @@ impl GltfFile {
     Ok(numbers)
   }
 
-  /// Reads the indices of an array, whatever whole number each is stored as.
+  /// Reads the indices of an array, element after element, whatever whole number each is stored as.
   ///
   /// # Errors
   ///
@@ -153,19 +153,21 @@ impl GltfFile {
   pub fn read_indices(&self, accessor: &Accessor<'_>) -> XrfResult<Vec<u32>> {
     let elements = self.list_elements(accessor)?;
 
-    match (accessor.dimensions(), accessor.data_type()) {
-      (Dimensions::Scalar, DataType::U8) => Ok(elements.map(|it| u32::from(it[0])).collect()),
-      (Dimensions::Scalar, DataType::U16) => Ok(
+    match accessor.data_type() {
+      DataType::U8 => Ok(elements.flatten().copied().map(u32::from).collect()),
+      DataType::U16 => Ok(
         elements
-          .map(|it| u32::from(u16::from_le_bytes([it[0], it[1]])))
+          .flat_map(|it| it.as_chunks().0)
+          .map(|it| u32::from(u16::from_le_bytes(*it)))
           .collect(),
       ),
-      (Dimensions::Scalar, DataType::U32) => Ok(
+      DataType::U32 => Ok(
         elements
-          .map(|it| u32::from_le_bytes([it[0], it[1], it[2], it[3]]))
+          .flat_map(|it| it.as_chunks().0)
+          .map(|it| u32::from_le_bytes(*it))
           .collect(),
       ),
-      _ => Err(XrfError::invalid(format!(
+      DataType::I8 | DataType::I16 | DataType::F32 => Err(XrfError::invalid(format!(
         "Array {} holds no indices",
         accessor.index()
       ))),

@@ -3,14 +3,15 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
+use xrf_gltf::json::Node;
 use xrf_gltf::json::mesh::Mode;
 use xrf_gltf::{GltfContent, GltfFormat};
 use xrf_material::XrayTextureScope;
 use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_math::{Aabb, Vector3d};
-use xrf_model_gltf_import::fixtures::GltfPartFixture;
+use xrf_model_gltf_import::fixtures::{GltfPartFixture, GltfRiggedFixture};
 use xrf_vfs::XrayLogicalPath;
-use xrf_visual::VisualSubmesh;
+use xrf_visual::{AnimatedSkeleton, VisualSubmesh};
 
 use crate::fixtures::mount_search;
 use crate::visuals::{SpawnVisual, SpawnVisualReader, SpawnVisuals};
@@ -18,8 +19,12 @@ use crate::visuals::{SpawnVisual, SpawnVisualReader, SpawnVisuals};
 const NAME: &str = "dynamics\\box\\plank";
 
 fn write(tree: &FixtureTree, part: GltfPartFixture, format: GltfFormat) -> XrfResult {
+  write_content(tree, part.write(format, "plank")?, format)
+}
+
+fn write_content(tree: &FixtureTree, content: GltfContent, format: GltfFormat) -> XrfResult {
   let directory = tree.root().join("meshes/dynamics/box");
-  let GltfContent { bytes, buffer } = part.write(format, "plank")?;
+  let GltfContent { bytes, buffer } = content;
 
   xrf_fs::create_dir_all(&directory)?;
   xrf_fs::write(directory.join(format!("plank.{}", format.get_extension())), bytes)?;
@@ -56,6 +61,7 @@ fn draws_an_authored_model_of_either_form_by_the_name_of_a_visual() -> XrfResult
     assert_eq!(visual.surfaces.len(), 1);
     assert!(visual.textures.iter().any(|it| it.reference == "wood\\wood_planks"));
     assert!(visual.rest.is_none());
+    assert!(reader.read_skeleton(NAME).is_err());
     assert!(reader.is_drawable(NAME));
     assert_eq!(
       reader.read_bounds(NAME)?,
@@ -65,6 +71,34 @@ fn draws_an_authored_model_of_either_form_by_the_name_of_a_visual() -> XrfResult
       }
     );
   }
+
+  Ok(())
+}
+
+#[test]
+fn reads_the_bones_of_an_authored_model() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_bones");
+  let model: GltfRiggedFixture = GltfRiggedFixture {
+    shapes: vec![Node {
+      name: Some(String::from("hit_box_lid")),
+      ..Node::default()
+    }],
+    ..GltfRiggedFixture::default()
+  };
+
+  write_content(&tree, model.write(GltfFormat::Binary, "plank")?, GltfFormat::Binary)?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let visual: Arc<SpawnVisual> = reader.get(NAME)?;
+  let skeleton: AnimatedSkeleton = reader.read_skeleton(NAME)?;
+
+  assert_eq!(visual.package.description.bones.len(), 2);
+  assert_eq!(
+    visual.rest.as_ref().and_then(|it| it.find("lid")).map(|it| it.c),
+    Some(Vector3d::new(0.0, 1.0, 0.0))
+  );
+  assert!(skeleton.get_bones()[1].shape.is_some());
+  assert!(skeleton.list_motions().is_empty());
 
   Ok(())
 }

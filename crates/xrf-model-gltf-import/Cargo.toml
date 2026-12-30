@@ -16,6 +16,7 @@ xrf-gltf = { workspace = true }
 xrf-math = { workspace = true }
 xrf-mesh = { workspace = true }
 xrf-model-definition = { workspace = true }
+xrf-skeleton = { workspace = true }
 
 [features]
 # A glTF model the tests of dependent crates read.

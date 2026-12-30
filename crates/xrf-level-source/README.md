@@ -27,9 +27,10 @@ changes.
 - `weather`: weather cycles, their textures and file lookup (`LevelWeatherSource`).
 - `console`: console lighting settings.
 - `visuals`: spawned visuals, packed, posed at rest and dressed. `SpawnVisualReader` finds them beside the level, then
-  in shared meshes, and keeps them in a session's `SpawnVisuals`. In either place the highest-priority root
-  with a file of that name answers, with an authored `.glb` or `.gltf` before X-Ray's `.ogf`, so a mod's `.ogf` wins over
-  the game's `.glb`. An authored model with a part that cannot be drawn is refused whole.
+  in shared meshes, and keeps them in a session's `SpawnVisuals`. In either place the highest-priority root with a file
+  of that name answers, with an authored `.glb` or `.gltf` before X-Ray's `.ogf`, so a mod's `.ogf` wins over the game's
+  `.glb`. An authored model with a part that cannot be drawn is refused whole, and one with bones stands in its bind
+  pose, since its clips are not read.
 - `report`: log messages for reading levels (`LevelReport`).
 
 ## Errors

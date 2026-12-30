@@ -32,7 +32,7 @@ impl GameWeaponConfigs {
   }
 
   /// Returns the motions of the hands' model (`player_hud::load`); `None`, with an issue, when the section names no
-  /// model or its skeleton does not read.
+  /// model, or its skeleton does not read or holds no motion.
   fn read_hands(
     configs: &dyn ConfigSource,
     skeletons: &dyn SkeletonSource,
@@ -43,17 +43,25 @@ impl GameWeaponConfigs {
       .require_section(HandsMotions::DEFAULT_SECTION, issues)?;
     let visual: String = section.require(HandsMotions::VISUAL_KEY)?;
 
-    match skeletons.read_skeleton(&visual) {
-      Ok(skeleton) => Some(Self::read_motions(&skeleton)),
-      Err(error) => {
-        section.push_key(
-          HandsMotions::VISUAL_KEY,
-          format!("'{visual}' plays no motion, so no weapon state is timed: {error}"),
-        );
+    let reason: String = match skeletons.read_skeleton(&visual) {
+      Ok(skeleton) => {
+        let motions: HandsMotions = Self::read_motions(&skeleton);
 
-        None
+        if !motions.is_empty() {
+          return Some(motions);
+        }
+
+        String::from("its skeleton holds none")
       }
-    }
+      Err(error) => error.to_string(),
+    };
+
+    section.push_key(
+      HandsMotions::VISUAL_KEY,
+      format!("'{visual}' plays no motion, so no weapon state is timed: {reason}"),
+    );
+
+    None
   }
 
   /// Returns the motions of `skeleton` by lowercase name. The engine also lowers library names, but looks a motion up

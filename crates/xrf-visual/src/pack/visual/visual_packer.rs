@@ -3,6 +3,7 @@ use xray_skeleton::SkeletonMotionBank;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_mesh::{Mesh, MeshDetailLevel, MeshSkin, MeshTangents};
 use xrf_mesh_xray_import::{XrayMaterialName, XrayMeshError, XrayMeshImport};
+use xrf_skeleton::Skeleton;
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
 use crate::data::visual::geometry::visual_draw_range::VisualDrawRange;
@@ -110,10 +111,16 @@ impl VisualPacker {
     }
   }
 
-  /// Packs meshes that come from no OGF, one submesh each, in the same form as an OGF visual.
+  /// Packs rigid meshes as [`Self::pack_model`] does those of a model.
+  pub fn pack_meshes(meshes: Vec<Mesh>) -> VisualPackage {
+    Self::pack_model(meshes, &Skeleton::default())
+  }
+
+  /// Packs the meshes of a model that comes from no OGF, one submesh each, in the same form as an OGF visual. The bones
+  /// of `skeleton` move them.
   ///
   /// The name of a mesh's material is read as an [`XrayMaterialName`].
-  pub fn pack_meshes(meshes: Vec<Mesh>) -> VisualPackage {
+  pub fn pack_model(meshes: Vec<Mesh>, skeleton: &Skeleton) -> VisualPackage {
     let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
     let submeshes: Vec<VisualSubmesh> = meshes
       .into_iter()
@@ -127,7 +134,8 @@ impl VisualPacker {
           model_type_label: OgfModelType::label(Self::BUILT_MODEL_TYPE),
           texture_name: Some(material.texture).filter(|it| !it.is_empty()),
           shader_name: Some(material.shader).filter(|it| !it.is_empty()),
-          content: Self::pack_mesh(&mut builder, mesh)
+          content: Self::check_bones(&mesh, skeleton.bones.len())
+            .and_then(|()| Self::pack_mesh(&mut builder, mesh))
             .map_or_else(VisualSubmeshContent::from, VisualSubmeshContent::from),
         }
       })
@@ -151,7 +159,7 @@ impl VisualPacker {
         }),
         computed_bounds,
         submeshes,
-        bones: Vec::new(),
+        bones: VisualSkeleton::convert_skeleton(skeleton),
         motion_refs: Vec::new(),
         embedded_motions: Vec::new(),
         buffer_length: builder.length(),
@@ -194,6 +202,21 @@ impl VisualPacker {
       detail_levels,
       bounds,
     })
+  }
+
+  /// Checks that the bones which move a mesh are among the `count` of its model.
+  fn check_bones(mesh: &Mesh, count: usize) -> Result<(), VisualSkip> {
+    match mesh
+      .skin
+      .iter()
+      .flat_map(|it| it.bones.as_flattened())
+      .find(|it| usize::from(**it) >= count)
+    {
+      Some(bone) => Err(VisualSkip::malformed(format!(
+        "A vertex is skinned to bone {bone}, and the skeleton has {count}"
+      ))),
+      None => Ok(()),
+    }
   }
 
   /// Checks that a mesh has whole triangles of 16-bit indices, and a value of every attribute it carries for each vertex.

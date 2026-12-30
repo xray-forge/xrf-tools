@@ -11,6 +11,7 @@ use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_math::{Aabb, Vector3d};
 use xrf_mesh::Mesh;
 use xrf_model_gltf_import::GltfModelImport;
+use xrf_skeleton::Skeleton;
 use xrf_vfs::{XrayAsset, XrayAssetRules, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{
   AnimatedSkeleton, VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
@@ -90,16 +91,25 @@ impl SpawnVisualReader {
   ///
   /// Returns an error for a visual that cannot be read or has no bind pose.
   pub fn read_skeleton(&self, name: &str) -> XrfResult<AnimatedSkeleton> {
+    let asset: XrayAsset = self.find_asset(name).map_err(|error| Self::refuse(name, &error))?;
+
+    if Self::is_gltf(&asset) {
+      let skeleton: Skeleton = self
+        .read_gltf(&asset)
+        .and_then(|file| GltfModelImport::new(&file)?.read_skeleton())
+        .map_err(|error| Self::refuse(name, &error))?;
+
+      if skeleton.bones.is_empty() {
+        return Err(Self::refuse(name, &"it carries no bones to animate"));
+      }
+
+      return Ok(AnimatedSkeleton::new(skeleton, Vec::new()));
+    }
+
     // Reads only the skeleton's chunks, since parsing the meshes too is far slower.
     let skeleton: Arc<OgfSkeleton> = self
-      .find_asset(name)
-      .and_then(|asset| {
-        if Self::is_gltf(&asset) {
-          return Err(XrfError::invalid("a glTF model is read as a rigid one, without bones"));
-        }
-
-        self.search.read_parsed(&asset, OgfSkeleton::read_from_bytes)
-      })
+      .search
+      .read_parsed(&asset, OgfSkeleton::read_from_bytes)
       .map_err(|error| Self::refuse(name, &error))?;
     let motions: VisualMotions = VisualMotions::of_skeleton(&skeleton)
       .ok_or_else(|| XrfError::not_found(format!("Visual '{name}' carries no bind pose to animate")))?;
@@ -133,7 +143,9 @@ impl SpawnVisualReader {
     if Self::is_gltf(&asset) {
       let package: VisualPackage = self.pack_gltf(&asset).map_err(|error| Self::refuse(name, &error))?;
 
-      return Ok(self.dress(package, None));
+      let rest: Option<VisualRestPose> = VisualSkeleton::get_rest_pose(&package.description.bones);
+
+      return Ok(self.dress(package, rest));
     }
 
     let file: Arc<OgfFile> = self.read_file(&asset).map_err(|error| Self::refuse(name, &error))?;
@@ -197,7 +209,7 @@ impl SpawnVisualReader {
             .map(|header| header.bounding_box);
         }
 
-        let meshes: Vec<Mesh> = self.read_meshes(&asset)?;
+        let meshes: Vec<Mesh> = GltfModelImport::new(&self.read_gltf(&asset)?)?.read_meshes()?;
 
         Aabb::from_points(meshes.iter().flat_map(|it| &it.positions).copied().map(Vector3d::from))
           .ok_or_else(|| XrfError::invalid("it has no vertices"))
@@ -210,24 +222,23 @@ impl SpawnVisualReader {
     self.search.read_parsed(asset, OgfFile::read_from_bytes)
   }
 
-  /// Reads the parts of a glTF model, whose arrays may be in a file beside it.
-  fn read_meshes(&self, asset: &XrayAsset) -> XrfResult<Vec<Mesh>> {
-    let bytes: Vec<u8> = self.search.read_asset(asset)?;
-    let file: GltfFile = GltfFile::read(&bytes, |path| {
+  /// Reads a glTF file, whose arrays may be in one beside it.
+  fn read_gltf(&self, asset: &XrayAsset) -> XrfResult<GltfFile> {
+    GltfFile::read(&self.search.read_asset(asset)?, |path| {
       let directory: XrayLogicalPath = asset
         .get_logical_path()
         .parent()
         .ok_or_else(|| XrfError::invalid("the file is in no directory"))?;
 
       self.search.read(directory.join(path)?.as_str())
-    })?;
-
-    GltfModelImport::read_meshes(&file)
+    })
   }
 
   /// Reads and packs a glTF model whole. Its author can mend the file, so a part that does not draw is an error.
   fn pack_gltf(&self, asset: &XrayAsset) -> XrfResult<VisualPackage> {
-    let package: VisualPackage = VisualPacker::pack_meshes(self.read_meshes(asset)?);
+    let file: GltfFile = self.read_gltf(asset)?;
+    let model: GltfModelImport<'_> = GltfModelImport::new(&file)?;
+    let package: VisualPackage = VisualPacker::pack_model(model.read_meshes()?, &model.read_skeleton()?);
 
     if package.description.submeshes.iter().any(|it| it.skipped().is_some()) {
       return Err(XrfError::invalid(Self::describe_skips(&package)));
@@ -313,12 +324,12 @@ impl SpawnVisualReader {
       Ok(baked) => VisualRestPose::of_floats(names, &baked.transforms).or_else(|| {
         LevelReport::empty_rest_motion(name, motion);
 
-        VisualSkeleton::get_rest_pose(file)
+        VisualSkeleton::get_rest_pose(&description.bones)
       }),
       Err(error) => {
         LevelReport::bind_rest_pose(name, &error);
 
-        VisualSkeleton::get_rest_pose(file)
+        VisualSkeleton::get_rest_pose(&description.bones)
       }
     }
   }
