@@ -1,5 +1,6 @@
 use xrf_game_definition::DefinitionWriter;
 
+use crate::body::body_zone_import::BodyZoneImport;
 use crate::import::config_section::ConfigSection;
 
 /// Import of a section of bones, each with a `factor, armor[, passes_bullet]` line (`SBoneProtections::reload`).
@@ -36,7 +37,7 @@ impl BoneArmorImport {
     for (index, (value, covered)) in plates.into_iter().enumerate() {
       let plate: String = format!("bullets.plates.{}", index + 1);
 
-      armor.write(&format!("{plate}.bones"), covered.join(", "));
+      BodyZoneImport::write_group(armor, &plate, &covered);
       armor.write(&format!("{plate}.armor"), value);
     }
   }

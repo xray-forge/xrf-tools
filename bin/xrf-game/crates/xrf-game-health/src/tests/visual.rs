@@ -4,7 +4,7 @@ use crate::definition::creature_visual_definition::CreatureVisualDefinition;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::hit_immunities_source::HitImmunitiesSource;
-use crate::tests::fixtures::VEST_VISUAL;
+use crate::tests::fixtures::{VEST_VISUAL, find_rule};
 use crate::tests::scene::{Scene, bullet};
 
 fn assert_near(actual: f32, expected: f32) {
@@ -54,7 +54,7 @@ fn tells_what_weighs_a_creatures_hits() {
 
   assert!(model.rank_factor.is_some());
   assert_eq!(model.immunities_source, HitImmunitiesSource::Visual);
-  assert_near(model.immunities.get("bullet"), 0.25);
+  assert_near(model.immunities.get(&find_rule("bullet")), 0.25);
   assert_near(
     model
       .visual_armor
@@ -69,7 +69,7 @@ fn tells_what_weighs_a_creatures_hits() {
 
   assert_eq!((model.rank_factor, model.visual_armor), (None, None));
   assert_eq!(model.immunities_source, HitImmunitiesSource::Creature);
-  assert_near(model.immunities.get("bullet"), 0.5);
+  assert_near(model.immunities.get(&find_rule("bullet")), 0.5);
   assert!(model.creature.health.skin.is_some());
 }
 

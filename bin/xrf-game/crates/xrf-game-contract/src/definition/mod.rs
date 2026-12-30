@@ -1,6 +1,9 @@
 //! Definition kinds that more than one system refers to, apart from the types their definitions read into.
 
-pub(crate) mod bone_group_check;
+pub(crate) mod body_zone_definition;
+pub(crate) mod body_zone_kind;
+pub(crate) mod body_zones;
+pub(crate) mod bone_group;
 pub(crate) mod creature_type;
 pub(crate) mod creature_types;
 pub(crate) mod damage_type_kind;

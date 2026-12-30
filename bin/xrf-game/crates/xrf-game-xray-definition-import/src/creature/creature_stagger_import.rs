@@ -2,6 +2,7 @@ use xrf_collections::BTreeSet;
 use xrf_game_behaviour::CreatureStaggerDefinition;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 
+use crate::body::body_zone_import::BodyZoneImport;
 use crate::creature::creature_sections::CreatureSections;
 use crate::import::config_section::ConfigSection;
 
@@ -50,7 +51,8 @@ impl CreatureStaggerImport {
     stagger.write("recovery", recovery);
     stagger.start_part("parts");
 
-    let parts: Vec<(ConfigSection<'_>, &str, &str)> = if section.contains_key(Self::PARTS_KEY) {
+    let is_human: bool = section.contains_key(Self::PARTS_KEY);
+    let parts: Vec<(ConfigSection<'_>, &str, &str)> = if is_human {
       let parts: ConfigSection<'_> = sections.find_named(name, section, Self::PARTS_KEY, "it never staggers")?;
 
       Self::STALKER_PARTS
@@ -75,7 +77,15 @@ impl CreatureStaggerImport {
 
       if !bones.is_empty() {
         count += 1;
-        stagger.write(&format!("{count}.bones"), bones.join(", "));
+
+        if is_human {
+          let bones: Vec<&str> = bones.iter().map(String::as_str).collect();
+
+          BodyZoneImport::write_group(&mut stagger, &count.to_string(), &bones);
+        } else {
+          stagger.write(&format!("{count}.bones"), bones.join(", "));
+        }
+
         stagger.write(&format!("{count}.motion"), motion);
       }
     }

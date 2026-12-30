@@ -9,8 +9,10 @@ use xrf_game_effects::{ActiveEffect, ActiveEffects, EffectEnd, EffectId, EffectS
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemGear};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{EntityName, ObjectCreature};
+use xrf_game_state::fixtures::combat_fixtures::{STALKER_DEFINITIONS, armed_state, set_health};
+use xrf_game_state::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use xrf_game_state::fixtures::fixture_states::{STEP, create_item, player_id, state, static_data_mut, world_command};
-use xrf_game_state::{GameState, GameWorldCommand};
+use xrf_game_state::{GameDefinitions, GameState, GameWorldCommand};
 
 use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
@@ -104,6 +106,35 @@ fn tells_the_item_used_the_game_clock_the_stacks_and_sums_without_the_error_of_f
     object.describe_attributes()[3],
     "carry_weight 28.917: base 35.000, +0.7, ×0.81"
   );
+}
+
+#[test]
+fn tells_the_protection_from_a_derived_type_with_the_modifiers_of_both_types() {
+  let definitions: GameDefinitions = read_definitions(&format!(
+    "{DAMAGE_TYPES}{STALKER_DEFINITIONS}[damage_type.frost]\norder = 11\nderives_from = burn\narmor = flat\n\
+     push.rule = none\n"
+  ));
+  let mut game: GameState = armed_state();
+
+  set_health(static_data_mut(&mut game), &definitions);
+
+  let mut row: CreatureAttributes = CreatureAttributes::default();
+
+  row.set_aggregates(vec![AttributeAggregate {
+    attribute: definitions.attributes.find("protection_burn").expect("declared"),
+    add: 0.25,
+    multiply: 1.0,
+  }]);
+  game.world.stores.attributes.insert(player_id(), row, 0);
+
+  let lines: Vec<String> = read(&LoopStepper::new(STEP, game)).describe_attributes();
+
+  for expected in [
+    "protection_burn 0.250: base 0.000, +0.25",
+    "protection_frost 0.250: base 0.000, +0.25",
+  ] {
+    assert!(lines.iter().any(|line| line == expected), "{expected}: {lines:?}");
+  }
 }
 
 #[test]

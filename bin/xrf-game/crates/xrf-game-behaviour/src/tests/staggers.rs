@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use xrf_collections::BTreeMap;
 use xrf_definition::{DefinitionLayer, DefinitionSource};
-use xrf_game_contract::Hit;
 use xrf_game_contract::fixtures::damage_type_fixtures::damage_type;
+use xrf_game_contract::{BodyZoneDefinition, BodyZones, Hit};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId};
@@ -22,15 +22,18 @@ use crate::tests::fixtures::Scene;
 const STEP: Duration = Duration::from_millis(100);
 
 const DEFINITIONS: &str = "\
+[body_zone.head]\nbones = bip01_neck, bip01_head\n\
 [creature_stagger.stalker]\nthreshold = 1\nrecovery = 0.5\n\
-[creature_stagger.stalker.parts]\n1.bones = bip01_head\n1.motion = norm_critical_hit_head_\n\
+[creature_stagger.stalker.parts]\n1.zones = head\n1.motion = norm_critical_hit_head_\n\
 2.bones = bip01_spine\n2.motion = norm_critical_hit_torso_\n\
 [creature_stagger.boar]\nthreshold = 0.4\n\
 [creature_stagger.boar.parts]\n1.bones = bip01_head\n1.motion = critical_hit_head_0\n";
 
 fn read(text: &str) -> (BTreeMap<String, Arc<CreatureStaggerDefinition>>, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(
-    DefinitionKinds::default().with::<CreatureStaggerDefinition>(),
+    DefinitionKinds::default()
+      .with::<BodyZoneDefinition>()
+      .with::<CreatureStaggerDefinition>(),
     &[DefinitionLayer {
       files: vec![DefinitionSource {
         path: String::from("staggers.ltx"),
@@ -38,7 +41,11 @@ fn read(text: &str) -> (BTreeMap<String, Arc<CreatureStaggerDefinition>>, Vec<St
       }],
     }],
   );
-  let staggers: BTreeMap<String, Arc<CreatureStaggerDefinition>> = CreatureStaggerDefinition::read_all(&mut loader);
+  let staggers: BTreeMap<String, Arc<CreatureStaggerDefinition>> = {
+    let zones: BodyZones = BodyZones::read(&mut loader);
+
+    CreatureStaggerDefinition::read_all(&mut loader, &zones)
+  };
 
   (staggers, loader.finish().iter().map(ToString::to_string).collect())
 }

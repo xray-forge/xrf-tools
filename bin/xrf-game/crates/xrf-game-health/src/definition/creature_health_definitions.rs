@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
-use xrf_game_contract::{BoneGroupCheck, CreatureType};
+use xrf_game_contract::{BodyZones, BoneGroup, CreatureType};
 use xrf_game_definition::DefinitionLoader;
 
 use crate::definition::creature_health_definition::CreatureHealthDefinition;
@@ -16,22 +16,29 @@ pub struct CreatureHealthDefinitions {
 }
 
 impl CreatureHealthDefinitions {
-  /// Reads both kinds of definition from `loader`.
+  /// Reads both kinds of definition from `loader`, with the bones that groups of hit scales have of `zones`.
   ///
-  /// Reports a failure for a zone over no bone, and for a bone in two zones.
-  pub fn read(loader: &mut DefinitionLoader) -> Self {
-    let healths: BTreeMap<String, Arc<CreatureHealthDefinition>> = loader.read_shared();
+  /// Reports a failure for a group without bones, and for a bone in two groups.
+  pub fn read(loader: &mut DefinitionLoader, zones: &BodyZones) -> Self {
+    let mut healths: BTreeMap<String, CreatureHealthDefinition> = loader.read();
 
-    for (name, health) in &healths {
-      BoneGroupCheck {
+    for (name, health) in &mut healths {
+      zones.fill::<CreatureHealthDefinition>(
+        loader,
         name,
-        path: "hit_scales.zones",
-      }
-      .run::<CreatureHealthDefinition>(loader, health.hit_scales.zones.iter().map(|zone| zone.bones.as_slice()));
+        "hit_scales.groups",
+        health.hit_scales.groups.iter_mut().map(|group| BoneGroup {
+          zones: &group.zones,
+          bones: &mut group.bones,
+        }),
+      );
     }
 
     Self {
-      healths,
+      healths: healths
+        .into_iter()
+        .map(|(name, health)| (name, Arc::new(health)))
+        .collect(),
       immunities: loader.read_shared(),
     }
   }

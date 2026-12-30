@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
-use xrf_collections::BTreeMap;
 use xrf_game_contract::DamageTypes;
+use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_health::{
   ArmorBullets, ArmorDefinition, ArmorPlate, CreatureCondition, CreatureWounds, DamageTypeValues, HitImmunitiesSource,
   SkinArmor,
@@ -19,10 +19,6 @@ fn immunities(damage_types: &[&str], factor: f32) -> Vec<(String, f32)> {
     .collect()
 }
 
-fn values(damage_type: &str, value: f32) -> DamageTypeValues {
-  DamageTypeValues::from(BTreeMap::from([(String::from(damage_type), value)]))
-}
-
 /// Returns a visual's armour with a plate of its own over each of `bones`.
 fn visual_armor(hit_fraction: f32, bones: &[(&str, f32)]) -> ArmorDefinition {
   ArmorDefinition {
@@ -33,6 +29,7 @@ fn visual_armor(hit_fraction: f32, bones: &[(&str, f32)]) -> ArmorDefinition {
       plates: bones
         .iter()
         .map(|(bone, armor)| ArmorPlate {
+          zones: Vec::new(),
           bones: vec![String::from(*bone)],
           armor: *armor,
         })
@@ -92,28 +89,25 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
       entity: EntityName::new("vest_outfit"),
       condition,
       slot: String::from("outfit"),
-      definition: ArmorDefinition {
-        bullets: bullets(
-          0.4,
-          vec![ArmorPlate {
-            bones: vec![String::from("bip01_spine"), String::from("bip01_pelvis")],
-            armor: 0.5,
-          }],
-        ),
-        protection: values("impact", 0.2),
-        wear: values("bullet", 0.5),
-      },
+      bullets: bullets(
+        0.4,
+        vec![ArmorPlate {
+          zones: vec![DefinitionReference::parse("torso").expect("a name")],
+          bones: vec![String::from("bip01_spine"), String::from("bip01_pelvis")],
+          armor: 0.5,
+        }],
+      ),
+      protection: vec![(String::from("impact"), 0.2)],
+      wear: vec![(String::from("bullet"), 0.5)],
     },
     GameInspectArmor {
       item: ObjectId::of_index(6),
       entity: EntityName::new("bandana"),
       condition: 1.0,
       slot: String::from("helmet"),
-      definition: ArmorDefinition {
-        bullets: bullets(1.0, Vec::new()),
-        protection: DamageTypeValues::default(),
-        wear: DamageTypeValues::default(),
-      },
+      bullets: bullets(1.0, Vec::new()),
+      protection: Vec::new(),
+      wear: Vec::new(),
     },
   ]
 }
@@ -129,7 +123,7 @@ fn tells_the_outfit_and_helmet_worn_and_reads_them_for_agents() {
   assert_eq!(
     model.describe()[6..],
     [
-      "outfit vest_outfit at 0.70, armour: 0.50 on 2, 0.00 elsewhere",
+      "outfit vest_outfit at 0.70, armour: 0.50 on 2 (incl. torso), 0.00 elsewhere",
       "  stopped bullet keeps 0.40, AP scale 0.80",
       "helmet bandana at 1.00, armour: none",
     ]
@@ -207,7 +201,7 @@ fn tells_what_a_difficulty_sets_for_the_player() {
 }
 
 #[test]
-fn counts_bones_by_armour_and_lists_weakened_immunities_a_few_to_a_line() {
+fn counts_bones_by_plate_and_lists_weakened_immunities_a_few_to_a_line() {
   let model: GameInspectDamageModel = GameInspectDamageModel {
     immunities: immunities(&["burn", "shock", "chemical", "radiation", "psychic"], 0.5),
     visual_armor: Some(visual_armor(0.2, &[("spine", 0.4), ("head", 0.2), ("pelvis", 0.4)])),
@@ -219,7 +213,7 @@ fn counts_bones_by_armour_and_lists_weakened_immunities_a_few_to_a_line() {
     [
       "immunities (visual): burn 0.50, shock 0.50, chemical 0.50, radiation 0.50",
       "  psychic 0.50",
-      "armour (visual): 0.40 on 2, 0.20 on 1, 0.00 elsewhere",
+      "armour (visual): 0.40 on 1, 0.40 on 1, 0.20 on 1, 0.00 elsewhere",
       "  stopped bullet keeps 0.20, AP scale 1.00",
     ]
   );

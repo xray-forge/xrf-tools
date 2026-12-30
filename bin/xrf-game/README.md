@@ -155,6 +155,8 @@ presets.hard.damage_dealt = 0.8
 | `invulnerable_time`     | The seconds a spared player takes no harm.                                                                         | the player's own |
 | `death_loot`            | The [loot counts](crates/xrf-game-death/README.md) of what a dead stalker drops, by its name.                      | `default`        |
 
+- An immunity holds for the damage types that derive from the one it names too, but for one that the difficulty or the
+  player's own immunities name.
 - A tree may define no difficulty at all. A preset has at least one value.
 - Only one difficulty may set a value; two that do fail the load.
 - A game plays one preset of each difficulty. Saves keep its name, so a rebalanced preset reaches the games played at
@@ -237,6 +239,7 @@ object in another one exists for the whole game. The game reads each of these ki
 | `loot_counts`                                                | How many of each item the dead drop                                | [xrf-game-death](crates/xrf-game-death/README.md)           |
 | `creature`, `creature_health`, `hit_immunities`              | A creature, naming its other parts; its health and immunities      | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `damage_type`                                                | What a hit does to a creature, and what weakens it                 | [xrf-game-state](crates/xrf-game-state/README.md)           |
+| `body_zone`                                                  | A name for bones that armour, hit scales and staggers list         | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `input_action`                                               | An action for a key, which takes the item of a slot in hand        | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `creature_body`                                              | A creature's body                                                  | [xrf-game-collision](crates/xrf-game-collision/README.md)   |
 | `creature_perception`, `creature_stagger`, `creature_attack` | What a creature senses, and how it staggers and attacks            | [xrf-game-behaviour](crates/xrf-game-behaviour/README.md)   |

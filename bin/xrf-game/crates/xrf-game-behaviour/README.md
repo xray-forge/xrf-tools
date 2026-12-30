@@ -94,7 +94,8 @@ threshold = 0.3
 ```
 
 A part's `motion` is a motion's name or the start of several: `norm_critical_hit_head_` finds `norm_critical_hit_head_0`
-to `norm_critical_hit_head_3`. A bone in two parts is a failure.
+to `norm_critical_hit_head_3`. A part may name [zones of the body](../xrf-game-health/README.md#body-zones) for its
+bones, as `zones = [head]`. A bone in two parts is a failure.
 
 ## Perception
 

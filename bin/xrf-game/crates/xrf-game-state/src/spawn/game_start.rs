@@ -10,6 +10,7 @@ use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, Crea
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastDefinitions};
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
+use xrf_game_contract::BodyZones;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig, LootCountsDefinitions};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::{FactDefinitions, FactValues, WorldFacts};
@@ -108,6 +109,8 @@ pub struct GameStart {
   pub(crate) death_loot: DeathLootConfig,
   /// Counts of what the dead drop.
   pub(crate) loot_counts: Arc<LootCountsDefinitions>,
+  /// Zones of a body that the tree defines.
+  pub(crate) body_zones: Arc<BodyZones>,
   /// Damage types that the tree defines.
   pub(crate) damage_types: Arc<DamageTypeDefinitions>,
   /// Difficulties that the tree defines.
@@ -412,6 +415,7 @@ impl GameStart {
       inventory_stores,
       death_loot,
       loot_counts: Arc::clone(&definitions.loot_counts),
+      body_zones: Arc::clone(&definitions.body_zones),
       damage_types: Arc::clone(&definitions.damage_types),
       difficulties: Arc::clone(&definitions.difficulties),
       body_release,

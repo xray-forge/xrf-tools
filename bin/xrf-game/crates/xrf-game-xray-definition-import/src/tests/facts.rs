@@ -45,7 +45,7 @@ fn writes_a_flag_for_each_listed_info_portion_and_notes_what_giving_it_does_besi
       .iter()
       .map(|file| file.path.as_str())
       .collect::<Vec<&str>>(),
-    ["story/facts.ltx", "game/damage_types.ltx"]
+    ["story/facts.ltx", "game/damage_types.ltx", "game/body_zones.ltx"]
   );
   assert_eq!(
     import.files[0].text.replace("\r\n", "\n"),

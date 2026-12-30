@@ -8,7 +8,7 @@ use xrf_game_ballistics::{BlastDefinition, BlastDefinitions};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, SectionNames};
-use xrf_game_contract::ItemType;
+use xrf_game_contract::{BodyZoneDefinition, BodyZones, ItemType};
 use xrf_game_death::{LootCountsDefinition, LootCountsDefinitions};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionType};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
@@ -73,6 +73,8 @@ pub struct GameDefinitions {
   pub items: Arc<ItemDefinitions>,
   pub weapons: Arc<WeaponDefinitions>,
   pub blasts: Arc<BlastDefinitions>,
+  /// Zones of a body, by which armour, hits and staggers name its bones.
+  pub body_zones: Arc<BodyZones>,
   pub armors: Arc<ArmorDefinitions>,
   pub loot_counts: Arc<LootCountsDefinitions>,
   pub difficulties: Arc<DifficultyDefinitions>,
@@ -136,16 +138,19 @@ impl GameDefinitions {
     let blasts: BlastDefinitions =
       BlastDefinitions::read(loader, &entities.list_references(|entity| entity.blast.as_ref()));
     let visuals: BTreeMap<String, CreatureVisualDefinition> = loader.read();
+    let body_zones: BodyZones = BodyZones::read(loader);
     let armors: ArmorDefinitions = ArmorDefinitions::read(
       loader,
       &entities.list_references(|entity| entity.armor.as_ref()),
       &visuals,
+      &body_zones,
       &damage_types.get_rules(&attributes),
     );
     let loot_counts: LootCountsDefinitions = LootCountsDefinitions::read(loader, items.get_types());
     let difficulties: DifficultyDefinitions = DifficultyDefinitions::read(loader);
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &attributes);
-    let creatures: GameCreatures = GameCreatures::read(loader, &entities, items.get_types(), &visuals, &armors);
+    let creatures: GameCreatures =
+      GameCreatures::read(loader, &entities, items.get_types(), &visuals, &armors, &body_zones);
     // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
     let events: EventDefinitions = EventDefinitions::read(loader, &facts);
@@ -182,6 +187,7 @@ impl GameDefinitions {
       items: Arc::new(items),
       weapons: Arc::new(weapons),
       blasts: Arc::new(blasts),
+      body_zones: Arc::new(body_zones),
       armors: Arc::new(armors),
       loot_counts: Arc::new(loot_counts),
       difficulties: Arc::new(difficulties),
@@ -330,6 +336,7 @@ impl GameDefinitions {
       .with::<WeaponAttachmentDefinition>()
       .with::<WeaponHudDefinition>()
       .with::<BlastDefinition>()
+      .with::<BodyZoneDefinition>()
       .with::<ArmorDefinition>()
       .with::<DamageTypeDefinition>()
       .with::<EffectDefinition>()

@@ -21,9 +21,9 @@ min_wound_size = 0.01
 [creature_health.boar.hit_scales]
 default.hit = 0.5
 default.wound = 0.3
-zones.1.bones = bip01_head
-zones.1.hit = 1.5
-zones.1.wound = 0.3
+groups.1.bones = bip01_head
+groups.1.hit = 1.5
+groups.1.wound = 0.3
 
 [creature_health.boar.skin]
 armor = 0.7
@@ -36,11 +36,12 @@ factors.bullet = 0.5
 - `condition` holds the shares of a hit taken from health and stamina, the last chance, and the rates of bleeding, wound
   healing, health and radiation. `hunger` lets satiety change health, and `limp` makes a creature of low health limp.
   Only the actor has either in Call of Pripyat.
-- `hit_scales` scales a hit by its bone's zone, else by the default. A zone over no bone and a bone in two zones are
-  failures.
+- `hit_scales` scales a hit by the group its bone is in, else by the default. A group names bones,
+  [zones of the body](#body-zones) or both.
 - `skin` is a hide that every hit of a type with the armour rule `plates` meets, such as a bullet. Any field of it gives
   the creature one.
-- `hit_immunities` multiplies the power of the hits of each damage type. A type left out is taken whole.
+- `hit_immunities` multiplies the power of the hits of each damage type. A type left out has the factor of the type it
+  [derives from](#damage-types), else is taken whole.
 
 Nothing harms a creature that names no health, such as a crow.
 
@@ -51,6 +52,34 @@ that the game declares: how armour answers it (`ArmorRule`), whether it takes he
 to, whether the bone scales it, whether it opens a wound, and the attributes whose modifiers weaken it. Immunities,
 protection and wear are `DamageTypeValues`, numbers under the names of those types, and a name that no type has is a
 failure.
+
+A type may derive from another, as a mod's `frost` from `burn`. Every table made for `burn` then answers frost too. A
+value for frost is the first of these:
+
+1. the one that the game sets for this creature ([overrides](#overrides)) under `frost`;
+2. the one that the table gives under `frost`;
+3. what the first two give under `burn`;
+4. none: a factor of 1, or a protection and wear of 0.
+
+Modifiers of both types then change it together, so what helps against burns helps against frost.
+
+## Body zones
+
+A `body_zone` ([xrf-game-contract](../xrf-game-contract/README.md)) names bones once for every armour, hit scale and
+stagger. Those with a skeleton of their own, as each monster has, may list bones instead.
+
+```ltx
+[body_zone.head]
+bones = bip01_neck, bip01_head
+
+[armor.stalker_outfit]
+bullets.hit_fraction = 0.75
+bullets.plates.1 = { zones = [body], armor = 0.1 }
+bullets.plates.2 = { zones = [head], bones = [bip01_spine2], armor = 0.3 }
+```
+
+A bone may be in several zones, so a tree can have a zone of the whole body beside one of the arms. In one list of
+plates or groups a bone counts once: covering it again is a failure, and so is a plate or a group without bones.
 
 ## Configs
 
@@ -85,11 +114,12 @@ bullet = 0.015
 ```
 
 - `bullets.hit_fraction` is required: the share of its power a stopped bullet keeps.
-- A plate gives its bones one armour. Every other bone has `bullets.default_armor`, by default 0. A plate over no bone
-  and a bone under two plates are failures.
+- A plate gives one armour to its bones and those of its [zones](#body-zones). Every other bone has
+  `bullets.default_armor`, by default 0.
 - `protection` is taken off a hit of a type whose armour rule is `flat`, and `wear` is the condition lost to a hit of
-  power 1. A type left out is 0, so armour without `wear` never wears. A protection from a type that only plates stop,
-  or either value for a type that no armour stops, is a failure, since no hit would read it.
+  power 1. A type left out has the value of the type it derives from, else 0, so armour without `wear` never wears. A
+  protection from a type that only plates stop, or either value for a type that no armour stops, is a failure, since no
+  hit would read it.
 - An outfit or helmet without armour gives a warning, and so does an entity with armour that no slot wears.
 
 ## Visual definitions

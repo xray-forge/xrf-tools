@@ -108,8 +108,8 @@ the items of one kind at different places of its picture, as only the first one'
 
 Every section of class `E_STLK` or `E_HLMET` gives an `[armor.<section>]` in `equipment/armor.ltx`:
 
-- the bones of its `bones_koeff_protection` become a plate for each armour they share. A bone at the section's `default`
-  is left out, and armour below 0 counts as none;
+- the bones of its `bones_koeff_protection` become a plate for each armour they share, by [zone](#body-zones) where they
+  fill one. A bone at the section's `default` is left out, and armour below 0 counts as none;
 - `fire_wound_param_1` and `_2` become `piercing_bands`, written when both are given;
 - its `*_protection` keys and the `*_immunity` keys of its `immunities_sect` go under the names of their
   [damage types](#damage-types), but those of 0. A helmet with `use_condition` off gets no wear.
@@ -151,7 +151,8 @@ inventory and loadout:
 
 - `[creature_health.<name>]` in `creatures/health.ltx`, for one that names an `immunities_sect` and whose condition
   section (`condition_sect`, else the section itself) holds `health_hit_part`: its condition, the bones of its `damage`
-  section as a zone for each pair of scales they share, and a monster's hide. Hunger and the limp are the actor's alone.
+  section as a group for each pair of scales they share, and a monster's hide. Hunger and the limp are the actor's
+  alone.
 - `[hit_immunities.<section>]` in `creatures/immunities.ltx`: each `immunities_sect` a creature or a [visual](#visuals)
   names. The actor names none when the [difficulty](#difficulty) gives its immunities.
 - `[creature_body.<name>]` in `creatures/bodies.ltx`: the capsule of its first box (`ph_box0_center`, `ph_box0_size`),
@@ -159,7 +160,8 @@ inventory and loadout:
 - `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: its hearing, a monster's when it
   has `SoundThreshold` and a stalker's otherwise, and its memory limits.
 - `[creature_stagger.<name>]` in `creatures/staggers.ltx`, for one whose `critical_wound_threshold` is not below zero:
-  the bones and motions of its `body_parts_section_id`, or a monster's of its `critical_wound_*` keys.
+  the bones, by [zone](#body-zones), and motions of its `body_parts_section_id`, or a monster's of its
+  `critical_wound_*` keys.
 - `[creature_attack.<name>]` in `creatures/attacks.ltx`: the `stand_*` rows of its `attack_params` section, in the order
   of their names, and its leap when it has a `jump_delay`. Every strike deals `cut`. The moment in a motion at which it
   lands is not imported.
@@ -230,6 +232,15 @@ X-Ray's hit types have their rules in its code, so every tree gets the same `gam
 `chemical`, `radiation`, `psychic`, `cut`, `bullet`, `impact` and `explosion`. `HitType` lists the hit type that each
 is, and `DamageTypeImport` tells why three of X-Ray's have none. Immunities, armour, difficulties and boosters name
 these types, and so does what deals damage.
+
+## Body zones
+
+X-Ray has no zones, but its armour and critical wounds of humans list the same few groups of bones many times. So every
+tree gets the same `game/body_zones.ltx`: `head`, `body`, `torso`, `hands`, and each arm and leg. `body` is every bone
+that suits cover, so it holds the bones of the torso and the limbs too.
+
+A group of bones is written as the largest zones it fills whole, with the rest by name, so it covers the bones it did. A
+monster's bones, and those of hit scales, stay listed.
 
 ## Visuals
 

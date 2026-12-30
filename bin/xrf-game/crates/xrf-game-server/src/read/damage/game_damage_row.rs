@@ -7,6 +7,8 @@ use crate::read::damage::game_harm_reading::GameHarmReading;
 #[serde(rename_all = "camelCase")]
 pub struct GameDamageRow {
   pub(crate) damage_type: String,
+  /// Damage type it derives from, whose protections hold for it too; null for none.
+  pub(crate) derives_from: Option<String>,
   #[serde(flatten)]
   pub(crate) harm: GameHarmReading,
   /// Number of such hits that take all of its health, each weighed alike: without the wear of its armour, its wounds
@@ -20,7 +22,15 @@ impl GameDamageRow {
     (health > 0.0 && lost > 0.0).then(|| (health / lost).ceil() as u32)
   }
 
-  /// Describes the row on one line, with the type's name padded to `width`.
+  /// Describes the type with the one it derives from, as `frost (burn)`.
+  pub(crate) fn describe_type(&self) -> String {
+    match &self.derives_from {
+      Some(base) => format!("{} ({base})", self.damage_type),
+      None => self.damage_type.clone(),
+    }
+  }
+
+  /// Describes the row on one line, with the type padded to `width`.
   pub(crate) fn describe(&self, width: usize) -> String {
     let hits: String = match self.hits_to_kill {
       Some(1) => String::from("; 1 hit kills"),
@@ -28,6 +38,6 @@ impl GameDamageRow {
       None => String::new(),
     };
 
-    format!("{:<width$}{}{hits}", self.damage_type, self.harm.describe())
+    format!("{:<width$}{}{hits}", self.describe_type(), self.harm.describe())
   }
 }

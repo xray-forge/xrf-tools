@@ -35,6 +35,28 @@ bip01_head = 1.0, -1
 bip01_neck = 1.0, 0.3
 bip01_spine = 1.0, 0.05
 
+[plated_outfit]
+class = E_STLK
+immunities_sect = novice_immunities
+bones_koeff_protection = plated_bones
+hit_fraction_actor = 0.75
+burn_protection = 0
+shock_protection = 0
+chemical_burn_protection = 0
+radiation_protection = 0
+telepatic_protection = 0
+wound_protection = 0
+strike_protection = 0
+explosion_protection = 0
+
+[plated_bones]
+bip01_pelvis = 1.0, 0.05
+bip01_spine = 1.0, 0.05
+Bip01_Spine1 = 1.0, 0.05
+bip01_spine2 = 1.0, 0.05
+bip01_head = 1.0, 0.05
+bip01_l_hand = 1.0, 0.3
+
 [helm.dotted]
 class = E_HLMET
 use_condition = false
@@ -89,6 +111,15 @@ burn = 0.025
 cut = 0.1
 
 [armor.novice_outfit.wear]
+burn = 0.05
+bullet = 0.02
+
+[armor.plated_outfit]
+bullets.hit_fraction = 0.75
+bullets.plates.1 = { zones = [torso], bones = [bip01_head], armor = 0.05 }
+bullets.plates.2 = { bones = [bip01_l_hand], armor = 0.3 }
+
+[armor.plated_outfit.wear]
 burn = 0.05
 bullet = 0.02
 

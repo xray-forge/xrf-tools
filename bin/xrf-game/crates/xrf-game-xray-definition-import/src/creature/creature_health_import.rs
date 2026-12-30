@@ -165,13 +165,13 @@ impl CreatureHealthImport {
     }
   }
 
-  /// Reads the zones of a `damage` section, grouping bones with the same scales and leaving out those at its `default`
+  /// Reads the groups of a `damage` section, one for the bones of each pair of scales, without those at its `default`
   /// line.
   ///
   /// Without a `default` line, other bones take the whole hit.
   fn read_bones(bones: ConfigSection<'_>, health: &mut DefinitionWriter) {
     let default: BoneScale = bones.get("default").map_or(BoneScale::WHOLE, BoneScale::parse);
-    let mut zones: Vec<(BoneScale, Vec<&str>)> = Vec::new();
+    let mut groups: Vec<(BoneScale, Vec<&str>)> = Vec::new();
 
     health.start_part("hit_scales");
     health.write("default.hit", default.hit);
@@ -184,18 +184,18 @@ impl CreatureHealthImport {
         continue;
       }
 
-      match zones.iter_mut().find(|(zone, _)| *zone == scale) {
+      match groups.iter_mut().find(|(group, _)| *group == scale) {
         Some((_, covered)) => covered.push(bone),
-        None => zones.push((scale, vec![bone])),
+        None => groups.push((scale, vec![bone])),
       }
     }
 
-    for (index, (BoneScale { hit, wound }, covered)) in zones.into_iter().enumerate() {
-      let zone: String = format!("zones.{}", index + 1);
+    for (index, (BoneScale { hit, wound }, covered)) in groups.into_iter().enumerate() {
+      let group: String = format!("groups.{}", index + 1);
 
-      health.write(&format!("{zone}.bones"), covered.join(", "));
-      health.write(&format!("{zone}.hit"), hit);
-      health.write(&format!("{zone}.wound"), wound);
+      health.write(&format!("{group}.bones"), covered.join(", "));
+      health.write(&format!("{group}.hit"), hit);
+      health.write(&format!("{group}.wound"), wound);
     }
   }
 }

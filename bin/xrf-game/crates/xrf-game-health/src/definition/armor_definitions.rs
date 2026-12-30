@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_game_contract::{BoneGroupCheck, EntityReferences};
+use xrf_game_contract::{BodyZones, BoneGroup, EntityReferences};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_objects::EntityName;
 
@@ -23,7 +23,8 @@ pub struct ArmorDefinitions {
 }
 
 impl ArmorDefinitions {
-  /// Reads every armour of `loader`, which the entities of `references` and the `visuals` name.
+  /// Reads every armour of `loader`, which the entities of `references` and the `visuals` name, with the bones that its
+  /// plates have of `zones`.
   ///
   /// Reports a failure for a plate over no bone, for a bone under two plates, and for a protection or a wear that the
   /// type's rule of `rules` never reads.
@@ -31,16 +32,21 @@ impl ArmorDefinitions {
     loader: &mut DefinitionLoader,
     references: &EntityReferences<ArmorKind>,
     visuals: &BTreeMap<String, CreatureVisualDefinition>,
+    zones: &BodyZones,
     rules: &DamageRules,
   ) -> Self {
-    let armors: BTreeMap<String, ArmorDefinition> = loader.read::<ArmorDefinition>();
+    let mut armors: BTreeMap<String, ArmorDefinition> = loader.read::<ArmorDefinition>();
 
-    for (name, armor) in &armors {
-      BoneGroupCheck {
+    for (name, armor) in &mut armors {
+      zones.fill::<ArmorDefinition>(
+        loader,
         name,
-        path: "bullets.plates",
-      }
-      .run::<ArmorDefinition>(loader, armor.bullets.plates.iter().map(|plate| plate.bones.as_slice()));
+        "bullets.plates",
+        armor.bullets.plates.iter_mut().map(|plate| BoneGroup {
+          zones: &plate.zones,
+          bones: &mut plate.bones,
+        }),
+      );
 
       for (path, message) in Self::list_unread(armor, rules) {
         loader.push_failure::<ArmorDefinition>(name, &path, message);
@@ -73,6 +79,14 @@ impl ArmorDefinitions {
     let mut unread: Vec<(String, &'static str)> = Vec::new();
 
     for (name, _) in armor.protection.iter() {
+      // A type that derives from the named one may read what that one does not.
+      if rules
+        .list_readers(name, &armor.protection)
+        .any(|rule| rule.armor == ArmorRule::Flat)
+      {
+        continue;
+      }
+
       match rules.find(name).map(|rule| rule.armor) {
         Some(ArmorRule::Plates) => unread.push((
           format!("protection.{name}"),
@@ -87,7 +101,11 @@ impl ArmorDefinitions {
     }
 
     for (name, _) in armor.wear.iter() {
-      if rules.find(name).is_some_and(|rule| rule.armor == ArmorRule::None) {
+      if rules.find(name).is_some()
+        && rules
+          .list_readers(name, &armor.wear)
+          .all(|rule| rule.armor == ArmorRule::None)
+      {
         unread.push((
           format!("wear.{name}"),
           "is by a damage type that passes armour without wearing it",

@@ -26,7 +26,7 @@ pub use crate::definition::armor_plate::ArmorPlate;
 pub use crate::definition::armor_rule::ArmorRule;
 pub use crate::definition::bone_hit_scale::BoneHitScale;
 pub use crate::definition::bone_hit_scales::BoneHitScales;
-pub use crate::definition::bone_zone::BoneZone;
+pub use crate::definition::bone_scale_group::BoneScaleGroup;
 pub use crate::definition::creature_condition::CreatureCondition;
 pub use crate::definition::creature_health_definition::CreatureHealthDefinition;
 pub use crate::definition::creature_health_definitions::CreatureHealthDefinitions;

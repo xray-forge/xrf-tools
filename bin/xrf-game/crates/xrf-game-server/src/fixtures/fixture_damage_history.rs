@@ -25,6 +25,7 @@ pub fn damage_history() -> GameDamageHistory {
     weapon_id: None,
     damage_type: String::from("impact"),
     bone: None,
+    zones: Vec::new(),
     power: 0.25,
     armor_piercing: 0.0,
     harm: GameHarmReading {
@@ -47,6 +48,7 @@ pub fn damage_history() -> GameDamageHistory {
       weapon_id: Some(7),
       damage_type: String::from("bullet"),
       bone: Some(String::from("bip01_spine")),
+      zones: vec![String::from("body"), String::from("torso")],
       power: 1.0,
       armor_piercing: 0.5,
       harm: GameHarmReading {

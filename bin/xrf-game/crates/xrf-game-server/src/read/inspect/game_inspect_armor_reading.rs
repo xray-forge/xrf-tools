@@ -35,7 +35,7 @@ pub(crate) struct GameInspectArmorReading<'a> {
 impl<'a> GameInspectArmorReading<'a> {
   /// Creates the reading of `armor`.
   pub(crate) fn of(armor: &'a GameInspectArmor) -> Self {
-    let bullets: &ArmorBullets = &armor.definition.bullets;
+    let bullets: &ArmorBullets = &armor.bullets;
 
     Self {
       item: armor.item.get_raw(),
@@ -43,22 +43,16 @@ impl<'a> GameInspectArmorReading<'a> {
       entity: armor.entity.as_str(),
       condition: armor.condition,
       protection: armor
-        .definition
         .protection
         .iter()
-        .map(|(name, value)| (name, *value))
+        .map(|(name, value)| (name.as_str(), *value))
         .collect(),
       hit_fraction: bullets.hit_fraction,
       piercing_scale: bullets.piercing_scale,
       piercing_bands: bullets.piercing_bands.map(|bands| [bands.margin, bands.stopped_factor]),
       bone_armor_default: bullets.default_armor,
       bone_armor: bullets.list_bones().collect(),
-      wear: armor
-        .definition
-        .wear
-        .iter()
-        .map(|(name, value)| (name, *value))
-        .collect(),
+      wear: armor.wear.iter().map(|(name, value)| (name.as_str(), *value)).collect(),
     }
   }
 }

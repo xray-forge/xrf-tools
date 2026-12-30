@@ -12,7 +12,7 @@ use xrf_game_ballistics::{BallisticsConfig, BlastDefinitions, BulletMaterials};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::{CreatureShape, CreatureShapes};
 use xrf_game_config::ConfigSource;
-use xrf_game_contract::CreatureTypes;
+use xrf_game_contract::{BodyZones, CreatureTypes};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig, LootCountsDefinitions};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::FactDefinitions;
@@ -114,6 +114,8 @@ pub struct GameStaticData {
   pub(crate) death_loot: DeathLootConfig,
   /// Counts of what the dead drop.
   pub(crate) loot_counts: Arc<LootCountsDefinitions>,
+  /// Zones of a body, by which the tools name the bone of a hit.
+  pub body_zones: Arc<BodyZones>,
   /// Damage types known to the game.
   pub damage_types: Arc<DamageTypeDefinitions>,
   /// Difficulties known to the game; its rules keep what is chosen of each.

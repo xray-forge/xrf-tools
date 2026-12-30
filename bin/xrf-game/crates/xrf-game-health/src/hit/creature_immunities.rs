@@ -1,3 +1,4 @@
+use crate::damage::damage_rule::DamageRule;
 use crate::definition::damage_type_values::DamageTypeValues;
 use crate::definition::hit_immunities::HitImmunities;
 
@@ -11,12 +12,11 @@ pub struct CreatureImmunities<'a> {
 }
 
 impl CreatureImmunities<'_> {
-  /// Returns the factor on the hits of `damage_type`.
-  pub fn get(&self, damage_type: &str) -> f32 {
-    self
-      .overrides
-      .get(damage_type)
-      .copied()
-      .unwrap_or_else(|| self.own.get(damage_type))
+  /// Returns the factor on the hits of the damage type of `rule`: that of the type itself, else that of the type it
+  /// derives from, each from the overrides first. A type that has neither is taken whole.
+  pub fn get(&self, rule: &DamageRule) -> f32 {
+    rule
+      .find_by(|name| self.overrides.get(name).or_else(|| self.own.factors.get(name)).copied())
+      .unwrap_or(1.0)
   }
 }

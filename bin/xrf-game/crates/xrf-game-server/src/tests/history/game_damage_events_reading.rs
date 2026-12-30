@@ -11,9 +11,9 @@ fn says_each_hit_a_line_the_newest_first_with_the_power_after_every_stage_and_th
     GameDamageEventsReading::of(&damage_history(), None, None, 50).describe(),
     [
       "Tick 30: 2 hit by 9: radiation 0.250: adds 0.250 radiation; health 1.000",
-      "Tick 20: 1 hit by 2 with 7 on bip01_spine: bullet 1.000 piercing 0.500 → vest 12 0.500 → protection (charm 13 \
-       protection_bullet +0.25) 0.250 → damage taken 0.125: takes 0.125 health, takes 0.062 stamina, wounds by 0.500; \
-       health 0.625",
+      "Tick 20: 1 hit by 2 with 7 on bip01_spine (body, torso): bullet 1.000 piercing 0.500 → vest 12 0.500 → \
+       protection (charm 13 protection_bullet +0.25) 0.250 → damage taken 0.125: takes 0.125 health, takes 0.062 \
+       stamina, wounds by 0.500; health 0.625",
       "Tick 10: 1 hit by 1: impact 0.250: takes 0.250 health; health 0.750",
     ]
   );
@@ -54,6 +54,7 @@ fn reads_for_agents_the_steps_of_a_hit_with_the_items_that_took_part() {
       "weaponId": 7,
       "damageType": "bullet",
       "bone": "bip01_spine",
+      "zones": ["body", "torso"],
       "power": 1.0,
       "armorPiercing": 0.5,
       "steps": [

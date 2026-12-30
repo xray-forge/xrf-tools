@@ -14,6 +14,7 @@ use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx_project::LtxProject;
 
 use crate::armor::armor_import::ArmorImport;
+use crate::body::body_zone_import::BodyZoneImport;
 use crate::creature::creature_import::CreatureImport;
 use crate::creature::creature_sections::CreatureSections;
 use crate::damage::blast_import::BlastImport;
@@ -122,6 +123,7 @@ impl XrayDefinitionImport {
     texts.extend(EntityImport::read_all(&entities, &references));
     texts.push(InfoPortionImport::read_all(&files.partners, &mut notes));
     texts.push(DamageTypeImport::read_all());
+    texts.push(BodyZoneImport::read_all());
 
     let mut loot_names: BTreeSet<&str> = BTreeSet::new();
 

@@ -33,7 +33,8 @@ The crate holds data only, with no system: effects write modifiers, and the syst
   sorted by attribute so the row saves the same whatever order it was written in.
 - **`AttributeSources`** is the registry with the game's sources, which the systems take to read a creature's values.
 - **`AttributeValues`** reads one creature's current values. A creature without a row has every stored attribute at its
-  default.
+  default. `get_joined` sums the modifiers of several attributes into one value, as for a damage type and the one it
+  derives from.
 
 ## Order of a sum
 
@@ -41,8 +42,9 @@ A sum of floats depends on its order, and two runs of one game must agree to the
 
 1. Each source sums its own modifiers from zero.
 2. The sums join the base one after another, in the order of the sources.
-3. The sum of the timed effects, kept in the creature's row, joins last.
-4. Every factor applies, then the attribute's range.
+3. The sum of the timed effects, kept in the creature's row, joins last. Steps 2 and 3 repeat for each further attribute
+   of a joined value.
+4. Every factor applies, then the range of the attribute, the first of a joined value.
 
 ## Checks
 

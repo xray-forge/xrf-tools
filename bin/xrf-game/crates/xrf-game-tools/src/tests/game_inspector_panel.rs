@@ -378,7 +378,7 @@ fn lists_the_last_hits_on_the_object_shown_and_none_of_another() {
   assert_eq!(
     hits,
     [
-      "tick 20, by 2 with 7 on bip01_spine: bullet 1.000 piercing 0.500",
+      "tick 20, by 2 with 7 on bip01_spine (body, torso): bullet 1.000 piercing 0.500",
       "  → vest 12 0.500 → protection (charm 13 protection_bullet +0.25) 0.250 → damage taken 0.125",
       "  takes 0.125 health, takes 0.062 stamina, wounds by 0.500; health 0.625",
       "tick 10, by 1: impact 0.250",

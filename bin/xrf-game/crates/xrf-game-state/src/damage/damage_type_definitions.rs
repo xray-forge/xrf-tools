@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
-use xrf_game_attributes::{AttributeBase, AttributeDefinition, AttributeRange, AttributeRegistry};
+use xrf_game_attributes::{AttributeBase, AttributeDefinition, AttributeId, AttributeRange, AttributeRegistry};
 use xrf_game_contract::{DamageTypeId, DamageTypes};
 use xrf_game_definition::{DefinitionLoader, DefinitionTable};
 use xrf_game_health::{DamageRule, DamageRules};
@@ -37,7 +37,8 @@ impl DamageTypeDefinitions {
   ///
   /// A type that does not read has its attributes too, so the effects that name them are not reported beside it.
   ///
-  /// It is a failure for a type to fill an attribute that the game lacks, or that creatures hold no amount of.
+  /// It is a failure for a type to fill an attribute that the game lacks, or that creatures hold no amount of, and to
+  /// derive from a type that derives from another.
   pub(crate) fn read(loader: &mut DefinitionLoader, attributes: &mut AttributeRegistry) -> Self {
     for name in loader.list_names::<DamageTypeDefinition>() {
       Self::declare_attributes(name, attributes);
@@ -60,6 +61,20 @@ impl DamageTypeDefinitions {
 
       if let Some(problem) = problem {
         loader.push_failure::<DamageTypeDefinition>(name, "fills", problem);
+      }
+    }
+
+    for (name, damage_type) in &read {
+      let Some(base) = damage_type.derives_from.as_ref().map(|base| base.get_name()) else {
+        continue;
+      };
+
+      if read.get(base).is_some_and(|base| base.derives_from.is_some()) {
+        loader.push_failure::<DamageTypeDefinition>(
+          name,
+          "derives_from",
+          format!("is '{base}', which derives from a type itself: name one that does not"),
+        );
       }
     }
 
@@ -100,6 +115,13 @@ impl DamageTypeDefinitions {
   /// Returns the types as health takes their hits, with the attributes of `attributes`, the registry they were read
   /// with.
   pub fn get_rules(&self, attributes: &AttributeRegistry) -> DamageRules {
+    let list_attributes = |start: &str, name: &str, base: Option<&str>| -> Vec<AttributeId> {
+      std::iter::once(name)
+        .chain(base)
+        .filter_map(|name| attributes.find(&format!("{start}{name}")))
+        .collect()
+    };
+
     DamageRules::new(
       self
         .types
@@ -108,6 +130,7 @@ impl DamageTypeDefinitions {
         .map(|((id, definition), name)| {
           let DamageTypeDefinition {
             order: _,
+            derives_from,
             armor,
             armor_share,
             takes_health,
@@ -118,10 +141,12 @@ impl DamageTypeDefinitions {
             stops_player: _,
             push: _,
           } = definition;
+          let base: Option<&str> = derives_from.as_ref().map(|base| base.get_name());
 
           DamageRule {
             id,
             name: String::from(name),
+            derives_from: base.map(String::from),
             armor: *armor,
             armor_share: *armor_share,
             takes_health: *takes_health,
@@ -129,8 +154,8 @@ impl DamageTypeDefinitions {
             fills: fills.as_ref().and_then(|filled| attributes.find(filled.as_str())),
             is_bone_scaled: *is_bone_scaled,
             opens_wound: *opens_wound,
-            immunity: attributes.find(&format!("{}{name}", Self::IMMUNITY)),
-            protection: attributes.find(&format!("{}{name}", Self::PROTECTION)),
+            immunities: list_attributes(Self::IMMUNITY, name, base),
+            protections: list_attributes(Self::PROTECTION, name, base),
           }
         }),
     )

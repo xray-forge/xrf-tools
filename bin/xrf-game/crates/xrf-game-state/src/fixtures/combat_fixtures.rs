@@ -41,7 +41,7 @@ class = WP_AK74
 [ammo_5.45x39_ap]
 ";
 
-/// Entities of the fixtures' player and stalkers, which take every hit whole.
+/// Entities of the fixtures' player and stalkers, which take every hit whole, and the zone of their heads.
 pub const STALKER_DEFINITIONS: &str = "\
 [entity.stalker]
 creature = stalker
@@ -59,6 +59,9 @@ type = actor
 health = stalker
 
 [creature_health.stalker]
+
+[body_zone.head]
+bones = head
 
 [creature_inventory.actor]
 max_weight = 50
@@ -156,9 +159,10 @@ pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackOrder::PERIOD;
 
 /// Gives `configs` the attributes, damage types, creatures and armour of `definitions`, with every rank taking hits
 /// whole.
-pub(crate) fn set_health(configs: &mut GameStaticData, definitions: &GameDefinitions) {
+pub fn set_health(configs: &mut GameStaticData, definitions: &GameDefinitions) {
   configs.attributes = definitions.attributes.clone();
   configs.damage_types = Arc::clone(&definitions.damage_types);
+  configs.body_zones = Arc::clone(&definitions.body_zones);
   configs.health = HealthConfigs::new(
     definitions.damage_types.get_rules(&configs.attributes),
     Arc::clone(&definitions.creatures.healths),

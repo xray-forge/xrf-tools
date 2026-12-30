@@ -80,7 +80,7 @@ impl GameInspectRead {
           &model,
           inventory,
           health.get_wounds(id),
-          state.static_data.damage_types.get_names(),
+          state.static_data.health.get_rules(),
         )
       }),
       effects: is_affected.then(|| {

@@ -1,7 +1,6 @@
-use xrf_game_contract::DamageTypes;
 use xrf_game_health::{
-  ArmorBullets, ArmorDefinition, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds,
-  HitImmunitiesSource, SkinArmor,
+  ArmorBullets, ArmorDefinition, ArmorPlate, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds,
+  DamageRules, HitImmunitiesSource, SkinArmor,
 };
 use xrf_game_inventory::Inventory;
 use xrf_game_objects::ObjectId;
@@ -38,20 +37,20 @@ impl GameInspectDamageModel {
   /// Items on one line of a wrapped list.
   const ITEMS_PER_LINE: usize = 4;
 
-  /// Copies `model` and the open `wounds`, with the armour's slots from `inventory` and an immunity to each of
-  /// `types`.
+  /// Copies `model` and the open `wounds`, with the armour's slots from `inventory` and the immunity to the
+  /// type of each of `rules`.
   pub(crate) fn of(
     model: &CreatureDamageModel<'_>,
     inventory: Inventory<'_>,
     wounds: Option<&CreatureWounds>,
-    types: &DamageTypes,
+    rules: &DamageRules,
   ) -> Self {
     Self {
       condition: model.condition.clone(),
       rank_factor: model.rank_factor,
-      immunities: types
+      immunities: rules
         .iter()
-        .map(|(_, name)| (String::from(name), model.immunities.get(name)))
+        .map(|rule| (rule.name.clone(), model.immunities.get(rule)))
         .collect(),
       immunities_source: model.immunities_source,
       damage_taken: model.damage_taken,
@@ -60,7 +59,7 @@ impl GameInspectDamageModel {
       armors: model
         .armors
         .iter()
-        .filter_map(|armor| GameInspectArmor::of(armor, inventory))
+        .filter_map(|armor| GameInspectArmor::of(armor, inventory, rules))
         .collect(),
       spared_until: model.spared_until,
       last_attacker: model.last_hit.map(|hit| hit.owner),
@@ -73,7 +72,7 @@ impl GameInspectDamageModel {
     self.wounds.get_bleeding(self.condition.bleeding_factor) * self.condition.bleeding_rate
   }
 
-  /// Describes the model, one fact a line. Armour is grouped by value; the reading lists every bone.
+  /// Describes the model, one fact a line. Armour is told by plate; the reading lists every bone.
   pub(crate) fn describe(&self) -> Vec<String> {
     let condition: &CreatureCondition = &self.condition;
     let mut first: String = format!("hit share {:.2}, ", condition.health_share);
@@ -114,7 +113,7 @@ impl GameInspectDamageModel {
     for armor in &self.armors {
       let label: String = format!("{} {} at {:.2}, armour", armor.slot, armor.entity, armor.condition);
 
-      lines.extend(Self::describe_armor(&label, &armor.definition.bullets));
+      lines.extend(Self::describe_armor(&label, &armor.bullets));
     }
 
     if let Some(skin) = self.skin {
@@ -208,7 +207,7 @@ impl GameInspectDamageModel {
 
   /// Describes `bullets` under `label`: the bones at each armour, then what a stopped bullet keeps.
   fn describe_armor(label: &str, bullets: &ArmorBullets) -> Vec<String> {
-    match Self::describe_bones(bullets.default_armor, bullets.list_bones().map(|(_, armor)| armor)) {
+    match Self::describe_plates(bullets) {
       Some(bones) => vec![
         format!("{label}: {bones}"),
         Self::describe_stopped(bullets.hit_fraction, bullets.piercing_scale),
@@ -217,34 +216,35 @@ impl GameInspectDamageModel {
     }
   }
 
-  /// Describes the number of bones at each armour, strongest first, then the `default` of the rest; `None` when no bone
-  /// has armour.
-  fn describe_bones(default: f32, armors: impl Iterator<Item = f32>) -> Option<String> {
-    let mut groups: Vec<(f32, usize)> = Vec::new();
+  /// Describes the number of bones under each plate of `bullets` with its body zones, strongest first, then the armour
+  /// of the rest; `None` when no bone has armour.
+  fn describe_plates(bullets: &ArmorBullets) -> Option<String> {
+    let default: f32 = bullets.default_armor;
+    let mut plates: Vec<&ArmorPlate> = bullets
+      .plates
+      .iter()
+      .filter(|plate| plate.armor.to_bits() != default.to_bits())
+      .collect();
 
-    for armor in armors {
-      if armor.to_bits() == default.to_bits() {
-        continue;
-      }
-
-      match groups
-        .iter_mut()
-        .find(|(grouped, _)| grouped.to_bits() == armor.to_bits())
-      {
-        Some((_, count)) => *count += 1,
-        None => groups.push((armor, 1)),
-      }
-    }
-
-    if groups.iter().all(|(armor, _)| *armor <= 0.0) && default <= 0.0 {
+    if plates.iter().all(|plate| plate.armor <= 0.0) && default <= 0.0 {
       return None;
     }
 
-    groups.sort_unstable_by(|left, right| right.0.total_cmp(&left.0));
+    plates.sort_by(|left, right| right.armor.total_cmp(&left.armor));
 
-    let mut counted: Vec<String> = groups
+    let mut counted: Vec<String> = plates
       .into_iter()
-      .map(|(armor, count)| format!("{armor:.2} on {count}"))
+      .map(|plate| {
+        let zones: Vec<&str> = plate.zones.iter().map(|zone| zone.get_name()).collect();
+        let count: usize = plate.bones.len();
+
+        if zones.is_empty() {
+          format!("{:.2} on {count}", plate.armor)
+        } else {
+          // The count holds bones named beside the zones too.
+          format!("{:.2} on {count} (incl. {})", plate.armor, zones.join(", "))
+        }
+      })
       .collect();
 
     counted.push(format!("{default:.2} elsewhere"));

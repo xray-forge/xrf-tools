@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_collections::BTreeMap;
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::{CreatureBodies, CreatureShapes};
-use xrf_game_contract::{CreatureType, CreatureTypes, EntityReferences, ItemTypes};
+use xrf_game_contract::{BodyZones, CreatureType, CreatureTypes, EntityReferences, ItemTypes};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_health::{
   ArmorDefinitions, CreatureHealthDefinitions, CreatureVisualDefinition, DefinedCreatures, DefinedVisual,
@@ -36,7 +36,8 @@ pub struct GameCreatures {
 
 impl GameCreatures {
   /// Reads every creature of `loader` with the definitions it names, and the inventories and loadouts of `entities`,
-  /// each by entity. `types` tells the items that loadouts may list. `visuals` name their armour among `armors`.
+  /// each by entity. `types` tells the items that loadouts may list. `visuals` name their armour among `armors`, and
+  /// hits and staggers their bones by `zones`.
   ///
   /// A creature with immunities but no health gets a warning, and so does an actor whose entity names no inventory.
   pub(crate) fn read(
@@ -45,11 +46,12 @@ impl GameCreatures {
     types: &ItemTypes,
     visuals: &BTreeMap<String, CreatureVisualDefinition>,
     armors: &ArmorDefinitions,
+    zones: &BodyZones,
   ) -> Self {
-    let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(loader);
+    let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(loader, zones);
     let bodies: CreatureBodies = CreatureBodies::read(loader);
     let perceptions: BTreeMap<String, Arc<CreaturePerceptionDefinition>> = loader.read_shared();
-    let staggers: BTreeMap<String, Arc<CreatureStaggerDefinition>> = CreatureStaggerDefinition::read_all(loader);
+    let staggers: BTreeMap<String, Arc<CreatureStaggerDefinition>> = CreatureStaggerDefinition::read_all(loader, zones);
     let attacks: BTreeMap<String, Arc<CreatureAttackDefinition>> = CreatureAttackDefinition::read_all(loader);
     let locomotions: BTreeMap<String, CreatureLocomotionDefinition> = loader.read();
     let inventories: BTreeMap<String, Arc<CreatureInventoryDefinition>> = loader.read_shared();

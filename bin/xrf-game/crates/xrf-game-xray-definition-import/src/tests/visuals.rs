@@ -154,7 +154,10 @@ fn writes_what_visuals_name_once_and_the_game_reads_it_back() {
     [0.45, 0.0, 0.05]
   );
   assert_eq!(
-    hero.immunities.as_ref().map(|immunities| immunities.get("bullet")),
+    hero
+      .immunities
+      .as_ref()
+      .and_then(|immunities| immunities.factors.get("bullet").copied()),
     Some(0.25)
   );
   assert!(definitions.creatures.visuals.get("dynamics\\box").is_none());

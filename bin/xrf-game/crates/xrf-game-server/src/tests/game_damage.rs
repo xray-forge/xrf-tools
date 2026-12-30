@@ -14,6 +14,7 @@ use crate::fixtures::fixture_game_server::create_played_server_with;
 use crate::fixtures::fixture_saves::save_context;
 use crate::flow::game_server::GameServer;
 use crate::read::damage::game_damage_row::GameDamageRow;
+use crate::read::damage::game_harm_reading::GameHarmReading;
 use crate::read::damage::game_hit_step_reading::GameHitStepReading;
 use crate::read::events::game_damage_history::GameDamageHistory;
 use crate::read::events::game_damage_taken::GameDamageTaken;
@@ -118,6 +119,26 @@ fn names_every_stage_of_a_hit_with_what_took_part_in_it() {
 
     assert_eq!((reading.stage, reading.describe().as_str()), (name, line));
   }
+}
+
+#[test]
+fn names_a_damage_type_with_the_one_it_derives_from() {
+  let row = |derives_from: Option<&str>| GameDamageRow {
+    damage_type: String::from("frost"),
+    derives_from: derives_from.map(String::from),
+    harm: GameHarmReading {
+      steps: Vec::new(),
+      power_left: 0.5,
+      health_lost: 0.5,
+      stamina_lost: 0.0,
+      added: None,
+      wound: 0.0,
+    },
+    hits_to_kill: Some(2),
+  };
+
+  assert!(row(Some("burn")).describe(14).starts_with("frost (burn)  "));
+  assert!(row(None).describe(14).starts_with("frost         "));
 }
 
 #[test]

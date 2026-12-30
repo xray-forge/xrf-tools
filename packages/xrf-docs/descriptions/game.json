@@ -9045,7 +9045,7 @@
             },
             {
               "name": "protection",
-              "about": "Power taken off a hit of each damage type whose armour is `flat`, at full condition. The type sets the share of it that counts. A type left out loses nothing.",
+              "about": "Power taken off a hit of each damage type whose armour is `flat`, at full condition. The type sets the share of it that counts. A type left out has the value of the type it derives from, else loses nothing.",
               "shape": "reference_values",
               "kind": "damage_type",
               "value": {
@@ -9061,7 +9061,7 @@
             },
             {
               "name": "wear",
-              "about": "Condition lost to a hit of power 1 of each damage type. A type left out wears nothing.",
+              "about": "Condition lost to a hit of power 1 of each damage type. A type left out has the value of the type it derives from, else wears nothing.",
               "shape": "reference_values",
               "kind": "damage_type",
               "value": {
@@ -9163,8 +9163,23 @@
           "about": "Bones covered by armour of one strength.",
           "fields": [
             {
+              "name": "zones",
+              "about": "Body zones under the plate.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "body_zone",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "bones",
-              "about": "Bones of the wearer's model under the plate.",
+              "about": "Bones of the wearer's model under the plate, beside those of its zones.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -9327,6 +9342,36 @@
               },
               "default": null,
               "required": true
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "body_zone",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Zone of a body, such as its head, which definitions name in place of its bones. A bone may be in several zones.",
+          "fields": [
+            {
+              "name": "bones",
+              "about": "Bones of the zone, in any case. A model that lacks some of them has a smaller zone.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
             }
           ],
           "variants": null
@@ -10354,7 +10399,7 @@
           "fields": [
             {
               "name": "default",
-              "about": "Effect on every bone without a zone.",
+              "about": "Effect on every bone outside the groups.",
               "shape": "part",
               "part": "hit_scales.default",
               "optional": false,
@@ -10362,10 +10407,10 @@
               "required": false
             },
             {
-              "name": "zones",
-              "about": "Zones over separate bones.",
+              "name": "groups",
+              "about": "Groups of separate bones, each with an effect of its own.",
               "shape": "records",
-              "part": "hit_scales.zones",
+              "part": "hit_scales.groups",
               "default": null,
               "required": false
             }
@@ -10416,14 +10461,29 @@
         },
         {
           "paths": [
-            "hit_scales.zones"
+            "hit_scales.groups"
           ],
           "container": "list",
           "about": "Bones on which hits have the same effect.",
           "fields": [
             {
+              "name": "zones",
+              "about": "Body zones in the group.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "body_zone",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "bones",
-              "about": "Bones of the creature's model in the zone.",
+              "about": "Bones of the creature's model in the group, beside those of its zones.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -10948,8 +11008,23 @@
           "about": "Part of a creature's body with its own stagger motions.",
           "fields": [
             {
+              "name": "zones",
+              "about": "Body zones in this part.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "body_zone",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "bones",
-              "about": "Bones of the creature's model in this part.",
+              "about": "Bones of the creature's model in this part, beside those of its zones.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -11052,6 +11127,21 @@
               },
               "default": null,
               "required": true
+            },
+            {
+              "name": "derives_from",
+              "about": "Damage type that this one is a sort of, as frost may be of burn. What immunities and armour give for that type holds for this one where they do not name it, and modifiers of that type change this one too. The other fields are never taken from it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
+              "required": false
             },
             {
               "name": "armor",
@@ -12433,7 +12523,7 @@
           "fields": [
             {
               "name": "factors",
-              "about": "Factor on the hits of each type: 1 takes them whole, 0 not at all. A type left out is taken whole.",
+              "about": "Factor on the hits of each type: 1 takes them whole, 0 not at all. A type left out has the factor of the type it derives from, else is taken whole.",
               "shape": "reference_values",
               "kind": "damage_type",
               "value": {

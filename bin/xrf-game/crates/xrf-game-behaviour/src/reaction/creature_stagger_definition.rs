@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use xrf_collections::BTreeMap;
-use xrf_game_contract::BoneGroupCheck;
+use xrf_game_contract::{BodyZones, BoneGroup};
 use xrf_game_definition::{Definition, DefinitionLoader};
 
 use crate::reaction::creature_stagger_kind::CreatureStaggerKind;
@@ -23,22 +23,32 @@ pub struct CreatureStaggerDefinition {
 }
 
 impl CreatureStaggerDefinition {
-  /// Reads every stagger of `loader` by name.
+  /// Reads every stagger of `loader` by name, with the bones that its parts have of `zones`.
   ///
   /// A part without bones and a bone in two parts are failures, and a stagger without parts is a warning.
-  pub fn read_all(loader: &mut DefinitionLoader) -> BTreeMap<String, Arc<Self>> {
-    let staggers: BTreeMap<String, Arc<Self>> = loader.read_shared();
+  pub fn read_all(loader: &mut DefinitionLoader, zones: &BodyZones) -> BTreeMap<String, Arc<Self>> {
+    let mut staggers: BTreeMap<String, Self> = loader.read();
 
-    for (name, stagger) in &staggers {
+    for (name, stagger) in &mut staggers {
       if stagger.parts.is_empty() {
         loader.push_warning::<Self>(name, "has no parts, so its creatures stagger by no motion");
       }
 
-      BoneGroupCheck { name, path: "parts" }
-        .run::<Self>(loader, stagger.parts.iter().map(|part| part.bones.as_slice()));
+      zones.fill::<Self>(
+        loader,
+        name,
+        "parts",
+        stagger.parts.iter_mut().map(|part| BoneGroup {
+          zones: &part.zones,
+          bones: &mut part.bones,
+        }),
+      );
     }
 
     staggers
+      .into_iter()
+      .map(|(name, stagger)| (name, Arc::new(stagger)))
+      .collect()
   }
 
   /// Returns the motion name of the part that holds `bone`, or `None` when no part does.

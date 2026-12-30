@@ -42,7 +42,10 @@ fn takes_every_damage_type_whole_but_what_immunities_name() {
     .immunities;
 
   assert_eq!(immunities.factors.iter().collect::<Vec<_>>(), [("bullet", &0.5)]);
-  assert_eq!((immunities.get("bullet"), immunities.get("burn")), (0.5, 1.0));
+  assert_eq!(
+    (immunities.factors.get("bullet"), immunities.factors.get("burn")),
+    (Some(&0.5), None)
+  );
 }
 
 #[test]
@@ -71,10 +74,10 @@ fn spares_a_creature_the_longest_time_for_one_past_counting() {
 }
 
 #[test]
-fn fails_a_zone_over_no_bone_and_a_bone_in_two_zones() {
+fn fails_a_group_of_no_bones_and_a_bone_in_two_groups() {
   let issues: DefinitionIssues = read_healths(
-    "[creature_health.boar.hit_scales]\nzones.1.bones = head\nzones.1.hit = 2\nzones.1.wound = 1\n\
-     zones.2.bones = spine, Head\nzones.2.hit = 1\nzones.2.wound = 1\nzones.3.hit = 1\nzones.3.wound = 1\n",
+    "[creature_health.boar.hit_scales]\ngroups.1.bones = head\ngroups.1.hit = 2\ngroups.1.wound = 1\n\
+     groups.2.bones = spine, Head\ngroups.2.hit = 1\ngroups.2.wound = 1\ngroups.3.hit = 1\ngroups.3.wound = 1\n",
   )
   .1;
   let told: Vec<String> = issues.iter().map(ToString::to_string).collect();
@@ -85,7 +88,7 @@ fn fails_a_zone_over_no_bone_and_a_bone_in_two_zones() {
     "{told:?}"
   );
   assert!(
-    told.iter().any(|issue| issue.contains("hit_scales.zones.3.bones")),
+    told.iter().any(|issue| issue.contains("hit_scales.groups.3.bones")),
     "{told:?}"
   );
 }

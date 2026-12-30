@@ -52,6 +52,22 @@ armour from health and the push from movement, so neither system names the other
 (`get_rules`). It adds two attributes a type to the game's registry, which effects and gear then change:
 `immunity_<type>`, a factor on its hits, and `protection_<type>`, an amount taken off them.
 
+`derives_from` makes a type a sort of another:
+
+```ini
+[damage_type.frost]
+order = 15
+derives_from = burn
+armor = flat
+armor_share = 0.1
+push.rule = none
+```
+
+Immunities, protection and wear that a table gives for `burn` then hold for frost where the table does not name it, and
+modifiers of `burn` change it too ([xrf-game-health](../xrf-game-health/README.md#damage-types)). The fields of the
+type itself are never taken from the other. A type cannot derive from one that derives from another, so a value is found
+in two looks.
+
 What deals damage names its type: the round of a bullet, a monster's strike, a blast, and the body of a creature for its
 own hard landings. The state makes the hits of bullets and landings, looking up the round or the body at the hit.
 

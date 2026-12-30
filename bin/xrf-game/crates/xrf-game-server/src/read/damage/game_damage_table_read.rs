@@ -1,5 +1,5 @@
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_contract::{DamageTypes, Hit};
+use xrf_game_contract::Hit;
 use xrf_game_health::CreatureHarm;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
@@ -9,6 +9,7 @@ use xrf_math::glam::Vec3;
 use crate::read::damage::game_damage_row::GameDamageRow;
 use crate::read::damage::game_damage_table_report::GameDamageTableReport;
 use crate::read::damage::game_harm_reading::GameHarmReading;
+use crate::read::damage::game_hit_place::GameHitPlace;
 use crate::read::game_read::GameRead;
 
 /// Read of the damage table: one hit of each damage type, weighed on a creature as the game weighs those that land.
@@ -34,7 +35,6 @@ impl GameDamageTableRead {
   /// Weighs the hits on the creature, or returns the reason it takes none.
   fn weigh(self, state: &GameState) -> Result<GameDamageTableReport, String> {
     let objects: &ObjectRegistry = &state.world.objects;
-    let types: &DamageTypes = state.static_data.damage_types.get_names();
     let target: ObjectId = self
       .creature
       .map_or(Some(state.world.player), ObjectId::of_raw)
@@ -67,15 +67,18 @@ impl GameDamageTableRead {
 
     let power: f32 = self.power.unwrap_or(Self::POWER);
     let armor_piercing: f32 = self.armor_piercing.unwrap_or_default();
-    let rows: Vec<GameDamageRow> = types
+    let rows: Vec<GameDamageRow> = state
+      .static_data
+      .health
+      .get_rules()
       .iter()
-      .filter_map(|(damage_type, name)| {
+      .filter_map(|rule| {
         let harm: CreatureHarm = state.preview_hit(&Hit {
           target,
           owner: target,
           weapon: None,
           bone: self.bone.clone(),
-          damage_type,
+          damage_type: rule.id,
           power,
           armor_piercing,
           direction: Vec3::ZERO,
@@ -83,7 +86,8 @@ impl GameDamageTableRead {
         })?;
 
         Some(GameDamageRow {
-          damage_type: String::from(name),
+          damage_type: rule.name.clone(),
+          derives_from: rule.derives_from.clone(),
           harm: GameHarmReading::of(&harm, harm.wound, &state.static_data.attributes),
           hits_to_kill: GameDamageRow::count_hits(health, harm.lost),
         })
@@ -94,6 +98,7 @@ impl GameDamageTableRead {
       object_id: target.get_raw(),
       entity: entity.to_string(),
       health,
+      zones: GameHitPlace::list_zones(self.bone.as_deref(), &state.static_data.body_zones),
       bone: self.bone,
       power,
       armor_piercing,

@@ -242,7 +242,7 @@ fn gives_no_file_of_items_of_configs_with_no_item() {
       .iter()
       .map(|file| file.path.as_str())
       .collect::<Vec<&str>>(),
-    ["entities/props.ltx", "game/damage_types.ltx"]
+    ["entities/props.ltx", "game/damage_types.ltx", "game/body_zones.ltx"]
   );
   assert!(import.notes.is_empty());
 }

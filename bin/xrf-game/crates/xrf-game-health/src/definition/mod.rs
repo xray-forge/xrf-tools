@@ -9,7 +9,7 @@ pub(crate) mod armor_plate;
 pub(crate) mod armor_rule;
 pub(crate) mod bone_hit_scale;
 pub(crate) mod bone_hit_scales;
-pub(crate) mod bone_zone;
+pub(crate) mod bone_scale_group;
 pub(crate) mod creature_condition;
 pub(crate) mod creature_health_definition;
 pub(crate) mod creature_health_definitions;

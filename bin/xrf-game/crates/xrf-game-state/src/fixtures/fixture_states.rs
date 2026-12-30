@@ -448,6 +448,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       material_sounds: MaterialSoundsConfig::default(),
       death_loot: DeathLootConfig::default(),
       loot_counts: Arc::default(),
+      body_zones: Arc::default(),
       damage_types: Arc::default(),
       difficulties: Arc::default(),
       body_release: BodyReleaseConfig::default(),

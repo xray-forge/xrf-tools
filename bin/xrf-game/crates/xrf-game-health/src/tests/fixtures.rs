@@ -6,7 +6,7 @@ use xrf_game_attributes::{AttributeDefinition, AttributeId, AttributeRange, Attr
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::fixtures::damage_type_fixtures::damage_types;
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
-use xrf_game_contract::{CreatureType, DamageTypeId, DamageTypes};
+use xrf_game_contract::{BodyZoneDefinition, BodyZones, CreatureType, DamageTypeId, DamageTypes};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_objects::EntityName;
 
@@ -64,9 +64,9 @@ health_restore_rate = 0.001
 [creature_health.stalker.hit_scales]
 default.hit = 0.75
 default.wound = 0.5
-zones.1.bones = bip01_head
-zones.1.hit = 4
-zones.1.wound = 1
+groups.1.bones = bip01_head
+groups.1.hit = 4
+groups.1.wound = 1
 
 [creature_health.actor.condition]
 bleeding_rate = 0.1
@@ -143,8 +143,8 @@ pub(crate) fn system() -> ConfigFile {
   ConfigFile::parse("system.ltx", SYSTEM).expect("parsed")
 }
 
-/// Attributes of the tests: the built-in ones, an immunity to bullets, and a protection from them and
-/// from radiation.
+/// Attributes of the tests: the built-in ones, an immunity to bullets, a protection from them and from radiation, and
+/// both of burns and of frost.
 pub(crate) fn attributes() -> AttributeRegistry {
   let mut attributes: AttributeRegistry = AttributeRegistry::default();
 
@@ -152,6 +152,10 @@ pub(crate) fn attributes() -> AttributeRegistry {
     ("immunity_bullet", AttributeRange::NON_NEGATIVE),
     ("protection_radiation", AttributeRange::ANY),
     ("protection_bullet", AttributeRange::ANY),
+    ("immunity_burn", AttributeRange::NON_NEGATIVE),
+    ("protection_burn", AttributeRange::ANY),
+    ("immunity_frost", AttributeRange::NON_NEGATIVE),
+    ("protection_frost", AttributeRange::ANY),
   ] {
     attributes.declare(AttributeDefinition::configured(
       name,
@@ -179,6 +183,7 @@ pub(crate) fn damage_rules() -> DamageRules {
   DamageRules::new(names.iter().map(|(id, name)| DamageRule {
     id,
     name: String::from(name),
+    derives_from: None,
     armor: match name {
       "bullet" => ArmorRule::Plates,
       "hunger" => ArmorRule::None,
@@ -194,13 +199,17 @@ pub(crate) fn damage_rules() -> DamageRules {
     fills: (name == "radiation").then_some(AttributeId::RADIATION),
     is_bone_scaled: matches!(name, "burn" | "cut" | "bullet"),
     opens_wound: matches!(name, "cut" | "bullet" | "explosion"),
-    immunity: attributes.find(&format!("immunity_{name}")),
-    protection: attributes.find(&format!("protection_{name}")),
+    immunities: attributes.find(&format!("immunity_{name}")).into_iter().collect(),
+    protections: attributes.find(&format!("protection_{name}")).into_iter().collect(),
   }))
 }
 
 pub(crate) fn find_damage_type(name: &str) -> DamageTypeId {
-  damage_rules().find(name).expect("a damage type").id
+  find_rule(name).id
+}
+
+pub(crate) fn find_rule(name: &str) -> DamageRule {
+  damage_rules().find(name).expect("a damage type").clone()
 }
 
 /// Returns the factor on the hits of one damage type, for the overrides of a scene to refer to.
@@ -267,10 +276,17 @@ pub(crate) fn read_armors(definitions: &str) -> (ArmorDefinitions, DefinitionIss
   read_armors_by(definitions, &damage_rules())
 }
 
+/// Returns the issues of the armour in `definitions`, which may name the damage types of `rules`.
+pub(crate) fn list_armor_issues(definitions: &str, rules: &DamageRules) -> DefinitionIssues {
+  read_armors_by(definitions, rules).1
+}
+
 fn read_armors_by(definitions: &str, rules: &DamageRules) -> (ArmorDefinitions, DefinitionIssues) {
   let mut loader: DefinitionLoader = load(definitions);
   let visuals: BTreeMap<String, CreatureVisualDefinition> = loader.read();
-  let armors: ArmorDefinitions = ArmorDefinitions::read(&mut loader, &refer_to_all(definitions), &visuals, rules);
+  let zones: BodyZones = BodyZones::read(&mut loader);
+  let armors: ArmorDefinitions =
+    ArmorDefinitions::read(&mut loader, &refer_to_all(definitions), &visuals, &zones, rules);
 
   (armors, finish(loader, rules))
 }
@@ -282,7 +298,8 @@ pub(crate) fn read_healths(definitions: &str) -> (CreatureHealthDefinitions, Def
 
 fn read_healths_by(definitions: &str, rules: &DamageRules) -> (CreatureHealthDefinitions, DefinitionIssues) {
   let mut loader: DefinitionLoader = load(definitions);
-  let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(&mut loader);
+  let zones: BodyZones = BodyZones::read(&mut loader);
+  let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(&mut loader, &zones);
 
   (healths, finish(loader, rules))
 }
@@ -300,6 +317,7 @@ fn finish(loader: DefinitionLoader, rules: &DamageRules) -> DefinitionIssues {
 fn load(definitions: &str) -> DefinitionLoader {
   DefinitionLoader::new(
     DefinitionKinds::default()
+      .with::<BodyZoneDefinition>()
       .with::<ArmorDefinition>()
       .with::<CreatureHealthDefinition>()
       .with::<HitImmunities>()

@@ -163,6 +163,7 @@ impl GameState {
         material_sounds: start.material_sounds,
         death_loot: start.death_loot,
         loot_counts: start.loot_counts,
+        body_zones: start.body_zones,
         damage_types: start.damage_types,
         difficulties: start.difficulties,
         body_release: start.body_release,

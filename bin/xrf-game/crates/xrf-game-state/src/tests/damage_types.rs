@@ -4,6 +4,7 @@
 use xrf_game_attributes::{AttributeId, AttributeModifier, AttributeRange, AttributeRegistry, ModifierOperation};
 use xrf_game_contract::{DamageTypeId, DamageTypes};
 use xrf_game_definition::DefinitionLoader;
+use xrf_game_health::{DamageRule, DamageRules};
 use xrf_game_movement::{BlowPush, HitPush, KnockbackRule};
 use xrf_game_weapons::WeaponAttribute;
 
@@ -119,6 +120,45 @@ fn brings_an_immunity_and_a_protection_for_each_type_which_effects_change() {
        game; did you mean 'immunity_my_mod.frost'?"
     ]
   );
+}
+
+#[test]
+fn derives_a_type_with_the_attributes_of_both_and_only_from_one_that_derives_from_none() {
+  const BURN: &str = "[damage_type.burn]\norder = 1\narmor = flat\nis_bone_scaled = true\npush.rule = none\n";
+  const FROST: &str = "[damage_type.frost]\norder = 2\nderives_from = burn\narmor = flat\npush.rule = none\n";
+
+  let definitions: GameDefinitions = read_definitions(&format!("{BURN}{FROST}"));
+  let rules: DamageRules = definitions.damage_types.get_rules(&definitions.attributes);
+  let frost: &DamageRule = rules.find("frost").expect("frost");
+  let find = |name: &str| definitions.attributes.find(name).expect("an attribute");
+
+  assert_eq!(frost.derives_from.as_deref(), Some("burn"));
+  assert_eq!(frost.immunities, [find("immunity_frost"), find("immunity_burn")]);
+  assert_eq!(frost.protections, [find("protection_frost"), find("protection_burn")]);
+  assert!(!frost.is_bone_scaled, "its own fields are its own");
+
+  let derive = |name: &str, base: &str| {
+    format!("[damage_type.{name}]\norder = 3\nderives_from = {base}\narmor = flat\npush.rule = none\n")
+  };
+
+  for (types, expected) in [
+    (
+      derive("rime", "frost"),
+      "[damage_type.rime] derives_from: is 'frost', which derives from a type itself",
+    ),
+    (
+      derive("rime", "rime"),
+      "[damage_type.rime] derives_from: is 'rime', which derives from a type itself",
+    ),
+    (derive("rime", "frozt"), "nothing declares [damage_type.frozt]"),
+  ] {
+    let issues: Vec<String> = list_issues(&format!("{BURN}{FROST}{types}"));
+
+    assert!(
+      issues.len() == 1 && issues[0].contains(expected),
+      "{expected}: {issues:?}"
+    );
+  }
 }
 
 #[test]

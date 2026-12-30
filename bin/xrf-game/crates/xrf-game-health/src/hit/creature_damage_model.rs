@@ -104,24 +104,16 @@ impl CreatureDamageModel<'_> {
     }
 
     // X-Ray's `ConditionHit` takes off the protection boost first, then applies the immunity less its boost.
-    if let Some(protection) = rule.protection {
-      power.pass((power.left - values.get_current(protection, 0.0)).max(0.0), || {
-        HitStage::Protection {
-          items: Self::list_item_modifiers(values, protection, objects),
-        }
-      });
-    }
+    let protection: f32 = values.get_joined(&rule.protections, 0.0);
 
-    let own: f32 = self.immunities.get(&rule.name);
-    let immunity: f32 = rule
-      .immunity
-      .map_or(own, |attribute| values.get_current(attribute, own));
+    power.pass((power.left - protection).max(0.0), || HitStage::Protection {
+      items: Self::list_item_modifiers(values, &rule.protections, objects),
+    });
+
+    let immunity: f32 = values.get_joined(&rule.immunities, self.immunities.get(rule));
 
     power.pass(power.left * immunity, || HitStage::Immunity {
-      items: rule
-        .immunity
-        .map(|attribute| Self::list_item_modifiers(values, attribute, objects))
-        .unwrap_or_default(),
+      items: Self::list_item_modifiers(values, &rule.immunities, objects),
     });
     power.pass(power.left * self.damage_taken, || HitStage::DamageTaken);
     power.pass(modify(power.left), || HitStage::Script);
@@ -154,15 +146,15 @@ impl CreatureDamageModel<'_> {
     }
   }
 
-  /// Lists the modifiers of worn items on `attribute`, in the order they are summed.
+  /// Lists the modifiers of worn items on `attributes`, in the order they are summed.
   fn list_item_modifiers(
     values: AttributeValues<'_>,
-    attribute: AttributeId,
+    attributes: &[AttributeId],
     objects: &ObjectRegistry,
   ) -> Vec<HitItemModifier> {
-    values
-      .list_sourced(attribute)
-      .into_iter()
+    attributes
+      .iter()
+      .flat_map(|attribute| values.list_sourced(*attribute))
       .filter_map(|sourced| {
         Some(HitItemModifier {
           item: sourced.source,

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_game_attributes::AttributeName;
 use xrf_game_contract::DamageTypeKind;
-use xrf_game_definition::Definition;
+use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_health::ArmorRule;
 use xrf_game_movement::HitPush;
 
@@ -11,6 +11,10 @@ use xrf_game_movement::HitPush;
 pub struct DamageTypeDefinition {
   /// Place among the types: lists show them by it, and a wound adds up its sizes by it. Types of one place go by name.
   pub order: u32,
+  /// Damage type that this one is a sort of, as frost may be of burn. What immunities and armour give for that type
+  /// holds for this one where they do not name it, and modifiers of that type change this one too. The other fields are
+  /// never taken from it.
+  pub derives_from: Option<DefinitionReference<DamageTypeKind>>,
   /// Rule by which armour answers it.
   pub armor: ArmorRule,
   /// Share of its protection that armour with the rule `flat` takes from the power.

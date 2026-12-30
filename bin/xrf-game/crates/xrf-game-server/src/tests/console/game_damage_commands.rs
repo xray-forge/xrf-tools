@@ -43,7 +43,7 @@ fn weighs_a_hit_of_every_damage_type_on_the_player_and_hits_nobody() {
     "a line a type"
   );
   assert!(
-    half.lines[0].ends_with("by one hit on head of power 0.500 and piercing 0.200"),
+    half.lines[0].ends_with("by one hit on head (head) of power 0.500 and piercing 0.200"),
     "{half:?}"
   );
   assert_eq!(read("damage table"), whole, "the hits were only weighed");

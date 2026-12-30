@@ -21,6 +21,14 @@ These never belong here:
 definitions read into stays in the system that reads it. `EntityKind` marks a reference to an entity, and
 `EntityReferences` tells which entities name each definition of one kind, so a system keys its table by entity.
 
+## Body zones
+
+- `BodyZones` holds the zones of a body that a tree defines, such as its head: a name for bones that armour, hit scales
+  and staggers list. It is here because health and behaviour both read definitions that name zones.
+- `BodyZones::fill` adds the bones of the zones to each `BoneGroup` of a definition while it loads, and reports a bone
+  that two groups cover. So a hit looks up a bone alone, and no system asks for a zone while the game runs. The tools
+  name the zones of a bone by `list_of_bone`.
+
 ## Creatures
 
 - `CreatureType` is what a creature is: the actor, a stalker, a monster, a critter or a phantom. Its definition gives

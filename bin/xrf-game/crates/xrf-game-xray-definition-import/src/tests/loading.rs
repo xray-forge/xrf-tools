@@ -133,7 +133,7 @@ fn every_hit_type_of_xray_has_an_imported_damage_type_that_its_boosters_change()
     let rule: Option<&DamageRule> = rules.find(hit_type.damage_type);
 
     assert!(
-      rule.is_some_and(|rule| rule.immunity.is_some() && rule.protection.is_some()),
+      rule.is_some_and(|rule| rule.immunities.len() == 1 && rule.protections.len() == 1),
       "{name} has a damage type with an immunity and a protection"
     );
   }
@@ -662,6 +662,7 @@ fn reads_every_field_of_staggers_attacks_and_locomotion_an_import_writes() {
       threshold: 0.3,
       recovery: 0.1,
       parts: vec![StaggerPart {
+        zones: Vec::new(),
         bones: vec![String::from("bip01_head")],
         motion: String::from("critical_hit_head_0"),
       }],

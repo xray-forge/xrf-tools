@@ -27,17 +27,12 @@ impl Health<'_> {
     }
 
     for rule in self.get_configs().get_rules().iter() {
-      if rule.protection == Some(attribute) {
+      if rule.protections.first() == Some(&attribute) {
         return Some(0.0);
       }
 
-      if rule.immunity == Some(attribute) {
-        return Some(
-          self
-            .get_damage_model(id, objects, equipment)?
-            .immunities
-            .get(&rule.name),
-        );
+      if rule.immunities.first() == Some(&attribute) {
+        return Some(self.get_damage_model(id, objects, equipment)?.immunities.get(rule));
       }
     }
 

@@ -15,14 +15,32 @@ pub struct ArmorDefinition {
   /// Armour against damage types whose armour is `plates`.
   pub bullets: ArmorBullets,
   /// Power taken off a hit of each damage type whose armour is `flat`, at full condition. The type sets the share of it
-  /// that counts. A type left out loses nothing.
+  /// that counts. A type left out has the value of the type it derives from, else loses nothing.
   pub protection: DamageTypeValues,
-  /// Condition lost to a hit of power 1 of each damage type. A type left out wears nothing.
+  /// Condition lost to a hit of power 1 of each damage type. A type left out has the value of the type it derives
+  /// from, else wears nothing.
   #[field(min = 0)]
   pub wear: DamageTypeValues,
 }
 
 impl ArmorDefinition {
+  /// Returns the power taken off a hit of the type of `rule` at full condition, before the type's share of it: 0 unless
+  /// its armour is `flat`.
+  pub fn get_protection(&self, rule: &DamageRule) -> f32 {
+    match rule.armor {
+      ArmorRule::Flat => rule.find_value(&self.protection).unwrap_or_default(),
+      ArmorRule::Plates | ArmorRule::None => 0.0,
+    }
+  }
+
+  /// Returns the condition lost to a hit of power 1 of the type of `rule`: 0 for one that passes armour.
+  pub fn get_wear(&self, rule: &DamageRule) -> f32 {
+    match rule.armor {
+      ArmorRule::Flat | ArmorRule::Plates => rule.find_value(&self.wear).unwrap_or_default(),
+      ArmorRule::None => 0.0,
+    }
+  }
+
   /// Returns the power that a hit of the type of `rule` keeps through the armour on `bone` at `condition`, and the
   /// condition it wears off (`HitThroughArmor`).
   ///
@@ -47,14 +65,10 @@ impl ArmorDefinition {
 
         power * self.bullets.get_kept_share(armor * condition, armor_piercing)
       }
-      ArmorRule::Flat => {
-        let protection: f32 = self.protection.get(&rule.name).copied().unwrap_or_default();
-
-        (power - protection * condition * rule.armor_share).max(0.0)
-      }
+      ArmorRule::Flat => (power - self.get_protection(rule) * condition * rule.armor_share).max(0.0),
       ArmorRule::None => return (power, 0.0),
     };
 
-    (kept, power * self.wear.get(&rule.name).copied().unwrap_or_default())
+    (kept, power * self.get_wear(rule))
   }
 }

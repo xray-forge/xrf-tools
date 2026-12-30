@@ -95,6 +95,42 @@ fn holds_a_factor_boosted_past_its_base_at_zero() {
 }
 
 #[test]
+fn joins_the_modifiers_of_several_attributes_into_one_value() {
+  let mut registry: AttributeRegistry = AttributeRegistry::default();
+  let mut declare = |name: &'static str| -> AttributeId {
+    registry
+      .declare(AttributeDefinition::configured(
+        name,
+        "A factor",
+        AttributeRange::NON_NEGATIVE,
+      ))
+      .expect("a free name")
+  };
+  let frost: AttributeId = declare("immunity_frost");
+  let burn: AttributeId = declare("immunity_burn");
+  let mut row: CreatureAttributes = CreatureAttributes::default();
+
+  row.set_aggregates(vec![
+    aggregate(
+      frost,
+      &[(ModifierOperation::Add, -0.25), (ModifierOperation::Multiply, 0.5)],
+    ),
+    aggregate(burn, &[(ModifierOperation::Add, -0.25)]),
+  ]);
+
+  let values: AttributeValues<'_> = AttributeValues::new(&registry, Some(&row));
+
+  assert_eq!(
+    values.get_joined(&[frost, burn], 1.0),
+    0.25,
+    "every sum before the factor"
+  );
+  assert_eq!(values.get_joined(&[burn], 1.0), values.get_current(burn, 1.0));
+  assert_eq!(values.get_joined(&[burn, frost], 0.25), 0.0, "held to its range");
+  assert_eq!(values.get_joined(&[], 1.0), 1.0);
+}
+
+#[test]
 fn keeps_aggregates_sorted_and_drops_those_that_change_nothing() {
   let mut written: CreatureAttributes = CreatureAttributes::default();
   let mut reversed: CreatureAttributes = CreatureAttributes::default();

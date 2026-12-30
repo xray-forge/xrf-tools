@@ -180,6 +180,7 @@ impl GameSimulation {
           let taken: Option<GameDamageTaken> = GameDamageTaken::of(
             damage,
             self.static_data.damage_types.get_names(),
+            &self.static_data.body_zones,
             &self.static_data.attributes,
           );
 

@@ -1,9 +1,11 @@
 use serde::Serialize;
-use xrf_game_attributes::AttributeAggregate;
+use xrf_game_attributes::{AttributeAggregate, AttributeId};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::GameState;
 
 /// Attribute of an inspected creature: its base and value, and the sums of the modifiers on it.
+///
+/// An immunity or a protection of a damage type that derives from another counts the modifiers of both, as a hit does.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectAttribute {
@@ -27,7 +29,13 @@ impl GameInspectAttribute {
         .attributes
         .iter()
         .filter_map(|(id, definition)| {
-          let sum: AttributeAggregate = values.get_modifiers(id);
+          let joined: &[AttributeId] = state
+            .static_data
+            .health
+            .get_rules()
+            .find_joined(id)
+            .unwrap_or(std::slice::from_ref(&id));
+          let sum: AttributeAggregate = values.get_joined_modifiers(joined)?;
 
           (definition.is_stored() || sum != AttributeAggregate::new(id)).then(|| {
             let base: Option<f32> = state.find_attribute_base(creature, id);
@@ -35,7 +43,7 @@ impl GameInspectAttribute {
             Self {
               attribute: definition.name.to_string(),
               base,
-              value: base.map(|base| values.get_current(id, base)),
+              value: base.map(|base| values.get_joined(joined, base)),
               add: sum.add,
               multiply: sum.multiply,
             }

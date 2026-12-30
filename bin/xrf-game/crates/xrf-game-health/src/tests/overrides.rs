@@ -8,7 +8,7 @@ use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::health_overrides::HealthOverrides;
 use crate::hit::hit_immunities_source::HitImmunitiesSource;
-use crate::tests::fixtures::{VEST_VISUAL, find_attribute, find_damage_type, immune_to};
+use crate::tests::fixtures::{VEST_VISUAL, find_attribute, find_damage_type, find_rule, immune_to};
 use crate::tests::scene::{Scene, bullet};
 use crate::tests::scene_worn::SceneWorn;
 
@@ -42,7 +42,7 @@ fn weighs_the_hits_of_one_creature_alone_by_its_overrides() {
 fn overrides_the_damage_types_it_names_over_the_creature_and_its_visual() {
   let mut scene: Scene = Scene::new();
   let player: ObjectId = scene.add_stalker(50);
-  let burn: f32 = scene.get_damage_model(player).immunities.get("burn");
+  let burn: f32 = scene.get_damage_model(player).immunities.get(&find_rule("burn"));
 
   scene.overrides = Some(HealthOverrides {
     immunities: immune_to("bullet", 0.8),
@@ -52,11 +52,11 @@ fn overrides_the_damage_types_it_names_over_the_creature_and_its_visual() {
   let model: CreatureDamageModel<'_> = scene.get_damage_model(player);
 
   assert_eq!(model.immunities_source, HitImmunitiesSource::Overrides);
-  assert_near(model.immunities.get("bullet"), 0.8);
-  assert_near(model.immunities.get("burn"), burn);
+  assert_near(model.immunities.get(&find_rule("bullet")), 0.8);
+  assert_near(model.immunities.get(&find_rule("burn")), burn);
 
   scene.set_visual(player, VEST_VISUAL);
-  assert_near(scene.get_damage_model(player).immunities.get("bullet"), 0.8);
+  assert_near(scene.get_damage_model(player).immunities.get(&find_rule("bullet")), 0.8);
 
   scene.overrides = Some(HealthOverrides::new(player));
   assert_eq!(

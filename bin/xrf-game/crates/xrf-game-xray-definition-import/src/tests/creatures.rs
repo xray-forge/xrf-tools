@@ -74,6 +74,12 @@ Velocity_RunFwdNormal = 5.5, 2.0, 2.0, 0.5, 1.0
 [head_bones]
 Bip01_Head
 
+[left_arm_bones]
+bip01_l_forearm
+Bip01_L_UpperArm
+bip01_l_clavicle
+bip01_l_poncho
+
 [torso_bones]
 bip01_spine
 bip01_head
@@ -130,6 +136,7 @@ movement_speeds = stalker_speeds
 
 [stalker_parts]
 head = head_bones
+hand_left = left_arm_bones
 
 [stalker_speeds]
 free_stand_walk_forward = 1.1
@@ -297,7 +304,7 @@ invulnerable_time = 1.5
 [creature_health.boar_template.hit_scales]
 default.hit = 0.5
 default.wound = 0.3
-zones.1 = { bones = [head, neck], hit = 1.5, wound = 0.3 }
+groups.1 = { bones = [head, neck], hit = 1.5, wound = 0.3 }
 
 [creature_health.boar_template.skin]
 hit_fraction = 0.1
@@ -311,7 +318,7 @@ invulnerable_time = 1.5
 [creature_health.boar.hit_scales]
 default.hit = 0.5
 default.wound = 0.3
-zones.1 = { bones = [head, neck], hit = 1.5, wound = 0.3 }
+groups.1 = { bones = [head, neck], hit = 1.5, wound = 0.3 }
 
 [creature_health.boar.skin]
 armor = 0.7
@@ -380,6 +387,7 @@ recovery = 0.5
 
 [creature_stagger.stalker.parts]
 1 = { bones = [bip01_head], motion = norm_critical_hit_head_ }
+2 = { zones = [left_arm], bones = [bip01_l_poncho], motion = norm_critical_hit_hend_left_ }
 "
   );
   assert_eq!(

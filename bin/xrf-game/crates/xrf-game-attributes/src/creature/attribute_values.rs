@@ -53,11 +53,20 @@ impl<'a> AttributeValues<'a> {
 
   /// Returns the current value of `attribute` over `base`, the configured value of the reader.
   pub fn get_current(&self, attribute: AttributeId, base: f32) -> f32 {
-    let value: f32 = self.sum_over(attribute, base).apply(0.0);
+    self.get_joined(&[attribute], base)
+  }
+
+  /// Returns the value over `base` that the modifiers of all `attributes` give together, as if they were on one
+  /// attribute, limited to the range of the first. Without attributes it is `base`.
+  pub fn get_joined(&self, attributes: &[AttributeId], base: f32) -> f32 {
+    let Some((first, others)) = attributes.split_first() else {
+      return base;
+    };
+    let value: f32 = self.sum_over(*first, others, base).apply(0.0);
 
     self
       .registry
-      .get(attribute)
+      .get(*first)
       .map_or(value, |definition| definition.range.clamp(value))
   }
 
@@ -91,7 +100,15 @@ impl<'a> AttributeValues<'a> {
 
   /// Returns the sum of every modifier on `attribute`, which changes nothing without any.
   pub fn get_modifiers(&self, attribute: AttributeId) -> AttributeAggregate {
-    self.sum_over(attribute, 0.0)
+    self.sum_over(attribute, &[], 0.0)
+  }
+
+  /// Returns the sum of every modifier on `attributes` as [`get_joined`](Self::get_joined) takes them, under the first
+  /// of them, or `None` without attributes.
+  pub fn get_joined_modifiers(&self, attributes: &[AttributeId]) -> Option<AttributeAggregate> {
+    let (first, others) = attributes.split_first()?;
+
+    Some(self.sum_over(*first, others, 0.0))
   }
 
   /// Lists the modifiers that the sources have on `attribute`, in the order they are summed. The timed effects of the
@@ -112,20 +129,23 @@ impl<'a> AttributeValues<'a> {
     listed
   }
 
-  /// Returns the sum of `base` and every modifier on `attribute`, with the product of the factors apart.
-  fn sum_over(&self, attribute: AttributeId, base: f32) -> AttributeAggregate {
+  /// Returns the sum of `base` and every modifier on `attribute`, then on each of `others`, with the product of the
+  /// factors apart.
+  fn sum_over(&self, attribute: AttributeId, others: &[AttributeId], base: f32) -> AttributeAggregate {
     let mut total: AttributeAggregate = AttributeAggregate::new(attribute);
 
     total.add = base;
 
-    if let Some((objects, creature)) = self.creature {
-      for source in self.sources {
-        total.join(&source.sum_modifiers(objects, creature, attribute));
+    for summed in std::iter::once(attribute).chain(others.iter().copied()) {
+      if let Some((objects, creature)) = self.creature {
+        for source in self.sources {
+          total.join(&source.sum_modifiers(objects, creature, summed));
+        }
       }
-    }
 
-    if let Some(timed) = self.row.and_then(|row| row.get_aggregate(attribute)) {
-      total.join(timed);
+      if let Some(timed) = self.row.and_then(|row| row.get_aggregate(summed)) {
+        total.join(timed);
+      }
     }
 
     total

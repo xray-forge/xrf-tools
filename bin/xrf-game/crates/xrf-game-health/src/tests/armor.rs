@@ -5,6 +5,7 @@ use xrf_game_objects::{EntityName, ObjectId};
 use crate::config::health_configs::HealthConfigs;
 use crate::damage::damage_rule::DamageRule;
 use crate::definition::armor_definition::ArmorDefinition;
+use crate::definition::armor_definitions::ArmorDefinitions;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::tests::fixtures::{configs, find_damage_type, read_armors};
@@ -72,6 +73,63 @@ fn fails_armour_with_a_plate_over_no_bone_and_a_bone_under_two_plates() {
     told.iter().any(|issue| issue.contains("bullets.plates.3.bones")),
     "{told:?}"
   );
+}
+
+#[test]
+fn puts_plates_over_the_bones_of_zones_and_those_they_name() {
+  const ZONES: &str = "[body_zone.head]\nbones = bip01_neck, bip01_head\n[body_zone.torso]\nbones = bip01_spine\n\
+                       [body_zone.spine]\nbones = BIP01_Spine, bip01_pelvis\n";
+  let read = |plates: &str| -> (ArmorDefinitions, Vec<String>) {
+    let (armors, issues) = read_armors(&format!("{ZONES}[armor.vest]\nbullets.hit_fraction = 0.4\n{plates}"));
+
+    (armors, issues.iter().map(ToString::to_string).collect())
+  };
+  let (armors, issues) = read(
+    "bullets.plates.1 = { zones = [torso, spine], bones = [tail], armor = 0.5 }\n\
+     bullets.plates.2 = { zones = [head], armor = 0.25 }\n",
+  );
+  let vest: &ArmorDefinition = armors.get(&EntityName::new("vest")).expect("the vest");
+
+  assert_eq!(issues, Vec::<String>::new());
+  // A bone of two zones of one plate is under it once.
+  assert_eq!(vest.bullets.plates[0].bones, ["tail", "bip01_spine", "bip01_pelvis"]);
+  assert_near(vest.bullets.get_armor(Some("Bip01_Head")), 0.25);
+
+  for (plates, expected) in [
+    (
+      "bullets.plates.1 = { zones = [torso], armor = 0.5 }\nbullets.plates.2 = { zones = [spine], armor = 0.2 }\n",
+      "bullets.plates.2.zones: covers 'BIP01_Spine' of the zone 'spine' again",
+    ),
+    (
+      "bullets.plates.1 = { zones = [spine], armor = 0.5 }\n\
+       bullets.plates.2 = { zones = [spine, torso], armor = 0.2 }\n",
+      "covers 'BIP01_Spine', 'bip01_pelvis' of the zone 'spine' again",
+    ),
+    (
+      "bullets.plates.1 = { zones = [head], armor = 0.5 }\n\
+       bullets.plates.2 = { zones = [head], bones = [bip01_neck, bip01_head], armor = 0.2 }\n",
+      "bullets.plates.2.bones: covers 'bip01_neck', 'bip01_head' again",
+    ),
+    (
+      "bullets.plates.1 = { zones = [head], armor = 0.5 }\nbullets.plates.2 = { bones = [Bip01_Neck], armor = 0.2 }\n",
+      "bullets.plates.2.bones: covers 'Bip01_Neck' again",
+    ),
+    (
+      "bullets.plates.1 = { zones = [hea], armor = 0.5 }\n",
+      "nothing declares [body_zone.hea]",
+    ),
+    (
+      "bullets.plates.1 = { zones = [bare], armor = 0.5 }\n[body_zone.bare]\n",
+      "[body_zone.bare] bones: is missing",
+    ),
+  ] {
+    let issues: Vec<String> = read(plates).1;
+
+    assert!(
+      issues.len() == 1 && issues[0].contains(expected),
+      "{expected}: {issues:?}"
+    );
+  }
 }
 
 #[test]
