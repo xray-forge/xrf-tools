@@ -95,7 +95,8 @@ Run the complete local check suite before contributing a change:
 cargo make verify
 ```
 
-CLI e2e tests live in the [xrf-tools-e2e repository](https://github.com/xray-forge/xrf-tools-e2e).
+End-to-end tests of the CLI, the editor and the native game live in the
+[xrf-tools-e2e repository](https://github.com/xray-forge/xrf-tools-e2e).
 
 ## Documentation and support
 
