@@ -29,12 +29,12 @@ Each kind of development build has its own Cargo profile:
 
 - `dev` is the default for local builds and tests. It uses optimization level 0 and line tables only, for faster builds:
   panics and backtraces name files and lines, but a debugger cannot inspect variables.
-- `debugging` adds full debug information, in `target/debugging`. `serve-backend` and the IDE run configuration
-  `tauri: debug` use it.
+- `debugging` adds full debug information, in `target/debugging`. `serve-backend` and the IDE run configurations
+  `tauri: debug` and `game: debug` use it.
 - `dev-optimized` builds workspace crates at level 1 and dependencies at level 3, in `target/dev-optimized`, so it never
   rebuilds what `dev-editor` built. Use it for renderer and viewer work and for expensive asset operations.
-  `dev-editor-optimized`, the IDE run configuration `tauri: dev-optimized` and the game's `build-game` and `run-game`
-  use it.
+  `dev-editor-optimized`, the game's `build-game` and `run-game`, and the IDE run configurations `tauri: dev-optimized`
+  and `game: dev-optimized` use it.
 - `profiling` builds release code with line tables, unstripped, in `target/profiling`, so a profiler measures and names
   the code that ships. `dev-editor-profiling` uses it.
 - `tracy` is `profiling` in `target/tracy`, for [Tracy](#tracy) captures.
@@ -56,6 +56,9 @@ Each kind of development build has its own Cargo profile:
 
 For example, `cargo make run-game start all --root <game tree>` starts a new game. With no arguments the game opens on
 its menu. See the [game's README](./bin/xrf-game/README.md) for its command line.
+
+The IDE run configurations of the game name no game tree. Add `--root <game tree>` to the end of the command in a copy of
+your own: after `make run-game` for `game: dev-optimized`, and after a `--` for `game: debug`.
 
 ### Build
 
