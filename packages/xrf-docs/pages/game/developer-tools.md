@@ -43,16 +43,16 @@ Panels also open from the console, as in [`panel weather`](/game/console/general
 
 ## Find and change things
 
-| Command                                                                   | Effect                                             |
-| ------------------------------------------------------------------------- | -------------------------------------------------- |
-| [`find`](/game/console/general#find)` stalker`                            | Lists objects by part of their name, with their id |
-| [`inspect`](/game/console/general#inspect)` <id>`                         | Opens an object in the inspector                   |
-| [`inventory give`](/game/console/inventory#inventory-give)` medkit`       | Gives you an item                                  |
-| [`effects apply`](/game/console/effects#effects-apply)` <effect>`         | Puts an effect on you, as an item does             |
-| [`attributes set`](/game/console/attributes#attributes-set)` satiety 0.2` | Sets how fed you are, or another attribute         |
-| [`time`](/game/console/time#time)` 21:00`                                 | Moves the game forward to a time of day            |
-| [`weather set`](/game/console/weather#weather-set)` <cycle>`              | Changes the weather                                |
-| [`logic rules`](/game/console/logic#logic-rules)                          | Lists the rules of the world and whether they ran  |
+| Command                                                                | Effect                                             |
+| ---------------------------------------------------------------------- | -------------------------------------------------- |
+| [`find`](/game/console/general#find)` stalker`                         | Lists objects by part of their name, with their id |
+| [`inspect`](/game/console/general#inspect)` <id>`                      | Opens an object in the inspector                   |
+| [`inventory give`](/game/console/inventory#inventory-give)` medkit`    | Gives you an item                                  |
+| [`effects apply`](/game/console/effects#effects-apply)` <effect>`      | Puts an effect on you, as an item does             |
+| [`attributes set`](/game/console/general#attributes-set)` satiety 0.2` | Sets how fed you are, or another attribute         |
+| [`time`](/game/console/time#time)` 21:00`                              | Moves the game forward to a time of day            |
+| [`weather set`](/game/console/weather#weather-set)` <cycle>`           | Changes the weather                                |
+| [`logic rules`](/game/console/logic#logic-rules)                       | Lists the rules of the world and whether they ran  |
 
 ## See what the game sees
 
