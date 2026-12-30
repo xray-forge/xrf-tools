@@ -1,5 +1,6 @@
 //! Answers the process gives from the build alone.
 
+use xrf_game_state::GameDefinitions;
 use xrf_testing::GeneratedTree;
 
 use crate::launch::game_launch_answer::GameLaunchAnswer;
@@ -35,4 +36,27 @@ fn exports_the_shaders_under_the_tree_saying_how_many_and_where() {
     "{output}"
   );
   assert!(directory.is_dir());
+}
+
+#[test]
+fn exports_a_schema_file_for_each_kind_of_definition() {
+  let tree: GeneratedTree = GeneratedTree::create("game_process_schemas").expect("a directory");
+  let directory = tree.get_root().join("schemas");
+  let mut output: Vec<u8> = Vec::new();
+
+  GameProcess::write_answer(
+    &GameLaunchAnswer::ExportSchemas {
+      directory: directory.clone(),
+    },
+    &mut output,
+  )
+  .expect("the schemas are written");
+
+  let count: usize = GameDefinitions::list_kinds().list().len();
+
+  assert_eq!(
+    String::from_utf8(output).expect("the answer is text"),
+    format!("Wrote {count} schema files to {}\n", directory.display())
+  );
+  assert!(directory.join("weapon.schema.ltx").is_file());
 }

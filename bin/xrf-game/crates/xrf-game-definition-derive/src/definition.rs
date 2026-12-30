@@ -2,6 +2,7 @@ use proc_macro2::{Ident, TokenStream};
 use quote::{format_ident, quote};
 use syn::{Data, DataStruct, DeriveInput, Error, Fields, LitStr, Type};
 
+use crate::definition_choice::format_snake_case;
 use crate::definition_field::describe_field;
 use crate::definition_help::read_help;
 
@@ -29,6 +30,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
     ));
   };
   let help: LitStr = read_help(&input.attrs, name)?;
+  let type_name: String = format_snake_case(&name.to_string());
   let schemas: Vec<TokenStream> = fields.named.iter().map(describe_field).collect::<syn::Result<_>>()?;
   let idents: Vec<&Ident> = fields.named.iter().filter_map(|field| field.ident.as_ref()).collect();
   let types: Vec<&Type> = fields.named.iter().map(|field| &field.ty).collect();
@@ -47,6 +49,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
       fn describe() -> &'static #model::DefinitionSchema {
         static SCHEMA: ::std::sync::LazyLock<#model::DefinitionSchema> =
           ::std::sync::LazyLock::new(|| #model::DefinitionSchema {
+            name: #type_name,
             help: #help,
             fields: ::std::vec![#(#schemas),*],
             variants: ::std::option::Option::None,

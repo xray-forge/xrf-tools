@@ -345,6 +345,12 @@ fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of
       tree: tree(None),
     })
   );
+  assert_eq!(
+    plan(&["xrf-game", "export-schemas", "out"]),
+    GameLaunchPlan::Answer(GameLaunchAnswer::ExportSchemas {
+      directory: PathBuf::from("out"),
+    })
+  );
 }
 
 #[test]

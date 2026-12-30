@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use xrf_game_attributes::{AttributeId, AttributeModifier, ModifierOperation};
+use xrf_game_definition::DefinitionValue;
 use xrf_game_serialization::StateKeySpace;
 
 use crate::definition::effect::Effect;
@@ -70,6 +71,19 @@ duration = infinite
 }
 
 #[test]
+fn a_duration_takes_exactly_the_seconds_it_describes() {
+  let parse = |text: &str| <EffectDuration as DefinitionValue>::parse(text);
+
+  for text in ["0.001", "1000000000"] {
+    assert!(parse(text).is_ok(), "{text}");
+  }
+
+  for text in ["0", "0.0009", "1000001000", "1e20", "nan", "inf", "-1"] {
+    assert!(parse(text).is_err(), "{text}");
+  }
+}
+
+#[test]
 fn fails_what_would_change_nothing_at_the_line_that_says_it() {
   let (_, issues) = read(
     "\
@@ -104,7 +118,7 @@ changes.1.amount = 1
     "effects.ltx:10: failure: [effect.health] modifiers.1.attribute: is a value no system reads modifiers of",
     "effects.ltx:14: failure: [effect.lost] modifiers: hold while an effect lasts, and this one is instant",
     "effects.ltx:16: failure: [effect.lost] stacking.limit: counts only under the 'stack' policy",
-    "effects.ltx:19: failure: [effect.short] duration: '0' is neither a number of seconds above 0",
+    "effects.ltx:19: failure: [effect.short] duration: '0' is neither a number of seconds from 0.001 to 1000000000",
     "effects.ltx:22: failure: [effect.typo] changes.1.attribute: 'helth' is no attribute of this game",
   ];
 

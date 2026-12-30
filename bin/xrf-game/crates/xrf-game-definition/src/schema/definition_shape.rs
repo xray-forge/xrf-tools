@@ -31,14 +31,22 @@ impl DefinitionShape {
   pub(crate) fn is_whole(&self) -> bool {
     matches!(
       self,
-      Self::Value(DefinitionValueType::Whole | DefinitionValueType::Integer)
-        | Self::List(DefinitionValueType::Whole | DefinitionValueType::Integer)
-        | Self::NamedValues(DefinitionValueType::Whole | DefinitionValueType::Integer)
+      Self::Value(DefinitionValueType::Number(number))
+        | Self::List(DefinitionValueType::Number(number))
+        | Self::NamedValues(DefinitionValueType::Number(number))
         | Self::ReferenceValues {
-          value: DefinitionValueType::Whole | DefinitionValueType::Integer,
+          value: DefinitionValueType::Number(number),
           ..
-        }
+        } if number.is_whole()
     )
+  }
+
+  /// Returns the schema of the part, or of each part, that the field holds, `None` for values.
+  pub fn get_part(&self) -> Option<&'static DefinitionSchema> {
+    match self {
+      Self::Part(part) | Self::Records(part) | Self::Map(part) | Self::OrderedMap(part) => Some(part()),
+      Self::Value(_) | Self::List(_) | Self::NamedValues(_) | Self::ReferenceValues { .. } => None,
+    }
   }
 
   /// Returns whether the field holds parts, which may stand under headers of their own.

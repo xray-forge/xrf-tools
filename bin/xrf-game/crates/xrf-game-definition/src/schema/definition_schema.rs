@@ -10,6 +10,8 @@ use crate::schema::definition_variants::DefinitionVariants;
 /// Fields of a definition or of a part of one, used for its reading, its checks and its documentation.
 #[derive(Clone, Debug)]
 pub struct DefinitionSchema {
+  /// Name for a part that several fields hold: its Rust type in snake case, where it is derived.
+  pub name: &'static str,
   /// Description for a person.
   pub help: &'static str,
   pub fields: Vec<DefinitionFieldSchema>,

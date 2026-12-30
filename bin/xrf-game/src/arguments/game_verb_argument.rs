@@ -1,6 +1,7 @@
 use clap::Subcommand;
 
 use crate::arguments::verb::game_console_arguments::GameConsoleArguments;
+use crate::arguments::verb::game_export_schemas_arguments::GameExportSchemasArguments;
 use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArguments;
 use crate::arguments::verb::game_import_xray_definitions_arguments::GameImportXrayDefinitionsArguments;
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
@@ -47,6 +48,11 @@ pub enum GameVerbArgument {
   ImportXrayDefinitions(GameImportXrayDefinitionsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),
+  /// Writes the schemas of the definitions this build reads as `.schema.ltx` files and quits
+  ///
+  /// Writes a file for each kind of definition, with the type, the limits and the description of every field.
+  /// Replaces the files it writes and leaves others, such as that of a kind the game no longer has.
+  ExportSchemas(GameExportSchemasArguments),
   /// Prints this help or, with `--json`, a description of the game
   ///
   /// The description holds the command line and the console commands, with their arguments and answers as JSON Schema.

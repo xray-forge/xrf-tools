@@ -10185,6 +10185,8 @@ dependencies = [
  "xrf-game-xray-definition-import",
  "xrf-job",
  "xrf-logging",
+ "xrf-ltx",
+ "xrf-ltx-schema",
  "xrf-machine-info",
  "xrf-math",
  "xrf-process",

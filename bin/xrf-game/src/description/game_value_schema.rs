@@ -1,28 +1,16 @@
 use std::ops::Bound;
 
 use serde_json::{Map, Value, json};
-use xrf_game_definition::{DefinitionBounds, DefinitionValueType};
+use xrf_game_definition::{DefinitionBounds, DefinitionNumberType, DefinitionValueType};
 
 /// JSON Schema of the values that the game's description lists.
 pub(crate) struct GameValueSchema;
 
 impl GameValueSchema {
-  /// Creates the JSON Schema of one `value`, with `bounds` on each of its numbers.
+  /// Creates the JSON Schema of one `value`, with `bounds` on each of its numbers, unless it has its own.
   pub(crate) fn of_value(value: DefinitionValueType, bounds: &DefinitionBounds) -> Value {
     match value {
-      DefinitionValueType::Number => Self::of_number("number", bounds),
-      DefinitionValueType::Whole => {
-        let bounds: DefinitionBounds = match bounds.min {
-          Bound::Unbounded => DefinitionBounds {
-            min: Bound::Included(0.0),
-            ..*bounds
-          },
-          Bound::Included(_) | Bound::Excluded(_) => *bounds,
-        };
-
-        Self::of_number("integer", &bounds)
-      }
-      DefinitionValueType::Integer => Self::of_number("integer", bounds),
+      DefinitionValueType::Number(number) => Self::of_stored_number(number, bounds),
       DefinitionValueType::Vector => json!({
         "type": "array",
         "items": Self::of_number("number", bounds),
@@ -38,13 +26,27 @@ impl GameValueSchema {
       DefinitionValueType::Condition => json!({ "type": "string", "format": "condition" }),
       DefinitionValueType::Entity => json!({ "type": "string", "format": "entity" }),
       DefinitionValueType::Choice(_) => json!({ "type": "string", "enum": Self::list_words(value) }),
-      DefinitionValueType::NumberOrChoice(_) => json!({
+      DefinitionValueType::NumberOrChoice { number, bounds, .. } => json!({
         "anyOf": [
-          Self::of_number("number", bounds),
+          Self::of_stored_number(number, &bounds),
           { "type": "string", "enum": Self::list_words(value) },
         ],
       }),
     }
+  }
+
+  /// Creates the JSON Schema of a number stored as `number`, within `bounds`. Of the range of its type, it says only
+  /// that an unsigned one starts at 0.
+  fn of_stored_number(number: DefinitionNumberType, bounds: &DefinitionBounds) -> Value {
+    let min: Bound<f64> = match bounds.min {
+      Bound::Unbounded if number.is_unsigned() => Bound::Included(0.0),
+      min => min,
+    };
+
+    Self::of_number(
+      if number.is_whole() { "integer" } else { "number" },
+      &DefinitionBounds { min, ..*bounds },
+    )
   }
 
   /// Creates the JSON Schema of a number of the type `name`, `number` or `integer`, within `bounds`.

@@ -68,6 +68,19 @@ The page of each kind has a template with every field. Copy it into an `.ltx` fi
 definition, fill in what is left empty, and take the `;` off the other fields you want.
 [`xrf-game validate-configs`](../command-line/validate-configs.md) then lists every mistake with its file and line.
 
+## Schemas
+
+For tools, the game writes the same reference as
+[schema files](../../cli/guides/check-configs.md#describe-a-section-with-a-schema):
+
+```powershell
+xrf-game export-schemas C:\Games\xrf\schemas
+```
+
+Each kind gets a file, such as `weapon.schema.ltx`, with the type, the limits and the description of every field. Keep
+the files outside `definitions`, where the game would read them as definitions. Export them again after an update of
+the game, since they match the version that wrote them.
+
 ## Kinds
 
 <!-- @reference -->

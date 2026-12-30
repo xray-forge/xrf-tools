@@ -21,8 +21,8 @@ fn refuses_a_mode_of_no_shots_and_a_burst_of_one() {
         &format!("fire.modes = single, {mode}")
       ),
       [format!(
-        "weapons.ltx:7: failure: [weapon.wpn_ak74] fire.modes: '{mode}' is neither 'single', 'automatic' nor a burst \
-         of 2 to 127 shots"
+        "weapons.ltx:7: failure: [weapon.wpn_ak74] fire.modes: '{mode}' is neither 'single', 'automatic' nor a \
+         number of shots from 2 to 127"
       )]
     );
   }

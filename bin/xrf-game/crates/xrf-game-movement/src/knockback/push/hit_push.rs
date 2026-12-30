@@ -64,6 +64,7 @@ impl HitPush {
   /// Returns the speeds that `rule` takes.
   fn describe_speeds(rule: PushRule) -> &'static DefinitionSchema {
     static NO_SPEEDS: DefinitionSchema = DefinitionSchema {
+      name: "no_speeds",
       help: "No speeds, as nobody is moved.",
       fields: Vec::new(),
       variants: None,
@@ -84,6 +85,7 @@ impl DefinitionPart for HitPush {
       let rule: DefinitionFieldSchema = HitPush::describe_rule();
 
       DefinitionSchema {
+        name: "hit_push",
         help: "Push that a damage type gives the body it hits.",
         fields: vec![rule],
         variants: Some(DefinitionVariants {

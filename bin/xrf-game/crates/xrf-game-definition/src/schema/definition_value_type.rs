@@ -2,17 +2,14 @@ use xrf_math::glam::Vec3;
 use xrf_text::EditDistance;
 
 use crate::read::definition_value::DefinitionValue;
+use crate::schema::definition_bounds::DefinitionBounds;
 use crate::schema::definition_choice_value::DefinitionChoiceValue;
+use crate::schema::definition_number_type::DefinitionNumberType;
 
 /// Type of a value written as one text.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DefinitionValueType {
-  /// Number, with or without a fraction.
-  Number,
-  /// Whole number from 0.
-  Whole,
-  /// Whole number, which may be below 0.
-  Integer,
+  Number(DefinitionNumberType),
   /// Three numbers split by commas, such as a position or a colour.
   Vector,
   /// `true` or `false`.
@@ -22,8 +19,12 @@ pub enum DefinitionValueType {
   Choice(&'static [DefinitionChoiceValue]),
   /// One of these words, or a name that the game's definitions make.
   OpenChoice(&'static [DefinitionChoiceValue]),
-  /// Number, or one of these words.
-  NumberOrChoice(&'static [DefinitionChoiceValue]),
+  /// Number within `bounds`, or one of the words.
+  NumberOrChoice {
+    number: DefinitionNumberType,
+    bounds: DefinitionBounds,
+    choices: &'static [DefinitionChoiceValue],
+  },
   /// Name of a definition of this kind.
   Reference(&'static str),
   /// Condition over the game's facts and functions.
@@ -36,7 +37,7 @@ impl DefinitionValueType {
   /// Returns the words this type takes, empty for a type without words.
   pub fn get_choices(&self) -> &'static [DefinitionChoiceValue] {
     match self {
-      Self::Choice(choices) | Self::OpenChoice(choices) | Self::NumberOrChoice(choices) => choices,
+      Self::Choice(choices) | Self::OpenChoice(choices) | Self::NumberOrChoice { choices, .. } => choices,
       _ => &[],
     }
   }
@@ -44,12 +45,10 @@ impl DefinitionValueType {
   /// Returns whether `left` and `right` read into the same value, comparing numbers by value rather than by spelling.
   pub(crate) fn is_same(&self, left: &str, right: &str) -> bool {
     match self {
-      Self::Number | Self::Whole | Self::Integer | Self::NumberOrChoice(_) => {
-        match (f32::parse(left), f32::parse(right)) {
-          (Ok(left), Ok(right)) => left == right,
-          _ => left == right,
-        }
-      }
+      Self::Number(_) | Self::NumberOrChoice { .. } => match (f32::parse(left), f32::parse(right)) {
+        (Ok(left), Ok(right)) => left == right,
+        _ => left == right,
+      },
       Self::Vector => matches!((Vec3::parse(left), Vec3::parse(right)), (Ok(left), Ok(right)) if left == right),
       Self::Flag
       | Self::Text

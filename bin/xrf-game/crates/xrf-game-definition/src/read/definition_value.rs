@@ -3,6 +3,7 @@ use xrf_game_expression::{Condition, ExpressionEntity, ExpressionError, Expressi
 use xrf_ltx::LtxValue;
 use xrf_math::glam::Vec3;
 
+use crate::schema::definition_number_type::DefinitionNumberType;
 use crate::schema::definition_value_type::DefinitionValueType;
 
 /// Type read from one text of a definition.
@@ -34,7 +35,7 @@ pub trait DefinitionValue: Sized {
 
 impl DefinitionValue for f32 {
   fn describe() -> DefinitionValueType {
-    DefinitionValueType::Number
+    DefinitionValueType::Number(DefinitionNumberType::F32)
   }
 
   fn parse(text: &str) -> Result<Self, String> {
@@ -49,10 +50,10 @@ impl DefinitionValue for f32 {
 
 /// Implements [`DefinitionValue`] for unsigned whole number types.
 macro_rules! impl_whole_value {
-  ($($whole:ty),+) => {
+  ($($whole:ty => $number:ident),+) => {
     $(impl DefinitionValue for $whole {
       fn describe() -> DefinitionValueType {
-        DefinitionValueType::Whole
+        DefinitionValueType::Number(DefinitionNumberType::$number)
       }
 
       fn parse(text: &str) -> Result<Self, String> {
@@ -64,11 +65,11 @@ macro_rules! impl_whole_value {
   };
 }
 
-impl_whole_value!(u8, u16, u32);
+impl_whole_value!(u8 => U8, u16 => U16, u32 => U32);
 
 impl DefinitionValue for i32 {
   fn describe() -> DefinitionValueType {
-    DefinitionValueType::Integer
+    DefinitionValueType::Number(DefinitionNumberType::I32)
   }
 
   fn parse(text: &str) -> Result<Self, String> {

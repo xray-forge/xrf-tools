@@ -1,7 +1,7 @@
 use xrf_game_definition::DefinitionValueType;
 
 /// Kind of a declared function, which decides what it may do.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum GameFunctionKind {
   /// Answers yes or no and changes nothing.
   Condition,

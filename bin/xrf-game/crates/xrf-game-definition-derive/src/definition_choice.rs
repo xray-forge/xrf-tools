@@ -55,8 +55,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   })
 }
 
-/// Returns a variant's name in snake case: `has_duration` for `HasDuration`.
-fn format_snake_case(name: &str) -> String {
+/// Returns the name of a variant or a type in snake case: `has_duration` for `HasDuration`.
+pub(crate) fn format_snake_case(name: &str) -> String {
   let mut word: String = String::with_capacity(name.len());
 
   for character in name.chars() {

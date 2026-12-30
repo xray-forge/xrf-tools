@@ -5,6 +5,7 @@ mod game_crash_report;
 mod game_crate_tiers;
 mod game_declared_commands;
 mod game_definition_describer;
+mod game_definition_schemas;
 mod game_description;
 mod game_directories;
 mod game_freeze;

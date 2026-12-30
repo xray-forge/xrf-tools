@@ -31,6 +31,7 @@ The game takes a verb and its own arguments. With no verb it opens on its [menu]
 | `xrf-game validate-configs [--json]`     | A [check of the tree's configs](#checking-configs), with no game.                                                         |
 | `xrf-game import-xray-definitions <dir>` | [Definition files](#definition-files) written from the tree's X-Ray configs and spawn. `--force` replaces existing files. |
 | `xrf-game export-shaders [directory]`    | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                           |
+| `xrf-game export-schemas <directory>`    | The [schemas](../../crates/xrf-ltx-schema/README.md) of the definitions this build reads, a file for each kind.           |
 | `xrf-game help [--json]`                 | The help, or with `--json` the game's description.                                                                        |
 
 Options go after the verb. The window options go with the menu, `start`, `load` and `replay`.

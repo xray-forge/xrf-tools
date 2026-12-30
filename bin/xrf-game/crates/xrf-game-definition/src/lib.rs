@@ -35,6 +35,7 @@ pub use crate::schema::definition_choice_value::DefinitionChoiceValue;
 pub use crate::schema::definition_field_schema::DefinitionFieldSchema;
 pub use crate::schema::definition_kind::DefinitionKind;
 pub use crate::schema::definition_kind_schema::DefinitionKindSchema;
+pub use crate::schema::definition_number_type::DefinitionNumberType;
 pub use crate::schema::definition_presence::DefinitionPresence;
 pub use crate::schema::definition_schema::DefinitionSchema;
 pub use crate::schema::definition_shape::DefinitionShape;

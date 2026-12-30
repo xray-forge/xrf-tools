@@ -56,6 +56,9 @@ impl GameLaunchPlan {
         directory: arguments.directory,
         tree: arguments.tree.into(),
       }),
+      Some(GameVerbArgument::ExportSchemas(arguments)) => Self::Answer(GameLaunchAnswer::ExportSchemas {
+        directory: arguments.directory,
+      }),
       Some(GameVerbArgument::Help { json }) => Self::Answer(GameLaunchAnswer::Help { is_json: json }),
     })
   }

@@ -1061,6 +1061,34 @@
         ]
       },
       {
+        "name": "export-schemas",
+        "about": "Writes the schemas of the definitions this build reads as `.schema.ltx` files and quits\n\nWrites a file for each kind of definition, with the type, the limits and the description of every field. Replaces the files it writes and leaves others, such as that of a kind the game no longer has.",
+        "arguments": [
+          {
+            "name": "directory",
+            "help": "Directory for the files, outside a tree's `definitions`, where the game would read them as definitions",
+            "value_name": "DIRECTORY",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": true,
+            "availability": "release"
+          }
+        ],
+        "options": [
+          {
+            "name": "help",
+            "help": "Print help (see a summary with '-h')",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          }
+        ]
+      },
+      {
         "name": "help",
         "about": "Prints this help or, with `--json`, a description of the game\n\nThe description holds the command line and the console commands, with their arguments and answers as JSON Schema.",
         "arguments": [],
@@ -12297,6 +12325,8 @@
                 "schema": {
                   "anyOf": [
                     {
+                      "maximum": 1000000000.0,
+                      "minimum": 0.001,
                       "type": "number"
                     },
                     {
@@ -13791,7 +13821,9 @@
                 "schema": {
                   "anyOf": [
                     {
-                      "type": "number"
+                      "maximum": 255.0,
+                      "minimum": 1.0,
+                      "type": "integer"
                     },
                     {
                       "enum": [
@@ -16967,7 +16999,9 @@
                 "schema": {
                   "anyOf": [
                     {
-                      "type": "number"
+                      "maximum": 127.0,
+                      "minimum": 2.0,
+                      "type": "integer"
                     },
                     {
                       "enum": [

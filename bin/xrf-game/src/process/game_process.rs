@@ -18,6 +18,7 @@ use crate::crash::game_crash_cause::GameCrashCause;
 use crate::crash::game_crash_handler::GameCrashHandler;
 use crate::crash::game_crash_monitor::GameCrashMonitor;
 use crate::crash::game_crash_watch::GameCrashWatch;
+use crate::description::game_definition_schema_files::GameDefinitionSchemaFiles;
 use crate::description::game_describer::GameDescriber;
 use crate::description::game_environment_describer::GameEnvironmentDescriber;
 use crate::directories::game_directories::GameDirectories;
@@ -97,6 +98,11 @@ impl GameProcess {
         let count: usize = EmbeddedShaders::export(&directory)?;
 
         writeln!(output, "Wrote {count} shaders to {}", directory.display())?;
+      }
+      GameLaunchAnswer::ExportSchemas { directory } => {
+        let count: usize = GameDefinitionSchemaFiles::export(directory)?;
+
+        writeln!(output, "Wrote {count} schema files to {}", directory.display())?;
       }
     }
 

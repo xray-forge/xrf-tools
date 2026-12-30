@@ -17,4 +17,6 @@ pub enum GameLaunchAnswer {
     /// Tree written under when no directory is named.
     tree: GameTreeOptions,
   },
+  /// Schemas of the kinds of definition, written as files under `directory` (`export-schemas`).
+  ExportSchemas { directory: PathBuf },
 }

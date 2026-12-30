@@ -126,6 +126,7 @@ impl DefinitionPart for GameActionCall {
       let action: DefinitionFieldSchema = GameActionCall::describe_action();
 
       DefinitionSchema {
+        name: "action_call",
         help: "An action, with its parameters as the fields beside its name.",
         fields: vec![action],
         variants: Some(DefinitionVariants {

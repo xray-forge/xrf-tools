@@ -93,8 +93,9 @@ While a file does not parse, the loader does not report missing names, since tha
 ## Documentation
 
 A kind's struct is its documentation: every field's doc comment, type, default, bounds and unit. The derive refuses a
-field with no doc comment. The game describes the kinds it reads (`DefinitionKinds::list`) and writes a page and a
-commented template for each. Write the comments for the people who write definitions.
+field with no doc comment. The game describes the kinds it reads (`DefinitionKinds::list`), for the pages of the
+documentation site, and writes an LTX schema of each. A type written by hand states its limits in what it describes
+(`DefinitionValueType::NumberOrChoice`), so both show them. Write the comments for the people who write definitions.
 
 ## Writing
 
