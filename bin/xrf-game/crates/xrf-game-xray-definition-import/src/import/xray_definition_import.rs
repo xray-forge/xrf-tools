@@ -59,7 +59,7 @@ impl XrayDefinitionImport {
   /// # Errors
   ///
   /// Returns an error listing every value the game would refuse, when a list of what a new game takes away or of what
-  /// the dead drop does not read, or when a file's text cannot be formatted.
+  /// the dead drop, or the material library, does not read, or when a file's text cannot be formatted.
   pub fn read_tree(project: &LtxProject, system: &ConfigFile, spawn: Option<Vec<u8>>) -> XrfResult<Self> {
     Self::read(
       system,
@@ -82,7 +82,7 @@ impl XrayDefinitionImport {
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let mut references: ImportedReferences = ImportedReferences::default();
     let items: ObjectSections<'_> = ObjectSections::read(&reader, AlifeClass::is_inventory_item, &mut notes);
-    let mut texts: Vec<DefinitionText> = ItemImport::read_all(&items, &mut references, &mut notes);
+    let mut texts: Vec<DefinitionText> = ItemImport::read_all(&reader, &items, files.game, &mut references, &mut notes);
     let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut references, &mut notes);
     let ammo: DefinitionText = AmmoImport::read_all(&items, &mut references);
     let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mut references, &mut notes);

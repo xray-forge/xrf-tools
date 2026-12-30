@@ -15,6 +15,7 @@ tier = "server"
 
 [dependencies]
 xray-chunk = { workspace = true }
+xray-gamemtl = { workspace = true }
 xray-ogf = { workspace = true }
 xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }

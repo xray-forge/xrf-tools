@@ -1,3 +1,4 @@
+use xray_gamemtl::GameMtlVersion;
 use xrf_collections::BTreeMap;
 use xrf_game_contract::ItemType;
 use xrf_game_definition::{DefinitionChoice, DefinitionWriter};
@@ -8,12 +9,14 @@ use crate::consumable::consumable_effect::ConsumableEffect;
 use crate::consumable::consumable_import::ConsumableImport;
 use crate::damage::blast_import::BlastImport;
 use crate::entity::imported_references::ImportedReferences;
+use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
 use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
+use crate::item::hit_absorption_import::HitAbsorptionImport;
 use crate::item::item_file::ItemFile;
 use crate::item::item_type_import::ItemTypeImport;
 
@@ -25,6 +28,8 @@ pub(crate) struct ItemImport<'a> {
   category: ItemCategory,
   /// Slot the item fits, numbered from 1.
   slot: Option<u8>,
+  /// Protections that an artefact gives, each by its attribute with its amount.
+  protections: Vec<(String, f32)>,
 }
 
 impl<'a> ItemImport<'a> {
@@ -58,9 +63,12 @@ impl<'a> ItemImport<'a> {
   /// Smallest share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
   const LEAST_POWER_LOSS: f32 = 0.0001;
 
-  /// Reads every item of `items` into one file for each group of types, and adds each to `references`.
+  /// Reads every item of `items`, of a tree of `game`, into one file for each group of types, and adds each to
+  /// `references`.
   pub(crate) fn read_all(
+    config: &'a ConfigReader<'a>,
     items: &ObjectSections<'a>,
+    game: Option<GameMtlVersion>,
     references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> Vec<DefinitionText> {
@@ -95,6 +103,11 @@ impl<'a> ItemImport<'a> {
         r#type,
         category: ItemCategory::of_section(&section),
         slot: Self::read_slot(name, section, notes),
+        protections: if r#type == ItemType::Artefact {
+          HitAbsorptionImport::read(config, name, section, game, notes)
+        } else {
+          Vec::new()
+        },
       }
       .write(&mut item, notes);
 
@@ -208,14 +221,20 @@ impl<'a> ItemImport<'a> {
     }
   }
 
-  /// Writes what the item changes of its wearer, each as a modifier that adds the number of its key, for the keys that
-  /// `is_read` of the item's class.
+  /// Writes what the item changes of its wearer, each as a modifier that adds its number: for the keys that `is_read`
+  /// of the item's class, then the protections.
   fn write_gear_modifiers(&self, item: &mut DefinitionWriter, is_read: impl Fn(&str) -> bool) {
     let written = Self::MODIFIER_KEYS
       .into_iter()
       .filter(|(_, key)| is_read(key))
       .map(|(attribute, key)| (attribute, self.get_number(key)))
-      .filter(|(_, magnitude)| *magnitude != 0.0);
+      .filter(|(_, magnitude)| *magnitude != 0.0)
+      .chain(
+        self
+          .protections
+          .iter()
+          .map(|(attribute, amount)| (attribute.as_str(), *amount)),
+      );
 
     for (index, (attribute, magnitude)) in written.enumerate() {
       let field: String = format!("gear.modifiers.{}", index + 1);

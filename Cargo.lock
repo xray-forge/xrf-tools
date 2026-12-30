@@ -11098,6 +11098,7 @@ version = "0.1.0"
 dependencies = [
  "uuid",
  "xray-chunk",
+ "xray-gamemtl",
  "xray-ogf",
  "xray-spawn",
  "xrf-collections",

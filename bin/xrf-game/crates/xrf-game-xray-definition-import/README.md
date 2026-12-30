@@ -40,7 +40,9 @@ type, weight and cost are always written:
 - the effects of worn gear and artefacts come from the keys X-Ray reads for the item's class or slot, so a key the
   engine ignores is not written. The weight and each `*_restore_speed` become `gear.modifiers`, those of 0 left out. A
   helmet's and a backpack's rates count here, though X-Ray reads them and applies none;
-- what an artefact takes off hits (`hit_absorbation_sect`) is noted, not imported;
+- what an artefact takes off hits (`hit_absorbation_sect`) becomes a modifier of `protection_<type>` for each type.
+  Shadow of Chernobyl writes what is left of 1 instead, and the materials of `gamemtl.xr` tell its trees apart, as for
+  X-Ray. Without that file the later games' form is taken, with a note;
 - `is_listed = false` marks a section missing from the SDK's spawn list (no `$spawn`) and a weapon or ammo that is a
   variant of another section (`parent_section`);
 - the picture is its own texture (`inv_icon`) and its cells on the sheet, unless `$inventory_icon` is off, with the

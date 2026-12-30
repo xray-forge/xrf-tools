@@ -1,4 +1,11 @@
+use std::path::PathBuf;
+
+use xray_chunk::ChunkWriter;
+use xray_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_game_config::ConfigFile;
+use xrf_ltx_project::{LtxProject, LtxProjectOptions};
+use xrf_testing::GeneratedTree;
+use xrf_vfs::{XrayMountMode, XrayRoots};
 
 use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
@@ -84,6 +91,7 @@ bleeding_restore_speed = 0.002
 power_restore_speed = 0.001
 satiety_restore_speed = 0.1
 radiation_restore_speed = -0.004
+hit_absorbation_sect = AF_Medusa_Absorbation
 power_loss = 0.5
 quest_item = true
 can_take = false
@@ -98,6 +106,11 @@ inv_grid_width = 1
 inv_grid_height = 1
 inv_icon = ui\\fireball
 trail_light_color = 0.9,0.4,0.2
+
+[af_medusa_absorbation]
+burn_immunity = 0.02
+wound_immunity = 0
+telepatic_immunity = 0.01
 
 [esc_lamp]
 class = O_PHYS_S
@@ -168,6 +181,8 @@ gear.modifiers.2 = { attribute = wounds_healing, magnitude = 0.002 }
 gear.modifiers.3 = { attribute = power_restore, magnitude = 0.001 }
 gear.modifiers.4 = { attribute = satiety_restore, magnitude = 0.1 }
 gear.modifiers.5 = { attribute = radiation_gain, magnitude = -0.004 }
+gear.modifiers.6 = { attribute = protection_burn, magnitude = 0.02 }
+gear.modifiers.7 = { attribute = protection_psychic, magnitude = 0.01 }
 
 [item.af_fireball]
 type = artefact
@@ -293,16 +308,13 @@ cform = skeleton
 script_binding = bind.artefact
 inv_weight = 0.5
 af_rank = 1
-hit_absorbation_sect = af_medusa_absorbation
+jump_height = 1
 
 [af_fireball]
 class = ARTEFACT
 inv_weight = 0.5
 af_rank = 2
 radius = 2
-
-[af_medusa_absorbation]
-burn_immunity = 0.1
 ",
     )
     .expect("the config"),
@@ -314,8 +326,111 @@ burn_immunity = 0.1
   assert_eq!(
     import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
     [
-      "[af_medusa]: nothing is imported of af_rank (2 sections), hit_absorbation_sect",
+      "[af_medusa]: nothing is imported of af_rank (2 sections), jump_height",
       "[af_fireball]: nothing is imported of radius",
     ]
+  );
+}
+
+/// Returns the modifiers of an artefact with the `amounts`, imported from a tree whose material library is `library`,
+/// and the notes of the import.
+fn import_absorption(name: &str, amounts: &str, library: Option<GameMtlFile>) -> (Vec<String>, Vec<String>) {
+  let system: String = format!(
+    "[af_fire]\nclass = ARTEFACT\nhit_absorbation_sect = af_fire_absorbation\n\n[af_fire_absorbation]\n{amounts}"
+  );
+  let mut files: Vec<(&str, Vec<u8>)> = vec![("configs/system.ltx", system.into_bytes())];
+
+  if let Some(library) = library {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+
+    library.write(&mut writer).expect("the library is written");
+    files.push((GameMtlFile::FILE_NAME, writer.buffer));
+  }
+
+  let root: PathBuf = GeneratedTree::fill(&format!("definition-import/absorption-{name}"), &files).expect("the tree");
+  let project: LtxProject = LtxProject::open_at_roots_opt(
+    &XrayRoots::one(root, XrayMountMode::Auto),
+    Some("configs"),
+    LtxProjectOptions::default(),
+  )
+  .expect("the project opens");
+  let system: ConfigFile = ConfigFile::of_resolution("system.ltx", project.system_ltx().expect("resolved"));
+  let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(&project, &system, None).expect("imported");
+
+  let modifiers: Vec<String> = import
+    .files
+    .iter()
+    .find(|file| file.path == "items/artefacts.ltx")
+    .expect("the artefacts")
+    .text
+    .lines()
+    .filter_map(|line| line.strip_prefix("gear.modifiers."))
+    .map(String::from)
+    .collect();
+
+  (modifiers, import.notes.iter().map(ToString::to_string).collect())
+}
+
+#[test]
+fn reads_what_an_artefact_takes_off_hits_as_the_game_of_the_tree_writes_it() {
+  let later: GameMtlMaterial = GameMtlMaterial::new(1, "default");
+  let first: GameMtlMaterial = GameMtlMaterial {
+    density_factor: None,
+    shoot_factor_mp: None,
+    ..later.clone()
+  };
+  let second: GameMtlMaterial = GameMtlMaterial {
+    shoot_factor_mp: None,
+    ..later.clone()
+  };
+  let library = |material: GameMtlMaterial| Some(GameMtlFile::new(vec![material], Vec::new()));
+  let amounts: &str = "burn_immunity = 0.25\nshock_immunity = 0\n";
+
+  for (name, library) in [
+    ("later", library(later)),
+    ("second", library(second)),
+    ("unknown", None),
+  ] {
+    let is_known: bool = library.is_some();
+    let (modifiers, notes) = import_absorption(name, amounts, library);
+
+    assert_eq!(
+      modifiers,
+      ["1 = { attribute = protection_burn, magnitude = 0.25 }"],
+      "{name}"
+    );
+    assert_eq!(notes.is_empty(), is_known, "{name}: {notes:?}");
+  }
+
+  // What the first game leaves of a hit of 1, one type hurting its wearer more.
+  let (modifiers, notes) = import_absorption(
+    "first",
+    "burn_immunity = 0.75\nshock_immunity = 1\nwound_immunity = 1.5\n",
+    library(first),
+  );
+
+  assert_eq!(
+    modifiers,
+    [
+      "1 = { attribute = protection_burn, magnitude = 0.25 }",
+      "2 = { attribute = protection_cut, magnitude = -0.5 }",
+    ]
+  );
+  assert!(notes.is_empty(), "{notes:?}");
+}
+
+#[test]
+fn notes_an_absorption_that_names_a_missing_section() {
+  let system: ConfigFile = ConfigFile::parse(
+    "system.ltx",
+    "[af_fire]\nclass = ARTEFACT\nhit_absorbation_sect = af_absent\n\n[af_plain]\nclass = ARTEFACT\nhit_absorbation_sect =\n",
+  )
+  .expect("the config");
+  let import: XrayDefinitionImport =
+    XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), None).expect("imported");
+
+  assert_eq!(
+    import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    ["[af_fire] hit_absorbation_sect: names [af_absent], which is missing, so the artefact takes nothing off hits"]
   );
 }
