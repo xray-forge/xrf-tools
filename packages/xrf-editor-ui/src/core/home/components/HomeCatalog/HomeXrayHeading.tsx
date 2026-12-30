@@ -18,7 +18,7 @@ export function HomeXrayHeading({
       </Typography>
 
       <Typography variant={"body2"} className={"text-text-secondary"}>
-        Tools that work for X-Ray alone
+        Only for games on the X-Ray engine
       </Typography>
     </div>
   );
