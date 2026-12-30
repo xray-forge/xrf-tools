@@ -22,7 +22,6 @@ fixtures = ["dep:xrf-testing", "xrf-game-server/fixtures", "xrf-game-state/fixtu
 [dependencies]
 egui = { workspace = true }
 log = { workspace = true }
-png = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 xray-animation-envelope = { workspace = true }

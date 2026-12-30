@@ -37,7 +37,7 @@ the game, logs and attach file. `game_start` and `game_attach` report a newer `x
 | `game_input`         | Sends an `input` request.                                                                                       |
 | `game_console`       | Runs a console line; `help <command>` and `help <setting>` describe arguments and bounds.                       |
 | `game_wait`          | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds`, `log`, `flow`, `level_loaded` or `level_active`. |
-| `game_capture`       | Sends a `capture`; a lossless PNG at the `png` crate's fast level, about 16 MB at 4K.                           |
+| `game_capture`       | Sends a `capture`; a lossless PNG at the fast compression level, about 17 MB at 4K.                             |
 | `game_log`           | Reads the newest log records.                                                                                   |
 | `game_errors`        | Summarizes warnings and errors since the game started.                                                          |
 | `game_quit`          | Quits the game.                                                                                                 |

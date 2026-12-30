@@ -10513,7 +10513,6 @@ version = "0.1.0"
 dependencies = [
  "egui",
  "log",
- "png",
  "serde",
  "serde_json",
  "xray-animation-envelope",
@@ -10838,7 +10837,6 @@ dependencies = [
  "egui",
  "jiff",
  "log",
- "png",
  "serde",
  "serde_json",
  "xrf-audio",
@@ -10873,6 +10871,7 @@ dependencies = [
  "xrf-game-volumes",
  "xrf-game-wire",
  "xrf-icon-renderer",
+ "xrf-image",
  "xrf-item",
  "xrf-logging",
  "xrf-math",

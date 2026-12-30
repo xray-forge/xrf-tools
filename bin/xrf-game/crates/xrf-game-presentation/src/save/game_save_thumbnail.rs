@@ -1,11 +1,8 @@
-use std::io::Cursor;
 use std::time::Duration;
 
-use png::{
-  BitDepth, ColorType, Compression, Decoder, Encoder, OutputInfo, Reader, SrgbRenderingIntent, Transformations, Writer,
-};
 use xrf_game_overlay::OverlayImage;
 use xrf_game_server::GameSaveFrame;
+use xrf_image::{PngEncoder, PngFile};
 use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy};
 
 use crate::render::game_view::GameView;
@@ -52,58 +49,27 @@ impl GameSaveThumbnail {
     let factor: u32 = (width / Self::WIDTH).max(1);
     let (small_width, small_height): (u32, u32) = (width / factor, (height / factor).max(1));
     let pixels: Vec<u8> = Self::shrink(&capture.pixels, width, factor, small_width, small_height);
-    let mut png: Vec<u8> = Vec::new();
-    let mut encoder: Encoder<'_, &mut Vec<u8>> = Encoder::new(&mut png, small_width, small_height);
 
-    encoder.set_color(ColorType::Rgba);
-    encoder.set_depth(BitDepth::Eight);
-    encoder.set_source_srgb(SrgbRenderingIntent::Perceptual);
-    encoder.set_compression(Compression::Fast);
-
-    let mut writer: Writer<&mut Vec<u8>> = encoder
-      .write_header()
-      .map_err(|error| format!("the thumbnail cannot be encoded: {error}"))?;
-
-    writer
-      .write_image_data(&pixels)
-      .and_then(|()| writer.finish())
-      .map_err(|error| format!("the thumbnail cannot be encoded: {error}"))?;
-
-    Ok(png)
+    PngEncoder::new()
+      .with_srgb()
+      .encode(&pixels, small_width, small_height)
+      .map(|png| png.bytes)
+      .map_err(|error| format!("the thumbnail cannot be encoded: {error}"))
   }
 
   /// Decodes the PNG thumbnail `png` for the saves window.
   ///
   /// # Errors
   ///
-  /// Returns the reason when `png` does not decode or is not 8-bit RGBA, as [`Self::encode`] writes it.
+  /// Returns the reason when `png` does not decode.
   pub(crate) fn decode(png: &[u8]) -> Result<OverlayImage, String> {
-    let mut decoder: Decoder<Cursor<&[u8]>> = Decoder::new(Cursor::new(png));
-
-    decoder.set_transformations(Transformations::normalize_to_color8());
-
-    let mut reader: Reader<Cursor<&[u8]>> = decoder
-      .read_info()
-      .map_err(|error| format!("the thumbnail does not decode: {error}"))?;
-    let mut rgba: Vec<u8> = vec![0; reader.output_buffer_size().ok_or("the thumbnail is too large")?];
-    let info: OutputInfo = reader
-      .next_frame(&mut rgba)
-      .map_err(|error| format!("the thumbnail does not decode: {error}"))?;
-
-    if info.color_type != ColorType::Rgba || info.bit_depth != BitDepth::Eight {
-      return Err(format!(
-        "the thumbnail is {:?} at {:?} bits, not 8-bit RGBA",
-        info.color_type, info.bit_depth
-      ));
-    }
-
-    rgba.truncate(info.buffer_size());
-
-    Ok(OverlayImage {
-      width: info.width,
-      height: info.height,
-      rgba,
-    })
+    PngFile::decode(png)
+      .map(|image| OverlayImage {
+        width: image.width(),
+        height: image.height(),
+        rgba: image.into_raw(),
+      })
+      .map_err(|error| format!("the thumbnail cannot be read: {error}"))
   }
 
   /// Averages each `factor` by `factor` block of the RGBA `pixels`, `width` pixels wide, into one pixel.

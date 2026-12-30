@@ -36,8 +36,6 @@ naga = { version = "31.0.0", features = ["wgsl-in"] }
 notify = "9.0.0"
 objc2 = "0.6.5"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std"] }
-# The game's screenshots carry their metadata in a text chunk, which `image`'s encoder does not write.
-png = "0.18.1"
 pollster = "1.0.1"
 proc-macro2 = "1.0.107"
 quote = "1.0.47"

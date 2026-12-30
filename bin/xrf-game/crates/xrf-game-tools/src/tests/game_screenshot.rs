@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value};
 use xrf_error::XrfResult;
 use xrf_game_presentation::{GameScreenshotAnswer, GameScreenshotKind, GameScreenshotPlace, GameScreenshotSaved};
+use xrf_image::PngFile;
 use xrf_renderer_contract::RenderCaptureCopy;
 
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
@@ -117,7 +118,8 @@ fn a_screenshot_carries_its_metadata_in_one_text_chunk_read_back_whole() {
 
   let saved: GameScreenshotSaved = wait_screenshot(&answer, WAIT).expect("saved");
   let bytes: Vec<u8> = xrf_fs::read(&saved.path).expect("the file is there once answered");
-  let read: Value = GameScreenshotPng::read_metadata(&bytes).expect("one xrf-game text chunk");
+  let text: String = PngFile::read_text(&bytes, GameScreenshotPng::KEYWORD).expect("one xrf-game text chunk");
+  let read: Value = serde_json::from_str(&text).expect("the metadata as JSON");
   let read_fields: &Map<String, Value> = read.as_object().expect("an object");
   let written_fields: &Map<String, Value> = written.as_object().expect("an object");
 
@@ -136,7 +138,7 @@ fn a_screenshot_carries_its_metadata_in_one_text_chunk_read_back_whole() {
   assert_eq!((saved.width_px, saved.height_px), (4, 3));
   assert_eq!(saved.size_bytes, bytes.len() as u64);
   assert!(
-    GameScreenshotPng::is_srgb(&bytes),
+    bytes.windows(8).any(|chunk| chunk == b"\0\0\0\x01sRGB"),
     "tagged as the display-encoded sRGB it is"
   );
 

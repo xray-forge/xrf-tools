@@ -22,7 +22,6 @@ egui = { workspace = true }
 # The machine's time zone, read from the system's database; Windows keeps none, so there it is bundled.
 jiff = { workspace = true, features = ["tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 log = { workspace = true }
-png = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 xrf-audio = { workspace = true }
@@ -50,6 +49,7 @@ xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-volumes = { workspace = true }
 xrf-game-wire = { workspace = true }
+xrf-image = { workspace = true }
 xrf-item = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-math = { workspace = true }

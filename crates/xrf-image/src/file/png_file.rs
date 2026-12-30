@@ -79,13 +79,28 @@ impl PngFile {
 
 #[cfg(test)]
 mod tests {
+  use std::io::Cursor;
   use std::path::PathBuf;
 
-  use image::RgbaImage;
+  use image::{GrayImage, ImageFormat, Luma, Rgba, RgbaImage};
   use xrf_fs::StagingFaults;
   use xrf_testing::{GeneratedResources, RefusedPublication};
 
   use super::PngFile;
+
+  #[test]
+  fn decodes_a_grey_png_as_opaque_pixels() {
+    let mut bytes: Vec<u8> = Vec::new();
+
+    GrayImage::from_pixel(3, 2, Luma([90]))
+      .write_to(&mut Cursor::new(&mut bytes), ImageFormat::Png)
+      .expect("the picture encodes");
+
+    assert_eq!(
+      PngFile::decode(&bytes).expect("the PNG decodes"),
+      RgbaImage::from_pixel(3, 2, Rgba([90, 90, 90, 255]))
+    );
+  }
 
   #[test]
   fn refuses_what_is_no_whole_png() {
