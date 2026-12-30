@@ -10,6 +10,7 @@ use xrf_game_movement::MovementMode;
 use xrf_game_objects::EntityName;
 use xrf_game_state::{GameRules, NewGame};
 
+use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_session_request::GameSessionRequest;
 
 /// First line of a recording: the start of the session and the world it is played in, so a replay on another tree is
@@ -34,6 +35,9 @@ pub struct GameRecordingHeader {
   /// Facts the new game starts with, by name, where they differ from their defaults.
   #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
   pub(crate) facts: BTreeMap<String, String>,
+  /// Level of the save the session opened from; without one, the level the player is placed on.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub(crate) level: Option<String>,
   /// Movement mode of the player at the start.
   pub mode: MovementMode,
   /// Loop ticks per second.
@@ -62,20 +66,24 @@ impl GameRecordingHeader {
       actor: game.actor,
       loadout: game.loadout,
       facts: game.facts,
+      level: request.level.clone(),
       mode: request.mode,
       tick_rate: LoopClock::DEFAULT_TICK_RATE,
       fields: Vec::new(),
     }
   }
 
-  /// Returns the new game the session started as, whole, so that its replay starts the same one.
-  pub fn into_game(self) -> NewGame {
-    NewGame {
-      seed: self.seed,
-      rules: self.rules,
-      actor: self.actor,
-      loadout: self.loadout,
-      facts: self.facts,
+  /// Returns the game the session started as, whole, and its level, so that its replay starts the same one.
+  pub fn into_source(self) -> GameLoadSource {
+    GameLoadSource::Recorded {
+      game: NewGame {
+        seed: self.seed,
+        rules: self.rules,
+        actor: self.actor,
+        loadout: self.loadout,
+        facts: self.facts,
+      },
+      level: self.level,
     }
   }
 

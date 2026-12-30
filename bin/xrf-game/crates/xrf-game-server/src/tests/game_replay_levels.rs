@@ -66,6 +66,7 @@ fn recorder(file: &Path, session: &GameSession) -> GameRecorder {
     actor: None,
     loadout: None,
     facts: BTreeMap::new(),
+    level: None,
     mode: MovementMode::Fly,
     tick_rate: 100,
     fields: Vec::new(),

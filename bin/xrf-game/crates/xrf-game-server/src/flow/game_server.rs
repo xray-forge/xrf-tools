@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use xrf_build_info::BuildInfo;
 use xrf_cache::{AppCache, DerivedDataCache};
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_graph::WorldGraph;
 use xrf_game_loop::{LoopEvent, LoopStatus};
 use xrf_game_movement::MovementMode;
 use xrf_game_save::{SaveHeader, SaveOrigin};
@@ -182,8 +183,15 @@ impl<P: GameLoadParts> GameServer<P> {
 
   /// Loads the save `read` from the store. A game settled on the save's level, with its player's creature,
   /// takes it in place, with the loop's holds unchanged; otherwise a new session opens from the save.
-  /// The reply is sent once the save is in place or opening.
+  /// The reply is sent once the save is in place or opening, or at once for a save that cannot open over the game
+  /// played, which then plays on.
   pub(crate) fn load_read(&mut self, read: GameSaveRead) {
+    if let Some(refusal) = self.find_refusal(&read.read.file.header) {
+      let _ = read.reply.send(Err(refusal));
+
+      return;
+    }
+
     let Some(simulation) = self.find_restorable(&read.read.file.header) else {
       self.open_saved(read);
 
@@ -199,6 +207,19 @@ impl<P: GameLoadParts> GameServer<P> {
       name,
       Arc::new(GameLoadProgress::new(&[])),
     );
+  }
+
+  /// Returns the reason that a save of `header` opens nowhere in the running game's world, which lacks its level.
+  /// Returns `None` for one that may open, and with no game running.
+  fn find_refusal(&self, header: &SaveHeader) -> Option<String> {
+    let level: &str = &header.origin.level.name;
+    let graph: &WorldGraph = self.simulation.as_ref()?.get_levels().get_graph();
+
+    graph
+      .get_levels()
+      .iter()
+      .all(|known| known.name != level)
+      .then(|| format!("it was made on the level '{level}', which the world does not have"))
   }
 
   /// Returns the running game if a save of `header` can be restored into it: settled, on the same level, and

@@ -13,33 +13,37 @@ use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::level::level_contents::LevelContents;
 
 /// Start of a new game: the graph of its world, what its levels contain, the objects placed there and their registry,
-/// the player (the actor placed) and the level the actor stands on.
+/// the player (the actor placed) and the level the game opens on.
 pub struct GameWorldStart {
   pub graph: WorldGraph,
   /// Contents of the levels, all of which a new game reads: squads start on patrols of every level.
   pub contents: BTreeMap<LevelId, LevelContents>,
   pub(crate) placed: GamePlacements,
-  /// Objects of the actor's level alone.
+  /// Objects of the opened level alone.
   pub(crate) level_placed: GamePlacements,
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
-  /// Graph level of the actor's game vertex.
+  /// Level the game opens on.
   pub level: GraphLevel,
 }
 
 impl GameWorldStart {
   /// Creates the start of a new game in the world of `graph` and the `contents` of its levels, with the objects that
-  /// `definitions` place there. Logs what it holds, how long its objects took to create, and what `definitions` place
-  /// on no level of it.
+  /// `definitions` place there. It opens on `level`, or without one on that of the actor. Logs what it holds, how long
+  /// its objects took to create, and what `definitions` place on no level of it.
+  ///
+  /// Only a save that replaces the objects may open on another level than the actor's.
   ///
   /// # Errors
   ///
-  /// Returns an error when `definitions` place no actor or two, or a creature without a section in `configs`.
+  /// Returns an error when `definitions` place no actor or two, or a creature without a section in `configs`, or when
+  /// the world has no such `level`.
   pub fn place(
     graph: WorldGraph,
     contents: BTreeMap<LevelId, LevelContents>,
     definitions: &GameDefinitions,
     configs: &dyn ConfigSource,
+    level: Option<&str>,
   ) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let placed: GamePlacements = definitions.place(&graph);
@@ -51,11 +55,16 @@ impl GameWorldStart {
     let mut objects: ObjectRegistry = placed.create_objects(definitions, configs)?;
     let created: Duration = started.elapsed();
     let player: ObjectId = Self::find_player(&objects, &definitions.creatures.types)?;
-    let level: GraphLevel = objects
-      .get_level(player)
-      .and_then(|id| graph.get_level(id))
-      .cloned()
-      .ok_or_else(|| XrfError::invalid("the player stands on no level of the world"))?;
+    let level: GraphLevel = match level {
+      Some(name) => graph
+        .find_level(name)
+        .ok_or_else(|| XrfError::invalid(format!("the world has no level '{name}' for the game to open on")))?,
+      None => objects
+        .get_level(player)
+        .and_then(|id| graph.get_level(id))
+        .ok_or_else(|| XrfError::invalid("the player stands on no level of the world"))?,
+    }
+    .clone();
     let level_placed: GamePlacements = contents
       .get(&level.id)
       .map(|contents| contents.place(&graph))
@@ -64,7 +73,7 @@ impl GameWorldStart {
     definitions.entities.place_level_objects(&mut objects, &level_placed);
 
     log::info!(
-      "World of {} levels, {} vertices and {} edges, with {} patrols and {} objects, {} on the actor's level '{}' ({} \
+      "World of {} levels, {} vertices and {} edges, with {} patrols and {} objects, {} on the opened level '{}' ({} \
        only while it is played), created in {created:.1?}",
       graph.get_levels().len(),
       graph.len(),

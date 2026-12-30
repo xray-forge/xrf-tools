@@ -52,7 +52,8 @@ impl GameReplay {
   /// # Errors
   ///
   /// Returns an error for a header this build cannot replay, an unreadable line, lines out of tick order in a part, a
-  /// digest with another value count than the header, or a save that is not Base64.
+  /// digest with another value count than the header, a save that is not Base64, or a header naming the level of a save
+  /// that the recording lacks, as one cut off before its save does.
   pub(crate) fn read(file: &Path) -> XrfResult<Self> {
     let mut lines = Self::read_lines(file)?;
     let header: GameRecordingHeader = Self::take_header(file, &mut lines)?;
@@ -139,6 +140,13 @@ impl GameReplay {
         }
         GameRecordingLine::End { tick } => end = end.max(tick),
       }
+    }
+
+    if let (Some(level), None) = (&header.level, &saved) {
+      return Err(XrfError::invalid(format!(
+        "the recording '{}' starts from a save made on the level '{level}', and holds no save",
+        file.display()
+      )));
     }
 
     let parts = || std::iter::once(&first).chain(loads.iter().map(|load| &load.after));

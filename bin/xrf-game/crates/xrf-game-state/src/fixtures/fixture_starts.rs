@@ -17,8 +17,8 @@ pub const SYSTEM: &str = "";
 /// Name of the actor's level in the game graph and of its directory under a tree's `levels`.
 pub const LEVEL_NAME: &str = "floor";
 
-/// Name of the level the graph's one edge leads to, without files in any tree.
-const NEXT_LEVEL_NAME: &str = "beyond";
+/// Name of the level the graph's one edge leads to.
+pub const NEXT_LEVEL_NAME: &str = "beyond";
 
 /// Seed of every game the tests open.
 pub const SEED: u64 = 7;

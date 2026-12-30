@@ -6,6 +6,7 @@ use std::sync::Arc;
 use xray_gamemtl::GameMtlFile;
 use xray_level::LevelCformFile;
 use xrf_collections::BTreeMap;
+use xrf_error::XrfResult;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_movement::MovementMode;
@@ -13,8 +14,12 @@ use xrf_game_objects::{EntityName, ObjectPlace};
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::fixtures::fixture_digests::assert_pinned;
-use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, OPENED, OPENED_FIELDS, SEED, START, world_start};
-use xrf_game_state::{GameDefinitions, GameRules, GameState, GameStateDigests, NewGame, NewGameOptions};
+use xrf_game_state::fixtures::fixture_starts::{
+  LEVEL_NAME, NEXT_LEVEL_NAME, OPENED, OPENED_FIELDS, SEED, START, world_start,
+};
+use xrf_game_state::{
+  GameDefinitions, GameRules, GameState, GameStateDigests, GameWorldStart, NewGame, NewGameOptions,
+};
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
 
@@ -58,7 +63,7 @@ fn opens_a_game_from_a_tree_recording_to_a_file_at_the_pinned_digest() {
 }
 
 #[test]
-fn names_the_new_game_whole_in_a_recordings_header_and_reads_it_back() {
+fn names_the_game_whole_and_its_level_in_a_recordings_header_and_reads_them_back() {
   let game: NewGame = NewGame {
     actor: Some(EntityName::new("bandit")),
     loadout: Some(LoadoutChoice::Items(Vec::new())),
@@ -68,6 +73,7 @@ fn names_the_new_game_whole_in_a_recordings_header_and_reads_it_back() {
   let header: GameRecordingHeader = GameRecordingHeader::of(
     &GameSessionRequest {
       game: game.clone(),
+      level: Some(String::from("jupiter")),
       ..request(None)
     },
     &world_start().graph,
@@ -75,41 +81,110 @@ fn names_the_new_game_whole_in_a_recordings_header_and_reads_it_back() {
   let line: String = serde_json::to_string(&header).expect("the header writes");
   let read: GameRecordingHeader = serde_json::from_str(&line).expect("the header reads");
 
-  assert_eq!(read.into_game(), game);
+  assert_eq!(
+    read.into_source(),
+    GameLoadSource::Recorded {
+      game,
+      level: Some(String::from("jupiter")),
+    }
+  );
 }
 
-#[test]
-fn settles_a_save_as_a_new_game_of_its_seed_and_player() {
-  let tree: OpeningTree = OpeningTree::write("settled-save");
-  let session: GameSession = tree.open(&request(None), world_start()).expect("the game opens");
+/// Saves the game of `session` and reads the save back.
+fn save(session: &GameSession) -> SaveRead {
   let codec: GameSaveCodec = GameSaveCodec {
     context: Arc::clone(&session.save_context),
   };
   let bytes: Vec<u8> = codec
-    .encode(session.tick, &session.state, "settled")
+    .encode(session.tick, &session.state, "saved")
     .expect("the save writes");
-  let settle = |game: GameLoadSource| {
-    GameSessionRequest::resolve(
-      &GameLoadRequest {
-        tree: tree.root.clone(),
-        game,
-        mode: MovementMode::Walk,
-        recording: None,
-        is_paused: false,
+
+  SaveRead {
+    file: SaveFile::decode(&bytes).expect("the save reads"),
+    backup_reason: None,
+  }
+}
+
+/// Settles the load of `game`, with `recording` if given, on `tree` as an opening does.
+fn settle(
+  tree: &OpeningTree,
+  game: GameLoadSource,
+  recording: Option<GameRecordingRequest>,
+) -> XrfResult<GameSessionRequest> {
+  GameSessionRequest::resolve(
+    &GameLoadRequest {
+      tree: tree.root.clone(),
+      game,
+      mode: MovementMode::Walk,
+      recording,
+      is_paused: false,
+    },
+    &GameDefinitions::default(),
+  )
+}
+
+/// Creates the start of [`world_start`], its player on the first level, opened on `level`.
+fn world_start_on(level: &str) -> GameWorldStart {
+  let mut world: GameWorldStart = world_start();
+
+  world.level = world.graph.find_level(level).cloned().expect("the graph's level");
+  world
+}
+
+#[test]
+fn opens_a_save_on_its_own_level_and_replays_the_recording_that_starts_from_it() {
+  let tree: OpeningTree = OpeningTree::write("other-level").with_difficulties();
+  let file: PathBuf = tree.get_recording("other-level");
+  let played: GameSession = tree
+    .open_with_level(
+      &GameSessionRequest {
+        game: new_game(choose_presets(&[("gameplay", "master")])),
+        ..request(None)
       },
-      &GameDefinitions::default(),
+      world_start_on(NEXT_LEVEL_NAME),
     )
+    .expect("the game opens")
+    .session;
+  let saved: GameLoadSource = GameLoadSource::Saved {
+    name: String::from("other-level"),
+    read: Arc::new(save(&played)),
   };
-  let settled: GameSessionRequest = settle(GameLoadSource::Saved {
-    name: String::from("settled"),
-    read: Arc::new(SaveRead {
-      file: SaveFile::decode(&bytes).expect("the save reads"),
-      backup_reason: None,
-    }),
-  })
+  let open = |game: GameLoadSource, recording: GameRecordingRequest| {
+    let request: GameSessionRequest = settle(&tree, game, Some(recording)).expect("the load settles");
+    let world: GameWorldStart = world_start_on(request.level.as_deref().expect("the save's level"));
+
+    tree.open_with_level(&request, world).expect("the game opens").session
+  };
+  // Dropped at once, which ends its recording.
+  let (level, opened): (String, String) = {
+    let session: GameSession = open(saved, GameRecordingRequest::Record(file.clone()));
+
+    (session.level.clone(), digest(&session))
+  };
+  let header: GameRecordingHeader = GameReplay::read_header(&file).expect("the header reads");
+  let replayed: GameSession = open(header.into_source(), replay(&file));
+
+  assert_eq!(level, NEXT_LEVEL_NAME);
+  assert_eq!(replayed.level, NEXT_LEVEL_NAME);
+  assert_eq!([opened, digest(&replayed)], [digest(&played), digest(&played)]);
+}
+
+#[test]
+fn settles_a_save_as_a_new_game_of_its_seed_and_player_on_its_level() {
+  let tree: OpeningTree = OpeningTree::write("settled-save");
+  let session: GameSession = tree.open(&request(None), world_start()).expect("the game opens");
+  let settled: GameSessionRequest = settle(
+    &tree,
+    GameLoadSource::Saved {
+      name: String::from("settled"),
+      read: Arc::new(save(&session)),
+    },
+    None,
+  )
   .expect("the save settles");
 
   assert!(settled.saved.is_some());
+  assert_eq!(settled.level.as_deref(), Some(LEVEL_NAME));
   assert_eq!(
     settled.game,
     NewGame {
@@ -118,10 +193,14 @@ fn settles_a_save_as_a_new_game_of_its_seed_and_player() {
     }
   );
 
-  let refusal: String = settle(GameLoadSource::New(NewGameOptions {
-    game: Some(String::from("arena")),
-    ..NewGameOptions::default()
-  }))
+  let refusal: String = settle(
+    &tree,
+    GameLoadSource::New(NewGameOptions {
+      game: Some(String::from("arena")),
+      ..NewGameOptions::default()
+    }),
+    None,
+  )
   .expect_err("no such game")
   .to_string();
 
@@ -207,17 +286,8 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
         world_start(),
       )
       .expect("the master's game opens");
-    let codec: GameSaveCodec = GameSaveCodec {
-      context: Arc::clone(&session.save_context),
-    };
-    let bytes: Vec<u8> = codec
-      .encode(session.tick, &session.state, "master")
-      .expect("the save writes");
 
-    SaveRead {
-      file: SaveFile::decode(&bytes).expect("the save reads"),
-      backup_reason: None,
-    }
+    save(&session)
   };
   let file: PathBuf = tree.get_recording("from-save");
 
@@ -226,6 +296,7 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
       .open(
         &GameSessionRequest {
           saved: Some(Arc::new(saved)),
+          level: Some(String::from(LEVEL_NAME)),
           ..request(Some(GameRecordingRequest::Record(file.clone())))
         },
         world_start(),

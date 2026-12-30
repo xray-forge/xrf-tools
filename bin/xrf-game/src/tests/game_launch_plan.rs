@@ -548,7 +548,7 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
     concat!(
       r#"{"kind":"header","version":1,"world":"0123456789abcdef","seed":7,"#,
       r#""rules":{"difficulties":{"gameplay":{"preset":"veteran"}}},"actor":"bandit","#,
-      r#""loadout":{"named":"rich"},"facts":{"hired":"true"},"mode":"walk","tick_rate":100}"#
+      r#""loadout":{"named":"rich"},"facts":{"hired":"true"},"level":"jupiter","mode":"walk","tick_rate":100}"#
     ),
   )
   .expect("the recording is written");
@@ -564,13 +564,16 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
 
   assert_eq!(
     request.game,
-    GameLoadSource::Recorded(NewGame {
-      seed: 7,
-      rules: choose_presets(&[("gameplay", "veteran")]),
-      actor: Some(EntityName::new("bandit")),
-      loadout: Some(LoadoutChoice::Named(String::from("rich"))),
-      facts: BTreeMap::from([(String::from("hired"), String::from("true"))]),
-    })
+    GameLoadSource::Recorded {
+      game: NewGame {
+        seed: 7,
+        rules: choose_presets(&[("gameplay", "veteran")]),
+        actor: Some(EntityName::new("bandit")),
+        loadout: Some(LoadoutChoice::Named(String::from("rich"))),
+        facts: BTreeMap::from([(String::from("hired"), String::from("true"))]),
+      },
+      level: Some(String::from("jupiter")),
+    }
   );
   assert_eq!(
     request.recording,

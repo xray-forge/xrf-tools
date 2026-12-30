@@ -2,7 +2,7 @@ use std::num::NonZeroU64;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
-use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingHeader, GameRecordingRequest, GameReplay};
+use xrf_game_server::{GameLoadRequest, GameRecordingHeader, GameRecordingRequest, GameReplay};
 
 use crate::launch::game_replay_mode::GameReplayMode;
 
@@ -38,7 +38,7 @@ impl GameReplayPlan {
     Ok(GameLoadRequest {
       tree,
       mode: header.mode,
-      game: GameLoadSource::Recorded(header.into_game()),
+      game: header.into_source(),
       recording: Some(GameRecordingRequest::Replay {
         file: self.file.clone(),
         record,

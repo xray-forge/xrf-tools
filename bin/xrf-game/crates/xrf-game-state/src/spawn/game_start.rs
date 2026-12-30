@@ -60,7 +60,7 @@ pub struct GameStart {
   /// Day clock from `[alife]`.
   pub(crate) clock: GameClock,
   pub(crate) hooks: ResolvedHooks,
-  /// Level the actor stands on, where the game starts.
+  /// Level the game opens on.
   pub(crate) level: String,
   pub(crate) graph_level: Option<LevelId>,
   /// Volumes of the level, such as quest zones.
@@ -123,7 +123,7 @@ pub struct GameStart {
 }
 
 impl GameStart {
-  /// Reads the start of a new game on the actor's level from `parts`.
+  /// Reads the start of a new game on the opened level from `parts`.
   ///
   /// Traders pick their characters and get their supplies, and the start squads are created from the simulation
   /// configs, which nothing reads after the start. Config issues are logged.

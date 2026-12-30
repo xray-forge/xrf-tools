@@ -29,7 +29,7 @@ seed, recording, save context, gameplay log and the histories of its events.
   `Preloaded` notice. A travel to a level still preloading joins that read, raises its priority, and enters the level
   seamlessly once read.
 - **Restores.** A save is restored in place when the game already runs on the save's level; otherwise it opens as a new
-  session.
+  session on that level. One of a level the running game's world lacks is refused, and the game plays on.
 - **Stop.** Stopping joins the game's loop.
 - **Notices.** The server reports to its owner through `GameServerNotice`, collected after each console line's effects
   and once per frame after the pump. `wait` blocks a windowless run until a notice arrives, such as the replay verdict

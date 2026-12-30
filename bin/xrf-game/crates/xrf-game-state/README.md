@@ -151,7 +151,7 @@ The server owns the save file around the body, its origin and the digest check.
   The files of a level hold only definitions of that level, of the kinds that `LevelContents` reads. They may name the
   entities of the whole game, so `LevelContents::read` takes its `GameDefinitions`.
 - An object of one level is a row of the registry as any other, with `ObjectRecord::is_level_scoped` set.
-  `GameWorldStart::place` makes those of the actor's level after the objects of the whole world. Entering a level
+  `GameWorldStart::place` makes those of the opened level after the objects of the whole world. Entering a level
   releases those of the level left and makes its own, so a save holds those of the played level alone. A ladder is
   always one. A prop, a lamp, a cover or a volume is either one or an object of the whole world, as its file says. What
   offline life needs is never one: an item, a creature, a box of items, a smart terrain.
@@ -159,8 +159,9 @@ The server owns the save file around the body, its origin and the digest check.
   `LevelContents` those of the played level's objects, the static data those of the whole world's.
   `GameState::find_light` puts an online object's light on its `GamePose`. Nothing of it is saved.
 - `GameWorldStart` (`spawn/`) is the world of a new game: its graph, what each level contains, as start squads stand on
-  patrols of all of them, and the objects placed there. `set_actor` makes the player a creature of another entity, which
-  the player's movement, condition and accuracy are then read from.
+  patrols of all of them, the objects placed there and the level it opens on: the player's, or that of the save which
+  then replaces the objects. `set_actor` makes the player a creature of another entity, which the player's movement,
+  condition and accuracy are then read from.
 - `PlacementDefinitions` (`spawn/placement/`) holds the `placement` definitions, which place every object of the whole
   world in a new game: the player's actor, creatures, items, boxes of items, props, volumes and smart terrains.
   `GameDefinitions::place` creates the `GamePlacements` of a graph from them, the objects numbered by key, and leaves

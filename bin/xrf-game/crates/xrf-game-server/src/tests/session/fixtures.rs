@@ -15,7 +15,7 @@ use xrf_game_graph::{GraphVertexId, WorldGraphBuilder};
 use xrf_game_movement::MovementMode;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::difficulty_fixtures::DIFFICULTIES;
-use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, SEED, SYSTEM, world_start};
+use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, NEXT_LEVEL_NAME, SEED, SYSTEM, world_start};
 use xrf_game_state::fixtures::fixture_states::{fixture_visuals, floor_geometry};
 use xrf_game_state::{GameRules, GameStateDigest, GameWorldStart, NewGame};
 use xrf_job::parallel::ThreadPool;
@@ -52,7 +52,7 @@ pub(crate) struct OpeningTree {
 
 impl OpeningTree {
   /// Writes and mounts the tree `name`. It holds `configs\system.ltx`, a `gamemtl.xr` without materials, and the level
-  /// `floor` with its `level`, `level.geom` and collision form, but no AI map.
+  /// [`LEVEL_NAME`] and [`NEXT_LEVEL_NAME`], each with its `level`, `level.geom` and collision form, but no AI map.
   pub(crate) fn write(name: &str) -> Self {
     Self::write_with(
       name,
@@ -63,7 +63,7 @@ impl OpeningTree {
     )
   }
 
-  /// Writes the tree `name` as [`Self::write`] does, without the level's collision form.
+  /// Writes the tree `name` as [`Self::write`] does, without the levels' collision forms.
   pub(crate) fn write_without_collision(name: &str) -> Self {
     Self::write_with(
       name,
@@ -74,7 +74,7 @@ impl OpeningTree {
     )
   }
 
-  /// Writes the tree `name` as [`Self::write`] does, without the level's drawn files.
+  /// Writes the tree `name` as [`Self::write`] does, without the levels' drawn files.
   pub(crate) fn write_without_level(name: &str) -> Self {
     Self::write_with(
       name,
@@ -117,23 +117,29 @@ impl OpeningTree {
       .write(&mut materials)
       .expect("the material library writes");
 
-    let collision_path: String = format!("levels/{LEVEL_NAME}/{}", LevelCformFile::FILE_NAME);
-    let level_path: String = format!("levels/{LEVEL_NAME}/level");
-    let geometry_path: String = format!("levels/{LEVEL_NAME}/level.geom");
-    let mut files: Vec<(&str, Vec<u8>)> = vec![
-      ("configs/system.ltx", SYSTEM.as_bytes().to_vec()),
-      (GameMtlFile::FILE_NAME, materials.into_bytes()),
+    let mut files: Vec<(String, Vec<u8>)> = vec![
+      (String::from("configs/system.ltx"), SYSTEM.as_bytes().to_vec()),
+      (String::from(GameMtlFile::FILE_NAME), materials.into_bytes()),
     ];
 
-    if has_collision {
-      files.push((&collision_path, collision_bytes()));
+    for level in [LEVEL_NAME, NEXT_LEVEL_NAME] {
+      if has_collision {
+        files.push((
+          format!("levels/{level}/{}", LevelCformFile::FILE_NAME),
+          collision_bytes(),
+        ));
+      }
+
+      if has_level {
+        files.push((format!("levels/{level}/level"), level_bytes()));
+        files.push((format!("levels/{level}/level.geom"), geometry_bytes()));
+      }
     }
 
-    if has_level {
-      files.push((&level_path, level_bytes()));
-      files.push((&geometry_path, geometry_bytes()));
-    }
-
+    let files: Vec<(&str, &[u8])> = files
+      .iter()
+      .map(|(path, bytes)| (path.as_str(), bytes.as_slice()))
+      .collect();
     let root: PathBuf = GeneratedTree::fill(&format!("game/opening-{name}/tree"), &files).expect("the tree is written");
     let tree: GameFileSystem = GameFileSystem::mount(&root).expect("the tree mounts");
     let configs: GameConfigs = tree.open_configs().expect("the configs open");
@@ -212,9 +218,9 @@ impl OpeningTree {
 
 /// Level files of an [`OpeningTree`].
 struct OpeningFiles {
-  /// Whether the tree has the level's collision form.
+  /// Whether the tree has the levels' collision forms.
   has_collision: bool,
-  /// Whether the tree has the level's drawn files, which `GameLevel::open` reads.
+  /// Whether the tree has the levels' drawn files, which `GameLevel::open` reads.
   has_level: bool,
 }
 
@@ -296,6 +302,7 @@ pub(crate) fn request(recording: Option<GameRecordingRequest>) -> GameSessionReq
   GameSessionRequest {
     game: new_game(GameRules::default()),
     saved: None,
+    level: None,
     mode: MovementMode::Walk,
     recording,
     is_paused: false,

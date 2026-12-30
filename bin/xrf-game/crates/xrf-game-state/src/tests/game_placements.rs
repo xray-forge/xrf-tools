@@ -79,6 +79,7 @@ fn start(placements: &[(&str, &str)], system: &str) -> XrfResult<GameWorldStart>
     BTreeMap::new(),
     &definitions,
     &TextConfigSource::new(system, &[]),
+    None,
   )
 }
 
@@ -254,8 +255,8 @@ fn refuses_to_start_without_one_actor_and_the_section_of_each_creature() {
   }
 }
 
-#[test]
-fn places_the_objects_of_the_actors_level_alone_after_those_of_the_world() {
+/// Starts a game on `level` in a world of two levels, each with stairs of its own, and the actor on the first.
+fn start_with_stairs(level: Option<&str>) -> XrfResult<GameWorldStart> {
   let definitions: GameDefinitions = read_definitions(&format!(
     "{DEFINITIONS}\n[entity.stairs]\n\n[placement.zaton.actor]\nentity = actor\nposition = 0, 0, 0\n"
   ));
@@ -275,18 +276,49 @@ fn places_the_objects_of_the_actors_level_alone_after_those_of_the_world() {
       (level.id, contents)
     })
     .collect();
-  let GameWorldStart {
-    objects, level_placed, ..
-  } = GameWorldStart::place(graph, contents, &definitions, &TextConfigSource::new(SYSTEM, &[])).expect("starts");
-  let stairs: ObjectId = objects.find_by_placement("zaton.stairs").expect("placed");
 
-  assert_eq!(stairs, ObjectId::of_index(1));
+  GameWorldStart::place(
+    graph,
+    contents,
+    &definitions,
+    &TextConfigSource::new(SYSTEM, &[]),
+    level,
+  )
+}
+
+#[test]
+fn places_the_objects_of_the_opened_level_alone_after_those_of_the_world() {
+  for (level, opened, closed) in [(None, "zaton", "jupiter"), (Some("jupiter"), "jupiter", "zaton")] {
+    let GameWorldStart {
+      objects,
+      level_placed,
+      level,
+      ..
+    } = start_with_stairs(level).expect("starts");
+    let stairs: ObjectId = objects.find_by_placement(&format!("{opened}.stairs")).expect("placed");
+
+    assert_eq!(level.name, opened);
+    assert_eq!(stairs, ObjectId::of_index(1));
+    assert!(
+      objects
+        .get_records()
+        .get(stairs)
+        .is_some_and(|record| record.is_level_scoped)
+    );
+    assert_eq!(objects.find_by_placement(&format!("{closed}.stairs")), None);
+    assert_eq!(level_placed.placements.len(), 1);
+  }
+}
+
+#[test]
+fn refuses_to_open_on_a_level_the_world_lacks() {
+  let refusal: String = start_with_stairs(Some("pripyat"))
+    .err()
+    .expect("no such level")
+    .to_string();
+
   assert!(
-    objects
-      .get_records()
-      .get(stairs)
-      .is_some_and(|record| record.is_level_scoped)
+    refusal.contains("the world has no level 'pripyat' for the game to open on"),
+    "{refusal}"
   );
-  assert_eq!(objects.find_by_placement("jupiter.stairs"), None);
-  assert_eq!(level_placed.placements.len(), 1);
 }

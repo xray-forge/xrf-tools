@@ -156,7 +156,7 @@ impl GameSession {
   ///
   /// # Errors
   ///
-  /// Returns an error when the save does not read or prove, or is of another level than the one a new game starts on.
+  /// Returns an error when the save does not read or prove, or is of another level than the session opened on.
   fn load_saved(state: &mut GameState, file: &SaveFile, context: &GameSaveContext) -> XrfResult<u64> {
     let header: &SaveHeader = &file.header;
     let load: GameSaveLoad = GameSaveLoad::apply(state, header, &file.body, context)?;

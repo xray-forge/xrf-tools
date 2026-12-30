@@ -564,7 +564,8 @@ loads or deletes a save after asking, and saves the current game under a typed n
 - A save copies the state between two ticks and writes it on a separate thread, so the game pauses only for the copy.
   The next drawn frame becomes the thumbnail.
 - A load on the played level replaces the state between two ticks, and the game continues from the save's tick. Any
-  other save opens as a new game, starting on the level where the actor is placed.
+  other save opens as a new game on the level it was made on. A save of a level that the world does not have is refused,
+  and the game plays on.
 - A save written by this build with the same game data must reproduce its recorded digest, or the load is refused. A
   save from another build, level or game data loads with one warning per difference; entries naming game data that no
   longer exists are dropped and listed.
@@ -600,8 +601,8 @@ platforms. The format stays at version 1, with no compatibility promise until th
 **Recording.** `--record` writes one JSON value per line, in this order. A crash loses at most one second.
 
 1. A header: format version, the whole [new game](#a-new-game) (seed, rules such as the presets of difficulties, actor,
-   loadout and facts), the fingerprint of the world's graph, mode, tick rate, and the state's fields such as
-   `world.stores.intents`.
+   loadout and facts), the level of the save it opened from, when started with `load`, the fingerprint of the world's
+   graph, mode, tick rate, and the state's fields such as `world.stores.intents`.
 2. The full save the game opened from, when started with `load`.
 3. Each command with its tick, a state digest every 100 ticks with a 32-bit value per field, and each load (F9, `load`,
    the Saves window) with the full save it installed. Ticks continue from a loaded save's.
@@ -612,7 +613,7 @@ platforms. The format stays at version 1, with no compatibility promise until th
 - `replay` plays the recorded commands with live input ignored and compares every digest. The log reports
   `The replay followed its recording to its end at tick N: all M state digests matched`, or the tick of the first
   mismatch and the fields that differ there. Live input resumes after the end.
-- A header naming no rules is refused at its line.
+- A header naming no rules is refused at its line, and a recording cut off before the save it starts from is refused.
 - With `--paused`, the replay starts held and you step it with `step`.
 - `replay <old> --record <new>` records a replay again with this build's digests. Use it after a change that moves the
   digests on purpose.

@@ -25,8 +25,8 @@ pub(crate) struct GameOpenedSession<P: GameLoadParts> {
 }
 
 impl<P: GameLoadParts> GameOpenedSession<P> {
-  /// Opens the session of `start` on `pool`, reading the state and the actor's level in parallel, then
-  /// reads the parts that show the level. Stages are reported to `progress`.
+  /// Opens the session of `start` on `pool`, reading the state and its level in parallel, then reads the parts that
+  /// show the level. Stages are reported to `progress`.
   ///
   /// # Errors
   ///

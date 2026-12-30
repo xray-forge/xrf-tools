@@ -398,6 +398,24 @@ fn opens_a_save_of_another_level_or_player_as_a_new_session() {
 }
 
 #[test]
+fn refuses_a_save_of_a_level_the_world_lacks_the_game_playing_on() {
+  let (mut server, _): (GameServer<()>, u64) = create_saved_server("restore-lost-level");
+  let (mut read, answer) = read(&server);
+
+  read.read.file.header.origin.level.name = String::from("pripyat");
+  server.load_read(read);
+
+  assert_eq!(
+    answer.try_recv().expect("answered at once"),
+    Err(String::from(
+      "it was made on the level 'pripyat', which the world does not have"
+    ))
+  );
+  assert!(server.take_notices().is_empty());
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+}
+
+#[test]
 fn opens_a_save_read_while_another_is_put_in_place_as_a_new_session() {
   let (mut server, _): (GameServer<ShownParts>, u64) = create_saved_server("restore-twice");
   let (_, first) = restore(&mut server);

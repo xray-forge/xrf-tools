@@ -157,7 +157,7 @@ impl GameConfigsValidator {
         let left_out: Vec<String> = definitions.place(&graph).left_out;
 
         if let Some(configs) = configs
-          && let Err(refusal) = GameWorldStart::place(graph, BTreeMap::new(), definitions, configs)
+          && let Err(refusal) = GameWorldStart::place(graph, BTreeMap::new(), definitions, configs, None)
         {
           findings.push(Finding::failure(rule.clone(), None, refusal.to_string()));
         }

@@ -58,6 +58,7 @@ fn header() -> GameRecordingHeader {
     actor: None,
     loadout: None,
     facts: BTreeMap::new(),
+    level: None,
     mode: MovementMode::Walk,
     tick_rate: 100,
     fields: Vec::new(),
@@ -1233,6 +1234,30 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), straight_digests.len());
+
+  xrf_fs::remove_file(&file).expect("the recording is removed");
+}
+
+#[test]
+fn refuses_a_recording_cut_off_before_the_save_it_starts_from() {
+  let file: PathBuf = recording_file("cut-off");
+  let line: String = serde_json::to_string(&GameRecordingLine::Header(GameRecordingHeader {
+    level: Some(String::from("hilltop")),
+    ..header()
+  }))
+  .expect("a line");
+
+  xrf_fs::write(&file, line).expect("a file");
+
+  let refusal: String = GameReplay::read(&file)
+    .err()
+    .map(|error| error.to_string())
+    .unwrap_or_default();
+
+  assert!(
+    refusal.contains("starts from a save made on the level 'hilltop', and holds no save"),
+    "{refusal}"
+  );
 
   xrf_fs::remove_file(&file).expect("the recording is removed");
 }

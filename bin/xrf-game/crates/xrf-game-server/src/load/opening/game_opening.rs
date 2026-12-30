@@ -111,7 +111,13 @@ impl<P: GameLoadParts> GameOpening<P> {
     };
     let definitions: &GameDefinitions = host.game.get_definitions();
     let configs: &GameConfigs = host.game.get_configs();
-    let mut world: GameWorldStart = GameWorldStart::place(files.graph, files.contents, definitions, configs)?;
+    let mut world: GameWorldStart = GameWorldStart::place(
+      files.graph,
+      files.contents,
+      definitions,
+      configs,
+      request.level.as_deref(),
+    )?;
 
     if let Some(actor) = &request.game.actor {
       world.set_actor(actor, definitions, configs)?;

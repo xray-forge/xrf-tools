@@ -18,6 +18,8 @@ pub(crate) struct GameSessionRequest {
   pub(crate) game: NewGame,
   /// Save the session opens from; `None` for a new game.
   pub(crate) saved: Option<Arc<SaveRead>>,
+  /// Level the session opens on: that of the save it opens from. Without one, the level the player is placed on.
+  pub(crate) level: Option<String>,
   pub(crate) mode: MovementMode,
   /// Recording to write or replay; `None` for an unrecorded session.
   pub(crate) recording: Option<GameRecordingRequest>,
@@ -32,15 +34,24 @@ impl GameSessionRequest {
   ///
   /// Returns an invalid error for a new game, a difficulty or a preset that no definition declares.
   pub(crate) fn resolve(request: &GameLoadRequest, definitions: &GameDefinitions) -> XrfResult<Self> {
-    let (game, saved): (NewGame, Option<Arc<SaveRead>>) = match &request.game {
-      GameLoadSource::New(options) => (definitions.resolve_new_game(options.clone())?, None),
-      GameLoadSource::Recorded(game) => (game.clone(), None),
-      GameLoadSource::Saved { name: _, read } => (Self::create_saved_start(&read.file.header), Some(Arc::clone(read))),
+    let (game, level, saved): (NewGame, Option<String>, Option<Arc<SaveRead>>) = match &request.game {
+      GameLoadSource::New(options) => (definitions.resolve_new_game(options.clone())?, None, None),
+      GameLoadSource::Recorded { game, level } => (game.clone(), level.clone(), None),
+      GameLoadSource::Saved { name: _, read } => {
+        let header: &SaveHeader = &read.file.header;
+
+        (
+          Self::create_saved_start(header),
+          Some(header.origin.level.name.clone()),
+          Some(Arc::clone(read)),
+        )
+      }
     };
 
     Ok(Self {
       game,
       saved,
+      level,
       mode: request.mode,
       recording: request.recording.clone(),
       is_paused: request.is_paused,
