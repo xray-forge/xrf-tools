@@ -140,12 +140,12 @@ If the identity of `level.ai` does not match, [build the spawn again](/cli/guide
 
 ## ltx
 
-| Rule               | Found when                                                                                                  |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `ltx.verification` | A config has a syntax error, includes a file that does not exist, or inherits from a section not loaded yet |
-| `ltx.schema`       | A section breaks the rules of its schema, or names a schema that does not exist                             |
-| `ltx.dialect`      | The engine loads a line and then ignores it, such as a patch of a section that does not exist               |
-| `ltx.formatting`   | The file is not formatted the way [`ltx format`](/cli/ltx/format) writes it                                 |
+| Rule               | Found when                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `ltx.verification` | A config has a syntax error, or a section inherits from one that does not exist or is not loaded yet |
+| `ltx.schema`       | A section breaks the rules of its schema, or names a schema that does not exist                      |
+| `ltx.dialect`      | The engine loads a line and then ignores it, such as a patch of a section that does not exist        |
+| `ltx.formatting`   | The file is not formatted the way [`ltx format`](/cli/ltx/format) writes it                          |
 
 ## materials
 

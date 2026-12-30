@@ -23,7 +23,7 @@ The name of the `.level` file becomes the name of the level. The command writes:
 | `rawdata/levels/zaton.level`                  | The scene                                           |
 | `rawdata/levels/zaton/*.part`                 | Its parts: lights, sounds, spawn elements and so on |
 | `rawdata/levels/zaton.level.xrf.json`         | A record of where everything came from              |
-| `rawdata/objects/levels/zaton/*.object`       | The geometry                                        |
+| `rawdata/objects/levels/zaton/*.object`       | The geometry, each object with a record of its own  |
 | `gamedata/textures/lod/lod_*.dds`, `*_nm.dds` | Images of distant trees, if the level has any       |
 
 ::: warning The tree images go beside `rawdata`

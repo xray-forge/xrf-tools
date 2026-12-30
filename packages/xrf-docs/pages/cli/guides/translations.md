@@ -34,7 +34,8 @@ Entries: 77 inserted, 0 filled, 0 unchanged, 0 placeholder(s) added
 ```
 
 The texts are read from `configs/text/<language>`, in the game's archives too. Read them from another place with
-[`--prefix`](/cli/translation/parse#prefix).
+[`--prefix`](/cli/translation/parse#prefix). If the path has no `configs/text`, the command reads all of its XML files,
+so you can also name a directory with nothing but the texts of one language.
 
 - The second import adds its language to the same files.
 - If a text is already there and differs, it is kept and counted as a conflict.

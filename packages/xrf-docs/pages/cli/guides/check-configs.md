@@ -9,17 +9,21 @@ mistakes in them, and [`ltx format`](/cli/ltx/format) gives them all the same la
 xrf-cli ltx verify ./gamedata/configs
 ```
 
-The command reads every config as the game does. It exits with code 3 if it finds a problem, such as:
+The command reads every config as the game does, and exits with code 3 if it finds a problem. Add
+[`--verbose`](/cli/shared-options#verbose) to see the rule of each finding:
 
-- a syntax error, or an `#include` of a file that does not exist;
-- a section that inherits from one that does not exist or comes later in the file, which stops the game;
-- a value that does not fit [the schema](#describe-a-section-with-a-schema) of its section.
+| Rule              | Found when                                                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ltx.unreadable`  | A config has a syntax error or two sections of one name, or a section inherits from one that does not exist. Nothing else in the config is checked       |
+| `ltx.inheritance` | A section inherits from one that comes later, which stops the game                                                                                       |
+| `ltx.scheme`      | A value does not fit [the schema](#describe-a-section-with-a-schema) of its section, or the schema does not exist                                        |
+| `ltx.dialect`     | Only with [`--dltx`](/cli/guides/dltx-patches), which Anomaly needs. A patch or a parent has no effect, such as a patch of a section that does not exist |
 
-For Anomaly, add [`--dltx`](/cli/guides/dltx-patches). The check then also finds patches that change nothing, such as
-one of a section that does not exist.
+An `#include` of a file that does not exist is not reported, although it stops the game.
 
-[`gamedata verify`](/cli/guides/check-gamedata) makes the same check and also looks at what the values refer to, such as
-textures and sounds.
+[`gamedata verify`](/cli/guides/check-gamedata) makes the same check under
+[rule names of its own](/cli/guides/gamedata-rules#ltx), and also looks at what the values refer to, such as textures
+and sounds.
 
 ## Format
 
@@ -67,19 +71,24 @@ ammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap
 
 | In a schema          | The value is                                                                          |
 | -------------------- | ------------------------------------------------------------------------------------- |
-| `string`             | Any text                                                                              |
+| `string`             | Any text, but not empty                                                               |
 | `u32`, `i32`, `f32`  | A whole number from 0, any whole number, or a number. `u8`, `i8`, `u16` and `i16` too |
-| `bool`               | `true` or `false`                                                                     |
+| `bool`               | `true` or `false`, and not `on` or `1`                                                |
 | `vector`             | Three numbers                                                                         |
-| `rgb`, `rgba`        | A colour                                                                              |
+| `rgb`, `rgba`        | A colour, as three or four numbers                                                    |
 | `section`            | The name of a section that exists                                                     |
+| `section:none`       | The same, or the word `none`. Several words are separated by commas                   |
 | `condlist`           | A list of conditions, as the logic of NPCs has                                        |
 | `enum:a,b`           | One of the words listed                                                               |
 | `const:a`            | Exactly this                                                                          |
-| `tuple:f32,f32`      | Several values of these kinds, in this order                                          |
+| `tuple:string,f32`   | Several values of these kinds, in this order                                          |
 | Any of them and `[]` | A list                                                                                |
 
-- A `?` in front makes the field optional.
-- With `$strict = true`, every field that the schema does not name is an error. The field name `*` stands for all
-  others.
+- A `?` in front makes the field optional. An optional `string`, `section`, `condlist` or list can also be empty.
+- With `$strict = true`, a field that the schema does not name is an error, and so is a missing field that is not
+  optional. Without it, only the fields that the section and the schema both have are checked.
+- The field name `*` stands for all fields that the schema does not name.
+- A list of tuples needs another sign between the values of one tuple, because commas separate the tuples.
+  `tuple@pipe:string,f32[]` describes `a|1, b|2`.
+- A tuple cannot hold an `enum` or a `const`, and a `section` in it is not looked up.
 - A section without `$scheme` is not checked against any schema.
