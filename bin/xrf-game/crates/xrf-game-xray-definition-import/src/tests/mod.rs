@@ -1,6 +1,7 @@
 mod armor;
 mod consumables;
 mod creatures;
+mod damage_types;
 mod difficulties;
 mod entities;
 mod facts;

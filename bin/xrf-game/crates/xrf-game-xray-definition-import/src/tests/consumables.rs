@@ -18,7 +18,7 @@ fn text(import: &XrayDefinitionImport) -> String {
   let items: Vec<&DefinitionImportFile> = import
     .files
     .iter()
-    .filter(|file| !file.path.starts_with("entities/"))
+    .filter(|file| file.path.starts_with("items/"))
     .collect();
 
   assert_eq!(items.len(), 1);
@@ -242,7 +242,7 @@ fn gives_no_file_of_items_of_configs_with_no_item() {
       .iter()
       .map(|file| file.path.as_str())
       .collect::<Vec<&str>>(),
-    ["entities/props.ltx"]
+    ["entities/props.ltx", "game/damage_types.ltx"]
   );
   assert!(import.notes.is_empty());
 }

@@ -11613,6 +11613,470 @@
       ]
     },
     {
+      "name": "damage_type",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Damage type: what a hit of it does to a creature, and what weakens it.",
+          "fields": [
+            {
+              "name": "order",
+              "about": "Place among the types: lists show them by it, and a wound adds up its sizes by it. Types of one place go by name.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "armor",
+              "about": "Rule by which armour answers it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "plates",
+                    "flat",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "plates",
+                    "about": "The plate over the bone hit leaves a share of the power, by the hit's piercing. A bone without one leaves all."
+                  },
+                  {
+                    "name": "flat",
+                    "about": "The armour takes its protection from the power, wherever the hit lands."
+                  },
+                  {
+                    "name": "none",
+                    "about": "The armour lets all of it through."
+                  }
+                ]
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "armor_share",
+              "about": "Share of its protection that armour with the rule `flat` takes from the power.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1.0",
+              "required": false
+            },
+            {
+              "name": "takes_health",
+              "about": "Whether its power takes health.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "true",
+              "required": false
+            },
+            {
+              "name": "takes_stamina",
+              "about": "Whether its power takes stamina.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "true",
+              "required": false
+            },
+            {
+              "name": "fills",
+              "about": "Attribute that its power adds to, one that every creature holds an amount of: `satiety`, `radiation` or `alcohol`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "satiety",
+                    "radiation",
+                    "alcohol",
+                    "health",
+                    "power",
+                    "wounds",
+                    "health_restore",
+                    "wounds_healing",
+                    "power_restore",
+                    "radiation_decay",
+                    "carry_weight",
+                    "immunity_burn",
+                    "immunity_shock",
+                    "immunity_radiation",
+                    "immunity_telepatic",
+                    "immunity_chemical_burn",
+                    "immunity_explosion",
+                    "immunity_strike",
+                    "immunity_fire_wound",
+                    "immunity_wound",
+                    "protection_radiation",
+                    "protection_telepatic",
+                    "protection_chemical_burn"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "satiety",
+                    "about": "How fed a creature is, 0 to 1"
+                  },
+                  {
+                    "name": "radiation",
+                    "about": "The radiation a creature holds, 0 to 1"
+                  },
+                  {
+                    "name": "alcohol",
+                    "about": "How drunk a creature is, 0 to 1"
+                  },
+                  {
+                    "name": "health",
+                    "about": "Health, 0 to 1"
+                  },
+                  {
+                    "name": "power",
+                    "about": "Stamina, 0 to 1"
+                  },
+                  {
+                    "name": "wounds",
+                    "about": "Open wounds: a change closes each by its size"
+                  },
+                  {
+                    "name": "health_restore",
+                    "about": "Health regained a game second"
+                  },
+                  {
+                    "name": "wounds_healing",
+                    "about": "Size each wound closes by a game second"
+                  },
+                  {
+                    "name": "power_restore",
+                    "about": "Stamina restored a game second at full satiety"
+                  },
+                  {
+                    "name": "radiation_decay",
+                    "about": "Radiation lost a game second"
+                  },
+                  {
+                    "name": "carry_weight",
+                    "about": "Kilograms added to what a creature carries"
+                  },
+                  {
+                    "name": "immunity_burn",
+                    "about": "The factor a burn hit's power is taken by"
+                  },
+                  {
+                    "name": "immunity_shock",
+                    "about": "The factor a shock hit's power is taken by"
+                  },
+                  {
+                    "name": "immunity_radiation",
+                    "about": "The factor a radiation hit's power is taken by"
+                  },
+                  {
+                    "name": "immunity_telepatic",
+                    "about": "The factor a telepatic hit's power is taken by"
+                  },
+                  {
+                    "name": "immunity_chemical_burn",
+                    "about": "The factor a chemical burn hit's power is taken by"
+                  },
+                  {
+                    "name": "immunity_explosion",
+                    "about": "The factor an explosion hit's power is taken by"
+                  },
+                  {
+                    "name": "immunity_strike",
+                    "about": "The factor a strike hit's power is taken by"
+                  },
+                  {
+                    "name": "immunity_fire_wound",
+                    "about": "The factor a fire wound hit's power is taken by"
+                  },
+                  {
+                    "name": "immunity_wound",
+                    "about": "The factor a wound hit's power is taken by"
+                  },
+                  {
+                    "name": "protection_radiation",
+                    "about": "What a zone's radiation harm is lessened by"
+                  },
+                  {
+                    "name": "protection_telepatic",
+                    "about": "What a zone's telepatic harm is lessened by"
+                  },
+                  {
+                    "name": "protection_chemical_burn",
+                    "about": "What a zone's chemical burn harm is lessened by"
+                  }
+                ]
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "is_bone_scaled",
+              "about": "Whether the bone hit scales the health it takes.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "opens_wound",
+              "about": "Whether it opens a wound, unless the skin stops it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "stops_player",
+              "about": "Whether it stops the player who stands on the ground.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "push",
+              "about": "Push that it gives the body it hits.",
+              "shape": "part",
+              "part": "push",
+              "optional": false,
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "push"
+          ],
+          "container": "single",
+          "about": "Push that a damage type gives the body it hits.",
+          "fields": [
+            {
+              "name": "rule",
+              "about": "Rule of the push, which picks the speeds beside it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "blast",
+                    "blow",
+                    "shot",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "blast",
+                    "about": "Shoves anyone, knocks a body down from the speed its own build gives, and throws the fallen again."
+                  },
+                  {
+                    "name": "blow",
+                    "about": "Shoves anyone and knocks anyone down."
+                  },
+                  {
+                    "name": "shot",
+                    "about": "Shoves and knocks down creatures, never the player."
+                  },
+                  {
+                    "name": "none",
+                    "about": "Moves nobody."
+                  }
+                ]
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": {
+            "field": "rule",
+            "variants": [
+              {
+                "name": "blast",
+                "fields": [
+                  {
+                    "name": "shove",
+                    "about": "Least speed at which it shoves a body.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "blow",
+                "fields": [
+                  {
+                    "name": "player_shove",
+                    "about": "Least speed at which it shoves the player.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "creature_shove",
+                    "about": "Least speed at which it shoves any other creature.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "knockdown",
+                    "about": "Least speed at which it knocks a body down.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "shot",
+                "fields": [
+                  {
+                    "name": "creature_shove",
+                    "about": "Least speed at which it shoves a creature.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "knockdown",
+                    "about": "Least speed at which it knocks a creature down.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "none",
+                "fields": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "difficulty",
       "parts": [
         {

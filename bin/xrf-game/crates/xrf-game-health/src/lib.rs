@@ -24,6 +24,7 @@ pub use crate::definition::armor_kind::ArmorKind;
 pub use crate::definition::armor_piercing_bands::ArmorPiercingBands;
 pub use crate::definition::armor_plate::ArmorPlate;
 pub use crate::definition::armor_protection::ArmorProtection;
+pub use crate::definition::armor_rule::ArmorRule;
 pub use crate::definition::armor_wear::ArmorWear;
 pub use crate::definition::bone_hit_scale::BoneHitScale;
 pub use crate::definition::bone_hit_scales::BoneHitScales;

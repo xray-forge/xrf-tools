@@ -42,6 +42,15 @@ The kinds have two families, split by effect rather than sender.
 A recording line holds either family. Every type in a line rejects unknown fields, so a line in another format is
 refused with its line number.
 
+## Damage types
+
+A damage type (`damage/`) is a definition of what a hit does to a creature and what weakens it: how armour answers it,
+what it takes or adds to, whether it opens a wound, and how it pushes. The state declares the kind, with the rule of
+armour from health and the push from movement, so neither system names the other.
+
+`DamageTypeDefinitions` gives each type an id by its `order`, then by its name. Hits still use the `HitKind` of
+[xrf-game-contract](../xrf-game-contract/README.md), so nothing in play reads the types yet.
+
 ## Difficulties
 
 A difficulty (`difficulty/`) is a definition with named presets of values. No difficulty, preset or name of one stands

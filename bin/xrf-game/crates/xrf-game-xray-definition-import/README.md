@@ -164,6 +164,12 @@ missing. The other sections of the file are not imported, as the game reads them
 A missing section is noted. What is no item is noted once and left out. A count that is neither one whole number nor two
 is noted, and none drop. A file that does not read stops the import.
 
+## Damage types
+
+X-Ray's hit types have their rules in its code, so every tree gets the same `game/damage_types.ltx`: `burn`, `shock`,
+`chemical`, `radiation`, `psychic`, `cut`, `bullet`, `impact` and `explosion`. `DamageTypeImport` tells which hit type
+each is, and why three of X-Ray's have none.
+
 ## Difficulty
 
 X-Ray has one difficulty of four fixed levels. They become the presets `novice`, `stalker`, `veteran` and `master` of

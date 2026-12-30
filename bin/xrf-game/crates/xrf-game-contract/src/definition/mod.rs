@@ -3,6 +3,8 @@
 pub(crate) mod bone_group_check;
 pub(crate) mod creature_type;
 pub(crate) mod creature_types;
+pub(crate) mod damage_type_kind;
+pub(crate) mod damage_types;
 pub(crate) mod effect_kind;
 pub(crate) mod entity_kind;
 pub(crate) mod entity_references;

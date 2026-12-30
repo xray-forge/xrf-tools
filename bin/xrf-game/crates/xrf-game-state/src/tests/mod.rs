@@ -1,3 +1,4 @@
+mod damage_types;
 mod difficulties;
 mod game_attack;
 mod game_bodies;

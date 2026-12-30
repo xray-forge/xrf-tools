@@ -29,6 +29,7 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
 use xrf_physics::CharacterControllerSettings;
 
+use crate::damage::damage_type_definitions::DamageTypeDefinitions;
 use crate::difficulty::difficulty_choice::DifficultyChoice;
 use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
 use crate::difficulty::difficulty_error::DifficultyError;
@@ -114,6 +115,8 @@ pub struct GameStaticData {
   pub(crate) death_loot: DeathLootConfig,
   /// Counts of what the dead drop.
   pub(crate) loot_counts: Arc<LootCountsDefinitions>,
+  /// Damage types known to the game.
+  pub damage_types: Arc<DamageTypeDefinitions>,
   /// Difficulties known to the game; its rules keep what is chosen of each.
   pub difficulties: Arc<DifficultyDefinitions>,
   /// Cap on corpses, and how long and how near the player they stay.

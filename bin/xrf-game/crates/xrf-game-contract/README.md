@@ -17,9 +17,9 @@ These never belong here:
 - presentation text;
 - a type that only one crate names.
 
-`EffectKind` and `ItemKind` are markers for definition kinds that two systems refer to. The type their definitions read
-into stays in the system that reads it. `EntityKind` marks a reference to an entity, and `EntityReferences` tells which
-entities name each definition of one kind, so a system keys its table by entity.
+`EffectKind`, `ItemKind` and `DamageTypeKind` are markers for definition kinds that two systems refer to. The type their
+definitions read into stays in the system that reads it. `EntityKind` marks a reference to an entity, and
+`EntityReferences` tells which entities name each definition of one kind, so a system keys its table by entity.
 
 ## Creatures
 
@@ -86,6 +86,8 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
   so a kick changes aim without presentation. Presentation only interpolates it between ticks.
 - `HitKind` lists the X-Ray hit types in engine order. Each kind selects the immunity that weakens it. Its methods
   return whether it scales by bone, opens wounds and takes health.
+- `DamageTypes` holds the names of the damage types that a tree defines, each at its `DamageTypeId`. The game state
+  reads them once. An id holds only within one game, so what outlives a game uses the name.
 
 ## Sound
 

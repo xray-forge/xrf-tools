@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod body;
+pub(crate) mod damage;
 pub(crate) mod difficulty;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
@@ -15,6 +16,8 @@ pub(crate) mod state;
 mod tests;
 pub(crate) mod time;
 
+pub use crate::damage::damage_type_definition::DamageTypeDefinition;
+pub use crate::damage::damage_type_definitions::DamageTypeDefinitions;
 pub use crate::difficulty::difficulty_choice::DifficultyChoice;
 pub use crate::difficulty::difficulty_command::DifficultyCommand;
 pub use crate::difficulty::difficulty_definition::DifficultyDefinition;

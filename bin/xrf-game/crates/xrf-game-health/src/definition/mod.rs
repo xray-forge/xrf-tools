@@ -7,6 +7,7 @@ pub(crate) mod armor_kind;
 pub(crate) mod armor_piercing_bands;
 pub(crate) mod armor_plate;
 pub(crate) mod armor_protection;
+pub(crate) mod armor_rule;
 pub(crate) mod armor_wear;
 pub(crate) mod bone_hit_scale;
 pub(crate) mod bone_hit_scales;

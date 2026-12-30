@@ -26,6 +26,8 @@ use xrf_game_volumes::LevelVolume;
 use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition};
 use xrf_text::EditDistance;
 
+use crate::damage::damage_type_definition::DamageTypeDefinition;
+use crate::damage::damage_type_definitions::DamageTypeDefinitions;
 use crate::difficulty::difficulty_definition::DifficultyDefinition;
 use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
 use crate::spawn::creature_definition::CreatureDefinition;
@@ -47,6 +49,7 @@ use crate::spawn::placement::placement_definitions::PlacementDefinitions;
 /// Definitions of a tree, one field per kind, but for what is read with each level ([`LevelContents`]).
 #[derive(Clone, Debug, Default)]
 pub struct GameDefinitions {
+  pub damage_types: Arc<DamageTypeDefinitions>,
   pub effects: EffectDefinitions,
   /// Shared between every started game and the screens that list items.
   pub items: Arc<ItemDefinitions>,
@@ -95,7 +98,9 @@ impl GameDefinitions {
       ArmorDefinitions::read(loader, &entities.list_references(|entity| entity.armor.as_ref()));
     let loot_counts: LootCountsDefinitions = LootCountsDefinitions::read(loader, items.get_types());
     let difficulties: DifficultyDefinitions = DifficultyDefinitions::read(loader);
-    let effects: EffectDefinitions = EffectDefinitions::read(loader, &AttributeRegistry::default());
+    let attributes: AttributeRegistry = AttributeRegistry::default();
+    let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &attributes);
+    let effects: EffectDefinitions = EffectDefinitions::read(loader, &attributes);
     let creatures: GameCreatures = GameCreatures::read(loader, &entities, items.get_types());
     // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
@@ -125,6 +130,7 @@ impl GameDefinitions {
     }
 
     Self {
+      damage_types: Arc::new(damage_types),
       effects,
       items: Arc::new(items),
       weapons: Arc::new(weapons),
@@ -271,6 +277,7 @@ impl GameDefinitions {
       .with::<AmmoDefinition>()
       .with::<WeaponHudDefinition>()
       .with::<ArmorDefinition>()
+      .with::<DamageTypeDefinition>()
       .with::<EffectDefinition>()
       .with::<CreatureDefinition>()
       .with::<CreatureHealthDefinition>()

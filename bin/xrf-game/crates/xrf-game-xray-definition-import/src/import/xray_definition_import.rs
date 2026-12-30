@@ -15,6 +15,7 @@ use xrf_ltx_project::LtxProject;
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
 use crate::creature::creature_sections::CreatureSections;
+use crate::damage::damage_type_import::DamageTypeImport;
 use crate::difficulty::difficulty_import::DifficultyImport;
 use crate::entity::entity_import::EntityImport;
 use crate::entity::entity_sections::EntitySections;
@@ -91,6 +92,7 @@ impl XrayDefinitionImport {
 
     texts.extend(EntityImport::read_all(&entities, &references));
     texts.push(InfoPortionImport::read_all(&files.partners, &mut notes));
+    texts.push(DamageTypeImport::read_all());
 
     let mut loot_names: BTreeSet<&str> = BTreeSet::new();
 

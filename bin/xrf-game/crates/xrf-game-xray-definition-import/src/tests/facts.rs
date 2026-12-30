@@ -39,8 +39,14 @@ fn writes_a_flag_for_each_listed_info_portion_and_notes_what_giving_it_does_besi
   let import: XrayDefinitionImport = XrayDefinitionImport::read_tree(&open(&root), &system, None).expect("imported");
 
   assert!(import.issues.is_empty(), "{:?}", import.issues);
-  assert_eq!(import.files.len(), 1);
-  assert_eq!(import.files[0].path, "story/facts.ltx");
+  assert_eq!(
+    import
+      .files
+      .iter()
+      .map(|file| file.path.as_str())
+      .collect::<Vec<&str>>(),
+    ["story/facts.ltx", "game/damage_types.ltx"]
+  );
   assert_eq!(
     import.files[0].text.replace("\r\n", "\n"),
     "[fact.zat_robbed]\n\n[fact.zat_paid]\n"
