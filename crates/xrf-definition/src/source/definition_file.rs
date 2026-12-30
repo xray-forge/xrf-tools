@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
+use xrf_collections::hash_map::Entry;
 use xrf_error::XrfError;
 use xrf_ltx::{Ltx, LtxDocument, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxSourceLine, LtxValue};
 
@@ -18,7 +20,10 @@ use crate::source::definition_syntax::DefinitionSyntax;
 /// Definition file parsed by itself: its headers with their lines, every name checked for spelling.
 #[derive(Clone, Debug)]
 pub(crate) struct DefinitionFile {
+  /// Its headers in the order written, none twice.
   pub(crate) parts: Vec<DefinitionFilePart>,
+  /// Failure of each header that repeats an earlier one, left out of `parts`.
+  pub(crate) repeats: DefinitionIssues,
 }
 
 impl DefinitionFile {
@@ -101,10 +106,43 @@ impl DefinitionFile {
     }
 
     if issues.is_empty() {
-      Ok(Self { parts })
+      let repeats: DefinitionIssues = Self::drop_repeats(&mut parts);
+
+      Ok(Self { parts, repeats })
     } else {
       Err(issues)
     }
+  }
+
+  /// Removes each of `parts` whose header repeats an earlier one, and returns the failure of each.
+  fn drop_repeats(parts: &mut Vec<DefinitionFilePart>) -> DefinitionIssues {
+    let mut written: HashMap<(&DefinitionKey, &str, DefinitionHeaderOperation), &DefinitionLocation> =
+      HashMap::default();
+    let mut repeats: DefinitionIssues = DefinitionIssues::default();
+    let mut kept: Vec<bool> = Vec::with_capacity(parts.len());
+
+    for part in parts.iter() {
+      match written.entry((&part.key, &part.path, part.operation)) {
+        Entry::Vacant(header) => {
+          header.insert(&part.location);
+          kept.push(true);
+        }
+        Entry::Occupied(first) => {
+          kept.push(false);
+          repeats.push(DefinitionIssue::of_definition(
+            &part.location,
+            &part.key,
+            format!("this header is written already at {}", first.get()),
+          ));
+        }
+      }
+    }
+
+    let mut kept = kept.into_iter();
+
+    parts.retain(|_| kept.next().unwrap_or(true));
+
+    repeats
   }
 
   /// Decodes and parses `bytes`, or returns the issue at the failing line, which `locate` places in the file.

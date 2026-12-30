@@ -126,8 +126,8 @@ A part takes a header of its own only when the kind's schema declares its field 
 The check also reports each reference to what no definition declares. A kind's schema lists the names that exist
 without a definition as `@built_in`.
 
-Files are parsed, and definitions checked, in parallel on the pool installed around the caller. Issues keep one order
-whatever the number of threads.
+Files are parsed, and definitions merged and checked, in parallel on the pool installed around the caller. Issues keep
+one order whatever the number of threads.
 
 ## Issues
 

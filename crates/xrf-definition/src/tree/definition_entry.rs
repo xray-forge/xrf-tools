@@ -231,7 +231,9 @@ impl DefinitionEntry {
   ///
   /// A gap usually comes from a record that a patch removed. A record named by a word is left for the kind's schema to
   /// report.
-  pub(crate) fn check_lists(&self, key: &DefinitionKey, issues: &mut DefinitionIssues) {
+  pub(crate) fn check_lists(&self, key: &DefinitionKey) -> DefinitionIssues {
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+
     for list in self.find_lists() {
       let mut names: BTreeMap<&str, &DefinitionLocation> = BTreeMap::new();
 
@@ -278,6 +280,8 @@ impl DefinitionEntry {
         ));
       }
     }
+
+    issues
   }
 
   /// Returns whether `name` is only digits, as a record's name must be.

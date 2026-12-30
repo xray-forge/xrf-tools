@@ -15,6 +15,41 @@ fn the_later_file_by_path_is_at_fault_for_a_name_declared_twice() {
 }
 
 #[test]
+fn definitions_mixed_across_files_are_each_taken_from_their_first_file() {
+  let loaded: Loaded = load_layers(&[layer(&[
+    (
+      "a.ltx",
+      "[weapon.b]\nrate = 1\n[weapon.a]\nrate = 2\n[weapon.b.fire]\nrate = 3\n",
+    ),
+    ("b.ltx", "[weapon.c]\nrate = 4\n[weapon.a]\nrate = 5\n"),
+    ("c.ltx", "[weapon.b]\nrate = 6\n[weapon.b.sway]\nrate = 7\n"),
+  ])]);
+
+  assert_eq!(
+    loaded.lines(),
+    [
+      "b.ltx:3: failure: [weapon.a]: is declared already at a.ltx:3: one file writes a whole definition",
+      "c.ltx:1: failure: [weapon.b]: is declared already at a.ltx:1: one file writes a whole definition",
+    ]
+  );
+
+  for (name, path, value) in [
+    ("a", "rate", "2"),
+    ("b", "rate", "1"),
+    ("b", "fire.rate", "3"),
+    ("c", "rate", "4"),
+  ] {
+    assert_eq!(
+      loaded.find(&weapon(name), path).map(|(value, _)| value).as_deref(),
+      Some(value),
+      "{name} {path}"
+    );
+  }
+
+  assert_eq!(loaded.find(&weapon("b"), "sway.rate"), None);
+}
+
+#[test]
 fn a_rewrite_without_the_mark_is_refused_naming_both_files() {
   let loaded: Loaded = load_mod("[weapon.wpn_ak74]\nhud_scale = 2\n\n[weapon.wpn_ak74.sway]\namplitude = 0.1\n");
 

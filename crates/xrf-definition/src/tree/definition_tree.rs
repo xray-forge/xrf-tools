@@ -1,6 +1,4 @@
-use std::sync::Arc;
-
-use xrf_collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_job::parallel::prelude::*;
 use xrf_text::EditDistance;
 
@@ -16,8 +14,8 @@ use crate::source::definition_file_part::DefinitionFilePart;
 use crate::source::definition_header_operation::DefinitionHeaderOperation;
 use crate::source::definition_layer::DefinitionLayer;
 use crate::source::definition_source::DefinitionSource;
+use crate::tree::definition_declaration::DefinitionDeclaration;
 use crate::tree::definition_entry::DefinitionEntry;
-use crate::tree::definition_entry_field::DefinitionEntryField;
 use crate::tree::definition_patch::DefinitionPatch;
 
 /// Definitions of every layer merged, by kind and then by name.
@@ -84,7 +82,11 @@ impl DefinitionTree {
     for (layer, files) in layers.into_iter().enumerate() {
       let parts: Vec<DefinitionFilePart> = files
         .into_iter()
-        .flat_map(|file| Self::drop_repeats(file.parts, issues))
+        .flat_map(|file| {
+          issues.append(file.repeats);
+
+          file.parts
+        })
         .collect();
       let bare: Vec<DefinitionFilePart> = parts.iter().filter(|part| part.is_bare()).cloned().collect();
       let (patches, parts): (Vec<DefinitionFilePart>, Vec<DefinitionFilePart>) =
@@ -100,9 +102,12 @@ impl DefinitionTree {
     }
 
     for (kind, entries) in &tree.kinds {
-      for (name, entry) in entries {
-        entry.check_lists(&DefinitionKey::new(kind, name), issues);
-      }
+      let checked: Vec<DefinitionIssues> = entries
+        .par_iter()
+        .map(|(name, entry)| entry.check_lists(&DefinitionKey::new(kind, name)))
+        .collect();
+
+      checked.into_iter().for_each(|found| issues.append(found));
     }
 
     tree
@@ -278,31 +283,6 @@ impl DefinitionTree {
       .map(|key| key.name.as_str())
   }
 
-  /// Removes each header of a file's `parts` that repeats an earlier one, reporting it as a failure.
-  fn drop_repeats(parts: Vec<DefinitionFilePart>, issues: &mut DefinitionIssues) -> Vec<DefinitionFilePart> {
-    let mut written: HashMap<(DefinitionKey, String, DefinitionHeaderOperation), DefinitionLocation> =
-      HashMap::default();
-    let mut kept: Vec<DefinitionFilePart> = Vec::with_capacity(parts.len());
-
-    for part in parts {
-      let header: (DefinitionKey, String, DefinitionHeaderOperation) =
-        (part.key.clone(), part.path.clone(), part.operation);
-
-      if let Some(first) = written.get(&header) {
-        issues.push(DefinitionIssue::of_definition(
-          &part.location,
-          &part.key,
-          format!("this header is written already at {first}"),
-        ));
-      } else {
-        written.insert(header, part.location.clone());
-        kept.push(part);
-      }
-    }
-
-    kept
-  }
-
   /// Deletes the definitions that `parts`, one layer's, name. Deleting one that no earlier layer declares is a warning.
   fn delete(&mut self, parts: Vec<DefinitionFilePart>, issues: &mut DefinitionIssues) {
     for DefinitionFilePart { key, location, .. } in parts {
@@ -327,57 +307,27 @@ impl DefinitionTree {
     }
   }
 
-  /// Adds the definitions `layer` declares.
-  ///
-  /// Declaring a name again is a failure, reported once a file: a definition is written in one file, and a later layer
-  /// changes it only by a patch.
-  fn declare(&mut self, layer: usize, parts: Vec<DefinitionFilePart>, issues: &mut DefinitionIssues) {
-    let mut refused: HashSet<(DefinitionKey, Arc<str>)> = HashSet::default();
+  /// Adds the definitions `layer` declares, those that no earlier layer does.
+  fn declare(&mut self, layer: usize, mut parts: Vec<DefinitionFilePart>, issues: &mut DefinitionIssues) {
+    // Stable, so the parts of one definition keep the order written.
+    parts.par_sort_by(|left, right| left.key.cmp(&right.key));
 
-    for part in parts {
-      self.deleted.remove(&part.key);
+    let declared: Vec<DefinitionDeclaration> = parts
+      .par_chunk_by_mut(|left, right| left.key == right.key)
+      .map(|parts| DefinitionDeclaration::read(self, layer, parts))
+      .collect();
 
-      let entries: &mut BTreeMap<String, DefinitionEntry> = self.kinds.entry(part.key.kind.clone()).or_default();
-      let entry: &mut DefinitionEntry = entries
-        .entry(part.key.name.clone())
-        .or_insert_with(|| DefinitionEntry::new(layer, part.location.clone()));
+    for DefinitionDeclaration {
+      key,
+      entry,
+      issues: refused,
+    } in declared
+    {
+      issues.append(refused);
 
-      if entry.layer != layer || entry.location.file != part.location.file {
-        if refused.insert((part.key.clone(), Arc::clone(&part.location.file))) {
-          let advice: &str = if entry.layer == layer {
-            "one file writes a whole definition"
-          } else {
-            "mark the header with '!' to change it"
-          };
-
-          issues.push(DefinitionIssue::of_definition(
-            &part.location,
-            &part.key,
-            format!("is declared already at {}: {advice}", entry.location),
-          ));
-        }
-
-        continue;
-      }
-
-      for statement in part.statements {
-        if let Some(first) = entry.fields.get(&statement.path) {
-          issues.push(DefinitionIssue::of_field(
-            &statement.location,
-            &part.key,
-            &statement.path,
-            format!("is written already at {}", first.location),
-          ));
-        } else {
-          entry.set(
-            layer,
-            statement.path,
-            DefinitionEntryField {
-              value: statement.value,
-              location: statement.location,
-            },
-          );
-        }
+      if let Some(entry) = entry {
+        self.deleted.remove(&key);
+        self.kinds.entry(key.kind).or_default().insert(key.name, entry);
       }
     }
   }
