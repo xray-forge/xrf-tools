@@ -2620,6 +2620,10 @@
             {
               "about": "Check an installed game with its DLTX patches",
               "line": "xrf-cli ltx verify C:/Games/Anomaly --dltx"
+            },
+            {
+              "about": "Check definition files of the native game against the schemas it exports",
+              "line": "xrf-cli ltx verify ./gamedata/definitions --schemas ./schemas"
             }
           ],
           "requiredChoices": [],
@@ -2637,6 +2641,15 @@
               "id": "dltx",
               "display": "--dltx",
               "help": "Resolve configs with DLTX, the extended engine's patch dialect, which applies mod_<base>_*.ltx files",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "schemas",
+              "display": "--schemas <schemas>",
+              "help": "Check the files as definitions of the native game, against the *.schema.ltx files in this directory, which xrf-game export-schemas writes",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,

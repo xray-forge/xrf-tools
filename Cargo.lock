@@ -9117,8 +9117,10 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "serde",
+ "serde_json",
  "xrf-cli-core",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
@@ -9126,6 +9128,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-inspect",
  "xrf-ltx-project",
+ "xrf-ltx-schema",
  "xrf-output",
  "xrf-report",
  "xrf-testing",

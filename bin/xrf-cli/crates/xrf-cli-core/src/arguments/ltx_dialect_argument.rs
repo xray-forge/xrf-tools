@@ -10,7 +10,7 @@ use crate::arguments::OptionalArgument;
 pub struct LtxDialectArgument;
 
 impl LtxDialectArgument {
-  const NAME: &'static str = "dltx";
+  pub const NAME: &'static str = "dltx";
 
   /// Declares `--dltx` on `command`.
   pub fn declare(command: Command) -> Command {

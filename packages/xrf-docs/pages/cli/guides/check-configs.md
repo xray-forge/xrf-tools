@@ -187,3 +187,28 @@ Ltx schema error in './gamedata/configs\weapons.schema.ltx' [$my_weapon] cost : 
 
 The other fields of the schema are still checked. If a schema file has a syntax error, its schemas are not there, and
 sections that use them are not checked until you correct it.
+
+## Check definitions of the native game
+
+The native game has [definitions](/game/definitions/) in place of configs. To check them without the game, take the
+schema files that it [exports](/game/definitions/#schemas):
+
+```powershell
+xrf-cli ltx verify ./gamedata/definitions --schemas ./schemas
+```
+
+```txt
+./gamedata/definitions/items.ltx:12: failure: [effect.bread] clock: 'gaem' is no choice; did you mean 'game'?
+```
+
+The command reads every `.ltx` file of the directory together and applies the patches before it checks. A failure ends
+it with code 3, and a warning, such as a field that nothing reads, does not. With `--verbose`, a mistake in a definition
+is `ltx.definition` and one in a schema file is `ltx.schema`.
+
+References between definitions are checked once every file reads. The command leaves some checks to the game's own
+[`validate-configs`](/game/command-line/validate-configs):
+
+- conditions, names of entities, and rules between fields;
+- whether a definition stands in the right directory: `definitions/levels/<level>/` holds the patrols and placements of
+  that level alone;
+- whether anything uses a definition.

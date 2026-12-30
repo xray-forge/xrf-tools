@@ -2,11 +2,10 @@ use std::path::{Path, PathBuf};
 
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
-use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
-use xrf_fs::walkdir::{DirEntry, WalkDir};
 use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayAssetType, XraySearch};
 
+use crate::ltx_directory::LtxDirectory;
 use crate::ltx_installation::LtxInstallation;
 
 /// Files a formatting run rewrites, and the archived configs it declines.
@@ -76,22 +75,11 @@ impl LtxFormatSelection {
   /// Adds one path: every `*.ltx` under a directory, or a named file regardless of its extension.
   fn select_path(path: &Path, files: &mut Vec<PathBuf>, visited: &mut HashSet<PathBuf>) -> XrfResult<()> {
     if path.is_dir() {
-      for entry in WalkDir::new(path) {
-        // A walk error without an io source, such as a filesystem loop, must fail cleanly.
-        let entry: DirEntry = entry.map_err(|error| {
-          let message: String = error.to_string();
-
-          match error.into_io_error() {
-            Some(io_error) => XrfError::from(io_error),
-            None => XrfError::invalid(message),
-          }
-        })?;
-        let entry_path: &Path = entry.path();
-
-        if entry_path.is_file() && XrayExtension::Ltx.matches_path(entry_path) && visited.insert(entry_path.into()) {
-          files.push(entry_path.into());
-        }
-      }
+      files.extend(
+        LtxDirectory::list_files(path)?
+          .into_iter()
+          .filter(|file| visited.insert(file.clone())),
+      );
 
       return Ok(());
     }

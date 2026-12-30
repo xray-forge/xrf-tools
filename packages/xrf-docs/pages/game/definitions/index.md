@@ -77,9 +77,10 @@ For tools, the game writes the same reference as
 xrf-game export-schemas C:\Games\xrf\schemas
 ```
 
-Each kind gets a file, such as `weapon.schema.ltx`, with the type, the limits and the description of every field. Keep
-the files outside `definitions`, where the game would read them as definitions. Export them again after an update of
-the game, since they match the version that wrote them.
+Each kind gets a file, such as `weapon.schema.ltx`, with the type, the limits and the description of every field.
+[`xrf-cli ltx verify`](../../cli/guides/check-configs.md#check-definitions-of-the-native-game) checks definitions with
+them where the game is not installed. Keep the files outside `definitions`, where the game would read them as
+definitions. Export them again after an update of the game, since they match the version that wrote them.
 
 ## Kinds
 
