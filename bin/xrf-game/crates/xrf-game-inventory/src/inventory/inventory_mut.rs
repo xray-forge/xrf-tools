@@ -190,7 +190,7 @@ impl<'a> InventoryMut<'a> {
   /// Gives `item` from the world to `owner` and returns its place (`CInventory::Take`, `CanTakeItem`).
   ///
   /// An online item is placed by its rules, and an owner that wields what it takes has a slotted item in an empty hand.
-  /// The result is `None` for an offline owner, whose items have no place until it comes online.
+  /// The result is `None` for an offline owner, which places the item when it comes online.
   ///
   /// # Errors
   ///
@@ -232,7 +232,7 @@ impl<'a> InventoryMut<'a> {
   /// Creates a new item of `entity` in the hands of `owner` and returns it, as `alife():create` with a parent does.
   ///
   /// [`ItemDefinitions::fill_made`] fills its rows. The item of an online owner is online and placed as by
-  /// [`Self::take`], and that of an offline owner has no place until the owner comes online.
+  /// [`Self::take`], and that of an offline owner is placed when the owner comes online.
   ///
   /// # Errors
   ///
@@ -313,6 +313,16 @@ impl<'a> InventoryMut<'a> {
     }
 
     unplaced.len()
+  }
+
+  /// Empties each hand whose slot lost its last item as the item was released, by the changes of holders in
+  /// `lifecycle`. Whatever releases an item need not know that it was in hand. Runs after [`InventoryStores::forget`].
+  pub fn empty_hands(&mut self, registry: &ObjectRegistry, lifecycle: &ObjectLifecycle) {
+    for owner in lifecycle.get_transfers().iter().filter_map(|transfer| transfer.from) {
+      let in_hand: Option<ItemPlace> = self.get().get_active_slot(owner).map(ItemPlace::Slot);
+
+      self.leave_hand(registry, owner, in_hand);
+    }
   }
 
   /// Places the items of every owner that came online, in the order of `lifecycle`, and returns how many it placed.

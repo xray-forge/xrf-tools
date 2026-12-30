@@ -2,20 +2,23 @@ use std::sync::Arc;
 
 use xrf_game_attributes::AttributeSource;
 use xrf_game_graph::{GraphVertexId, LevelId};
-use xrf_game_objects::{EntityName, ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry, ObjectWeapon};
+use xrf_game_objects::{
+  EntityName, ObjectAmmo, ObjectId, ObjectItem, ObjectLifecycle, ObjectPlace, ObjectRegistry, ObjectWeapon,
+};
 use xrf_math::glam::Vec3;
 use xrf_weapon::WeaponAddonKind;
 
 use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_addon::ItemAddon;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_part::ItemPart;
 use crate::item::item_place::ItemPlace;
 use crate::item::worn_item::WornItem;
 use crate::tests::fixtures::{
-  AMMO, ARTEFACT, BACKPACK, BACKPACK_SLOT, BELT_SLOT, BREAD, CLOSED_OUTFIT, HELMET, HELMET_SLOT, OUTFIT, OUTFIT_SLOT,
-  PDA, PRIMARY_SLOT, RIFLE, RIFLE_VISUAL, SECOND_RIFLE, SIDEARM_SLOT, STATUE, TestInventory, actor, create, inventory,
-  item, items, slot, slot_place, stalker,
+  AMMO, ARTEFACT, BACKPACK, BACKPACK_SLOT, BELT_SLOT, BOLT, BREAD, CLOSED_OUTFIT, HELMET, HELMET_SLOT, OUTFIT,
+  OUTFIT_SLOT, PDA, PRIMARY_SLOT, RIFLE, RIFLE_VISUAL, SECOND_RIFLE, SIDEARM_SLOT, STATUE, TestInventory, actor,
+  create, inventory, item, items, slot, slot_place, stalker,
 };
 
 #[test]
@@ -219,6 +222,102 @@ fn an_outfit_with_no_room_for_a_helmet_or_backpack_moves_them_to_the_pack() {
     .expect("moved");
 
   assert_eq!(inventory.get().get_place(helmet), Some(ItemPlace::Pack));
+}
+
+#[test]
+fn an_owner_returns_from_offline_with_its_items_and_its_hand_as_they_were() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let owner: ObjectId = stalker(&mut registry);
+  let items: Vec<ObjectId> = [RIFLE, SECOND_RIFLE, HELMET]
+    .into_iter()
+    .map(|entity| {
+      let taken: ObjectId = item(&mut registry, entity);
+
+      inventory.edit().take(&mut registry, owner, taken).expect("taken");
+
+      taken
+    })
+    .collect();
+
+  // By its rules alone the owner would wear the helmet and have the first rifle in the slot.
+  for (item, place) in [
+    (items[2], ItemPlace::Pack),
+    (items[0], ItemPlace::Pack),
+    (items[1], slot_place(PRIMARY_SLOT)),
+  ] {
+    inventory.edit().move_to(&registry, owner, item, place).expect("moved");
+  }
+
+  let rows: InventoryStores = inventory.stores.clone();
+
+  registry.take_offline(owner);
+  inventory.stores.forget(&registry.take_lifecycle());
+  assert_eq!(inventory.stores, rows);
+
+  registry.bring_online(owner, 8);
+
+  let lifecycle: ObjectLifecycle = registry.take_lifecycle();
+
+  inventory.stores.forget(&lifecycle);
+  assert_eq!(inventory.edit().place_online(&registry, &lifecycle), 0);
+  assert_eq!(inventory.stores, rows);
+  assert_eq!(inventory.get().get_active_item(&registry, owner), Some(items[1]));
+
+  registry.release(owner);
+  inventory.stores.forget(&registry.take_lifecycle());
+  assert!(items.iter().all(|item| inventory.get().get_place(*item).is_none()));
+  assert_eq!(inventory.get().get_active_slot(owner), None);
+}
+
+#[test]
+fn a_hand_whose_item_was_released_empties_and_takes_the_next_one() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let owner: ObjectId = actor(&mut registry);
+
+  for entity in [RIFLE, BOLT] {
+    let taken: ObjectId = item(&mut registry, entity);
+
+    inventory.edit().take(&mut registry, owner, taken).expect("taken");
+    assert_eq!(inventory.get().get_active_item(&registry, owner), Some(taken));
+    registry.release(taken);
+
+    let lifecycle: ObjectLifecycle = registry.take_lifecycle();
+
+    inventory.stores.forget(&lifecycle);
+    inventory.edit().empty_hands(&registry, &lifecycle);
+    assert_eq!(inventory.get().get_active_slot(owner), None);
+  }
+}
+
+#[test]
+fn an_owner_puts_on_what_it_was_given_offline_beside_what_it_kept() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let owner: ObjectId = actor(&mut registry);
+  let helmet: ObjectId = item(&mut registry, HELMET);
+
+  inventory.edit().take(&mut registry, owner, helmet).expect("taken");
+  registry.take_offline(owner);
+
+  let outfit: ObjectId = inventory
+    .edit()
+    .give(&mut registry, owner, &EntityName::new(CLOSED_OUTFIT))
+    .expect("given");
+
+  assert_eq!(inventory.get().get_place(helmet), Some(slot_place(HELMET_SLOT)));
+  assert_eq!(inventory.get().get_place(outfit), None);
+
+  registry.bring_online(owner, 8);
+  inventory.edit().place_held(&registry, owner);
+
+  assert_eq!(inventory.get().get_place(outfit), Some(slot_place(OUTFIT_SLOT)));
+  assert_eq!(
+    inventory.get().get_place(helmet),
+    Some(ItemPlace::Pack),
+    "the outfit closes its slot"
+  );
 }
 
 #[test]

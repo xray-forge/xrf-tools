@@ -45,8 +45,7 @@ impl Inventory<'_> {
 }
 
 impl AttributeSource for Inventory<'_> {
-  /// Visits the modifiers of each worn item, by the part of them that counts. An offline owner wears nothing, as places
-  /// are kept for the online world alone.
+  /// Visits the modifiers of each worn item, by the part of them that counts.
   fn visit_modifiers(&self, objects: &ObjectRegistry, creature: ObjectId, visit: &mut dyn FnMut(SourcedModifier)) {
     for worn in self.list_worn(objects, creature) {
       let modifiers: &[AttributeModifier] = objects

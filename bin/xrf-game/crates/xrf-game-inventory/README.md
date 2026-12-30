@@ -9,8 +9,8 @@ data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 - The object registry's parent relation says who holds an item. The inventory only keeps the place of each held item
   (`ItemPlace`: a slot or the pack) and the slot each owner has in hand.
 - A new holder gets the item through the registry's `transfer`, so it goes online or offline with its holder.
-- Places exist while the item is online. An owner going offline loses its items' places, as the engine clears their
-  client data; `place_online` restores them when it returns.
+- Places and the slot in hand are kept offline: an owner comes back with everything where it was, unlike in X-Ray,
+  which places its items again. An item given to an offline owner has no place until `place_online` gives it one.
 - **Owners** are the objects whose entity names an inventory (below). Nothing else holds items, but for inventory boxes.
 
 ## Creature inventories
@@ -181,7 +181,7 @@ X-Ray's 3 s wait after a death is not kept.
 Each owner has four quick slots, numbered 1 to 4 (`quick_use_1` to `quick_use_4`). A slot names the entity of an eatable
 item, not one item, so it outlives the item it uses. A quick use takes the first item of that entity with uses left from
 the slots whose items are not drawn, then the pack. `count_items` counts the items of an entity over everything the
-owner holds. Quick slots are kept offline and forgotten when the owner is released.
+owner holds. Quick slots are forgotten when the owner is released.
 
 ## Worn items
 
@@ -198,7 +198,7 @@ gear.modifiers.1 = { attribute = carry_weight, magnitude = 10 }
   item's condition with `condition`.
 - `Inventory` is an `AttributeSource`, so every system that reads an attribute through the game's sources counts them.
   Nothing is stored: an item taken off stops counting at the next read.
-- Any creature with an inventory may wear items. An offline one wears nothing, as places are kept only online.
+- Any creature with an inventory may wear items, and an offline one keeps them on.
 
 ## Weight
 

@@ -206,3 +206,39 @@ fn worn_gear_tires_its_wearer_and_carried_gear_does_not() {
     .expect("taken off");
   assert_eq!(game.get_load(player_id()).worn, WornPowerLoss::default());
 }
+
+#[test]
+fn a_game_keeps_places_and_the_hand_offline_and_empties_a_hand_whose_item_is_released() {
+  let (mut game, _): (GameState, ObjectId) = game_with_rifle_at(Vec3::ZERO);
+
+  game.apply_deferred();
+
+  let give = |game: &mut GameState| {
+    let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(game);
+
+    inventory
+      .give(objects, player_id(), &EntityName::new(RIFLE))
+      .expect("given")
+  };
+  let (first, second): (ObjectId, ObjectId) = (give(&mut game), give(&mut game));
+  let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);
+  let primary: ItemPlace = inventory.get().get_place(first).expect("placed");
+
+  for (item, place) in [(first, ItemPlace::Pack), (second, primary)] {
+    inventory.move_to(objects, player_id(), item, place).expect("moved");
+  }
+
+  game.world.objects.take_offline(player_id());
+  game.apply_deferred();
+  game.world.objects.bring_online(player_id(), 1);
+  game.apply_deferred();
+
+  assert_eq!(game.get_inventory().get_place(first), Some(ItemPlace::Pack));
+  assert_eq!(
+    game.get_inventory().get_active_item(&game.world.objects, player_id()),
+    Some(second)
+  );
+
+  game.release(second);
+  assert_eq!(game.get_inventory().get_active_slot(player_id()), None);
+}

@@ -211,7 +211,7 @@ fn takes_from_a_dead_body_out_of_its_hand_and_puts_into_its_pack() {
 }
 
 #[test]
-fn a_moved_item_follows_its_new_holder_offline_and_stands_nowhere_there() {
+fn a_moved_item_follows_its_new_holder_offline_into_its_pack() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let search: HolderSearch = HolderSearch {
@@ -224,7 +224,6 @@ fn a_moved_item_follows_its_new_holder_offline_and_stands_nowhere_there() {
   registry.transfer(rifle, Some(search.holder), 0);
   registry.take_offline(search.holder);
 
-  // The item goes offline with the body and has no place.
   assert_eq!(
     inventory.edit().apply(
       search.owner,
@@ -234,7 +233,7 @@ fn a_moved_item_follows_its_new_holder_offline_and_stands_nowhere_there() {
     Ok(None)
   );
   assert!(!registry.is_online(bread));
-  assert_eq!(inventory.get().get_place(bread), None);
+  assert_eq!(inventory.get().get_place(bread), Some(ItemPlace::Pack));
 
   // The item comes online with its owner and is placed.
   assert_eq!(

@@ -46,8 +46,9 @@ impl GameInspectRead {
       .or_else(|| squad.and_then(|squad| objects.get_groups().get(squad)))
       .and_then(|group| group.smart);
 
-    // Both belong to the online world, so nothing holds those of an offline creature.
-    let is_affected: bool = objects.get_creatures().contains(id) && objects.is_online(id);
+    let is_creature: bool = objects.get_creatures().contains(id);
+    // Effects and attributes belong to the online world, so nothing holds those of an offline creature.
+    let is_affected: bool = is_creature && objects.is_online(id);
     let now: EffectTime = state.progress.time.get_effect_time(stepper.get_time());
 
     let inside: &VolumeOccupants = &state.world.stores.volumes;
@@ -97,7 +98,7 @@ impl GameInspectRead {
           .collect()
       }),
       attributes: is_affected.then(|| GameInspectAttribute::list(state, id)),
-      worn: is_affected.then(|| GameInspectWornItem::list(inventory, objects, &state.static_data.attributes, id)),
+      worn: is_creature.then(|| GameInspectWornItem::list(inventory, objects, &state.static_data.attributes, id)),
       memory: state.world.stores.memories.get(id).map(|memory| {
         memory
           .stimuli

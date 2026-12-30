@@ -652,19 +652,22 @@ impl LoopState for GameState {
       },
     );
 
-    // Places of items released or offline are removed with the stores' rows first; then owners brought online place
-    // what they hold, as they take their children on spawning.
+    // Places of released items are removed with the stores' rows first; then the hands that held them empty, and owners
+    // brought online place what they were given while offline.
     stores.forget(&lifecycle, time.get_tick());
     state_machines.forget(&lifecycle);
     logic_trace.forget(&lifecycle);
     stores.place_movers(objects, navigation_mesh.as_deref(), &lifecycle, time.get_tick());
-    InventoryMut {
+
+    let mut inventory: InventoryMut<'_> = InventoryMut {
       config: &static_data.inventory,
       items: &static_data.items,
       stores: &mut stores.inventory,
       tick: time.get_tick(),
-    }
-    .place_online(objects, &lifecycle);
+    };
+
+    inventory.empty_hands(objects, &lifecycle);
+    inventory.place_online(objects, &lifecycle);
     script_callbacks.forget(&lifecycle);
     transfers.extend_from_slice(lifecycle.get_transfers());
     life_changes.extend_from_slice(lifecycle.get_life_changes());

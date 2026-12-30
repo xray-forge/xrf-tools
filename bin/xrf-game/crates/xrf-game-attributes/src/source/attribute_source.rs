@@ -10,7 +10,7 @@ use crate::source::sourced_modifier::SourcedModifier;
 /// has to be put on or taken off as those rows change.
 pub trait AttributeSource {
   /// Calls `visit` with each modifier on `creature` now, in an order that depends on the world alone, since the order
-  /// of a sum of floats decides its last bit. It lists none for an offline creature.
+  /// of a sum of floats decides its last bit.
   fn visit_modifiers(&self, objects: &ObjectRegistry, creature: ObjectId, visit: &mut dyn FnMut(SourcedModifier));
 
   /// Returns the sum of the source's modifiers on `attribute` of `creature`, which changes nothing without any.

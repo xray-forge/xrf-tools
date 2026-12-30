@@ -205,10 +205,10 @@ impl GameStores {
       memories: _,
       navigation: _,
       bodies: _,
-      // Such rows, with a count and a clock of the whole game.
-      inventory: _,
+      // Such rows, with a clock of the whole game.
       weapons: _,
       // Such rows, with data an object keeps while offline on any level.
+      inventory: _,
       health: _,
       knockdowns: _,
       animation: _,

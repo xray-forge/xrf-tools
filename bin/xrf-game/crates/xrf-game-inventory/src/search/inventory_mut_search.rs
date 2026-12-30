@@ -13,7 +13,7 @@ impl InventoryMut<'_> {
   /// `GE_OWNERSHIP_REJECT`, `GE_OWNERSHIP_TAKE`).
   ///
   /// The item goes online or offline with its new owner, and an online one is placed as by [`Self::take`]. The result
-  /// is `None` for an offline owner, whose items have no place until it comes online.
+  /// is `None` for an offline owner, which places the item when it comes online.
   ///
   /// # Errors
   ///
@@ -68,8 +68,7 @@ impl InventoryMut<'_> {
 
   /// Puts `item` of the searching owner into the searched holder (`ToDeadBodyBag`).
   ///
-  /// The item goes online or offline with the holder. An online body keeps it in its pack, and in a box it has no
-  /// place.
+  /// The item goes online or offline with the holder. A body keeps it in its pack, and in a box it has no place.
   ///
   /// # Errors
   ///
@@ -104,7 +103,7 @@ impl InventoryMut<'_> {
     self.leave_place(scene.registry, owner, item);
     scene.registry.transfer(item, Some(holder), self.tick);
 
-    if scene.registry.is_online(item) && found == SearchedHolder::Body {
+    if found == SearchedHolder::Body {
       self.set_place(item, ItemPlace::Pack);
     }
 

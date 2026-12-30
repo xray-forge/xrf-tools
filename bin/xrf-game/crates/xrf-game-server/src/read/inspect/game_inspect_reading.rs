@@ -72,7 +72,7 @@ pub struct GameInspectReading<'a> {
   /// Attributes of a creature: each stored one, and each other one an effect or a worn item modifies; null for an
   /// object that is no creature online.
   pub(crate) attributes: Option<&'a [GameInspectAttribute]>,
-  /// Items a creature wears, with what each changes; null for an object that is no creature online.
+  /// Items a creature wears, with what each changes; null for an object that is no creature.
   pub(crate) worn: Option<&'a [GameInspectWornItem]>,
   /// Memory of a creature, newest first; null for an object without one.
   pub(crate) memory: Option<Vec<GameInspectStimulusReading<'a>>>,
