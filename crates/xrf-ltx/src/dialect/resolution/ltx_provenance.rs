@@ -84,6 +84,29 @@ impl LtxProvenance {
     lineage
   }
 
+  /// Iterates over the fields of a recorded section, with the origin each has in a section that inherits it.
+  ///
+  /// A field two levels up keeps the section that writes it.
+  pub(crate) fn iter_inherited(&self, parent: &str) -> impl Iterator<Item = (Arc<str>, LtxFieldOrigin)> {
+    self
+      .sections
+      .get_key_value(parent)
+      .into_iter()
+      .flat_map(|(parent, fields)| {
+        fields.iter().map(|(key, origin)| {
+          let origin: LtxFieldOrigin = match origin {
+            LtxFieldOrigin::Declared { file } => LtxFieldOrigin::Inherited {
+              section: Arc::clone(parent),
+              file: file.clone(),
+            },
+            origin => origin.clone(),
+          };
+
+          (Arc::clone(key), origin)
+        })
+      })
+  }
+
   /// Records the origin of one field, replacing any earlier one.
   pub fn insert(&mut self, section: Arc<str>, key: Arc<str>, origin: LtxFieldOrigin) {
     self.sections.entry(section).or_default().insert(key, origin);

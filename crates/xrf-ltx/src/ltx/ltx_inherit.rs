@@ -9,22 +9,13 @@ use crate::document::LtxCheck;
 use crate::ltx::{Ltx, LtxSections, Section};
 use crate::syntax::VIRTUAL_LTX_PATH;
 
-/// Origins of one resolved section's fields.
-#[derive(Default)]
-struct SectionAttribution {
-  /// Section that writes each field, by field name.
-  writers: HashMap<Arc<str>, Arc<str>>,
-  /// Parents its header names.
-  parents: Vec<Arc<str>>,
-}
-
 /// Folds the fields of parents into the sections that inherit them.
 #[derive(Default)]
 pub(crate) struct LtxInheritConvertor {
-  /// Origins of each resolved section's fields, or `None` when not requested.
+  /// Origins of the resolved fields, or `None` when not requested.
   ///
   /// Recorded during inheritance, since a copied field cannot be told from a written one afterwards.
-  attributions: Option<HashMap<String, SectionAttribution>>,
+  provenance: Option<LtxProvenance>,
   /// Sections whose parents are being resolved, outermost first; a parent already among them is a cycle.
   resolving: Vec<String>,
 }
@@ -37,7 +28,7 @@ impl LtxInheritConvertor {
   /// Creates a converter that records the section writing each resolved field.
   fn new_recording() -> Self {
     Self {
-      attributions: Some(Default::default()),
+      provenance: Some(LtxProvenance::default()),
       ..Self::default()
     }
   }
@@ -69,16 +60,12 @@ impl LtxInheritConvertor {
     if ltx.is_check_skipped(LtxCheck::Inheritance) {
       ltx.shrink_to_fit();
 
-      // Nothing was copied, so every field is recorded as declared.
-      let provenance: Option<LtxProvenance> = self.attributions.is_some().then(|| Self::all_declared(&ltx));
+      // Nothing is copied, so every field is recorded as declared.
+      for (section_name, section) in &ltx.sections {
+        self.record_origins(section_name, section, &[]);
+      }
 
-      return Ok((ltx, provenance));
-    }
-
-    if ltx.sections.is_empty() {
-      let provenance: Option<LtxProvenance> = self.attributions.is_some().then(LtxProvenance::default);
-
-      return Ok((ltx, provenance));
+      return Ok((ltx, self.provenance));
     }
 
     let mut new_sections: LtxSections = Default::default();
@@ -88,72 +75,11 @@ impl LtxInheritConvertor {
     ltx.sections = new_sections;
     ltx.shrink_to_fit();
 
-    // Resolved last, since an inherited field's file is that of the section writing it.
-    let provenance: Option<LtxProvenance> = self.attributions.take().map(|attributions| {
-      let mut provenance: LtxProvenance = Self::fold_attributions(&ltx, attributions);
-
+    if let Some(provenance) = &mut self.provenance {
       provenance.shrink_to_fit();
-
-      provenance
-    });
-
-    Ok((ltx, provenance))
-  }
-
-  /// Records every field as declared in its own section.
-  fn all_declared(ltx: &Ltx) -> LtxProvenance {
-    let mut provenance: LtxProvenance = LtxProvenance::default();
-
-    for (section_name, section) in &ltx.sections {
-      let name: Arc<str> = Arc::from(section_name.as_str());
-      let mut fields: HashMap<Arc<str>, LtxFieldOrigin> = Default::default();
-
-      for (key, _) in section.iter_shared() {
-        fields.insert(
-          Arc::clone(key),
-          LtxFieldOrigin::Declared {
-            file: section.origin.clone(),
-          },
-        );
-      }
-
-      provenance.insert_section(name, fields);
     }
 
-    provenance
-  }
-
-  /// Turns the writing section of each field into its origin, with the file that declared the section.
-  fn fold_attributions(ltx: &Ltx, attributions: HashMap<String, SectionAttribution>) -> LtxProvenance {
-    let mut provenance: LtxProvenance = LtxProvenance::default();
-
-    for (section_name, SectionAttribution { writers, parents }) in attributions {
-      let name: Arc<str> = Arc::from(section_name.as_str());
-      let mut fields: HashMap<Arc<str>, LtxFieldOrigin> = Default::default();
-
-      for (key, writer) in writers {
-        let origin: LtxFieldOrigin = if *writer == *name {
-          LtxFieldOrigin::Declared {
-            file: ltx.sections.get(section_name.as_str()).and_then(|it| it.origin.clone()),
-          }
-        } else {
-          LtxFieldOrigin::Inherited {
-            file: ltx.sections.get(&*writer).and_then(|it| it.origin.clone()),
-            section: writer,
-          }
-        };
-
-        fields.insert(key, origin);
-      }
-
-      if !parents.is_empty() {
-        provenance.insert_parents(Arc::clone(&name), parents);
-      }
-
-      provenance.insert_section(name, fields);
-    }
-
-    provenance
+    Ok((ltx, self.provenance))
   }
 
   fn inherit_sections(&mut self, ltx: &Ltx, destination: &mut LtxSections) -> XrfResult {
@@ -188,7 +114,7 @@ impl LtxInheritConvertor {
     }
 
     if section.inherited.is_empty() {
-      self.attribute_own(section_name, section, None);
+      self.record_origins(section_name, section, &[]);
 
       destination.insert(section_name.into(), section.clone());
     } else {
@@ -244,7 +170,7 @@ impl LtxInheritConvertor {
       new_props.origin = section.origin.clone();
 
       // Parents in order, then the section's own fields, as the `extend_shared` calls above apply them.
-      self.attribute_own(section_name, section, Some(&parents));
+      self.record_origins(section_name, section, &parents);
 
       destination.insert(section_name.into(), new_props);
     }
@@ -252,34 +178,37 @@ impl LtxInheritConvertor {
     Ok(())
   }
 
-  /// Records which section writes each field of a resolved section.
-  ///
-  /// A parent contributes the writers of its own fields, so a field two levels up reports the section that writes it.
-  fn attribute_own(&mut self, section_name: &str, section: &Section, parents: Option<&[String]>) {
-    let Some(attributions) = self.attributions.as_mut() else {
+  /// Records the origin of each field of a resolved section, whose `parents` are recorded already.
+  fn record_origins(&mut self, section_name: &str, section: &Section, parents: &[String]) {
+    let Some(provenance) = &mut self.provenance else {
       return;
     };
 
+    let mut origins: HashMap<Arc<str>, LtxFieldOrigin> = HashMap::default();
+
+    for parent in parents {
+      origins.extend(provenance.iter_inherited(parent));
+    }
+
+    origins.extend(section.iter_shared().map(|(key, _)| {
+      (
+        Arc::clone(key),
+        LtxFieldOrigin::Declared {
+          file: section.origin.clone(),
+        },
+      )
+    }));
+
     let name: Arc<str> = Arc::from(section_name);
-    let mut attributed: SectionAttribution = Default::default();
 
-    if let Some(parents) = parents {
-      for parent in parents {
-        if let Some(inherited) = attributions.get(parent.as_str()) {
-          for (key, writer) in &inherited.writers {
-            attributed.writers.insert(Arc::clone(key), Arc::clone(writer));
-          }
-        }
-
-        attributed.parents.push(Arc::from(parent.as_str()));
-      }
+    if !parents.is_empty() {
+      provenance.insert_parents(
+        Arc::clone(&name),
+        parents.iter().map(|parent| Arc::from(parent.as_str())).collect(),
+      );
     }
 
-    for (key, _) in section.iter_shared() {
-      attributed.writers.insert(Arc::clone(key), Arc::clone(&name));
-    }
-
-    attributions.insert(String::from(section_name), attributed);
+    provenance.insert_section(name, origins);
   }
 }
 
