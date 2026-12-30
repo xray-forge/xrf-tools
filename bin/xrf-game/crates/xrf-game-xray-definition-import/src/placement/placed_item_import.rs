@@ -1,25 +1,26 @@
 use xray_spawn::{AlifeObjectInherited, AlifeObjectItemWeapon, ClsId};
 use xrf_game_contract::ItemType;
-use xrf_game_definition::{DefinitionChoice, DefinitionWriter};
-use xrf_game_inventory::ItemAddon;
+use xrf_game_definition::DefinitionWriter;
 use xrf_game_objects::ObjectItem;
 use xrf_ltx::Section;
-use xrf_weapon::WeaponAddonStatus;
 
+use crate::entity::entity_section::EntitySection;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::item::item_type_import::ItemTypeImport;
+use crate::weapon::weapon_mount_import::WeaponMountImport;
 
 /// Import of how a placed item differs from a new one.
 pub(crate) struct PlacedItemImport;
 
 impl PlacedItemImport {
   /// Writes to `placement`, of the header `header`, how the item that `inherited` tells of differs from a new one of
-  /// `section`. Anything else than an item writes nothing.
+  /// `entity`. Anything else than an item writes nothing.
   pub(crate) fn write(
     placement: &mut DefinitionWriter,
     header: &str,
     inherited: &AlifeObjectInherited,
-    section: &Section,
+    entity: &EntitySection<'_>,
+    mounts: &WeaponMountImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) {
     let weapon: Option<&AlifeObjectItemWeapon> = inherited.get_weapon();
@@ -37,7 +38,7 @@ impl PlacedItemImport {
     }
 
     if let AlifeObjectInherited::CseAlifeItemAmmo(ammo) = inherited {
-      let full: Option<u16> = Self::read_size(section, "box_size");
+      let full: Option<u16> = Self::read_size(entity.section, "box_size");
       let rounds: u16 = Self::limit_rounds(header, ammo.update_ammo_left, full, notes);
 
       if full != Some(rounds) {
@@ -46,35 +47,32 @@ impl PlacedItemImport {
     }
 
     if let Some(weapon) = weapon {
-      Self::write_weapon(placement, header, weapon, section, notes);
+      Self::write_weapon(placement, header, weapon, entity, mounts, notes);
     }
   }
 
-  /// Writes what is loaded in `weapon` of `section` and fitted to it. An addon that the section has no place for is on
+  /// Writes what is loaded in `weapon` of `entity` and fitted to it. An addon that the entity has no place for is on
   /// none of its weapons in X-Ray either, whatever the packet says.
   fn write_weapon(
     placement: &mut DefinitionWriter,
     header: &str,
     weapon: &AlifeObjectItemWeapon,
-    section: &Section,
+    entity: &EntitySection<'_>,
+    mounts: &WeaponMountImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) {
-    let magazine_size: Option<u16> = Self::read_size(section, "ammo_mag_size").map(|size| size.max(1));
+    let magazine_size: Option<u16> = Self::read_size(entity.section, "ammo_mag_size").map(|size| size.max(1));
     let rounds: u16 = Self::limit_rounds(header, weapon.update_ammo_elapsed, magazine_size, notes);
 
     // Binoculars are a weapon in X-Ray and a knife has a magazine there, which nothing reads.
-    if rounds > 0 && Self::is_loaded(section) {
+    if rounds > 0 && Self::is_loaded(entity.section) {
       placement.write("item.rounds", rounds);
     }
 
-    let addons: Vec<&str> = ItemAddon::ALL
-      .into_iter()
-      .filter(|addon| weapon.update_addon_flags & addon.get_kind().get_flag() != 0 && Self::has_place(section, *addon))
-      .map(|addon| addon.get_name())
-      .collect();
+    let fitted: Vec<String> = mounts.list_fitted(&entity.definition_name, weapon.update_addon_flags);
 
-    if !addons.is_empty() {
-      placement.write("item.addons", addons.join(", "));
+    if !fitted.is_empty() {
+      placement.write("item.fitted", fitted.join(", "));
     }
 
     if weapon.update_ammo_type != 0 {
@@ -115,13 +113,5 @@ impl PlacedItemImport {
       .get("class")
       .and_then(|class| ClsId::from_class_name(class.trim()))
       .is_some_and(|class| matches!(ItemTypeImport::read(&class), ItemType::Firearm | ItemType::Launcher))
-  }
-
-  fn has_place(section: &Section, addon: ItemAddon) -> bool {
-    section
-      .get(&format!("{}_status", addon.get_name()))
-      .and_then(|status| status.trim().parse().ok())
-      .and_then(WeaponAddonStatus::from_number)
-      .is_some_and(|status| status != WeaponAddonStatus::Disabled)
   }
 }

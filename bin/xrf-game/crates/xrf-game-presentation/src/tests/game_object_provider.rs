@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_contract::{CreatureType, MovementInputState, ViewState};
+use xrf_game_inventory::{AttachedModel, ItemAppearance};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, ObjectTeleports, ObjectVisual};
@@ -12,7 +13,7 @@ use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::RenderSpawnCategory;
-use xrf_visual::{LightKind, LightVolumetric, ObjectLight};
+use xrf_visual::{BoneVisibility, LightKind, LightVolumetric, ObjectLight};
 use xrf_world::{
   WorldHostObject, WorldHostObjectLight, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility,
   WorldObjectProvider, WorldObjectRead,
@@ -38,6 +39,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     motion: None,
     bones: None,
     visual: (index != 2).then(|| Arc::from("crate")),
+    appearance: None,
     light: None,
     creature_type: None,
   }
@@ -775,4 +777,57 @@ fn takes_the_levels_entered_count_of_a_save_put_in_place() {
   frames.publish(Instant::now(), level_frame(2, 1, 1));
 
   assert_eq!(read(&provider, None).list_keys(), [WorldObjectKey::new(0)]);
+}
+
+#[test]
+fn a_gun_on_the_ground_hides_what_it_lacks_and_carries_the_models_at_its_sockets() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+  let gun = |attachments: Vec<AttachedModel>| GamePose {
+    appearance: Some(Arc::new(ItemAppearance {
+      hidden_nodes: vec![Arc::from("launcher")],
+      attachments,
+    })),
+    ..pose(5, 0.0, None)
+  };
+  let [scope, light] = [(1, 5), (3, 1)].map(|(item, parent)| AttachedModel {
+    item: ObjectId::of_index(item),
+    parent: ObjectId::of_index(parent),
+    socket: Arc::from("socket"),
+    visual: Arc::from("part"),
+    hidden_nodes: Vec::new(),
+  });
+
+  frames.publish(Instant::now(), frame(1, vec![gun(Vec::new())]));
+
+  let bare: ProviderRead = read(&provider, None);
+
+  assert_eq!(
+    bare.objects[0].bone_visibility,
+    [BoneVisibility {
+      bone: Arc::from("launcher"),
+      is_visible: false,
+    }]
+  );
+
+  frames.publish(Instant::now(), frame(2, vec![gun(vec![scope, light])]));
+
+  let fitted: ProviderRead = read(&provider, Some(bare.get_revision()));
+  let parents: Vec<Option<WorldObjectKey>> = fitted
+    .objects
+    .iter()
+    .map(|object| object.attachment.as_ref().map(|attachment| attachment.parent))
+    .collect();
+
+  assert_eq!(fitted.list_keys(), [1, 3, 5].map(WorldObjectKey::new), "in their order");
+  assert_eq!(
+    parents,
+    [Some(WorldObjectKey::new(5)), Some(WorldObjectKey::new(1)), None]
+  );
+  assert!(
+    fitted.objects.iter().all(|object| object.model.is_animated
+      && object.mobility == WorldObjectMobility::Movable
+      && object.group == fitted.objects[2].group),
+    "each keeps the bones it hides and hangs things on"
+  );
 }

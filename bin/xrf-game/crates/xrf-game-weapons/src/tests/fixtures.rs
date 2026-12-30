@@ -1,9 +1,7 @@
 use xrf_definition::{DefinitionLayer, DefinitionSource};
-use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames, Severity};
+use xrf_game_config::{ConfigFile, ConfigIssues, Severity};
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
-use xrf_game_contract::{ItemType, ItemTypes};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
-use xrf_game_objects::EntityName;
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
@@ -25,8 +23,6 @@ pub(crate) const BUCK: &str = "ammo_12x70_buck";
 
 pub(crate) const SYSTEM: &str = "\
 [wpn_ak74]
-
-[wpn_addon_scope_x2.7]
 
 [ammo_5.45x39_fmj]
 
@@ -75,12 +71,6 @@ misfire.end_condition = 0.1
 misfire.start_probability = 0.01
 misfire.end_probability = 0.2
 wear.first_shot = 0.001
-addons.scope.fits.1.item = wpn_addon_scope
-addons.scope.fits.1.picture_x = 0.94
-addons.scope.fits.2.item = wpn_addon_scope_x2_7
-addons.silencer.fits.1.item = wpn_addon_silencer
-addons.silencer.fits.1.picture_x = 4.54
-addons.silencer.fits.1.picture_y = 0.24
 hud = wpn_ak74_hud
 hud_field_of_view = 41.5
 aim.hands_time = 0.2
@@ -206,9 +196,6 @@ pellets = 8
 is_ricochet_allowed = false
 can_be_unlimited = false
 
-[item.wpn_addon_scope]
-[item.wpn_addon_scope_x2_7]
-[item.wpn_addon_silencer]
 ";
 
 pub(crate) fn hands() -> HandsMotions {
@@ -237,16 +224,16 @@ pub(crate) fn motion(length: f32, is_stopped_at_end: bool) -> HandsMotion {
 
 pub(crate) fn configs() -> WeaponConfigs {
   let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
-  let (definitions, issues) = read_definitions(&system, DEFINITIONS);
+  let (definitions, issues) = read_definitions(DEFINITIONS);
 
   assert!(issues.is_empty(), "{issues:?}");
 
   WeaponConfigs::read(&system, &definitions, "actor", &hands(), &mut ConfigIssues::default())
 }
 
-/// Reads `definitions` for the sections of `system`, with an entity for each weapon and round of [`DEFINITIONS`] and
-/// for each of its addons. Returns the weapons and the text of each failure.
-pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (WeaponDefinitions, Vec<String>) {
+/// Reads `definitions`, with an entity for each weapon and round of [`DEFINITIONS`]. Returns the weapons and the text
+/// of each failure.
+pub(crate) fn read_definitions(definitions: &str) -> (WeaponDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(
     DefinitionKinds::default()
       .with::<WeaponDefinition>()
@@ -260,17 +247,8 @@ pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (Weapo
       }],
     }],
   );
-  let addons: ItemTypes = ItemTypes::new(
-    ["wpn_addon_scope", "wpn_addon_scope_x2_7", "wpn_addon_silencer"]
-      .map(|entity| (EntityName::new(entity), ItemType::WeaponAddon)),
-  );
-  let weapons: WeaponDefinitions = WeaponDefinitions::read(
-    &mut loader,
-    &refer_to_all(definitions),
-    &refer_to_all(definitions),
-    &addons,
-    &SectionNames::of_system(Some(system)),
-  );
+  let weapons: WeaponDefinitions =
+    WeaponDefinitions::read(&mut loader, &refer_to_all(definitions), &refer_to_all(definitions));
 
   let failures: Vec<String> = loader
     .finish()
@@ -284,15 +262,7 @@ pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (Weapo
 
 /// Returns a header for each entity that [`DEFINITIONS`] names or makes.
 fn list_entities() -> String {
-  [
-    "wpn_ak74",
-    "ammo_5_45x39_fmj",
-    "ammo_5_45x39_ap",
-    "ammo_12x70_buck",
-    "wpn_addon_scope",
-    "wpn_addon_scope_x2_7",
-    "wpn_addon_silencer",
-  ]
-  .map(|entity| format!("[entity.{entity}]\n"))
-  .concat()
+  ["wpn_ak74", "ammo_5_45x39_fmj", "ammo_5_45x39_ap", "ammo_12x70_buck"]
+    .map(|entity| format!("[entity.{entity}]\n"))
+    .concat()
 }

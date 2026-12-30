@@ -29,7 +29,12 @@ impl GameItemDrawings {
   /// Returns an error when the catalog lists no such item, its configs forbid drawing it, its model does not read or
   /// shows nothing, or the renderer cannot draw.
   pub(crate) fn draw(&self, entity: &EntityName) -> XrfResult<OverlayImage> {
-    let GameCatalogItem { item, render, .. } = self
+    let GameCatalogItem {
+      item,
+      render,
+      hidden_nodes,
+      ..
+    } = self
       .catalog
       .get(entity)
       .ok_or_else(|| XrfError::not_found(format!("The catalog lists no item '{entity}'")))?;
@@ -38,7 +43,9 @@ impl GameItemDrawings {
       .ok_or_else(|| XrfError::not_found("Its configs keep it from being drawn from a model"))?;
 
     self.drawer.draw(
-      &IconModel::read_item(item, render, &self.files)?,
+      &IconModel::read_item_without(item, render, &self.files, |bone| {
+        hidden_nodes.iter().any(|node| node.eq_ignore_ascii_case(bone))
+      })?,
       &render.to_settings(self.quality),
       item.icon.cells,
       self.shaders,

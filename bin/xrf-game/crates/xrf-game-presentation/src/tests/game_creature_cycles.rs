@@ -53,6 +53,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         motion,
         bones: None,
         visual: visual.map(Arc::from),
+        appearance: None,
         light: None,
         creature_type: Some(CreatureType::Monster),
       }],

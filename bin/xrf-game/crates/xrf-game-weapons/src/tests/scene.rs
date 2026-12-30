@@ -125,14 +125,7 @@ impl Scene {
   }
 
   pub(crate) fn load(&mut self, weapon: ObjectId, rounds: u16, ammo_type: u8) {
-    self.objects.set_weapon(
-      weapon,
-      ObjectWeapon {
-        rounds,
-        ammo_type,
-        addon_flags: 0,
-      },
-    );
+    self.objects.set_weapon(weapon, ObjectWeapon { rounds, ammo_type });
   }
 
   pub(crate) fn jam_every_shot(&mut self) {

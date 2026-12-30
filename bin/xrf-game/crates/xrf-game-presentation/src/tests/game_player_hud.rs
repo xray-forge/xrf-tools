@@ -4,8 +4,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_inventory::{AttachedModel, ItemAppearance};
 use xrf_game_loop::{LoopFrame, LoopSnapshots};
-use xrf_game_objects::EntityName;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::fixtures::weapon_definition_fixtures::read_weapon_definitions;
@@ -187,6 +188,31 @@ fn stands_the_hands_before_the_eye_and_hangs_the_weapon_from_their_anchor() {
     })
   );
   assert_near(objects[1].transform, Mat4::from_translation(Vec3::new(0.0, 0.0, -0.5)));
+
+  // What hangs on the gun hangs on its first-person model.
+  let mut fitted: GameFrame = drawn(0, false);
+  let hand: &mut GameHandFrame = fitted.hand.as_mut().expect("a gun in hand");
+
+  hand.appearance = Some(Arc::new(ItemAppearance {
+    hidden_nodes: vec![Arc::from("wpn_launcher")],
+    attachments: vec![AttachedModel {
+      item: ObjectId::of_index(8),
+      parent: hand.hand.item,
+      socket: Arc::from("socket_scope"),
+      visual: Arc::from("scope"),
+      hidden_nodes: Vec::new(),
+    }],
+  }));
+  objects.clear();
+  player_hud().append_objects(&fitted, &mut objects);
+
+  assert_eq!(&*objects[1].bone_visibility[0].bone, "wpn_launcher");
+  assert_eq!(&*objects[2].model.visual, "scope");
+  assert_eq!(objects[2].mobility, WorldObjectMobility::FirstPerson);
+  assert_eq!(
+    objects[2].attachment.as_ref().map(|attachment| attachment.parent),
+    Some(objects[1].key)
+  );
 
   objects.clear();
   player_hud().append_objects(&fixture_states::latest_frame(1).state, &mut objects);

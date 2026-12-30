@@ -59,13 +59,14 @@ impl LoopModelRead<GameState> for GameArrivalModelRead {
           visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
           light: state.find_light(record),
           creature_type: state.find_creature_type(id),
-          is_animated: state.static_data.animation.gaits.get(&record.entity).is_some(),
+          is_animated: state.static_data.animation.gaits.get(&record.entity).is_some()
+            || state.static_data.items.has_appearance(&record.entity),
         })
         .filter(GameArrivalObject::is_visible)
         .chain(
           self
             .placements
-            .list_arrivals(&state.static_data.entities)
+            .list_arrivals(&state.static_data.entities, &state.static_data.items)
             .filter(|(switching, position, _)| comes_online(*switching, *position))
             .map(|(_, _, object)| object),
         )

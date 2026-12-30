@@ -1,3 +1,6 @@
+use std::sync::Arc;
+
+use xrf_game_inventory::ItemAppearance;
 use xrf_game_weapons::WeaponHand;
 
 /// Player's drawn firearm in a frame: its state and motion for the first-person hands, and its dispersion for the
@@ -5,6 +8,9 @@ use xrf_game_weapons::WeaponHand;
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameHandFrame {
   pub hand: WeaponHand,
+  /// What the firearm's model shows by what is fitted to it, in the first person too; `None` for one that always looks
+  /// the same.
+  pub appearance: Option<Arc<ItemAppearance>>,
   /// Microseconds of loop time stepped by the weapons system, the clock of the motion's start and end.
   pub now: u64,
   /// Dispersion of the player's shots in radians, which opens the crosshair.

@@ -3,8 +3,6 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xray_ogf::fixtures::OgfSkeletonFixture;
-use xray_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, camera};
 use xrf_particles::ParticleLibrary;
@@ -12,7 +10,6 @@ use xrf_renderer_contract::{
   CameraFrame, EngineSpace, RenderEmitter, RenderModelSkeleton, RenderObject, RenderPlacedLight, RenderSceneUpdate,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-use xrf_visual::AnimatedSkeleton;
 
 use crate::host::object::world_host_effect::WorldHostEffect;
 use crate::host::object::world_host_object::WorldHostObject;
@@ -58,17 +55,13 @@ struct SocketScene {
 
 impl SocketScene {
   fn start(object: WorldHostObject) -> Self {
-    let bone: OgfSkeletonFixture = OgfSkeletonFixture { bones: 1 };
     let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
-      skeletons: HashMap::from([(
-        String::from(VISUAL),
-        Arc::new(AnimatedSkeleton::new(&bone.render_bones(), &bone.render_binds(), Vec::new()).unwrap()),
-      )]),
+      skeletons: HashMap::from([(String::from(VISUAL), TestLevelSource::one_bone_skeleton())]),
       ..TestLevelSource::default()
     });
     let socket: WorldHostSocket = WorldHostSocket {
       object: WorldObjectKey::new(1),
-      bone: Arc::from(SkeletonMotionFixture::render_bone_name(0)),
+      bone: Arc::from(TestLevelSource::BONE),
       offset: OFFSET,
     };
     let mut streamed: Streamed = Streamed::start(vec![object]);

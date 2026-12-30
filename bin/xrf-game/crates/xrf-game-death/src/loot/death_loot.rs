@@ -152,7 +152,7 @@ impl DeathLoot {
 
     match r#type {
       ItemType::Binoculars => LootFate::Released,
-      ItemType::Firearm | ItemType::Launcher | ItemType::Knife | ItemType::WeaponAddon => LootFate::Worn,
+      ItemType::Firearm | ItemType::Launcher | ItemType::Knife | ItemType::Attachment => LootFate::Worn,
       ItemType::Grenade
       | ItemType::Bolt
       | ItemType::Consumable

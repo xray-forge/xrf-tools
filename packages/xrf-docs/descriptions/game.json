@@ -12410,7 +12410,7 @@
                     "binoculars",
                     "grenade",
                     "ammo",
-                    "weapon_addon",
+                    "attachment",
                     "outfit",
                     "helmet",
                     "artefact",
@@ -12449,8 +12449,8 @@
                     "about": "Box of rounds, or a grenade that a launcher fires."
                   },
                   {
-                    "name": "weapon_addon",
-                    "about": "Scope, silencer or grenade launcher put on a firearm."
+                    "name": "attachment",
+                    "about": "Part put on another item, such as a scope on a firearm."
                   },
                   {
                     "name": "outfit",
@@ -12709,6 +12709,21 @@
               "required": false
             },
             {
+              "name": "hidden_nodes",
+              "about": "Nodes of the model that are never shown, with all below them, as a part that a gun does not take.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "weight",
               "about": "Weight of the item. An ammo box is weighed full.",
               "shape": "value",
@@ -12789,7 +12804,7 @@
             },
             {
               "name": "slots",
-              "about": "Places in the slots of the item itself, for others: `slots.pouch = 2`, for a bag, or `slots.plate_front = 1`, for a plate carrier.",
+              "about": "Places in the slots of the item itself, for others: `slots.pouch = 2`, for a bag, or `slots.scope_mount = 1`, for a rifle.",
               "shape": "reference_values",
               "kind": "slot",
               "value": {
@@ -12801,6 +12816,14 @@
                 "reference": null,
                 "words": []
               },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "mounts",
+              "about": "How the model shows what is in those slots, one for each that shows anything.",
+              "shape": "records",
+              "part": "mounts",
               "default": null,
               "required": false
             },
@@ -12899,6 +12922,106 @@
               "part": "picture",
               "optional": true,
               "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "mounts"
+          ],
+          "container": "list",
+          "about": "How an item's model shows what is in one of the item's own slots, as a scope on a rifle. The model has a part for it already, which `shown_nodes` names, or the fitted item's own model hangs at a `socket`. A weapon's first-person model has nodes of the same names.",
+          "fields": [
+            {
+              "name": "slot",
+              "about": "Slot of the item, which has a place in it. The first item there is shown.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "slot",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "socket",
+              "about": "Node that the fitted item's own model hangs at, by its origin. Without one that model is not drawn.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "shown_nodes",
+              "about": "Nodes of the model, with all below them, that are shown only while the slot is filled.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "hidden_nodes",
+              "about": "Nodes of the model, with all below them, that are shown only while the slot is empty, as iron sights that a scope replaces.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "picture_x",
+              "about": "Left edge of the fitted item's picture, measured right from the left edge of the item's.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": "inventory cells",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "picture_y",
+              "about": "Top edge of the fitted item's picture, measured down from the top edge of the item's.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": "inventory cells",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
               "required": false
             }
           ],
@@ -14099,34 +14222,16 @@
               "required": false
             },
             {
-              "name": "addons",
-              "about": "Addons on a weapon.",
+              "name": "fitted",
+              "about": "Entities of the items in its own slots, each a new one: `fitted = wpn_addon_scope`.",
               "shape": "list",
               "value": {
                 "schema": {
-                  "enum": [
-                    "scope",
-                    "silencer",
-                    "grenade_launcher"
-                  ],
                   "type": "string"
                 },
                 "unit": null,
-                "reference": null,
-                "words": [
-                  {
-                    "name": "scope",
-                    "about": "Scope."
-                  },
-                  {
-                    "name": "silencer",
-                    "about": "Silencer."
-                  },
-                  {
-                    "name": "grenade_launcher",
-                    "about": "Grenade launcher under the barrel."
-                  }
-                ]
+                "reference": "entity",
+                "words": []
               },
               "default": null,
               "required": false
@@ -16038,7 +16143,7 @@
             ""
           ],
           "container": "single",
-          "about": "Firearm: its loading, firing, wear, addons, first-person look and sounds.",
+          "about": "Firearm: its loading, firing, wear, first-person look and sounds. What fits it is the item's to say, in its slots.",
           "fields": [
             {
               "name": "kind",
@@ -16175,15 +16280,6 @@
               "optional": false,
               "default": null,
               "required": true
-            },
-            {
-              "name": "addons",
-              "about": "Addons the weapon takes.",
-              "shape": "part",
-              "part": "addons",
-              "optional": false,
-              "default": null,
-              "required": false
             },
             {
               "name": "hud",
@@ -17053,148 +17149,6 @@
                 "words": []
               },
               "default": null,
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "addons"
-          ],
-          "container": "single",
-          "about": "Addons of a weapon.",
-          "fields": [
-            {
-              "name": "scope",
-              "about": "Slot for a scope.",
-              "shape": "part",
-              "part": "addons.scope",
-              "optional": false,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "silencer",
-              "about": "Slot for a silencer.",
-              "shape": "part",
-              "part": "addons.scope",
-              "optional": false,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "grenade_launcher",
-              "about": "Slot for a grenade launcher under the barrel.",
-              "shape": "part",
-              "part": "addons.scope",
-              "optional": false,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "is_scope_own_model",
-              "about": "Whether a scope is drawn as a separate model rather than as a part of the weapon's.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "false",
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "addons.scope",
-            "addons.silencer",
-            "addons.grenade_launcher"
-          ],
-          "container": "single",
-          "about": "Slot of a weapon for one kind of addon. It takes fitting items, has an addon built in, or takes none.",
-          "fields": [
-            {
-              "name": "is_built_in",
-              "about": "Whether the addon is built in and never leaves the weapon.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "false",
-              "required": false
-            },
-            {
-              "name": "fits",
-              "about": "Items that fit. The weapon carries one of them at most.",
-              "shape": "records",
-              "part": "addons.scope.fits",
-              "default": null,
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "addons.scope.fits"
-          ],
-          "container": "list",
-          "about": "Addon item that fits a weapon.",
-          "fields": [
-            {
-              "name": "item",
-              "about": "Entity of the item to attach.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "entity",
-                "words": []
-              },
-              "default": null,
-              "required": true
-            },
-            {
-              "name": "picture_x",
-              "about": "Left edge of the addon's picture, measured right from the left edge of the weapon's.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": "inventory cells",
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "picture_y",
-              "about": "Top edge of the addon's picture, measured down from the top edge of the weapon's.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": "inventory cells",
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
               "required": false
             }
           ],

@@ -7,19 +7,17 @@ use xrf_game_objects::{
   EntityName, ObjectAmmo, ObjectId, ObjectItem, ObjectLifecycle, ObjectPlace, ObjectRegistry, ObjectWeapon,
 };
 use xrf_math::glam::Vec3;
-use xrf_weapon::WeaponAddonKind;
 
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
-use crate::item::item_addon::ItemAddon;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_part::ItemPart;
 use crate::item::item_place::ItemPlace;
 use crate::item::worn_item::WornItem;
 use crate::tests::fixtures::{
-  AMMO, ARTEFACT, BACKPACK, BACKPACK_SLOT, BELT_SLOT, BOLT, BREAD, CLOSED_OUTFIT, HELMET, HELMET_SLOT, OUTFIT,
+  AMMO, ARTEFACT, BACKPACK, BACKPACK_SLOT, BELT_SLOT, BOLT, BREAD, CLOSED_OUTFIT, FLASK, HELMET, HELMET_SLOT, OUTFIT,
   OUTFIT_SLOT, PDA, PRIMARY_SLOT, RIFLE, RIFLE_VISUAL, SECOND_RIFLE, SIDEARM_SLOT, STATUE, TestInventory, actor,
-  create, inventory, item, items, slot, slot_place, stalker,
+  create, inventory, item, items, refer, slot, slot_place, stalker,
 };
 
 #[test]
@@ -562,13 +560,12 @@ fn a_placed_item_is_a_new_one_changed_only_by_what_its_part_tells() {
   let lamp: ObjectId = create(&mut registry, "esc_lamp");
   let loaded: ObjectWeapon = ObjectWeapon {
     rounds: 7,
-    addon_flags: WeaponAddonKind::Scope.get_flag() | WeaponAddonKind::Silencer.get_flag(),
     ..ObjectWeapon::NEW
   };
   let worn_part: ItemPart = ItemPart {
     condition: Some(0.25),
     rounds: Some(7),
-    addons: vec![ItemAddon::Scope, ItemAddon::Silencer],
+    fitted: [FLASK, BREAD].iter().flat_map(|entity| refer(entity)).collect(),
   };
   let half_part: ItemPart = ItemPart {
     rounds: Some(15),
@@ -589,6 +586,14 @@ fn a_placed_item_is_a_new_one_changed_only_by_what_its_part_tells() {
   );
   assert_eq!(registry.get_weapons().get(worn), Some(&loaded));
   assert_eq!(registry.get_weapons().get(new), Some(&ObjectWeapon::NEW));
+
+  let fitted: Vec<(Option<&str>, Option<f32>)> = registry
+    .get_children(worn)
+    .iter()
+    .map(|id| (registry.get_entity(*id).map(EntityName::as_str), get_condition(*id)))
+    .collect();
+
+  assert_eq!(fitted, [(Some(FLASK), Some(1.0)), (Some(BREAD), Some(1.0))], "new ones");
   assert_eq!(
     [half, full, new, lamp].map(|id| registry.get_ammo().get(id).map(|it| it.rounds)),
     [Some(15), Some(30), None, None],

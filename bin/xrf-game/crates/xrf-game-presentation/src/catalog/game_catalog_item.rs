@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_game_contract::ItemType;
 use xrf_game_objects::EntityName;
 use xrf_icon_renderer::IconRenderConfig;
@@ -8,10 +10,12 @@ use xrf_item::Item;
 pub struct GameCatalogItem {
   /// Entity whose objects are the item.
   pub entity: EntityName,
-  /// Config section, category, icon and fitting addons of the item.
+  /// Config section, category and icon of the item.
   pub item: Item,
   /// Drawing of its icon from a model, or `None` when its configs forbid it.
   pub render: Option<IconRenderConfig>,
+  /// Nodes that its model hides with nothing fitted to it.
+  pub hidden_nodes: Vec<Arc<str>>,
   /// Type of the item, by which systems choose their rules for it.
   pub r#type: ItemType,
   /// Name in the tree's language, or the entity when there is none.

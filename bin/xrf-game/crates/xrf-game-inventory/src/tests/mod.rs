@@ -1,3 +1,4 @@
+mod attachments;
 mod command;
 mod contents;
 mod creatures;

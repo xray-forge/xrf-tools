@@ -14,8 +14,8 @@ use crate::visual::game_object_visual::GameObjectVisual;
 /// Rules for drawing online objects, the same for spawned and created ones.
 ///
 /// An object is drawn in the visual of its frame pose (`ObjectRegistry::get_visuals`), and one without a visual is not
-/// drawn. A creature is movable, rests in its kind's idle and has no spawn group. Anything else is static, in
-/// [`Self::GROUP`].
+/// drawn. A creature is movable, rests in its kind's idle and has no spawn group. Anything else is in [`Self::GROUP`]
+/// and static, unless what is fitted to it changes its look.
 #[derive(Debug, Default)]
 pub struct GameObjectVisuals {
   /// Idle cycles of creatures.
@@ -36,11 +36,17 @@ impl GameObjectVisuals {
       return None;
     }
 
-    Some(Self::get_free_stand(pose.creature_type))
+    Some(Self::get_free_stand(pose.creature_type, Self::is_posed(pose)))
   }
 
-  /// Returns the presentation of an object online and not held, a creature of `creature_type` or any other.
-  fn get_free_stand(creature_type: Option<CreatureType>) -> GameDrawnStand {
+  /// Returns whether the model of `pose` keeps its skeleton: to walk, or to show what is fitted to it.
+  pub(crate) fn is_posed(pose: &GamePose) -> bool {
+    pose.motion.is_some() || pose.appearance.is_some()
+  }
+
+  /// Returns the presentation of an object online and not held, a creature of `creature_type` or any other, whose model
+  /// `is_posed`. The world's cached shadows would not follow the pose of a static object.
+  fn get_free_stand(creature_type: Option<CreatureType>, is_posed: bool) -> GameDrawnStand {
     match creature_type {
       Some(r#type) => GameDrawnStand {
         idle: CreatureKind::of_type(r#type),
@@ -50,7 +56,10 @@ impl GameObjectVisuals {
       None => GameDrawnStand {
         idle: None,
         group: Some(Self::GROUP),
-        mobility: WorldObjectMobility::Static,
+        mobility: match is_posed {
+          true => WorldObjectMobility::Movable,
+          false => WorldObjectMobility::Static,
+        },
       },
     }
   }
@@ -58,7 +67,7 @@ impl GameObjectVisuals {
   /// Returns the model of an object that comes online where a jump arrives, as the object provider will name it.
   /// `None` for one without a visual.
   pub(crate) fn name_arrival(&self, object: &GameArrivalObject) -> Option<WorldObjectModel> {
-    let stand: GameDrawnStand = Self::get_free_stand(object.creature_type);
+    let stand: GameDrawnStand = Self::get_free_stand(object.creature_type, object.is_animated);
 
     Some(WorldObjectModel {
       visual: Arc::clone(object.visual.as_ref()?),

@@ -258,6 +258,7 @@ visual = weapons\\ak74.ogf
 weight = 3.2
 cost = 9000
 equip_types = rifle
+hidden_nodes = wpn_scope, wpn_silencer, wpn_launcher, wpn_grenade_launcher
 picture.columns = 5
 picture.rows = 2
 picture.sheet.column = 0
@@ -269,6 +270,7 @@ category = rifles
 is_listed = false
 weight = 3
 cost = 10
+hidden_nodes = wpn_scope, wpn_silencer, wpn_launcher, wpn_grenade_launcher
 "
         )
       ),

@@ -272,10 +272,50 @@ gear.modifiers.2.magnitude = 1
       "items.ltx:1: failure: [item.ammo] box_size: is missing, and the item is ammo",
       "items.ltx:10: failure: [item.bread] box_size: is for ammo alone, and the item is a 'consumable'",
       "items.ltx:13: failure: [item.tea] type: 'food' is none of firearm, launcher, knife, binoculars, grenade, ammo, \
-       weapon_addon, outfit, helmet, artefact, detector, bolt, consumable, miscellaneous",
+       attachment, outfit, helmet, artefact, detector, bolt, consumable, miscellaneous",
       "items.ltx:21: failure: [item.outfit] gear.modifiers.1.attribute: 'carry_wait' is no attribute of this game",
       "items.ltx:23: failure: [item.outfit] gear.modifiers.2.attribute: is a value no system reads modifiers of: \
        only the changes of an effect may name it",
+    ]
+  );
+}
+
+#[test]
+fn refuses_to_show_a_slot_that_the_item_lacks_or_that_another_mount_shows() {
+  let (_, issues) = read(
+    "\
+[equip_type.scope]
+
+[slot.scope_mount]
+order = 1
+takes = scope
+
+[slot.rail]
+order = 2
+takes = scope
+
+[item.rifle]
+type = firearm
+weight = 1
+cost = 1
+slots.scope_mount = 1
+mounts.1.slot = scope_mount
+mounts.2.slot = rail
+mounts.3.slot = scope_mount
+
+[item.scope]
+type = attachment
+weight = 1
+cost = 1
+equip_types = scope
+",
+  );
+
+  assert_eq!(
+    issues,
+    [
+      "items.ltx:17: failure: [item.rifle] mounts.2.slot: names 'rail', of which the item has no place in `slots`",
+      "items.ltx:18: failure: [item.rifle] mounts.3.slot: names 'scope_mount', which another mount shows",
     ]
   );
 }

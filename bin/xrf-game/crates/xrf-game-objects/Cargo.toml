@@ -20,7 +20,6 @@ xrf-error = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-serialization = { workspace = true }
 xrf-math = { workspace = true }
-xrf-weapon = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

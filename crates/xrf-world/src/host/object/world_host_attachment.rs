@@ -5,7 +5,9 @@ use crate::host::object::world_object_key::WorldObjectKey;
 /// Bone of another hosted object that an object is attached to, as X-Ray attaches a hud item to the anchor bone of its
 /// hands.
 ///
-/// The attached object's transform is relative to that bone and follows it as the parent is posed.
+/// The attached object's transform is relative to that bone and follows it as the parent is posed. The object is lit as
+/// its parent, and is drawn only once the parent stands and its skeleton is read. The parent needs a skeleton with the
+/// bone, so its model is [`crate::WorldObjectModel::is_animated`].
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WorldHostAttachment {
   pub parent: WorldObjectKey,

@@ -29,7 +29,6 @@ xrf-game-world = { workspace = true }
 xrf-math = { workspace = true }
 xrf-random = { workspace = true }
 xrf-text = { workspace = true }
-xrf-weapon = { workspace = true }
 
 [dev-dependencies]
 xrf-definition = { workspace = true }

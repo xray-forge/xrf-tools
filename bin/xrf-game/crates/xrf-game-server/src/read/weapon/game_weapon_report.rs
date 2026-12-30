@@ -24,7 +24,12 @@ impl GameWeaponReport {
 
   /// Describes the firearm: its state, motion, rounds, ammo, dispersion and any recoil.
   pub(crate) fn describe(&self) -> Vec<String> {
-    let GameHandFrame { hand, now, dispersion } = &self.hand;
+    let GameHandFrame {
+      hand,
+      appearance,
+      now,
+      dispersion,
+    } = &self.hand;
     let weapon: &GameWeaponModel = &self.weapon;
     let motion: String = hand.motion.as_ref().map_or_else(
       || String::from("no motion"),
@@ -62,6 +67,18 @@ impl GameWeaponReport {
       format!("dispersion {:.2} degrees", dispersion.to_degrees()),
     ]
     .into();
+
+    if let Some(appearance) = appearance {
+      lines.push(format!(
+        "hidden nodes {}, attached models {}",
+        if appearance.hidden_nodes.is_empty() {
+          String::from("none")
+        } else {
+          appearance.hidden_nodes.join(", ")
+        },
+        appearance.attachments.len()
+      ));
+    }
 
     if self.recoil != (0.0, 0.0) {
       lines.push(format!(

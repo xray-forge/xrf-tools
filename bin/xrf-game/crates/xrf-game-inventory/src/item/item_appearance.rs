@@ -1,0 +1,12 @@
+use std::sync::Arc;
+
+use crate::item::attached_model::AttachedModel;
+
+/// What an item's model shows by what is fitted to the item: the nodes it hides, and the models that hang on it.
+#[derive(Clone, Debug, Default, Eq, Hash, PartialEq)]
+pub struct ItemAppearance {
+  /// Nodes of the model that are not shown.
+  pub hidden_nodes: Vec<Arc<str>>,
+  /// Models at its sockets, each after the one it hangs on.
+  pub attachments: Vec<AttachedModel>,
+}

@@ -24,7 +24,7 @@ impl ItemFile {
       | ItemType::Knife
       | ItemType::Binoculars
       | ItemType::Grenade
-      | ItemType::WeaponAddon => Self::Weapons,
+      | ItemType::Attachment => Self::Weapons,
       ItemType::Bolt | ItemType::Detector | ItemType::Miscellaneous => Self::Miscellaneous,
     }
   }

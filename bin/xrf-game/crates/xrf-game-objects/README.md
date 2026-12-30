@@ -32,7 +32,7 @@ system: the game state owns it and passes each system what it needs through the 
   | `ObjectCreature` | Health.                                                                                                  |
   | `ObjectAmmo`     | Rounds left in an ammo box.                                                                              |
   | `ObjectItem`     | An inventory item's condition.                                                                           |
-  | `ObjectWeapon`   | Rounds in the magazine, the loaded ammo type and the addon flags, kept offline. `create` makes it empty. |
+  | `ObjectWeapon`   | Rounds in the magazine and the loaded ammo type, kept offline. `create` makes it empty.                  |
   | `ObjectBox`      | Whether an inventory box is closed and whether it accepts items. Its contents are its children.          |
   | `ObjectTrader`   | Profile, specific character, rank, reputation and the infinite-ammo flag.                                |
   | `ObjectSchedule` | Whether A-Life may update the object offline, whether it controls it, and the last update tick.          |

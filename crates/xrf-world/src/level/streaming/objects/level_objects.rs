@@ -6,7 +6,7 @@ use std::vec::Drain;
 use xrf_collections::HashSet;
 use xrf_renderer_contract::{
   RenderLevelSpawn, RenderLoadFailure, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneUpdate,
-  StaticObjectTransform,
+  StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
@@ -21,6 +21,7 @@ use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
+use crate::level::animation::attachment_bone::AttachmentBone;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::animation::skinned_object::SkinnedObject;
 use crate::level::effects::hosted_sockets::HostedSockets;
@@ -41,8 +42,9 @@ use crate::level::streaming::spawn_filter::SpawnFilter;
 ///
 /// Each visual and pose is read once and posted as a model. An object is placed once its model is posted, its lighting
 /// is settled and its group is shown, and removed when unwanted or hidden. All but first-person objects get estimated
-/// lighting; a movable one is estimated again after moving away and blends to the result. The light a hosted object
-/// gives stands beside it ([`ObjectLights`]).
+/// lighting; a movable one is estimated again after moving away and blends to the result. An attached object is placed
+/// once its parent stands and has the bone, and takes the parent's lighting. The light a hosted object gives stands
+/// beside it ([`ObjectLights`]).
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
   workers: LoadWorkers,
@@ -266,7 +268,7 @@ impl LevelObjects {
       self.models.let_go_unused(updates, now);
     }
 
-    self.attach_objects(animation);
+    self.attach_objects(updates, animation);
   }
 
   /// Takes the spawn once read, or reads the provider's frame: merges changed objects, applies transforms and cues
@@ -363,16 +365,36 @@ impl LevelObjects {
     }
   }
 
-  /// Attaches each placed attached object to its parent's bone, at its offset this frame.
-  fn attach_objects(&self, animation: &mut LevelAnimation) {
-    for object in self.wanted.iter() {
+  /// Attaches each placed attached object to its parent's bone, at its offset this frame, and lights it as its parent
+  /// is lit, posting the changed ones in one batch.
+  fn attach_objects(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
+    let mut lit: Vec<StaticObjectLighting> = Vec::new();
+
+    for index in 0..self.wanted.count() {
+      let Some((parent, lighting)) = self
+        .wanted
+        .find_parent(index)
+        .and_then(|parent| Some((parent.standing?, parent.place.lighting)))
+      else {
+        continue;
+      };
+      let Some(object) = self.wanted.get_mut(index) else {
+        continue;
+      };
       let (Some(handle), Some(attachment)) = (object.standing, object.attachment.as_ref()) else {
         continue;
       };
 
-      if let Some(parent) = self.wanted.find_standing(attachment.parent) {
-        animation.attach(handle, parent, attachment, object.place.transform);
+      animation.attach(handle, parent, attachment, object.place.transform);
+
+      if object.place.lighting != lighting {
+        object.place.lighting = lighting;
+        lit.push(StaticObjectLighting { handle, lighting });
       }
+    }
+
+    if !lit.is_empty() {
+      updates.push(RenderSceneUpdate::UpdateLighting(lit));
     }
   }
 
@@ -572,8 +594,9 @@ impl LevelObjects {
   /// Places each wanted object whose model, lighting, group and parent are ready, removes newly hidden ones, and
   /// requests lighting for objects waiting only on it.
   ///
-  /// First-person objects need no estimate. The pass repeats next frame when an attached object still waits for its
-  /// parent and this pass placed any object, which may be that parent.
+  /// First-person and attached objects need no estimate. The pass repeats next frame when an attached object still
+  /// waits for its parent and this pass placed any object, which may be that parent, or for the parent's skeleton. One
+  /// whose parent lacks the bone is not drawn.
   fn settle(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
     let Self {
       wanted,
@@ -583,16 +606,19 @@ impl LevelObjects {
       hidden_groups,
       hidden_objects,
       is_unsettled,
+      source,
       ..
     } = self;
     let filter: SpawnFilter<'_> = SpawnFilter {
       groups: *hidden_groups,
       objects: hidden_objects,
     };
-    let (mut is_any_orphaned, mut is_any_placed): (bool, bool) = (false, false);
+    let (mut is_any_orphaned, mut is_any_placed, mut is_any_unread): (bool, bool, bool) = (false, false, false);
 
     for index in 0..wanted.count() {
-      let is_orphan: bool = wanted.is_orphan(index);
+      let parent: Option<(ProxyHandle<RenderObject>, Option<StaticObjectHemisphere>)> = wanted
+        .find_parent(index)
+        .and_then(|parent| Some((parent.standing?, parent.place.lighting)));
       let Some(object) = wanted.get_mut(index) else {
         continue;
       };
@@ -616,10 +642,35 @@ impl LevelObjects {
         continue;
       };
 
-      if is_orphan {
-        is_any_orphaned = true;
+      if let Some(attachment) = &object.attachment {
+        let Some((parent, lighting)) = parent else {
+          is_any_orphaned = true;
 
-        continue;
+          continue;
+        };
+
+        match animation.find_attachment_bone(parent, &attachment.bone, source) {
+          AttachmentBone::Found => object.is_bone_missing = false,
+          AttachmentBone::Pending => {
+            is_any_unread = true;
+
+            continue;
+          }
+          AttachmentBone::Missing => {
+            if !std::mem::replace(&mut object.is_bone_missing, true) {
+              log::warn!(
+                "Visual '{}' is not drawn: what it is attached to has no bone '{}'",
+                object.model.visual,
+                attachment.bone
+              );
+            }
+
+            continue;
+          }
+        }
+
+        object.place.lighting = lighting;
+        object.lighting = ObjectLighting::Settled;
       }
 
       if object.lighting == ObjectLighting::Unsettled {
@@ -658,6 +709,6 @@ impl LevelObjects {
       }
     }
 
-    *is_unsettled |= is_any_orphaned && is_any_placed;
+    *is_unsettled |= is_any_unread || (is_any_orphaned && is_any_placed);
   }
 }

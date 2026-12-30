@@ -170,10 +170,6 @@ end_probability = 0.043
 [weapon.wpn_ak74.wear]
 first_shot = 0.001
 
-[weapon.wpn_ak74.addons]
-scope.fits.1 = { item = wpn_addon_scope_x2_7, picture_x = 0.94 }
-silencer.is_built_in = true
-
 [weapon.wpn_ak74.aim]
 hands_time = 0.5
 
@@ -227,7 +223,7 @@ reload.early_end = 0.1
     "[wpn_ak74] ammo_class: 'ammo_lost' is no ammo section, so it is left out",
     "[wpn_ak74] hit_power: differs by difficulty, and the hardest one's 0.31 is written for all",
     "[wpn_ak74] fire_modes: '0' is no count of shots, so it is left out",
-    "[wpn_ak74] scope_name: of [scope_lost] is missing, so no addon is written of it",
+    "[wpn_ak74] scope_name: of [scope_lost] is missing, so no attachment is written of it",
     "[wpn_ak74]: takes the addon 'wpn_addon_lost', which is no item, so it is left out",
     "[wpn_ak74] snd_empty: plays one layer's sounds at different volumes, so all are written at 0.7",
     "[wpn_ak74_hud] item_orientation: is no three numbers, so it is written as nothing",
@@ -251,5 +247,185 @@ reload.early_end = 0.1
   assert!(
     failures.contains(&String::from("[weapon.wpn_broken] hud: is missing")),
     "what the game refuses is told of the written files: {failures:#?}"
+  );
+}
+
+const ATTACHMENTS: &str = "\
+[wpn_ak74]
+class = WP_AK74
+scope_status = 2
+scopes_sect = near, far
+silencer_status = 2
+silencer_name = wpn_addon_silencer
+silencer_x = 227
+silencer_y = 12
+grenade_launcher_status = 0
+
+[wpn_abakan]
+class = WP_AK74
+scope_status = 2
+scopes_sect = far, near
+silencer_status = 1
+grenade_launcher_status = 0
+
+[wpn_l85]
+class = WP_LR300
+modular_attachments = true
+scope_status = 2
+scopes_sect = near
+silencer_status = 0
+grenade_launcher_status = 0
+
+[wpn_vintorez]
+class = WP_LR300
+modular_attachments = true
+scope_status = 1
+silencer_status = 1
+grenade_launcher_status = 0
+
+[wpn_groza]
+class = WP_AK74
+scope_status = 0
+silencer_status = 2
+silencer_name = wpn_addon_rifle
+silencer_x = 227
+silencer_y = 12
+grenade_launcher_status = 0
+
+[near]
+scope_name = wpn_addon_scope
+scope_x = 50
+scope_y = -5
+
+[far]
+scope_name = wpn_addon_scope_x2.7
+scope_x = 100
+scope_y = -5
+
+[wpn_addon_scope]
+class = WP_SCOPE
+
+[wpn_addon_scope_x2.7]
+class = WP_SCOPE
+
+[wpn_addon_silencer]
+class = WP_SILEN
+
+[wpn_addon_rifle]
+class = WP_SILEN
+";
+
+#[test]
+fn guns_that_take_the_same_attachments_share_a_slot_for_them() {
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(
+    &ConfigFile::parse("system.ltx", ATTACHMENTS).expect("the config"),
+    &XrayConfigFiles::default(),
+    None,
+  )
+  .expect("imported");
+  let items: String = text(&import, "items/weapons.ltx");
+  let find = |name: &str| -> Vec<&str> {
+    items
+      .split_once(&format!("[item.{name}]\n"))
+      .expect("the item")
+      .1
+      .split("\n\n[item.")
+      .next()
+      .unwrap_or_default()
+      .lines()
+      .filter(|line| {
+        [
+          "equip_types",
+          "slots",
+          "mounts",
+          "hidden_nodes",
+          "[",
+          "scope",
+          "silencer",
+          "1",
+          "2",
+        ]
+        .iter()
+        .any(|start| line.starts_with(start))
+      })
+      .collect()
+  };
+
+  assert_eq!(
+    text(&import, "equipment/mounts.ltx"),
+    "\
+[equip_type.scope_x2_7]
+
+[equip_type.scope]
+
+[equip_type.silencer]
+
+[equip_type.rifle_2]
+
+[slot.scope_x2_7_mount]
+order = 200
+takes = scope_x2_7
+
+[slot.scope_mount]
+order = 210
+takes = scope
+
+[slot.silencer_mount]
+order = 220
+takes = silencer
+
+[slot.rifle_2_mount]
+order = 230
+takes = rifle_2
+",
+    "two scopes in either order are one slot, and none has the name of what a creature's slots take"
+  );
+  assert_eq!(find("wpn_addon_scope"), ["equip_types = scope_x2_7, scope"]);
+  assert_eq!(find("wpn_addon_scope_x2_7"), ["equip_types = scope_x2_7"]);
+  assert_eq!(
+    find("wpn_ak74"),
+    [
+      "slots.scope_x2_7_mount = 1",
+      "mounts.1 = { slot = scope_x2_7_mount, shown_nodes = [wpn_scope], picture_x = 1, picture_y = -0.1 }",
+      "slots.silencer_mount = 1",
+      "mounts.2 = { slot = silencer_mount, shown_nodes = [wpn_silencer], picture_x = 4.54, picture_y = 0.24 }",
+      "hidden_nodes = wpn_launcher, wpn_grenade_launcher",
+    ]
+  );
+  assert_eq!(
+    find("wpn_abakan"),
+    [
+      "slots.scope_x2_7_mount = 1",
+      "mounts.1 = { slot = scope_x2_7_mount, shown_nodes = [wpn_scope], picture_x = 2, picture_y = -0.1 }",
+      "hidden_nodes = wpn_launcher, wpn_grenade_launcher",
+    ],
+    "a built-in silencer is part of the gun"
+  );
+  assert_eq!(
+    find("wpn_l85"),
+    [
+      "slots.scope_mount = 1",
+      "mounts.1.slot = scope_mount",
+      "mounts.1.shown_nodes = wpn_scoped_unhide",
+      "mounts.1.hidden_nodes = wpn_scoped_hide",
+      "mounts.1.picture_x = 1",
+      "mounts.1.picture_y = -0.1",
+      "hidden_nodes = wpn_scope, wpn_silencer, wpn_launcher, wpn_grenade_launcher",
+    ]
+  );
+  assert_eq!(
+    find("wpn_vintorez"),
+    ["hidden_nodes = wpn_scope, wpn_launcher, wpn_grenade_launcher"],
+    "a built-in scope that is a model of its own does not show the gun's"
+  );
+  assert_eq!(
+    import
+      .notes
+      .iter()
+      .filter(|note| note.message.contains("different places"))
+      .map(|note| note.section.as_str())
+      .collect::<Vec<&str>>(),
+    ["wpn_ak74", "wpn_abakan"],
+    "one place in the picture is kept of the two scopes'"
   );
 }

@@ -24,6 +24,7 @@ use crate::placement::custom_data_import::CustomDataImport;
 use crate::placement::light_import::LightImport;
 use crate::placement::placed_item_import::PlacedItemImport;
 use crate::placement::volume_import::VolumeImport;
+use crate::weapon::weapon_mount_import::WeaponMountImport;
 
 /// Import of the objects that a spawn places, each as what its entity does not say already.
 pub(crate) struct PlacementImport;
@@ -50,6 +51,7 @@ impl PlacementImport {
   pub(crate) fn read_all(
     spawn: &XraySpawn,
     entities: &EntitySections<'_>,
+    mounts: &WeaponMountImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> Vec<DefinitionText> {
     let placed: &SpawnPlacedObjects = &spawn.objects;
@@ -68,7 +70,7 @@ impl PlacementImport {
       let name: &str = &object.header.name;
       let level: Option<&str> = level.and_then(|level| levels.get(&level)).map(String::as_str);
 
-      match Self::read(object, level, &spawn.released, entities, notes) {
+      match Self::read(object, level, &spawn.released, entities, mounts, notes) {
         Ok((_, key, _, _)) if keys.contains(&key) => {
           notes.push(DefinitionImportNote::of_section(
             name,
@@ -114,6 +116,7 @@ impl PlacementImport {
     level: Option<&'l str>,
     released: &HashMap<String, LevelSpawnRelease>,
     entities: &EntitySections<'_>,
+    mounts: &WeaponMountImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> Result<(&'l str, PlacementKey, WrittenDefinition, bool), String> {
     let level: &str = level.ok_or("it stands on no level")?;
@@ -154,7 +157,7 @@ impl PlacementImport {
       ));
     }
 
-    let placement: WrittenDefinition = Self::write(object, &header, entity, notes);
+    let placement: WrittenDefinition = Self::write(object, &header, entity, mounts, notes);
 
     if !placement.get_issues().is_empty() {
       return Err(placement.get_issues().join("; "));
@@ -172,6 +175,7 @@ impl PlacementImport {
     object: &AlifeObject,
     header: &str,
     entity: &EntitySection<'_>,
+    mounts: &WeaponMountImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> WrittenDefinition {
     let inherited: &AlifeObjectInherited = &object.inherited;
@@ -200,7 +204,7 @@ impl PlacementImport {
       placement.write("visual", visual);
     }
 
-    PlacedItemImport::write(&mut placement, header, inherited, entity.section, notes);
+    PlacedItemImport::write(&mut placement, header, inherited, entity, mounts, notes);
     LightImport::write(&mut placement, header, object, entity.section, visual.is_some(), notes);
     VolumeImport::write(&mut placement, header, inherited, notes);
 

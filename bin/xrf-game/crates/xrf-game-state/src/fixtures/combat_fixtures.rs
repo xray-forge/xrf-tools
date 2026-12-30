@@ -256,14 +256,10 @@ pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
     .give(objects, owner, &EntityName::new("wpn_ak74"))
     .expect("given");
 
-  game.world.objects.set_weapon(
-    rifle,
-    ObjectWeapon {
-      rounds,
-      ammo_type: 0,
-      addon_flags: 0,
-    },
-  );
+  game
+    .world
+    .objects
+    .set_weapon(rifle, ObjectWeapon { rounds, ammo_type: 0 });
 
   // The player equips what it is given; a stalker does not by itself.
   if game.get_inventory().get_active_slot_name(owner) != Some(PRIMARY_SLOT) {

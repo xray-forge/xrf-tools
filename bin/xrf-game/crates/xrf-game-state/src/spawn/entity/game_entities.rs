@@ -109,10 +109,6 @@ impl GameEntities {
       .map(|mut section| SimulationCreature::read(&mut section))
   }
 
-  pub(crate) const fn get_sections(&self) -> &SectionNames {
-    &self.sections
-  }
-
   /// Returns every entity by name, in the order of the names.
   pub fn iter(&self) -> impl Iterator<Item = (&EntityName, &EntityDefinition)> {
     self.entities.iter()

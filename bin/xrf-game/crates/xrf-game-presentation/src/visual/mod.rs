@@ -7,6 +7,7 @@ pub(crate) mod game_fallen_poses;
 pub(crate) mod game_hands;
 pub(crate) mod game_hud_offset;
 pub(crate) mod game_idle_poses;
+pub(crate) mod game_item_look;
 pub(crate) mod game_muzzle;
 pub(crate) mod game_object_provider;
 pub(crate) mod game_object_visual;

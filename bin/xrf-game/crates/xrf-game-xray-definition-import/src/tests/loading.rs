@@ -13,13 +13,12 @@ use xrf_game_health::{
   ArmorDefinition, BoneHitScale, CreatureCondition, CreatureHunger, CreatureLimp, DamageRule, DamageRules,
   DefinedCreature, SkinArmor,
 };
-use xrf_game_inventory::ItemUses;
+use xrf_game_inventory::{ItemDefinition, ItemMount, ItemUses};
 use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::EntityName;
 use xrf_game_state::{GameCreatures, GameDefinitions};
 use xrf_game_weapons::WeaponDefinition;
 use xrf_math::glam::Vec3;
-use xrf_weapon::WeaponAddons;
 
 use crate::damage::hit_type::HitType;
 use crate::import::xray_config_files::XrayConfigFiles;
@@ -339,17 +338,22 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
     [EntityName::new("ammo_12.70_buck")],
     "supplies bring its ammo"
   );
+
+  let item: &ItemDefinition = definitions
+    .items
+    .get(&EntityName::new("wpn_spas12"))
+    .expect("the shotgun");
+  let mount: &ItemMount = &item.mounts[0];
+
+  assert_eq!(item.slots.get("scope_x2_7_mount"), Some(&1));
+  assert_eq!((mount.slot.get_name(), item.mounts.len()), ("scope_x2_7_mount", 1));
+  assert_eq!(mount.shown_nodes, ["wpn_scoped_unhide"]);
+  assert_eq!(mount.hidden_nodes, ["wpn_scoped_hide"]);
+  assert_eq!((mount.picture_x, mount.picture_y), (0.94, -0.02));
   assert_eq!(
-    definitions
-      .weapons
-      .get(&EntityName::new("wpn_spas12"))
-      .map(|weapon| &weapon.addons),
-    Some(&WeaponAddons::read(
-      ConfigFile::parse("system.ltx", SHOTGUN).expect("the configs").get_ltx(),
-      "wpn_spas12",
-      &mut |key, problem| panic!("{key} {problem}"),
-    )),
-    "the addons every other viewer reads of the section"
+    item.hidden_nodes,
+    ["wpn_scope", "wpn_launcher", "wpn_grenade_launcher"],
+    "the scope is a model of its own, a launcher does not fit, and the silencer is built in"
   );
 }
 

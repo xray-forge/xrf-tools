@@ -33,6 +33,11 @@ impl ModelAnimations {
     self.skeletons.count_pending()
   }
 
+  /// Returns whether the skeleton of `visual` was requested and is still being read.
+  pub(crate) fn is_pending(&self, visual: &str) -> bool {
+    self.skeletons.is_pending(visual)
+  }
+
   /// Returns the skeleton of `visual`, requesting it on the first call; `None` while it is read or if it cannot be.
   pub(crate) fn get(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) -> Option<&Arc<AnimatedSkeleton>> {
     let workers: &LoadWorkers = &self.workers;

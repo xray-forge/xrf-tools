@@ -6,7 +6,6 @@ use xrf_game_serialization::{
   StateSerialize as StateSerializeDerive, StateWriter,
 };
 use xrf_math::glam::Vec3;
-use xrf_weapon::WeaponAddonKind;
 
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
@@ -85,7 +84,6 @@ fn registry() -> ObjectRegistry {
     ObjectWeapon {
       rounds: 12,
       ammo_type: 1,
-      addon_flags: WeaponAddonKind::Scope.get_flag(),
     },
   ));
   assert!(registry.set_box(
@@ -159,7 +157,7 @@ fn writes_a_registry_as_the_save_bytes_its_digest_pins() {
 
   hasher.write_bytes(&encode(&registry()));
 
-  assert_eq!(hasher.get_hash(), 0x6bc1_2cbd_f1e6_f59e);
+  assert_eq!(hasher.get_hash(), 0x352c_7be9_8e2d_b2cf);
 }
 
 #[test]

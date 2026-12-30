@@ -70,6 +70,24 @@ actor and of stalkers in their inventories:
   written, nor are slots that a mod numbers past them, so their items are kept in the pack, with a note for each slot;
 - a stalker has every slot but the outfit's and the belt. A monster has none.
 
+## Attachments
+
+In X-Ray each gun lists the scopes, silencer and launcher that it takes, read here as
+[xrf-weapon](../../../../crates/xrf-weapon/README.md) reads them. In the definitions an item says what it is and a gun
+what it has a place for. So all guns that take the same items share one `[slot.<name>_mount]` and `[equip_type.<name>]`
+in `equipment/mounts.ltx`, named after the first of those items without its `wpn_addon_`, and numbered where the name is
+taken, by another of them or by an equip type of the creatures' slots:
+
+- the gun's `[item.<section>]` has one place in each such slot, and a mount that shows the part of its model for the
+  kind (`wpn_scope`, `wpn_silencer`, `wpn_launcher`) while the slot is filled, with the picture's offset in inventory
+  cells;
+- a kind that does not fit (a status of 0) has its part in `hidden_nodes`, and one that is built in (1) is shown as the
+  rest of the gun, with no slot;
+- `modular_attachments` keeps the scope's part hidden, and swaps `wpn_scoped_hide` for `wpn_scoped_unhide`.
+
+Noted: a missing key, for which no attachment is written, an addon that is not an item, left out, and a gun that draws
+the items of one kind at different places of its picture, as only the first one's place is written.
+
 ## Outfits and helmets
 
 Every section of class `E_STLK` or `E_HLMET` gives an `[armor.<section>]` in `equipment/armor.ltx`:
@@ -90,9 +108,6 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
   - `hit_power` lists a value for each difficulty, the hardest first, of which that one is written, with a note where
     they differ.
   - Down the sights (`zoom_cam_*`), only what differs from the hip is written.
-  - Its addons are read as [xrf-weapon](../../../../crates/xrf-weapon/README.md) reads them: a status of 1 is written as
-    `is_built_in`, and a status of 2 as the items that fit, with a scope for each section in `scopes_sect`. Offsets
-    become inventory cells.
   - Its sounds (`snd_*`) become layers, a section it names giving each `snd_<n>_layer`; lines ending in `_actor` go
     under `player`. A layer has one volume, so a layer whose sounds differ takes the first one's, with a note.
   - `hud_fov` and its modifier become degrees; `light_disabled` leaves the flash out.
@@ -107,7 +122,7 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
 Noted:
 
 - a missing key that X-Ray requires, written as nothing;
-- ammo without a section, an addon that is not an item and a motion without a name, all left out;
+- ammo without a section and a motion without a name, both left out;
 - a weapon without a hud section, which the game refuses until one is written;
 - a weapon of another class with ammo, such as a grenade launcher, which the game does not fire yet.
 
@@ -254,8 +269,8 @@ says only what its entity does not:
 - `switching`, where the packet's flags hold it to another than its entity's;
 - `visual`, unless the section of an item or a creature has the same one. A lamp that X-Ray does not spawn with its R2
   renderer gets none;
-- `item`: a condition below new, the rounds of a box that is not full or of a loaded weapon, and the addons fitted. A
-  weapon's come from its update packet, as X-Ray reads them;
+- `item`: a condition below new, the rounds of a box that is not full or of a loaded weapon, and the attachments
+  `fitted` to it, by the first item of the kind that fits. A weapon's come from its update packet, as X-Ray reads them;
 - `character`: an actor's or a stalker's profile that its section does not name, and its own character, rank or
   reputation;
 - `light`, for a lamp that X-Ray lights with its R2 renderer: a broken one and a signal rocket, which a script lights,
@@ -280,7 +295,7 @@ magazine holds; a box that is closed or takes nothing; a creature hurt or dead; 
 here, or the other way round; ammo of a weapon that is not its first type.
 
 Not imported, and not noted: money, whether a body can be searched, the upgrades of an item, an addon that a weapon has
-no place for, and where a level changer leads.
+no place for or has built in, and where a level changer leads.
 
 An object of a spawn never reads the custom data file of its section, so one with nothing of its own gets
 `custom_data = "[none]"` where the entity names a file.

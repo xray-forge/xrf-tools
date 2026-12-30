@@ -1,8 +1,6 @@
 use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_objects::EntityName;
-use xrf_math::Vector2d;
 use xrf_math::glam::Vec3;
-use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponBoneVisibility};
 
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
@@ -157,38 +155,6 @@ fn a_cycled_down_weapon_opens_at_the_burst_rate() {
   assert_eq!(rifle.get_shot_time(-1, 0), rifle.mode_shot_time);
   assert_eq!(rifle.get_shot_time(-1, 1), rifle.mode_shot_time);
   assert_eq!(rifle.get_shot_time(-1, 2), rifle.shot_time);
-}
-
-// The addon's item names its section. An attachable addon's bone is hidden while weapons carry no addons.
-#[test]
-fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
-  let configs: WeaponConfigs = configs();
-  let rifle: &WeaponConfig = configs.get(&EntityName::new(RIFLE)).expect("read");
-  let [scope, silencer, launcher] = rifle.addons.slots.as_array().expect("one of every kind");
-
-  assert_eq!(
-    (scope.kind, &scope.addons),
-    (
-      WeaponAddonKind::Scope,
-      &vec![
-        WeaponAddon {
-          section: String::from("wpn_addon_scope"),
-          offset: Vector2d::new(0.94, 0.0),
-        },
-        WeaponAddon {
-          section: String::from("wpn_addon_scope_x2.7"),
-          offset: Vector2d::new(0.0, 0.0),
-        },
-      ]
-    )
-  );
-  assert_eq!(silencer.addons.len(), 1);
-  assert_eq!(launcher.status, WeaponAddonStatus::Disabled);
-  assert!(rifle.list_addon_bones().contains(&WeaponBoneVisibility {
-    bone: "wpn_scope",
-    is_visible: false,
-  }));
-  assert!(rifle.list_addon_bones().iter().all(|it| !it.is_visible));
 }
 
 // The factors of the round scale the weapon's values.

@@ -9,7 +9,8 @@ pub struct WorldObjectModel {
   pub visual: Arc<str>,
   /// Cycle whose first frame poses the visual; `None` for `idle`.
   pub pose: Option<Arc<str>>,
-  /// Whether the object plays the cycles its provider names ([`crate::WorldObjectFrame::cycles`]) instead of standing
-  /// in the first frame of `pose`.
+  /// Whether the model keeps its skeleton, so that its provider can play cycles on it
+  /// ([`crate::WorldObjectFrame::cycles`]), hide its bones and attach objects to them. Without a cycle it stands in the
+  /// bind pose. Any other model stands in the first frame of `pose`, with no bones left.
   pub is_animated: bool,
 }

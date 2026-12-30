@@ -99,14 +99,12 @@ impl GameItemCatalog {
       .iter()
       .filter(|(_, definition)| definition.is_listed)
       .filter_map(|(entity, definition)| {
-        let item: Item = Item {
-          addons: definitions.weapons.get(entity).map(|weapon| weapon.addons.clone()),
-          ..Self::read_item(definitions.entities.get_section(entity), definition, has_file)?
-        };
+        let item: Item = Self::read_item(definitions.entities.get_section(entity), definition, has_file)?;
 
         Some(GameCatalogItem {
           entity: entity.clone(),
           render: Self::read_render(ltx, &item, find_shape),
+          hidden_nodes: definition.list_hidden_nodes(|_| false),
           item,
           r#type: definition.r#type,
           name: definition
@@ -199,7 +197,7 @@ impl GameItemCatalog {
       .to_owned()
   }
 
-  /// Creates the item of `section` from its `definition`, without the addons, or `None` when it has no picture.
+  /// Creates the item of `section` from its `definition`, or `None` when it has no picture.
   fn read_item(
     section: &str,
     definition: &ItemDefinition,

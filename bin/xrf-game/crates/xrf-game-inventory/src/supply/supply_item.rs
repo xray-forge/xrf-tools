@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_game_objects::EntityName;
 
 /// Line of a `[spawn]` section: an item made `count` times, each with `probability`
-/// (`CSE_ALifeObject::spawn_supplies`). Condition and addon flags are not kept.
+/// (`CSE_ALifeObject::spawn_supplies`). Condition and attachments are not kept.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SupplyItem {
   pub entity: EntityName,

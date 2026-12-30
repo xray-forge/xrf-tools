@@ -179,7 +179,6 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
     weapon: Some(ObjectWeapon {
       rounds: 30,
       ammo_type: 1,
-      addon_flags: 0,
     }),
     ..item
   };

@@ -10586,7 +10586,6 @@ dependencies = [
  "xrf-math",
  "xrf-random",
  "xrf-text",
- "xrf-weapon",
 ]
 
 [[package]]
@@ -10682,7 +10681,6 @@ dependencies = [
  "xrf-game-graph",
  "xrf-game-serialization",
  "xrf-math",
- "xrf-weapon",
 ]
 
 [[package]]
@@ -11034,7 +11032,6 @@ dependencies = [
  "xrf-testing",
  "xrf-text",
  "xrf-visual",
- "xrf-weapon",
 ]
 
 [[package]]
@@ -11147,7 +11144,6 @@ dependencies = [
  "xrf-game-world",
  "xrf-math",
  "xrf-random",
- "xrf-weapon",
 ]
 
 [[package]]

@@ -20,6 +20,7 @@ use xrf_world::{
 
 use crate::visual::game_creature_cycles::GameCreatureCycles;
 use crate::visual::game_fallen_poses::GameFallenPoses;
+use crate::visual::game_item_look::GameItemLook;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
@@ -142,6 +143,12 @@ impl GameObjectProvider {
 
     if let Some((hand, _, _)) = self.player_hud.as_ref().and_then(|hud| hud.find_drawn(&latest.state)) {
       hand.entity.hash(&mut hasher);
+      latest
+        .state
+        .hand
+        .as_ref()
+        .and_then(|hand| hand.appearance.as_ref())
+        .hash(&mut hasher);
     }
 
     let revision: u64 = hasher.finish();
@@ -152,7 +159,7 @@ impl GameObjectProvider {
     revision
   }
 
-  /// Hashes the id, visual, idle cycle, group and mobility of `pose`, and whether it walks.
+  /// Hashes the id, visual, idle cycle, group and mobility of `pose`, what is fitted to it, and whether it walks.
   fn hash_visual(hasher: &mut FxHasher, pose: &GamePose, object_visual: &GameObjectVisual) {
     hasher.write_u64(pose.id.get_raw());
     object_visual.group.map(|group| group.get_index()).hash(hasher);
@@ -160,6 +167,7 @@ impl GameObjectProvider {
     pose.motion.is_some().hash(hasher);
     object_visual.visual.hash(hasher);
     object_visual.pose.hash(hasher);
+    pose.appearance.hash(hasher);
   }
 
   /// Returns the transform of `pose` in renderer space, `XFORM` of `CGameObject::net_Spawn`.
@@ -169,26 +177,37 @@ impl GameObjectProvider {
     )
   }
 
-  /// Appends the drawn objects of `latest` and the player HUD's hands and weapon, in ascending key order.
+  /// Appends the drawn objects of `latest` with what hangs on them, and the player HUD's hands and weapon, in ascending
+  /// key order.
   fn append_objects(&self, latest: &GameFrame, objects: &mut Vec<WorldHostObject>) {
-    objects.extend(latest.poses.iter().filter_map(|pose| {
-      let object_visual: GameObjectVisual = self.object_visuals.get_drawn(pose, latest.player)?;
-
-      Some(WorldHostObject {
+    for pose in &latest.poses {
+      let Some(object_visual) = self.object_visuals.get_drawn(pose, latest.player) else {
+        continue;
+      };
+      let look: GameItemLook<'_> = GameItemLook {
+        appearance: pose.appearance.as_deref(),
+        item: pose.id,
         key: WorldObjectKey::new(pose.id.get_raw()),
+        group: object_visual.group,
+        mobility: object_visual.mobility,
+      };
+
+      objects.push(WorldHostObject {
+        key: look.key,
         pick: pose.id.get_index(),
         model: WorldObjectModel {
           visual: object_visual.visual,
           pose: object_visual.pose,
-          is_animated: pose.motion.is_some(),
+          is_animated: GameObjectVisuals::is_posed(pose),
         },
         transform: Self::get_transform(pose),
         attachment: None,
-        bone_visibility: Vec::new(),
+        bone_visibility: look.list_bone_visibility(),
         group: object_visual.group,
         mobility: object_visual.mobility,
-      })
-    }));
+      });
+      look.append_attachments(objects);
+    }
 
     if let Some(hud) = &self.player_hud {
       hud.append_objects(latest, objects);

@@ -90,6 +90,38 @@ impl SlotDefinitions {
     self.slots.find(name)
   }
 
+  /// Returns the index of each of `items` that no slot of the item `holder` has a place for, when they are put into it
+  /// in their order while it is empty.
+  pub fn list_unfitted<'a>(
+    &self,
+    holder: &ItemDefinition,
+    items: impl IntoIterator<Item = &'a ItemDefinition>,
+  ) -> Vec<usize> {
+    let mut left: Vec<(&SlotDefinition, u32)> = self
+      .slots
+      .iter()
+      .filter_map(|(id, slot)| Some((slot, *holder.slots.get(self.get_name(id)?)?)))
+      .collect();
+
+    items
+      .into_iter()
+      .enumerate()
+      .filter_map(|(index, item)| {
+        let place: Option<&mut (&SlotDefinition, u32)> =
+          left.iter_mut().find(|(slot, count)| *count > 0 && slot.is_taking(item));
+
+        match place {
+          Some((_, count)) => {
+            *count -= 1;
+
+            None
+          }
+          None => Some(index),
+        }
+      })
+      .collect()
+  }
+
   /// Returns each slot that `item` can be worn in, in their order.
   pub(crate) fn iter_worn(&self, item: &ItemDefinition) -> impl Iterator<Item = (SlotId, &SlotDefinition)> {
     self

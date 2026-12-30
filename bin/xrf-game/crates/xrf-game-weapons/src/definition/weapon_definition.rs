@@ -1,7 +1,6 @@
 use xrf_game_contract::EntityKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 
-use crate::definition::weapon_addons_definition::WeaponAddonsDefinition;
 use crate::definition::weapon_aim::WeaponAim;
 use crate::definition::weapon_bullet::WeaponBullet;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
@@ -17,7 +16,7 @@ use crate::definition::weapon_sounds::WeaponSounds;
 use crate::definition::weapon_wear::WeaponWear;
 use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition;
 
-/// Firearm: its loading, firing, wear, addons, first-person look and sounds.
+/// Firearm: its loading, firing, wear, first-person look and sounds. What fits it is the item's to say, in its slots.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = WeaponDefinitionKind)]
 pub struct WeaponDefinition {
@@ -44,8 +43,6 @@ pub struct WeaponDefinition {
   pub misfire: WeaponMisfire,
   /// Condition lost by the shots.
   pub wear: WeaponWear,
-  /// Addons the weapon takes.
-  pub addons: WeaponAddonsDefinition,
   /// First-person look in the player's hands.
   pub hud: DefinitionReference<WeaponHudKind>,
   /// Vertical field of view of the hands and the weapon.

@@ -1,14 +1,11 @@
 use xrf_collections::BTreeMap;
-use xrf_game_config::SectionNames;
-use xrf_game_contract::{EntityReferences, ItemTypes};
+use xrf_game_contract::EntityReferences;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_objects::EntityName;
-use xrf_weapon::{WEAPON_ADDON_KINDS, WeaponAddonKind};
 
 use crate::definition::ammo_definition::AmmoDefinition;
 use crate::definition::ammo_kind::AmmoKind;
 use crate::definition::defined_weapon::DefinedWeapon;
-use crate::definition::weapon_addon_slot_definition::WeaponAddonSlotDefinition;
 use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
@@ -24,17 +21,14 @@ pub struct WeaponDefinitions {
 
 impl WeaponDefinitions {
   /// Reads every weapon, round and hud of `loader`, by the entities that refer to them in `weapon_references` and
-  /// `ammo_references`. Addons are named by the config sections that `sections` gives.
+  /// `ammo_references`.
   ///
   /// Reports a failure for each weapon that takes no ammo or an entity without rounds, loads a magazine one round at a
-  /// time, takes an addon where one is built in or one that is no item by `types`, and for each sound layer without
-  /// files.
+  /// time, and for each sound layer without files.
   pub fn read(
     loader: &mut DefinitionLoader,
     weapon_references: &EntityReferences<WeaponDefinitionKind>,
     ammo_references: &EntityReferences<AmmoKind>,
-    types: &ItemTypes,
-    sections: &SectionNames,
   ) -> Self {
     let weapons: BTreeMap<String, WeaponDefinition> = loader.read::<WeaponDefinition>();
     let named_ammo: BTreeMap<String, AmmoDefinition> = loader.read::<AmmoDefinition>();
@@ -50,30 +44,6 @@ impl WeaponDefinitions {
 
         if loader.is_declared(reference) && !ammo.contains_key(&entity) {
           loader.push_failure::<WeaponDefinition>(name, "ammo", format!("names '{entity}', an entity without rounds"));
-        }
-      }
-
-      for entry in WEAPON_ADDON_KINDS {
-        let slot: &WeaponAddonSlotDefinition = weapon.addons.get_slot(entry.kind);
-
-        if slot.is_built_in && !slot.fits.is_empty() {
-          loader.push_failure::<WeaponDefinition>(
-            name,
-            &format!("addons.{}.is_built_in", Self::get_slot_name(entry.kind)),
-            "leaves no room for what `fits` lists",
-          );
-        }
-
-        for (index, fit) in slot.fits.iter().enumerate() {
-          let entity: EntityName = EntityName::new(fit.item.get_name());
-
-          if loader.is_declared(&fit.item) && types.get(&entity).is_none() {
-            loader.push_failure::<WeaponDefinition>(
-              name,
-              &format!("addons.{}.fits.{}.item", Self::get_slot_name(entry.kind), index + 1),
-              format!("names '{entity}', an entity that is no item"),
-            );
-          }
         }
       }
 
@@ -120,7 +90,6 @@ impl WeaponDefinitions {
             .iter()
             .map(|ammo| EntityName::new(ammo.get_name()))
             .collect(),
-          addons: definition.addons.to_addons(sections),
           definition,
         };
 
@@ -132,15 +101,6 @@ impl WeaponDefinitions {
       weapons: weapon_references.key_by_entity(&weapons),
       ammo,
       huds: loader.read::<WeaponHudDefinition>(),
-    }
-  }
-
-  /// Returns the field of a weapon's addons that holds the slot for `kind`.
-  const fn get_slot_name(kind: WeaponAddonKind) -> &'static str {
-    match kind {
-      WeaponAddonKind::Scope => "scope",
-      WeaponAddonKind::Silencer => "silencer",
-      WeaponAddonKind::GrenadeLauncher => "grenade_launcher",
     }
   }
 

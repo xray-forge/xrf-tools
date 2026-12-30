@@ -408,12 +408,19 @@ fn reports_the_placements_that_do_not_read() {
 item = addon
 
 [item.addon]
-type = weapon_addon
+type = attachment
 weight = 1
 cost = 1
+equip_types = silencer
 
-[weapon.wpn_ak74.addons.silencer.fits.1]
-item = addon
+[equip_type.silencer]
+
+[slot.silencer_mount]
+order = 200
+takes = silencer
+
+[item.wpn_ak74.slots]
+silencer_mount = 1
 
 [placement.camp]
 entity = medkit
@@ -445,14 +452,14 @@ position = 0, 0, 0
 [placement.zaton.gear]
 entity = medkit
 position = 0, 0, 0
-item = { rounds = 5, addons = [scope] }
+item = { rounds = 5, fitted = [addon] }
 visual = .ogf
 custom_data = \"[story_object]\", \"story_id = gear\"
 
 [placement.zaton.rifle]
 entity = wpn_ak74
 position = 0, 0, 0
-item = { rounds = 31, addons = [silencer, scope] }
+item = { rounds = 31, fitted = [addon, addon, medkit, wolf] }
 ladder.size = 1, 4, 0
 
 [placement.zaton.launcher]
@@ -487,9 +494,11 @@ volume.shapes.3 = { center = [1, 1, 1] }
     "[placement.zaton.wolf] character: is for an actor or a stalker, which 'wolf' is not",
     "[placement.zaton.smart] entity: is a smart terrain, and so is [placement.jupiter.smart] of the same name",
     "[placement.zaton.gear] item.rounds: is for a weapon or ammo, which 'medkit' is not",
-    "[placement.zaton.gear] item.addons: has a 'scope', which 'medkit' does not take",
+    "[placement.zaton.gear] item.fitted: is for an item with slots and no container, which 'medkit' is not",
     "[placement.zaton.rifle] item.rounds: is 31, and 'wpn_ak74' holds 30",
-    "[placement.zaton.rifle] item.addons: has a 'scope', which 'wpn_ak74' does not take",
+    "[placement.zaton.rifle] item.fitted: names 'wolf', an entity that is no item",
+    "[placement.zaton.rifle] item.fitted: has 'addon', for which 'wpn_ak74' has no place left",
+    "[placement.zaton.rifle] item.fitted: has 'medkit', for which 'wpn_ak74' has no place left",
     "[placement.zaton.rifle] ladder: is on 'wpn_ak74', an item, which could be taken away",
     "[placement.zaton.zone] ladder.size: needs two sides above 0",
     "[placement.zaton.zone] ladder: is read with its level: put the placement in a file under definitions\\levels",
@@ -508,5 +517,5 @@ volume.shapes.3 = { center = [1, 1, 1] }
     assert!(issues.iter().any(|issue| issue.contains(told)), "{told}: {issues:#?}");
   }
 
-  assert_eq!(issues.len(), 24, "{issues:#?}");
+  assert_eq!(issues.len(), 26, "{issues:#?}");
 }

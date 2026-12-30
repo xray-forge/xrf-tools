@@ -12,7 +12,7 @@ pub struct GameArrivalObject {
   pub light: Option<Arc<ObjectLight>>,
   /// Type of a creature; `None` for other objects.
   pub creature_type: Option<CreatureType>,
-  /// Whether the object plays motions once online, so its skin is animated.
+  /// Whether the object plays motions once online or shows what is fitted to it, so its model keeps its skeleton.
   pub is_animated: bool,
 }
 

@@ -13,6 +13,7 @@ use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::attached_object::AttachedObject;
+use crate::level::animation::attachment_bone::AttachmentBone;
 use crate::level::animation::model_animations::ModelAnimations;
 use crate::level::animation::skin_rows::SkinRows;
 use crate::level::animation::skinned_object::SkinnedObject;
@@ -255,6 +256,29 @@ impl LevelAnimation {
     }
 
     is_moved
+  }
+
+  /// Finds whether `parent` has `bone` for another object to be attached to, requesting its skeleton on the first call.
+  pub(crate) fn find_attachment_bone(
+    &mut self,
+    parent: ProxyHandle<RenderObject>,
+    bone: &str,
+    source: &Arc<dyn WorldLevelSource>,
+  ) -> AttachmentBone {
+    let Some(skinned) = self.objects.get(&parent) else {
+      return AttachmentBone::Missing;
+    };
+
+    let is_found: Option<bool> = self
+      .animations
+      .get(source, &skinned.visual)
+      .map(|skeleton| skeleton.find_bone(bone).is_some());
+
+    match is_found {
+      Some(true) => AttachmentBone::Found,
+      None if self.animations.is_pending(&skinned.visual) => AttachmentBone::Pending,
+      _ => AttachmentBone::Missing,
+    }
   }
 
   /// Finds the transform of an object's bone this frame in its object's space: renderer space for a world object, eye

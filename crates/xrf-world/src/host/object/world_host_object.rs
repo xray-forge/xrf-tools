@@ -29,6 +29,6 @@ pub struct WorldHostObject {
   /// any group, such as creatures, which are always shown.
   pub group: Option<RenderSpawnGroup>,
   /// Mobility: movable and first-person objects take transform updates instead of being re-placed. An attached object
-  /// uses its parent's.
+  /// follows its bone, so a static one is drawn as movable.
   pub mobility: WorldObjectMobility,
 }

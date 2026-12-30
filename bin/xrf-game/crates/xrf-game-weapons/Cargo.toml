@@ -28,7 +28,6 @@ xrf-game-serialization = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-math = { workspace = true }
 xrf-random = { workspace = true }
-xrf-weapon = { workspace = true }
 
 [dev-dependencies]
 xrf-definition = { workspace = true }

@@ -1,7 +1,7 @@
 /// Lighting progress of an object, which is placed only once settled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ObjectLighting {
-  /// Not requested yet, because the object's model is not posted; always so for a first-person object.
+  /// Not requested yet, because the object's model is not posted.
   Unsettled,
   /// Requested under this number, not received yet.
   Estimating(u32),

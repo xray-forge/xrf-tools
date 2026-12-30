@@ -153,7 +153,6 @@ impl Weapons<'_> {
         ObjectWeapon {
           rounds: config.magazine_size,
           ammo_type,
-          ..row
         },
       );
 

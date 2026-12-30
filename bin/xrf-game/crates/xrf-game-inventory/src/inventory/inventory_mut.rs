@@ -333,8 +333,8 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Settles every owner that an item left, by the changes of holders in `lifecycle`, and empties a hand whose slot the
-  /// item left empty. Whatever releases an item need not know that it was worn or in hand. Runs after
-  /// [`InventoryStores::forget`].
+  /// item left empty. What lies loose in an item takes the place that opened in it, as a load would put it. Whatever
+  /// releases an item need not know that it was worn or in hand. Runs after [`InventoryStores::forget`].
   pub fn settle_released(&mut self, registry: &ObjectRegistry, lifecycle: &ObjectLifecycle) {
     let mut owners: Vec<ObjectId> = lifecycle
       .get_transfers()
@@ -350,36 +350,92 @@ impl<'a> InventoryMut<'a> {
 
       self.leave_hand(registry, owner, in_hand);
       self.settle(registry, owner);
+
+      // An offline one waits until it comes online.
+      if registry.is_online(owner) {
+        self.fit_inside(registry, owner);
+      }
     }
   }
 
-  /// Places the items of every owner that came online, in the order of `lifecycle`, and returns how many it placed.
+  /// Places the items of every owner that came online, and those in an item that did, in the order of `lifecycle`, and
+  /// returns how many it placed.
   pub fn place_online(&mut self, registry: &ObjectRegistry, lifecycle: &ObjectLifecycle) -> usize {
     lifecycle
       .get_online()
       .iter()
-      .map(|owner| self.place_held(registry, *owner))
+      .map(|holder| self.place_held(registry, *holder) + self.fit_inside(registry, *holder).0)
       .sum()
   }
 
   /// Fits loaded rows to definitions that changed since, and returns a line for each kind of change. An online owner's
   /// items whose slot is gone are placed again, and what a slot has no place for any more goes to the pack. The same
-  /// happens to an offline owner as it comes online.
+  /// happens to an offline owner as it comes online. What an item has no place for stays in it, in none of its slots.
   pub fn reconcile(&mut self, registry: &ObjectRegistry) -> Vec<String> {
-    let (placed, settled): (usize, usize) = registry
-      .get_online()
-      .iter()
-      .map(|(owner, _)| self.fit_held(registry, owner))
-      .fold((0, 0), |sum, owner| (sum.0 + owner.0, sum.1 + owner.1));
+    let mut placed: usize = 0;
+    let mut settled: usize = 0;
+    let mut unfitted: usize = 0;
+
+    for (holder, _) in registry.get_online().iter() {
+      let owned: (usize, usize) = self.fit_held(registry, holder);
+      let inside: (usize, usize) = self.fit_inside(registry, holder);
+
+      placed += owned.0 + inside.0;
+      settled += owned.1;
+      unfitted += inside.1;
+    }
 
     [
       (placed, "are placed again, as nothing declares the slots they were in"),
       (settled, "go to the pack, as their slots have no place for them"),
+      (
+        unfitted,
+        "are loose in the item that holds them, as its slots have no place for them",
+      ),
     ]
     .into_iter()
     .filter(|(count, _)| *count > 0)
     .map(|(count, change)| format!("{count} held items {change}"))
     .collect()
+  }
+
+  /// Fits what the item `holder` holds to its slots: takes out of them what they have no place for, and puts in what
+  /// lies in none, unless the item has a container for it. Returns how many items it placed, and how many it took out
+  /// for good. It does nothing to a creature.
+  fn fit_inside(&mut self, registry: &ObjectRegistry, holder: ObjectId) -> (usize, usize) {
+    let Some(definition) = self
+      .find_definition(registry, holder)
+      .filter(|_| !registry.get_children(holder).is_empty())
+    else {
+      return (0, 0);
+    };
+    let config: &InventoryConfig = self.config;
+    let mut taken_out: Vec<ObjectId> = Vec::new();
+    let mut placed: usize = 0;
+
+    for (slot, _) in config.slots.iter() {
+      for item in self.get().list_overfull(registry, holder, slot) {
+        self.leave_place(registry, item);
+        taken_out.push(item);
+      }
+    }
+
+    if definition.container.is_some() {
+      return (placed, taken_out.len());
+    }
+
+    for item in registry.get_children(holder) {
+      if !self.stores.places.contains(*item)
+        && let Ok(Some(place)) = self.get().find_place_inside(registry, holder, *item)
+      {
+        self.set_place(*item, place);
+        self.settle_worn(registry, holder, [Some(place), None]);
+        placed += 1;
+        taken_out.retain(|taken| taken != item);
+      }
+    }
+
+    (placed, taken_out.len())
   }
 
   /// Moves `item`, which `owner` carries, to `place` (`CInventory::Slot`, `Belt`, `Ruck`). One in a bag leaves the bag.

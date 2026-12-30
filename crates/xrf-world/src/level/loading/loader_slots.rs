@@ -37,7 +37,6 @@ impl<T: Send + Sync + 'static> LoaderSlots<T> {
   }
 
   /// Returns whether the named value was requested and is still being read.
-  #[cfg(test)]
   pub(crate) fn is_pending(&self, name: &str) -> bool {
     self.slots.get(name).is_some_and(LoaderSlot::is_pending)
   }

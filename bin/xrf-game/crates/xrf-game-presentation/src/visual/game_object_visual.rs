@@ -14,6 +14,6 @@ pub(crate) struct GameObjectVisual {
   pub(crate) pose: Option<Arc<str>>,
   /// Spawn group, by which a view may hide it; `None` for creatures.
   pub(crate) group: Option<RenderSpawnGroup>,
-  /// `Movable` for a creature for its whole life, `Static` for anything else.
+  /// `Movable` for a creature and for an item that shows what is fitted to it, `Static` for anything else.
   pub(crate) mobility: WorldObjectMobility,
 }

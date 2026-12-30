@@ -57,13 +57,9 @@ impl WantedObjects {
     self.find(key)?.standing
   }
 
-  /// Returns whether the object at `index` is attached to one that is not placed.
-  pub(crate) fn is_orphan(&self, index: usize) -> bool {
-    self
-      .objects
-      .get(index)
-      .and_then(|object| object.attachment.as_ref())
-      .is_some_and(|attachment| self.find_standing(attachment.parent).is_none())
+  /// Returns the parent of the object at `index`, or `None` when it is attached to nothing or to an unknown object.
+  pub(crate) fn find_parent(&self, index: usize) -> Option<&WantedObject> {
+    self.find(self.objects.get(index)?.attachment.as_ref()?.parent)
   }
 
   fn find_index(&self, key: WorldObjectKey) -> Option<usize> {

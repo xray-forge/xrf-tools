@@ -41,6 +41,7 @@ use crate::visual::creature_visual_import::CreatureVisualImport;
 use crate::weapon::ammo_import::AmmoImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
+use crate::weapon::weapon_mount_import::WeaponMountImport;
 
 /// Definition files and level graphs made from a tree's X-Ray configs and spawn, with notes on the parts left out and
 /// the game's own issues.
@@ -84,14 +85,22 @@ impl XrayDefinitionImport {
     let mut references: ImportedReferences = ImportedReferences::default();
     let items: ObjectSections<'_> = ObjectSections::read(&reader, AlifeClass::is_inventory_item, &mut notes);
     let slots: SlotImport = SlotImport::read(&reader, &items, files.game, &mut notes);
-    let mut texts: Vec<DefinitionText> =
-      ItemImport::read_all(&reader, &items, &slots, files.game, &mut references, &mut notes);
+    let mounts: WeaponMountImport = WeaponMountImport::read(&reader, &items, &mut notes);
+    let mut texts: Vec<DefinitionText> = ItemImport::read_all(
+      &reader,
+      &items,
+      &slots,
+      &mounts,
+      files.game,
+      &mut references,
+      &mut notes,
+    );
     let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut references, &mut notes);
     let ammo: DefinitionText = AmmoImport::read_all(&items, &mut references);
     let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mut references, &mut notes);
     let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_names, &mut notes);
 
-    texts.extend([slots.write(), armor, ammo, firearms, huds]);
+    texts.extend([slots.write(), mounts.write(), armor, ammo, firearms, huds]);
 
     let visuals: CreatureVisualImport<'_> = CreatureVisualImport::read(&reader, &files.visuals, &mut notes);
 
@@ -138,7 +147,7 @@ impl XrayDefinitionImport {
 
       texts.extend(levels);
       graphs = level_graphs;
-      texts.extend(PlacementImport::read_all(spawn, &entities, &mut notes));
+      texts.extend(PlacementImport::read_all(spawn, &entities, &mounts, &mut notes));
       texts.extend(PatrolImport::read_all(spawn, &mut notes));
     }
 

@@ -13,7 +13,7 @@ impl GameDefinitionSchemaPart {
   /// Lists the parts of `kind`, the definition itself first and each other after one that holds it.
   ///
   /// The definition is named after its kind, a part after the field that holds it (`weapon.fire`), and a part that
-  /// several fields hold after its Rust type (`weapon.addon_slot`).
+  /// several fields hold after its Rust type (`weapon.sound_layer`).
   pub(crate) fn list(kind: &DefinitionKindSchema) -> Vec<Self> {
     let shared: Vec<&'static DefinitionSchema> = Self::list_shared(kind.schema);
     let mut parts: Vec<Self> = vec![Self {
@@ -96,8 +96,8 @@ impl GameDefinitionSchemaPart {
       .collect()
   }
 
-  /// Returns the name of a Rust type without what its schema's name says already: `addon_slot` for the kind `weapon`
-  /// and the type `weapon_addon_slot_definition`.
+  /// Returns the name of a Rust type without what its schema's name says already: `sound_layer` for the kind `weapon`
+  /// and the type `weapon_sound_layer`.
   fn format_type_name<'a>(kind: &str, name: &'a str) -> &'a str {
     let name: &str = name.strip_suffix("_definition").unwrap_or(name);
 

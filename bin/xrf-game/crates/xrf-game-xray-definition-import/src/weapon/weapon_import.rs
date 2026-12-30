@@ -3,7 +3,6 @@ use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionChoice, DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::{WeaponDefinition, WeaponKind};
-use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponAddons};
 
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
@@ -133,7 +132,6 @@ impl WeaponImport<'_> {
       self.weapon.write("next_shot", next_shot);
     }
 
-    self.write_addons(config, items);
     self.write_aim();
     self.write_muzzle();
 
@@ -206,68 +204,6 @@ impl WeaponImport<'_> {
       self.write_optional("light.color_spread", "light_var_color", 0.0);
       self.write_optional("light.range_spread", "light_var_range", 0.0);
     }
-  }
-
-  /// Writes the addon slots as `xrf-weapon` reads them.
-  fn write_addons(&mut self, config: &ConfigReader<'_>, items: &ObjectSections<'_>) {
-    let name: &str = self.name;
-    let notes: &mut Vec<DefinitionImportNote> = self.notes;
-    let addons: WeaponAddons = WeaponAddons::read_with(&|name| config.find(name), name, &mut |key, problem| {
-      notes.push(DefinitionImportNote::of_key(
-        name,
-        key,
-        format!("{problem}, so no addon is written of it"),
-      ));
-    });
-
-    self.weapon.start_part("addons");
-
-    for slot in addons.slots {
-      let field: &str = match slot.kind {
-        WeaponAddonKind::Scope => "scope",
-        WeaponAddonKind::Silencer => "silencer",
-        WeaponAddonKind::GrenadeLauncher => "grenade_launcher",
-      };
-      let fits: Vec<WeaponAddon> = slot
-        .addons
-        .into_iter()
-        .filter(|addon| self.is_addon_item(items, &addon.section))
-        .collect();
-
-      self.weapon.write(
-        &format!("{field}.is_built_in"),
-        slot.status == WeaponAddonStatus::Permanent,
-      );
-
-      for (index, WeaponAddon { section, offset }) in fits.into_iter().enumerate() {
-        let fit: String = format!("{field}.fits.{}", index + 1);
-
-        self
-          .weapon
-          .write(&format!("{fit}.item"), SectionNames::get_name(&section));
-        self.weapon.write(&format!("{fit}.picture_x"), offset.x);
-        self.weapon.write(&format!("{fit}.picture_y"), offset.y);
-      }
-    }
-
-    self.weapon.write(
-      "is_scope_own_model",
-      self.section.get_bool("modular_attachments") == Some(true),
-    );
-  }
-
-  /// Returns whether `section` is an item, adding a note when it is not, since the game would refuse the addon.
-  fn is_addon_item(&mut self, items: &ObjectSections<'_>, section: &str) -> bool {
-    let is_item: bool = items.find(section).is_some();
-
-    if !is_item {
-      self.notes.push(DefinitionImportNote::of_section(
-        self.name,
-        &format!("takes the addon '{section}', which is no item, so it is left out"),
-      ));
-    }
-
-    is_item
   }
 
   /// Writes the ammo the weapon takes, leaving out undefined ammo with a note.

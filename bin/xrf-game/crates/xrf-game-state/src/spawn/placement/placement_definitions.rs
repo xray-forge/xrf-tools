@@ -5,9 +5,9 @@ use xrf_error::XrfResult;
 use xrf_game_alife::AlifeSwitching;
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::{CreatureType, CreatureTypes, ItemType};
-use xrf_game_definition::{DefinitionChoice, DefinitionLoader};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_graph::{GraphLevel, WorldGraph};
-use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPart};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPart, SlotDefinitions};
 use xrf_game_movement::MovementLadder;
 use xrf_game_objects::{EntityName, ObjectSwitching, ObjectVisual, Placement, PlacementKey};
 use xrf_game_simulation::CharacterPart;
@@ -35,11 +35,12 @@ impl PlacementDefinitions {
   const NAME_FAILURE: &'static str = "is not named by its level and one name of its own, as [placement.zaton.old_camp] \
     is; that name is none of 'character', 'item', 'ladder', 'light' and 'volume', which are parts of a placement";
 
-  /// Reads the placements of the whole world from `loader`, of one of `entities` each, which `items`, `weapons` and
-  /// `creatures` tell more of. A ladder is a failure, as it is read with its level.
+  /// Reads the placements of the whole world from `loader`, of one of `entities` each, which `items` with their
+  /// `slots`, `weapons` and `creatures` tell more of. A ladder is a failure, as it is read with its level.
   pub(crate) fn read(
     loader: &mut DefinitionLoader,
     entities: &GameEntities,
+    slots: &SlotDefinitions,
     items: &ItemDefinitions,
     weapons: &WeaponDefinitions,
     creatures: &CreatureTypes,
@@ -73,7 +74,7 @@ impl PlacementDefinitions {
         );
       }
 
-      Self::check(loader, name, placement, items, weapons, creatures);
+      Self::check(loader, name, placement, slots, items, weapons, creatures);
     }
 
     Self::check_story_ids(loader, &placements, &Self::default());
@@ -106,6 +107,7 @@ impl PlacementDefinitions {
         loader,
         name,
         placement,
+        &definitions.slots,
         &definitions.items,
         &definitions.weapons,
         &definitions.creatures.types,
@@ -201,12 +203,15 @@ impl PlacementDefinitions {
   }
 
   /// Lists what each placement that chooses a visual or gives light is drawn with, after the switching of its object,
-  /// the placement's or else that of its entity in `entities`, and its position in engine space.
+  /// the placement's or else that of its entity in `entities`, and its position in engine space. `items` tells which
+  /// show what is fitted to them.
   pub(crate) fn list_arrivals(
     &self,
     entities: &GameEntities,
+    items: &ItemDefinitions,
   ) -> impl Iterator<Item = (ObjectSwitching, Vec3, GameArrivalObject)> {
     self.placements.values().filter_map(|placement| {
+      let entity: EntityName = EntityName::new(placement.entity.get_name());
       let object: GameArrivalObject = GameArrivalObject {
         visual: placement
           .visual
@@ -215,7 +220,7 @@ impl PlacementDefinitions {
           .map(|visual| visual.name),
         light: placement.create_light().map(Arc::new),
         creature_type: None,
-        is_animated: false,
+        is_animated: items.has_appearance(&entity),
       };
 
       if !object.is_visible() {
@@ -224,7 +229,7 @@ impl PlacementDefinitions {
 
       let switching: AlifeSwitching = placement.switching.unwrap_or_else(|| {
         entities
-          .get(&EntityName::new(placement.entity.get_name()))
+          .get(&entity)
           .map(|entity| entity.alife.switching)
           .unwrap_or_default()
       });
@@ -259,12 +264,13 @@ impl PlacementDefinitions {
     }
   }
 
-  /// Reports what the parts of `placement` say that its entity, an item of `items`, a weapon of `weapons` or a creature
-  /// of `creatures`, has no place for.
+  /// Reports what the parts of `placement` say that its entity, an item of `items` with places in `slots`, a weapon of
+  /// `weapons` or a creature of `creatures`, has no place for.
   fn check(
     loader: &mut DefinitionLoader,
     name: &str,
     placement: &PlacementDefinition,
+    slots: &SlotDefinitions,
     items: &ItemDefinitions,
     weapons: &WeaponDefinitions,
     creatures: &CreatureTypes,
@@ -274,6 +280,7 @@ impl PlacementDefinitions {
     let creature: Option<CreatureType> = creatures.get(&entity);
 
     Self::check_item(loader, name, placement, item, weapons.get(&entity));
+    Self::check_fitted(loader, name, placement, slots, items);
     Self::check_character(loader, name, placement, creature);
     Self::check_ladder(loader, name, placement, item.is_some());
     Self::check_light(loader, name, placement, creature.is_some());
@@ -315,7 +322,7 @@ impl PlacementDefinitions {
     let ItemPart {
       condition,
       rounds,
-      addons,
+      fitted: _,
     } = &placement.item;
     let entity: &str = placement.entity.get_name();
     let is_loaded: bool =
@@ -349,23 +356,57 @@ impl PlacementDefinitions {
         format!("is {rounds}, and '{entity}' holds {most}"),
       );
     }
+  }
 
-    for addon in addons {
-      let is_taken: bool = weapon.is_some_and(|weapon| {
-        weapon
-          .addons
-          .slots
-          .iter()
-          .any(|slot| slot.kind == addon.get_kind() && slot.status.is_fitted(true))
-      });
+  /// Reports each entity fitted to the placed one that is no item of `items`, and each that no place in the `slots` of
+  /// the placed one is left for.
+  fn check_fitted(
+    loader: &mut DefinitionLoader,
+    name: &str,
+    placement: &PlacementDefinition,
+    slots: &SlotDefinitions,
+    items: &ItemDefinitions,
+  ) {
+    const PATH: &str = "item.fitted";
 
-      if !is_taken {
-        loader.push_failure::<PlacementDefinition>(
-          name,
-          "item.addons",
-          format!("has a '{}', which '{entity}' does not take", addon.get_name()),
-        );
+    let entity: &str = placement.entity.get_name();
+    let mut fitted: Vec<(&str, &ItemDefinition)> = Vec::new();
+
+    for reference in &placement.item.fitted {
+      let part: &str = reference.get_name();
+
+      match items.get(&EntityName::new(part)) {
+        Some(item) => fitted.push((part, item)),
+        None if loader.is_declared(reference) => {
+          loader.push_failure::<PlacementDefinition>(name, PATH, format!("names '{part}', an entity that is no item"));
+        }
+        None => {}
       }
+    }
+
+    if fitted.is_empty() {
+      return;
+    }
+
+    let Some(holder) = items
+      .get(&EntityName::new(entity))
+      .filter(|holder| !holder.slots.is_empty() && holder.container.is_none())
+    else {
+      loader.push_failure::<PlacementDefinition>(
+        name,
+        PATH,
+        format!("is for an item with slots and no container, which '{entity}' is not"),
+      );
+
+      return;
+    };
+
+    for index in slots.list_unfitted(holder, fitted.iter().map(|(_, item)| *item)) {
+      loader.push_failure::<PlacementDefinition>(
+        name,
+        PATH,
+        format!("has '{}', for which '{entity}' has no place left", fitted[index].0),
+      );
     }
   }
 

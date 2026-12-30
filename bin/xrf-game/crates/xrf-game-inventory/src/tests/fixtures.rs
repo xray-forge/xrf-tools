@@ -79,6 +79,8 @@ pub(crate) const BELT_SLOT: &str = "belt";
 
 /// Pouch of a bag, at hand while the bag is closed. No creature has it.
 pub(crate) const POUCH_SLOT: &str = "pouch";
+/// Slot of a gun for a scope, which the scope alone fits. No creature has it.
+pub(crate) const SCOPE_MOUNT: &str = "scope_mount";
 /// Slot of an armour plate, worn with the carrier it is in. No creature has it.
 pub(crate) const PLATE_SLOT: &str = "plate";
 
@@ -151,6 +153,7 @@ fn slots(naming: Naming) -> SlotDefinitions {
       },
     ),
     wear(create(PLATE_SLOT, 100), WornShare::Full),
+    create(SCOPE_MOUNT, 200),
   ]))
 }
 

@@ -8,9 +8,10 @@ use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderPlacedLight, RenderSceneFrame, RenderSceneId,
-  RenderSceneUpdate, RenderSpawnCategory, RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorld,
-  StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneFrame,
+  RenderSceneId, RenderSceneUpdate, RenderSpawnCategory, RenderSpawnGroup, RenderSpawnObject, RenderViewportId,
+  RenderWorld, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting,
+  StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
@@ -185,6 +186,22 @@ fn advance(world: &mut World, count: usize) -> Vec<RenderSceneFrame> {
 fn posed(mut object: WorldHostObject, pose: Option<Arc<str>>) -> WorldHostObject {
   object.model.pose = pose;
   object
+}
+
+fn animated(mut object: WorldHostObject) -> WorldHostObject {
+  object.model.is_animated = true;
+  object
+}
+
+fn attached(object: WorldHostObject, parent: u64, bone: &str) -> WorldHostObject {
+  WorldHostObject {
+    attachment: Some(WorldHostAttachment {
+      parent: WorldObjectKey::new(parent),
+      bone: Arc::from(bone),
+      is_root_locked: false,
+    }),
+    ..object
+  }
 }
 
 fn hosted(key: u64, visual: &Arc<str>, x: f32) -> WorldHostObject {
@@ -609,30 +626,41 @@ pub(super) fn first_person(key: u64, visual: &Arc<str>, parent: Option<u64>) -> 
     mobility: WorldObjectMobility::FirstPerson,
     attachment: parent.map(|parent| WorldHostAttachment {
       parent: WorldObjectKey::new(parent),
-      bone: Arc::from("lead_gun"),
+      bone: Arc::from(TestLevelSource::BONE),
       is_root_locked: true,
     }),
     ..hosted(key, visual, 0.0)
   }
 }
 
-// The attached object's key is before its parent's, so it must wait. Its transform is an offset from the bone, which no
-// update posts.
+// The attached object's key is before its parent's, so it must wait. Its transform is an offset from the bone.
 #[test]
 fn stands_first_person_objects_unestimated_and_leaves_an_attached_one_to_its_parent() {
   let Shown { mut world, viewport } = show(TestLevelSource {
     visuals: vec![String::from("hands")],
+    skeletons: HashMap::from([(String::from("hands"), TestLevelSource::one_bone_skeleton())]),
     ..TestLevelSource::default()
   });
   let provider: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
   let hands: Arc<str> = Arc::from("hands");
 
   world.set_object_provider(viewport, Arc::clone(&provider) as Arc<dyn WorldObjectProvider>);
-  provider.set(1, vec![first_person(1, &hands, Some(2)), first_person(2, &hands, None)]);
+  provider.set(
+    1,
+    vec![
+      first_person(1, &hands, Some(2)),
+      animated(first_person(2, &hands, None)),
+    ],
+  );
 
   let mut frames: Vec<RenderSceneFrame> = advance_until_done(&mut world);
+  let started: Instant = Instant::now();
 
-  frames.extend(advance(&mut world, 2));
+  while Stood::count(&frames).added < 2 {
+    assert!(started.elapsed() < WAIT, "the attached object never stood");
+    frames.extend(advance(&mut world, 1));
+    std::thread::sleep(Duration::from_millis(2));
+  }
 
   let places: Vec<StaticModelPlace> = frames
     .iter()
@@ -666,8 +694,71 @@ fn stands_first_person_objects_unestimated_and_leaves_an_attached_one_to_its_par
 
   let updates: Vec<StaticObjectTransform> = list_transform_updates(&advance(&mut world, 3));
 
-  assert_eq!(updates.len(), 1, "{updates:?}");
-  assert_eq!(updates[0].transform, Mat4::from_translation(Vec3::new(1.0, 0.0, 0.0)));
+  assert_eq!(
+    updates.iter().map(|update| update.transform).collect::<Vec<Mat4>>(),
+    [
+      Mat4::from_translation(Vec3::new(1.0, 0.0, 0.0)),
+      Mat4::from_translation(Vec3::new(3.0, 0.0, 0.0))
+    ],
+    "the parent, then the attached one from its bone"
+  );
+}
+
+#[test]
+fn stands_a_static_attached_object_at_its_parents_bone_in_its_parents_light() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![
+    attached(hosted(1, &crate_visual, 2.0), 2, TestLevelSource::BONE),
+    animated(movable(2, &crate_visual, -30.0)),
+  ]);
+  let updates: Vec<RenderSceneUpdate> = streamed.stream_until(|it| it.find(1).standing.is_some());
+  let place: StaticModelPlace = updates
+    .iter()
+    .find_map(|update| match update {
+      RenderSceneUpdate::AddObject { place, .. } if place.object == 1 => Some(*place),
+      _ => None,
+    })
+    .expect("the attached object placed");
+  let lighting: Lighting = streamed.find(2).place.lighting;
+
+  assert_eq!(place.mobility, StaticModelMobility::Movable, "its bone moves it");
+  assert!(lighting.is_some());
+  assert_eq!(place.lighting, lighting);
+  assert_eq!(streamed.objects.count_estimate_requests(), 1, "its parent's alone");
+  assert_eq!(streamed.find_placed(1), Some(-28.0), "in the frame it stands");
+
+  streamed.move_to(2, 20.0);
+  streamed.stream(Duration::ZERO);
+  assert_eq!(streamed.find_placed(1), Some(22.0));
+
+  streamed.stream_until(|it| it.is_settled(2));
+
+  let lit: Vec<StaticObjectLighting> = list_lighting_updates(&streamed.stream(Duration::from_millis(500)));
+
+  assert_eq!(lit.len(), 2, "{lit:?}");
+  assert_ne!(lit[0].lighting, lighting, "darker under the roof");
+  assert_eq!(lit[0].lighting, lit[1].lighting);
+  assert_eq!(streamed.objects.count_estimate_requests(), 2);
+}
+
+#[test]
+fn draws_nothing_attached_to_a_bone_the_parent_lacks() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![
+    animated(movable(1, &crate_visual, -30.0)),
+    attached(hosted(2, &crate_visual, 0.0), 1, "socket_lost"),
+    hosted(3, &crate_visual, -30.0),
+    attached(hosted(4, &crate_visual, 0.0), 3, TestLevelSource::BONE),
+  ]);
+
+  streamed.stream_until(|it| it.find(2).is_bone_missing && it.find(4).is_bone_missing);
+
+  assert!(streamed.is_settled(1) && streamed.is_settled(3));
+  assert_eq!(
+    (streamed.find(2).standing, streamed.find(4).standing),
+    (None, None),
+    "neither one with other bones nor one with none"
+  );
 }
 
 type Lighting = Option<StaticObjectHemisphere>;
@@ -677,6 +768,7 @@ pub(super) struct Streamed {
   pub animation: LevelAnimation,
   light_handles: ProxyAllocator<RenderPlacedLight>,
   provider: Arc<TestObjectProvider>,
+  source: Arc<dyn WorldLevelSource>,
   reads: Arc<TestLevelReads>,
 }
 
@@ -701,12 +793,13 @@ impl Streamed {
     let roof: BvhTracer = BvhTracer::new(&corners, &[[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]]);
     let source: TestLevelSource = TestLevelSource {
       visuals: vec![String::from("crate")],
+      skeletons: HashMap::from([(String::from("crate"), TestLevelSource::one_bone_skeleton())]),
       hemi: Some(Arc::new(HemiEstimator::new(Arc::new(roof), &[]))),
       ..TestLevelSource::default()
     };
     let reads: Arc<TestLevelReads> = Arc::clone(&source.reads);
     let source: Arc<dyn WorldLevelSource> = Arc::new(source);
-    let mut objects: LevelObjects = LevelObjects::start(source, &workers);
+    let mut objects: LevelObjects = LevelObjects::start(Arc::clone(&source), &workers);
     let mut animation: LevelAnimation = LevelAnimation::new(&workers);
     let provider: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
 
@@ -722,6 +815,7 @@ impl Streamed {
       animation,
       light_handles: ProxyAllocator::new(),
       provider,
+      source,
       reads,
     }
   }
@@ -777,6 +871,22 @@ impl Streamed {
     let object: &WantedObject = self.find(key);
 
     object.standing.is_some() && object.lighting == ObjectLighting::Settled
+  }
+
+  /// Poses the objects and returns where along `x` that moves the one at `key`.
+  fn find_placed(&mut self, key: u64) -> Option<f32> {
+    let handle: Option<ProxyHandle<RenderObject>> = self.find(key).standing;
+    let mut updates: Vec<RenderSceneUpdate> = Vec::new();
+
+    self.animation.pose(&mut updates, &self.source, Duration::ZERO);
+
+    updates.iter().find_map(|update| match update {
+      RenderSceneUpdate::UpdateTransforms(moved) => moved
+        .iter()
+        .find(|moved| Some(moved.handle) == handle)
+        .map(|moved| moved.transform.w_axis.x),
+      _ => None,
+    })
   }
 
   fn move_to(&self, key: u64, x: f32) {

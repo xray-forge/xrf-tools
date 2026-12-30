@@ -1,6 +1,5 @@
 use serde::Serialize;
 use xrf_game_objects::EntityName;
-use xrf_weapon::{WeaponAddons, WeaponBoneVisibility};
 
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_ballistics::WeaponBallistics;
@@ -37,8 +36,6 @@ pub struct WeaponConfig {
   /// its first cartridge.
   pub is_tri_state_reload: bool,
   pub is_empty_close: bool,
-  /// Addons the weapon takes, and the model bones they show.
-  pub addons: WeaponAddons,
   /// Whether the weapon aims down the sights.
   pub is_zoom_enabled: bool,
   /// Seconds the hands take to cover about 0.4 of the way to the sights or back.
@@ -85,7 +82,6 @@ impl WeaponConfig {
       condition_queue_shot_dec: definition.wear.next_shot.unwrap_or(definition.wear.first_shot),
       is_tri_state_reload: definition.reload.is_by_round,
       is_empty_close: definition.reload.is_empty_close,
-      addons: weapon.addons.clone(),
       is_zoom_enabled: definition.aim.is_enabled,
       aim_hands_time: definition.aim.hands_time,
       hud_field_of_view: definition.hud_field_of_view,
@@ -142,12 +138,5 @@ impl WeaponConfig {
     } else {
       self.condition_queue_shot_dec
     }
-  }
-
-  /// Returns the shown and hidden addon bones of the first-person model, in the order of X-Ray's
-  /// `CWeapon::UpdateHUDAddonsVisibility`.
-  pub fn list_addon_bones(&self) -> Vec<WeaponBoneVisibility> {
-    // todo: Weapons carry no attached addons yet, so every attachable addon counts as detached.
-    self.addons.list_bones(|_| false)
   }
 }

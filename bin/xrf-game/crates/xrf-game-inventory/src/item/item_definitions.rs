@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use serde::Serialize;
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_attributes::{AttributeModifier, AttributeRegistry};
@@ -5,6 +7,7 @@ use xrf_game_contract::{EntityReferences, ItemKind, ItemType, ItemTypes};
 use xrf_game_definition::{DefinitionChoice, DefinitionLoader, DefinitionReference};
 use xrf_game_objects::EntityName;
 
+use crate::item::item_appearance::ItemAppearance;
 use crate::item::item_definition::ItemDefinition;
 use crate::item::item_gear::ItemGear;
 use crate::slot::slot_definitions::SlotDefinitions;
@@ -20,6 +23,9 @@ pub struct ItemDefinitions {
   /// Modifiers of each item that has any on its wearer, with the attributes found.
   #[serde(skip)]
   worn_modifiers: HashMap<EntityName, Vec<AttributeModifier>>,
+  /// Look of each item with nothing fitted to it, for those whose model can hide anything or hold others.
+  #[serde(skip)]
+  bare_appearances: HashMap<EntityName, Arc<ItemAppearance>>,
   /// Ammo of each weapon. A new weapon takes the first.
   ammo_classes: HashMap<EntityName, Vec<EntityName>>,
 }
@@ -46,6 +52,18 @@ impl ItemDefinitions {
           (entity.clone(), modifiers)
         })
         .collect(),
+      bare_appearances: items
+        .iter()
+        .filter(|(_, item)| !item.hidden_nodes.is_empty() || !item.mounts.is_empty())
+        .map(|(entity, item)| {
+          let appearance: ItemAppearance = ItemAppearance {
+            hidden_nodes: item.list_hidden_nodes(|_| false),
+            attachments: Vec::new(),
+          };
+
+          (entity.clone(), Arc::new(appearance))
+        })
+        .collect(),
       items,
       ammo_classes: HashMap::new(),
     }
@@ -60,10 +78,11 @@ impl ItemDefinitions {
   /// Reads every item of `loader`, without ammo for any weapon. `references` are those of the entities.
   ///
   /// Reports a failure for an ammo box without a size, for a size on anything else, and for a modifier of an attribute
-  /// that `attributes` lacks or no system reads modifiers of. So is an item that closes or grants a slot it is worn
-  /// in. Warnings are an equip type that none of `slots` takes, a slot inside an item that no item fits, an item that
-  /// would do something worn and is worn in none, and one that closes the slot of an item it can be worn inside. These
-  /// checks of slots wait for definitions without a failure, as the slot may be among those refused.
+  /// that `attributes` lacks or no system reads modifiers of. So is an item that closes or grants a slot it is worn in,
+  /// and an item that shows a slot of which it has no place, or one twice. Warnings are an equip type that none of
+  /// `slots` takes, a slot inside an item that no item fits, an item that would do something worn and is worn in none,
+  /// and one that closes the slot of an item it can be worn inside. These checks of slots wait for definitions without
+  /// a failure, as the slot may be among those refused.
   pub fn read(
     loader: &mut DefinitionLoader,
     references: &EntityReferences<ItemKind>,
@@ -109,6 +128,8 @@ impl ItemDefinitions {
         Self::check_inside(loader, name, definition, &definitions, slots);
       }
 
+      Self::check_mounts(loader, name, definition);
+
       for (index, modifier) in definition.gear.modifiers.iter().enumerate() {
         if let Err(message) = attributes.resolve_modifier(modifier) {
           loader.push_failure::<ItemDefinition>(name, &format!("gear.modifiers.{}.attribute", index + 1), message);
@@ -151,6 +172,26 @@ impl ItemDefinitions {
           "makes room where the item itself is worn",
         );
       }
+    }
+  }
+
+  /// Reports each mount of `definition` for a slot of which it has no place, and each other one for the same slot.
+  fn check_mounts(loader: &mut DefinitionLoader, name: &str, definition: &ItemDefinition) {
+    for (index, mount) in definition.mounts.iter().enumerate() {
+      let slot: &str = mount.slot.get_name();
+      let message: &str = if definition.slots.get(slot).is_none() {
+        "of which the item has no place in `slots`"
+      } else if definition.mounts[..index].iter().any(|other| other.slot == mount.slot) {
+        "which another mount shows"
+      } else {
+        continue;
+      };
+
+      loader.push_failure::<ItemDefinition>(
+        name,
+        &format!("mounts.{}.slot", index + 1),
+        format!("names '{slot}', {message}"),
+      );
     }
   }
 
@@ -206,6 +247,17 @@ impl ItemDefinitions {
   /// Returns the modifiers that an item of `entity` has on its wearer.
   pub fn get_worn_modifiers(&self, entity: &EntityName) -> &[AttributeModifier] {
     self.worn_modifiers.get(entity).map_or(&[], Vec::as_slice)
+  }
+
+  /// Returns whether the model of an item of `entity` shows what is in its slots, or hides a part of itself.
+  pub fn has_appearance(&self, entity: &EntityName) -> bool {
+    self.bare_appearances.contains_key(entity)
+  }
+
+  /// Returns the look of an item of `entity` with nothing fitted to it, or `None` for one whose model always looks the
+  /// same.
+  pub(crate) fn get_bare_appearance(&self, entity: &EntityName) -> Option<&Arc<ItemAppearance>> {
+    self.bare_appearances.get(entity)
   }
 
   /// Returns the ammo of a weapon of `entity`. The list is empty for anything else.

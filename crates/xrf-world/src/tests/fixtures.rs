@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use xray_anm::AnmFile;
+use xray_ogf::fixtures::OgfSkeletonFixture;
 use xrf_collections::HashMap;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
@@ -10,13 +11,14 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderSky, RenderSkyTextures, RenderSpawnModel, RenderSpawnModels,
-  StaticObjectHemisphere, WeatherTextureKind,
+  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSky, RenderSkyTextures, RenderSpawnModel,
+  RenderSpawnModels, StaticObjectHemisphere, WeatherTextureKind,
 };
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightDescription, LightSource, SectorPackage, SectorSize, VisualBounds,
-  VisualDescription, VisualPackage,
+  VisualDescription, VisualDrawRange, VisualGeometry, VisualPackage, VisualSection, VisualSkin, VisualSubmesh,
+  VisualSubmeshContent,
 };
 
 use crate::contract::world_viewport_event::WorldViewportEvent;
@@ -121,18 +123,70 @@ impl Default for TestLevelSource {
 }
 
 impl TestLevelSource {
+  /// Bone of [`Self::one_bone_skeleton`].
+  pub(crate) const BONE: &str = "bip01_bone_00";
+
+  /// Creates a skeleton of the bone [`Self::BONE`] alone.
+  pub(crate) fn one_bone_skeleton() -> Arc<AnimatedSkeleton> {
+    let bone: OgfSkeletonFixture = OgfSkeletonFixture { bones: 1 };
+
+    Arc::new(AnimatedSkeleton::new(&bone.render_bones(), &bone.render_binds(), Vec::new()).expect("a skeleton"))
+  }
+
   /// Returns the error of a read of something the level does not hold.
   pub(crate) fn none() -> XrfError {
     XrfError::not_found("nothing")
   }
 
   /// Creates an empty visual `name` with one-metre spheres at the origin.
-  fn create_model(name: &str) -> RenderSpawnModel {
-    let sphere: Sphere = Sphere {
-      center: Vector3d::new(0.0, 0.0, 0.0),
-      radius: 1.0,
+  /// Creates a submesh without a triangle that makes its model a skinned one.
+  fn create_skinned_submesh() -> VisualSubmesh {
+    let empty: VisualSection = VisualSection {
+      byte_offset: 0,
+      byte_length: 0,
     };
 
+    VisualSubmesh {
+      index: 0,
+      model_type: 0,
+      model_type_label: String::new(),
+      texture_name: None,
+      shader_name: None,
+      content: VisualSubmeshContent::Packed {
+        geometry: VisualGeometry {
+          vertex_count: 0,
+          index_count: 0,
+          positions: empty,
+          normals: empty,
+          tangents: empty,
+          binormals: empty,
+          uvs: empty,
+          indices: empty,
+          skin: Some(VisualSkin {
+            indices: empty,
+            weights: empty,
+          }),
+          detail_levels: vec![VisualDrawRange { start: 0, count: 0 }],
+          bounds: Self::create_bounds(),
+        },
+      },
+    }
+  }
+
+  fn create_bounds() -> VisualBounds {
+    VisualBounds {
+      bounding_box: Aabb {
+        min: Vector3d::new(-1.0, -1.0, -1.0),
+        max: Vector3d::new(1.0, 1.0, 1.0),
+      },
+      bounding_sphere: Sphere {
+        center: Vector3d::new(0.0, 0.0, 0.0),
+        radius: 1.0,
+      },
+    }
+  }
+
+  fn create_model(name: &str) -> RenderSpawnModel {
     RenderSpawnModel {
       name: name.to_owned(),
       package: VisualPackage {
@@ -142,13 +196,7 @@ impl TestLevelSource {
           model_type_label: String::new(),
           shader_id: 0,
           source_file: None,
-          declared_bounds: VisualBounds {
-            bounding_box: Aabb {
-              min: Vector3d::new(-1.0, -1.0, -1.0),
-              max: Vector3d::new(1.0, 1.0, 1.0),
-            },
-            bounding_sphere: sphere,
-          },
+          declared_bounds: Self::create_bounds(),
           computed_bounds: None,
           submeshes: Vec::new(),
           bones: Vec::new(),
@@ -273,6 +321,25 @@ impl WorldLevelSource for TestLevelSource {
     std::thread::sleep(self.ai_map_delay);
 
     Ok(None)
+  }
+
+  /// Returns each held visual as [`Self::read_spawn_models`] does, with one bone for those in `skeletons`.
+  fn read_skinned_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+    let mut read: RenderSpawnModels = self.read_spawn_models(names, None)?;
+
+    for model in read
+      .models
+      .iter_mut()
+      .filter(|model| self.skeletons.contains_key(&model.name))
+    {
+      model.package.description.submeshes = vec![Self::create_skinned_submesh()];
+      model.skeleton = Some(RenderModelSkeleton {
+        binds: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+        pairs: vec![(0, 0)],
+      });
+    }
+
+    Ok(read)
   }
 
   /// Returns each held visual as an empty unlit model for any pose, and fails every other one, after `models_delay`.

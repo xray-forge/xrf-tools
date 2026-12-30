@@ -167,6 +167,43 @@ slots.plate_front = 1
 - Everything in the item stays where it is when the item is moved, dropped, taken or put away.
 - A load by definitions that take a slot, a place or all room from an item leaves what was there in the item, until it
   is taken out.
+- An item without a container puts what lies in none of its slots into one that takes it, as it comes online and after
+  a load.
+
+## Attachments
+
+A scope, a silencer or a launcher is an item in a slot of a gun, as a plate is in a carrier. The gun has a place for a
+sort of attachment, and never lists the items, so a mod's new scope fits every gun with that place by its equip type:
+
+```ini
+[equip_type.scope]
+
+[slot.scope_mount]
+order = 200
+takes = scope
+
+[item.wpn_addon_scope]
+type = attachment
+visual = weapons\scope
+equip_types = scope
+
+[item.wpn_ak74]
+type = firearm
+hidden_nodes = wpn_launcher
+slots.scope_mount = 1
+mounts.1 = { slot = scope_mount, shown_nodes = [wpn_scope], hidden_nodes = [iron_sights] }
+```
+
+- **`mounts`** say how the model shows what is in a slot, for any item that holds others. Either the model has the part
+  already, in `shown_nodes`, or the attachment's own model hangs at a `socket`, a named node. `hidden_nodes` go while
+  the slot is filled. The world model and the first-person one use the same names, and a name that a model lacks does
+  nothing.
+- A `socket` that the model lacks leaves the attachment's model undrawn, with a warning in the log.
+- **`hidden_nodes`** of the item itself are never shown. An attachment may have mounts of its own.
+- **`Inventory::find_appearance`** makes the look of what is in the slots, whenever it is read: `ItemAppearance` is the
+  hidden nodes and the attached models. Nothing of it is kept.
+- **`picture_x`** and `picture_y` place the attachment's picture on the item's, in inventory cells.
+- An attachment is put on and taken off as any item is put in and taken out, and weighs where it is.
 
 ## Loadouts
 
@@ -335,12 +372,12 @@ picture.sheet.row = 0
 - `ItemDefinitions::fill_made` gives an item made during play the rows its type starts with: new condition, its visual,
   a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
 - `ItemDefinitions::fill_placed` gives an item of a new game the same rows, with the values its `ItemPart` tells: its
-  wear, the rounds left in an ammo box, or the magazine and addons of a weapon.
+  wear, the rounds left in an ammo box or a weapon's magazine, and what is `fitted` to it, created as items inside.
 
 ## Not modelled
 
-Weight by uses left (`use_condition`, `empty_weight`), slots blocked by an animation, and waiting for the old item to
-hide before the hand changes.
+What an attachment changes of the weapon, weight by uses left (`use_condition`, `empty_weight`), slots blocked by an
+animation, and waiting for the old item to hide before the hand changes.
 
 ## Checks
 

@@ -110,8 +110,6 @@ impl GameDefinitions {
       loader,
       &entities.list_references(|entity| entity.weapon.as_ref()),
       &entities.list_references(|entity| entity.ammo.as_ref()),
-      items.get_types(),
-      entities.get_sections(),
     );
 
     for (entity, weapon) in weapons.get_weapons() {
@@ -141,7 +139,7 @@ impl GameDefinitions {
     let new_games: NewGameDefinitions = NewGameDefinitions::read(loader, &creatures.types, &difficulties, &facts);
     let levels: LevelDefinitions = LevelDefinitions::read(loader);
     let placements: PlacementDefinitions =
-      PlacementDefinitions::read(loader, &entities, &items, &weapons, &creatures.types);
+      PlacementDefinitions::read(loader, &entities, &slots, &items, &weapons, &creatures.types);
 
     state_machines.check_started(loader, &rules);
     EventChecks {

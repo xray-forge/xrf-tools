@@ -43,11 +43,6 @@ end_probability = 0.043
 [weapon.wpn_ak74.wear]
 first_shot = 0.001
 
-[weapon.wpn_ak74.addons]
-grenade_launcher.fits.1.item = wpn_addon_grenade_launcher
-grenade_launcher.fits.1.picture_x = 2.28
-grenade_launcher.fits.1.picture_y = 0.42
-
 [weapon.wpn_ak74.muzzle]
 flame = weapons\generic_weapon05
 smoke = weapons\generic_shoot_00
@@ -91,10 +86,8 @@ armor_piercing = 0.65
 - `hit_power` is the damage of a shot, the same for every holder. What the player deals is multiplied by the game's
   `damage_dealt`.
 - `damage_type` is the damage type of a round's bullets. A round without one hurts nobody, which the load warns of.
-- `addons` has a slot for a `scope`, a `silencer` and a `grenade_launcher`. A slot lists the items that fit, numbered
-  from 1, with their picture's offset from the weapon's in inventory cells. `is_built_in` marks a fixed addon, which
-  leaves no room for others, and a slot left out takes nothing. `is_scope_own_model` marks a scope with a separate
-  model.
+- What fits a weapon is not here: scopes, silencers and launchers are items in the slots of the weapon's item
+  ([attachments](../xrf-game-inventory/README.md#attachments)).
 - `muzzle` is the flame, smoke and flash of a shot, at the hud's `fire_point`. Each may be left out.
 - `sounds` has a field for each action of the weapon. Its layers, numbered from 1, play together, and each plays one of
   its `files`. `sounds.player` holds the sounds that differ in the player's hands.
@@ -104,13 +97,12 @@ armor_piercing = 0.65
   model, by default of the same name. A field ending in `_empty` is for a weapon with nothing loaded, and one ending in
   a number is for a double barrel with that many rounds.
 - An `ammo` field left out does not change the shot.
-- A weapon without ammo fails to load, as do an unknown ammo, hud or addon and a sound layer without files.
+- A weapon without ammo fails to load, as do an unknown ammo or hud and a sound layer without files.
 
 ## Configs
 
 `WeaponConfigs` is made once a game from these definitions, and from the dispersion in `[actor]` of the tree's configs.
-It holds angles in radians and rates in seconds a shot. [xrf-weapon](../../../../crates/xrf-weapon/README.md) dresses a
-model by its addons.
+It holds angles in radians and rates in seconds a shot.
 
 HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
@@ -156,8 +148,8 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
 ## Not modelled
 
-Knives, grenades and the grenade launcher; attaching an addon, and its effect on the shot; sound delays, exclusive stops
-and silenced shots. Bullets and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md)
+Knives, grenades and the grenade launcher; what an attachment changes of the shot, the view and the sound; sound delays
+and exclusive stops. Bullets and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md)
 and [xrf-game-health](../xrf-game-health/README.md).
 
 ## Checks

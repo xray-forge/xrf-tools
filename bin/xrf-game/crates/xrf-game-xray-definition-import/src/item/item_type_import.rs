@@ -12,7 +12,7 @@ impl ItemTypeImport {
     match class {
       ClsId::WpKnife => return ItemType::Knife,
       ClsId::WpBinoc => return ItemType::Binoculars,
-      ClsId::WpScope | ClsId::WpSilen | ClsId::WpGLaun => return ItemType::WeaponAddon,
+      ClsId::WpScope | ClsId::WpSilen | ClsId::WpGLaun => return ItemType::Attachment,
       ClsId::SFood => return ItemType::Consumable,
       _ if WeaponKindImport::read(class).is_some() => return ItemType::Firearm,
       _ => {}

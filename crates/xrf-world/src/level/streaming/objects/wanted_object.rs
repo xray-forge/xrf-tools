@@ -9,6 +9,7 @@ use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
+use crate::host::object::world_object_mobility::WorldObjectMobility;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 
@@ -29,6 +30,8 @@ pub(crate) struct WantedObject {
   /// Parent bone the object is attached to, which its transform is relative to; the object is placed only after its
   /// parent.
   pub attachment: Option<WorldHostAttachment>,
+  /// Whether the parent was found to lack the bone, which is logged once.
+  pub is_bone_missing: bool,
   /// Changes of bone visibility over the skinned visual's own, in order; empty shows every bone.
   pub bone_visibility: Vec<BoneVisibility>,
 }
@@ -56,7 +59,7 @@ impl WantedObject {
       transform: hosted.transform,
       lighting: None,
       group: Self::get_group_index(&hosted),
-      mobility: hosted.mobility.into(),
+      mobility: Self::get_mobility(&hosted),
     };
 
     Self {
@@ -76,6 +79,7 @@ impl WantedObject {
       estimated_at: place.transform.w_axis.truncate(),
       standing: None,
       attachment: None,
+      is_bone_missing: false,
       bone_visibility: Vec::new(),
     }
   }
@@ -97,10 +101,10 @@ impl WantedObject {
   }
 
   /// Applies a movable object's next transform, adding it to `updated` while placed, and returns whether the object
-  /// moved.
+  /// moved in the world, so its lighting may change.
   ///
   /// A static object stays. An attached one's transform is relative to its parent's bone, so the animation places it
-  /// instead.
+  /// instead, and it takes its parent's lighting.
   pub(crate) fn follow(&mut self, moved: WorldHostTransform, updated: &mut Vec<StaticObjectTransform>) -> bool {
     if !self.place.mobility.is_moving() || self.place.transform == moved.transform {
       return false;
@@ -108,7 +112,11 @@ impl WantedObject {
 
     self.place.transform = moved.transform;
 
-    if let Some(handle) = self.standing.filter(|_| self.attachment.is_none()) {
+    if self.attachment.is_some() {
+      return false;
+    }
+
+    if let Some(handle) = self.standing {
       updated.push(StaticObjectTransform {
         handle,
         transform: moved.transform,
@@ -123,9 +131,18 @@ impl WantedObject {
     self.model == hosted.model
       && self.place.object == hosted.pick
       && self.place.group == Self::get_group_index(hosted)
-      && self.place.mobility == StaticModelMobility::from(hosted.mobility)
+      && self.place.mobility == Self::get_mobility(hosted)
       && self.attachment == hosted.attachment
       && self.bone_visibility == hosted.bone_visibility
+  }
+
+  /// Returns the mobility a hosted object is drawn with: a static attached object is movable, since the animation moves
+  /// it to its bone.
+  fn get_mobility(hosted: &WorldHostObject) -> StaticModelMobility {
+    match hosted.mobility {
+      WorldObjectMobility::Static if hosted.attachment.is_some() => StaticModelMobility::Movable,
+      mobility => mobility.into(),
+    }
   }
 
   /// Returns the index of a hosted object's visibility group, counted from one; zero, always shown, without a spawn

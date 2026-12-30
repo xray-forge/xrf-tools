@@ -17,8 +17,8 @@ pub enum ItemType {
   Grenade,
   /// Box of rounds, or a grenade that a launcher fires.
   Ammo,
-  /// Scope, silencer or grenade launcher put on a firearm.
-  WeaponAddon,
+  /// Part put on another item, such as a scope on a firearm.
+  Attachment,
   /// Suit worn on the body. An armor definition says what it protects from.
   Outfit,
   /// Headgear. An armor definition says what it protects from.
@@ -36,8 +36,8 @@ pub enum ItemType {
 }
 
 impl ItemType {
-  /// Returns whether the item has a weapon's own state, a magazine and addons (`CSE_ALifeItemWeapon`), as knives do
-  /// too. Binoculars are a weapon in X-Ray and none here.
+  /// Returns whether the item has a weapon's own state, a magazine (`CSE_ALifeItemWeapon`), as knives do too.
+  /// Binoculars are a weapon in X-Ray and none here.
   pub const fn has_weapon_state(self) -> bool {
     matches!(self, Self::Firearm | Self::Launcher | Self::Knife)
   }

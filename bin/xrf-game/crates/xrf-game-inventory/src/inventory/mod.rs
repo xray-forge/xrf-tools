@@ -1,4 +1,5 @@
 pub(crate) mod inventory;
+pub(crate) mod inventory_appearance;
 pub(crate) mod inventory_command;
 pub(crate) mod inventory_config;
 pub(crate) mod inventory_contents;

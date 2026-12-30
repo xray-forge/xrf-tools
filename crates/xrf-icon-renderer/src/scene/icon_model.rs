@@ -49,29 +49,44 @@ impl IconModel {
   /// Returns an error when neither `config` nor `item` names a model, or the model cannot be read, lacks a bone to hide
   /// or shows nothing.
   pub fn read_item(item: &Item, config: &IconRenderConfig, files: &ModelFiles) -> XrfResult<Self> {
-    let path: &XrayLogicalPath = config
-      .visual
-      .as_ref()
-      .or(item.visual.as_ref())
-      .ok_or_else(|| XrfError::not_found(format!("The item '{}' names no model", item.section)))?;
     let addons: Vec<WeaponBoneVisibility> = item
       .addons
       .as_ref()
       .map(|addons| addons.list_bones(|_| false))
       .unwrap_or_default();
 
+    Self::read_item_without(item, config, files, |bone| {
+      // The last addon that sets a shared bone decides, because the engine applies them in order.
+      addons
+        .iter()
+        .rev()
+        .find(|it| it.bone == bone)
+        .is_some_and(|it| !it.is_visible)
+    })
+  }
+
+  /// Reads the model that `config` draws `item` from, without the bones `config` hides and those `is_hidden` selects.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::read_item`] does.
+  pub fn read_item_without(
+    item: &Item,
+    config: &IconRenderConfig,
+    files: &ModelFiles,
+    is_hidden: impl Fn(&str) -> bool,
+  ) -> XrfResult<Self> {
+    let path: &XrayLogicalPath = config
+      .visual
+      .as_ref()
+      .or(item.visual.as_ref())
+      .ok_or_else(|| XrfError::not_found(format!("The item '{}' names no model", item.section)))?;
     let scene: Arc<SceneModel> = Arc::new(SceneModel::read(path, files)?);
 
     scene.require_bones(&config.hidden_bones)?;
 
     Self::new(scene, Arc::clone(files.get_vfs()), |bone| {
-      config.hidden_bones.iter().any(|it| it == bone)
-        // The last addon that sets a shared bone decides, because the engine applies them in order.
-        || addons
-          .iter()
-          .rev()
-          .find(|it| it.bone == bone)
-          .is_some_and(|it| !it.is_visible)
+      config.hidden_bones.iter().any(|it| it == bone) || is_hidden(bone)
     })
   }
 

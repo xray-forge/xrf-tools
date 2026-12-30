@@ -12,8 +12,6 @@ pub(crate) mod system;
 #[cfg(test)]
 mod tests;
 
-pub use xrf_weapon::WeaponBoneVisibility;
-
 pub use crate::config::camera_recoil::CameraRecoil;
 pub use crate::config::shooter_accuracy::ShooterAccuracy;
 pub use crate::config::weapon_ballistics::WeaponBallistics;
@@ -25,9 +23,6 @@ pub use crate::definition::defined_weapon::DefinedWeapon;
 pub use crate::definition::fire_mode::FireMode;
 pub use crate::definition::holder_dispersion_factors::HolderDispersionFactors;
 pub use crate::definition::hud_motion_definition::HudMotionDefinition;
-pub use crate::definition::weapon_addon_fit::WeaponAddonFit;
-pub use crate::definition::weapon_addon_slot_definition::WeaponAddonSlotDefinition;
-pub use crate::definition::weapon_addons_definition::WeaponAddonsDefinition;
 pub use crate::definition::weapon_aim::WeaponAim;
 pub use crate::definition::weapon_bullet::WeaponBullet;
 pub use crate::definition::weapon_definition::WeaponDefinition;

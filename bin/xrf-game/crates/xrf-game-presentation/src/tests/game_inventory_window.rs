@@ -62,6 +62,7 @@ fn catalog() -> GameItemCatalog {
       light_color: None,
     },
     render: Some(IconRenderConfig::from(IconView::SMALL)),
+    hidden_nodes: Vec::new(),
     r#type: ItemType::Consumable,
     name: String::from("Bread loaf"),
     description: vec![String::from("Fresh.")],

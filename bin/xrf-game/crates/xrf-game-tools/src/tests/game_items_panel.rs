@@ -35,6 +35,7 @@ fn catalog() -> Arc<GameItemCatalog> {
       light_color: None,
     },
     render: Some(IconRenderConfig::from(IconView::SMALL)),
+    hidden_nodes: Vec::new(),
     r#type: ItemType::Consumable,
     name: String::from("Medkit"),
     description: vec![String::from("Heals.")],

@@ -16,13 +16,18 @@ use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Section;
 use xrf_math::{Affine3d, Sphere, Vector3d};
 
+use crate::entity::entity_section::EntitySection;
+use crate::entity::entity_sections::EntitySections;
+use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_note::DefinitionImportNote;
+use crate::import::object_sections::ObjectSections;
 use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 use crate::import::xray_spawn::XraySpawn;
 use crate::placement::placed_item_import::PlacedItemImport;
 use crate::placement::placement_import::PlacementImport;
 use crate::tests::fixtures::create_spawn;
+use crate::weapon::weapon_mount_import::WeaponMountImport;
 
 const SYSTEM: &str = "\
 [space_restrictor]
@@ -600,19 +605,35 @@ fn writes_how_an_item_differs_from_a_new_one_a_weapon_by_its_update_packet() {
     ["[placement.shore.b_too_many] item.rounds: are 30 in the spawn, and 20 here, as it holds no more"]
   );
 
-  let mut rifle: Section = Section::default();
+  let config: ConfigFile = ConfigFile::parse(
+    "system.ltx",
+    "\
+[rifle]
+class = WP_AK74
+ammo_mag_size = 30
+grenade_launcher_status = 2
+grenade_launcher_name = launcher
+grenade_launcher_x = 0
+grenade_launcher_y = 0
+silencer_status = 0
+scope_status = 1
 
-  rifle.insert("class", "WP_AK74");
-  rifle.insert("ammo_mag_size", "30");
-  rifle.insert("grenade_launcher_status", "2");
-  rifle.insert("silencer_status", "0");
+[launcher]
+class = WP_GLAUN
 
-  let mut knife: Section = Section::default();
+[knife]
+class = WP_KNIFE
+ammo_mag_size = 15
+",
+  )
+  .expect("the configs");
+  let reader: ConfigReader<'_> = ConfigReader::new(config.get_ltx());
+  let items: ObjectSections<'_> = ObjectSections::read(&reader, |_| true, &mut Vec::new());
+  let mounts: WeaponMountImport = WeaponMountImport::read(&reader, &items, &mut Vec::new());
+  let entities: EntitySections<'_> = EntitySections::read(&reader, &mut Vec::new());
+  let [rifle, knife] = ["rifle", "knife"].map(|name| entities.find(name).expect("an entity"));
 
-  knife.insert("class", "WP_KNIFE");
-  knife.insert("ammo_mag_size", "15");
-
-  let write_weapon = |section: &Section, update_condition: u8, rounds: u16, ammo_type: u8, addons: u8| {
+  let write_weapon = |entity: &EntitySection<'_>, update_condition: u8, rounds: u16, ammo_type: u8, addons: u8| {
     let mut placement: DefinitionWriter = DefinitionWriter::new::<PlacementDefinition>();
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let weapon: AlifeObjectInherited = AlifeObjectInherited::CseAlifeItemWeapon(Box::new(AlifeObjectItemWeapon {
@@ -632,33 +653,33 @@ fn writes_how_an_item_differs_from_a_new_one_a_weapon_by_its_update_packet() {
       update_zoom: 0,
     }));
 
-    PlacedItemImport::write(&mut placement, "rifle", &weapon, section, &mut notes);
+    PlacedItemImport::write(&mut placement, "rifle", &weapon, entity, &mounts, &mut notes);
 
     (write(placement), notes.len())
   };
 
   assert_eq!(
-    write_weapon(&rifle, 0, 30, 1, 2),
+    write_weapon(rifle, 0, 30, 1, 2),
     (
-      String::from("[placement.x]\nitem.condition = 0\nitem.rounds = 30\nitem.addons = grenade_launcher\n"),
+      String::from("[placement.x]\nitem.condition = 0\nitem.rounds = 30\nitem.fitted = launcher\n"),
       1
     )
   );
   assert_eq!(
-    write_weapon(&rifle, u8::MAX, 45, 0, 7),
+    write_weapon(rifle, u8::MAX, 45, 0, 7),
     (
-      String::from("[placement.x]\nitem.rounds = 30\nitem.addons = grenade_launcher\n"),
+      String::from("[placement.x]\nitem.rounds = 30\nitem.fitted = launcher\n"),
       1
     ),
-    "a rifle of 30 rounds that takes no scope and no silencer"
+    "a rifle of 30 rounds with a built-in scope that takes no silencer"
   );
   assert_eq!(
-    write_weapon(&rifle, u8::MAX, 0, 0, 0),
+    write_weapon(rifle, u8::MAX, 0, 0, 0),
     (String::from("[placement.x]\n"), 0),
     "a full weapon's byte unpacks just under 1"
   );
   assert_eq!(
-    write_weapon(&knife, u8::MAX, 15, 0, 0),
+    write_weapon(knife, u8::MAX, 15, 0, 0),
     (String::from("[placement.x]\n"), 0),
     "nothing is loaded in a knife"
   );

@@ -93,6 +93,10 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
 - Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
   spawn group, such as creatures, are always shown. A change of visual, transform, group, pick name or the bones it
   shows (`bone_visibility`) re-places the object. The scene keeps the provider across reopens and renderer restarts.
+- An object may be attached to a bone of another (`WorldHostAttachment`). It is placed once its parent stands and the
+  parent's skeleton is read, follows the bone as the parent is posed, and is lit as its parent. Without the bone it is
+  not drawn, with a warning. Attaching to a model and hiding its bones both need its skeleton
+  (`WorldObjectModel::is_animated`).
 - An object's light (`WorldObjectLight`: the light, and the visual whose bone it hangs on) is read once on the workers
   (`read_object_lights`) and stands from then on, without waiting for the object's model. It moves with the object and
   goes when the object is no longer listed.

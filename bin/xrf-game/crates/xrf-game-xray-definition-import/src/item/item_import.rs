@@ -21,10 +21,13 @@ use crate::item::item_file::ItemFile;
 use crate::item::item_type_import::ItemTypeImport;
 use crate::slot::slot_import::SlotImport;
 use crate::slot::xray_slot::XraySlot;
+use crate::weapon::weapon_mount_import::WeaponMountImport;
 
 /// Import of one item section, read as `CInventoryItem::Load`, the equipment classes and the inventory screens do.
 pub(crate) struct ItemImport<'a> {
   name: &'a str,
+  /// Name of the item's definition.
+  definition_name: &'a str,
   section: ConfigSection<'a>,
   r#type: ItemType,
   category: ItemCategory,
@@ -34,6 +37,8 @@ pub(crate) struct ItemImport<'a> {
   protections: Vec<(String, f32)>,
   /// Slots that the tree's items fit.
   slots: &'a SlotImport,
+  /// Attachments of the tree's guns.
+  mounts: &'a WeaponMountImport,
 }
 
 impl<'a> ItemImport<'a> {
@@ -66,12 +71,13 @@ impl<'a> ItemImport<'a> {
   /// Smallest share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
   const LEAST_POWER_LOSS: f32 = 0.0001;
 
-  /// Reads every item of `items`, of a tree of `game` with `slots`, into one file for each group of types, and adds
-  /// each to `references`.
+  /// Reads every item of `items`, of a tree of `game` with `slots` and `mounts`, into one file for each group of types,
+  /// and adds each to `references`.
   pub(crate) fn read_all(
     config: &'a ConfigReader<'a>,
-    items: &ObjectSections<'a>,
+    items: &'a ObjectSections<'a>,
     slots: &'a SlotImport,
+    mounts: &'a WeaponMountImport,
     game: Option<GameMtlVersion>,
     references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
@@ -103,6 +109,7 @@ impl<'a> ItemImport<'a> {
 
       Self {
         name,
+        definition_name,
         section,
         r#type,
         category: ItemCategory::of_section(&section),
@@ -113,6 +120,7 @@ impl<'a> ItemImport<'a> {
           Vec::new()
         },
         slots,
+        mounts,
       }
       .write(&mut item, notes);
 
@@ -135,10 +143,12 @@ impl<'a> ItemImport<'a> {
 
   /// Writes every field of the item except its usage.
   fn write(&self, item: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
-    let equip_types: Vec<&str> =
-      self
-        .slots
-        .list_equip_types(self.slot, SlotImport::is_on_belt(self.section), self.r#type);
+    let equip_types: Vec<&str> = self
+      .slots
+      .list_equip_types(self.slot, SlotImport::is_on_belt(self.section), self.r#type)
+      .into_iter()
+      .chain(self.mounts.list_equip_types(self.definition_name))
+      .collect();
 
     item.write("type", self.r#type.get_name());
     item.write("category", self.category.get_key());
@@ -165,6 +175,7 @@ impl<'a> ItemImport<'a> {
       self.write_box_size(item, notes);
     }
 
+    self.mounts.write_gun(item, self.definition_name);
     self.write_gear(item, notes);
     self.write_picture(item);
   }

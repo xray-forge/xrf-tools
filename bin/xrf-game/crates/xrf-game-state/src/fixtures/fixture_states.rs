@@ -272,6 +272,7 @@ pub fn holds_player(objects: &ObjectRegistry, level: LevelId) -> bool {
 pub fn drawn_rifle() -> GameHandFrame {
   GameHandFrame {
     hand: WeaponHand::new(ObjectId::of_index(7), EntityName::new("wpn_ak74")),
+    appearance: None,
     now: 0,
     dispersion: 0.0,
   }

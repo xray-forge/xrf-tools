@@ -76,7 +76,6 @@ xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-ltx = { workspace = true }
 xrf-testing = { workspace = true }
-xrf-weapon = { workspace = true }
 
 [features]
 # Test games, their builders and the shared test helpers for a dependent crate's tests. Nothing in a normal build turns

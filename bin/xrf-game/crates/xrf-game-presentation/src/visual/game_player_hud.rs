@@ -3,15 +3,14 @@ use std::time::{Duration, Instant};
 
 use xrf_game_movement::MovementMode;
 use xrf_game_objects::EntityName;
-use xrf_game_state::GameFrame;
+use xrf_game_state::{GameFrame, GameHandFrame};
 use xrf_game_weapons::{
-  HudMotion, WeaponBoneVisibility, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig,
-  WeaponHudOffset, WeaponHudPlacement, WeaponHudTransform,
+  HudMotion, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig, WeaponHudOffset,
+  WeaponHudPlacement, WeaponHudTransform,
 };
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_math::{Affine3d, Vector3d};
 use xrf_renderer_contract::EngineSpace;
-use xrf_visual::BoneVisibility;
 use xrf_world::{
   WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostObject, WorldHostSocket,
   WorldHostSocketLight, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
@@ -19,13 +18,14 @@ use xrf_world::{
 
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_hud_offset::GameHudOffset;
+use crate::visual::game_item_look::GameItemLook;
 use crate::visual::game_muzzle::GameMuzzle;
 use crate::visual::game_shot_light::GameShotLight;
 
 /// First-person hands and their firearm, as X-Ray's `player_hud` draws them.
 ///
 /// The hands stand before the eye at the weapon's HUD placement, moved while aiming (`CWeapon::UpdateHudAdditional`).
-/// The weapon hangs from an anchor bone of the hands and shows only its attached addons
+/// The weapon hangs from an anchor bone of the hands and shows only what is fitted to it
 /// (`CWeapon::UpdateHUDAddonsVisibility`). Both play the motion of the weapon's state, and each shot adds a flash,
 /// flame and smoke at the fire point.
 ///
@@ -199,10 +199,12 @@ impl GamePlayerHud {
 
   /// Appends the hands and the weapon `frame` draws.
   ///
-  /// The weapon hangs from an anchor bone of the hands, with the bones of missing addons hidden. It is left out when
-  /// the hands have no such bone.
+  /// The weapon hangs from an anchor bone of the hands, with what is fitted to it. It is left out when the hands have
+  /// no such bone.
   pub(crate) fn append_objects(&self, frame: &GameFrame, objects: &mut Vec<WorldHostObject>) {
-    let (Some(hands), Some((_, config, hud))) = (self.hands.visual.as_ref(), self.find_drawn(frame)) else {
+    let (Some(hands), Some(GameHandFrame { appearance, .. }), Some((hand, _, hud))) =
+      (self.hands.visual.as_ref(), &frame.hand, self.find_drawn(frame))
+    else {
       return;
     };
     let placement: &WeaponHudPlacement = &hud.placement;
@@ -225,10 +227,17 @@ impl GamePlayerHud {
     let Some(bone) = self.hands.anchors.get(usize::from(placement.anchor)) else {
       return;
     };
+    let look: GameItemLook<'_> = GameItemLook {
+      appearance: appearance.as_deref(),
+      item: hand.item,
+      key: WorldObjectKey::new(Self::ITEM_KEY),
+      group: None,
+      mobility: WorldObjectMobility::FirstPerson,
+    };
     let item: &str = hud.visual.strip_suffix(Self::VISUAL_EXTENSION).unwrap_or(&hud.visual);
 
     objects.push(WorldHostObject {
-      key: WorldObjectKey::new(Self::ITEM_KEY),
+      key: look.key,
       pick: Self::ITEM_PICK,
       model: WorldObjectModel {
         visual: Arc::from(item),
@@ -241,17 +250,11 @@ impl GamePlayerHud {
         bone: Arc::clone(bone),
         is_root_locked: true,
       }),
-      bone_visibility: config
-        .list_addon_bones()
-        .into_iter()
-        .map(|WeaponBoneVisibility { bone, is_visible }| BoneVisibility {
-          bone: Arc::from(bone),
-          is_visible,
-        })
-        .collect(),
+      bone_visibility: look.list_bone_visibility(),
       group: None,
       mobility: WorldObjectMobility::FirstPerson,
     });
+    look.append_attachments(objects);
   }
 
   /// Appends the transform of the hands at `now`, easing their offset toward the weapon's rest or sights.

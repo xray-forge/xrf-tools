@@ -18,7 +18,7 @@ use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
-use xrf_game_weapons::{AmmoDefinition, WeaponHolder};
+use xrf_game_weapons::{AmmoDefinition, WeaponHand, WeaponHolder};
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::Vec3;
@@ -459,9 +459,11 @@ impl GameState {
   /// `None` without one.
   pub fn get_hand_frame(&self) -> Option<GameHandFrame> {
     let holder: &WeaponHolder = self.world.stores.weapons.holders.get(self.world.player)?;
+    let hand: &WeaponHand = holder.hand.as_ref()?;
 
     Some(GameHandFrame {
-      hand: holder.hand.clone()?,
+      hand: hand.clone(),
+      appearance: self.get_inventory().find_appearance(&self.world.objects, hand.item),
       now: self.world.stores.weapons.now,
       dispersion: holder.dispersion.current,
     })
@@ -742,6 +744,11 @@ impl LoopState for GameState {
             motion: self.world.stores.animation.motions.get(id).cloned(),
             bones: self.find_fallen_bones(id),
             visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
+            // What is held is not drawn from its pose, but by who has it in hand.
+            appearance: match objects.get_parent(id) {
+              Some(_) => None,
+              None => self.get_inventory().find_appearance(objects, id),
+            },
             light: self.find_light(record),
             creature_type: self.find_creature_type(id),
           })

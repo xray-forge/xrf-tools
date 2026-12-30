@@ -1,4 +1,5 @@
-pub(crate) mod item_addon;
+pub(crate) mod attached_model;
+pub(crate) mod item_appearance;
 pub(crate) mod item_category;
 pub(crate) mod item_container;
 pub(crate) mod item_definition;
@@ -6,6 +7,7 @@ pub(crate) mod item_definitions;
 pub(crate) mod item_definitions_fill;
 pub(crate) mod item_entry;
 pub(crate) mod item_gear;
+pub(crate) mod item_mount;
 pub(crate) mod item_part;
 pub(crate) mod item_picture;
 pub(crate) mod item_picture_place;
