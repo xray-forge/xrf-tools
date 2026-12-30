@@ -92,7 +92,7 @@ update, perceive, publish. Systems pass results to each other only through the t
 - **Falls** step in act, across the state's pool. Movement knows body parts and bodies know bones; `body/` connects
   them. `GameKnockdownBodies` serves movement, `CreaturePoser` poses a creature by its motion, and `FallenPoses` keeps
   the bones of fallen creatures, in one allocation while a body lies. Bullets, blasts and the frame read these bones.
-- **Hits** (`hit/`) adapt the creature crates to bullet targets and health visuals.
+- **Hits** (`hit/`) adapt the creature crates to bullet targets and worn armour.
 - **Knockback** runs after health in resolve. It launches or knocks down creatures the hits left alive, and drops the
   dead. A queued blast goes off at the next resolve.
 - **Staggers** step after knockback. A fallen or staggering creature does not move, shoot or use.

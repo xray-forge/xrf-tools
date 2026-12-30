@@ -36,6 +36,11 @@ impl CreatureHealthDefinitions {
     }
   }
 
+  /// Returns the immunities `name`, or `None` for a name that nothing declares.
+  pub fn find_immunities(&self, name: &str) -> Option<&Arc<HitImmunities>> {
+    self.immunities.get(name)
+  }
+
   /// Returns the creature of `type` with `health` and `immunities`, or `None` if either is not defined, which its
   /// loader reports. Without immunities it takes every damage type in full.
   pub fn find(&self, r#type: CreatureType, health: &str, immunities: Option<&str>) -> Option<DefinedCreature> {

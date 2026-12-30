@@ -1,5 +1,6 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
+use xrf_game_health::ArmorBullets;
 use xrf_game_objects::ObjectId;
 
 use crate::read::inspect::game_inspect_armor_reading::GameInspectArmorReading;
@@ -44,14 +45,14 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub(crate) immunities: BTreeMap<&'a str, f32>,
   /// Multiplier of every hit after armour and immunity, by the difficulty; 1 for every creature but the player.
   pub(crate) damage_taken: f32,
-  /// Armour of every bone the protection does not name; null without bone protection.
+  /// Armour of every bone that the visual's plates leave bare; null without a visual's armour.
   pub(crate) bone_armor_default: Option<f32>,
-  /// Armour of each bone the protection names, in lower case; null without bone protection.
+  /// Armour of each bone under a plate of the visual; null without a visual's armour.
   pub(crate) bone_armor: Option<BTreeMap<&'a str, f32>>,
-  /// Share of its power a bullet stopped by bone armour keeps (`hit_fraction_npc`); null without bone protection.
+  /// Share of its power a bullet stopped by the visual's armour keeps; null without one.
   pub(crate) bone_hit_fraction: Option<f32>,
-  /// Piercing above the armour a bullet needs to keep its power (`ap_scale`); null without bone protection.
-  pub(crate) bone_ap_scale: Option<f32>,
+  /// Factor on the piercing a bullet needs beyond the visual's armour to keep its power; null without one.
+  pub(crate) bone_piercing_scale: Option<f32>,
   /// Worn outfit, then worn helmet.
   pub(crate) armors: Vec<GameInspectArmorReading<'a>>,
   /// Hide armour; null for a creature without a hide.
@@ -63,6 +64,8 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
 impl<'a> GameInspectDamageModelReading<'a> {
   /// Creates the reading of `model`.
   pub(crate) fn of(model: &'a GameInspectDamageModel) -> Self {
+    let bullets: Option<&ArmorBullets> = model.visual_armor.as_ref().map(|armor| &armor.bullets);
+
     Self {
       health_share: model.condition.health_share,
       killing_hit_threshold: model.condition.killing_hit_threshold,
@@ -90,16 +93,10 @@ impl<'a> GameInspectDamageModelReading<'a> {
         .map(|(damage_type, factor)| (damage_type.as_str(), *factor))
         .collect(),
       damage_taken: model.damage_taken,
-      bone_armor_default: model
-        .protections
-        .as_ref()
-        .map(|protections| protections.get_default_armor()),
-      bone_armor: model
-        .protections
-        .as_ref()
-        .map(|protections| protections.get_armors().into_iter().collect()),
-      bone_hit_fraction: model.protections.as_ref().map(|protections| protections.hit_fraction),
-      bone_ap_scale: model.protections.as_ref().map(|protections| protections.ap_scale),
+      bone_armor_default: bullets.map(|bullets| bullets.default_armor),
+      bone_armor: bullets.map(|bullets| bullets.list_bones().collect()),
+      bone_hit_fraction: bullets.map(|bullets| bullets.hit_fraction),
+      bone_piercing_scale: bullets.map(|bullets| bullets.piercing_scale),
       armors: model.armors.iter().map(GameInspectArmorReading::of).collect(),
       skin_armor: model.skin.map(|skin| skin.armor),
       skin_hit_fraction: model.skin.map(|skin| skin.hit_fraction),

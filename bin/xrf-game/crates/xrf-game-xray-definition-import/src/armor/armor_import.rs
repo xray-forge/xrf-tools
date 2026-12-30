@@ -2,6 +2,7 @@ use xray_spawn::AlifeClass;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_health::ArmorDefinition;
 
+use crate::armor::bone_armor_import::BoneArmorImport;
 use crate::damage::hit_type::HitType;
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
@@ -117,10 +118,7 @@ impl ArmorImport<'_> {
     self.armor.write("bullets.hit_fraction", hit_fraction);
 
     if let Some(bones) = self.find_section(config, "bones_koeff_protection") {
-      self
-        .armor
-        .write("bullets.piercing_scale", bones.get_f32("ap_scale").unwrap_or(1.0));
-      self.write_plates(bones);
+      BoneArmorImport::write(&mut self.armor, bones);
     }
 
     if let (Some(stopped_factor), Some(margin)) = (
@@ -131,39 +129,6 @@ impl ArmorImport<'_> {
       self
         .armor
         .write("bullets.piercing_bands.stopped_factor", stopped_factor);
-    }
-  }
-
-  /// Writes the armour of each bone of `bones`, leaving out bones at the default. Armour below 0 counts as none.
-  fn write_plates(&mut self, bones: ConfigSection<'_>) {
-    let default: f32 = bones.get("default").map_or(0.0, Self::parse_armor);
-    let mut plates: Vec<(f32, Vec<&str>)> = Vec::new();
-
-    self.armor.write("bullets.default_armor", default);
-
-    for bone in bones.list_keys() {
-      // A line of another key is left unread, so it is noted.
-      if bone.contains("hit_fraction") || matches!(bone, "ap_scale" | "default") {
-        continue;
-      }
-
-      let armor: f32 = bones.get(bone).map_or(0.0, Self::parse_armor);
-
-      if armor == default {
-        continue;
-      }
-
-      match plates.iter_mut().find(|(plate, _)| *plate == armor) {
-        Some((_, covered)) => covered.push(bone),
-        None => plates.push((armor, vec![bone])),
-      }
-    }
-
-    for (index, (armor, covered)) in plates.into_iter().enumerate() {
-      let plate: String = format!("bullets.plates.{}", index + 1);
-
-      self.armor.write(&format!("{plate}.bones"), covered.join(", "));
-      self.armor.write(&format!("{plate}.armor"), armor);
     }
   }
 
@@ -183,15 +148,5 @@ impl ArmorImport<'_> {
 
   fn note(&mut self, key: &str, message: &str) {
     self.notes.push(DefinitionImportNote::of_key(self.name, key, message));
-  }
-
-  /// Parses a bone line's armour, its second number. A missing, unreadable or negative one is 0.
-  fn parse_armor(line: &str) -> f32 {
-    line
-      .split(',')
-      .nth(1)
-      .and_then(|armor| armor.trim().parse::<f32>().ok())
-      .unwrap_or_default()
-      .max(0.0)
   }
 }

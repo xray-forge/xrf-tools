@@ -9,12 +9,11 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Returns a view of every creature's health, with the visuals read so far.
+  /// Returns a view of every creature's health.
   pub fn get_health(&self) -> Health<'_> {
     Health::new(
       &self.static_data.health,
       Some(self.get_health_overrides()),
-      self.caches.peek_health_visuals(),
       &self.world.stores.health,
     )
   }

@@ -154,6 +154,7 @@ pub(crate) fn set_health(configs: &mut GameStaticData, definitions: &GameDefinit
   configs.health = HealthConfigs::new(
     definitions.damage_types.get_rules(&configs.attributes),
     Arc::clone(&definitions.creatures.healths),
+    Arc::clone(&definitions.creatures.visuals),
     RankImmunity::default(),
     Arc::clone(&definitions.armors),
   );

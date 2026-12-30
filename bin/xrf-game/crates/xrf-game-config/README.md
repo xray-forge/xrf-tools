@@ -6,10 +6,9 @@ parsed here too.
 
 ## Parts
 
-- **`ConfigSource`** provides configs. It resolves `system.ltx` once and reads other files by path under `configs`.
-  `read_text` reads text held outside the tree and resolves its includes like a config's. The game reads the tree; tests
-  use text. A missing file is `XrfError::NotFound`. `read_first` takes the first of several places a file may live, and
-  a broken file stops the search instead of being skipped.
+- **`ConfigSource`** provides configs. It resolves `system.ltx` once and reads other files by path under `configs`. The
+  game reads the tree; tests use text. A missing file is `XrfError::NotFound`. `read_first` takes the first of several
+  places a file may live, and a broken file stops the search instead of being skipped.
 - **`ConfigFile`** is one config, shared or plain text such as custom data. `read_section` reads a section if present;
   `require_section` records an issue when it is missing.
 - **`SectionNames`** matches a definition's name, which has an underscore for each dot, to its section.

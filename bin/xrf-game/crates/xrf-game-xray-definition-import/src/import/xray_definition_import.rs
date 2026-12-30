@@ -35,6 +35,7 @@ use crate::level::level_import::LevelImport;
 use crate::loot::loot_counts_import::LootCountsImport;
 use crate::patrol::patrol_import::PatrolImport;
 use crate::placement::placement_import::PlacementImport;
+use crate::visual::creature_visual_import::CreatureVisualImport;
 use crate::weapon::ammo_import::AmmoImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
@@ -87,7 +88,11 @@ impl XrayDefinitionImport {
     let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_names, &mut notes);
 
     texts.extend([armor, ammo, firearms, huds]);
-    texts.extend(CreatureImport::read_all(&reader, &mut references, &mut notes));
+
+    let visuals: CreatureVisualImport<'_> = CreatureVisualImport::read(&reader, &files.visuals, &mut notes);
+
+    texts.extend(CreatureImport::read_all(&reader, &visuals, &mut references, &mut notes));
+    texts.push(visuals.write());
 
     let entities: EntitySections<'_> = EntitySections::read(&reader, &mut notes);
 

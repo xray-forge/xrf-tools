@@ -9,14 +9,15 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectVisual};
 use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_math::glam::Vec3;
-use xrf_visual::AnimatedSkeleton;
 
-use crate::fixtures::combat_fixtures::{ATTACK_TICKS, SHOT, add_shooter_at, arm, armed_state};
+use crate::fixtures::combat_fixtures::{
+  ATTACK_TICKS, SHOT, STALKER_DEFINITIONS, add_shooter_at, arm, armed_state, set_health,
+};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::fixture_states::{
   LEVEL, NEXT_LEVEL, next_level, record, static_data_mut, travel_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::fixtures::text_config_source::TextConfigSource;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
@@ -26,19 +27,12 @@ use crate::state::level::game_level_visuals::GameLevelVisuals;
 const VEST_VISUAL: &str = "actors\\stalker_vest\\stalker_vest_1";
 
 /// Light immunities take a quarter of a bullet that the stalker entity takes whole.
-const VEST_USER_DATA: &str = "[immunities]\nimmunities_sect = light_immunities\n";
+const VEST_DEFINITIONS: &str = "
+[creature_visual.actors.stalker_vest.stalker_vest_1]
+immunities = light
 
-const SYSTEM: &str = "\
-[light_immunities]
-burn_immunity = 1
-shock_immunity = 1
-chemical_burn_immunity = 1
-radiation_immunity = 1
-telepatic_immunity = 1
-wound_immunity = 1
-fire_wound_immunity = 0.25
-strike_immunity = 1
-explosion_immunity = 1
+[hit_immunities.light]
+factors.bullet = 0.25
 ";
 
 /// The target stands 10 m to the side of the player, with a shooter ready to shoot it. Returns the game, the target and
@@ -46,13 +40,14 @@ explosion_immunity = 1
 fn vest_game() -> (GameState, (ObjectId, ObjectId)) {
   let mut game: GameState = armed_state();
   let mut skeletons: FixtureSkeletons = FixtureSkeletons::of_fixture();
-  let Ok(vest) = Arc::try_unwrap(FixtureSkeletons::skeleton()) else {
-    panic!("a skeleton of its own");
-  };
-  let vest: AnimatedSkeleton = vest.with_user_data(Some(String::from(VEST_USER_DATA)));
 
-  skeletons.skeletons.insert(String::from(VEST_VISUAL), Arc::new(vest));
-  static_data_mut(&mut game).configs = Some(Arc::new(TextConfigSource::new(SYSTEM, &[])));
+  skeletons
+    .skeletons
+    .insert(String::from(VEST_VISUAL), FixtureSkeletons::skeleton());
+  set_health(
+    static_data_mut(&mut game),
+    &read_definitions(&format!("{DAMAGE_TYPES}{STALKER_DEFINITIONS}{VEST_DEFINITIONS}")),
+  );
   game.caches.enter_level(GameLevelVisuals {
     skeletons: Arc::new(skeletons),
     shells: Arc::new(FixtureShells::of_fixture()),
@@ -85,7 +80,7 @@ fn vest_game() -> (GameState, (ObjectId, ObjectId)) {
 }
 
 #[test]
-fn a_hit_is_weighed_by_the_immunity_the_visual_worn_names() {
+fn a_hit_is_weighed_by_the_immunities_of_the_visual_worn() {
   let (mut stepper, (target, shooter)): (SyncTestStepper, (ObjectId, ObjectId)) = SyncTestStepper::new_with(vest_game);
   let lost: Vec<f32> = stepper
     .run(

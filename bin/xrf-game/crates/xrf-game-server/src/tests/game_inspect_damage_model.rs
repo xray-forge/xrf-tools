@@ -1,10 +1,9 @@
 use serde_json::{Value, json};
 use xrf_collections::BTreeMap;
-use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::DamageTypes;
 use xrf_game_health::{
-  ArmorBullets, ArmorDefinition, ArmorPlate, BoneProtections, CreatureCondition, CreatureWounds, DamageTypeValues,
-  HitImmunitiesSource, SkinArmor,
+  ArmorBullets, ArmorDefinition, ArmorPlate, CreatureCondition, CreatureWounds, DamageTypeValues, HitImmunitiesSource,
+  SkinArmor,
 };
 use xrf_game_objects::{EntityName, ObjectId};
 
@@ -22,6 +21,27 @@ fn immunities(damage_types: &[&str], factor: f32) -> Vec<(String, f32)> {
 
 fn values(damage_type: &str, value: f32) -> DamageTypeValues {
   DamageTypeValues::from(BTreeMap::from([(String::from(damage_type), value)]))
+}
+
+/// Returns a visual's armour with a plate of its own over each of `bones`.
+fn visual_armor(hit_fraction: f32, bones: &[(&str, f32)]) -> ArmorDefinition {
+  ArmorDefinition {
+    bullets: ArmorBullets {
+      hit_fraction,
+      piercing_scale: 1.0,
+      default_armor: 0.0,
+      plates: bones
+        .iter()
+        .map(|(bone, armor)| ArmorPlate {
+          bones: vec![String::from(*bone)],
+          armor: *armor,
+        })
+        .collect(),
+      piercing_bands: None,
+    },
+    protection: DamageTypeValues::default(),
+    wear: DamageTypeValues::default(),
+  }
 }
 
 fn stalker() -> GameInspectDamageModel {
@@ -48,7 +68,7 @@ fn stalker() -> GameInspectDamageModel {
     immunities: immunities(&["cut", "bullet"], 1.0),
     immunities_source: HitImmunitiesSource::Visual,
     damage_taken: 1.0,
-    protections: Some(BoneProtections::default()),
+    visual_armor: Some(visual_armor(0.1, &[])),
     skin: None,
     armors: Vec::new(),
     spared_until: Some(420),
@@ -101,7 +121,7 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
 #[test]
 fn tells_the_outfit_and_helmet_worn_and_reads_them_for_agents() {
   let model: GameInspectDamageModel = GameInspectDamageModel {
-    protections: None,
+    visual_armor: None,
     armors: armors(0.7),
     ..stalker()
   };
@@ -188,17 +208,9 @@ fn tells_what_a_difficulty_sets_for_the_player() {
 
 #[test]
 fn counts_bones_by_armour_and_lists_weakened_immunities_a_few_to_a_line() {
-  let file: ConfigFile = ConfigFile::parse(
-    "system.ltx",
-    "[protection]\nhit_fraction_npc = 0.2\nspine = 1, 0.4\nhead = 1, 0.2\npelvis = 1, 0.4\n",
-  )
-  .expect("parsed");
-  let mut issues: ConfigIssues = ConfigIssues::default();
   let model: GameInspectDamageModel = GameInspectDamageModel {
     immunities: immunities(&["burn", "shock", "chemical", "radiation", "psychic"], 0.5),
-    protections: Some(BoneProtections::read(
-      &mut file.read_section("protection", &mut issues).expect("the section"),
-    )),
+    visual_armor: Some(visual_armor(0.2, &[("spine", 0.4), ("head", 0.2), ("pelvis", 0.4)])),
     ..stalker()
   };
 
@@ -219,7 +231,7 @@ fn tells_a_monsters_hide_and_reads_it_for_agents() {
     condition: CreatureCondition::default(),
     rank_factor: None,
     immunities_source: HitImmunitiesSource::Creature,
-    protections: None,
+    visual_armor: None,
     skin: Some(SkinArmor {
       armor: 0.2,
       hit_fraction: 0.1,

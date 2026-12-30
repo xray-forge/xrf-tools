@@ -16,17 +16,6 @@ pub trait ConfigSource: Send + Sync {
   /// Returns `XrfError::NotFound` when the tree lacks the config, and another error when it does not resolve.
   fn read_file(&self, path: &str) -> XrfResult<ConfigFile>;
 
-  /// Reads `text` that is not a config file, such as a visual's user data, as X-Ray's `create_ini_file` does.
-  ///
-  /// Its includes resolve from the config directory, and a missing one adds nothing. `name` only identifies the text in
-  /// issues.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the text or an included config does not read, or when it has an include and the source
-  /// resolves none.
-  fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile>;
-
   /// Reads the first of `paths` that the tree has, for a config that trees keep in different places, such as
   /// `misc\simulation.ltx` and xrf-engine's `managers\simulation\simulation.ltx`.
   ///

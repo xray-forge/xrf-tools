@@ -14,7 +14,9 @@ use xrf_game_effects::{EffectDefinition, EffectDefinitions};
 use xrf_game_expression::Condition;
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_graph::WorldGraph;
-use xrf_game_health::{ArmorDefinition, ArmorDefinitions, CreatureHealthDefinition, HitImmunities};
+use xrf_game_health::{
+  ArmorDefinition, ArmorDefinitions, CreatureHealthDefinition, CreatureVisualDefinition, HitImmunities,
+};
 use xrf_game_inventory::{CreatureInventoryDefinition, ItemDefinition, ItemDefinitions, LoadoutDefinition};
 use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_objects::EntityName;
@@ -102,15 +104,17 @@ impl GameDefinitions {
       BlastDefinitions::read(loader, &entities.list_references(|entity| entity.blast.as_ref()));
     let mut attributes: AttributeRegistry = AttributeRegistry::default();
     let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &mut attributes);
+    let visuals: BTreeMap<String, CreatureVisualDefinition> = loader.read();
     let armors: ArmorDefinitions = ArmorDefinitions::read(
       loader,
       &entities.list_references(|entity| entity.armor.as_ref()),
+      &visuals,
       &damage_types.get_rules(&attributes),
     );
     let loot_counts: LootCountsDefinitions = LootCountsDefinitions::read(loader, items.get_types());
     let difficulties: DifficultyDefinitions = DifficultyDefinitions::read(loader);
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &attributes);
-    let creatures: GameCreatures = GameCreatures::read(loader, &entities, items.get_types());
+    let creatures: GameCreatures = GameCreatures::read(loader, &entities, items.get_types(), &visuals, &armors);
     // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
     let events: EventDefinitions = EventDefinitions::read(loader, &facts);
@@ -294,6 +298,7 @@ impl GameDefinitions {
       .with::<CreatureDefinition>()
       .with::<CreatureHealthDefinition>()
       .with::<HitImmunities>()
+      .with::<CreatureVisualDefinition>()
       .with::<CreatureBodyDefinition>()
       .with::<CreaturePerceptionDefinition>()
       .with::<CreatureStaggerDefinition>()

@@ -5,7 +5,10 @@ use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition,
 use xrf_game_collision::{CreatureBodies, CreatureShapes};
 use xrf_game_contract::{CreatureType, CreatureTypes, EntityReferences, ItemTypes};
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_health::{CreatureHealthDefinitions, DefinedCreatures};
+use xrf_game_health::{
+  ArmorDefinitions, CreatureHealthDefinitions, CreatureVisualDefinition, DefinedCreatures, DefinedVisual,
+  DefinedVisuals,
+};
 use xrf_game_inventory::{CreatureInventories, CreatureInventoryDefinition, Loadouts, SupplyList};
 use xrf_game_navigation::{CreatureLocomotionDefinition, LocomotionSettings};
 use xrf_game_objects::EntityName;
@@ -14,12 +17,14 @@ use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::creature_kind::CreatureKind;
 use crate::spawn::entity::game_entities::GameEntities;
 
-/// Creatures of a tree's definitions, as one table per system, each keyed by entity.
+/// Creatures of a tree's definitions, as one table per system, each keyed by entity but for the visuals they wear.
 #[derive(Clone, Debug, Default)]
 pub struct GameCreatures {
   /// Type of every entity that is a creature.
   pub types: Arc<CreatureTypes>,
   pub healths: Arc<DefinedCreatures>,
+  /// Protection that visuals give, by the name of their definition.
+  pub visuals: Arc<DefinedVisuals>,
   pub shapes: Arc<CreatureShapes>,
   pub perceptions: Arc<BTreeMap<EntityName, Arc<CreaturePerceptionDefinition>>>,
   pub staggers: Arc<BTreeMap<EntityName, Arc<CreatureStaggerDefinition>>>,
@@ -31,10 +36,16 @@ pub struct GameCreatures {
 
 impl GameCreatures {
   /// Reads every creature of `loader` with the definitions it names, and the inventories and loadouts of `entities`,
-  /// each by entity. `types` tells the items that loadouts may list.
+  /// each by entity. `types` tells the items that loadouts may list. `visuals` name their armour among `armors`.
   ///
   /// A creature with immunities but no health gets a warning, and so does an actor whose entity names no inventory.
-  pub(crate) fn read(loader: &mut DefinitionLoader, entities: &GameEntities, types: &ItemTypes) -> Self {
+  pub(crate) fn read(
+    loader: &mut DefinitionLoader,
+    entities: &GameEntities,
+    types: &ItemTypes,
+    visuals: &BTreeMap<String, CreatureVisualDefinition>,
+    armors: &ArmorDefinitions,
+  ) -> Self {
     let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(loader);
     let bodies: CreatureBodies = CreatureBodies::read(loader);
     let perceptions: BTreeMap<String, Arc<CreaturePerceptionDefinition>> = loader.read_shared();
@@ -80,6 +91,18 @@ impl GameCreatures {
         let immunities: Option<&str> = creature.immunities.as_ref().map(|immunities| immunities.get_name());
 
         healths.find(creature.r#type, creature.health.as_ref()?.get_name(), immunities)
+      }))),
+      visuals: Arc::new(DefinedVisuals::new(visuals.iter().map(|(name, visual)| {
+        let armor: Option<&str> = visual.armor.as_ref().map(|armor| armor.get_name());
+        let immunities: Option<&str> = visual.immunities.as_ref().map(|immunities| immunities.get_name());
+
+        (
+          name.clone(),
+          DefinedVisual {
+            immunities: immunities.and_then(|name| healths.find_immunities(name)).cloned(),
+            armor: armor.and_then(|name| armors.find(name)).cloned(),
+          },
+        )
       }))),
       shapes: Arc::new(CreatureShapes::new(Self::collect(&creatures, |creature| {
         bodies.find(creature.body.as_ref()?.get_name())
@@ -133,10 +156,11 @@ impl GameCreatures {
   /// Logs the number of creatures and of each part.
   pub(crate) fn log(&self) {
     log::info!(
-      "Creatures: {} defined, {} with a health, {} with a body, {} notice others, {} stagger, {} attack with their \
-       bodies, {} walk, {} have an inventory, {} start with a loadout",
+      "Creatures: {} defined, {} with a health, {} visuals protect, {} with a body, {} notice others, {} stagger, \
+       {} attack with their bodies, {} walk, {} have an inventory, {} start with a loadout",
       self.types.len(),
       self.healths.len(),
+      self.visuals.len(),
       self.shapes.len(),
       self.perceptions.len(),
       self.staggers.len(),

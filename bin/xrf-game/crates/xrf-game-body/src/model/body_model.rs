@@ -85,12 +85,6 @@ impl BodyModel {
       .map(|clip| clip.length / clip.speed.max(f32::EPSILON))
   }
 
-  /// Returns the ini text of the skeleton's visual (`LL_UserData`), which names a creature's immunities and bone
-  /// protection, or `None` for a visual without one.
-  pub fn get_user_data(&self) -> Option<&str> {
-    self.skeleton.get_user_data()
-  }
-
   /// Returns the name of skeleton bone `bone`, by which a hit names it, or `None` past the last bone.
   pub fn get_bone_name(&self, bone: usize) -> Option<&str> {
     self.skeleton.get_bone_name(bone)

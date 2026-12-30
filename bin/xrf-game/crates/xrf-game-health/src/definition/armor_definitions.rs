@@ -1,5 +1,7 @@
+use std::sync::Arc;
+
 use serde::Serialize;
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_contract::{BoneGroupCheck, EntityReferences};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_objects::EntityName;
@@ -8,20 +10,29 @@ use crate::damage::damage_rules::DamageRules;
 use crate::definition::armor_definition::ArmorDefinition;
 use crate::definition::armor_kind::ArmorKind;
 use crate::definition::armor_rule::ArmorRule;
+use crate::definition::creature_visual_definition::CreatureVisualDefinition;
 
-/// Outfits and helmets of a game by entity, read once with its definitions.
+/// Armour of a game, read once with its definitions: that of outfits and helmets by entity, and all of it by name.
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(transparent)]
 pub struct ArmorDefinitions {
   armors: BTreeMap<EntityName, ArmorDefinition>,
+  /// Every armour by name, shared with the visuals that name it.
+  #[serde(skip)]
+  names: BTreeMap<String, Arc<ArmorDefinition>>,
 }
 
 impl ArmorDefinitions {
-  /// Reads every armour of `loader`. `references` are those of the entities.
+  /// Reads every armour of `loader`, which the entities of `references` and the `visuals` name.
   ///
   /// Reports a failure for a plate over no bone, for a bone under two plates, and for a protection or a wear that the
   /// type's rule of `rules` never reads.
-  pub fn read(loader: &mut DefinitionLoader, references: &EntityReferences<ArmorKind>, rules: &DamageRules) -> Self {
+  pub fn read(
+    loader: &mut DefinitionLoader,
+    references: &EntityReferences<ArmorKind>,
+    visuals: &BTreeMap<String, CreatureVisualDefinition>,
+    rules: &DamageRules,
+  ) -> Self {
     let armors: BTreeMap<String, ArmorDefinition> = loader.read::<ArmorDefinition>();
 
     for (name, armor) in &armors {
@@ -36,10 +47,24 @@ impl ArmorDefinitions {
       }
     }
 
-    references.check_used(loader, &armors);
+    let of_visuals: BTreeSet<&str> = visuals
+      .values()
+      .filter_map(|visual| Some(visual.armor.as_ref()?.get_name()))
+      .collect();
+    let of_items: BTreeMap<String, ArmorDefinition> = armors
+      .iter()
+      .filter(|(name, _)| !of_visuals.contains(name.as_str()))
+      .map(|(name, armor)| (name.clone(), armor.clone()))
+      .collect();
+
+    references.check_used(loader, &of_items);
 
     Self {
       armors: references.key_by_entity(&armors),
+      names: armors
+        .into_iter()
+        .map(|(name, armor)| (name, Arc::new(armor)))
+        .collect(),
     }
   }
 
@@ -78,7 +103,12 @@ impl ArmorDefinitions {
     self.armors.get(entity)
   }
 
-  /// Returns the entity of every armour.
+  /// Returns the armour `name`, or `None` for a name that nothing declares.
+  pub fn find(&self, name: &str) -> Option<&Arc<ArmorDefinition>> {
+    self.names.get(name)
+  }
+
+  /// Returns the entity of every outfit's and helmet's armour.
   pub fn list_entities(&self) -> impl Iterator<Item = &EntityName> {
     self.armors.keys()
   }

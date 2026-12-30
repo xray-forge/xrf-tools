@@ -65,8 +65,7 @@ pub struct GameStaticData {
   /// Lights that the objects of the whole world give; a level's contents have those of its own. They are only drawn.
   #[serde(skip)]
   pub(crate) lights: Arc<PlacementLights>,
-  /// Configs of the run, used by visuals' user data and spawns. `None` for a game opened without them; its visuals then
-  /// change no hit and it spawns nothing.
+  /// Configs of the run, used by spawns. `None` for a game opened without them, which spawns nothing.
   #[serde(skip)]
   pub(crate) configs: Option<Arc<dyn ConfigSource>>,
   /// Firearms, ammo types and HUDs, shared with the player's HUD.

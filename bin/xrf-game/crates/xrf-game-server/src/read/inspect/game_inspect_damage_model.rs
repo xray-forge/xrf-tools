@@ -1,6 +1,6 @@
 use xrf_game_contract::DamageTypes;
 use xrf_game_health::{
-  ArmorBullets, BoneProtections, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds,
+  ArmorBullets, ArmorDefinition, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds,
   HitImmunitiesSource, SkinArmor,
 };
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -19,8 +19,8 @@ pub(crate) struct GameInspectDamageModel {
   pub(crate) immunities_source: HitImmunitiesSource,
   /// Multiplier of every hit after armour and immunity, by the difficulty; 1 for every creature but the player.
   pub(crate) damage_taken: f32,
-  /// Bone armour of a stalker's visual; `None` without one.
-  pub(crate) protections: Option<BoneProtections>,
+  /// Armour of a stalker's visual; `None` without one.
+  pub(crate) visual_armor: Option<ArmorDefinition>,
   /// Hide of a monster; `None` for a creature without one.
   pub(crate) skin: Option<SkinArmor>,
   /// Worn outfit, then worn helmet.
@@ -54,7 +54,7 @@ impl GameInspectDamageModel {
         .collect(),
       immunities_source: model.immunities_source,
       damage_taken: model.damage_taken,
-      protections: model.protections.cloned(),
+      visual_armor: model.visual_armor.cloned(),
       skin: model.creature.health.skin,
       armors: model
         .armors
@@ -106,17 +106,8 @@ impl GameInspectDamageModel {
       lines.push(format!("damage taken (difficulty) ×{:.2}", self.damage_taken));
     }
 
-    if let Some(protections) = &self.protections {
-      match Self::describe_bones(
-        protections.get_default_armor(),
-        protections.get_armors().into_iter().map(|(_, armor)| armor),
-      ) {
-        Some(bones) => lines.extend([
-          format!("armour (visual): {bones}"),
-          Self::describe_stopped(protections.hit_fraction, protections.ap_scale),
-        ]),
-        None => lines.push(String::from("armour (visual): none")),
-      }
+    if let Some(armor) = &self.visual_armor {
+      lines.extend(Self::describe_armor("armour (visual)", &armor.bullets));
     }
 
     for armor in &self.armors {
@@ -126,15 +117,8 @@ impl GameInspectDamageModel {
         armor.entity,
         armor.condition
       );
-      let bullets: &ArmorBullets = &armor.definition.bullets;
 
-      match Self::describe_bones(bullets.default_armor, bullets.list_bones().map(|(_, armor)| armor)) {
-        Some(bones) => lines.extend([
-          format!("{label}: {bones}"),
-          Self::describe_stopped(bullets.hit_fraction, bullets.piercing_scale),
-        ]),
-        None => lines.push(format!("{label}: none")),
-      }
+      lines.extend(Self::describe_armor(&label, &armor.definition.bullets));
     }
 
     if let Some(skin) = self.skin {
@@ -224,6 +208,17 @@ impl GameInspectDamageModel {
     lines[0] = format!("immunities ({source}): {}", lines[0].trim_start());
 
     lines
+  }
+
+  /// Describes `bullets` under `label`: the bones at each armour, then what a stopped bullet keeps.
+  fn describe_armor(label: &str, bullets: &ArmorBullets) -> Vec<String> {
+    match Self::describe_bones(bullets.default_armor, bullets.list_bones().map(|(_, armor)| armor)) {
+      Some(bones) => vec![
+        format!("{label}: {bones}"),
+        Self::describe_stopped(bullets.hit_fraction, bullets.piercing_scale),
+      ],
+      None => vec![format!("{label}: none")],
+    }
   }
 
   /// Describes the number of bones at each armour, strongest first, then the `default` of the rest; `None` when no bone

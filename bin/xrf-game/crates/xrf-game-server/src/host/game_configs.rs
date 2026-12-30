@@ -1,15 +1,11 @@
-use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_character::{CharacterListedFiles, Characters};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_state::GameStartCharacters;
-use xrf_ltx::{Ltx, LtxResolution, LtxResolveRequest};
 use xrf_ltx_project::LtxProject;
 use xrf_vfs::XrayLogicalPath;
-
-use crate::host::game_text_source::GameTextSource;
 
 /// Configs of the game tree in its dialect. `configs\system.ltx` is resolved once and other configs on request.
 /// Failures become issues, never silent defaults.
@@ -21,9 +17,6 @@ pub struct GameConfigs {
 impl GameConfigs {
   /// File name of `system.ltx`, used in issues.
   const SYSTEM_FILE: &'static str = "system.ltx";
-
-  /// Path under `configs` a text resolves at; no tree has a config of this name.
-  const TEXT_FILE: &'static str = "xrf_text.ltx";
 
   /// Directory under `configs` of the character files.
   const CHARACTERS_PREFIX: &'static str = "gameplay";
@@ -100,22 +93,5 @@ impl ConfigSource for GameConfigs {
     }
 
     Ok(ConfigFile::of_resolution(path, self.project.read_resolution(&logical)?))
-  }
-
-  /// Reads `text` as a config at `TEXT_FILE`, in the tree's dialect.
-  fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
-    let logical: XrayLogicalPath = self.project.config_path(Self::TEXT_FILE)?;
-    let source: GameTextSource<'_, _> = GameTextSource {
-      configs: self.project.document_source(),
-      path: logical.as_str(),
-      document: Arc::new(Ltx::read_document_from_str(text)?),
-    };
-    let resolution: LtxResolution =
-      self
-        .project
-        .get_dialect()
-        .resolve(logical.as_str(), &source, LtxResolveRequest::plain())?;
-
-    Ok(ConfigFile::of_resolution(name, Arc::new(resolution)))
   }
 }

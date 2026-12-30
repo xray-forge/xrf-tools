@@ -2,13 +2,13 @@ use xrf_game_attributes::AttributeValues;
 use xrf_game_contract::{CreatureType, Hit};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 
-use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::damage::damage_rule::DamageRule;
 use crate::definition::armor_definition::ArmorDefinition;
 use crate::definition::armor_rule::ArmorRule;
 use crate::definition::bone_hit_scale::BoneHitScale;
 use crate::definition::creature_health_definition::CreatureHealthDefinition;
 use crate::definition::defined_creature::DefinedCreature;
+use crate::definition::defined_visual::DefinedVisual;
 use crate::definition::hit_immunities::HitImmunities;
 use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::equipment::worn_armor::WornArmor;
@@ -37,10 +37,10 @@ impl<'a> Health<'a> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let creature: &'a DefinedCreature = self.get_configs().get(&record.entity)?;
     let is_stalker: bool = creature.r#type == CreatureType::Stalker;
-    let visual: Option<&'a CreatureVisualConfig> = is_stalker
+    let visual: Option<&'a DefinedVisual> = is_stalker
       .then(|| objects.get_visuals().get(id))
       .flatten()
-      .and_then(|visual| self.get_visuals().get(&visual.name));
+      .and_then(|visual| self.get_configs().get_visual(&visual.name));
     let overrides: HealthOverrides<'a> = self.get_overrides(id);
     let (immunities, source): (&'a HitImmunities, HitImmunitiesSource) =
       match visual.and_then(|visual| visual.immunities.as_deref()) {
@@ -56,7 +56,7 @@ impl<'a> Health<'a> {
 
         self.get_configs().get_ranks().get(rank)
       }),
-      protections: visual.and_then(|visual| visual.protections.as_deref()),
+      visual_armor: visual.and_then(|visual| visual.armor.as_deref()),
       armors: [
         (equipment.get_outfit(objects, id), false),
         (equipment.get_helmet(objects, id), true),
@@ -97,9 +97,9 @@ impl<'a> Health<'a> {
   /// Returns the effect of `hit` on its target as one of the damage type of `rule`, or `None` for a target without a
   /// damage model (`CAI_Stalker::Hit`, `CBaseMonster::Hit`, `CEntityCondition::ConditionHit`).
   ///
-  /// The power is weakened in this order: rank, bone armour or hide against a type that plates stop, outfit, helmet
-  /// (`HitOutfitEffect`), protection from modifiers, immunity with the creature's modifiers, and the damage taken that
-  /// the game may override. The `modify` hook then changes it.
+  /// The power is weakened in this order: rank, the visual's armour, hide against a type that plates stop, outfit,
+  /// helmet (`HitOutfitEffect`), protection from modifiers, immunity with the creature's modifiers, and the damage
+  /// taken that the game may override. The `modify` hook then changes it.
   ///
   /// The rule of the damage type says what the power left does. The health lost is the power times the condition's
   /// share and, for a type that bones scale, the bone's hit scale. The wound is the power times the bone's wound
@@ -124,14 +124,14 @@ impl<'a> Health<'a> {
       power *= factor;
     }
 
-    if rule.armor == ArmorRule::Plates {
-      if let Some(protections) = model.protections {
-        power = protections.take(power, hit.armor_piercing, hit.bone.as_deref());
-      }
+    if let Some(armor) = model.visual_armor {
+      (power, _) = armor.take(power, hit.armor_piercing, rule, hit.bone.as_deref(), 1.0);
+    }
 
-      if let Some(skin) = health.skin {
-        (power, is_pierced) = skin.take(power, hit.armor_piercing);
-      }
+    if rule.armor == ArmorRule::Plates
+      && let Some(skin) = health.skin
+    {
+      (power, is_pierced) = skin.take(power, hit.armor_piercing);
     }
 
     for armor in &model.armors {

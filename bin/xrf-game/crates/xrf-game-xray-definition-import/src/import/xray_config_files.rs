@@ -7,6 +7,7 @@ use xrf_ltx_project::LtxProject;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::fact::info_portion_import::InfoPortionImport;
+use crate::visual::visual_user_data::VisualUserData;
 
 /// Files that an import reads beside `system.ltx` and the spawn.
 #[derive(Debug, Default)]
@@ -15,6 +16,8 @@ pub(crate) struct XrayConfigFiles {
   pub(crate) partners: DialogPartners,
   /// `managers\drop_manager.ltx`, which says what the dead drop; `None` for a tree without it.
   pub(crate) drops: Option<ConfigFile>,
+  /// User data of the models in the meshes directory.
+  pub(crate) visuals: Vec<VisualUserData>,
 }
 
 impl XrayConfigFiles {
@@ -22,12 +25,14 @@ impl XrayConfigFiles {
   ///
   /// # Errors
   ///
-  /// Returns an error when the tree has the file of drops and it does not read.
+  /// Returns an error when the tree has the file of drops and it does not read, or when it cannot be searched for
+  /// visuals.
   pub(crate) fn read(project: &LtxProject, system: &Ltx) -> XrfResult<Self> {
     Ok(Self {
       partners: InfoPortionImport::read_listed(project.search(), system),
       drops: Self::read_drops(project)
         .map_err(|error| XrfError::invalid(format!("'{}' does not read: {error}", DeathLootConfig::FILE)))?,
+      visuals: VisualUserData::read_all(project)?,
     })
   }
 

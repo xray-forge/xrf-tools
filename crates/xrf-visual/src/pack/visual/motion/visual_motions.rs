@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xray_ogf::{OgfBone, OgfBoneIkData, OgfBonesChunk, OgfFile, OgfIkDataChunk, OgfSkeleton, OgfUserDataChunk};
+use xray_ogf::{OgfBone, OgfBoneIkData, OgfBonesChunk, OgfFile, OgfIkDataChunk, OgfSkeleton};
 use xray_omf::OmfFile;
 use xray_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonPart};
 use xrf_error::{XrfError, XrfResult};
@@ -16,7 +16,7 @@ use crate::resolve::visual_dependencies::VisualDependencies;
 /// Function that reads one motion onto a skeleton of bones and binds, with the partitions of the motion's bank.
 type MotionReader<T> = fn(&[OgfBone], &[OgfBoneIkData], &[SkeletonPart], &SkeletonMotion) -> XrfResult<T>;
 
-/// Skeleton, embedded motions and user data of a visual, kept so that posing a motion does not read the file again.
+/// Skeleton and embedded motions of a visual, kept so that posing a motion does not read the file again.
 ///
 /// Referenced motions are read from the animation files that [`VisualDependencies`] located.
 pub struct VisualMotions {
@@ -24,15 +24,12 @@ pub struct VisualMotions {
   pub binds: Vec<OgfBoneIkData>,
   /// Motions stored in the file, or `None` when it only references OMF files.
   pub embedded: Option<SkeletonMotionBank>,
-  /// Ini text of the visual (`LL_UserData`).
-  pub user_data: Option<String>,
 }
 
 impl VisualMotions {
   /// Creates the motions of a visual, or returns `None` when it has no bind pose.
   pub fn of(file: &OgfFile) -> Option<Self> {
     Self::assemble(file.bones.as_ref()?, file.ik_data.as_ref()?, file.motions.as_ref())
-      .map(|motions| motions.with_user_data(file.user_data.as_ref()))
   }
 
   /// Creates the motions of a visual from its skeleton chunks alone, or returns `None` when it has no bind pose.
@@ -42,7 +39,6 @@ impl VisualMotions {
       skeleton.ik_data.as_ref()?,
       skeleton.motions.as_ref(),
     )
-    .map(|motions| motions.with_user_data(skeleton.user_data.as_ref()))
   }
 
   /// Pairs the bones with their binds, or returns `None` when they do not match.
@@ -55,14 +51,7 @@ impl VisualMotions {
       bones: bones.bones.clone(),
       binds: binds.bones.clone(),
       embedded: embedded.cloned(),
-      user_data: None,
     })
-  }
-
-  /// Sets the text of the visual's `user_data` chunk.
-  fn with_user_data(mut self, user_data: Option<&OgfUserDataChunk>) -> Self {
-    self.user_data = user_data.map(|chunk| chunk.user_data.clone());
-    self
   }
 
   /// Bakes one motion by name onto the skeleton.
@@ -120,7 +109,6 @@ impl VisualMotions {
     let libraries: Vec<Arc<AnimationLibrary>> = embedded.map(Arc::new).into_iter().chain(referenced).collect();
 
     AnimatedSkeleton::new(&self.bones, &self.binds, libraries)
-      .map(|skeleton| skeleton.with_user_data(self.user_data.clone()))
   }
 
   /// Returns every playable motion name once, embedded ones first; unreadable files are left out.

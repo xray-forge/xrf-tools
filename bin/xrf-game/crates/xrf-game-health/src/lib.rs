@@ -13,9 +13,6 @@ pub(crate) mod wound;
 #[cfg(test)]
 mod tests;
 
-pub use crate::config::bone_protections::BoneProtections;
-pub use crate::config::creature_visual_config::CreatureVisualConfig;
-pub use crate::config::creature_visual_configs::CreatureVisualConfigs;
 pub use crate::config::health_configs::HealthConfigs;
 pub use crate::config::rank_immunity::RankImmunity;
 pub use crate::damage::damage_rule::DamageRule;
@@ -36,9 +33,13 @@ pub use crate::definition::creature_health_definitions::CreatureHealthDefinition
 pub use crate::definition::creature_health_kind::CreatureHealthKind;
 pub use crate::definition::creature_hunger::CreatureHunger;
 pub use crate::definition::creature_limp::CreatureLimp;
+pub use crate::definition::creature_visual_definition::CreatureVisualDefinition;
+pub use crate::definition::creature_visual_kind::CreatureVisualKind;
 pub use crate::definition::damage_type_values::DamageTypeValues;
 pub use crate::definition::defined_creature::DefinedCreature;
 pub use crate::definition::defined_creatures::DefinedCreatures;
+pub use crate::definition::defined_visual::DefinedVisual;
+pub use crate::definition::defined_visuals::DefinedVisuals;
 pub use crate::definition::hit_immunities::HitImmunities;
 pub use crate::definition::hit_immunities_kind::HitImmunitiesKind;
 pub use crate::definition::skin_armor::SkinArmor;

@@ -116,17 +116,6 @@ impl GameState {
           )?;
         }
 
-        // Visuals of bodies created this tick are read ahead of their first hit.
-        let given = bodies.get_bodies().iter_changed_since(time.tick).map(|(_, body)| body);
-
-        {
-          xrf_profiler::scope!("read health visuals");
-
-          self
-            .caches
-            .get_health_visuals(self.static_data.configs.as_deref(), given);
-        }
-
         // Last, because lying bodies are posed by their falls and the motions just stepped.
         let GameStores {
           bodies,

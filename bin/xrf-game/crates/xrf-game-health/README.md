@@ -50,17 +50,12 @@ No damage type is named in this crate's rules. The caller builds a `DamageRules`
 that the game declares: how armour answers it (`ArmorRule`), whether it takes health and stamina, the attribute it adds
 to, whether the bone scales it, whether it opens a wound, and the attributes whose modifiers weaken it. Immunities,
 protection and wear are `DamageTypeValues`, numbers under the names of those types, and a name that no type has is a
-failure. Only the visuals' immunities, read from X-Ray's configs as the game runs, name their types here.
+failure.
 
 ## Configs
 
-`HealthConfigs` joins the definitions with what is still read from the tree's configs:
-
-- **Stalker rank:** stalkers take hits scaled between `[ranks_properties]`'s novice and experienced factors
-  (`RankImmunity`).
-- **Visuals:** a stalker's visual can override its immunities (`[immunities]`) and give per-bone armour
-  (`[bone_protection]`: each bone's `factor, armor`, `hit_fraction_npc` and `ap_scale`). The caller reads these from the
-  visual's user data (`CreatureVisualConfig::read`).
+`HealthConfigs` joins the definitions with what is still read from the tree's configs, the rank of stalkers: they take
+hits scaled between `[ranks_properties]`'s novice and experienced factors (`RankImmunity`).
 
 ## Overrides
 
@@ -71,7 +66,8 @@ creature's own. The caller passes them to each view of health, so nothing of the
 
 ## Armour definitions
 
-The protection of an outfit or helmet is an `armor` definition, which the entity of the item refers to.
+The protection of an outfit or helmet is an `armor` definition, which the entity of the item refers to. A
+[visual](#visual-definitions) may name one too.
 
 ```ltx
 [armor.stalker_outfit]
@@ -96,13 +92,30 @@ bullet = 0.015
   or either value for a type that no armour stops, is a failure, since no hit would read it.
 - An outfit or helmet without armour gives a warning, and so does an entity with armour and any other item.
 
+## Visual definitions
+
+A stalker's clothes are part of its model, so its visual can protect it. A `creature_visual` definition takes the name
+of the visual, with a dot between directories, and names an `armor`, `hit_immunities` or both:
+
+```ltx
+[creature_visual.actors.stalker_neutral.stalker_neutral_1]
+immunities = low_resistance
+armor = stalker_neutral_1
+```
+
+- The immunities replace the creature's own.
+- The armour stands under any outfit and helmet, always at full condition, and nothing wears it.
+- `CreatureVisualDefinition::get_name_of` gives the name of a visual's definition: lower case, with `_` for a character
+  that no name holds, such as a space.
+- Only stalkers are weighed by their visuals, as in X-Ray. A visual without a definition changes nothing.
+
 ## Hits
 
 A `Hit` (from [xrf-game-contract](../xrf-game-contract/README.md)) names the target, the attacker, the weapon, the bone,
 the damage type, the power and the armour piercing. Its power is reduced in this order:
 
 1. by the stalker's rank;
-2. for a type with the armour rule `plates`, by the hit bone's armour on a stalker, or by the hide on a monster (see
+2. by the armour of a stalker's visual or, for a type with the armour rule `plates`, by the hide of a monster (see
    below);
 3. by the worn outfit, then the helmet;
 4. for a type that has one, by the protection from modifiers;

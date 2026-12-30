@@ -1,7 +1,6 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-use crate::config::least_first_clamp::clamp_least_first;
 use crate::definition::armor_piercing_bands::ArmorPiercingBands;
 use crate::definition::armor_plate::ArmorPlate;
 
@@ -63,14 +62,10 @@ impl ArmorBullets {
           share /= stopped_factor;
         }
 
-        clamp_least_first(share, self.hit_fraction, 1.0)
+        share.clamp(self.hit_fraction, 1.0)
       }
       None if armor_piercing <= armor => self.hit_fraction,
-      None => clamp_least_first(
-        (armor_piercing - armor) / (armor_piercing * self.piercing_scale),
-        self.hit_fraction,
-        1.0,
-      ),
+      None => ((armor_piercing - armor) / (armor_piercing * self.piercing_scale)).clamp(self.hit_fraction, 1.0),
     }
   }
 }

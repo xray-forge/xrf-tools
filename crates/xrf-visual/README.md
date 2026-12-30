@@ -99,14 +99,13 @@ animated bones without posing a frame.
 - The frame count is that of the decoded keys, not the count the motion declares.
 - Baking fails when the bind records do not match the bones, or the key payload does not match the partitions.
 
-`VisualMotions::of` keeps the skeleton, embedded motions and user data of an OGF, so that posing a motion does not read
-the file again. It returns `None` for a visual without a bind pose. `VisualMotions::of_skeleton` does the same from an
+`VisualMotions::of` keeps the skeleton and embedded motions of an OGF, so that posing a motion does not read the file
+again. It returns `None` for a visual without a bind pose. `VisualMotions::of_skeleton` does the same from an
 `OgfSkeleton`; `VisualDependencies::resolve_motions` then locates only the animation files.
 
 - `bake_named` and `describe_named` find a motion by name in the visual's own motions first, then in its OMF files.
 - `list_names` returns every playable motion, in that order.
-- `read_skeleton` returns an `AnimatedSkeleton` with all of them and the visual's user data (`get_user_data`,
-  `LL_UserData`).
+- `read_skeleton` returns an `AnimatedSkeleton` with all of them.
 
 ## Levels
 

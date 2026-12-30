@@ -1,4 +1,4 @@
-use crate::config::bone_protections::BoneProtections;
+use crate::definition::armor_definition::ArmorDefinition;
 use crate::definition::creature_condition::CreatureCondition;
 use crate::definition::defined_creature::DefinedCreature;
 use crate::equipment::worn_armor::WornArmor;
@@ -15,8 +15,8 @@ pub struct CreatureDamageModel<'a> {
   pub condition: CreatureCondition,
   /// Rank factor on every hit of a stalker. `None` for a creature without ranks.
   pub rank_factor: Option<f32>,
-  /// Bone armour from a stalker's visual. `None` without any.
-  pub protections: Option<&'a BoneProtections>,
+  /// Armour of a stalker's visual. `None` without any.
+  pub visual_armor: Option<&'a ArmorDefinition>,
   /// Worn armour, the outfit first and then the helmet.
   pub armors: Vec<WornArmor<'a>>,
   /// Immunities in force: those of a stalker's visual, else those of the creature, with those the game overrides.

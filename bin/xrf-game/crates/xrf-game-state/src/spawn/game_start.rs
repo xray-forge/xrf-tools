@@ -170,6 +170,7 @@ impl GameStart {
     let health: HealthConfigs = HealthConfigs::new(
       definitions.damage_types.get_rules(&attributes),
       Arc::clone(&definitions.creatures.healths),
+      Arc::clone(&definitions.creatures.visuals),
       GameStartConfigs::read_ranks(configs, &mut issues),
       Arc::clone(&definitions.armors),
     );

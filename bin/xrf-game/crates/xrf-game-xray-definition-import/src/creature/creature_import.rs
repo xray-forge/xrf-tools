@@ -29,6 +29,7 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
+use crate::visual::creature_visual_import::CreatureVisualImport;
 
 /// Import of every creature section, with the definitions creatures share.
 pub(crate) struct CreatureImport<'a> {
@@ -72,9 +73,11 @@ impl<'a> CreatureImport<'a> {
   ];
 
   /// Reads every section of `config` whose class makes a creature. Sections with an equal part share its definition.
-  /// Each creature is added to `references`, with its inventory and loadout.
+  /// Each creature is added to `references`, with its inventory and loadout. The immunities that `visuals` name are
+  /// written with those of creatures.
   pub(crate) fn read_all(
     config: &'a ConfigReader<'a>,
+    visuals: &CreatureVisualImport<'a>,
     references: &mut ImportedReferences,
     notes: &'a mut Vec<DefinitionImportNote>,
   ) -> Vec<DefinitionText> {
@@ -92,7 +95,7 @@ impl<'a> CreatureImport<'a> {
       import.read(&mut sections, object);
     }
 
-    import.write(&mut sections, references)
+    import.write(&mut sections, visuals, references)
   }
 
   /// Notes each section of X-Ray's own trader class, which no creature type stands for.
@@ -207,7 +210,12 @@ impl<'a> CreatureImport<'a> {
   }
 
   /// Writes the creatures and the definitions that they and their entities name, one file for each kind.
-  fn write(self, sections: &mut CreatureSections<'_>, references: &mut ImportedReferences) -> Vec<DefinitionText> {
+  fn write(
+    self,
+    sections: &mut CreatureSections<'_>,
+    visuals: &CreatureVisualImport<'_>,
+    references: &mut ImportedReferences,
+  ) -> Vec<DefinitionText> {
     let mut creatures: DefinitionText = DefinitionText::new("creatures/creatures.ltx");
     let mut immunities: DefinitionText = DefinitionText::new("creatures/immunities.ltx");
     let mut written: BTreeSet<Cow<'_, str>> = BTreeSet::new();
@@ -236,16 +244,24 @@ impl<'a> CreatureImport<'a> {
       }
 
       if let Some(section) = creature.immunities {
-        let name: String = SectionNames::get_name(section).into_owned();
-
-        writer.write("immunities", &name);
-
-        if written.insert(fold_section_name(section)) {
-          immunities.push(&name, &HitImmunitiesImport::read(sections, section));
-        }
+        writer.write("immunities", SectionNames::get_name(section));
       }
 
       creatures.push(&creature.name, &writer.finish());
+    }
+
+    for section in self
+      .creatures
+      .iter()
+      .filter_map(|creature| creature.immunities)
+      .chain(visuals.list_immunities())
+    {
+      if written.insert(fold_section_name(section)) {
+        immunities.push(
+          &SectionNames::get_name(section),
+          &HitImmunitiesImport::read(sections, section),
+        );
+      }
     }
 
     [creatures, immunities].into_iter().chain(texts).collect()

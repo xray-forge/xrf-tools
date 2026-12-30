@@ -9,7 +9,6 @@ use xrf_game_contract::{CreatureType, DamageTypeId, DamageTypes};
 use xrf_game_definition::{DefinitionIssues, DefinitionKinds, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_objects::EntityName;
 
-use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::health_configs::HealthConfigs;
 use crate::config::rank_immunity::RankImmunity;
 use crate::damage::damage_rule::DamageRule;
@@ -19,32 +18,18 @@ use crate::definition::armor_definitions::ArmorDefinitions;
 use crate::definition::armor_rule::ArmorRule;
 use crate::definition::creature_health_definition::CreatureHealthDefinition;
 use crate::definition::creature_health_definitions::CreatureHealthDefinitions;
+use crate::definition::creature_visual_definition::CreatureVisualDefinition;
 use crate::definition::damage_type_values::DamageTypeValues;
 use crate::definition::defined_creatures::DefinedCreatures;
+use crate::definition::defined_visual::DefinedVisual;
+use crate::definition::defined_visuals::DefinedVisuals;
 use crate::definition::hit_immunities::HitImmunities;
 
-/// Rank factors, visual immunities, bone armour and object sections.
+/// Rank factors and object sections.
 pub(crate) const SYSTEM: &str = "
 [ranks_properties]
 immunities_novice_k = 1.2
 immunities_experienced_k = 0.8
-
-[light_immunities]
-burn_immunity = 1
-shock_immunity = 1
-chemical_burn_immunity = 1
-radiation_immunity = 1
-telepatic_immunity = 1
-wound_immunity = 1
-fire_wound_immunity = 0.25
-strike_immunity = 1
-explosion_immunity = 1
-
-[vest_protection]
-hit_fraction_npc = 0.2
-ap_scale = 0.5
-default = 1, 0
-bip01_spine = 1, 0.3, 1
 
 [stalker]
 class = AI_STL_S
@@ -134,13 +119,23 @@ bullets.plates.1.bones = bip01_head
 bullets.plates.1.armor = 0.6
 ";
 
-/// User data of a stalker visual with immunities and a vest on its spine.
-pub(crate) const VEST_VISUAL: &str = "
-[immunities]
-immunities_sect = light_immunities
+/// Visual whose definition gives immunities and a vest on its spine.
+pub(crate) const VEST_VISUAL: &str = "actors\\Stalker_Vest\\stalker_vest_1";
 
-[bone_protection]
-bones_protection_sect = vest_protection
+/// Definition of [`VEST_VISUAL`], whose vest entities also wear.
+pub(crate) const VISUALS: &str = "
+[creature_visual.actors.stalker_vest.stalker_vest_1]
+immunities = light
+armor = visual_vest
+
+[hit_immunities.light]
+factors.bullet = 0.25
+
+[armor.visual_vest]
+bullets.hit_fraction = 0.2
+bullets.piercing_scale = 0.5
+bullets.plates.1.bones = bip01_spine
+bullets.plates.1.armor = 0.3
 ";
 
 pub(crate) fn system() -> ConfigFile {
@@ -214,7 +209,11 @@ pub(crate) fn immune_to(damage_type: &str, factor: f32) -> &'static DamageTypeVa
 }
 
 pub(crate) fn configs() -> HealthConfigs {
-  configs_of(damage_rules(), CREATURES, ARMORS)
+  configs_of(
+    damage_rules(),
+    &format!("{CREATURES}{VISUALS}"),
+    &format!("{ARMORS}{VISUALS}"),
+  )
 }
 
 /// Reads the configs of a game with the damage types of `rules`, by which `creatures` and `armors` give their values.
@@ -249,7 +248,15 @@ pub(crate) fn configs_of(rules: DamageRules, creatures: &str, armors: &str) -> H
       .expect("the ranks"),
   );
 
-  HealthConfigs::new(rules, Arc::new(creatures), ranks, Arc::new(armors))
+  let visuals: DefinedVisuals = DefinedVisuals::new([(
+    CreatureVisualDefinition::get_name_of(VEST_VISUAL),
+    DefinedVisual {
+      immunities: healths.find_immunities("light").cloned(),
+      armor: armors.find("visual_vest").cloned(),
+    },
+  )]);
+
+  HealthConfigs::new(rules, Arc::new(creatures), Arc::new(visuals), ranks, Arc::new(armors))
 }
 
 /// Reads the armour in `definitions`, each worn by an entity of its name, and returns it with the issues.
@@ -259,7 +266,8 @@ pub(crate) fn read_armors(definitions: &str) -> (ArmorDefinitions, DefinitionIss
 
 fn read_armors_by(definitions: &str, rules: &DamageRules) -> (ArmorDefinitions, DefinitionIssues) {
   let mut loader: DefinitionLoader = load(definitions);
-  let armors: ArmorDefinitions = ArmorDefinitions::read(&mut loader, &refer_to_all(definitions), rules);
+  let visuals: BTreeMap<String, CreatureVisualDefinition> = loader.read();
+  let armors: ArmorDefinitions = ArmorDefinitions::read(&mut loader, &refer_to_all(definitions), &visuals, rules);
 
   (armors, finish(loader, rules))
 }
@@ -291,7 +299,8 @@ fn load(definitions: &str) -> DefinitionLoader {
     DefinitionKinds::default()
       .with::<ArmorDefinition>()
       .with::<CreatureHealthDefinition>()
-      .with::<HitImmunities>(),
+      .with::<HitImmunities>()
+      .with::<CreatureVisualDefinition>(),
     &[DefinitionLayer {
       files: vec![DefinitionSource {
         path: String::from("definitions.ltx"),
@@ -299,13 +308,4 @@ fn load(definitions: &str) -> DefinitionLoader {
       }],
     }],
   )
-}
-
-/// Reads a visual's config from `user_data`, and returns it with the issues.
-pub(crate) fn visual(user_data: &str) -> (CreatureVisualConfig, ConfigIssues) {
-  let mut issues: ConfigIssues = ConfigIssues::default();
-  let user_data: ConfigFile = ConfigFile::parse("visual", user_data).expect("parsed");
-  let config: CreatureVisualConfig = CreatureVisualConfig::read(&system(), &user_data, &mut issues);
-
-  (config, issues)
 }

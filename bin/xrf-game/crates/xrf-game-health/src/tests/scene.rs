@@ -15,7 +15,6 @@ use xrf_game_objects::{
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_math::glam::Vec3;
 
-use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
 use crate::damage::damage_rule::DamageRule;
 use crate::definition::creature_limp::CreatureLimp;
@@ -28,7 +27,7 @@ use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::state::health_stores::HealthStores;
 use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
-use crate::tests::fixtures::{attributes, configs, find_damage_type, visual};
+use crate::tests::fixtures::{attributes, configs, find_damage_type};
 use crate::tests::scene_equipment::SceneEquipment;
 use crate::tests::scene_worn::SceneWorn;
 use crate::wound::creature_wounds::CreatureWounds;
@@ -36,7 +35,6 @@ use crate::wound::creature_wounds::CreatureWounds;
 pub(crate) struct Scene {
   configs: HealthConfigs,
   pub(crate) overrides: Option<HealthOverrides<'static>>,
-  visuals: CreatureVisualConfigs,
   pub(crate) stores: HealthStores,
   registry: AttributeRegistry,
   attributes: Store<CreatureAttributes, Online>,
@@ -63,7 +61,6 @@ impl Scene {
     Self {
       configs,
       overrides: None,
-      visuals: CreatureVisualConfigs::default(),
       stores: HealthStores::default(),
       registry: attributes(),
       attributes: Store::default(),
@@ -114,7 +111,7 @@ impl Scene {
   }
 
   pub(crate) fn get_damage_model(&self, id: ObjectId) -> CreatureDamageModel<'_> {
-    Health::new(&self.configs, self.overrides, &self.visuals, &self.stores)
+    Health::new(&self.configs, self.overrides, &self.stores)
       .get_damage_model(id, &self.objects, &self.equipment)
       .expect("a model")
   }
@@ -123,7 +120,7 @@ impl Scene {
   pub(crate) fn weigh(&self, index: usize, hit: &Hit) -> CreatureHarm {
     let rule: &DamageRule = self.configs.get_rules().iter().nth(index).expect("a damage type");
 
-    Health::new(&self.configs, self.overrides, &self.visuals, &self.stores)
+    Health::new(&self.configs, self.overrides, &self.stores)
       .take_as(
         rule,
         hit,
@@ -136,7 +133,7 @@ impl Scene {
   }
 
   pub(crate) fn get_wounds(&self, id: ObjectId) -> Option<&CreatureWounds> {
-    Health::new(&self.configs, self.overrides, &self.visuals, &self.stores).get_wounds(id)
+    Health::new(&self.configs, self.overrides, &self.stores).get_wounds(id)
   }
 
   fn create(&mut self, entity: &str) -> ObjectId {
@@ -176,11 +173,10 @@ impl Scene {
     id
   }
 
-  pub(crate) fn set_visual(&mut self, id: ObjectId, user_data: &str) {
-    let name: String = format!("visual_{}", id.get_index());
-
-    self.visuals.insert(&name, &Arc::new(visual(user_data).0));
-    self.objects.set_visual(id, ObjectVisual { name: Arc::from(name) });
+  pub(crate) fn set_visual(&mut self, id: ObjectId, visual: &str) {
+    self
+      .objects
+      .set_visual(id, ObjectVisual::of_name(visual).expect("a visual"));
   }
 
   pub(crate) fn get_health(&self, id: ObjectId) -> f32 {
@@ -263,7 +259,6 @@ impl Scene {
       HealthContext {
         configs: &self.configs,
         overrides: self.overrides,
-        visuals: &self.visuals,
         stores: &mut self.stores,
         registry: &self.registry,
         attributes: &mut self.attributes,

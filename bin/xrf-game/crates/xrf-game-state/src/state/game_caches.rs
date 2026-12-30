@@ -1,15 +1,13 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
-use xrf_game_body::{BodyModelCache, CreatureBody};
+use xrf_game_body::BodyModelCache;
 use xrf_game_collision::ShellCache;
-use xrf_game_config::{ConfigFile, ConfigSource};
-use xrf_game_health::{CreatureVisualConfig, CreatureVisualConfigs};
+use xrf_game_config::ConfigFile;
 use xrf_game_objects::ObjectRecord;
 use xrf_game_sound::SoundRangeCache;
 
 use crate::body::fallen_poses::FallenPoses;
-use crate::hit::game_health_visuals::GameHealthVisuals;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::state::level::game_level_visuals::GameLevelVisuals;
 
@@ -24,9 +22,6 @@ pub struct GameCaches {
   fallen_poses: FallenPoses,
   /// Shell of every visual a prop had on the played level; read through [`Self::shells_mut`].
   shells: ShellCache,
-  /// Effect of each creature visual on its hits, read when a hit first needs it or as a body is created; read through
-  /// [`Self::get_health_visuals`].
-  health_visuals: CreatureVisualConfigs,
   /// Distances at which creatures hear sounds, read at the start or on first use; read through
   /// [`Self::sound_ranges_mut`]. Kept through a level change, as sounds are the same on every level.
   sound_ranges: SoundRangeCache,
@@ -36,7 +31,7 @@ pub struct GameCaches {
 }
 
 impl GameCaches {
-  /// Creates the caches from their parts, with no health visual read yet.
+  /// Creates the caches from their parts.
   pub(crate) fn new(
     body_models: BodyModelCache,
     shells: ShellCache,
@@ -47,13 +42,12 @@ impl GameCaches {
       body_models,
       fallen_poses: FallenPoses::default(),
       shells,
-      health_visuals: CreatureVisualConfigs::default(),
       sound_ranges,
       custom_data,
     }
   }
 
-  /// Switches to the `visuals` of the level the game now plays, dropping all body models, shells and health visuals.
+  /// Switches to the `visuals` of the level the game now plays, dropping all body models and shells.
   ///
   /// A level's visuals are looked up beside it first, so a name can mean another model there. Sound ranges stay, as
   /// they are the same on every level. Custom data goes by the level's objects ([`GameCustomData::enter_level`]).
@@ -63,7 +57,6 @@ impl GameCaches {
     self.body_models.set_source(skeletons);
     self.fallen_poses.clear();
     self.shells.set_source(shells);
-    self.health_visuals = CreatureVisualConfigs::default();
   }
 
   /// Returns the body models for reading; a miss reads the model ([`BodyModelCache::find_or_read`]), so results do not
@@ -111,36 +104,6 @@ impl GameCaches {
     self.shells.read_ahead(props);
   }
 
-  /// Returns what each visual adds to its creatures' hits, after reading the missing visuals of `bodies` through
-  /// `configs`.
-  ///
-  /// A step passes every body whose visual it is about to use, so results do not depend on earlier reads. Without
-  /// configs nothing is read and no visual changes a hit.
-  pub(crate) fn get_health_visuals<'a>(
-    &mut self,
-    configs: Option<&dyn ConfigSource>,
-    bodies: impl IntoIterator<Item = &'a CreatureBody>,
-  ) -> &CreatureVisualConfigs {
-    if let Some(configs) = configs {
-      let reader: GameHealthVisuals<'_> = GameHealthVisuals { configs };
-
-      for body in bodies {
-        if !self.health_visuals.contains(&body.visual) {
-          let config: Arc<CreatureVisualConfig> = reader.read(body);
-
-          self.health_visuals.insert(&body.visual, &config);
-        }
-      }
-    }
-
-    &self.health_visuals
-  }
-
-  /// Returns the health visuals read so far without reading any, for readers outside the step, such as the inspector.
-  pub fn peek_health_visuals(&self) -> &CreatureVisualConfigs {
-    &self.health_visuals
-  }
-
   /// Returns the custom data of `record`: its own text, parsed on first use, or else its entity's file
   /// ([`GameCustomData::get`]).
   pub(crate) fn get_custom_data(&mut self, record: &ObjectRecord) -> Option<Arc<ConfigFile>> {
@@ -177,7 +140,6 @@ impl GameCaches {
       body_models,
       fallen_poses,
       shells,
-      health_visuals,
       sound_ranges,
       custom_data,
     } = self;
@@ -185,7 +147,6 @@ impl GameCaches {
     body_models.clear();
     fallen_poses.clear();
     shells.clear();
-    *health_visuals = CreatureVisualConfigs::default();
     sound_ranges.clear();
     custom_data.clear();
   }
@@ -197,7 +158,6 @@ impl Debug for GameCaches {
       .debug_struct("GameCaches")
       .field("body_models", &self.body_models)
       .field("shells", &self.shells)
-      .field("health_visuals", &self.health_visuals.count())
       .field("sound_ranges", &self.sound_ranges)
       .finish_non_exhaustive()
   }

@@ -7,7 +7,6 @@ use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectRegistry};
 use xrf_game_world::{Online, Persistent, Store};
 
-use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
 use crate::definition::creature_condition::CreatureCondition;
 use crate::definition::creature_limp::CreatureLimp;
@@ -30,7 +29,6 @@ use crate::wound::creature_wounds::CreatureWounds;
 pub struct Health<'a> {
   configs: &'a HealthConfigs,
   overrides: Option<HealthOverrides<'a>>,
-  visuals: &'a CreatureVisualConfigs,
   stores: &'a HealthStores,
 }
 
@@ -41,18 +39,11 @@ impl<'a> Health<'a> {
   /// Highest health of a creature (`MAX_HEALTH`).
   pub const MAX_HEALTH: f32 = 1.0;
 
-  /// Creates a view of health from the configs, the overrides of one creature, the visuals read so far and the state of
-  /// the world.
-  pub fn new(
-    configs: &'a HealthConfigs,
-    overrides: Option<HealthOverrides<'a>>,
-    visuals: &'a CreatureVisualConfigs,
-    stores: &'a HealthStores,
-  ) -> Self {
+  /// Creates a view of health from the configs, the overrides of one creature and the state of the world.
+  pub fn new(configs: &'a HealthConfigs, overrides: Option<HealthOverrides<'a>>, stores: &'a HealthStores) -> Self {
     Self {
       configs,
       overrides,
-      visuals,
       stores,
     }
   }
@@ -66,7 +57,6 @@ impl<'a> Health<'a> {
     let HealthContext {
       configs,
       overrides,
-      visuals,
       stores,
       registry,
       attributes,
@@ -86,8 +76,7 @@ impl<'a> Health<'a> {
 
     for hit in hits {
       let values: AttributeValues<'_> = AttributeValues::new(registry, attributes.get(hit.target));
-      let Some(harm) = Health::new(configs, overrides, visuals, stores).take(hit, objects, modify, equipment, values)
-      else {
+      let Some(harm) = Health::new(configs, overrides, stores).take(hit, objects, modify, equipment, values) else {
         continue;
       };
 
@@ -188,11 +177,6 @@ impl<'a> Health<'a> {
   /// Returns the overrides of creature `id`, which change nothing for one that takes its hits by its own values.
   pub(crate) fn get_overrides(&self, id: ObjectId) -> HealthOverrides<'a> {
     HealthOverrides::find(self.overrides, id)
-  }
-
-  /// Returns the configs of the visuals read so far.
-  pub fn get_visuals(&self) -> &'a CreatureVisualConfigs {
-    self.visuals
   }
 
   /// Returns the tick until which creature `id` is spared, or `None` if it is not spared.

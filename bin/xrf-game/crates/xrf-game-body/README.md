@@ -16,7 +16,7 @@ at the start or during play.
   unknown). It is static data and never saved.
 - **`BodyModel`** is one visual's hit boxes, as X-Ray's `CCF_Skeleton`: each bone with a shape and a game material,
   skipping bones without a shape or marked `sfNoPickable`. It also keeps the bind-pose bounds (a quick test before
-  posing), bone names and the visual's user data. `pose` places each box in world space where the creature stands.
+  posing) and bone names. `pose` places each box in world space where the creature stands.
 - **`PoseSampler`** poses bones: it finds each clip by name or fallback, times it by how far the motion has played,
   loops or holds it, and plays one clip per body part with no blending. Bones without a clip stay at their bind pose.
 - **`BodyRagdoll`** is the body of a creature that falls limp. Each jointed bone is a part with the shapes and mass of

@@ -9517,7 +9517,7 @@
             ""
           ],
           "container": "single",
-          "about": "Protection of an outfit or helmet for its wearer. A lower condition weakens all of it. xray16: `CCustomOutfit` and `CHelmet`.",
+          "about": "Protection of an outfit or helmet for its wearer, or of a visual that wears its armour as part of the model. A lower condition weakens all of it. xray16: `CCustomOutfit`, `CHelmet` and `SBoneProtections`.",
           "fields": [
             {
               "name": "bullets",
@@ -11490,6 +11490,51 @@
               },
               "default": null,
               "required": true
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "creature_visual",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Protection that a visual gives the stalkers that wear it, whose clothes are part of their model. It takes the name of the visual, with a dot between directories, as in `actors.stalker_neutral.stalker_neutral_1`.",
+          "fields": [
+            {
+              "name": "immunities",
+              "about": "Immunities in place of the creature's own. Without them, the creature keeps its own.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "hit_immunities",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "armor",
+              "about": "Armour under any outfit and helmet, always at full condition. Without it, the visual stops nothing.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "armor",
+                "words": []
+              },
+              "default": null,
+              "required": false
             }
           ],
           "variants": null

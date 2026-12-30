@@ -2,10 +2,9 @@ use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{Ballistics, BallisticsContext, BlastContext, Blasts};
 use xrf_game_behaviour::{StaggerContext, Staggers};
-use xrf_game_body::CreatureBodies;
 use xrf_game_contract::Hit;
 use xrf_game_effects::{Effects, EffectsContext};
-use xrf_game_health::{CreatureVisualConfigs, Health, HealthContext, HealthOverrides};
+use xrf_game_health::{Health, HealthContext, HealthOverrides};
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{MovementEvent, MovementMode};
 use xrf_game_objects::ObjectId;
@@ -109,21 +108,13 @@ impl GameState {
 
         self.channels.hits.write(&phase).extend(hits);
 
-        // Visuals are read before their hits are weighed, so a creature loaded with its body gives the same result as
-        // one given its body in play.
-        let bodies: &CreatureBodies = &self.world.stores.bodies;
-        let targets = self.channels.hits.get().iter().filter_map(|hit| bodies.get(hit.target));
         let overrides: HealthOverrides<'_> = self.difficulty.get_health_overrides(self.world.player);
-        let visuals: &CreatureVisualConfigs = self
-          .caches
-          .get_health_visuals(self.static_data.configs.as_deref(), targets);
 
         Health::step(
           time,
           HealthContext {
             configs: &self.static_data.health,
             overrides: Some(overrides),
-            visuals,
             stores: &mut self.world.stores.health,
             registry: &self.static_data.attributes,
             attributes: &mut self.world.stores.attributes,

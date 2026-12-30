@@ -7,8 +7,8 @@ use crate::definition::armor_kind::ArmorKind;
 use crate::definition::armor_rule::ArmorRule;
 use crate::definition::damage_type_values::DamageTypeValues;
 
-/// Protection of an outfit or helmet for its wearer. A lower condition weakens all of it. xray16: `CCustomOutfit` and
-/// `CHelmet`.
+/// Protection of an outfit or helmet for its wearer, or of a visual that wears its armour as part of the model. A lower
+/// condition weakens all of it. xray16: `CCustomOutfit`, `CHelmet` and `SBoneProtections`.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = ArmorKind)]
 pub struct ArmorDefinition {

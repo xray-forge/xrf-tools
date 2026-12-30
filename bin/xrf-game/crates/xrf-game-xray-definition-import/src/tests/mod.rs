@@ -13,6 +13,7 @@ mod loading;
 mod loot_counts;
 mod patrols;
 mod placements;
+mod visuals;
 mod weapons;
 mod write;
 mod xray_section_check;

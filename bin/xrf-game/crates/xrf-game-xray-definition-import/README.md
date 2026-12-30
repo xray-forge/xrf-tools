@@ -95,9 +95,8 @@ inventory and loadout:
 - `[creature_health.<name>]` in `creatures/health.ltx`, for one that names an `immunities_sect` and whose condition
   section (`condition_sect`, else the section itself) holds `health_hit_part`: its condition, the bones of its `damage`
   section as a zone for each pair of scales they share, and a monster's hide. Hunger and the limp are the actor's alone.
-- `[hit_immunities.<section>]` in `creatures/immunities.ltx`: each `immunities_sect` a creature names. Those that only
-  visuals name stay in the configs, where the game still reads them. The actor names none when the
-  [difficulty](#difficulty) gives its immunities.
+- `[hit_immunities.<section>]` in `creatures/immunities.ltx`: each `immunities_sect` a creature or a [visual](#visuals)
+  names. The actor names none when the [difficulty](#difficulty) gives its immunities.
 - `[creature_body.<name>]` in `creatures/bodies.ltx`: the capsule of its first box (`ph_box0_center`, `ph_box0_size`),
   as wide as the box is narrow, and its mass. A hard landing deals `impact`, and `radiation` on burning ground.
 - `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: its hearing, a monster's when it
@@ -174,6 +173,21 @@ X-Ray's hit types have their rules in its code, so every tree gets the same `gam
 `chemical`, `radiation`, `psychic`, `cut`, `bullet`, `impact` and `explosion`. `HitType` lists the hit type that each
 is, and `DamageTypeImport` tells why three of X-Ray's have none. Immunities, armour, difficulties and boosters name
 these types, and so does what deals damage.
+
+## Visuals
+
+A model's user data (`LL_UserData`) may name what protects the stalkers that wear it (`CAI_Stalker::net_Spawn`). The
+import reads it from every `.ogf` in the meshes directory, with its includes resolved from `configs`, and writes
+`creatures/visuals.ltx`:
+
+- `[creature_visual.<visual>]` for a model whose `[immunities]` or `[bone_protection]` names a section that exists,
+  named after its path, with a dot between directories;
+- `[armor.<section>]` for each `bones_protection_sect`: `hit_fraction_npc`, 0.1 without one, `ap_scale` and the armour
+  of its bones.
+
+Noted are a section that is missing, a model that does not read, and one that takes another's name. An `[immunities]`
+without `immunities_sect` belongs to a prop or a car, which holds the values itself, and is not imported. A model that
+only one level holds, beside its geometry, is not read.
 
 ## Difficulty
 
