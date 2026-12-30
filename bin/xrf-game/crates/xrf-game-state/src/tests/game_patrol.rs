@@ -12,25 +12,14 @@ use crate::fixtures::fixture_states::{
   world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-const TICKS: u64 = 1_000;
-
+/// Tick at which a session's order to follow the patrol comes.
 const FOLLOWED: u64 = 10;
 
-const STOPPED: u64 = 700;
-
-fn commands_at(tick: u64) -> Vec<GameCommand> {
-  match tick {
-    FOLLOWED => vec![world_command(GameWorldCommand::Patrol(follow_patrol()))],
-    STOPPED => vec![world_command(GameWorldCommand::Patrol(PatrolCommand::Stop {
-      object: walker_id().get_raw(),
-    }))],
-    _ => Vec::new(),
-  }
-}
+/// Ticks a session plays on after its order to stop.
+const STOOD: u64 = 50;
 
 fn walker_at(stepper: &SyncTestStepper) -> Vec3 {
   stepper
@@ -43,29 +32,28 @@ fn walker_at(stepper: &SyncTestStepper) -> Vec3 {
     .position
 }
 
-fn squad_commands_at(tick: u64) -> Vec<GameCommand> {
-  match tick {
-    FOLLOWED => vec![world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
-      object: squad_id().get_raw(),
-      patrol: String::from(PATROL),
-      route_type: PatrolRouteType::Continue,
-    }))],
-    STOPPED => vec![world_command(GameWorldCommand::Patrol(PatrolCommand::Stop {
-      object: squad_id().get_raw(),
-    }))],
-    _ => Vec::new(),
-  }
-}
-
+/// Plays a session in which `object` follows the patrol until the tick `stopped`.
 fn step_session(
   create: impl Fn() -> GameState,
-  commands_at: fn(u64) -> Vec<GameCommand>,
+  object: ObjectId,
+  stopped: u64,
   mut observe: impl FnMut(u64, &SyncTestStepper),
 ) -> SyncTestStepper {
+  let object: u64 = object.get_raw();
   let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
-  for tick in 0..TICKS {
-    stepper.step(commands_at(tick));
+  for tick in 0..=stopped + STOOD {
+    let command: Option<PatrolCommand> = if tick == FOLLOWED {
+      Some(PatrolCommand::Follow {
+        object,
+        patrol: String::from(PATROL),
+        route_type: PatrolRouteType::Continue,
+      })
+    } else {
+      (tick == stopped).then_some(PatrolCommand::Stop { object })
+    };
+
+    stepper.step(command.map(|command| world_command(GameWorldCommand::Patrol(command))));
     observe(tick, &stepper);
   }
 
@@ -74,9 +62,12 @@ fn step_session(
 
 #[test]
 fn walks_a_squad_that_follows_a_patrol_until_it_stops() {
+  // The nearer follower comes up into its slot after some 600 ticks.
+  const STOPPED: u64 = 700;
+
   let start: Vec3 = walker_at(&SyncTestStepper::new(squad_state));
   let mut followers_walked: bool = false;
-  let walked: SyncTestStepper = step_session(squad_state, squad_commands_at, |tick, stepper| {
+  let walked: SyncTestStepper = step_session(squad_state, squad_id(), STOPPED, |tick, stepper| {
     let state: &GameState = stepper.get_state();
 
     if tick == STOPPED - 1 {
@@ -124,16 +115,19 @@ fn walks_a_squad_that_follows_a_patrol_until_it_stops() {
 
 #[test]
 fn walks_a_creature_that_follows_a_patrol_until_it_stops() {
+  // It turns at the patrol's first point after some 200 ticks, and walks on to the next.
+  const STOPPED: u64 = 300;
+
   let start: Vec3 = walker_at(&SyncTestStepper::new(patrol_state));
   let mut stopped_at: Vec3 = start;
-  let stepper: SyncTestStepper = step_session(patrol_state, commands_at, |tick, stepper| {
+  let stepper: SyncTestStepper = step_session(patrol_state, walker_id(), STOPPED, |tick, stepper| {
     if tick == STOPPED {
       stopped_at = walker_at(stepper);
     }
   });
 
-  // It walked while it followed, then stayed where it stopped.
-  assert!(stopped_at.distance(start) > 3.0, "{start} to {stopped_at}");
+  // It walked past the first point, which is level with its start along z, then stayed where it stopped.
+  assert!(stopped_at.z > start.z + 0.5, "{start} to {stopped_at}");
   assert_eq!(walker_at(&stepper), stopped_at);
   assert!(stepper.get_state().world.stores.navigation.routes.is_empty());
 }
@@ -170,7 +164,7 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
   assert_eq!(motion_at(&stepper).started, walking.started, "the walk plays on");
 }
 
-/// Follows for three seconds.
+/// Follows for a second and a half.
 fn follow_on(navigation_mesh: Option<Arc<NavigationMesh>>) -> ObjectPlace {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut state: GameState = patrol_state();
@@ -182,7 +176,7 @@ fn follow_on(navigation_mesh: Option<Arc<NavigationMesh>>) -> ObjectPlace {
 
   stepper.step([world_command(GameWorldCommand::Patrol(follow_patrol()))]);
 
-  stepper.run([], 300);
+  stepper.run([], 150);
 
   assert_eq!(
     stepper.get_state().world.stores.navigation.routes.contains(walker_id()),

@@ -1,6 +1,6 @@
 use crate::alloc::tests::gpu_allocators::read_back;
 use crate::alloc::{StagedLane, StagedLanes, StagedPiece, StagingBuffer, StagingLane, UploadContext};
-use crate::tests::test_device::create_device;
+use crate::tests::test_device::{create_device, create_own_device};
 
 fn copy(device: &wgpu::Device, queue: &wgpu::Queue, staged: StagingBuffer, size: u64) -> wgpu::Buffer {
   let target: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -23,7 +23,7 @@ fn copy(device: &wgpu::Device, queue: &wgpu::Queue, staged: StagingBuffer, size:
 
 #[test]
 fn writes_an_upload_into_the_buffer_of_a_finished_one() {
-  let Some((device, queue)) = create_device() else {
+  let Some((device, queue)) = create_own_device() else {
     return;
   };
   let uploads: UploadContext = UploadContext::new(&device);
@@ -66,7 +66,7 @@ fn makes_a_large_upload_at_its_own_size() {
 
 #[test]
 fn frees_the_longest_idle_buffers_only_to_make_another() {
-  let Some((device, queue)) = create_device() else {
+  let Some((device, queue)) = create_own_device() else {
     return;
   };
   let uploads: UploadContext = UploadContext::new(&device);

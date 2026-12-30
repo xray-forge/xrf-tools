@@ -8,7 +8,7 @@ use crate::graph::{
   FrameGraph, GraphBindings, GraphBufferAccess, GraphBufferDescriptor, GraphColorAttachment, GraphCompileOptions,
   GraphOwner, GraphRuntime, GraphTextureAccess, GraphTextureDescriptor,
 };
-use crate::tests::test_device::create_device;
+use crate::tests::test_device::{create_device, create_own_device};
 
 const SIZE: u32 = 64;
 const BYTES: u64 = (SIZE * SIZE * 4) as u64;
@@ -57,7 +57,7 @@ fn declare<'a>(graph: &mut FrameGraph<'a>, drawn: &'a AtomicUsize) -> crate::gra
 
 #[test]
 fn executes_a_graph_and_reads_back_what_it_drew() {
-  let Some((device, queue)) = create_device() else {
+  let Some((device, queue)) = create_own_device() else {
     return;
   };
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -189,7 +189,7 @@ fn list_timed(device: &wgpu::Device) -> &'static [&'static str] {
 
 #[test]
 fn times_each_pass_and_render_pass_on_the_gpu() {
-  let Some((device, queue)) = create_device() else {
+  let Some((device, queue)) = create_own_device() else {
     return;
   };
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -241,7 +241,7 @@ fn times_each_pass_and_render_pass_on_the_gpu() {
 
 #[test]
 fn sums_each_owners_passes_apart() {
-  let Some((device, queue)) = create_device() else {
+  let Some((device, queue)) = create_own_device() else {
     return;
   };
   let readbacks: [wgpu::Buffer; 2] = std::array::from_fn(|_| {
@@ -437,7 +437,7 @@ fn drops_a_frame_any_group_of_which_wgpu_refuses() {
 
 #[test]
 fn times_each_encode_group_in_a_range_of_its_own() {
-  let Some((device, queue)) = create_device() else {
+  let Some((device, queue)) = create_own_device() else {
     return;
   };
   let readbacks: [wgpu::Buffer; 2] = std::array::from_fn(|_| {

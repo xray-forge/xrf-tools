@@ -1,7 +1,7 @@
 use crate::alloc::tests::gpu_allocators::read_back;
 use crate::alloc::{BufferInit, UploadContext};
 use crate::device::GpuErrorScopes;
-use crate::tests::test_device::create_device;
+use crate::tests::test_device::{create_device, create_own_device};
 
 fn describe(contents: &[u8]) -> wgpu::util::BufferInitDescriptor<'_> {
   wgpu::util::BufferInitDescriptor {
@@ -27,7 +27,7 @@ fn pads_the_contents_it_writes_to_whole_words() {
 /// A size no device can make stands in for running out of memory: both leave the buffer invalid.
 #[test]
 fn a_buffer_the_gpu_refuses_is_reported_and_never_ends_the_process() {
-  let Some((device, _)) = create_device() else {
+  let Some((device, _)) = create_own_device() else {
     return;
   };
   let size: u64 = (device.limits().max_buffer_size + 1).next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT);

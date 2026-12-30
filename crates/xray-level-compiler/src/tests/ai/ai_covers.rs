@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Tracer};
 use xrf_job::JobHandle;
@@ -14,7 +12,6 @@ use crate::ai::cover::mix::ai_cover_tree::AiCoverTree;
 use crate::ai::cover::mix::ai_cover_walk::AiCoverWalk;
 use crate::ai::cover::trace::ai_cover_sector::AiCoverSector;
 use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
-use crate::ray::ray_backend::RayBackend;
 use crate::ray::ray_scene::RayScene;
 use crate::ray::ray_tracing::RayTracing;
 use crate::shadow::shadow_materials::ShadowMaterials;
@@ -67,7 +64,7 @@ pub(crate) fn wall() -> BvhTracer {
   )
 }
 
-pub(crate) fn covers(tracer: &BvhTracer, backend: RayBackend, dxc: Option<&Path>) -> XrfResult<Vec<AiNodeCovers>> {
+pub(crate) fn covers(tracer: &BvhTracer, tracing: &RayTracing) -> XrfResult<Vec<AiNodeCovers>> {
   let shadows: ShadowMaterials = ShadowMaterials::new_opaque(tracer.get_face_count());
   let mut vertices: Vec<AiVertex> = grid(&[]);
 
@@ -79,7 +76,7 @@ pub(crate) fn covers(tracer: &BvhTracer, backend: RayBackend, dxc: Option<&Path>
         tracer,
         shadows: &shadows,
       },
-      tracing: &RayTracing::new(backend, dxc.map(Path::to_path_buf), None),
+      tracing,
     },
     &JobHandle::inert(),
   )?;
@@ -179,8 +176,8 @@ fn finds_points_within_reach_across_the_ground() {
 
 #[test]
 fn covers_corners_by_the_rays_a_wall_blocks_and_mixes_the_others() -> XrfResult {
-  let open: Vec<AiNodeCovers> = covers(&BvhTracer::new(&[], &[]), RayBackend::Cpu, None)?;
-  let walled: Vec<AiNodeCovers> = covers(&wall(), RayBackend::Cpu, None)?;
+  let open: Vec<AiNodeCovers> = covers(&BvhTracer::new(&[], &[]), &RayTracing::on_cpu())?;
+  let walled: Vec<AiNodeCovers> = covers(&wall(), &RayTracing::on_cpu())?;
   const RIGHT: usize = 2;
 
   // From the open grid's corner, nodes lie only forward and right.

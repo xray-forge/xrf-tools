@@ -1,10 +1,11 @@
 use std::path::PathBuf;
+use std::sync::LazyLock;
 
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Facing, Ray};
 use xrf_job::JobHandle;
 use xrf_math::glam::Vec3;
-use xrf_renderer_core::{GpuInstanceFlags, RayQueryDevice, RayQueryDeviceDescriptor};
+use xrf_renderer_core::RayQueryDevice;
 use xrf_testing::TestSkip;
 
 use crate::ai::cover::ai_node_covers::AiNodeCovers;
@@ -29,21 +30,40 @@ use crate::tests::ai::ai_covers;
 use crate::tests::detail::detail_lighter::{lighting, lighting_on, tracer};
 use crate::tests::light::charts;
 
-fn dxcs() -> [Option<PathBuf>; 2] {
-  [
-    None,
-    Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.sdks/dxc/dxcompiler.dll")),
-  ]
+/// Tracing on the GPU without DXC, and with the checkout's.
+///
+/// Every test shares them, since starting a device takes longer than tracing on it. A test that loses its GPU starts
+/// its own.
+static GPU_TRACINGS: LazyLock<[RayTracing; 2]> =
+  LazyLock::new(|| [None, Some(get_checkout_dxc())].map(|dxc| RayTracing::new(RayBackend::Gpu, dxc, None)));
+
+fn get_checkout_dxc() -> PathBuf {
+  PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.sdks/dxc/dxcompiler.dll")
 }
 
-fn device(dxc: Option<&PathBuf>) -> Option<RayQueryDevice> {
-  RayQueryDevice::request(RayQueryDeviceDescriptor {
-    dxc: dxc.map(PathBuf::as_path),
-    gpu: None,
-    flags: GpuInstanceFlags::read_for_tests(),
-  })
-  .inspect_err(|error| TestSkip::report(format!("no GPU traces rays: {error}")))
-  .ok()
+/// Returns those of `GPU_TRACINGS` whose GPU started, reporting each other one as skipped.
+fn list_gpu_tracings() -> impl Iterator<Item = &'static RayTracing> {
+  GPU_TRACINGS.iter().filter(|tracing| can_start_gpu(tracing))
+}
+
+fn can_start_gpu(tracing: &RayTracing) -> bool {
+  tracing
+    .start_gpu()
+    .inspect_err(|error| TestSkip::report(format!("no GPU traces rays: {error}")))
+    .is_ok()
+}
+
+#[test]
+fn traces_on_d3d12_with_the_dxc_of_the_checkout() -> XrfResult {
+  let tracing: &RayTracing = &GPU_TRACINGS[1];
+
+  if get_checkout_dxc().is_file() && can_start_gpu(tracing) {
+    let name: &str = &tracing.start_gpu()?.name;
+
+    assert!(name.ends_with("(D3D12)"), "{name}");
+  }
+
+  Ok(())
 }
 
 #[test]
@@ -60,18 +80,10 @@ fn stops_a_ray_at_a_face_seen_from_its_front_alone() -> XrfResult {
     Ray::new(Vec3::new(0.5, 2.0, 1.0), Vec3::NEG_Y, 1.0),
   ];
 
-  for dxc in dxcs() {
-    let Some(device) = device(dxc.as_ref()) else {
-      continue;
-    };
-    let name: String = device.name.clone();
-
-    // With DXC in the checkout, the device must trace on D3D12 instead of falling back.
-    if dxc.as_ref().is_some_and(|dxc| dxc.is_file()) {
-      assert!(name.ends_with("(D3D12)"), "{name}");
-    }
-
-    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
+  for tracing in list_gpu_tracings() {
+    let device: &RayQueryDevice = tracing.start_gpu()?;
+    let name: &str = &device.name;
+    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
     let batch = |skip: u32| RayGpuBatch {
       singles: rays
         .iter()
@@ -109,12 +121,10 @@ fn passes_a_ray_through_its_own_face_by_xrlc_s_rules() -> XrfResult {
 
   let met: u32 = met.expect("the ray meets the ground");
 
-  for dxc in dxcs() {
-    let Some(device) = device(dxc.as_ref()) else {
-      continue;
-    };
-    let name: String = device.name.clone();
-    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
+  for tracing in list_gpu_tracings() {
+    let device: &RayQueryDevice = tracing.start_gpu()?;
+    let name: &str = &device.name;
+    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
     let batch = |skip: u32| RayGpuBatch {
       singles: vec![RayGpuSingle::new(&ray, 0, skip)],
       ray_count: 1,
@@ -154,12 +164,10 @@ fn stops_a_ray_at_another_face_than_its_own() -> XrfResult {
 
   assert_eq!(met.len(), 2, "the ray meets the roof and the ground");
 
-  for dxc in dxcs() {
-    let Some(device) = device(dxc.as_ref()) else {
-      continue;
-    };
-    let name: String = device.name.clone();
-    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
+  for tracing in list_gpu_tracings() {
+    let device: &RayQueryDevice = tracing.start_gpu()?;
+    let name: &str = &device.name;
+    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
     let batch: RayGpuBatch = RayGpuBatch {
       singles: met
         .iter()
@@ -205,17 +213,12 @@ fn lights_a_chart_by_a_lamp_and_the_sun_as_the_cpu_does() -> XrfResult {
     "the lamp's shadow leaves the chart more than one colour"
   );
 
-  for dxc in dxcs() {
-    if device(dxc.as_ref()).is_none() {
-      continue;
-    }
-
-    let tracing: RayTracing = RayTracing::new(RayBackend::Gpu, dxc.clone(), None);
+  for tracing in list_gpu_tracings() {
     let on_gpu: Vec<LitChart> = charts::light_by(&mesh, &lights, |lighter, floor| {
-      LightBackend::start(&tracing, lighter)?.light_charts(lighter, std::slice::from_ref(floor), &JobHandle::inert())
+      LightBackend::start(tracing, lighter)?.light_charts(lighter, std::slice::from_ref(floor), &JobHandle::inert())
     })?;
 
-    assert_eq!(on_gpu, std::slice::from_ref(&on_cpu), "{dxc:?}");
+    assert_eq!(on_gpu, std::slice::from_ref(&on_cpu), "{}", tracing.start_gpu()?.name);
   }
 
   Ok(())
@@ -248,16 +251,12 @@ fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
       )
     })
     .collect();
-  let light = |backend: RayBackend, dxc: Option<&std::path::Path>| {
+  let light = |tracing: &RayTracing| {
     charts::light_by(&mesh, &lights, |lighter, _| {
-      LightBackend::start(
-        &RayTracing::new(backend, dxc.map(std::path::Path::to_path_buf), None),
-        lighter,
-      )?
-      .light_samples(lighter, &samples)
+      LightBackend::start(tracing, lighter)?.light_samples(lighter, &samples)
     })
   };
-  let on_cpu: Vec<LightColor> = light(RayBackend::Cpu, None)?;
+  let on_cpu: Vec<LightColor> = light(&RayTracing::on_cpu())?;
 
   assert!(
     on_cpu.iter().any(|color| color.rgb == Vec3::ZERO),
@@ -269,12 +268,9 @@ fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
   );
   assert!(on_cpu.iter().all(|color| color.sun == 0.8 && color.hemi == 0.5));
 
-  for dxc in dxcs() {
-    if device(dxc.as_ref()).is_none() {
-      continue;
-    }
-
-    let on_gpu: Vec<LightColor> = light(RayBackend::Gpu, dxc.as_deref())?;
+  for tracing in list_gpu_tracings() {
+    let name: &str = &tracing.start_gpu()?.name;
+    let on_gpu: Vec<LightColor> = light(tracing)?;
 
     assert_eq!(on_gpu.len(), on_cpu.len());
 
@@ -282,9 +278,9 @@ fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
     for (on_gpu, on_cpu) in on_gpu.iter().zip(&on_cpu) {
       assert!(
         on_gpu.rgb.abs_diff_eq(on_cpu.rgb, 1.0e-6),
-        "{dxc:?}: {on_gpu:?}, {on_cpu:?}"
+        "{name}: {on_gpu:?}, {on_cpu:?}"
       );
-      assert_eq!((on_gpu.hemi, on_gpu.sun), (on_cpu.hemi, on_cpu.sun), "{dxc:?}");
+      assert_eq!((on_gpu.hemi, on_gpu.sun), (on_cpu.hemi, on_cpu.sun), "{name}");
     }
   }
 
@@ -293,12 +289,8 @@ fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
 
 #[test]
 fn lights_the_slots_as_the_cpu_does() -> XrfResult {
-  for dxc in dxcs() {
-    if device(dxc.as_ref()).is_none() {
-      continue;
-    }
-
-    let on_gpu: DetailLighting = lighting_on(RayBackend::Gpu, dxc.as_deref())?;
+  for tracing in list_gpu_tracings() {
+    let on_gpu: DetailLighting = lighting_on(tracing)?;
 
     assert_eq!(on_gpu.details, lighting()?.details, "{}", on_gpu.traced_on);
     assert!(
@@ -314,17 +306,14 @@ fn lights_the_slots_as_the_cpu_does() -> XrfResult {
 #[test]
 fn covers_the_ai_map_as_the_cpu_does() -> XrfResult {
   let tracer: BvhTracer = ai_covers::wall();
-  let on_cpu: Vec<AiNodeCovers> = ai_covers::covers(&tracer, RayBackend::Cpu, None)?;
+  let on_cpu: Vec<AiNodeCovers> = ai_covers::covers(&tracer, &RayTracing::on_cpu())?;
 
-  for dxc in dxcs() {
-    if device(dxc.as_ref()).is_none() {
-      continue;
-    }
-
+  for tracing in list_gpu_tracings() {
     assert_eq!(
-      ai_covers::covers(&tracer, RayBackend::Gpu, dxc.as_deref())?,
+      ai_covers::covers(&tracer, tracing)?,
       on_cpu,
-      "{dxc:?}"
+      "{}",
+      tracing.start_gpu()?.name
     );
   }
 
@@ -334,12 +323,16 @@ fn covers_the_ai_map_as_the_cpu_does() -> XrfResult {
 /// A lost GPU must fail both a trace and a new scene, so a compile free to choose continues on the CPU.
 #[test]
 fn a_lost_gpu_fails_a_trace_and_starts_no_scene() -> XrfResult {
-  let Some(device) = device(None) else {
+  let tracing: RayTracing = RayTracing::new(RayBackend::Gpu, None, None);
+
+  if !can_start_gpu(&tracing) {
     return Ok(());
-  };
+  }
+
+  let device: &RayQueryDevice = tracing.start_gpu()?;
   let tracer: BvhTracer = tracer();
   let ray: Ray = Ray::new(Vec3::new(0.5, 2.0, 1.0), Vec3::NEG_Y, 10.0);
-  let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
+  let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
   let batch: RayGpuBatch = RayGpuBatch {
     singles: vec![RayGpuSingle::new(&ray, 0, RayGpuScene::NO_SKIP)],
     ray_count: 1,
@@ -351,7 +344,7 @@ fn a_lost_gpu_fails_a_trace_and_starts_no_scene() -> XrfResult {
   device.device.destroy();
 
   assert!(gpu.trace(&batch, RayRules::LEVEL).is_err());
-  assert!(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4)).is_err());
+  assert!(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4)).is_err());
 
   Ok(())
 }

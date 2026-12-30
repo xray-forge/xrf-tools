@@ -5,7 +5,7 @@ use wgpu::util::StagingBelt;
 
 use crate::alloc::FrameEncoder;
 use crate::alloc::tests::gpu_allocators::{create_encoder, read_back};
-use crate::tests::test_device::create_device;
+use crate::tests::test_device::{create_device, create_own_device};
 
 fn create_target(device: &wgpu::Device, size: u64) -> wgpu::Buffer {
   device.create_buffer(&wgpu::BufferDescriptor {
@@ -35,7 +35,7 @@ fn writes_more_than_a_chunk_holds() {
 /// The frame still ends, whether or not the belt has a chunk, so the render thread can start the GPU again.
 #[test]
 fn drops_the_writes_of_a_frame_whose_gpu_is_lost() {
-  let Some((device, queue)) = create_device() else {
+  let Some((device, queue)) = create_own_device() else {
     return;
   };
   let is_lost: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));

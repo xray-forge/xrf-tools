@@ -1,9 +1,37 @@
+use std::sync::OnceLock;
+
 use xrf_testing::GpuRequirement;
 
 use crate::device::GpuInstances;
 
+/// Returns the device every test of the process shares, since starting one takes longer than most tests.
+///
+/// A test takes its own (`create_own_device`) when it destroys the device, reads the device's counters, or needs a
+/// callback run by the time its wait for the GPU returns: on the shared one another test's wait may take the callback
+/// and run it later. A buffer is marked mapped before the wait returns either way.
+///
 /// Returns `None` with a message on a machine without a hardware or software adapter (WARP under D3D12).
 pub(crate) fn create_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+  static SHARED: OnceLock<Option<(wgpu::Device, wgpu::Queue)>> = OnceLock::new();
+
+  accept(SHARED.get_or_init(start).clone())
+}
+
+/// Returns a device as `create_device` does, one no other test uses.
+pub(crate) fn create_own_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+  accept(start())
+}
+
+fn accept(started: Option<(wgpu::Device, wgpu::Queue)>) -> Option<(wgpu::Device, wgpu::Queue)> {
+  if started.is_none() {
+    GpuRequirement::skip_without_device("no GPU to execute the graph on");
+  }
+
+  started
+}
+
+/// Starts a device on the first backend with an adapter.
+fn start() -> Option<(wgpu::Device, wgpu::Queue)> {
   for backends in [wgpu::Backends::DX12, wgpu::Backends::VULKAN, wgpu::Backends::PRIMARY] {
     let mut descriptor: wgpu::InstanceDescriptor = wgpu::InstanceDescriptor::new_without_display_handle();
 
@@ -33,8 +61,6 @@ pub(crate) fn create_device() -> Option<(wgpu::Device, wgpu::Queue)> {
       }
     }
   }
-
-  GpuRequirement::skip_without_device("no GPU to execute the graph on");
 
   None
 }

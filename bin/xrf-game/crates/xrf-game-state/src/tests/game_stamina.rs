@@ -13,6 +13,9 @@ use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 
+/// Ticks a walk takes, twice those until the player's speed and pace no longer change.
+const TICKS: usize = 40;
+
 /// Speed and stamina at the end, and the events of all ticks.
 struct Walked {
   speed: f32,
@@ -21,7 +24,7 @@ struct Walked {
 }
 
 /// Uses a time factor of 1.
-fn walk(config: StaminaConfig, stamina: f32, actions: &[MovementAction], ticks: usize) -> Walked {
+fn walk(config: StaminaConfig, stamina: f32, actions: &[MovementAction]) -> Walked {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut game: GameState = walking_state();
 
@@ -43,7 +46,7 @@ fn walk(config: StaminaConfig, stamina: f32, actions: &[MovementAction], ticks: 
   let pressed: Vec<GameCommand> = actions.iter().map(|action| press(*action, true)).collect();
   let mut events: Vec<GameEvent> = stepper.step(pressed);
 
-  for _ in 1..ticks {
+  for _ in 1..TICKS {
     events.extend(stepper.step([]));
   }
 
@@ -74,7 +77,7 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
     jump_power: 0.0,
     ..StaminaConfig::default()
   };
-  let speed_with = |stamina: f32, actions: &[MovementAction]| -> f32 { walk(free, stamina, actions, 200).speed };
+  let speed_with = |stamina: f32, actions: &[MovementAction]| -> f32 { walk(free, stamina, actions).speed };
   let sprint: [MovementAction; 2] = [MovementAction::Sprint, MovementAction::Forward];
 
   assert!((speed_with(1.0, &sprint) - 5.76).abs() < 0.05);
@@ -83,7 +86,7 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
   // Below 0.0015 no key moves it.
   assert!(speed_with(0.001, &[MovementAction::Forward]) < 0.01, "exhausted stands");
   assert!(
-    !walk(free, 0.05, &[MovementAction::Up], 200)
+    !walk(free, 0.05, &[MovementAction::Up])
       .events
       .iter()
       .any(|event| matches!(
@@ -102,7 +105,7 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
     satiety_restore: 0.0,
     ..StaminaConfig::default()
   };
-  let spent = |actions: &[MovementAction]| -> f32 { 1.0 - walk(spending, 1.0, actions, 300).stamina };
+  let spent = |actions: &[MovementAction]| -> f32 { 1.0 - walk(spending, 1.0, actions).stamina };
   let config: StaminaConfig = StaminaConfig::default();
   let ratio: f32 = spent(&sprint) / spent(&[MovementAction::Forward]);
 
@@ -149,7 +152,7 @@ fn a_limp_begun_stops_a_run_between_the_thresholds() {
 
     stepper.step([press(MovementAction::Forward, true)]);
 
-    for _ in 1..200 {
+    for _ in 1..TICKS {
       stepper.step([]);
     }
 

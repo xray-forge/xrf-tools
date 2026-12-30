@@ -70,7 +70,7 @@ fn a_crowd_whose_ways_wait_to_be_searched_all_set_off() {
 
   assert!(waiting > 10 && waiting < usize::from(STALKERS) - 5, "{waiting} waiting");
 
-  stepper.run([], 200);
+  stepper.run([], 50);
 
   assert_eq!(count_waiting(&stepper), 0);
   assert!(
@@ -110,5 +110,6 @@ fn creatures_in_the_way_of_a_crowd_make_way() {
   }
 
   assert!(count_giving(&stepper) > 0, "somebody was asked aside");
-  stepper.run([], 200);
+  // Long enough for the blocked to look for a way round, a second after they last got on, while others step aside.
+  stepper.run([], 120);
 }

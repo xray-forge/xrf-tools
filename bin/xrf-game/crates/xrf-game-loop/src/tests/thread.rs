@@ -5,7 +5,7 @@ use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_job::{ThreadHeartbeat, ThreadPulse};
+use xrf_job::{SystemThreadId, ThreadHeartbeat, ThreadPulse};
 
 use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
@@ -245,13 +245,6 @@ impl Wake for CountingWake {
 
 #[test]
 fn beats_while_it_runs_and_while_it_is_paused() {
-  let read = || -> Vec<ThreadPulse> {
-    ThreadHeartbeat::read_all()
-      .into_iter()
-      .filter(|pulse| pulse.name == "xrf-game-loop")
-      .collect()
-  };
-
   for session in [
     LoopSession::default(),
     LoopSession {
@@ -259,17 +252,28 @@ fn beats_while_it_runs_and_while_it_is_paused() {
       ..LoopSession::default()
     },
   ] {
-    let _game: GameLoop<TestState> = start_session(session);
-    let started: Vec<ThreadPulse> = read();
-    let deadline: Instant = Instant::now() + WAIT;
+    let game: GameLoop<TestState> = start_session(session);
+    // Its thread answers only once its heartbeat has started. On Linux the id is the same for every test's loop.
+    let thread: SystemThreadId = game
+      .snapshot(|_| SystemThreadId::of_current())
+      .recv_timeout(WAIT)
+      .expect("the thread answers");
+    let read = || -> Vec<ThreadPulse> {
+      ThreadHeartbeat::read_all()
+        .into_iter()
+        .filter(|pulse| pulse.name == "xrf-game-loop" && pulse.thread == thread)
+        .collect()
+    };
 
-    while read().iter().all(|pulse| {
-      started
-        .iter()
-        .all(|earlier| earlier.thread != pulse.thread || earlier == pulse)
-    }) {
-      assert!(Instant::now() < deadline, "the thread never beats");
-      std::thread::sleep(Duration::from_millis(1));
+    // The answer above alone may cause the first beat.
+    for _ in 0..2 {
+      let earlier: Vec<ThreadPulse> = read();
+      let deadline: Instant = Instant::now() + WAIT;
+
+      while read() == earlier {
+        assert!(Instant::now() < deadline, "the thread never beats");
+        std::thread::sleep(Duration::from_millis(1));
+      }
     }
   }
 }

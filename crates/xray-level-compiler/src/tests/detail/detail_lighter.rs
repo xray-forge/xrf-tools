@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use xray_chunk::ChunkWriter;
 use xray_level::{
   LevelDetailsFile, LevelDetailsHeader, LevelDetailsLight, LevelDetailsSlot, LevelLight, LevelLightRole,
@@ -15,7 +13,6 @@ use crate::detail::detail_light_request::DetailLightRequest;
 use crate::detail::detail_lighter::DetailLighter;
 use crate::detail::detail_lighting::DetailLighting;
 use crate::detail::detail_slot_counts::DetailSlotCounts;
-use crate::ray::ray_backend::RayBackend;
 use crate::ray::ray_scene::RayScene;
 use crate::ray::ray_tracing::RayTracing;
 use crate::shadow::shadow_materials::ShadowMaterials;
@@ -132,10 +129,10 @@ pub(super) fn lights() -> LevelLightsFile {
 }
 
 pub(crate) fn lighting() -> XrfResult<DetailLighting> {
-  lighting_on(RayBackend::Cpu, None)
+  lighting_on(&RayTracing::on_cpu())
 }
 
-pub(crate) fn lighting_on(backend: RayBackend, dxc: Option<&Path>) -> XrfResult<DetailLighting> {
+pub(crate) fn lighting_on(tracing: &RayTracing) -> XrfResult<DetailLighting> {
   let details: LevelDetailsFile = details();
   let tracer: BvhTracer = tracer();
 
@@ -147,7 +144,7 @@ pub(crate) fn lighting_on(backend: RayBackend, dxc: Option<&Path>) -> XrfResult<
         shadows: &ShadowMaterials::new_opaque(4),
       },
       lights: &lights(),
-      tracing: &RayTracing::new(backend, dxc.map(Path::to_path_buf), None),
+      tracing,
     },
     &JobHandle::inert(),
   )
