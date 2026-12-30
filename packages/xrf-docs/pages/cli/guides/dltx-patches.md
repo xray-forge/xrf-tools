@@ -17,8 +17,8 @@ All commands that read `system.ltx` or other configs have the option.
 
 ::: tip Use it even when there are no patches
 
-DLTX also changes how [ordinary configs](/start/ltx-files) are read, as [the table below](#what-dltx-changes) shows. The result for Anomaly
-is wrong without the option.
+DLTX also changes how ordinary configs are read, as [the table below](#what-dltx-changes) shows. The result for
+Anomaly is wrong without the option.
 
 :::
 

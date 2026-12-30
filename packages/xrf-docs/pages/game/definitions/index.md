@@ -1,7 +1,8 @@
 # Definitions
 
 What the game is made of is written in `.ltx` files, anywhere under a tree's `definitions` directory. These pages list
-every kind of definition the game reads and every field of each.
+every kind of definition the game reads and every field of each. [LTX files](/start/ltx-files) explains how the files
+are written: lists, records, dots, quotes, and how to change a definition of another file.
 
 ## Writing one
 
@@ -25,8 +26,6 @@ bullets.plates.1 = { bones = [bip01_spine, bip01_spine1], armor = 0.3 }
 burn = 0.1
 ```
 
-- A header is the kind, then the definition's own name: lowercase letters, digits, `_` and `-`. Dots group names, as in
-  `[fact.jup_b32.found]`.
 - Everything a level places or play makes is an `entity`: a vest, a stalker, a door, a smart terrain or a squad. An
   entity names the definitions that say what it is: its `item`, its `armor`, `weapon` or `ammo`, or its `creature`, and
   the `inventory` and `loadout` it carries. Several entities may name the same one.
@@ -50,17 +49,8 @@ burn = 0.1
   the whole game. Items, boxes of items, creatures and smart terrains need that, and so does an object that a
   fact or a state machine must remember after the player leaves. While a volume's level is not played, `in_volume` finds
   nobody in it.
-- A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
-- A list of values stands on one line, split by commas, with or without square brackets around it. A list of records is
-  numbered from 1 with no gap.
-- A record may stand on one line in braces, where a list, a position or a colour needs square brackets. The two lines
-  `bullets.plates.1.bones = bip01_spine, bip01_spine1` and `bullets.plates.1.armor = 0.3` mean the same.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
   `robbed and item_count(actor, medkit) >= 2`. [Conditions](../conditions.md) explains how to write one.
-- `;` and `//` start a comment. A text holding either stands in quotes, and so does one starting with `[` or `{`.
-- A header starting with `!` changes a definition that another file declares: `![armor.my_vest]`. Without the mark, a
-  second definition of one name is refused. Under it a line sets a field, `!weight` unsets one, and `>` and `<` add to a
-  list and take from it: `>bullets.plates = { bones = [bip01_head], armor = 0.1 }`.
 
 ## Templates
 

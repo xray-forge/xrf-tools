@@ -1,6 +1,7 @@
 # Check and format configs
 
-Two commands work on [`.ltx` and `.ini` files](/start/ltx-files) alone, without the rest of the game.
+Two commands work on the `.ltx` and `.ini` files of
+[X-Ray configs](/start/ltx-files#differences-from-x-ray-configs) alone, without the rest of the game.
 [`ltx verify`](/cli/ltx/verify) finds mistakes in them, and [`ltx format`](/cli/ltx/format) gives them all the same
 layout.
 
@@ -27,8 +28,12 @@ The command reads every config with the files it includes, and exits with code 3
 | `ltx.schema`      | A section does not fit [its schema](#describe-a-section-with-a-schema), or the schema has an error or does not exist                                     |
 | `ltx.dialect`     | Only with [`--dltx`](/cli/guides/dltx-patches), which Anomaly needs. A patch or a parent has no effect, such as a patch of a section that does not exist |
 
-[What happens with a mistake](/start/ltx-files#what-happens-with-a-mistake) lists what the game does with such
-mistakes, and which ones the command does not find.
+The command does not find these mistakes:
+
+- a field written twice in a section: the game uses the last one;
+- a field above the first section: the game ignores it;
+- a line of more than about 4000 characters: the game stops;
+- a UTF-8 file with a byte order mark (BOM): the game ignores its first line.
 
 A file that no other file includes is read by itself. If it is left over and the game never opens it, its sections may
 inherit from ones that it cannot find, as in the first line above. Such a finding does not concern the game.

@@ -1,7 +1,8 @@
 # Find a value in the configs
 
-The settings of a game are spread over hundreds of [`.ltx` files](/start/ltx-files) that include each other, and one
-section can inherit from others. These commands tell where a value is written and which value the game ends up with.
+The settings of a game are spread over hundreds of
+[`.ltx` files](/start/ltx-files#differences-from-x-ray-configs) that include each other, and one section can inherit
+from others. These commands tell where a value is written and which value the game ends up with.
 
 They read a directory of configs or an installed game, including the configs in its archives. For Anomaly, add
 [`--dltx`](/cli/guides/dltx-patches) to each of them.

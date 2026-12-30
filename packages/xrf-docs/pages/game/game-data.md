@@ -21,7 +21,7 @@ weight = 0.2
 ```
 
 Each kind of definition has a page with all its fields, their units and defaults, such as [`item`](/game/definitions/item)
-and [`weapon`](/game/definitions/weapon). [Definitions](/game/definitions/) explains the format.
+and [`weapon`](/game/definitions/weapon). [LTX files](/start/ltx-files) explains the format.
 
 The game reads definitions once, when it starts its first game. Quit and run it again to see a change.
 

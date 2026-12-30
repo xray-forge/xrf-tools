@@ -1,200 +1,242 @@
 # LTX files
 
-Most settings of an X-Ray game are in `.ltx` files: the price of a weapon, the health of a monster, the logic of an NPC.
-They are plain text that any text editor opens, in the `configs` directory of [unpacked game files](/start/game-files).
+XRF keeps what a game is made of in `.ltx` files: its items, weapons, creatures, effects and rules. They are plain text
+that any text editor opens.
+
+The format comes from the X-Ray engine. XRF adds lists, records and [schemas](#schemas) to it, and reports mistakes that
+X-Ray passes over. This page describes the files of XRF. The configs of the original games and their mods follow other
+rules, which [the last section](#differences-from-x-ray-configs) lists.
 
 ```ltx
-; Settings of one weapon
-#include "weapons\w_base.ltx"
+; A drink that heals and lets its drinker carry more
+[entity.energy_drink]
+item = energy_drink
 
-[wpn_example]:wpn_base
-cost = 12000 ; in roubles
-ammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap
+[item.energy_drink]
+type = consumable
+category = drink
+weight = 0.3
+cost = 250
+
+[item.energy_drink.usage]
+effects = energised
+
+[effect.energised]
+duration = 120
+changes.1 = { attribute = health, amount = 0.1 }
+modifiers.1 = { attribute = carry_weight, magnitude = 10 }
 ```
 
-- `[wpn_example]` starts a **section**, which describes one thing.
-- `cost = 12000` is a **field** of the section, with its name and its value.
-- `:wpn_base` copies the fields of another section, its **parent**.
-- `#include` reads another file, here the one with the parent.
+- `[item.energy_drink]` starts a **section**, which lasts until the next one.
+- `weight = 0.3` is a **field**, with its name and its value.
+- `[item.energy_drink.usage]` is a **part** of the item, one level deeper.
+- `{ attribute = health, amount = 0.1 }` is a **record**: several fields on one line.
 - `;` starts a comment.
 
-On this page, "the game" is a game on the X-Ray 1.6 engine, such as Call of Pripyat. Anomaly reads some things
-[in another way](/cli/guides/dltx-patches#what-dltx-changes). The rules are the same for `.ini` files.
+## Sections
 
-## Sections and fields
+A section describes one thing, a **definition**. Its header is the kind of the thing, a dot and its name:
+`[weapon.my_rifle]`, `[effect.energised]`. [Definitions](/game/definitions/) lists the kinds and the fields of each.
 
-A section lasts until the next header or the end of the file. Each field stands on a line of its own:
+- Names have lowercase letters, digits, `_` and `-`. A name can have dots too, which group names that belong together:
+  `[fact.jup_b32.found]`.
+- A definition stands in one file, once. A second one of the same kind and name is an error.
+- Two kinds can use one name, as `entity.energy_drink` and `item.energy_drink` do.
+- The game reads all files under `definitions` together, so their order does not matter. There is no `#include`.
+- A section does not inherit from another. To share values, name one definition in several others, as two items can name
+  the same effect.
+
+The page of each kind says which fields are required, and what the game uses for any other that you leave out.
+
+## Parts and dots
+
+A dot goes one level deeper, in a header or in a field. These three say the same:
 
 ```ltx
-[my_section]
-cost = 100
-title =
-silent
+[weapon.my_rifle.fire]
+rate = 570
+modes = single, automatic
 ```
 
-- The first `=` ends the name, so a value can contain `=` too.
-- A field can have no value, with or without the `=`. `title` and `silent` are both empty.
-- Spaces at the start of a line and around `=` do not matter, nor do empty lines.
-- A line can have about 4000 characters. A longer one stops the game.
-
-## Comments
-
-`;` or `//` starts a comment, which ends with the line. Prefer `;`, which [`ltx format`](/cli/ltx/format) writes for
-both.
-
-A web address or another value with `//` or `;` in it needs quotes, or the rest of it becomes a comment:
+```ltx
+[weapon.my_rifle]
+fire.rate = 570
+fire.modes = single, automatic
+```
 
 ```ltx
+[weapon.my_rifle]
+fire = { rate = 570, modes = [single, automatic] }
+```
+
+Use the one that reads best: a header for a part with many fields, a dot for one or two. A field written in two of these
+ways at once is an error.
+
+Some parts have names that you choose, such as the states of a [`state_machine`](/game/definitions/state_machine):
+
+```ltx
+[state_machine.my_door]
+initial = closed
+states.closed.transitions.opened = { to = open, if = robbed }
+states.open.final = true
+```
+
+## Data types
+
+The page of each kind says what a field takes:
+
+| Type                       | Example               | Rules                                                                    |
+| -------------------------- | --------------------- | ------------------------------------------------------------------------ |
+| Number                     | `0.5`, `-2`, `1e3`    | A dot before the fraction, and no unit: `0.3kg` is an error              |
+| Whole number               | `30`                  | Without a dot: `30.0` is an error                                        |
+| Yes or no                  | `true`                | `true` or `false`, and not `True`, `on` or `1`                           |
+| Word                       | `consumable`          | One of the words that the page lists, in lowercase                       |
+| Text                       | `Old rifle, worn`     | Spaces and commas stay as they are                                       |
+| Name                       | `energised`           | The name of another definition, without its kind                         |
+| Position, rotation, colour | `0, 1.5, 0`           | Three numbers                                                            |
+| [List](#lists)             | `single, automatic`   | Values separated by commas                                               |
+| [Record](#records)         | `{ rate = 570 }`      | Fields in braces, separated by commas                                    |
+| Condition                  | `robbed and not dead` | True or false at a given moment. [Conditions](/game/conditions) explains |
+
+Many numbers have limits, such as a chance from 0 to 1. A value outside them is an error.
+
+A value stands on one line, however long it is.
+
+### Lists
+
+A list is separated by commas, with or without square brackets around it:
+
+```ltx
+modes = single, automatic
+modes = [single, automatic]
+```
+
+Inside a record the brackets are required, since a comma ends the field there. The same goes for a position or a colour:
+
+```ltx
+fire = { rate = 570, modes = [single, automatic] }
+light = { color = [1, 0.5, 0.1], range = 6 }
+```
+
+### Records
+
+A list of records is numbered from 1, without a gap. Each record is a line in braces, or fields with dots:
+
+```ltx
+[effect.hangover]
+duration = 60
+modifiers.1 = { attribute = power_restore, operation = multiply, magnitude = 0.5 }
+modifiers.2.attribute = carry_weight
+modifiers.2.magnitude = -10
+```
+
+A record can hold lists and other records.
+
+### Quotes
+
+A text needs quotes if it
+
+- starts with `[` or `{`;
+- contains `;` or `//`, which start a comment otherwise;
+- contains a comma and stands in a list or a record.
+
+```ltx
+names = [Wolf, "Bes, the guard"]
 link = "https://example.com"
 ```
 
-Only the first pair of quotes on a line protects them.
+Only the first pair of quotes on a line can contain `;` or `//`. The quotes surround the whole text, are not part of it,
+and cannot stand inside it.
 
-## Spaces and quotes
+## Comments
 
-The game removes all spaces from a value, except between quotes:
+`;` starts a comment, which ends with the line. `//` does too, after a space.
 
-| Written                 | The game reads  |
-| ----------------------- | --------------- |
-| `name = old rifle`      | `oldrifle`      |
-| `name = "old rifle"`    | `"old rifle"`   |
-| `ammo = ammo_a, ammo_b` | `ammo_a,ammo_b` |
+## Change a definition of another file
 
-`xrf-cli` shows values with their spaces, as they are written.
-
-Close a quote on the same line. The game would read the next lines into the value, and `xrf-cli` reports an error.
-
-## Names
-
-- **Sections**: upper and lower case are the same. `[WPN_AK74]` and `[wpn_ak74]` are one section.
-- **Fields**: upper and lower case differ. `Cost` is not `cost`, and the game does not find it.
-- Use letters, digits, `_`, `-` and `.`. Other characters often work, but some start a comment or a patch.
-- Spaces inside the brackets belong to the name: `[ wpn_ak74 ]` is a different section.
-
-Section names are unique among all files that include each other. If a section has the same field twice, the last one
-counts.
-
-## Inherit from other sections
-
-Name the parents after the header, separated by commas:
+A header that starts with `!` changes a definition instead of adding one. A mod can change a weapon this way without
+editing the file that has it:
 
 ```ltx
-[base]
-cost = 100
-weight = 1
-
-[heavy]
-weight = 5
-
-[box]:base, heavy
-cost = 300
+![weapon.my_rifle]
+magazine_size = 45
+!reload
+>fire.modes = 3
+<fire.modes = single
 ```
 
-`box` has a cost of 300 and a weight of 5:
+| Line                   | Effect                                                               |
+| ---------------------- | -------------------------------------------------------------------- |
+| `magazine_size = 45`   | Sets the field. The fields that you do not write stay as they are    |
+| `!reload`              | Removes a field or a part, so that the field has its default again   |
+| `>fire.modes = 3`      | Adds to a list. A record in braces goes to the end of a numbered one |
+| `<fire.modes = single` | Takes a value out of a list                                          |
 
-1. The fields of the parents are copied in their order, so a later parent wins over an earlier one.
-2. The section's own fields win over all parents.
+[Change a definition](/game/game-data#change-a-definition) says where to put the file.
 
-A section cannot remove a field that it inherits, only give it another value or an empty one.
+## Schemas
 
-The `:` comes straight after the `]`. A parent must come before the section that uses it, in the same file or in one
-that is included earlier.
-
-## Include other files
+A schema says which fields a section can have, and what each of them takes. It is LTX too, in a file whose name ends in
+`.schema.ltx`. This one, for effects, is shortened. The game [writes the full ones for you](/game/definitions/#schemas):
 
 ```ltx
-#include "weapons\w_ak74.ltx"
+[$effect]
+@kind = effect
+clock = { enum = [simulation, game], default = simulation }
+clock.description = "Clock the duration runs on."
+modifiers = ?$effect.modifiers[]
+
+[$effect.modifiers]
+attribute = string
+operation = { enum = [add, multiply], default = add }
+magnitude = f32
+magnitude.description = "Number to add, or the factor."
 ```
 
-- The path starts from the directory of the file with the `#include`, and needs quotes.
-- The file is read at this place. Put includes at the top, before the first section: the sections of an included file
-  cannot inherit from the section right above the `#include`.
-- The game stops if the file does not exist.
-- Include a file only once. Its sections would exist twice.
-- `xrf-cli` accepts only `.ltx` files, and no `..` in the path.
+| In the schema           | Meaning                                                           |
+| ----------------------- | ----------------------------------------------------------------- |
+| `[$effect]`             | A schema. Its name starts with `$`                                |
+| `@kind = effect`        | It describes the definitions of this kind                         |
+| `f32`, `string`         | The type of a value: here a number and a text                     |
+| `?` before a type       | The field can be left out                                         |
+| `[]` after a type       | A list: `string[]` is a list of texts                             |
+| `$effect.modifiers`     | A part, with a schema of its own                                  |
+| `{ enum = [...] }`      | One of these words                                                |
+| `default = add`         | The value of a field that is left out                             |
+| `magnitude.description` | An explanation for people, which the editor and the site can show |
 
-`xrf-cli`, Anomaly and new versions of OpenXRay also accept a `*`, as in `#include "weapons\w_*.ltx"`. The original
-Call of Pripyat does not, and stops.
+[Describe a section with a schema](/cli/guides/check-configs#describe-a-section-with-a-schema) has all the types and
+limits, for schemas of your own.
 
-## Lines before the first section
+## Find mistakes
 
-A field above the first header belongs to no section, and the game ignores it. In a file with sections it is usually a
-comment without its `;`.
+[`xrf-game validate-configs`](/game/command-line/validate-configs) checks all definitions of the game. Without the game,
+[`xrf-cli ltx verify`](/cli/guides/check-configs#check-definitions-of-the-native-game) checks them with the schemas:
 
-Some files have no sections at all, such as `default_controls.ltx`. They are lists of console commands, not configs.
-
-## Values
-
-A file does not say what kind of value a field has. That depends on what reads it, which takes the text as one of these:
-
-| Kind         | Example            | How it is read                                                                    |
-| ------------ | ------------------ | --------------------------------------------------------------------------------- |
-| Number       | `0.5`              | Up to the first character that does not fit: `1,5` is 1, and a word or `"5"` is 0 |
-| Yes or no    | `true`             | `true`, `on`, `yes` and `1` mean yes, in any case. Everything else means no       |
-| Vector       | `0, 1.5, 0`        | Numbers separated by commas. Missing ones are 0                                   |
-| List         | `ammo_a, ammo_b`   | Values separated by commas                                                        |
-| Section name | `wpn_ak74`         | The section of this name, in upper or lower case                                  |
-| Condlist     | `{+info} one, two` | The first entry whose conditions hold                                             |
-
-The game does not report a wrong number or word. A [schema](/cli/guides/check-configs#describe-a-section-with-a-schema)
-finds them.
-
-Condlists are used in the logic of NPCs and places. In `{+info} one, two`, the result is `one` if the player has the
-info portion `info`, and `two` if not. An entry can also have actions between `%` signs, which run when it is chosen.
-The [XRF book](https://xray-forge.github.io/xrf-book/script_engine/configs_condlists.html) describes them in full, and
-[Conditions](/game/conditions#condlists-in-x-ray-configs) says how the native game reads them.
-
-## Fields that start with `$`
-
-To the game, they are fields like any other. The sign marks information for tools and editors, such as `$spawn` in the
-original configs.
-
-`$schema` names the schema that describes the section, for `xrf-cli` and the editor:
-
-```ltx
-[wpn_example]
-$schema = $my_weapon
-cost = 12000
+```txt
+items.ltx:5: failure: [item.energy_drink] cost: is missing
+items.ltx:7: failure: [item.energy_drink] category: 'drinks' is no choice; did you mean 'drink'?
+items.ltx:8: failure: [item.energy_drink] weight: '0.3kg' is no number
+items.ltx:9: warning: [item.energy_drink] csot: nothing reads it; did you mean 'cost'?
 ```
 
-[Describe a section with a schema](/cli/guides/check-configs#describe-a-section-with-a-schema) shows how to write one.
+A game does not start while there is a failure. A warning is a line that has no effect.
 
-## Encoding and line endings
+Save the files as UTF-8. Any other encoding is an error, if the file has letters that are not English.
 
-Save the files as **Windows-1251**, which some editors call "Cyrillic (Windows)". `xrf-cli` reads Russian text saved as
-UTF-8 as other letters, without an error.
+## Differences from X-Ray configs
 
-A file with only English text is the same in UTF-8, if it has no byte order mark (BOM). With one, the game does not
-understand the first line. If that line is a header, the section is lost.
+|                      | XRF definitions                        | X-Ray configs                                                                    |
+| -------------------- | -------------------------------------- | -------------------------------------------------------------------------------- |
+| Header               | `[weapon.my_rifle]`, a kind and a name | `[wpn_my_rifle]`, any name                                                       |
+| Share fields         | Name the same definition               | Inherit: `[wpn_my_rifle]:wpn_base`                                               |
+| Several files        | All under `definitions` are read       | `#include` names each file                                                       |
+| Lists and records    | `[a, b]`, `{ a = 1 }`, `a.1`, `a.b`    | Only commas. A dot is a letter as any other                                      |
+| Spaces in a value    | Stay                                   | Removed, except between quotes                                                   |
+| The same field twice | An error                               | The last one counts                                                              |
+| A wrong value        | An error, with its file and line       | Read as something else, such as 0                                                |
+| Schema               | Found by the kind in the header        | Named by [`$schema`](/cli/guides/check-configs#describe-a-section-with-a-schema) |
+| Encoding             | UTF-8                                  | Windows-1251                                                                     |
 
-Windows and Linux line endings both work. `ltx format` writes those of Windows.
-
-## What happens with a mistake
-
-| Mistake                                      | The game                            | [`ltx verify`](/cli/ltx/verify) |
-| -------------------------------------------- | ----------------------------------- | ------------------------------- |
-| Two sections of one name                     | Stops                               | Reports it                      |
-| A parent that does not exist, or comes later | Stops                               | Reports it                      |
-| A header without its `]`                     | Stops                               | Reports it                      |
-| A space before the `:` of the parents        | Loads the section without parents   | Reports it                      |
-| A quote that is not closed                   | Reads the next lines into the value | Reports it                      |
-| No name before the `=`                       | Ignores the line                    | Reports it                      |
-| A misspelled field                           | Does not find it                    | Reports it, with a schema       |
-| A wrong value                                | Does not report it                  | Reports it, with a schema       |
-| The same field twice in a section            | Uses the last one                   | Does not report it              |
-| A field before the first section             | Ignores it                          | Does not report it              |
-| A line that is too long                      | Stops                               | Does not report it              |
-| A UTF-8 file with a BOM                      | Ignores the first line              | Does not report it              |
-
-## Tools and other formats
-
-- [Check and format configs](/cli/guides/check-configs): find mistakes, give files one layout, describe sections with a
-  schema.
-- [Find a value in the configs](/cli/guides/inspect-configs): see which value the game ends up with, and which file it
-  comes from.
-- [Configs with DLTX patches](/cli/guides/dltx-patches): change configs of Anomaly without editing them. Patches add
-  signs such as `![section]` and `>field`.
-- [`ltx` commands](/cli/ltx/): all of them, with their options.
-
-The [definitions](/game/definitions/) of the XRF game are `.ltx` files with an extended syntax: they are saved as UTF-8,
-and can hold lists in brackets and records in braces.
+The [settings file](/game/files#settings-file) of the game is an `.ltx` file too. Its headers are the paths of settings,
+such as `[render.frame_rate]`.
