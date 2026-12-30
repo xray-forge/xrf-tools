@@ -1,4 +1,4 @@
-use std::{hint, panic, thread};
+use std::{panic, thread};
 
 use crate::log_filter::LogFilter;
 use crate::panic::log_backtrace::LogBacktrace;
@@ -267,13 +267,7 @@ fn panics_with_the_logger_installed() {
 
   let joined = thread::Builder::new()
     .name(String::from("doomed"))
-    .spawn(|| {
-      // A closure ending in the panic leaves its return address past its end, which Windows names as the next function
-      // linked; a return after the panic keeps the address inside this closure.
-      if hint::black_box(true) {
-        panic!("the reason");
-      }
-    })
+    .spawn(|| panic!("the reason"))
     .expect("spawned")
     .join();
 

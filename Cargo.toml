@@ -367,6 +367,11 @@ opt-level = 3
 [profile.dev.package.xrf-minidump]
 debug = "line-tables-only"
 
+# Its tests look for their own function in a backtrace, also in CI. Without debug information Windows knows only public
+# functions, and names a private one after the public one before it.
+[profile.dev.package.xrf-logging]
+debug = "line-tables-only"
+
 # Development with full debug information, in its own target directory, for stepping through and inspecting in a
 # debugger.
 [profile.debugging]
@@ -374,6 +379,13 @@ inherits = "dev"
 debug = "full"
 
 [profile.debugging.package."*"]
+debug = "full"
+
+# The packages with line tables of their own in `dev`, whose setting this profile would inherit.
+[profile.debugging.package.xrf-minidump]
+debug = "full"
+
+[profile.debugging.package.xrf-logging]
 debug = "full"
 
 # Development with optimisation, in its own target directory: the workspace at level 1, near release on byte loops while
