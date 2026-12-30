@@ -15,9 +15,9 @@ pub(crate) fn read_files(files: &[(&str, &str)]) -> LtxSchemaReading {
   reader.read()
 }
 
-/// Reads one file of `lines` below its dialect, so the first of them is line 2.
+/// Reads one file of `lines`.
 pub(crate) fn read(lines: &str) -> LtxSchemaReading {
-  read_files(&[("a.schema.ltx", &format!("@dialect = 1\n{lines}\n"))])
+  read_files(&[("a.schema.ltx", &format!("{lines}\n"))])
 }
 
 /// Returns each issue of `reading` as a line.

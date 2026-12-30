@@ -14,7 +14,7 @@ let mut reader = LtxSchemaReader::default();
 
 reader.add_text(
   "weapon.schema.ltx",
-  "@dialect = 1\n[$weapon]\n@kind = weapon\nmagazine_size = { type = u16, minimum = 1 }\n",
+  "[$weapon]\n@kind = weapon\nmagazine_size = { type = u16, minimum = 1 }\n",
 );
 
 let reading = reader.read();
@@ -34,8 +34,6 @@ assert_eq!(
 A schema is a section whose name starts with `$`. Each line declares one field, once.
 
 ```ltx
-@dialect = 1
-
 [$weapon]
 @kind = weapon
 @description = "Something held in the hands that fires."
@@ -82,11 +80,10 @@ fact = string
 
 ## Keywords
 
-About a file or a schema:
+About a schema:
 
 | Keyword        | Meaning                                                         |
 | -------------- | --------------------------------------------------------------- |
-| `@dialect`     | Version of the language, above the first schema of a file.      |
 | `@kind`        | Kind of definition the schema governs.                          |
 | `@description` | Description of the schema.                                      |
 | `@value`       | Type of the one value the schema describes, in place of fields. |

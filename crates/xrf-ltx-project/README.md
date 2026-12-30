@@ -4,7 +4,7 @@ Reads a whole tree of X-Ray LTX configs through the VFS, and verifies, formats a
 
 [xrf-ltx](../xrf-ltx/README.md) owns the format: documents, dialects and the resolved `Ltx`. This crate's `LtxProject`
 reads loose and archived configs alike through an `xrf_vfs::XraySearch`, resolves each entry point under the selected
-`LtxDialect`, and checks the tree against its section schemes. The crate also owns `LtxFinding`, the finding type of
+`LtxDialect`, and checks the tree against its schemas. The crate also owns `LtxFinding`, the finding type of
 the verifier, the explorer, the gamedata check and the CLI.
 
 ## Read a project
@@ -86,21 +86,24 @@ The options carry the job that reports progress and takes cancellation. Canonica
 
 ## Verify
 
-`LtxProjectOptions::is_with_schemes_check`, off by default, loads section schemes (`scheme.ltx` and `*.scheme.ltx`) when
-the project opens. A section opts in with a `$scheme` field. Schemes judge resolved values, since a required field may
-be inherited.
+`LtxProjectOptions::is_with_schemes_check`, off by default, reads every `*.schema.ltx` of the tree when the project
+opens. [xrf-ltx-schema](../xrf-ltx-schema/README.md) describes the language. A schema file is no config: it includes
+nothing, and is no entry point.
+
+A section takes the schema that its `$schema` field names, written there or in a parent. Without one, a section named
+`wounded@guard` takes `$wounded`, if a file declares it. Schemas judge resolved values, since a required field may be
+inherited. A list and a tuple are split at every comma, and an optional text or list may be written empty.
 
 Calls:
 
 - `verify_entries` checks every entry point; `verify_entries_opt` takes the job and an optional `listener`, which
-  receives an `LtxVerifyEvent::FieldChecked` for each field checked against a scheme.
+  receives an `LtxVerifyEvent::FieldChecked` for each field checked against a schema.
 - `verify_resolved` checks one entry the caller has already resolved, with the same rules.
 
 Both return `findings`, one `LtxFinding` for each:
 
-- section or field that breaks its scheme: a required field is always checked, an undeclared one only under `$strict`;
-- defect of a scheme file, at the file that writes it; while one cannot be read, a section naming a scheme found nowhere
-  counts as skipped;
+- section or field that breaks its schema, or a section that names a schema no file declares;
+- issue of a schema file; while one does not read, a section naming a schema found nowhere counts as skipped;
 - statement the dialect reports the engine ignores;
 - parent declared after its child in standard LTX, which the engine refuses to start on;
 - entry point that does not resolve (the run continues past it);
@@ -110,10 +113,7 @@ Both return `findings`, one `LtxFinding` for each:
 Every finding fails the verification. `outcome` says whether a cancelled run stopped early. Findings name configs by
 engine path; `with_reported_paths` renders them as files on disk where they are loose.
 
-`LtxSectionChecker` checks one resolved section against the schemas of [xrf-ltx-schema](../xrf-ltx-schema/README.md);
-the project's own run does not use it yet. A section takes the schema that its `$schema` field names, written there or
-in a parent. Without one, a section named `wounded@guard` takes `$wounded`, if a file declares it. A list and a tuple
-are split at every comma, and an optional text or list may be written empty.
+`LtxSectionChecker` checks one resolved section, for a caller that has no project.
 
 ## Print a run
 

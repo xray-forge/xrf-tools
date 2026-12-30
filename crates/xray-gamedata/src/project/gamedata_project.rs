@@ -251,7 +251,7 @@ impl GamedataProject {
 
 /// Config access shared by the checks.
 impl GamedataProject {
-  /// Resolves every config except scheme files and passes each to `visit` in parallel. Returns one visit per config in
+  /// Resolves every config and passes each to `visit` in parallel. Returns one visit per config in
   /// project order, with its reported path and the visitor's result or the resolution error.
   ///
   /// Configs not reached before cancellation are left out; the caller checks for cancellation itself.
@@ -264,7 +264,6 @@ impl GamedataProject {
       .ltx_project
       .ltx_file_entries
       .par_iter()
-      .filter(|path| !LtxProject::is_ltx_scheme_path(path))
       .filter_map(|path| {
         if job.is_cancelled() {
           return None;

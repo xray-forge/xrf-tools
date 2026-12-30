@@ -120,7 +120,7 @@ mod tests {
   fn ignores_section_metadata_fields() {
     let ltx: Ltx = Ltx::read_from_str(
       "[layered_shot]\n\
-       $scheme = $item_weapon_sound_layers\n\
+       $schema = $item_weapon_sound_layers\n\
        snd_1_layer = weapons\\ak74\\shot\n\
        snd_2_layer = weapons\\ak74\\distant\n",
     )

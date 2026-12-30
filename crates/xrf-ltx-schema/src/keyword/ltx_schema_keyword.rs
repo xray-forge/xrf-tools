@@ -5,7 +5,6 @@ use crate::keyword::ltx_schema_keyword_place::LtxSchemaKeywordPlace;
 /// Keyword of a schema file. The reader's errors and the guide both come from this table.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum LtxSchemaKeyword {
-  Dialect,
   Kind,
   SchemaDescription,
   Value,
@@ -33,8 +32,7 @@ pub enum LtxSchemaKeyword {
 
 impl LtxSchemaKeyword {
   /// Every keyword, in the order of the guide.
-  pub const ALL: [Self; 24] = [
-    Self::Dialect,
+  pub const ALL: [Self; 23] = [
     Self::Kind,
     Self::SchemaDescription,
     Self::Value,
@@ -95,7 +93,6 @@ impl LtxSchemaKeyword {
   /// Returns the name as a file writes it.
   pub fn as_name(self) -> &'static str {
     match self {
-      Self::Dialect => "@dialect",
       Self::Kind => "@kind",
       Self::SchemaDescription => "@description",
       Self::Value => "@value",
@@ -124,7 +121,6 @@ impl LtxSchemaKeyword {
 
   pub fn get_place(self) -> LtxSchemaKeywordPlace {
     match self {
-      Self::Dialect => LtxSchemaKeywordPlace::File,
       Self::Kind | Self::SchemaDescription | Self::Value => LtxSchemaKeywordPlace::Schema,
       Self::FieldDescription | Self::EnumDescriptions | Self::Mapping => LtxSchemaKeywordPlace::Field,
       _ => LtxSchemaKeywordPlace::Record,
@@ -134,7 +130,6 @@ impl LtxSchemaKeyword {
   /// Returns the description for a person.
   pub fn get_help(self) -> &'static str {
     match self {
-      Self::Dialect => "Version of the language, above the first schema of a file.",
       Self::Kind => "Kind of definition the schema governs.",
       Self::SchemaDescription => "Description of the schema.",
       Self::Value => "Type of the one value the schema describes, in place of fields.",

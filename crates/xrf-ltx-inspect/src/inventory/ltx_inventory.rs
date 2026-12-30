@@ -19,7 +19,8 @@ impl LtxInventory {
 
   /// Returns the sorted entry points whose resolution reaches a config; an entry point returns itself.
   ///
-  /// An attachment returns none, since the config it patches is not recorded.
+  /// An attachment returns none, since the config it patches is not recorded, and neither does a schema file, which
+  /// is read together with the others and not resolved as a config.
   pub fn list_entry_points_of(&self, path: &str) -> Vec<String> {
     let mut reached: Vec<String> = Vec::new();
     let mut pending: Vec<String> = vec![String::from(path)];
@@ -30,7 +31,7 @@ impl LtxInventory {
         continue;
       };
 
-      if matches!(file.role, LtxInventoryRole::Attachment) {
+      if matches!(file.role, LtxInventoryRole::Attachment | LtxInventoryRole::SchemeFile) {
         continue;
       }
 

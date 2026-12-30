@@ -55,7 +55,7 @@ fn main() -> xrf_error::XrfResult {
 - Readers accept standard and DLTX resolutions alike, and any `LtxDocumentSource`, such as a map of strings in a test.
 
 Each config has one role, the first that applies: `SchemeFile`, `Attachment` (a DLTX patch file), `EntryPoint`,
-`Included`. A scheme file that is also an entry point reports `SchemeFile`.
+`Included`. A `SchemeFile` has no entry point, since schema files are read together and not resolved as configs.
 
 ## Read a root
 

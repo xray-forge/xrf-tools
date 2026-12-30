@@ -6,32 +6,29 @@ use xrf_error::XrfResult;
 use xrf_fs::format_path;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobOutcome, JobScope};
-use xrf_ltx::{LTX_SCHEME_FIELD, LTX_SYMBOL_ANY, Ltx, LtxDocumentSource, LtxResolution, LtxSectionScheme};
+use xrf_ltx::{Ltx, LtxDocumentSource, LtxResolution};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::finding::LtxFinding;
 use crate::project::{LtxEntryVerification, LtxProject, LtxProjectVerifyResult, LtxVerifyEvent, LtxVerifyOptions};
+use crate::schema::ltx_section_check::LtxSectionCheck;
+use crate::schema::ltx_section_checker::LtxSectionChecker;
 use crate::source::LtxVfsSource;
 
 impl LtxProject {
-  /// Verifies every entry point of the project: each must resolve, and its sections must follow their schemes. Every
+  /// Verifies every entry point of the project: each must resolve, and its sections must follow their schemas. Every
   /// `#include` must also name a file, whichever entry point reads it.
   ///
-  /// Each field checked against a scheme goes to the options' listener as [`LtxVerifyEvent::FieldChecked`].
+  /// Each field checked against a schema goes to the options' listener as [`LtxVerifyEvent::FieldChecked`].
   pub fn verify_entries_opt(&self, options: LtxVerifyOptions) -> XrfResult<LtxProjectVerifyResult> {
     let mut result: LtxProjectVerifyResult = LtxProjectVerifyResult::new();
 
     // Startup covers the work before this point: mounting, indexing and assembling the project.
     result.startup_duration = options.job.elapsed();
 
-    // Not entry by entry, as a scheme file the dialect takes for a patch is no entry point.
-    result.findings.extend(
-      self
-        .ltx_scheme_declarations
-        .errors
-        .iter()
-        .map(LtxFinding::from_scheme_error),
-    );
+    result
+      .findings
+      .extend(self.ltx_schemas.issues.iter().map(LtxFinding::from_schema_issue));
 
     let verifying: JobScope = options
       .job
@@ -49,11 +46,6 @@ impl LtxProject {
       }
 
       verifying.advance();
-
-      // Scheme files have no schemes of their own.
-      if Self::is_ltx_scheme_path(entry) {
-        continue;
-      }
 
       result.total_files += 1;
 
@@ -102,14 +94,14 @@ impl LtxProject {
     }
   }
 
-  /// Verifies one resolved entry point: its sections against their schemes, and the diagnostics of its dialect.
+  /// Verifies one resolved entry point: its sections against their schemas, and the diagnostics of its dialect.
   ///
   /// [`Self::verify_entries_opt`] runs the same check for every entry point.
   pub fn verify_resolved(&self, entry: &XrayLogicalPath, resolution: &LtxResolution) -> LtxEntryVerification {
     self.verify_resolved_traced(entry, resolution, &mut |_, _, _| {})
   }
 
-  /// Verifies as [`Self::verify_resolved`] does, calling `on_field_checked` for each field checked against a scheme.
+  /// Verifies as [`Self::verify_resolved`] does, calling `on_field_checked` for each field checked against a schema.
   fn verify_resolved_traced(
     &self,
     entry: &XrayLogicalPath,
@@ -117,112 +109,43 @@ impl LtxProject {
     on_field_checked: &mut dyn FnMut(&XrayLogicalPath, &str, &str),
   ) -> LtxEntryVerification {
     let ltx: &Ltx = &resolution.ltx;
-    let mut found: LtxEntryVerification = LtxEntryVerification {
-      findings: self
-        .ltx_scheme_declarations
-        .errors
-        .iter()
-        .filter(|error| error.entry == entry.as_str())
-        .map(LtxFinding::from_scheme_error)
-        .collect(),
-      ..Default::default()
-    };
+    let checker: LtxSectionChecker<'_> = LtxSectionChecker::new(&self.ltx_schemas.schemas, ltx);
+    let mut found: LtxEntryVerification = LtxEntryVerification::default();
 
-    for (section_name, section) in ltx {
+    for (name, section) in ltx {
       found.total_sections += 1;
 
-      // File that declares the section, reported beside the entry point.
-      let declared_in: Option<&str> = section.get_origin();
-
-      let Some(scheme_name) = section.get(LTX_SCHEME_FIELD) else {
+      let Some(check): Option<LtxSectionCheck<'_>> = checker.check(name, section) else {
         found.skipped_sections += 1;
 
         continue;
       };
 
-      let declared: Option<&LtxSectionScheme> = self.ltx_scheme_declarations.schemes.get(scheme_name);
+      found.checked_sections += 1;
+      found.checked_fields += check.checked_fields.len();
 
-      // A scheme file that could not be read may declare it, and that file has a finding already.
-      if declared.is_none() && !self.ltx_scheme_declarations.is_complete() {
-        found.skipped_sections += 1;
-
-        continue;
+      for field in check.checked_fields {
+        on_field_checked(entry, name, field);
       }
 
-      let mut section_has_error: bool = false;
-
-      found.checked_sections += 1;
-
-      if let Some(scheme_definition) = declared {
-        let mut validated: OrderedSet<String> = Default::default();
-
-        for (field_name, value) in section {
-          validated.insert(field_name.into());
-
-          // A `*` field in a scheme covers every field without its own definition.
-          if let Some(field_definition) = scheme_definition
-            .fields
-            .get(field_name)
-            .or_else(|| scheme_definition.fields.get(LTX_SYMBOL_ANY))
-          {
-            on_field_checked(entry, section_name, field_name);
-
-            found.checked_fields += 1;
-
-            if let Err(message) = field_definition.validate_value(ltx, value) {
-              section_has_error = true;
-
-              found.findings.push(LtxFinding::new_scheme(
-                entry.as_str(),
-                declared_in.map(String::from),
-                section_name,
-                Some(field_name),
-                message,
-              ));
-            }
-          } else if scheme_definition.is_strict {
-            section_has_error = true;
-
-            found.findings.push(LtxFinding::new_scheme(
-              entry.as_str(),
-              declared_in.map(String::from),
-              section_name,
-              Some(field_name),
-              "Unexpected field, definition is required in strict mode",
-            ));
-          }
-        }
-
-        for (field_name, definition) in &scheme_definition.fields {
-          if !definition.is_optional && field_name != LTX_SYMBOL_ANY && !validated.contains(field_name) {
-            section_has_error = true;
-
-            found.findings.push(LtxFinding::new_scheme(
-              entry.as_str(),
-              declared_in.map(String::from),
-              section_name,
-              Some(field_name),
-              "Required field was not provided",
-            ));
-          }
-        }
+      if check.issues.is_empty() {
+        found.valid_sections += 1;
       } else {
-        section_has_error = true;
+        found.invalid_sections += 1;
+      }
 
-        found.findings.push(LtxFinding::new_scheme(
+      // File that declares the section, reported beside the entry point.
+      let declared_in: Option<&str> = section.get_origin();
+
+      found.findings.extend(check.issues.into_iter().map(|issue| {
+        LtxFinding::new_scheme(
           entry.as_str(),
           declared_in.map(String::from),
-          section_name,
-          None,
-          format!("Required schema '{scheme_name}' definition is not found"),
-        ));
-      }
-
-      if section_has_error {
-        found.invalid_sections += 1;
-      } else {
-        found.valid_sections += 1;
-      }
+          name,
+          issue.field.as_deref(),
+          issue.message,
+        )
+      }));
     }
 
     // Each diagnostic is a statement the game loads and then silently ignores.
@@ -260,6 +183,8 @@ impl LtxProject {
     self
       .ltx_files
       .par_iter()
+      // One in a schema file is an issue of that file.
+      .filter(|file| !Self::is_schema_path(file))
       .flat_map_iter(|file| {
         // A config that cannot be read, or an include that names no valid path, is reported when its entry resolves.
         let statements: OrderedSet<String> = source

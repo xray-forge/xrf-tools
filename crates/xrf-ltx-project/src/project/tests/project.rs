@@ -238,10 +238,10 @@ value = 1
 fn a_traced_verification_names_each_field_it_checks_and_counts_the_same() -> XrfResult {
   let root: PathBuf = create_root("traced")?;
 
-  xrf_fs::write(root.join("ammo.scheme.ltx"), "[$ammo]\ncost = u32\nbox_size = u8\n")?;
+  xrf_fs::write(root.join("ammo.schema.ltx"), "[$ammo]\ncost = u32\nbox_size = u8\n")?;
   xrf_fs::write(
     root.join("ammo.ltx"),
-    "[ammo_9x18]\n$scheme = $ammo\ncost = 10\nbox_size = 300\n",
+    "[ammo_9x18]\n$schema = $ammo\ncost = 10\nbox_size = 300\n",
   )?;
 
   let project: LtxProject = LtxProject::open_at_path_opt(

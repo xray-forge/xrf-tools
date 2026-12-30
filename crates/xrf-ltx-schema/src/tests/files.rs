@@ -3,6 +3,7 @@
 use crate::model::ltx_schema::LtxSchema;
 use crate::model::ltx_schema_presence::LtxSchemaPresence;
 use crate::model::ltx_schema_set::LtxSchemaSet;
+use crate::read::ltx_schema_reader::LtxSchemaReader;
 use crate::read::ltx_schema_reading::LtxSchemaReading;
 use crate::tests::fixtures::{list_issues, read, read_clean, read_files};
 use crate::value::ltx_schema_scalar::LtxSchemaScalar;
@@ -76,8 +77,8 @@ fn a_parent_named_twice_leaves_the_others_their_lines() {
 #[test]
 fn schemas_of_several_files_name_each_other() {
   let reading: LtxSchemaReading = read_files(&[
-    ("a.schema.ltx", "@dialect = 1\n[$a]:$b\nx = $c\n"),
-    ("b.schema.ltx", "@dialect = 1\n[$b]\ny = f32\n[$c]\nz = f32\n"),
+    ("a.schema.ltx", "[$a]:$b\nx = $c\n"),
+    ("b.schema.ltx", "[$b]\ny = f32\n[$c]\nz = f32\n"),
   ]);
 
   assert_eq!(list_issues(&reading), Vec::<String>::new());
@@ -86,26 +87,16 @@ fn schemas_of_several_files_name_each_other() {
 
 #[test]
 fn a_file_that_does_not_read_is_reported_once_and_not_for_the_schemas_it_may_hold() {
-  let broken: [(&str, &str); 5] = [
+  let broken: [(&str, &str); 2] = [
     ("[$b", "b.schema.ltx:1: "),
     (
-      "[$b]\n",
-      "b.schema.ltx:1: the file names no dialect: start it with '@dialect = 1'",
+      "x = f32\n",
+      "b.schema.ltx:1: 'x' stands before any header, so it belongs to no schema",
     ),
-    (
-      "@dialect = 2\n[$b]\n",
-      "b.schema.ltx:1: the file is of dialect '2', and this reader knows 1",
-    ),
-    (
-      "@dialekt = 1\n[$b]\n",
-      "b.schema.ltx:1: '@dialekt' is no keyword of a file; did you mean '@dialect'?",
-    ),
-    ("@dialect = 1\nx = f32\n", "b.schema.ltx:2: 'x' is no keyword of a file"),
   ];
 
   for (text, expected) in broken {
-    let reading: LtxSchemaReading =
-      read_files(&[("a.schema.ltx", "@dialect = 1\n[$a]\nx = $b\n"), ("b.schema.ltx", text)]);
+    let reading: LtxSchemaReading = read_files(&[("a.schema.ltx", "[$a]\nx = $b\n"), ("b.schema.ltx", text)]);
     let issues: Vec<String> = list_issues(&reading);
 
     assert!(!reading.schemas.is_complete(), "{text:?}");
@@ -134,14 +125,14 @@ fn a_header_or_a_line_of_another_dialect_is_refused_and_the_rest_is_read() {
   assert_eq!(
     list_issues(&reading),
     [
-      "a.schema.ltx:2: a schema file includes no other: all of them are read together",
-      "a.schema.ltx:3: [weapon] is no schema: its header is '[$name]'",
-      "a.schema.ltx:5: ![$a] is no schema: its header is '[$name]'",
-      "a.schema.ltx:8: [$a] x: is written already, on line 7",
-      "a.schema.ltx:9: [$a] !y: changes another line, which a schema file does not",
-      "a.schema.ltx:10: [$a] is declared already, at a.schema.ltx:6",
-      "a.schema.ltx:12: [$c] inherits 'a', and the name of a schema starts with '$'",
-      "a.schema.ltx:13: [$d]: '=:$a' stands after the bracket, where nothing reads it",
+      "a.schema.ltx:1: a schema file includes no other: all of them are read together",
+      "a.schema.ltx:2: [weapon] is no schema: its header is '[$name]'",
+      "a.schema.ltx:4: ![$a] is no schema: its header is '[$name]'",
+      "a.schema.ltx:7: [$a] x: is written already, on line 6",
+      "a.schema.ltx:8: [$a] !y: changes another line, which a schema file does not",
+      "a.schema.ltx:9: [$a] is declared already, at a.schema.ltx:5",
+      "a.schema.ltx:11: [$c] inherits 'a', and the name of a schema starts with '$'",
+      "a.schema.ltx:12: [$d]: '=:$a' stands after the bracket, where nothing reads it",
     ]
   );
   assert_eq!(
@@ -157,8 +148,8 @@ fn an_inherited_mistake_is_reported_once_where_it_is_written() {
   assert_eq!(
     list_issues(&reading),
     [
-      "a.schema.ltx:3: [$a] x: 'f23' is no type; did you mean 'f32'?",
-      "a.schema.ltx:4: [$a] y: 'nothing' is no schema of these files",
+      "a.schema.ltx:2: [$a] x: 'f23' is no type; did you mean 'f32'?",
+      "a.schema.ltx:3: [$a] y: 'nothing' is no schema of these files",
     ]
   );
 }
@@ -189,10 +180,8 @@ fn a_word_that_a_nearer_schema_no_longer_takes_is_no_mistake() {
 
 #[test]
 fn a_parent_in_a_file_that_does_not_read_is_reported_once() {
-  let reading: LtxSchemaReading = read_files(&[
-    ("a.schema.ltx", "\u{feff}@dialect = 1\n[$a]:$b\nx = f32\n"),
-    ("b.schema.ltx", "@dialect = 1\n[$b"),
-  ]);
+  let reading: LtxSchemaReading =
+    read_files(&[("a.schema.ltx", "\u{feff}[$a]:$b\nx = f32\n"), ("b.schema.ltx", "[$b")]);
 
   assert_eq!(reading.issues.len(), 1, "{:?}", list_issues(&reading));
   assert!(is_any_field_allowed(&reading.schemas, "a"));
@@ -205,9 +194,9 @@ fn a_loop_or_a_gap_among_the_parents_is_reported_and_any_field_allowed() {
   assert_eq!(
     list_issues(&reading),
     [
-      "a.schema.ltx:2: [$a] inherits itself",
-      "a.schema.ltx:4: [$b] inherits itself",
-      "a.schema.ltx:6: [$c] 'bb' is no schema of these files; did you mean 'b'?",
+      "a.schema.ltx:1: [$a] inherits itself",
+      "a.schema.ltx:3: [$b] inherits itself",
+      "a.schema.ltx:5: [$c] 'bb' is no schema of these files; did you mean 'b'?",
     ]
   );
   assert!(
@@ -244,8 +233,8 @@ fn a_schema_below_a_loop_takes_the_lines_that_its_parents_write_themselves() {
   assert_eq!(
     list_issues(&reading),
     [
-      "a.schema.ltx:2: [$a] inherits itself",
-      "a.schema.ltx:4: [$b] inherits itself"
+      "a.schema.ltx:1: [$a] inherits itself",
+      "a.schema.ltx:3: [$b] inherits itself"
     ]
   );
   assert_eq!(
@@ -265,4 +254,18 @@ fn is_any_field_allowed(schemas: &LtxSchemaSet, name: &str) -> bool {
   let schema: &LtxSchema = schemas.get(name).expect("a schema");
 
   schemas.join_fields(schema, |_| None).find("undeclared").is_some()
+}
+
+#[test]
+fn a_file_that_cannot_be_read_is_an_issue_and_may_hold_what_seems_missing() {
+  let mut reader: LtxSchemaReader = LtxSchemaReader::default();
+
+  reader.add_unreadable("b.schema.ltx", "is gone");
+  reader.add_text("a.schema.ltx", "[$a]:$b\n");
+
+  let reading: LtxSchemaReading = reader.read();
+
+  assert_eq!(reading.issues.len(), 1, "{:?}", reading.issues);
+  assert_eq!(reading.issues[0].to_string(), "b.schema.ltx:1: is gone");
+  assert!(!reading.schemas.is_complete());
 }

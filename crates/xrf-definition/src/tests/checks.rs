@@ -20,12 +20,12 @@ fn check(lines: &str, body: &str) -> Vec<String> {
   check_against(&reading.schemas, body)
 }
 
-/// Reads a schema file of each of `files`, below its dialect.
+/// Reads a schema file of each of `files`.
 fn read(files: &[&str]) -> LtxSchemaReading {
   let mut reader: LtxSchemaReader = LtxSchemaReader::default();
 
   for lines in files {
-    reader.add_text("a.schema.ltx", &format!("@dialect = 1\n{lines}\n"));
+    reader.add_text("a.schema.ltx", &format!("{lines}\n"));
   }
 
   reader.read()

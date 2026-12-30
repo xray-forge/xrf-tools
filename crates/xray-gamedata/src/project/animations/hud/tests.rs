@@ -143,7 +143,7 @@ fn hands_whose_model_is_missing_are_one_finding_and_judge_no_weapon() {
     root.join("configs").join("system.ltx"),
     "[actor_hud_radiation]\nvisual = anomaly_weapons\\hands\\wpn_hand_radiation_suit\nposition = 0, 0, 0\n\
      orientation = 0, 0, 0\nancor_0 = a\nancor_1 = a\n\n[wpn_test]\nclass = WP_AK74\nweapon_class = assault_rifle\n\
-     $scheme = $item_weapon\nhud = wpn_test_hud\n\n[wpn_test_hud]\nanm_idle = idle\n",
+     $schema = $item_weapon\nhud = wpn_test_hud\n\n[wpn_test_hud]\nanm_idle = idle\n",
   )
   .unwrap();
 

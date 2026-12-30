@@ -78,7 +78,7 @@ Read options:
 Shared state:
 
 - The config tree is one [xrf-ltx](../xrf-ltx/README.md) `LtxProject` over the same search as every check, with section
-  schemes loaded and resolutions cached, so checks reading `system.ltx` share one resolution.
+  schemas loaded and resolutions cached, so checks reading `system.ltx` share one resolution.
 - The VFS keeps what its verification cache policy retains (motions among them, so a shared animation bank is read
   once). `get_cache_stats` reports how well that worked.
 - `skipped_mounts` and `collisions` explain incomplete or conflicting inputs.
@@ -95,7 +95,7 @@ and `get_all()` list them; each parses from its CLI name.
 | `environment`     | Everything under `configs\environment` the engine reads, and the textures its keyframes name                                                               |
 | `info-portions`   | Info portions condlists and dialogs read that no condlist, dialog, spawned document or script gives                                                        |
 | `levels`          | Compiled level bundles, their companion files, the level roster, collision face materials                                                                  |
-| `ltx`             | Config resolution, section schemes, and formatting                                                                                                         |
+| `ltx`             | Config resolution, section schemas, and formatting                                                                                                         |
 | `materials`       | `gamemtl.xr` against the engine's load-time asserts, engine-named materials, wallmark textures, and materials named by configs and climbable spawn objects |
 | `meshes`          | OGF visuals, their motions, shaders, and bone materials                                                                                                    |
 | `particles`       | The particle library and its textures                                                                                                                      |

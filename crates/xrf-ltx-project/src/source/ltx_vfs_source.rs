@@ -42,6 +42,18 @@ impl<'a> LtxVfsSource<'a> {
     self
   }
 
+  /// Reads the text of one file, whose bytes nothing keeps.
+  pub(crate) fn read_text(&self, logical_path: &str) -> XrfResult<String> {
+    let bytes: Vec<u8> = self.search.read(logical_path)?;
+
+    if let Some(counters) = self.counters {
+      counters.record_read(bytes.len() as u64);
+      counters.record_parse();
+    }
+
+    Ok(XrayEncoding::WINDOWS_1251.decode(&bytes)?)
+  }
+
   /// Reads one config as a document, cached as the VFS snapshot's policy says.
   pub(crate) fn read_document(&self, logical_path: &str) -> XrfResult<Arc<LtxDocument>> {
     let Some(asset) = self.search.find(logical_path)? else {

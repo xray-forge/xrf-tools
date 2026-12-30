@@ -178,11 +178,11 @@ fn a_lean_project_resolves_the_patched_values_it_never_listed() -> XrfResult {
 }
 
 #[test]
-fn a_defect_of_a_scheme_file_named_as_a_patch_is_reported() -> XrfResult {
-  let root: PathBuf = GeneratedResources::create_dir("dltx_project/scheme_patch")?;
+fn a_schema_file_named_as_a_patch_is_read_as_schemas() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("dltx_project/schema_patch")?;
 
-  xrf_fs::write(root.join("system.ltx"), "[a]\n$scheme = $ammo\ncost = 1\n")?;
-  xrf_fs::write(root.join("mod_system_x.scheme.ltx"), "[$ammo]\ncost = u23\n")?;
+  xrf_fs::write(root.join("system.ltx"), "[a]\n$schema = $ammo\ncost = 1\n")?;
+  xrf_fs::write(root.join("mod_system_x.schema.ltx"), "[$ammo]\ncost = u23\n")?;
 
   let result: LtxProjectVerifyResult = LtxProject::open_at_path_opt(
     &root,
@@ -195,7 +195,7 @@ fn a_defect_of_a_scheme_file_named_as_a_patch_is_reported() -> XrfResult {
   .verify_entries()?;
 
   assert_eq!(result.findings.len(), 1, "{:?}", result.findings);
-  assert_eq!(result.findings[0].entry, "mod_system_x.scheme.ltx");
+  assert_eq!(result.findings[0].entry, "mod_system_x.schema.ltx");
   assert_eq!(result.findings[0].field.as_deref(), Some("cost"));
 
   xrf_fs::remove_dir_all(root)?;

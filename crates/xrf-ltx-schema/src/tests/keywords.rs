@@ -173,7 +173,7 @@ fn a_mistake_in_each_keyword_is_refused_at_its_line() {
     .iter()
     .filter_map(|(lines, expected)| {
       let found: Vec<String> = list_mistakes(lines);
-      let line: usize = 4 + lines.lines().count();
+      let line: usize = 3 + lines.lines().count();
       let expected: String = format!("a.schema.ltx:{line}: [$a] {expected}");
 
       (found.len() != 1 || !found[0].starts_with(&expected)).then(|| format!("{lines:?}: {found:?}"))

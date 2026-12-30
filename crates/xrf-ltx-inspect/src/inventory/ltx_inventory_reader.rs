@@ -29,7 +29,7 @@ impl<'a> LtxInventoryReader<'a> {
   pub fn read(&self) -> XrfResult<LtxInventory> {
     let attachments: HashSet<String> = self.list_attachments();
     let entries: HashSet<&str> = self.project.ltx_file_entries.iter().map(|it| it.as_str()).collect();
-    let scheme_files: HashSet<&str> = self.project.ltx_scheme_files.iter().map(|it| it.as_str()).collect();
+    let scheme_files: HashSet<&str> = self.project.ltx_schema_files.iter().map(|it| it.as_str()).collect();
     let mut includers: Includers = self.list_includers()?;
 
     let mut files: Vec<LtxInventoryFile> = Vec::with_capacity(self.project.ltx_files.len());

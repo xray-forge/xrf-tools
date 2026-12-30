@@ -1,7 +1,8 @@
 use std::fmt::{Display, Formatter};
 
 use serde::Serialize;
-use xrf_ltx::{LtxLateParent, LtxResolutionDiagnostic, LtxSchemeError};
+use xrf_ltx::{LtxLateParent, LtxResolutionDiagnostic};
+use xrf_ltx_schema::LtxSchemaIssue;
 
 use crate::finding::LtxFindingKind;
 
@@ -59,20 +60,20 @@ impl LtxFinding {
     }
   }
 
-  /// Creates a finding for a defect of a scheme file, or for a scheme entry point that cannot be read.
-  pub fn from_scheme_error(error: &LtxSchemeError) -> Self {
+  /// Creates a finding for an issue of a schema file.
+  pub fn from_schema_issue(issue: &LtxSchemaIssue) -> Self {
     Self {
       engine_behaviour: None,
-      entry: error.entry.clone(),
-      field: error.field.clone(),
-      file: error.file.clone(),
-      kind: if error.is_unreadable {
-        LtxFindingKind::Unreadable
-      } else {
-        LtxFindingKind::Scheme
+      entry: issue.path.clone(),
+      field: issue.field.clone(),
+      file: None,
+      kind: LtxFindingKind::Scheme,
+      // Nothing else says where in the file it is.
+      message: match issue.schema {
+        Some(_) => issue.message.clone(),
+        None => format!("Line {}: {}", issue.line, issue.message),
       },
-      message: error.message.clone(),
-      section: error.section.clone(),
+      section: issue.schema.as_ref().map(|schema| format!("${schema}")),
     }
   }
 

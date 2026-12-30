@@ -5,7 +5,7 @@ use xrf_ltx::{LtxDialect, LtxStandardDialect};
 /// Options for opening a project.
 #[derive(Clone)]
 pub struct LtxProjectOptions {
-  /// Whether to load section schemes when the project opens.
+  /// Whether to load section schemas when the project opens.
   pub is_with_schemes_check: bool,
   /// Dialect that resolves this project's configs; standard LTX by default.
   pub dialect: Arc<dyn LtxDialect>,

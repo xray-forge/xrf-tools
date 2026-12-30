@@ -8,6 +8,7 @@ use xrf_ltx::{
   LTX_SCHEME_EXTENSION, LTX_SCHEME_LTX_FILENAME, Ltx, LtxDialect, LtxDocument, LtxDocumentSource, LtxResolution,
   LtxResolveRequest, LtxSchemeDeclarations, LtxSchemeParser, LtxStandardDialect, SYSTEM_LTX_FILENAME,
 };
+use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaReading};
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayLogicalPath, XrayLookupScope, XrayRoots, XraySearch, XrayVfs};
 
 use crate::project::{LtxProjectOptions, LtxReadCounters, LtxReadCountersSnapshot, LtxResolvedRoot};
@@ -22,11 +23,11 @@ pub struct LtxProject {
   pub ltx_file_entries: Vec<XrayLogicalPath>,
   /// Every LTX logical path in scope.
   pub ltx_files: Vec<XrayLogicalPath>,
-  /// Scheme-definition LTX paths in scope.
-  pub ltx_scheme_files: Vec<XrayLogicalPath>,
-  /// Scheme entry points not included by another config in scope.
-  pub ltx_scheme_file_entries: Vec<XrayLogicalPath>,
-  /// Section schemes declared by scheme entry points, with the defects of their files.
+  /// Schema files in scope.
+  pub ltx_schema_files: Vec<XrayLogicalPath>,
+  /// Schemas of sections, with the issues of their files; none when the project opens without them.
+  pub ltx_schemas: LtxSchemaReading,
+  /// Section schemes of the earlier language, which the explorer still describes.
   pub ltx_scheme_declarations: LtxSchemeDeclarations,
   /// Configs that patch another rather than standing alone, as the dialect planned them on opening.
   pub ltx_attachments: Vec<String>,
@@ -105,7 +106,7 @@ impl LtxProject {
     Self::assemble(root.as_ref().to_path_buf(), search, prefix, options)
   }
 
-  /// Opens a project as [`Self::open_at_search_opt`] does, but without listing files, entry points or schemes, for
+  /// Opens a project as [`Self::open_at_search_opt`] does, but without listing files, entry points or schemas, for
   /// resolving a known root such as `system.ltx`.
   ///
   /// # Errors
@@ -149,16 +150,16 @@ impl LtxProject {
       ltx_file_entries: Vec::new(),
       ltx_files: Vec::new(),
       ltx_attachments: Vec::new(),
+      ltx_schema_files: Vec::new(),
+      ltx_schemas: LtxSchemaReading::default(),
       ltx_scheme_declarations: Default::default(),
-      ltx_scheme_file_entries: Vec::new(),
-      ltx_scheme_files: Vec::new(),
       prefix: None,
       root: root.as_ref().to_path_buf(),
       search: XraySearch::new(XrayVfs::new()),
     }
   }
 
-  /// Collects files, identifies entry points from includes, and parses scheme declarations.
+  /// Collects files, identifies entry points from includes, and reads the schemas.
   fn assemble(
     root: PathBuf,
     search: XraySearch,
@@ -173,20 +174,13 @@ impl LtxProject {
 
     let ltx_files: Vec<XrayLogicalPath> = Self::collect_logical_paths(&search);
 
-    // Selected by name alone, without reading any file.
-    let ltx_scheme_files: Vec<XrayLogicalPath> = if options.is_with_schemes_check {
-      ltx_files
-        .iter()
-        .filter(|path| Self::is_ltx_scheme_path(path))
-        .cloned()
-        .collect()
-    } else {
-      Vec::new()
-    };
+    // Schema files are read together, so none is an entry point, an attachment or a source of includes.
+    let (ltx_schema_files, configs): (Vec<XrayLogicalPath>, Vec<XrayLogicalPath>) =
+      ltx_files.iter().cloned().partition(Self::is_schema_path);
 
     // In parallel, since parsing every config for its includes takes over 0.5 of opening a project. The document cache
     // loads a config once, even when two threads miss it together.
-    let (included, unreadable): (Vec<XrayLogicalPath>, Vec<XrayLogicalPath>) = ltx_files
+    let (included, unreadable): (Vec<XrayLogicalPath>, Vec<XrayLogicalPath>) = configs
       .par_iter()
       .map(|path| {
         let directory: &str = Ltx::directory_of(path.as_str());
@@ -232,7 +226,7 @@ impl LtxProject {
     // Under DLTX a `mod_system_a.ltx` patches `system.ltx`; verified alone, each of its overrides would look like a
     // patch of an undeclared section.
     let attachments: Vec<String> = options.dialect.plan_attachments(
-      &ltx_files
+      &configs
         .iter()
         .map(|path| String::from(path.as_str()))
         .collect::<Vec<String>>(),
@@ -242,7 +236,7 @@ impl LtxProject {
     let mut ltx_file_entries: Vec<XrayLogicalPath> = Vec::new();
 
     // Configs that no other config includes are entry points.
-    for ltx_file_path in &ltx_files {
+    for ltx_file_path in &configs {
       // An unreadable config is always an entry point, so the verifier reaches it and reports the reason.
       if unreadable.contains(ltx_file_path) {
         ltx_file_entries.push(ltx_file_path.clone());
@@ -257,20 +251,19 @@ impl LtxProject {
       ltx_file_entries.push(ltx_file_path.clone());
     }
 
-    // Scheme files that no other config includes are scheme entry points.
-    let ltx_scheme_file_entries: Vec<XrayLogicalPath> = if options.is_with_schemes_check {
-      ltx_scheme_files
-        .iter()
-        .filter_map(|it| if included.contains(it) { None } else { Some(it.clone()) })
-        .collect()
+    let ltx_schemas: LtxSchemaReading = if options.is_with_schemes_check {
+      Self::read_schemas(&source, &ltx_schema_files)
     } else {
-      Default::default()
+      LtxSchemaReading::default()
     };
 
     let ltx_scheme_declarations: LtxSchemeDeclarations = if options.is_with_schemes_check {
       LtxSchemeParser::parse_from_source(
         &LtxVfsSource::new(search.clone()),
-        ltx_scheme_file_entries.iter().map(XrayLogicalPath::as_str),
+        ltx_file_entries
+          .iter()
+          .filter(|path| Self::is_ltx_scheme_path(path))
+          .map(XrayLogicalPath::as_str),
       )
     } else {
       Default::default()
@@ -285,13 +278,27 @@ impl LtxProject {
       ltx_attachments: attachments,
       ltx_file_entries,
       ltx_files,
+      ltx_schema_files,
+      ltx_schemas,
       ltx_scheme_declarations,
-      ltx_scheme_file_entries,
-      ltx_scheme_files,
       prefix,
       root,
       search,
     })
+  }
+
+  /// Reads the schemas of `files` together, since one may name another's.
+  fn read_schemas(source: &LtxVfsSource<'_>, files: &[XrayLogicalPath]) -> LtxSchemaReading {
+    let mut reader: LtxSchemaReader = LtxSchemaReader::default();
+
+    for file in files {
+      match source.read_text(file.as_str()) {
+        Ok(text) => reader.add_text(file.as_str(), &text),
+        Err(error) => reader.add_unreadable(file.as_str(), error.to_string()),
+      }
+    }
+
+    reader.read()
   }
 
   /// Returns the LTX logical paths the search reaches, sorted for deterministic assembly.
@@ -309,8 +316,16 @@ impl LtxProject {
 }
 
 impl LtxProject {
-  /// Returns whether the LTX file is a scheme file.
-  pub fn is_ltx_scheme_path(path: &XrayLogicalPath) -> bool {
+  /// End of the name of a schema file.
+  const SCHEMA_SUFFIX: &'static str = ".schema.ltx";
+
+  /// Returns whether the file declares schemas, so it is not a config.
+  pub fn is_schema_path(path: &XrayLogicalPath) -> bool {
+    path.file_name().ends_with(Self::SCHEMA_SUFFIX)
+  }
+
+  /// Returns whether the file declares schemes of the earlier language.
+  fn is_ltx_scheme_path(path: &XrayLogicalPath) -> bool {
     let name: &str = path.file_name();
 
     name == LTX_SCHEME_LTX_FILENAME || name.ends_with(LTX_SCHEME_EXTENSION)

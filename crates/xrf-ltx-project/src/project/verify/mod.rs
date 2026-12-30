@@ -1,4 +1,4 @@
-//! Verification of resolved configs against their schemes, with the diagnostics of their dialect.
+//! Verification of resolved configs against their schemas, with the diagnostics of their dialect.
 
 pub(crate) mod ltx_entry_verification;
 pub(crate) mod ltx_project_verify;

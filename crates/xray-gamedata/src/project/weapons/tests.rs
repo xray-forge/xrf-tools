@@ -12,7 +12,7 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::weapons::verify_weapons_result::GamedataWeaponVerificationResult;
 use crate::project::weapons::weapons_verifier::WeaponsVerifier;
 
-const WEAPON: &str = "[wpn_test]\nclass = WP_AK74\nweapon_class = assault_rifle\n$scheme = $item_weapon\n";
+const WEAPON: &str = "[wpn_test]\nclass = WP_AK74\nweapon_class = assault_rifle\n$schema = $item_weapon\n";
 
 fn verify(name: &str, system_ltx: &str, sounds: &[&str]) -> GamedataWeaponVerificationResult {
   let root: PathBuf = GeneratedResources::create_dir(&format!("weapons/{name}")).unwrap();

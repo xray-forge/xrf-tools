@@ -15,7 +15,7 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::ltx::verify_ltx_result::GamedataLtxVerificationResult;
 
-/// LTX check: the formatting of every config, and whether it resolves and fits its section schemes.
+/// LTX check: the formatting of every config, and whether it resolves and fits its section schemas.
 pub(crate) struct LtxVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,

@@ -26,7 +26,7 @@ fn group(tree: &GeneratedTree, group: usize) -> String {
   for weapon in 0..WEAPONS {
     let name: String = format!("wpn_{group:02}_{weapon}");
 
-    writeln!(text, "[{name}]\nclass = WP_AK74\nweapon_class = assault_rifle\n$scheme = $item_weapon\nvisual = weapons\\{name}\\{name}\nhud = {name}_hud")
+    writeln!(text, "[{name}]\nclass = WP_AK74\nweapon_class = assault_rifle\n$schema = $item_weapon\nvisual = weapons\\{name}\\{name}\nhud = {name}_hud")
       .expect("a weapon");
 
     for sound in SOUNDS {

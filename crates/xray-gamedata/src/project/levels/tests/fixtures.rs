@@ -292,7 +292,7 @@ impl GamedataFixture {
     // Files left by an earlier run would undo `without` and `without_texture`.
     let _ = xrf_fs::remove_dir_all(&self.root);
 
-    xrf_fs::create_dir_all(configs.join("$scheme")).unwrap();
+    xrf_fs::create_dir_all(&configs).unwrap();
     xrf_fs::write(configs.join("system.ltx"), "").unwrap();
     xrf_fs::write(
       configs.join("game_maps_single.ltx"),

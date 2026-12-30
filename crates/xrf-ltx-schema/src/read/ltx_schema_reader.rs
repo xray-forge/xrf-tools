@@ -5,7 +5,6 @@ use xrf_error::XrfError;
 use xrf_ltx::{Ltx, LtxDocument, LtxItemKind, LtxSourceLine};
 
 use crate::keyword::ltx_schema_keyword::LtxSchemaKeyword;
-use crate::keyword::ltx_schema_keyword_place::LtxSchemaKeywordPlace;
 use crate::model::ltx_schema::LtxSchema;
 use crate::model::ltx_schema_set::LtxSchemaSet;
 use crate::read::declaration::ltx_schema_builder::LtxSchemaBuilder;
@@ -29,12 +28,9 @@ pub struct LtxSchemaReader {
 }
 
 impl LtxSchemaReader {
-  /// Version of the language that this reader knows.
-  const DIALECT: &'static str = "1";
-
   /// Adds the file at `path`, which holds `text`.
   ///
-  /// A file that does not parse, or is of another dialect, adds none of its schemas.
+  /// A file that does not parse adds none of its schemas.
   pub fn add_text(&mut self, path: &str, text: &str) {
     // Some editors put a byte order mark at the start of a file.
     let text: &str = text.strip_prefix('\u{feff}').unwrap_or(text);
@@ -52,15 +48,17 @@ impl LtxSchemaReader {
     }
   }
 
+  /// Adds the file at `path` as one that cannot be read, for the reason `message`.
+  pub fn add_unreadable(&mut self, path: &str, message: impl Into<String>) {
+    self.refuse_whole(Self::create_file_issue(path, 1, message));
+  }
+
   /// Adds the file at `path`, parsed as `document` with its lines as written.
   fn add_document(&mut self, path: &str, document: &LtxDocument) {
-    if let Err(issue) = Self::check_dialect(path, document) {
-      return self.refuse_whole(issue);
-    }
-
     let file: Arc<str> = Arc::from(path);
     // Lines under a header that is no schema are skipped, since the header is reported.
     let mut section: Option<LtxSchemaSection> = None;
+    let mut is_above_headers: bool = true;
 
     for (item, source) in document.get_items().iter().zip(document.get_source_lines()) {
       let source: LtxSourceLine<'_> = LtxSourceLine(source);
@@ -82,6 +80,7 @@ impl LtxSchemaReader {
           ..
         } => {
           self.finish_section(section.take());
+          is_above_headers = false;
 
           if let Err(message) = source.check_header() {
             self.refuse_whole(Self::create_file_issue(path, line, format!("[{name}]: {message}")));
@@ -126,6 +125,15 @@ impl LtxSchemaReader {
           name, value, operation, ..
         } => {
           let Some(section) = &mut section else {
+            // The header that the line is meant for may be lost.
+            if is_above_headers {
+              self.refuse_whole(Self::create_file_issue(
+                path,
+                line,
+                format!("'{}' stands before any header, so it belongs to no schema", name.trim()),
+              ));
+            }
+
             continue;
           };
           let written: LtxSchemaLine = LtxSchemaLine {
@@ -210,54 +218,6 @@ impl LtxSchemaReader {
     issues.dedup();
 
     LtxSchemaReading { schemas, issues }
-  }
-
-  /// Checks that the document is of the dialect this reader knows, and has no other line above its first schema.
-  fn check_dialect(path: &str, document: &LtxDocument) -> Result<(), LtxSchemaIssue> {
-    let mut is_known: bool = false;
-
-    for item in document.get_items() {
-      match &item.kind {
-        LtxItemKind::Section { .. } => break,
-        LtxItemKind::Key {
-          name, value, operation, ..
-        } => {
-          let name: String = format!("{}{}", operation.as_prefix(), name.trim());
-
-          LtxSchemaKeyword::find(LtxSchemaKeywordPlace::File, &name)
-            .map_err(|message| Self::create_file_issue(path, item.span.line, message))?;
-
-          let dialect: &str = value.as_deref().unwrap_or_default().trim();
-
-          if dialect != Self::DIALECT {
-            return Err(Self::create_file_issue(
-              path,
-              item.span.line,
-              format!(
-                "the file is of dialect '{dialect}', and this reader knows {}",
-                Self::DIALECT
-              ),
-            ));
-          }
-
-          is_known = true;
-        }
-        LtxItemKind::Comment { .. } | LtxItemKind::Include { .. } => {}
-      }
-    }
-
-    if is_known {
-      Ok(())
-    } else {
-      Err(Self::create_file_issue(
-        path,
-        1,
-        format!(
-          "the file names no dialect: start it with '@dialect = {}'",
-          Self::DIALECT
-        ),
-      ))
-    }
   }
 
   /// Reports `issue`, for which a whole file or a schema is left out.

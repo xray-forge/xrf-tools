@@ -44,7 +44,7 @@ fn refuse(fields: &str) -> String {
 #[test]
 fn changes_what_its_section_says_and_leaves_the_rest() {
   let config: IconRenderConfig = read(
-    "[icon_base]\nyaw = 10\nlook = neutral\n\n[icon_test]:icon_base\n$scheme = $icon_render\nrim_intensity = 5\n\
+    "[icon_base]\nyaw = 10\nlook = neutral\n\n[icon_test]:icon_base\n$schema = $icon_render\nrim_intensity = 5\n\
      look = warm\nkey_color = 1, 0.5, 0.25\nfield_of_view = 0\nhide_bones = wpn_scope, wpn_silencer\n\
      visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74\n",
   )

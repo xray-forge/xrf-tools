@@ -8,7 +8,7 @@ impl GamedataItemSection {
   pub(crate) fn is_weapon(section: &Section) -> bool {
     section.contains_key("class")
       && section.contains_key("weapon_class")
-      && (section.get("$scheme").is_some_and(|it| it == "$item_weapon")
+      && (section.get("$schema").is_some_and(|it| it == "$item_weapon")
         || section.contains_key("flame_particles")
         || section.contains_key("flame"))
   }

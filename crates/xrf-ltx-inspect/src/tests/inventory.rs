@@ -18,24 +18,17 @@ fn inventory_of(files: &[(&str, LtxInventoryRole, &[&str])]) -> LtxInventory {
 }
 
 #[test]
-fn a_scheme_declaration_another_config_includes_resolves_through_that_config() {
+fn a_schema_file_answers_no_entry_point_at_all() {
+  // Resolved alone, it would fail to inherit a schema that another file declares.
   let inventory: LtxInventory = inventory_of(&[
-    ("configs\\$scheme\\scheme.ltx", LtxInventoryRole::SchemeFile, &[]),
-    (
-      "configs\\$scheme\\items.scheme.ltx",
-      LtxInventoryRole::SchemeFile,
-      &["configs\\$scheme\\scheme.ltx"],
-    ),
+    ("configs\\$schema\\base.schema.ltx", LtxInventoryRole::SchemeFile, &[]),
+    ("configs\\$schema\\items.schema.ltx", LtxInventoryRole::SchemeFile, &[]),
   ]);
 
-  assert_eq!(
-    inventory.list_entry_points_of("configs\\$scheme\\items.scheme.ltx"),
-    vec![String::from("configs\\$scheme\\scheme.ltx")]
-  );
-  assert_eq!(
-    inventory.list_entry_points_of("configs\\$scheme\\scheme.ltx"),
-    vec![String::from("configs\\$scheme\\scheme.ltx")],
-    "the declaration nothing includes to answer itself"
+  assert!(
+    inventory
+      .list_entry_points_of("configs\\$schema\\items.schema.ltx")
+      .is_empty()
   );
 }
 

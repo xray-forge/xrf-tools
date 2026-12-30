@@ -7,11 +7,11 @@ use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaReading};
 use crate::schema::ltx_section_check::LtxSectionCheck;
 use crate::schema::ltx_section_checker::LtxSectionChecker;
 
-/// Reads one schema file of `lines` below its dialect.
+/// Reads one schema file of `lines`.
 fn read(lines: &str) -> LtxSchemaReading {
   let mut reader: LtxSchemaReader = LtxSchemaReader::default();
 
-  reader.add_text("a.schema.ltx", &format!("@dialect = 1\n{lines}\n"));
+  reader.add_text("a.schema.ltx", &format!("{lines}\n"));
 
   reader.read()
 }

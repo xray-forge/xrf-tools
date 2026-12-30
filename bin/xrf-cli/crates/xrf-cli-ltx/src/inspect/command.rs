@@ -141,10 +141,6 @@ impl InspectCommand {
     let mut searched: usize = 0;
 
     for entry in &project.ltx_file_entries {
-      if LtxProject::is_ltx_scheme_path(entry) {
-        continue;
-      }
-
       if holding
         .as_ref()
         .is_some_and(|holding| !holding.contains(entry.as_str()))
