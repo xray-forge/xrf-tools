@@ -1,3 +1,4 @@
+use xrf_math::EPS;
 use xrf_math::glam::Vec3;
 
 use crate::ray::facing::Facing;
@@ -142,7 +143,7 @@ fn cross_scalar(corners: [Vec3; 3], origin: Vec3, direction: Vec3, facing: Facin
     Facing::Front => {
       let (u, v) = (tvec.dot(pvec), direction.dot(qvec));
 
-      (det >= xrf_math::EPS && (0.0..=det).contains(&u) && v >= 0.0 && u + v <= det).then(|| {
+      (det >= EPS && (0.0..=det).contains(&u) && v >= 0.0 && u + v <= det).then(|| {
         let inverse: f32 = 1.0 / det;
 
         [edge2.dot(qvec) * inverse, u * inverse, v * inverse]
@@ -152,7 +153,7 @@ fn cross_scalar(corners: [Vec3; 3], origin: Vec3, direction: Vec3, facing: Facin
       let inverse: f32 = 1.0 / det;
       let (u, v) = (tvec.dot(pvec) * inverse, direction.dot(qvec) * inverse);
 
-      (det.abs() >= xrf_math::EPS && (0.0..=1.0).contains(&u) && v >= 0.0 && u + v <= 1.0)
+      (det.abs() >= EPS && (0.0..=1.0).contains(&u) && v >= 0.0 && u + v <= 1.0)
         .then(|| [edge2.dot(qvec) * inverse, u, v])
     }
   }

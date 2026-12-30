@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_image::imageops::FilterType;
+use xrf_image::imageops::{self, FilterType};
 use xrf_image::{PngFile, RgbaImage};
 use xrf_renderer_contract::RENDER_HELPER_ICONS;
 
@@ -72,7 +72,7 @@ impl HelperIconAtlas {
 
     for mip in 0..Self::MIPS {
       if mip > 0 {
-        level = xrf_image::imageops::resize(&level, level.width() / 2, level.height() / 2, FilterType::Triangle);
+        level = imageops::resize(&level, level.width() / 2, level.height() / 2, FilterType::Triangle);
       }
 
       queue.write_texture(

@@ -1,7 +1,7 @@
 use xray_level::BuildPrjPortal;
 use xrf_geometry::{ConvexHull2d, SymmetricEigen};
-use xrf_math::Vector3d;
 use xrf_math::glam::{DVec2, DVec3, Vec3};
+use xrf_math::{EPS, EPS_L, Vector3d};
 
 /// Simplifies a portal's polygon as the Build does (`CPortal::Simplify`).
 ///
@@ -19,7 +19,7 @@ struct PortalPlane {
 
 impl LevelBuildPortal {
   /// Largest distance, in metres, at which a simplified corner counts as unmoved.
-  const KEPT_DISTANCE: f32 = xrf_math::EPS_L;
+  const KEPT_DISTANCE: f32 = EPS_L;
 
   /// Returns the polygon the Build exports of `vertices`, or `None` where they span no plane or fewer than three
   /// corners remain.
@@ -160,7 +160,7 @@ impl LevelBuildPortal {
     let (a2, b2, c2) = (d.y - c.y, c.x - d.x, d.x * c.y - c.x * d.y);
     let denominator: f64 = a1 * b2 - a2 * b1;
 
-    if denominator.abs() < f64::from(xrf_math::EPS) {
+    if denominator.abs() < f64::from(EPS) {
       return None;
     }
 

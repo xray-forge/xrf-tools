@@ -3,6 +3,7 @@ use xray_editable_level::{
   EditableSectorObject, EditableShape, EditableShapeObject,
 };
 use xrf_error::XrfResult;
+use xrf_math::{Aabb, Vector3d};
 use xrf_testing::GeneratedResources;
 
 use crate::level_decompile_context::LevelDecompileContext;
@@ -63,9 +64,9 @@ fn reads_and_writes_the_maps_text_as_windows_1251() -> XrfResult {
   assert_eq!(settings.build_options, "[anomalies]\r\nset1 = зона");
 
   let mut options: EditableLevelOptions = EditableLevelOptions::new("labx8", EditableLevelOptions::SINGLE_PLAYER);
-  let bounds: xrf_math::Aabb = xrf_math::Aabb {
-    min: xrf_math::Vector3d::new(0.0, 0.0, 0.0),
-    max: xrf_math::Vector3d::new(1.0, 1.0, 1.0),
+  let bounds: Aabb = Aabb {
+    min: Vector3d::new(0.0, 0.0, 0.0),
+    max: Vector3d::new(1.0, 1.0, 1.0),
   };
 
   options.build_options = settings.build_options;

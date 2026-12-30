@@ -168,6 +168,7 @@ impl ChunkReadWrite for SkeletonMotionPayload {
 mod tests {
   use xray_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
   use xrf_error::XrfResult;
+  use xrf_math::Vector3d;
   use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::motions::{SkeletonBoneMotion, SkeletonMotionCursor, SkeletonMotionPayload};
@@ -278,7 +279,7 @@ mod tests {
     assert_eq!(bones[0].translations.len(), 2);
     assert_eq!(
       bones[0].translations[0],
-      xrf_math::Vector3d {
+      Vector3d {
         x: 100.0,
         y: 204.0,
         z: 316.0
@@ -286,7 +287,7 @@ mod tests {
     );
     assert_eq!(
       bones[0].translations[1],
-      xrf_math::Vector3d {
+      Vector3d {
         x: 120.0,
         y: 244.0,
         z: 396.0
@@ -301,10 +302,7 @@ mod tests {
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(1).expect("one bone decodes");
 
     assert_eq!(bones[0].rotations.len(), 1);
-    assert_eq!(
-      bones[0].translations,
-      vec![xrf_math::Vector3d { x: 7.0, y: 8.0, z: 9.0 }]
-    );
+    assert_eq!(bones[0].translations, vec![Vector3d { x: 7.0, y: 8.0, z: 9.0 }]);
     assert_eq!(
       bones[0].get_rotation(99),
       bones[0].rotations[0],
@@ -425,10 +423,7 @@ mod tests {
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(1).expect("one bone decodes");
 
     assert_eq!(bones[0].rotations.len(), 1);
-    assert_eq!(
-      bones[0].translations,
-      vec![xrf_math::Vector3d { x: 7.0, y: 8.0, z: 9.0 }]
-    );
+    assert_eq!(bones[0].translations, vec![Vector3d { x: 7.0, y: 8.0, z: 9.0 }]);
   }
 
   #[test]

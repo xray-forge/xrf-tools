@@ -7,7 +7,7 @@ use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, PointWelder, TraceHit, Tracer, Triangle};
 use xrf_job::parallel::prelude::*;
 use xrf_math::glam::Vec3;
-use xrf_math::{Matrix4x4, Vector3d};
+use xrf_math::{EPS, EPS_L, EPS_S, Matrix4x4, Vector3d};
 
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::geometry::model::geometry_placement::GeometryPlacement;
@@ -450,7 +450,7 @@ impl LightModels {
     let sum_ab: f64 = a.iter().zip(b).map(|(a, b)| a * b).sum();
     let sum_aa: f64 = a.iter().map(|a| a * a).sum();
     let denominator: f64 = count * sum_aa - sum_a * sum_a;
-    let scale: f32 = if denominator.abs() > f64::from(xrf_math::EPS_S) {
+    let scale: f32 = if denominator.abs() > f64::from(EPS_S) {
       ((count * sum_ab - sum_a * sum_b) / denominator) as f32
     } else {
       0.0
@@ -476,7 +476,7 @@ impl LightModels {
       let near: Vec<(f64, f64)> = a
         .iter()
         .zip(b)
-        .filter(|(a, _)| a.abs() > f64::from(xrf_math::EPS_L))
+        .filter(|(a, _)| a.abs() > f64::from(EPS_L))
         .map(|(a, b)| (*a, *b))
         .collect();
       let new_scale: f64 = if near.is_empty() {
@@ -484,7 +484,7 @@ impl LightModels {
       } else {
         near.iter().map(|(a, b)| (b - bias) / a).sum::<f64>() / near.len() as f64
       };
-      let new_bias: f64 = if scale.abs() > f64::from(xrf_math::EPS) {
+      let new_bias: f64 = if scale.abs() > f64::from(EPS) {
         a.iter().zip(b).map(|(a, b)| b - a / scale).sum::<f64>() / count
       } else {
         bias
@@ -498,7 +498,7 @@ impl LightModels {
       if mean_error < error {
         error = mean_error;
 
-        if error < f64::from(xrf_math::EPS) {
+        if error < f64::from(EPS) {
           return LightLine {
             scale: scale as f32,
             bias: bias as f32,

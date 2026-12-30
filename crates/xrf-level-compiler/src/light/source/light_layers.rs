@@ -1,7 +1,7 @@
 use xray_level::{BuildPrjFile, LevelDynamicLight, LevelLight, LevelLightsChunk, LevelLightsFile};
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{HeadingPitch, Sky, SkyLight};
-use xrf_math::{Color, Vector3d};
+use xrf_math::{Color, EPS_S, Vector3d};
 
 use crate::light::bake::light_quality::LightQuality;
 
@@ -120,7 +120,7 @@ impl LightLayers {
   fn get_light(light: &LevelDynamicLight) -> LevelLight {
     // xrLC's x87 arithmetic gives an energy and colour a bit or two apart from these.
     let energy: f32 = (light.diffuse.r + light.diffuse.g + light.diffuse.b) / 3.0;
-    let (diffuse, energy): (Vector3d, f32) = if energy.abs() > xrf_math::EPS_S {
+    let (diffuse, energy): (Vector3d, f32) = if energy.abs() > EPS_S {
       (
         Vector3d::new(
           light.diffuse.r / energy,
