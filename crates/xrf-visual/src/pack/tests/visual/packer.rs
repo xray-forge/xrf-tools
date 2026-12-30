@@ -348,7 +348,8 @@ fn labels_a_model_type_the_engine_has_no_name_for() {
 #[test]
 fn reports_bones_motion_refs_and_embedded_motions() {
   let file: OgfFile = OgfFile {
-    bones: Some(bones(&[("wpn_body", ""), ("magazin", "wpn_body")])),
+    // The engine finds a parent whatever its case.
+    bones: Some(bones(&[("wpn_body", ""), ("magazin", "Wpn_Body")])),
     kinematics: Some(kinematics(&["dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud_animation"])),
     motions: Some(embedded_motions(&["idle", "reload"])),
     description: Some(Ok(description("x:\\rawdata\\objects\\wpn_ak74.object"))),
@@ -368,7 +369,7 @@ fn reports_bones_motion_refs_and_embedded_motions() {
       },
       crate::data::visual::skeleton::visual_bone::VisualBone {
         name: String::from("magazin"),
-        parent: String::from("wpn_body"),
+        parent: String::from("Wpn_Body"),
         parent_index: Some(0),
         bind_transform: None,
       },

@@ -60,11 +60,13 @@ impl VisualSkeleton {
   }
 
   /// Finds a bone by the name a child gives its parent, or returns `None` for a root or an unknown name.
+  ///
+  /// The engine lowers both names as it reads them (`SkeletonCustom.cpp`), so their case does not matter.
   fn find_parent(bones: &[OgfBone], parent: &str) -> Option<usize> {
     if parent.is_empty() {
       return None;
     }
 
-    bones.iter().position(|it| it.name == parent)
+    bones.iter().position(|it| it.name.eq_ignore_ascii_case(parent))
   }
 }
