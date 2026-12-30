@@ -1,7 +1,7 @@
 use std::fmt::{Display, Formatter};
 
 use serde::Serialize;
-use xrf_ltx::{LtxLateParent, LtxResolutionDiagnostic};
+use xrf_ltx::{LtxLateParent, LtxResolutionDiagnostic, LtxSchemeError};
 
 use crate::finding::LtxFindingKind;
 
@@ -56,6 +56,23 @@ impl LtxFinding {
       kind: LtxFindingKind::Unreadable,
       message: message.into(),
       section: None,
+    }
+  }
+
+  /// Creates a finding for a defect of a scheme file, or for a scheme entry point that cannot be read.
+  pub fn from_scheme_error(error: &LtxSchemeError) -> Self {
+    Self {
+      engine_behaviour: None,
+      entry: error.entry.clone(),
+      field: error.field.clone(),
+      file: error.file.clone(),
+      kind: if error.is_unreadable {
+        LtxFindingKind::Unreadable
+      } else {
+        LtxFindingKind::Scheme
+      },
+      message: error.message.clone(),
+      section: error.section.clone(),
     }
   }
 

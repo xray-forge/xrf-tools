@@ -24,7 +24,8 @@ pub use crate::document::{LtxCheck, LtxDocument, LtxItem, LtxItemKind, LtxKeyOpe
 pub use crate::editing::LtxSourceEditor;
 pub use crate::ltx::{Ltx, Section};
 pub use crate::scheme::{
-  LtxFieldDataType, LtxFieldScheme, LtxSchemeParser, LtxSectionFieldSchemes, LtxSectionScheme, LtxSectionSchemes,
+  LtxFieldDataType, LtxFieldScheme, LtxSchemeDeclarations, LtxSchemeError, LtxSchemeParser, LtxSectionFieldSchemes,
+  LtxSectionScheme, LtxSectionSchemes,
 };
 pub use crate::source::{LtxDocumentSource, LtxIncludeMask};
 pub use crate::syntax::{

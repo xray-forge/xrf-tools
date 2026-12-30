@@ -1,8 +1,6 @@
 use std::fmt::Display;
 
-use xrf_error::{XrfError, XrfResult};
-
-use crate::scheme::{LtxSchemeParser, TupleSeparator};
+use crate::scheme::TupleSeparator;
 use crate::syntax::{LTX_SYMBOL_ARRAY, LTX_SYMBOL_OPTIONAL};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -25,22 +23,16 @@ pub enum LtxFieldDataType {
   TypeU16,
   TypeU32,
   TypeU8,
-  TypeUnknown,
   TypeVector,
 }
 
 impl LtxFieldDataType {
-  /// Parses the type a scheme field declares.
-  pub fn from_field_data(field_name: &str, section_name: &str, data: &str) -> XrfResult<Self> {
-    let mut data: &str = data;
-
-    if data.starts_with(LTX_SYMBOL_OPTIONAL) {
-      data = &data[1..];
-    }
-
-    if data.ends_with(LTX_SYMBOL_ARRAY) {
-      data = &data[0..(data.len() - 2)];
-    }
+  /// Parses the type a scheme field declares, without its `?` and `[]`.
+  ///
+  /// `Err` carries the reason the declaration is invalid.
+  pub fn from_field_data(data: &str) -> Result<Self, String> {
+    let data: &str = data.strip_prefix(LTX_SYMBOL_OPTIONAL).unwrap_or(data);
+    let data: &str = data.strip_suffix(LTX_SYMBOL_ARRAY).unwrap_or(data);
 
     Ok(match data {
       "bool" => Self::TypeBool,
@@ -57,17 +49,17 @@ impl LtxFieldDataType {
       "u32" => Self::TypeU32,
       "u8" => Self::TypeU8,
       "vector" => Self::TypeVector,
-      field_type => {
-        if field_type.starts_with("enum") {
-          Self::TypeEnum(Self::parse_words("enum", field_name, section_name, data)?)
-        } else if field_type.starts_with("section:") {
-          Self::TypeSection(Self::parse_words("section", field_name, section_name, data)?)
-        } else if field_type.starts_with("tuple") {
-          Self::parse_tuple(field_name, section_name, data)?
-        } else if field_type.starts_with("const") {
-          Self::parse_const(field_name, section_name, data)?
-        } else {
-          Self::TypeUnknown
+      _ => {
+        let (kind, parameters): (&str, &str) = data.split_once(':').unwrap_or((data, ""));
+
+        match kind {
+          "const" => Self::parse_const(parameters)?,
+          "enum" => Self::TypeEnum(Self::parse_words(kind, parameters)?),
+          "section" => Self::TypeSection(Self::parse_words(kind, parameters)?),
+          _ => match TupleSeparator::from_tuple_kind(kind) {
+            Some(separator) => Self::parse_tuple(separator, parameters)?,
+            None => return Err(format!("Unknown type '{data}'")),
+          },
         }
       }
     })
@@ -78,116 +70,61 @@ impl LtxFieldDataType {
     data.ends_with(LTX_SYMBOL_ARRAY)
   }
 
-  /// Returns whether the declared type is optional.
+  /// Returns whether the declared type is optional, in the parentheses a tuple's type may have too.
   pub fn is_field_data_optional(data: &str) -> bool {
-    data.starts_with(LTX_SYMBOL_OPTIONAL)
+    data
+      .trim_start_matches(|character: char| character == '(' || character.is_whitespace())
+      .starts_with(LTX_SYMBOL_OPTIONAL)
   }
 }
 
 impl LtxFieldDataType {
   /// Returns the words the type `kind` lists after its colon.
-  fn parse_words(kind: &str, field_name: &str, section_name: &str, value: &str) -> XrfResult<Vec<String>> {
-    let mut allowed_values: Vec<String> = Vec::new();
+  fn parse_words(kind: &str, parameters: &str) -> Result<Vec<String>, String> {
+    let words: Vec<String> = parameters
+      .split(',')
+      .map(str::trim)
+      .filter(|word| !word.is_empty())
+      .map(String::from)
+      .collect();
 
-    match value.split_once(':') {
-      None => {
-        return Err(XrfError::invalid(format!(
-          "Failed to read scheme {kind} type for field '{section_name}', expected ':' separated type and values"
-        )));
-      }
-      Some((_, allowed_values_string)) => {
-        for allowed in allowed_values_string.trim().split(',').filter_map(|it| {
-          let trimmed: &str = it.trim();
-
-          if trimmed.is_empty() { None } else { Some(trimmed) }
-        }) {
-          allowed_values.push(allowed.into());
-        }
-      }
-    }
-
-    if allowed_values.is_empty() {
-      Err(LtxSchemeParser::new_declaration_error(
-        section_name,
-        field_name,
-        &format!("Failed to parse {kind} type, expected comma separated list of possible values after '{kind}:'"),
-      ))
+    if words.is_empty() {
+      Err(format!("Expected a comma separated list of words after '{kind}:'"))
     } else {
-      Ok(allowed_values)
+      Ok(words)
     }
   }
 
-  fn parse_const(field_name: &str, section_name: &str, value: &str) -> XrfResult<Self> {
-    match value.split_once(':') {
-      None => Err(XrfError::invalid(format!(
-        "Failed to read scheme const type for field '{section_name}', expected ':' prepended value"
-      ))),
-      Some((_, const_value)) => {
-        let const_value: &str = const_value.trim();
+  fn parse_const(parameters: &str) -> Result<Self, String> {
+    let value: &str = parameters.trim();
 
-        if const_value.is_empty() {
-          Err(LtxSchemeParser::new_declaration_error(
-            section_name,
-            field_name,
-            "Failed to parse const type, expected actual data after 'const:'",
-          ))
-        } else {
-          Ok(Self::TypeConst(const_value.into()))
-        }
-      }
+    if value.is_empty() {
+      Err(String::from("Expected a value after 'const:'"))
+    } else {
+      Ok(Self::TypeConst(value.into()))
     }
   }
 
-  fn parse_tuple(field_name: &str, section_name: &str, value: &str) -> XrfResult<Self> {
+  fn parse_tuple(separator: TupleSeparator, parameters: &str) -> Result<Self, String> {
     let mut types: Vec<Self> = Vec::new();
     let mut types_raw: Vec<String> = Vec::new();
 
-    let (separator, allowed_values_string): (TupleSeparator, &str) = match value.split_once(':') {
-      None => {
-        return Err(XrfError::invalid(format!(
-          "Failed to read scheme tuple type for field '{section_name}', expected ':' separated types"
-        )));
-      }
-      Some((tuple_type, allowed_values_string)) => {
-        let separator: TupleSeparator = TupleSeparator::from_tuple_type(field_name, section_name, tuple_type)?;
+    for entry in Self::split_tuple_entries(parameters)? {
+      let entry: &str = entry.trim();
 
-        (separator, allowed_values_string)
-      }
-    };
-
-    for tuple_entry_raw in Self::split_tuple_entries(field_name, section_name, allowed_values_string)? {
-      let (tuple_entry, tuple_entry_raw): (&str, String) =
-        Self::parse_tuple_entry(field_name, section_name, tuple_entry_raw)?;
-
-      let tuple_entry: XrfResult<Self> = Self::from_field_data(field_name, section_name, tuple_entry);
-
-      match tuple_entry? {
-        Self::TypeTuple(_, _, _) => {
-          return Err(XrfError::invalid(format!(
-            "Failed to read scheme for field '{section_name}', tuple cannot contain nested tuples"
-          )));
-        }
-        schema => {
-          types.push(schema);
-          types_raw.push(tuple_entry_raw);
+      match Self::parse_tuple_entry(entry)? {
+        Self::TypeTuple(_, _, _) => return Err(String::from("A tuple cannot contain another tuple")),
+        data_type => {
+          types.push(data_type);
+          types_raw.push(String::from(entry));
         }
       }
     }
 
-    if types.is_empty() {
-      Err(LtxSchemeParser::new_declaration_error(
-        section_name,
-        field_name,
-        "Failed to parse tuple type, expected comma separated list of possible values after 'tuple:'",
-      ))
-    } else {
-      XrfError::ensure_equal(types.len(), types_raw.len(), "Converted tuple types")?;
-
-      Ok(Self::TypeTuple(types, types_raw, separator))
-    }
+    Ok(Self::TypeTuple(types, types_raw, separator))
   }
 
-  fn split_tuple_entries<'a>(field_name: &str, section_name: &str, value: &'a str) -> XrfResult<Vec<&'a str>> {
+  fn split_tuple_entries(value: &str) -> Result<Vec<&str>, String> {
     let mut entries: Vec<&str> = Vec::new();
     let mut start: usize = 0;
     let mut depth: usize = 0;
@@ -197,11 +134,7 @@ impl LtxFieldDataType {
         '(' => depth += 1,
         ')' => {
           if depth == 0 {
-            return Err(LtxSchemeParser::new_declaration_error(
-              section_name,
-              field_name,
-              "Failed to parse tuple type, unexpected closing parenthesis",
-            ));
+            return Err(String::from("Unexpected closing parenthesis in a tuple"));
           }
 
           depth -= 1;
@@ -215,11 +148,7 @@ impl LtxFieldDataType {
     }
 
     if depth != 0 {
-      return Err(LtxSchemeParser::new_declaration_error(
-        section_name,
-        field_name,
-        "Failed to parse tuple type, expected closing parenthesis",
-      ));
+      return Err(String::from("Expected a closing parenthesis in a tuple"));
     }
 
     entries.push(&value[start..]);
@@ -227,39 +156,24 @@ impl LtxFieldDataType {
     Ok(entries)
   }
 
-  fn parse_tuple_entry<'a>(field_name: &str, section_name: &str, value: &'a str) -> XrfResult<(&'a str, String)> {
-    let value: &str = value.trim();
-    let is_grouped: bool = value.starts_with('(') && value.ends_with(')');
-    let inner_value: &str = if is_grouped {
-      value[1..(value.len() - 1)].trim()
-    } else {
-      value
-    };
+  /// Parses one type of a tuple; parentheses around it keep the commas of its words apart from the tuple's own.
+  fn parse_tuple_entry(entry: &str) -> Result<Self, String> {
+    let grouped: Option<&str> = entry.strip_prefix('(').and_then(|entry| entry.strip_suffix(')'));
+    let data: &str = grouped.unwrap_or(entry).trim();
 
-    if inner_value.is_empty() {
-      return Err(LtxSchemeParser::new_declaration_error(
-        section_name,
-        field_name,
-        "Failed to parse tuple type, expected a field type entry",
-      ));
+    if data.is_empty() {
+      return Err(String::from("Expected a type for every value of a tuple"));
     }
 
-    if !is_grouped && inner_value.trim_start_matches('?').starts_with("enum") {
-      return Err(LtxSchemeParser::new_declaration_error(
-        section_name,
-        field_name,
-        "Failed to parse tuple type, enum entries must be enclosed in parentheses",
-      ));
+    if grouped.is_none() && data.trim_start_matches(LTX_SYMBOL_OPTIONAL).starts_with("enum") {
+      return Err(String::from("An enum in a tuple must be enclosed in parentheses"));
     }
 
-    Ok((inner_value, String::from(value)))
-  }
+    if Self::is_field_data_array(data) {
+      return Err(String::from("A tuple cannot contain a list"));
+    }
 
-  /// Parses the type a scheme field declares, or returns the unknown type for `None`.
-  pub fn from_field_data_optional(field_name: &str, section_name: &str, data: Option<&str>) -> XrfResult<Self> {
-    data.map_or(Ok(Self::TypeAny), |data| {
-      Self::from_field_data(field_name, section_name, data)
-    })
+    Self::from_field_data(data)
   }
 }
 
@@ -287,7 +201,6 @@ impl Display for LtxFieldDataType {
       Self::TypeU16 => String::from("u16"),
       Self::TypeU32 => String::from("u32"),
       Self::TypeU8 => String::from("u8"),
-      Self::TypeUnknown => String::from("unknown"),
       Self::TypeVector => String::from("vector"),
     };
 
@@ -301,9 +214,8 @@ mod tests {
 
   #[test]
   fn parses_pipe_tuple_with_grouped_enum() {
-    let data_type: LtxFieldDataType =
-      LtxFieldDataType::from_field_data("on_signal", "$scheme_common", "tuple@pipe:(enum:hit,miss),condlist")
-        .expect("Expected pipe tuple type to parse");
+    let data_type: LtxFieldDataType = LtxFieldDataType::from_field_data("tuple@pipe:(enum:hit,miss),condlist")
+      .expect("Expected pipe tuple type to parse");
 
     assert_eq!(
       data_type,
@@ -320,15 +232,10 @@ mod tests {
 
   #[test]
   fn rejects_ungrouped_enum_in_tuple() {
-    let error: XrfError =
-      LtxFieldDataType::from_field_data("on_signal", "$scheme_common", "tuple@pipe:enum:hit,condlist")
-        .expect_err("Expected ungrouped enum tuple entry to fail");
+    let error: String = LtxFieldDataType::from_field_data("tuple@pipe:enum:hit,condlist")
+      .expect_err("Expected ungrouped enum tuple entry to fail");
 
-    assert!(
-      error
-        .to_string()
-        .contains("enum entries must be enclosed in parentheses")
-    );
+    assert!(error.contains("must be enclosed in parentheses"), "{error}");
   }
 
   #[test]
@@ -351,9 +258,7 @@ mod tests {
       "vector",
     ] {
       assert_eq!(
-        LtxFieldDataType::from_field_data("field", "section", spelling)
-          .unwrap()
-          .to_string(),
+        LtxFieldDataType::from_field_data(spelling).unwrap().to_string(),
         spelling
       );
     }
@@ -361,9 +266,38 @@ mod tests {
 
   #[test]
   fn supports_explicit_comma_tuple_separator() {
-    let data_type: LtxFieldDataType = LtxFieldDataType::from_field_data("value", "section", "tuple@comma:string,u32")
-      .expect("Expected comma tuple type to parse");
+    let data_type: LtxFieldDataType =
+      LtxFieldDataType::from_field_data("tuple@comma:string,u32").expect("Expected comma tuple type to parse");
 
     assert_eq!(data_type.to_string(), "tuple:string,u32");
+  }
+
+  #[test]
+  fn refuses_a_list_inside_a_tuple_but_not_a_list_of_tuples() {
+    for declared in ["tuple@pipe:f32[],string", "tuple@pipe:string,(f32[])"] {
+      assert_eq!(
+        LtxFieldDataType::from_field_data(declared),
+        Err(String::from("A tuple cannot contain a list"))
+      );
+    }
+
+    assert!(LtxFieldDataType::from_field_data("tuple@pipe:string,f32[]").is_ok());
+  }
+
+  #[test]
+  fn refuses_a_type_it_does_not_know_wherever_it_stands() {
+    for (declared, unknown) in [
+      ("f23", "f23"),
+      ("?f23[]", "f23"),
+      ("enums:a,b", "enums:a,b"),
+      ("tuple:f32,f32,f23", "f23"),
+      ("tuple@pipe:string,(f23)", "f23"),
+      ("tuple@semicolon:f32", "tuple@semicolon:f32"),
+    ] {
+      assert_eq!(
+        LtxFieldDataType::from_field_data(declared).expect_err(declared),
+        format!("Unknown type '{unknown}'")
+      );
+    }
   }
 }

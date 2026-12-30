@@ -95,6 +95,20 @@ describe("ConfigsSchemePanel", () => {
     expect(queryByText("undeclared")).not.toBeInTheDocument();
   });
 
+  it("marks a missing required field of a scheme that is not strict", async () => {
+    const { getByText } = await renderScheme({
+      entry: ENTRY,
+      fields: [fieldOf("cost", { dataType: "u32", isAny: false, isArray: false, isOptional: false }, null)],
+      inheritedFrom: null,
+      isDeclared: true,
+      isStrict: false,
+      scheme: "$weapon",
+      section: "wpn_broken",
+    });
+
+    await waitFor(() => expect(getByText("required, and not supplied")).toBeInTheDocument());
+  });
+
   it("marks a field the scheme never named, once a scheme is judging the section", async () => {
     const { getByText } = await renderScheme({
       entry: ENTRY,

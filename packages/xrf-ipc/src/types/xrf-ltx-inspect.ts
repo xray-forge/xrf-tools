@@ -244,7 +244,7 @@ export type LtxSectionSchemeReport = {
   scheme: string | null;
   /** Whether a scheme file declares that name; the verifier reports one that is undeclared. */
   isDeclared: boolean;
-  /** Whether the scheme refuses fields it does not name and requires those it does not mark optional. */
+  /** Whether the scheme refuses fields it does not name. */
   isStrict: boolean;
   /** Ancestor that writes the binding, absent when it is not inherited. */
   inheritedFrom: string | null;

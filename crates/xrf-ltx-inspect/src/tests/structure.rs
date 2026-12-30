@@ -42,7 +42,8 @@ fn a_section_with_no_scheme_reports_no_binding() -> XrfResult {
     "[$weapon]
 cost = u32
 ",
-  )?)?;
+  )?)
+  .schemes;
 
   let resolution: LtxResolution = source.resolve("system.ltx")?;
   let structure: LtxFileStructure = LtxRootReader::new("system.ltx", "ltx", &resolution, &source)
@@ -85,7 +86,8 @@ fn an_inherited_binding_is_reported_on_the_child() -> XrfResult {
     "[$weapon]
 cost = u32
 ",
-  )?)?;
+  )?)
+  .schemes;
 
   let resolution: LtxResolution = source.resolve("system.ltx")?;
   let structure: LtxFileStructure = LtxRootReader::new("system.ltx", "ltx", &resolution, &source)

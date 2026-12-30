@@ -7,7 +7,7 @@ use serde::Serialize;
 pub enum LtxFindingKind {
   /// A file that does not parse; the parser gives its line.
   Parse,
-  /// A section that breaks its scheme, or names a scheme nothing declares.
+  /// A section that breaks its scheme or names a scheme nothing declares, or a scheme that is not declared validly.
   Scheme,
   /// A dialect diagnostic, for a statement the engine loads and then silently ignores.
   Dialect,

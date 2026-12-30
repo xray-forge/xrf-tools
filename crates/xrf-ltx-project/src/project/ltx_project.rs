@@ -6,7 +6,7 @@ use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::{
   LTX_SCHEME_EXTENSION, LTX_SCHEME_LTX_FILENAME, Ltx, LtxDialect, LtxDocument, LtxDocumentSource, LtxResolution,
-  LtxResolveRequest, LtxSchemeParser, LtxSectionSchemes, LtxStandardDialect, SYSTEM_LTX_FILENAME,
+  LtxResolveRequest, LtxSchemeDeclarations, LtxSchemeParser, LtxStandardDialect, SYSTEM_LTX_FILENAME,
 };
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayLogicalPath, XrayLookupScope, XrayRoots, XraySearch, XrayVfs};
 
@@ -26,8 +26,8 @@ pub struct LtxProject {
   pub ltx_scheme_files: Vec<XrayLogicalPath>,
   /// Scheme entry points not included by another config in scope.
   pub ltx_scheme_file_entries: Vec<XrayLogicalPath>,
-  /// Section schemes declared by scheme entry points.
-  pub ltx_scheme_declarations: LtxSectionSchemes,
+  /// Section schemes declared by scheme entry points, with the defects of their files.
+  pub ltx_scheme_declarations: LtxSchemeDeclarations,
   /// Configs that patch another rather than standing alone, as the dialect planned them on opening.
   pub ltx_attachments: Vec<String>,
   /// Search every project file is read through.
@@ -92,8 +92,8 @@ impl LtxProject {
   ///
   /// # Errors
   ///
-  /// Returns an error when the prefix is not a logical path, a config cannot be read, an include cannot be resolved, or
-  /// a scheme declaration is invalid.
+  /// Returns an error when the prefix is not a logical path, a config cannot be read, or an include cannot be
+  /// resolved.
   pub fn open_at_search_opt(
     root: impl AsRef<Path>,
     search: &XraySearch,
@@ -267,11 +267,11 @@ impl LtxProject {
       Default::default()
     };
 
-    let ltx_scheme_declarations: LtxSectionSchemes = if options.is_with_schemes_check {
+    let ltx_scheme_declarations: LtxSchemeDeclarations = if options.is_with_schemes_check {
       LtxSchemeParser::parse_from_source(
         &LtxVfsSource::new(search.clone()),
         ltx_scheme_file_entries.iter().map(XrayLogicalPath::as_str),
-      )?
+      )
     } else {
       Default::default()
     };

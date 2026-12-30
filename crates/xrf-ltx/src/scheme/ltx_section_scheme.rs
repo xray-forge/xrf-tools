@@ -12,6 +12,8 @@ pub type LtxSectionSchemes = OrderedMap<String, LtxSectionScheme>;
 #[derive(Clone, Debug, Default)]
 pub struct LtxSectionScheme {
   pub name: String,
+  /// File that declares it, where known.
+  pub file: Option<String>,
   pub is_strict: bool,
   pub fields: LtxSectionFieldSchemes,
 }
@@ -20,6 +22,7 @@ impl LtxSectionScheme {
   pub fn new(name: &str) -> Self {
     Self {
       name: name.into(),
+      file: None,
       is_strict: false,
       fields: Default::default(),
     }

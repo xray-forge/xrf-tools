@@ -6,7 +6,7 @@ use xrf_error::XrfResult;
 use xrf_fs::format_path;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobOutcome, JobScope};
-use xrf_ltx::{LTX_SCHEME_FIELD, LTX_SYMBOL_ANY, Ltx, LtxDocumentSource, LtxResolution};
+use xrf_ltx::{LTX_SCHEME_FIELD, LTX_SYMBOL_ANY, Ltx, LtxDocumentSource, LtxResolution, LtxSectionScheme};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::finding::LtxFinding;
@@ -23,6 +23,15 @@ impl LtxProject {
 
     // Startup covers the work before this point: mounting, indexing and assembling the project.
     result.startup_duration = options.job.elapsed();
+
+    // Not entry by entry, as a scheme file the dialect takes for a patch is no entry point.
+    result.findings.extend(
+      self
+        .ltx_scheme_declarations
+        .errors
+        .iter()
+        .map(LtxFinding::from_scheme_error),
+    );
 
     let verifying: JobScope = options
       .job
@@ -45,6 +54,7 @@ impl LtxProject {
       if Self::is_ltx_scheme_path(entry) {
         continue;
       }
+
       result.total_files += 1;
 
       // One unreadable config must not end the run.
@@ -107,7 +117,16 @@ impl LtxProject {
     on_field_checked: &mut dyn FnMut(&XrayLogicalPath, &str, &str),
   ) -> LtxEntryVerification {
     let ltx: &Ltx = &resolution.ltx;
-    let mut found: LtxEntryVerification = LtxEntryVerification::default();
+    let mut found: LtxEntryVerification = LtxEntryVerification {
+      findings: self
+        .ltx_scheme_declarations
+        .errors
+        .iter()
+        .filter(|error| error.entry == entry.as_str())
+        .map(LtxFinding::from_scheme_error)
+        .collect(),
+      ..Default::default()
+    };
 
     for (section_name, section) in ltx {
       found.total_sections += 1;
@@ -121,11 +140,20 @@ impl LtxProject {
         continue;
       };
 
+      let declared: Option<&LtxSectionScheme> = self.ltx_scheme_declarations.schemes.get(scheme_name);
+
+      // A scheme file that could not be read may declare it, and that file has a finding already.
+      if declared.is_none() && !self.ltx_scheme_declarations.is_complete() {
+        found.skipped_sections += 1;
+
+        continue;
+      }
+
       let mut section_has_error: bool = false;
 
       found.checked_sections += 1;
 
-      if let Some(scheme_definition) = self.ltx_scheme_declarations.get(scheme_name) {
+      if let Some(scheme_definition) = declared {
         let mut validated: OrderedSet<String> = Default::default();
 
         for (field_name, value) in section {
@@ -165,19 +193,17 @@ impl LtxProject {
           }
         }
 
-        if scheme_definition.is_strict {
-          for (field_name, definition) in &scheme_definition.fields {
-            if !definition.is_optional && field_name != LTX_SYMBOL_ANY && !validated.contains(field_name) {
-              section_has_error = true;
+        for (field_name, definition) in &scheme_definition.fields {
+          if !definition.is_optional && field_name != LTX_SYMBOL_ANY && !validated.contains(field_name) {
+            section_has_error = true;
 
-              found.findings.push(LtxFinding::new_scheme(
-                entry.as_str(),
-                declared_in.map(String::from),
-                section_name,
-                Some(field_name),
-                "Required field was not provided",
-              ));
-            }
+            found.findings.push(LtxFinding::new_scheme(
+              entry.as_str(),
+              declared_in.map(String::from),
+              section_name,
+              Some(field_name),
+              "Required field was not provided",
+            ));
           }
         }
       } else {

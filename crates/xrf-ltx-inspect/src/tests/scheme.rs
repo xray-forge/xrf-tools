@@ -8,7 +8,7 @@ use crate::scheme::{LtxSchemeFieldReport, LtxSectionSchemeReport};
 use crate::tests::ltx_map_source::LtxMapSource;
 
 fn declarations_of(contents: &str) -> XrfResult<LtxSectionSchemes> {
-  LtxSchemeParser::parse_from_ltx(&Ltx::read_from_str(contents)?)
+  Ok(LtxSchemeParser::parse_from_ltx(&Ltx::read_from_str(contents)?).schemes)
 }
 
 fn field_of<'a>(report: &'a LtxSectionSchemeReport, name: &str) -> &'a LtxSchemeFieldReport {

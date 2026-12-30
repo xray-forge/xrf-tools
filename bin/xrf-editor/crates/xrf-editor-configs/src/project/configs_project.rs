@@ -184,7 +184,7 @@ impl ConfigsProject {
       &resolved.resolution,
       &source as &dyn LtxDocumentSource,
     )
-    .with_declared_schemes(&self.project.ltx_scheme_declarations);
+    .with_declared_schemes(&self.project.ltx_scheme_declarations.schemes);
 
     consumer(&reader, &resolved)
   }

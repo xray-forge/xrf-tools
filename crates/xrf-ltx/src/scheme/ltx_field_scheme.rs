@@ -1,6 +1,6 @@
 use crate::condlist::Condlist;
 use crate::ltx::Ltx;
-use crate::scheme::LtxFieldDataType;
+use crate::scheme::{LtxFieldDataType, TupleSeparator};
 
 /// Scheme of a single field in an LTX section.
 #[derive(Clone, Debug)]
@@ -102,39 +102,38 @@ impl LtxFieldScheme {
     Ok(())
   }
 
-  /// Checks one value, or one entry of a list.
-  ///
-  /// A section must be defined in `ltx`, unless the field accepts that word in its place, or is optional and empty.
+  /// Checks one value, or one entry of a list; an optional field that names a section may be empty.
   fn validate_entry(&self, ltx: &Ltx, value: &str) -> Result<(), String> {
-    match &self.data_type {
-      LtxFieldDataType::TypeSection(words) if words.iter().any(|word| word == value) => Ok(()),
-      LtxFieldDataType::TypeSection(_) if value.is_empty() && self.is_optional => Ok(()),
-      LtxFieldDataType::TypeSection(_) => self.validate_section_type_defined(ltx, value),
-      data_type => self.validate_data_entry_by_type(data_type, value),
+    if value.is_empty() && self.is_optional && self.is_section() {
+      return Ok(());
     }
+
+    self.validate_value_by_type(ltx, &self.data_type, value)
   }
 
-  fn validate_data_entry_by_type(&self, field_type: &LtxFieldDataType, field_data: &str) -> Result<(), String> {
-    match field_type {
+  /// Checks a value against `data_type`: the field's own, or one of its tuple's.
+  fn validate_value_by_type(&self, ltx: &Ltx, data_type: &LtxFieldDataType, value: &str) -> Result<(), String> {
+    match data_type {
       LtxFieldDataType::TypeAny => Ok(()),
-      LtxFieldDataType::TypeBool => self.validate_bool_type(field_data),
-      LtxFieldDataType::TypeCondlist => self.validate_condlist_type(field_data),
-      LtxFieldDataType::TypeConst(expected) => Self::validate_const(expected, field_data),
-      LtxFieldDataType::TypeEnum(words) => Self::validate_enum_type(words, field_data),
-      LtxFieldDataType::TypeF32 => self.validate_f32_type(field_data),
-      LtxFieldDataType::TypeI16 => self.validate_i16_type(field_data),
-      LtxFieldDataType::TypeI32 => self.validate_i32_type(field_data),
-      LtxFieldDataType::TypeI8 => self.validate_i8_type(field_data),
-      LtxFieldDataType::TypeRgb => self.validate_rgb_type(field_data),
-      LtxFieldDataType::TypeRgba => self.validate_rgba_type(field_data),
-      LtxFieldDataType::TypeSection(_) => self.validate_section_type(field_data),
-      LtxFieldDataType::TypeString => self.validate_string_type(field_data),
-      LtxFieldDataType::TypeTuple(_, _, _) => self.validate_tuple_type(field_data),
-      LtxFieldDataType::TypeU16 => self.validate_u16_type(field_data),
-      LtxFieldDataType::TypeU32 => self.validate_u32_type(field_data),
-      LtxFieldDataType::TypeU8 => self.validate_u8_type(field_data),
-      LtxFieldDataType::TypeUnknown => Ok(()),
-      LtxFieldDataType::TypeVector => self.validate_vector_type(field_data),
+      LtxFieldDataType::TypeBool => self.validate_bool_type(value),
+      LtxFieldDataType::TypeCondlist => self.validate_condlist_type(value),
+      LtxFieldDataType::TypeConst(expected) => Self::validate_const(expected, value),
+      LtxFieldDataType::TypeEnum(words) => Self::validate_enum_type(words, value),
+      LtxFieldDataType::TypeF32 => self.validate_f32_type(value),
+      LtxFieldDataType::TypeI16 => self.validate_i16_type(value),
+      LtxFieldDataType::TypeI32 => self.validate_i32_type(value),
+      LtxFieldDataType::TypeI8 => self.validate_i8_type(value),
+      LtxFieldDataType::TypeRgb => self.validate_rgb_type(value),
+      LtxFieldDataType::TypeRgba => self.validate_rgba_type(value),
+      LtxFieldDataType::TypeSection(words) => self.validate_section_type(ltx, words, value),
+      LtxFieldDataType::TypeString => self.validate_string_type(value),
+      LtxFieldDataType::TypeTuple(types, types_raw, separator) => {
+        self.validate_tuple_type(ltx, types, types_raw, *separator, value)
+      }
+      LtxFieldDataType::TypeU16 => self.validate_u16_type(value),
+      LtxFieldDataType::TypeU32 => self.validate_u32_type(value),
+      LtxFieldDataType::TypeU8 => self.validate_u8_type(value),
+      LtxFieldDataType::TypeVector => self.validate_vector_type(value),
     }
   }
 }
@@ -258,58 +257,49 @@ impl LtxFieldScheme {
     }
   }
 
-  /// Checks a value against the types of a tuple.
-  fn validate_tuple_type(&self, value: &str) -> Result<(), String> {
-    match &self.data_type {
-      LtxFieldDataType::TypeTuple(types, types_raw, separator) => {
-        if types.is_empty() {
-          Err(String::from(
-            "Unexpected tuple check - list of possible values is empty",
-          ))
-        } else {
-          let values: Vec<&str> = value.split(separator.as_char()).map(|it| it.trim()).collect();
-          let values_count: usize = values.len();
-          let required_values_count: usize = types_raw
-            .iter()
-            .filter(|it| !LtxFieldDataType::is_field_data_optional(it))
-            .count();
+  /// Checks a value against the types of a tuple, as declared in `types_raw`.
+  fn validate_tuple_type(
+    &self,
+    ltx: &Ltx,
+    types: &[LtxFieldDataType],
+    types_raw: &[String],
+    separator: TupleSeparator,
+    value: &str,
+  ) -> Result<(), String> {
+    let values: Vec<&str> = value.split(separator.as_char()).map(str::trim).collect();
+    let required_count: usize = types_raw
+      .iter()
+      .filter(|it| !LtxFieldDataType::is_field_data_optional(it))
+      .count();
 
-          if values_count < required_values_count || values_count > types.len() {
-            Err(format!(
-              "Invalid value, {} {} separated values required, provided {} ('{}' in '{}' field)",
-              required_values_count,
-              separator.as_name(),
-              values_count,
-              value,
-              types_raw.join(", ")
-            ))
-          } else {
-            // Every type is checked, and a value missing from the end counts as empty.
-            for (it, (current_type, current_raw)) in types.iter().zip(types_raw).enumerate() {
-              let current_value: &str = values.get(it).copied().unwrap_or("");
-
-              if current_value.is_empty() && LtxFieldDataType::is_field_data_optional(current_raw) {
-                continue;
-              }
-
-              if let Err(error) = self.validate_data_entry_by_type(current_type, current_value) {
-                return Err(format!("Tuple error [{}] at [{}] - {}", types_raw.join(","), it, error));
-              }
-            }
-
-            Ok(())
-          }
-        }
-      }
-      _ => Err(String::from(
-        "Unexpected tuple type check, trying to validate tuple with non-tuple field",
-      )),
+    if values.len() < required_count || values.len() > types.len() {
+      return Err(format!(
+        "Invalid value, {required_count} {} separated values required, provided {} ('{value}' in '{}' field)",
+        separator.as_name(),
+        values.len(),
+        types_raw.join(", ")
+      ));
     }
+
+    // Every type is checked, and a value missing from the end counts as empty.
+    for (index, (data_type, declared)) in types.iter().zip(types_raw).enumerate() {
+      let current: &str = values.get(index).copied().unwrap_or("");
+
+      if current.is_empty() && LtxFieldDataType::is_field_data_optional(declared) {
+        continue;
+      }
+
+      self
+        .validate_value_by_type(ltx, data_type, current)
+        .map_err(|error| format!("Tuple error [{}] at [{index}] - {error}", types_raw.join(",")))?;
+    }
+
+    Ok(())
   }
 
   /// Checks a value against a constant.
   fn validate_const(expected: &str, value: &str) -> Result<(), String> {
-    if value == expected {
+    if expected == value {
       Ok(())
     } else {
       Err(format!(
@@ -318,12 +308,11 @@ impl LtxFieldScheme {
     }
   }
 
-  fn validate_section_type(&self, _: &str) -> Result<(), String> {
-    Ok(())
-  }
-
-  fn validate_section_type_defined(&self, ltx: &Ltx, value: &str) -> Result<(), String> {
-    if ltx.has_section(value) {
+  /// Checks that a value names a section `ltx` defines, or is one of `words`.
+  ///
+  /// The empty name is refused, though `ltx` holds a section of that name for the keys above its first header.
+  fn validate_section_type(&self, ltx: &Ltx, words: &[String], value: &str) -> Result<(), String> {
+    if words.iter().any(|word| word == value) || (!value.is_empty() && ltx.has_section(value)) {
       Ok(())
     } else {
       Err(format!(
@@ -359,7 +348,7 @@ mod tests {
 
   use super::LtxFieldScheme;
   use crate::ltx::Ltx;
-  use crate::scheme::{LtxFieldDataType, TupleSeparator};
+  use crate::scheme::LtxFieldDataType;
 
   #[test]
   fn test_u32_validation() {
@@ -589,7 +578,7 @@ mod tests {
     let worded: LtxFieldScheme = LtxFieldScheme::new_with_optional_type(
       "test_section",
       "test_field",
-      LtxFieldDataType::from_field_data("test_field", "test_section", "?section:none")?,
+      LtxFieldDataType::from_field_data("?section:none").expect("a section type"),
     );
 
     for value in ["icon_rifle", "none", ""] {
@@ -644,153 +633,116 @@ mod tests {
     assert!(scheme.validate_rgba_type("0.1,0.2,0.3,0.4,oops").is_err());
   }
 
-  #[test]
-  fn test_enum_validation() {
-    let words: [String; 3] = ["a", "b_c", "d"].map(String::from);
+  fn parse_scheme(declared: &str) -> LtxFieldScheme {
+    LtxFieldScheme {
+      data_type: LtxFieldDataType::from_field_data(declared).expect(declared),
+      is_array: LtxFieldDataType::is_field_data_array(declared),
+      is_optional: LtxFieldDataType::is_field_data_optional(declared),
+      name: String::from("test_field"),
+      section: String::from("test_section"),
+    }
+  }
 
-    for value in ["a", "b_c", "d"] {
-      assert!(LtxFieldScheme::validate_enum_type(&words, value).is_ok(), "{value}");
+  fn assert_judged(declared: &str, accepted: &[&str], refused: &[&str]) {
+    let ltx: Ltx = Ltx::read_from_str("above = 1\n[ammo_a]\n").expect("a config");
+    let scheme: LtxFieldScheme = parse_scheme(declared);
+
+    for value in accepted {
+      assert_eq!(scheme.validate_value(&ltx, value), Ok(()), "{declared}: '{value}'");
     }
 
-    for value in ["", "e", "f", "1"] {
-      assert!(LtxFieldScheme::validate_enum_type(&words, value).is_err(), "{value}");
+    for value in refused {
+      assert!(scheme.validate_value(&ltx, value).is_err(), "{declared}: '{value}'");
     }
   }
 
   #[test]
+  fn test_enum_validation() {
+    assert_judged("?enum:a,b_c,d", &["a", "b_c", "d"], &["", "e", "f", "1"]);
+  }
+
+  #[test]
   fn test_const_validation() {
-    assert!(LtxFieldScheme::validate_const("fixed value", "fixed value").is_ok());
-    assert!(LtxFieldScheme::validate_const("fixed value", "").is_err());
-    assert!(LtxFieldScheme::validate_const("fixed value", "fixed").is_err());
+    assert_judged("?const:fixed value", &["fixed value"], &["", "fixed"]);
 
     // Both stay quoted, so a constant containing spaces has clear bounds.
     assert_eq!(
-      LtxFieldScheme::validate_const("fixed value", "other").expect_err("Expected mismatching constant to be rejected"),
-      "Invalid value, constant 'fixed value' is expected, got 'other'"
+      parse_scheme("const:fixed value").validate_value(&Ltx::new(), "other"),
+      Err(String::from(
+        "Invalid value, constant 'fixed value' is expected, got 'other'"
+      ))
     );
   }
 
   #[test]
   fn test_tuple_validation() {
-    let mut scheme: LtxFieldScheme =
-      LtxFieldScheme::new_with_optional_type("test_section", "test_field", LtxFieldDataType::TypeVector);
-
-    scheme.data_type = LtxFieldDataType::TypeTuple(
-      vec![
-        LtxFieldDataType::TypeF32,
-        LtxFieldDataType::TypeString,
-        LtxFieldDataType::TypeBool,
-      ],
-      vec![String::from("f32"), String::from("string"), String::from("bool")],
-      TupleSeparator::Comma,
+    assert_judged(
+      "?tuple:f32,string,bool",
+      &["15.25, abc, true", "-12.50, def, false", "0, a, true"],
+      &["", "e", "f", "1", "10,,true_true", "10,,1", "a,b,c", "a,b,c,d"],
     );
-
-    assert!(scheme.validate_tuple_type("15.25, abc, true").is_ok());
-    assert!(scheme.validate_tuple_type("-12.50, def, false").is_ok());
-    assert!(scheme.validate_tuple_type("0, a, true").is_ok());
-
-    assert!(scheme.validate_tuple_type("").is_err());
-    assert!(scheme.validate_tuple_type("e").is_err());
-    assert!(scheme.validate_tuple_type("f").is_err());
-    assert!(scheme.validate_tuple_type("1").is_err());
-    assert!(scheme.validate_tuple_type("10,,true_true").is_err());
-    assert!(scheme.validate_tuple_type("10,,1").is_err());
-    assert!(scheme.validate_tuple_type("a,b,c").is_err());
-    assert!(scheme.validate_tuple_type("a,b,c,d").is_err());
   }
 
   #[test]
   fn test_tuple_validation_optionals() {
-    let mut scheme: LtxFieldScheme =
-      LtxFieldScheme::new_with_optional_type("test_section", "test_field", LtxFieldDataType::TypeVector);
-
-    scheme.data_type = LtxFieldDataType::TypeTuple(
-      vec![
-        LtxFieldDataType::TypeF32,
-        LtxFieldDataType::TypeString,
-        LtxFieldDataType::TypeString,
-        LtxFieldDataType::TypeBool,
+    assert_judged(
+      "?tuple:f32,string,?string,?bool",
+      &[
+        "15.25, xxx, abc, true",
+        "-12.50, xxx, def, false",
+        "0, xxx, a, true",
+        "0, xxx, a",
+        "0, xxx",
+        "0, true,,",
+        "0, 1,,",
       ],
-      vec![
-        String::from("f32"),
-        String::from("string"),
-        String::from("?string"),
-        String::from("?bool"),
+      &[
+        ", xxx, a, true",
+        ", a, true",
+        ", , , true",
+        ", , ,",
+        "",
+        "e",
+        "f",
+        "10,xxx,,,,,,,,,,",
+        "10,xxx,test,true,true",
+        "10,xxx,test,true_true",
+        "10xxx,,,true_true",
+        "10,,,1",
+        "a,b",
+        "a,b,c",
+        "a,b,c,d",
       ],
-      TupleSeparator::Comma,
     );
-
-    assert!(scheme.validate_tuple_type("15.25, xxx, abc, true").is_ok());
-    assert!(scheme.validate_tuple_type("-12.50, xxx, def, false").is_ok());
-    assert!(scheme.validate_tuple_type("0, xxx, a, true").is_ok());
-    assert!(scheme.validate_tuple_type("0, xxx, a").is_ok());
-    assert!(scheme.validate_tuple_type("0, xxx").is_ok());
-    assert!(scheme.validate_tuple_type("0, true,,").is_ok());
-    assert!(scheme.validate_tuple_type("0, 1,,").is_ok());
-
-    assert!(scheme.validate_tuple_type(", xxx, a, true").is_err());
-    assert!(scheme.validate_tuple_type(", a, true").is_err());
-    assert!(scheme.validate_tuple_type(", , , true").is_err());
-    assert!(scheme.validate_tuple_type(", , ,").is_err());
-    assert!(scheme.validate_tuple_type("").is_err());
-    assert!(scheme.validate_tuple_type("e").is_err());
-    assert!(scheme.validate_tuple_type("f").is_err());
-    assert!(scheme.validate_tuple_type("10,xxx,,,,,,,,,,").is_err());
-    assert!(scheme.validate_tuple_type("10,xxx,test,true,true").is_err());
-    assert!(scheme.validate_tuple_type("10,xxx,test,true_true").is_err());
-    assert!(scheme.validate_tuple_type("10xxx,,,true_true").is_err());
-    assert!(scheme.validate_tuple_type("10,,,1").is_err());
-    assert!(scheme.validate_tuple_type("a,b").is_err());
-    assert!(scheme.validate_tuple_type("a,b,c").is_err());
-    assert!(scheme.validate_tuple_type("a,b,c,d").is_err());
   }
 
   #[test]
-  fn judges_the_words_and_constants_inside_a_tuple() -> XrfResult {
-    let ltx: Ltx = Ltx::new();
-    let scheme: LtxFieldScheme = LtxFieldScheme::new_with_type(
-      "test_section",
-      "test_field",
-      LtxFieldDataType::from_field_data("test_field", "test_section", "tuple:(enum:left,right),f32,?const:loop")?,
+  fn a_tuple_checks_words_constants_and_sections_as_a_field_does() {
+    assert_judged("tuple:f32,(enum:a,b)", &["1, a", "1, b"], &["1, c", "1", "x, a"]);
+    assert_judged("tuple:f32,(?enum:a,b)", &["1, a", "1", "1,"], &["1, c"]);
+    assert_judged("tuple:f32,const:x", &["1, x"], &["1, y", "1,"]);
+    assert_judged("section", &["ammo_a"], &["ammo_b", ""]);
+    assert_judged("?tuple:section,f32", &["ammo_a, 1"], &["ammo_b, 1", ", 1"]);
+    assert_judged(
+      "tuple:(section:none,off),f32",
+      &["ammo_a, 1", "none, 1", "off, 1"],
+      &["ammo_b, 1"],
     );
 
-    for value in ["left, 1.5", "right, 2, loop"] {
-      assert!(scheme.validate_value(&ltx, value).is_ok(), "{value}");
-    }
-
-    for value in ["up, 1.5", ", 1.5", "left, x", "left, 1.5, once"] {
-      assert!(scheme.validate_value(&ltx, value).is_err(), "{value}");
-    }
-
-    Ok(())
+    assert_eq!(
+      parse_scheme("tuple:f32,(enum:a,b)").validate_value(&Ltx::new(), "1, c"),
+      Err(String::from(
+        "Tuple error [f32,(enum:a,b)] at [1] - Invalid value, one of possible values [a,b] expected, got 'c'"
+      ))
+    );
   }
 
   #[test]
   fn test_pipe_tuple_condlist_validation() {
-    let data_type: LtxFieldDataType =
-      LtxFieldDataType::from_field_data("on_signal", "test_section", "tuple@pipe:string,condlist")
-        .expect("Expected pipe tuple type to parse");
-    let scheme: LtxFieldScheme = LtxFieldScheme::new_with_optional_type("test_section", "on_signal", data_type);
-
-    assert!(
-      scheme
-        .validate_data_entry_by_type(&scheme.data_type, "signal | {+info} next_state")
-        .is_ok()
-    );
-    assert!(
-      scheme
-        .validate_data_entry_by_type(&scheme.data_type, " | {+info} next_state")
-        .is_ok()
-    );
-    assert!(
-      scheme
-        .validate_data_entry_by_type(&scheme.data_type, "signal | {+}")
-        .is_err()
-    );
-    assert!(
-      scheme
-        .validate_data_entry_by_type(&scheme.data_type, "signal |")
-        .is_ok()
+    assert_judged(
+      "?tuple@pipe:string,condlist",
+      &["signal | {+info} next_state", " | {+info} next_state", "signal |"],
+      &["signal | {+}"],
     );
   }
 }

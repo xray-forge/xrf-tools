@@ -1,7 +1,3 @@
-use xrf_error::XrfResult;
-
-use crate::scheme::LtxSchemeParser;
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TupleSeparator {
   Comma,
@@ -9,15 +5,12 @@ pub enum TupleSeparator {
 }
 
 impl TupleSeparator {
-  pub fn from_tuple_type(field_name: &str, section_name: &str, value: &str) -> XrfResult<Self> {
-    match value {
-      "tuple" | "tuple@comma" => Ok(Self::Comma),
-      "tuple@pipe" => Ok(Self::Pipe),
-      _ => Err(LtxSchemeParser::new_declaration_error(
-        section_name,
-        field_name,
-        "Failed to parse tuple type, expected 'tuple', 'tuple@comma', or 'tuple@pipe'",
-      )),
+  /// Reads the separator a tuple's kind names, or returns `None` for a kind that is not a tuple.
+  pub fn from_tuple_kind(kind: &str) -> Option<Self> {
+    match kind {
+      "tuple" | "tuple@comma" => Some(Self::Comma),
+      "tuple@pipe" => Some(Self::Pipe),
+      _ => None,
     }
   }
 

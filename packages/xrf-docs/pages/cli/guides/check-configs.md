@@ -23,7 +23,7 @@ The command reads every config with the files it includes, and exits with code 3
 | `ltx.unreadable`  | A config has a syntax error or two sections of one name, or a section inherits from one that does not exist. Nothing else in the config is checked       |
 | `ltx.include`     | A config includes a file that does not exist, which stops the game                                                                                       |
 | `ltx.inheritance` | A section inherits from one that comes later, which stops the game                                                                                       |
-| `ltx.scheme`      | A value does not fit [the schema](#describe-a-section-with-a-schema) of its section, or the schema does not exist                                        |
+| `ltx.scheme`      | A section does not fit [its schema](#describe-a-section-with-a-schema), or the schema has an error or does not exist                                     |
 | `ltx.dialect`     | Only with [`--dltx`](/cli/guides/dltx-patches), which Anomaly needs. A patch or a parent has no effect, such as a patch of a section that does not exist |
 
 A file that no other file includes is read by itself. If it is left over and the game never opens it, its sections may
@@ -101,10 +101,14 @@ ammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap
 | Any of them and `[]` | A list                                                                                |
 
 - A `?` in front makes the field optional. An optional `string`, `section`, `condlist` or list can also be empty.
-- With `$strict = true`, a field that the schema does not name is an error, and so is a missing field that is not
-  optional. Without it, only the fields that the section and the schema both have are checked.
+- A missing field that is not optional is an error.
+- With `$strict = true`, a field that the schema does not name is an error too. Without it, such a field is not checked.
 - The field name `*` stands for all fields that the schema does not name.
 - A list of tuples needs another sign between the values of one tuple, because commas separate the tuples.
   `tuple@pipe:string,f32[]` describes `a|1, b|2`.
-- An `enum` in a `tuple` needs brackets, as in `tuple:(enum:left,right),f32`. A `section` in a tuple is not looked up.
+- An `enum` in a tuple needs parentheses around it: `tuple:f32,(enum:a,b)`.
+- A type that does not exist, or a field written twice in one schema, is an error in the schema itself. The rest of the
+  schema is still checked.
+- A schema file with a syntax error is reported once. Until it is fixed, sections are not checked if they use its
+  schemas, or those of a file that includes it.
 - A section without `$scheme` is not checked against any schema.

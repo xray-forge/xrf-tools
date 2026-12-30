@@ -14,7 +14,7 @@ pub struct LtxSectionSchemeReport {
   pub scheme: Option<String>,
   /// Whether a scheme file declares that name; the verifier reports one that is undeclared.
   pub is_declared: bool,
-  /// Whether the scheme refuses fields it does not name and requires those it does not mark optional.
+  /// Whether the scheme refuses fields it does not name.
   pub is_strict: bool,
   /// Ancestor that writes the binding, absent when it is not inherited.
   pub inherited_from: Option<String>,

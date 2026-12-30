@@ -98,7 +98,9 @@ Calls:
 
 Both return `findings`, one `LtxFinding` for each:
 
-- section or field that breaks its scheme;
+- section or field that breaks its scheme: a required field is always checked, an undeclared one only under `$strict`;
+- defect of a scheme file, at the file that writes it; while one cannot be read, a section naming a scheme found nowhere
+  counts as skipped;
 - statement the dialect reports the engine ignores;
 - parent declared after its child in standard LTX, which the engine refuses to start on;
 - entry point that does not resolve (the run continues past it);

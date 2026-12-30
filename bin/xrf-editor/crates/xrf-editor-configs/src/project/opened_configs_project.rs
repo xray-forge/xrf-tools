@@ -47,6 +47,7 @@ impl OpenedConfigsProject {
     let descriptor: Arc<ConfigsProjectDescriptor> = Arc::new(ConfigsProjectDescriptor {
       declared_schemes: project
         .ltx_scheme_declarations
+        .schemes
         .keys()
         .map(String::from)
         .collect::<Vec<String>>(),

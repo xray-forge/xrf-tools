@@ -98,7 +98,7 @@ fn bench_scheme(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("scheme");
   let text: String = scheme_text(SCHEME_COUNT);
   let declared: Ltx = Ltx::read_from_str(&text).expect("the scheme file to read");
-  let schemes: LtxSectionSchemes = LtxSchemeParser::parse_from_ltx(&declared).expect("the schemes to parse");
+  let schemes: LtxSectionSchemes = LtxSchemeParser::parse_from_ltx(&declared).schemes;
 
   assert_eq!(schemes.len(), SCHEME_COUNT);
 

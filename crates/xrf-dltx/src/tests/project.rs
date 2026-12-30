@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, LtxDialect, LtxResolution, LtxStandardDialect};
-use xrf_ltx_project::{LtxProject, LtxProjectOptions};
+use xrf_ltx_project::{LtxProject, LtxProjectOptions, LtxProjectVerifyResult};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots};
 
@@ -171,6 +171,32 @@ fn a_lean_project_resolves_the_patched_values_it_never_listed() -> XrfResult {
   assert!(project.ltx_files.is_empty(), "nothing is listed up front");
   // The patch beside `system.ltx` is found on resolving, without a listing of the project.
   assert_eq!(weapon.get("cost"), Some("9999"));
+
+  xrf_fs::remove_dir_all(root)?;
+
+  Ok(())
+}
+
+#[test]
+fn a_defect_of_a_scheme_file_named_as_a_patch_is_reported() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("dltx_project/scheme_patch")?;
+
+  xrf_fs::write(root.join("system.ltx"), "[a]\n$scheme = $ammo\ncost = 1\n")?;
+  xrf_fs::write(root.join("mod_system_x.scheme.ltx"), "[$ammo]\ncost = u23\n")?;
+
+  let result: LtxProjectVerifyResult = LtxProject::open_at_path_opt(
+    &root,
+    LtxProjectOptions {
+      dialect: Arc::new(DltxDialect),
+      is_with_schemes_check: true,
+      ..Default::default()
+    },
+  )?
+  .verify_entries()?;
+
+  assert_eq!(result.findings.len(), 1, "{:?}", result.findings);
+  assert_eq!(result.findings[0].entry, "mod_system_x.scheme.ltx");
+  assert_eq!(result.findings[0].field.as_deref(), Some("cost"));
 
   xrf_fs::remove_dir_all(root)?;
 

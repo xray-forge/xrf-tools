@@ -10,7 +10,7 @@ interface IConfigsSchemeFieldRowProps {
   field: LtxSchemeFieldReport;
   /** Whether a declared scheme judges the section. */
   isJudged: boolean;
-  /** Whether the scheme is strict, so an undeclared field or a missing required one is a finding. */
+  /** Whether the scheme is strict, so a field it does not declare is a finding. */
   isStrict: boolean;
 }
 
@@ -19,6 +19,7 @@ interface IConfigsSchemeFieldRowProps {
  */
 export function ConfigsSchemeFieldRow({ field, isJudged, isStrict }: IConfigsSchemeFieldRowProps): ReactElement {
   const isMissing: boolean = !field.resolved;
+  const isRequired: boolean = !!field.declared && !field.declared.isOptional;
 
   return (
     <div className={"flex min-w-0 flex-col gap-0.5"}>
@@ -64,8 +65,8 @@ export function ConfigsSchemeFieldRow({ field, isJudged, isStrict }: IConfigsSch
           </Typography>
         </>
       ) : (
-        <Typography className={isStrict ? "text-error" : "text-text-secondary"} variant={"caption"}>
-          {isStrict && !field.declared?.isOptional ? "required, and not supplied" : "not supplied"}
+        <Typography className={isRequired ? "text-error" : "text-text-secondary"} variant={"caption"}>
+          {isRequired ? "required, and not supplied" : "not supplied"}
         </Typography>
       )}
     </div>
