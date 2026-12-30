@@ -27,8 +27,8 @@
 // neighbourhood. Combine fades the result into the prefiltered sky by roughness. Every stage marks an untraced pixel
 // with a negative alpha.
 
-// The G-buffer, its light and occlusion, the material table, the lighting and settings, the nearest depth pyramid, blue
-// noise, the earlier stages, and the last frame's reflection, surface and held distance.
+// The G-buffer, its light, specular and occlusion, the material table, the lighting and settings, the nearest depth
+// pyramid, blue noise, the earlier stages, and the last frame's reflection, surface and held distance.
 #import "generated/frame/reflections"
 
 // The sky's cubes, for rays that meet nothing.
@@ -315,8 +315,9 @@ fn pixel_numbers(pixel: vec2<f32>) -> vec2<f32> {
   return fract(noise + vec2<f32>(reflection.noise_x, reflection.noise_y));
 }
 
-// Returns the light of a hit relit from its G-buffer as in combine, with `hmodel` and its occlusion. It is the fallback
-// where the last frame did not show the point, and has no water, glass or particles.
+// Returns the light of a hit relit from its G-buffer as in combine, with `hmodel`, its occlusion and the specular that
+// the shared BRDF keeps apart. It is the fallback where the last frame did not show the point, and has no water, glass
+// or particles.
 fn relit_radiance(texel: vec2<i32>) -> vec3<f32> {
   let depth: f32 = textureLoad(depth_target, texel, 0);
   let stored: vec4<f32> = textureLoad(albedo_target, texel, 0);
@@ -331,8 +332,17 @@ fn relit_radiance(texel: vec2<i32>) -> vec3<f32> {
   let bounced: vec3<f32> = bounced_occlusion(visible, albedo.rgb, lighting.params.x);
   let occlusion: f32 = mix(1.0, material.x, camera.switches.z);
 
-  return hmodel(lighting, material_lut, lut_sampler, sky_environment_0, sky_environment_1, sky_clamp, albedo, light,
-    world_direction(normal), world_direction(normalize(position)), material.z, occlusion, bounced);
+  let shaded: vec3<f32> = hmodel(lighting, material_lut, lut_sampler, sky_environment_0, sky_environment_1, sky_clamp,
+    albedo, light, world_direction(normal), world_direction(normalize(position)), material.z, occlusion, bounced);
+
+  if (!is_brdf_shared(lighting)) {
+    return shaded;
+  }
+
+  let water: WaterFilm = water_film(load_frame_target(wet_surface, texel), load_frame_target(wet_reach, texel),
+    lighting.reflection_cut.w);
+
+  return shaded + textureLoad(specular_target, texel, 0).rgb * water.strength;
 }
 
 

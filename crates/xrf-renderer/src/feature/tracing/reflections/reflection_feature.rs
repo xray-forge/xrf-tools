@@ -223,6 +223,7 @@ impl ReflectionFeature {
       material_target: targets.material,
       depth_target: targets.depth,
       light_target: targets.light,
+      specular_target: targets.specular.unwrap_or(targets.nothing),
       occlusion_target: targets.occlusion[0],
       wet_surface: wet.surface,
       wet_reach: wet.reach,

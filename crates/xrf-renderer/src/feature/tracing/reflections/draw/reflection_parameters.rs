@@ -6,8 +6,8 @@ use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the screen-space reflections' stages:
 ///
-/// - The G-buffer with its light, occlusion and motion, the wet surface, the material table, the lighting, the exposure
-///   and the settings.
+/// - The G-buffer with its light, specular, occlusion and motion, the wet surface, the material table, the lighting, the
+///   exposure and the settings.
 /// - The nearest depth pyramid, and the blue noise that scatters the rays.
 /// - The last frame's scene and depth, from which a hit reads its colour.
 /// - The outputs of the stages before.
@@ -25,6 +25,9 @@ pub(crate) struct ReflectionParameters<'a> {
   pub depth_target: GraphTexture,
   #[texture(d2, unfilterable)]
   pub light_target: GraphTexture,
+  /// Specular of the sun and lamps under the shared BRDF, an empty texel without it.
+  #[texture(d2, unfilterable)]
+  pub specular_target: GraphTexture,
   #[texture(d2, unfilterable)]
   pub occlusion_target: GraphTexture,
   #[texture(d2, unfilterable)]
