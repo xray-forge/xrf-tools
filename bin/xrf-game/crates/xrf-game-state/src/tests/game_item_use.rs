@@ -2,14 +2,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, WeaponCommand};
-use xrf_game_health::{HealthConfigs, RankImmunity};
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_script::{BinderUpdate, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue};
 use xrf_game_vitals::StaminaConfig;
 
-use crate::fixtures::combat_fixtures::STALKER_DEFINITIONS;
+use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, set_health};
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
   control_command, edit_inventory, player_control, player_id, state, static_data_mut,
@@ -54,11 +53,7 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.health = HealthConfigs::new(
-    definitions.creatures.healths,
-    RankImmunity::default(),
-    definitions.armors,
-  );
+  set_health(configs, &definitions);
   configs.items = definitions.items;
   configs.effects = definitions.effects;
   game

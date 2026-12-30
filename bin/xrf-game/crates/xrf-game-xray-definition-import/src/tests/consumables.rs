@@ -89,7 +89,7 @@ changes.3 = { attribute = alcohol, amount = -0.1 }
 
 [effect.drug_psy_blockade_boost_telepat_immunity]
 duration = 60
-modifiers.1 = { attribute = immunity_telepatic, magnitude = -0.05 }
+modifiers.1 = { attribute = immunity_psychic, magnitude = -0.05 }
 stacking.group = boost_telepat_immunity
 "
   );

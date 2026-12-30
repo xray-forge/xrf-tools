@@ -1,14 +1,17 @@
 //! Loading of imported definitions as the game does it.
 
+use xrf_game_attributes::{AttributeId, AttributeRegistry};
 use xrf_game_behaviour::{
   AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
   MemoryCapacity, MonsterJump, MonsterStrike, SoundFactors, StaggerPart, StrikeHit,
 };
 use xrf_game_collision::CreatureShape;
 use xrf_game_config::ConfigFile;
+use xrf_game_contract::HitKind;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_health::{
-  ArmorDefinition, BoneHitScale, CreatureCondition, CreatureHunger, CreatureLimp, DefinedCreature, SkinArmor,
+  ArmorDefinition, BoneHitScale, CreatureCondition, CreatureHunger, CreatureLimp, DamageRule, DamageRules,
+  DefinedCreature, SkinArmor,
 };
 use xrf_game_inventory::ItemUses;
 use xrf_game_navigation::LocomotionSettings;
@@ -105,6 +108,41 @@ fn reads_everything_an_import_writes_with_no_issue() {
       .effects
       .is_same_stack(find("panacea_boost_health_restore"), find("well_boost_health_restore")),
     "a booster replaces another item's of its kind"
+  );
+}
+
+#[test]
+fn every_hit_type_of_xray_has_an_imported_damage_type_that_its_boosters_change() {
+  let rules: DamageRules = import("").1.damage_types.get_rules(&AttributeRegistry::default());
+
+  for name in [
+    "burn",
+    "light_burn",
+    "shock",
+    "chemical_burn",
+    "radiation",
+    "telepatic",
+    "wound",
+    "wound_2",
+    "fire_wound",
+    "strike",
+    "explosion",
+  ] {
+    let hit: HitKind = HitKind::find(name).expect("a hit type");
+    let rule: Option<&DamageRule> = rules.find(hit.get_damage_type());
+
+    assert!(
+      rule.is_some_and(|rule| rule.immunity.is_some()),
+      "{name} has a damage type with an immunity"
+    );
+  }
+
+  assert_eq!(
+    rules
+      .iter()
+      .filter_map(|rule| rule.protection.map(|protection| (rule.name.as_str(), protection)))
+      .collect::<Vec<_>>(),
+    [("radiation", AttributeId::PROTECTION_RADIATION)]
   );
 }
 
@@ -370,8 +408,8 @@ fn reads_every_field_of_armour_an_import_writes() {
     "{:?} {issues:?}",
     import.notes
   );
-  assert!(armor.protection.list().iter().all(|(_, taken)| *taken == 0.1));
-  assert!(armor.wear.list().iter().all(|(_, worn)| *worn == 0.2));
+  assert_eq!(armor.protection.iter().filter(|(_, taken)| **taken == 0.1).count(), 8);
+  assert_eq!(armor.wear.iter().filter(|(_, worn)| **worn == 0.2).count(), 9);
   assert_eq!(armor.bullets.piercing_scale, 0.8);
   assert_eq!(armor.bullets.piercing_bands.map(|bands| bands.margin), Some(0.6));
   assert_eq!(
@@ -483,7 +521,15 @@ fn reads_every_field_of_creatures_an_import_writes() {
     }
   );
   assert_eq!(actor.health.skin, None);
-  assert!(actor.immunities.list().iter().all(|(_, factor)| *factor == 0.2));
+  assert_eq!(
+    actor
+      .immunities
+      .factors
+      .iter()
+      .filter(|(_, factor)| **factor == 0.2)
+      .count(),
+    9
+  );
   assert_eq!(
     [Some("bip01_head"), None].map(|bone| actor.health.hit_scales.get(bone)),
     [

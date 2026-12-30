@@ -120,8 +120,8 @@ impl DifficultyImport {
       return;
     };
 
-    for (hit, factor) in HitImmunitiesImport::read_factors(sections, name, section) {
-      definition.write(&format!("immunities.{hit}"), factor);
+    for (damage_type, factor) in HitImmunitiesImport::read_factors(sections, name, section) {
+      definition.write(&format!("immunities.{damage_type}"), factor);
     }
   }
 }

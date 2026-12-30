@@ -5,7 +5,8 @@ use crate::config::least_first_clamp::clamp_least_first;
 use crate::definition::armor_piercing_bands::ArmorPiercingBands;
 use crate::definition::armor_plate::ArmorPlate;
 
-/// Armour against bullets, by the plate over the bone struck.
+/// Armour against bullets, which are the hits of every damage type whose armour is `plates`, by the plate over the bone
+/// struck.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct ArmorBullets {
   /// Least share of its power that a bullet keeps, and the share it keeps when the armour stops it.

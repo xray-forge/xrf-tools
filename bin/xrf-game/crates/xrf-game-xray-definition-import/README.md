@@ -51,8 +51,8 @@ Every section of class `E_STLK` or `E_HLMET` gives an `[armor.<section>]` in `eq
 - the bones of its `bones_koeff_protection` become a plate for each armour they share. A bone at the section's `default`
   is left out, and armour below 0 counts as none;
 - `fire_wound_param_1` and `_2` become `piercing_bands`, written when both are given;
-- its `*_protection` keys and the `*_immunity` keys of its `immunities_sect` lose their endings. A helmet with
-  `use_condition` off gets no wear.
+- its `*_protection` keys and the `*_immunity` keys of its `immunities_sect` go under the names of their
+  [damage types](#damage-types), but those of 0. A helmet with `use_condition` off gets no wear.
 
 Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit fraction or an immunity.
 
@@ -167,8 +167,9 @@ is noted, and none drop. A file that does not read stops the import.
 ## Damage types
 
 X-Ray's hit types have their rules in its code, so every tree gets the same `game/damage_types.ltx`: `burn`, `shock`,
-`chemical`, `radiation`, `psychic`, `cut`, `bullet`, `impact` and `explosion`. `DamageTypeImport` tells which hit type
-each is, and why three of X-Ray's have none.
+`chemical`, `radiation`, `psychic`, `cut`, `bullet`, `impact` and `explosion`. `HitType` lists the hit type that each
+is, and `DamageTypeImport` tells why three of X-Ray's have none. Immunities, armour, difficulties and boosters name
+these types.
 
 ## Difficulty
 

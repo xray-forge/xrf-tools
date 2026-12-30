@@ -2,6 +2,7 @@ use xray_spawn::AlifeClass;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_health::ArmorDefinition;
 
+use crate::damage::hit_type::HitType;
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
@@ -23,18 +24,6 @@ pub(crate) struct ArmorImport<'a> {
 impl ArmorImport<'_> {
   /// File for armour, under a tree's `definitions`.
   const PATH: &'static str = "equipment/armor.ltx";
-
-  /// Hit kinds of a definition except bullets, each a prefix of its config keys.
-  const HITS: [&'static str; 8] = [
-    "burn",
-    "shock",
-    "chemical_burn",
-    "radiation",
-    "telepatic",
-    "wound",
-    "strike",
-    "explosion",
-  ];
 
   /// Reads every outfit and helmet of `items`, and adds each to `references`.
   pub(crate) fn read_all(
@@ -79,10 +68,14 @@ impl ArmorImport<'_> {
     self.write_bullets(config);
     self.armor.start_part("protection");
 
-    for hit in Self::HITS {
-      let protection: f32 = self.require(self.section, &format!("{hit}_protection"), 0.0);
+    for HitType { key, damage_type } in HitType::ALL {
+      if damage_type == HitType::BULLET.damage_type {
+        continue;
+      }
 
-      self.armor.write(hit, protection);
+      let protection: f32 = self.require(self.section, &format!("{key}_protection"), 0.0);
+
+      self.write_value(damage_type, protection);
     }
 
     // Only helmets have a `use_condition` key.
@@ -93,7 +86,7 @@ impl ArmorImport<'_> {
     self.armor.finish()
   }
 
-  /// Writes the wear from each kind of hit.
+  /// Writes the wear from each hit type.
   fn write_wear(&mut self, config: &ConfigReader<'_>) {
     let wear: Option<ConfigSection<'_>> = self.find_section(config, "immunities_sect");
 
@@ -103,10 +96,17 @@ impl ArmorImport<'_> {
 
     self.armor.start_part("wear");
 
-    for hit in Self::HITS.into_iter().chain(["fire_wound"]) {
-      let factor: f32 = wear.map_or(1.0, |wear| self.require(wear, &format!("{hit}_immunity"), 1.0));
+    for HitType { key, damage_type } in HitType::ALL {
+      let factor: f32 = wear.map_or(1.0, |wear| self.require(wear, &format!("{key}_immunity"), 1.0));
 
-      self.armor.write(hit, factor);
+      self.write_value(damage_type, factor);
+    }
+  }
+
+  /// Writes the `value` of `damage_type` into the current part, unless it is 0, the value of a type left out.
+  fn write_value(&mut self, damage_type: &str, value: f32) {
+    if value != 0.0 {
+      self.armor.write(damage_type, value);
     }
   }
 

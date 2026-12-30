@@ -18,7 +18,7 @@ use crate::state::health_stores::HealthStores;
 pub struct HealthContext<'a> {
   pub configs: &'a HealthConfigs,
   /// Values that one creature, such as the player, takes its hits by in place of its own.
-  pub overrides: Option<HealthOverrides>,
+  pub overrides: Option<HealthOverrides<'a>>,
   pub visuals: &'a CreatureVisualConfigs,
   pub stores: &'a mut HealthStores,
   pub registry: &'a AttributeRegistry,

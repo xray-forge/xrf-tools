@@ -5,6 +5,6 @@ pub enum HitImmunitiesSource {
   Creature,
   /// Visual that a stalker wears.
   Visual,
-  /// Overrides of the game, for some kinds of hit or all of them.
+  /// Overrides of the game, for some damage types or all of them.
   Overrides,
 }

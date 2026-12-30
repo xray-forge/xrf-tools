@@ -1,17 +1,18 @@
-use xrf_game_contract::HitKind;
+use xrf_collections::BTreeMap;
+use xrf_game_contract::DamageTypeId;
 use xrf_game_serialization::StateSerialize;
 
-/// Wound of a creature on one bone, X-Ray's `CWound`. It keeps a size for each hit kind that opened it. The creature
+/// Wound of a creature on one bone, X-Ray's `CWound`. It keeps a size for each damage type that opened it. The creature
 /// bleeds by the sizes, which shrink with time.
 #[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct CreatureWound {
   /// Name of the struck bone in X-Ray's form. `None` for a hit on no bone.
   pub bone: Option<String>,
-  sizes: [f32; HitKind::ALL.len()],
+  sizes: BTreeMap<DamageTypeId, f32>,
 }
 
 impl CreatureWound {
-  /// Greatest size of one hit kind of a wound (`WOUND_MAX`).
+  /// Greatest size of one damage type of a wound (`WOUND_MAX`).
   pub const MAX_SIZE: f32 = 10.0;
 
   /// Greatest size that counts as closed (`EPS` of `fis_zero`).
@@ -21,19 +22,19 @@ impl CreatureWound {
   pub fn new(bone: Option<String>) -> Self {
     Self {
       bone,
-      sizes: [0.0; HitKind::ALL.len()],
+      sizes: BTreeMap::new(),
     }
   }
 
-  /// Returns the size that hits of `kind` opened.
-  pub fn get_size_of(&self, kind: HitKind) -> f32 {
-    self.sizes[kind.get_index()]
+  /// Returns the size that hits of `damage_type` opened.
+  pub fn get_size_of(&self, damage_type: DamageTypeId) -> f32 {
+    self.sizes.get(&damage_type).copied().unwrap_or_default()
   }
 
-  /// Returns the size of all kinds together (`TotalSize`), by which the creature bleeds.
+  /// Returns the size of all damage types together (`TotalSize`), by which the creature bleeds.
   pub fn get_size(&self) -> f32 {
     // The fold starts at 0, because `sum` starts floats at -0.
-    self.sizes.iter().fold(0.0, |total, size| total + size)
+    self.sizes.values().fold(0.0, |total, size| total + size)
   }
 
   /// Returns whether the wound is closed, with no size left.
@@ -41,27 +42,25 @@ impl CreatureWound {
     self.get_size().abs() < Self::NONE
   }
 
-  /// Widens the wound by `size` of `kind`, up to the greatest size (`AddHit`).
-  pub fn open(&mut self, kind: HitKind, size: f32) {
-    let wound: &mut f32 = &mut self.sizes[kind.get_index()];
+  /// Widens the wound by `size` of `damage_type`, up to the greatest size (`AddHit`).
+  pub fn open(&mut self, damage_type: DamageTypeId, size: f32) {
+    let wound: &mut f32 = self.sizes.entry(damage_type).or_default();
 
     *wound = (*wound + size).clamp(0.0, Self::MAX_SIZE);
   }
 
-  /// Closes every kind by `amount` (`Incarnation`). A kind left below `min_size` closes at once.
+  /// Closes every damage type by `amount` (`Incarnation`). One left below `min_size` closes at once.
   pub fn close(&mut self, amount: f32, min_size: f32) {
     if self.is_closed() {
-      self.sizes = [0.0; HitKind::ALL.len()];
+      self.sizes.clear();
 
       return;
     }
 
-    for size in &mut self.sizes {
+    self.sizes.retain(|_, size| {
       *size -= amount;
 
-      if *size < min_size {
-        *size = 0.0;
-      }
-    }
+      *size > 0.0 && *size >= min_size
+    });
   }
 }

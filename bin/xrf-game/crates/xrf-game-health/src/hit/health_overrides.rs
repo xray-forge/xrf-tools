@@ -1,15 +1,16 @@
 use xrf_game_objects::ObjectId;
 
 use crate::definition::creature_condition::CreatureCondition;
-use crate::definition::hit_immunity_overrides::HitImmunityOverrides;
+use crate::definition::damage_type_values::DamageTypeValues;
 
 /// Values that one creature takes its hits by in place of its definitions', as the game sets them for its player.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct HealthOverrides {
+pub struct HealthOverrides<'a> {
   pub creature: ObjectId,
   /// Multiplier of the power of its hits, after armour and immunity.
   pub damage_taken: f32,
-  pub immunities: HitImmunityOverrides,
+  /// Factors on its hits by damage type. A type left out keeps the creature's.
+  pub immunities: &'a DamageTypeValues,
   /// Health above which a killing hit spares it. `None` keeps its own, as for the two below.
   pub killing_hit_threshold: Option<f32>,
   /// Health it is left with when spared.
@@ -18,13 +19,15 @@ pub struct HealthOverrides {
   pub invulnerable_time: Option<f32>,
 }
 
-impl HealthOverrides {
+impl HealthOverrides<'_> {
+  const NO_IMMUNITIES: &'static DamageTypeValues = &DamageTypeValues::new();
+
   /// Creates overrides of `creature` that change nothing.
   pub fn new(creature: ObjectId) -> Self {
     Self {
       creature,
       damage_taken: 1.0,
-      immunities: HitImmunityOverrides::default(),
+      immunities: Self::NO_IMMUNITIES,
       killing_hit_threshold: None,
       last_chance_health: None,
       invulnerable_time: None,

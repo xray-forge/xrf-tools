@@ -18,7 +18,10 @@ fn names_each_function_once_and_takes_only_plain_parameters() {
       assert!(
         matches!(
           parameter.shape,
-          DefinitionShape::Value(_) | DefinitionShape::List(_) | DefinitionShape::NamedValues(_)
+          DefinitionShape::Value(_)
+            | DefinitionShape::List(_)
+            | DefinitionShape::NamedValues(_)
+            | DefinitionShape::ReferenceValues { .. }
         ),
         "{} takes {}, which no call can write",
         function.name,

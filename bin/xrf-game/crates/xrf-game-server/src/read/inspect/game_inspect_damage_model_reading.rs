@@ -26,9 +26,9 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub(crate) bleeding_rate: f32,
   /// Factor of the wounds' total size in bleeding.
   pub(crate) bleeding_factor: f32,
-  /// Size each kind of damage in a wound heals in a game second.
+  /// Size each damage type of a wound heals in a game second.
   pub(crate) wound_healing_rate: f32,
-  /// Size below which a kind of damage in a wound closes.
+  /// Size below which a damage type of a wound closes.
   pub(crate) min_wound_size: f32,
   /// Health regained in a game second.
   pub(crate) health_restore_rate: f32,
@@ -40,8 +40,8 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub(crate) rank_factor: Option<f32>,
   /// Source of the immunities: `visual`, `creature`, or `difficulty` for a player whose game sets some of them.
   pub(crate) immunities_source: &'static str,
-  /// Factor on hits of each kind, by the kind's name.
-  pub(crate) immunities: BTreeMap<&'static str, f32>,
+  /// Factor on the hits of each damage type, by its name.
+  pub(crate) immunities: BTreeMap<&'a str, f32>,
   /// Multiplier of every hit after armour and immunity, by the difficulty; 1 for every creature but the player.
   pub(crate) damage_taken: f32,
   /// Armour of every bone the protection does not name; null without bone protection.
@@ -84,7 +84,11 @@ impl<'a> GameInspectDamageModelReading<'a> {
         .collect(),
       rank_factor: model.rank_factor,
       immunities_source: GameInspectDamageModel::get_source_name(model.immunities_source),
-      immunities: model.immunities.list().into_iter().collect(),
+      immunities: model
+        .immunities
+        .iter()
+        .map(|(damage_type, factor)| (damage_type.as_str(), *factor))
+        .collect(),
       damage_taken: model.damage_taken,
       bone_armor_default: model
         .protections

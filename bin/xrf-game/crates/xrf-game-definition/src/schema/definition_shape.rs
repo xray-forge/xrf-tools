@@ -19,6 +19,11 @@ pub enum DefinitionShape {
   OrderedMap(fn() -> &'static DefinitionSchema),
   /// Values under names of their own: `roles.scanner = actor`.
   NamedValues(DefinitionValueType),
+  /// Values under the names of definitions of `kind`: `protection.burn = 0.1`.
+  ReferenceValues {
+    kind: &'static str,
+    value: DefinitionValueType,
+  },
 }
 
 impl DefinitionShape {
@@ -29,6 +34,10 @@ impl DefinitionShape {
       Self::Value(DefinitionValueType::Whole | DefinitionValueType::Integer)
         | Self::List(DefinitionValueType::Whole | DefinitionValueType::Integer)
         | Self::NamedValues(DefinitionValueType::Whole | DefinitionValueType::Integer)
+        | Self::ReferenceValues {
+          value: DefinitionValueType::Whole | DefinitionValueType::Integer,
+          ..
+        }
     )
   }
 
@@ -41,7 +50,7 @@ impl DefinitionShape {
   pub(crate) fn is_same(&self, left: &str, right: &str) -> bool {
     match self {
       Self::Value(value) => value.is_same(left, right),
-      Self::List(_) | Self::NamedValues(_) => left == right,
+      Self::List(_) | Self::NamedValues(_) | Self::ReferenceValues { .. } => left == right,
       Self::Part(_) | Self::Records(_) | Self::Map(_) | Self::OrderedMap(_) => false,
     }
   }

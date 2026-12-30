@@ -14,8 +14,8 @@ fn finds_each_built_in_attribute_at_its_constant() {
     ("health", AttributeId::HEALTH),
     ("health_restore", AttributeId::HEALTH_RESTORE),
     ("carry_weight", AttributeId::CARRY_WEIGHT),
-    ("immunity_wound", AttributeId::IMMUNITY_WOUND),
-    ("protection_chemical_burn", AttributeId::PROTECTION_CHEMICAL_BURN),
+    ("immunity_cut", AttributeId::IMMUNITY_CUT),
+    ("protection_chemical", AttributeId::PROTECTION_CHEMICAL),
   ];
 
   for (name, id) in named {

@@ -123,6 +123,30 @@ impl<'a> DefinitionReader<'a> {
     values.into_iter().collect()
   }
 
+  /// Reads `field` as values by the names of definitions of `kind`, to which each refers; empty when left out.
+  pub(crate) fn read_reference_values<T: DefinitionValue>(
+    &mut self,
+    field: &DefinitionFieldSchema,
+    kind: &'static str,
+  ) -> Option<BTreeMap<String, T>> {
+    let path: String = self.join(field.name);
+    let entry: &DefinitionEntry = self.entry;
+
+    for (name, written) in entry.list_under(&path) {
+      self.references.push(DefinitionReferenceUse {
+        target: DefinitionKey {
+          kind: String::from(kind),
+          name: String::from(name),
+        },
+        key: self.key.clone(),
+        path: format!("{path}.{name}"),
+        location: written.location.clone(),
+      });
+    }
+
+    self.read_named_values(field)
+  }
+
   /// Returns what the part's conditions may name.
   pub fn get_scope(&self) -> Option<ExpressionScope<'a>> {
     self.scope

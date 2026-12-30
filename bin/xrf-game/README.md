@@ -148,7 +148,7 @@ presets.hard.damage_dealt = 0.8
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------- |
 | `damage_dealt`          | What the damage of the player's shots is multiplied by.                                                            | 1                |
 | `damage_taken`          | What every hit on the player is multiplied by, after armour and immunity.                                          | 1                |
-| `immunities.<kind>`     | The factor on the player's hits of one kind, such as `burn` or `fire_wound`: 1 takes them whole, 0 not at all.     | the player's own |
+| `immunities.<type>`     | The factor on the player's hits of one damage type, such as `burn`: 1 takes them whole, 0 not at all.              | the player's own |
 | `killing_hit_threshold` | The health above which a hit that would kill the player spares them.                                               | the player's own |
 | `last_chance_health`    | The health a spared player is left with. Keep it at or below the threshold, or each killing hit spares them again. | the player's own |
 | `invulnerable_time`     | The seconds a spared player takes no harm.                                                                         | the player's own |
@@ -235,6 +235,7 @@ object in another one exists for the whole game. The game reads each of these ki
 | `creature_inventory`, `loadout`                              | How a creature carries items; the items it starts with or is given | [xrf-game-inventory](crates/xrf-game-inventory/README.md)   |
 | `loot_counts`                                                | How many of each item the dead drop                                | [xrf-game-death](crates/xrf-game-death/README.md)           |
 | `creature`, `creature_health`, `hit_immunities`              | A creature, naming its other parts; its health and immunities      | [xrf-game-health](crates/xrf-game-health/README.md)         |
+| `damage_type`                                                | What a hit does to a creature, and what weakens it                 | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `creature_body`                                              | A creature's body                                                  | [xrf-game-collision](crates/xrf-game-collision/README.md)   |
 | `creature_perception`, `creature_stagger`, `creature_attack` | What a creature senses, and how it staggers and attacks            | [xrf-game-behaviour](crates/xrf-game-behaviour/README.md)   |
 | `creature_locomotion`                                        | How a creature moves                                               | [xrf-game-navigation](crates/xrf-game-navigation/README.md) |

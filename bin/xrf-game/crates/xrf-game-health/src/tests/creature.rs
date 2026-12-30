@@ -1,4 +1,4 @@
-use xrf_game_contract::{CreatureType, HitKind};
+use xrf_game_contract::CreatureType;
 use xrf_game_definition::DefinitionIssues;
 use xrf_game_objects::EntityName;
 
@@ -34,21 +34,15 @@ fn counts_a_hit_by_the_zone_of_its_bone_in_any_case_and_else_by_the_default() {
 }
 
 #[test]
-fn takes_every_kind_whole_but_what_immunities_name() {
+fn takes_every_damage_type_whole_but_what_immunities_name() {
   let configs: HealthConfigs = configs();
   let immunities: &HitImmunities = &configs
     .get(&EntityName::new("stalker"))
     .expect("the stalker")
     .immunities;
 
-  assert_eq!(immunities.get(HitKind::FireWound), 0.5);
-  assert_eq!(
-    HitImmunities {
-      fire_wound: 1.0,
-      ..*immunities
-    },
-    HitImmunities::default()
-  );
+  assert_eq!(immunities.factors.iter().collect::<Vec<_>>(), [("bullet", &0.5)]);
+  assert_eq!((immunities.get("bullet"), immunities.get("burn")), (0.5, 1.0));
 }
 
 #[test]

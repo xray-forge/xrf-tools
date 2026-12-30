@@ -105,7 +105,9 @@ fn list_lines(
 
       let (name, path): (&str, String) = match &field.shape {
         GameFieldShape::Value { .. } | GameFieldShape::List { .. } => return vec![format!("{path}{value}")],
-        GameFieldShape::NamedValues { .. } => return vec![format!("{path}.my_name{value}")],
+        GameFieldShape::NamedValues { .. } | GameFieldShape::ReferenceValues { .. } => {
+          return vec![format!("{path}.my_name{value}")];
+        }
         GameFieldShape::Part { part, .. } => (part, path),
         GameFieldShape::Records { part } => (part, format!("{path}.1")),
         GameFieldShape::Map { part } => (part, format!("{path}.my_name")),
@@ -165,7 +167,10 @@ fn the_guide_to_definitions_has_an_example_that_loads() -> XrfResult {
     .and_then(|rest| rest.split("```").next())
     .expect("an example");
 
-  assert_eq!(load("my_vest.ltx", example), Vec::<String>::new());
+  // The vest names a damage type of the game that it is added to.
+  let game: &str = "[damage_type.burn]\norder = 1\narmor = flat\npush.rule = none\n";
+
+  assert_eq!(load("my_vest.ltx", &format!("{example}\n{game}")), Vec::<String>::new());
 
   Ok(())
 }

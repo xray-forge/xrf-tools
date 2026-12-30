@@ -15,7 +15,7 @@ pub struct CreatureDefinition {
   pub(crate) r#type: CreatureType,
   /// Health, bleeding and healing; without it, nothing harms the creature.
   pub(crate) health: Option<DefinitionReference<CreatureHealthKind>>,
-  /// Multiplier of each kind of hit; without it, every hit counts in full.
+  /// Multiplier of the hits of each damage type; without it, every hit counts in full.
   pub(crate) immunities: Option<DefinitionReference<HitImmunitiesKind>>,
   /// Body shape; without it, others walk through the creature.
   pub(crate) body: Option<DefinitionReference<CreatureBodyKind>>,

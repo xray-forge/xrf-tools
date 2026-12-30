@@ -14,6 +14,7 @@ pub struct CreatureHealthDefinition {
   pub condition: CreatureCondition,
   /// Effect of hits on each bone.
   pub hit_scales: BoneHitScales,
-  /// Hide that every bullet meets. Without it, bullets strike with their whole power.
+  /// Hide against damage types whose armour is `plates`, such as bullets. Without it, their hits strike with their
+  /// whole power.
   pub skin: Option<SkinArmor>,
 }

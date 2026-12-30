@@ -45,7 +45,7 @@ impl Health<'_> {
         }
 
         if let Some(mut opened) = wounds.get_mut(hit.target, tick) {
-          opened.open(hit.bone.as_deref(), hit.kind.get_taken(), size);
+          opened.open(hit.bone.as_deref(), harm.damage_type, size);
         }
 
         size

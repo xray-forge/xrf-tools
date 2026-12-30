@@ -2,13 +2,13 @@
 
 use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_health::{HealthOverrides, HitImmunityOverrides};
+use xrf_game_health::{DamageTypeValues, HealthOverrides};
 use xrf_game_objects::ObjectId;
 
 use crate::difficulty::difficulty_choice::DifficultyChoice;
 use crate::difficulty::difficulty_command::DifficultyCommand;
 use crate::difficulty::difficulty_values::DifficultyValues;
-use crate::fixtures::definition_fixtures::{create_loader, read_definitions};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, create_loader, read_definitions};
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, choose_presets};
 use crate::spawn::game_definitions::GameDefinitions;
 
@@ -38,7 +38,7 @@ fn value(difficulty: &str, path: &str, value: &str) -> DifficultyCommand {
 
 /// Applies `commands` to the default presets, and returns the choices with their values or the first refusal.
 fn play(commands: &[DifficultyCommand]) -> Result<(Choices, DifficultyValues), String> {
-  let definitions: GameDefinitions = read_definitions(DIFFICULTIES);
+  let definitions: GameDefinitions = read_definitions(&format!("{DAMAGE_TYPES}{DIFFICULTIES}"));
   let mut choices: Choices = Choices::new();
 
   definitions.difficulties.complete(&mut choices);
@@ -121,24 +121,24 @@ fn drops_the_values_set_by_hand_of_the_difficulty_whose_preset_is_chosen_alone()
 #[test]
 fn sets_how_the_player_takes_hits_and_keeps_its_own_values_for_what_is_left_out() {
   let player: ObjectId = ObjectId::of_index(3);
-  let get = |commands: &[DifficultyCommand]| play(commands).expect("played").1.get_health_overrides(player);
+  let unchanged: DifficultyValues = play(&[]).expect("played").1;
+  let changed: DifficultyValues = play(&[
+    value("gameplay", "damage_taken", "0.5"),
+    value("gameplay", "immunities.burn", "0.3"),
+    value("gameplay", "killing_hit_threshold", "0.2"),
+    value("gameplay", "last_chance_health", "0.1"),
+    value("gameplay", "invulnerable_time", "0.5"),
+  ])
+  .expect("played")
+  .1;
 
-  assert_eq!(get(&[]), HealthOverrides::new(player));
+  assert_eq!(unchanged.get_health_overrides(player), HealthOverrides::new(player));
   assert_eq!(
-    get(&[
-      value("gameplay", "damage_taken", "0.5"),
-      value("gameplay", "immunities.burn", "0.3"),
-      value("gameplay", "killing_hit_threshold", "0.2"),
-      value("gameplay", "last_chance_health", "0.1"),
-      value("gameplay", "invulnerable_time", "0.5"),
-    ]),
+    changed.get_health_overrides(player),
     HealthOverrides {
       creature: player,
       damage_taken: 0.5,
-      immunities: HitImmunityOverrides {
-        burn: Some(0.3),
-        ..HitImmunityOverrides::default()
-      },
+      immunities: &DamageTypeValues::from(BTreeMap::from([(String::from("burn"), 0.3)])),
       killing_hit_threshold: Some(0.2),
       last_chance_health: Some(0.1),
       invulnerable_time: Some(0.5),
@@ -171,7 +171,7 @@ fn refuses_what_no_definition_declares_and_a_value_that_does_not_read_or_belongs
     ),
     (
       value("gameplay", "immunities.brun", "1"),
-      "difficulty value 'immunities.brun': nothing reads it; did you mean 'burn'?",
+      "difficulty value 'immunities.brun': nothing declares [damage_type.brun]; did you mean 'burn'?",
     ),
     (
       value("gameplay", "immunities.burn", "-1"),

@@ -1,4 +1,4 @@
-use xrf_game_contract::HitKind;
+use xrf_game_contract::DamageTypeId;
 use xrf_game_serialization::StateSerialize;
 
 use crate::wound::creature_wound::CreatureWound;
@@ -24,8 +24,8 @@ impl CreatureWounds {
     self.wounds.is_empty()
   }
 
-  /// Widens the wound on `bone` by `size` of `kind`, or opens one there (`AddWound`).
-  pub fn open(&mut self, bone: Option<&str>, kind: HitKind, size: f32) {
+  /// Widens the wound on `bone` by `size` of `damage_type`, or opens one there (`AddWound`).
+  pub fn open(&mut self, bone: Option<&str>, damage_type: DamageTypeId, size: f32) {
     let index: usize = match self.wounds.iter().position(|wound| wound.bone.as_deref() == bone) {
       Some(index) => index,
       None => {
@@ -34,7 +34,7 @@ impl CreatureWounds {
       }
     };
 
-    self.wounds[index].open(kind, size);
+    self.wounds[index].open(damage_type, size);
   }
 
   /// Returns the bleeding of the creature (`BleedingSpeed`): the size of all wounds times `factor` (`bleed_speed_k`),
@@ -46,8 +46,8 @@ impl CreatureWounds {
     (size * factor).clamp(0.0, Self::MAX_BLEEDING)
   }
 
-  /// Closes every wound by `amount`, and a kind below `min_size` at once (`ChangeBleeding`). Removes the closed wounds
-  /// (`UpdateWounds`).
+  /// Closes every wound by `amount`, and a damage type below `min_size` at once (`ChangeBleeding`). Removes the closed
+  /// wounds (`UpdateWounds`).
   pub fn close(&mut self, amount: f32, min_size: f32) {
     for wound in &mut self.wounds {
       wound.close(amount, min_size);

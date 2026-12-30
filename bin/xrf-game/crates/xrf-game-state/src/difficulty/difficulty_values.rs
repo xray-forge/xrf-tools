@@ -1,6 +1,6 @@
 use xrf_game_death::LootCountsKind;
 use xrf_game_definition::{Definition, DefinitionReference};
-use xrf_game_health::{HealthOverrides, HitImmunityOverrides};
+use xrf_game_health::{DamageTypeValues, HealthOverrides};
 use xrf_game_objects::ObjectId;
 
 /// Values that difficulties set, each for the system that reads it. The game's are those of every preset chosen, with
@@ -13,9 +13,10 @@ pub struct DifficultyValues {
   /// Multiplier of the power of every hit the player takes, after armour and immunity.
   #[field(default = 1.0, min = 0)]
   pub damage_taken: f32,
-  /// Factors on the hits the player takes, by kind of hit: 1 takes it whole, 0 not at all. A kind left out keeps the
+  /// Factors on the hits the player takes, by damage type: 1 takes them whole, 0 not at all. A type left out keeps the
   /// player's own.
-  pub immunities: HitImmunityOverrides,
+  #[field(min = 0)]
+  pub immunities: DamageTypeValues,
   /// Health above which a hit that would kill the player spares them instead. The player's own without it, as for the
   /// two below.
   #[field(min = 0)]
@@ -36,7 +37,7 @@ impl Default for DifficultyValues {
     Self {
       damage_dealt: 1.0,
       damage_taken: 1.0,
-      immunities: HitImmunityOverrides::default(),
+      immunities: DamageTypeValues::default(),
       killing_hit_threshold: None,
       last_chance_health: None,
       invulnerable_time: None,
@@ -47,11 +48,11 @@ impl Default for DifficultyValues {
 
 impl DifficultyValues {
   /// Returns the values that `player` takes its hits by in place of its own.
-  pub(crate) fn get_health_overrides(&self, player: ObjectId) -> HealthOverrides {
+  pub(crate) fn get_health_overrides(&self, player: ObjectId) -> HealthOverrides<'_> {
     HealthOverrides {
       creature: player,
       damage_taken: self.damage_taken,
-      immunities: self.immunities,
+      immunities: &self.immunities,
       killing_hit_threshold: self.killing_hit_threshold,
       last_chance_health: self.last_chance_health,
       invulnerable_time: self.invulnerable_time,

@@ -26,9 +26,9 @@ modes = single, automatic
 2.amount = -0.2
 ```
 
-- Names are lowercase letters, digits, `_`, `-` and dots, which make a namespace: `[state_machine.jup_b32.scanner_1]`
-  is the state machine `jup_b32.scanner_1`. A header's name ends at the first segment that is one of its kind's own
-  parts, so `[weapon.wpn_ak74.fire]` is still the part `fire`.
+- Names are lowercase letters, digits, `_`, `-` and dots, which make a namespace: `[state_machine.jup_b32.scanner_1]` is
+  the state machine `jup_b32.scanner_1`. A header's name ends at the first segment that is one of its kind's own parts,
+  so `[weapon.wpn_ak74.fire]` is still the part `fire`.
 - A part that is a map has a name of the author's in place of a number: `states.scanning.final = true`. Where the order
   of its parts counts, it is the order they are written in, a later layer's last.
 - A list of values is one line, separated by commas: `modes = single, automatic`, or `modes = [single, automatic]`. A
@@ -46,12 +46,12 @@ modes = single, automatic
 
 ## Layers
 
-A layer is the base game or a mod, and later ones build on earlier ones. Only a header marked `!` changes an
-existing definition, and only one marked `!!` deletes it.
+A layer is the base game or a mod, and later ones build on earlier ones. Only a header marked `!` changes an existing
+definition, and only one marked `!!` deletes it.
 
 The game loads one layer so far, a tree's whole `definitions` directory. In it `!` changes what another file declares,
-two files that set one field are refused, and `!!` finds nothing to delete. The files under `levels/<level>/` are
-read apart, so a patch of what one of them declares stands among them too.
+two files that set one field are refused, and `!!` finds nothing to delete. The files under `levels/<level>/` are read
+apart, so a patch of what one of them declares stands among them too.
 
 ```ltx
 ![weapon.wpn_ak74]
@@ -66,8 +66,8 @@ changes.1 = { attribute = satiety, amount = -0.1 }
 >changes = { attribute = health, amount = -0.1 }
 ```
 
-The first patch sets a field, unsets another so its default returns, adds to a list and removes from one. In the
-second, a dot writes one field of a record, braces write the record whole, and `>` with braces adds one after the last.
+The first patch sets a field, unsets another so its default returns, adds to a list and removes from one. In the second,
+a dot writes one field of a record, braces write the record whole, and `>` with braces adds one after the last.
 Unsetting a part or a numbered list clears all of it, and the same patch may then write it again.
 
 A number is no name: two mods that each write `changes.3` mean two records, and the later one is warned of. Adding with
@@ -121,11 +121,12 @@ assert_eq!(weapons["wpn_ak74"].hud_scale, 1.0);
 
 A field is an `f32`, `u8`, `u16`, `u32`, `bool`, `String`, a `Vec3`, an enum deriving `DefinitionChoice`, a
 `DefinitionReference` to another definition, or a struct deriving `Definition`. A type with its own text form implements
-`DefinitionValue`. A `Condition` or an `ExpressionEntity`
-([xrf-game-expression](../xrf-game-expression/README.md)) names facts and functions, so its kind is read with
-`DefinitionLoader::read_in`, which is given what they may name. `Option` makes a field optional, `Vec` makes it a list
-and a `BTreeMap<String, T>` of parts makes it a map, an `OrderedMap` one whose order counts. `DefinitionNamedValues<T>`
-holds plain values under names of their own (`roles.scanner = actor`). The
+`DefinitionValue`. A `Condition` or an `ExpressionEntity` ([xrf-game-expression](../xrf-game-expression/README.md))
+names facts and functions, so its kind is read with `DefinitionLoader::read_in`, which is given what they may name.
+`Option` makes a field optional, `Vec` makes it a list and a `BTreeMap<String, T>` of parts makes it a map, an
+`OrderedMap` one whose order counts. `DefinitionNamedValues<T>` holds plain values under names of their own
+(`roles.scanner = actor`), and `DefinitionReferenceMap<K, T>` holds them under the names of definitions of a kind
+(`protection.burn = 0.1`), each of which must be declared. The
 [derive's README](../xrf-game-definition-derive/README.md) lists the attributes.
 
 A part may have further fields that the word of one of its own picks (`DefinitionVariants`), as an action has its
@@ -158,16 +159,15 @@ While a file does not parse, the loader does not report missing names, since tha
 ## Documentation
 
 A kind's struct is its documentation: every field's doc comment, type, default, bounds and unit. The derive refuses a
-field with no doc comment. The game describes the kinds it reads (`DefinitionKinds::list`) and writes a page
-and a commented template for each. Write the comments for the people who write definitions.
+field with no doc comment. The game describes the kinds it reads (`DefinitionKinds::list`) and writes a page and a
+commented template for each. Write the comments for the people who write definitions.
 
 ## Writing
 
 `DefinitionWriter` writes one definition field by field, checked against the schema of its type. It quotes a text that
 would read as a list or a record. It leaves out a value equal to the default, unless an optional part or a list's record
-would otherwise disappear. An unknown field and a value
-of the wrong type or out of bounds become issues of the finished `WrittenDefinition`. The name is given last, so
-definitions that differ only in name are equal.
+would otherwise disappear. An unknown field and a value of the wrong type or out of bounds become issues of the finished
+`WrittenDefinition`. The name is given last, so definitions that differ only in name are equal.
 
 ## Checks
 

@@ -49,6 +49,7 @@ xrf-weapon = { workspace = true }
 
 [dev-dependencies]
 uuid = { workspace = true }
+xrf-game-attributes = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 

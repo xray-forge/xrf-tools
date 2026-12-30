@@ -27,6 +27,13 @@ pub enum GameFieldShape {
   /// Values under names of their own: `roles.scanner = actor`.
   #[serde(rename = "named_values")]
   NamedValues { value: GameValueDescription },
+  /// Values under the names of definitions: `protection.burn = 0.1`.
+  #[serde(rename = "reference_values")]
+  ReferenceValues {
+    /// Kind of the definitions.
+    kind: String,
+    value: GameValueDescription,
+  },
   /// Parts under names of their own: `states.closed.final = true`.
   Map {
     /// First path of the part among the kind's parts.
@@ -38,7 +45,10 @@ impl GameFieldShape {
   /// Returns the field's value, or each of its values; `None` when it holds parts.
   pub fn get_value(&self) -> Option<&GameValueDescription> {
     match self {
-      Self::Value { value } | Self::List { value } | Self::NamedValues { value } => Some(value),
+      Self::Value { value }
+      | Self::List { value }
+      | Self::NamedValues { value }
+      | Self::ReferenceValues { value, .. } => Some(value),
       Self::Part { .. } | Self::Records { .. } | Self::Map { .. } => None,
     }
   }

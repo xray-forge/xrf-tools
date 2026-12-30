@@ -5,6 +5,8 @@ use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeBase, AttributeDefinition, AttributeRegistry};
 use xrf_game_contract::{DamageTypeId, DamageTypes};
 use xrf_game_definition::DefinitionLoader;
+use xrf_game_health::{DamageRule, DamageRules};
+use xrf_game_serialization::StateKeySpace;
 
 use crate::damage::damage_type_definition::DamageTypeDefinition;
 
@@ -14,6 +16,8 @@ pub struct DamageTypeDefinitions {
   names: Arc<DamageTypes>,
   /// Each type at the index of its id.
   types: Vec<DamageTypeDefinition>,
+  /// Fingerprint of each type, by the same index (`DefinitionLoader::find_fingerprint`).
+  fingerprints: Vec<Option<u64>>,
 }
 
 impl Serialize for DamageTypeDefinitions {
@@ -52,6 +56,10 @@ impl DamageTypeDefinitions {
     let (names, types): (Vec<String>, Vec<DamageTypeDefinition>) = ordered.into_iter().unzip();
 
     Self {
+      fingerprints: names
+        .iter()
+        .map(|name| loader.find_fingerprint::<DamageTypeDefinition>(name))
+        .collect(),
       names: Arc::new(DamageTypes::new(names)),
       types,
     }
@@ -65,5 +73,68 @@ impl DamageTypeDefinitions {
   /// Returns the type `id`, or `None` for the id of another game.
   pub fn get(&self, id: DamageTypeId) -> Option<&DamageTypeDefinition> {
     self.types.get(id.get_index())
+  }
+
+  /// Returns the types as health takes their hits, with the attributes of `attributes` that change them:
+  /// `immunity_<type>`, and `protection_<type>` for a type that fills an attribute.
+  ///
+  /// X-Ray also takes a booster's protection off its telepatic and chemical burn hits (`ConditionHit`), which this game
+  /// does not model yet.
+  pub fn get_rules(&self, attributes: &AttributeRegistry) -> DamageRules {
+    DamageRules::new(self.names.iter().zip(&self.types).map(|((id, name), definition)| {
+      let DamageTypeDefinition {
+        order: _,
+        armor,
+        armor_share,
+        takes_health,
+        takes_stamina,
+        fills,
+        is_bone_scaled,
+        opens_wound,
+        stops_player: _,
+        push: _,
+      } = *definition;
+
+      DamageRule {
+        id,
+        name: String::from(name),
+        armor,
+        armor_share,
+        takes_health,
+        takes_stamina,
+        fills,
+        is_bone_scaled,
+        opens_wound,
+        immunity: attributes.find(&format!("immunity_{name}")),
+        protection: fills.and_then(|_| attributes.find(&format!("protection_{name}"))),
+      }
+    }))
+  }
+}
+
+impl StateKeySpace for DamageTypeDefinitions {
+  fn get_space(&self) -> &'static str {
+    DamageTypeId::SPACE
+  }
+
+  fn find_key(&self, index: u32) -> Option<&str> {
+    self
+      .names
+      .iter()
+      .nth(usize::try_from(index).ok()?)
+      .map(|(_, name)| name)
+  }
+
+  fn find_index(&self, key: &str) -> Option<u32> {
+    u32::try_from(self.names.find(key)?.get_index()).ok()
+  }
+
+  fn find_fingerprint(&self, index: u32) -> Option<u64> {
+    self.fingerprints.get(usize::try_from(index).ok()?).copied()?
+  }
+
+  fn get_count(&self) -> u32 {
+    // Ids are `u32`, so a table never holds more entries.
+    u32::try_from(self.names.len()).unwrap_or(u32::MAX)
   }
 }

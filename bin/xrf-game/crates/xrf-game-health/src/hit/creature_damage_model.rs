@@ -1,8 +1,8 @@
 use crate::config::bone_protections::BoneProtections;
 use crate::definition::creature_condition::CreatureCondition;
 use crate::definition::defined_creature::DefinedCreature;
-use crate::definition::hit_immunities::HitImmunities;
 use crate::equipment::worn_armor::WornArmor;
+use crate::hit::creature_immunities::CreatureImmunities;
 use crate::hit::hit_immunities_source::HitImmunitiesSource;
 use crate::hit::last_hit::LastHit;
 
@@ -20,7 +20,7 @@ pub struct CreatureDamageModel<'a> {
   /// Worn armour, the outfit first and then the helmet.
   pub armors: Vec<WornArmor<'a>>,
   /// Immunities in force: those of a stalker's visual, else those of the creature, with those the game overrides.
-  pub immunities: HitImmunities,
+  pub immunities: CreatureImmunities<'a>,
   pub immunities_source: HitImmunitiesSource,
   /// Multiplier of every hit after armour and immunity, 1 unless the game overrides it.
   pub damage_taken: f32,

@@ -30,10 +30,10 @@ pub struct CreatureCondition {
   /// Factor that turns the size of all wounds into bleeding.
   #[field(default = 1.0)]
   pub bleeding_factor: f32,
-  /// Size by which each hit kind of a wound closes.
+  /// Size by which each damage type of a wound closes.
   #[field(default = 0.0, unit = "size a game second")]
   pub wound_healing_rate: f32,
-  /// Size below which a hit kind of a wound closes at once.
+  /// Size below which a damage type of a wound closes at once.
   #[field(default = 0.0, min = 0)]
   pub min_wound_size: f32,
   /// Health regained.

@@ -22,6 +22,7 @@ const SUBJECTS: Record<IGameScriptFunction["subject"], string> = {
 const SEVERAL: Partial<Record<TGameField["shape"], string>> = {
   list: "list of: ",
   named_values: "under names: ",
+  reference_values: "under names of definitions: ",
 };
 
 /**

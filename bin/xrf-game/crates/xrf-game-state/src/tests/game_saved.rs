@@ -3,8 +3,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_contract::{MovementAction, MovementInputKind};
+use xrf_game_contract::{DamageTypeId, MovementAction, MovementInputKind};
 use xrf_game_graph::{GraphVertex, LevelId, WorldGraphBuilder};
+use xrf_game_health::CreatureWounds;
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_movement::{MovementInput, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectRecord};
@@ -12,11 +13,14 @@ use xrf_game_serialization::{StateEncoder, StateKeyChanges, StateKeys, StateRead
 use xrf_math::glam::Vec3;
 
 use crate::difficulty::difficulty_command::DifficultyCommand;
+use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, add_shooter, arm, armed_state, attack, set_health};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, choose_presets, with_difficulties};
 use crate::fixtures::fixture_states::{
   LEVEL, NEXT_LEVEL, next_level, patrol_state, player_control, player_id, record, squad_state, state, static_data_mut,
   travel_state, walking_state, world_command,
 };
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
@@ -419,4 +423,58 @@ fn refuses_in_place_a_save_of_another_level() {
 
   assert!(game.load_saved(saved).is_err());
   assert_eq!(GameStateDigest::of(0, &game), before);
+}
+
+/// Creates the armed game with a stalker to shoot, under the damage types `types`.
+fn shooting_state(types: &str) -> (GameState, ObjectId) {
+  let mut game: GameState = armed_state();
+
+  set_health(
+    static_data_mut(&mut game),
+    &read_definitions(&format!("{types}{STALKER_DEFINITIONS}")),
+  );
+
+  let stalker: ObjectId = add_shooter(&mut game);
+
+  arm(&mut game, (stalker, 30));
+
+  (game, stalker)
+}
+
+/// Returns the size that bullets opened of all the player's wounds, or `None` for a player without wounds.
+fn get_bullet_wounds(game: &GameState) -> Option<f32> {
+  let bullet: DamageTypeId = game.static_data.damage_types.get_names().find("bullet")?;
+  let wounds: &CreatureWounds = game.get_health().get_wounds(player_id())?;
+
+  Some(wounds.get_wounds().iter().map(|wound| wound.get_size_of(bullet)).sum())
+}
+
+#[test]
+fn keeps_wounds_through_a_save_by_the_names_of_their_damage_types() {
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| shooting_state(DAMAGE_TYPES));
+
+  attack(&mut stepper, stalker);
+
+  let game: &GameState = stepper.get_state();
+  let body: Vec<u8> = save(game);
+  let size: f32 = get_bullet_wounds(game).expect("the player bleeds");
+
+  assert!(size > 0.0);
+
+  // The type has another index here, so only its name finds the wounds.
+  let mut reordered: GameState = shooting_state(&DAMAGE_TYPES.replace("order = 70", "order = 1")).0;
+
+  assert_eq!(load(&mut reordered, &body), Ok(Vec::new()));
+  assert_eq!(get_bullet_wounds(&reordered), Some(size));
+
+  let mut other: GameState = shooting_state(&DAMAGE_TYPES.replace("damage_type.bullet", "damage_type.slug")).0;
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = other.read_saved(&body).expect("a body");
+
+  assert!(
+    notes.iter().any(|note| format!("{note:?}").contains("bullet")),
+    "{notes:?}"
+  );
+  other
+    .load_saved(saved)
+    .expect("loaded without the wounds of a lost type");
 }

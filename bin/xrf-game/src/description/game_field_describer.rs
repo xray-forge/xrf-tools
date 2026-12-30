@@ -25,6 +25,10 @@ impl GameFieldDescriber {
         DefinitionShape::NamedValues(value) => GameFieldShape::NamedValues {
           value: Self::describe_value(value, &field.bounds, field.unit),
         },
+        DefinitionShape::ReferenceValues { kind, value } => GameFieldShape::ReferenceValues {
+          kind: String::from(kind),
+          value: Self::describe_value(value, &field.bounds, field.unit),
+        },
         DefinitionShape::Part(part) => GameFieldShape::Part {
           part: GameDefinitionPart::find_name(parts, part()),
           is_optional: field.presence == DefinitionPresence::Optional,

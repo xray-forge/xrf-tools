@@ -129,12 +129,13 @@ pub struct GameStaticData {
 }
 
 impl GameStaticData {
-  /// Returns the key spaces a save names game data by: effects, attributes, facts, events, rules, state
-  /// machines and levels, whose indexes are valid only within one game.
+  /// Returns the key spaces a save names game data by: effects, attributes, damage types, facts, events,
+  /// rules, state machines and levels, whose indexes are valid only within one game.
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default()
       .with(&self.effects)
       .with(&self.attributes)
+      .with(&*self.damage_types)
       .with(&*self.facts)
       .with(&*self.events)
       .with(&*self.world_rules)

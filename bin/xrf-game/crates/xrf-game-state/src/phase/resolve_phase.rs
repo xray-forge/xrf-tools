@@ -112,7 +112,7 @@ impl GameState {
         // one given its body in play.
         let bodies: &CreatureBodies = &self.world.stores.bodies;
         let targets = self.channels.hits.get().iter().filter_map(|hit| bodies.get(hit.target));
-        let overrides: HealthOverrides = self.get_health_overrides();
+        let overrides: HealthOverrides<'_> = self.difficulty.get_health_overrides(self.world.player);
         let visuals: &CreatureVisualConfigs = self
           .caches
           .get_health_visuals(self.static_data.configs.as_deref(), targets);

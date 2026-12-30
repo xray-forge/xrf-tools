@@ -1,5 +1,4 @@
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_contract::HitKind;
 use xrf_game_objects::ObjectId;
 
 use crate::config::bone_protections::BoneProtections;
@@ -63,7 +62,7 @@ fn reads_a_visuals_immunities_and_protection() {
   let (config, issues): (CreatureVisualConfig, ConfigIssues) = visual(VEST_VISUAL);
 
   assert!(issues.is_empty(), "{:?}", issues.iter().collect::<Vec<_>>());
-  assert_near(config.immunities.expect("immunities").get(HitKind::FireWound), 0.25);
+  assert_near(config.immunities.expect("immunities").get("bullet"), 0.25);
   assert_near(
     config.protections.expect("protections").get_armor(Some("bip01_spine")),
     0.3,
@@ -116,7 +115,7 @@ fn tells_what_weighs_a_creatures_hits() {
 
   assert!(model.rank_factor.is_some());
   assert_eq!(model.immunities_source, HitImmunitiesSource::Visual);
-  assert_near(model.immunities.get(HitKind::FireWound), 0.25);
+  assert_near(model.immunities.get("bullet"), 0.25);
   assert_near(model.protections.expect("the vest").get_armor(Some("bip01_spine")), 0.3);
   assert_eq!(model.spared_until, None);
 
@@ -124,7 +123,7 @@ fn tells_what_weighs_a_creatures_hits() {
 
   assert_eq!((model.rank_factor, model.protections), (None, None));
   assert_eq!(model.immunities_source, HitImmunitiesSource::Creature);
-  assert_near(model.immunities.get(HitKind::FireWound), 0.5);
+  assert_near(model.immunities.get("bullet"), 0.5);
   assert!(model.creature.health.skin.is_some());
 }
 

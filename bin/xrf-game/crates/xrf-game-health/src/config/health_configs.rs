@@ -4,26 +4,40 @@ use serde::Serialize;
 use xrf_game_objects::EntityName;
 
 use crate::config::rank_immunity::RankImmunity;
+use crate::damage::damage_rules::DamageRules;
 use crate::definition::armor_definition::ArmorDefinition;
 use crate::definition::armor_definitions::ArmorDefinitions;
 use crate::definition::defined_creature::DefinedCreature;
 use crate::definition::defined_creatures::DefinedCreatures;
 
-/// Configs that weigh the hits of a game: the creatures, the rank factors of stalkers, and the outfits and helmets.
+/// Configs that weigh the hits of a game: the damage types, the creatures, the rank factors of stalkers, and the
+/// outfits and helmets.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct HealthConfigs {
+  rules: DamageRules,
   creatures: Arc<DefinedCreatures>,
   ranks: RankImmunity,
   armors: Arc<ArmorDefinitions>,
 }
 
 impl HealthConfigs {
-  pub fn new(creatures: Arc<DefinedCreatures>, ranks: RankImmunity, armors: Arc<ArmorDefinitions>) -> Self {
+  pub fn new(
+    rules: DamageRules,
+    creatures: Arc<DefinedCreatures>,
+    ranks: RankImmunity,
+    armors: Arc<ArmorDefinitions>,
+  ) -> Self {
     Self {
+      rules,
       creatures,
       ranks,
       armors,
     }
+  }
+
+  /// Returns the rules of the game's damage types.
+  pub fn get_rules(&self) -> &DamageRules {
+    &self.rules
   }
 
   /// Returns the armour of an outfit or helmet of `entity`, or `None` for any other entity.

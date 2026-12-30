@@ -1,9 +1,11 @@
-use xrf_game_attributes::{AttributeId, AttributeValues};
-use xrf_game_contract::{CreatureType, Hit, HitKind};
+use xrf_game_attributes::AttributeValues;
+use xrf_game_contract::{CreatureType, Hit};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 
 use crate::config::creature_visual_config::CreatureVisualConfig;
+use crate::damage::damage_rule::DamageRule;
 use crate::definition::armor_definition::ArmorDefinition;
+use crate::definition::armor_rule::ArmorRule;
 use crate::definition::bone_hit_scale::BoneHitScale;
 use crate::definition::creature_health_definition::CreatureHealthDefinition;
 use crate::definition::defined_creature::DefinedCreature;
@@ -12,6 +14,7 @@ use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::equipment::worn_armor::WornArmor;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_harm::CreatureHarm;
+use crate::hit::creature_immunities::CreatureImmunities;
 use crate::hit::health_overrides::HealthOverrides;
 use crate::hit::hit_immunities_source::HitImmunitiesSource;
 use crate::hooks::health_hooks::HealthHitModifier;
@@ -38,11 +41,11 @@ impl<'a> Health<'a> {
       .then(|| objects.get_visuals().get(id))
       .flatten()
       .and_then(|visual| self.get_visuals().get(&visual.name));
-    let overrides: HealthOverrides = self.get_overrides(id);
-    let (immunities, source): (HitImmunities, HitImmunitiesSource) =
+    let overrides: HealthOverrides<'a> = self.get_overrides(id);
+    let (immunities, source): (&'a HitImmunities, HitImmunitiesSource) =
       match visual.and_then(|visual| visual.immunities.as_deref()) {
-        Some(immunities) => (*immunities, HitImmunitiesSource::Visual),
-        None => (*creature.immunities, HitImmunitiesSource::Creature),
+        Some(immunities) => (immunities, HitImmunitiesSource::Visual),
+        None => (&creature.immunities, HitImmunitiesSource::Creature),
       };
 
     Some(CreatureDamageModel {
@@ -61,7 +64,10 @@ impl<'a> Health<'a> {
       .into_iter()
       .filter_map(|(item, is_helmet)| self.find_worn_armor(item?, is_helmet, objects))
       .collect(),
-      immunities: overrides.immunities.apply(&immunities),
+      immunities: CreatureImmunities {
+        own: immunities,
+        overrides: overrides.immunities,
+      },
       immunities_source: if overrides.immunities.is_empty() {
         source
       } else {
@@ -73,16 +79,8 @@ impl<'a> Health<'a> {
     })
   }
 
-  /// Returns the effect of `hit` on its target, or `None` for a target without a damage model (`CAI_Stalker::Hit`,
-  /// `CBaseMonster::Hit`, `CEntityCondition::ConditionHit`).
-  ///
-  /// The power is weakened in this order: rank, bone armour or hide against a bullet, outfit, helmet
-  /// (`HitOutfitEffect`), immunity with the creature's modifiers, and the damage taken that the game may override. The
-  /// `modify` hook then changes it.
-  ///
-  /// A radiation hit loses the radiation protection from modifiers before the immunity applies, and gives only
-  /// radiation. For any other hit the health lost is the power times the condition's share and the bone's hit scale.
-  /// The wound is the power times the bone's wound scale, and a bullet stopped by the hide opens none.
+  /// Returns the effect of `hit` on its target, or `None` for a target without a damage model and for a damage type
+  /// that no definition declares.
   pub(crate) fn take(
     &self,
     hit: &Hit,
@@ -91,19 +89,42 @@ impl<'a> Health<'a> {
     equipment: &dyn CreatureEquipment,
     values: AttributeValues<'_>,
   ) -> Option<CreatureHarm> {
+    let rule: &DamageRule = self.get_configs().get_rules().find(hit.kind.get_damage_type())?;
+
+    self.take_as(rule, hit, objects, modify, equipment, values)
+  }
+
+  /// Returns the effect of `hit` on its target as one of the damage type of `rule`, or `None` for a target without a
+  /// damage model (`CAI_Stalker::Hit`, `CBaseMonster::Hit`, `CEntityCondition::ConditionHit`).
+  ///
+  /// The power is weakened in this order: rank, bone armour or hide against a type that plates stop, outfit, helmet
+  /// (`HitOutfitEffect`), protection from modifiers, immunity with the creature's modifiers, and the damage taken that
+  /// the game may override. The `modify` hook then changes it.
+  ///
+  /// The rule of the damage type says what the power left does. The health lost is the power times the condition's
+  /// share and, for a type that bones scale, the bone's hit scale. The wound is the power times the bone's wound
+  /// scale, and a hit stopped by the hide opens none.
+  pub(crate) fn take_as(
+    &self,
+    rule: &DamageRule,
+    hit: &Hit,
+    objects: &ObjectRegistry,
+    modify: &HealthHitModifier,
+    equipment: &dyn CreatureEquipment,
+    values: AttributeValues<'_>,
+  ) -> Option<CreatureHarm> {
     let model: CreatureDamageModel<'_> = self.get_damage_model(hit.target, objects, equipment)?;
     let health: &CreatureHealthDefinition = &model.creature.health;
-    let kind: HitKind = hit.kind.get_taken();
     let mut power: f32 = hit.power;
     let mut wear: Vec<(ObjectId, f32)> = Vec::new();
-    // A bullet that the hide stops opens no wound (`add_wound`).
+    // A hit that the hide stops opens no wound (`add_wound`).
     let mut is_pierced: bool = true;
 
     if let Some(factor) = model.rank_factor {
       power *= factor;
     }
 
-    if kind == HitKind::FireWound {
+    if rule.armor == ArmorRule::Plates {
       if let Some(protections) = model.protections {
         power = protections.take(power, hit.armor_piercing, hit.bone.as_deref());
       }
@@ -118,60 +139,49 @@ impl<'a> Health<'a> {
 
       (power, worn) = armor
         .definition
-        .take(power, hit.armor_piercing, kind, hit.bone.as_deref(), armor.condition);
+        .take(power, hit.armor_piercing, rule, hit.bone.as_deref(), armor.condition);
 
       if worn > 0.0 {
         wear.push((armor.item, worn));
       }
     }
 
-    // X-Ray's `ConditionHit` takes off the radiation protection boost first, then applies the immunity less its boost.
-    if kind == HitKind::Radiation {
-      power = (power - values.get_current(AttributeId::PROTECTION_RADIATION, 0.0)).max(0.0);
+    // X-Ray's `ConditionHit` takes off the protection boost first, then applies the immunity less its boost.
+    if let Some(protection) = rule.protection {
+      power = (power - values.get_current(protection, 0.0)).max(0.0);
     }
 
-    power *= values.get_current(Self::get_immunity(kind), model.immunities.get(kind));
+    let immunity: f32 = model.immunities.get(&rule.name);
+
+    power *= rule
+      .immunity
+      .map_or(immunity, |attribute| values.get_current(attribute, immunity));
     power *= model.damage_taken;
     power = modify(objects, hit, power);
 
     let scales: BoneHitScale = health.hit_scales.get(hit.bone.as_deref());
-    let scale: f32 = if kind.is_bone_scaled() { scales.hit } else { 1.0 };
+    let scale: f32 = if rule.is_bone_scaled { scales.hit } else { 1.0 };
 
     Some(CreatureHarm {
-      lost: if kind.is_harming() {
+      damage_type: rule.id,
+      lost: if rule.takes_health {
         power * health.condition.health_share * scale
       } else {
         0.0
       },
-      radiation: if kind == HitKind::Radiation { power } else { 0.0 },
-      // Radiation takes no stamina, just as it takes no health.
-      power_lost: if kind.is_harming() {
+      filled: rule.fills.map(|attribute| (attribute, power)),
+      power_lost: if rule.takes_stamina {
         power * health.condition.stamina_share
       } else {
         0.0
       },
-      wound: if kind.is_wounding() && is_pierced {
+      wound: if rule.opens_wound && is_pierced {
         power * scales.wound
       } else {
         0.0
       },
       wear,
     })
-  }
-
-  /// Returns the attribute whose modifiers change the configured immunity to `kind`.
-  pub(crate) fn get_immunity(kind: HitKind) -> AttributeId {
-    match kind {
-      HitKind::Burn | HitKind::LightBurn => AttributeId::IMMUNITY_BURN,
-      HitKind::Shock => AttributeId::IMMUNITY_SHOCK,
-      HitKind::ChemicalBurn => AttributeId::IMMUNITY_CHEMICAL_BURN,
-      HitKind::Radiation => AttributeId::IMMUNITY_RADIATION,
-      HitKind::Telepatic => AttributeId::IMMUNITY_TELEPATIC,
-      HitKind::Wound | HitKind::Wound2 => AttributeId::IMMUNITY_WOUND,
-      HitKind::FireWound => AttributeId::IMMUNITY_FIRE_WOUND,
-      HitKind::Strike => AttributeId::IMMUNITY_STRIKE,
-      HitKind::Explosion => AttributeId::IMMUNITY_EXPLOSION,
-    }
   }
 
   /// Returns the worn armour of `item` with its condition, or `None` for an item that is no armour. `is_helmet` marks

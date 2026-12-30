@@ -3,6 +3,7 @@ use xrf_game_definition::DefinitionIssues;
 use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::config::health_configs::HealthConfigs;
+use crate::damage::damage_rule::DamageRule;
 use crate::definition::armor_definition::ArmorDefinition;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
@@ -42,12 +43,12 @@ fn hit(target: ObjectId, kind: HitKind, power: f32) -> Hit {
 }
 
 #[test]
-fn reads_a_light_burn_as_a_burn_and_a_bone_in_any_case() {
+fn reads_the_values_of_the_types_it_names_and_a_bone_in_any_case() {
   let configs: HealthConfigs = configs();
   let vest: &ArmorDefinition = configs.get_armor(&EntityName::new("vest_outfit")).expect("the vest");
 
-  assert_near(vest.protection.get(HitKind::LightBurn), 0.1);
-  assert_near(vest.protection.get(HitKind::FireWound), 0.0);
+  assert_eq!(vest.protection.get("burn"), Some(&0.1));
+  assert_eq!(vest.protection.get("shock"), None);
   assert_near(vest.bullets.get_armor(Some("BIP01_Spine")), 0.5);
   assert_near(vest.bullets.get_armor(None), 0.0);
   assert!(configs.get_armor(&EntityName::new("bread")).is_none());
@@ -70,6 +71,27 @@ fn fails_armour_with_a_plate_over_no_bone_and_a_bone_under_two_plates() {
   assert!(
     told.iter().any(|issue| issue.contains("bullets.plates.3.bones")),
     "{told:?}"
+  );
+}
+
+#[test]
+fn fails_values_that_no_hit_reads_and_types_that_nothing_declares() {
+  let issues: DefinitionIssues = read_armors(
+    "[armor.vest]\nbullets.hit_fraction = 0.4\nprotection.bullet = 0.1\nprotection.hunger = 0.1\n\
+     protection.impakt = 0.1\nwear.hunger = 0.1\nwear.bullet = 1\n",
+  )
+  .1;
+
+  assert_eq!(
+    issues.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    [
+      "definitions.ltx:3: failure: [armor.vest] protection.bullet: is against a damage type that only plates stop: \
+       write its armour under bullets",
+      "definitions.ltx:4: failure: [armor.vest] protection.hunger: is against a damage type that no armour stops",
+      "definitions.ltx:5: failure: [armor.vest] protection.impakt: nothing declares [damage_type.impakt]; did you mean \
+       'impact'?",
+      "definitions.ltx:6: failure: [armor.vest] wear.hunger: is by a damage type that passes armour without wearing it",
+    ]
   );
 }
 
@@ -154,7 +176,7 @@ fn meets_the_helmet_after_the_outfit() {
 }
 
 #[test]
-fn takes_its_protection_off_other_kinds() {
+fn takes_its_protection_off_other_damage_types() {
   let Wearer {
     mut scene,
     stalker,
@@ -174,11 +196,8 @@ fn takes_its_protection_off_other_kinds() {
 fn weighs_a_bullet_by_bands_of_piercing_where_they_are_given() {
   let configs: HealthConfigs = configs();
   let outfit: &ArmorDefinition = configs.get_armor(&EntityName::new("jurko_outfit")).expect("the outfit");
-  let take = |armor_piercing: f32| {
-    outfit
-      .take(1.0, armor_piercing, HitKind::FireWound, Some("bip01_spine"), 1.0)
-      .0
-  };
+  let bullet: &DamageRule = configs.get_rules().find("bullet").expect("the bullet");
+  let take = |armor_piercing: f32| outfit.take(1.0, armor_piercing, bullet, Some("bip01_spine"), 1.0).0;
 
   assert_near(take(0.2), 0.2);
   assert_near(take(0.5), 0.4);

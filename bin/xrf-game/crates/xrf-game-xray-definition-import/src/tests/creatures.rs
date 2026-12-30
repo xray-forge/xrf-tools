@@ -281,9 +281,9 @@ refused_slots = 7, 8
   assert_eq!(
     read("creatures/immunities.ltx"),
     "\
-[hit_immunities.boar_immunities]
+[hit_immunities.boar_immunities.factors]
 radiation = 0
-fire_wound = 0.5
+bullet = 0.5
 
 [hit_immunities.missing]
 "

@@ -1,7 +1,8 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-/// Hide of a creature against bullets. xray16: the protections of `CBaseMonster`.
+/// Hide of a creature against bullets, which are the hits of every damage type whose armour is `plates`. xray16: the
+/// protections of `CBaseMonster`.
 #[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
 pub struct SkinArmor {
   /// Piercing a bullet needs to pass the hide. At 0, the hide stops every bullet to its hit fraction.

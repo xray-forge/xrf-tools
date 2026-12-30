@@ -16,6 +16,7 @@ use xrf_math::glam::Vec3;
 
 use crate::difficulty::difficulty_command::DifficultyCommand;
 use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack};
+use crate::fixtures::definition_fixtures::DAMAGE_TYPES;
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use crate::fixtures::fixture_states::{
   edit_inventory, player_control, player_id, press, static_data_mut, world_command,
@@ -87,10 +88,10 @@ fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
 /// health left.
 fn shoot_player_at(preset: &str) -> (Vec<f32>, f32) {
   const DEFINITIONS: &str = "[difficulty.a]\ndefault = whole\npresets.whole.damage_taken = 1\n\
-     presets.half = { damage_taken = 0.5, immunities.fire_wound = 0.5 }\n\
+     presets.half = { damage_taken = 0.5, immunities.bullet = 0.5 }\n\
      presets.lucky = { killing_hit_threshold = 0.2, last_chance_health = 0.1, invulnerable_time = 60 }\n";
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
-    let mut game: GameState = with_difficulties(armed_state(), DEFINITIONS);
+    let mut game: GameState = with_difficulties(armed_state(), &format!("{DAMAGE_TYPES}{DEFINITIONS}"));
     let stalker: ObjectId = add_shooter(&mut game);
 
     arm(&mut game, (stalker, 30));

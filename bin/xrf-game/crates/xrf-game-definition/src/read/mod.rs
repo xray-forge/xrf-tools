@@ -10,6 +10,7 @@ pub(crate) mod definition_named_values;
 pub(crate) mod definition_part;
 pub(crate) mod definition_reader;
 pub(crate) mod definition_reference;
+pub(crate) mod definition_reference_map;
 pub(crate) mod definition_reference_use;
 pub(crate) mod definition_type;
 pub(crate) mod definition_value;

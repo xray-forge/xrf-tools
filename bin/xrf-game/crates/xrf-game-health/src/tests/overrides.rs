@@ -4,12 +4,11 @@ use xrf_game_attributes::AttributeId;
 use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::ObjectId;
 
-use crate::definition::hit_immunity_overrides::HitImmunityOverrides;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::health_overrides::HealthOverrides;
 use crate::hit::hit_immunities_source::HitImmunitiesSource;
-use crate::tests::fixtures::VEST_VISUAL;
+use crate::tests::fixtures::{VEST_VISUAL, immune_to};
 use crate::tests::scene::{Scene, bullet};
 use crate::tests::scene_worn::SceneWorn;
 
@@ -25,10 +24,7 @@ fn weighs_the_hits_of_one_creature_alone_by_its_overrides() {
 
   scene.overrides = Some(HealthOverrides {
     damage_taken: 0.5,
-    immunities: HitImmunityOverrides {
-      fire_wound: Some(0.8),
-      ..HitImmunityOverrides::default()
-    },
+    immunities: immune_to("bullet", 0.8),
     ..HealthOverrides::new(player)
   });
 
@@ -43,33 +39,30 @@ fn weighs_the_hits_of_one_creature_alone_by_its_overrides() {
 }
 
 #[test]
-fn overrides_the_kinds_of_hit_it_names_over_the_creature_and_its_visual() {
+fn overrides_the_damage_types_it_names_over_the_creature_and_its_visual() {
   let mut scene: Scene = Scene::new();
   let player: ObjectId = scene.add_stalker(50);
-  let burn: f32 = scene.get_damage_model(player).immunities.get(HitKind::Burn);
+  let burn: f32 = scene.get_damage_model(player).immunities.get("burn");
 
   scene.overrides = Some(HealthOverrides {
-    immunities: HitImmunityOverrides {
-      fire_wound: Some(0.8),
-      ..HitImmunityOverrides::default()
-    },
+    immunities: immune_to("bullet", 0.8),
     ..HealthOverrides::new(player)
   });
 
   let model: CreatureDamageModel<'_> = scene.get_damage_model(player);
 
   assert_eq!(model.immunities_source, HitImmunitiesSource::Overrides);
-  assert_near(model.immunities.get(HitKind::FireWound), 0.8);
-  assert_near(model.immunities.get(HitKind::Burn), burn);
+  assert_near(model.immunities.get("bullet"), 0.8);
+  assert_near(model.immunities.get("burn"), burn);
 
   scene.set_visual(player, VEST_VISUAL);
-  assert_near(scene.get_damage_model(player).immunities.get(HitKind::FireWound), 0.8);
+  assert_near(scene.get_damage_model(player).immunities.get("bullet"), 0.8);
 
   scene.overrides = Some(HealthOverrides::new(player));
   assert_eq!(
     scene.get_damage_model(player).immunities_source,
     HitImmunitiesSource::Visual,
-    "overrides of no kind of hit"
+    "overrides of no damage type"
   );
 }
 
@@ -150,13 +143,10 @@ fn lets_modifiers_change_an_override_and_gives_the_hook_the_power_it_leaves() {
 
   scene.overrides = Some(HealthOverrides {
     damage_taken: 0.5,
-    immunities: HitImmunityOverrides {
-      fire_wound: Some(0.8),
-      ..HitImmunityOverrides::default()
-    },
+    immunities: immune_to("bullet", 0.8),
     ..HealthOverrides::new(player)
   });
-  scene.boost(player, AttributeId::IMMUNITY_FIRE_WOUND, -0.2);
+  scene.boost(player, AttributeId::IMMUNITY_BULLET, -0.2);
   scene.raise_hit_power(0.1);
 
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(player, Some("bip01_spine"), 1.0, 0.5)]);

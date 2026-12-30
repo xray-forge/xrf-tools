@@ -7,7 +7,7 @@ use xrf_game_health::CreatureWound;
 pub(crate) struct GameInspectWoundReading<'a> {
   /// Bone hit, as X-Ray names it; null for a hit on no bone.
   pub(crate) bone: Option<&'a str>,
-  /// Total size over every kind of damage, which sets its bleeding.
+  /// Total size over every damage type, which sets its bleeding.
   pub(crate) size: f32,
 }
 

@@ -10,10 +10,10 @@ pub struct DamageTypes {
 }
 
 impl DamageTypes {
-  /// Creates a table of the types `names`, in their order. A type past the 65,535th is left out.
+  /// Creates a table of the types `names`, in their order.
   pub fn new(names: impl IntoIterator<Item = String>) -> Self {
     Self {
-      names: names.into_iter().take(usize::from(u16::MAX)).collect(),
+      names: names.into_iter().collect(),
     }
   }
 
@@ -29,7 +29,9 @@ impl DamageTypes {
 
   /// Returns every type with its name, in their order.
   pub fn iter(&self) -> impl Iterator<Item = (DamageTypeId, &str)> {
-    (0..).map(DamageTypeId::new).zip(self.names.iter().map(String::as_str))
+    (0..)
+      .zip(&self.names)
+      .map(|(index, name)| (DamageTypeId::new(index, name), name.as_str()))
   }
 
   pub fn len(&self) -> usize {

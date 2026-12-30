@@ -94,12 +94,15 @@ impl GameDefinitions {
       items = items.with_ammo_classes(entity, weapon.ammo_classes.clone());
     }
 
-    let armors: ArmorDefinitions =
-      ArmorDefinitions::read(loader, &entities.list_references(|entity| entity.armor.as_ref()));
-    let loot_counts: LootCountsDefinitions = LootCountsDefinitions::read(loader, items.get_types());
-    let difficulties: DifficultyDefinitions = DifficultyDefinitions::read(loader);
     let attributes: AttributeRegistry = AttributeRegistry::default();
     let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &attributes);
+    let armors: ArmorDefinitions = ArmorDefinitions::read(
+      loader,
+      &entities.list_references(|entity| entity.armor.as_ref()),
+      &damage_types.get_rules(&attributes),
+    );
+    let loot_counts: LootCountsDefinitions = LootCountsDefinitions::read(loader, items.get_types());
+    let difficulties: DifficultyDefinitions = DifficultyDefinitions::read(loader);
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &attributes);
     let creatures: GameCreatures = GameCreatures::read(loader, &entities, items.get_types());
     // Read after those, as a fact may name a definition of any of them.

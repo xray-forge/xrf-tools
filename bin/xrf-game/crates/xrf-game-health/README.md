@@ -30,7 +30,7 @@ armor = 0.7
 hit_fraction = 0.4
 
 [hit_immunities.boar_immunities_normal]
-fire_wound = 0.5
+factors.bullet = 0.5
 ```
 
 - `condition` holds the shares of a hit taken from health and stamina, the last chance, and the rates of bleeding, wound
@@ -38,10 +38,19 @@ fire_wound = 0.5
   Only the actor has either in Call of Pripyat.
 - `hit_scales` scales a hit by its bone's zone, else by the default. A zone over no bone and a bone in two zones are
   failures.
-- `skin` is a hide that every bullet meets. Any field of it gives the creature one.
-- `hit_immunities` multiplies the power of each kind of hit. A kind left out is taken whole.
+- `skin` is a hide that every hit of a type with the armour rule `plates` meets, such as a bullet. Any field of it gives
+  the creature one.
+- `hit_immunities` multiplies the power of the hits of each damage type. A type left out is taken whole.
 
 Nothing harms a creature that names no health, such as a crow.
+
+## Damage types
+
+No damage type is named in this crate's rules. The caller builds a `DamageRules` table, a `DamageRule` for each type
+that the game declares: how armour answers it (`ArmorRule`), whether it takes health and stamina, the attribute it adds
+to, whether the bone scales it, whether it opens a wound, and the attributes whose modifiers weaken it. Immunities,
+protection and wear are `DamageTypeValues`, numbers under the names of those types, and a name that no type has is a
+failure. Only the visuals' immunities, read from X-Ray's configs as the game runs, name their types here.
 
 ## Configs
 
@@ -56,7 +65,7 @@ Nothing harms a creature that names no health, such as a crow.
 ## Overrides
 
 `HealthOverrides` are values that the game sets for one creature, its player, in place of the creature's own: the
-immunity to each kind of hit, the last chance, and a multiplier of every hit it takes. What is left out keeps the
+immunity to each damage type, the last chance, and a multiplier of every hit it takes. What is left out keeps the
 creature's value. They stand over a visual's immunities too, and modifiers change an override as they would the
 creature's own. The caller passes them to each view of health, so nothing of them is kept or saved here.
 
@@ -72,36 +81,39 @@ bullets.plates.1.armor = 0.1
 
 [armor.stalker_outfit.protection]
 burn = 0.065
-wound = 0.15
+cut = 0.15
 
 [armor.stalker_outfit.wear]
 burn = 0.03
-fire_wound = 0.015
+bullet = 0.015
 ```
 
 - `bullets.hit_fraction` is required: the share of its power a stopped bullet keeps.
 - A plate gives its bones one armour. Every other bone has `bullets.default_armor`, by default 0. A plate over no bone
   and a bone under two plates are failures.
-- `protection` is taken off every other kind of hit, and `wear` is the condition lost to a hit of power 1. A kind left
-  out is 0, so armour without `wear` never wears.
+- `protection` is taken off a hit of a type whose armour rule is `flat`, and `wear` is the condition lost to a hit of
+  power 1. A type left out is 0, so armour without `wear` never wears. A protection from a type that only plates stop,
+  or either value for a type that no armour stops, is a failure, since no hit would read it.
 - An outfit or helmet without armour gives a warning, and so does an entity with armour and any other item.
 
 ## Hits
 
 A `Hit` (from [xrf-game-contract](../xrf-game-contract/README.md)) names the target, the attacker, the weapon, the bone,
-the hit kind, the power and the armour piercing. Its power is reduced in this order:
+the hit kind, the power and the armour piercing. The kind names its damage type (`HitKind::get_damage_type`), and a hit
+of a type that the game does not declare does nothing. Its power is reduced in this order:
 
 1. by the stalker's rank;
-2. for a bullet, by the hit bone's armour on a stalker, or by the hide on a monster (see below);
+2. for a type with the armour rule `plates`, by the hit bone's armour on a stalker, or by the hide on a monster (see
+   below);
 3. by the worn outfit, then the helmet;
-4. for radiation, by radiation protection;
-5. by the immunity to its kind, as modifiers change it;
+4. for a type that has one, by the protection from modifiers;
+5. by the immunity to its type, as modifiers change it;
 6. by the damage taken that the game sets for the creature;
 7. by the `health.hit` modifier hook (a script's `CBeforeHitAfterCalcs`).
 
-The health lost is that power times the condition's health share, and for burns and wounds also times the bone's hit
-scale. Radiation takes no health; it adds its power as radiation instead. A wound, cut or explosion also opens a wound
-of that power times the bone's wound scale.
+The type says what the power left does. One that takes health takes it times the condition's health share, and times the
+bone's hit scale if the bone scales it. One that fills an attribute adds its power there, as radiation does. One that
+opens a wound opens it with that power times the bone's wound scale.
 
 **Bullets against armour:** a bullet whose piercing exceeds the armour keeps the share it passes by, divided by the AP
 scale and held between the hit fraction and the full hit. A bullet that does not pierce keeps the hit fraction. On a
@@ -112,15 +124,16 @@ monster the same rule applies without the AP scale, never going below the hit fr
 `WornArmor` is the outfit and helmet a creature wears (named by the caller as `CreatureEquipment`), each at its item's
 condition.
 
-- Against bullets, a bone without armour takes the whole hit; otherwise the rule above applies, `piercing_scale` being
-  the AP scale, or bands of piercing where the armour gives `bullets.piercing_bands`.
-- Against other kinds, the hit loses the protection times the condition: in full for strikes, wounds and explosions, and
-  a tenth of it for the rest.
-- Each piece wears by the power reaching it times its `wear` to the hit kind, before the next hit.
+- Under the rule `plates`, a bone without armour takes the whole hit; otherwise the rule above applies, `piercing_scale`
+  being the AP scale, or bands of piercing where the armour gives `bullets.piercing_bands`.
+- Under the rule `flat`, the hit loses the protection times the condition times the type's `armor_share`: all of it, or
+  a tenth for the types that X-Ray scales down.
+- Under the rule `none`, the hit passes whole and wears nothing.
+- Each piece wears by the power reaching it times its `wear` to the damage type, before the next hit.
 
 ## Wounds
 
-`CreatureWounds` holds one `CreatureWound` per bone, with a size per hit kind. Wounds open on living creatures only,
+`CreatureWounds` holds one `CreatureWound` per bone, with a size per damage type. Wounds open on living creatures only,
 each sized by a random factor between 0.5 and 1.5, keyed by the game seed and tick.
 
 Each tick, over the tick's game time, a living online creature:
@@ -129,7 +142,7 @@ Each tick, over the tick's game time, a living online creature:
 - loses health for the radiation it holds, at its radiation health rate;
 - regains health at its restore rate;
 - gains health from satiety above the critical level, or loses it below, in proportion to the distance from it;
-- heals each wound kind by its healing rate. A kind below the smallest size closes fully.
+- heals each damage type of a wound by its healing rate. One below the smallest size closes fully.
 
 Going offline forgets all wounds.
 
@@ -143,14 +156,14 @@ health and stamina.
 ## Applying health
 
 - **Instant changes:** health applies the tick's `CreatureAttributeChange`s to `health` and `wounds`, and leaves other
-  attributes to their owners. A living creature gains or loses that health along with the tick's damage, and each wound
-  kind closes by its size at once, before the tick's hits open new ones. The dead take none.
+  attributes to their owners. A living creature gains or loses that health along with the tick's damage, and each damage
+  type of a wound closes by its size at once, before the tick's hits open new ones. The dead take none.
 - **Damage:** `Health` sums each creature's losses and bleeding over a tick and applies them in id order. A creature
   whose health is above its killing threshold survives a loss that would take it below 0: it is left at its last-chance
   health and takes no harm for a while. Other losses apply in full. Health stays between -0.01 and 1.
 - **Reports:** each hit comes back as a `CreatureDamage`: the health it took, the stamina it costs (`stamina_share` of
-  the power after armour, none for radiation; vitals spends it), the wound it opened and the creature's health after.
-  Hits on objects that are not creatures are dropped.
+  the power after armour, for a type that takes stamina; vitals spends it), the wound it opened and the creature's
+  health after. Hits on objects that are not creatures are dropped.
 - **Deaths:** each creature that went from alive to dead this step is a `CreatureDeath`, naming the attacker and weapon
   of its last hit, whatever took its health: as in X-Ray, one that bleeds out names who shot it. The hit is kept in
   `HealthStores::last_hits` until the creature dies or goes offline, however long ago it was. A creature set to zero
@@ -160,8 +173,8 @@ health and stamina.
 
 Each creature's attribute row ([xrf-game-attributes](../xrf-game-attributes/README.md)) adjusts its hits and rates:
 effect modifiers change its immunities, radiation protection, health restore and wound healing rates. Stored radiation
-harms the creature and decays by its `radiation_rate`; the tick's radiation hits add to it afterwards. Stored satiety
-feeds or starves it.
+harms the creature and decays by its `radiation_rate`; the tick's hits add to it afterwards. Stored satiety feeds or
+starves it.
 
 ## Damage model
 

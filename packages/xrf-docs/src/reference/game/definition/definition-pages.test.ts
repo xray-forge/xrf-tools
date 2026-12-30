@@ -37,6 +37,11 @@ const WEAPON: IGameDefinitionKind = {
           shape: "value",
           value: createValue({ type: "string" }, { reference: "effect" }),
         }),
+        createField("chances", "How often a hit gives each effect.", {
+          shape: "reference_values",
+          kind: "effect",
+          value: createValue({ type: "number", minimum: 0, maximum: 1 }),
+        }),
       ],
       variants: null,
     },
@@ -146,6 +151,7 @@ describe("createDefinitionPages", () => {
       "### `sway` {#sway}\n\nDefault: none. Takes: [fields](#sway-fields).\n",
       "### `hud_scale` {#hud_scale}\n\nDefault: `1.0`. Takes: number above 0 to 2.\n",
       "### `on_hit` {#on_hit}\n\nDefault: none. Takes: name of [`effect`](./effect.md).\n",
+      "### `chances` {#chances}\n\nDefault: none. Takes: under names of [`effect`](./effect.md): number from 0 to 1.\n",
       "### `fire.rate` {#fire.rate}\n\nRequired. Takes: number above 0 to 6000, in rounds a minute.\n",
       "### `fire.modes` {#fire.modes}\n\nDefault: none. Takes: list of: `single`, `automatic`.\n",
       "\nValues:\n\n- `single`: One.\n- `automatic`: As many as it is held for.\n",
@@ -198,7 +204,11 @@ fire.rate =
 
 ; The effect of its hits.
 ; Takes name of effect.
-; on_hit =`);
+; on_hit =
+
+; How often a hit gives each effect.
+; Takes number from 0 to 1; each stands under the name of a definition.
+; chances.my_effect =`);
   });
 
   it("refers to a part already written, and lists only its required fields", () => {

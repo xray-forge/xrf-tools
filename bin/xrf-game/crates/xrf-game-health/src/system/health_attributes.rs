@@ -11,11 +11,12 @@ use crate::hit::creature_harm::CreatureHarm;
 use crate::system::health::Health;
 
 impl Health<'_> {
-  /// Changes the radiation of each living creature (`UpdateRadiation`, `ConditionHit`, `m_fRadiation`).
+  /// Changes the attributes of each living creature that its radiation and its hits change (`UpdateRadiation`,
+  /// `ConditionHit`, `m_fRadiation`).
   ///
-  /// An online creature first loses radiation over `game_step` at its rate, including modifiers. The radiation of
-  /// `harms` is then added, within the range of the attribute.
-  pub(crate) fn irradiate(
+  /// An online creature first loses radiation over `game_step` at its rate, including modifiers. What `harms` add is
+  /// then added, within the range of each attribute.
+  pub(crate) fn change_attributes(
     configs: &HealthConfigs,
     registry: &AttributeRegistry,
     attributes: &mut Store<CreatureAttributes, Online>,
@@ -25,7 +26,7 @@ impl Health<'_> {
     tick: u64,
   ) {
     let seconds: f32 = game_step.as_secs_f32();
-    let mut changes: BTreeMap<ObjectId, f32> = BTreeMap::new();
+    let mut changes: BTreeMap<(ObjectId, AttributeId), f32> = BTreeMap::new();
 
     for (id, row) in attributes.iter() {
       let values: AttributeValues<'_> = AttributeValues::new(registry, Some(row));
@@ -38,17 +39,20 @@ impl Health<'_> {
       if let Some(condition) = Self::find_condition(configs, id, objects) {
         let rate: f32 = values.get_current(AttributeId::RADIATION_DECAY, condition.radiation_rate);
 
-        *changes.entry(id).or_default() -= rate * seconds;
+        *changes.entry((id, AttributeId::RADIATION)).or_default() -= rate * seconds;
       }
     }
 
     for (hit, harm) in harms {
-      if harm.radiation > 0.0 && objects.is_alive(hit.target) {
-        *changes.entry(hit.target).or_default() += harm.radiation;
+      if let Some((attribute, amount)) = harm.filled
+        && amount > 0.0
+        && objects.is_alive(hit.target)
+      {
+        *changes.entry((hit.target, attribute)).or_default() += amount;
       }
     }
 
-    for (id, change) in changes {
+    for ((id, attribute), change) in changes {
       if change == 0.0 {
         continue;
       }
@@ -58,7 +62,7 @@ impl Health<'_> {
       }
 
       if let Some(mut row) = attributes.get_mut(id, tick) {
-        row.change_base(AttributeId::RADIATION, change, registry);
+        row.change_base(attribute, change, registry);
       }
     }
   }

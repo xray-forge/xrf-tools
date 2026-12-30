@@ -1,6 +1,7 @@
 mod armor;
 mod attributes;
 mod creature;
+mod damage_types;
 mod fixtures;
 mod health;
 mod overrides;

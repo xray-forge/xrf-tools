@@ -29,8 +29,8 @@ fn takes_a_hit_by_the_immunity_its_modifiers_lower() {
   let (_, lost) = hit(&mut plain);
   let stalker: ObjectId = boosted.add_stalker(50);
 
-  // The boost takes off half of the fire wound immunity of 0.5, as a booster lowers `GetHitImmunity`.
-  boosted.boost(stalker, AttributeId::IMMUNITY_FIRE_WOUND, -0.25);
+  // The boost takes off half of the bullet immunity of 0.5, as a booster lowers `GetHitImmunity`.
+  boosted.boost(stalker, AttributeId::IMMUNITY_BULLET, -0.25);
 
   let boosted_lost: f32 = boosted.step(&[bullet(stalker, None, 0.2, 0.0)]).remove(0).lost;
 

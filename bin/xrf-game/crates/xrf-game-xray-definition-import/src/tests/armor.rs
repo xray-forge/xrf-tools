@@ -86,11 +86,11 @@ bullets.plates.2 = { bones = [bip01_neck], armor = 0.3 }
 
 [armor.novice_outfit.protection]
 burn = 0.025
-wound = 0.1
+cut = 0.1
 
 [armor.novice_outfit.wear]
 burn = 0.05
-fire_wound = 0.02
+bullet = 0.02
 
 [armor.helm_dotted]
 bullets.hit_fraction = 0.5
@@ -101,13 +101,13 @@ bullets.hit_fraction = 1
 [armor.helmet.wear]
 burn = 1
 shock = 1
-chemical_burn = 1
+chemical = 1
 radiation = 1
-telepatic = 1
-wound = 1
-strike = 1
+psychic = 1
+cut = 1
+bullet = 1
+impact = 1
 explosion = 1
-fire_wound = 1
 "
   );
   assert_eq!(

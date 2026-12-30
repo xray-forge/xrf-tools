@@ -193,6 +193,9 @@ function describeShape(field: TGameField, earlier: string | undefined): string {
     case "named_values":
       return `under names of your own: ${describeValue(field.value, earlier)}`;
 
+    case "reference_values":
+      return `under names of ${formatLink(field.kind, `./${field.kind}.md`)}: ${describeValue(field.value, earlier)}`;
+
     case "part":
       return `[fields](#${getSectionId(field.part)})`;
 

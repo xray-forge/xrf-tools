@@ -66,9 +66,14 @@ impl GameInspectRead {
       occupants: GameInspectRelatives::find(objects, &occupants, Self::LISTED),
       schedule: objects.get_schedules().get(id).copied(),
       creature: objects.get_creatures().get(id).copied(),
-      damage_model: state
-        .get_damage_model(id)
-        .map(|model| GameInspectDamageModel::of(&model, objects, health.get_wounds(id))),
+      damage_model: state.get_damage_model(id).map(|model| {
+        GameInspectDamageModel::of(
+          &model,
+          objects,
+          health.get_wounds(id),
+          state.static_data.damage_types.get_names(),
+        )
+      }),
       memory: state.world.stores.memories.get(id).map(|memory| {
         memory
           .stimuli

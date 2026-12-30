@@ -1,5 +1,6 @@
+use xrf_game_contract::DamageTypes;
 use xrf_game_health::{
-  ArmorBullets, BoneProtections, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds, HitImmunities,
+  ArmorBullets, BoneProtections, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds,
   HitImmunitiesSource, SkinArmor,
 };
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -13,7 +14,8 @@ pub(crate) struct GameInspectDamageModel {
   pub(crate) condition: CreatureCondition,
   /// Factor of a stalker's rank; `None` for a creature without rank.
   pub(crate) rank_factor: Option<f32>,
-  pub(crate) immunities: HitImmunities,
+  /// Factor on the hits of each damage type, in the order of the types.
+  pub(crate) immunities: Vec<(String, f32)>,
   pub(crate) immunities_source: HitImmunitiesSource,
   /// Multiplier of every hit after armour and immunity, by the difficulty; 1 for every creature but the player.
   pub(crate) damage_taken: f32,
@@ -35,12 +37,21 @@ impl GameInspectDamageModel {
   /// Items on one line of a wrapped list.
   const ITEMS_PER_LINE: usize = 4;
 
-  /// Copies `model` and the open `wounds`, with the armour's entities from `objects`.
-  pub(crate) fn of(model: &CreatureDamageModel<'_>, objects: &ObjectRegistry, wounds: Option<&CreatureWounds>) -> Self {
+  /// Copies `model` and the open `wounds`, with the armour's entities from `objects` and an immunity to each of
+  /// `types`.
+  pub(crate) fn of(
+    model: &CreatureDamageModel<'_>,
+    objects: &ObjectRegistry,
+    wounds: Option<&CreatureWounds>,
+    types: &DamageTypes,
+  ) -> Self {
     Self {
       condition: model.condition.clone(),
       rank_factor: model.rank_factor,
-      immunities: model.immunities,
+      immunities: types
+        .iter()
+        .map(|(_, name)| (String::from(name), model.immunities.get(name)))
+        .collect(),
       immunities_source: model.immunities_source,
       damage_taken: model.damage_taken,
       protections: model.protections.cloned(),
@@ -196,10 +207,9 @@ impl GameInspectDamageModel {
     let source: &str = Self::get_source_name(self.immunities_source);
     let weakened: Vec<String> = self
       .immunities
-      .list()
-      .into_iter()
+      .iter()
       .filter(|(_, factor)| (factor - 1.0).abs() > f32::EPSILON)
-      .map(|(kind, factor)| format!("{kind} {factor:.2}"))
+      .map(|(damage_type, factor)| format!("{damage_type} {factor:.2}"))
       .collect();
 
     if weakened.is_empty() {

@@ -7,6 +7,7 @@ mod maps;
 mod names;
 mod reading;
 mod records;
+mod reference_map;
 mod schema;
 mod vectors;
 mod writing;

@@ -10198,6 +10198,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-collections",
+ "xrf-error",
  "xrf-game-command",
  "xrf-game-definition",
  "xrf-game-objects",
@@ -10971,6 +10972,7 @@ dependencies = [
  "xrf-error",
  "xrf-fs",
  "xrf-game-alife",
+ "xrf-game-attributes",
  "xrf-game-behaviour",
  "xrf-game-collision",
  "xrf-game-config",

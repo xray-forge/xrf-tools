@@ -81,13 +81,13 @@ impl AttributeRegistry {
       AttributeRange::NON_NEGATIVE,
     ),
     AttributeDefinition::configured(
-      "immunity_telepatic",
-      "The factor a telepatic hit's power is taken by",
+      "immunity_psychic",
+      "The factor a psychic hit's power is taken by",
       AttributeRange::NON_NEGATIVE,
     ),
     AttributeDefinition::configured(
-      "immunity_chemical_burn",
-      "The factor a chemical burn hit's power is taken by",
+      "immunity_chemical",
+      "The factor a chemical hit's power is taken by",
       AttributeRange::NON_NEGATIVE,
     ),
     AttributeDefinition::configured(
@@ -96,18 +96,18 @@ impl AttributeRegistry {
       AttributeRange::NON_NEGATIVE,
     ),
     AttributeDefinition::configured(
-      "immunity_strike",
-      "The factor a strike hit's power is taken by",
+      "immunity_impact",
+      "The factor an impact hit's power is taken by",
       AttributeRange::NON_NEGATIVE,
     ),
     AttributeDefinition::configured(
-      "immunity_fire_wound",
-      "The factor a fire wound hit's power is taken by",
+      "immunity_bullet",
+      "The factor a bullet's hit's power is taken by",
       AttributeRange::NON_NEGATIVE,
     ),
     AttributeDefinition::configured(
-      "immunity_wound",
-      "The factor a wound hit's power is taken by",
+      "immunity_cut",
+      "The factor a cutting hit's power is taken by",
       AttributeRange::NON_NEGATIVE,
     ),
     AttributeDefinition::configured(
@@ -116,13 +116,13 @@ impl AttributeRegistry {
       AttributeRange::ANY,
     ),
     AttributeDefinition::configured(
-      "protection_telepatic",
-      "What a zone's telepatic harm is lessened by",
+      "protection_psychic",
+      "What a zone's psychic harm is lessened by",
       AttributeRange::ANY,
     ),
     AttributeDefinition::configured(
-      "protection_chemical_burn",
-      "What a zone's chemical burn harm is lessened by",
+      "protection_chemical",
+      "What a zone's chemical harm is lessened by",
       AttributeRange::ANY,
     ),
   ];

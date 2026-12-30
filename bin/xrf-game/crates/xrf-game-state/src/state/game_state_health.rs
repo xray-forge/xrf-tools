@@ -20,7 +20,7 @@ impl GameState {
   }
 
   /// Returns the values that the difficulties set for how the player takes hits.
-  pub(crate) fn get_health_overrides(&self) -> HealthOverrides {
+  pub(crate) fn get_health_overrides(&self) -> HealthOverrides<'_> {
     self.difficulty.get_health_overrides(self.world.player)
   }
 

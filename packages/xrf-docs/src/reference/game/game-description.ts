@@ -95,6 +95,7 @@ export interface IGameValue {
  */
 export type TGameFieldShape =
   | { shape: "value" | "list" | "named_values"; value: IGameValue }
+  | { shape: "reference_values"; kind: string; value: IGameValue }
   | { shape: "part"; part: string; optional: boolean }
   | { shape: "records" | "map"; part: string };
 

@@ -48,8 +48,11 @@ A damage type (`damage/`) is a definition of what a hit does to a creature and w
 what it takes or adds to, whether it opens a wound, and how it pushes. The state declares the kind, with the rule of
 armour from health and the push from movement, so neither system names the other.
 
-`DamageTypeDefinitions` gives each type an id by its `order`, then by its name. Hits still use the `HitKind` of
-[xrf-game-contract](../xrf-game-contract/README.md), so nothing in play reads the types yet.
+`DamageTypeDefinitions` gives each type an id by its `order`, then by its name, and health its table of rules
+(`get_rules`), with the attribute `immunity_<type>` where the registry has it, and `protection_<type>` for a type that
+fills an attribute: the psychic and chemical protections change nothing yet. Hits still carry the `HitKind` of
+[xrf-game-contract](../xrf-game-contract/README.md), which names their type, and nothing in play reads `push` and
+`stops_player` yet.
 
 ## Difficulties
 

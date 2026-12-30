@@ -16,12 +16,13 @@ use xrf_game_objects::{
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::fixture_states::{
   LEVEL, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
@@ -143,6 +144,17 @@ pub(crate) const SHOT: &str = "weapons\\ak74_shot";
 /// Ticks to run an attack: a draw, then six pulls.
 pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackOrder::PERIOD;
 
+/// Gives `configs` the damage types, creatures and armour of `definitions`, with every rank taking hits whole.
+pub(crate) fn set_health(configs: &mut GameStaticData, definitions: &GameDefinitions) {
+  configs.damage_types = Arc::clone(&definitions.damage_types);
+  configs.health = HealthConfigs::new(
+    definitions.damage_types.get_rules(&configs.attributes),
+    Arc::clone(&definitions.creatures.healths),
+    RankImmunity::default(),
+    Arc::clone(&definitions.armors),
+  );
+}
+
 /// Creates the armed test game: the rifle's configs and items, the fixture's skeletons and the stalker's health.
 ///
 /// The player is a creature at full health with the fixture's visual, standing unturned at the origin.
@@ -193,10 +205,9 @@ fn arm_game(mut game: GameState) -> GameState {
     &hands,
     &mut ConfigIssues::default(),
   ));
-  configs.health = HealthConfigs::new(
-    read_definitions(STALKER_DEFINITIONS).creatures.healths,
-    RankImmunity::default(),
-    Arc::default(),
+  set_health(
+    configs,
+    &read_definitions(&format!("{DAMAGE_TYPES}{STALKER_DEFINITIONS}")),
   );
   configs.items = Arc::new(
     ItemDefinitions::new([

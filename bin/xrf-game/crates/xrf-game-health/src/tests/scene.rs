@@ -17,10 +17,12 @@ use xrf_math::glam::Vec3;
 
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
+use crate::damage::damage_rule::DamageRule;
 use crate::definition::creature_limp::CreatureLimp;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_death::CreatureDeath;
+use crate::hit::creature_harm::CreatureHarm;
 use crate::hit::health_overrides::HealthOverrides;
 use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::state::health_stores::HealthStores;
@@ -33,7 +35,7 @@ use crate::wound::creature_wounds::CreatureWounds;
 
 pub(crate) struct Scene {
   configs: HealthConfigs,
-  pub(crate) overrides: Option<HealthOverrides>,
+  pub(crate) overrides: Option<HealthOverrides<'static>>,
   visuals: CreatureVisualConfigs,
   pub(crate) stores: HealthStores,
   registry: AttributeRegistry,
@@ -54,8 +56,12 @@ impl Scene {
   const SEED: u64 = 7;
 
   pub(crate) fn new() -> Self {
+    Self::with_configs(configs())
+  }
+
+  pub(crate) fn with_configs(configs: HealthConfigs) -> Self {
     Self {
-      configs: configs(),
+      configs,
       overrides: None,
       visuals: CreatureVisualConfigs::default(),
       stores: HealthStores::default(),
@@ -111,6 +117,22 @@ impl Scene {
     Health::new(&self.configs, self.overrides, &self.visuals, &self.stores)
       .get_damage_model(id, &self.objects, &self.equipment)
       .expect("a model")
+  }
+
+  /// Returns the effect of `hit` as one of the damage type at `index` of the scene's types.
+  pub(crate) fn weigh(&self, index: usize, hit: &Hit) -> CreatureHarm {
+    let rule: &DamageRule = self.configs.get_rules().iter().nth(index).expect("a damage type");
+
+    Health::new(&self.configs, self.overrides, &self.visuals, &self.stores)
+      .take_as(
+        rule,
+        hit,
+        &self.objects,
+        self.hooks.after_hit_calcs.get(),
+        &self.equipment,
+        AttributeValues::new(&self.registry, self.attributes.get(hit.target)),
+      )
+      .expect("a creature")
   }
 
   pub(crate) fn get_wounds(&self, id: ObjectId) -> Option<&CreatureWounds> {

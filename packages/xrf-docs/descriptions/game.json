@@ -9506,7 +9506,7 @@
           "fields": [
             {
               "name": "bullets",
-              "about": "Armour against bullets.",
+              "about": "Armour against damage types whose armour is `plates`.",
               "shape": "part",
               "part": "bullets",
               "optional": false,
@@ -9515,19 +9515,34 @@
             },
             {
               "name": "protection",
-              "about": "Protection against every other kind of hit.",
-              "shape": "part",
-              "part": "protection",
-              "optional": false,
+              "about": "Power taken off a hit of each damage type whose armour is `flat`, at full condition. The type sets the share of it that counts. A type left out loses nothing.",
+              "shape": "reference_values",
+              "kind": "damage_type",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "wear",
-              "about": "Condition lost to hits. Without it, hits wear nothing.",
-              "shape": "part",
-              "part": "wear",
-              "optional": false,
+              "about": "Condition lost to a hit of power 1 of each damage type. A type left out wears nothing.",
+              "shape": "reference_values",
+              "kind": "damage_type",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
               "default": null,
               "required": false
             }
@@ -9539,7 +9554,7 @@
             "bullets"
           ],
           "container": "single",
-          "about": "Armour against bullets, by the plate over the bone struck.",
+          "about": "Armour against bullets, which are the hits of every damage type whose armour is `plates`, by the plate over the bone struck.",
           "fields": [
             {
               "name": "hit_fraction",
@@ -9692,290 +9707,6 @@
             }
           ],
           "variants": null
-        },
-        {
-          "paths": [
-            "protection"
-          ],
-          "container": "single",
-          "about": "Power that armour takes off each kind of hit except bullets, at full condition. It counts in full against wounds, strikes and explosions, and a tenth of it against any other kind.",
-          "fields": [
-            {
-              "name": "burn",
-              "about": "Protection against fire.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "shock",
-              "about": "Protection against electricity.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "chemical_burn",
-              "about": "Protection against acid and gas.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "radiation",
-              "about": "Protection against radiation.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "telepatic",
-              "about": "Protection against psychic hits.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "wound",
-              "about": "Protection against claws, teeth and blades.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "strike",
-              "about": "Protection against blows and falls.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "explosion",
-              "about": "Protection against explosions.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "wear"
-          ],
-          "container": "single",
-          "about": "Condition that armour loses to a hit of power 1, by the kind of the hit.",
-          "fields": [
-            {
-              "name": "burn",
-              "about": "Loss to fire.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "shock",
-              "about": "Loss to electricity.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "chemical_burn",
-              "about": "Loss to acid and gas.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "radiation",
-              "about": "Loss to radiation.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "telepatic",
-              "about": "Loss to psychic hits.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "wound",
-              "about": "Loss to claws, teeth and blades.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "fire_wound",
-              "about": "Loss to a bullet on a bone with armour.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "strike",
-              "about": "Loss to blows and falls.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "explosion",
-              "about": "Loss to explosions.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            }
-          ],
-          "variants": null
         }
       ]
     },
@@ -10049,7 +9780,7 @@
             },
             {
               "name": "immunities",
-              "about": "Multiplier of each kind of hit; without it, every hit counts in full.",
+              "about": "Multiplier of the hits of each damage type; without it, every hit counts in full.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -10638,7 +10369,7 @@
             },
             {
               "name": "skin",
-              "about": "Hide that every bullet meets. Without it, bullets strike with their whole power.",
+              "about": "Hide against damage types whose armour is `plates`, such as bullets. Without it, their hits strike with their whole power.",
               "shape": "part",
               "part": "skin",
               "optional": true,
@@ -10767,7 +10498,7 @@
             },
             {
               "name": "wound_healing_rate",
-              "about": "Size by which each hit kind of a wound closes.",
+              "about": "Size by which each damage type of a wound closes.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -10782,7 +10513,7 @@
             },
             {
               "name": "min_wound_size",
-              "about": "Size below which a hit kind of a wound closes at once.",
+              "about": "Size below which a damage type of a wound closes at once.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -11077,7 +10808,7 @@
             "skin"
           ],
           "container": "single",
-          "about": "Hide of a creature against bullets. xray16: the protections of `CBaseMonster`.",
+          "about": "Hide of a creature against bullets, which are the hits of every damage type whose armour is `plates`. xray16: the protections of `CBaseMonster`.",
           "fields": [
             {
               "name": "armor",
@@ -11738,15 +11469,15 @@
                     "immunity_burn",
                     "immunity_shock",
                     "immunity_radiation",
-                    "immunity_telepatic",
-                    "immunity_chemical_burn",
+                    "immunity_psychic",
+                    "immunity_chemical",
                     "immunity_explosion",
-                    "immunity_strike",
-                    "immunity_fire_wound",
-                    "immunity_wound",
+                    "immunity_impact",
+                    "immunity_bullet",
+                    "immunity_cut",
                     "protection_radiation",
-                    "protection_telepatic",
-                    "protection_chemical_burn"
+                    "protection_psychic",
+                    "protection_chemical"
                   ],
                   "type": "string"
                 },
@@ -11810,40 +11541,40 @@
                     "about": "The factor a radiation hit's power is taken by"
                   },
                   {
-                    "name": "immunity_telepatic",
-                    "about": "The factor a telepatic hit's power is taken by"
+                    "name": "immunity_psychic",
+                    "about": "The factor a psychic hit's power is taken by"
                   },
                   {
-                    "name": "immunity_chemical_burn",
-                    "about": "The factor a chemical burn hit's power is taken by"
+                    "name": "immunity_chemical",
+                    "about": "The factor a chemical hit's power is taken by"
                   },
                   {
                     "name": "immunity_explosion",
                     "about": "The factor an explosion hit's power is taken by"
                   },
                   {
-                    "name": "immunity_strike",
-                    "about": "The factor a strike hit's power is taken by"
+                    "name": "immunity_impact",
+                    "about": "The factor an impact hit's power is taken by"
                   },
                   {
-                    "name": "immunity_fire_wound",
-                    "about": "The factor a fire wound hit's power is taken by"
+                    "name": "immunity_bullet",
+                    "about": "The factor a bullet's hit's power is taken by"
                   },
                   {
-                    "name": "immunity_wound",
-                    "about": "The factor a wound hit's power is taken by"
+                    "name": "immunity_cut",
+                    "about": "The factor a cutting hit's power is taken by"
                   },
                   {
                     "name": "protection_radiation",
                     "about": "What a zone's radiation harm is lessened by"
                   },
                   {
-                    "name": "protection_telepatic",
-                    "about": "What a zone's telepatic harm is lessened by"
+                    "name": "protection_psychic",
+                    "about": "What a zone's psychic harm is lessened by"
                   },
                   {
-                    "name": "protection_chemical_burn",
-                    "about": "What a zone's chemical burn harm is lessened by"
+                    "name": "protection_chemical",
+                    "about": "What a zone's chemical harm is lessened by"
                   }
                 ]
               },
@@ -12153,10 +11884,18 @@
             },
             {
               "name": "immunities",
-              "about": "Factors on the hits the player takes, by kind of hit: 1 takes it whole, 0 not at all. A kind left out keeps the player's own.",
-              "shape": "part",
-              "part": "presets.name.immunities",
-              "optional": false,
+              "about": "Factors on the hits the player takes, by damage type: 1 takes them whole, 0 not at all. A type left out keeps the player's own.",
+              "shape": "reference_values",
+              "kind": "damage_type",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
               "default": null,
               "required": false
             },
@@ -12218,160 +11957,6 @@
                 },
                 "unit": null,
                 "reference": "loot_counts",
-                "words": []
-              },
-              "default": null,
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "presets.name.immunities"
-          ],
-          "container": "single",
-          "about": "Factors on the power of a hit, by the kind of the hit, that stand in for a creature's own: 1 takes it whole, 0 not at all. A kind left out keeps the creature's.",
-          "fields": [
-            {
-              "name": "burn",
-              "about": "Factor for fire.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "shock",
-              "about": "Factor for electricity.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "chemical_burn",
-              "about": "Factor for acid and gas.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "radiation",
-              "about": "Factor for radiation.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "telepatic",
-              "about": "Factor for psychic hits.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "wound",
-              "about": "Factor for claws, teeth and blades.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "fire_wound",
-              "about": "Factor for bullets.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "strike",
-              "about": "Factor for blows and falls.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "explosion",
-              "about": "Factor for explosions.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
                 "words": []
               },
               "default": null,
@@ -12483,15 +12068,15 @@
                     "immunity_burn",
                     "immunity_shock",
                     "immunity_radiation",
-                    "immunity_telepatic",
-                    "immunity_chemical_burn",
+                    "immunity_psychic",
+                    "immunity_chemical",
                     "immunity_explosion",
-                    "immunity_strike",
-                    "immunity_fire_wound",
-                    "immunity_wound",
+                    "immunity_impact",
+                    "immunity_bullet",
+                    "immunity_cut",
                     "protection_radiation",
-                    "protection_telepatic",
-                    "protection_chemical_burn"
+                    "protection_psychic",
+                    "protection_chemical"
                   ],
                   "type": "string"
                 },
@@ -12555,40 +12140,40 @@
                     "about": "The factor a radiation hit's power is taken by"
                   },
                   {
-                    "name": "immunity_telepatic",
-                    "about": "The factor a telepatic hit's power is taken by"
+                    "name": "immunity_psychic",
+                    "about": "The factor a psychic hit's power is taken by"
                   },
                   {
-                    "name": "immunity_chemical_burn",
-                    "about": "The factor a chemical burn hit's power is taken by"
+                    "name": "immunity_chemical",
+                    "about": "The factor a chemical hit's power is taken by"
                   },
                   {
                     "name": "immunity_explosion",
                     "about": "The factor an explosion hit's power is taken by"
                   },
                   {
-                    "name": "immunity_strike",
-                    "about": "The factor a strike hit's power is taken by"
+                    "name": "immunity_impact",
+                    "about": "The factor an impact hit's power is taken by"
                   },
                   {
-                    "name": "immunity_fire_wound",
-                    "about": "The factor a fire wound hit's power is taken by"
+                    "name": "immunity_bullet",
+                    "about": "The factor a bullet's hit's power is taken by"
                   },
                   {
-                    "name": "immunity_wound",
-                    "about": "The factor a wound hit's power is taken by"
+                    "name": "immunity_cut",
+                    "about": "The factor a cutting hit's power is taken by"
                   },
                   {
                     "name": "protection_radiation",
                     "about": "What a zone's radiation harm is lessened by"
                   },
                   {
-                    "name": "protection_telepatic",
-                    "about": "What a zone's telepatic harm is lessened by"
+                    "name": "protection_psychic",
+                    "about": "What a zone's psychic harm is lessened by"
                   },
                   {
-                    "name": "protection_chemical_burn",
-                    "about": "What a zone's chemical burn harm is lessened by"
+                    "name": "protection_chemical",
+                    "about": "What a zone's chemical harm is lessened by"
                   }
                 ]
               },
@@ -12641,15 +12226,15 @@
                     "immunity_burn",
                     "immunity_shock",
                     "immunity_radiation",
-                    "immunity_telepatic",
-                    "immunity_chemical_burn",
+                    "immunity_psychic",
+                    "immunity_chemical",
                     "immunity_explosion",
-                    "immunity_strike",
-                    "immunity_fire_wound",
-                    "immunity_wound",
+                    "immunity_impact",
+                    "immunity_bullet",
+                    "immunity_cut",
                     "protection_radiation",
-                    "protection_telepatic",
-                    "protection_chemical_burn"
+                    "protection_psychic",
+                    "protection_chemical"
                   ],
                   "type": "string"
                 },
@@ -12713,40 +12298,40 @@
                     "about": "The factor a radiation hit's power is taken by"
                   },
                   {
-                    "name": "immunity_telepatic",
-                    "about": "The factor a telepatic hit's power is taken by"
+                    "name": "immunity_psychic",
+                    "about": "The factor a psychic hit's power is taken by"
                   },
                   {
-                    "name": "immunity_chemical_burn",
-                    "about": "The factor a chemical burn hit's power is taken by"
+                    "name": "immunity_chemical",
+                    "about": "The factor a chemical hit's power is taken by"
                   },
                   {
                     "name": "immunity_explosion",
                     "about": "The factor an explosion hit's power is taken by"
                   },
                   {
-                    "name": "immunity_strike",
-                    "about": "The factor a strike hit's power is taken by"
+                    "name": "immunity_impact",
+                    "about": "The factor an impact hit's power is taken by"
                   },
                   {
-                    "name": "immunity_fire_wound",
-                    "about": "The factor a fire wound hit's power is taken by"
+                    "name": "immunity_bullet",
+                    "about": "The factor a bullet's hit's power is taken by"
                   },
                   {
-                    "name": "immunity_wound",
-                    "about": "The factor a wound hit's power is taken by"
+                    "name": "immunity_cut",
+                    "about": "The factor a cutting hit's power is taken by"
                   },
                   {
                     "name": "protection_radiation",
                     "about": "What a zone's radiation harm is lessened by"
                   },
                   {
-                    "name": "protection_telepatic",
-                    "about": "What a zone's telepatic harm is lessened by"
+                    "name": "protection_psychic",
+                    "about": "What a zone's psychic harm is lessened by"
                   },
                   {
-                    "name": "protection_chemical_burn",
-                    "about": "What a zone's chemical burn harm is lessened by"
+                    "name": "protection_chemical",
+                    "about": "What a zone's chemical harm is lessened by"
                   }
                 ]
               },
@@ -13286,12 +12871,13 @@
             ""
           ],
           "container": "single",
-          "about": "Factors on the power of a hit, by the kind of the hit: 1 takes it whole, 0 not at all. xray16: `CHitImmunity`.",
+          "about": "Factors on the power of a creature's hits, by damage type. xray16: `CHitImmunity`.",
           "fields": [
             {
-              "name": "burn",
-              "about": "Factor for fire.",
-              "shape": "value",
+              "name": "factors",
+              "about": "Factor on the hits of each type: 1 takes them whole, 0 not at all. A type left out is taken whole.",
+              "shape": "reference_values",
+              "kind": "damage_type",
               "value": {
                 "schema": {
                   "minimum": 0.0,
@@ -13301,135 +12887,7 @@
                 "reference": null,
                 "words": []
               },
-              "default": "1.0",
-              "required": false
-            },
-            {
-              "name": "shock",
-              "about": "Factor for electricity.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "1.0",
-              "required": false
-            },
-            {
-              "name": "chemical_burn",
-              "about": "Factor for acid and gas.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "1.0",
-              "required": false
-            },
-            {
-              "name": "radiation",
-              "about": "Factor for radiation.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "1.0",
-              "required": false
-            },
-            {
-              "name": "telepatic",
-              "about": "Factor for psychic hits.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "1.0",
-              "required": false
-            },
-            {
-              "name": "wound",
-              "about": "Factor for claws, teeth and blades.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "1.0",
-              "required": false
-            },
-            {
-              "name": "fire_wound",
-              "about": "Factor for bullets.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "1.0",
-              "required": false
-            },
-            {
-              "name": "strike",
-              "about": "Factor for blows and falls.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "1.0",
-              "required": false
-            },
-            {
-              "name": "explosion",
-              "about": "Factor for explosions.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "1.0",
+              "default": null,
               "required": false
             }
           ],

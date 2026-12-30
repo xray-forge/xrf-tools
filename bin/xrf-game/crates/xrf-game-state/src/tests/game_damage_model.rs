@@ -1,10 +1,10 @@
 //! A creature's damage model includes the outfit and helmet it wears.
 
-use xrf_game_health::{CreatureDamageModel, HealthConfigs, RankImmunity};
+use xrf_game_health::CreatureDamageModel;
 use xrf_game_inventory::{InventoryConfig, InventoryMut, ItemPlace};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
-use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, armed_state};
+use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, armed_state, set_health};
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{edit_inventory, player_id, static_data_mut};
 use crate::spawn::game_definitions::GameDefinitions;
@@ -35,11 +35,7 @@ fn weighs_a_creatures_hits_by_the_outfit_it_wears_and_never_by_one_it_carries() 
   let definitions: GameDefinitions = read_definitions(&format!("{STALKER_DEFINITIONS}{DEFINITIONS}"));
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.health = HealthConfigs::new(
-    definitions.creatures.healths,
-    RankImmunity::default(),
-    definitions.armors,
-  );
+  set_health(configs, &definitions);
   configs.items = definitions.items;
 
   let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);

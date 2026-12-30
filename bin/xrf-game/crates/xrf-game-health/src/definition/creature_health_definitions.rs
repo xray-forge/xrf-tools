@@ -37,7 +37,7 @@ impl CreatureHealthDefinitions {
   }
 
   /// Returns the creature of `type` with `health` and `immunities`, or `None` if either is not defined, which its
-  /// loader reports. Without immunities it takes every kind of hit in full.
+  /// loader reports. Without immunities it takes every damage type in full.
   pub fn find(&self, r#type: CreatureType, health: &str, immunities: Option<&str>) -> Option<DefinedCreature> {
     Some(DefinedCreature {
       r#type,

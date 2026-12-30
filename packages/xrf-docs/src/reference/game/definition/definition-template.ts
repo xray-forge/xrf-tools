@@ -19,6 +19,7 @@ const WIDTH: number = 100;
 const SEVERAL: Partial<Record<TGameField["shape"], string>> = {
   list: "; several are split by commas",
   named_values: "; each stands under a name of your own",
+  reference_values: "; each stands under the name of a definition",
 };
 
 /**
@@ -72,6 +73,9 @@ class DefinitionTemplate {
 
       case "named_values":
         return listValue(field, field.value, `${path}.my_name`, optional);
+
+      case "reference_values":
+        return listValue(field, field.value, `${path}.my_${field.kind}`, optional);
 
       case "part":
         return [

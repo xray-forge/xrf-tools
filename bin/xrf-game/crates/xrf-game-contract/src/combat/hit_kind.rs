@@ -2,7 +2,7 @@ use serde::Serialize;
 
 /// Kind of a hit, in the order of `ALife::EHitType`.
 ///
-/// It selects the immunity that weakens the hit and how `CEntityCondition::ConditionHit` turns it into lost health.
+/// It names the damage type that says what the hit does, and the knockback reads it by itself.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HitKind {
@@ -16,29 +16,14 @@ pub enum HitKind {
   FireWound,
   Strike,
   Explosion,
-  /// Second wound kind, taken as [`Self::Wound`] (`CEntityAlive::Hit`).
+  /// Second wound kind, of the same damage type as [`Self::Wound`] (`CEntityAlive::Hit`).
   #[serde(rename = "wound_2")]
   Wound2,
-  /// Light burn, weakened by the burn immunity.
+  /// Light burn, of the same damage type as [`Self::Burn`].
   LightBurn,
 }
 
 impl HitKind {
-  /// Every kind, in the order of `EHitType`.
-  pub const ALL: [Self; 11] = [
-    Self::Burn,
-    Self::Shock,
-    Self::ChemicalBurn,
-    Self::Radiation,
-    Self::Telepatic,
-    Self::Wound,
-    Self::FireWound,
-    Self::Strike,
-    Self::Explosion,
-    Self::Wound2,
-    Self::LightBurn,
-  ];
-
   /// Returns the kind that configs call `name` (`g_tfString2HitType`), if any.
   pub fn find(name: &str) -> Option<Self> {
     Some(match name {
@@ -57,34 +42,18 @@ impl HitKind {
     })
   }
 
-  /// Returns the kind's index in `EHitType`.
-  pub fn get_index(self) -> usize {
-    self as usize
-  }
-
-  /// Returns the kind a creature takes this one as: a second wound is a wound (`CEntityAlive::Hit`).
-  pub fn get_taken(self) -> Self {
+  /// Returns the name under which definitions declare the damage type of the hit.
+  pub fn get_damage_type(self) -> &'static str {
     match self {
-      Self::Wound2 => Self::Wound,
-      kind => kind,
+      Self::Burn | Self::LightBurn => "burn",
+      Self::Shock => "shock",
+      Self::ChemicalBurn => "chemical",
+      Self::Radiation => "radiation",
+      Self::Telepatic => "psychic",
+      Self::Wound | Self::Wound2 => "cut",
+      Self::FireWound => "bullet",
+      Self::Strike => "impact",
+      Self::Explosion => "explosion",
     }
-  }
-
-  /// Returns whether the hit scale of the bone applies to the lost health, as `ConditionHit` does for burns and wounds.
-  pub fn is_bone_scaled(self) -> bool {
-    matches!(
-      self,
-      Self::Burn | Self::LightBurn | Self::FireWound | Self::Wound | Self::Wound2
-    )
-  }
-
-  /// Returns whether the hit opens a wound. `ConditionHit` leaves `add_wound` set only for wounds and explosions.
-  pub fn is_wounding(self) -> bool {
-    matches!(self, Self::Wound | Self::Wound2 | Self::FireWound | Self::Explosion)
-  }
-
-  /// Returns whether the hit takes health. Radiation only adds to the radiation dose.
-  pub fn is_harming(self) -> bool {
-    self != Self::Radiation
   }
 }

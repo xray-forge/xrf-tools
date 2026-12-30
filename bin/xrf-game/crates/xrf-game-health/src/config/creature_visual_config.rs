@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
+use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 use crate::config::bone_protections::BoneProtections;
+use crate::definition::damage_type_values::DamageTypeValues;
 use crate::definition::hit_immunities::HitImmunities;
 
 /// Immunities and bone armour that a stalker's visual gives through its user data, as X-Ray's `CAI_Stalker::reload`
@@ -23,6 +25,19 @@ impl CreatureVisualConfig {
   const PROTECTION_SECTION: &'static str = "bone_protection";
 
   const PROTECTION_KEY: &'static str = "bones_protection_sect";
+
+  /// Keys of an immunities section, each with the name of its damage type.
+  const IMMUNITIES: [(&'static str, &'static str); 9] = [
+    ("burn_immunity", "burn"),
+    ("shock_immunity", "shock"),
+    ("chemical_burn_immunity", "chemical"),
+    ("radiation_immunity", "radiation"),
+    ("telepatic_immunity", "psychic"),
+    ("wound_immunity", "cut"),
+    ("fire_wound_immunity", "bullet"),
+    ("strike_immunity", "impact"),
+    ("explosion_immunity", "explosion"),
+  ];
 
   /// Reads the `user_data` of a visual, and the sections it names from `system` (`CAI_Stalker::reload`).
   ///
@@ -61,18 +76,15 @@ impl CreatureVisualConfig {
   }
 
   /// Reads an immunities section as X-Ray's `CHitImmunity::LoadImmunities`. Every key is required, and a missing one
-  /// takes its kind of hit in full.
+  /// takes its damage type in full.
   fn read_immunities(section: &mut ConfigReader<'_, '_>) -> HitImmunities {
+    let factors: BTreeMap<String, f32> = Self::IMMUNITIES
+      .into_iter()
+      .map(|(key, damage_type)| (String::from(damage_type), section.require_or(key, 1.0)))
+      .collect();
+
     HitImmunities {
-      burn: section.require_or("burn_immunity", 1.0),
-      shock: section.require_or("shock_immunity", 1.0),
-      chemical_burn: section.require_or("chemical_burn_immunity", 1.0),
-      radiation: section.require_or("radiation_immunity", 1.0),
-      telepatic: section.require_or("telepatic_immunity", 1.0),
-      wound: section.require_or("wound_immunity", 1.0),
-      fire_wound: section.require_or("fire_wound_immunity", 1.0),
-      strike: section.require_or("strike_immunity", 1.0),
-      explosion: section.require_or("explosion_immunity", 1.0),
+      factors: DamageTypeValues::from(factors),
     }
   }
 

@@ -29,7 +29,7 @@ use crate::wound::creature_wounds::CreatureWounds;
 #[derive(Clone, Copy, Debug)]
 pub struct Health<'a> {
   configs: &'a HealthConfigs,
-  overrides: Option<HealthOverrides>,
+  overrides: Option<HealthOverrides<'a>>,
   visuals: &'a CreatureVisualConfigs,
   stores: &'a HealthStores,
 }
@@ -45,7 +45,7 @@ impl<'a> Health<'a> {
   /// the world.
   pub fn new(
     configs: &'a HealthConfigs,
-    overrides: Option<HealthOverrides>,
+    overrides: Option<HealthOverrides<'a>>,
     visuals: &'a CreatureVisualConfigs,
     stores: &'a HealthStores,
   ) -> Self {
@@ -165,7 +165,7 @@ impl<'a> Health<'a> {
       time.tick,
     );
     // Radiation changes last, because X-Ray's `UpdateRadiation` harms by the radiation held when the tick began.
-    Self::irradiate(configs, registry, attributes, &harms, objects, game_step, time.tick);
+    Self::change_attributes(configs, registry, attributes, &harms, objects, game_step, time.tick);
     damages.extend(harms.into_iter().zip(opened).map(|((hit, harm), wound)| {
       CreatureDamage {
         hit: hit.clone(),
@@ -186,7 +186,7 @@ impl<'a> Health<'a> {
   }
 
   /// Returns the overrides of creature `id`, which change nothing for one that takes its hits by its own values.
-  pub(crate) fn get_overrides(&self, id: ObjectId) -> HealthOverrides {
+  pub(crate) fn get_overrides(&self, id: ObjectId) -> HealthOverrides<'a> {
     HealthOverrides::find(self.overrides, id)
   }
 

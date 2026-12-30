@@ -1,9 +1,10 @@
 use serde_json::{Value, json};
+use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_contract::HitKind;
+use xrf_game_contract::DamageTypes;
 use xrf_game_health::{
-  ArmorBullets, ArmorDefinition, ArmorPlate, ArmorProtection, ArmorWear, BoneProtections, CreatureCondition,
-  CreatureWounds, HitImmunities, HitImmunitiesSource, SkinArmor,
+  ArmorBullets, ArmorDefinition, ArmorPlate, BoneProtections, CreatureCondition, CreatureWounds, DamageTypeValues,
+  HitImmunitiesSource, SkinArmor,
 };
 use xrf_game_objects::{EntityName, ObjectId};
 
@@ -11,10 +12,23 @@ use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 
+/// Returns `factor` as the immunity to each of `damage_types`.
+fn immunities(damage_types: &[&str], factor: f32) -> Vec<(String, f32)> {
+  damage_types
+    .iter()
+    .map(|damage_type| (String::from(*damage_type), factor))
+    .collect()
+}
+
+fn values(damage_type: &str, value: f32) -> DamageTypeValues {
+  DamageTypeValues::from(BTreeMap::from([(String::from(damage_type), value)]))
+}
+
 fn stalker() -> GameInspectDamageModel {
   let mut wounds: CreatureWounds = CreatureWounds::default();
+  let bullet: DamageTypes = DamageTypes::new([String::from("bullet")]);
 
-  wounds.open(Some("bip01_spine"), HitKind::FireWound, 0.5);
+  wounds.open(Some("bip01_spine"), bullet.find("bullet").expect("declared"), 0.5);
 
   GameInspectDamageModel {
     condition: CreatureCondition {
@@ -31,7 +45,7 @@ fn stalker() -> GameInspectDamageModel {
       ..CreatureCondition::default()
     },
     rank_factor: Some(0.9),
-    immunities: HitImmunities::default(),
+    immunities: immunities(&["cut", "bullet"], 1.0),
     immunities_source: HitImmunitiesSource::Visual,
     damage_taken: 1.0,
     protections: Some(BoneProtections::default()),
@@ -66,14 +80,8 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
             armor: 0.5,
           }],
         ),
-        protection: ArmorProtection {
-          strike: 0.2,
-          ..ArmorProtection::default()
-        },
-        wear: ArmorWear {
-          fire_wound: 0.5,
-          ..ArmorWear::default()
-        },
+        protection: values("impact", 0.2),
+        wear: values("bullet", 0.5),
       },
     },
     GameInspectArmor {
@@ -83,8 +91,8 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
       is_helmet: true,
       definition: ArmorDefinition {
         bullets: bullets(1.0, Vec::new()),
-        protection: ArmorProtection::default(),
-        wear: ArmorWear::default(),
+        protection: DamageTypeValues::default(),
+        wear: DamageTypeValues::default(),
       },
     },
   ]
@@ -115,9 +123,9 @@ fn tells_the_outfit_and_helmet_worn_and_reads_them_for_agents() {
     (&json!("outfit"), &json!("vest_outfit"), &json!("helmet"))
   );
   assert_eq!(outfit["condition"], json!(0.7_f32));
-  assert_eq!(outfit["protection"]["strike"], json!(0.2_f32));
+  assert_eq!(outfit["protection"]["impact"], json!(0.2_f32));
   assert_eq!(outfit["boneArmor"]["bip01_spine"], json!(0.5));
-  assert_eq!(outfit["wear"]["fire_wound"], json!(0.5));
+  assert_eq!(outfit["wear"]["bullet"], json!(0.5));
   assert_eq!(outfit["piercingBands"], Value::Null);
 }
 
@@ -187,14 +195,7 @@ fn counts_bones_by_armour_and_lists_weakened_immunities_a_few_to_a_line() {
   .expect("parsed");
   let mut issues: ConfigIssues = ConfigIssues::default();
   let model: GameInspectDamageModel = GameInspectDamageModel {
-    immunities: HitImmunities {
-      burn: 0.5,
-      shock: 0.5,
-      chemical_burn: 0.5,
-      radiation: 0.5,
-      telepatic: 0.5,
-      ..HitImmunities::default()
-    },
+    immunities: immunities(&["burn", "shock", "chemical", "radiation", "psychic"], 0.5),
     protections: Some(BoneProtections::read(
       &mut file.read_section("protection", &mut issues).expect("the section"),
     )),
@@ -204,8 +205,8 @@ fn counts_bones_by_armour_and_lists_weakened_immunities_a_few_to_a_line() {
   assert_eq!(
     model.describe()[5..],
     [
-      "immunities (visual): burn 0.50, shock 0.50, chemical_burn 0.50, radiation 0.50",
-      "  telepatic 0.50",
+      "immunities (visual): burn 0.50, shock 0.50, chemical 0.50, radiation 0.50",
+      "  psychic 0.50",
       "armour (visual): 0.40 on 2, 0.20 on 1, 0.00 elsewhere",
       "  stopped bullet keeps 0.20, AP scale 1.00",
     ]
@@ -244,7 +245,7 @@ fn tells_a_monsters_hide_and_reads_it_for_agents() {
   let reading: Value = serde_json::to_value(GameInspectDamageModelReading::of(&monster)).expect("serialized");
 
   assert_eq!(reading["immunitiesSource"], json!("creature"));
-  assert_eq!(reading["immunities"]["fire_wound"], json!(1.0));
+  assert_eq!(reading["immunities"]["bullet"], json!(1.0));
   assert_eq!(
     reading["skinArmor"].as_f64().map(|armor| (armor * 100.0).round()),
     Some(20.0)
