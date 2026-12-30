@@ -1,9 +1,10 @@
 # xrf-sound-definition
 
 Settings of sounds: how far a sound carries, how loud it plays and how far creatures hear it. Rules give them to sound
-files by path. This crate holds the settings, finds those of a sound, and describes the definitions as schemas.
+files by path. This crate reads and writes their definitions, finds the settings of a sound, and describes the
+definitions as schemas.
 
-It does not access the disk and reads no definition. The caller passes the presets and the rules.
+It does not access the disk. The caller passes the bytes of the files.
 
 ```rust
 use xrf_collections::BTreeMap;
@@ -73,7 +74,22 @@ noise_distance = 2
 - **A preset is complete.** What names one sets every setting, so nothing after it is looked at.
 - Of rules that fit equally well, the first by name wins, whichever mod it is from. So a mod changes a rule with a
   patch, `![sound_rule.ak74]`, and not with a second rule for the same directory.
-- A path that no sound can have is refused, as is a `*` in a directory. A rule that fits no sound is not noticed.
+- A path that no sound can have is refused: one with a `?`, or a directory with a `*`. A rule that fits no sound is not noticed.
+
+## Files
+
+`SoundDefinitions::read` takes the files under `definitions\sounds`, one layer for the base game and one for each mod.
+Any failure refuses them all, and each is reported at its line. That directory holds no other kind of definition.
+
+The file beside a sound has its name, `sounds\weapons\ak74\ak74_shoot.ltx`. It holds settings or a `preset` with no
+header, and `SoundDefinitions::read_sidecar` reads it:
+
+```ltx
+preset = gunshot
+volume = 0.8
+```
+
+`SoundDefinitionWriter` writes both kinds of file. Every number reads back exactly.
 
 ## Checks
 

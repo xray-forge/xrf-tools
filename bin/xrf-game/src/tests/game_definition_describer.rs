@@ -42,7 +42,7 @@ struct EffectChange {
 #[test]
 fn describes_a_part_two_fields_hold_once_with_both_its_paths() {
   let kinds: Vec<GameDefinitionKindDescription> =
-    GameDefinitionDescriber::describe(&DefinitionKinds::default().with::<Effect>().list());
+    GameDefinitionDescriber::describe(&DefinitionKinds::default().with::<Effect>());
   let effect: &GameDefinitionKindDescription = &kinds[0];
 
   assert_eq!(effect.name, "effect");
@@ -130,8 +130,7 @@ fn list_lines(
 
 #[test]
 fn the_loader_reads_every_path_the_description_names() {
-  let kinds: Vec<GameDefinitionKindDescription> =
-    GameDefinitionDescriber::describe(&GameDefinitions::list_kinds().list());
+  let kinds: Vec<GameDefinitionKindDescription> = GameDefinitionDescriber::describe(&GameDefinitions::list_kinds());
 
   assert!(!kinds.is_empty());
 
@@ -174,4 +173,31 @@ fn the_guide_to_definitions_has_an_example_that_loads() -> XrfResult {
   assert_eq!(load("my_vest.ltx", &format!("{example}\n{game}")), Vec::<String>::new());
 
   Ok(())
+}
+
+#[test]
+fn describes_a_kind_that_only_a_schema_declares() {
+  let kinds: Vec<GameDefinitionKindDescription> = GameDefinitionDescriber::describe(&GameDefinitions::list_kinds());
+  let names: Vec<&str> = kinds.iter().map(|kind| kind.name.as_str()).collect();
+  let rule: &GameDefinitionKindDescription = kinds
+    .iter()
+    .find(|kind| kind.name == "sound_rule")
+    .expect("the kind of the rules");
+  let find = |name: &str| {
+    rule.parts[0]
+      .fields
+      .iter()
+      .find(|field| field.name == name)
+      .unwrap_or_else(|| panic!("the field {name}"))
+  };
+
+  assert!(names.is_sorted(), "{names:?}");
+  assert!(names.contains(&"sound_preset"));
+  // The file beside a sound is no definition of a kind.
+  assert!(!names.contains(&"sound_sidecar"));
+  assert!(matches!(&find("files").shape, GameFieldShape::List { value } if value.schema["type"] == "string"));
+  assert!(
+    matches!(&find("preset").shape, GameFieldShape::Value { value } if value.reference.as_deref() == Some("sound_preset"))
+  );
+  assert!(matches!(&find("volume").shape, GameFieldShape::Value { value } if value.schema["minimum"] == 0.0));
 }

@@ -33,6 +33,8 @@ use xrf_game_volumes::LevelVolume;
 use xrf_game_weapons::{
   AmmoDefinition, WeaponAttachmentDefinition, WeaponAttribute, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition,
 };
+use xrf_ltx_schema::LtxSchemaSet;
+use xrf_sound_definition::{SoundDefinitions, SoundSchemas};
 use xrf_text::EditDistance;
 
 use crate::damage::damage_type_definition::DamageTypeDefinition;
@@ -89,11 +91,20 @@ impl GameDefinitions {
   /// Reads every kind the game knows from `loader`, made for [`Self::list_kinds`], which keeps the issues.
   ///
   /// `system` is the tree's resolved `system.ltx`, whose sections entities are named after; `None` when it does
-  /// not resolve. A definition that is read with its level is a failure here.
+  /// not resolve. A definition that is read with its level or with the sounds is a failure here.
   pub fn read(loader: &mut DefinitionLoader, system: Option<&ConfigFile>) -> Self {
+    let sounds: LtxSchemaSet = SoundSchemas::create();
+
     loader.refuse_other_kinds(
       |kind| !LevelContents::owns_kind(kind),
       "is read with its level: put it in a file under definitions\\levels\\<level>\\",
+    );
+    loader.refuse_other_kinds(
+      |kind| sounds.find_kind(kind).is_none(),
+      &format!(
+        "is read with the sounds: put it in a file under {}\\",
+        SoundDefinitions::DIRECTORY
+      ),
     );
 
     let entities: GameEntities = GameEntities::read(loader, SectionNames::of_system(system));
@@ -305,7 +316,8 @@ impl GameDefinitions {
     })
   }
 
-  /// Lists every kind that a tree's definitions have, those read with their level too, for the loaders and the docs.
+  /// Lists every kind that a tree's definitions have, those read with their level or with the sounds too, for the
+  /// loaders and the docs.
   pub fn list_kinds() -> DefinitionKinds {
     DefinitionKinds::default()
       .with::<EntityDefinition>()
@@ -342,6 +354,7 @@ impl GameDefinitions {
       .with::<LevelDefinition>()
       .with::<PlacementDefinition>()
       .with::<PatrolDefinition>()
+      .with_schemas(&SoundSchemas::create())
   }
 
   /// Warns of a firearm without a weapon, of ammo without rounds and of worn armour without protection, and of an

@@ -223,6 +223,10 @@ fn the_files_read_back_as_the_schemas_of_every_kind() {
     }
   }
 
+  for (kind, schema) in GameDefinitions::list_kinds().get_schemas().list_kinds() {
+    expected.insert(kind, schema.clone());
+  }
+
   let LtxSchemaReading { schemas, issues } = reader.read();
 
   assert_eq!(

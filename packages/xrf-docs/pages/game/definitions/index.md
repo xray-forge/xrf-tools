@@ -49,6 +49,9 @@ burn = 0.1
   the whole game. Items, boxes of items, creatures and smart terrains need that, and so does an object that a
   fact or a state machine must remember after the player leaves. While a volume's level is not played, `in_volume` finds
   nobody in it.
+- A `sound_rule` gives settings to every sound in a `directory` or to the `files` it lists, and a `sound_preset` holds
+  settings that several rules share. Both stand under `definitions/sounds`, which holds nothing else. The game checks
+  them, and still plays each sound by the settings in the sound's own file.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
   `robbed and item_count(actor, medkit) >= 2`. [Conditions](../conditions.md) explains how to write one.
 

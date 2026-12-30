@@ -37,6 +37,23 @@ impl DefinitionFile {
   /// Returns each failure when anything in it does not parse. A file is taken whole or not at all, so the fields under a
   /// broken header are not reported as missing.
   pub(crate) fn parse(source: &DefinitionSource, kind_parts: &DefinitionKindParts) -> Result<Self, DefinitionIssues> {
+    Self::parse_parts(source, Some(kind_parts))
+  }
+
+  /// Parses `source`, which holds the fields of one definition and no header, into one part.
+  ///
+  /// # Errors
+  ///
+  /// Returns each failure when anything in it does not parse, a header among them.
+  pub(crate) fn parse_headerless(source: &DefinitionSource) -> Result<Self, DefinitionIssues> {
+    Self::parse_parts(source, None)
+  }
+
+  /// Parses `source`, whose headers name definitions of the kinds in `kind_parts`; `None` for a file with no header.
+  fn parse_parts(
+    source: &DefinitionSource,
+    kind_parts: Option<&DefinitionKindParts>,
+  ) -> Result<Self, DefinitionIssues> {
     let file: Arc<str> = Arc::from(source.path.as_str());
     let locate = |line: u32| DefinitionLocation {
       file: Arc::clone(&file),
@@ -44,7 +61,16 @@ impl DefinitionFile {
     };
     let document: LtxDocument = Self::read_document(&source.bytes, locate)?;
     let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let mut parts: Vec<DefinitionFilePart> = Vec::new();
+    let mut parts: Vec<DefinitionFilePart> = match kind_parts {
+      Some(_) => Vec::new(),
+      None => vec![DefinitionFilePart {
+        key: DefinitionKey::UNNAMED,
+        path: String::new(),
+        operation: DefinitionHeaderOperation::Declare,
+        location: locate(1),
+        statements: Vec::new(),
+      }],
+    };
     // Lines under a header that does not parse are skipped, since the header is already reported.
     let mut is_skipping: bool = false;
 
@@ -67,7 +93,12 @@ impl DefinitionFile {
           let part: Result<DefinitionFilePart, String> = line
             .check_header()
             .and_then(|()| Self::read_header_operation(*operation, parents))
-            .and_then(|operation| Self::read_header(name, operation, location.clone(), kind_parts));
+            .and_then(|operation| match kind_parts {
+              Some(kind_parts) => Self::read_header(name, operation, location.clone(), kind_parts),
+              None => Err(String::from(
+                "this file takes no header: it holds the fields of one definition, which its path names",
+              )),
+            });
 
           is_skipping = part.is_err();
 
@@ -250,10 +281,13 @@ impl DefinitionFile {
     }
 
     if operation.is_patch() && !part.is_patch() {
-      return Err(format!(
-        "'{}' changes a field, which only a patch does: mark the header with '!'",
-        operation.as_prefix()
-      ));
+      let reason: &str = if part.key == DefinitionKey::UNNAMED {
+        "and a file with no header has nothing to change"
+      } else {
+        "which only a patch does: mark the header with '!'"
+      };
+
+      return Err(format!("'{}' changes a field, {reason}", operation.as_prefix()));
     }
 
     let value: LtxValue = match (operation, value.map(str::trim)) {

@@ -22,6 +22,7 @@ xrf-game-expression = { workspace = true }
 xrf-game-serialization = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-ltx-schema = { workspace = true }
 xrf-math = { workspace = true }
 xrf-text = { workspace = true }
 

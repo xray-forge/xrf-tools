@@ -1,8 +1,9 @@
 use std::path::Path;
 
 use xrf_error::XrfResult;
+use xrf_game_definition::DefinitionKinds;
 use xrf_game_state::GameDefinitions;
-use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaWriter};
+use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaSet, LtxSchemaWriter};
 use xrf_text::LineEndings;
 
 use crate::description::game_definition_schema_describer::GameDefinitionSchemaDescriber;
@@ -15,18 +16,31 @@ impl GameDefinitionSchemaFiles {
 
   /// Returns the name and the text of each kind's file, by kind.
   pub(crate) fn list() -> Vec<(String, String)> {
-    GameDefinitions::list_kinds()
+    let kinds: DefinitionKinds = GameDefinitions::list_kinds();
+    let mut files: Vec<(String, String)> = kinds
       .list()
       .iter()
-      .map(|kind| {
-        let schemas: String = LtxSchemaWriter::write(&GameDefinitionSchemaDescriber::describe(kind));
+      .map(|kind| Self::write(kind.name, &GameDefinitionSchemaDescriber::describe(kind)))
+      .chain(kinds.get_schemas().list_kinds().map(|(kind, schema)| {
+        let mut schemas: LtxSchemaSet = LtxSchemaSet::default();
 
-        (
-          format!("{}{}", kind.name, LtxSchemaReader::FILE_SUFFIX),
-          LineEndings::Crlf.apply(&format!("{}\n\n{schemas}", Self::HEADER)),
-        )
-      })
-      .collect()
+        schemas.insert(kind, schema.clone());
+
+        Self::write(kind, &schemas)
+      }))
+      .collect();
+
+    files.sort();
+
+    files
+  }
+
+  /// Returns the name and the text of the file of `kind`, which holds `schemas`.
+  fn write(kind: &str, schemas: &LtxSchemaSet) -> (String, String) {
+    (
+      format!("{kind}{}", LtxSchemaReader::FILE_SUFFIX),
+      LineEndings::Crlf.apply(&format!("{}\n\n{}", Self::HEADER, LtxSchemaWriter::write(schemas))),
+    )
   }
 
   /// Writes every file under `directory`, which is created if need be, and returns their count.

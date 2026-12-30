@@ -9,16 +9,20 @@ use xrf_ltx_schema::{
 use crate::rule::sound_rule::SoundRule;
 use crate::settings::sound_settings::SoundSettings;
 
-/// Schemas of the kinds `sound_preset` and `sound_rule`.
+/// Schemas of the kinds `sound_preset` and `sound_rule`, and of the file beside a sound.
 pub struct SoundSchemas;
 
 impl SoundSchemas {
+  /// Name of the schema of the file beside a sound. It governs no kind, since that file has no header.
+  pub const SIDECAR: &'static str = "sound_sidecar";
+
   /// Creates the schemas. `LtxSchemaWriter` of `xrf-ltx-schema` writes them as a file.
   pub fn create() -> LtxSchemaSet {
     let mut schemas: LtxSchemaSet = LtxSchemaSet::default();
 
     schemas.insert(SoundSettings::PRESET_KIND, Self::describe_preset());
     schemas.insert(SoundRule::KIND, Self::describe_rule());
+    schemas.insert(Self::SIDECAR, Self::describe_sidecar());
 
     schemas
   }
@@ -34,15 +38,13 @@ impl SoundSchemas {
 
   fn describe_rule() -> LtxSchema {
     let text = || LtxSchemaType::scalar(LtxSchemaScalar::String);
-    let mut fields: OrderedMap<String, LtxSchemaField> = OrderedMap::default();
-
-    for (name, value, description) in [
-      (
+    let mut fields: OrderedMap<String, LtxSchemaField> = OrderedMap::from_iter([
+      Self::describe_optional(
         "directory",
         text(),
         "Directory under 'sounds' that the rule is for, with those below it. A rule has either this or 'files'.",
       ),
-      (
+      Self::describe_optional(
         "files",
         LtxSchemaType::List {
           items: Box::new(text()),
@@ -52,30 +54,9 @@ impl SoundSchemas {
         "Sounds that the rule is for: paths under 'sounds' without the extension, where * stands for any characters \
          but a \\.",
       ),
-      (
-        "preset",
-        LtxSchemaType::Reference(String::from(SoundSettings::PRESET_KIND)),
-        "Preset that has every setting the rule leaves out. Without one, they come from the next rule that fits.",
-      ),
-    ] {
-      fields.insert(
-        String::from(name),
-        LtxSchemaField {
-          description: String::from(description),
-          ..LtxSchemaField::new(value, LtxSchemaPresence::Optional)
-        },
-      );
-    }
+    ]);
 
-    fields.extend(Self::describe_settings().into_iter().map(|(name, field)| {
-      (
-        name,
-        LtxSchemaField {
-          presence: LtxSchemaPresence::Optional,
-          ..field
-        },
-      )
-    }));
+    fields.extend(Self::describe_override());
 
     LtxSchema {
       kind: Some(String::from(SoundRule::KIND)),
@@ -83,6 +64,45 @@ impl SoundSchemas {
       fields,
       ..LtxSchema::default()
     }
+  }
+
+  fn describe_sidecar() -> LtxSchema {
+    LtxSchema {
+      description: String::from("Settings of the sound that the file stands beside, before those of any rule."),
+      fields: Self::describe_override(),
+      ..LtxSchema::default()
+    }
+  }
+
+  /// Describes a preset and the settings, all of which may be left out.
+  fn describe_override() -> OrderedMap<String, LtxSchemaField> {
+    let preset = Self::describe_optional(
+      "preset",
+      LtxSchemaType::Reference(String::from(SoundSettings::PRESET_KIND)),
+      "Preset that has every setting left out here. Without one, they come from the next rule that fits.",
+    );
+    let settings = Self::describe_settings().into_iter().map(|(name, field)| {
+      (
+        name,
+        LtxSchemaField {
+          presence: LtxSchemaPresence::Optional,
+          ..field
+        },
+      )
+    });
+
+    std::iter::once(preset).chain(settings).collect()
+  }
+
+  /// Describes the field `name`, which may be left out and then has no value.
+  fn describe_optional(name: &str, value: LtxSchemaType, description: &str) -> (String, LtxSchemaField) {
+    (
+      String::from(name),
+      LtxSchemaField {
+        description: String::from(description),
+        ..LtxSchemaField::new(value, LtxSchemaPresence::Optional)
+      },
+    )
   }
 
   /// Describes the settings, each with its default.

@@ -1,4 +1,4 @@
-use xrf_game_definition::{DefinitionFieldSchema, DefinitionKindSchema};
+use xrf_game_definition::{DefinitionFieldSchema, DefinitionKindSchema, DefinitionKinds};
 use xrf_game_wire::{
   GameDefinitionKindDescription, GameDefinitionPartDescription, GameDefinitionVariantDescription,
   GameDefinitionVariantsDescription, GameFieldDescription,
@@ -6,13 +6,24 @@ use xrf_game_wire::{
 
 use crate::description::game_definition_part::GameDefinitionPart;
 use crate::description::game_field_describer::GameFieldDescriber;
+use crate::description::game_ltx_schema_describer::GameLtxSchemaDescriber;
 
 /// Describes kinds of definition from the schemas the game reads them by.
 pub(crate) struct GameDefinitionDescriber;
 
 impl GameDefinitionDescriber {
-  pub(crate) fn describe(kinds: &[DefinitionKindSchema]) -> Vec<GameDefinitionKindDescription> {
-    kinds.iter().map(Self::describe_kind).collect()
+  /// Describes every one of `kinds`, by name.
+  pub(crate) fn describe(kinds: &DefinitionKinds) -> Vec<GameDefinitionKindDescription> {
+    let mut described: Vec<GameDefinitionKindDescription> = kinds
+      .list()
+      .iter()
+      .map(Self::describe_kind)
+      .chain(GameLtxSchemaDescriber::describe(kinds.get_schemas()))
+      .collect();
+
+    described.sort_by(|left, right| left.name.cmp(&right.name));
+
+    described
   }
 
   fn describe_kind(kind: &DefinitionKindSchema) -> GameDefinitionKindDescription {

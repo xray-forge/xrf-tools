@@ -70,6 +70,18 @@ impl DefinitionTree {
     Self::merge(files, is_complete, issues)
   }
 
+  /// Parses `source`, which holds one definition with no header. Every issue is added to `issues`, `None` when the file
+  /// does not parse.
+  pub(crate) fn read_headerless(source: &DefinitionSource, issues: &mut DefinitionIssues) -> Option<DefinitionEntry> {
+    let file: DefinitionFile = DefinitionFile::parse_headerless(source)
+      .map_err(|failures| issues.append(failures))
+      .ok()?;
+    let mut tree: Self = Self::merge(vec![vec![file]], true, issues);
+    let (_, mut entries) = tree.kinds.pop_first()?;
+
+    entries.pop_first().map(|(_, entry)| entry)
+  }
+
   /// Merges `layers` in load order. A patch's missing target is not reported when `is_complete` is false.
   fn merge(layers: Vec<Vec<DefinitionFile>>, is_complete: bool, issues: &mut DefinitionIssues) -> Self {
     let mut tree: Self = Self {

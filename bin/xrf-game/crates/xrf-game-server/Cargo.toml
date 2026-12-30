@@ -84,6 +84,7 @@ xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
 xrf-report = { workspace = true }
 xrf-session = { workspace = true }
+xrf-sound-definition = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-testing = { workspace = true, optional = true }
 xrf-text = { workspace = true }

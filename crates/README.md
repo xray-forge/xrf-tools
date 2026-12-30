@@ -94,7 +94,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-object-visual](xrf-object-visual/README.md)               | Compile SDK `.object` files into models a renderer draws    |
 | [xrf-skeleton](xrf-skeleton/README.md)                         | Hold skeletons, hit shapes, joints and clips, of any file   |
 | [xrf-skeleton-xray-import](xrf-skeleton-xray-import/README.md) | Read X-Ray's bones and motions into `xrf-skeleton`          |
-| [xrf-sound-definition](xrf-sound-definition/README.md)         | Find the settings of a sound by its path, and describe them |
+| [xrf-sound-definition](xrf-sound-definition/README.md)         | Read, write and find the settings of sounds by their path   |
 | [xrf-sprite](xrf-sprite/README.md)                             | Pack, unpack and check UI and inventory sprite sheets       |
 | [xrf-texture](xrf-texture/README.md)                           | Build textures and bump pairs, and measure textures         |
 | [xrf-visual](xrf-visual/README.md)                             | Prepare OGF geometry and animation data for viewers         |

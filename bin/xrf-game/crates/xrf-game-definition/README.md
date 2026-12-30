@@ -13,7 +13,8 @@ with an example of each.
 
 The game loads one layer so far, a tree's whole `definitions` directory. In it `!` changes what another file declares,
 two files that set one field are refused, and `!!` finds nothing to delete. The files under `levels/<level>/` are read
-apart, so a patch of what one of them declares stands among them too.
+apart, so a patch of what one of them declares stands among them too. Those under `sounds/` are read apart as well, by
+[xrf-sound-definition](../../../../crates/xrf-sound-definition/README.md).
 
 ## Kinds
 
@@ -52,6 +53,9 @@ assert!(loader.finish().is_empty());
 assert_eq!(weapons["wpn_ak74"].rate, 570.0);
 assert_eq!(weapons["wpn_ak74"].hud_scale, 1.0);
 ```
+
+`DefinitionKinds::with_schemas` adds kinds that only an LTX schema declares, for another reader. The loader then knows
+their names, and `refuse_other_kinds` refuses their definitions where they do not belong.
 
 A field is an `f32`, `u8`, `u16`, `u32`, `bool`, `String`, a `Vec3`, an enum deriving `DefinitionChoice`, a
 `DefinitionReference` to another definition, or a struct deriving `Definition`. A type with its own text form implements

@@ -56,11 +56,13 @@ xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true, optional = true }
+xrf-ltx-schema = { workspace = true }
 xrf-math = { workspace = true }
 xrf-navigation-mesh = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
+xrf-sound-definition = { workspace = true }
 xrf-text = { workspace = true }
 xrf-visual = { workspace = true }
 

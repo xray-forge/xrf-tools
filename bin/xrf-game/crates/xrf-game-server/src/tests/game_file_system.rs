@@ -38,7 +38,7 @@ fn reads_a_levels_ai_map_as_the_bytes_its_file_holds() {
 }
 
 #[test]
-fn reads_the_definitions_of_a_level_apart_from_the_games_own() {
+fn reads_the_definitions_of_a_level_and_of_the_sounds_apart_from_the_games_own() {
   let list = |layer: DefinitionLayer| -> Vec<String> {
     let mut paths: Vec<String> = layer.files.into_iter().map(|file| file.path).collect();
 
@@ -53,9 +53,18 @@ fn reads_the_definitions_of_a_level_apart_from_the_games_own() {
       ("definitions/levels/shore.ltx", b""),
       ("definitions/levels/shore/camps/mine.ltx", b""),
       ("definitions/levels/shore/patrols.ltx", b""),
+      ("definitions/sounds/presets.ltx", b""),
+      ("definitions/sounds/weapons/ak74.ltx", b""),
     ],
   );
 
+  assert_eq!(
+    list(tree.read_sound_definitions().expect("the tree reads")),
+    [
+      "definitions\\sounds\\presets.ltx",
+      "definitions\\sounds\\weapons\\ak74.ltx"
+    ]
+  );
   assert_eq!(
     list(tree.read_definitions().expect("the tree reads")),
     [

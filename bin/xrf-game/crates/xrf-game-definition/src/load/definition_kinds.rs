@@ -1,5 +1,6 @@
 use xrf_collections::BTreeMap;
 use xrf_definition::DefinitionKindParts;
+use xrf_ltx_schema::LtxSchemaSet;
 
 use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_type::DefinitionType;
@@ -11,6 +12,8 @@ use crate::schema::definition_kind_schema::DefinitionKindSchema;
 #[derive(Clone, Debug, Default)]
 pub struct DefinitionKinds {
   kinds: BTreeMap<&'static str, DefinitionKindSchema>,
+  /// Schemas of the kinds that have no type here, since another reader takes them.
+  schemas: LtxSchemaSet,
 }
 
 impl DefinitionKinds {
@@ -31,25 +34,47 @@ impl DefinitionKinds {
     self
   }
 
-  /// Returns the kinds, by name.
+  /// Adds the kinds that `schemas` govern. A loader knows them, and another reader takes their definitions.
+  #[must_use]
+  pub fn with_schemas(mut self, schemas: &LtxSchemaSet) -> Self {
+    for (name, schema) in schemas.iter() {
+      self.schemas.insert(name, schema.clone());
+    }
+
+    self
+  }
+
+  /// Returns the schemas of the kinds that another reader takes.
+  pub fn get_schemas(&self) -> &LtxSchemaSet {
+    &self.schemas
+  }
+
+  /// Returns the kinds that have a type, by name.
   pub fn list(&self) -> Vec<DefinitionKindSchema> {
     self.kinds.values().cloned().collect()
   }
 
-  /// Returns whether `kind` names one of them.
+  /// Returns whether `kind` names one of them, with a type or a schema.
   pub fn contains(&self, kind: &str) -> bool {
-    self.kinds.contains_key(kind)
+    self.kinds.contains_key(kind) || self.schemas.find_kind(kind).is_some()
   }
 
-  /// Returns the names of the kinds, in order.
-  pub(crate) fn list_names(&self) -> impl Iterator<Item = &'static str> {
-    self.kinds.keys().copied()
+  /// Returns the names of the kinds, those with a type first.
+  pub(crate) fn list_names(&self) -> impl Iterator<Item = &str> {
+    self
+      .kinds
+      .keys()
+      .copied()
+      .chain(self.schemas.list_kinds().map(|(kind, _)| kind))
   }
 
   /// Returns the parts of each kind, by which a header's name is told from the path after it.
   pub(crate) fn collect_parts(&self) -> DefinitionKindParts {
-    self.kinds.values().fold(DefinitionKindParts::default(), |parts, kind| {
-      parts.with(kind.name, kind.schema.list_parts())
-    })
+    self
+      .kinds
+      .values()
+      .fold(DefinitionKindParts::from(&self.schemas), |parts, kind| {
+        parts.with(kind.name, kind.schema.list_parts())
+      })
   }
 }

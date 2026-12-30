@@ -245,6 +245,7 @@ xrf-setting-schema-derive = { path = "crates/xrf-setting-schema-derive" }
 xrf-skeleton = { path = "crates/xrf-skeleton" }
 xrf-skeleton-xray-import = { path = "crates/xrf-skeleton-xray-import" }
 xrf-sound = { path = "crates/xrf-sound" }
+xrf-sound-definition = { path = "crates/xrf-sound-definition" }
 xrf-sprite = { path = "crates/xrf-sprite" }
 xrf-streaming = { path = "crates/xrf-streaming" }
 xrf-testing = { path = "crates/xrf-testing" }

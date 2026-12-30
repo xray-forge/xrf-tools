@@ -37,3 +37,25 @@ impl SoundSettingsOverride {
     }
   }
 }
+
+/// Sets every setting, and no preset.
+impl From<&SoundSettings> for SoundSettingsOverride {
+  fn from(settings: &SoundSettings) -> Self {
+    let SoundSettings {
+      min_distance,
+      max_distance,
+      volume,
+      noise_distance,
+      is_occluded,
+    } = *settings;
+
+    Self {
+      preset: None,
+      min_distance: Some(min_distance),
+      max_distance: Some(max_distance),
+      volume: Some(volume),
+      noise_distance: Some(noise_distance),
+      is_occluded: Some(is_occluded),
+    }
+  }
+}

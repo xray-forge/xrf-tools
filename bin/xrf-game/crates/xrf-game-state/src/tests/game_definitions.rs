@@ -299,3 +299,14 @@ fn warns_of_a_weapon_on_another_item_and_of_ammo_with_only_its_item_or_its_round
     ]
   );
 }
+
+#[test]
+fn refuses_the_settings_of_sounds_outside_their_directory() {
+  assert_eq!(
+    list_issues("[sound_rule.ak74]\ndirectory = weapons\\ak74\n\n[sound_preset.gunshot]\n"),
+    [
+      "game.ltx:1: failure: [sound_rule.ak74]: is read with the sounds: put it in a file under definitions\\sounds\\",
+      "game.ltx:4: failure: [sound_preset.gunshot]: is read with the sounds: put it in a file under definitions\\sounds\\",
+    ]
+  );
+}

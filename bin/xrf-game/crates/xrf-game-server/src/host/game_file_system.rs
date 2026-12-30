@@ -13,6 +13,7 @@ use xrf_game_state::LevelDefinitions;
 use xrf_level_source::LevelSource;
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
+use xrf_sound_definition::SoundDefinitions;
 use xrf_text::EditDistance;
 use xrf_vfs::{
   XrayAssetType, XrayCachePolicy, XrayDirectoryListing, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost,
@@ -203,16 +204,29 @@ impl GameFileSystem {
     Ok(configs)
   }
 
-  /// Reads every definition file under `definitions` at any depth, but for those read with their level, as one layer;
-  /// empty for a tree with none.
+  /// Reads every definition file under `definitions` at any depth, but for those read with their level and those of the
+  /// sounds, as one layer; empty for a tree with none.
   ///
   /// # Errors
   ///
   /// Returns an error when the tree cannot be searched or a file cannot be read.
   pub(crate) fn read_definitions(&self) -> XrfResult<DefinitionLayer> {
     self.read_definition_files(Self::DEFINITIONS_DIRECTORY, &|directory| {
-      directory != Self::LEVEL_DEFINITIONS_DIRECTORY
+      let is_of_level: bool = directory
+        .rsplit_once('\\')
+        .is_some_and(|(parent, _)| parent == Self::LEVEL_DEFINITIONS_DIRECTORY);
+
+      !is_of_level && directory != SoundDefinitions::DIRECTORY
     })
+  }
+
+  /// Reads the definition files of the sounds, at any depth, as one layer; empty for a tree with none.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched or a file cannot be read.
+  pub(crate) fn read_sound_definitions(&self) -> XrfResult<DefinitionLayer> {
+    self.read_definition_files(SoundDefinitions::DIRECTORY, &|_| true)
   }
 
   /// Reads the definition files of the level called `name`, those under `definitions\levels\<name>` at any depth, as
@@ -254,8 +268,7 @@ impl GameFileSystem {
     )
   }
 
-  /// Reads every definition file in `directory`, and in the directories under each one that `is_entered` takes, as one
-  /// layer.
+  /// Reads every definition file in `directory`, and in each directory under it that `is_entered` takes, as one layer.
   fn read_definition_files(&self, directory: &str, is_entered: &dyn Fn(&str) -> bool) -> XrfResult<DefinitionLayer> {
     let search: XraySearch = self.search()?;
     let mut layer: DefinitionLayer = DefinitionLayer::default();
@@ -264,9 +277,13 @@ impl GameFileSystem {
     while let Some(directory) = directories.pop() {
       let listing: XrayDirectoryListing = search.list_children(&directory)?;
 
-      if is_entered(&directory) {
-        directories.extend(listing.directories.iter().map(|name| format!("{directory}\\{name}")));
-      }
+      directories.extend(
+        listing
+          .directories
+          .iter()
+          .map(|name| format!("{directory}\\{name}"))
+          .filter(|directory| is_entered(directory)),
+      );
 
       for asset in &listing.files {
         let path: &str = asset.get_logical_path().as_str();

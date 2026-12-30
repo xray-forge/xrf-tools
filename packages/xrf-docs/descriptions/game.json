@@ -15556,6 +15556,239 @@
       ]
     },
     {
+      "name": "sound_preset",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Settings that rules share by name. It has them all, those left out by default.",
+          "fields": [
+            {
+              "name": "min_distance",
+              "about": "Distance up to which it plays at full volume.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "max_distance",
+              "about": "Distance from which it is silent.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": "300",
+              "required": false
+            },
+            {
+              "name": "volume",
+              "about": "Factor on the volume of the recording.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "noise_distance",
+              "about": "Distance up to which creatures hear it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": "300",
+              "required": false
+            },
+            {
+              "name": "is_occluded",
+              "about": "Whether walls muffle it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "true",
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "sound_rule",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Settings of the sounds that a path fits. The closest fit wins for each setting.",
+          "fields": [
+            {
+              "name": "directory",
+              "about": "Directory under 'sounds' that the rule is for, with those below it. A rule has either this or 'files'.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "files",
+              "about": "Sounds that the rule is for: paths under 'sounds' without the extension, where * stands for any characters but a \\.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "preset",
+              "about": "Preset that has every setting left out here. Without one, they come from the next rule that fits.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound_preset",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "min_distance",
+              "about": "Distance up to which it plays at full volume.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "max_distance",
+              "about": "Distance from which it is silent.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "volume",
+              "about": "Factor on the volume of the recording.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "noise_distance",
+              "about": "Distance up to which creatures hear it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "is_occluded",
+              "about": "Whether walls muffle it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "state_machine",
       "parts": [
         {

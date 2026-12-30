@@ -8,6 +8,7 @@ use xrf_game_definition::DefinitionLoader;
 use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_job::parallel::prelude::*;
 use xrf_report::Severity;
+use xrf_sound_definition::SoundDefinitions;
 
 use crate::host::game_file_system::GameFileSystem;
 
@@ -23,7 +24,7 @@ pub(crate) struct GameDefinitionFiles<T> {
 
 impl GameDefinitionFiles<GameDefinitions> {
   /// Reads the definitions of `files` for the sections of `system`, the tree's `system.ltx`; `None` when it does not
-  /// resolve.
+  /// resolve. The issues are also those of the definitions of sounds.
   ///
   /// # Errors
   ///
@@ -33,10 +34,14 @@ impl GameDefinitionFiles<GameDefinitions> {
     let mut loader: DefinitionLoader =
       DefinitionLoader::new(GameDefinitions::list_kinds(), &[files.read_definitions()?]);
     let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
+    let mut issues: DefinitionIssues = loader.finish();
+
+    // Sounds still play by the settings in their own files, so only the issues are kept.
+    SoundDefinitions::read(&[files.read_sound_definitions()?], &mut issues);
 
     Ok(Self {
       definitions,
-      issues: loader.finish(),
+      issues,
       elapsed: started.elapsed(),
     })
   }

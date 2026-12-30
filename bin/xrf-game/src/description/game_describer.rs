@@ -47,7 +47,7 @@ impl GameDescriber {
       settings: GameSettingsDescriber::describe(),
       reads: GameRun::list_reads().iter().map(Self::describe_read).collect(),
       script: GameScriptDescriber::describe(),
-      definitions: GameDefinitionDescriber::describe(&GameDefinitions::list_kinds().list()),
+      definitions: GameDefinitionDescriber::describe(&GameDefinitions::list_kinds()),
     }
   }
 

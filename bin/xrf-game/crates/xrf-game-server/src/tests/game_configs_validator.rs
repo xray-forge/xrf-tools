@@ -289,3 +289,33 @@ fn reports_the_definitions_of_every_level_and_of_a_level_that_nothing_declares()
     ["definitions\\levels\\shoer is left out: no definition declares the level 'shoer'; did you mean 'shore'?"]
   );
 }
+
+#[test]
+fn reports_the_settings_of_sounds() {
+  let report: Report = validate(
+    "sounds",
+    &[
+      ("configs/system.ltx", ""),
+      (
+        "definitions/sounds/presets.ltx",
+        "[sound_preset.gunshot]\nmin_distance = 5\n",
+      ),
+      (
+        "definitions/sounds/weapons/ak74.ltx",
+        "[sound_rule.ak74]\ndirectory = weapons\\ak74\npreset = gunshot\n\n[sound_rule.draw]\nvolume = 0.5\n",
+      ),
+    ],
+  )
+  .expect("the tree is checked");
+  let definitions: &CheckReport = check(&report, "definitions");
+
+  assert_eq!(definitions.findings().len(), 1, "{definitions:?}");
+  assert!(
+    has(
+      definitions,
+      "definitions\\sounds\\weapons\\ak74.ltx:5",
+      "[sound_rule.draw]: is for no sound"
+    ),
+    "{definitions:?}"
+  );
+}

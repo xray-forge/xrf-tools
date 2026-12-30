@@ -1,5 +1,6 @@
 //! Answers the process gives from the build alone.
 
+use xrf_game_definition::DefinitionKinds;
 use xrf_game_state::GameDefinitions;
 use xrf_testing::GeneratedTree;
 
@@ -52,11 +53,13 @@ fn exports_a_schema_file_for_each_kind_of_definition() {
   )
   .expect("the schemas are written");
 
-  let count: usize = GameDefinitions::list_kinds().list().len();
+  let kinds: DefinitionKinds = GameDefinitions::list_kinds();
+  let count: usize = kinds.list().len() + kinds.get_schemas().list_kinds().count();
 
   assert_eq!(
     String::from_utf8(output).expect("the answer is text"),
     format!("Wrote {count} schema files to {}\n", directory.display())
   );
   assert!(directory.join("weapon.schema.ltx").is_file());
+  assert!(directory.join("sound_rule.schema.ltx").is_file());
 }
