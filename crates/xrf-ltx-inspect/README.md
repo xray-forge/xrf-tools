@@ -75,6 +75,7 @@ Keep one `LtxRootReader` per root rather than one per request: it reads each dec
   does not parse is returned with its parse error, so a viewer can still open it.
 - Pass `LtxProject::get_schemas` to `with_schemas` before `read_section_schema`. Without them, a schema that a section
   names is reported as undeclared.
+- A schema report also carries the defaults and descriptions that the schema gives, those of single words included.
 - Key a cached result by its entry point: a shared config can resolve differently under another root.
 
 ## Find where something is written
