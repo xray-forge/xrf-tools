@@ -1,10 +1,11 @@
 //! Tests of shapes and meshes built in code.
 
 use xrf_math::Vector3d;
+use xrf_mesh::{Mesh, MeshDetailLevel};
 
 use crate::data::visual::geometry::visual_geometry::VisualGeometry;
+use crate::data::visual::geometry::visual_skip_cause::VisualSkipCause;
 use crate::pack::shape::visual_shape::VisualShape;
-use crate::pack::visual::visual_mesh::VisualMesh;
 use crate::pack::visual::visual_package::VisualPackage;
 use crate::pack::visual::visual_packer::VisualPacker;
 
@@ -32,7 +33,7 @@ fn list_triangles(package: &VisualPackage, geometry: &VisualGeometry) -> Vec<([V
 
 #[test]
 fn a_box_packs_a_face_a_submesh_each_wound_to_face_out() {
-  let package: VisualPackage = VisualPacker::pack_meshes(&VisualShape::create_box(2.0, 1.0, 0.5));
+  let package: VisualPackage = VisualPacker::pack_meshes(VisualShape::create_box(2.0, 1.0, 0.5).into());
   let outward: [Vector3d; 6] = [
     [1.0, 0.0, 0.0],
     [-1.0, 0.0, 0.0],
@@ -58,8 +59,9 @@ fn a_box_packs_a_face_a_submesh_each_wound_to_face_out() {
 
 #[test]
 fn a_sphere_runs_its_tangent_along_u_at_right_angles_to_its_normal() {
-  let package: VisualPackage =
-    VisualPacker::pack_meshes(&[VisualShape::create_sphere(1.0, 16, 8).expect("16 by 8 to make a sphere")]);
+  let package: VisualPackage = VisualPacker::pack_meshes(vec![
+    VisualShape::create_sphere(1.0, 16, 8).expect("16 by 8 to make a sphere"),
+  ]);
   let geometry: &VisualGeometry = package.description.submeshes[0]
     .geometry()
     .expect("expect the sphere to pack");
@@ -82,15 +84,95 @@ fn a_sphere_runs_its_tangent_along_u_at_right_angles_to_its_normal() {
 
 #[test]
 fn a_mesh_without_whole_triangles_is_skipped_with_a_reason() {
-  let mut mesh: VisualMesh = VisualShape::create_sphere(1.0, 4, 4).expect("4 by 4 to make a sphere");
+  let mut mesh: Mesh = VisualShape::create_sphere(1.0, 4, 4).expect("4 by 4 to make a sphere");
 
   mesh.indices.pop();
 
-  let package: VisualPackage = VisualPacker::pack_meshes(&[mesh]);
+  let package: VisualPackage = VisualPacker::pack_meshes(vec![mesh]);
 
   assert_eq!(
     package.description.submeshes[0].skipped_reason(),
-    Some("A built mesh has no whole triangles")
+    Some("Index count 71 is not a whole number of triangles")
+  );
+}
+
+#[test]
+fn a_mesh_whose_lists_disagree_or_whose_indices_pass_16_bits_is_skipped() {
+  let whole: Mesh = VisualShape::create_sphere(1.0, 4, 4).expect("4 by 4 to make a sphere");
+  let mut uneven: Mesh = whole.clone();
+  let mut long: Mesh = whole;
+
+  uneven.uvs.pop();
+  long.indices[0] = 65_536;
+
+  let package: VisualPackage = VisualPacker::pack_meshes(vec![uneven, long]);
+
+  assert_eq!(
+    package.description.submeshes[0].skipped(),
+    Some((
+      VisualSkipCause::Malformed,
+      "Its attributes disagree on the number of vertices"
+    ))
+  );
+  assert_eq!(
+    package.description.submeshes[1].skipped(),
+    Some((
+      VisualSkipCause::Unsupported,
+      "Names a vertex past 65535, the last a 16-bit index reaches"
+    ))
+  );
+}
+
+#[test]
+fn derives_tangents_past_a_dropped_level_that_names_a_missing_vertex() {
+  let whole: Mesh = VisualShape::create_sphere(1.0, 4, 4).expect("4 by 4 to make a sphere");
+  let mut leveled: Mesh = whole.clone();
+  let count: u32 = whole.indices.len() as u32;
+
+  leveled.indices.extend([0, 1, 9_999]);
+  leveled.detail_levels = vec![
+    MeshDetailLevel { start: 0, count },
+    MeshDetailLevel { start: count, count: 3 },
+  ];
+
+  let package: VisualPackage = VisualPacker::pack_meshes(vec![whole, leveled]);
+  let [whole, leveled]: [&VisualGeometry; 2] = [0, 1].map(|index: usize| {
+    package.description.submeshes[index]
+      .geometry()
+      .expect("the sphere packs")
+  });
+
+  assert_eq!(leveled.detail_levels, whole.detail_levels);
+  assert_eq!(
+    package.read_f32_section(leveled.tangents),
+    package.read_f32_section(whole.tangents)
+  );
+}
+
+#[test]
+fn a_submesh_names_the_texture_and_shader_of_its_meshs_material() {
+  let named = |material: Option<&str>| Mesh {
+    material: material.map(String::from),
+    ..Mesh::default()
+  };
+  let package: VisualPackage = VisualPacker::pack_meshes(vec![
+    named(Some("act\\act_coat\\models.model")),
+    named(Some("ui\\ui_logo\\")),
+    named(None),
+  ]);
+
+  assert_eq!(
+    package
+      .description
+      .submeshes
+      .iter()
+      .map(|it| (it.texture_name.as_deref(), it.shader_name.as_deref()))
+      .collect::<Vec<_>>(),
+    [
+      (Some("act\\act_coat"), Some("models\\model")),
+      (Some("ui\\ui_logo"), None),
+      (None, None),
+    ]
   );
 }
 

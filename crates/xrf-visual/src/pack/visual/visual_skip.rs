@@ -1,3 +1,5 @@
+use xrf_mesh_xray_import::XrayMeshError;
+
 use crate::data::visual::geometry::visual_skip_cause::VisualSkipCause;
 use crate::data::visual::geometry::visual_submesh_content::VisualSubmeshContent;
 
@@ -21,6 +23,15 @@ impl VisualSkip {
     Self {
       cause: VisualSkipCause::Malformed,
       reason: reason.into(),
+    }
+  }
+}
+
+impl From<XrayMeshError> for VisualSkip {
+  fn from(error: XrayMeshError) -> Self {
+    match error {
+      XrayMeshError::Unsupported(reason) => Self::unsupported(reason),
+      XrayMeshError::Malformed(reason) => Self::malformed(reason),
     }
   }
 }

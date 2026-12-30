@@ -44,8 +44,8 @@ fn main() -> xrf_error::XrfResult {
   would load. It fails where `ObjectCompiler` refuses the object or the compiled file does not read back.
 - `package` is in renderer space. A rigid object stays in its own space, and whoever places it applies its transform,
   converted as `xrf-visual` converts the model. A skeleton packs in its bind pose with its skin.
-- `VisualPacker::pack` packs skinned vertices only, so a rigid object's parts pack as `VisualMesh` values, their
-  tangents derived from their uvs, under the description the file declares.
+- A rigid object has no skinned vertices, so its parts pack through `VisualPacker::pack_static`, with tangents derived
+  from their uvs.
 - `motions` holds the data for posing a skeleton, and is `None` for an object with no bind pose.
 - Share one `XraySurfaceResolver` across a tree's models, since one `shaders.xr` describes every surface in it.
 

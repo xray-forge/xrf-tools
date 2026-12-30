@@ -7,12 +7,14 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_image::RgbaImage;
 use xrf_material::{XrayMaterialDescriptor, XraySurfaceDeclaration, XraySurfaceDescriptor};
+use xrf_mesh::Mesh;
+use xrf_mesh_xray_import::XrayMaterialName;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
 };
 use xrf_vfs::{XrayAsset, XrayRoots};
-use xrf_visual::{LightDescription, SectorPackage, VisualMesh, VisualPacker, VisualShape};
+use xrf_visual::{LightDescription, SectorPackage, VisualPacker, VisualShape};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
 use crate::describe::TextureDescription;
@@ -94,9 +96,9 @@ impl TextureRenderSource {
   }
 
   /// Builds the body's meshes, each with its surface: the texture's face or the plain edge of the plane.
-  fn build_meshes(&self) -> Vec<(VisualMesh, XraySurfaceDescriptor)> {
-    let face = |mesh: VisualMesh| (self.dress(mesh), self.get_face_surface());
-    let edge = |mesh: VisualMesh| {
+  fn build_meshes(&self) -> Vec<(Mesh, XraySurfaceDescriptor)> {
+    let face = |mesh: Mesh| (self.dress(mesh), self.get_face_surface());
+    let edge = |mesh: Mesh| {
       (
         mesh,
         XraySurfaceDescriptor::opaque(None, XraySurfaceDeclaration::Undeclared),
@@ -135,8 +137,14 @@ impl TextureRenderSource {
   }
 
   /// Assigns the texture to a mesh and repeats it `tiling` times.
-  fn dress(&self, mut mesh: VisualMesh) -> VisualMesh {
-    mesh.texture_name = Some(self.reference.clone());
+  fn dress(&self, mut mesh: Mesh) -> Mesh {
+    mesh.material = Some(
+      XrayMaterialName {
+        texture: self.reference.clone(),
+        shader: String::new(),
+      }
+      .to_string(),
+    );
     mesh.uvs = mesh
       .uvs
       .iter()
@@ -260,14 +268,14 @@ impl WorldLevelSource for TextureRenderSource {
 
   /// Returns the body under each name, without a skeleton.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
-    let (meshes, surfaces): (Vec<VisualMesh>, Vec<XraySurfaceDescriptor>) = self.build_meshes().into_iter().unzip();
+    let (meshes, surfaces): (Vec<Mesh>, Vec<XraySurfaceDescriptor>) = self.build_meshes().into_iter().unzip();
 
     Ok(RenderSpawnModels {
       models: names
         .iter()
         .map(|name| RenderSpawnModel {
           name: name.clone(),
-          package: VisualPacker::pack_meshes(&meshes),
+          package: VisualPacker::pack_meshes(meshes.clone()),
           surfaces: surfaces.clone(),
           skeleton: None,
         })

@@ -1,0 +1,18 @@
+[package]
+name = "xrf-mesh-xray-import"
+version = "0.1.0"
+publish = false
+description = "The geometry of X-Ray's models read into the meshes of xrf-mesh"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xray-ogf = { workspace = true }
+xrf-math = { workspace = true }
+xrf-mesh = { workspace = true }
+
+[lints]
+workspace = true

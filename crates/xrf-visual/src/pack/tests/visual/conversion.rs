@@ -5,17 +5,12 @@ use xrf_math::{Aabb, Matrix4x4, Sphere, Vector3d};
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
 use crate::pack::tests::fixtures::vector;
 use crate::pack::visual_conversion::{
-  convert_declared_bounds, convert_placement, convert_uvs, convert_vector, reverse_triangle_winding,
+  convert_declared_bounds, convert_placement, convert_vector, reverse_triangle_winding,
 };
 
 #[test]
 fn mirrors_z_and_leaves_the_other_axes_alone() {
   assert_eq!(convert_vector(&vector(1.0, 2.0, 3.0)), vector(1.0, 2.0, -3.0));
-}
-
-#[test]
-fn leaves_uvs_as_the_file_stores_them() {
-  assert_eq!(convert_uvs(0.25, 0.75), (0.25, 0.75));
 }
 
 #[test]

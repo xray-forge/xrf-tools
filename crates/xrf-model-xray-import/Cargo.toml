@@ -23,6 +23,7 @@ xrf-hash = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
+xrf-mesh-xray-import = { workspace = true }
 xrf-model-definition = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }

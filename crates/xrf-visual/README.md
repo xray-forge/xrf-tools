@@ -33,7 +33,8 @@ fn main() -> xrf_error::XrfResult {
 
 - A `VisualPackage` pairs one `VisualDescription` with one byte buffer. Keep them together: the description's
   `VisualSection`s are little-endian byte ranges into that buffer, not separate arrays or file offsets.
-- `VisualPacker::pack_meshes` packs meshes built in code the same way, such as the boxes and spheres of `VisualShape`.
+- `VisualPacker::pack_meshes` packs the meshes of [xrf-mesh](../xrf-mesh/README.md) the same way, such as the boxes and
+  spheres of `VisualShape`. An OGF's parts are read into the same type before they are packed.
 
 ## Geometry and draw ranges
 
@@ -42,7 +43,8 @@ fn main() -> xrf_error::XrfResult {
 
 **Skipped parts.** Packing never fails. A submesh without drawable geometry becomes `VisualSubmeshContent::Skipped`,
 with a `VisualSkipCause` (`Unsupported` storage or `Malformed` geometry) and a reason. Check each submesh: a package can
-hold parts that cannot be drawn. Only skinned vertices are packed; a model of static vertices has no geometry.
+hold parts that cannot be drawn. `VisualPacker::pack` packs skinned vertices only, and `VisualPacker::pack_static` the
+static ones of a rigid object.
 
 **Geometry.** `VisualGeometry` describes positions, normals, tangents, binormals, UVs, indices and optional skinning.
 

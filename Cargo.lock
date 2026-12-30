@@ -9927,6 +9927,8 @@ dependencies = [
  "xrf-job",
  "xrf-material",
  "xrf-material-xray-import",
+ "xrf-mesh",
+ "xrf-mesh-xray-import",
  "xrf-renderer-contract",
  "xrf-testing",
  "xrf-texture",
@@ -11661,6 +11663,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-mesh"
+version = "0.1.0"
+
+[[package]]
+name = "xrf-mesh-xray-import"
+version = "0.1.0"
+dependencies = [
+ "xray-ogf",
+ "xrf-math",
+ "xrf-mesh",
+]
+
+[[package]]
 name = "xrf-minidump"
 version = "0.1.0"
 dependencies = [
@@ -11710,6 +11725,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-schema",
  "xrf-math",
+ "xrf-mesh-xray-import",
  "xrf-model-definition",
  "xrf-testing",
  "xrf-vfs",
@@ -12221,6 +12237,8 @@ dependencies = [
  "xrf-job",
  "xrf-ltx",
  "xrf-math",
+ "xrf-mesh",
+ "xrf-mesh-xray-import",
  "xrf-skeleton",
  "xrf-skeleton-xray-import",
  "xrf-testing",

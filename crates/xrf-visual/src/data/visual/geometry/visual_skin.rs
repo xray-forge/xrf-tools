@@ -1,4 +1,5 @@
 use serde::Serialize;
+use xrf_mesh::MeshSkin;
 
 use crate::data::visual::geometry::visual_section::VisualSection;
 
@@ -14,6 +15,6 @@ pub struct VisualSkin {
 }
 
 impl VisualSkin {
-  /// Links per vertex: the most the format stores (`vertBoned4W`), and the width of a `vec4` skin attribute.
-  pub const LINKS: usize = 4;
+  /// Links per vertex, the width of a `vec4` skin attribute.
+  pub const LINKS: usize = MeshSkin::LINKS;
 }

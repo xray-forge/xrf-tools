@@ -1,0 +1,13 @@
+[package]
+name = "xrf-mesh"
+version = "0.1.0"
+publish = false
+description = "The surfaces of a model with their materials, whatever file they come from"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[lints]
+workspace = true

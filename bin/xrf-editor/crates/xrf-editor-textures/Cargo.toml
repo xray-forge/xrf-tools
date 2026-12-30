@@ -30,6 +30,8 @@ xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-material = { workspace = true }
 xrf-material-xray-import = { workspace = true }
+xrf-mesh = { workspace = true }
+xrf-mesh-xray-import = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-units = { workspace = true }

@@ -1,8 +1,9 @@
 use xray_editable_object::EditableObjectFile;
 use xray_object_rawdata::ObjectCompileOptions;
+use xray_object_rawdata::fixtures::LevelHillFixture;
 use xray_ogf::OgfModelType;
 use xrf_math::{Aabb, Vector3d};
-use xrf_visual::{VisualBounds, VisualSubmeshContent};
+use xrf_visual::{VisualBounds, VisualGeometry, VisualSubmeshContent};
 
 use crate::object_visual::ObjectVisual;
 use crate::tests::fixtures::{compile_source, object_of, quad, surface};
@@ -70,6 +71,28 @@ fn packs_a_static_objects_parts_in_renderer_space_with_a_submesh_a_surface() {
     "described as its file declares it, a part a surface"
   );
   assert!(visual.motions.is_none(), "a static object has no bind pose");
+}
+
+#[test]
+fn draws_one_detail_level_of_a_rigid_progressive_object() {
+  let whole: EditableObjectFile = object_of(&LevelHillFixture { surfaces: 1, side: 12 }.render());
+  let progressive: EditableObjectFile = EditableObjectFile {
+    flags: whole.flags | EditableObjectFile::PROGRESSIVE_FLAG,
+    ..whole.clone()
+  };
+  let [whole, progressive]: [VisualGeometry; 2] = [whole, progressive].map(|object| {
+    compile(&object).package.description.submeshes[0]
+      .geometry()
+      .expect("the surface packs")
+      .clone()
+  });
+
+  assert!(progressive.detail_levels.len() > 1);
+  assert_eq!(progressive.get_default_level().count, whole.index_count);
+  assert!(
+    progressive.index_count > whole.index_count,
+    "the file holds every level"
+  );
 }
 
 #[test]

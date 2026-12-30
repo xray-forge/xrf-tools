@@ -4,6 +4,7 @@ use xrf_gltf::json::material::{PbrMetallicRoughness, StrengthFactor};
 use xrf_gltf::json::texture::Info;
 use xrf_gltf::json::{Image, Index, Material, Texture};
 use xrf_gltf::{GltfBuilder, format_uri};
+use xrf_mesh_xray_import::XrayMaterialName;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::VisualSubmesh;
 
@@ -46,7 +47,12 @@ impl<'a> ModelMaterials<'a> {
         submesh.index
       )));
     };
-    let name: String = Self::format_name(texture, shader);
+    let name: String = XrayMaterialName {
+      texture: texture.clone(),
+      shader: shader.clone(),
+    }
+    .to_string()
+    .to_lowercase();
 
     if let Some(material) = self.materials.get(&name) {
       return Ok(*material);
@@ -72,15 +78,6 @@ impl<'a> ModelMaterials<'a> {
     self.materials.insert(name, material);
 
     Ok(material)
-  }
-
-  /// Names a material after what X-Ray calls its texture and shader: `wpn\wpn_ak74\models.model`.
-  fn format_name(texture: &str, shader: &str) -> String {
-    format!(
-      "{}\\{}",
-      texture.to_lowercase(),
-      shader.to_lowercase().replace('\\', ".")
-    )
   }
 
   /// Returns the document's texture for a reference, or `None` when the search does not hold it.

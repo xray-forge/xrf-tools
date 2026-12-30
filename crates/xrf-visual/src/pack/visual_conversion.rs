@@ -11,11 +11,6 @@ pub fn convert_vector(vector: &Vector3d) -> Vector3d {
   }
 }
 
-/// Returns a texture coordinate unchanged: texture rows stay top first, as Direct3D's `v` expects.
-pub fn convert_uvs(u: f32, v: f32) -> (f32, f32) {
-  (u, v)
-}
-
 /// Converts the extent of an OGF header to renderer space.
 pub fn convert_declared_bounds(bounding_box: &Aabb, bounding_sphere: &Sphere) -> VisualBounds {
   let min: Vector3d = convert_vector(&bounding_box.min);

@@ -1,6 +1,5 @@
 use xrf_math::Vector3d;
-
-use crate::pack::visual::visual_mesh::VisualMesh;
+use xrf_mesh::{Mesh, MeshTangents};
 
 /// Squared length below which a summed tangent has no usable direction.
 const DEGENERATE: f32 = 1e-12;
@@ -9,17 +8,23 @@ const DEGENERATE: f32 = 1e-12;
 pub(crate) struct VisualTangentBasis;
 
 impl VisualTangentBasis {
-  /// Returns the unit tangent and binormal of every vertex, pointing where `u` and `v` grow.
+  /// Returns the unit tangent and binormal of every vertex of a mesh in renderer space, pointing where `u` and `v` grow.
   ///
   /// Directions are summed over the vertex's triangles. The tangent is made perpendicular to the normal, and the
   /// binormal to both.
-  pub(crate) fn of(mesh: &VisualMesh) -> (Vec<[f32; 3]>, Vec<[f32; 3]>) {
+  pub(crate) fn of(mesh: &Mesh) -> MeshTangents {
     let count: usize = mesh.positions.len();
     let mut tangents: Vec<Vector3d> = vec![Vector3d::ZERO; count];
     let mut binormals: Vec<Vector3d> = vec![Vector3d::ZERO; count];
 
     for triangle in mesh.indices.as_chunks::<3>().0 {
-      let [a, b, c] = triangle.map(usize::from);
+      let [a, b, c] = triangle.map(|it| it as usize);
+
+      // Only a detail level that packing drops can name a missing vertex.
+      if [a, b, c].iter().any(|it| *it >= count) {
+        continue;
+      }
+
       let origin: Vector3d = Vector3d::from(mesh.positions[a]);
       let edge1: Vector3d = &Vector3d::from(mesh.positions[b]) - &origin;
       let edge2: Vector3d = &Vector3d::from(mesh.positions[c]) - &origin;
@@ -41,7 +46,7 @@ impl VisualTangentBasis {
       }
     }
 
-    (0..count)
+    let (tangents, binormals): (Vec<[f32; 3]>, Vec<[f32; 3]>) = (0..count)
       .map(|vertex| {
         let normal: Vector3d = Vector3d::from(mesh.normals[vertex]);
         let sum: &Vector3d = &tangents[vertex];
@@ -62,6 +67,8 @@ impl VisualTangentBasis {
 
         (tangent.to_array(), binormal.to_array())
       })
-      .unzip()
+      .unzip();
+
+    MeshTangents { tangents, binormals }
   }
 }

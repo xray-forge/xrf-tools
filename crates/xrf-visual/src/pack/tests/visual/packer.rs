@@ -468,7 +468,7 @@ fn skips_a_child_with_an_empty_index_chunk() {
     ..visual(MODEL_TYPE_GEOMDEF_ST)
   };
 
-  assert_eq!(skipped_reason(child), "Index chunk is empty");
+  assert_eq!(skipped_reason(child), "Holds no indices");
 }
 
 #[test]
