@@ -14,7 +14,6 @@ path = "src/lib.rs"
 tier = "system"
 
 [dependencies]
-libm = { workspace = true }
 serde = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-game-contract = { workspace = true }

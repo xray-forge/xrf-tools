@@ -1,5 +1,6 @@
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_math::glam::Vec3;
+use xrf_math::libm;
 
 /// Object place in engine space: position, facing, graph level and game vertex.
 #[derive(Clone, Copy, Debug, PartialEq)]

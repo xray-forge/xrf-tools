@@ -1,9 +1,9 @@
 use std::io::ErrorKind;
 use std::path::Path;
 
-use walkdir::{DirEntry, WalkDir};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_fs::walkdir::{DirEntry, WalkDir};
 use xrf_fs::{format_path, format_portable_path};
 
 use crate::parse::declaration::ExternDeclarationParser;

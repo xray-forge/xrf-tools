@@ -18,6 +18,8 @@ pub(crate) mod vector_3d;
 pub use fearless_simd as simd;
 /// Vectors, matrices and quaternions the runtime crates compute with, convertible to and from this crate's vectors.
 pub use glam;
+/// Trigonometry computed in software, so a simulation gets the same bits on every platform.
+pub use libm;
 
 pub use crate::affine_3d::Affine3d;
 pub use crate::color::Color;

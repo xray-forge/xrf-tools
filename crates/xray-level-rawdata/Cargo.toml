@@ -12,7 +12,6 @@ path = "src/lib.rs"
 serde = { workspace = true }
 serde_json = { workspace = true }
 specta = { workspace = true, optional = true }
-walkdir = { workspace = true }
 xray-chunk = { workspace = true }
 xray-editable-level = { workspace = true }
 xray-editable-object = { workspace = true }

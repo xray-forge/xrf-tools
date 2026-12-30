@@ -14,7 +14,6 @@ path = "src/lib.rs"
 tier = "foundation"
 
 [dependencies]
-libm = { workspace = true }
 serde = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }

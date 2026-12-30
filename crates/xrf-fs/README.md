@@ -5,7 +5,7 @@ a run writes and replaces.
 
 Among XRF crates it depends only on `xrf-error` and `xrf-collections`, so any crate can use it. Engine logical paths and
 mounted lookup are in [xrf-vfs](../xrf-vfs/README.md), and file extensions in
-[xrf-extension](../xrf-extension/README.md). Everything is exported flat from the crate root, as `xrf_fs::StagedFile`.
+[xrf-extension](../xrf-extension/README.md). Everything but the `walkdir` module is exported flat from the crate root, as `xrf_fs::StagedFile`.
 
 ## The standard library's calls
 
@@ -15,6 +15,7 @@ keep the same import.
 
 - Prefer the crate's own calls. `read_file` and `open_file` name the file in their error, and `StagedFile` never leaves
   a half-written file. `read`, `File::open` and `write` do neither.
+- `xrf_fs::walkdir` walks a directory tree; only this crate depends on `walkdir`.
 - Build scripts, `xrf-error` and `xrf-collections` use `std::fs` directly; this crate depends on the last two.
 
 ## Opening a file

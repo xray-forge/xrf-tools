@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use walkdir::WalkDir;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
+use xrf_fs::walkdir::WalkDir;
 
 /// Files of one kind below a host path, with an error for each directory or entry that could not be read.
 ///

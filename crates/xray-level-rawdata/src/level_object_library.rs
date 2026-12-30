@@ -1,11 +1,11 @@
 use std::io::{Error as IoError, ErrorKind};
 use std::path::{Path, PathBuf};
 
-use walkdir::{DirEntry, WalkDir};
 use xray_editable_object::EditableObjectFile;
 use xray_object_rawdata::ProvenanceSidecar;
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::walkdir::{DirEntry, WalkDir};
 use xrf_fs::{File, format_path};
 use xrf_job::JobHandle;
 

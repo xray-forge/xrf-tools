@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use walkdir::{DirEntry, WalkDir};
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
+use xrf_fs::walkdir::{DirEntry, WalkDir};
 
 use crate::json::translation_source_name::TranslationSourceName;
 

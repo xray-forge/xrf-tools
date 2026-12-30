@@ -3,8 +3,8 @@
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use walkdir::{DirEntry, Error as WalkError, WalkDir};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::walkdir::{DirEntry, Error as WalkError, WalkDir};
 use xrf_fs::{StagedFile, format_path};
 use xrf_job::JobScope;
 

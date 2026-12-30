@@ -14,6 +14,9 @@ pub use std::fs::{
   remove_file, rename, set_permissions, symlink_metadata, write,
 };
 
+/// Walks of a directory tree; a module, since [`DirEntry`] here is the standard library's.
+pub use walkdir;
+
 pub use crate::access::{open_file, read_file};
 pub use crate::binary::read_exact_at;
 pub use crate::host_path::{

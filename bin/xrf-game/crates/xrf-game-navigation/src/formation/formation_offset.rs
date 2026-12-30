@@ -1,5 +1,6 @@
 use xrf_game_objects::ObjectPlace;
 use xrf_math::glam::Vec3;
+use xrf_math::libm;
 
 /// Place of a formation slot relative to its commander, as X-Ray's `xr_patrol` gives it by `dir` and `dist`.
 #[derive(Clone, Copy, Debug, PartialEq)]

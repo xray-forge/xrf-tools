@@ -7,6 +7,7 @@ rust-version.workspace = true
 
 [dependencies]
 log = { workspace = true }
+walkdir = "2.5.0"
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 

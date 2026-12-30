@@ -8351,7 +8351,6 @@ dependencies = [
  "serde_json",
  "specta",
  "uuid",
- "walkdir",
  "xray-chunk",
  "xray-editable-level",
  "xray-editable-object",
@@ -8606,7 +8605,6 @@ dependencies = [
  "log",
  "serde",
  "specta",
- "walkdir",
  "xray-archive",
  "xrf-bench",
  "xrf-bytes",
@@ -8630,7 +8628,6 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
- "walkdir",
  "xray-archive",
  "xrf-archive",
  "xrf-bench",
@@ -8863,7 +8860,6 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
- "walkdir",
  "xrf-build-info",
  "xrf-collections",
  "xrf-directories",
@@ -9052,7 +9048,6 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "serde",
- "walkdir",
  "xrf-cli-core",
  "xrf-collections",
  "xrf-error",
@@ -9942,7 +9937,6 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
- "walkdir",
  "xrf-bench",
  "xrf-collections",
  "xrf-error",
@@ -9960,6 +9954,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "rustix",
+ "walkdir",
  "xrf-bench",
  "xrf-collections",
  "xrf-error",
@@ -10454,7 +10449,6 @@ dependencies = [
 name = "xrf-game-navigation"
 version = "0.1.0"
 dependencies = [
- "libm",
  "serde",
  "xrf-collections",
  "xrf-game-contract",
@@ -10473,7 +10467,6 @@ dependencies = [
 name = "xrf-game-objects"
 version = "0.1.0"
 dependencies = [
- "libm",
  "serde",
  "serde_json",
  "xrf-collections",
@@ -11487,6 +11480,7 @@ version = "0.1.0"
 dependencies = [
  "fearless_simd",
  "glam 0.34.4",
+ "libm",
  "serde",
  "serde_json",
  "specta",
@@ -11903,7 +11897,6 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
- "walkdir",
  "xrf-bench",
  "xrf-collections",
  "xrf-enum-derive",

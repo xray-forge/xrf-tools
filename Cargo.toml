@@ -29,7 +29,6 @@ egui = { version = "0.38.0", default-features = false, features = ["default_font
 fileslice = { version = "0.8.0", default-features = false }
 # No default features: most users keep to UTC, so the time zone database is taken by the one that reads local time.
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
-libm = "0.2.16"
 log = "0.4.34"
 naga = { version = "31.0.0", features = ["wgsl-in"] }
 notify = "9.0.0"
@@ -52,7 +51,6 @@ tauri-plugin-store = "2.4.5"
 tauri-specta = { version = "=2.0.0-rc.29", features = ["typescript"] }
 trybuild = "1.0.121"
 uuid = "1.26.1"
-walkdir = "2.5.0"
 wgpu = { version = "31.0.0", default-features = false, features = ["std", "dx12", "vulkan", "metal", "wgsl", "counters"] }
 windows = "0.62.2"
 xray-animation-envelope = { path = "crates/xray-animation-envelope" }

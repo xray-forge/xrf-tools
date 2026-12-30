@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use walkdir::{DirEntry, Error as WalkError, WalkDir};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path_or;
+use xrf_fs::walkdir::{DirEntry, Error as WalkError, WalkDir};
 
 use crate::volume::ArchiveDescriptor;
 
