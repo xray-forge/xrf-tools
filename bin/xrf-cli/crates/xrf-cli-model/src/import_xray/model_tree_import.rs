@@ -7,29 +7,30 @@ use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_job::parallel::prelude::*;
 use xrf_model_xray_import::{ImportedModel, XrayModelImport};
-use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayMountMode, XrayRootProbe, XraySearch, XraySearchPlan};
+use xrf_vfs::{XrayAsset, XrayMountMode, XrayRootProbe, XraySearch, XraySearchPlan};
 
+use crate::import_xray::bank_tree_import::BankTreeImport;
 use crate::import_xray::model_import_finding::ModelImportFinding;
 use crate::import_xray::model_import_report::ModelImportReport;
 use crate::import_xray::source_model::SourceModel;
 
-/// Imports the X-Ray models of one game data tree into a directory laid out as a tree of its own.
+/// Imports the X-Ray models and motion banks of one game data tree into a directory laid out as a tree of its own.
 pub(crate) struct ModelTreeImport<'a> {
   pub(crate) destination: &'a Path,
-  /// Roots searched for textures after the models' own tree.
+  /// Roots searched for textures and skeletons after the models' own tree.
   pub(crate) roots: &'a [PathBuf],
   /// Whether files already at the destination are replaced.
   pub(crate) is_forced: bool,
 }
 
 impl ModelTreeImport<'_> {
-  /// Imports the model at `source`, or every model below it.
+  /// Imports the model or the motion bank at `source`, or every one below it.
   ///
   /// # Errors
   ///
-  /// Returns an error, with no file written, when there is no model, two of them have one place, they are of several
-  /// trees, a root cannot be searched, a file cannot be written, or one is in the way of an import that is not forced.
-  /// The textures in the way are known once the models are converted, so directories may be left empty then.
+  /// Returns an error, with no file written, when there is none, two models have one place, they are of several trees,
+  /// a root cannot be searched, a file cannot be written, or one is in the way of an import that is not forced.
+  /// Textures in the way are known once the models are converted, so directories may be left empty then.
   pub(crate) fn import(&self, source: &Path) -> XrfResult<ModelImportReport> {
     let mut report: ModelImportReport = ModelImportReport::default();
     let mut files: Vec<PathBuf> = Vec::new();
@@ -43,9 +44,18 @@ impl ModelTreeImport<'_> {
       }
     }
 
+    // A source that is a file was found above, whatever its extension is, and so was a directory that does not read.
+    if source.is_dir() {
+      files.extend(
+        HostWalk::files_with(source, XrayExtension::Omf)
+          .into_iter()
+          .filter_map(Result::ok),
+      );
+    }
+
     let Some(first) = files.first() else {
       return Err(XrfError::not_found(format!(
-        "No OGF models under {}",
+        "No OGF models or OMF motion banks under {}",
         format_path(source)
       )));
     };
@@ -53,14 +63,26 @@ impl ModelTreeImport<'_> {
     // Absolute, since the tree may be above what a relative path shows.
     let tree: Option<PathBuf> = XrayRootProbe::implied_root(std::path::absolute(first)?);
 
-    report.checked = files.len();
+    report.checked_banks = files.iter().filter(|it| XrayExtension::Omf.matches_path(it)).count();
+    report.checked = files.len() - report.checked_banks;
 
-    let models: Vec<SourceModel> = Self::place_models(files, source, tree.as_deref(), &mut report.findings)?;
-    let written: Vec<String> = models.iter().map(|it| Self::format_place(&it.written)).collect();
+    let sources: Vec<SourceModel> = Self::place_models(files, source, tree.as_deref(), &mut report.findings)?;
+    let places: Vec<String> = sources
+      .iter()
+      .flat_map(|it| &it.written)
+      .map(SourceModel::format_place)
+      .collect();
+    let (banks, models): (Vec<SourceModel>, Vec<SourceModel>) = sources.into_iter().partition(SourceModel::is_bank);
+    let banks: BankTreeImport<'_> = BankTreeImport {
+      destination: self.destination,
+      banks: &banks,
+      places: &places,
+    };
 
     WrittenFiles::new(self.destination)
-      .with_files(written.iter().map(String::as_str))
+      .with_files(places.iter().map(String::as_str))
       .ensure_free(self.is_forced)?;
+    banks.ensure_none_stale(self.is_forced)?;
 
     let search: XraySearch = self.open_search(tree.as_deref())?;
     let batch: StagedBatch = StagedBatch::default();
@@ -78,25 +100,32 @@ impl ModelTreeImport<'_> {
           report.vertices += model.vertices;
           report.triangles += model.triangles;
           report.shapes += model.shapes;
+          report.clips += model.clips;
           report.missing_textures.extend(model.missing_textures);
 
           if !model.skipped_shapes.is_empty() {
             report
               .skipped_shapes
-              .insert(Self::format_place(&model.path), model.skipped_shapes);
+              .insert(SourceModel::format_place(&model.path), model.skipped_shapes);
+          }
+
+          if !model.skipped_translations.is_empty() {
+            report
+              .skipped_translations
+              .insert(SourceModel::format_place(&model.path), model.skipped_translations);
           }
 
           if model.repaired_vertices > 0 {
             report
               .repaired
-              .insert(Self::format_place(&model.path), model.repaired_vertices);
+              .insert(SourceModel::format_place(&model.path), model.repaired_vertices);
           }
 
           textures.extend(
             model
               .textures
               .into_iter()
-              .map(|it| (Self::format_place(it.get_logical_path()), it)),
+              .map(|it| (SourceModel::format_place(it.get_logical_path()), it)),
           );
         }
         Err(finding) => report.findings.push(finding),
@@ -105,18 +134,22 @@ impl ModelTreeImport<'_> {
 
     report.textures = textures.len();
 
+    let imported: Vec<&SourceModel> = banks.import(&search, &batch, &mut report)?;
+
     self.stage_textures(&search, &batch, &textures)?;
     batch.publish()?;
+    report.removed = banks.remove_stale(&imported)?;
 
     Ok(report)
   }
 
-  /// Finds each model's place in `tree`, or below `meshes` as it is below `source` when it sits in none. A model whose
-  /// name cannot be a place becomes a finding.
+  /// Finds each source's place in `tree`, or below `meshes` as it is below `source` when it sits in none. One whose
+  /// name cannot be a place becomes a finding, and so does a motion bank that does not read or has the place of an
+  /// earlier file.
   ///
   /// # Errors
   ///
-  /// Returns an error when a model is outside `tree`, or two have one place.
+  /// Returns an error when a source is outside `tree`, or two models have one place.
   pub(crate) fn place_models(
     files: Vec<PathBuf>,
     source: &Path,
@@ -130,7 +163,7 @@ impl ModelTreeImport<'_> {
       None if source.is_file() => source.parent().unwrap_or(&source),
       None => &source,
     };
-    let mut models: BTreeMap<String, SourceModel> = BTreeMap::new();
+    let mut places: Vec<(PathBuf, String)> = Vec::with_capacity(files.len());
 
     for file in files {
       let absolute: PathBuf = std::path::absolute(&file)?;
@@ -142,33 +175,61 @@ impl ModelTreeImport<'_> {
         ))
       })?;
       let place: String = xrf_fs::format_portable_path(place);
-      let place: String = match tree {
-        Some(_) => place,
-        None => format!("meshes/{place}"),
-      };
-      let model: SourceModel = match SourceModel::new(file.clone(), &place) {
-        Ok(model) => model,
-        Err(error) => {
-          findings.push(ModelImportFinding::new(&file, error.to_string()));
+
+      places.push((
+        file,
+        match tree {
+          Some(_) => place,
+          None => format!("meshes/{place}"),
+        },
+      ));
+    }
+
+    let opened: Vec<Result<SourceModel, ModelImportFinding>> = places
+      .into_par_iter()
+      .map(|(file, place)| {
+        SourceModel::open(file.clone(), &place).map_err(|error| ModelImportFinding::new(&file, error.to_string()))
+      })
+      .collect();
+    let mut sources: Vec<SourceModel> = Vec::with_capacity(opened.len());
+    // Files by the places they are written to.
+    let mut taken: BTreeMap<String, PathBuf> = BTreeMap::new();
+
+    for source in opened {
+      let source: SourceModel = match source {
+        Ok(source) => source,
+        Err(finding) => {
+          findings.push(finding);
 
           continue;
         }
       };
+      let written: Vec<String> = source.written.iter().map(SourceModel::format_place).collect();
 
-      if let Some(earlier) = models.insert(Self::format_place(&model.written), model) {
-        return Err(XrfError::invalid(format!(
-          "{} and {} would both be written as {}",
-          format_path(&earlier.file),
-          format_path(&file),
-          Self::format_place(&earlier.written)
-        )));
+      if let Some((place, earlier)) = written.iter().find_map(|it| taken.get_key_value(it)) {
+        let error: String = format!(
+          "{} and {} would both be written as {place}",
+          format_path(earlier),
+          format_path(&source.file)
+        );
+
+        if source.is_bank() {
+          findings.push(ModelImportFinding::new(&source.file, error));
+
+          continue;
+        }
+
+        return Err(XrfError::invalid(error));
       }
+
+      taken.extend(written.into_iter().map(|it| (it, source.file.clone())));
+      sources.push(source);
     }
 
-    Ok(models.into_values().collect())
+    Ok(sources)
   }
 
-  /// Opens the search for textures: the models' own tree, then each further root.
+  /// Opens the search for textures and skeletons: the sources' own tree, then each further root.
   ///
   /// # Errors
   ///
@@ -272,10 +333,5 @@ impl ModelTreeImport<'_> {
       &format_path(self.destination).to_string(),
       &changed,
     ))
-  }
-
-  /// Writes a place in a tree as reports name it.
-  fn format_place(path: &XrayLogicalPath) -> String {
-    path.as_str().replace('\\', "/")
   }
 }

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-/// Model that was not imported, or directory that was not read, and why.
+/// Model or motion bank that was not imported, or directory that was not read, and why.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ModelImportFinding {

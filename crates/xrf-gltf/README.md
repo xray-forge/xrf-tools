@@ -49,6 +49,8 @@ fn main() -> xrf_error::XrfResult {
 - The format forbids an empty accessor and a number that is not finite. The builder does not look for either, so the
   caller must refuse them.
 - The format keeps index 65535 for itself, so a list of triangles names at most 65,535 vertices. The caller sees to it.
+- Arrays of clip keys that are pushed one after another share a buffer view, which keeps a file of many clips small.
+- `read_glb_document` reads the document of a `.glb` back, without its buffer.
 - `format_uri` writes a relative path as the format wants it, with every byte outside plain names percent-encoded.
 
 ## Checks

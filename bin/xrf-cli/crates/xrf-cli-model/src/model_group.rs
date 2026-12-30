@@ -9,7 +9,7 @@ impl ModelGroup {
     CommandGroup {
       slug: "model",
       label: "Model",
-      about: "Turn X-Ray models into glTF ones",
+      about: "Turn X-Ray models and motions into glTF files",
       category: Some(CommandCategory::Assets),
       commands: vec![crate::import_xray::ImportXrayCommand::new_box()],
     }

@@ -26,7 +26,7 @@ impl VisualSkeleton {
   }
 
   /// Converts bones into the renderer's skeleton, with bind transforms when `ik_data` has one record per bone.
-  pub(crate) fn convert_bones(bones: &[OgfBone], ik_data: Option<&[OgfBoneIkData]>) -> Vec<VisualBone> {
+  pub fn convert_bones(bones: &[OgfBone], ik_data: Option<&[OgfBoneIkData]>) -> Vec<VisualBone> {
     // The engine reads one IK record per bone, in bone order (`SkeletonCustom.cpp`), so other lengths cannot be paired.
     let binds: Option<&[OgfBoneIkData]> = ik_data.filter(|it| it.len() == bones.len());
     let parents: Vec<Option<usize>> = Self::resolve_parents(bones);

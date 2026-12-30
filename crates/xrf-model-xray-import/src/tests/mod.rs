@@ -1,6 +1,11 @@
+mod clip_group;
+mod clip_skeleton;
+mod document;
 mod hit_shape;
+mod model_place;
 mod model_shapes;
 mod model_skeleton;
 mod model_vertex;
 mod shape_mesh;
 mod xray_model_import;
+mod xray_motion_import;

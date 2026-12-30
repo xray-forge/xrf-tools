@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command_with_result;
 use xrf_error::XrfResult;
-use xrf_model_xray_import::fixtures::PartFixture;
+use xrf_model_xray_import::fixtures::{BankFixture, PartFixture};
 use xrf_testing::GeneratedResources;
 
 use crate::import_xray::ImportXrayCommand;
@@ -69,6 +69,120 @@ fn writes_models_and_their_textures_as_a_tree_and_keeps_a_texture_it_already_wro
 
   // The second model shares the texture that the first run copied.
   assert!(import(&models.join("second.ogf"), &written, &[]).0.is_ok());
+
+  Ok(())
+}
+
+#[test]
+fn writes_the_clips_of_a_motion_bank_that_a_model_of_the_tree_plays() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("model-import-xray/clips")?;
+  let written: PathBuf = root.join("written");
+  let bank: PathBuf = root.join("tree/meshes/walk_animation.omf");
+  let names: Vec<String> = (0..60)
+    .flat_map(|it| [format!("walk_{it}"), format!("run_{it}")])
+    .collect();
+  let names: Vec<&str> = names.iter().map(String::as_str).collect();
+
+  xrf_fs::create_dir_all(root.join("tree/meshes"))?;
+  xrf_fs::write(&bank, BankFixture::new(&names).render()?)?;
+
+  let lost: String = get_error(import(&bank, &written, &[]).0);
+
+  assert!(lost.contains("0 of 1 motion bank(s)"), "{lost}");
+
+  xrf_fs::write(
+    root.join("tree/meshes/walker.ogf"),
+    PartFixture::render_model_playing(&[PartFixture::new("wpn\\gun", "models\\model")], &["walk_animation"])?,
+  )?;
+
+  let (verdict, report) = import(&root.join("tree"), &written, &[]);
+  let report: Value = report.expect("expect a report");
+
+  assert!(verdict.is_ok());
+  assert_eq!((&report["checked"], &report["checkedBanks"]), (&json!(1), &json!(1)));
+  assert_eq!((&report["clipFiles"], &report["clips"]), (&json!(2), &json!(120)));
+  assert!(written.join("meshes/walk_animation/run.glb").exists());
+  assert!(written.join("meshes/walker.glb").exists());
+
+  assert!(get_error(import(&bank, &written, &[]).0).contains("walk_animation/run.glb"));
+  assert!(import(&bank, &written, &["--force"]).0.is_ok());
+
+  Ok(())
+}
+
+#[test]
+fn leaves_out_a_motion_bank_that_has_the_place_of_another_file() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("model-import-xray/clash")?;
+  let tree: PathBuf = root.join("tree");
+  let written: PathBuf = root.join("written");
+
+  xrf_fs::create_dir_all(tree.join("meshes"))?;
+  xrf_fs::write(tree.join("meshes/door.omf"), BankFixture::new(&["open"]).render()?)?;
+  xrf_fs::write(
+    tree.join("meshes/door.ogf"),
+    PartFixture::render_model(&[PartFixture::new("wpn\\gun", "models\\model")])?,
+  )?;
+
+  let (verdict, report) = import(&tree, &written, &[]);
+  let report: Value = report.expect("expect a report of a partly failed run");
+
+  assert!(verdict.is_err());
+  assert_eq!((&report["imported"], &report["importedBanks"]), (&json!(1), &json!(0)));
+  assert!(
+    report["findings"][0]["message"]
+      .as_str()
+      .is_some_and(|it| it.contains("both be written as meshes/door.glb"))
+  );
+  assert!(written.join("meshes/door.glb").exists());
+
+  Ok(())
+}
+
+#[test]
+fn removes_the_files_a_bank_no_longer_becomes_but_none_of_another_hand() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("model-import-xray/stale")?;
+  let meshes: PathBuf = root.join("tree/meshes");
+  let written: PathBuf = root.join("written");
+  let parts: PathBuf = written.join("meshes/walk_animation");
+  let bank: PathBuf = meshes.join("walk_animation.omf");
+  let names: Vec<String> = (0..60)
+    .flat_map(|it| [format!("walk_{it}"), format!("run_{it}")])
+    .collect();
+  let names: Vec<&str> = names.iter().map(String::as_str).collect();
+
+  xrf_fs::create_dir_all(&meshes)?;
+  xrf_fs::write(
+    meshes.join("walker.ogf"),
+    PartFixture::render_model(&[PartFixture::new("wpn\\gun", "models\\model")])?,
+  )?;
+  xrf_fs::write(&bank, BankFixture::new(&names).render()?)?;
+
+  assert!(import(&bank, &written, &[]).0.is_ok());
+
+  xrf_fs::write(parts.join("mine.glb"), b"mine")?;
+  xrf_fs::write(&bank, BankFixture::new(&["walk", "run"]).render()?)?;
+
+  assert!(get_error(import(&bank, &written, &[]).0).contains("walk_animation/run.glb"));
+  assert!(!written.join("meshes/walk_animation.glb").exists());
+
+  let (verdict, report) = import(&bank, &written, &["--force"]);
+  let report: Value = report.expect("expect a report");
+
+  assert!(verdict.is_ok());
+  assert_eq!(
+    report["removed"],
+    json!(["meshes/walk_animation/run.glb", "meshes/walk_animation/walk.glb"])
+  );
+  assert!(written.join("meshes/walk_animation.glb").exists());
+  assert!(!parts.join("run.glb").exists());
+  assert!(parts.join("mine.glb").exists());
+
+  // And back: the one file goes when the bank is written in parts again.
+  xrf_fs::write(&bank, BankFixture::new(&names).render()?)?;
+
+  assert!(import(&bank, &written, &["--force"]).0.is_ok());
+  assert!(!written.join("meshes/walk_animation.glb").exists());
+  assert!(parts.join("run.glb").exists());
 
   Ok(())
 }

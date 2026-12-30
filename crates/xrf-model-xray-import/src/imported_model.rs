@@ -1,3 +1,4 @@
+use xrf_collections::BTreeMap;
 use xrf_vfs::{XrayAsset, XrayLogicalPath};
 
 /// A model written as glTF, and the textures it names.
@@ -19,4 +20,8 @@ pub struct ImportedModel {
   pub shapes: usize,
   /// Bones whose hit shape was left out, being of no kind the engine knows or describing no shape.
   pub skipped_shapes: Vec<String>,
+  /// Clips of the motions the model holds itself.
+  pub clips: usize,
+  /// Clips, and the bones whose translation was left out of them because it is not a number.
+  pub skipped_translations: BTreeMap<String, Vec<String>>,
 }

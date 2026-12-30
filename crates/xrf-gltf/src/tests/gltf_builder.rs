@@ -47,3 +47,49 @@ fn writes_a_document_without_arrays_and_without_a_buffer() -> XrfResult {
 
   Ok(())
 }
+
+#[test]
+fn keeps_the_keys_of_clips_in_one_view_apart_from_all_other_arrays() -> XrfResult {
+  let mut builder: GltfBuilder = GltfBuilder::new("test");
+
+  builder.push_indices(&[0, 1, 2]);
+  builder.push_inverse_bind_matrices(&[[0.0; 16]]);
+  builder.push_key_times(&[0.0, 0.5]);
+  builder.push_key_rotations(&[[0, 0, 0, i16::MAX]]);
+  builder.push_key_translations(&[[1.0, 2.0, 3.0]]);
+  builder.push_indices(&[2, 1, 0]);
+
+  let root: Index<Node> = builder.push(Node::default());
+  let (document, buffer) = read(&builder.into_glb(root)?);
+  let views: Vec<(Option<u64>, u64)> = document
+    .buffer_views
+    .iter()
+    .map(|it| (it.byte_offset.map(|it| it.0), it.byte_length.0))
+    .collect();
+
+  assert_eq!(views, [(Some(0), 6), (Some(8), 64), (Some(72), 28), (Some(100), 6)]);
+  assert_eq!(
+    document
+      .accessors
+      .iter()
+      .map(|it| (
+        it.buffer_view.map(|it| it.value()),
+        it.byte_offset.map(|it| it.0),
+        it.normalized
+      ))
+      .collect::<Vec<(Option<usize>, Option<u64>, bool)>>(),
+    [
+      (Some(0), None, false),
+      (Some(1), None, false),
+      (Some(2), None, false),
+      (Some(2), Some(8), true),
+      (Some(2), Some(16), false),
+      (Some(3), None, false),
+    ]
+  );
+  assert_eq!(document.accessors[2].min, Some(serde_json::json!([0.0])));
+  assert_eq!(document.accessors[2].max, Some(serde_json::json!([0.5])));
+  assert_eq!(buffer[88..92], 1.0f32.to_le_bytes());
+
+  Ok(())
+}

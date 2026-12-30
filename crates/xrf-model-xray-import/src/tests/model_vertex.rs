@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 
-use crate::model_vertex::ModelVertex;
+use crate::mesh::model_vertex::ModelVertex;
 
 fn link(weights: [f32; 4]) -> XrfResult<ModelVertex> {
   ModelVertex::new([0.0; 3], [0.0, 1.0, 0.0], [0.0; 2])?.with_links([1, 2, 3, 4], weights)

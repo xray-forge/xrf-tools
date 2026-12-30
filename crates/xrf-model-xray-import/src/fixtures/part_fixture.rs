@@ -1,10 +1,10 @@
 use xray_chunk::ChunkWriter;
 use xray_ogf::fixtures::OgfSkeletonFixture;
 use xray_ogf::{
-  OgfBoneIkData, OgfBonesChunk, OgfChildrenChunk, OgfGeometry, OgfHeaderChunk, OgfIkDataChunk, OgfTextureChunk,
-  OgfVertex, OgfVertexLink, OgfVertexLinks,
+  OgfBoneIkData, OgfBonesChunk, OgfChildrenChunk, OgfGeometry, OgfHeaderChunk, OgfIkDataChunk, OgfKinematicsChunk,
+  OgfTextureChunk, OgfVertex, OgfVertexLink, OgfVertexLinks,
 };
-use xray_skeleton::SkeletonBoneShapeKind;
+use xray_skeleton::{SkeletonBoneShapeKind, SkeletonMotionBank};
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
 
@@ -44,6 +44,37 @@ impl PartFixture {
   ///
   /// Returns an error when a chunk cannot be written.
   pub fn render_model(parts: &[Self]) -> XrfResult<Vec<u8>> {
+    Self::render_model_with(parts, |_| Ok(()))
+  }
+
+  /// Renders the model of [`Self::render_model`] that plays the banks `references` name.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a chunk cannot be written.
+  pub fn render_model_playing(parts: &[Self], references: &[&str]) -> XrfResult<Vec<u8>> {
+    Self::render_model_with(parts, |writer| {
+      write_chunk(writer, OgfKinematicsChunk::CHUNK_ID, |chunk| {
+        OgfKinematicsChunk {
+          source_chunk_id: OgfKinematicsChunk::CHUNK_ID,
+          motion_refs: references.iter().map(|it| String::from(*it)).collect(),
+          trailing: Vec::new(),
+        }
+        .write(chunk)
+      })
+    })
+  }
+
+  /// Renders the model of [`Self::render_model`] that holds the motions of `bank`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a chunk cannot be written.
+  pub fn render_model_holding(parts: &[Self], bank: &SkeletonMotionBank) -> XrfResult<Vec<u8>> {
+    Self::render_model_with(parts, |writer| bank.write_to(writer))
+  }
+
+  fn render_model_with(parts: &[Self], add: impl FnOnce(&mut ChunkWriter) -> XrfResult) -> XrfResult<Vec<u8>> {
     let skeleton: OgfSkeletonFixture = OgfSkeletonFixture { bones: 3 };
     let children: Vec<Vec<u8>> = parts.iter().map(Self::render).collect::<XrfResult<_>>()?;
     let mut writer: ChunkWriter = render_header(SKELETON)?;
@@ -82,6 +113,7 @@ impl PartFixture {
       }
       .write(chunk)
     })?;
+    add(&mut writer)?;
 
     Ok(writer.into_bytes())
   }

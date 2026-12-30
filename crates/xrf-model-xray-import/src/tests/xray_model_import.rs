@@ -10,6 +10,7 @@ use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan};
 use xrf_visual::{VisualBone, VisualPacker, VisualTransform};
 
 use crate::fixtures::PartFixture;
+use crate::tests::document::{floats, index, read, read_floats};
 use crate::{ImportedModel, XrayModelImport};
 
 /// Imports `meshes\weapons\gun.ogf` made of `parts`, in a tree that holds the texture `wpn\gun`.
@@ -29,40 +30,6 @@ fn import(tree: &str, parts: &[PartFixture]) -> XrfResult<ImportedModel> {
   )
 }
 
-/// Splits a `.glb` into its document and its buffer.
-fn read(model: &ImportedModel) -> (Value, &[u8]) {
-  let length: usize = u32::from_le_bytes(model.bytes[12..16].try_into().expect("a length")) as usize;
-
-  (
-    serde_json::from_slice(&model.bytes[20..20 + length]).expect("expect a document"),
-    &model.bytes[28 + length..],
-  )
-}
-
-/// Returns the floats of an accessor.
-fn read_floats(document: &Value, buffer: &[u8], accessor: &Value) -> Vec<f32> {
-  let view: &Value = &document["bufferViews"][index(&document["accessors"][index(accessor)]["bufferView"])];
-  let start: usize = index(&view["byteOffset"]);
-
-  buffer[start..start + index(&view["byteLength"])]
-    .as_chunks::<4>()
-    .0
-    .iter()
-    .map(|it| f32::from_le_bytes(*it))
-    .collect()
-}
-
-fn index(value: &Value) -> usize {
-  value.as_u64().expect("expect an index") as usize
-}
-
-fn floats<const N: usize>(value: &Value) -> [f32; N] {
-  serde_json::from_value::<Vec<f32>>(value.clone())
-    .expect("expect numbers")
-    .try_into()
-    .expect("expect their count")
-}
-
 fn links(shares: &[(u16, f32)]) -> Vec<OgfVertexLink> {
   shares
     .iter()
@@ -80,7 +47,7 @@ fn get_error(result: XrfResult<ImportedModel>) -> String {
 #[test]
 fn mirrors_x_turns_triangles_over_and_makes_normals_unit() -> XrfResult {
   let model: ImportedModel = import("space", &[PartFixture::new("wpn\\gun", "models\\model")])?;
-  let (document, buffer) = read(&model);
+  let (document, buffer) = read(&model.bytes);
   let part: &Value = &document["meshes"][0]["primitives"][0];
   let indices: usize = index(&document["accessors"][index(&part["indices"])]["bufferView"]);
   let start: usize = index(&document["bufferViews"][indices]["byteOffset"]);
@@ -103,7 +70,7 @@ fn mirrors_x_turns_triangles_over_and_makes_normals_unit() -> XrfResult {
 fn places_bones_in_the_space_of_the_mesh_so_that_each_undoes_its_inverse_bind() -> XrfResult {
   let parts: [PartFixture; 1] = [PartFixture::new("wpn\\gun", "models\\model")];
   let model: ImportedModel = import("skeleton", &parts)?;
-  let (document, buffer) = read(&model);
+  let (document, buffer) = read(&model.bytes);
   let nodes: &Value = &document["nodes"];
   let skin: &Value = &document["skins"][0];
   let inverses: Vec<f32> = read_floats(&document, buffer, &skin["inverseBindMatrices"]);
@@ -165,7 +132,7 @@ fn names_a_material_by_texture_and_shader_and_shares_it() -> XrfResult {
       PartFixture::new("wpn\\lost", "models\\model"),
     ],
   )?;
-  let (document, _) = read(&model);
+  let (document, _) = read(&model.bytes);
   let names: Vec<&Value> = document["materials"]
     .as_array()
     .expect("expect materials")
@@ -204,7 +171,7 @@ fn names_a_bone_once_a_vertex_and_leaves_unused_links_at_zero() -> XrfResult {
       ..PartFixture::new("wpn\\gun", "models\\model")
     }],
   )?;
-  let (document, buffer) = read(&model);
+  let (document, buffer) = read(&model.bytes);
   let attributes: &Value = &document["meshes"][0]["primitives"][0]["attributes"];
   let view: usize = index(&document["accessors"][index(&attributes["JOINTS_0"])]["bufferView"]);
   let start: usize = index(&document["bufferViews"][view]["byteOffset"]);
@@ -227,7 +194,7 @@ fn zeroes_texture_coordinates_that_are_not_numbers_and_counts_them() -> XrfResul
       ..PartFixture::new("wpn\\gun", "models\\model")
     }],
   )?;
-  let (document, buffer) = read(&model);
+  let (document, buffer) = read(&model.bytes);
   let attributes: &Value = &document["meshes"][0]["primitives"][0]["attributes"];
 
   assert_eq!(
@@ -278,7 +245,7 @@ fn refuses_a_part_it_cannot_take_whole() -> XrfResult {
 fn places_a_hit_shape_where_the_drawn_bone_holds_it() -> XrfResult {
   let parts: [PartFixture; 1] = [PartFixture::new("wpn\\gun", "models\\model")];
   let model: ImportedModel = import("shape", &parts)?;
-  let (document, _) = read(&model);
+  let (document, _) = read(&model.bytes);
   let place = |node: usize| {
     Mat4::from_rotation_translation(
       Quat::from_array(floats(&document["nodes"][node]["rotation"])),

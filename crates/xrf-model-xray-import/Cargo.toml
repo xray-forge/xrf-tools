@@ -12,10 +12,13 @@ path = "src/lib.rs"
 bytemuck = { workspace = true, features = ["derive", "extern_crate_alloc"] }
 xray-chunk = { workspace = true, optional = true }
 xray-ogf = { workspace = true }
+xray-omf = { workspace = true }
 xray-skeleton = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-gltf = { workspace = true }
+xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
@@ -24,12 +27,12 @@ xrf-visual = { workspace = true }
 serde_json = { workspace = true }
 xray-chunk = { workspace = true }
 xray-ogf = { workspace = true, features = ["fixtures"] }
-xrf-fs = { workspace = true }
+xray-skeleton = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [features]
 # X-Ray models the tests of dependent crates import.
-fixtures = ["xray-chunk", "xray-ogf/fixtures"]
+fixtures = ["xray-chunk", "xray-ogf/fixtures", "xray-skeleton/fixtures"]
 
 [lints]
 workspace = true

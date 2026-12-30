@@ -1,5 +1,5 @@
-use xrf_math::Vector3d;
-use xrf_math::glam::{DAffine3, DMat3, Vec3};
+use xrf_math::glam::{DAffine3, DMat3, Quat, Vec3};
+use xrf_math::{Quaternion, Vector3d};
 
 /// Space of a written model: the renderer's, turned half a circle about Y.
 ///
@@ -11,6 +11,11 @@ impl ModelSpace {
   /// Takes a position or a direction out of X-Ray's own space, that of a model or of a bone.
   pub(crate) fn mirror_vector(vector: Vector3d) -> Vec3 {
     Vec3::new(0.0 - vector.x, vector.y, vector.z)
+  }
+
+  /// Takes a rotation of a motion out of X-Ray's own space. X-Ray's quaternion turns the other way round.
+  pub(crate) fn mirror_rotation(rotation: Quaternion) -> Quat {
+    Quat::from_xyzw(0.0 - rotation.x, rotation.y, rotation.z, rotation.w)
   }
 
   /// Turns a position or a direction of the renderer's space.

@@ -6,10 +6,12 @@ use xrf_gltf::json::{Index, Material, Mesh, Node, Skin};
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 use xrf_visual::{VisualBone, VisualPackage, VisualPacker, VisualSkipCause, VisualSubmesh, VisualSubmeshContent};
 
+use crate::clip::model_clips::ModelClips;
 use crate::hit_shape::model_shapes::ModelShapes;
 use crate::imported_model::ImportedModel;
-use crate::model_geometry::ModelGeometry;
-use crate::model_materials::ModelMaterials;
+use crate::mesh::model_geometry::ModelGeometry;
+use crate::mesh::model_materials::ModelMaterials;
+use crate::model_place::ModelPlace;
 use crate::model_skeleton::ModelSkeleton;
 
 /// Turns X-Ray models into glTF ones, finding their textures in a mounted search.
@@ -18,9 +20,6 @@ pub struct XrayModelImport<'a> {
 }
 
 impl<'a> XrayModelImport<'a> {
-  /// Tool a file names as its writer. It holds no version, so a new version of the tool alone changes no file.
-  const GENERATOR: &'static str = "xrf-model-xray-import";
-
   /// Creates an import that finds textures in `search`.
   pub fn new(search: &'a XraySearch) -> Self {
     Self { search }
@@ -34,8 +33,9 @@ impl<'a> XrayModelImport<'a> {
   pub fn import(&self, ogf: Vec<u8>, path: &XrayLogicalPath) -> XrfResult<ImportedModel> {
     let file: OgfFile = OgfFile::read_from_bytes(ogf)?;
     let package: VisualPackage = VisualPacker::pack(&file);
-    let path: XrayLogicalPath = Self::name_glb(path)?;
-    let mut builder: GltfBuilder = GltfBuilder::new(Self::GENERATOR);
+    let prefix: String = ModelPlace::name_prefix(path);
+    let path: XrayLogicalPath = ModelPlace::name_glb(path)?;
+    let mut builder: GltfBuilder = GltfBuilder::new(ModelPlace::GENERATOR);
     let mut materials: ModelMaterials<'_> = ModelMaterials::new(self.search, &path);
     let mut primitives: Vec<Primitive> = Vec::with_capacity(package.description.submeshes.len());
     let mut vertices: usize = 0;
@@ -59,7 +59,7 @@ impl<'a> XrayModelImport<'a> {
       return Err(XrfError::invalid("The model has no parts to draw"));
     }
 
-    let name: &str = Self::get_stem(&path);
+    let name: &str = ModelPlace::get_stem(&path);
     let mesh: Index<Mesh> = builder.push(Mesh {
       extensions: None,
       extras: Default::default(),
@@ -71,6 +71,17 @@ impl<'a> XrayModelImport<'a> {
     let binds: &[OgfBoneIkData] = file.ik_data.as_ref().map_or(&[], |it| &it.bones);
     let shapes: ModelShapes = ModelShapes::push_into(&mut builder, bones, binds);
     let skeleton: ModelSkeleton = ModelSkeleton::push_into(&mut builder, bones, &shapes.nodes)?;
+    let clips: Option<ModelClips> = file
+      .motions
+      .as_ref()
+      .map(|bank| -> XrfResult<ModelClips> {
+        let mut clips: ModelClips = ModelClips::new(prefix, &skeleton, bones, &bank.parts)?;
+
+        bank.motions.iter().try_for_each(|it| clips.push(&mut builder, it))?;
+
+        Ok(clips)
+      })
+      .transpose()?;
     let skin: Option<Index<Skin>> = skeleton.skin;
     let drawn: Index<Node> = builder.push(Node {
       mesh: Some(mesh),
@@ -96,6 +107,8 @@ impl<'a> XrayModelImport<'a> {
       repaired_vertices,
       shapes: shapes.count(),
       skipped_shapes: shapes.skipped,
+      clips: clips.as_ref().map_or(0, ModelClips::count),
+      skipped_translations: clips.map(|it| it.skipped_translations).unwrap_or_default(),
       missing_textures: materials.missing,
       textures: materials.textures,
       path,
@@ -116,21 +129,13 @@ impl<'a> XrayModelImport<'a> {
     }
   }
 
-  /// Returns the place of the written model: the source's, with the glTF extension.
+  /// Returns the place of the file written for a model or a motion bank at `path`: the source's, with the glTF
+  /// extension. A large bank is written as several files in a directory of that name instead.
   ///
   /// # Errors
   ///
   /// Returns an error when the path without its extension is no path.
   pub fn name_glb(path: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
-    let path: &str = path.as_str();
-
-    XrayLogicalPath::new(&format!("{}.glb", path.strip_suffix(".ogf").unwrap_or(path)))
-  }
-
-  /// Returns the name of a written model without its extension.
-  fn get_stem(path: &XrayLogicalPath) -> &str {
-    let name: &str = path.file_name();
-
-    name.strip_suffix(".glb").unwrap_or(name)
+    ModelPlace::name_glb(path)
   }
 }

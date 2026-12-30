@@ -14,6 +14,8 @@ pub(crate) struct ModelSkeleton {
   pub(crate) roots: Vec<Index<Node>>,
   /// Skin over every bone in the file's order, or `None` for a model without bones.
   pub(crate) skin: Option<Index<Skin>>,
+  /// Node of the first bone; the others follow in the file's order.
+  first: u32,
 }
 
 impl ModelSkeleton {
@@ -31,27 +33,11 @@ impl ModelSkeleton {
       return Ok(Self {
         roots: Vec::new(),
         skin: None,
+        first: 0,
       });
     }
 
-    let mut names: HashSet<String> = HashSet::default();
-
-    // Clips find bones by name, and an editor renames the second of two.
-    if let Some(bone) = bones.iter().find(|it| !names.insert(it.name.to_lowercase())) {
-      return Err(XrfError::invalid(format!("Two bones are named '{}'", bone.name)));
-    }
-
-    if let Some(bone) = bones
-      .iter()
-      .find(|it| it.parent_index.is_none() && !it.parent.is_empty())
-    {
-      return Err(XrfError::invalid(format!(
-        "Bone '{}' names the parent '{}', which the model does not have",
-        bone.name, bone.parent
-      )));
-    }
-
-    let binds: Vec<DAffine3> = bones.iter().map(Self::read_bind).collect::<XrfResult<_>>()?;
+    let binds: Vec<DAffine3> = Self::read_binds(bones)?;
     let first: u32 = Self::push_nodes(builder, bones, &binds, shapes);
     let inverses: Vec<[f32; 16]> = binds
       .iter()
@@ -70,7 +56,39 @@ impl ModelSkeleton {
     Ok(Self {
       roots: Self::list_children(bones, None, first),
       skin: Some(skin),
+      first,
     })
+  }
+
+  /// Returns the node of the bone at `index`.
+  pub(crate) fn get_node(&self, index: usize) -> Index<Node> {
+    Index::new(self.first + index as u32)
+  }
+
+  /// Returns the bind pose of each bone in the model's space.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming a bone that has no bind pose, a parent that is not there, or the name of an earlier bone.
+  pub(crate) fn read_binds(bones: &[VisualBone]) -> XrfResult<Vec<DAffine3>> {
+    let mut names: HashSet<String> = HashSet::default();
+
+    // Clips find bones by name, and an editor renames the second of two.
+    if let Some(bone) = bones.iter().find(|it| !names.insert(it.name.to_lowercase())) {
+      return Err(XrfError::invalid(format!("Two bones are named '{}'", bone.name)));
+    }
+
+    if let Some(bone) = bones
+      .iter()
+      .find(|it| it.parent_index.is_none() && !it.parent.is_empty())
+    {
+      return Err(XrfError::invalid(format!(
+        "Bone '{}' names the parent '{}', which the model does not have",
+        bone.name, bone.parent
+      )));
+    }
+
+    bones.iter().map(Self::read_bind).collect()
   }
 
   /// Adds a node per bone, in order, and returns the index of the first.

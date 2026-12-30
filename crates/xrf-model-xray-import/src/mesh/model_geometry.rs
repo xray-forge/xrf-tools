@@ -7,7 +7,7 @@ use xrf_gltf::json::validation::Checked;
 use xrf_gltf::json::{Accessor, Index, Material};
 use xrf_visual::{VisualDrawRange, VisualGeometry, VisualSection};
 
-use crate::model_vertex::ModelVertex;
+use crate::mesh::model_vertex::ModelVertex;
 
 /// Vertices and triangles of one part of a model, as glTF holds them.
 pub(crate) struct ModelGeometry {

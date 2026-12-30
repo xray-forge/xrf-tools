@@ -10,7 +10,7 @@ use xrf_output::OutputOptions;
 use crate::import_xray::model_import_report::ModelImportReport;
 use crate::import_xray::model_tree_import::ModelTreeImport;
 
-/// Turns X-Ray models into glTF ones, with the textures they name.
+/// Turns X-Ray models and motion banks into glTF files, with the textures they name.
 #[derive(Default)]
 pub(crate) struct ImportXrayCommand;
 
@@ -20,7 +20,7 @@ impl GenericCommand for ImportXrayCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to an OGF file, or to a directory of them, in one game data tree")
+    CommandInput::path("Path to an OGF or OMF file, or to a directory of them, in one game data tree")
   }
 
   fn list_examples(&self) -> &'static [CommandExample] {
@@ -28,6 +28,10 @@ impl GenericCommand for ImportXrayCommand {
       CommandExample {
         about: "Import one weapon to edit in Blender",
         line: "xrf-cli model import-xray ./gamedata/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.ogf --dest ./models",
+      },
+      CommandExample {
+        about: "Import the motions that all stalkers share",
+        line: "xrf-cli model import-xray ./gamedata/meshes/actors/stalker_animation.omf --dest ./models",
       },
       CommandExample {
         about: "Import every model of a mod that uses the textures of the game",
@@ -38,7 +42,7 @@ impl GenericCommand for ImportXrayCommand {
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Turn X-Ray models (.ogf) into glTF models (.glb) that Blender opens, with the textures they name")
+      .about("Turn X-Ray models (.ogf) and motion banks (.omf) into glTF files (.glb) for Blender, with their textures")
       .arg(
         Arg::new("dest")
           .help(
@@ -51,14 +55,14 @@ impl GenericCommand for ImportXrayCommand {
       )
       .arg(
         Arg::new("root")
-          .help("Root to search for textures after the models' own tree. Repeatable")
+          .help("Root to search for textures and the skeletons of motions, after the input's own tree. Repeatable")
           .long("root")
           .action(ArgAction::Append)
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("force")
-          .help("Replace models and textures that are already at the destination")
+          .help("Replace files that are already at the destination")
           .short('f')
           .long("force")
           .action(ArgAction::SetTrue),
@@ -100,6 +104,16 @@ impl GenericCommand for ImportXrayCommand {
       );
     }
 
+    for (file, clips) in &report.skipped_translations {
+      for (clip, bones) in clips {
+        xrf_output::warning!(
+          output,
+          "{file}: translations in {clip} are not numbers, so these bones stay where their bind pose has them: {}",
+          bones.join(", ")
+        );
+      }
+    }
+
     for texture in &report.missing_textures {
       xrf_output::warning!(output, "Texture not found: {texture}");
     }
@@ -117,16 +131,33 @@ impl GenericCommand for ImportXrayCommand {
       report.missing_textures.len()
     );
 
+    if report.checked_banks > 0 || report.clips > 0 {
+      xrf_output::info!(
+        output,
+        "Imported {} of {} motion bank(s) as {} file(s); {} clip(s) with those that models hold",
+        report.imported_banks,
+        report.checked_banks,
+        report.clip_files,
+        report.clips
+      );
+    }
+
+    for file in &report.removed {
+      xrf_output::info!(output, "Removed a file of the last import: {file}");
+    }
+
     // Set before the failure becomes an outcome, so a partly failed run still reports what it wrote.
     context.set_result(|| &report)?;
 
     if !report.findings.is_empty() {
       return Err(
         XrfError::invalid(format!(
-          "The import met {} error(s), and imported {} of {} model(s)",
+          "The import met {} error(s), and imported {} of {} model(s) and {} of {} motion bank(s)",
           report.findings.len(),
           report.imported,
-          report.checked
+          report.checked,
+          report.imported_banks,
+          report.checked_banks
         ))
         .into(),
       );
