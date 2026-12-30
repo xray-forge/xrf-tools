@@ -80,7 +80,7 @@ requests with `take_asked` and applies them as console lines.
 | `DevtoolsCachePanel`         | Whether caching is on, the folder and its size, and what each store read, wrote and holds.  |
 | `DevtoolsCreaturesPanel`     | `paths` or `falls`: a summary and the creatures nearest the player.                         |
 | `DevtoolsGraphicsPanel`      | Frame times, ticks, main thread, GPU passes, sizes, counts, memory, render graph, settings. |
-| `DevtoolsInspectorPanel`     | The picked object's details, and a creature's health and memory.                            |
+| `DevtoolsInspectorPanel`     | The picked object's details, and a creature's health, effects, attributes and memory.       |
 | `DevtoolsItemsPanel`         | Every item by category with its picture, name and brief, a filter, and Give with a count.   |
 | `DevtoolsStateMachinesPanel` | Every state machine with its state, and the graph and transitions of the clicked one.       |
 | `DevtoolsWeatherPanel`       | Day and weather, cycles, effects, pause and step, time of day and time factor.              |

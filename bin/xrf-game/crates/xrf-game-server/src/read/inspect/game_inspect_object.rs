@@ -8,7 +8,9 @@ use xrf_game_objects::{
 };
 use xrf_math::glam::Vec3;
 
+use crate::read::inspect::game_inspect_attribute::GameInspectAttribute;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
+use crate::read::inspect::game_inspect_effect::GameInspectEffect;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
@@ -39,6 +41,10 @@ pub struct GameInspectObject {
   pub(crate) creature: Option<ObjectCreature>,
   /// Damage model of a creature; `None` for an object without one.
   pub(crate) damage_model: Option<GameInspectDamageModel>,
+  /// Effects on a creature, in the order first put on; `None` for an object that is no creature online.
+  pub(crate) effects: Option<Vec<GameInspectEffect>>,
+  /// Attributes of a creature; `None` for an object that is no creature online.
+  pub(crate) attributes: Option<Vec<GameInspectAttribute>>,
   /// Memory of a creature, newest first; `None` for an object without one.
   pub(crate) memory: Option<Vec<GameInspectStimulus>>,
   /// Cycle the creature plays; `None` for an object that does not walk.
@@ -229,6 +235,26 @@ impl GameInspectObject {
       (Some(_), None) => vec![String::from("no creature: hits dropped")],
       (Some(_), Some(model)) => model.describe(),
     }
+  }
+
+  /// Describes the effects on a creature, in the order first put on; empty when there are none.
+  pub fn describe_effects(&self) -> Vec<String> {
+    self
+      .effects
+      .iter()
+      .flatten()
+      .flat_map(GameInspectEffect::describe)
+      .collect()
+  }
+
+  /// Describes each attribute of a creature on one line; empty for an object that is no creature online.
+  pub fn describe_attributes(&self) -> Vec<String> {
+    self
+      .attributes
+      .iter()
+      .flatten()
+      .map(GameInspectAttribute::describe)
+      .collect()
   }
 
   /// Describes the memory in two lines per stimulus, newest first; empty for an object without one.

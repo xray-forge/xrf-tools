@@ -38,6 +38,7 @@ xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
+xrf-game-attributes = { workspace = true }
 xrf-game-behaviour = { workspace = true }
 xrf-game-body = { workspace = true }
 xrf-game-collision = { workspace = true }
@@ -46,6 +47,7 @@ xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }
+xrf-game-effects = { workspace = true }
 xrf-game-expression = { workspace = true }
 xrf-game-facts = { workspace = true }
 xrf-game-graph = { workspace = true }
@@ -88,8 +90,6 @@ xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
-xrf-game-attributes = { workspace = true }
-xrf-game-effects = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }

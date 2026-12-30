@@ -52,6 +52,10 @@ the source and the tick of the last time, also where its policy extends or stack
 Whoever changes effects outside the resolve phase leaves an `EffectRequest` in the creature's `EffectRequests` row.
 `Effects::answer` makes the requests in the order given and drops those of a creature that has died.
 
+The inspector panel and `game_read` `object` show each effect on an online creature with its source, its time left and
+its modifiers. They show each stored attribute with its base and value, and the sums of the modifiers on it. An
+attribute whose base a config gives shows while an effect modifies it, by the sums alone.
+
 ## Ending
 
 An effect ends in one of three ways, and its creature's modifiers are then summed again:

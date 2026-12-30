@@ -39,12 +39,17 @@ impl EffectEnd {
     }
   }
 
+  /// Returns the clock of the end.
+  pub fn get_clock(self) -> EffectClock {
+    match self {
+      Self::Simulation(_) => EffectClock::Simulation,
+      Self::Game(_) => EffectClock::Game,
+    }
+  }
+
   /// Returns whether `other` is an end on the same clock.
   pub(crate) fn is_same_clock(self, other: Self) -> bool {
-    matches!(
-      (self, other),
-      (Self::Simulation(_), Self::Simulation(_)) | (Self::Game(_), Self::Game(_))
-    )
+    self.get_clock() == other.get_clock()
   }
 
   /// Returns whether the end has come at `now`.

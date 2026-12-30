@@ -129,6 +129,14 @@ impl AttributeRegistry {
     self.definitions.get(attribute.get_index())
   }
 
+  /// Returns every attribute with its id, in the order of the ids.
+  pub fn iter(&self) -> impl Iterator<Item = (AttributeId, &AttributeDefinition)> {
+    self
+      .definitions
+      .iter()
+      .filter_map(|definition| Some((self.find(&definition.name)?, definition)))
+  }
+
   pub fn len(&self) -> usize {
     self.definitions.len()
   }

@@ -1,0 +1,32 @@
+use serde::Serialize;
+use xrf_game_attributes::{AttributeModifier, AttributeRegistry, ModifierOperation};
+
+/// Modifier of an effect on an inspected creature, as its definition gives it for one stack.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct GameInspectModifier {
+  /// Name of the attribute it changes.
+  pub(crate) attribute: String,
+  /// Way the magnitude applies: `add` or `multiply`.
+  pub(crate) operation: ModifierOperation,
+  pub(crate) magnitude: f32,
+}
+
+impl GameInspectModifier {
+  /// Copies `modifier`; `None` for an attribute of another registry.
+  pub(crate) fn of(modifier: &AttributeModifier, registry: &AttributeRegistry) -> Option<Self> {
+    Some(Self {
+      attribute: registry.get(modifier.attribute)?.name.to_string(),
+      operation: modifier.operation,
+      magnitude: modifier.magnitude,
+    })
+  }
+
+  /// Describes the modifier by its attribute and number, such as `carry_weight +20`.
+  pub(crate) fn describe(&self) -> String {
+    match self.operation {
+      ModifierOperation::Add => format!("{} {:+}", self.attribute, self.magnitude),
+      ModifierOperation::Multiply => format!("{} ×{}", self.attribute, self.magnitude),
+    }
+  }
+}

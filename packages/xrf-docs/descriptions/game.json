@@ -8745,7 +8745,7 @@
     },
     {
       "name": "object",
-      "about": "record of one object, by its id from `find` or `alife`, its placement key or its story id",
+      "about": "record of one object, by its id from `find` or `alife`, its placement key or its story id. A creature online also has its `effects`, whose `remainingS` runs on their `clock`, and its `attributes`",
       "input": {
         "additionalProperties": false,
         "properties": {

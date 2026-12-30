@@ -57,7 +57,7 @@ impl GameTime {
   }
 
   /// Returns the moment of the loop's `time` on both clocks that effects run on.
-  pub(crate) fn get_effect_time(&self, time: &LoopTime) -> EffectTime {
+  pub fn get_effect_time(&self, time: &LoopTime) -> EffectTime {
     EffectTime {
       simulation: *time,
       game: self.elapsed,

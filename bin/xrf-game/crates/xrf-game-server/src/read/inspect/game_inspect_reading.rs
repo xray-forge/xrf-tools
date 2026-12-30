@@ -2,7 +2,9 @@ use serde::Serialize;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching, PlacementKey, StoryId};
 
+use crate::read::inspect::game_inspect_attribute::GameInspectAttribute;
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
+use crate::read::inspect::game_inspect_effect::GameInspectEffect;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_motion_reading::GameInspectMotionReading;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
@@ -64,6 +66,11 @@ pub struct GameInspectReading<'a> {
   pub(crate) health: Option<f32>,
   /// Damage model of a creature; null for an object without one.
   pub(crate) damage_model: Option<GameInspectDamageModelReading<'a>>,
+  /// Effects on a creature, in the order first put on; null for an object that is no creature online.
+  pub(crate) effects: Option<&'a [GameInspectEffect]>,
+  /// Attributes of a creature: each stored one, and each other one an effect modifies; null for an object that is no
+  /// creature online.
+  pub(crate) attributes: Option<&'a [GameInspectAttribute]>,
   /// Memory of a creature, newest first; null for an object without one.
   pub(crate) memory: Option<Vec<GameInspectStimulusReading<'a>>>,
   /// Cycle of a walking creature; null for an object that does not walk.
@@ -121,6 +128,8 @@ impl<'a> GameInspectReading<'a> {
       schedule_updated_tick: object.schedule.and_then(|schedule| schedule.updated),
       health: object.creature.map(|creature| creature.health),
       damage_model: object.damage_model.as_ref().map(GameInspectDamageModelReading::of),
+      effects: object.effects.as_deref(),
+      attributes: object.attributes.as_deref(),
       memory: object
         .memory
         .as_ref()

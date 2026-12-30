@@ -9,6 +9,7 @@ mod game_creature_paths_read;
 mod game_file_system;
 mod game_host_sounds;
 mod game_inspect_damage_model;
+mod game_inspect_effects;
 mod game_inspect_memory;
 mod game_inspect_read;
 mod game_inventory_report;

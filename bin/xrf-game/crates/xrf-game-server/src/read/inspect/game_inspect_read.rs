@@ -1,5 +1,6 @@
 use xrf_game_animation::CreatureMotion;
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_effects::EffectTime;
 use xrf_game_health::Health;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopStepper;
@@ -10,7 +11,9 @@ use xrf_game_world::{Online, Store};
 
 use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
+use crate::read::inspect::game_inspect_attribute::GameInspectAttribute;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
+use crate::read::inspect::game_inspect_effect::GameInspectEffect;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
@@ -41,6 +44,10 @@ impl GameInspectRead {
     let smart: Option<ObjectId> = group
       .or_else(|| squad.and_then(|squad| objects.get_groups().get(squad)))
       .and_then(|group| group.smart);
+
+    // Both belong to the online world, so nothing holds those of an offline creature.
+    let is_affected: bool = objects.get_creatures().contains(id) && objects.is_online(id);
+    let now: EffectTime = state.progress.time.get_effect_time(stepper.get_time());
 
     let inside: &VolumeOccupants = &state.world.stores.volumes;
     let volumes: Vec<ObjectId> = inside.list_volumes(id).collect();
@@ -74,6 +81,21 @@ impl GameInspectRead {
           state.static_data.damage_types.get_names(),
         )
       }),
+      effects: is_affected.then(|| {
+        state
+          .world
+          .stores
+          .effects
+          .get(id)
+          .iter()
+          .flat_map(|active| &active.effects)
+          .filter_map(|active| {
+            GameInspectEffect::of(active, &state.static_data.effects, &state.static_data.attributes, &now)
+          })
+          .collect()
+      }),
+      attributes: is_affected
+        .then(|| GameInspectAttribute::list(state.world.stores.attributes.get(id), &state.static_data.attributes)),
       memory: state.world.stores.memories.get(id).map(|memory| {
         memory
           .stimuli
