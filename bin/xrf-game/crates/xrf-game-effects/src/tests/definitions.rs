@@ -132,15 +132,16 @@ fn stands_effects_of_one_group_in_for_each_other_and_an_ungrouped_one_for_itself
 #[test]
 fn finds_every_effect_by_the_name_a_save_keeps() {
   let definitions: EffectDefinitions = definitions();
-  let count: u32 = definitions.get_count();
+  let keys: &dyn StateKeySpace = definitions.get_key_space();
+  let count: u32 = keys.get_count();
 
   assert_eq!(count, 11);
 
   for index in 0..count {
-    let name: &str = definitions.find_key(index).expect("a name");
+    let name: &str = keys.find_key(index).expect("a name");
     let effect: EffectId = definitions.find(name).expect("found by it");
 
-    assert_eq!(definitions.find_index(name), Some(index));
+    assert_eq!(keys.find_index(name), Some(index));
     assert_eq!(definitions.get_name(effect), Some(name));
   }
 

@@ -21,9 +21,6 @@ pub struct DeclaredStateMachine {
   /// Transitions, in the order they are evaluated: by priority, then those of each state as written, then those out of
   /// every state.
   pub transitions: Vec<DeclaredTransition>,
-  /// Fingerprint of the definition it is read from (`DefinitionLoader::find_fingerprint`).
-  #[serde(skip)]
-  pub(crate) fingerprint: Option<u64>,
 }
 
 impl DeclaredStateMachine {

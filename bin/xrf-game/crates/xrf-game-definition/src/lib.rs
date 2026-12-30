@@ -3,6 +3,7 @@
 pub(crate) mod load;
 pub(crate) mod read;
 pub(crate) mod schema;
+pub(crate) mod table;
 pub(crate) mod write;
 
 #[cfg(test)]
@@ -40,5 +41,7 @@ pub use crate::schema::definition_shape::DefinitionShape;
 pub use crate::schema::definition_value_type::DefinitionValueType;
 pub use crate::schema::definition_variant::DefinitionVariant;
 pub use crate::schema::definition_variants::DefinitionVariants;
+pub use crate::table::definition_id::DefinitionId;
+pub use crate::table::definition_table::DefinitionTable;
 pub use crate::write::definition_writer::DefinitionWriter;
 pub use crate::write::written_definition::WrittenDefinition;

@@ -1,10 +1,23 @@
 use xrf_error::XrfResult;
+use xrf_game_definition::DefinitionId;
 use xrf_game_serialization::{StateKey, StateReader, StateSerialize, StateWriter};
 
 /// Id of a damage type in the game's [`DamageTypes`](crate::DamageTypes). The index holds only within one game, so
 /// saves and digests use the name of the type.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct DamageTypeId(StateKey);
+
+impl DefinitionId for DamageTypeId {
+  const SPACE: &'static str = "damage_types";
+
+  fn from_key(key: StateKey) -> Self {
+    Self(key)
+  }
+
+  fn get_key(self) -> StateKey {
+    self.0
+  }
+}
 
 impl StateSerialize for DamageTypeId {
   fn write<W: StateWriter>(&self, writer: &mut W) {
@@ -17,9 +30,6 @@ impl StateSerialize for DamageTypeId {
 }
 
 impl DamageTypeId {
-  /// Key space under which damage types are saved.
-  pub const SPACE: &'static str = "damage_types";
-
   /// Creates the id of the type `name` at `index` of its table.
   pub(crate) fn new(index: u32, name: &str) -> Self {
     Self(StateKey::named(index, name))

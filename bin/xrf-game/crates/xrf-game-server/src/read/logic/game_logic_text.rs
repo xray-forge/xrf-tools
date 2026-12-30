@@ -8,7 +8,6 @@ use xrf_game_objects::ObjectId;
 use xrf_game_script::{
   ConditionReads, DeclaredTransition, LogicCause, RuleTrigger, TransitionTrigger, WorldChange, WorldRead,
 };
-use xrf_game_serialization::StateKeySpace;
 use xrf_game_state::GameState;
 
 /// Texts by which tools name what wakes a rule or a transition.
@@ -64,8 +63,8 @@ impl GameLogicText {
       .map_or_else(|| String::from("somebody"), |id| Self::describe_object(id, state));
 
     match &change.read {
-      WorldRead::Fact(fact) => match state.static_data.facts.find_key(*fact) {
-        Some(name) => format!("{name} changed"),
+      WorldRead::Fact(fact) => match state.static_data.facts.find_by_number(*fact) {
+        Some(fact) => format!("{} changed", fact.name),
         None => String::from("a fact changed"),
       },
       WorldRead::StateMachine(name) if change.object.is_some() => {
@@ -111,7 +110,7 @@ impl GameLogicText {
     let names: Vec<String> = reads
       .iter()
       .filter_map(|read| match read {
-        WorldRead::Fact(fact) => facts.find_key(*fact).map(String::from),
+        WorldRead::Fact(fact) => facts.find_by_number(*fact).map(|fact| fact.name.clone()),
         WorldRead::StateMachine(name) => Some(name.to_string()),
         WorldRead::Items(item) => Some(format!("who holds {item}")),
         WorldRead::Volume(volume) => Some(format!("who is in {volume}")),

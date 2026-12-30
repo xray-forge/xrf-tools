@@ -103,6 +103,13 @@ would read as a list or a record. It leaves out a value equal to the default, un
 would otherwise disappear. An unknown field and a value of the wrong type or out of bounds become issues of the finished
 `WrittenDefinition`. The name is given last, so definitions that differ only in name are equal.
 
+## Tables
+
+`DefinitionTable` keeps the definitions of one kind as their system uses them, by id and by name. Ids count from 0 in the
+order of the table, which is by name, or by each definition's own `order` where a game sets it. The table implements
+`StateKeySpace`, so a save writes the name of a definition where the state holds its id, and lists each definition's
+fingerprint for a load to tell what changed. A system declares its id as a newtype that implements `DefinitionId`.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-game-definition -p xrf-game-definition-derive`.

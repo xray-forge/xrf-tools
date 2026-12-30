@@ -1,4 +1,5 @@
 use xrf_collections::BTreeSet;
+use xrf_game_definition::DefinitionId;
 use xrf_game_facts::FactId;
 use xrf_game_serialization::{StateKeyChanges, StateSerialize};
 

@@ -1,9 +1,8 @@
 use serde::{Serialize, Serializer};
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionLoader, DefinitionTable};
 use xrf_game_expression::ExpressionScope;
 use xrf_game_facts::FactDefinitions;
 use xrf_game_serialization::StateKeySpace;
-use xrf_text::EditDistance;
 
 use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::declaration::event_id::EventId;
@@ -22,8 +21,8 @@ use crate::logic::wake::world_read::WorldRead;
 /// digested; `RuleStates` keeps what the game knows of them.
 #[derive(Debug, Default)]
 pub struct RuleDefinitions {
-  /// Rules sorted by name. The index of one is its id.
-  rules: Vec<DeclaredRule>,
+  /// Rules, in name order.
+  rules: DefinitionTable<RuleId, DeclaredRule>,
   waiting: LogicIndex<RuleId>,
   intervals: Vec<RuleId>,
 }
@@ -59,22 +58,22 @@ impl RuleDefinitions {
         loader.push_definition_failure::<RuleDefinition>(&name, problem);
       }
 
-      let fingerprint: Option<u64> = loader.find_fingerprint::<RuleDefinition>(&name);
-
       match DeclaredRule::new(
         name.clone(),
         definition,
-        fingerprint,
         &LogicRoles {
           events,
           has_subject: false,
         },
       ) {
-        Ok(rule) => declared.rules.push(rule),
+        Ok(rule) => {
+          declared.rules.push(name, rule);
+        }
         Err(problem) => loader.push_definition_failure::<RuleDefinition>(&name, problem),
       }
     }
 
+    declared.rules.read_fingerprints::<RuleDefinition>(loader);
     declared.index(facts, events);
     RuleChecks {
       rules: &declared,
@@ -87,26 +86,27 @@ impl RuleDefinitions {
 
   /// Returns the rule `rule`, or `None` for an id of other definitions.
   pub fn get(&self, rule: RuleId) -> Option<&DeclaredRule> {
-    self.rules.get(rule.get_index())
+    self.rules.get(rule)
   }
 
   /// Returns every rule by its id, in name order.
   pub fn iter(&self) -> impl Iterator<Item = (RuleId, &DeclaredRule)> {
-    self
-      .rules
-      .iter()
-      .zip(0..)
-      .map(|(rule, index)| (RuleId::new(index, &rule.name), rule))
+    self.rules.iter()
   }
 
   /// Returns the id of the rule `name`.
   pub fn find(&self, name: &str) -> Option<RuleId> {
-    self.find_index(name).map(|index| RuleId::new(index, name))
+    self.rules.find(name)
   }
 
   /// Returns the declared name closest to the misspelt `name`, if any is close.
   pub fn find_closest(&self, name: &str) -> Option<&str> {
-    EditDistance::find_closest(name, self.rules.iter().map(|rule| rule.name.as_str()))
+    self.rules.find_closest(name)
+  }
+
+  /// Returns the key space by which a save names rules.
+  pub fn get_key_space(&self) -> &dyn StateKeySpace {
+    &self.rules
   }
 
   pub fn len(&self) -> usize {
@@ -176,36 +176,6 @@ impl RuleDefinitions {
 impl Serialize for RuleDefinitions {
   /// Writes each rule under its name.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(self.rules.iter().map(|rule| (&rule.name, rule)))
-  }
-}
-
-impl StateKeySpace for RuleDefinitions {
-  fn get_space(&self) -> &'static str {
-    RuleId::SPACE
-  }
-
-  fn find_key(&self, index: u32) -> Option<&str> {
-    self
-      .rules
-      .get(usize::try_from(index).ok()?)
-      .map(|rule| rule.name.as_str())
-  }
-
-  fn find_index(&self, key: &str) -> Option<u32> {
-    self
-      .rules
-      .binary_search_by(|rule| rule.name.as_str().cmp(key))
-      .ok()
-      .and_then(|index| u32::try_from(index).ok())
-  }
-
-  fn find_fingerprint(&self, index: u32) -> Option<u64> {
-    self.rules.get(usize::try_from(index).ok()?)?.fingerprint
-  }
-
-  fn get_count(&self) -> u32 {
-    // Ids are `u32`, so a table never holds more entries.
-    u32::try_from(self.len()).unwrap_or(u32::MAX)
+    self.rules.serialize(serializer)
   }
 }

@@ -13,7 +13,4 @@ pub struct DeclaredFact {
   /// Kind of the definitions its value names; `None` for every other type.
   pub kind: Option<String>,
   pub default: FactValue,
-  /// Fingerprint of the definition it is read from (`DefinitionLoader::find_fingerprint`).
-  #[serde(skip)]
-  pub(crate) fingerprint: Option<u64>,
 }

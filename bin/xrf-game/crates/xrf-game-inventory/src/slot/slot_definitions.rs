@@ -1,25 +1,23 @@
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionLoader, DefinitionTable};
 
 use crate::slot::equip_type_definition::EquipTypeDefinition;
 use crate::slot::slot_definition::SlotDefinition;
+use crate::slot::slot_id::SlotId;
 
 /// Slots of a tree's definitions, in their order.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct SlotDefinitions {
-  slots: Vec<(String, SlotDefinition)>,
+  slots: DefinitionTable<SlotId, SlotDefinition>,
 }
 
 impl SlotDefinitions {
   /// Creates the table of `slots`, by name.
   pub fn new(slots: BTreeMap<String, SlotDefinition>) -> Self {
-    let mut slots: Vec<(String, SlotDefinition)> = slots.into_iter().collect();
-
-    // The names are in order already, and the sort keeps them so where slots share a place.
-    slots.sort_by_key(|(_, slot)| slot.order);
-
-    Self { slots }
+    Self {
+      slots: DefinitionTable::in_order(slots, |slot| slot.order),
+    }
   }
 
   /// Reads every slot and equip type of `loader`.
@@ -52,7 +50,7 @@ impl SlotDefinitions {
 
   /// Returns each slot with its name, in their order.
   pub fn iter(&self) -> impl Iterator<Item = (&str, &SlotDefinition)> {
-    self.slots.iter().map(|(name, slot)| (name.as_str(), slot))
+    self.slots.iter_names().zip(self.slots.iter().map(|(_, slot)| slot))
   }
 
   /// Returns whether a slot takes items of the equip type `name`.
@@ -66,6 +64,6 @@ impl SlotDefinitions {
 impl Serialize for SlotDefinitions {
   /// Writes each slot under its name, in their order.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(self.iter())
+    self.slots.serialize(serializer)
   }
 }

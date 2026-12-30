@@ -10358,6 +10358,7 @@ dependencies = [
  "xrf-definition",
  "xrf-game-definition-derive",
  "xrf-game-expression",
+ "xrf-game-serialization",
  "xrf-hash",
  "xrf-ltx",
  "xrf-math",

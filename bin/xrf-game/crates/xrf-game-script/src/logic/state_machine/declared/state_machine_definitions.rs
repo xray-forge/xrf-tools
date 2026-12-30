@@ -3,7 +3,7 @@ use std::ops::Range;
 
 use serde::{Serialize, Serializer};
 use xrf_collections::{BTreeSet, OrderedMap};
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionLoader, DefinitionTable};
 use xrf_game_expression::{Condition, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
 use xrf_game_objects::ObjectId;
@@ -36,8 +36,8 @@ use crate::logic::wake::world_read::WorldRead;
 /// start and never saved or digested; `WorldStateMachines` keeps the state of each.
 #[derive(Debug, Default)]
 pub struct StateMachineDefinitions {
-  /// State machines sorted by name. The index of one is its id.
-  state_machines: Vec<DeclaredStateMachine>,
+  /// State machines, in name order.
+  state_machines: DefinitionTable<StateMachineId, DeclaredStateMachine>,
   /// Numbers of each state machine's transitions.
   numbers: Vec<Range<u32>>,
   waiting: LogicIndex<TransitionId>,
@@ -63,13 +63,16 @@ impl StateMachineDefinitions {
       if let Some(state_machine) = Self::declare(loader, name, definition)
         && StateMachineChecks::new(&state_machine, events).check(loader)
       {
-        declared.state_machines.push(state_machine);
+        declared.state_machines.push(state_machine.name.clone(), state_machine);
       }
     }
 
+    declared
+      .state_machines
+      .read_fingerprints::<StateMachineDefinition>(loader);
     declared.index(facts, events);
 
-    for state_machine in &declared.state_machines {
+    for (_, state_machine) in declared.iter() {
       let conditions = state_machine.transitions.iter().filter_map(|it| it.condition.as_ref());
 
       for problem in declared
@@ -93,10 +96,9 @@ impl StateMachineDefinitions {
 
     let mut started: BTreeSet<&str> = BTreeSet::new();
     let mut open: Vec<&str> = self
-      .state_machines
       .iter()
-      .filter(|state_machine| state_machine.is_autostart)
-      .map(|state_machine| state_machine.name.as_str())
+      .filter(|(_, state_machine)| state_machine.is_autostart)
+      .map(|(_, state_machine)| state_machine.name.as_str())
       .chain(
         rules
           .iter()
@@ -114,7 +116,7 @@ impl StateMachineDefinitions {
       }
     }
 
-    for state_machine in &self.state_machines {
+    for (_, state_machine) in self.iter() {
       if !started.contains(state_machine.name.as_str()) {
         loader.push_warning::<StateMachineDefinition>(
           &state_machine.name,
@@ -130,12 +132,12 @@ impl StateMachineDefinitions {
 
   /// Returns the state machine `state_machine`, or `None` for an id of other definitions.
   pub fn get(&self, state_machine: StateMachineId) -> Option<&DeclaredStateMachine> {
-    self.state_machines.get(state_machine.get_index())
+    self.state_machines.get(state_machine)
   }
 
   /// Returns the id of the state machine `name`.
   pub fn find(&self, name: &str) -> Option<StateMachineId> {
-    self.find_index(name).map(|index| StateMachineId::new(index, name))
+    self.state_machines.find(name)
   }
 
   /// Returns the id of the state machine `name` as it runs for `subject`, if it runs for one.
@@ -169,22 +171,17 @@ impl StateMachineDefinitions {
 
   /// Returns the declared name closest to the misspelt `name`, if any is close.
   pub fn find_closest(&self, name: &str) -> Option<&str> {
-    EditDistance::find_closest(
-      name,
-      self
-        .state_machines
-        .iter()
-        .map(|state_machine| state_machine.name.as_str()),
-    )
+    self.state_machines.find_closest(name)
   }
 
   /// Returns every state machine by its id, in name order.
   pub fn iter(&self) -> impl Iterator<Item = (StateMachineId, &DeclaredStateMachine)> {
-    self
-      .state_machines
-      .iter()
-      .zip(0..)
-      .map(|(state_machine, index)| (StateMachineId::new(index, &state_machine.name), state_machine))
+    self.state_machines.iter()
+  }
+
+  /// Returns the key space by which a save names state machines.
+  pub fn get_key_space(&self) -> &dyn StateKeySpace {
+    &self.state_machines
   }
 
   pub fn len(&self) -> usize {
@@ -293,13 +290,10 @@ impl StateMachineDefinitions {
   /// Returns the state machine of the transition `number`, and the transition.
   pub fn find_transition(&self, number: TransitionId) -> Option<(StateMachineId, &DeclaredTransition)> {
     let index: usize = self.numbers.partition_point(|numbers| numbers.end <= number.0);
-    let state_machine: &DeclaredStateMachine = self.state_machines.get(index)?;
+    let state_machine: StateMachineId = self.state_machines.get_id(u32::try_from(index).ok()?)?;
     let place: usize = usize::try_from(number.0.checked_sub(self.numbers.get(index)?.start)?).ok()?;
 
-    Some((
-      StateMachineId::new(u32::try_from(index).ok()?, &state_machine.name),
-      state_machine.transitions.get(place)?,
-    ))
+    Some((state_machine, self.get(state_machine)?.transitions.get(place)?))
   }
 
   /// Returns the transitions of `state_machine` out of `state` with their numbers, in the order they are evaluated.
@@ -381,7 +375,6 @@ impl StateMachineDefinitions {
     transitions.sort_by_key(|transition| Reverse(transition.priority));
 
     Some(DeclaredStateMachine {
-      fingerprint: loader.find_fingerprint::<StateMachineDefinition>(&name),
       name,
       initial,
       is_autostart,
@@ -397,7 +390,7 @@ impl StateMachineDefinitions {
     let mut waiting: LogicIndex<TransitionId> = LogicIndex::default();
     let mut next: u32 = 0;
 
-    for state_machine in &self.state_machines {
+    for (_, state_machine) in self.iter() {
       let first: u32 = next;
 
       for transition in &state_machine.transitions {
@@ -441,41 +434,6 @@ impl StateMachineDefinitions {
 impl Serialize for StateMachineDefinitions {
   /// Writes each state machine under its name.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(
-      self
-        .state_machines
-        .iter()
-        .map(|state_machine| (&state_machine.name, state_machine)),
-    )
-  }
-}
-
-impl StateKeySpace for StateMachineDefinitions {
-  fn get_space(&self) -> &'static str {
-    StateMachineId::SPACE
-  }
-
-  fn find_key(&self, index: u32) -> Option<&str> {
-    self
-      .state_machines
-      .get(usize::try_from(index).ok()?)
-      .map(|state_machine| state_machine.name.as_str())
-  }
-
-  fn find_index(&self, key: &str) -> Option<u32> {
-    self
-      .state_machines
-      .binary_search_by(|state_machine| state_machine.name.as_str().cmp(key))
-      .ok()
-      .and_then(|index| u32::try_from(index).ok())
-  }
-
-  fn find_fingerprint(&self, index: u32) -> Option<u64> {
-    self.state_machines.get(usize::try_from(index).ok()?)?.fingerprint
-  }
-
-  fn get_count(&self) -> u32 {
-    // Ids are `u32`, so a table never holds more entries.
-    u32::try_from(self.len()).unwrap_or(u32::MAX)
+    self.state_machines.serialize(serializer)
   }
 }

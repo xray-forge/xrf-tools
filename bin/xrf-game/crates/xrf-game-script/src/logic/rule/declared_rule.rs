@@ -17,22 +17,15 @@ pub struct DeclaredRule {
   pub actions: Vec<GameActionCall>,
   /// Whether its actions run once in a game.
   pub is_once: bool,
-  /// Fingerprint of the definition it is read from (`DefinitionLoader::find_fingerprint`).
-  pub(crate) fingerprint: Option<u64>,
 }
 
 impl DeclaredRule {
-  /// Creates the rule `name` from its `definition`, which has `fingerprint`, holding what it names to `roles`.
+  /// Creates the rule `name` from its `definition`, holding what it names to `roles`.
   ///
   /// # Errors
   ///
   /// Returns the reason it would never run or never do anything.
-  pub(crate) fn new(
-    name: String,
-    definition: RuleDefinition,
-    fingerprint: Option<u64>,
-    roles: &LogicRoles<'_>,
-  ) -> Result<Self, String> {
+  pub(crate) fn new(name: String, definition: RuleDefinition, roles: &LogicRoles<'_>) -> Result<Self, String> {
     let RuleDefinition {
       when,
       r#if: condition,
@@ -55,7 +48,6 @@ impl DeclaredRule {
       condition,
       actions,
       is_once,
-      fingerprint,
     })
   }
 }

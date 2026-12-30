@@ -9,5 +9,6 @@ mod reading;
 mod records;
 mod reference_map;
 mod schema;
+mod table;
 mod vectors;
 mod writing;

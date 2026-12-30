@@ -1,9 +1,8 @@
 use serde::{Serialize, Serializer};
 use xrf_definition::{DefinitionKey, DefinitionNames};
-use xrf_game_definition::{DefinitionKind, DefinitionLoader};
+use xrf_game_definition::{DefinitionId, DefinitionKind, DefinitionLoader, DefinitionTable};
 use xrf_game_expression::{ExpressionFact, ExpressionNames};
 use xrf_game_serialization::{StateKeyChanges, StateKeySpace};
-use xrf_text::EditDistance;
 
 use crate::definition::declared_fact::DeclaredFact;
 use crate::definition::fact_definition::FactDefinition;
@@ -16,8 +15,8 @@ use crate::value::fact_value::FactValue;
 /// their values.
 #[derive(Clone, Debug, Default)]
 pub struct FactDefinitions {
-  /// Facts sorted by name. The index of one is its id.
-  facts: Vec<DeclaredFact>,
+  /// Facts, in name order.
+  facts: DefinitionTable<FactId, DeclaredFact>,
   names: DefinitionNames,
 }
 
@@ -28,7 +27,7 @@ impl FactDefinitions {
   /// `definition` or one for another type, and a default that the type does not take.
   pub fn read(loader: &mut DefinitionLoader) -> Self {
     let mut declared: Self = Self {
-      facts: Vec::new(),
+      facts: DefinitionTable::default(),
       names: loader.collect_names(),
     };
 
@@ -58,31 +57,33 @@ impl FactDefinitions {
             );
           }
 
-          declared.facts.push(DeclaredFact {
-            fingerprint: loader.find_fingerprint::<FactDefinition>(&name),
-            name,
-            r#type: definition.r#type,
-            kind: definition.kind,
-            default,
-          });
+          declared.facts.push(
+            name.clone(),
+            DeclaredFact {
+              name,
+              r#type: definition.r#type,
+              kind: definition.kind,
+              default,
+            },
+          );
         }
         Err(problem) => loader.push_failure::<FactDefinition>(&name, "default", problem),
       }
     }
+
+    declared.facts.read_fingerprints::<FactDefinition>(loader);
 
     declared
   }
 
   /// Returns the fact `fact`, or `None` for an id of other definitions.
   pub fn get(&self, fact: FactId) -> Option<&DeclaredFact> {
-    self.facts.get(fact.get_index())
+    self.facts.get(fact)
   }
 
   /// Returns the fact named `name`.
   pub fn find(&self, name: &str) -> Option<FactId> {
-    let index: usize = self.facts.binary_search_by(|fact| fact.name.as_str().cmp(name)).ok()?;
-
-    Some(FactId::new(u32::try_from(index).ok()?, name))
+    self.facts.find(name)
   }
 
   /// Returns whether the fact `name` holds an entity.
@@ -100,7 +101,12 @@ impl FactDefinitions {
 
   /// Returns the id whose [`FactId::get_number`] is `number`.
   pub(crate) fn find_id(&self, number: u32) -> Option<FactId> {
-    self.find_key(number).map(|name| FactId::new(number, name))
+    self.facts.get_id(number)
+  }
+
+  /// Returns the fact whose [`FactId::get_number`] is `number`.
+  pub fn find_by_number(&self, number: u32) -> Option<&DeclaredFact> {
+    self.get(self.find_id(number)?)
   }
 
   /// Returns the facts whose declaration `changes` tells of.
@@ -110,11 +116,12 @@ impl FactDefinitions {
 
   /// Returns every fact by its id, in name order.
   pub fn iter(&self) -> impl Iterator<Item = (FactId, &DeclaredFact)> {
-    self
-      .facts
-      .iter()
-      .zip(0..)
-      .map(|(fact, index)| (FactId::new(index, &fact.name), fact))
+    self.facts.iter()
+  }
+
+  /// Returns the key space by which a save names facts.
+  pub fn get_key_space(&self) -> &dyn StateKeySpace {
+    &self.facts
   }
 
   pub fn len(&self) -> usize {
@@ -201,7 +208,7 @@ impl FactDefinitions {
 impl Serialize for FactDefinitions {
   /// Writes each fact under its name.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(self.facts.iter().map(|fact| (&fact.name, fact)))
+    self.facts.serialize(serializer)
   }
 }
 
@@ -225,11 +232,11 @@ impl ExpressionNames for FactDefinitions {
   }
 
   fn find_closest_fact(&self, name: &str) -> Option<&str> {
-    EditDistance::find_closest(name, self.facts.iter().map(|fact| fact.name.as_str()))
+    self.facts.find_closest(name)
   }
 
   fn find_definition_problem(&self, fact: u32, definition: &str) -> Option<String> {
-    let declared: &DeclaredFact = self.get(self.find_id(fact)?)?;
+    let declared: &DeclaredFact = self.find_by_number(fact)?;
 
     self.find_problem(declared, &FactValue::Definition(Some(String::from(definition))))
   }
@@ -242,31 +249,5 @@ impl ExpressionNames for FactDefinitions {
       Ok(_) => None,
       Err(problem) => Some(problem),
     }
-  }
-}
-
-impl StateKeySpace for FactDefinitions {
-  fn get_space(&self) -> &'static str {
-    FactId::SPACE
-  }
-
-  fn find_key(&self, index: u32) -> Option<&str> {
-    self
-      .facts
-      .get(usize::try_from(index).ok()?)
-      .map(|fact| fact.name.as_str())
-  }
-
-  fn find_index(&self, key: &str) -> Option<u32> {
-    self.find(key).map(FactId::get_number)
-  }
-
-  fn find_fingerprint(&self, index: u32) -> Option<u64> {
-    self.facts.get(usize::try_from(index).ok()?)?.fingerprint
-  }
-
-  fn get_count(&self) -> u32 {
-    // Ids are `u32`, so a table never holds more entries.
-    u32::try_from(self.len()).unwrap_or(u32::MAX)
   }
 }

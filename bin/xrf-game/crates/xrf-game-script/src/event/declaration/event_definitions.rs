@@ -1,10 +1,9 @@
 use serde::{Serialize, Serializer};
-use xrf_collections::BTreeSet;
-use xrf_game_definition::{DefinitionChoice, DefinitionLoader};
+use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_game_definition::{DefinitionChoice, DefinitionLoader, DefinitionTable};
 use xrf_game_expression::{Condition, ExpressionRole, ExpressionRoleEntity};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_serialization::StateKeySpace;
-use xrf_text::EditDistance;
 
 use crate::event::declaration::declared_event::DeclaredEvent;
 use crate::event::declaration::event_definition::EventDefinition;
@@ -18,8 +17,9 @@ use crate::logic::logic_event::LogicEvent;
 /// at its start and never saved or digested.
 #[derive(Clone, Debug)]
 pub struct EventDefinitions {
-  /// Events sorted by name. The index of one is its id.
-  events: Vec<DeclaredEvent>,
+  /// Events, in name order. None has a fingerprint: an event emitted before a save keeps the roles it was given, so
+  /// nothing depends on a change of its roles.
+  events: DefinitionTable<EventId, DeclaredEvent>,
   /// Every role that an event has.
   roles: Vec<ExpressionRole>,
 }
@@ -27,17 +27,7 @@ pub struct EventDefinitions {
 impl Default for EventDefinitions {
   /// Creates the definitions of a game that has its own events alone.
   fn default() -> Self {
-    let native = ScriptEventKind::LIST.into_iter().map(|kind| DeclaredEvent {
-      name: String::from(kind.get_name()),
-      roles: kind
-        .get_role_names()
-        .iter()
-        .map(|name| ExpressionRole::new(name))
-        .collect(),
-      native: Some(kind),
-    });
-
-    Self::new(native.collect())
+    Self::new(Self::list_native())
   }
 }
 
@@ -46,16 +36,13 @@ impl EventDefinitions {
   ///
   /// It is a failure to have the name of one of the game's own events, or a role that a condition cannot name.
   pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions) -> Self {
-    let Self {
-      mut events,
-      roles: native_roles,
-    } = Self::default();
+    let mut events: Vec<DeclaredEvent> = Self::list_native();
 
     for event in &events {
       loader.declare_native::<EventDefinition>(&event.name);
     }
 
-    for role in &native_roles {
+    for role in &Self::list_roles(&events) {
       loader.push_definition_failure::<FactDefinition>(
         role.get_name(),
         "has the name by which conditions name an entity of an event: name the fact otherwise",
@@ -83,26 +70,27 @@ impl EventDefinitions {
 
   /// Returns the event `event`, or `None` for an id of other definitions.
   pub fn get(&self, event: EventId) -> Option<&DeclaredEvent> {
-    self.events.get(event.get_index())
+    self.events.get(event)
   }
 
   /// Returns the id of the event `name`.
   pub fn find(&self, name: &str) -> Option<EventId> {
-    self.find_index(name).map(|index| EventId::new(index, name))
+    self.events.find(name)
   }
 
   /// Returns the declared name closest to the misspelt `name`, if any is close.
   pub fn find_closest(&self, name: &str) -> Option<&str> {
-    EditDistance::find_closest(name, self.events.iter().map(|event| event.name.as_str()))
+    self.events.find_closest(name)
   }
 
   /// Returns every event by its id, in name order.
   pub fn iter(&self) -> impl Iterator<Item = (EventId, &DeclaredEvent)> {
-    self
-      .events
-      .iter()
-      .zip(0..)
-      .map(|(event, index)| (EventId::new(index, &event.name), event))
+    self.events.iter()
+  }
+
+  /// Returns the key space by which a save names events.
+  pub fn get_key_space(&self) -> &dyn StateKeySpace {
+    &self.events
   }
 
   /// Returns every role that an event has, for the conditions that wait for one.
@@ -159,15 +147,35 @@ impl EventDefinitions {
       })
   }
 
-  fn new(mut events: Vec<DeclaredEvent>) -> Self {
-    events.sort_by(|left, right| left.name.cmp(&right.name));
-
-    let roles: BTreeSet<ExpressionRole> = events.iter().flat_map(|event| event.roles.iter().cloned()).collect();
+  fn new(events: Vec<DeclaredEvent>) -> Self {
+    let roles: BTreeSet<ExpressionRole> = Self::list_roles(&events);
+    let events: BTreeMap<String, DeclaredEvent> = events.into_iter().map(|event| (event.name.clone(), event)).collect();
 
     Self {
-      events,
+      events: events.into_iter().collect(),
       roles: roles.into_iter().collect(),
     }
+  }
+
+  /// Returns the game's own events, which code tells.
+  fn list_native() -> Vec<DeclaredEvent> {
+    ScriptEventKind::LIST
+      .into_iter()
+      .map(|kind| DeclaredEvent {
+        name: String::from(kind.get_name()),
+        roles: kind
+          .get_role_names()
+          .iter()
+          .map(|name| ExpressionRole::new(name))
+          .collect(),
+        native: Some(kind),
+      })
+      .collect()
+  }
+
+  /// Returns every role that one of `events` has.
+  fn list_roles(events: &[DeclaredEvent]) -> BTreeSet<ExpressionRole> {
+    events.iter().flat_map(|event| event.roles.iter().cloned()).collect()
   }
 
   /// Returns the reason a condition cannot name every one of `roles`, if any.
@@ -189,41 +197,10 @@ impl EventDefinitions {
 impl Serialize for EventDefinitions {
   /// Writes the roles of each event under its name.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(self.events.iter().map(|event| {
+    serializer.collect_map(self.events.iter().map(|(_, event)| {
       let roles: Vec<&str> = event.roles.iter().map(ExpressionRole::get_name).collect();
 
       (&event.name, roles)
     }))
-  }
-}
-
-impl StateKeySpace for EventDefinitions {
-  fn get_space(&self) -> &'static str {
-    EventId::SPACE
-  }
-
-  fn find_key(&self, index: u32) -> Option<&str> {
-    self
-      .events
-      .get(usize::try_from(index).ok()?)
-      .map(|event| event.name.as_str())
-  }
-
-  fn find_index(&self, key: &str) -> Option<u32> {
-    self
-      .events
-      .binary_search_by(|event| event.name.as_str().cmp(key))
-      .ok()
-      .and_then(|index| u32::try_from(index).ok())
-  }
-
-  fn find_fingerprint(&self, _index: u32) -> Option<u64> {
-    // An event emitted before the save keeps the roles it was given, so nothing depends on a change of its roles.
-    None
-  }
-
-  fn get_count(&self) -> u32 {
-    // Ids are `u32`, so a table never holds more entries.
-    u32::try_from(self.events.len()).unwrap_or(u32::MAX)
   }
 }

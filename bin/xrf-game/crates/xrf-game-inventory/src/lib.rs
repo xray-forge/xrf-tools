@@ -58,6 +58,7 @@ pub use crate::slot::equip_type_definition::EquipTypeDefinition;
 pub use crate::slot::equip_type_kind::EquipTypeKind;
 pub use crate::slot::slot_definition::SlotDefinition;
 pub use crate::slot::slot_definitions::SlotDefinitions;
+pub use crate::slot::slot_id::SlotId;
 pub use crate::slot::slot_kind::SlotKind;
 pub use crate::slot::worn_share::WornShare;
 pub use crate::supply::supply_item::SupplyItem;

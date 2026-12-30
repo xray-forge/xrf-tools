@@ -18,7 +18,7 @@ fn get(definitions: &FactDefinitions, facts: &WorldFacts, name: &str) -> FactVal
 
 /// Writes `facts` as a save of a game with `definitions`.
 fn save(definitions: &FactDefinitions, facts: &WorldFacts) -> Vec<u8> {
-  let keys: StateKeys<'_> = StateKeys::default().with(definitions);
+  let keys: StateKeys<'_> = StateKeys::default().with(definitions.get_key_space());
   let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
 
   facts.write(&mut encoder);
@@ -27,7 +27,7 @@ fn save(definitions: &FactDefinitions, facts: &WorldFacts) -> Vec<u8> {
 
 /// Loads `bytes` into a game with `definitions`, with the lines reconciling them gives.
 fn load(definitions: &FactDefinitions, bytes: &[u8]) -> (WorldFacts, Vec<String>) {
-  let keys: StateKeys<'_> = StateKeys::default().with(definitions);
+  let keys: StateKeys<'_> = StateKeys::default().with(definitions.get_key_space());
   let mut reader: StateReader<'_> = StateReader::new(bytes, StateReadMode::Tolerant, &keys).expect("a name table");
   let mut facts: WorldFacts = WorldFacts::read(&mut reader).expect("facts");
   let dropped: Vec<String> = facts.reconcile(definitions);

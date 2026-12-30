@@ -5,7 +5,7 @@ use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeBase, AttributeDefinition, AttributeRange, AttributeRegistry};
 use xrf_game_contract::{DamageTypeId, DamageTypes};
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionLoader, DefinitionTable};
 use xrf_game_health::{DamageRule, DamageRules};
 use xrf_game_movement::KnockbackRule;
 use xrf_game_serialization::StateKeySpace;
@@ -15,17 +15,15 @@ use crate::damage::damage_type_definition::DamageTypeDefinition;
 /// Damage types of a tree's definitions, in their order.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DamageTypeDefinitions {
+  types: DefinitionTable<DamageTypeId, DamageTypeDefinition>,
+  /// Names of `types` by the same ids, for the systems that know no more of a type.
   names: Arc<DamageTypes>,
-  /// Each type at the index of its id.
-  types: Vec<DamageTypeDefinition>,
-  /// Fingerprint of each type, by the same index (`DefinitionLoader::find_fingerprint`).
-  fingerprints: Vec<Option<u64>>,
 }
 
 impl Serialize for DamageTypeDefinitions {
   /// Writes each type under its name, in their order.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(self.names.iter().map(|(_, name)| name).zip(&self.types))
+    self.types.serialize(serializer)
   }
 }
 
@@ -65,19 +63,13 @@ impl DamageTypeDefinitions {
       }
     }
 
-    let mut ordered: Vec<(String, DamageTypeDefinition)> = read.into_iter().collect();
+    let mut types: DefinitionTable<DamageTypeId, DamageTypeDefinition> =
+      DefinitionTable::in_order(read, |damage_type| damage_type.order);
 
-    // The names are in order already, and the sort keeps them so where types share a place.
-    ordered.sort_by_key(|(_, damage_type)| damage_type.order);
-
-    let (names, types): (Vec<String>, Vec<DamageTypeDefinition>) = ordered.into_iter().unzip();
+    types.read_fingerprints::<DamageTypeDefinition>(loader);
 
     Self {
-      fingerprints: names
-        .iter()
-        .map(|name| loader.find_fingerprint::<DamageTypeDefinition>(name))
-        .collect(),
-      names: Arc::new(DamageTypes::new(names)),
+      names: Arc::new(DamageTypes::new(types.iter_names().map(String::from))),
       types,
     }
   }
@@ -87,9 +79,14 @@ impl DamageTypeDefinitions {
     &self.names
   }
 
+  /// Returns the key space by which a save names damage types.
+  pub fn get_key_space(&self) -> &dyn StateKeySpace {
+    &self.types
+  }
+
   /// Returns the type `id`, or `None` for the id of another game.
   pub fn get(&self, id: DamageTypeId) -> Option<&DamageTypeDefinition> {
-    self.types.get(id.get_index())
+    self.types.get(id)
   }
 
   /// Returns the rule by which a hit of the type `id` moves the body it strikes. One of another game moves nobody.
@@ -103,34 +100,40 @@ impl DamageTypeDefinitions {
   /// Returns the types as health takes their hits, with the attributes of `attributes`, the registry they were read
   /// with.
   pub fn get_rules(&self, attributes: &AttributeRegistry) -> DamageRules {
-    DamageRules::new(self.names.iter().zip(&self.types).map(|((id, name), definition)| {
-      let DamageTypeDefinition {
-        order: _,
-        armor,
-        armor_share,
-        takes_health,
-        takes_stamina,
-        fills,
-        is_bone_scaled,
-        opens_wound,
-        stops_player: _,
-        push: _,
-      } = definition;
+    DamageRules::new(
+      self
+        .types
+        .iter()
+        .zip(self.types.iter_names())
+        .map(|((id, definition), name)| {
+          let DamageTypeDefinition {
+            order: _,
+            armor,
+            armor_share,
+            takes_health,
+            takes_stamina,
+            fills,
+            is_bone_scaled,
+            opens_wound,
+            stops_player: _,
+            push: _,
+          } = definition;
 
-      DamageRule {
-        id,
-        name: String::from(name),
-        armor: *armor,
-        armor_share: *armor_share,
-        takes_health: *takes_health,
-        takes_stamina: *takes_stamina,
-        fills: fills.as_ref().and_then(|filled| attributes.find(filled.as_str())),
-        is_bone_scaled: *is_bone_scaled,
-        opens_wound: *opens_wound,
-        immunity: attributes.find(&format!("{}{name}", Self::IMMUNITY)),
-        protection: attributes.find(&format!("{}{name}", Self::PROTECTION)),
-      }
-    }))
+          DamageRule {
+            id,
+            name: String::from(name),
+            armor: *armor,
+            armor_share: *armor_share,
+            takes_health: *takes_health,
+            takes_stamina: *takes_stamina,
+            fills: fills.as_ref().and_then(|filled| attributes.find(filled.as_str())),
+            is_bone_scaled: *is_bone_scaled,
+            opens_wound: *opens_wound,
+            immunity: attributes.find(&format!("{}{name}", Self::IMMUNITY)),
+            protection: attributes.find(&format!("{}{name}", Self::PROTECTION)),
+          }
+        }),
+    )
   }
 
   /// Adds the attributes of the damage type `name` to `attributes`.
@@ -160,32 +163,5 @@ impl DamageTypeDefinitions {
         range,
       });
     }
-  }
-}
-
-impl StateKeySpace for DamageTypeDefinitions {
-  fn get_space(&self) -> &'static str {
-    DamageTypeId::SPACE
-  }
-
-  fn find_key(&self, index: u32) -> Option<&str> {
-    self
-      .names
-      .iter()
-      .nth(usize::try_from(index).ok()?)
-      .map(|(_, name)| name)
-  }
-
-  fn find_index(&self, key: &str) -> Option<u32> {
-    u32::try_from(self.names.find(key)?.get_index()).ok()
-  }
-
-  fn find_fingerprint(&self, index: u32) -> Option<u64> {
-    self.fingerprints.get(usize::try_from(index).ok()?).copied()?
-  }
-
-  fn get_count(&self) -> u32 {
-    // Ids are `u32`, so a table never holds more entries.
-    u32::try_from(self.names.len()).unwrap_or(u32::MAX)
   }
 }

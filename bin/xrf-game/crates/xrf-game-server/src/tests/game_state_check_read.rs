@@ -41,7 +41,10 @@ fn writes_a_snapshot_on_another_thread_the_loop_handed_it_to() {
   let attributes: AttributeRegistry = game.static_data.attributes.clone();
   let graph: Arc<WorldGraph> = Arc::clone(&game.static_data.graph);
   let writing: JoinHandle<Vec<GameStateCheckPart>> = std::thread::spawn(move || {
-    let keys: StateKeys<'_> = StateKeys::default().with(&effects).with(&attributes).with(&*graph);
+    let keys: StateKeys<'_> = StateKeys::default()
+      .with(effects.get_key_space())
+      .with(&attributes)
+      .with(&*graph);
 
     GameStateCheckRead::check_parts(&snapshot, &keys)
   });

@@ -132,13 +132,13 @@ impl GameStaticData {
   /// rules, state machines and levels, whose indexes are valid only within one game.
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default()
-      .with(&self.effects)
+      .with(self.effects.get_key_space())
       .with(&self.attributes)
-      .with(&*self.damage_types)
-      .with(&*self.facts)
-      .with(&*self.events)
-      .with(&*self.world_rules)
-      .with(&*self.state_machines)
+      .with(self.damage_types.get_key_space())
+      .with(self.facts.get_key_space())
+      .with(self.events.get_key_space())
+      .with(self.world_rules.get_key_space())
+      .with(self.state_machines.get_key_space())
       .with(&*self.graph)
   }
 

@@ -1,7 +1,7 @@
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
 use xrf_game_attributes::AttributeRegistry;
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionLoader, DefinitionTable};
 use xrf_game_serialization::StateKeySpace;
 
 use crate::definition::effect::Effect;
@@ -11,26 +11,17 @@ use crate::definition::effect_id::EffectId;
 /// Effects of a game by id and by name. They are read once at its start and never saved or digested.
 #[derive(Clone, Debug, Default)]
 pub struct EffectDefinitions {
-  /// Sorted names. The index of a name is its id.
-  names: Vec<String>,
-  /// Definition of each name, by the same index.
-  definitions: Vec<EffectDefinition>,
-  /// Effect of each definition, by the same index.
-  effects: Vec<Effect>,
-  /// Fingerprint of each definition read from a tree, by the same index (`DefinitionLoader::find_fingerprint`).
-  fingerprints: Vec<Option<u64>>,
+  /// Effects, in name order.
+  effects: DefinitionTable<EffectId, Effect>,
+  /// Definition of each effect, by name, as tools show it.
+  definitions: BTreeMap<String, EffectDefinition>,
 }
 
 impl EffectDefinitions {
   /// Creates the table from `definitions` by name, with the attributes of `registry`. A part of one that names no
   /// attribute is left out.
   pub fn new(definitions: BTreeMap<String, EffectDefinition>, registry: &AttributeRegistry) -> Self {
-    let effects: Vec<Effect> = definitions
-      .values()
-      .map(|definition| Effect::resolve(definition, registry, &mut |_, _| {}))
-      .collect();
-
-    Self::of_effects(definitions, effects)
+    Self::resolve(definitions, registry, |_, _, _| {})
   }
 
   /// Reads every effect of `loader`, and reports a failure for each attribute that `registry` lacks and for each part
@@ -40,56 +31,51 @@ impl EffectDefinitions {
   /// modifiers no system reads, modifiers of an instant effect, and a limit that no policy uses.
   pub fn read(loader: &mut DefinitionLoader, registry: &AttributeRegistry) -> Self {
     let definitions: BTreeMap<String, EffectDefinition> = loader.read::<EffectDefinition>();
+    let mut read: Self = Self::resolve(definitions, registry, |name, path, message| {
+      loader.push_failure::<EffectDefinition>(name, path, message);
+    });
 
-    let effects: Vec<Effect> = definitions
-      .iter()
-      .map(|(name, definition)| {
-        Effect::resolve(definition, registry, &mut |path, message| {
-          loader.push_failure::<EffectDefinition>(name, path, message);
-        })
-      })
-      .collect();
+    read.effects.read_fingerprints::<EffectDefinition>(loader);
 
-    Self {
-      fingerprints: definitions
-        .keys()
-        .map(|name| loader.find_fingerprint::<EffectDefinition>(name))
-        .collect(),
-      ..Self::of_effects(definitions, effects)
-    }
+    read
   }
 
-  fn of_effects(definitions: BTreeMap<String, EffectDefinition>, effects: Vec<Effect>) -> Self {
-    let (names, definitions): (Vec<String>, Vec<EffectDefinition>) = definitions.into_iter().unzip();
-
+  fn resolve(
+    definitions: BTreeMap<String, EffectDefinition>,
+    registry: &AttributeRegistry,
+    mut report: impl FnMut(&str, &str, String),
+  ) -> Self {
     Self {
-      names,
+      effects: definitions
+        .iter()
+        .map(|(name, definition)| {
+          let effect: Effect = Effect::resolve(definition, registry, &mut |path, message| report(name, path, message));
+
+          (name.clone(), effect)
+        })
+        .collect(),
       definitions,
-      effects,
-      fingerprints: Vec::new(),
     }
   }
 
   /// Returns the effect of the id `effect`, or `None` for an id of other definitions.
   pub fn get(&self, effect: EffectId) -> Option<&Effect> {
-    self.effects.get(effect.get_index())
+    self.effects.get(effect)
   }
 
   /// Returns the name of `effect`, or `None` for an id of other definitions.
   pub fn get_name(&self, effect: EffectId) -> Option<&str> {
-    self.names.get(effect.get_index()).map(String::as_str)
+    self.effects.get_name(effect)
   }
 
   /// Returns the name of every effect, in order.
   pub fn list_names(&self) -> impl Iterator<Item = &str> {
-    self.names.iter().map(String::as_str)
+    self.effects.iter_names()
   }
 
   /// Returns the effect named `name`.
   pub fn find(&self, name: &str) -> Option<EffectId> {
-    let index: usize = self.names.binary_search_by(|known| known.as_str().cmp(name)).ok()?;
-
-    Some(EffectId::new(u32::try_from(index).ok()?, name))
+    self.effects.find(name)
   }
 
   /// Returns whether `effect` and `other` replace each other on a creature: they are the same, or share a stack group.
@@ -103,41 +89,23 @@ impl EffectDefinitions {
     effect == other || group(effect).is_some_and(|name| group(other) == Some(name))
   }
 
+  /// Returns the key space by which a save names effects.
+  pub fn get_key_space(&self) -> &dyn StateKeySpace {
+    &self.effects
+  }
+
   pub fn len(&self) -> usize {
-    self.definitions.len()
+    self.effects.len()
   }
 
   pub fn is_empty(&self) -> bool {
-    self.definitions.is_empty()
+    self.effects.is_empty()
   }
 }
 
 impl Serialize for EffectDefinitions {
   /// Writes each definition under its name.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(self.names.iter().zip(&self.definitions))
-  }
-}
-
-impl StateKeySpace for EffectDefinitions {
-  fn get_space(&self) -> &'static str {
-    EffectId::SPACE
-  }
-
-  fn find_key(&self, index: u32) -> Option<&str> {
-    self.names.get(usize::try_from(index).ok()?).map(String::as_str)
-  }
-
-  fn find_index(&self, key: &str) -> Option<u32> {
-    self.find(key).map(|effect| effect.get_number())
-  }
-
-  fn find_fingerprint(&self, index: u32) -> Option<u64> {
-    self.fingerprints.get(usize::try_from(index).ok()?).copied()?
-  }
-
-  fn get_count(&self) -> u32 {
-    // Ids are `u32`, so a table never holds more entries.
-    u32::try_from(self.len()).unwrap_or(u32::MAX)
+    self.definitions.serialize(serializer)
   }
 }
