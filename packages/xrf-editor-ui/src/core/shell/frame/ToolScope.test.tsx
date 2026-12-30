@@ -5,7 +5,7 @@ import { useInjection } from "@wirestate/react";
 import { Nullable } from "@xrf/types";
 import { Fragment, ReactElement, Suspense } from "react";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 import { IShellContributed, useShellContributions, useShellPanels } from "@/core/shell/contributions";
 import { ToolScope } from "@/core/shell/frame/ToolScope";
@@ -69,6 +69,7 @@ const TOOL_METADATA = {
   id: EToolId.ARCHIVES_EXPLORER,
   label: "Scoped tool",
   path: "/archives-explorer",
+  platform: EToolPlatform.XRF,
   status: EToolStatus.READY,
 };
 

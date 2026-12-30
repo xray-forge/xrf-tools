@@ -4,7 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { Container } from "@wirestate/core";
 
 import { KeybindCommandsService } from "@/core/commands";
-import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 import { FOCUS_SEARCH_KEYBIND_COMMAND } from "@/core/search/commands";
 import { TCatalogView } from "@/core/settings/lib/catalog-view";
 import { SettingsService } from "@/core/settings/services/settings.service";
@@ -24,7 +24,7 @@ const TOOLS: ReadonlyArray<IToolDescriptor> = [
     label: "Spawn editor",
     path: "/xray-spawn-editor",
     status: EToolStatus.READY,
-    tag: EToolTag.XRAY,
+    platform: EToolPlatform.XRAY,
   },
   {
     Component: () => null,
@@ -34,6 +34,7 @@ const TOOLS: ReadonlyArray<IToolDescriptor> = [
     id: EToolId.ARCHIVES_EXPLORER,
     label: "Archives editor",
     path: "/archives-explorer",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   {
@@ -44,6 +45,7 @@ const TOOLS: ReadonlyArray<IToolDescriptor> = [
     id: EToolId.ARCHIVES_PACKER,
     label: "Archives packer",
     path: "/archives-packer",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.PLANNED,
   },
 ];
@@ -116,17 +118,34 @@ describe("HomeScreen", () => {
     }
   );
 
-  it("shows the X-Ray tools alone while their tag is pressed", async () => {
-    const { getByRole, getByTestId } = renderHome();
+  it.each<TCatalogView>(["rows", "grid"])("ends %s with the X-Ray tools under their own heading", (view) => {
+    setLocalStorageValue("xrf.preference.catalog-view", view);
 
-    await userEvent.click(getByRole("button", { name: "X-Ray 1" }));
+    const tools: Array<IToolDescriptor> = TOOLS.map((tool) =>
+      tool.id === EToolId.ARCHIVES_PACKER ? { ...tool, platform: EToolPlatform.XRAY } : tool
+    );
+    const { getAllByRole, getByRole, getByTestId, getByText } = renderWithProviders(
+      <HomeScreen tools={tools} groups={GROUPS} />
+    );
 
-    expect(getByRole("button", { name: "X-Ray 1" })).toHaveAttribute("aria-pressed", "true");
-    expect(getToolNames(getByTestId("home-catalog"))).toEqual(["Spawn editor"]);
+    expect(getAllByRole("heading", { level: 2 }).map((heading: HTMLElement) => heading.textContent)).toEqual([
+      "Archives",
+      "X-Ray",
+      "Archives",
+      "Spawns",
+    ]);
+    expect(getToolNames(getByTestId("home-catalog"))).toEqual(["Archives editor", "Archives packer", "Spawn editor"]);
+    // A group on both platforms is still one group.
+    expect(getByRole("button", { name: "Archives 2" })).toBeInTheDocument();
+    expect(getByText("3 tools · 2 groups")).toBeInTheDocument();
+  });
 
-    await userEvent.click(getByRole("button", { name: "X-Ray 1" }));
+  it("leaves the X-Ray heading out when the chosen group has no X-Ray tool", async () => {
+    const { getByRole, queryByTestId } = renderHome();
 
-    expect(getToolNames(getByTestId("home-catalog"))).toHaveLength(TOOLS.length);
+    await userEvent.click(getByRole("button", { name: "Archives 2" }));
+
+    expect(queryByTestId("home-xray-heading")).not.toBeInTheDocument();
   });
 
   it.each<TCatalogView>(["rows", "grid"])("returns to All when a selected group disappears in %s", async (view) => {
@@ -233,6 +252,7 @@ describe("HomeScreen", () => {
 
     expect(getAllByRole("heading", { level: 2 }).map((heading: HTMLElement) => heading.textContent)).toEqual([
       "Archives",
+      "X-Ray",
       "Spawns",
     ]);
   });
@@ -368,6 +388,7 @@ describe("HomeScreen", () => {
 
     expect(getAllByRole("heading", { level: 2 }).map((heading: HTMLElement) => heading.textContent)).toEqual([
       "Archives",
+      "X-Ray",
       "Spawns",
     ]);
   });

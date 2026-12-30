@@ -8,7 +8,7 @@ import { CSSProperties, ReactElement } from "react";
 
 import { HomeGroupLabel } from "@/core/home/components/HomeGroupLabel";
 import { toAccentColor, useHomeActions } from "@/core/home/lib";
-import { EToolStatus, IToolDescriptor, IToolGroup, TOOL_TAG_LABELS } from "@/core/routing/tool";
+import { EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 
 interface IHomeCardProps extends BaseComponentProps {
   tool: IToolDescriptor;
@@ -64,21 +64,17 @@ export function HomeCard({
               {tool.icon}
             </span>
 
-            <div className={"flex items-center gap-1.5"}>
-              {tool.tag ? <StatusPill label={TOOL_TAG_LABELS[tool.tag]} /> : null}
-
-              {isPlanned ? (
-                <StatusPill label={"Planned"} />
-              ) : (
-                <ArrowOutwardIcon
-                  aria-hidden={true}
-                  className={cn(
-                    "text-editor-action-icon text-primary opacity-0 transition-opacity duration-150",
-                    "group-hover:opacity-100 group-focus-visible:opacity-100"
-                  )}
-                />
-              )}
-            </div>
+            {isPlanned ? (
+              <StatusPill label={"Planned"} />
+            ) : (
+              <ArrowOutwardIcon
+                aria-hidden={true}
+                className={cn(
+                  "text-editor-action-icon text-primary opacity-0 transition-opacity duration-150",
+                  "group-hover:opacity-100 group-focus-visible:opacity-100"
+                )}
+              />
+            )}
           </div>
 
           <div className={"flex min-w-0 flex-col gap-1"}>

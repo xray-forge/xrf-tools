@@ -1,6 +1,6 @@
 import { ArchiveIcon } from "@xrf/ui/icons/archive";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { ARCHIVES_PACKER_HELP } from "./help";
@@ -14,6 +14,7 @@ export const ARCHIVES_PACKER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.ARCHIVES_PACKER,
     label: "Archives packer",
     path: "/archives-packer",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   {

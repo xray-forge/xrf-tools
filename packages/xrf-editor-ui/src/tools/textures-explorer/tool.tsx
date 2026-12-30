@@ -1,6 +1,6 @@
 import { TextureIcon } from "@xrf/ui/icons/texture";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { TEXTURES_EXPLORER_HELP } from "./help";
@@ -14,6 +14,7 @@ export const TEXTURES_EXPLORER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.TEXTURES_EXPLORER,
     label: "Textures explorer",
     path: "/textures-explorer",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   {

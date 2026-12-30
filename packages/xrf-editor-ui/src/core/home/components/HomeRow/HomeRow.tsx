@@ -6,7 +6,7 @@ import { Typography } from "@xrf/ui/typography";
 import { ReactElement } from "react";
 
 import { toAccentColor, useHomeActions } from "@/core/home/lib";
-import { EToolStatus, IToolDescriptor, IToolGroup, TOOL_TAG_LABELS } from "@/core/routing/tool";
+import { EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 
 import { HomeGroupLabel } from "../HomeGroupLabel";
 
@@ -61,7 +61,6 @@ export function HomeRow({
             {tool.label}
           </Typography>
 
-          {tool.tag ? <StatusPill label={TOOL_TAG_LABELS[tool.tag]} /> : null}
           {tool.status === EToolStatus.PLANNED ? <StatusPill label={"Planned"} /> : null}
         </div>
 

@@ -76,16 +76,13 @@ export function HomeScreenContent({
             inputRef={searchInputRef}
             query={catalog.search.query}
             selectedGroupId={catalog.selectedGroupId}
-            selectedTag={catalog.selectedTag}
             summary={catalog.summary}
-            tagFilters={catalog.tagFilters}
             totalCount={catalog.totalCount}
             view={settingsService.catalogView}
             onClear={catalog.search.clear}
             onKeyDown={catalog.search.onInputKeyDown}
             onQueryChange={catalog.search.setQuery}
             onSelectGroup={catalog.onSelectGroup}
-            onSelectTag={catalog.onSelectTag}
             onSelectView={settingsService.setCatalogView}
           />
         </div>

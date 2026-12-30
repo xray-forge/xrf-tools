@@ -1,6 +1,6 @@
 import { WbSunnyIcon } from "@xrf/ui/icons/wb-sunny";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { WEATHER_EDITOR_HELP } from "./help";
@@ -14,6 +14,7 @@ export const WEATHER_EDITOR_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.WEATHER_EDITOR,
     label: "Weather editor",
     path: "/weather-editor",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.PLANNED,
   },
   {

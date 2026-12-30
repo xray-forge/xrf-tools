@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook, RenderHookResult } from "@testing-library/react";
 
-import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 
 import { ICatalogEntry, ICatalogSection } from "./catalog";
 import { IUseToolCatalog, useToolCatalog } from "./use-tool-catalog";
@@ -19,6 +19,7 @@ function mockTool(id: EToolId, group: EToolGroupId, label: string): IToolDescrip
     id,
     label,
     path: `/${id}`,
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   };
 }
@@ -31,7 +32,7 @@ const GROUPS: Array<IToolGroup> = [
 const TOOLS: Array<IToolDescriptor> = [
   mockTool(EToolId.ARCHIVES_EXPLORER, EToolGroupId.ARCHIVES, "Archives explorer"),
   mockTool(EToolId.ARCHIVES_PACKER, EToolGroupId.ARCHIVES, "Archives packer"),
-  { ...mockTool(EToolId.XRAY_SPAWN_EDITOR, EToolGroupId.SPAWNS, "Spawn editor"), tag: EToolTag.XRAY },
+  { ...mockTool(EToolId.XRAY_SPAWN_EDITOR, EToolGroupId.SPAWNS, "Spawn editor"), platform: EToolPlatform.XRAY },
 ];
 
 function renderCatalog(
@@ -74,33 +75,6 @@ describe("useToolCatalog", () => {
     act(() => result.current.onSelectGroup(EToolGroupId.SPAWNS));
 
     expect(result.current.filters.map(({ group }) => group.label)).toEqual(["Archives", "Spawns"]);
-  });
-
-  it("narrows the sections and the group counts to the chosen tag, and lets go again", () => {
-    const { result } = renderCatalog();
-
-    expect(result.current.tagFilters).toEqual([{ tag: EToolTag.XRAY, count: 1 }]);
-
-    act(() => result.current.onSelectTag(EToolTag.XRAY));
-
-    expect(getLabels(result.current.sections)).toEqual(["Spawn editor"]);
-    expect(result.current.filters.map(({ group, count }) => [group.label, count])).toEqual([["Spawns", 1]]);
-    expect(result.current.totalCount).toBe(1);
-
-    act(() => result.current.onSelectTag(null));
-
-    expect(getLabels(result.current.sections)).toEqual(["Archives explorer", "Archives packer", "Spawn editor"]);
-    expect(result.current.totalCount).toBe(3);
-  });
-
-  it("returns to every group when the chosen one has no tool with the tag", () => {
-    const { result } = renderCatalog();
-
-    act(() => result.current.onSelectGroup(EToolGroupId.ARCHIVES));
-    act(() => result.current.onSelectTag(EToolTag.XRAY));
-
-    expect(result.current.selectedGroupId).toBeNull();
-    expect(getLabels(result.current.sections)).toEqual(["Spawn editor"]);
   });
 
   it("ranks a query into the one section that carries no heading", () => {

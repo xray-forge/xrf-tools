@@ -1,6 +1,6 @@
 import { UnarchiveIcon } from "@xrf/ui/icons/unarchive";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { ARCHIVES_UNPACKER_HELP } from "./help";
@@ -14,6 +14,7 @@ export const ARCHIVES_UNPACKER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.ARCHIVES_UNPACKER,
     label: "Archives unpacker",
     path: "/archives-unpacker",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   {

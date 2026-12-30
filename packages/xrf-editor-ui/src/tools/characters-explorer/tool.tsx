@@ -1,6 +1,6 @@
 import { PeopleIcon } from "@xrf/ui/icons/people";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 export const CHARACTERS_EXPLORER_TOOL: IToolDescriptor = createToolDescriptor(
@@ -11,6 +11,7 @@ export const CHARACTERS_EXPLORER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.CHARACTERS_EXPLORER,
     label: "Characters explorer",
     path: "/characters-explorer",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.PLANNED,
   },
   {

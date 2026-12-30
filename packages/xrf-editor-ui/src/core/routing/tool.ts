@@ -110,19 +110,16 @@ export enum EToolStatus {
 }
 
 /**
- * Trait that tools of any group can share, which the home screen shows and filters by.
+ * Platform a tool works for, in the order the home screen shows them.
+ *
+ * The home screen lists each tool under one platform alone.
  */
-export enum EToolTag {
-  /** Works only on X-Ray's own files. */
+export enum EToolPlatform {
+  /** XRF's own game, with the tools that serve both games. */
+  XRF = "xrf",
+  /** X-Ray alone: its own files, scripts and gameplay data. */
   XRAY = "xray",
 }
-
-/**
- * Names of the tags, as the home screen shows them.
- */
-export const TOOL_TAG_LABELS: Record<EToolTag, string> = {
-  [EToolTag.XRAY]: "X-Ray",
-};
 
 /**
  * Help of a tool, beyond its home screen description.
@@ -162,8 +159,8 @@ export interface IToolMetadata {
   description: string;
   icon: ReactElement;
   path: string;
+  platform: EToolPlatform;
   status: EToolStatus;
-  tag?: EToolTag;
   /** Help of the tool, or absent when it has none. */
   help?: IToolHelp;
   /** Commands available inside this tool, except the root ones. */

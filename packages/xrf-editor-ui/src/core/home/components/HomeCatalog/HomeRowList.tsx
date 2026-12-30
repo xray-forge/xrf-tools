@@ -4,10 +4,11 @@ import { cn } from "@xrf/ui/theme";
 import { Fragment, ReactElement } from "react";
 
 import { HomeRow } from "@/core/home/components/HomeRow";
-import { ICatalogEntry, ICatalogSection } from "@/core/home/lib";
+import { ICatalogEntry, ICatalogSection, isXrayStart } from "@/core/home/lib";
 import { IToolDescriptor } from "@/core/routing/tool";
 
 import { HomeGroupHeading } from "./HomeGroupHeading";
+import { HomeXrayHeading } from "./HomeXrayHeading";
 
 interface IHomeRowListProps extends BaseComponentProps {
   sections: ReadonlyArray<ICatalogSection>;
@@ -27,12 +28,28 @@ export function HomeRowList({
   return (
     <List data-testid={dataTestId} id={id} className={className} aria-label={"Tools"} disablePadding={true}>
       {sections.map((section: ICatalogSection, sectionIndex: number) => (
-        <Fragment key={section.group?.id ?? "ranked"}>
+        <Fragment key={`${section.platform}-${section.group?.id}`}>
+          {isXrayStart(sections, sectionIndex) ? (
+            <ListSubheader
+              disableGutters={true}
+              disableSticky={true}
+              className={cn(
+                "bg-transparent px-2 pb-3 leading-[unset]",
+                sectionIndex > 0 && "mt-6 border-t border-divider pt-5"
+              )}
+            >
+              <HomeXrayHeading />
+            </ListSubheader>
+          ) : null}
+
           {section.group ? (
             <ListSubheader
               disableGutters={true}
               disableSticky={true}
-              className={cn("bg-transparent px-2 pb-1 leading-[unset]", sectionIndex === 0 ? "pt-0" : "pt-4")}
+              className={cn(
+                "bg-transparent px-2 pb-1 leading-[unset]",
+                sectionIndex === 0 || isXrayStart(sections, sectionIndex) ? "pt-0" : "pt-4"
+              )}
             >
               <HomeGroupHeading group={section.group} />
             </ListSubheader>

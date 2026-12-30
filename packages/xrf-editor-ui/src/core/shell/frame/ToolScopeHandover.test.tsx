@@ -8,7 +8,7 @@ import { NavigateFunction, Route, Routes, useLocation, useNavigate } from "react
 
 import { NotificationsService } from "@/core/notifications/services";
 import { CurrentToolProvider } from "@/core/routing/current-tool.context";
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 import { useShellPanels, useShellStatus } from "@/core/shell/contributions";
 import { ApplicationShellFrame } from "@/core/shell/frame/ApplicationShellFrame";
@@ -48,7 +48,13 @@ function OutgoingEditor(): ReactElement {
   return <button onClick={() => navigate("/xray-spawn-editor", { replace: true })}>leave</button>;
 }
 
-const TOOL_METADATA = { description: "", icon: <span>t</span>, label: "Tool", status: EToolStatus.READY };
+const TOOL_METADATA = {
+  description: "",
+  icon: <span>t</span>,
+  label: "Tool",
+  platform: EToolPlatform.XRF,
+  status: EToolStatus.READY,
+};
 
 const OUTGOING_TOOL: IToolDescriptor = createToolDescriptor(
   { ...TOOL_METADATA, group: EToolGroupId.ARCHIVES, id: EToolId.ARCHIVES_EXPLORER, path: "/archives-explorer" },

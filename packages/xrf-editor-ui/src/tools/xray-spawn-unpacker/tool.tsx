@@ -1,6 +1,6 @@
 import { UnarchiveIcon } from "@xrf/ui/icons/unarchive";
 
-import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { XRAY_SPAWN_UNPACKER_HELP } from "./help";
@@ -14,8 +14,8 @@ export const XRAY_SPAWN_UNPACKER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.XRAY_SPAWN_UNPACKER,
     label: "X-Ray spawn unpacker",
     path: "/xray-spawn-unpacker",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.READY,
-    tag: EToolTag.XRAY,
   },
   {
     load: () => import("./runtime"),

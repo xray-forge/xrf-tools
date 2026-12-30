@@ -13,6 +13,8 @@ export const HOME_HELP: IToolHelp = {
       "between sessions.",
   ],
   nuances: [
+    "XRF's own tools and the ones that serve both games come first. The `X-Ray` section at the end holds the tools " +
+      "that work for X-Ray alone. A group can have tools in both, and choosing it shows them all.",
     "Search matches tool names, descriptions and group names, with name matches ranked first. It ignores letter " +
       "case but matches the whole phrase without correcting typos. Try a shorter term if nothing matches.",
     "The counts beside `Tools` describe the selected group or full catalog. The match count above search results " +

@@ -1,6 +1,6 @@
 import { SwapHorizIcon } from "@xrf/ui/icons/swap-horiz";
 
-import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { XRAY_VISUALS_CONVERTER_HELP } from "./help";
@@ -14,8 +14,8 @@ export const XRAY_VISUALS_CONVERTER_TOOL: IToolDescriptor = createToolDescriptor
     id: EToolId.XRAY_VISUALS_CONVERTER,
     label: "X-Ray visuals converter",
     path: "/xray-visuals-converter",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.PLANNED,
-    tag: EToolTag.XRAY,
   },
   {
     load: () => import("./runtime"),

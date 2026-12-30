@@ -3,10 +3,11 @@ import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
 import { HomeCard } from "@/core/home/components/HomeCard";
-import { ICatalogEntry, ICatalogSection } from "@/core/home/lib";
+import { ICatalogEntry, ICatalogSection, isXrayStart } from "@/core/home/lib";
 import { IToolDescriptor } from "@/core/routing/tool";
 
 import { HomeGroupHeading } from "./HomeGroupHeading";
+import { HomeXrayHeading } from "./HomeXrayHeading";
 
 interface IHomeCardGridProps extends BaseComponentProps {
   sections: ReadonlyArray<ICatalogSection>;
@@ -25,8 +26,12 @@ export function HomeCardGrid({
 }: IHomeCardGridProps): ReactElement {
   return (
     <div data-testid={dataTestId} id={id} className={cn("flex flex-col gap-10", className)}>
-      {sections.map((section: ICatalogSection) => (
-        <div key={section.group?.id ?? "ranked"} className={"flex flex-col gap-3"}>
+      {sections.map((section: ICatalogSection, sectionIndex: number) => (
+        <div key={`${section.platform}-${section.group?.id}`} className={"flex flex-col gap-3"}>
+          {isXrayStart(sections, sectionIndex) ? (
+            <HomeXrayHeading className={cn("pb-2", sectionIndex > 0 && "border-t border-divider pt-5")} />
+          ) : null}
+
           {section.group ? <HomeGroupHeading group={section.group} /> : null}
 
           <div className={"grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4"}>

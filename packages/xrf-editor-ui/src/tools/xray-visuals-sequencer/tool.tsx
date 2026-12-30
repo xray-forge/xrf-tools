@@ -1,6 +1,6 @@
 import { PlaylistPlayIcon } from "@xrf/ui/icons/playlist-play";
 
-import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { XRAY_VISUALS_SEQUENCER_HELP } from "./help";
@@ -14,8 +14,8 @@ export const XRAY_VISUALS_SEQUENCER_TOOL: IToolDescriptor = createToolDescriptor
     id: EToolId.XRAY_VISUALS_SEQUENCER,
     label: "X-Ray visuals sequencer",
     path: "/xray-visuals-sequencer",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.READY,
-    tag: EToolTag.XRAY,
   },
   {
     load: () => import("./runtime"),

@@ -8,7 +8,7 @@ import { ROOT_KEYBIND_COMMANDS } from "@/core/container/root-commands";
 import { HOME_KEYBIND_COMMANDS } from "@/core/home/commands";
 import { IKeybinding, IKeymap } from "@/core/keybinds/lib/keymap";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 import { FOCUS_SEARCH_KEYBIND_COMMAND } from "@/core/search/commands";
 import { clearLocalStorage, getLocalStorageValue, KEYBINDS_STORAGE_KEY, setLocalStorageValue } from "@/core/storage";
@@ -43,6 +43,7 @@ const RELOADING_TOOL: IToolDescriptor = createToolDescriptor(
     keybindCommands: [RELOAD],
     label: "Reloading",
     path: "/reloading",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   { Component: () => null }

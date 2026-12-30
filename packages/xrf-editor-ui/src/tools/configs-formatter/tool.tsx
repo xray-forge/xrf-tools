@@ -1,6 +1,6 @@
 import { FormatAlignLeftIcon } from "@xrf/ui/icons/format-align-left";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { CONFIGS_FORMATTER_HELP } from "./help";
@@ -14,6 +14,7 @@ export const CONFIGS_FORMATTER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.CONFIGS_FORMATTER,
     label: "Configs formatter",
     path: "/configs-formatter",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   {

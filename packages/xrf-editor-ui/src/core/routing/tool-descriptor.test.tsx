@@ -5,7 +5,7 @@ import { useInjection } from "@wirestate/react";
 import { ReactElement, Suspense } from "react";
 
 import { CurrentToolProvider } from "@/core/routing/current-tool.context";
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor, IToolRuntime } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor, IToolRuntime } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 import { ApplicationShell } from "@/core/shell/frame/ApplicationShell";
 import { ToolScope } from "@/core/shell/frame/ToolScope";
@@ -38,6 +38,7 @@ const METADATA = {
   id: EToolId.ARCHIVES_EXPLORER,
   label: "Runtime fixture",
   path: "/archives-explorer",
+  platform: EToolPlatform.XRF,
   status: EToolStatus.READY,
 };
 

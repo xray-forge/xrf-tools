@@ -1,6 +1,6 @@
 import { ImportExportIcon } from "@xrf/ui/icons/import-export";
 
-import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { XRAY_GAMEDATA_DECOMPILER_HELP } from "./help";
@@ -14,8 +14,8 @@ export const XRAY_GAMEDATA_DECOMPILER_TOOL: IToolDescriptor = createToolDescript
     id: EToolId.XRAY_GAMEDATA_DECOMPILER,
     label: "X-Ray gamedata decompiler",
     path: "/xray-gamedata-decompiler",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.READY,
-    tag: EToolTag.XRAY,
   },
   {
     load: () => import("./runtime"),

@@ -1,6 +1,6 @@
 import { FolderOpenIcon } from "@xrf/ui/icons/folder-open";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { CONFIGS_EXPLORER_HELP } from "./help";
@@ -14,6 +14,7 @@ export const CONFIGS_EXPLORER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.CONFIGS_EXPLORER,
     label: "Configs explorer",
     path: "/configs-explorer",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   {

@@ -1,6 +1,6 @@
 import { UnarchiveIcon } from "@xrf/ui/icons/unarchive";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 export const SPRITE_EQUIPMENT_UNPACKER_TOOL: IToolDescriptor = createToolDescriptor(
@@ -11,6 +11,7 @@ export const SPRITE_EQUIPMENT_UNPACKER_TOOL: IToolDescriptor = createToolDescrip
     id: EToolId.SPRITE_EQUIPMENT_UNPACKER,
     label: "Sprite equipment unpacker",
     path: "/sprite-equipment-unpacker",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.PLANNED,
   },
   {

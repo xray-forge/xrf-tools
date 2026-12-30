@@ -1,6 +1,6 @@
 import { ImageIcon } from "@xrf/ui/icons/image";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { SPRITE_EQUIPMENT_EDITOR_KEYBIND_COMMANDS } from "./commands";
@@ -18,6 +18,7 @@ export const SPRITE_EQUIPMENT_EDITOR_TOOL: IToolDescriptor = createToolDescripto
     label: "Sprite equipment editor",
     menus: SPRITE_EQUIPMENT_EDITOR_MENUS,
     path: "/sprite-equipment-editor",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   {

@@ -1,6 +1,6 @@
 import { AssignmentIcon } from "@xrf/ui/icons/assignment";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 export const TASKS_EXPLORER_TOOL: IToolDescriptor = createToolDescriptor(
@@ -11,6 +11,7 @@ export const TASKS_EXPLORER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.TASKS_EXPLORER,
     label: "Tasks explorer",
     path: "/tasks-explorer",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.PLANNED,
   },
   {

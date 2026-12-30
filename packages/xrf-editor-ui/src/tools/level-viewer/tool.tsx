@@ -1,6 +1,6 @@
 import { TerrainIcon } from "@xrf/ui/icons/terrain";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { LEVEL_VIEWER_KEYBIND_COMMANDS } from "./commands";
@@ -19,6 +19,7 @@ export const LEVEL_VIEWER_TOOL: IToolDescriptor = createToolDescriptor(
     menuExtensions: LEVEL_VIEWER_MENU_EXTENSIONS,
     menus: LEVEL_VIEWER_MENUS,
     path: "/level-viewer",
+    platform: EToolPlatform.XRF,
     status: EToolStatus.READY,
   },
   {

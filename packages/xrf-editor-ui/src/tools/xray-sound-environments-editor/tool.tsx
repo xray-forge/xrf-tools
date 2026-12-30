@@ -1,6 +1,6 @@
 import { SurroundSoundIcon } from "@xrf/ui/icons/surround-sound";
 
-import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { XRAY_SOUND_ENVIRONMENTS_EDITOR_HELP } from "./help";
@@ -14,8 +14,8 @@ export const XRAY_SOUND_ENVIRONMENTS_EDITOR_TOOL: IToolDescriptor = createToolDe
     id: EToolId.XRAY_SOUND_ENVIRONMENTS_EDITOR,
     label: "X-Ray sound environments editor",
     path: "/xray-sound-environments-editor",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.PLANNED,
-    tag: EToolTag.XRAY,
   },
   {
     load: () => import("./runtime"),

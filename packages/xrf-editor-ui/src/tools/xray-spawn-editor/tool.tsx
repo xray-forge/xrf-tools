@@ -1,6 +1,6 @@
 import { MapIcon } from "@xrf/ui/icons/map";
 
-import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { XRAY_SPAWN_EDITOR_HELP } from "./help";
@@ -14,8 +14,8 @@ export const XRAY_SPAWN_EDITOR_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.XRAY_SPAWN_EDITOR,
     label: "X-Ray spawn editor",
     path: "/xray-spawn-editor",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.READY,
-    tag: EToolTag.XRAY,
   },
   {
     load: () => import("./runtime"),

@@ -1,16 +1,16 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { EToolGroupId, EToolId, EToolStatus, EToolTag, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 
 import {
   getCatalogSummary,
   ICatalogEntry,
   ICatalogSection,
+  isXrayStart,
   toCatalogGroupFilters,
   toCatalogSearchText,
   toCatalogSecondaryText,
   toCatalogSections,
-  toCatalogTagFilters,
   toRankedSections,
 } from "./catalog";
 
@@ -27,6 +27,7 @@ function mockTool(id: EToolId, group: EToolGroupId, status: EToolStatus = EToolS
     id,
     label: id,
     path: `/${id}`,
+    platform: EToolPlatform.XRF,
     status,
   };
 }
@@ -71,11 +72,33 @@ describe("toCatalogSections", () => {
   });
 });
 
+describe("isXrayStart", () => {
+  it("marks the first section of the X-Ray tools, which follow every XRF group", () => {
+    const sections: Array<ICatalogSection> = toCatalogSections(
+      [
+        { ...mockTool(EToolId.XRAY_SPAWN_EDITOR, EToolGroupId.SPAWNS), platform: EToolPlatform.XRAY },
+        { ...mockTool(EToolId.ARCHIVES_PATCHER, EToolGroupId.ARCHIVES), platform: EToolPlatform.XRAY },
+        mockTool(EToolId.ARCHIVES_EXPLORER, EToolGroupId.ARCHIVES),
+        mockTool(EToolId.TEXTURES_EXPLORER, EToolGroupId.TEXTURES),
+      ],
+      [ARCHIVES, SPAWNS, TEXTURES]
+    );
+
+    expect(sections.map(({ group }: ICatalogSection) => group?.label)).toEqual([
+      "Archives",
+      "Textures",
+      "Archives",
+      "Spawns",
+    ]);
+    expect(sections.map((_, index: number) => isXrayStart(sections, index))).toEqual([false, false, true, false]);
+  });
+});
+
 describe("toRankedSections", () => {
   it("gathers results into one section that carries no heading", () => {
     const [section]: Array<ICatalogSection> = toCatalogSections(TOOLS, [ARCHIVES]);
 
-    expect(toRankedSections(section.entries)).toEqual([{ group: null, entries: section.entries }]);
+    expect(toRankedSections(section.entries)).toEqual([{ platform: null, group: null, entries: section.entries }]);
   });
 
   it("returns no section at all when nothing matched, rather than an empty one to draw", () => {
@@ -120,35 +143,24 @@ describe("catalog search text", () => {
   });
 });
 
-describe("toCatalogTagFilters", () => {
-  it("counts the tools that have each tag", () => {
-    const tools: Array<IToolDescriptor> = [
-      { ...mockTool(EToolId.XRAY_SPAWN_EDITOR, EToolGroupId.SPAWNS), tag: EToolTag.XRAY },
-      { ...mockTool(EToolId.XRAY_SPAWN_PACKER, EToolGroupId.SPAWNS), tag: EToolTag.XRAY },
-      mockTool(EToolId.ARCHIVES_EXPLORER, EToolGroupId.ARCHIVES),
-    ];
-
-    expect(toCatalogTagFilters(tools)).toEqual([{ tag: EToolTag.XRAY, count: 2 }]);
-  });
-
-  it("offers no filter for a tag that no tool has", () => {
-    expect(toCatalogTagFilters([mockTool(EToolId.ARCHIVES_EXPLORER, EToolGroupId.ARCHIVES)])).toEqual([]);
-  });
-});
-
 describe("toCatalogGroupFilters", () => {
-  it("counts each headed section for its chip", () => {
+  it("counts each group for its chip", () => {
     const sections: Array<ICatalogSection> = toCatalogSections(TOOLS, [ARCHIVES, SPAWNS]);
 
-    expect(toCatalogGroupFilters(sections)).toEqual([
+    expect(toCatalogGroupFilters(sections, [ARCHIVES, SPAWNS, TEXTURES])).toEqual([
       { group: ARCHIVES, count: 2 },
       { group: SPAWNS, count: 1 },
     ]);
   });
 
-  it("offers no chip for a headless section, which names no group to choose", () => {
-    const [section]: Array<ICatalogSection> = toCatalogSections(TOOLS, [ARCHIVES]);
+  it("counts a group's tools on both platforms in one chip", () => {
+    const tools: Array<IToolDescriptor> = [
+      mockTool(EToolId.ARCHIVES_EXPLORER, EToolGroupId.ARCHIVES),
+      { ...mockTool(EToolId.ARCHIVES_PATCHER, EToolGroupId.ARCHIVES), platform: EToolPlatform.XRAY },
+    ];
 
-    expect(toCatalogGroupFilters(toRankedSections(section.entries))).toEqual([]);
+    expect(toCatalogGroupFilters(toCatalogSections(tools, [ARCHIVES]), [ARCHIVES])).toEqual([
+      { group: ARCHIVES, count: 2 },
+    ]);
   });
 });

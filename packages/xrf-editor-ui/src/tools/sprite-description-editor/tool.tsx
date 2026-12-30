@@ -1,6 +1,6 @@
 import { DescriptionIcon } from "@xrf/ui/icons/description";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 export const SPRITE_DESCRIPTION_EDITOR_TOOL: IToolDescriptor = createToolDescriptor(
@@ -11,6 +11,7 @@ export const SPRITE_DESCRIPTION_EDITOR_TOOL: IToolDescriptor = createToolDescrip
     id: EToolId.SPRITE_DESCRIPTION_EDITOR,
     label: "Sprite description editor",
     path: "/sprite-description-editor",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.PLANNED,
   },
   {

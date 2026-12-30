@@ -1,6 +1,6 @@
 import { SwapHorizIcon } from "@xrf/ui/icons/swap-horiz";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { EXPORTS_EXPLORER_HELP } from "./help";
@@ -14,6 +14,7 @@ export const EXPORTS_EXPLORER_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.EXPORTS_EXPLORER,
     label: "TypeScript exports explorer",
     path: "/exports-explorer",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.READY,
   },
   {

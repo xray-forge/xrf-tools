@@ -1,6 +1,6 @@
 import { TuneIcon } from "@xrf/ui/icons/tune";
 
-import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
+import { EToolGroupId, EToolId, EToolPlatform, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
 
 import { SOUNDS_EDITOR_HELP } from "./help";
@@ -14,6 +14,7 @@ export const SOUNDS_EDITOR_TOOL: IToolDescriptor = createToolDescriptor(
     id: EToolId.SOUNDS_EDITOR,
     label: "Sounds editor",
     path: "/sounds-editor",
+    platform: EToolPlatform.XRAY,
     status: EToolStatus.PLANNED,
   },
   {

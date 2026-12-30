@@ -2,7 +2,7 @@ import { IUseRankedSearch, useRankedSearch } from "@xrf/react/ranked-search";
 import { Nullable } from "@xrf/types";
 import { useCallback, useMemo, useState } from "react";
 
-import { EToolGroupId, EToolStatus, EToolTag, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
+import { EToolGroupId, EToolStatus, IToolDescriptor, IToolGroup } from "@/core/routing/tool";
 
 import {
   getCatalogEntries,
@@ -10,12 +10,10 @@ import {
   ICatalogEntry,
   ICatalogGroupFilter,
   ICatalogSection,
-  ICatalogTagFilter,
   toCatalogGroupFilters,
   toCatalogSearchText,
   toCatalogSecondaryText,
   toCatalogSections,
-  toCatalogTagFilters,
   toRankedSections,
 } from "./catalog";
 
@@ -29,28 +27,23 @@ export interface IUseToolCatalogOptions {
 }
 
 export interface IUseToolCatalog {
-  /** Number of tools in the current mode with the selected tag, before the group filter and the search. */
+  /** Number of tools in the current mode, before the group filter and the search. */
   totalCount: number;
-  /** One filter per group, counted among the tools with the selected tag. */
+  /** One filter per group. */
   filters: Array<ICatalogGroupFilter>;
   /** Selected group, or null for all groups. */
   selectedGroupId: Nullable<EToolGroupId>;
   onSelectGroup: (groupId: Nullable<EToolGroupId>) => void;
-  /** One filter per tag, counted before any filtering. */
-  tagFilters: Array<ICatalogTagFilter>;
-  /** Selected tag, or null for tools with any tag or none. */
-  selectedTag: Nullable<EToolTag>;
-  onSelectTag: (tag: Nullable<EToolTag>) => void;
-  /** Sections to show: one per visible group, or a single ranked one during a search. */
+  /** Sections to show: one per platform and visible group, or a single ranked one during a search. */
   sections: Array<ICatalogSection>;
   summary: string;
   search: IUseRankedSearch<ICatalogEntry>;
 }
 
 /**
- * Filters the home catalog by tag, group and search.
+ * Filters the home catalog by group and search.
  *
- * A selected tag or group that becomes unavailable is cleared, and the search is kept.
+ * A selected group that becomes unavailable is cleared, and the search is kept.
  *
  * @param options - Catalog inputs and selection behavior.
  * @param options.tools - Tools the catalog offers.
@@ -62,26 +55,14 @@ export interface IUseToolCatalog {
 export function useToolCatalog({ tools, groups, isDevModeEnabled, onSelect }: IUseToolCatalogOptions): IUseToolCatalog {
   const [selectedGroupId, setSelectedGroupId] = useState<Nullable<EToolGroupId>>(null);
 
-  const [selectedTag, setSelectedTag] = useState<Nullable<EToolTag>>(null);
-
   const offeredTools: ReadonlyArray<IToolDescriptor> = useMemo(
     () => (isDevModeEnabled ? tools : tools.filter((tool: IToolDescriptor) => tool.status === EToolStatus.READY)),
     [tools, isDevModeEnabled]
   );
 
-  const tagFilters: Array<ICatalogTagFilter> = useMemo(() => toCatalogTagFilters(offeredTools), [offeredTools]);
-
-  if (selectedTag !== null && !tagFilters.some(({ tag }: ICatalogTagFilter) => tag === selectedTag)) {
-    setSelectedTag(null);
-  }
-
   const catalogSections: Array<ICatalogSection> = useMemo(
-    () =>
-      toCatalogSections(
-        selectedTag ? offeredTools.filter((tool: IToolDescriptor) => tool.tag === selectedTag) : offeredTools,
-        groups
-      ),
-    [offeredTools, groups, selectedTag]
+    () => toCatalogSections(offeredTools, groups),
+    [offeredTools, groups]
   );
 
   if (selectedGroupId !== null && !catalogSections.some((section) => section.group?.id === selectedGroupId)) {
@@ -110,7 +91,10 @@ export function useToolCatalog({ tools, groups, isDevModeEnabled, onSelect }: IU
     [search.isSearching, search.results, visibleSections]
   );
 
-  const filters: Array<ICatalogGroupFilter> = useMemo(() => toCatalogGroupFilters(catalogSections), [catalogSections]);
+  const filters: Array<ICatalogGroupFilter> = useMemo(
+    () => toCatalogGroupFilters(catalogSections, groups),
+    [catalogSections, groups]
+  );
 
   const summary: string = useMemo(
     () => getCatalogSummary(visibleSections, selectedGroupId),
@@ -119,16 +103,11 @@ export function useToolCatalog({ tools, groups, isDevModeEnabled, onSelect }: IU
 
   const onSelectGroup = useCallback((groupId: Nullable<EToolGroupId>) => setSelectedGroupId(groupId), []);
 
-  const onSelectTag = useCallback((tag: Nullable<EToolTag>) => setSelectedTag(tag), []);
-
   return {
     totalCount: filters.reduce((total: number, filter: ICatalogGroupFilter) => total + filter.count, 0),
     filters,
     selectedGroupId,
     onSelectGroup,
-    tagFilters,
-    selectedTag,
-    onSelectTag,
     sections,
     summary,
     search,
