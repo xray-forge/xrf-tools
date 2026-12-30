@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_math::glam::Vec2;
+use xrf_math::glam::{Mat4, Vec2};
 use xrf_renderer_contract::RenderDebugView;
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, GraphTexture, PipelineCache,
@@ -17,6 +17,7 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
+use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::get_test_pipelines;
 use crate::tests::support::test_readback::read_texture;
@@ -30,6 +31,10 @@ pub(crate) struct TestFsr {
   pub exposure_change: f32,
   /// Whether a translucent surface covers the whole scene, black behind it.
   pub is_covered: bool,
+  /// View matrix of the last frame; this frame's is the identity.
+  pub previous_view: Mat4,
+  /// Lens of the first-person places, if any are drawn.
+  pub first_person: Option<FirstPersonLens>,
   pass: FsrPass,
   runtime: GraphRuntime,
   shown: FrameTexture,
@@ -63,6 +68,8 @@ impl TestFsr {
       previous_jitter: Vec2::ZERO,
       exposure_change: 1.0,
       is_covered: false,
+      previous_view: Mat4::IDENTITY,
+      first_person: None,
       frame: TestUpscaledFrame::new(context, size, scene),
     }
   }
@@ -92,6 +99,8 @@ impl TestFsr {
         previous_jitter: self.previous_jitter,
         phases: TemporalJitter::get_phases(self.frame.get_ratio()),
         frame_index: self.targets.frames.get_frame(),
+        previous_view: self.previous_view,
+        first_person: self.first_person,
         is_hdr: true,
       },
       &self.frame.view,

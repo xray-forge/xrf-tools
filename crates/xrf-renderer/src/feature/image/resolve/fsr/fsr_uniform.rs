@@ -3,6 +3,7 @@ use xrf_renderer_contract::CameraView;
 use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::image::resolve::fsr::fsr_dispatch::FsrDispatch;
+use crate::pass::view::first_person_lens::FirstPersonLens;
 
 /// Uniform `cbFSR3Upscaler`, laid out as `Fsr` in `shaders/frame/fsr/common.wgsl`.
 #[repr(C)]
@@ -30,7 +31,11 @@ pub(crate) struct FsrUniform {
   /// This frame's pre-exposure over the last's, by which the last frame's colour and lumas are multiplied:
   /// `fDeltaPreExposure`.
   pub delta_pre_exposure: f32,
-  pub _pad: [f32; 3],
+  /// Device depth past which a surface is a first-person place; one, which none passes, without a lens for them.
+  pub first_person_depth: f32,
+  pub _pad: [f32; 2],
+  /// Row that takes a place in this frame's view space to its depth in the last frame's, in metres.
+  pub previous_view_depth: Vec4,
 }
 
 impl FsrUniform {
@@ -63,7 +68,10 @@ impl FsrUniform {
       velocity_factor: Self::VELOCITY_FACTOR,
       hdr: f32::from(u8::from(dispatch.is_hdr)),
       delta_pre_exposure: 1.0,
-      _pad: [0.0; 3],
+      first_person_depth: dispatch.first_person.map_or(1.0, FirstPersonLens::get_least_depth),
+      _pad: [0.0; 2],
+      // Ahead is `-z` in view space.
+      previous_view_depth: -(dispatch.previous_view * view.view.inverse()).row(2),
     }
   }
 

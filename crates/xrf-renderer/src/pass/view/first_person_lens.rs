@@ -32,6 +32,11 @@ impl FirstPersonLens {
     Vec4::new(self.magnification, Self::DEPTH_SHARE, Self::NEAR, 1.0)
   }
 
+  /// Returns the device depth past which a surface is a first-person place.
+  pub(crate) fn get_least_depth(self) -> f32 {
+    1.0 - Self::DEPTH_SHARE
+  }
+
   /// Returns the matrix from a first-person place's world position to clip space, matching `camera_first_person_world`
   /// followed by `camera_first_person_clip` in the shaders.
   pub(crate) fn get_view_projection(self, view: &CameraView) -> Mat4 {

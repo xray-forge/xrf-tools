@@ -1,4 +1,4 @@
-use xrf_math::glam::{Mat4, Vec2, Vec3};
+use xrf_math::glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderDebugView};
 use xrf_renderer_core::PassParameters;
 
@@ -15,6 +15,7 @@ use crate::feature::image::resolve::fsr::inputs::fsr_reconstruct_parameters::Fsr
 use crate::feature::image::resolve::fsr::inputs::fsr_shading_change_parameters::FsrShadingChangeParameters;
 use crate::feature::image::resolve::fsr::inputs::fsr_shading_pyramid_parameters::FsrShadingPyramidParameters;
 use crate::feature::image::resolve::temporal_jitter::TemporalJitter;
+use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_fsr::TestFsr;
@@ -176,48 +177,130 @@ fn an_upscaled_surface_drops_its_light_as_its_lamp_goes_out() {
   }
 }
 
-// It vanishes without moving, which the pass sees as a change of light alone, so Quality keeps some of it too.
+/// Returns the device depth of a first-person place at a distance in metres.
+fn get_first_person_depth(lens: FirstPersonLens, view: &CameraView, distance: f32) -> f32 {
+  let clip: Vec4 = lens.get_view_projection(view) * Vec4::new(0.0, 0.0, -distance, 1.0);
+
+  clip.z / clip.w
+}
+
+/// Draws what stands at one device depth until it is resolved, takes it away from ground at another distance, and
+/// returns the share of its light left two frames later. `None` without a GPU.
+fn draw_vanishing(size: u32, first_person: Option<FirstPersonLens>, depth: Option<f32>, ground: f32) -> Option<f32> {
+  let mut fsr: TestFsr = TestFsr::new(create_test_context("to draw with")?, size, get_creature);
+  let mut untouched: TestFsr = TestFsr::new(create_test_context("to draw with")?, size, get_ground);
+
+  fsr.first_person = first_person;
+  match depth {
+    Some(depth) => fsr.frame.write_depth(depth, 0.0),
+    None => fsr.frame.write_surface(5.0, 0.0),
+  }
+  untouched.frame.write_surface(ground, 0.0);
+
+  for _ in 0..80 {
+    fsr.draw(None);
+    untouched.draw(None);
+  }
+
+  let creature: f32 = fsr.read_image().iter().sum();
+
+  fsr.frame.scene = Box::new(get_ground);
+  fsr.frame.write_surface(ground, 0.0);
+
+  for _ in 0..2 {
+    fsr.draw(None);
+    untouched.draw(None);
+  }
+
+  // The uncovered ground is still gathering its detail, so what is left of the creature is told by its light.
+  let ground: f32 = untouched.read_image().iter().sum();
+
+  Some((fsr.read_image().iter().sum::<f32>() - ground) / (creature - ground))
+}
+
 #[test]
-fn a_creature_that_vanishes_leaves_little_more_the_further_an_image_is_upscaled() {
-  let resolve = |size: u32| {
-    let mut fsr: TestFsr = TestFsr::new(create_test_context("to draw with")?, size, get_creature);
-    let mut untouched: TestFsr = TestFsr::new(create_test_context("to draw with")?, size, get_ground);
+fn a_creature_that_vanishes_leaves_nothing_of_itself() {
+  for size in TestUpscaledFrame::UPSCALED {
+    let Some(left) = draw_vanishing(size, None, None, 30.0) else {
+      return;
+    };
 
-    fsr.frame.write_surface(5.0, 0.0);
-    untouched.frame.write_surface(30.0, 0.0);
+    assert!(left.abs() < 0.05, "{left} is left from {size} texels");
+  }
+}
 
-    for _ in 0..80 {
-      fsr.draw(None);
-      untouched.draw(None);
-    }
+// The weapon is drawn over the wall though it reaches farther than the wall stands.
+#[test]
+fn a_weapon_put_away_before_a_near_wall_leaves_nothing_of_itself() {
+  let view: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.2, 1000.0);
+  let lens: FirstPersonLens = FirstPersonLens::of(&view, Some(50.0)).expect("a lens");
 
-    let creature: f32 = fsr.read_image().iter().sum();
+  for size in TestUpscaledFrame::UPSCALED {
+    let Some(left) = draw_vanishing(size, Some(lens), Some(get_first_person_depth(lens, &view, 0.8)), 0.5) else {
+      return;
+    };
 
-    fsr.frame.scene = Box::new(get_ground);
-    fsr.frame.write_surface(30.0, 0.0);
+    assert!(left.abs() < 0.05, "{left} is left from {size} texels");
+  }
+}
 
-    for _ in 0..4 {
-      fsr.draw(None);
-      untouched.draw(None);
-    }
+/// Resolves the image `before` sets up until it is still, then draws one frame of what `after` sets up, and returns the
+/// share it gave of the image. `None` without a GPU.
+fn draw_changed(before: impl Fn(&mut TestFsr), after: impl Fn(&mut TestFsr)) -> Option<f32> {
+  let mut fsr: TestFsr = TestFsr::new(
+    create_test_context("to draw with")?,
+    TestUpscaledFrame::PERFORMANCE,
+    |_| 0.25,
+  );
 
-    // The uncovered ground is still gathering its detail, so what is left of the creature is told by its light.
-    let ground: f32 = untouched.read_image().iter().sum();
+  before(&mut fsr);
 
-    Some((fsr.read_image().iter().sum::<f32>() - ground) / (creature - ground))
+  for _ in 0..40 {
+    fsr.draw(None);
+  }
+
+  after(&mut fsr);
+  fsr.draw(Some(RenderDebugView::FsrFrameShare));
+
+  Some(fsr.read_frame_share())
+}
+
+#[test]
+fn keeps_the_history_of_a_wall_the_view_backs_away_from() {
+  let back_away = |previous_view: Mat4| {
+    draw_changed(
+      |fsr| fsr.frame.write_surface(30.0, 0.0),
+      |fsr| {
+        fsr.frame.write_surface(40.0, 0.0);
+        fsr.previous_view = previous_view;
+      },
+    )
   };
-  let Some(quality) = resolve(TestUpscaledFrame::QUALITY) else {
+  // The last frame's view stood 10 m nearer to the wall.
+  let Some(backed) = back_away(Mat4::from_translation(Vec3::new(0.0, 0.0, 10.0))) else {
+    return;
+  };
+  let uncovered: f32 = back_away(Mat4::IDENTITY).unwrap();
+
+  assert!(uncovered > 0.9, "a wall a nearer one stood before gives {uncovered}");
+  assert!(backed < 0.5, "a wall backed away from gives {backed}");
+}
+
+#[test]
+fn keeps_the_history_of_a_receding_hand() {
+  let view: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.2, 1000.0);
+  let lens: FirstPersonLens = FirstPersonLens::of(&view, Some(50.0)).expect("a lens");
+  let Some(share) = draw_changed(
+    |fsr| {
+      fsr.first_person = Some(lens);
+      fsr.frame.write_depth(get_first_person_depth(lens, &view, 0.3), 0.0);
+    },
+    |fsr| fsr.frame.write_depth(get_first_person_depth(lens, &view, 0.6), 0.0),
+  ) else {
     return;
   };
 
-  for size in [TestUpscaledFrame::PERFORMANCE, TestUpscaledFrame::ULTRA_PERFORMANCE] {
-    let left: f32 = resolve(size).unwrap();
-
-    assert!(
-      left < quality + 0.1 && left < 0.45,
-      "{left} is left from {size} texels, {quality} at Quality"
-    );
-  }
+  assert!(share < 0.5, "a frame gives {share}");
 }
 
 #[test]
@@ -407,6 +490,8 @@ fn reads_view_depth_back_from_reversed_device_depth() {
       previous_jitter: Vec2::new(-0.5, 0.5),
       phases: 32,
       frame_index: 3,
+      previous_view: Mat4::IDENTITY,
+      first_person: None,
       is_hdr: false,
     },
     &view,
@@ -420,6 +505,32 @@ fn reads_view_depth_back_from_reversed_device_depth() {
   assert_eq!(constants.downscale, Vec2::new(0.51, 0.5));
   assert_eq!(constants.shading_size, Vec2::new(25.0, 25.0));
   assert_eq!(constants.frame_index, 3.0);
+}
+
+#[test]
+fn takes_a_place_to_its_depth_in_the_last_frames_view() {
+  let look = |eye: Vec3, turn: f32| Mat4::from_rotation_translation(Quat::from_rotation_y(turn), eye).inverse();
+  let (view, previous_view): (Mat4, Mat4) = (look(Vec3::new(1.0, 2.0, 3.0), 0.4), look(Vec3::new(0.5, 2.0, 2.0), 0.7));
+  let constants: FsrUniform = FsrUniform::new(
+    FsrDispatch {
+      render: (50, 50),
+      display: (100, 100),
+      jitter: Vec2::ZERO,
+      previous_jitter: Vec2::ZERO,
+      phases: 32,
+      frame_index: 3,
+      previous_view,
+      first_person: None,
+      is_hdr: false,
+    },
+    &CameraView::new(Vec3::new(1.0, 2.0, 3.0), view, 60.0, 1.0, 0.5, 100.0),
+  );
+  let place: Vec3 = Vec3::new(-4.0, 1.0, -9.0);
+  let depth: f32 = constants
+    .previous_view_depth
+    .dot(view.transform_point3(place).extend(1.0));
+
+  assert!((depth + previous_view.transform_point3(place).z).abs() < 1e-4);
 }
 
 /// FSR's stages share their modules' declarations (`common` binds the uniform, `nearest` the depth and motion), so each

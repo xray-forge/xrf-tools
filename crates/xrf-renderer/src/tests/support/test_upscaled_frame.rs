@@ -97,6 +97,15 @@ impl TestUpscaledFrame {
 
   /// Puts the whole frame at a distance in metres, moving sideways by 4K pixels a frame.
   pub(crate) fn write_surface(&self, distance: f32, velocity: f32) {
+    // Reversed depth.
+    self.write_depth(
+      Self::NEAR * (Self::FAR - distance) / (distance * (Self::FAR - Self::NEAR)),
+      velocity,
+    );
+  }
+
+  /// Puts the whole frame at a device depth, moving sideways by 4K pixels a frame.
+  pub(crate) fn write_depth(&self, depth: f32, velocity: f32) {
     let mut encoder: wgpu::CommandEncoder = self.context.device.create_command_encoder(&Default::default());
 
     encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -116,8 +125,7 @@ impl TestUpscaledFrame {
       depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
         view: &self.targets.depth,
         depth_ops: Some(wgpu::Operations {
-          // Reversed depth.
-          load: wgpu::LoadOp::Clear(Self::NEAR * (Self::FAR - distance) / (distance * (Self::FAR - Self::NEAR))),
+          load: wgpu::LoadOp::Clear(depth),
           store: wgpu::StoreOp::Store,
         }),
         stencil_ops: None,

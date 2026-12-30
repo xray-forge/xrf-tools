@@ -11,6 +11,7 @@ use crate::feature::image::image_chain::ImageChain;
 use crate::feature::image::resolve::before_water_readers::BeforeWaterReaders;
 use crate::feature::image::resolve::dlss::dlss_resolve::DlssResolve;
 use crate::feature::image::resolve::dlss::ray_reconstruction_resolve::RayReconstructionResolve;
+use crate::feature::image::resolve::fsr::fsr_resolve::FsrResolve;
 use crate::feature::image::resolve::fsr::targets::fsr_targets::FsrTargets;
 use crate::feature::image::resolve::resolve::Resolve;
 use crate::feature::image::resolve::resolve_feature::ResolveFeature;
@@ -98,7 +99,8 @@ impl ResolveFeature {
     match &self.resolve {
       Some(Resolve::Temporal(_)) => before_water,
       Some(Resolve::Dlss(_) | Resolve::RayReconstruction(_)) => None,
-      Some(Resolve::Fsr { targets, .. }) => {
+      Some(Resolve::Fsr(fsr)) => {
+        let targets: &FsrTargets = &fsr.targets;
         let opaque: GraphTexture = bindings.import_view(&mut *graph, "fsr opaque", &targets.opaque.view);
 
         add_texture_copy(graph, "fsr opaque", scene, opaque);
@@ -212,7 +214,8 @@ impl ResolveFeature {
     let sharpened: Option<GraphTexture> = shown_texture("sharpened", self.sharpening == SharpeningPlace::Pass);
     let upscale: UniformBinding<UpscaleUniform> = runtime.push_uniform(&self.upscale);
     let resolved: Option<GraphTexture> = match &self.resolve {
-      Some(Resolve::Fsr { targets, uniform }) => {
+      Some(Resolve::Fsr(fsr)) => {
+        let FsrResolve { targets, uniform, .. } = &**fsr;
         let history: GraphTexture =
           bindings.import_view(&mut *graph, "fsr history", &targets.frames.get_written().history.view);
         // FSR's debug view is drawn at the display's size and shown instead of the history.

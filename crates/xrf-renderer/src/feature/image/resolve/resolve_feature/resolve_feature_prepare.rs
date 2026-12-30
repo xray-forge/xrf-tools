@@ -10,6 +10,7 @@ use crate::feature::image::resolve::dlss::dlss_resolve::DlssResolve;
 use crate::feature::image::resolve::dlss::ngx_evaluation::NgxEvaluation;
 use crate::feature::image::resolve::dlss::ray_reconstruction_resolve::RayReconstructionResolve;
 use crate::feature::image::resolve::fsr::fsr_dispatch::FsrDispatch;
+use crate::feature::image::resolve::fsr::fsr_resolve::FsrResolve;
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 use crate::feature::image::resolve::fsr::targets::fsr_targets::FsrTargets;
 use crate::feature::image::resolve::resolve::Resolve;
@@ -202,22 +203,32 @@ impl ResolveFeature {
   fn prepare_fsr(
     &mut self,
     &ViewPrepare {
-      device, view, options, ..
+      device,
+      view,
+      options,
+      first_person,
+      ..
     }: &ViewPrepare<'_>,
     ResolveSizes { render, display }: ResolveSizes,
   ) {
     let is_hdr: bool = options.is_scene_linear();
 
-    if !matches!(&self.resolve, Some(Resolve::Fsr { targets, .. }) if targets.is_sized(render, display)) {
-      self.resolve = Some(Resolve::Fsr {
-        targets: Box::new(FsrTargets::new(device, render, display, ViewTargets::SCENE)),
+    if !matches!(&self.resolve, Some(Resolve::Fsr(fsr)) if fsr.targets.is_sized(render, display)) {
+      self.resolve = Some(Resolve::Fsr(Box::new(FsrResolve {
+        targets: FsrTargets::new(device, render, display, ViewTargets::SCENE),
         uniform: FsrUniform::default(),
-      });
+        previous_view: None,
+      })));
     }
 
-    let Some(Resolve::Fsr { targets, uniform }) = &mut self.resolve else {
+    let Some(Resolve::Fsr(fsr)) = &mut self.resolve else {
       return;
     };
+    let FsrResolve {
+      targets,
+      uniform,
+      previous_view,
+    } = &mut **fsr;
 
     // Last frame's jitter, converted back from FSR's sign; unused on a fresh frame.
     let previous_offset: Vec2 = -uniform.jitter;
@@ -230,6 +241,8 @@ impl ResolveFeature {
         previous_jitter: previous_offset,
         phases: self.phases,
         frame_index: targets.frames.get_frame(),
+        previous_view: previous_view.replace(view.view).unwrap_or(view.view),
+        first_person,
         is_hdr,
       },
       view,

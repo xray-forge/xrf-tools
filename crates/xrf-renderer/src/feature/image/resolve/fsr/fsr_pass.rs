@@ -316,6 +316,7 @@ impl FsrPass {
         previous_accumulation: textures.previous_accumulation,
         linear_sampler: sampler,
         material_target: targets.material,
+        previous_dilated_depth: textures.previous_dilated_depth,
       },
     );
     Self::add_stage(

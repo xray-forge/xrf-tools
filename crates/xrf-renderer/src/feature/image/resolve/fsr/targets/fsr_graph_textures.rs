@@ -11,6 +11,7 @@ pub(crate) struct FsrGraphTextures {
   pub opaque: GraphTexture,
   pub reactive: GraphTexture,
   pub dilated_depth: GraphTexture,
+  pub previous_dilated_depth: GraphTexture,
   pub dilated_motion: GraphTexture,
   pub farthest_depth: GraphTexture,
   pub half_farthest_depth: GraphTexture,
@@ -36,6 +37,8 @@ impl FsrGraphTextures {
     let mut import = |label: &'static str, view: &'a wgpu::TextureView| bindings.import_view(graph, label, view);
     // This frame's targets, which are written, and the last frame's, which are read.
     let sides: [&'a FsrFrame; 2] = fsr.frames.get_sides();
+    let [dilated_depth, previous_dilated_depth] =
+      sides.map(|frame| import("fsr dilated depth", &frame.dilated_depth.view));
     let [luma, previous_luma] = sides.map(|frame| import("fsr luma", &frame.luma.view));
     let [accumulation, previous_accumulation] = sides.map(|frame| import("fsr accumulation", &frame.accumulation.view));
     let [luma_history, previous_luma_history] = sides.map(|frame| import("fsr luma history", &frame.luma_history.view));
@@ -45,7 +48,8 @@ impl FsrGraphTextures {
       reconstructed,
       opaque: import("fsr opaque", &fsr.opaque.view),
       reactive: import("fsr reactive", &fsr.reactive.view),
-      dilated_depth: import("fsr dilated depth", &fsr.dilated_depth.view),
+      dilated_depth,
+      previous_dilated_depth,
       dilated_motion: import("fsr dilated motion", &fsr.dilated_motion.view),
       farthest_depth: import("fsr farthest depth", &fsr.farthest_depth.view),
       half_farthest_depth: import("fsr half farthest depth", &fsr.half_farthest_depth.view),

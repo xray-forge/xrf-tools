@@ -22,6 +22,8 @@
 @group(0) @binding(8) var linear_sampler: sampler;
 // Material target of the G-buffer; its alpha holds the surface flags.
 @group(0) @binding(9) var material_target: texture_2d<f32>;
+// Dilated depth of the last frame.
+@group(0) @binding(10) var previous_dilated_depth: texture_2d<f32>;
 
 // `Ksep`: smallest depth separation a pixel can resolve, per unit of distance.
 const DEPTH_SEPARATION: f32 = 1.37e-5;
@@ -33,6 +35,11 @@ const LOCK_STRENGTH_MIN: f32 = 1.0 / 100.0;
 // is clamped to about twice the neighbourhood's spread. At 1, which removes the lock and clamps tightest, a cut-out
 // keeps almost no history at Performance, and plants flicker about twice as much as under DLSS.
 const PLANT_COMPOSITION: f32 = 0.3;
+// Difference in distance, as a share of it, within which the last frame's surface is still the same one.
+const DISTANCE_TOLERANCE: f32 = 0.1;
+// Texels that what is gone must have spanned in the last frame, both across and down. A line one texel wide spans up to
+// five once dilated, and comes and goes with the jitter while it still stands.
+const UNCOVERED_SPAN: i32 = 7;
 
 struct PrepareReactivityOutput {
   @location(0) masks: vec4<f32>,
@@ -75,6 +82,81 @@ fn disocclusion(uv: vec2<f32>, motion: vec2<f32>, view_depth: f32) -> f32 {
   }
 
   return select(0.0, saturate(1.0 - sum / weight_sum), is_potential && weight_sum > 0.0);
+}
+
+// Returns the distance along the last frame's view of the surface at `uv` and a device depth.
+fn previous_distance(uv: vec2<f32>, depth: f32) -> f32 {
+  let distance: f32 = to_view_depth(depth);
+  let across: vec2<f32> = (uv * vec2<f32>(2.0, -2.0) + vec2<f32>(-1.0, 1.0)) * fsr.device_to_view.zw * distance;
+
+  return dot(fsr.previous_view_depth, vec4<f32>(across, -distance, 1.0));
+}
+
+// Returns the distance the last frame drew at a texel. A first-person place reads as nearer than the world, which it is
+// drawn over, however far it reaches.
+fn load_previous_distance(at: vec2<f32>) -> f32 {
+  return to_view_depth(textureLoad(previous_dilated_depth, clamped_texel(at, fsr.render_size), 0).x);
+}
+
+// Returns whether what the last frame drew nearer than `limit` at a texel spans `UNCOVERED_SPAN` texels along `step`.
+fn is_wide(at: vec2<f32>, step: vec2<f32>, limit: f32) -> bool {
+  var span: i32 = 1;
+
+  for (var side: f32 = -1.0; side < 2.0; side += 2.0) {
+    for (var reach: i32 = 1; reach < UNCOVERED_SPAN; reach++) {
+      let place: vec2<f32> = at + step * side * f32(reach);
+
+      if (!is_on_screen(place, fsr.render_size) || load_previous_distance(place) >= limit) {
+        break;
+      }
+
+      span++;
+    }
+  }
+
+  return span >= UNCOVERED_SPAN;
+}
+
+// Returns one where the last frame drew something nearer than the surface that no longer stands around it, else zero.
+//
+// It is not in AMD's source, whose reconstructed depth holds only what this frame draws: an object removed from the
+// scene, such as a weapon put away, leaves nothing there, so its colours would stay as a trusted history.
+//
+// The nearest surface of the 5x5 texels is compared, and only something wide counts as gone: wires, twigs and blades
+// miss the samples of some frames, and would lose their history each time.
+//
+// Around a first-person place nothing is gone: it moves with the eye, by no motion of the view. Only the view's motion
+// is known in depth, so a wide surface that recedes by a tenth of its distance in a frame loses its history too.
+fn uncovered(position: vec2<f32>, uv: vec2<f32>, motion: vec2<f32>, depth: f32) -> f32 {
+  let footprint: BilinearFootprint = bilinear_footprint(uv + motion, fsr.render_size);
+  var farthest: f32 = 0.0;
+
+  for (var corner: i32 = 0; corner < 4; corner++) {
+    if (footprint.weights[corner] > RECONSTRUCTED_DEPTH_WEIGHT_THRESHOLD) {
+      farthest = max(farthest, load_previous_distance(footprint.base + footprint_corner(corner)));
+    }
+  }
+
+  if (farthest >= previous_distance(uv, depth) * (1.0 - DISTANCE_TOLERANCE)) {
+    return 0.0;
+  }
+
+  var nearest: f32 = depth;
+
+  for (var index: i32 = 1; index < 9; index++) {
+    nearest = max(nearest, textureLoad(dilated_depth, clamped_texel(position + NEAREST_ORDER[index],
+      fsr.render_size), 0).x);
+  }
+
+  if (nearest > fsr.first_person_depth) {
+    return 0.0;
+  }
+
+  let limit: f32 = previous_distance(uv, nearest) * (1.0 - DISTANCE_TOLERANCE);
+  let landed: vec2<f32> = floor((uv + motion) * fsr.render_size);
+
+  return f32(farthest < limit && is_wide(landed, vec2<f32>(1.0, 0.0), limit)
+    && is_wide(landed, vec2<f32>(0.0, 1.0), limit));
 }
 
 // `ComputeMotionDivergence`: returns how much slower the texel this motion lands on moves, weighted by how close the
@@ -202,7 +284,7 @@ fn fs_prepare_reactivity(in: FullscreenVarying) -> PrepareReactivityOutput {
   let uv: vec2<f32> = (position + 0.5) / fsr.render_size;
   let motion: vec2<f32> = textureLoad(dilated_motion, texel, 0).xy;
   let depth: f32 = textureLoad(dilated_depth, texel, 0).x;
-  let disoccluded: f32 = disocclusion(uv, motion, to_view_depth(depth));
+  let disoccluded: f32 = max(disocclusion(uv, motion, to_view_depth(depth)), uncovered(position, uv, motion, depth));
   let changed: f32 = max(dilated_reactive(position), shading_changed(uv));
   let accumulation: vec2<f32> = update_accumulation(uv, motion, disoccluded, changed);
   let lock: f32 = thin_feature(position);

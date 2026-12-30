@@ -12,8 +12,7 @@ pub(crate) struct FsrTargets {
   /// Frame before the blended surfaces, which the reactive mask compares with.
   pub opaque: FrameTexture,
   pub reactive: FrameTexture,
-  /// Nearest depth around each drawn texel; the next field is the motion there.
-  pub dilated_depth: FrameTexture,
+  /// Motion of the nearest surface around each drawn texel, whose depth is `FsrFrame::dilated_depth`.
   pub dilated_motion: FrameTexture,
   /// Farthest depth in metres at the drawn size; the next field is its average at half size.
   pub farthest_depth: FrameTexture,
@@ -67,7 +66,6 @@ impl FsrTargets {
         wgpu::TextureUsages::COPY_DST,
       ),
       reactive: create("fsr reactive", Self::MASK, render),
-      dilated_depth: create("fsr dilated depth", Self::DEPTH, render),
       dilated_motion: create("fsr dilated motion", Self::MOTION, render),
       farthest_depth: create("fsr farthest depth", Self::LUMA, render),
       half_farthest_depth: create("fsr half farthest depth", Self::LUMA, shading),
@@ -89,6 +87,7 @@ impl FsrTargets {
         mapped_at_creation: false,
       }),
       frames: History::new(|side| FsrFrame {
+        dilated_depth: create("fsr dilated depth", Self::DEPTH, render),
         luma: create("fsr luma", Self::LUMA, render),
         accumulation: create("fsr accumulation", Self::MASK, render),
         luma_history: create("fsr luma history", Self::LUMA_HISTORY, render),

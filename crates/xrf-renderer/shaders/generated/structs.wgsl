@@ -746,6 +746,8 @@ struct Fsr {
   velocity_factor: f32,
   hdr: f32,
   delta_pre_exposure: f32,
+  first_person_depth: f32,
+  previous_view_depth: vec4<f32>,
 }
 
 struct CameraEffects {

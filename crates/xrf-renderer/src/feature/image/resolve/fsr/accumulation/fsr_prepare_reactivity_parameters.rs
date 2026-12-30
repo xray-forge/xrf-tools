@@ -3,7 +3,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBindi
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 
 /// Parameters of FSR's reactivity: the dilated depth and motion, the reconstructed previous depth, the reactive mask,
-/// the shading change, the luma, the last frame's accumulation, and the surface marks.
+/// the shading change, the luma, the last frame's accumulation, the surface marks, and the depth the last frame drew.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct FsrPrepareReactivityParameters<'a> {
@@ -27,4 +27,6 @@ pub(crate) struct FsrPrepareReactivityParameters<'a> {
   pub linear_sampler: &'a wgpu::Sampler,
   #[texture(d2, unfilterable)]
   pub material_target: GraphTexture,
+  #[texture(d2, unfilterable)]
+  pub previous_dilated_depth: GraphTexture,
 }
