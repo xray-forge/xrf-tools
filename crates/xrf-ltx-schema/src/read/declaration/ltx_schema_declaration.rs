@@ -18,7 +18,7 @@ impl LtxSchemaDeclaration {
   pub(crate) const OPTIONAL_MARK: char = '?';
 
   /// Mark after a name: the field is a list.
-  const LIST_MARK: &'static str = "[]";
+  pub(crate) const LIST_MARK: &'static str = "[]";
 
   /// Reads the whole `text` of a field's line.
   pub(crate) fn read_field(text: &str) -> Result<LtxSchemaField, String> {

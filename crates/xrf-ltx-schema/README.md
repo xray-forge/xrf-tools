@@ -119,7 +119,7 @@ In a record. It has exactly one of `type`, `enum`, `any_of`, `items`, `tuple`, `
 | `values`            | Type of the values in a map, each under a name of its own. |
 | `reference`         | Schema that governs what the value names.                  |
 
-A tuple's last values may be optional, each with its mark: `{ tuple = [string, ?f32] }`.
+A tuple's last values may be optional, each a name with its mark: `{ tuple = [string, ?f32] }`.
 
 ## Types
 
@@ -157,6 +157,12 @@ over `*`, whichever schema they stand in. Of several `*`, one of the type `any` 
 
 `check_text` does not look names up. It returns `LtxSchemaMatch::Reference` or `Section` for the caller to look up, and
 `Unchecked` for a text that only the game can check.
+
+## Writing
+
+`LtxSchemaWriter::write` returns the text of a file with the schemas of a set, which reads back as the same set. The
+exception is a text with a `;` after another quoted text of its line, where LTX starts a comment. Read the text back in
+a test to find one.
 
 ## Checks
 

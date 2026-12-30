@@ -75,6 +75,13 @@ impl LtxSchemaRules<'_> {
           Err(String::from(
             "has an optional value in its tuple with a required one after it",
           ))
+        } else if items
+          .iter()
+          .any(|item| item.is_optional && item.value.find_name().is_none())
+        {
+          Err(String::from(
+            "has an optional value in its tuple that is no name: name its type with '@value'",
+          ))
         } else if items.iter().all(|item| self.is_item(&item.value)) {
           Ok(())
         } else {

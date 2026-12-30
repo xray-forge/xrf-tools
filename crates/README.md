@@ -67,7 +67,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-ltx](xrf-ltx/README.md)                     | Parse, resolve and format LTX configs, with no VFS                            |
 | [xrf-ltx-inspect](xrf-ltx-inspect/README.md)     | Produce config browser records and anchored findings                          |
 | [xrf-ltx-project](xrf-ltx-project/README.md)     | Read an LTX config tree through the VFS, and verify and format it             |
-| [xrf-ltx-schema](xrf-ltx-schema/README.md)       | Read schemas of LTX sections and definitions, and check values against them   |
+| [xrf-ltx-schema](xrf-ltx-schema/README.md)       | Read and write schemas of LTX sections and definitions, and check values      |
 | [xrf-lua](xrf-lua/README.md)                     | Check LuaJIT syntax and inspect method calls                                  |
 | [xrf-translation](xrf-translation/README.md)     | Import, edit, build, and verify translations                                  |
 | [xrf-typescript](xrf-typescript/README.md)       | Parse TypeScript and resolve project symbols                                  |

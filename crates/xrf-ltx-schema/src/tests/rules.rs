@@ -334,6 +334,13 @@ fn a_set_filled_from_code_is_refused_what_no_file_can_write() {
       "has an optional value in its tuple with a required one after it",
     ),
     (
+      LtxSchemaType::Tuple(vec![LtxSchemaTupleItem {
+        value: words(&["a"]),
+        is_optional: true,
+      }]),
+      "has an optional value in its tuple that is no name: name its type with '@value'",
+    ),
+    (
       LtxSchemaType::List {
         items: Box::new(LtxSchemaType::ANY),
         min_items: Some(2),

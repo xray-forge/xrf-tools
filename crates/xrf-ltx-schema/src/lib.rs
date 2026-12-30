@@ -6,6 +6,7 @@ pub(crate) mod model;
 pub(crate) mod read;
 pub(crate) mod rules;
 pub(crate) mod value;
+pub(crate) mod write;
 
 #[cfg(test)]
 mod tests;
@@ -28,3 +29,4 @@ pub use crate::value::ltx_schema_bounds::LtxSchemaBounds;
 pub use crate::value::ltx_schema_scalar::LtxSchemaScalar;
 pub use crate::value::ltx_schema_tuple_item::LtxSchemaTupleItem;
 pub use crate::value::ltx_schema_type::LtxSchemaType;
+pub use crate::write::ltx_schema_writer::LtxSchemaWriter;

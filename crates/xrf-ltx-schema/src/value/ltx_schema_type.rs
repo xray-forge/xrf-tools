@@ -50,6 +50,19 @@ impl LtxSchemaType {
     }
   }
 
+  /// Returns the name that says all of the type, `None` when it takes a record.
+  pub(crate) fn find_name(&self) -> Option<String> {
+    match self {
+      Self::Scalar {
+        scalar,
+        bounds,
+        unit: None,
+      } if *bounds == LtxSchemaBounds::UNBOUNDED => Some(String::from(scalar.as_name())),
+      Self::Schema(name) => Some(format!("${name}")),
+      _ => None,
+    }
+  }
+
   /// Returns the types directly inside this one.
   pub(crate) fn list_inner(&self) -> Vec<&Self> {
     match self {
