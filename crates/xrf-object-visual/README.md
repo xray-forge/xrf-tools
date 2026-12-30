@@ -2,8 +2,8 @@
 
 Turns an SDK `.object` into the model a renderer draws, for the editor's model viewer and scene editor.
 [xray-object-rawdata](../xray-object-rawdata/README.md) compiles the object as the Actor Editor's `Export OGF` does, and
-[xrf-visual](../xrf-visual/README.md) packs the model and describes its surfaces through
-[xrf-material](../xrf-material/README.md).
+[xrf-visual](../xrf-visual/README.md) packs the model; [xrf-material](../xrf-material/README.md) describes its
+surfaces.
 
 The crate is separate so that renderer builds taking `xrf-visual` do not pull in the compile's tangent work.
 
@@ -15,7 +15,6 @@ use xrf_material::{XraySurfaceResolver, XrayTextureScope};
 use xrf_object_visual::ObjectVisual;
 use xray_object_rawdata::{ObjectCompileOptions, ObjectCompileSource};
 use xrf_vfs::{XrayMountMode, XraySearchPlan};
-use xrf_visual::VisualSurfaces;
 
 fn main() -> xrf_error::XrfResult {
   let object = EditableObjectFile::read_from_path(&"rawdata/objects/example.object")?;
@@ -29,9 +28,12 @@ fn main() -> xrf_error::XrfResult {
     .with_root_mode("gamedata", "gamedata", XrayMountMode::Directory)?
     .open()?;
   let resolver = XraySurfaceResolver::open(&search, XrayTextureScope::shared());
-  let surfaces = VisualSurfaces::describe(&resolver, &visual.package.description);
 
-  assert_eq!(surfaces.len(), visual.package.description.submeshes.len());
+  for submesh in &visual.package.description.submeshes {
+    let surface = resolver.describe_submesh(submesh.shader_name.as_deref(), submesh.texture_name.as_deref());
+
+    println!("Submesh {}: {:?}", submesh.index, surface.draw);
+  }
 
   Ok(())
 }
@@ -44,8 +46,7 @@ fn main() -> xrf_error::XrfResult {
 - `VisualPacker::pack` packs skinned vertices only, so a rigid object's parts pack as `VisualMesh` values, their
   tangents derived from their uvs, under the description the file declares.
 - `motions` holds the data for posing a skeleton, and is `None` for an object with no bind pose.
-- `VisualSurfaces::describe` describes every submesh in order. Share one `XraySurfaceResolver` across a tree's models,
-  since one `shaders.xr` describes every surface in it.
+- Share one `XraySurfaceResolver` across a tree's models, since one `shaders.xr` describes every surface in it.
 
 ## Checks
 

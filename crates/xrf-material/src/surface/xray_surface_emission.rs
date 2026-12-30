@@ -15,18 +15,6 @@ pub enum XraySurfaceEmission {
 }
 
 impl XraySurfaceEmission {
-  /// Pixel program of a dim surface; any other program in a self-lit script makes a bright one.
-  const DIM_PROGRAM: &'static str = "accum_emissivel";
-
-  /// Returns the emission of a self-lit script, by the pixel program of its special pass.
-  pub(crate) fn of_program(pixel_program: &str) -> Self {
-    if pixel_program.eq_ignore_ascii_case(Self::DIM_PROGRAM) {
-      Self::Dim
-    } else {
-      Self::Bright
-    }
-  }
-
   /// Returns the light written into each colour channel.
   pub const fn get_light(self) -> f32 {
     match self {

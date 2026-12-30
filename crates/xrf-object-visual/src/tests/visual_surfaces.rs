@@ -6,7 +6,6 @@ use xrf_material::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceResolver, XrayTextureScope,
 };
 use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
-use xrf_visual::VisualSurfaces;
 
 use crate::object_visual::ObjectVisual;
 use crate::tests::fixtures::{compile_source, object_of, quad, surface};
@@ -32,7 +31,13 @@ fn answers_each_submesh_in_its_order_by_the_shader_it_declares() {
   )
   .expect("the object compiles");
   let resolver: XraySurfaceResolver = XraySurfaceResolver::open(&mount_search(&tree), XrayTextureScope::shared());
-  let surfaces: Vec<XraySurfaceDescriptor> = VisualSurfaces::describe(&resolver, &visual.package.description);
+  let surfaces: Vec<XraySurfaceDescriptor> = visual
+    .package
+    .description
+    .submeshes
+    .iter()
+    .map(|submesh| resolver.describe_submesh(submesh.shader_name.as_deref(), submesh.texture_name.as_deref()))
+    .collect();
 
   assert_eq!(
     surfaces.len(),
@@ -40,6 +45,7 @@ fn answers_each_submesh_in_its_order_by_the_shader_it_declares() {
     "one answer a submesh"
   );
   assert_eq!(surfaces[0].draw, XraySurfaceDraw::Opaque);
+  assert_eq!(surfaces[0].textures, ["wood\\planks"], "the one texture it names");
   assert_ne!(surfaces[0].declaration, XraySurfaceDeclaration::Undefined);
   assert_eq!(
     surfaces[1].declaration,

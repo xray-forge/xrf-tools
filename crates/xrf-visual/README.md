@@ -83,9 +83,8 @@ fn main() -> xrf_error::XrfResult {
 - Embedded motions are already in the model and are not external dependencies.
 - Resolution never fails as a whole; a reference that cannot be looked up reports a rejected resolution.
 - The caller decides which roots the search covers, and in what order.
-- `VisualSurfaces::describe` returns an `XraySurfaceDescriptor` for each submesh, in submesh order, resolved by an
-  `XraySurfaceResolver` of `xrf-material` from the submesh's shader and texture. It accepts a game visual or a compiled
-  `.object`.
+- A submesh keeps its shader and texture as names. `XraySurfaceResolver::describe_submesh` of `xrf-material` describes
+  the surface they draw.
 
 ## Animation
 

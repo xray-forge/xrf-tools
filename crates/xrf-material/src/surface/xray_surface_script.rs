@@ -37,6 +37,19 @@ impl XraySurfaceScript {
   const WATER_PROGRAM: &'static str = "water";
   const WATER_VARIANT_PREFIX: &'static str = "water_";
 
+  /// Pixel program of a dim self-lit surface; any other program in a self-lit script makes a bright one.
+  const DIM_EMISSION_PROGRAM: &'static str = "accum_emissivel";
+
+  /// Vertex programs that colour a model by its fade: at the rim, and facing the eye.
+  const RIM_FADE_PROGRAM: &'static str = "model_distort";
+  const FACING_FADE_PROGRAM: &'static str = "model_distort_inv";
+
+  /// Unlit pixel programs that multiply the texel by the vertex colour.
+  const TEXEL_FADE_PROGRAMS: [&'static str; 2] = ["particle", "particle_hard"];
+
+  /// Pixel program that writes the product of the vertex's and the texel's alpha into every channel.
+  const ALPHA_ONLY_FADE_PROGRAM: &'static str = "particle_alphaonly";
+
   /// Returns the logical path of a shader's script, with the `.s` extension that `LS_Load` filters by.
   pub(crate) fn resolve_logical_path(shader_name: &str) -> String {
     format!(
@@ -114,8 +127,8 @@ impl XraySurfaceScript {
       is_distorting: special.is_some_and(|pass| pass.state().is_distorting),
       emission: special
         .filter(|_| base.is_some_and(|pass| pass.state().is_emissive))
-        .map(|pass| XraySurfaceEmission::of_program(pass.pixel_shader())),
-      fade: base.and_then(|pass| XraySurfaceFade::of_programs(pass.vertex_shader(), pass.pixel_shader())),
+        .map(|pass| Self::get_emission(pass.pixel_shader())),
+      fade: base.and_then(|pass| Self::find_fade(pass.vertex_shader(), pass.pixel_shader())),
       is_shadowless: script.pass_of(XrayShaderPass::SHADOW_FUNCTION).is_none(),
       is_object_lod: false,
     })
@@ -188,6 +201,43 @@ impl XraySurfaceScript {
         is_soft: pass.state().is_blended,
       },
     )
+  }
+
+  /// Returns the emission of a self-lit script, by the pixel program of its special pass.
+  fn get_emission(pixel_program: &str) -> XraySurfaceEmission {
+    if pixel_program.eq_ignore_ascii_case(Self::DIM_EMISSION_PROGRAM) {
+      XraySurfaceEmission::Dim
+    } else {
+      XraySurfaceEmission::Bright
+    }
+  }
+
+  /// Returns the fade of a pass by its programs, whose names ignore case as in the engine.
+  ///
+  /// Returns `None` for a pass that does not fade, or whose pixel program lights or distorts.
+  fn find_fade(vertex_program: &str, pixel_program: &str) -> Option<XraySurfaceFade> {
+    let is_facing: bool = if vertex_program.eq_ignore_ascii_case(Self::FACING_FADE_PROGRAM) {
+      true
+    } else if vertex_program.eq_ignore_ascii_case(Self::RIM_FADE_PROGRAM) {
+      false
+    } else {
+      return None;
+    };
+    let is_alpha_only: bool = if pixel_program.eq_ignore_ascii_case(Self::ALPHA_ONLY_FADE_PROGRAM) {
+      true
+    } else if Self::TEXEL_FADE_PROGRAMS
+      .iter()
+      .any(|program| pixel_program.eq_ignore_ascii_case(program))
+    {
+      false
+    } else {
+      return None;
+    };
+
+    Some(XraySurfaceFade {
+      is_facing,
+      is_alpha_only,
+    })
   }
 
   /// Returns the draw mode of a pass by its state.

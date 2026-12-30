@@ -24,7 +24,6 @@ xrf-error = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
-xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-vfs = { workspace = true }
 

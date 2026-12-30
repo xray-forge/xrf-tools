@@ -1,5 +1,4 @@
 use serde::Serialize;
-use xray_thm::ThmDetailUsage;
 
 /// Use of a detail texture, from the two texture param flags (`TextureDescrManager.cpp`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -9,14 +8,4 @@ pub enum XrayDetailUsage {
   Diffuse,
   Bump,
   DiffuseAndBump,
-}
-
-impl From<ThmDetailUsage> for XrayDetailUsage {
-  fn from(usage: ThmDetailUsage) -> Self {
-    match usage {
-      ThmDetailUsage::Diffuse => Self::Diffuse,
-      ThmDetailUsage::Bump => Self::Bump,
-      ThmDetailUsage::DiffuseAndBump => Self::DiffuseAndBump,
-    }
-  }
 }

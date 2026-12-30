@@ -49,7 +49,8 @@ The caller mounts the sources and decides which roots the `XraySearch` covers, i
 - `describe_read_descriptor` starts from an already parsed THM; `read_descriptor` parses one through the search's cache.
 
 **Surfaces.** Open an `XraySurfaceResolver` once with a search and a scope, then call `describe(shader_name, textures)`
-per surface. It reads the shader library once; reuse it for every surface, and open a new one when the library changes.
+per surface, or `describe_submesh` for a model's submesh, which names one texture. It reads the shader library once;
+reuse it for every surface, and open a new one when the library changes.
 
 **Scope.** `XrayTextureScope` sets where the renderer looks: `shared()` outside a level, `of_level(directory)` inside
 one. In a level:

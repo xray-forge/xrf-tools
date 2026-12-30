@@ -1,5 +1,4 @@
 use serde::Serialize;
-use xray_shaders::XrayShaderPass;
 
 /// Texture a surface's script binds to a sampler.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -16,8 +15,8 @@ pub struct XraySurfaceSampler {
 
 impl XraySurfaceSampler {
   /// Element that draws the surface itself.
-  pub const BASE_ELEMENT: &'static str = XrayShaderPass::BASE_FUNCTION;
+  pub const BASE_ELEMENT: &'static str = "normal";
 
   /// Element that draws into the distortion target.
-  pub const DISTORTION_ELEMENT: &'static str = XrayShaderPass::SPECIAL_FUNCTION;
+  pub const DISTORTION_ELEMENT: &'static str = "l_special";
 }

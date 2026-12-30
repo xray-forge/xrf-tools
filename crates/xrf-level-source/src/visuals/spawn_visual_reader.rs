@@ -8,7 +8,7 @@ use xrf_math::Aabb;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{
   AnimatedSkeleton, VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
-  VisualSkeleton, VisualSurfaces,
+  VisualSkeleton,
 };
 
 use crate::parts::LevelTextureReference;
@@ -128,7 +128,12 @@ impl SpawnVisualReader {
     let resolver: &XraySurfaceResolver = self
       .resolver
       .get_or_init(|| XraySurfaceResolver::open(search, self.scope.clone()));
-    let surfaces: Vec<XraySurfaceDescriptor> = VisualSurfaces::describe(resolver, &package.description);
+    let surfaces: Vec<XraySurfaceDescriptor> = package
+      .description
+      .submeshes
+      .iter()
+      .map(|submesh| resolver.describe_submesh(submesh.shader_name.as_deref(), submesh.texture_name.as_deref()))
+      .collect();
     let references: BTreeSet<String> = package
       .description
       .submeshes

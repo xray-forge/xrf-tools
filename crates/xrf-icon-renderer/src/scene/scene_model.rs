@@ -5,7 +5,6 @@ use xrf_math::Sphere;
 use xrf_vfs::{XrayLogicalPath, XrayRoots, XraySearch};
 use xrf_visual::{
   VisualBone, VisualDependencies, VisualExtent, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
-  VisualSurfaces,
 };
 
 use crate::scene::ModelFiles;
@@ -52,13 +51,17 @@ impl SceneModel {
     search: &XraySearch,
     roots: &XrayRoots,
   ) -> Self {
+    let resolver: XraySurfaceResolver = XraySurfaceResolver::open(search, XrayTextureScope::shared());
+
     Self {
       label: String::from(label),
       roots: roots.clone(),
-      surfaces: VisualSurfaces::describe(
-        &XraySurfaceResolver::open(search, XrayTextureScope::shared()),
-        &package.description,
-      ),
+      surfaces: package
+        .description
+        .submeshes
+        .iter()
+        .map(|submesh| resolver.describe_submesh(submesh.shader_name.as_deref(), submesh.texture_name.as_deref()))
+        .collect(),
       dependencies: VisualDependencies::resolve(&package.description, search),
       package,
       motions,

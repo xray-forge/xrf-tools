@@ -4,7 +4,7 @@ use xrf_editor_core::TauriResult;
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver};
 use xrf_object_visual::ObjectVisual;
 use xrf_renderer_contract::RenderSpawnModel;
-use xrf_visual::{VisualPoser, VisualSurfaces};
+use xrf_visual::VisualPoser;
 
 use crate::scene::{
   SceneDrawnObject, SceneObjectModels, SceneObjectParts, SceneOccluderLook, SceneSurfaceKind, SceneSurfaceKinds,
@@ -94,7 +94,13 @@ impl ScenePartCompile<'_> {
 
     let surfaces: Vec<XraySurfaceDescriptor> = match occluder {
       Some(occluder) => SceneOccluderLook::dress(*occluder, &mut visual.package.description),
-      None => VisualSurfaces::describe(surfaces, &visual.package.description),
+      None => visual
+        .package
+        .description
+        .submeshes
+        .iter()
+        .map(|submesh| surfaces.describe_submesh(submesh.shader_name.as_deref(), submesh.texture_name.as_deref()))
+        .collect(),
     };
 
     Ok(Some(RenderSpawnModel {

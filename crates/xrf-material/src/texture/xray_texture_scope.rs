@@ -1,8 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath, XrayResolution, XraySearch};
 
-use crate::material::XrayBumpNaming;
-
 /// Places the renderer looks for a texture and its descriptor: the shared tree, and inside a level also its own
 /// directory, the engine's `$level$` (`IGame_Persistent::Level_Set`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,31 +42,9 @@ impl XrayTextureScope {
       .map(|asset| asset.get_logical_path().as_str().to_owned())
   }
 
-  /// Resolves one texture of a bump pair as `texture_load` does, with `fallback` in its place when it is missing.
-  ///
-  /// A `_bump` name that the shared tree lacks gets the dummy, even when the level has a copy.
-  pub(crate) fn resolve_bump_input(
-    &self,
-    search: &XraySearch,
-    reference: &str,
-    fallback: &str,
-  ) -> XrfResult<XrayResolution> {
-    let shared: XrayResolution = search.resolve_with_fallback(XrayAssetType::Dds, reference, fallback)?;
-
-    if XrayBumpNaming::carries_marker(reference) && !matches!(shared, XrayResolution::Resolved { .. }) {
-      return Ok(shared);
-    }
-
-    Ok(
-      self
-        .find_beside_level(search, XrayAssetType::Dds, reference)
-        .unwrap_or(shared),
-    )
-  }
-
   /// Finds a file of the level by its reference; `None` outside a level, for an invalid reference, or when the level
   /// has no such file.
-  pub(crate) fn find_beside_level(
+  pub fn find_beside_level(
     &self,
     search: &XraySearch,
     asset_type: XrayAssetType,

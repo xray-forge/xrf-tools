@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use xray_chunk::ChunkReader;
-use xray_thm::{ThmBumpChunk, ThmFile, ThmMaterialChunk, ThmTextureType};
+use xray_thm::{ThmBumpChunk, ThmBumpMode, ThmDetailUsage, ThmFile, ThmMaterialChunk, ThmTextureType};
 use xrf_error::XrfResult;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayResolution, XraySearch};
 
 use crate::material::{
-  XrayBumpFallback, XrayBumpMode, XrayBumpNaming, XrayBumpOutcome, XrayMaterialBump, XrayMaterialBumpInput,
-  XrayMaterialDeclaration, XrayMaterialDescriptor, XrayMaterialDetail,
+  XrayBumpFallback, XrayBumpMode, XrayBumpNaming, XrayBumpOutcome, XrayDetailUsage, XrayMaterialBump,
+  XrayMaterialBumpInput, XrayMaterialDeclaration, XrayMaterialDescriptor, XrayMaterialDetail,
 };
 use crate::texture::XrayTextureScope;
 
@@ -152,8 +152,26 @@ impl XrayMaterialResolver {
       .map(|detail| XrayMaterialDetail {
         name: detail.name.clone(),
         scale: detail.scale,
-        usage: file.used_detail_usage().map(Into::into),
+        usage: file.used_detail_usage().map(Self::get_detail_usage),
       })
+  }
+
+  /// Returns the use of a detail texture by the two flags of a descriptor.
+  const fn get_detail_usage(usage: ThmDetailUsage) -> XrayDetailUsage {
+    match usage {
+      ThmDetailUsage::Diffuse => XrayDetailUsage::Diffuse,
+      ThmDetailUsage::Bump => XrayDetailUsage::Bump,
+      ThmDetailUsage::DiffuseAndBump => XrayDetailUsage::DiffuseAndBump,
+    }
+  }
+
+  /// Returns the bump mode of a chunk value, or `None` for the values that declare no bump.
+  const fn find_bump_mode(mode: ThmBumpMode) -> Option<XrayBumpMode> {
+    match mode {
+      ThmBumpMode::Use => Some(XrayBumpMode::Use),
+      ThmBumpMode::UseParallax => Some(XrayBumpMode::Parallax),
+      _ => None,
+    }
   }
 
   /// Returns the declaration of a bump chunk, as the engine reads it.
@@ -162,7 +180,7 @@ impl XrayMaterialResolver {
       return XrayMaterialDeclaration::NoBumpChunk;
     };
 
-    let Some(mode) = XrayBumpMode::of(chunk.mode) else {
+    let Some(mode) = Self::find_bump_mode(chunk.mode) else {
       return XrayMaterialDeclaration::Disabled {
         mode: chunk.mode.into(),
       };
@@ -203,19 +221,42 @@ impl XrayMaterialResolver {
     })
   }
 
-  /// Resolves one bump texture, with `fallback` in its place when it is missing, as in `texture_load`.
+  /// Describes one bump texture and what it resolves to.
   fn resolve_input(
     search: &XraySearch,
     scope: &XrayTextureScope,
     reference: String,
     fallback: XrayBumpFallback,
   ) -> XrayMaterialBumpInput {
-    let resolution: XrayResolution = scope
-      .resolve_bump_input(search, &reference, fallback.reference())
-      .unwrap_or_else(|error| XrayResolution::Rejected {
-        reason: error.to_string(),
+    let resolution: XrayResolution =
+      Self::resolve_with_fallback(search, scope, &reference, fallback).unwrap_or_else(|error| {
+        XrayResolution::Rejected {
+          reason: error.to_string(),
+        }
       });
 
     XrayMaterialBumpInput { reference, resolution }
+  }
+
+  /// Resolves one texture of a bump pair as `texture_load` does, with `fallback` in its place when it is missing.
+  ///
+  /// A `_bump` name that the shared tree lacks gets the dummy, even when the level has a copy.
+  fn resolve_with_fallback(
+    search: &XraySearch,
+    scope: &XrayTextureScope,
+    reference: &str,
+    fallback: XrayBumpFallback,
+  ) -> XrfResult<XrayResolution> {
+    let shared: XrayResolution = search.resolve_with_fallback(XrayAssetType::Dds, reference, fallback.reference())?;
+
+    if XrayBumpNaming::carries_marker(reference) && !matches!(shared, XrayResolution::Resolved { .. }) {
+      return Ok(shared);
+    }
+
+    Ok(
+      scope
+        .find_beside_level(search, XrayAssetType::Dds, reference)
+        .unwrap_or(shared),
+    )
   }
 }

@@ -70,6 +70,13 @@ impl XraySurfaceResolver {
       .resolved_from(shader_name, textures)
   }
 
+  /// Describes the surface of a model's submesh, whose shader the engine compiles against the one texture it names.
+  pub fn describe_submesh(&self, shader_name: Option<&str>, texture_name: Option<&str>) -> XraySurfaceDescriptor {
+    let textures: Vec<String> = texture_name.map(str::to_owned).into_iter().collect();
+
+    self.describe(shader_name.unwrap_or_default(), &textures)
+  }
+
   /// Describes a surface without recording its shader name and textures.
   fn describe_named(&self, shader_name: &str, textures: &[String]) -> XraySurfaceDescriptor {
     // The engine looks for a script first, and one replaces the library's class: by class alone, glows and wall marks

@@ -11988,7 +11988,6 @@ dependencies = [
  "xrf-geometry",
  "xrf-job",
  "xrf-ltx",
- "xrf-material",
  "xrf-math",
  "xrf-testing",
  "xrf-vfs",
