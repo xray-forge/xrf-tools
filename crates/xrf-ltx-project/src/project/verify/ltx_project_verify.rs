@@ -10,7 +10,9 @@ use xrf_ltx::{Ltx, LtxResolution};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::finding::LtxFinding;
-use crate::project::{LtxEntryVerification, LtxProject, LtxProjectVerifyResult, LtxVerifyEvent, LtxVerifyOptions};
+use crate::project::{
+  LtxEntryVerification, LtxProject, LtxProjectVerifyResult, LtxVerifyEvent, LtxVerifyListener, LtxVerifyOptions,
+};
 use crate::schema::ltx_section_check::LtxSectionCheck;
 use crate::schema::ltx_section_checker::LtxSectionChecker;
 use crate::source::LtxVfsSource;
@@ -19,12 +21,14 @@ impl LtxProject {
   /// Verifies every entry point of the project: each must resolve, and its sections must follow their schemas. Every
   /// `#include` must also name a file that is no schema file, whichever entry point reads it.
   ///
-  /// Each field checked against a schema goes to the options' listener as [`LtxVerifyEvent::FieldChecked`].
+  /// Entry points are verified in parallel on the pool installed around the caller. With a listener they go one after
+  /// another, and it receives each field checked against a schema as [`LtxVerifyEvent::FieldChecked`].
   pub fn verify_entries_opt(&self, options: LtxVerifyOptions) -> XrfResult<LtxProjectVerifyResult> {
-    let mut result: LtxProjectVerifyResult = LtxProjectVerifyResult::new();
-
-    // Startup covers the work before this point: mounting, indexing and assembling the project.
-    result.startup_duration = options.job.elapsed();
+    let mut result: LtxProjectVerifyResult = LtxProjectVerifyResult {
+      // Startup covers the work before this point: mounting, indexing and assembling the project.
+      startup_duration: options.job.elapsed(),
+      ..LtxProjectVerifyResult::default()
+    };
 
     result
       .findings
@@ -37,52 +41,71 @@ impl LtxProject {
     // First, since a section of a missing file is what later findings report as unknown.
     result.findings.extend(self.find_wrong_includes());
 
-    for entry in &self.ltx_file_entries {
-      // The outcome tells a partial result from a complete one.
+    let verify = |entry: &XrayLogicalPath| -> Option<LtxEntryVerification> {
       if options.job.is_cancelled() {
-        result.outcome = JobOutcome::Cancelled;
-
-        break;
+        return None;
       }
+
+      let found: LtxEntryVerification = self.verify_entry(entry, options.listener.as_ref());
 
       verifying.advance();
 
-      result.total_files += 1;
+      Some(found)
+    };
+    let verified: Vec<Option<LtxEntryVerification>> = if options.listener.is_some() {
+      // One after another, since a listener prints the fields in the order of the entry points.
+      self.ltx_file_entries.iter().map(verify).collect()
+    } else {
+      self
+        .ltx_file_entries
+        .par_iter()
+        // A few entry points, `system.ltx` among them, take most of the time and may stand beside each other.
+        .with_max_len(1)
+        .map(verify)
+        .collect()
+    };
 
-      // One unreadable config must not end the run.
-      let resolved: Arc<LtxResolution> = match self.read_resolution(entry) {
-        Ok(resolved) => resolved,
-        Err(error) => {
-          result
-            .findings
-            .push(LtxFinding::new_unreadable(entry.as_str(), error.to_string()));
-
-          continue;
-        }
-      };
-
-      let verification: LtxEntryVerification = match &options.listener {
-        Some(listener) => {
-          let path: PathBuf = self.path_of(entry);
-
-          self.verify_resolved_traced(entry, &resolved, &mut |entry, section, field| {
-            listener(&LtxVerifyEvent::FieldChecked {
-              entry,
-              path: &path,
-              section,
-              field,
-            });
-          })
-        }
-        None => self.verify_resolved_traced(entry, &resolved, &mut |_, _, _| {}),
-      };
-
-      result.absorb(verification);
+    for found in verified {
+      match found {
+        Some(found) => result.absorb(found),
+        // The outcome tells a partial result from a complete one.
+        None => result.outcome = JobOutcome::Cancelled,
+      }
     }
 
     result.duration = options.job.elapsed();
 
     Ok(result)
+  }
+
+  /// Resolves and verifies one entry point, passing each field checked against a schema to `listener`.
+  fn verify_entry(&self, entry: &XrayLogicalPath, listener: Option<&LtxVerifyListener>) -> LtxEntryVerification {
+    let resolved: Arc<LtxResolution> = match self.read_resolution(entry) {
+      Ok(resolved) => resolved,
+      // One unreadable config must not end the run.
+      Err(error) => {
+        return LtxEntryVerification {
+          findings: vec![LtxFinding::new_unreadable(entry.as_str(), error.to_string())],
+          ..LtxEntryVerification::default()
+        };
+      }
+    };
+
+    match listener {
+      Some(listener) => {
+        let path: PathBuf = self.path_of(entry);
+
+        self.verify_resolved_traced(entry, &resolved, &mut |entry, section, field| {
+          listener(&LtxVerifyEvent::FieldChecked {
+            entry,
+            path: &path,
+            section,
+            field,
+          });
+        })
+      }
+      None => self.verify_resolved(entry, &resolved),
+    }
   }
 
   /// Returns the finding with its paths as files on disk where they are loose, and logical where they are archived.

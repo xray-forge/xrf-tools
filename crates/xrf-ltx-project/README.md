@@ -96,8 +96,10 @@ inherited. A list and a tuple are split at every comma, and an optional text or 
 
 Calls:
 
-- `verify_entries` checks every entry point; `verify_entries_opt` takes the job and an optional `listener`, which
-  receives an `LtxVerifyEvent::FieldChecked` for each field checked against a schema.
+- `verify_entries` checks every entry point, in parallel on the pool installed around the caller, and reports their
+  findings in the order of the entry points. `verify_entries_opt` takes the job and an optional `listener`, which
+  receives an `LtxVerifyEvent::FieldChecked` for each field checked against a schema; with one, entry points are checked
+  in turn.
 - `verify_resolved` checks one entry the caller has already resolved, with the same rules.
 
 Both return `findings`, one `LtxFinding` for each:

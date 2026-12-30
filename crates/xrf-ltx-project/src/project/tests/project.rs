@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use xrf_error::XrfResult;
+use xrf_job::{JobHandle, JobOutcome};
 use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{
   XrayInputKind, XrayInputRecord, XrayLogicalPath, XrayLookupScope, XrayMountMode, XrayRoots, XraySearch, XrayVfs,
@@ -11,7 +12,8 @@ use xrf_vfs::{
 
 use crate::finding::{LtxFinding, LtxFindingKind};
 use crate::project::{
-  LtxFormatOptions, LtxProject, LtxProjectFormatResult, LtxProjectOptions, LtxVerifyEvent, LtxVerifyOptions,
+  LtxFormatOptions, LtxProject, LtxProjectFormatResult, LtxProjectOptions, LtxProjectVerifyResult, LtxVerifyEvent,
+  LtxVerifyOptions,
 };
 
 fn create_root(name: &str) -> XrfResult<PathBuf> {
@@ -271,6 +273,39 @@ fn a_traced_verification_names_each_field_it_checks_and_counts_the_same() -> Xrf
     "{traced:?}"
   );
   assert_eq!(result.findings.len(), 1, "box_size = 300 does not fit a u8");
+
+  xrf_fs::remove_dir_all(root)?;
+
+  Ok(())
+}
+
+#[test]
+fn a_stopped_verification_says_so_and_counts_only_what_it_checked() -> XrfResult {
+  let root: PathBuf = GeneratedTree::fill(
+    "project/stopped",
+    &[
+      ("ammo.schema.ltx", "[$ammo]\ncost = u32\n"),
+      ("a.ltx", "[a]\n$schema = $ammo\ncost = 1\n"),
+      ("b.ltx", "[b]\n$schema = $ammo\ncost = 2\n"),
+    ],
+  )?;
+  let project: LtxProject = LtxProject::open_at_path(&root)?;
+  let job: JobHandle = JobHandle::inert();
+  let stopping: JobHandle = job.clone();
+  let options: LtxVerifyOptions = LtxVerifyOptions::default().with_job(job);
+  let midway: LtxProjectVerifyResult = project.verify_entries_opt(
+    options
+      .clone()
+      .with_listener(Some(Arc::new(move |_| stopping.cancel()))),
+  )?;
+
+  assert_eq!(midway.outcome, JobOutcome::Cancelled);
+  assert_eq!((midway.total_files, midway.total_sections), (1, 1));
+
+  let stopped: LtxProjectVerifyResult = project.verify_entries_opt(options)?;
+
+  assert_eq!(stopped.outcome, JobOutcome::Cancelled);
+  assert_eq!((stopped.total_files, stopped.total_sections), (0, 0));
 
   xrf_fs::remove_dir_all(root)?;
 

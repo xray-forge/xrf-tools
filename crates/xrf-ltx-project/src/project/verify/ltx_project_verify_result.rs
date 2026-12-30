@@ -32,24 +32,9 @@ pub struct LtxProjectVerifyResult {
 }
 
 impl LtxProjectVerifyResult {
-  pub fn new() -> Self {
-    Self {
-      outcome: JobOutcome::Completed,
-      checked_fields: 0,
-      checked_sections: 0,
-      duration: Duration::ZERO,
-      startup_duration: Duration::ZERO,
-      findings: Vec::new(),
-      invalid_sections: 0,
-      skipped_sections: 0,
-      total_files: 0,
-      total_sections: 0,
-      valid_sections: 0,
-    }
-  }
-
   /// Adds one entry point's findings and counts to this run.
   pub(crate) fn absorb(&mut self, found: LtxEntryVerification) {
+    self.total_files += 1;
     self.checked_fields += found.checked_fields;
     self.checked_sections += found.checked_sections;
     self.invalid_sections += found.invalid_sections;
