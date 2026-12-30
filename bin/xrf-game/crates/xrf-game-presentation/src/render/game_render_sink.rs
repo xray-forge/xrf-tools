@@ -1,14 +1,13 @@
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::Waker;
 use std::time::Instant;
 
-use xrf_renderer_contract::{
-  RenderEventSink, RenderFrameReport, RenderLoadReport, RenderSettleReport, RenderViewportEvent,
-};
+use xrf_renderer_contract::{RenderEventSink, RenderFrameReport, RenderViewportEvent};
 
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_hitch_log::GameHitchLog;
+use crate::render::game_scene_reports::GameSceneReports;
 
 /// Receives the renderer's viewport events on the render thread and stores the latest state for the main thread.
 ///
@@ -16,11 +15,7 @@ use crate::render::game_hitch_log::GameHitchLog;
 /// becomes ready, when a cut settles, and when the view starts or stops being drawn, since a load or a cover waits for
 /// these. The rest is read at the main thread's next work.
 pub(crate) struct GameRenderSink {
-  /// Shown scene, the only one whose load reports are kept, or [`Self::NO_SCENE`].
-  pub(crate) scene: Arc<AtomicU64>,
-  pub(crate) ready: Arc<AtomicBool>,
-  pub(crate) load: Arc<Mutex<Option<RenderLoadReport>>>,
-  pub(crate) settle: Arc<Mutex<RenderSettleReport>>,
+  pub(crate) reports: Arc<Mutex<GameSceneReports>>,
   pub(crate) drawn: Arc<AtomicU64>,
   pub(crate) frame: Arc<Mutex<Option<Arc<RenderFrameReport>>>>,
   pub(crate) frame_times: Arc<Mutex<GameFrameTimes>>,
@@ -29,8 +24,9 @@ pub(crate) struct GameRenderSink {
 }
 
 impl GameRenderSink {
-  /// Scene value while no level shows, above every scene id.
-  pub(crate) const NO_SCENE: u64 = u64::MAX;
+  fn lock_reports(&self) -> MutexGuard<'_, GameSceneReports> {
+    self.reports.lock().unwrap_or_else(PoisonError::into_inner)
+  }
 }
 
 impl RenderEventSink for GameRenderSink {
@@ -38,23 +34,13 @@ impl RenderEventSink for GameRenderSink {
     match event {
       RenderViewportEvent::Failure { message } => log::error!("The renderer cannot draw the game's view: {message}"),
       RenderViewportEvent::Recovery => log::info!("The renderer draws the game's view again"),
-      // A late report of a scene hidden since does not describe the shown level.
-      RenderViewportEvent::Load { report } if u64::from(report.scene) != self.scene.load(Ordering::Acquire) => {}
       RenderViewportEvent::Load { report } => {
-        let is_first_ready: bool = report.is_ready && !self.ready.swap(true, Ordering::AcqRel);
-
-        *self.load.lock().unwrap_or_else(PoisonError::into_inner) = Some(report);
-
-        if is_first_ready {
+        if self.lock_reports().take_load(report) {
           self.waker.wake_by_ref();
         }
       }
-      RenderViewportEvent::Settle { report } if u64::from(report.scene) != self.scene.load(Ordering::Acquire) => {}
       RenderViewportEvent::Settle { report } => {
-        let before: RenderSettleReport =
-          std::mem::replace(&mut *self.settle.lock().unwrap_or_else(PoisonError::into_inner), report);
-
-        if report.settled != before.settled || report.is_hidden != before.is_hidden {
+        if self.lock_reports().take_settle(report) {
           self.waker.wake_by_ref();
         }
       }

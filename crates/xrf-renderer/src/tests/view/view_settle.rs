@@ -127,10 +127,13 @@ fn tells_while_its_view_is_hidden() {
   page.tell_settle(ViewSettle::default(), &load, true);
   page.tell_settle(ViewSettle::default(), &load, true);
   page.tell_settle(settle(1, true), &load, false);
+  page.tell_hidden(false);
+  page.tell_hidden(true);
+  page.tell_hidden(true);
 
   assert_eq!(
     *events.lock().expect("the events"),
-    vec![told(0, true), told(1, false)],
-    "hidden from the start, then drawn"
+    vec![told(0, true), told(1, false), told(1, true)],
+    "hidden from the start, then drawn, then hidden with no scene shown"
   );
 }

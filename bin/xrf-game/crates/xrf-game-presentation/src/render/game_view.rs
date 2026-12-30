@@ -34,8 +34,10 @@ use crate::render::game_icon_drawer::GameIconDrawer;
 use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
 use crate::render::game_render_sink::GameRenderSink;
+use crate::render::game_scene_reports::GameSceneReports;
 use crate::render::game_world_sink::GameWorldSink;
 use crate::sound::game_sound_view::GameSoundView;
+use crate::view::game_camera_manager::GameCameraManager;
 use crate::visual::game_empty_object_provider::GameEmptyObjectProvider;
 use crate::weather::game_weather_view::GameWeatherView;
 
@@ -43,14 +45,8 @@ use crate::weather::game_weather_view::GameWeatherView;
 pub struct GameView {
   queue: RenderQueue,
   world: Arc<Mutex<World>>,
-  /// Scene of the shown level, or [`GameRenderSink::NO_SCENE`]; only its load reports count.
-  scene: Arc<AtomicU64>,
-  /// Whether the renderer reported the shown level ready.
-  ready: Arc<AtomicBool>,
-  /// Last reported load progress of the shown level.
-  load: Arc<Mutex<Option<RenderLoadReport>>>,
-  /// Last reported cut the view drew whole.
-  settle: Arc<Mutex<RenderSettleReport>>,
+  /// Shown scene with the renderer's latest reports of it.
+  reports: Arc<Mutex<GameSceneReports>>,
   /// Number of view frames drawn.
   drawn: Arc<AtomicU64>,
   /// Latest frame report, shared with its readers.
@@ -112,10 +108,7 @@ impl GameView {
     Self {
       queue,
       world,
-      scene: Arc::new(AtomicU64::new(GameRenderSink::NO_SCENE)),
-      ready: Arc::new(AtomicBool::new(false)),
-      load: Arc::new(Mutex::new(None)),
-      settle: Arc::new(Mutex::new(RenderSettleReport::default())),
+      reports: Arc::default(),
       drawn: Arc::new(AtomicU64::new(0)),
       frame: Arc::new(Mutex::new(None)),
       frame_times: Arc::new(Mutex::new(GameFrameTimes::default())),
@@ -142,12 +135,12 @@ impl GameView {
 
   /// Returns the load progress of the shown level, or `None` before its first report.
   pub(crate) fn get_load(&self) -> Option<RenderLoadReport> {
-    *self.load.lock().unwrap_or_else(PoisonError::into_inner)
+    self.lock_reports().get_load()
   }
 
-  /// Returns the latest numbered cut (`GameDrawnCamera::cut`) the shown level drew whole while ready.
+  /// Returns the latest numbered cut (`GameDrawnCamera::cut`) the level drew whole while ready since it was shown.
   pub(crate) fn get_settle(&self) -> RenderSettleReport {
-    *self.settle.lock().unwrap_or_else(PoisonError::into_inner)
+    self.lock_reports().get_settle()
   }
 
   /// Returns the latest frame report, shared with other readers, or `None` before the first.
@@ -177,7 +170,7 @@ impl GameView {
 
   /// Returns whether the shown level is ready, with every sector, particle and texture settled.
   pub fn is_ready(&self) -> bool {
-    self.ready.load(Ordering::Acquire)
+    self.lock_reports().is_ready()
   }
 
   /// Attaches the view to `window` through `host` with `settings`.
@@ -194,10 +187,7 @@ impl GameView {
       id: Self::VIEWPORT,
       host,
       sink: Box::new(GameRenderSink {
-        scene: Arc::clone(&self.scene),
-        ready: Arc::clone(&self.ready),
-        load: Arc::clone(&self.load),
-        settle: Arc::clone(&self.settle),
+        reports: Arc::clone(&self.reports),
         drawn: Arc::clone(&self.drawn),
         frame: Arc::clone(&self.frame),
         frame_times: Arc::clone(&self.frame_times),
@@ -367,7 +357,7 @@ impl GameView {
   }
 
   /// Shows `level` with the camera and time of day of `view` and the objects of `objects`, in place of the level's
-  /// spawn.
+  /// spawn. `camera_manager` numbers the cuts of `view`.
   ///
   /// It returns the target of one-off sounds, or `None` when the view was detached. One lock covers the change, so no
   /// frame shows the level without its providers.
@@ -376,15 +366,13 @@ impl GameView {
     level: Arc<dyn WorldLevelSource>,
     view: Arc<dyn WorldViewProvider>,
     objects: Arc<dyn WorldObjectProvider>,
+    camera_manager: &GameCameraManager,
   ) -> Option<WorldOneShotSounds> {
     let mut world: MutexGuard<'_, World> = self.lock_world();
     let scene: Option<RenderSceneId> = world.show_level(Self::VIEWPORT, Some(level));
 
-    // The render thread cannot report the scene before this, since it needs the world lock held here.
-    self.scene.store(
-      scene.map_or(GameRenderSink::NO_SCENE, |scene| u64::from(scene.0)),
-      Ordering::Release,
-    );
+    // Cuts are declared under the world lock held here, so every later one is of the new `view`.
+    self.lock_reports().show(scene, camera_manager.get_declared_cut());
     world.set_view_provider(Self::VIEWPORT, view);
     world.set_object_provider(Self::VIEWPORT, objects);
     world.set_covered(Self::VIEWPORT, self.is_covered.load(Ordering::Acquire));
@@ -393,9 +381,7 @@ impl GameView {
 
   /// Returns the scene of the shown level, or `None` while none shows.
   pub(crate) fn get_scene(&self) -> Option<RenderSceneId> {
-    let scene: u64 = self.scene.load(Ordering::Acquire);
-
-    (scene != GameRenderSink::NO_SCENE).then_some(RenderSceneId(scene as u32))
+    self.lock_reports().get_shown()
   }
 
   /// Loads `level` beside the shown one and returns its scene, which stays loaded until [`Self::unload_level`].
@@ -436,18 +422,13 @@ impl GameView {
     self.lock_world().unload_level(scene);
   }
 
-  /// Hides the shown level, releasing its scene and providers and forgetting its load, readiness and cut.
-  ///
-  /// The next level then loads afresh, and the world holds nothing of a stopped game.
+  /// Hides the shown level, releasing its scene and providers, so the world holds nothing of a stopped game.
   pub(crate) fn hide(&self) {
     let mut world: MutexGuard<'_, World> = self.lock_world();
 
     world.show_level(Self::VIEWPORT, None);
     world.release_view_provider(Self::VIEWPORT);
-    self.scene.store(GameRenderSink::NO_SCENE, Ordering::Release);
-    self.ready.store(false, Ordering::Release);
-    *self.load.lock().unwrap_or_else(PoisonError::into_inner) = None;
-    *self.settle.lock().unwrap_or_else(PoisonError::into_inner) = RenderSettleReport::default();
+    self.lock_reports().show(None, 0);
   }
 
   /// Detaches the view and stops the renderer, in the order the window needs: detach, wait for it, then stop the
@@ -464,9 +445,14 @@ impl GameView {
     log::info!("Renderer stopped: detach {handled:?}, thread {stopped:?}");
   }
 
-  /// Locks the world, which the render thread holds for a whole frame.
+  /// Locks the reports for one read or write, after the world's lock where both are held.
+  fn lock_reports(&self) -> MutexGuard<'_, GameSceneReports> {
+    self.reports.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
+  /// Locks the world, which the render thread holds while a frame advances it, and not while the frame is drawn.
   ///
-  /// Hold it only to store a request, so the main thread waits at most one frame.
+  /// Hold it only to store a request, so neither thread waits long for the other.
   fn lock_world(&self) -> MutexGuard<'_, World> {
     self.world.lock().unwrap_or_else(PoisonError::into_inner)
   }

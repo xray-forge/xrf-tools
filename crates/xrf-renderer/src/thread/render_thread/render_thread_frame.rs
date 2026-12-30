@@ -733,6 +733,8 @@ impl RenderThread {
         viewport
           .get_page_mut()
           .tell_settle(settle, &load, hidden.contains(viewport_id));
+      } else {
+        viewport.get_page_mut().tell_hidden(hidden.contains(viewport_id));
       }
     }
   }

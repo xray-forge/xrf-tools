@@ -34,6 +34,7 @@ mod game_player_screens;
 mod game_run_report;
 mod game_save_thumbnail;
 mod game_saves_window;
+mod game_scene_reports;
 mod game_search;
 mod game_sound_cues;
 mod game_sound_read;

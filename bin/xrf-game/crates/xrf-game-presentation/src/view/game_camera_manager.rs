@@ -119,6 +119,11 @@ impl GameCameraManager {
     self.lock().restored
   }
 
+  /// Returns the number of the latest declared cut, 0 before any.
+  pub(crate) fn get_declared_cut(&self) -> u64 {
+    self.lock().declared
+  }
+
   /// Returns the number of a newly declared cut, recording it as the latest restore's when `is_restore`.
   fn declare_cut(&self, is_restore: bool) -> u64 {
     let mut view: MutexGuard<'_, GameView> = self.lock();

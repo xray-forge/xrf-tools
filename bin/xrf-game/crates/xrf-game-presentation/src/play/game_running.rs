@@ -161,7 +161,6 @@ impl GameRunning {
     // Without this, the view keeps the old heading while the player walks along the new one.
     self.camera_manager.get_control_rotation().face(heading);
 
-    // Hiding first makes the view forget the old level's load and readiness.
     view.hide();
     self.show(view, simulation, Arc::new(level), environment.as_deref());
 
@@ -206,6 +205,7 @@ impl GameRunning {
         .with_player_hud(Arc::clone(&self.player_hud), Arc::clone(&self.hud_visibility)),
       ),
       objects,
+      &self.camera_manager,
     );
     self.weather = GameWeather::new(environment.map(GameWeatherNames::read).unwrap_or_default());
     // A request made now plays once the world has read the level's weather.

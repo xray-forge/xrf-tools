@@ -89,6 +89,14 @@ impl ViewportPage {
     }
   }
 
+  /// Sends whether no frame of the view is drawn now, if changed, while it shows no scene and so nothing settles.
+  pub(crate) fn tell_hidden(&mut self, is_hidden: bool) {
+    if self.settle.is_hidden != is_hidden {
+      self.settle.is_hidden = is_hidden;
+      self.send(RenderViewportEvent::Settle { report: self.settle });
+    }
+  }
+
   /// Sends that the renderer cannot draw, once until it recovers.
   pub(crate) fn tell_failure(&mut self, message: &str) {
     if !self.is_failed {
