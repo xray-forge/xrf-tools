@@ -19,7 +19,7 @@ impl GenericCommand for InfoCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to a crash report's folder, or to a minidump")
+    CommandInput::path("Path to a crash report's directory, or to a minidump")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -27,9 +27,9 @@ impl GenericCommand for InfoCommand {
       .about("Print the calls that led to a crash, by the minidump of its report")
       .arg(
         Arg::new("symbols")
-          .help("Folder of the crashed build's extracted symbols archive; repeat for more")
+          .help("Directory of the crashed build's extracted symbols archive; repeat for more")
           .long("symbols")
-          .value_name("FOLDER")
+          .value_name("DIRECTORY")
           .action(ArgAction::Append)
           .value_parser(value_parser!(PathBuf)),
       )
@@ -50,7 +50,7 @@ impl GenericCommand for InfoCommand {
       .unwrap_or_default();
 
     if let Some(missing) = symbols.iter().find(|directory| !directory.is_dir()) {
-      return Err(XrfError::not_found(format!("the symbols folder {} does not exist", format_path(missing))).into());
+      return Err(XrfError::not_found(format!("the symbols directory {} does not exist", format_path(missing))).into());
     }
 
     let dump: PathBuf = Self::find_dump(path)?;
@@ -84,10 +84,10 @@ impl GenericCommand for InfoCommand {
 }
 
 impl InfoCommand {
-  /// Name of the minidump in a crash report's folder.
+  /// Name of the minidump in a crash report's directory.
   const DUMP: &'static str = "crash.dmp";
 
-  /// Returns the minidump that `path` is, or that the report's folder at `path` holds.
+  /// Returns the minidump that `path` is, or that the report's directory at `path` holds.
   fn find_dump(path: &Path) -> XrfResult<PathBuf> {
     if !path.is_dir() {
       return Ok(path.to_path_buf());
@@ -163,8 +163,8 @@ impl InfoCommand {
     match program.symbols {
       SymbolsState::Found if !program.has_image => xrf_output::warning!(
         output,
-        "{} itself was not found, only its symbols, so its callers are guesses and some may be missing. Pass a folder \
-         that holds it by that name with --symbols",
+        "{} itself was not found, only its symbols, so its callers are guesses and some may be missing. Pass a \
+         directory that holds it by that name with --symbols",
         program.name
       ),
       SymbolsState::Found => {}

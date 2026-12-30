@@ -690,7 +690,7 @@
             {
               "id": "path",
               "display": "<path>",
-              "help": "Path to a crash report's folder, or to a minidump",
+              "help": "Path to a crash report's directory, or to a minidump",
               "isPositional": true,
               "isRequired": true,
               "defaultValue": null,
@@ -698,8 +698,8 @@
             },
             {
               "id": "symbols",
-              "display": "--symbols <FOLDER>...",
-              "help": "Folder of the crashed build's extracted symbols archive; repeat for more",
+              "display": "--symbols <DIRECTORY>...",
+              "help": "Directory of the crashed build's extracted symbols archive; repeat for more",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
