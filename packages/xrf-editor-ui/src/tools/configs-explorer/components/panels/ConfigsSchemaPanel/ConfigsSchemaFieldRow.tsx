@@ -1,4 +1,4 @@
-import { LtxSchemaFieldReport } from "@xrf/ipc/types/xrf-ltx-inspect";
+import { LtxSchemaEnumDescription, LtxSchemaFieldReport } from "@xrf/ipc/types/xrf-ltx-inspect";
 import { cn } from "@xrf/ui/theme";
 import { Typography } from "@xrf/ui/typography";
 import { ReactElement } from "react";
@@ -10,7 +10,7 @@ interface IConfigsSchemaFieldRowProps {
 }
 
 /**
- * Row of one field: the type its schema declares, the value the section resolves it to with its origin, and its
+ * Row of one field: what its schema says of it, the value the section resolves it to with its origin, and its
  * problems.
  */
 export function ConfigsSchemaFieldRow({ field }: IConfigsSchemaFieldRowProps): ReactElement {
@@ -33,6 +33,25 @@ export function ConfigsSchemaFieldRow({ field }: IConfigsSchemaFieldRowProps): R
         ) : null}
       </div>
 
+      {field.declared?.description ? (
+        <Typography className={"wrap-anywhere text-text-secondary"} variant={"caption"}>
+          {field.declared.description}
+        </Typography>
+      ) : null}
+
+      {field.declared?.enumDescriptions.map(({ word, description }: LtxSchemaEnumDescription) => (
+        <Typography
+          key={word}
+          className={cn(
+            "wrap-anywhere",
+            word === (field.resolved?.value ?? field.declared?.default) ? "text-text-primary" : "text-text-secondary"
+          )}
+          variant={"caption"}
+        >
+          <span className={"monospace"}>{word}</span>: {description}
+        </Typography>
+      ))}
+
       {field.resolved ? (
         <>
           <Typography className={"monospace wrap-anywhere"} variant={"body2"}>
@@ -45,7 +64,9 @@ export function ConfigsSchemaFieldRow({ field }: IConfigsSchemaFieldRowProps): R
         </>
       ) : field.issues.length ? null : (
         <Typography className={"text-text-secondary"} variant={"caption"}>
-          not supplied
+          {typeof field.declared?.default === "string"
+            ? `not supplied, ${field.declared.default} by default`
+            : "not supplied"}
         </Typography>
       )}
 

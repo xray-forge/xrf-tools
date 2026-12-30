@@ -10,6 +10,8 @@ use crate::schema::LtxSchemaBindingState;
 pub struct LtxSchemaBinding {
   /// Name of the schema, with its `$`.
   pub name: String,
+  /// Description for a person, empty when none is written.
+  pub description: String,
   pub state: LtxSchemaBindingState,
   /// Origin of the `$schema` field, absent when the section's own name before the `@` gives the schema.
   pub origin: Option<LtxResolvedFieldOrigin>,

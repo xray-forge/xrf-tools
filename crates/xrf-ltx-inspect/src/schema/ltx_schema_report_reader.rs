@@ -1,15 +1,17 @@
 use xrf_ltx::{LtxResolution, Section};
 use xrf_ltx_project::{LtxSectionChecker, LtxSectionIssue, LtxSectionSchema};
-use xrf_ltx_schema::{LtxSchemaField, LtxSchemaFields, LtxSchemaPresence, LtxSchemaSet};
+use xrf_ltx_schema::{LtxSchemaField, LtxSchemaFields, LtxSchemaPresence, LtxSchemaSet, LtxSchemaType};
 
 use crate::resolved::LtxResolvedField;
 use crate::schema::{
-  LtxSchemaBinding, LtxSchemaBindingState, LtxSchemaFieldDeclaration, LtxSchemaFieldReport, LtxSectionSchemaReport,
+  LtxSchemaBinding, LtxSchemaBindingState, LtxSchemaEnumDescription, LtxSchemaFieldDeclaration, LtxSchemaFieldReport,
+  LtxSectionSchemaReport,
 };
 
 /// Reports a resolved section against its schema as verification judges it, for [`crate::LtxRootReader`].
 pub(crate) struct LtxSchemaReportReader<'a> {
   resolution: &'a LtxResolution,
+  schemas: &'a LtxSchemaSet,
   checker: LtxSectionChecker<'a>,
 }
 
@@ -17,6 +19,7 @@ impl<'a> LtxSchemaReportReader<'a> {
   pub(crate) fn new(resolution: &'a LtxResolution, schemas: &'a LtxSchemaSet) -> Self {
     Self {
       resolution,
+      schemas,
       checker: LtxSectionChecker::new(schemas, &resolution.ltx),
     }
   }
@@ -40,6 +43,10 @@ impl<'a> LtxSchemaReportReader<'a> {
       section: String::from(name),
       schema: taken.map(|taken| LtxSchemaBinding {
         name: taken.name,
+        description: taken
+          .schema
+          .map(|schema| schema.description.clone())
+          .unwrap_or_default(),
         origin: section
           .contains_key(LtxSectionChecker::SCHEMA_FIELD)
           .then(|| self.resolution.get_origin(name, LtxSectionChecker::SCHEMA_FIELD).into()),
@@ -66,7 +73,7 @@ impl<'a> LtxSchemaReportReader<'a> {
     let named = fields
       .into_iter()
       .flat_map(LtxSchemaFields::iter)
-      .map(|(key, field)| (key, Some(Self::describe(field, false))));
+      .map(|(key, field)| (key, Some(self.describe(field, false))));
     let others = section
       .iter()
       .map(|(key, _)| key)
@@ -75,7 +82,7 @@ impl<'a> LtxSchemaReportReader<'a> {
       .map(|key| {
         let field: Option<&LtxSchemaField> = fields.and_then(|fields| fields.find(key));
 
-        (key, field.map(|field| Self::describe(field, true)))
+        (key, field.map(|field| self.describe(field, true)))
       });
 
     named
@@ -89,13 +96,40 @@ impl<'a> LtxSchemaReportReader<'a> {
       .collect()
   }
 
-  fn describe(field: &LtxSchemaField, is_by_pattern: bool) -> LtxSchemaFieldDeclaration {
+  fn describe(&self, field: &LtxSchemaField, is_by_pattern: bool) -> LtxSchemaFieldDeclaration {
+    let value: &LtxSchemaType = self.schemas.resolve(&field.value);
+
     LtxSchemaFieldDeclaration {
-      data_type: field.value.to_string(),
+      description: field.description.clone(),
+      data_type: value.to_string(),
+      enum_descriptions: Self::list_enum_descriptions(field, value),
       // A pattern asks for no field, so whatever it describes may be left out.
       is_optional: is_by_pattern || field.presence != LtxSchemaPresence::Required,
+      default: match &field.presence {
+        LtxSchemaPresence::Default(default) => Some(default.to_string()),
+        LtxSchemaPresence::Required | LtxSchemaPresence::Optional => None,
+      },
       is_by_pattern,
     }
+  }
+
+  /// Returns the described words of `field`, in the order of its resolved type `value` when that lists words, else by
+  /// name.
+  fn list_enum_descriptions(field: &LtxSchemaField, value: &LtxSchemaType) -> Vec<LtxSchemaEnumDescription> {
+    let mut descriptions: Vec<LtxSchemaEnumDescription> = field
+      .enum_descriptions
+      .iter()
+      .map(|(word, description)| LtxSchemaEnumDescription {
+        word: word.clone(),
+        description: description.clone(),
+      })
+      .collect();
+
+    if let LtxSchemaType::Enum(words) = value {
+      descriptions.sort_by_key(|described| words.iter().position(|word| *word == described.word));
+    }
+
+    descriptions
   }
 
   /// Returns the messages of the issues about `field`, or about the section as a whole.

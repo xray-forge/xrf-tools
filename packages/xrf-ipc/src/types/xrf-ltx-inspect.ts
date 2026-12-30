@@ -220,6 +220,8 @@ export type LtxResolvedSection = {
 export type LtxSchemaBinding = {
   /** Name of the schema, with its `$`. */
   name: string;
+  /** Description for a person, empty when none is written. */
+  description: string;
   state: LtxSchemaBindingState;
   /** Origin of the `$schema` field, absent when the section's own name before the `@` gives the schema. */
   origin: LtxResolvedFieldOrigin | null;
@@ -237,12 +239,24 @@ export enum ELtxSchemaBindingState {
 /** Every `ELtxSchemaBindingState` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type LtxSchemaBindingState = `${ELtxSchemaBindingState}`;
 
+/** What a schema says of one word that a field takes. */
+export type LtxSchemaEnumDescription = {
+  word: string;
+  description: string;
+};
+
 /** What a schema says of one field. */
 export type LtxSchemaFieldDeclaration = {
-  /** Type in words, such as `u32`, `f32 above 0` or `a list of section`. */
+  /** Description for a person, empty when none is written. */
+  description: string;
+  /** Type in words, such as `u32`, `f32 above 0` or `a list of section`; a shared value is written out. */
   dataType: string;
+  /** Words of the field that have a description. */
+  enumDescriptions: Array<LtxSchemaEnumDescription>;
   /** Whether the field may be left out. */
   isOptional: boolean;
+  /** Value of a field that is left out, absent when the schema states none. */
+  default: string | null;
   /** Whether a pattern or `*` describes the field, rather than its own name. */
   isByPattern: boolean;
 };

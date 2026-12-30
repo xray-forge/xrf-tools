@@ -4,7 +4,11 @@ import { Container } from "@wirestate/core";
 import { EConfigsCommand } from "@xrf/ipc/commands/configs";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 import { ConfigsDocument } from "@xrf/ipc/types/xrf-editor-configs";
-import { LtxSchemaFieldReport, LtxSectionSchemaReport } from "@xrf/ipc/types/xrf-ltx-inspect";
+import {
+  LtxSchemaFieldDeclaration,
+  LtxSchemaFieldReport,
+  LtxSectionSchemaReport,
+} from "@xrf/ipc/types/xrf-ltx-inspect";
 
 import { mockSessionRead } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
@@ -18,6 +22,18 @@ import { ConfigsResolvedService } from "@/tools/configs-explorer/services/config
 import { ConfigsSchemaService } from "@/tools/configs-explorer/services/configs-schema";
 
 const ENTRY: string = "configs\\system.ltx";
+
+function declaredOf(dataType: string, declaration: Partial<LtxSchemaFieldDeclaration> = {}): LtxSchemaFieldDeclaration {
+  return {
+    dataType,
+    default: null,
+    description: "",
+    enumDescriptions: [],
+    isByPattern: false,
+    isOptional: false,
+    ...declaration,
+  };
+}
 
 function fieldOf(
   name: string,
@@ -61,12 +77,13 @@ describe("ConfigsSchemaPanel", () => {
     const { getByText } = await renderSchema({
       entry: ENTRY,
       fields: [
-        fieldOf("cost", { dataType: "u32", isByPattern: false, isOptional: false }, "4000"),
-        fieldOf("description", { dataType: "string", isByPattern: false, isOptional: true }, null),
-        fieldOf("bone_1", { dataType: "f32", isByPattern: true, isOptional: true }, "0.5"),
+        fieldOf("cost", declaredOf("u32"), "4000"),
+        fieldOf("description", declaredOf("string", { isOptional: true }), null),
+        fieldOf("bone_1", declaredOf("f32", { isByPattern: true, isOptional: true }), "0.5"),
       ],
       issues: [],
       schema: {
+        description: "",
         name: "$weapon",
         origin: { file: ENTRY, kind: "inherited", section: "wpn_base" },
         state: "declared",
@@ -83,6 +100,36 @@ describe("ConfigsSchemaPanel", () => {
     expect(getByText("string (optional)")).toBeInTheDocument();
     expect(getByText("not supplied")).toBeInTheDocument();
     expect(getByText("f32 (by pattern)")).toBeInTheDocument();
+  });
+
+  it("shows what the schema says for a person", async () => {
+    const { getByText } = await renderSchema({
+      entry: ENTRY,
+      fields: [
+        fieldOf(
+          "scope_status",
+          declaredOf("0, 1", {
+            description: "How the scope is mounted.",
+            enumDescriptions: [
+              { description: "takes no scope", word: "0" },
+              { description: "part of the weapon", word: "1" },
+            ],
+          }),
+          "1"
+        ),
+        fieldOf("allow_ricochet", declaredOf("bool", { default: "true", isOptional: true }), null),
+      ],
+      issues: [],
+      schema: { description: "A weapon in hands.", name: "$weapon", origin: null, state: "declared" },
+      section: "wpn",
+    });
+
+    await waitFor(() => expect(getByText("A weapon in hands.")).toBeInTheDocument());
+
+    expect(getByText("How the scope is mounted.")).toBeInTheDocument();
+    expect(getByText(/takes no scope$/)).toHaveTextContent("0: takes no scope");
+    expect(getByText(/part of the weapon$/)).toHaveTextContent("1: part of the weapon");
+    expect(getByText("not supplied, true by default")).toBeInTheDocument();
   });
 
   it("draws plain rows for a section that takes no schema", async () => {
@@ -104,7 +151,7 @@ describe("ConfigsSchemaPanel", () => {
       entry: ENTRY,
       fields: [],
       issues: [],
-      schema: { name: "$wounded", origin: null, state: "declared" },
+      schema: { description: "", name: "$wounded", origin: null, state: "declared" },
       section: "wounded@guard",
     });
 
@@ -116,7 +163,7 @@ describe("ConfigsSchemaPanel", () => {
       entry: ENTRY,
       fields: [],
       issues: [],
-      schema: { name: "$weapon", origin: { file: ENTRY, kind: "declared" }, state: "unknown" },
+      schema: { description: "", name: "$weapon", origin: { file: ENTRY, kind: "declared" }, state: "unknown" },
       section: "wpn",
     });
 
@@ -127,11 +174,11 @@ describe("ConfigsSchemaPanel", () => {
     const { getByText, queryByText } = await renderSchema({
       entry: ENTRY,
       fields: [
-        fieldOf("cost", { dataType: "u32", isByPattern: false, isOptional: false }, null, ["is missing"]),
+        fieldOf("cost", declaredOf("u32"), null, ["is missing"]),
         fieldOf("extra", null, "1", ["is not in the schema"]),
       ],
       issues: ["names the schema '$weapom', which no file declares"],
-      schema: { name: "$weapom", origin: { file: ENTRY, kind: "declared" }, state: "undeclared" },
+      schema: { description: "", name: "$weapom", origin: { file: ENTRY, kind: "declared" }, state: "undeclared" },
       section: "wpn_broken",
     });
 

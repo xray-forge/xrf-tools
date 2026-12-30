@@ -6,7 +6,7 @@ use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaReading};
 
 use crate::ltx_root_reader::LtxRootReader;
 use crate::resolved::LtxResolvedFieldOrigin;
-use crate::schema::{LtxSchemaBindingState, LtxSchemaFieldReport, LtxSectionSchemaReport};
+use crate::schema::{LtxSchemaBindingState, LtxSchemaFieldDeclaration, LtxSchemaFieldReport, LtxSectionSchemaReport};
 use crate::tests::ltx_map_source::LtxMapSource;
 
 fn read_schemas(declared: &str) -> LtxSchemaReading {
@@ -89,6 +89,49 @@ fn a_section_is_judged_by_the_schema_it_inherits_and_each_field_carries_its_issu
       "extra: none = 1 (is not in the schema)",
     ]
   );
+
+  Ok(())
+}
+
+#[test]
+fn a_report_carries_what_the_schema_says_for_a_person() -> XrfResult {
+  let report: LtxSectionSchemaReport = report(
+    concat!(
+      "[$status]\n@value = { enum = [permanent, none, attachable] }\n",
+      "[$weapon]\n@description = \"A weapon in hands.\"\n",
+      "scope = { type = $status, default = none }\n",
+      "scope.description = \"How the scope is mounted.\"\n",
+      "scope.enum_descriptions.none = \"Takes no scope.\"\n",
+      "scope.enum_descriptions.permanent = \"Part of the weapon.\"\n",
+      "chance = { type = f32, minimum = 0, maximum = 1 }\n",
+    ),
+    "[wpn]\n$schema = $weapon\nchance = 0.5\n",
+    "wpn",
+  )?;
+  let declared: Vec<&LtxSchemaFieldDeclaration> = report
+    .fields
+    .iter()
+    .filter_map(|field| field.declared.as_ref())
+    .collect();
+
+  assert_eq!(
+    report.schema.map(|schema| schema.description).as_deref(),
+    Some("A weapon in hands.")
+  );
+  // The name of a shared value would say nothing of the words it takes.
+  assert_eq!(declared[0].data_type, "permanent, none, attachable");
+  assert_eq!(declared[0].description, "How the scope is mounted.");
+  assert_eq!(declared[0].default.as_deref(), Some("none"));
+  assert_eq!(
+    declared[0]
+      .enum_descriptions
+      .iter()
+      .map(|described| (described.word.as_str(), described.description.as_str()))
+      .collect::<Vec<(&str, &str)>>(),
+    [("permanent", "Part of the weapon."), ("none", "Takes no scope.")]
+  );
+  assert_eq!(declared[1].data_type, "f32 from 0 to 1");
+  assert!(declared[1].description.is_empty() && declared[1].default.is_none());
 
   Ok(())
 }

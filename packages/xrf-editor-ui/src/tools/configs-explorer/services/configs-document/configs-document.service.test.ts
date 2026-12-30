@@ -126,7 +126,7 @@ describe("ConfigsDocumentService", () => {
         entry,
         fields: [],
         issues: [],
-        schema: { name: "$weapon", origin: { file: entry, kind: "declared" }, state: "undeclared" },
+        schema: { description: "", name: "$weapon", origin: { file: entry, kind: "declared" }, state: "undeclared" },
         section: section.name,
       };
 

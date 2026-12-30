@@ -22,7 +22,8 @@ interface IConfigsSchemaBindingProps {
 }
 
 /**
- * Section name with the schema it takes, what gives it that schema, and the problems of the section as a whole.
+ * Section name with the schema it takes, what that schema is for and where it comes from, and the problems of the
+ * section as a whole.
  */
 export function ConfigsSchemaBinding({ report }: IConfigsSchemaBindingProps): ReactElement {
   const schema: Nullable<LtxSchemaBinding> = report.schema;
@@ -42,6 +43,12 @@ export function ConfigsSchemaBinding({ report }: IConfigsSchemaBindingProps): Re
             label={schema.name}
             title={SCHEMA_STATE_TITLES[schema.state]}
           />
+
+          {schema.description ? (
+            <Typography className={"wrap-anywhere"} variant={"body2"}>
+              {schema.description}
+            </Typography>
+          ) : null}
 
           {schema.state === ELtxSchemaBindingState.UNKNOWN ? (
             <Typography className={"text-text-secondary"} variant={"caption"}>

@@ -27,7 +27,7 @@ export enum ELtxFindingKind {
   DIALECT = "dialect",
   /** A section that names a parent the engine has not loaded yet, which it refuses to start on. */
   INHERITANCE = "inheritance",
-  /** An `#include` that reached no file. */
+  /** An `#include` that reached no file, or a schema file. */
   INCLUDE = "include",
   /**
    * Keys above the first section header, which no engine loads; not raised for a config with no section at all, which

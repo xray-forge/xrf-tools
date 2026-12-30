@@ -24,7 +24,8 @@ pub use crate::resolved::{
   LtxResolvedSection,
 };
 pub use crate::schema::{
-  LtxSchemaBinding, LtxSchemaBindingState, LtxSchemaFieldDeclaration, LtxSchemaFieldReport, LtxSectionSchemaReport,
+  LtxSchemaBinding, LtxSchemaBindingState, LtxSchemaEnumDescription, LtxSchemaFieldDeclaration, LtxSchemaFieldReport,
+  LtxSectionSchemaReport,
 };
 pub use crate::structure::{
   LtxFileStructure, LtxStructureEntry, LtxStructureInclude, LtxStructureParent, LtxStructureParseError,
