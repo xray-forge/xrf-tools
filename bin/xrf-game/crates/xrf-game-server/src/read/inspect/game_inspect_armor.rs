@@ -1,6 +1,6 @@
 use xrf_game_health::{ArmorDefinition, WornArmor};
 use xrf_game_inventory::Inventory;
-use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId};
 
 /// Armour that an inspected creature wears.
 #[derive(Clone, Debug, PartialEq)]
@@ -14,12 +14,11 @@ pub(crate) struct GameInspectArmor {
 }
 
 impl GameInspectArmor {
-  /// Copies `armor`, with its entity from `objects` and its slot from `inventory`; `None` for an item without a record
-  /// or a place.
-  pub(crate) fn of(armor: &WornArmor<'_>, objects: &ObjectRegistry, inventory: Inventory<'_>) -> Option<Self> {
+  /// Copies `armor`, with its slot from `inventory`; `None` for an item without a place.
+  pub(crate) fn of(armor: &WornArmor<'_>, inventory: Inventory<'_>) -> Option<Self> {
     Some(Self {
       item: armor.item,
-      entity: objects.get_entity(armor.item)?.clone(),
+      entity: armor.entity.clone(),
       condition: armor.condition,
       slot: String::from(inventory.get_place_name(armor.item)?),
       definition: armor.definition.clone(),

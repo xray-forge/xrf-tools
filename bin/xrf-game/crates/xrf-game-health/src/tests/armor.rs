@@ -106,7 +106,7 @@ fn keeps_the_hit_fraction_of_a_bullet_the_outfit_stops_and_wears_it() {
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 0.3)]);
 
   // The vest keeps 0.4, the immunity takes half, and the body counts 0.75.
-  assert_near(damages[0].lost, 0.4 * 0.5 * 0.75);
+  assert_near(damages[0].harm.lost, 0.4 * 0.5 * 0.75);
   assert_near(scene.get_condition(outfit), 0.5);
 }
 
@@ -125,8 +125,8 @@ fn lets_a_bullet_past_the_armour_its_condition_leaves() {
 
   let worn: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 1.0)]);
 
-  assert_near(whole[0].lost, 0.5 / 0.8 * 0.375);
-  assert_near(worn[0].lost, 0.75 / 0.8 * 0.375);
+  assert_near(whole[0].harm.lost, 0.5 / 0.8 * 0.375);
+  assert_near(worn[0].harm.lost, 0.75 / 0.8 * 0.375);
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn passes_a_bullet_on_a_bone_without_armour_whole_and_unworn() {
   } = wearer(false);
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_l_thigh"), 1.0, 0.3)]);
 
-  assert_near(damages[0].lost, 0.375);
+  assert_near(damages[0].harm.lost, 0.375);
   assert_near(scene.get_condition(outfit), 1.0);
 }
 
@@ -154,8 +154,8 @@ fn wears_the_outfit_before_the_next_hit_of_the_tick() {
   let shot: Hit = bullet(stalker, Some("bip01_spine"), 1.0, 0.45);
   let damages: Vec<CreatureDamage> = scene.step(&[shot.clone(), shot]);
 
-  assert_near(damages[0].lost, 0.4 * 0.375);
-  assert_near(damages[1].lost, 0.2 / (0.45 * 0.8) * 0.375);
+  assert_near(damages[0].harm.lost, 0.4 * 0.375);
+  assert_near(damages[1].harm.lost, 0.2 / (0.45 * 0.8) * 0.375);
   assert_near(scene.get_condition(outfit), 0.0);
 }
 
@@ -170,7 +170,7 @@ fn meets_the_helmet_after_the_outfit() {
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_head"), 0.2, 0.3)]);
 
   // The outfit has no armour on the head. The helmet stops the bullet, keeps half, and has no condition to wear.
-  assert_near(damages[0].lost, 0.1 * 0.5 * 4.0);
+  assert_near(damages[0].harm.lost, 0.1 * 0.5 * 4.0);
   assert_near(scene.get_condition(outfit), 1.0);
   assert_near(scene.get_condition(helmet.expect("a helmet")), 1.0);
 }
@@ -186,8 +186,8 @@ fn takes_its_protection_off_other_damage_types() {
   let damages: Vec<CreatureDamage> = scene.step(&[hit(stalker, "impact", 0.5), hit(stalker, "burn", 0.5)]);
 
   // A strike loses the whole protection and wears the vest to 0.95. The burn then loses a tenth of what is left.
-  assert_near(damages[0].lost, 0.5 - 0.2);
-  assert_near(damages[1].lost, (0.5 - 0.1 * 0.95 * 0.1) * 0.75);
+  assert_near(damages[0].harm.lost, 0.5 - 0.2);
+  assert_near(damages[1].harm.lost, (0.5 - 0.1 * 0.95 * 0.1) * 0.75);
   assert_near(scene.get_condition(outfit), 1.0 - 0.5 * 0.1);
 }
 

@@ -78,7 +78,6 @@ impl GameInspectRead {
       damage_model: state.get_damage_model(id).map(|model| {
         GameInspectDamageModel::of(
           &model,
-          objects,
           inventory,
           health.get_wounds(id),
           state.static_data.damage_types.get_names(),

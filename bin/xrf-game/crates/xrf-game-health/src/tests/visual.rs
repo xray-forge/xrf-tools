@@ -36,9 +36,9 @@ fn weighs_a_stalker_hit_by_its_visuals_armour_and_immunities() {
 
   // The vest applies its share over the AP scale or its fraction, then the visual's immunity and the body's scale
   // apply.
-  assert_near(damages[0].lost, 0.8 * 0.25 * 0.75);
-  assert_near(damages[1].lost, 0.2 * 0.25 * 0.75);
-  assert_near(damages[2].lost, 0.25 * 0.75);
+  assert_near(damages[0].harm.lost, 0.8 * 0.25 * 0.75);
+  assert_near(damages[1].harm.lost, 0.2 * 0.25 * 0.75);
+  assert_near(damages[2].harm.lost, 0.25 * 0.75);
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn weighs_no_monsters_hit_by_its_visual() {
 
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(boar, None, 1.0, 0.6)]);
 
-  assert_near(damages[0].lost, 0.5 * 0.5 * 0.5);
+  assert_near(damages[0].harm.lost, 0.5 * 0.5 * 0.5);
 }
 
 #[test]

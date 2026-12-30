@@ -9,7 +9,8 @@ use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::{ObjectId, ObjectRecord, PlacementKey};
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_presentation::{GameFrameTimes, GamePickView};
-use xrf_game_server::GameObjectReference;
+use xrf_game_server::fixtures::fixture_damage_history::damage_history;
+use xrf_game_server::{GameEventHistories, GameObjectReference};
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, start_loop, state};
@@ -351,4 +352,47 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
       ..lending.lend(&after, &StubView)
     });
   }
+}
+
+#[test]
+fn lists_the_last_hits_on_the_object_shown_and_none_of_another() {
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
+  let lending: Lending = Lending::new();
+  let mut panel: GameInspectorPanel = GameInspectorPanel::default();
+  let histories: GameEventHistories = GameEventHistories {
+    damage: damage_history(),
+    ..GameEventHistories::default()
+  };
+  let mut list_hits = |id: u32| -> Vec<String> {
+    panel.fill(&GamePanelContext {
+      inspected: Some(GameObjectReference::Id(ObjectId::of_index(id))),
+      histories: Some(&histories),
+      ..lending.lend(&game, &StubView)
+    });
+
+    panel.get_view_mut().get_inspector_mut().hits.clone()
+  };
+
+  let hits: Vec<String> = list_hits(1);
+
+  assert_eq!(
+    hits,
+    [
+      "tick 20, by 2 with 7 on bip01_spine: bullet 1.000 piercing 0.500",
+      "  → vest 12 0.500 → protection (charm 13 protection_bullet +0.25) 0.250 → damage taken 0.125",
+      "  takes 0.125 health, takes 0.062 stamina, wounds by 0.500; health 0.625",
+      "tick 10, by 1: impact 0.250",
+      "  takes 0.250 health; health 0.750",
+    ],
+    "the newest first, without the creature that the panel names, and no line of stages for the fall"
+  );
+  assert!(list_hits(3).is_empty());
+  assert_eq!(list_hits(1).len(), 5);
+
+  panel.shut();
+
+  assert!(
+    panel.get_view_mut().get_inspector_mut().hits.is_empty(),
+    "a game started while the panel is shut has its own"
+  );
 }

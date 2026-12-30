@@ -92,7 +92,7 @@ fn a_hit_is_weighed_by_the_immunities_of_the_visual_worn() {
     )
     .iter()
     .filter_map(|event| match event {
-      GameEvent::Damage(damage) if damage.hit.target == target => Some(damage.lost),
+      GameEvent::Damage(damage) if damage.hit.target == target => Some(damage.harm.lost),
       _ => None,
     })
     .collect();

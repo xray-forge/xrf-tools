@@ -1,5 +1,5 @@
-use xrf_game_contract::MovementCapabilities;
-use xrf_game_health::{CreatureDamageModel, CreatureLimp, Health, HealthOverrides, HealthStores};
+use xrf_game_contract::{Hit, MovementCapabilities};
+use xrf_game_health::{CreatureDamageModel, CreatureHarm, CreatureLimp, Health, HealthOverrides, HealthStores};
 use xrf_game_objects::ObjectId;
 use xrf_game_vitals::Stamina;
 use xrf_game_world::{Online, Store};
@@ -64,5 +64,18 @@ impl GameState {
       &self.world.objects,
       &GameCreatureEquipment::new(&self.static_data, &self.world.stores.inventory),
     )
+  }
+
+  /// Returns the effect that `hit` would have on its target now; `None` for a target whose hits are dropped
+  /// ([`Health::preview`]).
+  pub fn preview_hit(&self, hit: &Hit) -> Option<CreatureHarm> {
+    self.read_attributes(hit.target, |values| {
+      self.get_health().preview(
+        hit,
+        &self.world.objects,
+        &GameCreatureEquipment::new(&self.static_data, &self.world.stores.inventory),
+        values,
+      )
+    })
   }
 }

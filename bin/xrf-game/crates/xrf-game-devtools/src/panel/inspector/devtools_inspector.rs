@@ -21,6 +21,8 @@ pub struct DevtoolsInspector {
   pub concerns: Vec<String>,
   /// Values that weigh a creature's hits: condition, last chance, rank, immunities and armour. Empty for other objects.
   pub health: Vec<String>,
+  /// Last hits a creature took, newest first, each with the power after every stage; empty when none is kept.
+  pub hits: Vec<String>,
   /// Effects on a creature, each with its cause, time left and modifiers; empty when there are none.
   pub effects: Vec<String>,
   /// Items a creature wears, each with what it changes; empty when it wears none.

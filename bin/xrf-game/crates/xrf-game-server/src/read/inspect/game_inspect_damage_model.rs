@@ -4,7 +4,7 @@ use xrf_game_health::{
   HitImmunitiesSource, SkinArmor,
 };
 use xrf_game_inventory::Inventory;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::ObjectId;
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 
@@ -38,11 +38,10 @@ impl GameInspectDamageModel {
   /// Items on one line of a wrapped list.
   const ITEMS_PER_LINE: usize = 4;
 
-  /// Copies `model` and the open `wounds`, with the armour's entities from `objects`, its slots from `inventory` and an
-  /// immunity to each of `types`.
+  /// Copies `model` and the open `wounds`, with the armour's slots from `inventory` and an immunity to each of
+  /// `types`.
   pub(crate) fn of(
     model: &CreatureDamageModel<'_>,
-    objects: &ObjectRegistry,
     inventory: Inventory<'_>,
     wounds: Option<&CreatureWounds>,
     types: &DamageTypes,
@@ -61,7 +60,7 @@ impl GameInspectDamageModel {
       armors: model
         .armors
         .iter()
-        .filter_map(|armor| GameInspectArmor::of(armor, objects, inventory))
+        .filter_map(|armor| GameInspectArmor::of(armor, inventory))
         .collect(),
       spared_until: model.spared_until,
       last_attacker: model.last_hit.map(|hit| hit.owner),

@@ -52,7 +52,9 @@ fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
   let damages: Vec<f32> = events
     .iter()
     .filter_map(|event| match event {
-      GameEvent::Damage(damage) if damage.hit.target == player_id() && damage.hit.owner == stalker => Some(damage.lost),
+      GameEvent::Damage(damage) if damage.hit.target == player_id() && damage.hit.owner == stalker => {
+        Some(damage.harm.lost)
+      }
       _ => None,
     })
     .collect();
@@ -174,7 +176,7 @@ fn shoot_player_at(preset: &str) -> (Vec<f32>, f32) {
   let lost: Vec<f32> = attack(&mut stepper, stalker)
     .iter()
     .filter_map(|event| match event {
-      GameEvent::Damage(damage) if damage.hit.target == player_id() => Some(damage.lost),
+      GameEvent::Damage(damage) if damage.hit.target == player_id() => Some(damage.harm.lost),
       _ => None,
     })
     .collect();
@@ -378,7 +380,7 @@ fn fire_together(attackers: &[usize]) -> [FirstPull; 2] {
       }),
       events.iter().find_map(|event| match event {
         GameEvent::Damage(damage) if damage.hit.owner == stalker => {
-          Some((damage.hit.clone(), damage.lost, damage.wound))
+          Some((damage.hit.clone(), damage.harm.lost, damage.wound))
         }
         _ => None,
       }),
@@ -546,7 +548,7 @@ fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
   let mut events: Vec<GameEvent> = stepper.run([order], 1);
   let lost = |events: &[GameEvent]| -> Option<f32> {
     events.iter().find_map(|event| match event {
-      GameEvent::Damage(damage) if damage.hit.target == player_id() => Some(damage.power_lost),
+      GameEvent::Damage(damage) if damage.hit.target == player_id() => Some(damage.harm.power_lost),
       _ => None,
     })
   };

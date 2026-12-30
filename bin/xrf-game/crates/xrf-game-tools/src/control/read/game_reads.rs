@@ -2,6 +2,8 @@ use serde_json::Value;
 use xrf_game_command::CommandSignature;
 
 use crate::control::read::declared::game_control_alife_read::GameControlAlifeRead;
+use crate::control::read::declared::game_control_damage_events_read::GameControlDamageEventsRead;
+use crate::control::read::declared::game_control_damage_table_read::GameControlDamageTableRead;
 use crate::control::read::declared::game_control_effect_events_read::GameControlEffectEventsRead;
 use crate::control::read::declared::game_control_effects_read::GameControlEffectsRead;
 use crate::control::read::declared::game_control_events_read::GameControlEventsRead;
@@ -41,6 +43,8 @@ impl Default for GameReads {
         GameReadEntry::of::<GameControlFallsRead>(),
         GameReadEntry::of::<GameControlEffectsRead>(),
         GameReadEntry::of::<GameControlEffectEventsRead>(),
+        GameReadEntry::of::<GameControlDamageEventsRead>(),
+        GameReadEntry::of::<GameControlDamageTableRead>(),
         GameReadEntry::of::<GameControlNavigationRead>(),
         GameReadEntry::of::<GameControlStateMachinesRead>(),
         GameReadEntry::of::<GameControlStateMachineRead>(),

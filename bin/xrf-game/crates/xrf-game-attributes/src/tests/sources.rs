@@ -64,6 +64,15 @@ fn adds_the_sum_of_each_source_then_the_effects_and_applies_every_factor_last() 
     "every other order of these numbers ends in other bits"
   );
   assert_eq!(
+    worn
+      .list_sourced(AttributeId::CARRY_WEIGHT)
+      .iter()
+      .map(|sourced| sourced.modifier.magnitude)
+      .collect::<Vec<f32>>(),
+    [0.2, 0.5, 2.7, 3.1],
+    "without the effect, which the row keeps in a sum"
+  );
+  assert_eq!(
     worn.get_current(AttributeId::HEALTH_RESTORE, 0.1),
     0.1,
     "of another attribute"

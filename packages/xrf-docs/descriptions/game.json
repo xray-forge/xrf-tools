@@ -1526,6 +1526,68 @@
         "answer": null
       },
       {
+        "name": "damage events",
+        "about": "lists the hits that creatures took, newest first, each with its attacker, the power after every stage that changed it, and what it did: 50 by default and at most 200, of the last 1000 kept",
+        "availability": "development",
+        "usage": "[count] [creature]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "description": "Number of hits to list, newest first; 50 by default, at most 200",
+              "maximum": 200,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "creature": {
+              "description": "Id of the creature hit, as `find` shows it; every creature by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "damage table",
+        "about": "shows what one hit of each damage type would do to a creature now, the player by default: the power after every protection that changes it, the harm, and how many such hits kill. Leaves out scripts, wear, bleeding, the last chance and the chance in a wound's size. Hits nobody",
+        "availability": "development",
+        "usage": "[creature] [bone] [power] [armor_piercing]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "armor_piercing": {
+              "description": "Piercing of the hit against armour, 0 by default",
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "bone": {
+              "description": "Name of the bone the hit lands on, such as bip01_head; none by default",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "creature": {
+              "description": "Id of the creature, as `find` shows it; the player by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "power": {
+              "description": "Power of the hit, 1 by default",
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "draw",
         "about": "lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default",
         "availability": "development",
@@ -7989,6 +8051,66 @@
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "damage_events",
+      "about": "hits that creatures took, newest first, from the last 1000 kept: attacker, weapon, bone, the power after each stage that changed it (`steps`, with the worn items that took part) and the harm. By `targetState`, a `spared` creature lost none of the health, and a `dead` one lost none and was not wounded. To poll, pass the last `newestTick` as `after_tick`; when `restores` changes, a save was loaded and the history started anew, so read without it",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "after_tick": {
+            "description": "Lists only hits after this tick, such as the last `newestTick`. By default, lists every kept hit",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "creature": {
+            "description": "Id of the creature hit; every creature by default",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rows": {
+            "description": "Most hits to list, newest first, 50 by default",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "damage_table",
+      "about": "what one hit of each damage type would do to a creature now: the power after each protection that changes it (`steps`), the harm, and `hitsToKill`. Leaves out scripts, wear, bleeding, the last chance and the chance in a wound's size. Hits nobody",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "armor_piercing": {
+            "description": "Piercing of the hit against armour, 0 by default",
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "bone": {
+            "description": "Name of the bone the hit lands on, such as bip01_head; none by default",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "creature": {
+            "description": "Id of the creature, as `find` shows it; the player by default",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "power": {
+            "description": "Power of the hit, 1 by default",
+            "exclusiveMinimum": 0.0,
+            "type": "number"
           }
         },
         "type": "object"

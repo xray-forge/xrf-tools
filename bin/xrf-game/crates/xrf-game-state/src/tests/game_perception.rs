@@ -165,7 +165,7 @@ fn remembers_a_hit_by_the_power_its_guard_left_it_though_it_took_no_health() {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = facing_stalker(&module);
   let (_, damage): (u64, CreatureDamage) = shoot(&mut stepper, stalker);
 
-  assert_eq!(damage.lost, 0.0);
+  assert_eq!(damage.harm.lost, 0.0);
   assert_eq!(
     recall(&stepper, stalker).map(|memory| memory.stimuli[0].strength),
     Some(0.0)

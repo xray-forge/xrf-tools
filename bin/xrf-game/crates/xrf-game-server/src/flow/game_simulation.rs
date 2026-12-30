@@ -13,6 +13,7 @@ use xrf_game_state::{
 };
 
 use crate::console::game_server_game::GameServerGame;
+use crate::read::events::game_damage_taken::GameDamageTaken;
 use crate::read::events::game_effect_change::GameEffectChange;
 use crate::read::events::game_event_histories::GameEventHistories;
 use crate::save::file::game_save_context::GameSaveContext;
@@ -116,8 +117,8 @@ impl GameSimulation {
     Some(verdict)
   }
 
-  /// Takes the loop's events since the last call, in order. Logs gameplay events and adds those of A-Life
-  /// and of effects to their histories, which a load empties.
+  /// Takes the loop's events since the last call, in order. Logs gameplay events and adds those of A-Life,
+  /// damage and effects to their histories, which a load empties.
   ///
   /// This is the only place the events are taken from the loop, so a view plays the returned ones.
   pub(crate) fn take_events(&mut self) -> Vec<LoopEvent<GameEvent>> {
@@ -176,22 +177,16 @@ impl GameSimulation {
           );
         }
         GameEvent::Damage(damage) => {
-          log::debug!(
-            "Damage to object {} at tick {}: {} {:.3} on {}, lost {:.3}, wound {:.3}, health {:.3}",
-            damage.hit.target,
-            told.tick,
-            self
-              .static_data
-              .damage_types
-              .get_names()
-              .get_name(damage.hit.damage_type)
-              .unwrap_or("unknown"),
-            damage.hit.power,
-            damage.hit.bone.as_deref().unwrap_or("none"),
-            damage.lost,
-            damage.wound,
-            damage.health
+          let taken: Option<GameDamageTaken> = GameDamageTaken::of(
+            damage,
+            self.static_data.damage_types.get_names(),
+            &self.static_data.attributes,
           );
+
+          if let Some(taken) = taken {
+            log::debug!("Damage at tick {}: {}", told.tick, taken.describe());
+            self.histories.damage.keep(told.tick, taken);
+          }
         }
         GameEvent::Search(search) => {
           log::debug!(

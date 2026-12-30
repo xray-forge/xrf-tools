@@ -45,6 +45,9 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "camera goto",
       "camera pose",
       "crash",
+      "damage",
+      "damage events",
+      "damage table",
       "draw",
       "effects",
       "effects apply",
@@ -181,12 +184,12 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 9 kinds by 2, hud's 3 parts by 2, view debug's 29, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 28 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 59 verbs of the alife,
-  // attributes, camera, effects, facts, inventory, log, logic, music, patrol, rules, saves, settings, time, timings,
-  // weapon and weather groups.
+  // bind's 28 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 61 verbs of the alife,
+  // attributes, camera, damage, effects, facts, inventory, log, logic, music, patrol, rules, saves, settings, time,
+  // timings, weapon and weather groups.
   assert_eq!(
     lines.len(),
-    18 + 6 + 29 + 22 + 2 + 5 * 2 + 28 + 4 + 2 * 2 + 59,
+    18 + 6 + 29 + 22 + 2 + 5 * 2 + 28 + 4 + 2 * 2 + 61,
     "{lines:?}"
   );
   // Those lines would crash the test.
@@ -211,6 +214,7 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
         || answer.lines[0].starts_with(&asked)
         || answer.lines[0].starts_with("Not taken: no rule or state machine waits for")
         || answer.lines[0].ends_with("is no living creature online")
+        || answer.lines[0].ends_with("takes no hits")
         || [
           GameConsoleMusic::NO_LEVEL,
           GameConsoleMusic::NOT_READ,

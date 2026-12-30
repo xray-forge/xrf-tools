@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_game_attributes::{AttributeModifier, AttributeRegistry, ModifierOperation};
 
-/// Modifier of an effect on an inspected creature, as its definition gives it for one stack.
+/// Modifier of an attribute: of an effect as its definition gives it for one stack, or of a worn item as it is now.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectModifier {

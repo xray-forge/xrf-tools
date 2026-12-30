@@ -12,6 +12,7 @@ use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_death::CreatureDeath;
 use crate::hit::creature_harm::CreatureHarm;
 use crate::hit::health_overrides::HealthOverrides;
+use crate::hit::hit_target_state::HitTargetState;
 use crate::hit::last_hit::LastHit;
 use crate::hooks::health_hooks::HealthHitModifier;
 use crate::state::health_stores::HealthStores;
@@ -70,6 +71,7 @@ impl<'a> Health<'a> {
     } = context;
     let modify: &HealthHitModifier = hooks.after_hit_calcs.get();
     let mut harms: Vec<(&Hit, CreatureHarm)> = Vec::with_capacity(hits.len());
+    let mut are_alive: Vec<bool> = Vec::with_capacity(hits.len());
     let mut losses: BTreeMap<ObjectId, f32> = BTreeMap::new();
 
     for hit in hits {
@@ -95,6 +97,7 @@ impl<'a> Health<'a> {
         stores.last_hits.insert(hit.target, last, time.tick);
       }
 
+      are_alive.push(objects.is_alive(hit.target));
       harms.push((hit, harm));
     }
 
@@ -153,18 +156,28 @@ impl<'a> Health<'a> {
     );
     // Radiation changes last, because X-Ray's `UpdateRadiation` harms by the radiation held when the tick began.
     Self::change_attributes(configs, sources, attributes, &harms, objects, game_step, time.tick);
-    damages.extend(harms.into_iter().zip(opened).map(|((hit, harm), wound)| {
-      CreatureDamage {
-        hit: hit.clone(),
-        lost: harm.lost,
-        power_lost: harm.power_lost,
-        wound,
-        health: objects
-          .get_creatures()
-          .get(hit.target)
-          .map_or(0.0, |creature| creature.health),
-      }
-    }));
+    damages.extend(
+      harms
+        .into_iter()
+        .zip(are_alive)
+        .zip(opened)
+        .map(|(((hit, harm), is_alive), wound)| CreatureDamage {
+          hit: hit.clone(),
+          harm,
+          target_state: if !is_alive {
+            HitTargetState::Dead
+          } else if objects.is_alive(hit.target) && Self::is_spared(&stores.spared, hit.target, time) {
+            HitTargetState::Spared
+          } else {
+            HitTargetState::Alive
+          },
+          wound,
+          health: objects
+            .get_creatures()
+            .get(hit.target)
+            .map_or(0.0, |creature| creature.health),
+        }),
+    );
     Self::forget_ended(&mut stores.spared, time.tick);
   }
 
@@ -247,9 +260,8 @@ impl<'a> Health<'a> {
     time: &LoopTime,
   ) -> f32 {
     let mut health: f32 = creature.health;
-    let is_spared: bool = spared.get(id).is_some_and(|until| time.tick <= *until);
 
-    if !is_spared {
+    if !Self::is_spared(spared, id, time) {
       if health > condition.killing_hit_threshold && health - loss < 0.0 {
         health = condition.last_chance_health;
         spared.insert(
@@ -265,6 +277,11 @@ impl<'a> Health<'a> {
     }
 
     health.clamp(Self::MIN_HEALTH, Self::MAX_HEALTH)
+  }
+
+  /// Returns whether creature `id` loses no health at this tick.
+  fn is_spared(spared: &Store<u64, Persistent>, id: ObjectId, time: &LoopTime) -> bool {
+    spared.get(id).is_some_and(|until| time.tick <= *until)
   }
 
   /// Removes the times of `spared` that ended before `tick`.

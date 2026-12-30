@@ -3,6 +3,7 @@
 mod game_attack_commands;
 mod game_console;
 mod game_console_pace;
+mod game_damage_commands;
 mod game_declared_commands;
 mod game_fact_commands;
 mod game_inventory_commands;

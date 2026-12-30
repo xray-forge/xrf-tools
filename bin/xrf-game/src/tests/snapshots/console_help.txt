@@ -13,6 +13,9 @@ camera - lists its commands: free, goto, pose
   camera goto <object> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
   camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
 crash <kind> - crashes the game on purpose, losing what is not saved, to check the crash report: by a Rust panic, a write to unmapped memory, an abort of the C runtime or a stack overflow
+damage - lists its commands: events, table
+  damage events [count] [creature] - lists the hits that creatures took, newest first, each with its attacker, the power after every stage that changed it, and what it did: 50 by default and at most 200, of the last 1000 kept
+  damage table [creature] [bone] [power] [armor_piercing] - shows what one hit of each damage type would do to a creature now, the player by default: the power after every protection that changes it, the harm, and how many such hits kill. Leaves out scripts, wear, bleeding, the last chance and the chance in a wound's size. Hits nobody
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
 effects - lists its commands: apply, clear, events, remove, status
   effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
@@ -164,6 +167,17 @@ camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y
 > help crash
 crash <kind> - crashes the game on purpose, losing what is not saved, to check the crash report: by a Rust panic, a write to unmapped memory, an abort of the C runtime or a stack overflow
 kind: panic, memory, abort, stack_overflow
+
+> help damage
+damage - lists its commands: events, table
+  damage events [count] [creature] - lists the hits that creatures took, newest first, each with its attacker, the power after every stage that changed it, and what it did: 50 by default and at most 200, of the last 1000 kept
+  damage table [creature] [bone] [power] [armor_piercing] - shows what one hit of each damage type would do to a creature now, the player by default: the power after every protection that changes it, the harm, and how many such hits kill. Leaves out scripts, wear, bleeding, the last chance and the chance in a wound's size. Hits nobody
+
+> help damage events
+damage events [count] [creature] - lists the hits that creatures took, newest first, each with its attacker, the power after every stage that changed it, and what it did: 50 by default and at most 200, of the last 1000 kept
+
+> help damage table
+damage table [creature] [bone] [power] [armor_piercing] - shows what one hit of each damage type would do to a creature now, the player by default: the power after every protection that changes it, the harm, and how many such hits kill. Leaves out scripts, wear, bleeding, the last chance and the chance in a wound's size. Hits nobody
 
 > help draw
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default

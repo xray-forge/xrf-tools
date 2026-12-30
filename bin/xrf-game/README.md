@@ -373,6 +373,8 @@ Common commands; `help` lists all of them:
 | `stagger <id>`                                  | Have a creature stagger as if hits wore it down.                                  |
 | `blast <entity> <x> <y> <z>`                    | Set off an entity's blast at a place; it hurts and throws the creatures there.    |
 | `alife events [count]`                          | Show recent A-Life switches.                                                      |
+| `damage events [count] [creature]`              | Show the latest hits, with the power after everything that weakened them.         |
+| `damage table [creature] [bone] [power] ..`     | Show what a hit of each damage type would do to a creature, and hit nobody.       |
 | `effects apply <effect> [creature]`             | Put an effect on a creature, the player by default.                               |
 | `effects remove <effect> [creature]`            | Take an effect off a creature.                                                    |
 | `effects clear [creature]`                      | Take every effect off a creature.                                                 |

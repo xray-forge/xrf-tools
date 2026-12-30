@@ -34,8 +34,8 @@ fn weighs_the_hits_of_one_creature_alone_by_its_overrides() {
   ]);
 
   // The immunity of the override, half of the damage and the body's 0.75; the other keeps its own immunity of 0.5.
-  assert_near(damages[0].lost, 0.8 * 0.5 * 0.75);
-  assert_near(damages[1].lost, 0.5 * 0.75);
+  assert_near(damages[0].harm.lost, 0.8 * 0.5 * 0.75);
+  assert_near(damages[1].harm.lost, 0.5 * 0.75);
 }
 
 #[test]
@@ -130,7 +130,7 @@ fn scales_the_wound_and_the_radiation_of_a_hit_but_not_the_wear_of_armour() {
   let (half, half_radiation, half_condition) = take(0.5);
 
   assert!(whole.wound > 0.0 && whole_radiation > 0.0 && whole_condition < 1.0);
-  assert_near(half.lost, whole.lost * 0.5);
+  assert_near(half.harm.lost, whole.harm.lost * 0.5);
   assert_near(half.wound, whole.wound * 0.5);
   assert_near(half_radiation, whole_radiation * 0.5);
   assert_near(half_condition, whole_condition);
@@ -152,5 +152,5 @@ fn lets_modifiers_change_an_override_and_gives_the_hook_the_power_it_leaves() {
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(player, Some("bip01_spine"), 1.0, 0.5)]);
 
   // The override less its boost, half of the damage, what the hook adds, and the body's 0.75.
-  assert_near(damages[0].lost, ((0.8 - 0.2) * 0.5 + 0.1) * 0.75);
+  assert_near(damages[0].harm.lost, ((0.8 - 0.2) * 0.5 + 0.1) * 0.75);
 }

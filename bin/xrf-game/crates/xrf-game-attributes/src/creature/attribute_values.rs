@@ -7,6 +7,7 @@ use crate::attribute::attribute_registry::AttributeRegistry;
 use crate::creature::creature_attributes::CreatureAttributes;
 use crate::modifier::attribute_aggregate::AttributeAggregate;
 use crate::source::attribute_source::AttributeSource;
+use crate::source::sourced_modifier::SourcedModifier;
 
 /// Current attribute values of one creature: the modifiers of its sources and of its row over each base, limited to the
 /// range of the attribute.
@@ -91,6 +92,24 @@ impl<'a> AttributeValues<'a> {
   /// Returns the sum of every modifier on `attribute`, which changes nothing without any.
   pub fn get_modifiers(&self, attribute: AttributeId) -> AttributeAggregate {
     self.sum_over(attribute, 0.0)
+  }
+
+  /// Lists the modifiers that the sources have on `attribute`, in the order they are summed. The timed effects of the
+  /// row are not among them, as it keeps their sum alone.
+  pub fn list_sourced(&self, attribute: AttributeId) -> Vec<SourcedModifier> {
+    let mut listed: Vec<SourcedModifier> = Vec::new();
+
+    if let Some((objects, creature)) = self.creature {
+      for source in self.sources {
+        source.visit_modifiers(objects, creature, &mut |sourced| {
+          if sourced.modifier.attribute == attribute {
+            listed.push(sourced);
+          }
+        });
+      }
+    }
+
+    listed
   }
 
   /// Returns the sum of `base` and every modifier on `attribute`, with the product of the factors apart.

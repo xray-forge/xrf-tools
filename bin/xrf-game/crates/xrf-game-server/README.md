@@ -127,6 +127,7 @@ fixtures of `xrf-game-state` and the crates that generate a tree.
   wait for a load failure.
 - `fixtures::fixture_saves`: a test session's save context, with a test build.
 - `fixtures::fixture_alife_history`: a history of four switches, alone and as a game's histories.
+- `fixtures::fixture_damage_history`: a history of three hits on two creatures.
 - `fixtures::fixture_effect_history`: a history of four changes of effects on two creatures.
 
 ## Checks

@@ -3,6 +3,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_serialization::StateHasher;
 
 use crate::hit::creature_damage::CreatureDamage;
+use crate::hit::hit_target_state::HitTargetState;
 use crate::system::health::Health;
 use crate::tests::fixtures::find_damage_type;
 use crate::tests::scene::{Scene, bullet};
@@ -20,7 +21,7 @@ fn weighs_a_stalker_hit_by_rank_immunity_and_bone() {
 
   // Rank 50 takes hits whole, the immunity takes half, and the body counts 0.75.
   assert_eq!(damages.len(), 1);
-  assert_near(damages[0].lost, 0.375);
+  assert_near(damages[0].harm.lost, 0.375);
   assert_near(damages[0].health, 0.625);
   assert_near(scene.get_health(stalker), 0.625);
 }
@@ -81,7 +82,7 @@ fn weighs_a_novice_more_and_a_head_four_times() {
   let novice: ObjectId = scene.add_stalker(0);
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(novice, Some("bip01_head"), 0.2, 0.5)]);
 
-  assert_near(damages[0].lost, 0.2 * 1.2 * 0.5 * 4.0);
+  assert_near(damages[0].harm.lost, 0.2 * 1.2 * 0.5 * 4.0);
 }
 
 #[test]
@@ -92,8 +93,8 @@ fn stops_weak_rounds_at_a_monster_hide() {
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(weak, None, 1.0, 0.2), bullet(strong, None, 1.0, 0.6)]);
 
   // The hide's fraction or the share past its armour applies first, then the immunity and the condition's half.
-  assert_near(damages[0].lost, 0.2 * 0.5 * 0.5);
-  assert_near(damages[1].lost, 0.5 * 0.5 * 0.5);
+  assert_near(damages[0].harm.lost, 0.2 * 0.5 * 0.5);
+  assert_near(damages[1].harm.lost, 0.5 * 0.5 * 0.5);
 }
 
 #[test]
@@ -122,7 +123,8 @@ fn leaves_a_killed_creature_at_its_last_chance_and_takes_nothing_more_from_the_d
   let damages: Vec<CreatureDamage> = scene.step(std::slice::from_ref(&killing));
 
   assert_eq!(damages.len(), 1);
-  assert!(damages[0].lost > 0.0);
+  assert!(damages[0].harm.lost > 0.0);
+  assert_eq!(damages[0].target_state, HitTargetState::Dead);
   assert_near(damages[0].health, 0.0);
   assert_near(scene.get_health(stalker), 0.0);
   assert_eq!(scene.get_wounds(stalker).cloned(), wounds, "the dead open no wound");
@@ -134,15 +136,24 @@ fn spares_a_creature_its_last_chance() {
   let boar: ObjectId = scene.add("boar");
   let killing: Hit = bullet(boar, None, 100.0, 1.0);
 
-  scene.step(std::slice::from_ref(&killing));
+  let kept: Vec<CreatureDamage> = scene.step(std::slice::from_ref(&killing));
+
+  assert_eq!(kept[0].target_state, HitTargetState::Spared, "by the hit itself");
   assert_near(scene.get_health(boar), 0.1);
 
   // The creature is spared for a second of 10 ms ticks, counting the tick it was spared in.
   scene.wait(99);
-  scene.step(std::slice::from_ref(&killing));
+  assert_eq!(
+    scene.step(std::slice::from_ref(&killing))[0].target_state,
+    HitTargetState::Spared
+  );
   assert_near(scene.get_health(boar), 0.1);
 
-  scene.step(std::slice::from_ref(&killing));
+  assert_eq!(
+    scene.step(std::slice::from_ref(&killing))[0].target_state,
+    HitTargetState::Alive,
+    "it dies of this one"
+  );
   assert_near(scene.get_health(boar), Health::MIN_HEALTH);
 }
 
@@ -170,7 +181,7 @@ fn hands_the_hook_the_weakened_power() {
 
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_head"), 1.0, 0.5)]);
 
-  assert_near(damages[0].lost, 0.4);
+  assert_near(damages[0].harm.lost, 0.4);
 }
 
 #[test]
@@ -185,7 +196,7 @@ fn takes_no_health_for_radiation_or_from_objects_without_a_creature_section() {
   let damages: Vec<CreatureDamage> = scene.step(&[radiation, bullet(unknown, None, 1.0, 0.0)]);
 
   assert_eq!(damages.len(), 1, "only the creature tells its hit");
-  assert_near(damages[0].lost, 0.0);
+  assert_near(damages[0].harm.lost, 0.0);
   assert_near(scene.get_health(stalker), 1.0);
 }
 

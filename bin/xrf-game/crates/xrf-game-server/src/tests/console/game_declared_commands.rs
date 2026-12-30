@@ -6,6 +6,10 @@ use crate::console::commands::alife::game_alife_events_command::{GameAlifeEvents
 use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
 use crate::console::commands::alife::game_find_command::{GameFindArguments, GameFindCommand};
 use crate::console::commands::alife::game_spawn_command::{GameSpawnArguments, GameSpawnCommand};
+use crate::console::commands::damage::game_damage_events_command::{
+  GameDamageEventsArguments, GameDamageEventsCommand,
+};
+use crate::console::commands::damage::game_damage_table_command::{GameDamageTableArguments, GameDamageTableCommand};
 use crate::console::commands::effects::game_attribute_set_command::{
   GameAttributeSetArguments, GameAttributeSetCommand,
 };
@@ -339,6 +343,10 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
       count: creature,
       creature,
     });
+    read_back::<GameDamageEventsCommand>(&GameDamageEventsArguments {
+      count: creature,
+      creature,
+    });
     read_back::<GameAttributeSetCommand>(&GameAttributeSetArguments {
       attribute: String::from("satiety"),
       value: 0.25,
@@ -346,6 +354,13 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     });
   }
 
+  read_back::<GameDamageTableCommand>(&GameDamageTableArguments {
+    creature: Some(12),
+    bone: Some(String::from("bip01_head")),
+    power: Some(0.5),
+    armor_piercing: Some(0.25),
+  });
+  read_back::<GameDamageTableCommand>(&GameDamageTableArguments::default());
   read_back::<GameStaggerCommand>(&GameStaggerArguments { creature: 12 });
   read_back::<GameBlastCommand>(&GameBlastArguments {
     entity: String::from("grenade_f1"),

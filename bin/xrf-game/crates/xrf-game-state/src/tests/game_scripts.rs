@@ -55,7 +55,7 @@ fn player_damages(events: &[GameEvent]) -> Vec<(f32, f32)> {
   events
     .iter()
     .filter_map(|event| match event {
-      GameEvent::Damage(damage) if damage.hit.target == player_id() => Some((damage.hit.power, damage.lost)),
+      GameEvent::Damage(damage) if damage.hit.target == player_id() => Some((damage.hit.power, damage.harm.lost)),
       _ => None,
     })
     .collect()

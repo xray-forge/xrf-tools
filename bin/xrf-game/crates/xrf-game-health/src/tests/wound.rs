@@ -32,7 +32,7 @@ fn opens_a_wound_on_the_struck_bone_by_its_wound_scale_and_a_draw() {
   let wounds: &CreatureWounds = scene.get_wounds(stalker).expect("a wound");
   let wound: &CreatureWound = &wounds.get_wounds()[0];
 
-  assert_near(damage.lost, 0.3);
+  assert_near(damage.harm.lost, 0.3);
   assert!(
     (0.1..=0.3).contains(&damage.wound),
     "{} is not drawn from 0.2",
@@ -200,7 +200,7 @@ fn a_bullet_the_hide_stops_opens_no_wound() {
   let boar: ObjectId = scene.add("boar");
   let stopped: CreatureDamage = scene.step(&[bullet(boar, None, 1.0, 0.2)]).remove(0);
 
-  assert!(stopped.lost > 0.0);
+  assert!(stopped.harm.lost > 0.0);
   assert_near(stopped.wound, 0.0);
   assert!(scene.get_wounds(boar).is_none());
 

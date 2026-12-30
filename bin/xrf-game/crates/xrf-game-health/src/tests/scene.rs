@@ -123,12 +123,20 @@ impl Scene {
   pub(crate) fn weigh(&self, index: usize, hit: &Hit) -> CreatureHarm {
     let rule: &DamageRule = self.configs.get_rules().iter().nth(index).expect("a damage type");
 
+    self.get_damage_model(hit.target).weigh(
+      rule,
+      hit,
+      &self.objects,
+      AttributeValues::new(&self.registry, self.attributes.get(hit.target)),
+      |power| self.hooks.after_hit_calcs.get()(&self.objects, hit, power),
+    )
+  }
+
+  pub(crate) fn preview(&self, hit: &Hit) -> CreatureHarm {
     Health::new(&self.configs, self.overrides, &self.stores)
-      .take_as(
-        rule,
+      .preview(
         hit,
         &self.objects,
-        self.hooks.after_hit_calcs.get(),
         &self.equipment,
         AttributeValues::new(&self.registry, self.attributes.get(hit.target)),
       )

@@ -25,9 +25,11 @@ use xrf_game_presentation::{
   GameMainWindow, GameMemoryView, GameScreenshotKind, GameSoundHeard, GameSoundReading, GameSoundServer, GameSoundView,
   GameViewTarget, GameWeatherReportReading,
 };
+use xrf_game_server::fixtures::fixture_damage_history::damage_history;
 use xrf_game_server::fixtures::fixture_effect_history::effect_history;
 use xrf_game_server::{GameAlifeRead, GameEventHistories, GameMovementReading, GameObjectReference, GameServerLine};
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
+use xrf_game_state::fixtures::combat_fixtures::armed_state;
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
@@ -505,6 +507,8 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
     ("falls", json!({})),
     ("effects", json!({})),
     ("effect_events", json!({})),
+    ("damage_events", json!({})),
+    ("damage_table", json!({})),
     ("navigation", json!({})),
     ("state_machines", json!({})),
     ("state_machine", json!({ "name": "jup.door" })),
@@ -1070,6 +1074,8 @@ fn fails_a_read_of_what_no_running_game_holds() {
     ("sound", json!({}), GameServerLine::NO_GAME),
     ("events", json!({}), GameServerLine::NO_GAME),
     ("effect_events", json!({}), GameServerLine::NO_GAME),
+    ("damage_events", json!({}), GameServerLine::NO_GAME),
+    ("damage_table", json!({}), GameReadLine::NO_LOOP),
   ] {
     assert_eq!(fail(name, values).as_deref(), Some(reason), "{name}");
   }
@@ -1579,6 +1585,42 @@ fn reads_the_changes_of_effects_on_one_creature_after_a_tick() {
   assert_eq!(one["events"].as_array().map(Vec::len), Some(1), "{one}");
   assert_eq!(one["events"][0]["kind"], "expired");
   assert_eq!(one["events"][0]["itemEntity"], "vodka");
+}
+
+#[test]
+fn reads_the_hits_on_one_creature_and_what_each_damage_type_would_do_to_it() {
+  let histories: GameEventHistories = GameEventHistories {
+    damage: damage_history(),
+    ..GameEventHistories::default()
+  };
+  let game: GameLoop<GameState> = start_loop(armed_state(), LoopSession::default());
+  let lending: Lending = Lending::new();
+  let read = |name: &str, values: Value| -> Value {
+    answer(ReadsFixture::default().read(
+      name,
+      values,
+      &GamePanelContext {
+        histories: Some(&histories),
+        ..lending.lend(Some(&game))
+      },
+      never_shown,
+    ))
+    .expect("a reading")
+  };
+  let hits: Value = read("damage_events", json!({ "creature": 1, "after_tick": 10 }));
+
+  assert_eq!(hits["events"].as_array().map(Vec::len), Some(1), "{hits}");
+  assert_eq!(hits["events"][0]["steps"][0]["itemEntity"], "vest");
+
+  let table: Value = read("damage_table", json!({ "power": 0.5 }));
+
+  assert_eq!(table["power"], 0.5);
+  assert!(
+    table["rows"].as_array().is_some_and(|rows| rows
+      .iter()
+      .any(|row| row["damageType"] == "bullet" && row["hitsToKill"].is_u64())),
+    "{table}"
+  );
 }
 
 fn told_history() -> GameEventHistories {

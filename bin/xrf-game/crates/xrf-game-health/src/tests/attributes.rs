@@ -25,7 +25,10 @@ fn takes_a_hit_by_the_immunity_its_modifiers_lower() {
   let hit = |scene: &mut Scene| {
     let stalker: ObjectId = scene.add_stalker(50);
 
-    (stalker, scene.step(&[bullet(stalker, None, 0.2, 0.0)]).remove(0).lost)
+    (
+      stalker,
+      scene.step(&[bullet(stalker, None, 0.2, 0.0)]).remove(0).harm.lost,
+    )
   };
   let (_, lost) = hit(&mut plain);
   let stalker: ObjectId = boosted.add_stalker(50);
@@ -33,7 +36,7 @@ fn takes_a_hit_by_the_immunity_its_modifiers_lower() {
   // The boost takes off half of the bullet immunity of 0.5, as a booster lowers `GetHitImmunity`.
   boosted.boost(stalker, find_attribute("immunity_bullet"), -0.25);
 
-  let boosted_lost: f32 = boosted.step(&[bullet(stalker, None, 0.2, 0.0)]).remove(0).lost;
+  let boosted_lost: f32 = boosted.step(&[bullet(stalker, None, 0.2, 0.0)]).remove(0).harm.lost;
 
   assert_near(boosted_lost, lost * 0.5);
 }
@@ -127,7 +130,7 @@ fn irradiates_neither_the_dead_nor_one_that_holds_all_it_can() {
 fn takes_a_protection_off_a_hit_of_a_type_that_takes_health() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
-  let weigh = |scene: &mut Scene, power: f32| scene.step(&[bullet(stalker, None, power, 0.0)]).remove(0).lost;
+  let weigh = |scene: &mut Scene, power: f32| scene.step(&[bullet(stalker, None, power, 0.0)]).remove(0).harm.lost;
   let lost: f32 = weigh(&mut scene, 0.1);
 
   scene.wear_modifier(stalker, find_attribute("protection_bullet"), 0.1);

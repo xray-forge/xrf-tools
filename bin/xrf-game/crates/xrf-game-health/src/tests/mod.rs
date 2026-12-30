@@ -4,6 +4,7 @@ mod creature;
 mod damage_types;
 mod fixtures;
 mod health;
+mod hit_steps;
 mod overrides;
 mod scene;
 mod scene_equipment;

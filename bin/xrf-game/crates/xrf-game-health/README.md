@@ -123,6 +123,12 @@ the damage type, the power and the armour piercing. Its power is reduced in this
 6. by the damage taken that the game sets for the creature;
 7. by the `health.hit` modifier hook (a script's `CBeforeHitAfterCalcs`).
 
+`CreatureDamageModel` weighs a hit in this order in one function that changes nothing. Its `CreatureHarm` lists a
+`HitStep` for each stage that changed the power, with the power it left, the worn armour it met, and the worn items
+whose modifiers took part; those of timed effects are only in the sum. `Health::preview` weighs a hit that does not
+land, without the script's hook, which is called for hits that do. The console's `damage events` and `game_read`
+`damage_events` list the latest of the 1,000 hits kept, and `damage table` and `damage_table` preview one of each type.
+
 The type says what the power left does. One that takes health takes it times the condition's health share, and times the
 bone's hit scale if the bone scales it. One that fills an attribute adds its power there, as radiation does. One that
 opens a wound opens it with that power times the bone's wound scale.
@@ -173,9 +179,10 @@ health and stamina.
 - **Damage:** `Health` sums each creature's losses and bleeding over a tick and applies them in id order. A creature
   whose health is above its killing threshold survives a loss that would take it below 0: it is left at its last-chance
   health and takes no harm for a while. Other losses apply in full. Health stays between -0.01 and 1.
-- **Reports:** each hit comes back as a `CreatureDamage`: the health it took, the stamina it costs (`stamina_share` of
-  the power after armour, for a type that takes stamina; vitals spends it), the wound it opened and the creature's
-  health after. Hits on objects that are not creatures are dropped.
+- **Reports:** each hit comes back as a `CreatureDamage`: whether the creature was alive, spared or already dead, and
+  its `CreatureHarm`, with the steps, the health it takes and the stamina it costs (`stamina_share` of the power after
+  armour, for a type that takes stamina; vitals spends it), then the wound it opened and the creature's health after.
+  Hits on objects that are not creatures are dropped.
 - **Deaths:** each creature that went from alive to dead this step is a `CreatureDeath`, naming the attacker and weapon
   of its last hit, whatever took its health: as in X-Ray, one that bleeds out names who shot it. The hit is kept in
   `HealthStores::last_hits` until the creature dies or goes offline, however long ago it was. A creature set to zero

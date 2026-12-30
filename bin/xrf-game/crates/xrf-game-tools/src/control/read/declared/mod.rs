@@ -1,6 +1,8 @@
 //! Declared reads, one file each with its arguments.
 
 pub(crate) mod game_control_alife_read;
+pub(crate) mod game_control_damage_events_read;
+pub(crate) mod game_control_damage_table_read;
 pub(crate) mod game_control_effect_events_read;
 pub(crate) mod game_control_effects_read;
 pub(crate) mod game_control_events_read;

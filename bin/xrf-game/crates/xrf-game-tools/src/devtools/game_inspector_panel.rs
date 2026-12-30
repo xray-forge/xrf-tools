@@ -6,7 +6,10 @@ use xrf_game_console::Pending;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector, DevtoolsInspectorPanel, DevtoolsPanel};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
-use xrf_game_server::{GameInspectObject, GameInspectRead, GameObjectReference, GamePanelRead, GameServerLine};
+use xrf_game_server::{
+  GameDamageEventReading, GameDamageEventsReading, GameDamageHistory, GameInspectObject, GameInspectRead,
+  GameObjectReference, GamePanelRead, GameServerLine,
+};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
@@ -35,6 +38,8 @@ pub(crate) struct GameInspectorPanel {
   place: Option<Vec3>,
   /// Whether the last read found the object missing from the registry.
   is_gone: bool,
+  /// Object and revision of the history whose hits are shown.
+  hits_shown: Option<(ObjectId, u64)>,
   /// Outlined object at the last fill; `None` while shut.
   outline: Option<GamePanelOutline>,
   asks: Vec<GamePanelAsk>,
@@ -50,6 +55,7 @@ impl Default for GameInspectorPanel {
       shown: None,
       place: None,
       is_gone: false,
+      hits_shown: None,
       outline: None,
       asks: Vec::new(),
     }
@@ -59,6 +65,9 @@ impl Default for GameInspectorPanel {
 impl GameInspectorPanel {
   /// Minimum gap between reads: four a second.
   const PERIOD: Duration = Duration::from_millis(250);
+
+  /// Most hits listed, so that a fight does not push the sections below off the panel.
+  const HITS: usize = 5;
 
   /// Message before anything is inspected.
   const NOTHING: &'static str = "Nothing inspected: in tools mode (F10) or with the console open, click an object on \
@@ -242,6 +251,28 @@ impl GameInspectorPanel {
     inspector.memory = object.map_or_else(Vec::new, GameInspectObject::describe_memory);
   }
 
+  /// Lists the last hits on the shown object from `history`, when the object or the history changed.
+  fn show_hits(&mut self, history: Option<&GameDamageHistory>) {
+    let source: Option<(ObjectId, u64)> = self.shown.zip(history.map(GameDamageHistory::get_revision));
+
+    if source == self.hits_shown {
+      return;
+    }
+
+    self.hits_shown = source;
+    self.view.get_inspector_mut().hits = self
+      .shown
+      .zip(history)
+      .map(|(shown, history)| GameDamageEventsReading::of(history, Some(shown.get_raw()), None, Self::HITS))
+      .map_or_else(Vec::new, |reading| {
+        reading
+          .events
+          .iter()
+          .flat_map(GameDamageEventReading::describe_lines)
+          .collect()
+      });
+  }
+
   /// Returns the age of `shown`'s data: waiting before the first read, lost once the loop stopped.
   fn find_answer_age(&self, shown: ObjectId, now: Instant) -> DevtoolsAnswerAge {
     if self.read.is_lost() {
@@ -272,6 +303,7 @@ impl GamePanelSource for GameInspectorPanel {
     self.poll_pick(context);
     self.follow(context);
     self.poll_read(now);
+    self.show_hits(context.histories.map(|histories| &histories.damage));
 
     if let (Some(game_loop), Some(id)) = (context.game_loop, self.shown) {
       self.read.ask_if_due(
@@ -298,9 +330,11 @@ impl GamePanelSource for GameInspectorPanel {
     });
   }
 
-  /// Drops the read, the pick and the outline, so stale answers are not shown on reopening.
+  /// Drops the read, the pick, the hits and the outline, so stale answers are not shown on reopening.
   fn shut(&mut self) {
     self.read.let_go();
+    self.hits_shown = None;
+    self.view.get_inspector_mut().hits.clear();
     self.pick = None;
     self.outline = None;
   }

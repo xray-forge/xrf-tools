@@ -150,10 +150,10 @@ impl GameState {
           .damages
           .get()
           .iter()
-          .filter(|damage| damage.power_lost > 0.0)
+          .filter(|damage| damage.harm.power_lost > 0.0)
           .map(|damage| StaminaLoss {
             creature: damage.hit.target,
-            amount: damage.power_lost,
+            amount: damage.harm.power_lost,
           })
           .collect();
 

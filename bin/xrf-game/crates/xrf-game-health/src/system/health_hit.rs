@@ -1,12 +1,9 @@
 use xrf_game_attributes::AttributeValues;
 use xrf_game_contract::{CreatureType, Hit};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 
 use crate::damage::damage_rule::DamageRule;
 use crate::definition::armor_definition::ArmorDefinition;
-use crate::definition::armor_rule::ArmorRule;
-use crate::definition::bone_hit_scale::BoneHitScale;
-use crate::definition::creature_health_definition::CreatureHealthDefinition;
 use crate::definition::defined_creature::DefinedCreature;
 use crate::definition::defined_visual::DefinedVisual;
 use crate::definition::hit_immunities::HitImmunities;
@@ -77,8 +74,8 @@ impl<'a> Health<'a> {
     })
   }
 
-  /// Returns the effect of `hit` on its target, or `None` for a target without a damage model and for a damage type
-  /// that no definition declares.
+  /// Returns the effect of `hit` on its target by [`CreatureDamageModel::weigh`], after which the `modify` hook changes
+  /// the power. `None` for a target without a damage model and for a damage type that no definition declares.
   pub(crate) fn take(
     &self,
     hit: &Hit,
@@ -89,105 +86,41 @@ impl<'a> Health<'a> {
   ) -> Option<CreatureHarm> {
     let rule: &DamageRule = self.get_configs().get_rules().get(hit.damage_type)?;
 
-    self.take_as(rule, hit, objects, modify, equipment, values)
+    Some(
+      self
+        .get_damage_model(hit.target, objects, equipment)?
+        .weigh(rule, hit, objects, values, |power| modify(objects, hit, power)),
+    )
   }
 
-  /// Returns the effect of `hit` on its target as one of the damage type of `rule`, or `None` for a target without a
-  /// damage model (`CAI_Stalker::Hit`, `CBaseMonster::Hit`, `CEntityCondition::ConditionHit`).
+  /// Returns the effect of `hit` as it would be weighed now, or `None` where one that lands has none.
   ///
-  /// The power is weakened in this order: rank, the visual's armour, hide against a type that plates stop, each
-  /// worn armour (`HitOutfitEffect`), protection from modifiers, immunity with the creature's modifiers, and the damage
-  /// taken that the game may override. The `modify` hook then changes it.
-  ///
-  /// The rule of the damage type says what the power left does. The health lost is the power times the condition's
-  /// share and, for a type that bones scale, the bone's hit scale. The wound is the power times the bone's wound
-  /// scale, and a hit stopped by the hide opens none.
-  pub(crate) fn take_as(
+  /// Changes nothing. The script's `health.hit` hook is left out, as it is called for hits that land. The effect is the
+  /// one on a living creature that is not spared.
+  pub fn preview(
     &self,
-    rule: &DamageRule,
     hit: &Hit,
     objects: &ObjectRegistry,
-    modify: &HealthHitModifier,
     equipment: &dyn CreatureEquipment,
     values: AttributeValues<'_>,
   ) -> Option<CreatureHarm> {
-    let model: CreatureDamageModel<'_> = self.get_damage_model(hit.target, objects, equipment)?;
-    let health: &CreatureHealthDefinition = &model.creature.health;
-    let mut power: f32 = hit.power;
-    let mut wear: Vec<(ObjectId, f32)> = Vec::new();
-    // A hit that the hide stops opens no wound (`add_wound`).
-    let mut is_pierced: bool = true;
-
-    if let Some(factor) = model.rank_factor {
-      power *= factor;
-    }
-
-    if let Some(armor) = model.visual_armor {
-      (power, _) = armor.take(power, hit.armor_piercing, rule, hit.bone.as_deref(), 1.0);
-    }
-
-    if rule.armor == ArmorRule::Plates
-      && let Some(skin) = health.skin
-    {
-      (power, is_pierced) = skin.take(power, hit.armor_piercing);
-    }
-
-    for armor in &model.armors {
-      let worn: f32;
-
-      (power, worn) = armor
-        .definition
-        .take(power, hit.armor_piercing, rule, hit.bone.as_deref(), armor.condition);
-
-      if worn > 0.0 {
-        wear.push((armor.item, worn));
-      }
-    }
-
-    // X-Ray's `ConditionHit` takes off the protection boost first, then applies the immunity less its boost.
-    if let Some(protection) = rule.protection {
-      power = (power - values.get_current(protection, 0.0)).max(0.0);
-    }
-
-    let immunity: f32 = model.immunities.get(&rule.name);
-
-    power *= rule
-      .immunity
-      .map_or(immunity, |attribute| values.get_current(attribute, immunity));
-    power *= model.damage_taken;
-    power = modify(objects, hit, power);
-
-    let scales: BoneHitScale = health.hit_scales.get(hit.bone.as_deref());
-    let scale: f32 = if rule.is_bone_scaled { scales.hit } else { 1.0 };
-
-    Some(CreatureHarm {
-      damage_type: rule.id,
-      lost: if rule.takes_health {
-        power * health.condition.health_share * scale
-      } else {
-        0.0
-      },
-      filled: rule.fills.map(|attribute| (attribute, power)),
-      power_lost: if rule.takes_stamina {
-        power * health.condition.stamina_share
-      } else {
-        0.0
-      },
-      wound: if rule.opens_wound && is_pierced {
-        power * scales.wound
-      } else {
-        0.0
-      },
-      wear,
-    })
+    self.take(
+      hit,
+      objects,
+      &|_: &ObjectRegistry, _: &Hit, power: f32| power,
+      equipment,
+      values,
+    )
   }
 
   /// Returns the worn armour of `item` with its condition, or `None` for an item that is no armour.
   fn find_worn_armor(&self, item: ObjectId, objects: &ObjectRegistry) -> Option<WornArmor<'a>> {
-    let definition: &'a ArmorDefinition = self.get_configs().get_armor(&objects.get_records().get(item)?.entity)?;
+    let entity: &EntityName = &objects.get_records().get(item)?.entity;
+    let definition: &'a ArmorDefinition = self.get_configs().get_armor(entity)?;
 
     Some(WornArmor {
       item,
+      entity: entity.clone(),
       definition,
       condition: objects.get_items().get(item).map_or(1.0, |row| row.condition),
     })
