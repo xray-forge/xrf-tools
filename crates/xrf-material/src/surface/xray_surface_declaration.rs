@@ -13,7 +13,7 @@ pub enum XraySurfaceDeclaration {
   Unreadable { reason: String },
   /// The library has no blender of that name.
   Undefined,
-  /// The blender's class has no rule in this crate, such as a screen-space effect or a class added by a mod's renderer.
+  /// No rule describes the blender's class, such as a screen-space effect or one added by a mod's renderer.
   Unmodelled { class: String },
   /// A renderer script, which the engine uses instead of the library when one exists (`CResourceManager::Create` calls
   /// `_lua_HasShader` first).

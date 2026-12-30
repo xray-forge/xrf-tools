@@ -166,7 +166,7 @@ export enum EXraySurfaceDeclaration {
   UNREADABLE = "unreadable",
   /** The library has no blender of that name. */
   UNDEFINED = "undefined",
-  /** The blender's class has no rule in this crate, such as a screen-space effect or a class added by a mod's renderer. */
+  /** No rule describes the blender's class, such as a screen-space effect or one added by a mod's renderer. */
   UNMODELLED = "unmodelled",
   /**
    * A renderer script, which the engine uses instead of the library when one exists (`CResourceManager::Create` calls
@@ -187,7 +187,7 @@ export type XraySurfaceDeclaration =
   | { kind: "unreadable"; reason: string }
   /** The library has no blender of that name. */
   | { kind: "undefined" }
-  /** The blender's class has no rule in this crate, such as a screen-space effect or a class added by a mod's renderer. */
+  /** No rule describes the blender's class, such as a screen-space effect or one added by a mod's renderer. */
   | { kind: "unmodelled"; class: string }
   /**
    * A renderer script, which the engine uses instead of the library when one exists (`CResourceManager::Create` calls
