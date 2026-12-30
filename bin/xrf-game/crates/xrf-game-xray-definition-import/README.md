@@ -37,8 +37,10 @@ type, weight and cost are always written:
 - its `type` comes from the class. A class the game treats in no way of its own, such as a PDA's, a torch's or a
   document's, gives `miscellaneous`;
 - its slot is numbered from 1, where a section numbers from 0;
-- the effects of worn gear come from the keys X-Ray reads for the item's class or slot, so a key the engine ignores is
-  not written. Those of an artefact on a belt (`*_restore_speed`) are noted, not imported;
+- the effects of worn gear and artefacts come from the keys X-Ray reads for the item's class or slot, so a key the
+  engine ignores is not written. The weight and each `*_restore_speed` become `gear.modifiers`, those of 0 left out. A
+  helmet's and a backpack's rates count here, though X-Ray reads them and applies none;
+- what an artefact takes off hits (`hit_absorbation_sect`) is noted, not imported;
 - `is_listed = false` marks a section missing from the SDK's spawn list (no `$spawn`) and a weapon or ammo that is a
   variant of another section (`parent_section`);
 - the picture is its own texture (`inv_icon`) and its cells on the sheet, unless `$inventory_icon` is off, with the

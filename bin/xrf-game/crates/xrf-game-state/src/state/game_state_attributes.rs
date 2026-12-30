@@ -38,6 +38,7 @@ impl GameState {
           .stamina
           .contains(creature)
           .then_some(self.static_data.stamina.satiety_restore),
+        AttributeId::SATIETY_RESTORE => self.world.stores.stamina.contains(creature).then_some(0.0),
         _ => self.get_health().find_base(
           creature,
           attribute,

@@ -27,7 +27,9 @@ fn answers_each_configured_base_from_the_system_that_reads_it() {
   assert!(find("health_restore").is_some());
   assert!(find("immunity_radiation").is_some());
   assert_eq!(find("protection_radiation"), Some(0.0), "nobody has any of itself");
-  assert_eq!(find("protection_cut"), None, "of a type that fills no attribute");
+  assert_eq!(find("protection_cut"), Some(0.0), "of any type");
+  assert_eq!(find("radiation_gain"), Some(0.0));
+  assert_eq!(find("satiety_restore"), Some(0.0));
   assert_eq!(find("satiety"), Some(1.0));
   assert_eq!(find("health"), None, "health keeps it");
 }

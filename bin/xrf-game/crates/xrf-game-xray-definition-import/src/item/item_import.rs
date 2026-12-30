@@ -34,8 +34,19 @@ impl<'a> ItemImport<'a> {
   /// Key of the weight that worn gear or an artefact adds for the actor (`CActor::get_additional_weight`).
   const ACTOR_WEIGHT: &'static str = "additional_inventory_weight";
 
-  /// Attributes that worn gear and artefacts modify, each with the key of the number it adds.
-  const MODIFIER_KEYS: [(&'static str, &'static str); 1] = [("carry_weight", Self::ACTOR_WEIGHT)];
+  /// Key of the stamina that worn gear or an artefact restores.
+  const POWER_RESTORE: &'static str = "power_restore_speed";
+
+  /// Attributes that worn gear and artefacts modify, each with the key of the number it adds. The rates are a game
+  /// second's (`CActor::UpdateArtefactsOnBeltAndOutfit`).
+  const MODIFIER_KEYS: [(&'static str, &'static str); 6] = [
+    ("carry_weight", Self::ACTOR_WEIGHT),
+    ("health_restore", "health_restore_speed"),
+    ("wounds_healing", "bleeding_restore_speed"),
+    ("power_restore", Self::POWER_RESTORE),
+    ("satiety_restore", "satiety_restore_speed"),
+    ("radiation_gain", "radiation_restore_speed"),
+  ];
 
   /// Key of the weight that an outfit adds for a stalker wearing it (`CInventoryOwner::MaxCarryWeight`).
   const STALKER_WEIGHT: &'static str = "additional_inventory_weight2";
@@ -166,8 +177,17 @@ impl<'a> ItemImport<'a> {
     let is_backpack: bool = !is_artefact && self.slot == Some(Self::BACKPACK_SLOT);
     let is_helmet: bool = !is_artefact && self.slot == Some(Self::HELMET_SLOT);
 
-    if is_outfit || is_backpack || is_artefact {
-      self.write_gear_modifiers(item, notes);
+    // X-Ray's helmet adds no weight, and its backpack has no other rate than stamina's.
+    if is_outfit || is_artefact {
+      self.write_gear_modifiers(item, |_| true);
+    } else if is_backpack {
+      self.write_gear_modifiers(item, |key| [Self::ACTOR_WEIGHT, Self::POWER_RESTORE].contains(&key));
+    } else if is_helmet {
+      self.write_gear_modifiers(item, |key| key != Self::ACTOR_WEIGHT);
+    }
+
+    if is_outfit || is_backpack {
+      self.note_stalker_weight(notes);
     }
 
     if is_outfit || is_backpack || is_helmet {
@@ -188,13 +208,12 @@ impl<'a> ItemImport<'a> {
     }
   }
 
-  /// Writes what the item changes of its wearer, each as a modifier that adds the number of its key.
-  ///
-  /// X-Ray gives a stalker in an outfit another weight than the actor. Here every wearer gets the actor's, with a note
-  /// where the two differ.
-  fn write_gear_modifiers(&self, item: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
+  /// Writes what the item changes of its wearer, each as a modifier that adds the number of its key, for the keys that
+  /// `is_read` of the item's class.
+  fn write_gear_modifiers(&self, item: &mut DefinitionWriter, is_read: impl Fn(&str) -> bool) {
     let written = Self::MODIFIER_KEYS
       .into_iter()
+      .filter(|(_, key)| is_read(key))
       .map(|(attribute, key)| (attribute, self.get_number(key)))
       .filter(|(_, magnitude)| *magnitude != 0.0);
 
@@ -204,12 +223,15 @@ impl<'a> ItemImport<'a> {
       item.write(&format!("{field}.attribute"), attribute);
       item.write(&format!("{field}.magnitude"), magnitude);
     }
+  }
 
-    if self.r#type != ItemType::Artefact
-      && self
-        .section
-        .get_f32(Self::STALKER_WEIGHT)
-        .is_some_and(|weight| weight != self.get_number(Self::ACTOR_WEIGHT))
+  /// Notes the weight that X-Ray adds for a stalker in the gear where it is not the actor's, since here every wearer
+  /// gets the actor's.
+  fn note_stalker_weight(&self, notes: &mut Vec<DefinitionImportNote>) {
+    if self
+      .section
+      .get_f32(Self::STALKER_WEIGHT)
+      .is_some_and(|weight| weight != self.get_number(Self::ACTOR_WEIGHT))
     {
       notes.push(DefinitionImportNote::of_key(
         self.name,

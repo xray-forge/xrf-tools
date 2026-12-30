@@ -202,6 +202,36 @@ fn restores_stamina_by_what_a_body_wears() {
 }
 
 #[test]
+fn feeds_a_body_by_what_it_wears_even_a_starved_one() {
+  let mut body: Body = Body::new();
+  let modify = |magnitude: f32| AttributeModifier {
+    attribute: AttributeId::SATIETY_RESTORE,
+    operation: ModifierOperation::Add,
+    magnitude,
+  };
+
+  body.gear.0.push(modify(0.003));
+  body.stand(100.0);
+
+  assert!(!body.attributes.contains(ACTOR), "a full body is not written");
+
+  body.set(AttributeId::SATIETY, 0.0);
+  body.stand(100.0);
+
+  // Hunger takes 0.001 of the 0.003 a game second.
+  assert_near(body.get(AttributeId::SATIETY), 0.2);
+
+  body.gear.0 = vec![modify(-0.003)];
+  body.set(AttributeId::SATIETY, 0.0);
+
+  let changed: Option<u64> = body.attributes.get_changed_tick(ACTOR);
+
+  body.stand(100.0);
+
+  assert_eq!(body.attributes.get_changed_tick(ACTOR), changed, "nothing left to lose");
+}
+
+#[test]
 fn reads_hunger_and_sobering_from_the_condition_section() {
   let file: ConfigFile = ConfigFile::parse(
     "actor.ltx",

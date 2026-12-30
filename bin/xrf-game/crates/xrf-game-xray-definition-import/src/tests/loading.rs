@@ -134,18 +134,10 @@ fn every_hit_type_of_xray_has_an_imported_damage_type_that_its_boosters_change()
     let rule: Option<&DamageRule> = rules.find(hit_type.damage_type);
 
     assert!(
-      rule.is_some_and(|rule| rule.immunity.is_some()),
-      "{name} has a damage type with an immunity"
+      rule.is_some_and(|rule| rule.immunity.is_some() && rule.protection.is_some()),
+      "{name} has a damage type with an immunity and a protection"
     );
   }
-
-  let protected: Vec<&str> = rules
-    .iter()
-    .filter(|rule| rule.protection.is_some())
-    .map(|rule| rule.name.as_str())
-    .collect();
-
-  assert_eq!(protected, ["radiation"]);
 }
 
 const SHOTGUN: &str = "\

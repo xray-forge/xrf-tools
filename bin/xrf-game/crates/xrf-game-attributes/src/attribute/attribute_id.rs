@@ -48,7 +48,7 @@ impl AttributeId {
   pub const SPACE: &'static str = "attributes";
 
   /// Count of the built-in attributes, which are the first of every registry.
-  pub(crate) const BUILT_IN_COUNT: u16 = 11;
+  pub(crate) const BUILT_IN_COUNT: u16 = 13;
 
   /// Satiety of a creature, from 0 to 1 (xray16: `m_fSatiety`).
   pub const SATIETY: Self = Self::built_in(0);
@@ -74,6 +74,11 @@ impl AttributeId {
   /// Weight a creature may carry, in kilograms (xray16: `MaxCarryWeight`). Its walk limit gains
   /// the sum of what modifiers add, as from `BoostMaxWeight`, and a factor alone leaves it.
   pub const CARRY_WEIGHT: Self = Self::built_in(10);
+  /// Radiation gained in a game second, from what a creature wears (xray16: `m_fRadiationRestoreSpeed`). A negative
+  /// amount cleanses.
+  pub const RADIATION_GAIN: Self = Self::built_in(11);
+  /// Satiety regained in a game second (xray16: `m_fSatietyRestoreSpeed`).
+  pub const SATIETY_RESTORE: Self = Self::built_in(12);
 
   /// Creates the id of the built-in attribute at `index`.
   pub(crate) const fn built_in(index: u16) -> Self {

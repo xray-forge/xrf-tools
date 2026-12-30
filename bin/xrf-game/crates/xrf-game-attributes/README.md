@@ -10,9 +10,9 @@ The crate holds data only, with no system: effects write modifiers, and the syst
 ## Parts
 
 - **`AttributeRegistry`** lists every attribute a game knows. The built-in ones have `AttributeId` constants: satiety,
-  radiation, alcohol, health, stamina, wounds, the health, wound, stamina and radiation rates, and carry weight. A
-  game's definitions make more (`declare`): each damage type brings `immunity_<type>` and `protection_<type>`. Ids hold
-  within one game; saves use the attribute's name.
+  radiation, alcohol, health, stamina, wounds, carry weight, and the rates at which health, wounds, stamina, satiety and
+  radiation change. A game's definitions make more (`declare`): each damage type brings `immunity_<type>` and
+  `protection_<type>`. Ids hold within one game; saves use the attribute's name.
 - **`AttributeName`** is an attribute as a definition file writes it. `AttributeRegistry::resolve` finds it once the
   registry holds every attribute, and a name that no attribute has fails the load.
 - **`AttributeBase`** says where a base comes from:

@@ -63,6 +63,8 @@ impl AttributeRegistry {
     ),
     AttributeDefinition::configured("radiation_decay", "Radiation lost a game second", AttributeRange::ANY),
     AttributeDefinition::configured("carry_weight", "Kilograms a creature may carry", AttributeRange::ANY),
+    AttributeDefinition::configured("radiation_gain", "Radiation gained a game second", AttributeRange::ANY),
+    AttributeDefinition::configured("satiety_restore", "Satiety regained a game second", AttributeRange::ANY),
   ];
 
   /// Returns the built-in attributes as the words for them in a definition file.

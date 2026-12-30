@@ -10,11 +10,13 @@ use crate::attribute::attribute_registry::AttributeRegistry;
 #[test]
 fn finds_each_built_in_attribute_at_its_constant() {
   let registry: AttributeRegistry = AttributeRegistry::default();
-  let named: [(&str, AttributeId); 4] = [
+  let named: [(&str, AttributeId); 6] = [
     ("satiety", AttributeId::SATIETY),
     ("health", AttributeId::HEALTH),
     ("health_restore", AttributeId::HEALTH_RESTORE),
     ("carry_weight", AttributeId::CARRY_WEIGHT),
+    ("radiation_gain", AttributeId::RADIATION_GAIN),
+    ("satiety_restore", AttributeId::SATIETY_RESTORE),
   ];
 
   for (name, id) in named {
@@ -27,7 +29,7 @@ fn finds_each_built_in_attribute_at_its_constant() {
     assert_eq!(registry.get(id).map(|definition| &*definition.name), Some(name));
   }
 
-  assert_eq!(registry.len(), 11);
+  assert_eq!(registry.len(), 13);
   assert_eq!(
     registry.get(AttributeId::SATIETY).map(|definition| definition.base),
     Some(AttributeBase::Stored { default: 1.0 })
@@ -44,7 +46,7 @@ fn declares_a_new_attribute_after_the_built_in_ones_and_refuses_a_taken_name() {
     AttributeRange::SHARE,
   ));
 
-  assert_eq!(psy.map(AttributeId::get_index), Some(11));
+  assert_eq!(psy.map(AttributeId::get_index), Some(13));
   assert_eq!(registry.find("psy_health"), psy);
   assert_eq!(
     registry.resolve(&AttributeName::new("psi_health")),
@@ -60,7 +62,7 @@ fn declares_a_new_attribute_after_the_built_in_ones_and_refuses_a_taken_name() {
     )),
     None
   );
-  assert_eq!(registry.len(), 12);
+  assert_eq!(registry.len(), 14);
 }
 
 #[test]

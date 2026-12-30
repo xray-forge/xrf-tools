@@ -49,8 +49,8 @@ what it takes or adds to, whether it opens a wound, and how it pushes. The state
 armour from health and the push from movement, so neither system names the other.
 
 `DamageTypeDefinitions` gives each type an id by its `order`, then by its name, and health its table of rules
-(`get_rules`). It adds two attributes a type to the game's registry, which effects then change: `immunity_<type>`, and
-`protection_<type>`, which so far protects only from a type that fills an attribute.
+(`get_rules`). It adds two attributes a type to the game's registry, which effects and gear then change:
+`immunity_<type>`, a factor on its hits, and `protection_<type>`, an amount taken off them.
 
 What deals damage names its type: the round of a bullet, a monster's strike, a blast, and the body of a creature for its
 own hard landings. The state makes the hits of bullets and landings, looking up the round or the body at the hit.

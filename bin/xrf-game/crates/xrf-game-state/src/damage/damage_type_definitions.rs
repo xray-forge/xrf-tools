@@ -101,10 +101,7 @@ impl DamageTypeDefinitions {
   }
 
   /// Returns the types as health takes their hits, with the attributes of `attributes`, the registry they were read
-  /// with. A type has its protection only if it fills an attribute.
-  ///
-  /// X-Ray also takes a booster's protection off its telepatic and chemical burn hits (`ConditionHit`), which this game
-  /// does not model yet.
+  /// with.
   pub fn get_rules(&self, attributes: &AttributeRegistry) -> DamageRules {
     DamageRules::new(self.names.iter().zip(&self.types).map(|((id, name), definition)| {
       let DamageTypeDefinition {
@@ -131,9 +128,7 @@ impl DamageTypeDefinitions {
         is_bone_scaled: *is_bone_scaled,
         opens_wound: *opens_wound,
         immunity: attributes.find(&format!("{}{name}", Self::IMMUNITY)),
-        protection: fills
-          .as_ref()
-          .and_then(|_| attributes.find(&format!("{}{name}", Self::PROTECTION))),
+        protection: attributes.find(&format!("{}{name}", Self::PROTECTION)),
       }
     }))
   }

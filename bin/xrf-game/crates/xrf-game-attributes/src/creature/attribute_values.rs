@@ -75,6 +75,19 @@ impl<'a> AttributeValues<'a> {
     }
   }
 
+  /// Returns whether adding `delta` to the base of stored `attribute` moves it, within its range.
+  ///
+  /// A system that adds an amount each tick asks this first, so a row at an end of the range is not written.
+  pub fn is_base_changed_by(&self, attribute: AttributeId, delta: f32) -> bool {
+    let Some(definition) = self.registry.get(attribute) else {
+      return false;
+    };
+
+    self
+      .get_base(attribute)
+      .is_some_and(|base| definition.range.clamp(base + delta) != base)
+  }
+
   /// Returns the sum of every modifier on `attribute`, which changes nothing without any.
   pub fn get_modifiers(&self, attribute: AttributeId) -> AttributeAggregate {
     self.sum_over(attribute, 0.0)

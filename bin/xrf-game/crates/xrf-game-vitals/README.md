@@ -29,8 +29,9 @@ A mover with no row may do all four.
 ## Each step
 
 1. **Metabolism** (`satiety_v`, `alcohol_v`): before any exertion, every creature with a stamina row grows hungrier
-   over the tick's game time while fed, and its alcohol level changes by its rate. Both stay between 0 and 1 in the
-   attribute row. A starved, sober creature is left alone.
+   over the tick's game time while fed, and its alcohol level changes by its rate. Modifiers of `satiety_restore` feed
+   it. Both stay between 0 and 1 in the attribute row. A starved, sober creature that nothing
+   feeds is left alone, and so is a full one that gains more than it hungers.
 2. **Exertion:** `Vitals::step` takes the tick's `StaminaExertion`s from
    [xrf-game-contract](../xrf-game-contract/README.md) (what each mover did over game time, and whether it jumped).
    Walking spends by activity, standing restores, and a jump spends once. Satiety restores power by `satiety_power_v`,

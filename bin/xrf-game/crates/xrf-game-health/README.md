@@ -118,7 +118,7 @@ the damage type, the power and the armour piercing. Its power is reduced in this
 2. by the armour of a stalker's visual or, for a type with the armour rule `plates`, by the hide of a monster (see
    below);
 3. by the worn outfit, then the helmet;
-4. for a type that has one, by the protection from modifiers;
+4. by the protection from its type that modifiers give;
 5. by the immunity to its type, as modifiers change it;
 6. by the damage taken that the game sets for the creature;
 7. by the `health.hit` modifier hook (a script's `CBeforeHitAfterCalcs`).
@@ -184,9 +184,10 @@ health and stamina.
 ## Attributes
 
 Each creature's attribute row ([xrf-game-attributes](../xrf-game-attributes/README.md)) adjusts its hits and rates:
-effects change its immunities, radiation protection, health restore and wound healing rates, and so do the items it
-wears, with or without a row. Stored radiation harms the creature and decays by its `radiation_rate`; the tick's hits
-add to it afterwards. Stored satiety feeds or starves it.
+effects change its immunities, its protections, and the rates of its health, wounds and radiation, and so do the items
+it wears, with or without a row. Stored radiation harms the creature and decays by its `radiation_rate`, while
+`radiation_gain` adds to it, or cleanses where it is negative; the tick's hits add to it afterwards. Stored
+satiety feeds or starves it.
 
 ## Damage model
 

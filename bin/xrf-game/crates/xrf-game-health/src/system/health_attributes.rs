@@ -14,8 +14,8 @@ impl Health<'_> {
   /// Changes the attributes of each living creature that its radiation and its hits change (`UpdateRadiation`,
   /// `ConditionHit`, `m_fRadiation`).
   ///
-  /// An online creature first loses radiation over `game_step` at its rate, including modifiers. What `harms` add is
-  /// then added, within the range of each attribute.
+  /// An online creature first gains radiation over `game_step` from what it wears, and loses what it holds at its rate,
+  /// both with modifiers. What `harms` add is then added, within the range of each attribute.
   pub(crate) fn change_attributes(
     configs: &HealthConfigs,
     sources: AttributeSources<'_>,
@@ -28,18 +28,24 @@ impl Health<'_> {
     let seconds: f32 = game_step.as_secs_f32();
     let mut changes: BTreeMap<(ObjectId, AttributeId), f32> = BTreeMap::new();
 
-    for (id, row) in attributes.iter() {
-      let values: AttributeValues<'_> = sources.read(objects, id, Some(row));
-
-      if values.get_value(AttributeId::RADIATION) <= 0.0 || !objects.get_online().contains(id) || !objects.is_alive(id)
-      {
+    // A creature without a row may wear what irradiates it, so every one online is asked.
+    for (id, _) in objects.get_online().iter() {
+      if !objects.is_alive(id) {
         continue;
       }
 
-      if let Some(condition) = Self::find_condition(configs, id, objects) {
-        let rate: f32 = values.get_current(AttributeId::RADIATION_DECAY, condition.radiation_rate);
+      let Some(condition) = Self::find_condition(configs, id, objects) else {
+        continue;
+      };
+      let values: AttributeValues<'_> = sources.read(objects, id, attributes.get(id));
+      let mut rate: f32 = values.get_current(AttributeId::RADIATION_GAIN, 0.0);
 
-        *changes.entry((id, AttributeId::RADIATION)).or_default() -= rate * seconds;
+      if values.get_value(AttributeId::RADIATION) > 0.0 {
+        rate -= values.get_current(AttributeId::RADIATION_DECAY, condition.radiation_rate);
+      }
+
+      if rate != 0.0 {
+        *changes.entry((id, AttributeId::RADIATION)).or_default() += rate * seconds;
       }
     }
 
@@ -53,7 +59,7 @@ impl Health<'_> {
     }
 
     for ((id, attribute), change) in changes {
-      if change == 0.0 {
+      if !AttributeValues::new(sources.get_registry(), attributes.get(id)).is_base_changed_by(attribute, change) {
         continue;
       }
 

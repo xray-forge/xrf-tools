@@ -6,9 +6,9 @@ use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::system::health::Health;
 
 impl Health<'_> {
-  /// Returns the base over which health reads `attribute` of creature `id`: a rate of its condition, its immunity, or a
-  /// protection, which nobody has of itself. Returns `None` for an attribute health does not read, and for an object
-  /// whose hits are dropped.
+  /// Returns the base over which health reads `attribute` of creature `id`: a rate of its condition, its immunity, or 0
+  /// for a protection and a gain of radiation, which nobody has of itself. Returns `None` for an attribute health does
+  /// not read, and for an object whose hits are dropped.
   pub fn find_base(
     &self,
     id: ObjectId,
@@ -22,6 +22,7 @@ impl Health<'_> {
       AttributeId::HEALTH_RESTORE => return Some(condition.health_restore_rate),
       AttributeId::WOUNDS_HEALING => return Some(condition.wound_healing_rate),
       AttributeId::RADIATION_DECAY => return Some(condition.radiation_rate),
+      AttributeId::RADIATION_GAIN => return Some(0.0),
       _ => {}
     }
 

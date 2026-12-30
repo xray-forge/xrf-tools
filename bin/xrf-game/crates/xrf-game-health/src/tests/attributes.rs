@@ -74,6 +74,69 @@ fn harms_by_the_radiation_held_which_leaves_by_its_rate_and_its_boost() {
 }
 
 #[test]
+fn irradiates_the_wearer_of_what_emits_and_cleanses_by_what_absorbs() {
+  let mut scene: Scene = Scene::new();
+  let actor: ObjectId = scene.add("actor");
+  let stalker: ObjectId = scene.add_stalker(50);
+
+  scene.set_time_factor(TIME_FACTOR);
+  scene.wear_modifier(stalker, AttributeId::RADIATION_GAIN, -0.02);
+  scene.wear_modifier(actor, AttributeId::RADIATION_GAIN, 0.03);
+  scene.step(&[]);
+
+  // A game second is a tick here. The actor held no radiation that could decay, and the stalker none to cleanse.
+  assert_near(scene.get_attribute(actor, AttributeId::RADIATION), 0.03);
+  assert!(!scene.has_attributes(stalker), "nothing to write");
+
+  scene.step(&[]);
+
+  // Another 0.03, less the 0.01 that decays.
+  assert_near(scene.get_attribute(actor, AttributeId::RADIATION), 0.05);
+
+  scene.wear_modifier(actor, AttributeId::RADIATION_GAIN, -0.5);
+  scene.step(&[]);
+
+  assert_near(scene.get_attribute(actor, AttributeId::RADIATION), 0.0);
+}
+
+#[test]
+fn irradiates_neither_the_dead_nor_one_that_holds_all_it_can() {
+  let mut scene: Scene = Scene::new();
+  let actor: ObjectId = scene.add("actor");
+  let stalker: ObjectId = scene.add_stalker(50);
+
+  scene.set_time_factor(TIME_FACTOR);
+  scene.set_attribute(stalker, AttributeId::RADIATION, 1.0);
+  scene.wear_modifier(stalker, AttributeId::RADIATION_GAIN, 0.5);
+  // The stalker outlives the radiation it holds.
+  scene.wear_modifier(stalker, AttributeId::HEALTH_RESTORE, 10.0);
+  scene.set_health(actor, 0.0);
+  scene.step(&[]);
+  scene.wear_modifier(actor, AttributeId::RADIATION_GAIN, 0.5);
+
+  let written: Option<u64> = scene.get_attributes_tick(stalker);
+
+  scene.step(&[]);
+
+  assert!(!scene.has_attributes(actor), "the dead gain nothing");
+  assert_near(scene.get_attribute(stalker, AttributeId::RADIATION), 1.0);
+  assert_eq!(scene.get_attributes_tick(stalker), written, "nothing to write");
+}
+
+#[test]
+fn takes_a_protection_off_a_hit_of_a_type_that_takes_health() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let weigh = |scene: &mut Scene, power: f32| scene.step(&[bullet(stalker, None, power, 0.0)]).remove(0).lost;
+  let lost: f32 = weigh(&mut scene, 0.1);
+
+  scene.wear_modifier(stalker, find_attribute("protection_bullet"), 0.1);
+
+  assert_near(weigh(&mut scene, 0.2), lost);
+  assert_near(weigh(&mut scene, 0.05), 0.0);
+}
+
+#[test]
 fn starves_below_the_critical_satiety_and_feeds_above_it() {
   let mut scene: Scene = Scene::new();
   let actor: ObjectId = scene.add("actor");

@@ -214,6 +214,16 @@ impl Scene {
     AttributeValues::new(&self.registry, self.attributes.get(id)).get_value(attribute)
   }
 
+  /// Returns the tick of the last change to the attributes of creature `id`.
+  pub(crate) fn get_attributes_tick(&self, id: ObjectId) -> Option<u64> {
+    self.attributes.get_changed_tick(id)
+  }
+
+  /// Returns whether creature `id` has a row of attributes.
+  pub(crate) fn has_attributes(&self, id: ObjectId) -> bool {
+    self.attributes.contains(id)
+  }
+
   pub(crate) fn set_attribute(&mut self, id: ObjectId, attribute: AttributeId, value: f32) {
     self.change_attributes(id, |row, registry| {
       row.set_base(attribute, value, registry);

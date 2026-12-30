@@ -143,13 +143,15 @@ pub(crate) fn system() -> ConfigFile {
   ConfigFile::parse("system.ltx", SYSTEM).expect("parsed")
 }
 
-/// Attributes of the tests: the built-in ones, an immunity to bullets and a protection from radiation.
+/// Attributes of the tests: the built-in ones, an immunity to bullets, and a protection from them and
+/// from radiation.
 pub(crate) fn attributes() -> AttributeRegistry {
   let mut attributes: AttributeRegistry = AttributeRegistry::default();
 
   for (name, range) in [
     ("immunity_bullet", AttributeRange::NON_NEGATIVE),
     ("protection_radiation", AttributeRange::ANY),
+    ("protection_bullet", AttributeRange::ANY),
   ] {
     attributes.declare(AttributeDefinition::configured(
       name,

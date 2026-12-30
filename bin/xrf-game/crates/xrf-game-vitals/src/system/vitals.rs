@@ -81,7 +81,7 @@ impl Vitals {
   }
 
   /// Changes the satiety (`UpdateSatiety`) and alcohol (`m_fV_Alcohol`) of creature `id` over `seconds` of game time,
-  /// within their ranges. It writes nothing if nothing changes.
+  /// within their ranges. Hunger takes satiety, and modifiers may restore it. It writes nothing if nothing changes.
   fn metabolize(
     metabolism: &MetabolismConfig,
     sources: AttributeSources<'_>,
@@ -92,18 +92,18 @@ impl Vitals {
     tick: u64,
   ) {
     let values: AttributeValues<'_> = sources.read(objects, id, attributes.get(id));
-    let satiety: f32 = values.get_value(AttributeId::SATIETY);
-    let alcohol: f32 = values.get_value(AttributeId::ALCOHOL);
-    let hunger: f32 = if satiety > 0.0 {
-      metabolism.satiety_rate * seconds
-    } else {
-      0.0
-    };
-    let drink: f32 = metabolism.alcohol_rate * seconds;
-    // Without alcohol there is nothing to sober from.
-    let is_drinking: bool = drink != 0.0 && (alcohol > 0.0 || drink > 0.0);
+    let restored: f32 = values.get_current(AttributeId::SATIETY_RESTORE, 0.0);
+    let changes: [(AttributeId, f32); 2] = [
+      (AttributeId::SATIETY, (restored - metabolism.satiety_rate) * seconds),
+      (AttributeId::ALCOHOL, metabolism.alcohol_rate * seconds),
+    ]
+    .map(|(attribute, change)| {
+      let is_changed: bool = values.is_base_changed_by(attribute, change);
 
-    if hunger == 0.0 && !is_drinking {
+      (attribute, if is_changed { change } else { 0.0 })
+    });
+
+    if changes.iter().all(|(_, change)| *change == 0.0) {
       return;
     }
 
@@ -112,12 +112,10 @@ impl Vitals {
     }
 
     if let Some(mut row) = attributes.get_mut(id, tick) {
-      if hunger != 0.0 {
-        row.change_base(AttributeId::SATIETY, -hunger, sources.get_registry());
-      }
-
-      if is_drinking {
-        row.change_base(AttributeId::ALCOHOL, drink, sources.get_registry());
+      for (attribute, change) in changes {
+        if change != 0.0 {
+          row.change_base(attribute, change, sources.get_registry());
+        }
       }
     }
   }

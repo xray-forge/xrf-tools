@@ -11873,6 +11873,14 @@
                   {
                     "name": "carry_weight",
                     "about": "Kilograms a creature may carry"
+                  },
+                  {
+                    "name": "radiation_gain",
+                    "about": "Radiation gained a game second"
+                  },
+                  {
+                    "name": "satiety_restore",
+                    "about": "Satiety regained a game second"
                   }
                 ]
               },
@@ -12427,6 +12435,14 @@
                   {
                     "name": "carry_weight",
                     "about": "Kilograms a creature may carry"
+                  },
+                  {
+                    "name": "radiation_gain",
+                    "about": "Radiation gained a game second"
+                  },
+                  {
+                    "name": "satiety_restore",
+                    "about": "Satiety regained a game second"
                   }
                 ]
               },
@@ -12512,6 +12528,14 @@
                   {
                     "name": "carry_weight",
                     "about": "Kilograms a creature may carry"
+                  },
+                  {
+                    "name": "radiation_gain",
+                    "about": "Radiation gained a game second"
+                  },
+                  {
+                    "name": "satiety_restore",
+                    "about": "Satiety regained a game second"
                   }
                 ]
               },
@@ -13717,6 +13741,14 @@
                   {
                     "name": "carry_weight",
                     "about": "Kilograms a creature may carry"
+                  },
+                  {
+                    "name": "radiation_gain",
+                    "about": "Radiation gained a game second"
+                  },
+                  {
+                    "name": "satiety_restore",
+                    "about": "Satiety regained a game second"
                   }
                 ]
               },
