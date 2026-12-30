@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::XrfError;
-use xrf_ltx::{Ltx, LtxDocument, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxValue};
+use xrf_ltx::{Ltx, LtxDocument, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxSourceLine, LtxValue};
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
@@ -10,7 +10,6 @@ use crate::names::definition_key::DefinitionKey;
 use crate::names::definition_kind_parts::DefinitionKindParts;
 use crate::source::definition_file_part::DefinitionFilePart;
 use crate::source::definition_header_operation::DefinitionHeaderOperation;
-use crate::source::definition_line::DefinitionLine;
 use crate::source::definition_operation::DefinitionOperation;
 use crate::source::definition_source::DefinitionSource;
 use crate::source::definition_statement::DefinitionStatement;
@@ -54,7 +53,7 @@ impl DefinitionFile {
     let mut is_skipping: bool = false;
 
     for (item, line) in document.get_items().iter().zip(document.get_source_lines()) {
-      let line: DefinitionLine<'_> = DefinitionLine(line);
+      let line: LtxSourceLine<'_> = LtxSourceLine(line);
       let location: DefinitionLocation = locate(item.span.line);
 
       match &item.kind {

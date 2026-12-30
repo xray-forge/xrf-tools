@@ -9361,6 +9361,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-ltx",
+ "xrf-ltx-schema",
  "xrf-report",
  "xrf-text",
 ]
@@ -11450,6 +11451,17 @@ dependencies = [
  "xrf-text",
  "xrf-units",
  "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-ltx-schema"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-ltx",
+ "xrf-text",
 ]
 
 [[package]]

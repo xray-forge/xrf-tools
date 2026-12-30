@@ -156,6 +156,17 @@ fn a_text_is_quoted_only_where_it_would_start_a_list_or_a_record() {
 }
 
 #[test]
+fn a_text_loses_the_one_pair_of_quotes_around_it() {
+  for (written, expected) in [("\"a, [b]; c\"", "a, [b]; c"), ("a, b", "a, b"), ("\"\"", ""), ("", "")] {
+    assert_eq!(LtxValue::unquote_text(written), Ok(expected));
+  }
+
+  for written in ["\"", "\"a", "a\"", "\"a\", \"b\"", "a \"b\""] {
+    assert!(LtxValue::unquote_text(written).is_err(), "{written}");
+  }
+}
+
+#[test]
 fn a_config_keeps_every_value_as_text() {
   let config: Ltx = Ltx::read_from_str("[a]\nb = {+info} 4, 2\nc = [old] bread\n").expect("a config");
 

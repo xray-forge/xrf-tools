@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod check;
 pub(crate) mod issue;
 pub(crate) mod names;
 pub(crate) mod source;
@@ -8,12 +9,14 @@ pub(crate) mod tree;
 #[cfg(test)]
 mod tests;
 
+pub use crate::check::definition_checker::DefinitionChecker;
 pub use crate::issue::definition_issue::DefinitionIssue;
 pub use crate::issue::definition_issues::DefinitionIssues;
 pub use crate::issue::definition_location::DefinitionLocation;
 pub use crate::names::definition_key::DefinitionKey;
 pub use crate::names::definition_kind_parts::DefinitionKindParts;
 pub use crate::names::definition_names::DefinitionNames;
+pub use crate::names::definition_reference_use::DefinitionReferenceUse;
 pub use crate::source::definition_layer::DefinitionLayer;
 pub use crate::source::definition_source::DefinitionSource;
 pub use crate::source::definition_syntax::DefinitionSyntax;

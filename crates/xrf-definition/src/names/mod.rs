@@ -3,3 +3,4 @@
 pub(crate) mod definition_key;
 pub(crate) mod definition_kind_parts;
 pub(crate) mod definition_names;
+pub(crate) mod definition_reference_use;

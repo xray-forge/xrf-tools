@@ -8,6 +8,7 @@ use crate::issue::definition_location::DefinitionLocation;
 use crate::names::definition_key::DefinitionKey;
 use crate::names::definition_kind_parts::DefinitionKindParts;
 use crate::names::definition_names::DefinitionNames;
+use crate::names::definition_reference_use::DefinitionReferenceUse;
 use crate::source::definition_file::DefinitionFile;
 use crate::source::definition_file_part::DefinitionFilePart;
 use crate::source::definition_header_operation::DefinitionHeaderOperation;
@@ -132,6 +133,37 @@ impl DefinitionTree {
     self.get(key).is_some()
   }
 
+  /// Reports each of `references` whose target neither the tree nor `others` has.
+  ///
+  /// Reports none when a file did not parse, since what seems missing may be in it.
+  pub fn check_references(
+    &self,
+    references: &[DefinitionReferenceUse],
+    others: &DefinitionNames,
+    issues: &mut DefinitionIssues,
+  ) {
+    if !self.is_complete {
+      return;
+    }
+
+    for DefinitionReferenceUse {
+      target,
+      key,
+      path,
+      location,
+    } in references
+    {
+      if !self.is_declared(target) && others.ensure_declared(target).is_err() {
+        issues.push(DefinitionIssue::of_field(
+          location,
+          key,
+          path,
+          self.describe_missing_among(target, others),
+        ));
+      }
+    }
+  }
+
   /// Returns the reason `key` is not found: the line that deletes it, or the closest name of its kind when one is
   /// close.
   pub(crate) fn describe_missing(&self, key: &DefinitionKey) -> String {
@@ -140,7 +172,7 @@ impl DefinitionTree {
 
   /// Returns the reason `key` is not found: the line that deletes it, or the closest name of its kind when one is
   /// close, those of `others` among them.
-  pub fn describe_missing_among(&self, key: &DefinitionKey, others: &DefinitionNames) -> String {
+  fn describe_missing_among(&self, key: &DefinitionKey, others: &DefinitionNames) -> String {
     if let Some(location) = self.deleted.get(key) {
       return format!("nothing declares [{key}], as {location} deletes it");
     }

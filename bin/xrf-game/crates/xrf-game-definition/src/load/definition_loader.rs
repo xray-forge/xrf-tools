@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 use xrf_definition::{
-  DefinitionEntry, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLayer, DefinitionNames, DefinitionTree,
+  DefinitionEntry, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLayer, DefinitionNames,
+  DefinitionReferenceUse, DefinitionTree,
 };
 use xrf_game_expression::ExpressionScope;
 use xrf_hash::ContentKey;
@@ -11,7 +12,6 @@ use xrf_text::EditDistance;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::read::definition_reader::DefinitionReader;
 use crate::read::definition_reference::DefinitionReference;
-use crate::read::definition_reference_use::DefinitionReferenceUse;
 use crate::read::definition_type::DefinitionType;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_kind_schema::DefinitionKindSchema;
@@ -237,24 +237,7 @@ impl DefinitionLoader {
 
   /// Finishes as [`Self::finish`] does for files that may name definitions of others, whose names are `others`.
   pub fn finish_among(mut self, others: &DefinitionNames) -> DefinitionIssues {
-    if self.tree.is_complete() {
-      for DefinitionReferenceUse {
-        target,
-        key,
-        path,
-        location,
-      } in &self.references
-      {
-        if !self.tree.is_declared(target) && others.ensure_declared(target).is_err() {
-          self.issues.push(DefinitionIssue::of_field(
-            location,
-            key,
-            path,
-            self.tree.describe_missing_among(target, others),
-          ));
-        }
-      }
-    }
+    self.tree.check_references(&self.references, others, &mut self.issues);
 
     for kind in self.tree.list_kinds().filter(|kind| !self.kinds.contains(kind)) {
       let advice: String = EditDistance::find_closest(kind, self.kinds.list_names())

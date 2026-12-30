@@ -20,7 +20,9 @@ pub use crate::dialect::{
   LtxDialect, LtxFieldOrigin, LtxLateParent, LtxProvenance, LtxResolution, LtxResolutionDiagnostic, LtxResolveRequest,
   LtxStandardDialect, LtxTextInterner,
 };
-pub use crate::document::{LtxCheck, LtxDocument, LtxItem, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxSpan};
+pub use crate::document::{
+  LtxCheck, LtxDocument, LtxItem, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxSourceLine, LtxSpan,
+};
 pub use crate::editing::LtxSourceEditor;
 pub use crate::ltx::{Ltx, Section};
 pub use crate::scheme::{

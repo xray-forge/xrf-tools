@@ -1,0 +1,231 @@
+//! Files, headers and inheritance.
+
+use crate::model::ltx_schema::LtxSchema;
+use crate::model::ltx_schema_presence::LtxSchemaPresence;
+use crate::read::ltx_schema_reading::LtxSchemaReading;
+use crate::tests::fixtures::{list_issues, read, read_clean, read_files};
+use crate::value::ltx_schema_scalar::LtxSchemaScalar;
+use crate::value::ltx_schema_type::LtxSchemaType;
+
+#[test]
+fn a_schema_holds_what_its_lines_say() {
+  let schemas = read_clean(
+    "[$weapon]\n\
+     @kind = weapon\n\
+     @description = \"Something that fires; or \"cuts\".\"\n\
+     magazine_size = { type = u16, minimum = 1, default = 30 }\n\
+     magazine_size.description = \"Rounds in a full magazine.\"\n\
+     fire = ?$Weapon.Fire\n\
+     \"bone_\\d+\" = f32\n\
+     [$weapon.fire]\n\
+     mode = { enum = [single, automatic] }\n\
+     mode.enum_descriptions.single = \"One round.\"",
+  );
+  let weapon: &LtxSchema = schemas.find_kind("weapon").expect("a weapon");
+
+  assert_eq!(weapon.description, "Something that fires; or \"cuts\".");
+  assert_eq!(weapon.fields["magazine_size"].description, "Rounds in a full magazine.");
+  assert_eq!(
+    weapon.fields["magazine_size"].presence,
+    LtxSchemaPresence::Default(String::from("30"))
+  );
+  assert_eq!(weapon.fields["fire"].presence, LtxSchemaPresence::Optional);
+  assert!(weapon.find_field("bone_12").is_some());
+  assert!(weapon.find_field("bone_12_left").is_none());
+
+  let part: &LtxSchema = schemas.find_part(&weapon.fields["fire"].value).expect("a part");
+  let LtxSchemaType::Enum(values) = &part.fields["mode"].value else {
+    panic!("no enum: {part:?}");
+  };
+
+  assert_eq!(values[0].description, "One round.");
+  assert_eq!(values[1].name, "automatic");
+}
+
+#[test]
+fn a_child_replaces_the_lines_of_its_parents_and_a_later_parent_those_of_an_earlier_one() {
+  let schemas = read_clean(
+    "[$child]:$first,$second\n\
+     own = bool\n\
+     [$first]\n\
+     @kind = first\n\
+     * = any\n\
+     own = f32\n\
+     shared = f32\n\
+     [$second]\n\
+     shared = u8",
+  );
+  let child: &LtxSchema = schemas.get("child").expect("a child");
+
+  assert_eq!(child.fields["own"].value, LtxSchemaType::scalar(LtxSchemaScalar::Bool));
+  assert_eq!(child.fields["shared"].value, LtxSchemaType::scalar(LtxSchemaScalar::U8));
+  // Lines about the parent itself are not the child's.
+  assert_eq!(child.kind, None);
+  assert!(child.rest.is_none());
+}
+
+#[test]
+fn schemas_of_several_files_name_each_other() {
+  let reading: LtxSchemaReading = read_files(&[
+    ("a.schema.ltx", "@dialect = 1\n[$a]:$b\nx = $c\n"),
+    ("b.schema.ltx", "@dialect = 1\n[$b]\ny = f32\n[$c]\nz = f32\n"),
+  ]);
+
+  assert_eq!(list_issues(&reading), Vec::<String>::new());
+  assert_eq!(reading.schemas.get("a").expect("a schema").fields.len(), 2);
+}
+
+#[test]
+fn a_file_that_does_not_read_is_reported_once_and_not_for_the_schemas_it_may_hold() {
+  let broken: [(&str, &str); 5] = [
+    ("[$b", "b.schema.ltx:1: "),
+    (
+      "[$b]\n",
+      "b.schema.ltx:1: the file names no dialect: start it with '@dialect = 1'",
+    ),
+    (
+      "@dialect = 2\n[$b]\n",
+      "b.schema.ltx:1: the file is of dialect '2', and this reader knows 1",
+    ),
+    (
+      "@dialekt = 1\n[$b]\n",
+      "b.schema.ltx:1: '@dialekt' is no keyword of a file; did you mean '@dialect'?",
+    ),
+    ("@dialect = 1\nx = f32\n", "b.schema.ltx:2: 'x' is no keyword of a file"),
+  ];
+
+  for (text, expected) in broken {
+    let reading: LtxSchemaReading =
+      read_files(&[("a.schema.ltx", "@dialect = 1\n[$a]\nx = $b\n"), ("b.schema.ltx", text)]);
+    let issues: Vec<String> = list_issues(&reading);
+
+    assert!(!reading.schemas.is_complete(), "{text:?}");
+    assert_eq!(issues.len(), 1, "{text:?}: {issues:?}");
+    assert!(issues[0].starts_with(expected), "{text:?}: {issues:?}");
+  }
+}
+
+#[test]
+fn a_header_or_a_line_of_another_dialect_is_refused_and_the_rest_is_read() {
+  let reading: LtxSchemaReading = read(
+    "#include \"b.schema.ltx\"\n\
+     [weapon]\n\
+     skipped = f23\n\
+     ![$a]\n\
+     [$a]\n\
+     x = f32\n\
+     x = u8\n\
+     !y\n\
+     [$A]\n\
+     z = f32\n\
+     [$c]:a\n\
+     [$d]=:$a",
+  );
+
+  assert_eq!(
+    list_issues(&reading),
+    [
+      "a.schema.ltx:2: a schema file includes no other: all of them are read together",
+      "a.schema.ltx:3: [weapon] is no schema: its header is '[$name]'",
+      "a.schema.ltx:5: ![$a] is no schema: its header is '[$name]'",
+      "a.schema.ltx:8: [$a] x: is written already, on line 7",
+      "a.schema.ltx:9: [$a] !y: changes another line, which a schema file does not",
+      "a.schema.ltx:10: [$a] is declared already, at a.schema.ltx:6",
+      "a.schema.ltx:12: [$c] inherits 'a', and the name of a schema starts with '$'",
+      "a.schema.ltx:13: [$d]: '=:$a' stands after the bracket, where nothing reads it",
+    ]
+  );
+  assert_eq!(
+    reading.schemas.get("a").expect("a schema").fields["x"].value,
+    LtxSchemaType::scalar(LtxSchemaScalar::F32)
+  );
+}
+
+#[test]
+fn an_inherited_mistake_is_reported_once_where_it_is_written() {
+  let reading: LtxSchemaReading = read("[$a]\nx = f23\ny = $nothing\n[$b]:$a\n[$c]:$b");
+
+  assert_eq!(
+    list_issues(&reading),
+    [
+      "a.schema.ltx:3: [$a] x: 'f23' is no type; did you mean 'f32'?",
+      "a.schema.ltx:4: [$a] y: 'nothing' is no schema of these files",
+    ]
+  );
+}
+
+#[test]
+fn a_word_that_a_nearer_schema_no_longer_takes_is_no_mistake() {
+  let schemas = read_clean(
+    "[$a]\n\
+     x = { enum = [p, q] }\n\
+     x.enum_descriptions.p = One.\n\
+     x.mapping.p = $c\n\
+     x.mapping.q = $c\n\
+     [$b]:$a\n\
+     x = { enum = [q] }\n\
+     [$grandchild]:$b\n\
+     [$both]:$a,$b\n\
+     [$c]\n\
+     y = f32",
+  );
+
+  for name in ["b", "grandchild", "both"] {
+    let field = &schemas.get(name).expect("a schema").fields["x"];
+
+    assert_eq!(field.value.to_string(), "q");
+    assert_eq!(field.mapping.keys().collect::<Vec<_>>(), ["q"]);
+  }
+}
+
+#[test]
+fn a_parent_in_a_file_that_does_not_read_is_reported_once() {
+  let reading: LtxSchemaReading = read_files(&[
+    ("a.schema.ltx", "\u{feff}@dialect = 1\n[$a]:$b\nx = f32\n"),
+    ("b.schema.ltx", "@dialect = 1\n[$b"),
+  ]);
+
+  assert_eq!(reading.issues.len(), 1, "{:?}", list_issues(&reading));
+  assert!(
+    reading
+      .schemas
+      .get("a")
+      .expect("a schema")
+      .find_field("other")
+      .is_some()
+  );
+}
+
+#[test]
+fn a_loop_or_a_gap_among_the_parents_is_reported_and_any_field_allowed() {
+  let reading: LtxSchemaReading = read("[$a]:$b\nx = f32\n[$b]:$a\ny = f32\n[$c]:$bb\nz = f32");
+
+  assert_eq!(
+    list_issues(&reading),
+    [
+      "a.schema.ltx:2: [$a] inherits itself",
+      "a.schema.ltx:4: [$b] inherits itself",
+      "a.schema.ltx:6: [$c] 'bb' is no schema of these files; did you mean 'b'?",
+    ]
+  );
+  assert!(
+    reading
+      .schemas
+      .iter()
+      .all(|(_, schema)| schema.find_field("other").is_some())
+  );
+}
+
+#[test]
+fn a_line_that_does_not_read_takes_any_value() {
+  let reading: LtxSchemaReading = read("[$a]\nx = f23\n@value = f23\n[$b]\nx = $c[]\n[$c]\n@value = vector");
+
+  assert_eq!(reading.issues.len(), 4, "{:?}", list_issues(&reading));
+
+  for name in ["a", "b"] {
+    let field = &reading.schemas.get(name).expect("a schema").fields["x"];
+
+    assert_eq!(field.value, LtxSchemaType::ANY);
+    assert_eq!(field.presence, LtxSchemaPresence::Optional);
+  }
+}

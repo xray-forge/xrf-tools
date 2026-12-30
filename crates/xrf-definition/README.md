@@ -4,8 +4,8 @@ Reads definition files: LTX text whose every header names a kind and a definitio
 merges the changes of later layers over earlier ones and reports every issue with its file and line.
 
 It knows no kind and does not access the disk. The caller passes layers of files as bytes, and the parts of each kind.
-What a field may hold is the caller's to check: [xrf-game-definition](../../bin/xrf-game/crates/xrf-game-definition/README.md)
-reads the merged fields into the game's own types.
+What a field may hold is checked in one of two ways: `DefinitionChecker` compares the merged fields with a schema, and
+[xrf-game-definition](../../bin/xrf-game/crates/xrf-game-definition/README.md) reads them into the game's own types.
 
 ```rust
 use xrf_definition::{
@@ -106,8 +106,20 @@ adds.
 
 `!![weapon.wpn_ak74]` deletes the whole definition that earlier layers made, and takes no lines of its own. The same
 layer, or a later one, may declare the name anew. A layer that still patches what an earlier one deleted is warned of,
-since mods may do both. A definition that still refers to a deleted one fails when a reader checks its references, naming
-the line that deletes it: patch or delete that too. A part is not deleted but unset, as `!sway`.
+since mods may do both. A definition that still refers to a deleted one fails when a reader checks its references,
+naming the line that deletes it: patch or delete that too. A part is not deleted but unset, as `!sway`.
+
+## Schemas
+
+`DefinitionChecker::check` compares one definition with the schema that governs its kind, from the
+[xrf-ltx-schema](../xrf-ltx-schema/README.md) files or any other source. `DefinitionKindParts::from` takes the parts of
+each kind from the same schemas, so they are read before the first definition.
+
+A missing field, a value of another type or in another shape, and a number out of its bounds are failures. A field that
+the schema does not declare is a warning, since nothing reads it. A condition or an entity's name is checked by the game
+alone, and so are rules between fields.
+
+The check returns the references it met. Pass them to `DefinitionTree::check_references` once every definition is read.
 
 ## Issues
 
@@ -116,5 +128,5 @@ out whole, and `DefinitionTree::is_complete` is false from then on: a definition
 
 ## Checks
 
-Run `cargo test --locked -p xrf-definition -p xrf-game-definition`. The second crate's tests read the merged fields into
-types: records, maps, lists and what a patch does to each.
+Run `cargo test --locked -p xrf-definition -p xrf-ltx-schema -p xrf-game-definition`. The last crate's tests read the
+merged fields into types: records, maps, lists and what a patch does to each.

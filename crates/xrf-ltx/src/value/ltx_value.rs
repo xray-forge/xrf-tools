@@ -60,6 +60,27 @@ impl LtxValue {
     }
   }
 
+  /// Returns `text` without the pair of quotes around the whole of it, which keep its commas, brackets and `;` from
+  /// being syntax.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason a text with any other quote is refused, phrased with the text as its subject.
+  pub fn unquote_text(text: &str) -> Result<&str, String> {
+    let text: &str = text
+      .strip_prefix('"')
+      .and_then(|text| text.strip_suffix('"'))
+      .unwrap_or(text);
+
+    if text.contains('"') {
+      Err(String::from(
+        "has a quote that is not one of a pair around the whole text",
+      ))
+    } else {
+      Ok(text)
+    }
+  }
+
   /// Writes `items` separated by commas.
   fn write_items(items: &[impl Display], formatter: &mut Formatter<'_>) -> FormatResult {
     for (index, item) in items.iter().enumerate() {

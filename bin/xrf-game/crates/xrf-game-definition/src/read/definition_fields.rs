@@ -3,13 +3,14 @@ use std::fmt::{Display, Formatter};
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
-use xrf_definition::{DefinitionEntry, DefinitionIssues, DefinitionKey, DefinitionLocation, DefinitionNames};
+use xrf_definition::{
+  DefinitionEntry, DefinitionIssues, DefinitionKey, DefinitionLocation, DefinitionNames, DefinitionReferenceUse,
+};
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_field_issue::DefinitionFieldIssue;
 use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_reader::DefinitionReader;
-use crate::read::definition_reference_use::DefinitionReferenceUse;
 
 /// Fields of a part as they are written, each by its whole path, such as `fire.rate`.
 ///

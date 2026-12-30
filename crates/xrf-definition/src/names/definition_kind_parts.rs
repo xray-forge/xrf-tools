@@ -1,4 +1,5 @@
 use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_ltx_schema::LtxSchemaSet;
 
 /// Parts of each kind of definition, which tell where the name in a header ends.
 #[derive(Clone, Debug, Default)]
@@ -32,5 +33,24 @@ impl DefinitionKindParts {
       .map(|(dot, _)| dot);
 
     end.map_or((text, ""), |dot| (&text[..dot], &text[dot + 1..]))
+  }
+}
+
+impl From<&LtxSchemaSet> for DefinitionKindParts {
+  /// Returns the parts of each kind that a schema governs.
+  fn from(schemas: &LtxSchemaSet) -> Self {
+    schemas
+      .iter()
+      .filter_map(|(_, schema)| Some((schema.kind.as_deref()?, schema)))
+      .fold(Self::default(), |parts, (kind, schema)| {
+        parts.with(
+          kind,
+          schema
+            .fields
+            .iter()
+            .filter(|(_, field)| schemas.holds_parts(&field.value))
+            .map(|(name, _)| name.as_str()),
+        )
+      })
   }
 }

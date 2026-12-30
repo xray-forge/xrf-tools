@@ -57,7 +57,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | Crate                                            | Purpose                                                                       |
 | ------------------------------------------------ | ----------------------------------------------------------------------------- |
 | [xray-shaders](xray-shaders/README.md)           | Parse shader scripts and resolve source imports                               |
-| [xrf-definition](xrf-definition/README.md)       | Read definition files, and merge the layers that patch them                   |
+| [xrf-definition](xrf-definition/README.md)       | Read definition files, merge the layers that patch them, and check them       |
 | [xrf-dialog](xrf-dialog/README.md)               | Read dialog trees, source ranges, and translated phrases                      |
 | [xrf-dltx](xrf-dltx/README.md)                   | Resolve the extended engine's DLTX patch dialect                              |
 | [xrf-engine-target](xrf-engine-target/README.md) | Name which engine a game data tree targets: vanilla or extended               |
@@ -67,6 +67,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-ltx](xrf-ltx/README.md)                     | Parse, resolve and format LTX configs, with no VFS                            |
 | [xrf-ltx-inspect](xrf-ltx-inspect/README.md)     | Produce config browser records and anchored findings                          |
 | [xrf-ltx-project](xrf-ltx-project/README.md)     | Read an LTX config tree through the VFS, and verify and format it             |
+| [xrf-ltx-schema](xrf-ltx-schema/README.md)       | Read schemas of LTX sections and definitions, and check values against them   |
 | [xrf-lua](xrf-lua/README.md)                     | Check LuaJIT syntax and inspect method calls                                  |
 | [xrf-translation](xrf-translation/README.md)     | Import, edit, build, and verify translations                                  |
 | [xrf-typescript](xrf-typescript/README.md)       | Parse TypeScript and resolve project symbols                                  |

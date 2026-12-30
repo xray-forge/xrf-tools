@@ -1,0 +1,136 @@
+use xrf_collections::{BTreeMap, BTreeSet};
+
+use crate::model::ltx_schema::LtxSchema;
+use crate::value::ltx_schema_enum_value::LtxSchemaEnumValue;
+use crate::value::ltx_schema_scalar::LtxSchemaScalar;
+use crate::value::ltx_schema_type::LtxSchemaType;
+
+/// Schemas by their names, written without the `$`.
+///
+/// Check a set that no file filled with [`LtxSchemaRules`](crate::LtxSchemaRules) before its use: the check of a value
+/// never ends in one whose schemas describe themselves.
+#[derive(Clone, Debug, Default)]
+pub struct LtxSchemaSet {
+  pub(crate) schemas: BTreeMap<String, LtxSchema>,
+  /// Whether a schema, or the kind that one governs, was lost with a file or a line that does not read.
+  pub(crate) is_partial: bool,
+}
+
+impl LtxSchemaSet {
+  /// Adds `schema` as `name`, in place of any other of that name.
+  pub fn insert(&mut self, name: &str, schema: LtxSchema) {
+    self.schemas.insert(String::from(name), schema);
+  }
+
+  pub fn get(&self, name: &str) -> Option<&LtxSchema> {
+    self.schemas.get(name)
+  }
+
+  /// Returns every schema by its name, in the order of the names.
+  pub fn iter(&self) -> impl Iterator<Item = (&str, &LtxSchema)> {
+    self.schemas.iter().map(|(name, schema)| (name.as_str(), schema))
+  }
+
+  /// Returns whether nothing was lost in reading the files. When something was, a schema or a kind that seems missing
+  /// may be in them.
+  pub fn is_complete(&self) -> bool {
+    !self.is_partial
+  }
+
+  /// Returns the schema that governs the definitions of `kind`.
+  pub fn find_kind(&self, kind: &str) -> Option<&LtxSchema> {
+    self
+      .schemas
+      .values()
+      .find(|schema| schema.kind.as_deref() == Some(kind))
+  }
+
+  /// Returns the kind of definition that the schema `name` governs.
+  pub fn get_kind(&self, name: &str) -> Option<&str> {
+    self.get(name)?.kind.as_deref()
+  }
+
+  /// Returns `value`, or where it names a schema of one value, the type of that value.
+  pub fn resolve<'a>(&'a self, value: &'a LtxSchemaType) -> &'a LtxSchemaType {
+    let mut resolved: &LtxSchemaType = value;
+
+    // Names that lead back to themselves are a defect the rules report, so the steps are counted.
+    for _ in 0..=self.schemas.len() {
+      let LtxSchemaType::Schema(name) = resolved else {
+        break;
+      };
+      let Some(named) = self.get(name).and_then(|schema| schema.value.as_ref()) else {
+        break;
+      };
+
+      resolved = named;
+    }
+
+    resolved
+  }
+
+  /// Returns the types that one text of a `value` may have: those of a union, however deep, else its own.
+  pub(crate) fn list_alternatives<'a>(&'a self, value: &'a LtxSchemaType) -> Vec<&'a LtxSchemaType> {
+    let mut alternatives: Vec<&LtxSchemaType> = Vec::new();
+    // Unions may name each other along many ways, so each name is followed once.
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut open: Vec<&LtxSchemaType> = vec![value];
+
+    while let Some(value) = open.pop() {
+      match value {
+        LtxSchemaType::AnyOf(types) => open.extend(types.iter().rev()),
+        LtxSchemaType::Schema(name) => match self.get(name).and_then(|schema| schema.value.as_ref()) {
+          Some(named) if seen.insert(name) => open.push(named),
+          Some(_) => {}
+          None => alternatives.push(value),
+        },
+        _ => alternatives.push(value),
+      }
+    }
+
+    alternatives
+  }
+
+  /// Returns the words that one text of a `value` may be.
+  pub(crate) fn list_enum_values<'a>(&'a self, value: &'a LtxSchemaType) -> Vec<&'a LtxSchemaEnumValue> {
+    self
+      .list_alternatives(value)
+      .into_iter()
+      .filter_map(|value| match value {
+        LtxSchemaType::Enum(values) => Some(values),
+        _ => None,
+      })
+      .flatten()
+      .collect()
+  }
+
+  /// Returns the schema of the fields that `value` holds, `None` when it is one value.
+  pub fn find_part(&self, value: &LtxSchemaType) -> Option<&LtxSchema> {
+    match self.resolve(value) {
+      LtxSchemaType::Schema(name) => self.get(name),
+      _ => None,
+    }
+  }
+
+  /// Returns whether a `value` is one text of several numbers, which commas split.
+  pub fn is_split(&self, value: &LtxSchemaType) -> bool {
+    self
+      .list_alternatives(value)
+      .into_iter()
+      .any(|value| matches!(value, LtxSchemaType::Scalar { scalar, .. } if scalar.is_split()))
+  }
+
+  /// Returns whether a field of `value` may hold fields or names of its own, and so stand under a header of its own.
+  pub fn holds_parts(&self, value: &LtxSchemaType) -> bool {
+    match self.resolve(value) {
+      LtxSchemaType::Schema(_)
+      | LtxSchemaType::Map { .. }
+      | LtxSchemaType::Scalar {
+        scalar: LtxSchemaScalar::Any,
+        ..
+      } => true,
+      LtxSchemaType::List { items, .. } => matches!(self.resolve(items), LtxSchemaType::Schema(_)),
+      _ => false,
+    }
+  }
+}

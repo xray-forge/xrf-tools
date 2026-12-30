@@ -1,5 +1,6 @@
 use xrf_definition::DefinitionKey;
 use xrf_game_expression::{Condition, ExpressionEntity, ExpressionError, ExpressionScope};
+use xrf_ltx::LtxValue;
 use xrf_math::glam::Vec3;
 
 use crate::schema::definition_value_type::DefinitionValueType;
@@ -114,25 +115,11 @@ impl DefinitionValue for String {
     DefinitionValueType::Text
   }
 
-  /// Removes one pair of quotes around the whole text, which keep its commas, brackets and `;` from being syntax. Any
-  /// other quote is refused.
   fn parse(text: &str) -> Result<Self, String> {
-    let text: &str = text
-      .strip_prefix('"')
-      .and_then(|text| text.strip_suffix('"'))
-      .unwrap_or(text);
-
-    if text.contains('"') {
-      return Err(Self::from(
-        "has a quote that is not one of a pair around the whole text",
-      ));
+    match LtxValue::unquote_text(text)? {
+      "" => Err(Self::from("is empty")),
+      text => Ok(Self::from(text)),
     }
-
-    if text.is_empty() {
-      return Err(Self::from("is empty"));
-    }
-
-    Ok(Self::from(text))
   }
 }
 

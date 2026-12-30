@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use xrf_collections::{BTreeMap, BTreeSet, OrderedMap};
 use xrf_definition::{
   DefinitionEntry, DefinitionEntryField, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLocation,
-  DefinitionSyntax,
+  DefinitionReferenceUse, DefinitionSyntax,
 };
 use xrf_game_expression::ExpressionScope;
 use xrf_ltx::LtxValue;
@@ -11,7 +11,6 @@ use xrf_ltx::LtxValue;
 use crate::read::definition_field::DefinitionField;
 use crate::read::definition_fields::DefinitionFields;
 use crate::read::definition_part::DefinitionPart;
-use crate::read::definition_reference_use::DefinitionReferenceUse;
 use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_path_error::DefinitionPathError;

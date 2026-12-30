@@ -1,15 +1,15 @@
-/// Line of a definition file as written. It refuses text that LTX passes over or reads otherwise than it looks, which a
-/// config may hold and a definition file may not.
+/// Line of an LTX file as written. It refuses text that LTX passes over or reads otherwise than it looks, which a config
+/// may hold, and a file of definitions or schemas may not.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct DefinitionLine<'a>(pub(crate) &'a str);
+pub struct LtxSourceLine<'a>(pub &'a str);
 
-impl DefinitionLine<'_> {
+impl LtxSourceLine<'_> {
   /// Checks that nothing but parents or a comment follows the bracket of a header.
   ///
   /// # Errors
   ///
   /// Returns the text that nothing reads, phrased with the header as its subject.
-  pub(crate) fn check_header(self) -> Result<(), String> {
+  pub fn check_header(self) -> Result<(), String> {
     let rest: &str = self.0.split_once(']').map_or("", |(_, rest)| rest);
     let text: &str = Self::find_comment(rest).map_or(rest, |start| &rest[..start]).trim();
 
@@ -28,7 +28,7 @@ impl DefinitionLine<'_> {
   /// # Errors
   ///
   /// Returns the way out, phrased with the line's field as its subject.
-  pub(crate) fn check_comment(self, value: &str) -> Result<(), String> {
+  pub fn check_comment(self, value: &str) -> Result<(), String> {
     let Some(start) = Self::find_comment(self.0) else {
       return Ok(());
     };
