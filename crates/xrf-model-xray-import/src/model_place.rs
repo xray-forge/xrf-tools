@@ -37,6 +37,24 @@ impl ModelPlace {
     })
   }
 
+  /// Returns the place of the definitions of the file at `glb`, beside it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the path without its extension is no path.
+  pub(crate) fn name_definitions(glb: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
+    XrayLogicalPath::new(&format!("{}.ltx", Self::strip_extension(glb.as_str())))
+  }
+
+  /// Returns the place of the user data of the model at `glb`, beside it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the path without its extension is no path.
+  pub(crate) fn name_user_data(glb: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
+    XrayLogicalPath::new(&format!("{}.user_data.ini", Self::strip_extension(glb.as_str())))
+  }
+
   /// Returns the start of the names of a source's clips. Many sources name their clips alike, and an editor that has
   /// two open renames the second.
   pub(crate) fn name_prefix(source: &XrayLogicalPath) -> String {
@@ -54,7 +72,8 @@ impl ModelPlace {
     Self::strip_extension(path.file_name())
   }
 
-  fn strip_extension(path: &str) -> &str {
+  /// Returns a path without the extension of a source or a written file.
+  pub(crate) fn strip_extension(path: &str) -> &str {
     Self::SOURCE_EXTENSIONS
       .iter()
       .chain(&[".glb"])

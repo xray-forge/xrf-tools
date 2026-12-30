@@ -6,8 +6,8 @@ use xrf_gltf::json::mesh::{Mode, Primitive, Semantic};
 use xrf_gltf::json::scene::UnitQuaternion;
 use xrf_gltf::json::validation::Checked;
 use xrf_gltf::json::{Index, Material, Mesh, Node};
-use xrf_visual::VisualBone;
 
+use crate::definition::model_bones::ModelBones;
 use crate::hit_shape::hit_shape::HitShape;
 
 /// Hit shapes of a model as nodes of its document.
@@ -25,21 +25,21 @@ impl ModelShapes {
   const COLOR: [f32; 4] = [0.1, 0.8, 0.4, 0.25];
 
   /// Adds the shape of each of `bones` to a document, named after its kind and its bone. `binds` has one record a bone.
-  pub(crate) fn push_into(builder: &mut GltfBuilder, bones: &[VisualBone], binds: &[OgfBoneIkData]) -> Self {
+  pub(crate) fn push_into(builder: &mut GltfBuilder, bones: &ModelBones<'_>, binds: &[OgfBoneIkData]) -> Self {
     let mut shapes: Self = Self::default();
     let mut material: Option<Index<Material>> = None;
 
-    for (bone, bind) in bones.iter().zip(binds) {
+    for (bone, bind) in bones.names.iter().zip(binds) {
       let shape: Option<HitShape> = HitShape::read(&bind.shape);
 
       if shape.is_none() && bind.shape.kind != SkeletonBoneShapeKind::None {
-        shapes.skipped.push(bone.name.clone());
+        shapes.skipped.push(bone.clone());
       }
 
       shapes.nodes.push(shape.map(|it| {
         let material: Index<Material> = *material.get_or_insert_with(|| Self::push_material(builder));
 
-        Self::push_node(builder, &it, &bone.name, material)
+        Self::push_node(builder, &it, bone, material)
       }));
     }
 

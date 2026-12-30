@@ -219,6 +219,7 @@ xrf-material = { path = "crates/xrf-material" }
 xrf-material-xray-import = { path = "crates/xrf-material-xray-import" }
 xrf-math = { path = "crates/xrf-math" }
 xrf-minidump = { path = "crates/xrf-minidump" }
+xrf-model-definition = { path = "crates/xrf-model-definition" }
 xrf-model-xray-import = { path = "crates/xrf-model-xray-import" }
 xrf-navigation-mesh = { path = "crates/xrf-navigation-mesh" }
 xrf-object-visual = { path = "crates/xrf-object-visual" }

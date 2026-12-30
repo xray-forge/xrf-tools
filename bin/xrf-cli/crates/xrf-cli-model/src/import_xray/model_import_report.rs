@@ -15,10 +15,16 @@ pub(crate) struct ModelImportReport {
   pub(crate) textures: usize,
   pub(crate) vertices: usize,
   pub(crate) triangles: usize,
+  /// Rigs that the written models use. Models of one skeleton that play the same clips share one.
+  pub(crate) rigs: usize,
+  /// Files of user data, one for each written model that has any.
+  pub(crate) user_data: usize,
   /// Hit shapes of the bones of the written models.
   pub(crate) shapes: usize,
   /// Models with hit shapes that were left out, and the bones they belong to.
   pub(crate) skipped_shapes: BTreeMap<String, Vec<String>>,
+  /// Models with bones whose mass and joint were left out, and those bones.
+  pub(crate) skipped_joints: BTreeMap<String, Vec<String>>,
   /// Motion banks found under the input.
   pub(crate) checked_banks: usize,
   /// Motion banks written.
@@ -27,12 +33,14 @@ pub(crate) struct ModelImportReport {
   pub(crate) clip_files: usize,
   /// Clips of the written motion banks, and of the models that hold their own.
   pub(crate) clips: usize,
-  /// Files an earlier import wrote for these motion banks and this one did not, which were removed.
+  /// Files an earlier import wrote for these models and motion banks and this one did not, which were removed.
   pub(crate) removed: Vec<String>,
   /// Files with clips where a translation is not a number and was left out: the clips, and the bones it belongs to.
   pub(crate) skipped_translations: BTreeMap<String, BTreeMap<String, Vec<String>>>,
   /// Textures no searched root holds, by reference in lower case.
   pub(crate) missing_textures: BTreeSet<String>,
+  /// Motion banks that models play and no searched root holds, by reference in lower case.
+  pub(crate) missing_banks: BTreeSet<String>,
   /// Models with texture coordinates that were not numbers, which are now zero, and the vertices that had them.
   pub(crate) repaired: BTreeMap<String, usize>,
   /// Models and motion banks that were not imported, and directories that could not be read.

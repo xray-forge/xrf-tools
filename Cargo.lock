@@ -9149,6 +9149,7 @@ dependencies = [
  "xrf-extension",
  "xrf-fs",
  "xrf-job",
+ "xrf-ltx",
  "xrf-model-xray-import",
  "xrf-output",
  "xrf-testing",
@@ -11672,21 +11673,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-model-definition"
+version = "0.1.0"
+dependencies = [
+ "xrf-collections",
+ "xrf-definition",
+ "xrf-ltx",
+ "xrf-ltx-schema",
+]
+
+[[package]]
 name = "xrf-model-xray-import"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "jiff",
  "serde_json",
  "xray-chunk",
  "xray-ogf",
  "xray-omf",
  "xray-skeleton",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-fs",
  "xrf-gltf",
  "xrf-job",
+ "xrf-ltx",
+ "xrf-ltx-schema",
  "xrf-math",
+ "xrf-model-definition",
  "xrf-testing",
  "xrf-vfs",
  "xrf-visual",

@@ -1,0 +1,191 @@
+use std::path::PathBuf;
+
+use xrf_definition::{
+  DefinitionIssues, DefinitionKindParts, DefinitionLayer, DefinitionSource, DefinitionTree, DefinitionTreeChecker,
+};
+use xrf_error::XrfResult;
+use xrf_ltx_schema::LtxSchemaSet;
+use xrf_model_definition::ModelSchemas;
+use xrf_testing::GeneratedResources;
+use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan};
+
+use crate::fixtures::{BankFixture, PartFixture};
+use crate::{ImportedClips, ImportedModel, SharedRigs, XrayModelImport, XrayMotionImport};
+
+fn parts() -> [PartFixture; 1] {
+  [PartFixture::new("wpn\\gun", "models\\model")]
+}
+
+/// Opens a tree with the bank `meshes\walk_animation.omf` and a model that plays it.
+fn open(tree: &str) -> XrfResult<XraySearch> {
+  let root: PathBuf = GeneratedResources::create_dir(&format!("definitions/{tree}"))?;
+
+  xrf_fs::create_dir_all(root.join("meshes"))?;
+  xrf_fs::write(
+    root.join("meshes/walk_animation.omf"),
+    BankFixture::new(&["walk fwd", "$editor"]).render()?,
+  )?;
+  xrf_fs::write(root.join("meshes/walker.ogf"), render_playing(&["walk_animation"])?)?;
+
+  XraySearchPlan::new()
+    .with_root_mode("tree", &root, XrayMountMode::Directory)?
+    .open()
+}
+
+fn render_playing(references: &[&str]) -> XrfResult<Vec<u8>> {
+  PartFixture::render_model_playing(&parts(), references)
+}
+
+fn import(search: &XraySearch, ogf: Vec<u8>, name: &str) -> XrfResult<ImportedModel> {
+  XrayModelImport::new(search).import(ogf, &XrayLogicalPath::new(&format!("meshes\\{name}.ogf"))?)
+}
+
+/// Lists what the schemas say against `files`.
+fn check(files: &[&str]) -> Vec<String> {
+  let schemas: LtxSchemaSet = ModelSchemas::create();
+  let mut issues: DefinitionIssues = DefinitionIssues::default();
+  let layer: DefinitionLayer = DefinitionLayer {
+    files: files
+      .iter()
+      .enumerate()
+      .map(|(index, it)| DefinitionSource {
+        path: format!("{index}.ltx"),
+        bytes: it.as_bytes().to_vec(),
+      })
+      .collect(),
+  };
+  let mut tree: DefinitionTree = DefinitionTree::read(&[layer], &DefinitionKindParts::from(&schemas), &mut issues);
+
+  DefinitionTreeChecker::check(&mut tree, &schemas, &mut issues);
+
+  issues.iter().map(ToString::to_string).collect()
+}
+
+#[test]
+fn writes_definitions_that_the_schemas_accept_together() -> XrfResult {
+  let search: XraySearch = open("accepted")?;
+  let model: ImportedModel = import(&search, render_playing(&["Walk_Animation"])?, "walker")?;
+  let door: ImportedModel = import(
+    &search,
+    PartFixture::render_model_holding(&parts(), &BankFixture::new(&["open"]).create())?,
+    "door",
+  )?;
+  let bank: Vec<u8> = BankFixture::new(&["walk fwd", "$editor"]).render()?;
+  let clips: Vec<ImportedClips> =
+    XrayMotionImport::new(&search).import(bank, &XrayLogicalPath::new("meshes\\walk_animation.omf")?)?;
+  let model: String = model.format_definitions("walker");
+  let door: String = door.format_definitions("door");
+  let clips: String = clips[0].format_definitions();
+
+  assert_eq!(check(&[&model, &door, &clips]), Vec::<String>::new());
+  assert!(
+    model.starts_with("[model.walker]\nsource = meshes\\walker.glb\nrig = walker\nclip_sets = [walk_animation]\n"),
+    "{model}"
+  );
+  assert!(
+    model.contains("\n[rig.walker.masks]\nlegs = [bip01_bone_00, bip01_bone_02]\ntorso = [bip01_bone_01]\n"),
+    "{model}"
+  );
+  assert!(
+    door.contains("clip_sets = [door]\n") && door.contains("\n[clip_set.door]\n"),
+    "{door}"
+  );
+  assert!(
+    clips.starts_with("[clip_set.walk_animation]\nsource = meshes\\walk_animation.glb\nprefix = walk_\nrate = 30\n"),
+    "{clips}"
+  );
+
+  Ok(())
+}
+
+#[test]
+fn names_the_last_bank_first_and_reports_one_that_is_not_there() -> XrfResult {
+  let search: XraySearch = open("references")?;
+  let model: ImportedModel = import(
+    &search,
+    render_playing(&["hands\\*.omf", "Lost_Animation", "walk_animation"])?,
+    "walker",
+  )?;
+
+  assert_eq!(
+    model.definition.clip_sets,
+    ["walk_animation", "lost_animation", "hands"]
+  );
+  assert_eq!(model.missing_banks, ["hands\\*.omf", "lost_animation"]);
+
+  Ok(())
+}
+
+#[test]
+fn shares_a_rig_only_between_models_that_play_a_bank_together() -> XrfResult {
+  let search: XraySearch = open("shared")?;
+  let mut rigs: SharedRigs = SharedRigs::default();
+  let mut name = |ogf: Vec<u8>, name: &str| import(&search, ogf, name).map(|it| rigs.name_rig(&it));
+
+  assert_eq!(name(render_playing(&["walk_animation"])?, "first")?, "first");
+  assert_eq!(name(render_playing(&["walk_animation", "run"])?, "second")?, "first");
+  assert_eq!(name(PartFixture::render_model(&parts())?, "third")?, "third");
+  assert_eq!(name(PartFixture::render_model(&parts())?, "fourth")?, "fourth");
+
+  Ok(())
+}
+
+#[test]
+fn keeps_the_rig_that_an_earlier_import_wrote() -> XrfResult {
+  let search: XraySearch = open("kept")?;
+  let mut rigs: SharedRigs = SharedRigs::keeping([String::from("second")].into_iter().collect());
+  let mut name = |name: &str| import(&search, render_playing(&["walk_animation"])?, name).map(|it| rigs.name_rig(&it));
+
+  assert_eq!(name("first")?, "first");
+  assert_eq!(name("second")?, "second");
+  assert_eq!(name("third")?, "first");
+
+  Ok(())
+}
+
+#[test]
+fn takes_the_bones_of_a_mask_from_the_partition_file_of_the_model() -> XrfResult {
+  let search: XraySearch = open("partitions")?;
+  let root: PathBuf = GeneratedResources::create_dir("definitions/partitions-own")?;
+
+  xrf_fs::create_dir_all(root.join("meshes"))?;
+  xrf_fs::write(
+    root.join("meshes/walker.ltx"),
+    b"[part_0]\nbip01_bone_00 =\npartition_name = feet\n[part_1]\nbip01_bone_01 =\nBip01_Bone_02 =\n",
+  )?;
+  xrf_fs::write(
+    root.join("meshes/walk_animation.omf"),
+    BankFixture::new(&["walk"]).render()?,
+  )?;
+
+  let own: XraySearch = XraySearchPlan::new()
+    .with_root_mode("tree", &root, XrayMountMode::Directory)?
+    .open()?;
+  let read = |search: &XraySearch| -> XrfResult<Vec<Vec<String>>> {
+    Ok(
+      import(search, render_playing(&["walk_animation"])?, "walker")?
+        .rig
+        .masks
+        .into_iter()
+        .map(|it| std::iter::once(it.name).chain(it.bones).collect())
+        .collect(),
+    )
+  };
+
+  assert_eq!(
+    read(&search)?,
+    [
+      vec!["legs", "bip01_bone_00", "bip01_bone_02"],
+      vec!["torso", "bip01_bone_01"]
+    ]
+  );
+  assert_eq!(
+    read(&own)?,
+    [
+      vec!["legs", "bip01_bone_00"],
+      vec!["torso", "bip01_bone_01", "bip01_bone_02"]
+    ]
+  );
+
+  Ok(())
+}

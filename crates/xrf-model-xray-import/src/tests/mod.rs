@@ -1,11 +1,17 @@
 mod clip_group;
+mod clip_reader;
 mod clip_skeleton;
+mod definition_name;
+mod definitions;
 mod document;
 mod hit_shape;
+mod joint_reader;
 mod model_place;
+mod model_reader;
 mod model_shapes;
 mod model_skeleton;
 mod model_vertex;
+mod rig_reader;
 mod shape_mesh;
 mod xray_model_import;
 mod xray_motion_import;

@@ -11,8 +11,12 @@ pub(crate) struct SourceModel {
   pub(crate) path: XrayLogicalPath,
   /// Place of the one file it becomes, unless it is a bank that is written in parts.
   pub(crate) whole: XrayLogicalPath,
-  /// Places of the files it becomes.
+  /// Places of the files it becomes, each `.glb` before its definitions.
   pub(crate) written: Vec<XrayLogicalPath>,
+  /// Names of the definitions of each `.glb`.
+  pub(crate) names: Vec<String>,
+  /// Place of a model's user data, which not every model has.
+  pub(crate) user_data: Option<XrayLogicalPath>,
 }
 
 impl SourceModel {
@@ -25,17 +29,30 @@ impl SourceModel {
   pub(crate) fn open(file: PathBuf, place: &str) -> XrfResult<Self> {
     let path: XrayLogicalPath = XrayLogicalPath::new(place)?;
     let whole: XrayLogicalPath = XrayModelImport::name_glb(&path)?;
-    let written: Vec<XrayLogicalPath> = if XrayExtension::Omf.matches_path(&file) {
+    let is_bank: bool = XrayExtension::Omf.matches_path(&file);
+    let clips: Vec<XrayLogicalPath> = if is_bank {
       XrayMotionImport::list_files(xrf_fs::read_file(&file, "Motion bank was not read")?, &path)?
     } else {
       vec![whole.clone()]
     };
+    let names: Vec<String> = clips.iter().map(XrayModelImport::get_definition_name).collect();
+    let mut written: Vec<XrayLogicalPath> = Vec::with_capacity(clips.len() * 2);
+
+    for glb in clips {
+      let definitions: XrayLogicalPath = XrayModelImport::name_definitions(&glb)?;
+
+      written.extend([glb, definitions]);
+    }
 
     Ok(Self {
       file,
+      user_data: (!is_bank)
+        .then(|| XrayModelImport::name_user_data(&whole))
+        .transpose()?,
       path,
       whole,
       written,
+      names,
     })
   }
 

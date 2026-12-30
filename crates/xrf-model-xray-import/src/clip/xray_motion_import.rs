@@ -5,11 +5,14 @@ use xrf_gltf::json::{Index, Node};
 use xrf_gltf::{GltfBuilder, read_glb_document};
 use xrf_job::parallel::prelude::*;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
+use xrf_visual::VisualBone;
 
 use crate::clip::clip_group::ClipGroup;
 use crate::clip::clip_skeleton::ClipSkeleton;
 use crate::clip::imported_clips::ImportedClips;
 use crate::clip::model_clips::ModelClips;
+use crate::definition::definition_name::DefinitionName;
+use crate::definition::model_bones::ModelBones;
 use crate::model_place::ModelPlace;
 use crate::model_skeleton::ModelSkeleton;
 
@@ -37,11 +40,10 @@ impl XrayMotionImport {
     let bank: SkeletonMotionBank = OmfFile::read_from_bytes(omf)?.bank;
     let bones: Vec<&str> = bank.list_bone_names().collect();
     let skeleton: &ClipSkeleton = ClipSkeleton::find(&self.skeletons, path, &bones)?;
-    let names: Vec<&str> = bank.list_motion_names().collect();
-
-    let files: Vec<XrfResult<ImportedClips>> = ClipGroup::split(&names)
+    let names: Vec<String> = Self::name_clips(&bank);
+    let files: Vec<XrfResult<ImportedClips>> = Self::split(&names)
       .par_iter()
-      .map(|group| Self::import_group(&bank, group, skeleton, path))
+      .map(|group| Self::import_group(&bank, &names, group, &skeleton.bones, path))
       .collect();
 
     // Not collected in parallel, which returns any of the errors and not the first.
@@ -56,7 +58,7 @@ impl XrayMotionImport {
   pub fn list_files(omf: Vec<u8>, path: &XrayLogicalPath) -> XrfResult<Vec<XrayLogicalPath>> {
     let bank: SkeletonMotionBank = OmfFile::read_from_bytes(omf)?.bank;
 
-    ClipGroup::split(&bank.list_motion_names().collect::<Vec<&str>>())
+    Self::split(&Self::name_clips(&bank))
       .iter()
       .map(|it| ModelPlace::name_group(path, it.name.as_deref()))
       .collect()
@@ -77,19 +79,30 @@ impl XrayMotionImport {
     })
   }
 
+  /// Returns the name of each motion's clip without the prefix.
+  fn name_clips(bank: &SkeletonMotionBank) -> Vec<String> {
+    DefinitionName::clean_all(&bank.list_motion_names().collect::<Vec<&str>>())
+  }
+
+  fn split(names: &[String]) -> Vec<ClipGroup> {
+    ClipGroup::split(&names.iter().map(String::as_str).collect::<Vec<&str>>())
+  }
+
   fn import_group(
     bank: &SkeletonMotionBank,
+    names: &[String],
     group: &ClipGroup,
-    skeleton: &ClipSkeleton,
+    bones: &[VisualBone],
     path: &XrayLogicalPath,
   ) -> XrfResult<ImportedClips> {
     let written: XrayLogicalPath = ModelPlace::name_group(path, group.name.as_deref())?;
+    let bones: ModelBones<'_> = ModelBones::new(bones);
     let mut builder: GltfBuilder = GltfBuilder::new(ModelPlace::GENERATOR);
-    let nodes: ModelSkeleton = ModelSkeleton::push_into(&mut builder, &skeleton.bones, &[])?;
-    let mut clips: ModelClips = ModelClips::new(ModelPlace::name_prefix(path), &nodes, &skeleton.bones, &bank.parts)?;
+    let nodes: ModelSkeleton = ModelSkeleton::push_into(&mut builder, &bones, &[])?;
+    let mut clips: ModelClips = ModelClips::new(ModelPlace::name_prefix(path), &nodes, &bones, &bank.parts)?;
 
     for motion in &group.motions {
-      clips.push(&mut builder, &bank.motions[*motion])?;
+      clips.push(&mut builder, &bank.motions[*motion], &names[*motion])?;
     }
 
     let root: Index<Node> = builder.push(Node {
@@ -100,8 +113,9 @@ impl XrayMotionImport {
 
     Ok(ImportedClips {
       bytes: builder.into_glb(root)?,
-      clips: clips.count(),
-      skipped_translations: clips.skipped_translations,
+      name: DefinitionName::of_file(&written),
+      skipped_translations: std::mem::take(&mut clips.skipped_translations),
+      clip_set: clips.into_set(&written),
       path: written,
     })
   }

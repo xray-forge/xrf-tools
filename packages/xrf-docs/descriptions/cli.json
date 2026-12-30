@@ -2668,7 +2668,7 @@
         {
           "name": "import-xray",
           "fullName": "xrf-cli model import-xray",
-          "about": "Turn X-Ray models (.ogf) and motion banks (.omf) into glTF files (.glb) for Blender, with their textures",
+          "about": "Turn X-Ray models (.ogf) and motion banks (.omf) into glTF files (.glb) for Blender, with their textures and an .ltx file each for physics and clips",
           "usage": "xrf-cli model import-xray [OPTIONS] --dest <dest> <path>",
           "examples": [
             {
@@ -2707,7 +2707,7 @@
             {
               "id": "root",
               "display": "--root <root>...",
-              "help": "Root to search for textures and the skeletons of motions, after the input's own tree. Repeatable",
+              "help": "Root to search for textures, motion banks and skeletons, after the input's own tree. Repeatable",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,

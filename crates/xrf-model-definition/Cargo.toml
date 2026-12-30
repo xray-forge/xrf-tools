@@ -1,0 +1,21 @@
+[package]
+name = "xrf-model-definition"
+version = "0.1.0"
+publish = false
+description = "Definitions that go with a glTF file: the model, its rig and its clip sets, their schemas and the writing of their files"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xrf-collections = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-ltx-schema = { workspace = true }
+
+[dev-dependencies]
+xrf-definition = { workspace = true }
+
+[lints]
+workspace = true

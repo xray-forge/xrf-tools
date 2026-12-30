@@ -1,4 +1,4 @@
-use xray_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonPart};
+use xray_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionPayload, SkeletonPart};
 use xrf_collections::{BTreeMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::GltfBuilder;
@@ -6,10 +6,13 @@ use xrf_gltf::json::animation::{Channel, Interpolation, Property, Sampler, Targe
 use xrf_gltf::json::validation::Checked;
 use xrf_gltf::json::{Accessor, Animation, Index, Node};
 use xrf_math::Quaternion;
-use xrf_visual::VisualBone;
+use xrf_model_definition::{ClipDefinition, ClipSetDefinition};
+use xrf_vfs::XrayLogicalPath;
 
 use crate::clip::clip_keys::ClipKeys;
 use crate::clip::clip_track::ClipTrack;
+use crate::definition::clip_reader::ClipReader;
+use crate::definition::model_bones::ModelBones;
 use crate::model_skeleton::ModelSkeleton;
 
 /// Motions of a bank as clips of a document that holds the skeleton they move.
@@ -18,6 +21,9 @@ pub(crate) struct ModelClips {
   prefix: String,
   tracks: Vec<ClipTrack>,
   keys: ClipKeys,
+  reader: ClipReader,
+  /// How each clip plays.
+  clips: Vec<ClipDefinition>,
   /// Names of the motions so far, in lower case.
   names: HashSet<String>,
   /// Clips, and the bones whose translation was left out of them because it is not a number.
@@ -33,22 +39,19 @@ impl ModelClips {
   pub(crate) fn new(
     prefix: String,
     skeleton: &ModelSkeleton,
-    bones: &[VisualBone],
+    bones: &ModelBones<'_>,
     parts: &[SkeletonPart],
   ) -> XrfResult<Self> {
     let mut tracks: Vec<ClipTrack> = Vec::with_capacity(SkeletonPart::count_bones(parts));
     let mut moved: HashSet<usize> = HashSet::default();
 
     for moving in parts.iter().flat_map(|it| &it.bones) {
-      let bone: usize = bones
-        .iter()
-        .position(|it| it.name.eq_ignore_ascii_case(&moving.name))
-        .ok_or_else(|| {
-          XrfError::invalid(format!(
-            "The motions move the bone '{}', which the model does not have",
-            moving.name
-          ))
-        })?;
+      let bone: usize = bones.find(&moving.name).ok_or_else(|| {
+        XrfError::invalid(format!(
+          "The motions move the bone '{}', which the model does not have",
+          moving.name
+        ))
+      })?;
 
       if !moved.insert(bone) {
         return Err(XrfError::invalid(format!(
@@ -58,7 +61,7 @@ impl ModelClips {
       }
 
       tracks.push(ClipTrack {
-        bone: bones[bone].name.clone(),
+        bone: bones.names[bone].clone(),
         node: skeleton.get_node(bone),
         run: moving.run as usize,
       });
@@ -72,17 +75,19 @@ impl ModelClips {
       prefix,
       tracks,
       keys: ClipKeys::default(),
+      reader: ClipReader::new(bones, parts),
+      clips: Vec::new(),
       names: HashSet::default(),
       skipped_translations: BTreeMap::new(),
     })
   }
 
-  /// Adds a motion as a clip of its own.
+  /// Adds a motion as the clip `clip`.
   ///
   /// # Errors
   ///
   /// Returns an error when an earlier motion has its name, or its keys do not decode or are no rotations.
-  pub(crate) fn push(&mut self, builder: &mut GltfBuilder, motion: &SkeletonMotion) -> XrfResult {
+  pub(crate) fn push(&mut self, builder: &mut GltfBuilder, motion: &SkeletonMotion, clip: &str) -> XrfResult {
     let name: &str = motion.get_name();
 
     if !self.names.insert(name.to_lowercase()) {
@@ -90,17 +95,25 @@ impl ModelClips {
     }
 
     self
-      .push_clip(builder, motion)
-      .map_err(|error| XrfError::invalid(format!("Motion '{name}' cannot be imported: {error}")))
+      .push_clip(builder, motion, clip)
+      .map_err(|error| XrfError::invalid(format!("Motion '{name}' cannot be imported: {error}")))?;
+    self.clips.push(self.reader.read(motion, clip));
+
+    Ok(())
   }
 
-  /// Returns how many clips were added.
-  pub(crate) fn count(&self) -> usize {
-    self.names.len()
+  /// Returns how the clips of the file at `glb` play.
+  pub(crate) fn into_set(self, glb: &XrayLogicalPath) -> ClipSetDefinition {
+    ClipSetDefinition {
+      source: glb.as_str().to_owned(),
+      prefix: self.prefix,
+      rate: SkeletonMotionPayload::SAMPLE_FPS,
+      clips: self.clips,
+    }
   }
 
-  fn push_clip(&mut self, builder: &mut GltfBuilder, motion: &SkeletonMotion) -> XrfResult {
-    let name: String = format!("{}{}", self.prefix, motion.get_name());
+  fn push_clip(&mut self, builder: &mut GltfBuilder, motion: &SkeletonMotion, clip: &str) -> XrfResult {
+    let name: String = format!("{}{clip}", self.prefix);
     let runs: Vec<SkeletonBoneMotion> = motion.payload.decode_bone_motions(self.tracks.len())?;
     let mut channels: Vec<Channel> = Vec::with_capacity(self.tracks.len() * 2);
     let mut samplers: Vec<Sampler> = Vec::with_capacity(self.tracks.len() * 2);

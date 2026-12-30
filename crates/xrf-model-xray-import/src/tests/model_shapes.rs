@@ -5,6 +5,7 @@ use xrf_gltf::GltfBuilder;
 use xrf_math::Vector3d;
 use xrf_visual::VisualBone;
 
+use crate::definition::model_bones::ModelBones;
 use crate::hit_shape::model_shapes::ModelShapes;
 
 #[test]
@@ -34,7 +35,7 @@ fn names_the_bones_whose_shape_is_left_out_but_not_those_without_one() {
       bind
     })
     .collect();
-  let shapes: ModelShapes = ModelShapes::push_into(&mut GltfBuilder::new("test"), &bones, &binds);
+  let shapes: ModelShapes = ModelShapes::push_into(&mut GltfBuilder::new("test"), &ModelBones::new(&bones), &binds);
 
   assert_eq!(
     shapes.nodes.iter().map(Option::is_some).collect::<Vec<bool>>(),

@@ -86,6 +86,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-level-source](xrf-level-source/README.md)                 | Open a compiled level for a host as data, part by part      |
 | [xrf-material](xrf-material/README.md)                         | Say how a surface is drawn, and find its textures           |
 | [xrf-material-xray-import](xrf-material-xray-import/README.md) | Read X-Ray's THM and shader files into `xrf-material`       |
+| [xrf-model-definition](xrf-model-definition/README.md)         | Write the LTX of a model, its rig and its clip sets         |
 | [xrf-model-xray-import](xrf-model-xray-import/README.md)       | Turn X-Ray models into glTF ones that Blender opens         |
 | [xrf-object-visual](xrf-object-visual/README.md)               | Compile SDK `.object` files into models a renderer draws    |
 | [xrf-sprite](xrf-sprite/README.md)                             | Pack, unpack and check UI and inventory sprite sheets       |

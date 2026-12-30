@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 bytemuck = { workspace = true, features = ["derive", "extern_crate_alloc"] }
+jiff = { workspace = true }
 xray-chunk = { workspace = true, optional = true }
 xray-ogf = { workspace = true }
 xray-omf = { workspace = true }
@@ -19,7 +20,9 @@ xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-gltf = { workspace = true }
 xrf-job = { workspace = true }
+xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
+xrf-model-definition = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 
@@ -28,6 +31,8 @@ serde_json = { workspace = true }
 xray-chunk = { workspace = true }
 xray-ogf = { workspace = true, features = ["fixtures"] }
 xray-skeleton = { workspace = true, features = ["fixtures"] }
+xrf-definition = { workspace = true }
+xrf-ltx-schema = { workspace = true }
 xrf-testing = { workspace = true }
 
 [features]

@@ -1,10 +1,12 @@
 # xrf-model-xray-import
 
-Turns an X-Ray model (`.ogf`) or motion bank (`.omf`) into glTF files that Blender opens and people edit.
-[xrf-gltf](../xrf-gltf/README.md) writes the files, and [xrf-visual](../xrf-visual/README.md) decodes the geometry.
+Turns an X-Ray model (`.ogf`) or motion bank (`.omf`) into glTF files that Blender opens and people edit, and LTX
+definitions of what has no shape. [xrf-gltf](../xrf-gltf/README.md) writes the files,
+[xrf-model-definition](../xrf-model-definition/README.md) the definitions, and [xrf-visual](../xrf-visual/README.md)
+decodes the geometry.
 
 ```rust,no_run
-use xrf_model_xray_import::{XrayModelImport, XrayMotionImport};
+use xrf_model_xray_import::{SharedRigs, XrayModelImport, XrayMotionImport};
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearchPlan};
 
 fn main() -> xrf_error::XrfResult {
@@ -15,11 +17,12 @@ fn main() -> xrf_error::XrfResult {
   let model = XrayModelImport::new(&search).import(search.read(path.as_str())?, &path)?;
 
   println!("{}: {} bytes, {} textures", model.path, model.bytes.len(), model.textures.len());
+  println!("{}", model.format_definitions(&SharedRigs::default().name_rig(&model)));
 
   let path = XrayLogicalPath::new("meshes\\dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud_animation.omf")?;
 
   for file in XrayMotionImport::new(&search).import(search.read(path.as_str())?, &path)? {
-    println!("{}: {} clips", file.path, file.clips);
+    println!("{}: {} clips\n{}", file.path, file.clip_set.clips.len(), file.format_definitions());
   }
 
   Ok(())
@@ -47,9 +50,29 @@ fn main() -> xrf_error::XrfResult {
 
 The textures are DDS files, which Blender opens. Core glTF names only PNG and JPEG, so a strict validator reports them.
 
-Not kept yet, and without a word in the result: joints, masses, the surface and the flags of a hit shape, references to
-motion banks, user data, the reference to a distant model, and the description of who made the file. Not kept at
-all: tangents and binormals, which follow from the mesh, and every detail level but the finest.
+Not kept: tangents and binormals, which follow from the mesh, and every detail level but the finest.
+
+## What its definitions say
+
+`ImportedModel::format_definitions` writes them, for a file beside the `.glb`.
+
+- **Names.** A definition is named by the model's place: `meshes\a\b.ogf` is `a.b`. Definitions allow lowercase letters,
+  digits, `_` and `-`, so any other character of a name becomes `_`, and a name that is a number gets `_` before it.
+  Bones and clips have the same name in the `.glb`.
+- **Rig.** Models with the same rig share one when they play a bank in common. `SharedRigs::name_rig` gives the name,
+  that of the first model it is asked for, so ask in a fixed order and write the rig there. `SharedRigs::keeping` leaves
+  a rig that an earlier import wrote where it is.
+- **Joints.** Turns are degrees about the bone's own axes in the `.glb`, the way Blender turns them. X-Ray stores each
+  limit negated, and the mirrored X axis turns Y and Z the other way round. A root bone has no joint. The spring and
+  damping factors are dropped, since they tune X-Ray's own solver.
+- **Masks.** The partitions of the banks a model plays, with the bones that X-Ray's own `<model>.ltx` lists for them
+  when there is one. A bank with one partition moves the whole body and has no mask.
+- **Clip sets.** A model names the banks it plays, `a\b.omf` as `a.b`, which also stands for each file of a bank that
+  was split. The last bank comes first, since X-Ray takes a clip from the last bank that has it. A bank that is not
+  found is named all the same.
+- **User data.** It stays the INI text it is, now in UTF-8, in `ImportedModel::user_data`. No definition says what it
+  holds.
+- **Provenance.** Who made the model, from which file and when. The converter's name and the day it ran are dropped.
 
 ## What motions become
 
@@ -58,9 +81,9 @@ all: tangents and binormals, which follow from the mesh, and every detail level 
 - **Groups.** A bank of more than 100 motions becomes a directory, `meshes\a\b\<group>.glb`. A group is the motions
   whose names begin with the same word, or the same words where one word has over 100. Those with fewer than 10 of their
   kind go to `other`, or to `<words>_other` below such words, which alone may be larger than 100.
-- **Names.** A clip is named `<source>_<motion>`, where the source is the file's name without `_hud` and `_animation`:
-  `idle` of `wpn_hand_ak74_hud_animation.omf` is `wpn_hand_ak74_idle`. A gun and the hands on it name their motions
-  alike, and Blender renames the second of two equal names.
+- **Clip names.** A clip is named `<source>_<motion>`, where the source is the file's name without `_hud` and
+  `_animation`: `idle` of `wpn_hand_ak74_hud_animation.omf` is `wpn_hand_ak74_idle`. A gun and the hands on it name
+  their motions alike, and Blender renames the second of two equal names.
 - **Skeleton.** A bank names its bones and not how they hang together. The skeleton is that of a model of the search
   that plays the bank, or else of any that has all its bones; the smallest one wins. A model whose skeleton is refused
   below does not count.
@@ -68,17 +91,23 @@ all: tangents and binormals, which follow from the mesh, and every detail level 
   stores. Set Blender's scene to 30 frames a second before the import, or the keys fall between its frames.
 - **End.** A clip ends at its last frame, and where no bone moves in it, a second key there keeps its length. X-Ray
   plays one frame more, in which a loop turns back to the first key.
-
-Not kept yet: a motion's speed, blend times, flags and marks, and the partitions of a bank.
+- **Definitions.** `ImportedClips::format_definitions` writes the clip set. Blend rates become seconds as the engine
+  blends, which never takes a cycle out sooner than it brings it in. A rate of zero is an instant change. The flags for
+  no mixing, foot steps and the weapon bone are dropped, since they change nothing in the engine.
+- **Layers.** An effect becomes a layer on its bone, or on the root when it names none.
+- **Marks.** Each interval is a mark, as fractions of the clip, cut to its ends. A mark without intervals is kept.
 
 ## What the result reports
 
 An import that succeeds may still have left something out or changed it:
 
 - `missing_textures` lists the textures the search does not hold. Their materials keep the name and show no image.
+- `missing_banks` lists the motion banks a model names and the search does not hold.
 - `repaired_vertices` counts the vertices whose texture coordinates were not numbers, and are now zero.
 - `skipped_shapes` names the bones whose hit shape was left out, because its kind is unknown or its numbers describe no
   shape.
+- `skipped_joints` names the bones whose mass and joint were left out, because the kind is unknown or a limit is not a
+  number.
 - `skipped_translations` names the clips and bones whose translation was left out, because it is not a number. Such a
   bone stays where its bind pose has it.
 

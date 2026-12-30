@@ -234,12 +234,12 @@ fn names_clips_after_the_bank_and_splits_a_large_one_into_files() -> XrfResult {
 
   assert_eq!(small.len(), 1);
   assert_eq!(small[0].path.as_str(), "meshes\\walk_animation.glb");
-  assert_eq!(small[0].clips, 2);
+  assert_eq!(small[0].clip_set.clips.len(), 2);
   assert_eq!(list_clip_names(&read(&small[0].bytes).0), ["walk_walk_fwd", "walk_run"]);
   assert_eq!(
     large
       .iter()
-      .map(|it| (it.path.as_str(), it.clips))
+      .map(|it| (it.path.as_str(), it.clip_set.clips.len()))
       .collect::<Vec<(&str, usize)>>(),
     [
       ("meshes\\walk_animation\\run.glb", 60),
@@ -287,7 +287,7 @@ fn keeps_the_motions_a_model_holds_in_the_file_of_the_model() -> XrfResult {
   let model: ImportedModel =
     XrayModelImport::new(&open("held")?).import(ogf, &XrayLogicalPath::new("meshes\\door.ogf")?)?;
 
-  assert_eq!(model.clips, 2);
+  assert_eq!(model.clip_set.map(|it| it.clips.len()), Some(2));
   assert_eq!(list_clip_names(&read(&model.bytes).0), ["door_idle", "door_open"]);
 
   Ok(())

@@ -3,6 +3,7 @@ use xrf_gltf::GltfBuilder;
 use xrf_math::Vector3d;
 use xrf_visual::{VisualBone, VisualTransform};
 
+use crate::definition::model_bones::ModelBones;
 use crate::model_skeleton::ModelSkeleton;
 
 fn bone(name: &str, parent: &str) -> VisualBone {
@@ -15,7 +16,8 @@ fn bone(name: &str, parent: &str) -> VisualBone {
 }
 
 fn get_error(bones: &[VisualBone]) -> String {
-  let result: XrfResult<ModelSkeleton> = ModelSkeleton::push_into(&mut GltfBuilder::new("test"), bones, &[]);
+  let result: XrfResult<ModelSkeleton> =
+    ModelSkeleton::push_into(&mut GltfBuilder::new("test"), &ModelBones::new(bones), &[]);
 
   result.err().expect("expect the bones to be refused").to_string()
 }

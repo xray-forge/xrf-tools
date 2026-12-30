@@ -1,17 +1,29 @@
 use xrf_collections::BTreeMap;
+use xrf_model_definition::{ClipSetDefinition, DefinitionText, ModelDefinition, RigDefinition};
 use xrf_vfs::{XrayAsset, XrayLogicalPath};
 
-/// A model written as glTF, and the textures it names.
+/// A model written as glTF, the textures it names, and what its definitions say.
 #[derive(Debug)]
 pub struct ImportedModel {
   /// Place of the `.glb` in the tree it is written to.
   pub path: XrayLogicalPath,
   /// Content of the `.glb`.
   pub bytes: Vec<u8>,
+  /// Name of the model's definitions.
+  pub name: String,
+  /// Definition of the model, without its rig.
+  pub definition: ModelDefinition,
+  pub rig: RigDefinition,
+  /// Clips of the motions the model holds itself.
+  pub clip_set: Option<ClipSetDefinition>,
+  /// Ini text for the object that owns the model.
+  pub user_data: Option<String>,
   /// Textures the file names, which belong in the same tree at their own logical paths.
   pub textures: Vec<XrayAsset>,
   /// References of the textures that were not found, in lower case.
   pub missing_textures: Vec<String>,
+  /// References of the motion banks that were not found or do not read, in lower case.
+  pub missing_banks: Vec<String>,
   pub vertices: usize,
   pub triangles: usize,
   /// Vertices of the source whose texture coordinates were not numbers, and are now zero.
@@ -20,8 +32,32 @@ pub struct ImportedModel {
   pub shapes: usize,
   /// Bones whose hit shape was left out, being of no kind the engine knows or describing no shape.
   pub skipped_shapes: Vec<String>,
-  /// Clips of the motions the model holds itself.
-  pub clips: usize,
+  /// Bones whose mass and joint were left out, being of no kind the engine knows or no numbers.
+  pub skipped_joints: Vec<String>,
   /// Clips, and the bones whose translation was left out of them because it is not a number.
   pub skipped_translations: BTreeMap<String, Vec<String>>,
+}
+
+impl ImportedModel {
+  /// Writes the model's definitions as LTX, over the rig named `rig`: its own under [`Self::name`], or one that another
+  /// file defines.
+  pub fn format_definitions(&self, rig: &str) -> String {
+    let mut text: DefinitionText = DefinitionText::default();
+    let definition: ModelDefinition = ModelDefinition {
+      rig: (!self.rig.bones.is_empty()).then(|| rig.to_owned()),
+      ..self.definition.clone()
+    };
+
+    definition.write(&self.name, &mut text);
+
+    if rig == self.name && !self.rig.bones.is_empty() {
+      self.rig.write(rig, &mut text);
+    }
+
+    if let Some(clip_set) = &self.clip_set {
+      clip_set.write(&self.name, &mut text);
+    }
+
+    text.into_string()
+  }
 }

@@ -16,6 +16,7 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
+xrf-ltx = { workspace = true }
 xrf-model-xray-import = { workspace = true }
 xrf-output = { workspace = true }
 xrf-vfs = { workspace = true }

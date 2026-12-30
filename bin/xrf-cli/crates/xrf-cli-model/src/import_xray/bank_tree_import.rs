@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_error::XrfResult;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_job::parallel::prelude::*;
-use xrf_model_xray_import::{ImportedClips, XrayMotionImport};
+use xrf_model_xray_import::{ImportedClips, XrayModelImport, XrayMotionImport};
 use xrf_vfs::XraySearch;
 
 use crate::import_xray::model_import_finding::ModelImportFinding;
@@ -75,7 +75,7 @@ impl<'a> BankTreeImport<'a> {
           imported.push(bank);
 
           for file in files {
-            report.clips += file.clips;
+            report.clips += file.clip_set.clips.len();
             report.clip_files += 1;
 
             if !file.skipped_translations.is_empty() {
@@ -113,7 +113,8 @@ impl<'a> BankTreeImport<'a> {
   }
 
   /// Finds the files an earlier import wrote for `bank` at places this run does not write: a bank that shrank is one
-  /// file and no more a directory of them. A file that was edited since, or is of another source, is not among them.
+  /// file and no more a directory of them. A file that was edited since, or is of another source, is not among them. The
+  /// definitions of a stale file are stale too.
   fn find_stale(&self, bank: &SourceModel) -> XrfResult<Vec<PathBuf>> {
     let whole: String = SourceModel::format_place(&bank.whole);
     let found: Vec<PathBuf> = WrittenFiles::new(self.destination)
@@ -127,7 +128,13 @@ impl<'a> BankTreeImport<'a> {
         && file.is_file()
         && XrayMotionImport::is_written_from(&xrf_fs::read(&file)?, &bank.path)
       {
+        let definitions: PathBuf = file.with_extension("ltx");
+
         stale.push(file);
+
+        if definitions.is_file() {
+          stale.push(definitions);
+        }
       }
     }
 
@@ -155,6 +162,12 @@ impl<'a> BankTreeImport<'a> {
 
           // Taken out, so that a run over a whole tree does not hold every bank at once.
           batch.stage_creating_directories(&target, &std::mem::take(&mut file.bytes))?;
+
+          let definitions: PathBuf = self
+            .destination
+            .join(XrayModelImport::name_definitions(&file.path)?.to_host_relative_path());
+
+          batch.stage_creating_directories(&definitions, file.format_definitions().as_bytes())?;
         }
 
         Ok(Ok(files))

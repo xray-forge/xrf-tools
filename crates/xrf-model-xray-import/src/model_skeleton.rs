@@ -6,6 +6,7 @@ use xrf_gltf::json::{Accessor, Index, Node, Skin};
 use xrf_math::glam::{DAffine3, DMat4, DQuat, DVec3, Mat4};
 use xrf_visual::VisualBone;
 
+use crate::definition::model_bones::ModelBones;
 use crate::model_space::ModelSpace;
 
 /// Bones of a model as nodes of its document, and the skin that lists them.
@@ -26,10 +27,10 @@ impl ModelSkeleton {
   /// Returns an error naming a bone that has no bind pose, a parent that is not there, or the name of an earlier bone.
   pub(crate) fn push_into(
     builder: &mut GltfBuilder,
-    bones: &[VisualBone],
+    bones: &ModelBones<'_>,
     shapes: &[Option<Index<Node>>],
   ) -> XrfResult<Self> {
-    if bones.is_empty() {
+    if bones.sources.is_empty() {
       return Ok(Self {
         roots: Vec::new(),
         skin: None,
@@ -37,7 +38,7 @@ impl ModelSkeleton {
       });
     }
 
-    let binds: Vec<DAffine3> = Self::read_binds(bones)?;
+    let binds: Vec<DAffine3> = Self::read_binds(bones.sources)?;
     let first: u32 = Self::push_nodes(builder, bones, &binds, shapes);
     let inverses: Vec<[f32; 16]> = binds
       .iter()
@@ -48,13 +49,15 @@ impl ModelSkeleton {
       extensions: None,
       extras: Default::default(),
       inverse_bind_matrices: Some(inverse_bind_matrices),
-      joints: (0..bones.len() as u32).map(|it| Index::new(first + it)).collect(),
+      joints: (0..bones.sources.len() as u32)
+        .map(|it| Index::new(first + it))
+        .collect(),
       name: None,
       skeleton: None,
     });
 
     Ok(Self {
-      roots: Self::list_children(bones, None, first),
+      roots: Self::list_children(bones.sources, None, first),
       skin: Some(skin),
       first,
     })
@@ -94,25 +97,25 @@ impl ModelSkeleton {
   /// Adds a node per bone, in order, and returns the index of the first.
   fn push_nodes(
     builder: &mut GltfBuilder,
-    bones: &[VisualBone],
+    bones: &ModelBones<'_>,
     binds: &[DAffine3],
     shapes: &[Option<Index<Node>>],
   ) -> u32 {
     let first: u32 = builder.count_nodes() as u32;
 
-    for (index, bone) in bones.iter().enumerate() {
+    for (index, bone) in bones.sources.iter().enumerate() {
       let local: DAffine3 = match bone.parent_index {
         Some(parent) => binds[parent as usize].inverse() * binds[index],
         None => binds[index],
       };
       let (_, rotation, translation): (DVec3, DQuat, DVec3) = local.to_scale_rotation_translation();
-      let mut children: Vec<Index<Node>> = Self::list_children(bones, Some(index as u32), first);
+      let mut children: Vec<Index<Node>> = Self::list_children(bones.sources, Some(index as u32), first);
 
       children.extend(shapes.get(index).copied().flatten());
 
       builder.push(Node {
         children: (!children.is_empty()).then_some(children),
-        name: Some(bone.name.clone()),
+        name: Some(bones.names[index].clone()),
         rotation: Some(UnitQuaternion(rotation.normalize().as_quat().to_array())),
         translation: Some(translation.as_vec3().to_array()),
         ..Node::default()

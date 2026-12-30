@@ -1,12 +1,22 @@
-use xray_ogf::{OgfBoneIkData, OgfFile};
+use xray_ogf::{OgfBoneIkData, OgfFile, OgfLodsChunk};
+use xray_skeleton::SkeletonPart;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::GltfBuilder;
 use xrf_gltf::json::mesh::Primitive;
 use xrf_gltf::json::{Index, Material, Mesh, Node, Skin};
+use xrf_ltx::Ltx;
+use xrf_model_definition::ModelDefinition;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
-use xrf_visual::{VisualBone, VisualPackage, VisualPacker, VisualSkipCause, VisualSubmesh, VisualSubmeshContent};
+use xrf_visual::{VisualPackage, VisualPacker, VisualSkipCause, VisualSubmesh, VisualSubmeshContent};
 
 use crate::clip::model_clips::ModelClips;
+use crate::definition::bank_parts::BankParts;
+use crate::definition::definition_name::DefinitionName;
+use crate::definition::model_bones::ModelBones;
+use crate::definition::model_reader::ModelReader;
+use crate::definition::partition_file::PartitionFile;
+use crate::definition::played_banks::PlayedBanks;
+use crate::definition::rig_reader::RigReader;
 use crate::hit_shape::model_shapes::ModelShapes;
 use crate::imported_model::ImportedModel;
 use crate::mesh::model_geometry::ModelGeometry;
@@ -14,15 +24,19 @@ use crate::mesh::model_materials::ModelMaterials;
 use crate::model_place::ModelPlace;
 use crate::model_skeleton::ModelSkeleton;
 
-/// Turns X-Ray models into glTF ones, finding their textures in a mounted search.
+/// Turns X-Ray models into glTF ones, finding their textures and motion banks in a mounted search.
 pub struct XrayModelImport<'a> {
   search: &'a XraySearch,
+  banks: BankParts,
 }
 
 impl<'a> XrayModelImport<'a> {
-  /// Creates an import that finds textures in `search`.
+  /// Creates an import that finds textures and motion banks in `search`.
   pub fn new(search: &'a XraySearch) -> Self {
-    Self { search }
+    Self {
+      search,
+      banks: BankParts::default(),
+    }
   }
 
   /// Imports the model held in `ogf`, whose place in its tree is `path`.
@@ -67,17 +81,20 @@ impl<'a> XrayModelImport<'a> {
       primitives,
       weights: None,
     });
-    let bones: &[VisualBone] = &package.description.bones;
+    let bones: ModelBones<'_> = ModelBones::new(&package.description.bones);
     let binds: &[OgfBoneIkData] = file.ik_data.as_ref().map_or(&[], |it| &it.bones);
-    let shapes: ModelShapes = ModelShapes::push_into(&mut builder, bones, binds);
-    let skeleton: ModelSkeleton = ModelSkeleton::push_into(&mut builder, bones, &shapes.nodes)?;
-    let clips: Option<ModelClips> = file
+    let shapes: ModelShapes = ModelShapes::push_into(&mut builder, &bones, binds);
+    let skeleton: ModelSkeleton = ModelSkeleton::push_into(&mut builder, &bones, &shapes.nodes)?;
+    let mut clips: Option<ModelClips> = file
       .motions
       .as_ref()
       .map(|bank| -> XrfResult<ModelClips> {
-        let mut clips: ModelClips = ModelClips::new(prefix, &skeleton, bones, &bank.parts)?;
+        let mut clips: ModelClips = ModelClips::new(prefix, &skeleton, &bones, &bank.parts)?;
+        let names: Vec<&str> = bank.list_motion_names().collect();
 
-        bank.motions.iter().try_for_each(|it| clips.push(&mut builder, it))?;
+        for (motion, name) in bank.motions.iter().zip(DefinitionName::clean_all(&names)) {
+          clips.push(&mut builder, motion, &name)?;
+        }
 
         Ok(clips)
       })
@@ -100,15 +117,54 @@ impl<'a> XrayModelImport<'a> {
       ..Node::default()
     });
 
+    let definition_name: String = DefinitionName::of_file(&path);
+    let mut played: PlayedBanks = PlayedBanks::find(file.kinematics, &path, self.search, &self.banks);
+    let mut parts: &[SkeletonPart] = &played.parts;
+
+    if let Some(bank) = &file.motions {
+      parts = &bank.parts;
+      played.clip_sets.insert(0, definition_name.clone());
+    }
+
+    let rig: RigReader = RigReader::read(&bones, binds, parts);
+
     Ok(ImportedModel {
       bytes: builder.into_glb(root)?,
+      definition: ModelDefinition {
+        source: path.as_str().to_owned(),
+        rig: None,
+        clip_sets: played.clip_sets,
+        distant_model: file
+          .lods
+          .as_ref()
+          .map(OgfLodsChunk::get_visual_name)
+          .filter(|it| !it.trim().is_empty())
+          .map(DefinitionName::of_path),
+        provenance: file
+          .description
+          .as_ref()
+          .and_then(|it| it.as_ref().ok())
+          .map(ModelReader::read_provenance)
+          .unwrap_or_default(),
+      },
+      name: definition_name,
+      rig: rig.rig,
+      skipped_joints: rig.skipped,
+      missing_banks: played.missing,
+      user_data: file
+        .user_data
+        .as_ref()
+        .and_then(|it| ModelReader::read_user_data(&it.user_data)),
       vertices,
       triangles,
       repaired_vertices,
       shapes: shapes.count(),
       skipped_shapes: shapes.skipped,
-      clips: clips.as_ref().map_or(0, ModelClips::count),
-      skipped_translations: clips.map(|it| it.skipped_translations).unwrap_or_default(),
+      skipped_translations: clips
+        .as_mut()
+        .map(|it| std::mem::take(&mut it.skipped_translations))
+        .unwrap_or_default(),
+      clip_set: clips.map(|it| it.into_set(&path)),
       missing_textures: materials.missing,
       textures: materials.textures,
       path,
@@ -137,5 +193,34 @@ impl<'a> XrayModelImport<'a> {
   /// Returns an error when the path without its extension is no path.
   pub fn name_glb(path: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
     ModelPlace::name_glb(path)
+  }
+
+  /// Returns the name of the definitions of a written file. Files of other places may have one name, since it holds
+  /// fewer characters than a path does.
+  pub fn get_definition_name(glb: &XrayLogicalPath) -> String {
+    DefinitionName::of_file(glb)
+  }
+
+  /// Returns whether `config` is X-Ray's own `<model>.ltx`, which has the place of a model's definitions.
+  pub fn is_partition_file(config: &Ltx) -> bool {
+    PartitionFile::is_read_from(config)
+  }
+
+  /// Returns the place of the definitions of a written file, beside it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the path without its extension is no path.
+  pub fn name_definitions(glb: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
+    ModelPlace::name_definitions(glb)
+  }
+
+  /// Returns the place of the user data of a written model, beside it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the path without its extension is no path.
+  pub fn name_user_data(glb: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
+    ModelPlace::name_user_data(glb)
   }
 }

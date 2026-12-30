@@ -10,7 +10,7 @@ use xrf_output::OutputOptions;
 use crate::import_xray::model_import_report::ModelImportReport;
 use crate::import_xray::model_tree_import::ModelTreeImport;
 
-/// Turns X-Ray models and motion banks into glTF files, with the textures they name.
+/// Turns X-Ray models and motion banks into glTF files with their definitions, and the textures they name.
 #[derive(Default)]
 pub(crate) struct ImportXrayCommand;
 
@@ -42,7 +42,10 @@ impl GenericCommand for ImportXrayCommand {
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Turn X-Ray models (.ogf) and motion banks (.omf) into glTF files (.glb) for Blender, with their textures")
+      .about(
+        "Turn X-Ray models (.ogf) and motion banks (.omf) into glTF files (.glb) for Blender, with their textures and an \
+         .ltx file each for physics and clips",
+      )
       .arg(
         Arg::new("dest")
           .help(
@@ -55,7 +58,7 @@ impl GenericCommand for ImportXrayCommand {
       )
       .arg(
         Arg::new("root")
-          .help("Root to search for textures and the skeletons of motions, after the input's own tree. Repeatable")
+          .help("Root to search for textures, motion banks and skeletons, after the input's own tree. Repeatable")
           .long("root")
           .action(ArgAction::Append)
           .value_parser(value_parser!(PathBuf)),
@@ -104,6 +107,14 @@ impl GenericCommand for ImportXrayCommand {
       );
     }
 
+    for (model, bones) in &report.skipped_joints {
+      xrf_output::warning!(
+        output,
+        "{model}: masses and joints left out, as their kind is unknown or they are not numbers: {}",
+        bones.join(", ")
+      );
+    }
+
     for (file, clips) in &report.skipped_translations {
       for (clip, bones) in clips {
         xrf_output::warning!(
@@ -118,14 +129,19 @@ impl GenericCommand for ImportXrayCommand {
       xrf_output::warning!(output, "Texture not found: {texture}");
     }
 
+    for bank in &report.missing_banks {
+      xrf_output::warning!(output, "Motion bank not found, or not read: {bank}");
+    }
+
     xrf_output::info!(
       output,
-      "Imported {} of {} model(s) into {}: {} vertices, {} triangles, {} hit shape(s), {} texture(s), {} not found",
+      "Imported {} of {} model(s) into {}: {} vertices, {} triangles, {} rig(s), {} hit shape(s), {} texture(s), {} not found",
       report.imported,
       report.checked,
       format_path(destination),
       report.vertices,
       report.triangles,
+      report.rigs,
       report.shapes,
       report.textures,
       report.missing_textures.len()
@@ -143,7 +159,7 @@ impl GenericCommand for ImportXrayCommand {
     }
 
     for file in &report.removed {
-      xrf_output::info!(output, "Removed a file of the last import: {file}");
+      xrf_output::info!(output, "Removed {file}, which this import does not write");
     }
 
     // Set before the failure becomes an outcome, so a partly failed run still reports what it wrote.
