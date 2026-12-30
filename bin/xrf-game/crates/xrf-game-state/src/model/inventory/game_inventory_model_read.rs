@@ -11,9 +11,10 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 /// Subscribed read of `owner`'s inventory; empty for an object that holds nothing. The allowed weight includes boosts.
+/// An owner that is an item, as a bag, has all it holds listed, with the weight loose in it and allowed there.
 ///
-/// Keyed by the holding, ammo and item tables, the owner's hand and quick slot rows and the places of its items. The
-/// carry weight boost is read directly, since its attribute row changes every tick satiety falls.
+/// Keyed by the holding, ammo and item tables, the owner's hand and quick slot rows and the places of all it carries.
+/// The carry weight boost is read directly, since its attribute row changes every tick satiety falls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameInventoryModelRead {
   pub owner: ObjectId,
@@ -30,6 +31,9 @@ impl GameInventoryModelRead {
       entity: objects.get_entity(item)?.clone(),
       place: inventory.get_place_name(item).map(String::from),
       weight_kg: inventory.get_item_weight(objects, item),
+      contents: inventory
+        .is_holder(objects, item)
+        .then(|| inventory.iter_held(objects, item).count()),
       uses_left: inventory
         .find_definition(objects, item)
         .and_then(|definition| definition.usage.as_ref())
@@ -81,9 +85,8 @@ impl LoopModelRead<GameState> for GameInventoryModelRead {
       .into_iter()
       .chain(
         objects
-          .get_children(owner)
-          .iter()
-          .map(|child| stores.inventory.places.get_changed_tick(*child)),
+          .iter_carried(owner)
+          .map(|item| stores.inventory.places.get_changed_tick(item)),
       )
       .collect(),
       state.progress.time.get_tick(),
@@ -101,6 +104,20 @@ impl LoopModelRead<GameState> for GameInventoryModelRead {
     let objects: &ObjectRegistry = &state.world.objects;
     let inventory: Inventory<'_> = state.get_inventory();
     let owner: ObjectId = self.owner;
+
+    if inventory.find_inventory(objects, owner).is_none() && inventory.is_holder(objects, owner) {
+      return GameInventoryModel {
+        items: inventory
+          .iter_held(objects, owner)
+          .filter_map(|item| Self::build_item(state, item))
+          .collect(),
+        weight_kg: inventory.get_loose_weight(objects, owner),
+        max_weight_kg: inventory
+          .find_container(objects, owner)
+          .map_or(0.0, |container| container.max_weight),
+        ..GameInventoryModel::default()
+      };
+    }
 
     GameInventoryModel {
       items: inventory

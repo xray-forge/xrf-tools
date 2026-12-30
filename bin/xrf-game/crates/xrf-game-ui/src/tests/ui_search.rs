@@ -12,6 +12,7 @@ fn item(id: u64, name: &str) -> UiSearchItem {
     name: String::from(name),
     weight: String::from("0.30 kg"),
     uses: None,
+    contents: None,
     is_movable: true,
   }
 }
@@ -50,7 +51,11 @@ fn offers_no_take_all_for_an_empty_holder() {
     )
   };
 
-  assert_eq!(list_buttons(empty), ["Close window", "Put"]);
+  let mut buttons: Vec<String> = list_buttons(empty);
+
+  buttons.sort();
+
+  assert_eq!(buttons, ["Close window", "Put"]);
 }
 
 #[test]
@@ -72,6 +77,28 @@ fn offers_no_button_for_an_item_that_may_not_change_sides() {
   buttons.sort();
 
   assert_eq!(buttons, ["Close window", "Take", "Take all"]);
+}
+
+#[test]
+fn opens_a_bag_of_either_side_by_the_number_of_items_in_it() {
+  let bags = |ui: &egui::Ui| {
+    let bag = |id: u64, contents: usize| UiSearchItem {
+      contents: Some(contents),
+      ..item(id, "bag")
+    };
+
+    UiSearchView::show(
+      ui,
+      &UiSearch {
+        carried: vec![bag(13, 0)],
+        searched: vec![bag(12, 3)],
+        ..search()
+      },
+    )
+  };
+
+  assert_eq!(click(bags, "Open (0)"), [UiSearchAction::Open { item: 13 }]);
+  assert_eq!(click(bags, "Open (3)"), [UiSearchAction::Open { item: 12 }]);
 }
 
 #[test]

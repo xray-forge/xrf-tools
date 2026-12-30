@@ -5,6 +5,8 @@ use xrf_game_state::GameInventoryModel;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameInventoryReport {
   pub(crate) owner: Option<(u64, String)>,
+  /// Whether the owner is an item that holds others, which has no hands and weighs what lies loose in it.
+  pub(crate) is_item: bool,
   pub(crate) inventory: GameInventoryModel,
   pub(crate) max_walk_kg: Option<f32>,
 }
@@ -14,7 +16,7 @@ impl GameInventoryReport {
   pub(crate) fn describe(&self) -> Result<Vec<String>, String> {
     let Some((id, name)) = &self.owner else {
       return Err(String::from(
-        "No such inventory owner: give the id of a creature with an inventory",
+        "No such inventory owner: give the id of a creature with an inventory, or of an item that holds others",
       ));
     };
     let inventory: &GameInventoryModel = &self.inventory;
@@ -26,10 +28,13 @@ impl GameInventoryReport {
       None => String::from("empty hands"),
       Some(slot) => format!("{slot} in hand"),
     };
-    let mut lines: Vec<String> = vec![format!(
-      "{name} ({id}) carries {:.1} of {:.1} kg{walking}, {hand}",
-      inventory.weight_kg, inventory.max_weight_kg
-    )];
+    let mut lines: Vec<String> = vec![if self.is_item && inventory.max_weight_kg == 0.0 {
+      format!("{name} ({id}) holds only what its slots take")
+    } else if self.is_item {
+      format!("{name} ({id}) has {} loose in it", inventory.describe_weight())
+    } else {
+      format!("{name} ({id}) carries {}{walking}, {hand}", inventory.describe_weight())
+    }];
 
     if inventory.items.is_empty() {
       lines.push(String::from("It holds nothing"));
@@ -59,9 +64,13 @@ impl GameInventoryReport {
 
     lines.extend(inventory.items.iter().map(|item| {
       let uses: String = item.describe_uses().map(|uses| format!("  {uses}")).unwrap_or_default();
+      let contents: String = item
+        .contents
+        .map(|contents| format!("  holds {contents}"))
+        .unwrap_or_default();
 
       format!(
-        "{:>ids$}  {:entities$}  {:places$}  {:>6.2} kg{uses}",
+        "{:>ids$}  {:entities$}  {:places$}  {:>6.2} kg{uses}{contents}",
         item.id.get_raw(),
         item.entity,
         item.place.as_deref().unwrap_or_default(),

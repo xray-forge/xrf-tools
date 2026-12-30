@@ -16,12 +16,12 @@ impl GameSlotsReport {
   pub(crate) fn describe(&self) -> Result<Vec<String>, String> {
     let Some((id, name)) = &self.owner else {
       return Err(String::from(
-        "No such inventory owner: give the id of a creature with an inventory",
+        "No such inventory owner: give the id of a creature with an inventory, or of an item",
       ));
     };
     let names: usize = self.slots.iter().map(|slot| slot.name.len()).max().unwrap_or_default();
     let mut lines: Vec<String> = vec![match self.slots.len() {
-      0 => format!("{name} ({id}) has no slots, so what it holds is in its pack"),
+      0 => format!("{name} ({id}) has no slots"),
       1 => format!("{name} ({id}) has one slot"),
       count => format!("{name} ({id}) has {count} slots"),
     }];
@@ -55,6 +55,10 @@ impl GameSlotsReport {
 
       if slot.is_refilled {
         parts.push(String::from("refilled"));
+      }
+
+      if slot.is_quick_access {
+        parts.push(String::from("quick access"));
       }
 
       if let Some(share) = slot.worn_share {

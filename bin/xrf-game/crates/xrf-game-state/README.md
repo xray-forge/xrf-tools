@@ -107,7 +107,7 @@ update, perceive, publish. Systems pass results to each other only through the t
 - **Use key.** The state resolves it, never presentation. `GameControl::Use` adds a request, and Interact, the first act
   system, finds what each creature looks at from its body's eye. An item is taken as by `InventoryCommand::Take`; a
   holder it may search raises `GameEvent::Search`, which opens the player's search window; looking at nothing changes
-  nothing. A recording keeps the press, not its target.
+  nothing. A bag on the ground is an item, so it is taken. A recording keeps the press, not its target.
 - **Movement** is one pass in id order, with the player in the physics world and the rest on the navigation mesh. A
   creature has a mover only while online, and is put on the ground beside it as it gets one.
 - **Falls** step in act, across the state's pool. Movement knows body parts and bodies know bones; `body/` connects

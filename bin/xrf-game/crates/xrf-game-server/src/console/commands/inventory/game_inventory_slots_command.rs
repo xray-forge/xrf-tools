@@ -21,8 +21,8 @@ pub(crate) struct GameInventorySlotsCommand;
 impl CommandDeclaration for GameInventorySlotsCommand {
   const NAME: &'static str = "slots";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "lists the slots an owner's definition gives it, the player's by default, in the order \
-    they fill: the places in each, the equip types it takes, and what its item does there";
+  const ABOUT: &'static str = "lists the slots that the definition of an owner or an item gives it, the player's \
+    by default, in the order they fill: the places in each, the equip types it takes, and what its item does there";
 
   type Availability = Development;
   type Arguments = GameInventorySlotsArguments;

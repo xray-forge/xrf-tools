@@ -3,6 +3,7 @@ use xrf_game_contract::{ItemKind, ItemType};
 use xrf_game_definition::{Definition, DefinitionReference, DefinitionReferenceMap};
 
 use crate::item::item_category::ItemCategory;
+use crate::item::item_container::ItemContainer;
 use crate::item::item_gear::ItemGear;
 use crate::item::item_picture::ItemPicture;
 use crate::item::item_usage::ItemUsage;
@@ -40,6 +41,12 @@ pub struct ItemDefinition {
   pub grants: DefinitionReferenceMap<SlotKind, u32>,
   /// Slots of its wearer that take nothing while the item is worn.
   pub closes: Vec<DefinitionReference<SlotKind>>,
+  /// Places in the slots of the item itself, for others: `slots.pouch = 2`, for a bag, or `slots.plate_front = 1`, for
+  /// a plate carrier.
+  #[field(min = 1)]
+  pub slots: DefinitionReferenceMap<SlotKind, u32>,
+  /// Room inside the item for others that are in none of its slots. Without it, the item holds what its slots take.
+  pub container: Option<ItemContainer>,
   /// Whether an owner may take the item.
   #[field(default = true)]
   pub can_take: bool,
@@ -75,6 +82,8 @@ impl ItemDefinition {
       equip_types: Vec::new(),
       grants: DefinitionReferenceMap::new(),
       closes: Vec::new(),
+      slots: DefinitionReferenceMap::new(),
+      container: None,
       can_take: true,
       can_trade: true,
       is_quest: false,
@@ -83,5 +92,10 @@ impl ItemDefinition {
       usage: None,
       picture: None,
     }
+  }
+
+  /// Returns whether the item can hold others, in its slots or loose.
+  pub fn is_holder(&self) -> bool {
+    self.container.is_some() || !self.slots.is_empty()
   }
 }

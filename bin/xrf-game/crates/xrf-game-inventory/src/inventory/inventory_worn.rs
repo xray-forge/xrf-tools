@@ -9,38 +9,49 @@ use crate::slot::worn_share::WornShare;
 
 impl Inventory<'_> {
   /// Returns the items that `owner` wears, in the order of their slots, and in a slot in the order it was filled. The
-  /// same gear so adds up alike, whatever was picked up first.
+  /// same gear so adds up alike, whatever was picked up first. An item in a slot of a worn one is worn with it, as a
+  /// plate in its carrier.
   pub fn list_worn(self, registry: &ObjectRegistry, owner: ObjectId) -> Vec<WornItem> {
-    let mut worn: Vec<(u64, WornItem)> = registry
-      .get_children(owner)
-      .iter()
-      .filter_map(|item| {
-        let ItemEntry {
-          place: ItemPlace::Slot(slot),
-          order,
-        } = *self.stores.places.get(*item)?
-        else {
-          return None;
-        };
-        let share: f32 = match self.config.slots.get(slot)?.worn_share? {
-          WornShare::Full => 1.0,
-          WornShare::Condition => registry.get_items().get(*item).map_or(1.0, |row| row.condition),
-        };
+    let mut worn: Vec<(u64, WornItem)> = self.iter_worn(registry, owner).collect();
+    let mut next: usize = 0;
 
-        Some((
-          order,
-          WornItem {
-            item: *item,
-            slot,
-            share,
-          },
-        ))
-      })
-      .collect();
+    // The list grows by what is worn in each item on it.
+    while let Some((_, holder)) = worn.get(next) {
+      let holder: ObjectId = holder.item;
+
+      worn.extend(self.iter_worn(registry, holder));
+      next += 1;
+    }
 
     worn.sort_by_key(|(order, worn)| (worn.slot, *order));
 
     worn.into_iter().map(|(_, worn)| worn).collect()
+  }
+
+  /// Returns what is in the slots of `holder` itself that have a `worn_share`, each with the order it was placed in.
+  fn iter_worn(self, registry: &ObjectRegistry, holder: ObjectId) -> impl Iterator<Item = (u64, WornItem)> {
+    registry.get_children(holder).iter().filter_map(move |item| {
+      let ItemEntry {
+        place: ItemPlace::Slot(slot),
+        order,
+      } = *self.stores.places.get(*item)?
+      else {
+        return None;
+      };
+      let share: f32 = match self.config.slots.get(slot)?.worn_share? {
+        WornShare::Full => 1.0,
+        WornShare::Condition => registry.get_items().get(*item).map_or(1.0, |row| row.condition),
+      };
+
+      Some((
+        order,
+        WornItem {
+          item: *item,
+          slot,
+          share,
+        },
+      ))
+    })
   }
 }
 

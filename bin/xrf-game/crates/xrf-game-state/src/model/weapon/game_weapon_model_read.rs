@@ -38,9 +38,8 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
       std::iter::once(item.and_then(|item| stores.weapons.items.get_changed_tick(item)))
         .chain(
           objects
-            .get_children(player)
-            .iter()
-            .map(|child| stores.inventory.places.get_changed_tick(*child)),
+            .iter_carried(player)
+            .map(|item| stores.inventory.places.get_changed_tick(item)),
         )
         .collect(),
       state.progress.time.get_tick(),

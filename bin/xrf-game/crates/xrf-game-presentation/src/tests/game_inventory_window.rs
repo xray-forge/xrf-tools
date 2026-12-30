@@ -21,6 +21,7 @@ fn inventory() -> GameInventoryModel {
     entity: EntityName::new(entity),
     place: Some(String::from(place)),
     weight_kg: 0.5,
+    contents: None,
     uses_left,
     // The flask acts as a quest item.
     is_kept: entity == "flask",
@@ -97,6 +98,7 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
       place: String::from("pack"),
       weight: String::from("0.50 kg"),
       uses: Some(String::from("1 use left")),
+      contents: None,
       details: vec![String::from("10 RU"), String::from("Fresh.")],
       is_usable: true,
       is_droppable: true,
@@ -148,6 +150,10 @@ fn asks_the_command_each_click_names_and_its_screen_closed_by_the_close_button()
     );
   }
 
+  assert_eq!(
+    GameInventoryWindow::read(UiInventoryAction::Open { item: 12 }),
+    GamePlayerAsk::Open(12)
+  );
   assert_eq!(
     GameInventoryWindow::read(UiInventoryAction::Close),
     GamePlayerAsk::Close

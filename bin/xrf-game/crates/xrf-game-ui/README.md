@@ -17,8 +17,8 @@ the game fills and a view that paints it into the host's `egui::Ui`. The crate o
 | Screen           | View                    | Contents                                                                                                                                       |
 | ---------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | HUD              | `UiHudView::show`       | Crosshair at the centre, weapon readout bottom right, condition bars and effects bottom left, quick slots bottom centre. Clicks pass through.  |
-| Inventory window | `UiInventoryView::show` | Weight, quick slots and items, each with its picture, name, section and details. Answers use, drop, set or clear a quick slot, and close.      |
-| Search window    | `UiSearchView::show`    | Your items and weight on the left, the box's or body's on the right. Answers take, put, take all, close.                                       |
+| Inventory window | `UiInventoryView::show` | Weight, quick slots and items, each with its picture, name, section and details. Answers use, open, drop, set or clear a quick slot, and close.|
+| Search window    | `UiSearchView::show`    | Your items and weight on the left, the box's, body's or bag's on the right. Answers take, put, open, take all, close.                          |
 | Main menu        | `UiMainMenuView::show`  | Buttons, each hinting its console line or opening the saves window, over each difficulty with its presets and values (`take_asked`).           |
 | Saves window     | `UiSavesView::show`     | The saves, newest first, each with its thumbnail, Load and Delete (confirmed in its row), then a name field with Save and Back (`take_asked`). |
 

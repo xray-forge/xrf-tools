@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_game_inventory::HolderSearch;
 use xrf_game_loop::{GameLoop, LoopModel};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameConditionModel, GameEvent, GameInventoryModel, GameState, GameWeaponModel};
@@ -50,8 +51,13 @@ impl GamePlayerScreens {
     if let GameEvent::Search(search) = event
       && search.owner == player
     {
-      self.open = Some(GameScreen::search(*search, game_loop));
+      self.open_search(*search, game_loop);
     }
+  }
+
+  /// Opens the window of `search`, replacing any open screen.
+  pub(crate) fn open_search(&mut self, search: HolderSearch, game_loop: &GameLoop<GameState>) {
+    self.open = Some(GameScreen::search(search, game_loop));
   }
 
   /// Closes the open screen and drops its subscriptions.

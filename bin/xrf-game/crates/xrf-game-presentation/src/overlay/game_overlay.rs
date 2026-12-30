@@ -4,7 +4,9 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_command::{CommandDeclaration, CommandRefusal};
 use xrf_game_contract::PlayerLens;
+use xrf_game_inventory::HolderSearch;
 use xrf_game_loop::{LoopFrame, LoopPace};
+use xrf_game_objects::ObjectId;
 use xrf_game_overlay::{
   OverlayBuild, OverlayCopy, OverlayFrame, OverlayHold, OverlayHolds, OverlayHost, OverlayTaken, OverlayToast,
   OverlayView,
@@ -184,6 +186,21 @@ impl GameOverlay {
     }
 
     self.is_changed = true;
+  }
+
+  /// Opens the window that searches the item of raw id `item`, as a bag, in place of the open screen. An id that is no
+  /// longer one opens nothing.
+  fn open_item(context: &mut GameLayerContext<'_>, item: u64) {
+    if let Some(running) = context.flow.get_running_mut()
+      && let Some(simulation) = context.server.get_simulation()
+      && let Some(holder) = ObjectId::of_raw(item)
+    {
+      let owner: ObjectId = simulation.get_player();
+
+      running
+        .get_screens_mut()
+        .open_search(HolderSearch { owner, holder }, simulation.get_loop());
+    }
   }
 
   /// Reads the overlay view of `window`.
@@ -451,6 +468,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
         GamePlayerAsk::Control(control) => {
           context.send_player(control);
         }
+        GamePlayerAsk::Open(item) => Self::open_item(context, item),
         GamePlayerAsk::Close => self.close_screen(context),
       }
     }

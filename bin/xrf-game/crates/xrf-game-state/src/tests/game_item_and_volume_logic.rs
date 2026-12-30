@@ -7,7 +7,7 @@ use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementCamera;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectTransfer, PlacementKey};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectTransfer, PlacementKey};
 use xrf_game_script::{LogicFiring, LogicSource};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_volumes::{LevelVolume, VolumeIndex, VolumeShape};
@@ -219,9 +219,25 @@ fn a_quest_counts_an_item_in_a_bag_as_the_bag_is_taken_and_dropped() {
       Some(*SPAWN_LEVEL),
     )
     .expect("an id for the bag");
-  let GameDefinitions { items, .. } = read_definitions(&format!("{SCANNER}\n[entity.bag]\nitem = scanner\n"));
+  let GameDefinitions { items, .. } = read_definitions(&format!(
+    "{SCANNER}
+[entity.bag]
+item = bag
+
+[item.bag]
+type = miscellaneous
+weight = 1
+cost = 1
+container.max_weight = 10
+"
+  ));
 
   static_data_mut(&mut game).items = items;
+  // The dead put nothing into a bag.
+  game
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 1.0 });
   assert!(game.world.objects.transfer(scanner, Some(bag), 0));
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
@@ -229,15 +245,36 @@ fn a_quest_counts_an_item_in_a_bag_as_the_bag_is_taken_and_dropped() {
 
   step(&mut stepper, 3);
   stepper.step([give(InventoryCommand::Take { item })]).expect("a step");
-  step(&mut stepper, 2);
+  step(&mut stepper, 1);
+
+  // Out of the bag and back into it, the player has the scanner all along.
+  let scanner: u64 = scanner.get_raw();
+
+  stepper
+    .step([give(InventoryCommand::Take { item: scanner })])
+    .expect("a step");
+  stepper
+    .step([give(InventoryCommand::Put {
+      holder: item,
+      item: scanner,
+    })])
+    .expect("a step");
+  step(&mut stepper, 1);
   stepper.step([give(InventoryCommand::Drop { item })]).expect("a step");
 
-  let states: Vec<String> = list_fired(stepper.get_state())
-    .into_iter()
-    .filter(|line| !line.contains("item_"))
-    .collect();
-
-  assert_eq!(states, ["0 looking", "3 carrying", "6 looking"]);
+  // The bag and the scanner each come and go once.
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    [
+      "0 looking",
+      "3 item_added",
+      "3 item_added",
+      "3 carrying",
+      "8 item_removed",
+      "8 item_removed",
+      "8 looking",
+    ]
+  );
 }
 
 /// The volume goes with its level before the step that tells of the exit, and still wakes what waits by its name.

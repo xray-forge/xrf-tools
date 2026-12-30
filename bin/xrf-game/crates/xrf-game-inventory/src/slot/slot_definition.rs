@@ -6,8 +6,8 @@ use crate::slot::equip_type_kind::EquipTypeKind;
 use crate::slot::slot_kind::SlotKind;
 use crate::slot::worn_share::WornShare;
 
-/// Slot: a place for items on a creature, and what an item in it does. A creature inventory says which slots the
-/// creature has and how many places are in each.
+/// Slot: a place for items on a creature or in another item, and what an item in it does. A creature inventory says
+/// which slots the creature has and how many places are in each, and an item definition says it of the item.
 #[derive(Clone, Debug, Definition, Eq, PartialEq, Serialize)]
 #[definition(kind = SlotKind)]
 pub struct SlotDefinition {
@@ -25,9 +25,13 @@ pub struct SlotDefinition {
   #[field(default = false)]
   pub is_kept_on_drop: bool,
   /// Whether the next item in the pack moves up when its owner lets go of one: another of the same entity, else the
-  /// first that fills the slot.
+  /// first that fills the slot. A slot in an item is not refilled.
   #[field(default = false)]
   pub is_refilled: bool,
+  /// Whether what is in it is as ready as in the pack when the slot is in an item, as a pouch of a bag: a weapon loads
+  /// from it, and a quick slot uses it.
+  #[field(default = false)]
+  pub is_quick_access: bool,
   /// Part of its item's modifiers that counts for the creature. Without it, the item is carried and not worn.
   pub worn_share: Option<WornShare>,
 }

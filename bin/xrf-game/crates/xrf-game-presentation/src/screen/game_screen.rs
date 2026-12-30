@@ -15,7 +15,7 @@ use crate::screen::game_search_window::GameSearchWindow;
 pub(crate) enum GameScreen {
   /// Player's own inventory.
   Inventory,
-  /// Search of a box or a body beside the player's inventory, X-Ray's dead body search mode.
+  /// Search of a box, a body or a bag beside the player's inventory, X-Ray's dead body search mode.
   Search {
     holder: ObjectId,
     model: LoopSubscription<Option<GameSearchModel>>,

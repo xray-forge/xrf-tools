@@ -11,16 +11,18 @@ pub struct ScriptObjectEvent {
 }
 
 impl ScriptObjectEvent {
-  /// Returns the events of `transfer`: the item leaving the one that held it, then coming to the other.
+  /// Returns the events of `transfer`: the item leaving the one that carried it, then coming to the other. A move
+  /// within what one carries has none.
   pub fn list_transfer(transfer: &ObjectTransfer) -> impl Iterator<Item = Self> {
     let ObjectTransfer {
       object: item, from, to, ..
     } = *transfer;
-    let removed: Option<Self> = from.map(|object| Self {
+    let is_moved: bool = from != to;
+    let removed: Option<Self> = from.filter(|_| is_moved).map(|object| Self {
       object,
       event: ScriptEvent::ItemRemoved { item },
     });
-    let added: Option<Self> = to.map(|object| Self {
+    let added: Option<Self> = to.filter(|_| is_moved).map(|object| Self {
       object,
       event: ScriptEvent::ItemAdded { item },
     });

@@ -15,7 +15,7 @@ pub enum InventoryRefusal {
   CannotTake,
   /// Item is beyond pickup reach, or the searched holder beyond search reach, of an owner with an eye.
   OutOfReach,
-  /// Owner limited by weight would carry more than it may.
+  /// Owner limited by weight would carry more than it may, or a container would.
   TooHeavy,
   /// No definition declares the slot.
   NoSlot,
@@ -31,7 +31,9 @@ pub enum InventoryRefusal {
   UseRefused,
   /// Searching owner is dead.
   OwnerDead,
-  /// Holder is neither an inventory box nor a dead creature with an inventory.
+  /// Item is put into itself, or into what it carries.
+  InsideItself,
+  /// Holder is neither an inventory box, a dead creature with an inventory, nor an item that holds others.
   NotSearchable,
   /// Inventory box is closed.
   Closed,
@@ -70,7 +72,7 @@ impl Display for InventoryRefusal {
       Self::NotHeld => "it is not held there",
       Self::CannotTake => "it cannot be taken",
       Self::OutOfReach => "it lies beyond reach",
-      Self::TooHeavy => "it weighs more than its holder may carry",
+      Self::TooHeavy => "it weighs more than there is room for",
       Self::NoSlot => "there is no such slot",
       Self::SlotRefused => "the slot does not take it or has no place left",
       Self::AlreadyThere => "it is there already",
@@ -78,7 +80,8 @@ impl Display for InventoryRefusal {
       Self::CannotUse => "it cannot be used, none of it is left, or its owner is dead or offline",
       Self::UseRefused => "the use guard refused it",
       Self::OwnerDead => "the one searching is dead",
-      Self::NotSearchable => "it is neither an inventory box nor a dead body",
+      Self::NotSearchable => "it is no inventory box, dead body or item that holds others",
+      Self::InsideItself => "it cannot go into itself",
       Self::Closed => "it is closed",
       Self::CannotPut => "it takes nothing in",
       Self::QuestItem => "it is a quest item",

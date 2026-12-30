@@ -9,8 +9,9 @@ use crate::slot::slot_id::SlotId;
 /// Inventories of every owner as rows of the world: the place of each held item, the slot in hand and the quick slots.
 ///
 /// The registry's parent relation says who holds an item. Rows last until their object is released, so an owner comes
-/// back online with everything where it was. An item without a row is not placed yet: it was given to an owner that is
-/// offline, and is placed when the owner comes online. What a box holds never has a place.
+/// back online with everything where it was. An item of an owner without a row is not placed yet: it was given while
+/// the owner was offline, and is placed when the owner comes online. What a box holds, or lies loose in a bag, never
+/// has a place.
 #[derive(Clone, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct InventoryStores {
   pub places: Store<ItemEntry, Persistent>,

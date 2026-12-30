@@ -1,4 +1,5 @@
 use xrf_game_attributes::{AttributeId, AttributeSource};
+use xrf_game_definition::DefinitionReferenceMap;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
@@ -11,6 +12,7 @@ use crate::item::item_entry::ItemEntry;
 use crate::item::item_place::ItemPlace;
 use crate::slot::slot_definition::SlotDefinition;
 use crate::slot::slot_id::SlotId;
+use crate::slot::slot_kind::SlotKind;
 
 /// Read access to every owner's inventory, as the queries of X-Ray's `CInventory`: item places, the item in hand, and
 /// carried and allowed weight. [`InventoryMut`](crate::InventoryMut) changes the rows by the same rules.
@@ -22,7 +24,8 @@ pub struct Inventory<'a> {
 }
 
 impl<'a> Inventory<'a> {
-  /// Returns the place of `item` in its owner's inventory, or `None` for an item without an owner or not placed yet.
+  /// Returns the place of `item` in its holder, or `None` for one that lies in a box or loose in a bag, that nothing
+  /// holds, or that is not placed yet.
   pub fn get_place(self, item: ObjectId) -> Option<ItemPlace> {
     self.stores.places.get(item).map(|entry| entry.place)
   }
@@ -42,7 +45,7 @@ impl<'a> Inventory<'a> {
     self.get_place(item).map(|place| place.get_name(&self.config.slots))
   }
 
-  /// Returns the item in `slot` of `owner`, the first put there where it holds several.
+  /// Returns the item in `slot` of `owner` itself, the first put there where it holds several.
   pub fn get_slot_item(self, registry: &ObjectRegistry, owner: ObjectId, slot: SlotId) -> Option<ObjectId> {
     self
       .iter_slot(registry, owner, slot)
@@ -98,13 +101,28 @@ impl<'a> Inventory<'a> {
   }
 
   /// Returns the items `owner` has ready to use: those in the slots, in the order of the slots, then those in the pack,
-  /// each place in the order it was filled. What is in a bag is not ready, as it must be opened first.
+  /// each place in the order it was filled. What a ready item has in a slot of its own that `is_quick_access` is ready
+  /// too. What else is in a bag is not, as the bag must be opened first.
   pub fn list_ready(self, registry: &ObjectRegistry, owner: ObjectId) -> Vec<(ObjectId, ItemPlace)> {
     let mut items: Vec<(ObjectId, ItemEntry)> = registry
       .get_children(owner)
       .iter()
       .filter_map(|child| Some((*child, *self.stores.places.get(*child)?)))
       .collect();
+    let mut next: usize = 0;
+
+    // The list grows by what each item on it has at hand.
+    while let Some((holder, _)) = items.get(next).copied() {
+      items.extend(registry.get_children(holder).iter().filter_map(|child| {
+        let entry: ItemEntry = *self.stores.places.get(*child)?;
+        let ItemPlace::Slot(slot) = entry.place else {
+          return None;
+        };
+
+        self.config.slots.get(slot)?.is_quick_access.then_some((*child, entry))
+      }));
+      next += 1;
+    }
 
     items.sort_by_key(|(_, entry)| (entry.place, entry.order));
 
@@ -153,33 +171,48 @@ impl<'a> Inventory<'a> {
     })
   }
 
-  /// Returns the places that `owner` has in `slot`: its own, as its inventory gives them, and those that what it wears
-  /// grants. It has none in a slot that its inventory leaves out, or that something it wears closes.
-  pub fn count_places(self, registry: &ObjectRegistry, owner: ObjectId, slot: SlotId) -> u32 {
-    self.find_inventory(registry, owner).map_or(0, |inventory| {
-      self.count_places_without(registry, owner, inventory, slot, None)
-    })
+  /// Returns the places that `holder` has of its own in each of its slots, by the creature's inventory or the item's
+  /// definition. It is `None` for anything else.
+  pub fn find_slots(
+    self,
+    registry: &ObjectRegistry,
+    holder: ObjectId,
+  ) -> Option<&'a DefinitionReferenceMap<SlotKind, u32>> {
+    self
+      .find_inventory(registry, holder)
+      .map(|inventory| &inventory.slots)
+      .or_else(|| self.find_definition(registry, holder).map(|item| &item.slots))
   }
 
-  /// Returns the places that `owner` has in `slot` once `item` is not worn.
+  /// Returns the places that `holder` has in `slot`: its own, and those that what a creature wears grants. It has none
+  /// in a slot that its definition leaves out, or that something it wears closes.
+  pub fn count_places(self, registry: &ObjectRegistry, holder: ObjectId, slot: SlotId) -> u32 {
+    self.count_places_without(registry, holder, slot, None)
+  }
+
+  /// Returns the places that `holder` has in `slot` once `item`, and with it what it carries, is not worn.
   fn count_places_without(
     self,
     registry: &ObjectRegistry,
-    owner: ObjectId,
-    inventory: &CreatureInventoryDefinition,
+    holder: ObjectId,
     slot: SlotId,
     item: Option<ObjectId>,
   ) -> u32 {
     let Some(name): Option<&str> = self.config.slots.get_name(slot) else {
       return 0;
     };
-    let Some(own): Option<&u32> = inventory.slots.get(name) else {
+    let Some(own): Option<&u32> = self.find_slots(registry, holder).and_then(|slots| slots.get(name)) else {
       return 0;
     };
     let mut places: u32 = *own;
 
-    for worn in self.list_worn(registry, owner) {
-      if Some(worn.item) == item {
+    // Only a creature wears anything. What is in the slots of an item changes the one who wears the item.
+    if self.find_inventory(registry, holder).is_none() {
+      return places;
+    }
+
+    for worn in self.list_worn(registry, holder) {
+      if item.is_some_and(|item| worn.item == item || registry.is_carrying(item, worn.item)) {
         continue;
       }
 
@@ -197,23 +230,16 @@ impl<'a> Inventory<'a> {
     places
   }
 
-  /// Returns whether `slot` has a place left for `item` of `owner`, whose inventory is `inventory`. What the item
-  /// grants or closes where it is now does not count, as it leaves that place.
-  pub(crate) fn has_room(
-    self,
-    registry: &ObjectRegistry,
-    owner: ObjectId,
-    inventory: &CreatureInventoryDefinition,
-    slot: SlotId,
-    item: ObjectId,
-  ) -> bool {
-    let filled: usize = self.iter_slot(registry, owner, slot).count();
+  /// Returns whether `slot` of `holder` has a place left for `item`. What the item grants or closes where it is now
+  /// does not count, as it leaves that place.
+  pub(crate) fn has_room(self, registry: &ObjectRegistry, holder: ObjectId, slot: SlotId, item: ObjectId) -> bool {
+    let filled: usize = self.iter_slot(registry, holder, slot).count();
 
-    (filled as u64) < u64::from(self.count_places_without(registry, owner, inventory, slot, Some(item)))
+    (filled as u64) < u64::from(self.count_places_without(registry, holder, slot, Some(item)))
   }
 
-  /// Returns the item that `item` takes the place of when `owner`, whose inventory is `inventory`, moves it to `slot`:
-  /// `None` where a place is left, and the only item of a full slot of one place.
+  /// Returns the item that `item` takes the place of when `owner` moves it to `slot`: `None` where a place is left, and
+  /// the only item of a full slot of one place.
   ///
   /// # Errors
   ///
@@ -222,15 +248,14 @@ impl<'a> Inventory<'a> {
     self,
     registry: &ObjectRegistry,
     owner: ObjectId,
-    inventory: &CreatureInventoryDefinition,
     slot: SlotId,
     item: ObjectId,
   ) -> Result<Option<ObjectId>, InventoryRefusal> {
-    if self.has_room(registry, owner, inventory, slot, item) {
+    if self.has_room(registry, owner, slot, item) {
       return Ok(None);
     }
 
-    let places: u32 = self.count_places_without(registry, owner, inventory, slot, Some(item));
+    let places: u32 = self.count_places_without(registry, owner, slot, Some(item));
     let mut held = self.iter_slot(registry, owner, slot).map(|(held, _)| held);
 
     match (places, held.next(), held.next()) {
@@ -255,15 +280,9 @@ impl<'a> Inventory<'a> {
     held.into_iter().skip(places).map(|(item, _)| item).collect()
   }
 
-  /// Returns the slot that `item` goes to when `owner`, whose inventory is `inventory`, takes it: the first in their
-  /// order that fills with such items and has a place left. Without one, the item goes to the pack.
-  pub(crate) fn find_free_slot(
-    self,
-    registry: &ObjectRegistry,
-    owner: ObjectId,
-    inventory: &CreatureInventoryDefinition,
-    item: ObjectId,
-  ) -> Option<SlotId> {
+  /// Returns the slot that `item` goes to when `owner` takes it: the first in their order that fills with such items
+  /// and has a place left. Without one, the item goes to the pack.
+  pub(crate) fn find_free_slot(self, registry: &ObjectRegistry, owner: ObjectId, item: ObjectId) -> Option<SlotId> {
     let definition: &ItemDefinition = self.find_definition(registry, item)?;
 
     self
@@ -272,7 +291,7 @@ impl<'a> Inventory<'a> {
       .iter()
       .filter(|(_, slot)| slot.is_filled_by(definition))
       .map(|(id, _)| id)
-      .find(|id| self.has_room(registry, owner, inventory, *id, item))
+      .find(|id| self.has_room(registry, owner, *id, item))
   }
 
   /// Returns the item that moves up from the pack of `owner` to `slot` when `owner` lets go of `item`, which was there:
@@ -286,10 +305,9 @@ impl<'a> Inventory<'a> {
     item: ObjectId,
   ) -> Option<ObjectId> {
     let definition: &SlotDefinition = self.config.slots.get(slot).filter(|slot| slot.is_refilled)?;
-    let inventory: &CreatureInventoryDefinition = self.find_inventory(registry, owner)?;
     let entity: &EntityName = &registry.get_records().get(item)?.entity;
 
-    if !registry.is_alive(owner) {
+    if self.find_inventory(registry, owner).is_none() || !registry.is_alive(owner) {
       return None;
     }
 
@@ -302,7 +320,7 @@ impl<'a> Inventory<'a> {
         self
           .find_definition(registry, *child)
           .is_some_and(|item| definition.is_filled_by(item))
-          && self.has_room(registry, owner, inventory, slot, *child)
+          && self.has_room(registry, owner, slot, *child)
       })
       .min_by_key(|(child, entry)| {
         let is_other: bool = registry
@@ -327,7 +345,7 @@ impl<'a> Inventory<'a> {
     owner: ObjectId,
     item: ObjectId,
   ) -> Result<SlotId, InventoryRefusal> {
-    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
+    self.require_inventory(registry, owner)?;
 
     if registry.get_parent(item) != Some(owner) {
       return Err(InventoryRefusal::NotHeld);
@@ -348,7 +366,7 @@ impl<'a> Inventory<'a> {
       .filter(|(_, slot)| slot.is_drawn && slot.is_filled_by(definition))
       .filter_map(|(slot, _)| {
         self
-          .find_replaced(registry, owner, inventory, slot, item)
+          .find_replaced(registry, owner, slot, item)
           .ok()
           .map(|replaced| (slot, replaced.is_some()))
       })
@@ -375,13 +393,14 @@ impl<'a> Inventory<'a> {
     self.items.get(&registry.get_records().get(item)?.entity)
   }
 
-  /// Checks that `owner` may take `item` (`CInventory::CanTakeItem`). The item's entity must allow the take, and an
-  /// owner limited by weight must stay within it. What the owner carries already is its own, and may always be taken.
+  /// Checks that `owner` may take `item` (`CInventory::CanTakeItem`). The entity of the item, and of each that it
+  /// carries, must allow the take, and an owner limited by weight must stay within it. What the owner carries already
+  /// is its own, and may always be taken.
   ///
   /// # Errors
   ///
-  /// Refuses an owner without an inventory, an object that is no item, an item its entity forbids taking, and
-  /// one too heavy for an owner limited by weight.
+  /// Refuses an owner without an inventory, an object that is no item, an item that its entity forbids taking or that
+  /// carries such a one, and one too heavy for an owner limited by weight.
   pub(crate) fn check_take(
     self,
     registry: &ObjectRegistry,
@@ -389,23 +408,35 @@ impl<'a> Inventory<'a> {
     item: ObjectId,
   ) -> Result<(), InventoryRefusal> {
     let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
-    let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
+
+    self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
 
     if registry.is_carrying(owner, item) {
       return Ok(());
     }
 
-    if !definition.can_take {
+    let is_fixed: bool = std::iter::once(item)
+      .chain(registry.iter_carried(item))
+      .filter_map(|item| self.find_definition(registry, item))
+      .any(|definition| !definition.can_take);
+
+    if is_fixed {
       return Err(InventoryRefusal::CannotTake);
     }
 
-    if inventory.is_weight_limited
-      && self.get_weight(registry, owner) + self.get_item_weight(registry, item) > self.get_max_weight(registry, owner)
-    {
+    let weight: f32 = self.get_weight(registry, owner) + self.get_item_weight(registry, item);
+
+    if inventory.is_weight_limited && Self::is_too_heavy(weight, self.get_max_weight(registry, owner)) {
       return Err(InventoryRefusal::TooHeavy);
     }
 
     Ok(())
+  }
+
+  /// Returns whether `weight` passes `limit`, both in kilograms. A gram over it does not, as a sum of many weights is
+  /// that inexact: twenty items of 0.1 kg fit 2 kg.
+  pub(crate) fn is_too_heavy(weight: f32, limit: f32) -> bool {
+    weight > limit + 0.001
   }
 
   /// Returns the inventory of `owner`, which must have one.

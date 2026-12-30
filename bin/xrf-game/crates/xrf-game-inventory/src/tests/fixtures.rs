@@ -77,6 +77,11 @@ pub(crate) const BACKPACK_SLOT: &str = "backpack";
 /// Slot of artefacts, with the places that the outfit grants.
 pub(crate) const BELT_SLOT: &str = "belt";
 
+/// Pouch of a bag, at hand while the bag is closed. No creature has it.
+pub(crate) const POUCH_SLOT: &str = "pouch";
+/// Slot of an armour plate, worn with the carrier it is in. No creature has it.
+pub(crate) const PLATE_SLOT: &str = "plate";
+
 /// Names a slot or an equip type as the definitions of a test do.
 pub(crate) type Naming = fn(&str) -> String;
 
@@ -90,7 +95,7 @@ pub(crate) fn slot_place(name: &str) -> ItemPlace {
   ItemPlace::Slot(slot(name))
 }
 
-fn refer<K: DefinitionKind>(name: &str) -> Vec<DefinitionReference<K>> {
+pub(crate) fn refer<K: DefinitionKind>(name: &str) -> Vec<DefinitionReference<K>> {
   vec![DefinitionReference::parse(name).expect("a name")]
 }
 
@@ -104,6 +109,7 @@ fn slots(naming: Naming) -> SlotDefinitions {
       is_drawn: false,
       is_kept_on_drop: false,
       is_refilled: false,
+      is_quick_access: false,
       worn_share: None,
     };
 
@@ -120,6 +126,7 @@ fn slots(naming: Naming) -> SlotDefinitions {
     )
   };
   let (bolt_name, bolt) = draw(create(BOLT_SLOT, 30));
+  let (pouch_name, pouch) = create(POUCH_SLOT, 90);
 
   SlotDefinitions::new(BTreeMap::from([
     draw(create(SIDEARM_SLOT, 10)),
@@ -136,6 +143,14 @@ fn slots(naming: Naming) -> SlotDefinitions {
     wear(create(HELMET_SLOT, 60), WornShare::Full),
     wear(create(BACKPACK_SLOT, 70), WornShare::Full),
     wear(create(BELT_SLOT, 80), WornShare::Condition),
+    (
+      pouch_name,
+      SlotDefinition {
+        is_quick_access: true,
+        ..pouch
+      },
+    ),
+    wear(create(PLATE_SLOT, 100), WornShare::Full),
   ]))
 }
 

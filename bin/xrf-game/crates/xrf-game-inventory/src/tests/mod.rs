@@ -4,6 +4,7 @@ mod creatures;
 mod definitions;
 pub(crate) mod fixture_world;
 pub(crate) mod fixtures;
+mod holders;
 mod inventory;
 mod places;
 mod quick;

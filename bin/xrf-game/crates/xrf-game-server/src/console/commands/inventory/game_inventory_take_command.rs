@@ -24,8 +24,8 @@ impl CommandDeclaration for GameInventoryTakeCommand {
   const NAME: &'static str = "take";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "takes an item into the first slot that fills with it, or the pack. The item is \
-    free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or \
-    body within 3 m";
+    free, or is in an open inventory box, a dead creature or a bag. The player reaches a \
+    free item within 2 m, and a box or body within 3 m";
 
   type Availability = Development;
   type Arguments = GameInventoryTakeArguments;

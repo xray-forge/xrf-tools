@@ -495,7 +495,7 @@ fn takes_all_a_box_holds_for_the_player_unless_an_owner_is_named() {
 
   assert_eq!(
     wait_line(&mut played.ask(&format!("inventory take_all {player}"))),
-    ConsoleAnswer::fail("Not taken: it is neither an inventory box nor a dead body")
+    ConsoleAnswer::fail("Not taken: it is no inventory box, dead body or item that holds others")
   );
   assert_eq!(
     played.run("inventory take_all"),

@@ -79,8 +79,11 @@ do.1 = { action = set_fact, fact = medic_died }
   | `hit`                             | a creature is hit                            | `attacker` |
   | `death`                           | a creature dies                              | `killer`   |
   | `weapon_fired`, `weapon_jammed`   | a creature's weapon fires or jams            |            |
-  | `item_added`, `item_removed`      | something comes to hold an item, or loses it | `item`     |
+  | `item_added`, `item_removed`      | something comes to carry an item, or loses it | `item`    |
   | `volume_entered`, `volume_exited` | a creature crosses a volume's border         | `volume`   |
+
+  Who carries an item has it in a bag too, so a bag comes and goes with all in it, and a move between a bag and the pack
+  is no event.
 
   Callbacks of the first four run right after the weapons and the health of the tick, those of the others just before
   the rules.

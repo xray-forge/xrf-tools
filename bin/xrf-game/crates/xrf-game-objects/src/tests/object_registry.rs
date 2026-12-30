@@ -873,6 +873,8 @@ fn lists_what_an_object_carries_at_any_depth_and_tells_of_all_of_it_as_it_moves(
   assert!(registry.is_carrying(id(0), id(3)));
   assert!(!registry.is_carrying(id(3), id(0)));
   assert!(!registry.is_carrying(id(0), id(0)), "nothing carries itself");
+  assert_eq!(registry.find_carrier(id(3)), Some(id(0)), "not what holds it");
+  assert_eq!(registry.find_carrier(id(0)), None);
 
   registry.take_lifecycle();
   assert!(registry.transfer(id(1), Some(id(5)), 1));
@@ -890,7 +892,21 @@ fn lists_what_an_object_carries_at_any_depth_and_tells_of_all_of_it_as_it_moves(
     "what is inside goes along"
   );
 
-  // A release tells of each once: by the holder it had, else by the object itself.
+  // A move within what one carries leaves it with the same one.
+  assert!(registry.transfer(id(3), Some(id(5)), 1));
+  assert_eq!(
+    registry
+      .take_lifecycle()
+      .get_transfers()
+      .iter()
+      .map(|transfer| (transfer.object, transfer.from, transfer.to))
+      .collect::<Vec<_>>(),
+    [(id(3), Some(id(5)), Some(id(5)))]
+  );
+  assert!(registry.transfer(id(3), Some(id(2)), 1));
+  registry.take_lifecycle();
+
+  // A release tells of each once: by the one that carried it, else by the object itself.
   let mut release = |released: u32| -> Vec<(ObjectId, Option<ObjectId>, Option<ObjectId>)> {
     registry.release(id(released));
 
@@ -902,6 +918,6 @@ fn lists_what_an_object_carries_at_any_depth_and_tells_of_all_of_it_as_it_moves(
       .collect()
   };
 
-  assert_eq!(release(2), [2, 3].map(|object| (id(object), Some(id(1)), None)));
+  assert_eq!(release(2), [2, 3].map(|object| (id(object), Some(id(5)), None)));
   assert_eq!(release(5), [(id(1), Some(id(5)), None)]);
 }

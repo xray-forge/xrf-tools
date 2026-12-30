@@ -18,7 +18,7 @@ impl Weapons<'_> {
   /// Matches the drawn weapon to the item in the holder's hand.
   ///
   /// A weapon no longer in hand hides first, as X-Ray's `CInventory::Activate` waits for the old item. A weapon the
-  /// holder no longer carries is removed at once. Then the firearm in hand is shown.
+  /// holder no longer holds itself, as one put into its bag, is removed at once. Then the firearm in hand is shown.
   pub(crate) fn sync_hand(&mut self, context: &mut HolderContext<'_>) {
     let target: Option<ObjectId> = context
       .inventory

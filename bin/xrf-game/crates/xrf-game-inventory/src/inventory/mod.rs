@@ -1,6 +1,7 @@
 pub(crate) mod inventory;
 pub(crate) mod inventory_command;
 pub(crate) mod inventory_config;
+pub(crate) mod inventory_contents;
 pub(crate) mod inventory_loadout;
 pub(crate) mod inventory_mut;
 pub(crate) mod inventory_mut_use;

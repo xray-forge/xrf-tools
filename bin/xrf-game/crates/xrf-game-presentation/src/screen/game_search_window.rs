@@ -9,7 +9,8 @@ use crate::screen::game_player_ask::GamePlayerAsk;
 pub(crate) struct GameSearchWindow;
 
 impl GameSearchWindow {
-  /// Creates the window that searches `searchable` beside the player's `inventory`.
+  /// Creates the window that searches `searchable` beside the player's `inventory`. What is ready to the player in a
+  /// slot of a searched bag is on the bag's side alone.
   pub(crate) fn create(searchable: &GameSearchModel, inventory: &GameInventoryModel) -> UiSearch {
     UiSearch {
       title: searchable.name.clone(),
@@ -17,13 +18,18 @@ impl GameSearchWindow {
       carried: inventory
         .items
         .iter()
-        .map(|item| Self::create_item(item, !item.is_kept))
+        .filter(|item| !searchable.items.iter().any(|searched| searched.id == item.id))
+        .map(|item| {
+          let is_movable: bool = (searchable.is_own || !item.is_kept) && !searchable.path.contains(&item.id);
+
+          Self::create_item(item, is_movable, searchable)
+        })
         .collect(),
       // Items the player cannot give away can still be taken.
       searched: searchable
         .items
         .iter()
-        .map(|item| Self::create_item(item, true))
+        .map(|item| Self::create_item(item, true, searchable))
         .collect(),
     }
   }
@@ -35,18 +41,23 @@ impl GameSearchWindow {
     GamePlayerAsk::Control(GameControl::Inventory(match action {
       UiSearchAction::Take { item } => InventoryCommand::Take { item },
       UiSearchAction::Put { item } => InventoryCommand::Put { holder, item },
+      UiSearchAction::Open { item } => return GamePlayerAsk::Open(item),
       UiSearchAction::TakeAll => InventoryCommand::TakeAll { holder },
       UiSearchAction::Close => return GamePlayerAsk::Close,
     }))
   }
 
-  /// Creates the row of `item`, which can move to the other side when `is_movable`.
-  fn create_item(item: &GameItemModel, is_movable: bool) -> UiSearchItem {
+  /// Creates the row of `item` beside `searchable`, which can move to the other side when `is_movable`. The bag that is
+  /// open is not offered to be opened.
+  fn create_item(item: &GameItemModel, is_movable: bool, searchable: &GameSearchModel) -> UiSearchItem {
     UiSearchItem {
       id: item.id.get_raw(),
       name: item.entity.to_string(),
       weight: format!("{:.2} kg", item.weight_kg),
       uses: item.describe_uses(),
+      contents: item
+        .contents
+        .filter(|_| searchable.path.first().is_none_or(|holder| *holder != item.id)),
       is_movable,
     }
   }

@@ -22,6 +22,7 @@ fn inventory() -> UiInventory {
     place: String::from("pack"),
     weight: String::from("0.30 kg"),
     uses: uses.map(String::from),
+    contents: None,
     details: Vec::new(),
     is_usable: uses.is_some(),
     is_droppable: true,

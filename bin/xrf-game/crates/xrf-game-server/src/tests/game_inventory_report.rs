@@ -9,6 +9,7 @@ use crate::read::inventory::game_inventory_report::GameInventoryReport;
 fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots() {
   let report: GameInventoryReport = GameInventoryReport {
     owner: Some((7, String::from("actor"))),
+    is_item: false,
     inventory: GameInventoryModel {
       items: vec![
         GameItemModel {
@@ -16,6 +17,7 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
           entity: EntityName::new("wpn_ak74"),
           place: Some(String::from("primary")),
           weight_kg: 3.2,
+          contents: None,
           uses_left: None,
           is_kept: false,
         },
@@ -24,6 +26,7 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
           entity: EntityName::new("bread"),
           place: Some(String::from("pack")),
           weight_kg: 0.3,
+          contents: None,
           uses_left: Some(2),
           is_kept: false,
         },
@@ -61,4 +64,40 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
     "the column widens to an id with a generation"
   );
   assert_eq!(lines[2], "4294967309  bread     pack       0.30 kg  2 uses left");
+}
+
+#[test]
+fn describes_what_is_in_a_bag_and_in_an_item_with_slots_alone() {
+  let describe = |max_weight_kg: f32| -> Vec<String> {
+    GameInventoryReport {
+      owner: Some((9, String::from("bag"))),
+      is_item: true,
+      inventory: GameInventoryModel {
+        items: vec![GameItemModel {
+          id: ObjectId::of_raw(12).expect("an id"),
+          entity: EntityName::new("pouch"),
+          place: None,
+          weight_kg: 0.5,
+          contents: Some(2),
+          uses_left: None,
+          is_kept: false,
+        }],
+        weight_kg: 0.5,
+        max_weight_kg,
+        ..GameInventoryModel::default()
+      },
+      max_walk_kg: None,
+    }
+    .describe()
+    .expect("a holder")
+  };
+
+  assert_eq!(
+    describe(10.0),
+    [
+      "bag (9) has 0.5 of 10.0 kg loose in it",
+      "    12  pouch      0.50 kg  holds 2"
+    ]
+  );
+  assert_eq!(describe(0.0)[0], "bag (9) holds only what its slots take");
 }

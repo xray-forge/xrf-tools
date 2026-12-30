@@ -49,7 +49,8 @@ impl UiSearchView {
     actions
   }
 
-  /// Paints the items of `side` in a striped grid, one a row, with the side's button on each that may move.
+  /// Paints the items of `side` in a striped grid, one a row, with the side's button on each that may move and one that
+  /// opens a bag.
   fn show_items(ui: &mut egui::Ui, side: UiSearchSide, items: &[UiSearchItem], actions: &mut Vec<UiSearchAction>) {
     if items.is_empty() {
       ui.label("Nothing");
@@ -67,9 +68,17 @@ impl UiSearchView {
             ui.label(&item.weight);
             ui.label(item.uses.as_deref().unwrap_or_default());
 
-            if item.is_movable && ui.button(side.get_button()).clicked() {
-              actions.push(side.ask(item.id));
-            }
+            ui.horizontal(|ui| {
+              if item.is_movable && ui.button(side.get_button()).clicked() {
+                actions.push(side.ask(item.id));
+              }
+
+              if let Some(contents) = item.contents
+                && ui.button(format!("Open ({contents})")).clicked()
+              {
+                actions.push(UiSearchAction::Open { item: item.id });
+              }
+            });
 
             ui.end_row();
           }

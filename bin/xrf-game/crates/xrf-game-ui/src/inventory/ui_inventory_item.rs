@@ -11,6 +11,8 @@ pub struct UiInventoryItem {
   pub place: String,
   pub weight: String,
   pub uses: Option<String>,
+  /// Number of items in it, which shows the open button; `None` for an item that holds none.
+  pub contents: Option<usize>,
   /// Tooltip lines: cost and description.
   pub details: Vec<String>,
   /// Whether a use is left, which shows the use button.

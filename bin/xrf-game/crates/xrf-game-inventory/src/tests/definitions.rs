@@ -8,6 +8,7 @@ use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionReference
 use xrf_game_objects::EntityName;
 
 use crate::item::item_category::ItemCategory;
+use crate::item::item_container::ItemContainer;
 use crate::item::item_definition::ItemDefinition;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_gear::ItemGear;
@@ -178,6 +179,60 @@ fn warns_of_an_item_that_no_entity_names() {
     list_issues(loader),
     ["items.ltx:1: warning: [item.bread]: is named by no entity, so nothing in the game is made with it"]
   );
+}
+
+#[test]
+fn reads_the_slots_and_the_room_inside_an_item() {
+  let (items, issues) = read(
+    "\
+[equip_type.food]
+
+[slot.pouch]
+order = 1
+takes = food
+is_quick_access = true
+
+[item.bag]
+type = miscellaneous
+weight = 1
+cost = 1
+slots.pouch = 2
+container.max_weight = 12.5
+
+[item.rag]
+type = miscellaneous
+weight = 1
+cost = 1
+equip_types = food
+",
+  );
+  let get = |name: &str| items.get(&EntityName::new(name)).expect("an item");
+
+  assert!(issues.is_empty(), "{issues:?}");
+  assert_eq!(get("bag").slots.get("pouch"), Some(&2));
+  assert_eq!(get("bag").container, Some(ItemContainer { max_weight: 12.5 }));
+  assert!(get("bag").is_holder());
+  assert!(!get("rag").is_holder());
+
+  let (_, issues) = read(
+    "\
+[equip_type.food]
+
+[slot.pouch]
+order = 1
+takes = food
+
+[item.bag]
+type = miscellaneous
+weight = 1
+cost = 1
+slots.pouch = 0
+slots.punch = 1
+container.max_weight = 0
+",
+  );
+
+  assert_eq!(issues.len(), 3, "{issues:?}");
 }
 
 #[test]

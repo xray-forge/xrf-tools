@@ -704,6 +704,11 @@ impl ObjectRegistry {
     holder != id && self.is_holding(holder, id)
   }
 
+  /// Returns who carries `id`: the holder of the outermost object it is in, or `None` when unheld or unknown.
+  pub fn find_carrier(&self, id: ObjectId) -> Option<ObjectId> {
+    std::iter::successors(self.get_parent(id), |holder| self.get_parent(*holder)).last()
+  }
+
   /// Returns the stamp of the holder relation ([`IdMap::get_stamp`]), which advances whenever a holder's contents
   /// change.
   pub fn get_children_stamp(&self) -> u64 {
@@ -725,10 +730,12 @@ impl ObjectRegistry {
       return false;
     }
 
+    let from: Option<ObjectId> = self.find_carrier(id);
+    let to: Option<ObjectId> = parent.map(|parent| self.find_carrier(parent).unwrap_or(parent));
     let previous: Option<ObjectId> = self.parents.remove(id);
 
     if previous != parent {
-      self.tell_transfer(id, previous, parent);
+      self.tell_transfer(id, from, to);
     }
 
     if let Some(previous) = previous
@@ -1051,7 +1058,7 @@ impl ObjectRegistry {
     ids.release(id);
   }
 
-  /// Tells the lifecycle that `id`, and with it all it carries, went from the holder `from` to `to`.
+  /// Tells the lifecycle that `id`, and with it all it carries, went from the carrier `from` to `to`.
   fn tell_transfer(&mut self, id: ObjectId, from: Option<ObjectId>, to: Option<ObjectId>) {
     let moved: Vec<ObjectId> = std::iter::once(id).chain(self.iter_carried(id)).collect();
 

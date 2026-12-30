@@ -1966,7 +1966,7 @@
       },
       {
         "name": "inventory",
-        "about": "lists the items of an owner, the player by default: the id, entity, place and weight of each, and the carried weight against the limit",
+        "about": "lists the items of an owner, the player by default, or what is in an item, as a bag: the id, entity, place and weight of each, and the carried weight against the limit",
         "availability": "development",
         "usage": "[owner]",
         "input": {
@@ -2133,14 +2133,14 @@
       },
       {
         "name": "inventory put",
-        "about": "moves a held item of a living owner into an open inventory box or the pack of a dead stalker. A quest item is refused, and so is a box that accepts no items",
+        "about": "moves an item that a living owner carries into an open inventory box, the pack of a dead stalker, or an item that holds others, as a bag: there into the first of its slots that takes it, else loose. A quest item goes only into what its owner carries, and a box may accept no items",
         "availability": "development",
         "usage": "<holder> <item> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "holder": {
-              "description": "Id of the open inventory box or dead creature, as `find` shows it",
+              "description": "Id of the open inventory box, dead creature or item that holds others, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -2234,7 +2234,7 @@
       },
       {
         "name": "inventory slots",
-        "about": "lists the slots an owner's definition gives it, the player's by default, in the order they fill: the places in each, the equip types it takes, and what its item does there",
+        "about": "lists the slots that the definition of an owner or an item gives it, the player's by default, in the order they fill: the places in each, the equip types it takes, and what its item does there",
         "availability": "development",
         "usage": "[owner]",
         "input": {
@@ -2254,7 +2254,7 @@
       },
       {
         "name": "inventory take",
-        "about": "takes an item into the first slot that fills with it, or the pack. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m",
+        "about": "takes an item into the first slot that fills with it, or the pack. The item is free, or is in an open inventory box, a dead creature or a bag. The player reaches a free item within 2 m, and a box or body within 3 m",
         "availability": "development",
         "usage": "<item> [owner]",
         "input": {
@@ -2283,7 +2283,7 @@
       },
       {
         "name": "inventory take_all",
-        "about": "moves every item of an open inventory box or dead creature to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them",
+        "about": "moves every item of an open inventory box, dead creature or bag to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them",
         "availability": "development",
         "usage": "<holder> [owner]",
         "input": {
@@ -12788,6 +12788,32 @@
               "required": false
             },
             {
+              "name": "slots",
+              "about": "Places in the slots of the item itself, for others: `slots.pouch = 2`, for a bag, or `slots.plate_front = 1`, for a plate carrier.",
+              "shape": "reference_values",
+              "kind": "slot",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "container",
+              "about": "Room inside the item for others that are in none of its slots. Without it, the item holds what its slots take.",
+              "shape": "part",
+              "part": "container",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
               "name": "can_take",
               "about": "Whether an owner may take the item.",
               "shape": "value",
@@ -12874,6 +12900,32 @@
               "optional": true,
               "default": null,
               "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "container"
+          ],
+          "container": "single",
+          "about": "Room inside an item for others that lie there in no slot, as in a bag.",
+          "fields": [
+            {
+              "name": "max_weight",
+              "about": "Weight that fits in it, with what those items carry themselves. What is in the item's own slots does not count.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "kilograms",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "variants": null
@@ -15161,7 +15213,7 @@
             ""
           ],
           "container": "single",
-          "about": "Slot: a place for items on a creature, and what an item in it does. A creature inventory says which slots the creature has and how many places are in each.",
+          "about": "Slot: a place for items on a creature or in another item, and what an item in it does. A creature inventory says which slots the creature has and how many places are in each, and an item definition says it of the item.",
           "fields": [
             {
               "name": "order",
@@ -15241,7 +15293,22 @@
             },
             {
               "name": "is_refilled",
-              "about": "Whether the next item in the pack moves up when its owner lets go of one: another of the same entity, else the first that fills the slot.",
+              "about": "Whether the next item in the pack moves up when its owner lets go of one: another of the same entity, else the first that fills the slot. A slot in an item is not refilled.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "is_quick_access",
+              "about": "Whether what is in it is as ready as in the pack when the slot is in an item, as a pouch of a bag: a weapon loads from it, and a quick slot uses it.",
               "shape": "value",
               "value": {
                 "schema": {

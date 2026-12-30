@@ -26,6 +26,7 @@ fn create_slot(takes: &[&str], fills_from: &[&str]) -> SlotDefinition {
     is_drawn: false,
     is_kept_on_drop: false,
     is_refilled: false,
+    is_quick_access: false,
     worn_share: None,
   }
 }
@@ -96,9 +97,7 @@ fn tells_of_an_owner_without_slots_and_of_no_owner() {
       slots: Vec::new(),
     }
     .describe(),
-    Ok(vec![String::from(
-      "boar (7) has no slots, so what it holds is in its pack"
-    )])
+    Ok(vec![String::from("boar (7) has no slots")])
   );
   assert!(GameSlotsReport::default().describe().is_err());
 }

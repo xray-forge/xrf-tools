@@ -67,6 +67,7 @@ fn offers_open_boxes_and_dead_bodies_within_reach_with_what_they_hold() {
       entity: EntityName::new(RIFLE),
       place: None,
       weight_kg: 0.0,
+      contents: None,
       uses_left: None,
       is_kept: false,
     }]),
@@ -111,6 +112,8 @@ fn shows_both_sides_and_turns_each_click_into_a_search_of_its_holder() {
     name: String::from("box"),
     position: Vec3::Z,
     items: vec![item(12, None), item(14, None)],
+    path: vec![ObjectId::of_index(3)],
+    is_own: false,
   };
   let carried: GameInventoryModel = GameInventoryModel {
     items: vec![item(13, Some("pack"))],
@@ -157,6 +160,8 @@ fn offers_to_take_a_kept_item_and_never_to_put_one() {
       name: String::from("box"),
       position: Vec3::Z,
       items: vec![kept(12)],
+      path: vec![ObjectId::of_index(3)],
+      is_own: false,
     },
     &GameInventoryModel {
       items: vec![kept(13), item(14, None)],
@@ -169,12 +174,56 @@ fn offers_to_take_a_kept_item_and_never_to_put_one() {
   assert!(window.carried[1].is_movable);
 }
 
+#[test]
+fn a_players_own_bag_takes_what_is_kept_and_neither_itself_nor_what_it_has() {
+  let bag = |id: u64| GameItemModel {
+    contents: Some(2),
+    ..item(id, Some("back"))
+  };
+  let window: UiSearch = GameSearchWindow::create(
+    &GameSearchModel {
+      name: String::from("bag"),
+      position: Vec3::Z,
+      items: vec![item(12, Some("pouch"))],
+      path: vec![ObjectId::of_index(20), ObjectId::of_index(21), player_id()],
+      is_own: true,
+    },
+    &GameInventoryModel {
+      items: vec![
+        bag(20),
+        bag(21),
+        // What is in the pouch is ready, so the player's own list has it too.
+        item(12, Some("pouch")),
+        GameItemModel {
+          is_kept: true,
+          ..item(13, Some("pack"))
+        },
+      ],
+      ..GameInventoryModel::default()
+    },
+  );
+
+  assert_eq!(
+    window
+      .carried
+      .iter()
+      .map(|item| (item.id, item.is_movable, item.contents))
+      .collect::<Vec<_>>(),
+    [(20, false, None), (21, false, Some(2)), (13, true, None)]
+  );
+  assert_eq!(
+    GameSearchWindow::read(UiSearchAction::Open { item: 21 }, ObjectId::of_index(20)),
+    GamePlayerAsk::Open(21)
+  );
+}
+
 fn item(id: u64, place: Option<&str>) -> GameItemModel {
   GameItemModel {
     id: ObjectId::of_raw(id).expect("an id"),
     entity: EntityName::new(RIFLE),
     place: place.map(String::from),
     weight_kg: 0.5,
+    contents: None,
     uses_left: None,
     is_kept: false,
   }

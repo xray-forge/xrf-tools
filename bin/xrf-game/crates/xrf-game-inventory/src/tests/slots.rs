@@ -178,6 +178,56 @@ closes = helmet
 }
 
 #[test]
+fn warns_of_a_slot_in_an_item_that_nothing_fits_and_of_a_plate_that_takes_its_carrier_off() {
+  let issues: Vec<String> = load(
+    "\
+[equip_type.outfit]
+[equip_type.armor_plate]
+[equip_type.medical]
+
+[slot.outfit]
+order = 1
+takes = outfit
+worn_share = full
+
+[slot.plate]
+order = 2
+takes = armor_plate
+worn_share = full
+
+[slot.pouch]
+order = 3
+takes = medical
+
+[item.plate_carrier]
+type = outfit
+weight = 1
+cost = 1
+equip_types = outfit
+slots.plate = 1
+slots.pouch = 1
+
+[item.ceramic_plate]
+type = miscellaneous
+weight = 1
+cost = 1
+equip_types = armor_plate
+closes = outfit
+",
+  )
+  .issues;
+
+  assert_eq!(
+    issues,
+    [
+      "slots.ltx:19: warning: [item.plate_carrier]: has the slot 'pouch', which no item fits",
+      "slots.ltx:27: warning: [item.ceramic_plate]: closes 'outfit', so its wearer takes off 'plate_carrier' as soon as \
+       it is in there",
+    ]
+  );
+}
+
+#[test]
 fn warns_of_an_equip_type_that_no_slot_takes_while_the_slots_are_whole() {
   const ITEM: &str = "\
 [equip_type.rifle]

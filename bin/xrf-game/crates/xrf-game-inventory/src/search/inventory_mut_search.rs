@@ -1,6 +1,7 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
+use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_place::ItemPlace;
@@ -66,14 +67,16 @@ impl InventoryMut<'_> {
     }
   }
 
-  /// Puts `item` of the searching owner into the searched holder (`ToDeadBodyBag`).
+  /// Puts `item`, which the searching owner carries, into the searched holder (`ToDeadBodyBag`).
   ///
-  /// The item goes online or offline with the holder. A body keeps it in its pack, and in a box it has no place.
+  /// The item goes online or offline with the holder. A body keeps it in its pack, and in a box it has no place. In an
+  /// item it goes where [`Inventory::find_place_inside`] says.
   ///
   /// # Errors
   ///
-  /// Refuses everything that `Inventory::check_search_move` refuses, an object the owner does not hold or that is no
-  /// item, a quest item or what carries one, and a box that accepts no items.
+  /// Refuses everything that `Inventory::check_search_move` refuses, an object the owner does not carry or that is no
+  /// item, one that is in the holder already, and a holder that accepts no items or has no room for it. A quest item,
+  /// or what carries one, is refused unless the owner carries the holder.
   pub fn put_into(
     &mut self,
     scene: InventorySceneMut<'_>,
@@ -83,16 +86,21 @@ impl InventoryMut<'_> {
     let HolderSearch { owner, holder } = search;
     let found: SearchedHolder = self.get().check_search_move(scene.get(), search)?;
 
-    if scene.registry.get_parent(item) != Some(owner) {
+    if !scene.registry.is_carrying(owner, item) {
       return Err(InventoryRefusal::NotHeld);
     }
 
-    self
-      .get()
+    let read: Inventory<'_> = self.get();
+
+    read
       .find_definition(scene.registry, item)
       .ok_or(InventoryRefusal::NoItem)?;
 
-    if self.get().is_kept(scene.registry, item) {
+    if scene.registry.get_parent(item) == Some(holder) {
+      return Err(InventoryRefusal::AlreadyThere);
+    }
+
+    if !scene.registry.is_carrying(owner, holder) && read.is_kept(scene.registry, item) {
       return Err(InventoryRefusal::QuestItem);
     }
 
@@ -100,11 +108,18 @@ impl InventoryMut<'_> {
       return Err(InventoryRefusal::CannotPut);
     }
 
+    let place: Option<ItemPlace> = match found {
+      SearchedHolder::Box { .. } => None,
+      SearchedHolder::Body => Some(ItemPlace::Pack),
+      SearchedHolder::Item { .. } => read.find_place_inside(scene.registry, holder, item)?,
+    };
+
     self.leave_place(scene.registry, item);
     scene.registry.transfer(item, Some(holder), self.tick);
 
-    if found == SearchedHolder::Body {
-      self.set_place(item, ItemPlace::Pack);
+    if let Some(place) = place {
+      self.set_place(item, place);
+      self.settle_worn(scene.registry, holder, [Some(place), None]);
     }
 
     Ok(())

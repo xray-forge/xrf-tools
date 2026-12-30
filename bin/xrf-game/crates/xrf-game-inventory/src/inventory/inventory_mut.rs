@@ -342,7 +342,7 @@ impl<'a> InventoryMut<'a> {
       .filter_map(|transfer| transfer.from)
       .collect();
 
-    // What a bag carries leaves its owner along with it.
+    // What a bag carries leaves who carried it along with it.
     owners.dedup();
 
     for owner in owners {
@@ -409,10 +409,16 @@ impl<'a> InventoryMut<'a> {
       return self.move_held(registry, owner, item, place);
     }
 
-    self.find_move_replaced(registry, owner, item, place)?;
+    // Nothing is refused from here on. An item worn in what it leaves may take the place it goes to with it, so what is
+    // over then goes to the pack, the item too.
+    let replaced: Option<ObjectId> = self.find_move_replaced(registry, owner, item, place)?;
+
     self.leave_place(registry, item);
     registry.transfer(item, Some(owner), self.tick);
-    self.move_held(registry, owner, item, place)
+    self.apply_move(registry, owner, item, None, place, replaced);
+    self.settle(registry, owner);
+
+    Ok(())
   }
 
   /// Moves `item`, which `owner` holds itself, as [`Self::move_to`] does.
@@ -429,7 +435,26 @@ impl<'a> InventoryMut<'a> {
       return Err(InventoryRefusal::AlreadyThere);
     }
 
-    if let Some(replaced) = self.find_move_replaced(registry, owner, item, place)? {
+    let replaced: Option<ObjectId> = self.find_move_replaced(registry, owner, item, place)?;
+
+    self.apply_move(registry, owner, item, current, place, replaced);
+    self.settle_worn(registry, owner, [current, Some(place)]);
+
+    Ok(())
+  }
+
+  /// Puts `item`, which `owner` holds itself, from `current` into `place`, and `replaced` into the pack. The hand
+  /// empties or fills with their slots.
+  fn apply_move(
+    &mut self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    item: ObjectId,
+    current: Option<ItemPlace>,
+    place: ItemPlace,
+    replaced: Option<ObjectId>,
+  ) {
+    if let Some(replaced) = replaced {
       self.set_place(replaced, ItemPlace::Pack);
     }
 
@@ -439,10 +464,6 @@ impl<'a> InventoryMut<'a> {
     if let ItemPlace::Slot(slot) = place {
       self.take_in_hand(owner, slot);
     }
-
-    self.settle_worn(registry, owner, [current, Some(place)]);
-
-    Ok(())
   }
 
   /// Returns the item that `item` takes the place of when `owner` moves it to `place`, or `None` where none has to go.
@@ -458,7 +479,8 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
     place: ItemPlace,
   ) -> Result<Option<ObjectId>, InventoryRefusal> {
-    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
+    self.require_inventory(registry, owner)?;
+
     let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
     let ItemPlace::Slot(slot) = place else {
       return Ok(None);
@@ -473,7 +495,7 @@ impl<'a> InventoryMut<'a> {
       return Err(InventoryRefusal::SlotRefused);
     }
 
-    self.get().find_replaced(registry, owner, inventory, slot, item)
+    self.get().find_replaced(registry, owner, slot, item)
   }
 
   /// Drops `item`, which `owner` carries, at `place`, out of its inventory place and the hand (`CInventory::DropItem`).
@@ -716,7 +738,7 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
   ) -> ItemPlace {
     let read: Inventory<'_> = self.get();
-    let Some(slot) = read.find_free_slot(registry, owner, inventory, item) else {
+    let Some(slot) = read.find_free_slot(registry, owner, item) else {
       self.set_place(item, ItemPlace::Pack);
 
       return ItemPlace::Pack;
@@ -733,8 +755,9 @@ impl<'a> InventoryMut<'a> {
     place
   }
 
-  /// Settles `owner` when an item was put in, or left, a place among `changed` whose items are worn.
-  fn settle_worn(&mut self, registry: &ObjectRegistry, owner: ObjectId, changed: [Option<ItemPlace>; 2]) {
+  /// Settles who carries `holder`, or `holder` itself, when an item was put in, or left, a place of `holder` among
+  /// `changed` whose items are worn.
+  pub(crate) fn settle_worn(&mut self, registry: &ObjectRegistry, holder: ObjectId, changed: [Option<ItemPlace>; 2]) {
     let is_worn = |place: ItemPlace| match place {
       ItemPlace::Slot(slot) => self
         .config
@@ -745,13 +768,18 @@ impl<'a> InventoryMut<'a> {
     };
 
     if changed.into_iter().flatten().any(is_worn) {
-      self.settle(registry, owner);
+      self.settle(registry, registry.find_carrier(holder).unwrap_or(holder));
     }
   }
 
   /// Moves to the pack what `owner` has no place for in its slots, the newest first to go, and returns how many items
-  /// it moved. What an owner wears grants places and closes slots, so an item that goes may cost others their place.
+  /// it moved. What an owner wears grants places and closes slots, so an item that goes may cost others their place. It
+  /// does nothing to what keeps no inventory, as a box or a bag.
   fn settle(&mut self, registry: &ObjectRegistry, owner: ObjectId) -> usize {
+    if self.require_inventory(registry, owner).is_err() {
+      return 0;
+    }
+
     let config: &InventoryConfig = self.config;
     let mut moved: usize = 0;
 

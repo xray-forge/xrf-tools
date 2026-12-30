@@ -43,6 +43,7 @@ impl GameInventoryWindow {
   pub(crate) fn read(action: UiInventoryAction) -> GamePlayerAsk {
     GamePlayerAsk::Control(GameControl::Inventory(match action {
       UiInventoryAction::Use { item } => InventoryCommand::Use { item },
+      UiInventoryAction::Open { item } => return GamePlayerAsk::Open(item),
       UiInventoryAction::Drop { item } => InventoryCommand::Drop { item },
       UiInventoryAction::SetQuick { slot, entity } => InventoryCommand::SetQuick {
         slot,
@@ -68,6 +69,7 @@ impl GameInventoryWindow {
       place: item.place.clone().unwrap_or_default(),
       weight: format!("{:.2} kg", item.weight_kg),
       uses: item.describe_uses(),
+      contents: item.contents,
       details: listed.map_or_else(Vec::new, |listed| {
         std::iter::once(format!("{} RU", listed.cost))
           .chain(listed.description.iter().cloned())

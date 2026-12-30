@@ -8,15 +8,16 @@ use xrf_game_objects::EntityName;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum InventoryCommand {
-  /// Takes `item` off the ground, or out of a box or a body the owner may search.
+  /// Takes `item` off the ground, or out of a box, a body or a bag the owner may search.
   ///
   /// An owner with an eye must be within pickup reach of an item on the ground. The registry knows the holder of the
   /// item, so the command does not name it.
   Take { item: u64 },
-  /// Takes every item of `holder`, an inventory box or a dead body, in the registry's order. An item the owner may not
-  /// take stays, and the next is tried.
+  /// Takes every item of `holder`, an inventory box, a dead body or a bag, in the registry's order. An item the owner
+  /// may not take stays, and the next is tried.
   TakeAll { holder: u64 },
-  /// Puts `item` into `holder`, an inventory box or a dead body the owner may search. Quest items are refused.
+  /// Puts `item` into `holder`, an inventory box, a dead body or an item that holds others, which the owner may search.
+  /// Quest items go only into what the owner carries itself.
   Put { holder: u64, item: u64 },
   /// Moves `item`, which the owner holds, to the slot of that name, or to the pack for `None`.
   Move { item: u64, slot: Option<String> },

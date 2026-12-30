@@ -97,6 +97,8 @@ impl LoopModelRead<GameState> for GameSearchModelRead {
         .iter_held(objects, holder)
         .filter_map(|item| GameInventoryModelRead::build_item(state, item))
         .collect(),
+      path: std::iter::successors(Some(holder), |held| objects.get_parent(*held)).collect(),
+      is_own: objects.is_carrying(self.owner, holder),
     })
   }
 }

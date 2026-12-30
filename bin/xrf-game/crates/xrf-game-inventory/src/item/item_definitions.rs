@@ -61,8 +61,9 @@ impl ItemDefinitions {
   ///
   /// Reports a failure for an ammo box without a size, for a size on anything else, and for a modifier of an attribute
   /// that `attributes` lacks or no system reads modifiers of. So is an item that closes or grants a slot it is worn
-  /// in. An equip type that none of `slots` takes, and an item that would do something worn and is worn in none, are
-  /// warnings. These checks of slots wait for definitions without a failure, as the slot may be among those refused.
+  /// in. Warnings are an equip type that none of `slots` takes, a slot inside an item that no item fits, an item that
+  /// would do something worn and is worn in none, and one that closes the slot of an item it can be worn inside. These
+  /// checks of slots wait for definitions without a failure, as the slot may be among those refused.
   pub fn read(
     loader: &mut DefinitionLoader,
     references: &EntityReferences<ItemKind>,
@@ -105,6 +106,7 @@ impl ItemDefinitions {
         }
 
         Self::check_worn(loader, name, definition, slots);
+        Self::check_inside(loader, name, definition, &definitions, slots);
       }
 
       for (index, modifier) in definition.gear.modifiers.iter().enumerate() {
@@ -148,6 +150,45 @@ impl ItemDefinitions {
           &format!("grants.{slot}"),
           "makes room where the item itself is worn",
         );
+      }
+    }
+  }
+
+  /// Reports what `holder` can not do with its own slots: hold any of `definitions` in one, or stay worn with one that
+  /// closes the slot it is worn in.
+  fn check_inside(
+    loader: &mut DefinitionLoader,
+    name: &str,
+    holder: &ItemDefinition,
+    definitions: &BTreeMap<String, ItemDefinition>,
+    slots: &SlotDefinitions,
+  ) {
+    for (inner_name, inner) in holder
+      .slots
+      .iter()
+      .filter_map(|(slot, _)| Some((slot, slots.get(slots.find(slot)?)?)))
+    {
+      let mut is_fitted: bool = false;
+
+      for (item, definition) in definitions.iter().filter(|(_, item)| inner.is_taking(item)) {
+        is_fitted = true;
+
+        let closed = slots
+          .iter_worn(holder)
+          .filter_map(|(id, _)| slots.get_name(id))
+          .filter(|_| inner.worn_share.is_some())
+          .find(|slot| definition.closes.iter().any(|closed| closed.get_name() == *slot));
+
+        if let Some(slot) = closed {
+          loader.push_warning::<ItemDefinition>(
+            item,
+            format!("closes '{slot}', so its wearer takes off '{name}' as soon as it is in there"),
+          );
+        }
+      }
+
+      if !is_fitted {
+        loader.push_warning::<ItemDefinition>(name, format!("has the slot '{inner_name}', which no item fits"));
       }
     }
   }

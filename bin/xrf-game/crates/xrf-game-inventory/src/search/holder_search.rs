@@ -5,6 +5,6 @@ use xrf_game_objects::ObjectId;
 pub struct HolderSearch {
   /// Searching owner, which must be alive and keep an inventory.
   pub owner: ObjectId,
-  /// Searched holder, an inventory box or the body of a dead owner.
+  /// Searched holder: an inventory box, the body of a dead owner, or an item that holds others.
   pub holder: ObjectId,
 }

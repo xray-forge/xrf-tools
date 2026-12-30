@@ -6,7 +6,7 @@ use xrf_game_state::{GameInventoryModelRead, GameState};
 use crate::read::game_read::GameRead;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
 
-/// Read of `inventory`: the items and weights of `owner`, the player when `None`.
+/// Read of `inventory`: the items and weights of `owner`, the player when `None`, or what is in an item, as a bag.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameInventoryRead {
   pub(crate) owner: Option<u64>,
@@ -30,12 +30,15 @@ impl GameRead for GameInventoryRead {
       return GameInventoryReport::default();
     };
 
-    if state.get_inventory().find_inventory(objects, owner).is_none() {
+    let is_item: bool = state.get_inventory().find_inventory(objects, owner).is_none();
+
+    if is_item && !state.get_inventory().is_holder(objects, owner) {
       return GameInventoryReport::default();
     }
 
     GameInventoryReport {
       owner: Some((owner.get_raw(), record.name.clone())),
+      is_item,
       inventory: GameInventoryModelRead { owner }.build(state),
       max_walk_kg: (owner == player).then(|| state.static_data.stamina.max_walk_weight + state.get_load(owner).extra),
     }

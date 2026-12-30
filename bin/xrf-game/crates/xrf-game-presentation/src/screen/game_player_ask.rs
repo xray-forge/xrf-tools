@@ -5,6 +5,8 @@ use xrf_game_state::GameControl;
 pub enum GamePlayerAsk {
   /// Command to the player's creature.
   Control(GameControl),
+  /// Open the item of this raw id to show what is in it, in place of the window's screen.
+  Open(u64),
   /// Close the window's screen.
   Close,
 }

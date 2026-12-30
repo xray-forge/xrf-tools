@@ -852,6 +852,7 @@ fn create_slots() -> SlotDefinitions {
       is_drawn: false,
       is_kept_on_drop: false,
       is_refilled: false,
+      is_quick_access: false,
       worn_share: None,
     };
 

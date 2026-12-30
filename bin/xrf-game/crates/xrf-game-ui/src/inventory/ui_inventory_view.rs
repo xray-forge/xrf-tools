@@ -116,7 +116,8 @@ impl UiInventoryView {
       });
   }
 
-  /// Paints the buttons `item` allows and returns the clicked one: use, drop, and a number for each slot in `quick`.
+  /// Paints the buttons `item` allows and returns the clicked one: use, open, drop, and a number for each slot in
+  /// `quick`.
   ///
   /// A pointer release clicks at most one button.
   fn show_buttons(ui: &mut egui::Ui, item: &UiInventoryItem, quick: &[UiInventoryQuick]) -> Option<UiInventoryAction> {
@@ -124,6 +125,12 @@ impl UiInventoryView {
 
     if item.is_usable && ui.button("Use").clicked() {
       clicked = Some(UiInventoryAction::Use { item: item.id });
+    }
+
+    if let Some(contents) = item.contents
+      && ui.button(format!("Open ({contents})")).clicked()
+    {
+      clicked = Some(UiInventoryAction::Open { item: item.id });
     }
 
     if item.is_droppable && ui.button("Drop").clicked() {

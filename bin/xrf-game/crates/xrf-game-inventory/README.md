@@ -11,26 +11,26 @@ data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 - A new holder gets the item through the registry's `transfer`, so it goes online or offline with its holder.
 - Places and the slot in hand are kept offline: an owner comes back with everything where it was, unlike in X-Ray,
   which places its items again. An item given to an offline owner has no place until `place_online` gives it one.
-- **Owners** are the objects whose entity names an inventory (below). Nothing else holds items, but for inventory boxes.
+- **Owners** are the objects whose entity names an inventory (below). Inventory boxes hold items too, and so do items
+  with room for others, as a bag.
 
 ## Reading contents
 
-An item may hold items itself, as a bag does. The registry's relation nests, so nothing here asks what kind of holder
-an object is. A reader names what it means by "has":
+An item may hold items itself, as a bag does. The registry's relation nests, and creatures and items count the places in
+their slots by one function (`count_places`). A reader names what it means by "has":
 
-| Read                           | Returns                                        | Used for                                              |
-| ------------------------------ | ---------------------------------------------- | ----------------------------------------------------- |
-| `iter_held`                    | what it holds itself: a bag, not what is in it | placing items, a search, "take all"                   |
-| `list_ready`                   | what it holds in a slot or the pack            | ammunition, quick slots, the inventory window         |
-| `list_worn`                    | what is in slots with a `worn_share`           | attributes, armor                                     |
-| `ObjectRegistry::iter_carried` | everything, at any depth                       | weight, quest items, `item_count`, loot, body release |
+| Read                           | Returns                                                                         | Used for                                              |
+| ------------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `iter_held`                    | what it holds itself: a bag, not what is in it                                  | placing items, a search, "take all"                   |
+| `list_ready`                   | what it holds in a slot or the pack, and what is in their `is_quick_access` slots | ammunition, quick slots, the inventory window       |
+| `list_worn`                    | what is in slots with a `worn_share`, its own and those of what it wears        | attributes, armor                                     |
+| `ObjectRegistry::iter_carried` | everything, at any depth                                                        | weight, quest items, `item_count`, loot, body release |
 
 - An owner may use, move, take or drop whatever it carries (`is_carrying`), in a bag or not.
 - What carries a quest item is kept like one (`is_kept`).
 - **`release_item`** releases an item alone: what it held goes to its holder's pack, into the box or bag that held it,
   or to the ground where it lay. A use, a replaced loadout and a death's loot release items this way.
   `ObjectRegistry::release` takes everything along, as for a body.
-- No item has slots of its own yet, so what is in a bag has no place there, and nothing opens a bag.
 
 ## Creature inventories
 
@@ -123,7 +123,50 @@ closes = helmet
   places there. An item with a type that no slot takes gives a warning, and so does one with `gear`, `grants` or
   `closes` that no slot wears.
 
-The console's `inventory slots` lists the slots of an owner with the places it has now.
+The console's `inventory slots` lists the slots of an owner or an item with the places it has now, and `inventory` with
+the id of a bag lists what is in it.
+
+## Items that hold items
+
+An item has room for others by its definition alone, in slots of its own, in a container, or both:
+
+```ini
+[equip_type.medical]
+[equip_type.armor_plate]
+
+[slot.pouch]
+order = 300
+takes = medical
+is_quick_access = true
+
+[slot.plate_front]
+order = 310
+takes = armor_plate
+worn_share = full
+
+[item.field_bag]
+equip_types = field_bag
+slots.pouch = 4
+container.max_weight = 15
+
+[item.plate_carrier]
+equip_types = outfit
+slots.plate_front = 1
+```
+
+- **`slots`** gives the item places in declared slots, as a creature inventory does. Nothing adds to them, closes them
+  or refills them.
+- **`container`** lets anything lie loose in the item, up to `max_weight` with what that carries itself. What is in the
+  item's slots does not count. An item without one takes only what its slots take.
+- **`is_quick_access`** makes what is in such a slot as ready as in the pack: a weapon loads from a pouch. What is loose
+  in a bag must be taken out first, but its owner may use it there.
+- **Worn in a worn item:** a plate counts while its carrier is worn, with its armor, modifiers, `grants` and `closes`.
+- **Putting an item in** (`put_into`) fills the first of the item's slots that `takes` it and has a place left, else it
+  lies loose. It is refused when it is too heavy for the container, or for one that the container lies in.
+- What carries an item that nobody may take (`can_take` off) is not taken either.
+- Everything in the item stays where it is when the item is moved, dropped, taken or put away.
+- A load by definitions that take a slot, a place or all room from an item leaves what was there in the item, until it
+  is taken out.
 
 ## Loadouts
 
@@ -161,7 +204,7 @@ items.bread = { item = bread, chance = 0.5 }
 It can take, take all, put, move, drop, drop the item in hand, activate a slot, use, set a quick slot and use a quick
 slot. Giving an item is no inventory command and goes through `InventoryMut::give`.
 
-- `Take` picks an item up from the ground, or takes it out of the box or body that holds it.
+- `Take` picks an item up from the ground, or takes it out of the box, body or bag that holds it.
 - A use is only checked here and returned as an `ItemUseAsk`. The game makes it at its next tick.
 - An owner with eyes takes only within `PICKUP_REACH` (2 m).
 - A drop lands on the first solid face of the level under a point `DROP_AHEAD` (0.5 m) in front of the eye, or at the
@@ -178,12 +221,17 @@ slot. Giving an item is no inventory command and goes through `InventoryMut::giv
 ## Searching
 
 - A living owner may search an inventory box that is not closed, or a dead creature with an inventory.
-- An owner with eyes searches within `SEARCH_REACH` (3 m between the two objects).
+- It may also search an item that holds others (`SearchedHolder::Item`): one that it carries, that lies free, or that is
+  in such a box or body. The box's rules hold for its bags: a closed one opens none, and one that accepts nothing
+  accepts nothing in them.
+- An owner with eyes searches within `SEARCH_REACH` (3 m between the owner and whatever carries the holder). What it
+  carries itself is always within reach.
 - A moved item leaves its old place and follows its new holder online or offline. An item taken out is placed as a take;
   an item put in goes to a body's pack, or to no place in a box.
-- Quest items cannot be put in, and a box with `can_take` off accepts nothing.
+- Quest items go only into what their owner carries, and a box with `can_take` off accepts nothing.
 - `check_search` applies the rule alone and decides what a search window may offer. `check_search_move` also runs the
-  `inventory.search` guard hook once before a command moves anything, so scripts can close a body.
+  `inventory.search` guard hook once before a command moves anything, so scripts can close a body. It is asked of the
+  box or body that a bag is in, and not of what the owner carries itself.
 - Take all (`take_all_from`) takes what the holder holds at that tick, in registry order. This is the search window's
   list (`iter_held`). An item the owner may not take stays, and the next one is tried. The command fails only when
   every item is refused, and reports the first refusal.

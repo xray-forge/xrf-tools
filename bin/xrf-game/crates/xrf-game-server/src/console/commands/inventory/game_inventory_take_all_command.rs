@@ -23,7 +23,7 @@ pub(crate) struct GameInventoryTakeAllCommand;
 impl CommandDeclaration for GameInventoryTakeAllCommand {
   const NAME: &'static str = "take_all";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "moves every item of an open inventory box or dead creature to a living owner, each \
+  const ABOUT: &'static str = "moves every item of an open inventory box, dead creature or bag to a living owner, each \
     placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command \
     is refused when that is all of them";
 
