@@ -20,8 +20,9 @@ pub(crate) struct LtxSchemaBuilder<'a> {
 }
 
 impl<'a> LtxSchemaBuilder<'a> {
-  /// Characters that mean something in a schema, so no field's own name has them.
-  const MARKS: [char; 8] = ['"', '?', '$', '*', '[', ']', '{', '}'];
+  /// Characters that mean something in a schema, so no field's own name has them. `$` is not one, since X-Ray names
+  /// fields such as `$spawn`.
+  const MARKS: [char; 7] = ['"', '?', '*', '[', ']', '{', '}'];
 
   /// Builds the schema of `section`, whose fields and those of its parents are `lines`.
   pub(crate) fn build(

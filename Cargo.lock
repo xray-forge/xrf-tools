@@ -11459,6 +11459,7 @@ dependencies = [
  "xrf-fs",
  "xrf-job",
  "xrf-ltx",
+ "xrf-ltx-schema",
  "xrf-output",
  "xrf-profiler",
  "xrf-testing",

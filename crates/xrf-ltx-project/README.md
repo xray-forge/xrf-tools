@@ -110,6 +110,11 @@ Both return `findings`, one `LtxFinding` for each:
 Every finding fails the verification. `outcome` says whether a cancelled run stopped early. Findings name configs by
 engine path; `with_reported_paths` renders them as files on disk where they are loose.
 
+`LtxSectionChecker` checks one resolved section against the schemas of [xrf-ltx-schema](../xrf-ltx-schema/README.md);
+the project's own run does not use it yet. A section takes the schema that its `$schema` field names, written there or
+in a parent. Without one, a section named `wounded@guard` takes `$wounded`, if a file declares it. A list and a tuple
+are split at every comma, and an optional text or list may be written empty.
+
 ## Print a run
 
 Verify and format runs return results and print nothing. `LtxRunPrinter` prints the same lines for every program that

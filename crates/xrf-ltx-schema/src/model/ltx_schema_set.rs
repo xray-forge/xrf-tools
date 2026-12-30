@@ -71,7 +71,7 @@ impl LtxSchemaSet {
   }
 
   /// Returns the types that one text of a `value` may have: those of a union, however deep, else its own.
-  pub(crate) fn list_alternatives<'a>(&'a self, value: &'a LtxSchemaType) -> Vec<&'a LtxSchemaType> {
+  pub fn list_alternatives<'a>(&'a self, value: &'a LtxSchemaType) -> Vec<&'a LtxSchemaType> {
     let mut alternatives: Vec<&LtxSchemaType> = Vec::new();
     // Unions may name each other along many ways, so each name is followed once.
     let mut seen: BTreeSet<&str> = BTreeSet::new();
