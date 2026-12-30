@@ -1,6 +1,7 @@
 use xrf_game_console::ConsoleRegistry;
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
+use crate::console::commands::effects::game_effect_commands::GameEffectCommands;
 use crate::console::commands::facts::game_fact_commands::GameFactCommands;
 use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
 use crate::console::commands::log::game_log_commands::GameLogCommands;
@@ -37,6 +38,7 @@ impl GameServerCommands {
     GameAlifeCommands::register(&mut registry);
     GamePatrolCommands::register(&mut registry);
     GameInventoryCommands::register(&mut registry);
+    GameEffectCommands::register(&mut registry);
     GameWeaponCommands::register(&mut registry);
 
     registry

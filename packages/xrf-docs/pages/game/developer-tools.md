@@ -35,22 +35,24 @@ Panels also open from the console, as in [`panel weather`](/game/console/general
 
 ## Move around freely
 
-- Press N, or enter [`noclip`](/game/console/general#noclip), to fly through walls. Space rises, Left Ctrl sinks and Left
-  Shift speeds up. Press N again to walk.
+- Press N, or enter [`noclip`](/game/console/general#noclip), to fly through walls. Space rises, Left Ctrl sinks and
+  Left Shift speeds up. Press N again to walk.
 - [`camera free`](/game/console/camera#camera-free) flies a camera and leaves the player where they stand. The mouse
   wheel changes its speed, and Escape ends the flight. It works while the game is paused.
 - [`travel`](/game/console/general#travel) moves the player to another level, as in `travel jupiter`.
 
 ## Find and change things
 
-| Command                                                             | Effect                                             |
-| ------------------------------------------------------------------- | -------------------------------------------------- |
-| [`find`](/game/console/general#find)` stalker`                      | Lists objects by part of their name, with their id |
-| [`inspect`](/game/console/general#inspect)` <id>`                   | Opens an object in the inspector                   |
-| [`inventory give`](/game/console/inventory#inventory-give)` medkit` | Gives you an item                                  |
-| [`time`](/game/console/time#time)` 21:00`                           | Moves the game forward to a time of day            |
-| [`weather set`](/game/console/weather#weather-set)` <cycle>`        | Changes the weather                                |
-| [`logic rules`](/game/console/logic#logic-rules)                    | Lists the rules of the world and whether they ran  |
+| Command                                                                   | Effect                                             |
+| ------------------------------------------------------------------------- | -------------------------------------------------- |
+| [`find`](/game/console/general#find)` stalker`                            | Lists objects by part of their name, with their id |
+| [`inspect`](/game/console/general#inspect)` <id>`                         | Opens an object in the inspector                   |
+| [`inventory give`](/game/console/inventory#inventory-give)` medkit`       | Gives you an item                                  |
+| [`effects apply`](/game/console/effects#effects-apply)` <effect>`         | Puts an effect on you, as an item does             |
+| [`attributes set`](/game/console/attributes#attributes-set)` satiety 0.2` | Sets how fed you are, or another attribute         |
+| [`time`](/game/console/time#time)` 21:00`                                 | Moves the game forward to a time of day            |
+| [`weather set`](/game/console/weather#weather-set)` <cycle>`              | Changes the weather                                |
+| [`logic rules`](/game/console/logic#logic-rules)                          | Lists the rules of the world and whether they ran  |
 
 ## See what the game sees
 

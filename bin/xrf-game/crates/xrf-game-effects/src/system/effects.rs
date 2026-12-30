@@ -12,6 +12,8 @@ use crate::definition::effect::Effect;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::stack_policy::StackPolicy;
+use crate::request::effect_request::EffectRequest;
+use crate::request::effect_requests::EffectRequests;
 use crate::system::effect_application::EffectApplication;
 use crate::system::effect_event::EffectEvent;
 use crate::system::effect_event_kind::EffectEventKind;
@@ -138,6 +140,40 @@ impl Effects {
     });
   }
 
+  /// Answers every request of `requests` and removes it, by creature in id order and then in the order made. Requests
+  /// for a creature that has died are dropped. Changes to attributes of other systems go to `changes`, as from
+  /// [`Self::apply`].
+  pub fn answer(
+    requests: &mut Store<EffectRequests, Online>,
+    objects: &ObjectRegistry,
+    changes: &mut Vec<CreatureAttributeChange>,
+    mut context: EffectsContext<'_>,
+  ) {
+    let targets: Vec<ObjectId> = requests.iter().map(|(target, _)| target).collect();
+
+    for target in targets {
+      let Some(row) = requests.remove(target).filter(|_| objects.is_alive(target)) else {
+        continue;
+      };
+
+      for request in row.requests {
+        match request {
+          EffectRequest::Apply { effect, source } => Self::apply(
+            EffectApplication {
+              target,
+              effects: &[effect],
+              source: &source,
+            },
+            changes,
+            context.reborrow(),
+          ),
+          EffectRequest::Remove { effect } => Self::remove(target, EffectQuery::Effect(effect), context.reborrow()),
+          EffectRequest::RemoveAll => Self::remove(target, EffectQuery::All, context.reborrow()),
+        }
+      }
+    }
+  }
+
   /// Removes every effect of each creature that `lifecycle` says died, went offline or was released, and tells each
   /// removal. So neither the dead nor the offline hold an effect.
   pub fn forget(objects: &ObjectRegistry, lifecycle: &ObjectLifecycle, mut context: EffectsContext<'_>) {
@@ -233,28 +269,28 @@ impl Effects {
     }
   }
 
-  /// Applies `put` to `held`, an effect of the same definition, by the policy of the definition.
+  /// Puts `put` in the place of `held`, an effect of the same definition, with the end and the count that the policy of
+  /// the definition gives it.
   fn stack(held: &mut ActiveEffect, put: ActiveEffect, definition: &Effect, time: &EffectTime) {
-    match definition.stacking.policy {
-      StackPolicy::Replace => *held = put,
-      StackPolicy::RefreshDuration => held.end = put.end,
-      StackPolicy::ExtendDuration => {
-        held.end = match (held.end, put.end, definition.duration) {
-          (Some(end), Some(next), EffectDuration::HasDuration(duration)) if end.is_same_clock(next) => {
-            Some(end.extend(duration, time))
-          }
-          // Put on by a definition that has changed since, which has another clock or none.
-          _ => put.end,
-        };
-      }
-      StackPolicy::Stack => {
-        held.stacks = held
+    let (end, stacks): (Option<EffectEnd>, u16) = match definition.stacking.policy {
+      StackPolicy::Replace => (put.end, put.stacks),
+      StackPolicy::ExtendDuration => match (held.end, put.end, definition.duration) {
+        (Some(end), Some(next), EffectDuration::HasDuration(duration)) if end.is_same_clock(next) => {
+          (Some(end.extend(duration, time)), held.stacks)
+        }
+        // Put on by a definition that has changed since, which has another clock or none.
+        _ => (put.end, held.stacks),
+      },
+      StackPolicy::Stack => (
+        put.end,
+        held
           .stacks
           .saturating_add(1)
-          .min(definition.stacking.limit.unwrap_or(u16::MAX));
-        held.end = put.end;
-      }
-    }
+          .min(definition.stacking.limit.unwrap_or(u16::MAX)),
+      ),
+    };
+
+    *held = ActiveEffect { end, stacks, ..put };
   }
 
   /// Returns the summed modifiers of the effects in `row`, by attribute.

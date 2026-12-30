@@ -1,8 +1,8 @@
 # xrf-game-attributes
 
 Creature condition as named attributes, modelled on Unreal's Gameplay Ability System. Each attribute has a base value
-and a current value: the base with the modifiers of active effects applied. An effect never writes a base, so its change
-ends when the effect does.
+and a current value: the base with the modifiers of active effects applied. A lasting effect never writes a base, so its
+change ends when the effect does. An instant effect does, as do the systems and the console's `attributes set`.
 
 The crate holds data only, with no system: effects write modifiers, and the systems that act on a value read it.
 

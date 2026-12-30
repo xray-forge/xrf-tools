@@ -47,7 +47,7 @@ pub(crate) struct GameChannels {
   pub(crate) use_cues: TickChannel<SoundCue, ResolvePhase>,
   /// Instant changes by effects to the attributes that health and vitals keep.
   pub(crate) attribute_changes: TickChannel<CreatureAttributeChange, ResolvePhase>,
-  /// Effect events on creatures: put on, replaced, run out.
+  /// Effect events on creatures: put on, replaced, removed, run out.
   pub(crate) effect_events: TickChannel<EffectEvent, ResolvePhase>,
   /// Removals of the effects of creatures that died or left the online world. No phase writes them but the hand-off
   /// of the registry's lifecycle, which also follows each command, before the tick opens.

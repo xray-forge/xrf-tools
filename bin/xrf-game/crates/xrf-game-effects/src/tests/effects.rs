@@ -2,9 +2,13 @@ use xrf_game_attributes::{AttributeId, CreatureAttributeChange};
 use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching,
 };
+use xrf_game_world::{Online, Store};
 
 use crate::active::active_effect::ActiveEffect;
 use crate::active::effect_end::EffectEnd;
+use crate::active::effect_source::EffectSource;
+use crate::request::effect_request::EffectRequest;
+use crate::request::effect_requests::EffectRequests;
 use crate::system::effect_event::EffectEvent;
 use crate::system::effect_event_kind::EffectEventKind;
 use crate::system::effect_query::EffectQuery;
@@ -12,6 +16,20 @@ use crate::system::effects::Effects;
 use crate::tests::fixtures::Scene;
 
 const PLAYER: ObjectId = ObjectId::of_raw(0).expect("id 0");
+
+fn record() -> ObjectRecord {
+  ObjectRecord {
+    entity: EntityName::new("creature"),
+    name: String::from("creature"),
+    position: Default::default(),
+    direction: Default::default(),
+    game_vertex: None,
+    placement: None,
+    story_id: None,
+    switching: ObjectSwitching::ByDistance,
+    is_level_scoped: false,
+  }
+}
 
 fn assert_near(actual: f32, expected: f32) {
   assert!((actual - expected).abs() < 1e-6, "{actual} is not {expected}");
@@ -140,7 +158,7 @@ fn starts_a_booster_of_the_same_item_over_rather_than_adding_to_it() {
 }
 
 #[test]
-fn stacks_extends_or_refreshes_by_an_effects_own_policy() {
+fn stacks_or_extends_by_an_effects_own_policy_with_the_last_source() {
   let mut scene: Scene = Scene::default();
 
   for tick in 0..3 {
@@ -149,13 +167,14 @@ fn stacks_extends_or_refreshes_by_an_effects_own_policy() {
   }
 
   scene.put_on(PLAYER, &["extending"]);
-  scene.put_on(PLAYER, &["extending"]);
+  scene.put_on_from(PLAYER, &["extending"], &EffectSource::Command);
 
   let row = scene.active.get(PLAYER).expect("the player's effects");
 
-  assert_eq!((row.effects[0].stacks, row.effects[0].applied), (2, 0));
+  assert_eq!((row.effects[0].stacks, row.effects[0].applied), (2, 2));
   assert_eq!(row.effects[0].end, Some(EffectEnd::Simulation(1_002)));
   assert_eq!(row.effects[1].end, Some(EffectEnd::Simulation(2_002)));
+  assert_eq!(row.effects[1].source, EffectSource::Command);
   assert_near(scene.values(PLAYER).get_current(AttributeId::CARRY_WEIGHT, 0.0), 15.0);
 }
 
@@ -196,22 +215,66 @@ fn removes_the_effects_of_one_source_or_group_and_leaves_the_others() {
 }
 
 #[test]
+fn answers_the_requests_of_the_living_in_order_once_and_drops_those_of_the_dead() {
+  let mut scene: Scene = Scene::default();
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let [living, dead]: [ObjectId; 2] = [1.0, 0.0].map(|health| {
+    let id: ObjectId = objects.create(record(), None).expect("an id");
+
+    objects.set_creature(id, ObjectCreature { health });
+
+    id
+  });
+  let apply = |effect: &str| EffectRequest::Apply {
+    effect: scene.find(effect),
+    source: EffectSource::Command,
+  };
+  let requests: Vec<EffectRequest> = vec![
+    apply("medkit_script"),
+    apply("drug_booster"),
+    EffectRequest::RemoveAll,
+    apply("bread_health"),
+    apply("hidden"),
+    EffectRequest::Remove {
+      effect: scene.find("bread_health"),
+    },
+    // Not on.
+    EffectRequest::Remove {
+      effect: scene.find("stacking"),
+    },
+  ];
+  let mut rows: Store<EffectRequests, Online> = Store::default();
+  let mut changes: Vec<CreatureAttributeChange> = Vec::new();
+
+  for id in [living, dead] {
+    rows.insert(
+      id,
+      EffectRequests {
+        requests: requests.clone(),
+      },
+      0,
+    );
+  }
+
+  Effects::answer(&mut rows, &objects, &mut changes, scene.context());
+
+  assert!(rows.is_empty());
+  assert_eq!(scene.list(living), ["hidden"]);
+  assert_eq!(
+    scene.list_told(EffectEventKind::Removed),
+    ["drug_booster", "bread_health"]
+  );
+  assert_eq!(changes.len(), 2, "health and wounds are left to their system");
+  assert!(changes.iter().all(|change| change.creature == living));
+  assert!(!scene.active.contains(dead));
+}
+
+#[test]
 fn removes_the_effects_of_the_dead_and_the_offline_and_keeps_those_of_the_living() {
   let mut scene: Scene = Scene::default();
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let mut create = || {
-    let record: ObjectRecord = ObjectRecord {
-      entity: EntityName::new("creature"),
-      name: String::from("creature"),
-      position: Default::default(),
-      direction: Default::default(),
-      game_vertex: None,
-      placement: None,
-      story_id: None,
-      switching: ObjectSwitching::ByDistance,
-      is_level_scoped: false,
-    };
-    let id: ObjectId = objects.create(record, None).expect("a creature");
+    let id: ObjectId = objects.create(record(), None).expect("a creature");
 
     objects.set_creature(id, ObjectCreature { health: 1.0 });
     objects.bring_online(id, 0);

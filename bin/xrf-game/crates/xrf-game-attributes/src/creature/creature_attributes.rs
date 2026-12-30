@@ -37,7 +37,7 @@ impl CreatureAttributes {
   pub fn set_base(&mut self, attribute: AttributeId, value: f32, registry: &AttributeRegistry) -> Option<f32> {
     let definition = registry.get(attribute)?;
 
-    if !matches!(definition.base, AttributeBase::Stored { .. }) {
+    if !definition.is_stored() {
       return None;
     }
 

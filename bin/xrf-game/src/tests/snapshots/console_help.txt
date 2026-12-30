@@ -4,6 +4,8 @@ alife - shows the state of A-Life: its online objects and squads, its switch dis
   alife events [count] - lists A-Life's events, newest first, each with its tick and the id of its object: 50 by default and at most 200, of the last 5000 kept
   alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
 attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. The target is the player by default, and off stops the attack
+attributes - lists its commands: set
+  attributes set <attribute> <value> [creature] - sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
 blast <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. It hurts and throws every creature in reach
 camera - lists its commands: free, goto, pose
@@ -12,6 +14,10 @@ camera - lists its commands: free, goto, pose
   camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
 crash <kind> - crashes the game on purpose, losing what is not saved, to check the crash report: by a Rust panic, a write to unmapped memory, an abort of the C runtime or a stack overflow
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
+effects - lists its commands: apply, clear, remove
+  effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
+  effects clear [creature] - takes every effect off a creature, whatever put them on
+  effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects
 facts - lists its commands: list, set, test
   facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
@@ -122,6 +128,13 @@ alife status - shows the state of A-Life: its online objects and squads, its swi
 > help attack
 attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. The target is the player by default, and off stops the attack
 
+> help attributes
+attributes - lists its commands: set
+  attributes set <attribute> <value> [creature] - sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
+
+> help attributes set
+attributes set <attribute> <value> [creature] - sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
+
 > help bind
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
 action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
@@ -153,6 +166,21 @@ kind: panic, memory, abort, stack_overflow
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
 kind: squads, smarts, switch, graph, volumes, ladders, paths, falls, navigation
 switch: on, off
+
+> help effects
+effects - lists its commands: apply, clear, remove
+  effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
+  effects clear [creature] - takes every effect off a creature, whatever put them on
+  effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
+
+> help effects apply
+effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
+
+> help effects clear
+effects clear [creature] - takes every effect off a creature, whatever put them on
+
+> help effects remove
+effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
 
 > help export_configs
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects

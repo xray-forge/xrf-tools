@@ -15,3 +15,17 @@ pub struct EffectsContext<'a> {
   pub events: &'a mut Vec<EffectEvent>,
   pub time: EffectTime,
 }
+
+impl EffectsContext<'_> {
+  /// Returns the same context, borrowed for a shorter time.
+  pub fn reborrow(&mut self) -> EffectsContext<'_> {
+    EffectsContext {
+      definitions: self.definitions,
+      registry: self.registry,
+      active: self.active,
+      attributes: self.attributes,
+      events: self.events,
+      time: self.time,
+    }
+  }
+}

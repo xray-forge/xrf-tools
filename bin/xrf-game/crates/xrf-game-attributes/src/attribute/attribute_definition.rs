@@ -44,4 +44,9 @@ impl AttributeDefinition {
       range: AttributeRange::ANY,
     }
   }
+
+  /// Returns whether the creature's row keeps the attribute.
+  pub const fn is_stored(&self) -> bool {
+    matches!(self.base, AttributeBase::Stored { .. })
+  }
 }

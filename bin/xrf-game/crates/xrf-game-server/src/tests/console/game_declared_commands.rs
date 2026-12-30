@@ -6,6 +6,14 @@ use crate::console::commands::alife::game_alife_events_command::{GameAlifeEvents
 use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
 use crate::console::commands::alife::game_find_command::{GameFindArguments, GameFindCommand};
 use crate::console::commands::alife::game_spawn_command::{GameSpawnArguments, GameSpawnCommand};
+use crate::console::commands::effects::game_attribute_set_command::{
+  GameAttributeSetArguments, GameAttributeSetCommand,
+};
+use crate::console::commands::effects::game_effect_apply_command::{GameEffectApplyArguments, GameEffectApplyCommand};
+use crate::console::commands::effects::game_effect_clear_command::{GameEffectClearArguments, GameEffectClearCommand};
+use crate::console::commands::effects::game_effect_remove_command::{
+  GameEffectRemoveArguments, GameEffectRemoveCommand,
+};
 use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
 use crate::console::commands::inventory::game_inventory_drop_active_command::{
   GameInventoryDropActiveArguments, GameInventoryDropActiveCommand,
@@ -308,6 +316,23 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
       creature: 12,
       forward,
       up,
+    });
+  }
+
+  for creature in [Some(12), None] {
+    read_back::<GameEffectApplyCommand>(&GameEffectApplyArguments {
+      effect: String::from("medkit_health"),
+      creature,
+    });
+    read_back::<GameEffectRemoveCommand>(&GameEffectRemoveArguments {
+      effect: String::from("medkit_health"),
+      creature,
+    });
+    read_back::<GameEffectClearCommand>(&GameEffectClearArguments { creature });
+    read_back::<GameAttributeSetCommand>(&GameAttributeSetArguments {
+      attribute: String::from("satiety"),
+      value: 0.25,
+      creature,
     });
   }
 

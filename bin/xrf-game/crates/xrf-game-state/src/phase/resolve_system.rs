@@ -3,7 +3,8 @@
 pub enum ResolveSystem {
   /// Bullets in flight, including those fired this tick, and the blasts set off.
   Ballistics,
-  /// Effects, taken off when they end and summed into attribute modifiers before anything reads them.
+  /// Effects, taken off when they end, changed as requested and summed into attribute modifiers before anything reads
+  /// them.
   Effects,
   /// Items used this tick; their effects start after those that end this tick are off.
   Uses,

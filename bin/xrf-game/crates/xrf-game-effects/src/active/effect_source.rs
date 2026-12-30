@@ -15,4 +15,7 @@ pub enum EffectSource {
     #[state(required)]
     entity: EntityName,
   },
+  /// Command given to the game, as from its console.
+  #[state(tag = 1)]
+  Command,
 }

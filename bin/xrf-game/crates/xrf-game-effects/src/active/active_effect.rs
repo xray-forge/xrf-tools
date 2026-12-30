@@ -6,8 +6,8 @@ use crate::definition::effect_id::EffectId;
 
 /// Effect on a creature, like Unreal's `FActiveGameplayEffect`.
 ///
-/// Nothing in it changes as time passes. What put it on again under a policy that keeps the effect leaves its source
-/// and the tick it was applied at as they are.
+/// Nothing in it changes as time passes. Its source and tick are those of the last time it was put on, also where its
+/// policy extends or stacks it.
 #[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct ActiveEffect {
   #[state(required)]

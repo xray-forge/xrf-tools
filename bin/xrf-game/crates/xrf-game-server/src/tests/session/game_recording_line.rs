@@ -11,8 +11,8 @@ use xrf_game_objects::EntityName;
 use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::fixtures::fixture_states::{control_command, world_command};
 use xrf_game_state::{
-  DifficultyCommand, GameAttackCommand, GameBlastCommand, GameControl, GameControlCommand, GameKnockdownCommand,
-  GameLaunchCommand, GameSpawnCommand, GameTimeCommand, GameWorldCommand,
+  DifficultyCommand, GameAttackCommand, GameAttributeCommand, GameBlastCommand, GameControl, GameControlCommand,
+  GameEffectCommand, GameKnockdownCommand, GameLaunchCommand, GameSpawnCommand, GameTimeCommand, GameWorldCommand,
 };
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
@@ -127,6 +127,20 @@ fn forms() -> Vec<GameRecordedCommand> {
       owner: 982,
       entity: EntityName::new("medkit"),
     },
+    GameWorldCommand::ChangeEffects(GameEffectCommand::Apply {
+      creature: 7311,
+      effect: String::from("medkit_health"),
+    }),
+    GameWorldCommand::ChangeEffects(GameEffectCommand::Remove {
+      creature: 7311,
+      effect: String::from("medkit_health"),
+    }),
+    GameWorldCommand::ChangeEffects(GameEffectCommand::RemoveAll { creature: 7311 }),
+    GameWorldCommand::SetAttribute(GameAttributeCommand {
+      creature: 7311,
+      attribute: String::from("satiety"),
+      value: 0.25,
+    }),
     GameWorldCommand::ChangeDifficulty(DifficultyCommand::SetPreset {
       difficulty: String::from("gameplay"),
       preset: String::from("veteran"),

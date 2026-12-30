@@ -27,7 +27,7 @@ stacking.group = health
   `multiply`.
 - `stacking.group` names the group of the effect. Only one effect of a group is on a creature at a time, and an effect
   without a group is alone in its own.
-- `stacking.policy` is `replace` (the default), `refresh_duration`, `extend_duration`, or `stack` up to a `limit`.
+- `stacking.policy` is `replace` (the default), `extend_duration`, or `stack` up to a `limit`.
 
 `EffectDefinitions::read` finds the attributes in the game's registry, so an effect may change those of a damage type
 (`immunity_bullet`). It reports a failure at the line of an attribute that the game lacks and of every part that would
@@ -42,19 +42,23 @@ An item's definition names the effects a use of it puts on.
 
 - Instant changes to stored attributes go to the creature's row. Changes to owned attributes (health, stamina, wounds)
   go out as `CreatureAttributeChange`s for the owning system.
-- A lasting effect takes its group's slot by the group's policy: replace, refresh, extend, or stack up to a limit. A
-  different definition in the same group is replaced.
+- A lasting effect takes its group's slot by the group's policy: replace, extend, or stack up to a limit. A different
+  definition in the same group is replaced.
 
-An `ActiveEffect` keeps its `EffectSource` (the used item and its entity), the tick it was applied at and its
-`EffectEnd`, a moment on the effect's clock. None of them changes as time passes. An effect refreshed, extended or
-stacked keeps the source and the tick it was first applied with.
+An `ActiveEffect` keeps its `EffectSource` (an item used, or a command given to the game), the tick it was applied at
+and its `EffectEnd`, a moment on the effect's clock. None of them changes as time passes. An effect put on again takes
+the source and the tick of the last time, also where its policy extends or stacks it.
+
+Whoever changes effects outside the resolve phase leaves an `EffectRequest` in the creature's `EffectRequests` row.
+`Effects::answer` makes the requests in the order given and drops those of a creature that has died.
 
 ## Ending
 
 An effect ends in one of three ways, and its creature's modifiers are then summed again:
 
 - **Its time runs out.** `Effects::step` compares each end with the present and writes nothing until one has come.
-- **It is removed.** `Effects::remove` takes an `EffectQuery`: every effect, those of a source, or that of a group.
+- **It is removed.** `Effects::remove` takes an `EffectQuery`: every effect, one by its id, those of a source, or that
+  of a group.
 - **Its creature ends.** `Effects::forget` removes every effect of a creature that died, went offline or was released.
 
 The clock is that of the effect's duration alone. The rates an effect raises run in game time whatever its clock, so a

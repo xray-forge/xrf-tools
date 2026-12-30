@@ -7,7 +7,7 @@ use xrf_game_behaviour::{AttackOrder, CreatureMemory, Stagger};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::{CreatureIntent, CreatureRequests, ViewState};
 use xrf_game_death::Corpses;
-use xrf_game_effects::ActiveEffects;
+use xrf_game_effects::{ActiveEffects, EffectRequests};
 use xrf_game_health::HealthStores;
 use xrf_game_inventory::InventoryStores;
 use xrf_game_loop::LoopSystem;
@@ -50,6 +50,8 @@ pub struct GameStores {
   pub attributes: Store<CreatureAttributes, Online>,
   /// Lasting effects on each creature.
   pub effects: Store<ActiveEffects, Online>,
+  /// Requests for the effects on each creature, each waiting for the next step of the effects as `requests` do.
+  pub effect_requests: Store<EffectRequests, Online>,
   /// Turn of the look from the controller's heading: only the player's, as only the actor's camera takes
   /// `CWeaponShotEffector`.
   pub views: Store<ViewState, Online>,
@@ -196,6 +198,7 @@ impl GameStores {
       stamina: _,
       attributes: _,
       effects: _,
+      effect_requests: _,
       views: _,
       attacks: _,
       staggers: _,
@@ -242,6 +245,7 @@ impl GameStores {
       attributes,
       // `GameState::apply_deferred` has the effects system forget them, because it tells each removal.
       effects: _,
+      effect_requests,
       views,
       attacks,
       staggers,
@@ -264,6 +268,7 @@ impl GameStores {
     weapons.forget(lifecycle, tick);
     health.forget(lifecycle);
     attributes.forget(lifecycle);
+    effect_requests.forget(lifecycle);
     views.forget(lifecycle);
     attacks.forget(lifecycle);
     staggers.forget(lifecycle);

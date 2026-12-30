@@ -5,6 +5,7 @@ pub(crate) mod game_channels;
 pub(crate) mod intake_phase;
 pub(crate) mod perceive_phase;
 pub(crate) mod publish_phase;
+pub(crate) mod resolve_effects;
 pub(crate) mod resolve_phase;
 pub(crate) mod resolve_system;
 pub(crate) mod resolve_uses;

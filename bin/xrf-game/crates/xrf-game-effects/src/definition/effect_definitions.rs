@@ -80,6 +80,11 @@ impl EffectDefinitions {
     self.names.get(effect.get_index()).map(String::as_str)
   }
 
+  /// Returns the name of every effect, in order.
+  pub fn list_names(&self) -> impl Iterator<Item = &str> {
+    self.names.iter().map(String::as_str)
+  }
+
   /// Returns the effect named `name`.
   pub fn find(&self, name: &str) -> Option<EffectId> {
     let index: usize = self.names.binary_search_by(|known| known.as_str().cmp(name)).ok()?;

@@ -52,10 +52,7 @@ impl DamageTypeDefinitions {
         continue;
       };
       let problem: Option<String> = match attributes.resolve(filled) {
-        Ok(id) => (!attributes
-          .get(id)
-          .is_some_and(|known| matches!(known.base, AttributeBase::Stored { .. })))
-        .then(|| {
+        Ok(id) => (!attributes.get(id).is_some_and(AttributeDefinition::is_stored)).then(|| {
           let filled: &str = filled.as_str();
 
           format!("is '{filled}', which a hit cannot add to: it adds to 'satiety', 'radiation' or 'alcohol'")

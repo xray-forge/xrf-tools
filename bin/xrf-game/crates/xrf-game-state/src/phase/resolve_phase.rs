@@ -3,7 +3,6 @@ use xrf_error::XrfResult;
 use xrf_game_ballistics::{Ballistics, BallisticsContext, BlastContext, Blasts};
 use xrf_game_behaviour::{StaggerContext, Staggers};
 use xrf_game_contract::Hit;
-use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_health::{Health, HealthContext, HealthOverrides};
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{MovementEvent, MovementMode};
@@ -69,14 +68,7 @@ impl GameState {
           hits: self.channels.blast_hits.write(&phase),
         })?;
       }
-      ResolveSystem::Effects => Effects::step(EffectsContext {
-        definitions: &self.static_data.effects,
-        registry: &self.static_data.attributes,
-        active: &mut self.world.stores.effects,
-        attributes: &mut self.world.stores.attributes,
-        events: self.channels.effect_events.write(&phase),
-        time: self.progress.time.get_effect_time(time),
-      }),
+      ResolveSystem::Effects => self.step_effects(&phase, time),
       ResolveSystem::Uses => self.step_uses(&phase, time),
       ResolveSystem::Health => {
         // Crashes first, then creatures' strikes, since movement and strikes come before firing.

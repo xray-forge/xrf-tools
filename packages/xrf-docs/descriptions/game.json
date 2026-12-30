@@ -1229,6 +1229,40 @@
         "answer": null
       },
       {
+        "name": "attributes set",
+        "about": "sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply",
+        "availability": "development",
+        "usage": "<attribute> <value> [creature]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "attribute": {
+              "description": "Name of a stored attribute, such as satiety, radiation or alcohol",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "creature": {
+              "description": "Id of the living creature, as `find` shows it; the player by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "value": {
+              "description": "New value, limited to the attribute's range",
+              "type": "number"
+            }
+          },
+          "required": [
+            "attribute",
+            "value"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "bind",
         "about": "binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action",
         "availability": "release",
@@ -1491,6 +1525,84 @@
               "type": "boolean"
             }
           },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "effects apply",
+        "about": "puts an effect on a creature, as an item that names the effect does, by the effect's own stacking",
+        "availability": "development",
+        "usage": "<effect> [creature]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "creature": {
+              "description": "Id of the living creature, as `find` shows it; the player by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "effect": {
+              "description": "Name of the effect's definition",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "effect"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "effects clear",
+        "about": "takes every effect off a creature, whatever put them on",
+        "availability": "development",
+        "usage": "[creature]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "creature": {
+              "description": "Id of the living creature, as `find` shows it; the player by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "effects remove",
+        "about": "takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing",
+        "availability": "development",
+        "usage": "<effect> [creature]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "creature": {
+              "description": "Id of the living creature, as `find` shows it; the player by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "effect": {
+              "description": "Name of the effect's definition",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "effect"
+          ],
           "type": "object"
         },
         "exposure": null,
@@ -12421,7 +12533,6 @@
                 "schema": {
                   "enum": [
                     "replace",
-                    "refresh_duration",
                     "extend_duration",
                     "stack"
                   ],
@@ -12432,11 +12543,7 @@
                 "words": [
                   {
                     "name": "replace",
-                    "about": "Replaces the effect with the new one."
-                  },
-                  {
-                    "name": "refresh_duration",
-                    "about": "Restarts the duration of the effect."
+                    "about": "Replaces the effect with the new one, which restarts its duration."
                   },
                   {
                     "name": "extend_duration",

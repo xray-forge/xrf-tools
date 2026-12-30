@@ -353,6 +353,14 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
       },
+      GameWorldCommand::ChangeEffects(command) => match self.change_effects(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Effect(error)),
+      },
+      GameWorldCommand::SetAttribute(command) => match self.set_attribute(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Effect(error)),
+      },
       GameWorldCommand::ChangeDifficulty(command) => match self.change_difficulty(command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Difficulty(error)),

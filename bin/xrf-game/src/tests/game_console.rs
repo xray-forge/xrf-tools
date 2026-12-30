@@ -36,6 +36,8 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "alife events",
       "alife status",
       "attack",
+      "attributes",
+      "attributes set",
       "bind",
       "blast",
       "camera",
@@ -44,6 +46,10 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "camera pose",
       "crash",
       "draw",
+      "effects",
+      "effects apply",
+      "effects clear",
+      "effects remove",
       "export_configs",
       "facts",
       "facts list",
@@ -172,11 +178,12 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 9 kinds by 2, hud's 3 parts by 2, view debug's 29, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 34 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 52 verbs of the alife, camera,
-  // facts, inventory, log, logic, music, patrol, rules, saves, settings, time, timings, weapon and weather groups.
+  // bind's 34 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 56 verbs of the alife,
+  // attributes, camera, effects, facts, inventory, log, logic, music, patrol, rules, saves, settings, time, timings,
+  // weapon and weather groups.
   assert_eq!(
     lines.len(),
-    18 + 6 + 29 + 22 + 2 + 5 * 2 + 34 + 4 + 2 * 2 + 52,
+    18 + 6 + 29 + 22 + 2 + 5 * 2 + 34 + 4 + 2 * 2 + 56,
     "{lines:?}"
   );
   // Those lines would crash the test.
@@ -193,13 +200,14 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
 
     // A verb runs as offered, or requests an argument that no list completes (a save's name, a cycle, a track, a
     // creature). The music needs a level's sounds, which the tests do not read, the player has nothing in hand to
-    // drop, and no rule waits for some events.
+    // drop and no health, so it is no living creature, and no rule waits for some events.
     let asked: String = format!("{} needs its ", line.trim());
 
     assert!(
       !answer.is_failed
         || answer.lines[0].starts_with(&asked)
         || answer.lines[0].starts_with("Not taken: no rule or state machine waits for")
+        || answer.lines[0].ends_with("is no living creature online")
         || [
           GameConsoleMusic::NO_LEVEL,
           GameConsoleMusic::NOT_READ,

@@ -2,6 +2,7 @@
 
 pub(crate) mod active;
 pub(crate) mod definition;
+pub(crate) mod request;
 pub(crate) mod system;
 
 #[cfg(test)]
@@ -22,6 +23,8 @@ pub use crate::definition::effect_duration::EffectDuration;
 pub use crate::definition::effect_id::EffectId;
 pub use crate::definition::effect_stacking::EffectStacking;
 pub use crate::definition::stack_policy::StackPolicy;
+pub use crate::request::effect_request::EffectRequest;
+pub use crate::request::effect_requests::EffectRequests;
 pub use crate::system::effect_application::EffectApplication;
 pub use crate::system::effect_event::EffectEvent;
 pub use crate::system::effect_event_kind::EffectEventKind;

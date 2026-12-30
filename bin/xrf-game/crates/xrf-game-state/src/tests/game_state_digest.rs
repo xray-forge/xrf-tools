@@ -12,7 +12,7 @@ use xrf_game_body::CreatureBodiesContext;
 use xrf_game_contract::{ItemType, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
   ActiveEffect, ActiveEffects, EffectClock, EffectDefinition, EffectDefinitions, EffectDuration, EffectId,
-  EffectSource, EffectStacking,
+  EffectRequest, EffectRequests, EffectSource, EffectStacking,
 };
 use xrf_game_expression::ExpressionRoles;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
@@ -94,7 +94,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "614b05b44ad4a5ab";
+const PINNED: &str = "8539e3780a91c68f";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -135,6 +135,7 @@ const PINNED_FIELDS: &str = "
   world.stores.health 01c0ed0b
   world.stores.attributes b0509a3e
   world.stores.effects e754364a
+  world.stores.effect_requests e754364a
   world.stores.views bfac2603
   world.stores.attacks e754364a
   world.stores.staggers e754364a
@@ -314,6 +315,7 @@ fn moves_with_each_part_of_the_state() {
             health: _,
             attributes: _,
             effects: _,
+            effect_requests: _,
             views: _,
             attacks: _,
             staggers: _,
@@ -607,6 +609,13 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
         .expect("the player takes a given item");
     },
   );
+  moves(&["world.stores.effect_requests"], |game| {
+    let requests: EffectRequests = EffectRequests {
+      requests: vec![EffectRequest::RemoveAll],
+    };
+
+    game.world.stores.effect_requests.insert(game.world.player, requests, 0);
+  });
   moves(&["world.stores.requests"], |game| {
     game.apply(player_control(GameControl::Use));
   });

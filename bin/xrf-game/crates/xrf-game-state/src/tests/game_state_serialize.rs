@@ -59,6 +59,7 @@ fn names_every_part_of_the_state_a_save_keeps() {
       "world.stores.health",
       "world.stores.attributes",
       "world.stores.effects",
+      "world.stores.effect_requests",
       "world.stores.views",
       "world.stores.attacks",
       "world.stores.staggers",
