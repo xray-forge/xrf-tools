@@ -3,6 +3,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
+use xrf_text::Wildcard;
 use xrf_vfs::XrayLogicalPath;
 
 /// Pattern naming gamedata files: a file, or a directory with everything below it. One `*` in the last name matches any
@@ -15,16 +16,14 @@ pub struct AssetPattern {
 }
 
 impl AssetPattern {
-  const WILDCARD: char = '*';
-
   /// Returns whether the pattern names the file or directory at `path`.
   pub fn matches(&self, path: &XrayLogicalPath) -> bool {
-    match self.path.as_str().split_once(Self::WILDCARD) {
-      Some((start, end)) => path
-        .as_str()
-        .strip_prefix(start)
-        .is_some_and(|rest| rest.ends_with(end)),
-      None => XrayLogicalPath::is_component_prefix(path.as_str(), self.path.as_str()),
+    let pattern: &str = self.path.as_str();
+
+    if pattern.contains(Wildcard::ANY) {
+      Wildcard::matches(path.as_str(), pattern)
+    } else {
+      XrayLogicalPath::is_component_prefix(path.as_str(), pattern)
     }
   }
 }
@@ -35,12 +34,12 @@ impl FromStr for AssetPattern {
   /// Reads a pattern, with either separator and in any case.
   fn from_str(text: &str) -> XrfResult<Self> {
     let is_wildcard_misplaced: bool = text
-      .split_once(Self::WILDCARD)
-      .is_some_and(|(_, end)| end.contains([Self::WILDCARD, '/', '\\']));
+      .split_once(Wildcard::ANY)
+      .is_some_and(|(_, end)| end.contains([Wildcard::ANY, '/', '\\']));
 
-    if is_wildcard_misplaced || text.ends_with(['/', '\\']) {
+    if is_wildcard_misplaced || text.contains(Wildcard::ONE) || text.ends_with(['/', '\\']) {
       return Err(XrfError::invalid(format!(
-        "'{text}' names no files: give a file or a directory, with at most one * in its last name for any text"
+        "'{text}' names no files: give a file or a directory, with at most one * in its last name for any text and no ?"
       )));
     }
 

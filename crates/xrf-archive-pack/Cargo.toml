@@ -22,6 +22,7 @@ xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-output = { workspace = true }
+xrf-text = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 

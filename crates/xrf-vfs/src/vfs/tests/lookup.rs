@@ -23,6 +23,35 @@ fn resolves_a_texture_reference_against_a_mounted_root() {
 }
 
 #[test]
+fn an_asset_mask_fits_no_name_shorter_than_its_start_and_end() {
+  let mut vfs: XrayVfs = XrayVfs::new();
+  let files: [&str; 2] = ["textures/wpn/wpn_a.dds", "textures/wpn/wpn_a_a.dds"];
+
+  vfs.mount_directory("", directory("mask", &files)).expect("root mounts");
+
+  let assets: Vec<XrayAsset> = vfs
+    .resolve_all_in(&XrayLookupScope::all(), XrayAssetType::Dds, "wpn\\wpn_a*_a")
+    .expect("mask resolves");
+  let paths: Vec<&str> = assets.iter().map(|it| it.get_logical_path().as_str()).collect();
+
+  assert_eq!(paths, ["textures\\wpn\\wpn_a_a.dds"]);
+}
+
+#[test]
+fn an_asset_mask_takes_one_asterisk_and_no_question_mark() {
+  let vfs: XrayVfs = XrayVfs::new();
+
+  for mask in ["wpn\\*_*", "wpn\\wpn_?*"] {
+    assert!(
+      vfs
+        .resolve_all_in(&XrayLookupScope::all(), XrayAssetType::Dds, mask)
+        .is_err(),
+      "{mask}"
+    );
+  }
+}
+
+#[test]
 fn the_first_mount_holding_a_name_wins_and_the_shadowed_copy_stays_visible() {
   let overlay: PathBuf = directory("overlay", &["textures/wpn/wpn_ak74.dds"]);
   let base: PathBuf = directory("base", &["textures/wpn/wpn_ak74.dds"]);

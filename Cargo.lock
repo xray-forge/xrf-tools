@@ -8815,6 +8815,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-output",
  "xrf-testing",
+ "xrf-text",
  "xrf-units",
  "xrf-vfs",
 ]
@@ -12082,6 +12083,7 @@ dependencies = [
  "xrf-error",
  "xrf-ltx",
  "xrf-ltx-schema",
+ "xrf-text",
  "xrf-vfs",
 ]
 

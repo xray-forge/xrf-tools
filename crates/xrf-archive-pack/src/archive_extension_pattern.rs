@@ -1,3 +1,5 @@
+use xrf_text::Wildcard;
+
 /// Matches the `[options] exclude_exts` patterns of a packing or patching configuration.
 ///
 /// A pattern is matched, without case, against the extension of a name's last component with its dot. It takes the `*`
@@ -25,40 +27,7 @@ impl ArchiveExtensionPattern {
 
   /// Returns whether `text` matches a `*` and `?` wildcard pattern without case, as `PatternMatch` decides.
   pub(crate) fn matches(text: &str, pattern: &str) -> bool {
-    let text: Vec<char> = text.to_ascii_lowercase().chars().collect();
-    let pattern: Vec<char> = pattern.to_ascii_lowercase().chars().collect();
-
-    let mut text_index: usize = 0;
-    let mut pattern_index: usize = 0;
-    let mut star: Option<(usize, usize)> = None;
-
-    while text_index < text.len() {
-      match pattern.get(pattern_index) {
-        Some('*') => {
-          star = Some((pattern_index, text_index));
-          pattern_index += 1;
-        }
-        Some('?') => {
-          text_index += 1;
-          pattern_index += 1;
-        }
-        Some(symbol) if *symbol == text[text_index] => {
-          text_index += 1;
-          pattern_index += 1;
-        }
-        // Backtrack to the last star and let it take one more character.
-        _ => match star {
-          Some((star_index, matched)) => {
-            pattern_index = star_index + 1;
-            text_index = matched + 1;
-            star = Some((star_index, text_index));
-          }
-          None => return false,
-        },
-      }
-    }
-
-    pattern[pattern_index..].iter().all(|symbol| *symbol == '*')
+    Wildcard::matches(text.to_ascii_lowercase(), pattern.to_ascii_lowercase())
   }
 }
 

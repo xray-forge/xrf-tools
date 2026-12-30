@@ -1,7 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_text::Wildcard;
 use xrf_vfs::XrayLogicalPath;
-
-use crate::rule::sound_mask::SoundMask;
 
 /// Path of a directory under `sounds`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -14,11 +13,17 @@ impl SoundDirectory {
   ///
   /// # Errors
   ///
-  /// Returns an error when `path` is no path or has a `*`.
+  /// Returns an error when `path` is no path or has a `*` or a `?`.
   pub fn new(path: &str) -> XrfResult<Self> {
-    if path.contains(SoundMask::WILDCARD) {
+    if path.contains(Wildcard::ANY) {
       return Err(XrfError::invalid(format!(
         "the directory '{path}' has a *, which only a list of files takes"
+      )));
+    }
+
+    if path.contains(Wildcard::ONE) {
+      return Err(XrfError::invalid(format!(
+        "the directory '{path}' has a ?, which no directory has"
       )));
     }
 

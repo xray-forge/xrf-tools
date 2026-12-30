@@ -22,7 +22,14 @@ fn names_files_by_a_pattern_with_one_wildcard_in_its_last_name() -> XrfResult {
     "shaders/r3/*.ps"
   );
 
-  for text in ["", "levels/", "levels/*/level", "levels/*_*", "../levels"] {
+  for text in [
+    "",
+    "levels/",
+    "levels/*/level",
+    "levels/*_*",
+    "levels/mp_?*",
+    "../levels",
+  ] {
     assert!(text.parse::<AssetPattern>().is_err(), "{text}");
   }
 

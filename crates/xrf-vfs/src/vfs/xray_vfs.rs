@@ -5,6 +5,7 @@ use std::sync::Arc;
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
+use xrf_text::Wildcard;
 
 use crate::asset::{XrayAsset, XrayAssetContainer, XrayAssetRules, XrayAssetType};
 use crate::input::{XrayRevision, XrayRevisions};
@@ -766,37 +767,32 @@ impl XrayVfs {
   /// # Errors
   ///
   /// Returns an error when the kind has no canonical home, the reference is not a valid X-Ray path, or a mask has more
-  /// than one `*`.
+  /// than one `*` or a `?`.
   pub(crate) fn resolve_all_in(
     &self,
     scope: &XrayLookupScope,
     asset_type: XrayAssetType,
     reference: &str,
   ) -> XrfResult<Vec<XrayAsset>> {
-    if !reference.contains('*') {
+    if !reference.contains(Wildcard::ANY) {
       return Ok(self.resolve_in(scope, asset_type, reference)?.into_iter().collect());
     }
 
     let rules: XrayAssetRules = Self::get_rules_of(asset_type)?;
 
     let mask: String = crate::path::join(rules.directory, &rules.to_logical_path(reference))?;
-    let Some((start, end)) = mask.split_once('*') else {
-      return Ok(Vec::new());
-    };
 
-    if end.contains('*') {
-      return Err(XrfError::invalid("X-Ray asset mask must contain exactly one '*'"));
+    if mask.matches(Wildcard::ANY).count() > 1 || mask.contains(Wildcard::ONE) {
+      return Err(XrfError::invalid(
+        "X-Ray asset mask must contain exactly one '*' and no '?'",
+      ));
     }
 
     Ok(
       self
         .list_entries_in(&scope.clone().with_prefix(rules.directory)?)
         .into_iter()
-        .filter(|entry| {
-          let path: &str = entry.get_logical_path().as_str();
-
-          path.starts_with(start) && path.ends_with(end)
-        })
+        .filter(|entry| Wildcard::matches(entry.get_logical_path().as_str(), &mask))
         .collect(),
     )
   }

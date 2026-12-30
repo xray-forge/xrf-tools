@@ -1,7 +1,7 @@
 # xrf-text
 
-Text handling shared by the workspace: code pages, line endings, natural order, small value lists, typo suggestions and
-values as comparable rows. It depends only on `xrf-error` among XRF crates, so any crate can use it.
+Text handling shared by the workspace: code pages, line endings, natural order, masks, small value lists, typo
+suggestions and values as comparable rows. It depends only on `xrf-error` among XRF crates, so any crate can use it.
 
 ```rust
 use xrf_text::{LineEndings, natural_cmp};
@@ -31,6 +31,12 @@ assert_eq!(names, ["item1", "item2", "item10"]);
 - `EditDistance::find_closest` returns the name a misspelt one most likely meant, or `None` when none is near: one edit
   for a name of four letters or fewer, else two.
 - `EditDistance::measure` counts the edits, two swapped neighbours as one.
+
+## Masks
+
+`Wildcard::matches` tells whether a mask fits the whole of a text: `*` stands for any characters or none, `?` for one.
+That is how the engine matches file names. Case and separators are the caller's: fold both sides first, or match one
+name of a path at a time.
 
 ## Value rows
 

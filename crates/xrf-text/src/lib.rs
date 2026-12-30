@@ -7,6 +7,7 @@ mod strings;
 mod url_base64;
 mod value_rows;
 mod value_rows_level;
+mod wildcard;
 mod xray_encoding;
 
 pub use crate::edit_distance::EditDistance;
@@ -17,4 +18,5 @@ pub use crate::strings::{
 };
 pub use crate::url_base64::UrlBase64;
 pub use crate::value_rows::ValueRows;
+pub use crate::wildcard::Wildcard;
 pub use crate::xray_encoding::XrayEncoding;
