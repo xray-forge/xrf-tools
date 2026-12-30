@@ -65,7 +65,7 @@ impl LtxSchemaRules<'_> {
     let schema: &LtxSchema = self.schemas.get(name)?;
     let value: &LtxSchemaType = schema.value.as_ref()?;
 
-    if schema.list_declared().next().is_some() || schema.kind.is_some() {
+    if schema.list_declared().next().is_some() || schema.kind.is_some() || !schema.built_in.is_empty() {
       return Some(LtxSchemaDefect::new(
         name,
         declaration,

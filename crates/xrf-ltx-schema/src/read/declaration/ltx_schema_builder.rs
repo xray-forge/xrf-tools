@@ -32,14 +32,23 @@ impl<'a> LtxSchemaBuilder<'a> {
       schema: LtxSchema::default(),
     };
 
+    let mut is_line_lost: bool = false;
+
     for line in section.lines.iter().filter(|line| line.is_of_schema()) {
       if let Err(message) = Self::read_own_line(line, &mut builder.schema) {
         builder.issues.push(line.create_issue(message));
+        is_line_lost = true;
       }
 
       if line.is_repeated {
         Self::open_declaration(&mut builder.schema, &line.name);
+        is_line_lost = true;
       }
+    }
+
+    if is_line_lost && builder.schema.kind.is_none() {
+      // The line lost may be the kind, so the names are not refused for want of one.
+      builder.schema.built_in.clear();
     }
 
     builder.read_fields(lines);
@@ -77,6 +86,8 @@ impl<'a> LtxSchemaBuilder<'a> {
       schema.value = Some(LtxSchemaType::ANY);
     } else if declaration == LtxSchemaKeyword::Kind.as_name() {
       schema.kind = None;
+    } else if declaration == LtxSchemaKeyword::BuiltIn.as_name() {
+      schema.built_in.clear();
     } else if declaration == LtxSchema::REST {
       schema.rest = Some(Self::create_any());
     } else if let Some(field) = Self::find_field_mut(schema, declaration) {
@@ -109,6 +120,11 @@ impl<'a> LtxSchemaBuilder<'a> {
     match LtxSchemaKeyword::find(LtxSchemaKeywordPlace::Schema, &line.name)? {
       LtxSchemaKeyword::Kind => {
         schema.kind = Some(line.text.clone());
+
+        Ok(())
+      }
+      LtxSchemaKeyword::BuiltIn => {
+        schema.built_in = LtxSchemaDeclaration::read_names(&line.text)?;
 
         Ok(())
       }

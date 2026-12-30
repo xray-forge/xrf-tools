@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_definition::{
   DefinitionEntry, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLayer, DefinitionNames,
   DefinitionReferenceUse, DefinitionTree,
@@ -26,18 +26,26 @@ pub struct DefinitionLoader {
   issues: DefinitionIssues,
   references: Vec<DefinitionReferenceUse>,
   kinds: DefinitionKinds,
+  /// Kinds whose definitions are refused, so nothing more is said of them.
+  refused: BTreeSet<String>,
 }
 
 impl DefinitionLoader {
   /// Parses the files of `layers`, definitions of `kinds`, and merges them in order, starting with the base game's.
   pub fn new(kinds: DefinitionKinds, layers: &[DefinitionLayer]) -> Self {
     let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let mut tree: DefinitionTree = DefinitionTree::read(layers, &kinds.collect_parts(), &mut issues);
+
+    for DefinitionKindSchema { name, built_in, .. } in kinds.list() {
+      tree.declare_built_in(name, built_in);
+    }
 
     Self {
-      tree: DefinitionTree::read(layers, &kinds.collect_parts(), &mut issues),
+      tree,
       issues,
       references: Vec::new(),
       kinds,
+      refused: BTreeSet::new(),
     }
   }
 
@@ -82,13 +90,6 @@ impl DefinitionLoader {
       .into_iter()
       .map(|(name, definition)| (name, Arc::new(definition)))
       .collect()
-  }
-
-  /// Declares `name`, of `T`'s kind, as one the game has without a definition, so that definitions may name it. It is a
-  /// failure for one to declare it too. Call it before the kind is read.
-  pub fn declare_native<T: DefinitionType>(&mut self, name: &str) {
-    self.push_definition_failure::<T>(name, "is one the game declares itself: name it otherwise");
-    self.tree.declare_native(Self::create_key::<T>(name));
   }
 
   /// Returns the kinds it reads.
@@ -181,6 +182,8 @@ impl DefinitionLoader {
       .list_kinds()
       .filter(|kind| self.kinds.contains(kind) && !is_read(kind))
     {
+      self.refused.insert(String::from(kind));
+
       for (name, entry) in self.tree.list_kind(kind) {
         let key: DefinitionKey = DefinitionKey {
           kind: String::from(kind),
@@ -229,8 +232,8 @@ impl DefinitionLoader {
 
   /// Runs the checks that need every kind read, and returns all issues sorted by file and line.
   ///
-  /// A reference to an undeclared definition is a failure. An unknown kind is a warning, and so is a name that ends in
-  /// what is likely a misspelt part of a definition.
+  /// A reference to an undeclared definition is a failure, and so is a definition with a name that its kind has built
+  /// in. An unknown kind is a warning, and so is a name that ends in what is likely a misspelt part of a definition.
   pub fn finish(self) -> DefinitionIssues {
     self.finish_among(&DefinitionNames::default())
   }
@@ -261,45 +264,18 @@ impl DefinitionLoader {
       }
     }
 
-    self.check_nested_names();
+    for DefinitionKindSchema { name, schema, .. } in self.kinds.list() {
+      let fields = schema.fields.iter().map(|field| field.name);
+
+      if !self.refused.contains(name) {
+        self.tree.check_built_in(name, &mut self.issues);
+      }
+
+      self.tree.check_nested_names(name, fields, &mut self.issues);
+    }
+
     self.issues.sort();
     self.issues
-  }
-
-  /// Warns about each definition named as a field of another would be, or nearly: `weapon.wpn_ak74.fier`.
-  fn check_nested_names(&mut self) {
-    for DefinitionKindSchema { name: kind, schema } in self.kinds.list() {
-      for (name, entry) in self.tree.list_kind(kind) {
-        let Some((parent, last)) = name.rsplit_once('.') else {
-          continue;
-        };
-
-        if !self.tree.contains(&DefinitionKey {
-          kind: String::from(kind),
-          name: String::from(parent),
-        }) {
-          continue;
-        }
-
-        let fields = schema.fields.iter().map(|field| field.name);
-        let Some(closest) = EditDistance::find_closest(last, fields) else {
-          continue;
-        };
-        let key: DefinitionKey = DefinitionKey {
-          kind: String::from(kind),
-          name: String::from(name),
-        };
-
-        self.issues.push(
-          DefinitionIssue::of_definition(
-            entry.get_location(),
-            &key,
-            format!("is a definition of its own beside [{kind}.{parent}]; did you mean its field '{closest}'?"),
-          )
-          .into_warning(),
-        );
-      }
-    }
   }
 
   /// Returns the key of `T`'s definition `name`.

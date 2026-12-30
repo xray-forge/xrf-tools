@@ -34,6 +34,13 @@ impl LtxSchemaWriter {
       lines.push(Self::format_line(LtxSchemaKeyword::Kind.as_name(), kind));
     }
 
+    if !schema.built_in.is_empty() {
+      lines.push(Self::format_line(
+        LtxSchemaKeyword::BuiltIn.as_name(),
+        Self::create_words(&schema.built_in),
+      ));
+    }
+
     if !schema.description.is_empty() {
       lines.push(Self::format_line(
         LtxSchemaKeyword::SchemaDescription.as_name(),
@@ -158,10 +165,7 @@ impl LtxSchemaWriter {
       .into_iter()
       .flatten()
       .collect(),
-      LtxSchemaType::Enum(words) => vec![Self::create_field(
-        LtxSchemaKeyword::Enum,
-        LtxValue::List(words.iter().cloned().map(LtxValue::Text).collect()),
-      )],
+      LtxSchemaType::Enum(words) => vec![Self::create_field(LtxSchemaKeyword::Enum, Self::create_words(words))],
       LtxSchemaType::AnyOf(types) => vec![Self::create_field(
         LtxSchemaKeyword::AnyOf,
         LtxValue::List(types.iter().map(Self::create_type).collect()),
@@ -209,6 +213,10 @@ impl LtxSchemaWriter {
       Bound::Excluded(number) => Some(Self::create_text(excluded, number)),
       Bound::Unbounded => None,
     }
+  }
+
+  fn create_words(words: &[String]) -> LtxValue {
+    LtxValue::List(words.iter().cloned().map(LtxValue::Text).collect())
   }
 
   fn create_text(keyword: LtxSchemaKeyword, text: impl Display) -> LtxValueField {

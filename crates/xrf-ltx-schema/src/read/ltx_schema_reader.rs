@@ -29,6 +29,9 @@ pub struct LtxSchemaReader {
 }
 
 impl LtxSchemaReader {
+  /// End of the name of a schema file.
+  pub const FILE_SUFFIX: &'static str = ".schema.ltx";
+
   /// Adds the file at `path`, which holds `text`.
   ///
   /// A file that does not parse adds none of its schemas.

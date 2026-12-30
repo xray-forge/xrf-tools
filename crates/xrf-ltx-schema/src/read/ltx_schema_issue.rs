@@ -13,25 +13,36 @@ pub struct LtxSchemaIssue {
   pub message: String,
 }
 
-impl Display for LtxSchemaIssue {
-  /// Writes the issue as a compiler does: `file:line: [$schema] field: message`.
-  fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-    formatter.write_str(&self.path)?;
-
-    if let Some(line) = self.line {
-      write!(formatter, ":{line}")?;
+impl LtxSchemaIssue {
+  /// Returns where the issue is: `file:line`, or the file alone when it cannot be read.
+  pub fn describe_place(&self) -> String {
+    match self.line {
+      Some(line) => format!("{}:{line}", self.path),
+      None => self.path.clone(),
     }
+  }
 
-    formatter.write_str(": ")?;
+  /// Returns the issue without its place: `[$schema] field: message`, absent parts left out.
+  pub fn describe(&self) -> String {
+    let mut text: String = String::new();
 
     if let Some(schema) = &self.schema {
-      write!(formatter, "[${schema}] ")?;
+      text.push_str(&format!("[${schema}] "));
     }
 
     if let Some(field) = &self.field {
-      write!(formatter, "{field}: ")?;
+      text.push_str(&format!("{field}: "));
     }
 
-    formatter.write_str(&self.message)
+    text.push_str(&self.message);
+
+    text
+  }
+}
+
+impl Display for LtxSchemaIssue {
+  /// Writes the issue as a compiler does: `file:line: [$schema] field: message`.
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+    write!(formatter, "{}: {}", self.describe_place(), self.describe())
   }
 }

@@ -6,6 +6,7 @@ use crate::keyword::ltx_schema_keyword_place::LtxSchemaKeywordPlace;
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum LtxSchemaKeyword {
   Kind,
+  BuiltIn,
   SchemaDescription,
   Value,
   FieldDescription,
@@ -32,8 +33,9 @@ pub enum LtxSchemaKeyword {
 
 impl LtxSchemaKeyword {
   /// Every keyword, in the order of the guide.
-  pub const ALL: [Self; 23] = [
+  pub const ALL: [Self; 24] = [
     Self::Kind,
+    Self::BuiltIn,
     Self::SchemaDescription,
     Self::Value,
     Self::FieldDescription,
@@ -94,6 +96,7 @@ impl LtxSchemaKeyword {
   pub fn as_name(self) -> &'static str {
     match self {
       Self::Kind => "@kind",
+      Self::BuiltIn => "@built_in",
       Self::SchemaDescription => "@description",
       Self::Value => "@value",
       Self::FieldDescription => "description",
@@ -121,7 +124,7 @@ impl LtxSchemaKeyword {
 
   pub fn get_place(self) -> LtxSchemaKeywordPlace {
     match self {
-      Self::Kind | Self::SchemaDescription | Self::Value => LtxSchemaKeywordPlace::Schema,
+      Self::Kind | Self::BuiltIn | Self::SchemaDescription | Self::Value => LtxSchemaKeywordPlace::Schema,
       Self::FieldDescription | Self::EnumDescriptions | Self::Mapping => LtxSchemaKeywordPlace::Field,
       _ => LtxSchemaKeywordPlace::Record,
     }
@@ -131,6 +134,7 @@ impl LtxSchemaKeyword {
   pub fn get_help(self) -> &'static str {
     match self {
       Self::Kind => "Kind of definition the schema governs.",
+      Self::BuiltIn => "Names of the kind that exist without a definition, so none may declare them.",
       Self::SchemaDescription => "Description of the schema.",
       Self::Value => "Type of the one value the schema describes, in place of fields.",
       Self::FieldDescription => "Description of the field.",

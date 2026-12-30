@@ -38,12 +38,20 @@ impl LtxSchemaSet {
     !self.is_partial
   }
 
-  /// Returns the schema that governs the definitions of `kind`.
-  pub fn find_kind(&self, kind: &str) -> Option<&LtxSchema> {
+  /// Returns each kind of definition that a schema governs, with that schema.
+  pub fn list_kinds(&self) -> impl Iterator<Item = (&str, &LtxSchema)> {
     self
       .schemas
       .values()
-      .find(|schema| schema.kind.as_deref() == Some(kind))
+      .filter_map(|schema| Some((schema.kind.as_deref()?, schema)))
+  }
+
+  /// Returns the schema that governs the definitions of `kind`.
+  pub fn find_kind(&self, kind: &str) -> Option<&LtxSchema> {
+    self
+      .list_kinds()
+      .find(|(name, _)| *name == kind)
+      .map(|(_, schema)| schema)
   }
 
   /// Returns the kind of definition that the schema `name` governs.

@@ -163,6 +163,30 @@ fn a_mistake_in_each_keyword_is_refused_at_its_line() {
     ),
     ("@kind =", "@kind: names no kind"),
     (
+      "@kind = a\n@built_in = hit",
+      "@built_in: takes a list in square brackets",
+    ),
+    (
+      "@kind = a\n@built_in = [hit, hit]",
+      "@built_in: lists the word 'hit' twice",
+    ),
+    (
+      "@kind = a\n@built_in = [{ a = b }]",
+      "@built_in: lists '{ a = b }', which is no name",
+    ),
+    (
+      "@kind = a\n@built_in = [door.opened, Hit]",
+      "@built_in: lists 'Hit', which no definition can have as its name",
+    ),
+    (
+      "@built_in = [hit]\n@knid = a",
+      "@knid: '@knid' is no keyword of a schema; did you mean '@kind'?",
+    ),
+    (
+      "@built_in = [hit]",
+      "@built_in: names definitions of a kind, which '@kind' gives",
+    ),
+    (
       "@kind = \"weapon\"",
       "@kind: takes the kind as a header names it, not '\"weapon\"'",
     ),

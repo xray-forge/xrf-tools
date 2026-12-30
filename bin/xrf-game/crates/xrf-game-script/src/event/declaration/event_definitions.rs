@@ -34,13 +34,9 @@ impl Default for EventDefinitions {
 impl EventDefinitions {
   /// Reads every event of `loader`, beside the game's own. Read them after `facts`, whose names no role can have.
   ///
-  /// It is a failure to have the name of one of the game's own events, or a role that a condition cannot name.
+  /// It is a failure to have a role that a condition cannot name.
   pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions) -> Self {
     let mut events: Vec<DeclaredEvent> = Self::list_native();
-
-    for event in &events {
-      loader.declare_native::<EventDefinition>(&event.name);
-    }
 
     for role in &Self::list_roles(&events) {
       loader.push_definition_failure::<FactDefinition>(
@@ -50,7 +46,7 @@ impl EventDefinitions {
     }
 
     for (name, EventDefinition { roles }) in loader.read::<EventDefinition>() {
-      // Refused above, as the game declares it.
+      // The loader refuses it at its end, as a name that the kind has built in.
       if ScriptEventKind::LIST.iter().any(|kind| kind.get_name() == name) {
         continue;
       }

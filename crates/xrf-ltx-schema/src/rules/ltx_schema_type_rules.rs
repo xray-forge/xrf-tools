@@ -105,7 +105,7 @@ impl LtxSchemaRules<'_> {
   }
 
   /// Checks the `words` of an `enum`.
-  fn check_enum(words: &[String]) -> Result<(), String> {
+  pub(crate) fn check_enum(words: &[String]) -> Result<(), String> {
     if words.is_empty() {
       return Err(String::from("lists no word"));
     }

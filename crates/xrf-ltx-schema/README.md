@@ -83,11 +83,12 @@ fact = string
 
 About a schema:
 
-| Keyword        | Meaning                                                         |
-| -------------- | --------------------------------------------------------------- |
-| `@kind`        | Kind of definition the schema governs.                          |
-| `@description` | Description of the schema.                                      |
-| `@value`       | Type of the one value the schema describes, in place of fields. |
+| Keyword        | Meaning                                                                      |
+| -------------- | ---------------------------------------------------------------------------- |
+| `@kind`        | Kind of definition the schema governs.                                       |
+| `@built_in`    | Names of the kind that exist without a definition, so none may declare them. |
+| `@description` | Description of the schema.                                                   |
+| `@value`       | Type of the one value the schema describes, in place of fields.              |
 
 On a line below the field `x`:
 

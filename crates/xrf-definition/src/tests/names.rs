@@ -2,8 +2,7 @@
 
 use crate::names::definition_kind_parts::DefinitionKindParts;
 use crate::names::definition_names::DefinitionNames;
-use crate::tests::fixtures::{RIFLE, load, weapon};
-use crate::tree::definition_tree::DefinitionTree;
+use crate::tests::fixtures::{Loaded, RIFLE, load, weapon};
 
 #[test]
 fn a_name_ends_at_the_first_part_of_its_kind() {
@@ -26,13 +25,23 @@ fn a_name_of_an_unknown_kind_is_one_segment() {
 }
 
 #[test]
-fn a_tree_collects_a_name_declared_without_a_file() {
-  let mut tree: DefinitionTree = load("").tree;
+fn a_tree_collects_a_built_in_name_which_no_file_may_declare() {
+  let Loaded { mut tree, mut issues } = load(RIFLE);
 
-  tree.declare_native(weapon("wpn_knife"));
+  tree.declare_built_in("weapon", ["wpn_knife"]);
+  tree.check_built_in("weapon", &mut issues);
 
+  assert!(issues.is_empty());
   assert!(tree.is_declared(&weapon("wpn_knife")));
   assert_eq!(tree.collect_names().ensure_declared(&weapon("wpn_knife")), Ok(()));
+
+  tree.declare_built_in("weapon", ["wpn_ak74"]);
+  tree.check_built_in("weapon", &mut issues);
+
+  assert_eq!(
+    issues.iter().map(ToString::to_string).collect::<Vec<_>>(),
+    ["base.ltx:1: failure: [weapon.wpn_ak74]: is one the game declares itself: name it otherwise"]
+  );
 }
 
 #[test]

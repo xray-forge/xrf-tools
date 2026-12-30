@@ -42,10 +42,15 @@ impl<'a> DefinitionChecker<'a> {
     let Some(schema) = schemas.find_kind(&key.kind) else {
       // The schema may be lost with a file or a line that does not read, which is reported itself.
       if schemas.is_complete() {
+        let kinds = schemas.list_kinds().map(|(kind, _)| kind);
+        let advice: String = EditDistance::find_closest(&key.kind, kinds)
+          .map(|closest| format!("; did you mean '{closest}'?"))
+          .unwrap_or_default();
+
         issues.push(DefinitionIssue::of_definition(
           entry.get_location(),
           key,
-          format!("no schema governs the kind '{}'", key.kind),
+          format!("no schema governs the kind '{}'{advice}", key.kind),
         ));
       }
 

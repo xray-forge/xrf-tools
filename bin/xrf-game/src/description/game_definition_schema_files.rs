@@ -2,7 +2,7 @@ use std::path::Path;
 
 use xrf_error::XrfResult;
 use xrf_game_state::GameDefinitions;
-use xrf_ltx_schema::LtxSchemaWriter;
+use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaWriter};
 use xrf_text::LineEndings;
 
 use crate::description::game_definition_schema_describer::GameDefinitionSchemaDescriber;
@@ -22,7 +22,7 @@ impl GameDefinitionSchemaFiles {
         let schemas: String = LtxSchemaWriter::write(&GameDefinitionSchemaDescriber::describe(kind));
 
         (
-          format!("{}.schema.ltx", kind.name),
+          format!("{}{}", kind.name, LtxSchemaReader::FILE_SUFFIX),
           LineEndings::Crlf.apply(&format!("{}\n\n{schemas}", Self::HEADER)),
         )
       })

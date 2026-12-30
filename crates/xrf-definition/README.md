@@ -117,9 +117,14 @@ each kind from the same schemas, so they are read before the first definition.
 
 A missing field, a value of another type or in another shape, and a number out of its bounds are failures. A field that
 the schema does not declare is a warning, since nothing reads it. A condition or an entity's name is checked by the game
-alone, and so are rules between fields.
+alone, and so are rules between fields, the directory a definition stands in, and whether anything uses it.
 
-The check returns the references it met. Pass them to `DefinitionTree::check_references` once every definition is read.
+A part takes a header of its own only when the kind's schema declares its field by name. One that a pattern, `*` or a
+`mapping` allows is written below the definition: `fire.rate = 570`.
+
+The check returns the references it met. `DefinitionTreeChecker::check` runs it over a whole tree, then reports each
+reference to what no definition declares. A kind's schema lists the names that exist without a definition as
+`@built_in`.
 
 ## Issues
 

@@ -11,6 +11,8 @@ use crate::value::ltx_schema_type::LtxSchemaType;
 pub struct LtxSchema {
   /// Kind of definition it governs.
   pub kind: Option<String>,
+  /// Names of the kind that exist without a definition, so none may declare them.
+  pub built_in: Vec<String>,
   /// Description for a person, empty when none is written.
   pub description: String,
   /// Fields by name, in the order declared.

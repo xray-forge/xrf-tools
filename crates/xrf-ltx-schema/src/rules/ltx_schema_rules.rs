@@ -88,6 +88,7 @@ impl<'a> LtxSchemaRules<'a> {
     }
 
     self.check_kinds();
+    self.check_built_in();
     self.check_loops("joins the fields of its own schema again", |_, schema| {
       Self::list_mapping_leads(schema)
     });
@@ -149,6 +150,45 @@ impl<'a> LtxSchemaRules<'a> {
       ))
     } else {
       Ok(())
+    }
+  }
+
+  /// Checks the names that exist without a definition: each once, as a header could name it, and of a kind.
+  fn check_built_in(&mut self) {
+    let schemas: &'a LtxSchemaSet = self.schemas;
+
+    // Names beside one value are refused with the value.
+    for (name, schema) in schemas
+      .iter()
+      .filter(|(_, schema)| !schema.built_in.is_empty() && schema.value.is_none())
+    {
+      let checked: Result<(), String> = match schema.kind {
+        Some(_) => Self::check_enum(&schema.built_in).and_then(|()| Self::check_definition_names(&schema.built_in)),
+        None => Err(String::from("names definitions of a kind, which '@kind' gives")),
+      };
+
+      if let Err(message) = checked {
+        self.refuse(name, LtxSchemaKeyword::BuiltIn.as_name(), message);
+      }
+    }
+  }
+
+  /// Checks that a header of a definition can have each of `names`, which may have dots.
+  fn check_definition_names(names: &[String]) -> Result<(), String> {
+    let is_header_name = |name: &str| {
+      name.split('.').all(|part| {
+        !part.is_empty()
+          && part
+            .chars()
+            .all(|it| it.is_ascii_lowercase() || it.is_ascii_digit() || matches!(it, '_' | '-'))
+      })
+    };
+
+    match names.iter().find(|name| !is_header_name(name)) {
+      Some(name) => Err(format!(
+        "lists '{name}', which no definition can have as its name: write lowercase letters, digits, '_' and '-'"
+      )),
+      None => Ok(()),
     }
   }
 

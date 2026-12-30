@@ -24,6 +24,7 @@ impl GameDefinitionSchemaDescriber {
 
       if name == kind.name {
         described.kind = Some(String::from(kind.name));
+        described.built_in = kind.built_in.iter().copied().map(String::from).collect();
       }
 
       if let Some(variants) = &schema.variants {

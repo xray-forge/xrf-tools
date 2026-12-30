@@ -39,18 +39,15 @@ impl DefinitionKindParts {
 impl From<&LtxSchemaSet> for DefinitionKindParts {
   /// Returns the parts of each kind that a schema governs.
   fn from(schemas: &LtxSchemaSet) -> Self {
-    schemas
-      .iter()
-      .filter_map(|(_, schema)| Some((schema.kind.as_deref()?, schema)))
-      .fold(Self::default(), |parts, (kind, schema)| {
-        parts.with(
-          kind,
-          schema
-            .fields
-            .iter()
-            .filter(|(_, field)| schemas.holds_parts(&field.value))
-            .map(|(name, _)| name.as_str()),
-        )
-      })
+    schemas.list_kinds().fold(Self::default(), |parts, (kind, schema)| {
+      parts.with(
+        kind,
+        schema
+          .fields
+          .iter()
+          .filter(|(_, field)| schemas.holds_parts(&field.value))
+          .map(|(name, _)| name.as_str()),
+      )
+    })
   }
 }

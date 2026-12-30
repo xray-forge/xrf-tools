@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use xrf_text::EditDistance;
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
@@ -13,6 +14,7 @@ use crate::source::definition_file::DefinitionFile;
 use crate::source::definition_file_part::DefinitionFilePart;
 use crate::source::definition_header_operation::DefinitionHeaderOperation;
 use crate::source::definition_layer::DefinitionLayer;
+use crate::source::definition_source::DefinitionSource;
 use crate::tree::definition_entry::DefinitionEntry;
 use crate::tree::definition_entry_field::DefinitionEntryField;
 use crate::tree::definition_patch::DefinitionPatch;
@@ -23,8 +25,8 @@ pub struct DefinitionTree {
   kinds: BTreeMap<String, BTreeMap<String, DefinitionEntry>>,
   /// Line that deletes each definition no layer declared again since.
   deleted: BTreeMap<DefinitionKey, DefinitionLocation>,
-  /// Those the game declares itself, without a definition.
-  native: BTreeSet<DefinitionKey>,
+  /// Those that exist without a definition.
+  built_in: BTreeSet<DefinitionKey>,
   /// Whether every file parsed. When one did not, what seems missing may be in it.
   is_complete: bool,
 }
@@ -39,9 +41,14 @@ impl DefinitionTree {
     let files: Vec<Vec<DefinitionFile>> = layers
       .iter()
       .map(|layer| {
-        layer
-          .files
-          .iter()
+        let mut sources: Vec<&DefinitionSource> = layer.files.iter().collect();
+
+        // Of two files that declare one name, the later by path is at fault, in whatever order they were listed and
+        // whichever separator and case their paths have.
+        sources.sort_by_cached_key(|source| source.path.to_lowercase().replace('\\', "/"));
+
+        sources
+          .into_iter()
           .filter_map(|source| DefinitionFile::parse(source, kind_parts, issues))
           .collect()
       })
@@ -56,7 +63,7 @@ impl DefinitionTree {
     let mut tree: Self = Self {
       kinds: BTreeMap::new(),
       deleted: BTreeMap::new(),
-      native: BTreeSet::new(),
+      built_in: BTreeSet::new(),
       is_complete,
     };
 
@@ -98,16 +105,16 @@ impl DefinitionTree {
     self.is_complete
   }
 
-  /// Returns the names of every definition, and of those the game declares itself.
+  /// Returns the names of every definition, and of those that exist without one.
   pub fn collect_names(&self) -> DefinitionNames {
     let declared = self
       .kinds
       .iter()
       .flat_map(|(kind, entries)| entries.keys().map(move |name| (kind, name)));
-    let native = self.native.iter().map(|key| (&key.kind, &key.name));
+    let built_in = self.built_in.iter().map(|key| (&key.kind, &key.name));
     let mut kinds: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
-    for (kind, name) in declared.chain(native) {
+    for (kind, name) in declared.chain(built_in) {
       kinds.entry(kind.clone()).or_default().insert(name.clone());
     }
 
@@ -182,7 +189,7 @@ impl DefinitionTree {
     key.describe_missing(
       "nothing",
       names
-        .chain(self.list_native(&key.kind))
+        .chain(self.list_built_in(&key.kind))
         .chain(others.list_kind(&key.kind)),
     )
   }
@@ -191,20 +198,77 @@ impl DefinitionTree {
     self.kinds.get(&key.kind)?.get(&key.name)
   }
 
-  /// Adds `key` as one the game declares itself, which definitions may name.
-  pub fn declare_native(&mut self, key: DefinitionKey) {
-    self.native.insert(key);
+  /// Adds `names` of `kind` as those that exist without a definition, so definitions may name them.
+  pub fn declare_built_in<'n>(&mut self, kind: &str, names: impl IntoIterator<Item = &'n str>) {
+    self.built_in.extend(names.into_iter().map(|name| DefinitionKey {
+      kind: String::from(kind),
+      name: String::from(name),
+    }));
   }
 
-  /// Returns whether a definition or the game itself declares `key`.
+  /// Reports each definition of `kind` that declares a name which exists without one.
+  pub fn check_built_in(&self, kind: &str, issues: &mut DefinitionIssues) {
+    for key in self.built_in.iter().filter(|key| key.kind == kind) {
+      if let Some(entry) = self.get(key) {
+        issues.push(DefinitionIssue::of_definition(
+          entry.get_location(),
+          key,
+          "is one the game declares itself: name it otherwise",
+        ));
+      }
+    }
+  }
+
+  /// Splits the `name` of a definition of `kind` that is below another definition, `wpn_ak74.fier` below `wpn_ak74`,
+  /// into that one's name and the rest.
+  pub(crate) fn split_nested<'n>(&self, kind: &str, name: &'n str) -> Option<(&'n str, &'n str)> {
+    let entries: &BTreeMap<String, DefinitionEntry> = self.kinds.get(kind)?;
+
+    name
+      .rsplit_once('.')
+      .filter(|(parent, _)| entries.contains_key(*parent))
+  }
+
+  /// Warns about each definition of `kind` named as one of its `fields` is below another definition, or nearly:
+  /// `weapon.wpn_ak74.fier`.
+  pub fn check_nested_names<'n>(
+    &self,
+    kind: &str,
+    fields: impl Iterator<Item = &'n str> + Clone,
+    issues: &mut DefinitionIssues,
+  ) {
+    for (name, entry) in self.list_kind(kind) {
+      let Some((parent, last)) = self.split_nested(kind, name) else {
+        continue;
+      };
+      let Some(closest) = EditDistance::find_closest(last, fields.clone()) else {
+        continue;
+      };
+      let key: DefinitionKey = DefinitionKey {
+        kind: String::from(kind),
+        name: String::from(name),
+      };
+
+      issues.push(
+        DefinitionIssue::of_definition(
+          entry.get_location(),
+          &key,
+          format!("is a definition of its own beside [{kind}.{parent}]; did you mean its field '{closest}'?"),
+        )
+        .into_warning(),
+      );
+    }
+  }
+
+  /// Returns whether `key` has a definition or exists without one.
   pub fn is_declared(&self, key: &DefinitionKey) -> bool {
-    self.contains(key) || self.native.contains(key)
+    self.contains(key) || self.built_in.contains(key)
   }
 
-  /// Returns the names of `kind` that the game declares itself.
-  pub(crate) fn list_native(&self, kind: &str) -> impl Iterator<Item = &str> {
+  /// Returns the names of `kind` that exist without a definition.
+  pub(crate) fn list_built_in(&self, kind: &str) -> impl Iterator<Item = &str> {
     self
-      .native
+      .built_in
       .iter()
       .filter(move |key| key.kind == kind)
       .map(|key| key.name.as_str())

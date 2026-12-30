@@ -22,12 +22,7 @@ impl LtxSchemaDeclaration {
 
   /// Reads the whole `text` of a field's line.
   pub(crate) fn read_field(text: &str) -> Result<LtxSchemaField, String> {
-    let written: LtxValue = LtxValue::parse(text).map_err(|error| match error {
-      XrfError::Syntax { message, .. } => message,
-      error => error.to_string(),
-    })?;
-
-    match &written {
+    match &Self::parse(text)? {
       LtxValue::Text(name) => {
         let (presence, name) = match name.strip_prefix(Self::OPTIONAL_MARK) {
           Some(name) => (LtxSchemaPresence::Optional, name),
@@ -54,6 +49,21 @@ impl LtxSchemaDeclaration {
         ))
       }
     }
+  }
+
+  /// Reads the whole `text` of a line that lists names.
+  pub(crate) fn read_names(text: &str) -> Result<Vec<String>, String> {
+    let LtxValue::List(items) = Self::parse(text)? else {
+      return Err(String::from("takes a list in square brackets"));
+    };
+
+    items
+      .into_iter()
+      .map(|item| match item {
+        LtxValue::Text(name) => Ok(name),
+        item => Err(format!("lists '{item}', which is no name")),
+      })
+      .collect()
   }
 
   /// Reads the whole `text` of a line that describes a type, for whatever is written.
@@ -116,6 +126,13 @@ impl LtxSchemaDeclaration {
   /// Returns `name`, written after a `$`, as schemas are stored: in one case, since the names of sections have none.
   pub(crate) fn read_schema_name(name: &str) -> String {
     fold_section_name(name).into_owned()
+  }
+
+  fn parse(text: &str) -> Result<LtxValue, String> {
+    LtxValue::parse(text).map_err(|error| match error {
+      XrfError::Syntax { message, .. } => message,
+      error => error.to_string(),
+    })
   }
 
   fn refuse_list() -> String {

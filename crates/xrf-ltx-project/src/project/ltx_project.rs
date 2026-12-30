@@ -280,12 +280,9 @@ impl LtxProject {
 }
 
 impl LtxProject {
-  /// End of the name of a schema file.
-  const SCHEMA_SUFFIX: &'static str = ".schema.ltx";
-
   /// Returns whether the file declares schemas, so it is not a config.
   pub fn is_schema_path(path: &XrayLogicalPath) -> bool {
-    path.file_name().ends_with(Self::SCHEMA_SUFFIX)
+    path.file_name().ends_with(LtxSchemaReader::FILE_SUFFIX)
   }
 
   /// Returns the schemas of every schema file in scope, with the issues of those files.

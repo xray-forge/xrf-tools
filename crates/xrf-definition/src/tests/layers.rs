@@ -3,6 +3,18 @@
 use crate::tests::fixtures::{BASE, Loaded, RIFLE, layer, load, load_layers, load_mod, weapon};
 
 #[test]
+fn the_later_file_by_path_is_at_fault_for_a_name_declared_twice() {
+  for (first, second) in [("a/x.ltx", "a1/x.ltx"), ("a\\x.ltx", "a1\\x.ltx"), ("a.ltx", "B.ltx")] {
+    assert_eq!(
+      load_layers(&[layer(&[(second, "[weapon.a]\n"), (first, "[weapon.a]\n")])]).lines(),
+      [format!(
+        "{second}:1: failure: [weapon.a]: is declared already at {first}:1: one file writes a whole definition"
+      )]
+    );
+  }
+}
+
+#[test]
 fn a_rewrite_without_the_mark_is_refused_naming_both_files() {
   let loaded: Loaded = load_mod("[weapon.wpn_ak74]\nhud_scale = 2\n\n[weapon.wpn_ak74.sway]\namplitude = 0.1\n");
 

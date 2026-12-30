@@ -17,6 +17,7 @@ cost = u32
 
 [$rule]
 @kind = rule
+@built_in = [on_start, on_end]
 action = { enum = [add_fact, wait] }
 action.description = "What it does, such as "wait"."
 action.enum_descriptions.add_fact = "Adds a fact."
