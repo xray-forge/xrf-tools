@@ -1,7 +1,7 @@
 # xrf-cli
 
 The XRF command line: one binary over the workspace crates, with commands grouped by domain: `archive`, `crash`, `dds`,
-`dialog`, `externs`, `icon`, `ltx`, `sprite`, `translation`, and those that work only on X-Ray's own files,
+`dialog`, `externs`, `icon`, `ltx`, `sound`, `sprite`, `translation`, and those that work only on X-Ray's own files,
 `xray-gamedata`, `xray-gamemtl`, `xray-level`, `xray-object`, `xray-ogf`, `xray-omf`, `xray-particle`, `xray-spawn` and
 `xray-thm`.
 

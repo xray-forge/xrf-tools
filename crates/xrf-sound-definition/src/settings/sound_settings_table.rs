@@ -14,19 +14,14 @@ use crate::settings::sound_settings_override::SoundSettingsOverride;
 #[derive(Clone, Debug, Default)]
 pub struct SoundSettingsTable {
   presets: BTreeMap<String, SoundSettings>,
-  /// Overrides of the rules that name a sound exactly, by its path.
-  files: HashMap<String, Vec<SoundSettingsOverride>>,
-  /// Overrides of the rules with a mask, the closest mask first.
-  masks: Vec<MaskOverride>,
-  /// Overrides of the rules for a directory, by its path.
-  directories: HashMap<String, Vec<SoundSettingsOverride>>,
-}
-
-/// Override for the sounds that a mask fits.
-#[derive(Clone, Debug)]
-struct MaskOverride {
-  mask: SoundMask,
-  settings: SoundSettingsOverride,
+  /// Every rule by name, which the other fields refer to by its place here.
+  rules: Vec<SoundRule>,
+  /// Rules that name a sound exactly, by its path.
+  files: HashMap<String, Vec<usize>>,
+  /// Rules with a mask, the closest mask first.
+  masks: Vec<(SoundMask, usize)>,
+  /// Rules for a directory, by its path.
+  directories: HashMap<String, Vec<usize>>,
 }
 
 impl SoundSettingsTable {
@@ -38,16 +33,15 @@ impl SoundSettingsTable {
   ///
   /// Returns an error when a rule names a preset that is not in `presets`.
   pub fn new(presets: BTreeMap<String, SoundSettings>, mut rules: Vec<SoundRule>) -> XrfResult<Self> {
-    let mut table: Self = Self {
-      presets,
-      ..Self::default()
-    };
+    let mut files: HashMap<String, Vec<usize>> = HashMap::default();
+    let mut masks: Vec<(SoundMask, usize)> = Vec::new();
+    let mut directories: HashMap<String, Vec<usize>> = HashMap::default();
 
     rules.sort_by(|left, right| left.name.cmp(&right.name));
 
-    for SoundRule { name, scope, settings } in rules {
+    for (index, SoundRule { name, scope, settings }) in rules.iter().enumerate() {
       if let Some(preset) = &settings.preset
-        && !table.presets.contains_key(preset)
+        && !presets.contains_key(preset)
       {
         return Err(XrfError::invalid(format!(
           "the sound rule '{name}' names the preset '{preset}', which does not exist"
@@ -56,24 +50,17 @@ impl SoundSettingsTable {
 
       match scope {
         SoundRuleScope::Directory(directory) => {
-          table
-            .directories
+          directories
             .entry(String::from(directory.as_str()))
             .or_default()
-            .push(settings);
+            .push(index);
         }
-        SoundRuleScope::Files(masks) => {
-          for mask in masks {
-            let settings: SoundSettingsOverride = settings.clone();
-
+        SoundRuleScope::Files(names) => {
+          for mask in names {
             if mask.is_exact() {
-              table
-                .files
-                .entry(String::from(mask.as_str()))
-                .or_default()
-                .push(settings);
+              files.entry(String::from(mask.as_str())).or_default().push(index);
             } else {
-              table.masks.push(MaskOverride { mask, settings });
+              masks.push((mask.clone(), index));
             }
           }
         }
@@ -81,9 +68,15 @@ impl SoundSettingsTable {
     }
 
     // A stable sort, so masks of one length stay in the order of their rules.
-    table.masks.sort_by_key(|it| Reverse(it.mask.count_literals()));
+    masks.sort_by_key(|(mask, _)| Reverse(mask.count_literals()));
 
-    Ok(table)
+    Ok(Self {
+      presets,
+      rules,
+      files,
+      masks,
+      directories,
+    })
   }
 
   /// Returns the settings of `sound`, its path under `sounds` without the extension. `beside` is what the file beside
@@ -97,23 +90,10 @@ impl SoundSettingsTable {
   /// Returns an error when `sound` is no path, or `beside` names a preset that does not exist.
   pub fn resolve(&self, sound: &str, beside: Option<&SoundSettingsOverride>) -> XrfResult<SoundSettings> {
     let sound: String = XrayLogicalPath::normalize(sound)?;
-    let masks = self
-      .masks
-      .iter()
-      .filter(|it| it.mask.matches(&sound))
-      .map(|it| &it.settings);
-    let directories = sound
-      .rmatch_indices('\\')
-      .filter_map(|(end, _)| self.directories.get(&sound[..end]))
-      .flatten();
+    let rules = self.find_rules(&sound).map(|it| &it.settings);
     let mut resolved: SoundSettingsOverride = SoundSettingsOverride::default();
 
-    for settings in beside
-      .into_iter()
-      .chain(self.files.get(&sound).into_iter().flatten())
-      .chain(masks)
-      .chain(directories)
-    {
+    for settings in beside.into_iter().chain(rules) {
       resolved.fill_from(settings);
 
       if let Some(name) = &settings.preset {
@@ -127,5 +107,46 @@ impl SoundSettingsTable {
     }
 
     Ok(resolved.apply_to(&SoundSettings::default()))
+  }
+
+  /// Returns the rules that fit `sound`, each once, the closest first. The first that sets a setting or names a preset is the one
+  /// that [`Self::resolve`] takes the setting from.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `sound` is no path.
+  pub fn list_rules(&self, sound: &str) -> XrfResult<Vec<&SoundRule>> {
+    let mut rules: Vec<&SoundRule> = Vec::new();
+
+    // Several names of one rule may fit.
+    for rule in self.find_rules(&XrayLogicalPath::normalize(sound)?) {
+      if !rules.iter().any(|it| std::ptr::eq(*it, rule)) {
+        rules.push(rule);
+      }
+    }
+
+    Ok(rules)
+  }
+
+  /// Finds the rules that fit `sound`, a normalized path, the closest first.
+  fn find_rules<'a>(&'a self, sound: &str) -> impl Iterator<Item = &'a SoundRule> {
+    let masks = self
+      .masks
+      .iter()
+      .filter(|(mask, _)| mask.matches(sound))
+      .map(|(_, rule)| rule);
+    let directories = sound
+      .rmatch_indices('\\')
+      .filter_map(|(end, _)| self.directories.get(&sound[..end]))
+      .flatten();
+
+    self
+      .files
+      .get(sound)
+      .into_iter()
+      .flatten()
+      .chain(masks)
+      .chain(directories)
+      .map(|rule| &self.rules[*rule])
   }
 }

@@ -1,0 +1,30 @@
+[package]
+name = "xrf-sound-xray-import"
+version = "0.1.0"
+publish = false
+description = "X-Ray's sound comments and thumbnails read into the settings of xrf-sound-definition"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xray-sound = { workspace = true }
+xray-thm = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-definition = { workspace = true }
+xrf-error = { workspace = true }
+xrf-sound = { workspace = true, optional = true }
+xrf-sound-definition = { workspace = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+xrf-sound = { workspace = true, features = ["fixtures"] }
+
+[features]
+# X-Ray sounds the tests of dependent crates import.
+fixtures = ["dep:xrf-sound", "xrf-sound/fixtures"]
+
+[lints]
+workspace = true

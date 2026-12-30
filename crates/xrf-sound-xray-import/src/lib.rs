@@ -1,0 +1,17 @@
+#![doc = include_str!("../README.md")]
+
+pub(crate) mod imported_sound;
+pub(crate) mod imported_sound_definitions;
+pub(crate) mod sound_rule_builder;
+pub(crate) mod sound_settings_check;
+pub(crate) mod xray_sound_import;
+
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
+
+#[cfg(test)]
+mod tests;
+
+pub use crate::imported_sound::ImportedSound;
+pub use crate::imported_sound_definitions::ImportedSoundDefinitions;
+pub use crate::xray_sound_import::XraySoundImport;

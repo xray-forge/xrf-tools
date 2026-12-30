@@ -74,6 +74,8 @@ noise_distance = 2
 - **A preset is complete.** What names one sets every setting, so nothing after it is looked at.
 - Of rules that fit equally well, the first by name wins, whichever mod it is from. So a mod changes a rule with a
   patch, `![sound_rule.ak74]`, and not with a second rule for the same directory.
+- `SoundSettingsTable::list_rules` returns the rules that fit a sound, the closest first, to tell which one sets a
+  value.
 - A path that no sound can have is refused: one with a `?`, or a directory with a `*`. A rule that fits no sound is not noticed.
 
 ## Files

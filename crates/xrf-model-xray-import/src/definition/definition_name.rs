@@ -1,5 +1,6 @@
 use xray_skeleton::SkeletonPart;
 use xrf_collections::{HashMap, HashSet};
+use xrf_definition::DefinitionKey;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::model_place::ModelPlace;
@@ -12,7 +13,7 @@ impl DefinitionName {
   const MODELS: &'static str = "meshes\\";
   /// Parts of the definitions of a model. A name ends before one, so none of its segments may be one.
   const PARTS: [&'static str; 4] = ["bones", "clips", "masks", "provenance"];
-  /// What stands for a character that a name does not allow.
+  /// What is added to a name that is a part or a number.
   const SUBSTITUTE: char = '_';
 
   /// Names the definitions of the file at `path`: its place without the extension, with dots between directories.
@@ -45,20 +46,16 @@ impl DefinitionName {
     Self::clean_all(&parts.iter().map(|it| it.name.as_str()).collect::<Vec<&str>>())
   }
 
-  /// Returns `name` in lower case, with [`Self::SUBSTITUTE`] for each character that is not allowed, and before a
-  /// number, which would be a place in a list.
+  /// Returns `name` as [`DefinitionKey::clean_name`] does, with [`Self::SUBSTITUTE`] before a number, which would be a
+  /// place in a list.
   pub(crate) fn clean(name: &str) -> String {
-    let is_number: bool = !name.is_empty() && name.bytes().all(|it| it.is_ascii_digit());
-    let cleaned = name.chars().map(|it| match it.to_ascii_lowercase() {
-      it if it.is_ascii_alphanumeric() || matches!(it, '_' | '-') => it,
-      _ => Self::SUBSTITUTE,
-    });
+    let mut cleaned: String = DefinitionKey::clean_name(name);
 
-    is_number
-      .then_some(Self::SUBSTITUTE)
-      .into_iter()
-      .chain(cleaned)
-      .collect()
+    if !name.is_empty() && name.bytes().all(|it| it.is_ascii_digit()) {
+      cleaned.insert(0, Self::SUBSTITUTE);
+    }
+
+    cleaned
   }
 
   /// Cleans the names of one file. Two that differ, but for their case, stay different: a number follows the one that

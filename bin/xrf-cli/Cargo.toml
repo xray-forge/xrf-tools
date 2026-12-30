@@ -24,6 +24,7 @@ xrf-cli-externs = { workspace = true }
 xrf-cli-icon = { workspace = true }
 xrf-cli-ltx = { workspace = true }
 xrf-cli-model = { workspace = true }
+xrf-cli-sound = { workspace = true }
 xrf-cli-sprite = { workspace = true }
 xrf-cli-translation = { workspace = true }
 xrf-cli-xray-gamedata = { workspace = true }

@@ -23,7 +23,7 @@ impl CommandCategory {
     match self {
       Self::Archives => "Archives and gamedata",
       Self::Configs => "Configs, dialogs and translations",
-      Self::Assets => "Models, textures and icons",
+      Self::Assets => "Models, textures, icons and sounds",
       Self::Levels => "Levels",
       Self::Diagnostics => "Diagnostics",
     }

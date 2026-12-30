@@ -2,7 +2,7 @@
   "categories": [
     "Archives and gamedata",
     "Configs, dialogs and translations",
-    "Models, textures and icons",
+    "Models, textures, icons and sounds",
     "Levels",
     "Diagnostics"
   ],
@@ -722,7 +722,7 @@
       "slug": "dds",
       "label": "DDS",
       "about": "Inspect, convert and crop DDS textures, and create bump maps",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "convert",
@@ -1588,7 +1588,7 @@
       "slug": "icon",
       "label": "Icon",
       "about": "Render inventory icons from models",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "render",
@@ -2663,7 +2663,7 @@
       "slug": "model",
       "label": "Model",
       "about": "Turn X-Ray models and motions into glTF files, and check glTF models after an edit",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "import-xray",
@@ -2855,10 +2855,73 @@
       ]
     },
     {
+      "slug": "sound",
+      "label": "Sound",
+      "about": "Turn X-Ray sounds into sounds whose distances and volume are in .ltx files",
+      "category": "Models, textures, icons and sounds",
+      "commands": [
+        {
+          "name": "import-xray",
+          "fullName": "xrf-cli sound import-xray",
+          "about": "Copy X-Ray sounds, .ogg or the .wav of the SDK, and write the settings in their comments and .thm files as rules in .ltx files",
+          "usage": "xrf-cli sound import-xray [OPTIONS] --dest <dest> <path>",
+          "examples": [
+            {
+              "about": "Import the sounds of a game",
+              "line": "xrf-cli sound import-xray ./gamedata --dest ./tree"
+            },
+            {
+              "about": "Import the sources of the SDK, and list what the settings do not hold",
+              "line": "xrf-cli sound import-xray ./rawdata/sounds --dest ./tree --report ./sounds.json"
+            }
+          ],
+          "requiredChoices": [],
+          "arguments": [
+            {
+              "id": "path",
+              "display": "<path>",
+              "help": "Path to a game data tree or to its sounds directory",
+              "isPositional": true,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "dest",
+              "display": "-d, --dest <dest>",
+              "help": "Directory to write to. Sounds go under sounds/ and their rules under definitions/sounds/",
+              "isPositional": false,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Replace sounds that are already at the destination, and every .ltx file under definitions/sounds/ there, those written by hand too",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "jobs",
+              "display": "-j, --jobs <JOBS>",
+              "help": "Number of parallel workers: 'auto', a count, or a share of the machine such as '50%'",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "auto",
+              "values": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "slug": "sprite",
       "label": "Sprite",
       "about": "Pack, unpack and check icon sheets",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "pack-description",
@@ -4020,7 +4083,7 @@
       "slug": "xray-gamemtl",
       "label": "X-Ray game materials",
       "about": "Inspect the library of game materials",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "info",
@@ -4713,7 +4776,7 @@
       "slug": "xray-object",
       "label": "X-Ray object",
       "about": "Compile, decompile and check editable SDK objects",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "compile",
@@ -4855,7 +4918,7 @@
       "slug": "xray-ogf",
       "label": "X-Ray OGF",
       "about": "Inspect, check, repair and patch OGF models",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "fix",
@@ -5057,7 +5120,7 @@
       "slug": "xray-omf",
       "label": "X-Ray OMF",
       "about": "Inspect, copy, filter, rename and repack OMF model animations",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "duplicate-motion",
@@ -5303,7 +5366,7 @@
       "slug": "xray-particle",
       "label": "X-Ray particle",
       "about": "List, search, inspect, check, unpack and pack particle effects",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "find",
@@ -5949,7 +6012,7 @@
       "slug": "xray-thm",
       "label": "X-Ray THM",
       "about": "Inspect, write and edit THM texture descriptors",
-      "category": "Models, textures and icons",
+      "category": "Models, textures, icons and sounds",
       "commands": [
         {
           "name": "bump-alignment",

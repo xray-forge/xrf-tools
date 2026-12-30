@@ -63,6 +63,10 @@ fn the_closest_fit_wins() {
 
   for expected in [0.5, 0.4, 0.3, 0.2, 0.1] {
     assert_eq!(get_volume(&rules, None), expected);
+    assert_eq!(
+      create_table(rules.clone()).list_rules(SHOT).unwrap()[0].name,
+      rules[0].name
+    );
 
     rules.remove(0);
   }

@@ -37,16 +37,26 @@ impl DefinitionKey {
       return Err(String::from("a name between dots is empty"));
     }
 
-    if name
-      .chars()
-      .all(|it| it.is_ascii_lowercase() || it.is_ascii_digit() || matches!(it, '_' | '-'))
-    {
+    if name.chars().all(Self::is_name_character) {
       Ok(())
     } else {
       Err(format!(
         "'{name}' is no name: write lowercase letters, digits, '_' and '-'"
       ))
     }
+  }
+
+  /// Returns `name` in lower case, with `_` for each character that [`Self::check_name`] refuses.
+  pub fn clean_name(name: &str) -> String {
+    name
+      .chars()
+      .map(|it| it.to_ascii_lowercase())
+      .map(|it| if Self::is_name_character(it) { it } else { '_' })
+      .collect()
+  }
+
+  fn is_name_character(character: char) -> bool {
+    character.is_ascii_lowercase() || character.is_ascii_digit() || matches!(character, '_' | '-')
   }
 
   /// Checks the dotted `path` and every name in it, returning the reason it cannot be written.

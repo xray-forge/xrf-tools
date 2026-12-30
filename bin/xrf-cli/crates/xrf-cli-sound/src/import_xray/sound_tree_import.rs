@@ -1,0 +1,183 @@
+use std::path::{Path, PathBuf};
+
+use xrf_cli_core::host_walk::HostWalk;
+use xrf_collections::{BTreeMap, HashSet};
+use xrf_error::{XrfError, XrfResult};
+use xrf_extension::XrayExtension;
+use xrf_fs::{StagedBatch, WrittenFiles, format_path};
+use xrf_job::parallel::prelude::*;
+use xrf_sound_definition::{SoundDefinitions, SoundSettings};
+use xrf_sound_xray_import::{ImportedSound, ImportedSoundDefinitions};
+
+use crate::import_xray::sound_import_finding::SoundImportFinding;
+use crate::import_xray::sound_import_report::SoundImportReport;
+use crate::import_xray::source_sound::SourceSound;
+use crate::import_xray::source_sounds::SourceSounds;
+
+/// Imports the sounds of one X-Ray tree into a tree of ours, with rules for their settings.
+pub(crate) struct SoundTreeImport<'a> {
+  pub(crate) destination: &'a Path,
+  /// Whether sounds already at the destination are replaced, and every definition file for sounds there.
+  pub(crate) is_forced: bool,
+}
+
+impl SoundTreeImport<'_> {
+  /// Copies every sound of `input`, a game data tree or its `sounds` directory, and writes the rules. A sound that does
+  /// not read becomes a finding, and is not copied. Nothing is written when none reads.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error, with no file replaced, when there are no sounds, the rules do not give each sound its settings, a
+  /// copy cannot be written, or a file is in the way of an import that is not forced. An error while the copies are put
+  /// in place or old rules are removed leaves the files done before it.
+  pub(crate) fn import(&self, input: &Path) -> XrfResult<SoundImportReport> {
+    let SourceSounds { sounds, findings } = SourceSounds::find(input)?;
+
+    if sounds.is_empty() && findings.is_empty() {
+      return Err(XrfError::not_found(format!(
+        "No .ogg or .wav sounds in {}",
+        format_path(input)
+      )));
+    }
+
+    let places: Vec<String> = sounds.iter().map(SourceSound::format_place).collect();
+    // Any rule already there would count beside the new ones, so all of them are in the way.
+    let old_definitions: Vec<String> =
+      self.list_files(&Self::format_place(SoundDefinitions::DIRECTORY), &[XrayExtension::Ltx])?;
+
+    WrittenFiles::new(self.destination)
+      .with_files(old_definitions.iter().chain(&places).map(String::as_str))
+      .ensure_free(self.is_forced)?;
+
+    let batch: StagedBatch = StagedBatch::default();
+    let outcomes: Vec<Result<ImportedSound, SoundImportFinding>> = sounds
+      .par_iter()
+      .zip(&places)
+      .map(|(sound, place)| self.import_sound(sound, place, &batch))
+      .collect::<XrfResult<_>>()?;
+    let mut settings: BTreeMap<String, SoundSettings> = BTreeMap::new();
+    let mut written: HashSet<String> = HashSet::default();
+    let mut report: SoundImportReport = SoundImportReport {
+      checked: sounds.len(),
+      findings,
+      ..SoundImportReport::default()
+    };
+
+    for ((sound, place), outcome) in sounds.into_iter().zip(places).zip(outcomes) {
+      match outcome {
+        Ok(imported) => {
+          written.insert(place);
+          settings.insert(sound.name.clone(), imported.settings);
+          report.push(sound.name, imported);
+        }
+        Err(finding) => report.findings.push(finding),
+      }
+    }
+
+    if settings.is_empty() {
+      return Ok(report);
+    }
+
+    let definitions: ImportedSoundDefinitions = ImportedSoundDefinitions::create(&settings)?;
+
+    report.rules = definitions.rules;
+
+    for (path, text) in &definitions.files {
+      let place: String = Self::format_place(path);
+
+      batch.stage_creating_directories(&self.destination.join(&place), text.as_bytes())?;
+      report.definitions.push(place);
+    }
+
+    batch.publish()?;
+    report.removed = self.remove_stale(&old_definitions, &report.definitions)?;
+    report.leftovers = self.find_leftovers(&written)?;
+
+    Ok(report)
+  }
+
+  /// Copies one sound to its `place` in the batch, or tells why it has no settings to import.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the copy cannot be written.
+  fn import_sound(
+    &self,
+    sound: &SourceSound,
+    place: &str,
+    batch: &StagedBatch,
+  ) -> XrfResult<Result<ImportedSound, SoundImportFinding>> {
+    let imported: XrfResult<(Vec<u8>, ImportedSound)> = xrf_fs::read_file(&sound.file, "Sound was not read")
+      .and_then(|bytes| sound.import(&bytes).map(|imported| (bytes, imported)));
+
+    match imported {
+      Ok((bytes, imported)) => {
+        batch.stage_creating_directories(&self.destination.join(place), &bytes)?;
+
+        Ok(Ok(imported))
+      }
+      Err(error) => Ok(Err(SoundImportFinding::new(&sound.file, error.to_string()))),
+    }
+  }
+
+  /// Lists the files with one of `extensions` below `directory` of the destination, by their places. A missing directory
+  /// has none.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a directory cannot be listed.
+  fn list_files(&self, directory: &str, extensions: &[XrayExtension]) -> XrfResult<Vec<String>> {
+    let directory: PathBuf = self.destination.join(directory);
+
+    if !directory.exists() {
+      return Ok(Vec::new());
+    }
+
+    HostWalk::files_matching(&directory, |file| extensions.iter().any(|it| it.matches_path(file)))
+      .into_iter()
+      .map(|file| file.map(|it| self.format_below(&it)))
+      .collect()
+  }
+
+  /// Finds the sounds at the destination that are not among the `written` ones, by their places. The new rules are not
+  /// made for them.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a directory cannot be listed.
+  fn find_leftovers(&self, written: &HashSet<String>) -> XrfResult<Vec<String>> {
+    let mut files: Vec<String> = self.list_files("sounds", &[XrayExtension::Ogg, XrayExtension::Wav])?;
+
+    files.retain(|it| !written.contains(&it.to_lowercase()));
+
+    Ok(files)
+  }
+
+  /// Removes the files at `places` that are not among `written`, and returns the places of those removed.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a directory cannot be listed or a file cannot be removed.
+  fn remove_stale(&self, places: &[String], written: &[String]) -> XrfResult<Vec<String>> {
+    let written: Vec<PathBuf> = written.iter().map(|it| self.destination.join(it)).collect();
+
+    Ok(
+      WrittenFiles::new(self.destination)
+        .with_files(places.iter().map(String::as_str))
+        .remove_stale(&written)?
+        .iter()
+        .map(|it| self.format_below(it))
+        .collect(),
+    )
+  }
+
+  /// Returns the place of `file`, its path below the destination.
+  fn format_below(&self, file: &Path) -> String {
+    xrf_fs::format_portable_path(file.strip_prefix(self.destination).unwrap_or(file))
+  }
+
+  /// Returns the place of a definition file, or of their directory, from its path in a tree.
+  fn format_place(path: &str) -> String {
+    path.replace('\\', "/")
+  }
+}

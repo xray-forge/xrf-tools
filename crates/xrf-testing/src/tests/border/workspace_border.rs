@@ -37,6 +37,7 @@ impl CrateBorder {
       "xrf-mesh-xray-import",
       "xrf-model-xray-import",
       "xrf-skeleton-xray-import",
+      "xrf-sound-xray-import",
     ],
     tools: &[
       "xray-asset-pipeline",

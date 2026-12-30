@@ -8945,6 +8945,7 @@ dependencies = [
  "xrf-cli-icon",
  "xrf-cli-ltx",
  "xrf-cli-model",
+ "xrf-cli-sound",
  "xrf-cli-sprite",
  "xrf-cli-translation",
  "xrf-cli-xray-gamedata",
@@ -9164,6 +9165,25 @@ dependencies = [
  "xrf-testing",
  "xrf-units",
  "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-sound"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-cli-core",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-fs",
+ "xrf-job",
+ "xrf-output",
+ "xrf-sound-definition",
+ "xrf-sound-xray-import",
+ "xrf-testing",
 ]
 
 [[package]]
@@ -12090,6 +12110,20 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-schema",
  "xrf-text",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-sound-xray-import"
+version = "0.1.0"
+dependencies = [
+ "xray-sound",
+ "xray-thm",
+ "xrf-collections",
+ "xrf-definition",
+ "xrf-error",
+ "xrf-sound",
+ "xrf-sound-definition",
  "xrf-vfs",
 ]
 
