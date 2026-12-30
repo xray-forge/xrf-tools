@@ -1,4 +1,5 @@
 use xray_ogf::{OgfBone, OgfBoneIkData, OgfFile};
+use xrf_skeleton_xray_import::XraySkeletonImport;
 
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_bone::VisualBone;
@@ -29,7 +30,7 @@ impl VisualSkeleton {
   pub fn convert_bones(bones: &[OgfBone], ik_data: Option<&[OgfBoneIkData]>) -> Vec<VisualBone> {
     // The engine reads one IK record per bone, in bone order (`SkeletonCustom.cpp`), so other lengths cannot be paired.
     let binds: Option<&[OgfBoneIkData]> = ik_data.filter(|it| it.len() == bones.len());
-    let parents: Vec<Option<usize>> = Self::resolve_parents(bones);
+    let parents: Vec<Option<usize>> = XraySkeletonImport::resolve_parents(bones);
     let model: Vec<Option<BindTransform>> = match binds {
       Some(binds) => {
         let locals: Vec<BindTransform> = binds
@@ -52,21 +53,5 @@ impl VisualSkeleton {
         bind_transform: model[index].as_ref().map(BindTransform::to_renderer_space),
       })
       .collect()
-  }
-
-  /// Returns the parent index of each bone, or `None` for a root or an unknown parent name.
-  pub(crate) fn resolve_parents(bones: &[OgfBone]) -> Vec<Option<usize>> {
-    bones.iter().map(|it| Self::find_parent(bones, &it.parent)).collect()
-  }
-
-  /// Finds a bone by the name a child gives its parent, or returns `None` for a root or an unknown name.
-  ///
-  /// The engine lowers both names as it reads them (`SkeletonCustom.cpp`), so their case does not matter.
-  fn find_parent(bones: &[OgfBone], parent: &str) -> Option<usize> {
-    if parent.is_empty() {
-      return None;
-    }
-
-    bones.iter().position(|it| it.name.eq_ignore_ascii_case(parent))
   }
 }

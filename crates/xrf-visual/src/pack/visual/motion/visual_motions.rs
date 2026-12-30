@@ -3,10 +3,12 @@ use std::sync::Arc;
 use xray_ogf::{OgfBone, OgfBoneIkData, OgfBonesChunk, OgfFile, OgfIkDataChunk, OgfSkeleton};
 use xray_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonPart};
 use xrf_error::{XrfError, XrfResult};
+use xrf_skeleton_xray_import::{XrayClipImport, XraySkeletonImport};
 use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::animation::animated_skeleton::AnimatedSkeleton;
 use crate::animation::animation_library::AnimationLibrary;
+use crate::pack::visual::motion::motion_file::MotionFile;
 use crate::pack::visual::motion::visual_motion_bake::VisualMotionBake;
 use crate::pack::visual::motion::visual_motion_baker::VisualMotionBaker;
 use crate::pack::visual::motion::visual_motion_pose::VisualMotionPose;
@@ -94,19 +96,23 @@ impl VisualMotions {
       .embedded
       .as_ref()
       .filter(|bank| !bank.motions.is_empty())
-      .map(|bank| AnimationLibrary::new(bank.clone()));
+      .map(|bank| AnimationLibrary::new(XrayClipImport::read_bank(bank.clone())));
     let referenced = dependencies
       .motions
       .iter()
       .flat_map(|dependency| dependency.resolution.get_assets())
       .filter_map(|asset| {
-        Self::read_library(search, asset)
+        Self::read_file(search, asset)
+          .map(|file| Arc::clone(&file.library))
           .inspect_err(|error| log::warn!("Animations '{}' cannot be read: {error}", asset.get_logical_path()))
           .ok()
       });
     let libraries: Vec<Arc<AnimationLibrary>> = embedded.map(Arc::new).into_iter().chain(referenced).collect();
 
-    AnimatedSkeleton::new(&self.bones, &self.binds, libraries)
+    Ok(AnimatedSkeleton::new(
+      XraySkeletonImport::read(&self.bones, &self.binds)?,
+      libraries,
+    ))
   }
 
   /// Returns every playable motion name once, embedded ones first; unreadable files are left out.
@@ -120,11 +126,11 @@ impl VisualMotions {
 
     for dependency in &dependencies.motions {
       for asset in dependency.resolution.get_assets() {
-        let Ok(library) = Self::read_library(search, asset) else {
+        let Ok(file) = Self::read_file(search, asset) else {
           continue;
         };
 
-        for name in library.list_names() {
+        for name in file.bank.list_motion_names() {
           if !names.iter().any(|it| it == name) {
             names.push(String::from(name));
           }
@@ -158,14 +164,12 @@ impl VisualMotions {
       for asset in dependency.resolution.get_assets() {
         searched += 1;
 
-        let Ok(library) = Self::read_library(search, asset) else {
+        let Ok(file) = Self::read_file(search, asset) else {
           continue;
         };
 
-        let bank: &SkeletonMotionBank = library.get_bank();
-
-        if let Some(motion) = bank.find_motion(name) {
-          return read(&self.bones, &self.binds, &bank.parts, motion)
+        if let Some(motion) = file.bank.find_motion(name) {
+          return read(&self.bones, &self.binds, &file.bank.parts, motion)
             .map_err(|error| XrfError::invalid(format!("Failed to {verb} motion '{name}': {error}")));
         }
       }
@@ -177,7 +181,7 @@ impl VisualMotions {
   }
 
   /// Reads one animation file, parsed once and shared through the search's cache.
-  fn read_library(search: &XraySearch, asset: &XrayAsset) -> XrfResult<Arc<AnimationLibrary>> {
-    search.read_parsed(asset, AnimationLibrary::read_from_bytes)
+  fn read_file(search: &XraySearch, asset: &XrayAsset) -> XrfResult<Arc<MotionFile>> {
+    search.read_parsed(asset, MotionFile::read_from_bytes)
   }
 }

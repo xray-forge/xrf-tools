@@ -89,6 +89,8 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-model-definition](xrf-model-definition/README.md)         | Write the LTX of a model, its rig and its clip sets         |
 | [xrf-model-xray-import](xrf-model-xray-import/README.md)       | Turn X-Ray models into glTF ones that Blender opens         |
 | [xrf-object-visual](xrf-object-visual/README.md)               | Compile SDK `.object` files into models a renderer draws    |
+| [xrf-skeleton](xrf-skeleton/README.md)                         | Hold skeletons, hit shapes, joints and clips, of any file   |
+| [xrf-skeleton-xray-import](xrf-skeleton-xray-import/README.md) | Read X-Ray's bones and motions into `xrf-skeleton`          |
 | [xrf-sprite](xrf-sprite/README.md)                             | Pack, unpack and check UI and inventory sprite sheets       |
 | [xrf-texture](xrf-texture/README.md)                           | Build textures and bump pairs, and measure textures         |
 | [xrf-visual](xrf-visual/README.md)                             | Prepare OGF geometry and animation data for viewers         |

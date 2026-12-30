@@ -3,12 +3,12 @@ use xray_skeleton::{
   SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
 };
 use xrf_error::{XrfError, XrfResult};
+use xrf_skeleton_xray_import::XraySkeletonImport;
 
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::visual::motion::visual_motion_bake::VisualMotionBake;
 use crate::pack::visual::motion::visual_motion_pose::VisualMotionPose;
-use crate::pack::visual::visual_skeleton::VisualSkeleton;
 
 /// Poses motions onto a skeleton as model-space bone transforms in renderer space, [`VisualTransform::FLOATS`] floats a
 /// bone.
@@ -28,7 +28,7 @@ impl VisualMotionBaker {
     motion: &SkeletonMotion,
   ) -> XrfResult<VisualMotionPose> {
     let (runs, animated) = Self::decode_runs(bones, binds, parts, motion)?;
-    let parents: Vec<Option<usize>> = VisualSkeleton::resolve_parents(bones);
+    let parents: Vec<Option<usize>> = XraySkeletonImport::resolve_parents(bones);
     let bind_locals: Vec<BindTransform> = binds
       .iter()
       .map(|it| BindTransform::from_bind(&it.bind_rotation, &it.bind_position))

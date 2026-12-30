@@ -15,8 +15,6 @@ tier = "system"
 
 [dependencies]
 log = { workspace = true }
-xray-ogf = { workspace = true, optional = true }
-xray-skeleton = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-loop = { workspace = true }
@@ -26,15 +24,15 @@ xrf-game-world = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
+xrf-skeleton = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
-xray-ogf = { workspace = true }
 xrf-game-graph = { workspace = true }
 
 [features]
 # Skeletons by visual for a dependent crate's tests. Nothing in a normal build turns this on.
-fixtures = ["xray-ogf"]
+fixtures = []
 
 [lints]
 workspace = true

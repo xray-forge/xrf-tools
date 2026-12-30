@@ -1,0 +1,17 @@
+[package]
+name = "xrf-skeleton"
+version = "0.1.0"
+publish = false
+description = "Skeletons, the shapes and joints of their bones, and the clips that move them, whatever file they come from"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xrf-error = { workspace = true }
+xrf-math = { workspace = true }
+
+[lints]
+workspace = true

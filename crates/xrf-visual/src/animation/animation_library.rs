@@ -1,75 +1,62 @@
 use std::sync::{Arc, OnceLock};
 
-use xray_omf::OmfFile;
-use xray_skeleton::{SkeletonBoneMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonPart};
 use xrf_collections::HashMap;
-use xrf_error::XrfResult;
+use xrf_skeleton::{Clip, ClipMask, ClipSet, ClipTrack, ClipTrackSource};
 
-/// Motions of one animation file or one visual, parsed once and shared by every skeleton that plays them.
+/// Clips of one animation file or one visual, parsed once and shared by every skeleton that plays them.
 ///
-/// Each motion's keys are decoded the first time it plays.
+/// Each clip's keys are read the first time it plays.
 pub struct AnimationLibrary {
-  bank: SkeletonMotionBank,
-  /// Name of each motion as written, shared by its clips.
-  labels: Vec<Arc<str>>,
-  /// Index of each motion by its lowercased name, the first of a name winning, as `motions_value::load` keys them.
+  clips: Vec<Arc<Clip>>,
+  masks: Vec<ClipMask>,
+  bones: Vec<String>,
+  source: Box<dyn ClipTrackSource>,
+  /// Index of each clip by its lowercased name, the first of a name winning, as `motions_value::load` keys them.
   names: HashMap<String, usize>,
-  /// Keys of each motion by run, decoded on first play; `None` for a payload that does not match the partitions.
-  decoded: Vec<OnceLock<Option<Arc<[SkeletonBoneMotion]>>>>,
+  /// Tracks of each clip, read on first play; `None` for a clip whose keys cannot be read.
+  tracks: Vec<OnceLock<Option<Arc<[ClipTrack]>>>>,
 }
 
 impl AnimationLibrary {
-  /// Creates a library of a bank's motions.
-  pub fn new(bank: SkeletonMotionBank) -> Self {
-    let mut names: HashMap<String, usize> = HashMap::with_capacity(bank.motions.len());
+  /// Creates a library of the clips of `set`, without reading their keys.
+  pub fn new(set: ClipSet) -> Self {
+    let mut names: HashMap<String, usize> = HashMap::with_capacity(set.clips.len());
 
-    for (index, name) in bank.list_motion_names().enumerate() {
-      names.entry(name.to_lowercase()).or_insert(index);
+    for (index, clip) in set.clips.iter().enumerate() {
+      names.entry(clip.name.to_lowercase()).or_insert(index);
     }
 
     Self {
-      labels: bank.list_motion_names().map(Arc::from).collect(),
-      decoded: bank.motions.iter().map(|_| OnceLock::new()).collect(),
+      tracks: set.clips.iter().map(|_| OnceLock::new()).collect(),
+      clips: set.clips.into_iter().map(Arc::new).collect(),
+      masks: set.masks,
+      bones: set.bones,
+      source: set.tracks,
       names,
-      bank,
     }
   }
 
-  /// Creates a library of an animation file's motions.
-  pub fn of_omf(file: OmfFile) -> Self {
-    Self::new(file.bank)
+  /// Returns the parts of the body that the clips play on.
+  pub fn get_masks(&self) -> &[ClipMask] {
+    &self.masks
   }
 
-  /// Reads a library from the bytes of an animation file.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the bytes do not parse.
-  pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
-    Ok(Self::of_omf(OmfFile::read_from_bytes(bytes)?))
+  /// Returns the name of the bone that each track moves.
+  pub(crate) fn get_bones(&self) -> &[String] {
+    &self.bones
   }
 
-  /// Returns the motions and partitions as the file stores them.
-  pub(crate) fn get_bank(&self) -> &SkeletonMotionBank {
-    &self.bank
-  }
-
-  /// Returns the partitions the motions play on.
-  pub fn get_parts(&self) -> &[SkeletonPart] {
-    &self.bank.parts
-  }
-
-  /// Returns the number of motions.
+  /// Returns the number of clips.
   pub fn count(&self) -> usize {
-    self.decoded.len()
+    self.clips.len()
   }
 
-  /// Returns every motion name, in file order.
+  /// Returns every clip name, in file order.
   pub fn list_names(&self) -> impl Iterator<Item = &str> {
-    self.labels.iter().map(|it| &**it)
+    self.clips.iter().map(|clip| clip.name.as_str())
   }
 
-  /// Finds the index of a motion by name.
+  /// Finds the index of a clip by name.
   ///
   /// Names are stored in lowercase and `name` is compared unchanged, so only a lowercase query matches, as in
   /// `ID_Cycle_Safe`.
@@ -77,27 +64,22 @@ impl AnimationLibrary {
     self.names.get(name).copied()
   }
 
-  /// Returns the name and definition of the motion at `index`.
-  pub(crate) fn get_definition(&self, index: usize) -> (&Arc<str>, &SkeletonMotionDefinition) {
-    (&self.labels[index], &self.bank.motions[index].definition)
+  /// Returns the clip at `index`.
+  pub(crate) fn get_clip(&self, index: usize) -> &Arc<Clip> {
+    &self.clips[index]
   }
 
-  /// Returns the declared number of frames of the motion at `index`.
-  pub(crate) fn get_frames(&self, index: usize) -> u32 {
-    self.bank.motions[index].payload.count
-  }
-
-  /// Returns the keys of the motion at `index`, one run per partition bone, decoding them on the first call.
+  /// Returns the tracks of the clip at `index`, one for each of [`Self::get_bones`], reading them on the first call.
   ///
-  /// Returns `None`, logged once, when the payload does not match the partitions.
-  pub(crate) fn decode(&self, index: usize) -> Option<Arc<[SkeletonBoneMotion]>> {
-    self.decoded[index]
+  /// Returns `None`, logged once, when they cannot be read.
+  pub(crate) fn read_tracks(&self, index: usize) -> Option<Arc<[ClipTrack]>> {
+    self.tracks[index]
       .get_or_init(|| {
-        self.bank.motions[index]
-          .payload
-          .decode_bone_motions(self.bank.get_bones_count())
+        self
+          .source
+          .read_tracks(index)
           .inspect_err(|error| {
-            log::warn!("Motion '{}' cannot be played: {error}", self.labels[index]);
+            log::warn!("Motion '{}' cannot be played: {error}", self.clips[index].name);
           })
           .ok()
           .map(Arc::from)

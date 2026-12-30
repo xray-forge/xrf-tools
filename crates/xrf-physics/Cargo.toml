@@ -20,12 +20,12 @@ serde = { workspace = true }
 xray-chunk = { workspace = true }
 xray-gamemtl = { workspace = true }
 xray-level = { workspace = true }
-xray-skeleton = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
+xrf-skeleton = { workspace = true }
 
 [dev-dependencies]
 # Building a 2-million-face level's physics, casting bullets and moving characters across it.

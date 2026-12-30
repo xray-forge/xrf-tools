@@ -1,13 +1,15 @@
-/// Length, speed and marks of a motion, read from its definition by [`crate::AnimatedSkeleton::find_clip_info`] without
+use xrf_skeleton::ClipMark;
+
+/// Length, speed and marks of a motion, found by [`crate::AnimatedSkeleton::find_clip_info`] without
 /// decoding its keys.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AnimationClipInfo {
-  /// Length in seconds at the sample rate, `CMotion::GetLength`.
+  /// Length in seconds at the motion's frame rate, `CMotion::GetLength`.
   pub length: f32,
-  /// Playback speed, `CMotionDef::Speed`, or 1 when the stored speed quantises to zero.
+  /// Playback speed, `CMotionDef::Speed`.
   pub speed: f32,
   /// Whether the motion holds its last key rather than looping, `esmStopAtEnd`.
   pub is_stopped_at_end: bool,
-  /// Name of each mark and the spans it covers, in seconds, in the definition's order (`CMotionDef::marks`).
-  pub marks: Vec<(String, Vec<(f32, f32)>)>,
+  /// Marks in the definition's order (`CMotionDef::marks`).
+  pub marks: Vec<ClipMark>,
 }

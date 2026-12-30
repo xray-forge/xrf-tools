@@ -15,7 +15,7 @@ at the start or during play.
   one before its read finishes reads it at once. It also maps bone materials to game material ids (`NO_MATERIAL` when
   unknown). It is static data and never saved.
 - **`BodyModel`** is one visual's hit boxes, as X-Ray's `CCF_Skeleton`: each bone with a shape and a game material,
-  skipping bones without a shape or marked `sfNoPickable`. It also keeps the bind-pose bounds (a quick test before
+  skipping bones that have no shape or ignore rays. It also keeps the bind-pose bounds (a quick test before
   posing) and bone names. `pose` places each box in world space where the creature stands.
 - **`PoseSampler`** poses bones: it finds each clip by name or fallback, times it by how far the motion has played,
   loops or holds it, and plays one clip per body part with no blending. Bones without a clip stay at their bind pose.
@@ -30,10 +30,10 @@ at the start or during play.
 
 - a box is tested in its own space, and a ray starting inside it hits at once;
 - a ray starting inside a sphere or cylinder hits where it leaves;
-- a box whose transform cannot be inverted, or a shape of unknown type, is never hit.
+- a box whose transform cannot be inverted is never hit.
 
-The crate depends on the loop, the object registry, the world's stores and the skeleton readers (`xray-skeleton`,
-`xrf-visual`), never on another system.
+The crate depends on the loop, the object registry, the world's stores, skeletons (`xrf-skeleton`) and what
+plays them (`xrf-visual`), never on another system.
 
 ## Checks
 

@@ -10,15 +10,15 @@ pub struct ShellParts;
 impl ShellParts {
   /// Returns the box, sphere and cylinder shapes of `skeleton`'s bones in its bind pose, in engine-space model terms.
   ///
-  /// Leaves out bones marked `sfNoPhysics`, parts without size, and boxes whose bone turns them out of shape.
+  /// Leaves out bones that ignore physics, parts without size, and boxes whose bone turns them out of shape.
   pub fn of_skeleton(skeleton: &AnimatedSkeleton) -> Vec<ObstaclePart> {
     let binds: Vec<Mat4> = Self::find_binds(skeleton);
 
     skeleton
-      .get_records()
+      .get_bones()
       .iter()
       .zip(&binds)
-      .filter_map(|(record, bind)| ObstaclePart::of_bone(&record.shape, bind))
+      .filter_map(|(bone, bind)| ObstaclePart::of_bone(bone, bind))
       .collect()
   }
 

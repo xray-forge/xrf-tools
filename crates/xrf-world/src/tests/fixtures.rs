@@ -3,17 +3,17 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use xray_anm::AnmFile;
-use xray_ogf::fixtures::OgfSkeletonFixture;
 use xrf_collections::HashMap;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
-use xrf_math::{Aabb, Sphere, Vector3d};
+use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
   RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSky, RenderSkyTextures, RenderSpawnModel,
   RenderSpawnModels, StaticObjectHemisphere, WeatherTextureKind,
 };
+use xrf_skeleton::{Bone, Skeleton};
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightDescription, LightSource, SectorPackage, SectorSize, VisualBounds,
@@ -128,9 +128,12 @@ impl TestLevelSource {
 
   /// Creates a skeleton of the bone [`Self::BONE`] alone.
   pub(crate) fn one_bone_skeleton() -> Arc<AnimatedSkeleton> {
-    let bone: OgfSkeletonFixture = OgfSkeletonFixture { bones: 1 };
-
-    Arc::new(AnimatedSkeleton::new(&bone.render_bones(), &bone.render_binds(), Vec::new()).expect("a skeleton"))
+    Arc::new(AnimatedSkeleton::new(
+      Skeleton {
+        bones: vec![Bone::new(Self::BONE, None, Affine3d::IDENTITY)],
+      },
+      Vec::new(),
+    ))
   }
 
   /// Returns the error of a read of something the level does not hold.

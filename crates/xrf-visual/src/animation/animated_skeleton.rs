@@ -1,8 +1,6 @@
 use std::sync::Arc;
 
-use xray_ogf::{OgfBone, OgfBoneIkData};
-use xray_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonPart, SkeletonPartBone};
-use xrf_error::{XrfError, XrfResult};
+use xrf_skeleton::{Bone, Clip, ClipMask, ClipTrack, Skeleton};
 
 use crate::animation::animation_clip::AnimationClip;
 use crate::animation::animation_clip_info::AnimationClipInfo;
@@ -11,92 +9,74 @@ use crate::animation::bone_key::BoneKey;
 use crate::animation::bone_visibility::BoneVisibility;
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
-use crate::pack::visual::visual_skeleton::VisualSkeleton;
 
-/// Key run that drives each bone of a skeleton in one library, or `None`.
-type BoneRuns = Arc<[Option<usize>]>;
+/// Track that drives each bone of a skeleton in one library, or `None`.
+type BoneTracks = Arc<[Option<usize>]>;
 
 /// Skeleton of a skinned visual with the motion libraries it plays.
 ///
 /// Poses are model-space bone transforms in renderer space, [`VisualTransform::FLOATS`] floats a bone, laid out as a
 /// motion bake writes them.
 pub struct AnimatedSkeleton {
-  /// Name of each bone.
-  names: Vec<String>,
+  skeleton: Skeleton,
   parents: Vec<Option<usize>>,
   binds: Vec<BindTransform>,
-  /// Record of each bone (`CBoneData`): shape, game material, joint and mass.
-  records: Vec<OgfBoneIkData>,
   /// Partition of each bone in the first library that has any, or `None` for a bone in no partition.
   partitions: Vec<Option<u16>>,
   /// Partitions of a motion that names none: all of them, or a single `None` when there are no partitions.
   every_partition: Arc<[Option<u16>]>,
   /// One-element list per partition, shared by the clips that play on it alone.
   lone_partitions: Vec<Arc<[Option<u16>]>>,
-  /// Libraries in search order, each with the run that drives each bone.
-  libraries: Vec<(Arc<AnimationLibrary>, BoneRuns)>,
+  /// Libraries in search order, each with the track that drives each bone.
+  libraries: Vec<(Arc<AnimationLibrary>, BoneTracks)>,
 }
 
 impl AnimatedSkeleton {
-  /// Partition value of a motion that plays on every partition, `BI_NONE`.
-  const EVERY_PART: u16 = u16::MAX;
-
-  /// Creates a skeleton of `bones` that plays the motions of `libraries`, searched in order.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the number of `binds` differs from the number of `bones`.
-  pub fn new(bones: &[OgfBone], binds: &[OgfBoneIkData], libraries: Vec<Arc<AnimationLibrary>>) -> XrfResult<Self> {
-    if binds.len() != bones.len() {
-      return Err(XrfError::invalid(format!(
-        "A skeleton of {} bones carries {} bind records",
-        bones.len(),
-        binds.len()
-      )));
-    }
-
-    let parts: &[SkeletonPart] = libraries
+  /// Creates a skeleton that plays the motions of `libraries`, searched in order.
+  pub fn new(skeleton: Skeleton, libraries: Vec<Arc<AnimationLibrary>>) -> Self {
+    let masks: &[ClipMask] = libraries
       .iter()
-      .map(|library| library.get_parts())
-      .find(|parts| !parts.is_empty())
+      .map(|library| library.get_masks())
+      .find(|masks| !masks.is_empty())
       .unwrap_or_default();
-    let partitions: Vec<Option<u16>> = bones
+    let partitions: Vec<Option<u16>> = skeleton
+      .bones
       .iter()
       .map(|bone| {
-        parts
+        masks
           .iter()
-          .position(|part| part.list_bone_names().any(|name| name.eq_ignore_ascii_case(&bone.name)))
-          .map(|part| part as u16)
+          .position(|mask| mask.bones.iter().any(|name| name.eq_ignore_ascii_case(&bone.name)))
+          .map(|mask| mask as u16)
       })
       .collect();
-    let every_partition: Arc<[Option<u16>]> = if parts.is_empty() {
+    let every_partition: Arc<[Option<u16>]> = if masks.is_empty() {
       Arc::from([None])
     } else {
-      (0..parts.len()).map(|part| Some(part as u16)).collect()
+      (0..masks.len()).map(|mask| Some(mask as u16)).collect()
     };
     let lone_partitions: Vec<Arc<[Option<u16>]>> =
-      (0..parts.len()).map(|part| Arc::from([Some(part as u16)])).collect();
+      (0..masks.len()).map(|mask| Arc::from([Some(mask as u16)])).collect();
 
-    Ok(Self {
-      names: bones.iter().map(|bone| bone.name.clone()).collect(),
-      parents: VisualSkeleton::resolve_parents(bones),
-      binds: binds
+    Self {
+      parents: skeleton.bones.iter().map(|bone| bone.parent).collect(),
+      binds: skeleton
+        .bones
         .iter()
-        .map(|it| BindTransform::from_bind(&it.bind_rotation, &it.bind_position))
+        .map(|bone| BindTransform::from(&bone.bind))
         .collect(),
-      records: binds.to_vec(),
       partitions,
       every_partition,
       lone_partitions,
       libraries: libraries
         .into_iter()
         .map(|library| {
-          let runs: BoneRuns = Self::resolve_runs(bones, library.get_parts()).into();
+          let tracks: BoneTracks = Self::resolve_tracks(&skeleton, library.get_bones()).into();
 
-          (library, runs)
+          (library, tracks)
         })
         .collect(),
-    })
+      skeleton,
+    }
   }
 
   /// Returns the number of bones.
@@ -104,19 +84,19 @@ impl AnimatedSkeleton {
     self.parents.len()
   }
 
-  /// Returns the record of each bone (`LL_GetData`): shape, game material, joint and mass.
-  pub fn get_records(&self) -> &[OgfBoneIkData] {
-    &self.records
+  /// Returns what each bone is (`LL_GetData`): its shape, surface, joint and mass.
+  pub fn get_bones(&self) -> &[Bone] {
+    &self.skeleton.bones
   }
 
   /// Finds a bone by name, ignoring case as `LL_BoneID` does.
   pub fn find_bone(&self, name: &str) -> Option<usize> {
-    self.names.iter().position(|bone| bone.eq_ignore_ascii_case(name))
+    self.skeleton.find_bone(name)
   }
 
   /// Returns the name of a bone (`LL_BoneName_dbg`), or `None` for an index out of range.
   pub fn get_bone_name(&self, bone: usize) -> Option<&str> {
-    self.names.get(bone).map(String::as_str)
+    self.skeleton.bones.get(bone).map(|bone| bone.name.as_str())
   }
 
   /// Returns the bones that `visibility` leaves hidden, in ascending order.
@@ -171,45 +151,42 @@ impl AnimatedSkeleton {
   }
 
   /// Finds a motion by name in the first library holding it, ready to play; `None` when no library holds it or its keys
-  /// cannot be decoded.
+  /// cannot be read.
   ///
-  /// Cheap enough to call every frame: the clip shares the library's decoded keys.
+  /// Cheap enough to call every frame: the clip shares the library's keys.
   pub fn find_clip(&self, name: &str) -> Option<AnimationClip> {
     self.libraries.iter().find_map(|(library, bones)| {
       let index: usize = library.find(name)?;
-      let runs: Arc<[SkeletonBoneMotion]> = library.decode(index)?;
-      let (label, definition): (&Arc<str>, &SkeletonMotionDefinition) = library.get_definition(index);
-      let partitions: Arc<[Option<u16>]> = match definition.bone_or_part {
-        Self::EVERY_PART => Arc::clone(&self.every_partition),
-        part => self
+      let tracks: Arc<[ClipTrack]> = library.read_tracks(index)?;
+      let clip: &Arc<Clip> = library.get_clip(index);
+      let partitions: Arc<[Option<u16>]> = match clip.mask {
+        None => Arc::clone(&self.every_partition),
+        Some(mask) => self
           .lone_partitions
-          .get(usize::from(part))
-          .map_or_else(|| Arc::from([Some(part)]), Arc::clone),
+          .get(usize::from(mask))
+          .map_or_else(|| Arc::from([Some(mask)]), Arc::clone),
       };
 
-      Some(AnimationClip::new(
-        (label, definition),
-        (runs, Arc::clone(bones)),
-        (partitions, library.get_frames(index)),
-      ))
+      Some(AnimationClip {
+        clip: Arc::clone(clip),
+        tracks,
+        bones: Arc::clone(bones),
+        partitions,
+      })
     })
   }
 
-  /// Finds the length, speed and marks of a motion without decoding its keys.
+  /// Finds the length, speed and marks of a motion without reading its keys.
   pub fn find_clip_info(&self, name: &str) -> Option<AnimationClipInfo> {
     self.libraries.iter().find_map(|(library, _)| {
       let index: usize = library.find(name)?;
-      let (_, definition): (&Arc<str>, &SkeletonMotionDefinition) = library.get_definition(index);
+      let clip: &Clip = library.get_clip(index);
 
       Some(AnimationClipInfo {
-        length: AnimationClip::get_frame_time(library.get_frames(index)),
-        speed: definition.get_playback_speed(),
-        is_stopped_at_end: SkeletonMotionFlag::StopAtEnd.is_set_in(definition.flags),
-        marks: definition
-          .marks
-          .iter()
-          .map(|mark| (mark.name.clone(), mark.intervals.clone()))
-          .collect(),
+        length: clip.get_length(),
+        speed: clip.speed,
+        is_stopped_at_end: !clip.is_looped,
+        marks: clip.marks.clone(),
       })
     })
   }
@@ -256,7 +233,7 @@ impl AnimatedSkeleton {
       .iter()
       .zip(&self.binds)
       .map(|(key, bind)| match key {
-        Some(key) => BindTransform::from_key(&key.rotation, &key.translation),
+        Some(key) => BindTransform::from_key(&key.rotation, &key.translation).scaled(&key.scale),
         None => bind.clone(),
       })
       .collect();
@@ -275,16 +252,17 @@ impl AnimatedSkeleton {
     transforms
   }
 
-  /// Finds the run that drives each bone in a library of `parts`, by name and ignoring case as `find_bone_id` does.
-  fn resolve_runs(bones: &[OgfBone], parts: &[SkeletonPart]) -> Vec<Option<usize>> {
-    let mut runs: Vec<Option<usize>> = vec![None; bones.len()];
+  /// Finds the track that drives each bone, for tracks that move the bones named `names`, ignoring case as
+  /// `find_bone_id` does.
+  fn resolve_tracks(skeleton: &Skeleton, names: &[String]) -> Vec<Option<usize>> {
+    let mut tracks: Vec<Option<usize>> = vec![None; skeleton.bones.len()];
 
-    for SkeletonPartBone { name, run } in parts.iter().flat_map(|part| &part.bones) {
-      if let Some(bone) = bones.iter().position(|it| it.name.eq_ignore_ascii_case(name)) {
-        runs[bone] = Some(*run as usize);
+    for (track, name) in names.iter().enumerate() {
+      if let Some(bone) = skeleton.find_bone(name) {
+        tracks[bone] = Some(track);
       }
     }
 
-    runs
+    tracks
   }
 }

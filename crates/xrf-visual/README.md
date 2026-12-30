@@ -107,6 +107,10 @@ again. It returns `None` for a visual without a bind pose. `VisualMotions::of_sk
 - `list_names` returns every playable motion, in that order.
 - `read_skeleton` returns an `AnimatedSkeleton` with all of them.
 
+`AnimatedSkeleton` and `AnimationMixer` play motions as the game does, on the types of
+[xrf-skeleton](../xrf-skeleton/README.md) alone, so they play a `Skeleton` and `ClipSet`s from any file. An
+`AnimationLibrary` holds one `ClipSet`, which every skeleton that plays it shares.
+
 ## Levels
 
 - `SectorPacker` packs everything one sector reaches into one buffer: baked geometry, instance groups of placed visuals

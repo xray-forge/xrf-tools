@@ -10312,8 +10312,6 @@ name = "xrf-game-body"
 version = "0.1.0"
 dependencies = [
  "log",
- "xray-ogf",
- "xray-skeleton",
  "xrf-collections",
  "xrf-error",
  "xrf-game-graph",
@@ -10324,6 +10322,7 @@ dependencies = [
  "xrf-job",
  "xrf-math",
  "xrf-physics",
+ "xrf-skeleton",
  "xrf-visual",
 ]
 
@@ -10333,8 +10332,6 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "xray-ogf",
- "xray-skeleton",
  "xrf-collections",
  "xrf-definition",
  "xrf-error",
@@ -10345,6 +10342,7 @@ dependencies = [
  "xrf-job",
  "xrf-math",
  "xrf-physics",
+ "xrf-skeleton",
  "xrf-visual",
 ]
 
@@ -10981,8 +10979,6 @@ dependencies = [
  "serde",
  "xray-gamemtl",
  "xray-level",
- "xray-ogf",
- "xray-skeleton",
  "xrf-bench",
  "xrf-character",
  "xrf-collections",
@@ -11028,6 +11024,7 @@ dependencies = [
  "xrf-physics",
  "xrf-profiler",
  "xrf-random",
+ "xrf-skeleton",
  "xrf-testing",
  "xrf-text",
  "xrf-visual",
@@ -11779,13 +11776,13 @@ dependencies = [
  "xray-chunk",
  "xray-gamemtl",
  "xray-level",
- "xray-skeleton",
  "xrf-bench",
  "xrf-collections",
  "xrf-error",
  "xrf-hash",
  "xrf-job",
  "xrf-math",
+ "xrf-skeleton",
 ]
 
 [[package]]
@@ -12010,6 +12007,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-skeleton"
+version = "0.1.0"
+dependencies = [
+ "xrf-error",
+ "xrf-math",
+]
+
+[[package]]
+name = "xrf-skeleton-xray-import"
+version = "0.1.0"
+dependencies = [
+ "xray-ogf",
+ "xray-omf",
+ "xray-skeleton",
+ "xrf-error",
+ "xrf-math",
+ "xrf-skeleton",
+]
+
+[[package]]
 name = "xrf-sound"
 version = "0.1.0"
 dependencies = [
@@ -12190,6 +12207,8 @@ dependencies = [
  "xrf-job",
  "xrf-ltx",
  "xrf-math",
+ "xrf-skeleton",
+ "xrf-skeleton-xray-import",
  "xrf-testing",
  "xrf-vfs",
 ]
@@ -12236,6 +12255,8 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-core",
  "xrf-setting-schema",
+ "xrf-skeleton",
+ "xrf-skeleton-xray-import",
  "xrf-streaming",
  "xrf-units",
  "xrf-visual",

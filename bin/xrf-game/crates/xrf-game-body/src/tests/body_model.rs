@@ -2,8 +2,8 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use xray_skeleton::SkeletonBoneShapeKind;
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_skeleton::HitShape;
 
 use crate::fixtures::fixture_skeletons::FixtureSkeletons;
 use crate::hit_box::body_ray::BodyRay;
@@ -30,14 +30,12 @@ fn walking() -> PoseSampler<'static> {
 fn keeps_the_shapes_a_shot_can_strike_with_their_bones_and_materials() {
   let model: BodyModel = model();
 
-  assert_eq!(
-    model
-      .get_boxes()
-      .iter()
-      .map(|HitBox { bone, shape, material }| (*bone, shape.kind, material.as_str()))
-      .collect::<Vec<_>>(),
-    [(1, SkeletonBoneShapeKind::Box, "flesh")]
-  );
+  let [HitBox { bone, shape, material }] = model.get_boxes() else {
+    panic!("one shape, not {:?}", model.get_boxes());
+  };
+
+  assert_eq!((*bone, material.as_str()), (1, "flesh"));
+  assert!(matches!(shape, HitShape::Box(_)), "{shape:?}");
 }
 
 // A creature that faces a quarter turn turns `+z` to `-x`, as `ObjectPlace::get_facing` reads a heading. The spine's

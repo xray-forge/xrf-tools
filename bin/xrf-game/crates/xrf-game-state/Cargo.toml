@@ -66,8 +66,6 @@ xrf-visual = { workspace = true }
 
 [dev-dependencies]
 xray-level = { workspace = true, features = ["fixtures"] }
-xray-ogf = { workspace = true, features = ["fixtures"] }
-xray-skeleton = { workspace = true }
 xrf-bench = { workspace = true }
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
@@ -75,6 +73,7 @@ xrf-game-sound = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-ltx = { workspace = true }
+xrf-skeleton = { workspace = true }
 xrf-testing = { workspace = true }
 
 [features]

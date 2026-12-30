@@ -5,6 +5,8 @@ use xrf_math::{Quaternion, Vector3d};
 pub(crate) struct BoneKey {
   pub(crate) rotation: Quaternion,
   pub(crate) translation: Vector3d,
+  /// Scale along the bone's own axes, which X-Ray's keys do not have.
+  pub(crate) scale: Vector3d,
 }
 
 impl BoneKey {
@@ -16,7 +18,8 @@ impl BoneKey {
       z: 0.0,
       w: 1.0,
     },
-    translation: Vector3d { x: 0.0, y: 0.0, z: 0.0 },
+    translation: Vector3d::ZERO,
+    scale: Vector3d::ONE,
   };
 
   /// Distance of two rotations' cosine from one below which slerp becomes a linear blend, `EPS`.
@@ -25,7 +28,7 @@ impl BoneKey {
   /// Interpolates from `self` to `other` by `share`, in `[0, 1]` (`KEY_Interp`).
   ///
   /// The rotation is slerped along the shorter arc and left unnormalised, as `_quaternion::slerp` does; the translation
-  /// is lerped.
+  /// and the scale are lerped.
   pub(crate) fn interpolate(&self, other: &Self, share: f32) -> Self {
     let (from, to) = (&self.rotation, &other.rotation);
     let cosine: f32 = from.w * to.w + from.x * to.x + from.y * to.y + from.z * to.z;
@@ -42,7 +45,6 @@ impl BoneKey {
       (1.0 - share, share)
     };
     let to_scale: f32 = to_scale * sign;
-    let (start, end) = (&self.translation, &other.translation);
 
     Self {
       rotation: Quaternion {
@@ -51,12 +53,17 @@ impl BoneKey {
         z: from_scale * from.z + to_scale * to.z,
         w: from_scale * from.w + to_scale * to.w,
       },
-      translation: Vector3d::new(
-        start.x + (end.x - start.x) * share,
-        start.y + (end.y - start.y) * share,
-        start.z + (end.z - start.z) * share,
-      ),
+      translation: Self::lerp(&self.translation, &other.translation, share),
+      scale: Self::lerp(&self.scale, &other.scale, share),
     }
+  }
+
+  fn lerp(start: &Vector3d, end: &Vector3d, share: f32) -> Vector3d {
+    Vector3d::new(
+      start.x + (end.x - start.x) * share,
+      start.y + (end.y - start.y) * share,
+      start.z + (end.z - start.z) * share,
+    )
   }
 
   /// Mixes keys by weight, heaviest first, each next key by its share of the weight so far (`MixInterlerp`); `None` for

@@ -10,6 +10,7 @@ use std::sync::Arc;
 use xray_ogf::fixtures::OgfSkeletonFixture;
 use xray_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_bench::{Criterion, Throughput, bench_main};
+use xrf_skeleton_xray_import::{XrayClipImport, XraySkeletonImport};
 use xrf_visual::{AnimatedSkeleton, AnimationClip, AnimationLibrary};
 
 const MOTION: &str = "norm_walk_fwd_0";
@@ -17,10 +18,12 @@ const MOTION: &str = "norm_walk_fwd_0";
 fn bench_animation(criterion: &mut Criterion) {
   let motions: SkeletonMotionFixture = SkeletonMotionFixture::STALKER;
   let bones: OgfSkeletonFixture = OgfSkeletonFixture { bones: motions.bones };
-  let library: AnimationLibrary = AnimationLibrary::new(motions.render_bank([String::from(MOTION)]));
-  let skeleton: AnimatedSkeleton =
-    AnimatedSkeleton::new(&bones.render_bones(), &bones.render_binds(), vec![Arc::new(library)])
-      .expect("binds pairing with bones");
+  let library: AnimationLibrary =
+    AnimationLibrary::new(XrayClipImport::read_bank(motions.render_bank([String::from(MOTION)])));
+  let skeleton: AnimatedSkeleton = AnimatedSkeleton::new(
+    XraySkeletonImport::read(&bones.render_bones(), &bones.render_binds()).expect("binds pairing with bones"),
+    vec![Arc::new(library)],
+  );
   let clip: AnimationClip = skeleton.find_clip(MOTION).expect("a decodable motion");
   let pose: Vec<f32> = skeleton.pose_clip(&clip, 0.5);
 

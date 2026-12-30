@@ -132,7 +132,7 @@ impl SkinnedObject {
         clip
           .filter(|clip| scene.frame < clip.count_frames())
           .zip(skeleton)
-          .map(|(clip, skeleton)| skeleton.pose_clip(&clip, AnimationClip::get_frame_time(scene.frame)))
+          .map(|(clip, skeleton)| skeleton.pose_clip(&clip, clip.get_frame_time(scene.frame)))
       }
     };
     let own: &[u32] = self.hidden_bones.as_deref().unwrap_or_default();

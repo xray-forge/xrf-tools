@@ -2,11 +2,8 @@
 
 use std::sync::Arc;
 
-use xray_ogf::fixtures::OgfSkeletonFixture;
-use xray_ogf::{OgfBone, OgfBoneIkData};
-use xray_skeleton::{
-  SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
-};
+use xrf_math::{Affine3d, Quaternion, Vector3d};
+use xrf_skeleton::{Bone, Clip, ClipMask, ClipSet, ClipTrack, Skeleton};
 
 use crate::animation::animated_skeleton::AnimatedSkeleton;
 use crate::animation::animation_clip::AnimationClip;
@@ -15,57 +12,46 @@ use crate::animation::animation_mixer::AnimationMixer;
 use crate::animation::bone_visibility::BoneVisibility;
 use crate::animation::tests::fixtures::definition;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
-use crate::pack::tests::fixtures::{bones, vector};
 
-fn held_run() -> Vec<u8> {
-  std::iter::once(1 << 1).chain([0; 8 + 12]).collect()
-}
+/// Creates a library of a leg's mask and a spine's, with clips that hold both bones still.
+fn library(clips: &[(&str, Option<u16>)]) -> AnimationLibrary {
+  let mask = |name: &str, bone: &str| ClipMask {
+    name: String::from(name),
+    bones: vec![String::from(bone)],
+  };
+  let held: ClipTrack = ClipTrack {
+    rotations: vec![Quaternion::IDENTITY],
+    translations: vec![Vector3d::ZERO],
+    scales: Vec::new(),
+  };
 
-fn library(motions: &[(&str, u16)]) -> AnimationLibrary {
-  let parts: Vec<SkeletonPart> = vec![
-    SkeletonPart {
-      name: String::from("legs"),
-      bones: vec![SkeletonPartBone {
-        name: String::from("l_leg"),
-        run: 0,
-      }],
-    },
-    SkeletonPart {
-      name: String::from("torso"),
-      bones: vec![SkeletonPartBone {
-        name: String::from("spine"),
-        run: 1,
-      }],
-    },
-  ];
-
-  AnimationLibrary::new(SkeletonMotionBank {
-    version: SkeletonMotionBank::MAXIMUM_VERSION,
-    parts,
-    motions: motions
+  AnimationLibrary::new(ClipSet {
+    masks: vec![mask("legs", "l_leg"), mask("torso", "spine")],
+    bones: vec![String::from("l_leg"), String::from("spine")],
+    tracks: Box::new(vec![vec![held; 2]; clips.len()]),
+    clips: clips
       .iter()
-      .map(|(name, part)| SkeletonMotion {
-        definition: SkeletonMotionDefinition {
-          bone_or_part: *part,
-          ..definition(name, 0)
-        },
-        payload: SkeletonMotionPayload {
-          label: String::from(*name),
-          count: 1,
-          keys: [held_run(), held_run()].concat(),
-        },
+      .map(|(name, mask)| Clip {
+        mask: *mask,
+        ..definition(name, 1)
       })
       .collect(),
   })
 }
 
 fn skeleton(libraries: Vec<Arc<AnimationLibrary>>) -> AnimatedSkeleton {
-  let bones: Vec<OgfBone> = bones(&[("spine", ""), ("L_Leg", "spine"), ("head", "spine")]).bones;
-  let binds: Vec<OgfBoneIkData> = (0..3)
-    .map(|_| OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)))
-    .collect();
+  let bind: Affine3d = Affine3d::IDENTITY.with_translation(Vector3d::Y);
 
-  AnimatedSkeleton::new(&bones, &binds, libraries).expect("expect the binds to pair with the bones")
+  AnimatedSkeleton::new(
+    Skeleton {
+      bones: vec![
+        Bone::new("spine", None, bind),
+        Bone::new("L_Leg", Some(0), bind),
+        Bone::new("head", Some(0), bind),
+      ],
+    },
+    libraries,
+  )
 }
 
 fn shown(bone: &str) -> BoneVisibility {
@@ -98,8 +84,34 @@ fn hides_a_bone_with_everything_under_it_in_the_order_asked() {
 }
 
 #[test]
+fn scales_a_bone_along_its_own_axes_with_everything_under_it() {
+  let track = |scales: Vec<Vector3d>| ClipTrack {
+    rotations: vec![Quaternion::IDENTITY],
+    translations: vec![Vector3d::new(1.0, 1.0, 0.0)],
+    scales,
+  };
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(AnimationLibrary::new(ClipSet {
+    clips: vec![definition("grow", 1)],
+    masks: Vec::new(),
+    bones: vec![String::from("spine"), String::from("l_leg")],
+    tracks: Box::new(vec![vec![track(vec![Vector3d::new(2.0, 3.0, 4.0)]), track(Vec::new())]]),
+  }))]);
+  let clip: AnimationClip = skeleton.find_clip("grow").expect("expect the motion found");
+  let pose: Vec<f32> = skeleton.pose_clip(&clip, 0.0);
+
+  assert_eq!(
+    pose[..VisualTransform::FLOATS],
+    [2.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 4.0, 1.0, 1.0, 0.0]
+  );
+  assert_eq!(
+    pose[VisualTransform::FLOATS..2 * VisualTransform::FLOATS],
+    [2.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 4.0, 3.0, 4.0, 0.0]
+  );
+}
+
+#[test]
 fn plays_a_motion_on_its_own_partition_and_one_naming_none_on_every_partition() {
-  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("legs_walk", 0), ("idle", u16::MAX)]))]);
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("legs_walk", Some(0)), ("idle", None)]))]);
   let walk: AnimationClip = skeleton.find_clip("legs_walk").expect("expect the motion found");
   let idle: AnimationClip = skeleton.find_clip("idle").expect("expect the motion found");
 
@@ -113,7 +125,7 @@ fn plays_a_motion_on_its_own_partition_and_one_naming_none_on_every_partition() 
 
 #[test]
 fn drives_each_bone_by_name_blind_to_case_and_leaves_one_no_partition_holds_unposed() {
-  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("idle", u16::MAX)]))]);
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("idle", None)]))]);
   let idle: AnimationClip = skeleton.find_clip("idle").expect("expect the motion found");
 
   assert!(idle.sample(0, 0.0).is_some());
@@ -125,7 +137,7 @@ fn drives_each_bone_by_name_blind_to_case_and_leaves_one_no_partition_holds_unpo
 // Every bone has the same bind, so the head under a locked root stands where the free root does.
 #[test]
 fn stands_a_locked_root_at_the_origin_and_the_bones_below_it_from_there() {
-  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("idle", u16::MAX)]))]);
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("idle", None)]))]);
   let mut mixer: AnimationMixer = AnimationMixer::default();
   let free: Vec<f32> = mixer.pose(&skeleton);
 
@@ -147,7 +159,10 @@ fn stands_a_locked_root_at_the_origin_and_the_bones_below_it_from_there() {
 // The legs' motion also has keys for the spine, which must not be used on the torso's partition.
 #[test]
 fn poses_each_bone_by_the_clip_selected_for_its_partition_and_the_rest_at_their_binds() {
-  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("legs_walk", 0), ("torso_walk", 1)]))]);
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[
+    ("legs_walk", Some(0)),
+    ("torso_walk", Some(1)),
+  ]))]);
   let legs: AnimationClip = skeleton.find_clip("legs_walk").expect("expect the motion found");
   let torso: AnimationClip = skeleton.find_clip("torso_walk").expect("expect the motion found");
   let bone = |pose: &[f32], index: usize| -> Vec<f32> {
@@ -174,8 +189,8 @@ fn poses_each_bone_by_the_clip_selected_for_its_partition_and_the_rest_at_their_
 #[test]
 fn finds_a_motion_in_the_first_library_holding_it_and_lists_each_name_once() {
   let skeleton: AnimatedSkeleton = skeleton(vec![
-    Arc::new(library(&[("idle", 0)])),
-    Arc::new(library(&[("idle", 1), ("walk", 0)])),
+    Arc::new(library(&[("idle", Some(0))])),
+    Arc::new(library(&[("idle", Some(1)), ("walk", Some(0))])),
   ]);
 
   assert_eq!(
@@ -191,7 +206,7 @@ fn finds_a_motion_in_the_first_library_holding_it_and_lists_each_name_once() {
 
 #[test]
 fn finds_a_motion_by_its_name_lowercased_as_the_engine_keys_it_and_the_query_unchanged() {
-  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("Stand_Idle_0", 0)]))]);
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("Stand_Idle_0", Some(0))]))]);
 
   assert!(skeleton.find_clip("stand_idle_0").is_some());
   assert!(skeleton.find_clip("Stand_Idle_0").is_none());

@@ -25,6 +25,8 @@ xrf-geometry = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
+xrf-skeleton = { workspace = true }
+xrf-skeleton-xray-import = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [features]

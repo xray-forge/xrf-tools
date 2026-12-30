@@ -1,4 +1,4 @@
-use xrf_math::{Quaternion, Vector3d};
+use xrf_math::{Affine3d, Quaternion, Vector3d};
 
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 
@@ -86,6 +86,16 @@ impl BindTransform {
         z: 1.0 - 2.0 * (xx + yy),
       },
       c: *translation,
+    }
+  }
+
+  /// Returns the transform with a scale along its own axes applied first.
+  pub(crate) fn scaled(&self, scale: &Vector3d) -> Self {
+    Self {
+      i: &self.i * scale.x,
+      j: &self.j * scale.y,
+      k: &self.k * scale.z,
+      c: self.c,
     }
   }
 
@@ -219,6 +229,17 @@ impl BindTransform {
       x: rotated.x + self.c.x,
       y: rotated.y + self.c.y,
       z: rotated.z + self.c.z,
+    }
+  }
+}
+
+impl From<&Affine3d> for BindTransform {
+  fn from(transform: &Affine3d) -> Self {
+    Self {
+      i: transform.x_axis,
+      j: transform.y_axis,
+      k: transform.z_axis,
+      c: transform.translation,
     }
   }
 }

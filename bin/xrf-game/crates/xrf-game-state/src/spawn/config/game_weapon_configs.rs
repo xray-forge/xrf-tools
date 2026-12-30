@@ -73,11 +73,7 @@ impl GameWeaponConfigs {
       length: info.length,
       speed: info.speed,
       is_stopped_at_end: info.is_stopped_at_end,
-      marks: info
-        .marks
-        .into_iter()
-        .flat_map(|(name, intervals)| intervals.into_iter().map(move |(start, _)| (name.clone(), start)))
-        .collect(),
+      marks: info.marks.into_iter().map(|mark| (mark.name, mark.start)).collect(),
     }
   }
 }

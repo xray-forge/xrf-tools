@@ -35,6 +35,7 @@ impl CrateBorder {
       "xrf-game-xray-world-import",
       "xrf-material-xray-import",
       "xrf-model-xray-import",
+      "xrf-skeleton-xray-import",
     ],
     tools: &[
       "xray-asset-pipeline",
@@ -61,14 +62,6 @@ impl CrateBorder {
       BorderException {
         name: "xrf-game-ballistics",
         uses: &["xray-gamemtl"],
-      },
-      BorderException {
-        name: "xrf-game-body",
-        uses: &["xray-ogf", "xray-skeleton"],
-      },
-      BorderException {
-        name: "xrf-game-collision",
-        uses: &["xray-ogf", "xray-skeleton"],
       },
       BorderException {
         name: "xrf-game-movement",
@@ -129,7 +122,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-physics",
-        uses: &["xray-chunk", "xray-gamemtl", "xray-level", "xray-skeleton"],
+        uses: &["xray-chunk", "xray-gamemtl", "xray-level"],
       },
       BorderException {
         name: "xrf-renderer",
@@ -170,10 +163,6 @@ impl CrateBorder {
       BorderException {
         name: "xrf-game-movement",
         uses: &["xray-level"],
-      },
-      BorderException {
-        name: "xrf-game-state",
-        uses: &["xray-ogf", "xray-skeleton"],
       },
       BorderException {
         name: "xrf-level-source",

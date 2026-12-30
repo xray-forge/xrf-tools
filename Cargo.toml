@@ -239,6 +239,8 @@ xrf-report = { path = "crates/xrf-report" }
 xrf-session = { path = "crates/xrf-session" }
 xrf-setting-schema = { path = "crates/xrf-setting-schema" }
 xrf-setting-schema-derive = { path = "crates/xrf-setting-schema-derive" }
+xrf-skeleton = { path = "crates/xrf-skeleton" }
+xrf-skeleton-xray-import = { path = "crates/xrf-skeleton-xray-import" }
 xrf-sound = { path = "crates/xrf-sound" }
 xrf-sprite = { path = "crates/xrf-sprite" }
 xrf-streaming = { path = "crates/xrf-streaming" }

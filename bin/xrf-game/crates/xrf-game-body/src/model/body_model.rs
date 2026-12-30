@@ -1,7 +1,6 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
-use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_visual::{AnimatedSkeleton, VisualTransform};
@@ -12,7 +11,7 @@ use crate::pose::pose_sampler::PoseSampler;
 use crate::ragdoll::body_ragdoll::BodyRagdoll;
 
 /// Body of one visual, shared by every creature wearing it: the skeleton that poses it, the shapes a shot can strike
-/// (`CCF_Skeleton`) and the ragdoll (`CPhysicsShell`). All are built from the bone records of the visual.
+/// (`CCF_Skeleton`) and the ragdoll (`CPhysicsShell`). All are built from the bones of the visual.
 pub struct BodyModel {
   skeleton: Arc<AnimatedSkeleton>,
   boxes: Vec<HitBox>,
@@ -26,18 +25,20 @@ impl BodyModel {
   /// Resource kind by which a saved body finds its model again. The key is the visual.
   pub const KIND: &'static str = "body_model";
 
-  /// Creates the body of `skeleton`: its shapes by bone, and its ragdoll. A bone without a shape or marked not pickable
-  /// has none, as X-Ray's `CCF_Skeleton::BuildState` leaves it out.
+  /// Creates the body of `skeleton`: its shapes by bone, and its ragdoll. A bone that has no shape or ignores rays has
+  /// none, as X-Ray's `CCF_Skeleton::BuildState` leaves it out.
   pub fn new(skeleton: Arc<AnimatedSkeleton>) -> Self {
     let boxes: Vec<HitBox> = skeleton
-      .get_records()
+      .get_bones()
       .iter()
       .enumerate()
-      .filter(|(_, record)| Self::is_pickable(&record.shape))
-      .map(|(bone, record)| HitBox {
-        bone,
-        shape: record.shape.clone(),
-        material: record.game_material.clone(),
+      .filter(|(_, bone)| !bone.ignores_rays)
+      .filter_map(|(index, bone)| {
+        Some(HitBox {
+          bone: index,
+          shape: bone.shape.clone()?,
+          material: bone.surface.clone(),
+        })
       })
       .collect();
     let binds: Vec<Mat4> = PoseSampler::default().sample(&skeleton);
@@ -120,11 +121,6 @@ impl BodyModel {
       .enumerate()
       .filter_map(|(index, hit_box)| Some((index, hit_box.cast_ray(bones.get(hit_box.bone)?, ray)?)))
       .collect()
-  }
-
-  /// Returns whether a shot can strike `shape`: it has a type and is not marked `sfNoPickable`.
-  fn is_pickable(shape: &SkeletonBoneShape) -> bool {
-    shape.kind != SkeletonBoneShapeKind::None && shape.flags & SkeletonBoneShape::NO_PICKABLE_FLAG == 0
   }
 }
 

@@ -1,16 +1,16 @@
 use std::fmt::{self, Debug, Formatter};
 use std::iter;
 
-use xray_skeleton::SkeletonJointKind;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Mat4, Quat, Vec3};
 use xrf_physics::{JointRange, ObstaclePart, ObstaclePlace, RagdollPart, RagdollShape, RigidBodyState};
+use xrf_skeleton::Bone;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::pose::pose_sampler::PoseSampler;
 use crate::ragdoll::body_fit::BodyFit;
 
-/// Ragdoll of a visual's skeleton, X-Ray's `CPhysicsShell`, built from its bone records.
+/// Ragdoll of a visual's skeleton, X-Ray's `CPhysicsShell`, built from its bones.
 ///
 /// Each bone with a joint to another is a rigid part, which also holds the bones welded to it. The type also gives the
 /// place of every bone for the places of the parts.
@@ -39,8 +39,8 @@ impl BodyRagdoll {
   /// Distance along a part's axes that counts in the fit of a pose, in metres.
   const FIT_ARM: f32 = 0.1;
 
-  /// Creates the ragdoll of `skeleton`. A bone welded to its parent (`jtRigid`) or without a shape belongs to its
-  /// parent's part, and any other bone is a part.
+  /// Creates the ragdoll of `skeleton`. A bone welded to its parent or without a shape belongs to its parent's
+  /// part, and any other bone is a part.
   ///
   /// # Errors
   ///
@@ -55,8 +55,8 @@ impl BodyRagdoll {
     let order: Vec<usize> = Self::list_from_root(skeleton);
 
     for &bone in &order {
-      let record = &skeleton.get_records()[bone];
-      let is_solid: bool = ObstaclePart::of_bone(&record.shape, &Mat4::IDENTITY).is_some();
+      let own: &Bone = &skeleton.get_bones()[bone];
+      let is_solid: bool = ObstaclePart::of_bone(own, &Mat4::IDENTITY).is_some();
       let parent: Option<usize> = skeleton.get_parent(bone).map(|parent| bone_parts[parent]);
 
       if bones.is_empty() {
@@ -67,7 +67,7 @@ impl BodyRagdoll {
         // Motions move a root without a shape apart from the body, so its part takes the place of its first solid bone.
         bones[0] = bone;
         is_root_solid = true;
-      } else if is_solid && parent.is_some() && record.joint.kind != SkeletonJointKind::Rigid {
+      } else if is_solid && parent.is_some() && own.joint.is_some() {
         bone_parts[bone] = bones.len();
         parents.push(parent);
         bones.push(bone);
@@ -91,17 +91,17 @@ impl BodyRagdoll {
           place: Self::find_place(&binds[bone]),
           mass: own
             .iter()
-            .map(|&bone| skeleton.get_records()[bone].mass)
+            .map(|&bone| skeleton.get_bones()[bone].mass)
             .sum::<f32>()
             .max(Self::LEAST_MASS),
-          // A visual stores each range negated, with its ends swapped.
-          ranges: skeleton.get_records()[bone]
+          ranges: skeleton.get_bones()[bone]
             .joint
+            .clone()
+            .unwrap_or_default()
             .limits
-            .each_ref()
             .map(|limit| JointRange {
-              min: -limit.max,
-              max: -limit.min,
+              min: limit.minimum,
+              max: limit.maximum,
             }),
           twist: Self::find_twist(skeleton, &binds, bone),
         }
@@ -248,7 +248,7 @@ impl BodyRagdoll {
     let from: Mat4 = binds[bone].inverse();
     let pieces: Vec<ObstaclePart> = own
       .iter()
-      .filter_map(|&bone| ObstaclePart::of_bone(&skeleton.get_records()[bone].shape, &(from * binds[bone])))
+      .filter_map(|&bone| ObstaclePart::of_bone(&skeleton.get_bones()[bone], &(from * binds[bone])))
       .map(Self::round)
       .collect();
 

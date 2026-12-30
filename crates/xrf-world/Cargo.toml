@@ -39,6 +39,8 @@ xrf-bench = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-material = { workspace = true }
+xrf-skeleton = { workspace = true }
+xrf-skeleton-xray-import = { workspace = true }
 
 # One frame of a level's world and of a viewport over it: objects, effects, sounds, camera and weather.
 [[bench]]

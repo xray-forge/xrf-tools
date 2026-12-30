@@ -44,6 +44,7 @@ use xrf_renderer_contract::{
   RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderSpawnModel, RenderSpawnModels, RenderViewFrame,
   RenderViewInput, RenderViewOptions, RenderViewportId, RenderWorld, WeatherTextureKind,
 };
+use xrf_skeleton_xray_import::{XrayClipImport, XraySkeletonImport};
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{
   AnimatedSkeleton, AnimationLibrary, LightDescription, SectorPackage, VisualBounds, VisualDescription,
@@ -96,10 +97,13 @@ const WAIT: Duration = Duration::from_secs(30);
 /// Creates a stalker's skeleton with one motion played on all of it.
 fn skeleton() -> AnimatedSkeleton {
   let bones: OgfSkeletonFixture = OgfSkeletonFixture { bones: MOTIONS.bones };
-  let library: AnimationLibrary = AnimationLibrary::new(MOTIONS.render_bank([String::from(MOTION)]));
+  let library: AnimationLibrary =
+    AnimationLibrary::new(XrayClipImport::read_bank(MOTIONS.render_bank([String::from(MOTION)])));
 
-  AnimatedSkeleton::new(&bones.render_bones(), &bones.render_binds(), vec![Arc::new(library)])
-    .expect("binds pairing with bones")
+  AnimatedSkeleton::new(
+    XraySkeletonImport::read(&bones.render_bones(), &bones.render_binds()).expect("binds pairing with bones"),
+    vec![Arc::new(library)],
+  )
 }
 
 /// Creates a visual without vertices, skinned for the stalker's name; the world passes geometry on without reading it.

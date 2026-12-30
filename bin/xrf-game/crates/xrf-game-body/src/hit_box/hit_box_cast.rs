@@ -1,5 +1,6 @@
-use xray_skeleton::SkeletonBoneShapeKind;
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_math::{Cylinder, Obb};
+use xrf_skeleton::HitShape;
 
 use crate::hit_box::body_ray::BodyRay;
 use crate::hit_box::hit_box::HitBox;
@@ -14,56 +15,43 @@ impl HitBox {
   /// A ray that starts inside a box meets it at once. One that starts inside a sphere or cylinder meets it where it
   /// leaves. A box whose transform cannot be inverted is never met, as X-Ray's `BuildState` disables its bone.
   pub fn cast_ray(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
-    match self.shape.kind {
-      SkeletonBoneShapeKind::Box => self.cast_box(bone, ray),
-      SkeletonBoneShapeKind::Sphere => {
-        let sphere = &self.shape.sphere;
-
+    match &self.shape {
+      HitShape::Box(obb) => Self::cast_box(obb, bone, ray),
+      HitShape::Sphere(sphere) => {
         Self::cast_sphere(bone.transform_point3(Vec3::from(sphere.center)), sphere.radius, ray)
       }
-      SkeletonBoneShapeKind::Cylinder => self.cast_cylinder(bone, ray),
-      // X-Ray's `_RayQuery` tests no other shape type.
-      SkeletonBoneShapeKind::None | SkeletonBoneShapeKind::Unknown(_) => None,
+      HitShape::Cylinder(cylinder) => Self::cast_cylinder(cylinder, bone, ray),
     }
   }
 
   /// Returns the centre of the shape on `bone` (`SElement::center`).
   pub fn get_center(&self, bone: &Mat4) -> Vec3 {
-    let center: Vec3 = match self.shape.kind {
-      SkeletonBoneShapeKind::Box => Vec3::from(self.shape.obb.center),
-      SkeletonBoneShapeKind::Sphere => Vec3::from(self.shape.sphere.center),
-      SkeletonBoneShapeKind::Cylinder => Vec3::from(self.shape.cylinder.center),
-      SkeletonBoneShapeKind::None | SkeletonBoneShapeKind::Unknown(_) => Vec3::ZERO,
-    };
-
-    bone.transform_point3(center)
+    bone.transform_point3(Vec3::from(match &self.shape {
+      HitShape::Box(obb) => obb.center,
+      HitShape::Sphere(sphere) => sphere.center,
+      HitShape::Cylinder(cylinder) => cylinder.center,
+    }))
   }
 
   /// Returns the greatest distance of the shape from the origin of its bone.
   pub fn get_reach(&self) -> f32 {
-    match self.shape.kind {
-      SkeletonBoneShapeKind::Box => {
-        Vec3::from(self.shape.obb.center).length() + Vec3::from(self.shape.obb.half_extents).length()
-      }
-      SkeletonBoneShapeKind::Sphere => Vec3::from(self.shape.sphere.center).length() + self.shape.sphere.radius,
-      SkeletonBoneShapeKind::Cylinder => {
-        let cylinder = &self.shape.cylinder;
-
+    match &self.shape {
+      HitShape::Box(obb) => Vec3::from(obb.center).length() + Vec3::from(obb.half_extents).length(),
+      HitShape::Sphere(sphere) => Vec3::from(sphere.center).length() + sphere.radius,
+      HitShape::Cylinder(cylinder) => {
         Vec3::from(cylinder.center).length() + f32::hypot(cylinder.height * 0.5, cylinder.radius)
       }
-      SkeletonBoneShapeKind::None | SkeletonBoneShapeKind::Unknown(_) => 0.0,
     }
   }
 
   /// Returns the distance at which `ray` meets the box, tested in the box's own space (`RAYvsOBB`, `Fobb::xform_get`,
   /// `Fbox::Pick2`).
-  fn cast_box(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
+  fn cast_box(obb: &Obb, bone: &Mat4, ray: BodyRay) -> Option<f32> {
     let BodyRay {
       start,
       direction,
       range,
     } = ray;
-    let obb = &self.shape.obb;
     let [i, j, k] = obb.rotation.map(Vec3::from);
     let world: Mat4 = *bone
       * Mat4::from_cols(
@@ -183,13 +171,12 @@ impl HitBox {
 
   /// Returns the nearest distance ahead of the start at which `ray` meets the caps or the wall of the cylinder
   /// (`RAYvsCYLINDER`, `Fcylinder::intersect`).
-  fn cast_cylinder(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
+  fn cast_cylinder(cylinder: &Cylinder, bone: &Mat4, ray: BodyRay) -> Option<f32> {
     let BodyRay {
       start,
       direction,
       range,
     } = ray;
-    let cylinder = &self.shape.cylinder;
     let center: Vec3 = bone.transform_point3(Vec3::from(cylinder.center));
     let axis: Vec3 = bone.transform_vector3(Vec3::from(cylinder.direction));
 

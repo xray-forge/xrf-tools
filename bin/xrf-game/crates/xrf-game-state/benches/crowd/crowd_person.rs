@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use xray_ogf::fixtures::OgfSkeletonFixture;
-use xray_ogf::{OgfBone, OgfBoneIkData};
-use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_math::glam::Vec3;
-use xrf_math::{Obb, Vector3d};
+use xrf_math::{Affine3d, Obb, Vector3d};
+use xrf_skeleton::{Bone, BoneJoint, HitShape, JointLimit, Skeleton};
 use xrf_visual::AnimatedSkeleton;
 
 /// Bone of [`CrowdPerson`], unrotated, with a box around its middle.
@@ -28,17 +26,13 @@ impl CrowdPerson {
 
   pub(crate) fn render() -> Arc<AnimatedSkeleton> {
     let bones: Vec<PersonBone> = Self::list_bones();
-    let names: Vec<OgfBone> = bones
-      .iter()
-      .map(|bone| OgfBone {
-        name: bone.name.clone(),
-        parent: bone.parent.clone(),
-        obb: OgfSkeletonFixture::EMPTY_OBB,
-      })
-      .collect();
-    let records: Vec<OgfBoneIkData> = bones.iter().map(Self::render_record).collect();
 
-    Arc::new(AnimatedSkeleton::new(&names, &records, Vec::new()).expect("a person"))
+    Arc::new(AnimatedSkeleton::new(
+      Skeleton {
+        bones: bones.iter().map(|bone| Self::render_bone(bone, &bones)).collect(),
+      },
+      Vec::new(),
+    ))
   }
 
   fn list_bones() -> Vec<PersonBone> {
@@ -100,30 +94,25 @@ impl CrowdPerson {
     bones
   }
 
-  fn render_record(bone: &PersonBone) -> OgfBoneIkData {
-    let mut record: OgfBoneIkData = OgfSkeletonFixture::render_bind(Vector3d::ZERO, bone.position);
-
-    record.shape = SkeletonBoneShape {
-      kind: SkeletonBoneShapeKind::Box,
-      obb: Obb {
-        rotation: [
-          Vector3d::new(1.0, 0.0, 0.0),
-          Vector3d::new(0.0, 1.0, 0.0),
-          Vector3d::new(0.0, 0.0, 1.0),
-        ],
+  fn render_bone(bone: &PersonBone, bones: &[PersonBone]) -> Bone {
+    Bone {
+      shape: Some(HitShape::Box(Obb {
+        rotation: [Vector3d::X, Vector3d::Y, Vector3d::Z],
         center: bone.center,
         half_extents: bone.half_extents,
-      },
-      ..record.shape
-    };
-    record.joint.kind = SkeletonJointKind::Joint;
-    record.joint.limits = record.joint.limits.map(|limit| SkeletonJointLimit {
-      min: -Self::BEND,
-      max: Self::BEND,
-      ..limit
-    });
-    record.mass = bone.mass;
-
-    record
+      })),
+      mass: bone.mass,
+      joint: Some(BoneJoint {
+        limits: [JointLimit {
+          minimum: -Self::BEND,
+          maximum: Self::BEND,
+        }; 3],
+      }),
+      ..Bone::new(
+        &bone.name,
+        bones.iter().position(|it| it.name == bone.parent),
+        Affine3d::IDENTITY.with_translation(bone.position),
+      )
+    }
   }
 }

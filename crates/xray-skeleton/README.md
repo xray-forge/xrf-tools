@@ -8,8 +8,9 @@ Skeleton data shared by several formats:
   bone chunks.
 
 The crate has no file type of its own. `xray-ogf`, [xray-omf](../xray-omf/README.md) and
-[xray-editable-object](../xray-editable-object/README.md) read through it, and [xrf-visual](../xrf-visual/README.md)
-decodes and bakes the keys.
+[xray-editable-object](../xray-editable-object/README.md) read through it, and
+[xrf-skeleton-xray-import](../xrf-skeleton-xray-import/README.md) turns what they read into the game's own skeletons and
+clips.
 
 ## The motion bank
 

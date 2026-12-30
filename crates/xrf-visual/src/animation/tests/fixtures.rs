@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use xray_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag};
 use xrf_math::{Quaternion, Vector3d};
+use xrf_skeleton::{Clip, ClipTrack};
 
 use crate::animation::animation_clip::AnimationClip;
 use crate::animation::bone_key::BoneKey;
@@ -22,34 +22,48 @@ pub(crate) fn key(rotation: Quaternion, x: f32) -> BoneKey {
   BoneKey {
     rotation,
     translation: Vector3d::new(x, 0.0, 0.0),
+    scale: Vector3d::ONE,
   }
 }
 
-pub(crate) fn definition(name: &str, flags: u32) -> SkeletonMotionDefinition {
-  SkeletonMotionDefinition {
+/// Creates how a looped clip of `frames` frames plays, 30 a second.
+pub(crate) fn definition(name: &str, frames: u32) -> Clip {
+  Clip {
     name: String::from(name),
-    flags,
-    bone_or_part: 0,
-    motion: 0,
+    frame_rate: 30.0,
+    frame_count: frames,
     speed: 1.0,
-    power: 1.0,
-    accrue: 2.0,
-    falloff: 2.0,
+    blend_in_rate: 3.0,
+    blend_out_rate: 2.5,
+    is_looped: true,
+    mask: None,
     marks: Vec::new(),
   }
 }
 
 /// Creates a clip of one bone that alternates between two keys, a quarter turn and 3 m along x apart.
 pub(crate) fn clip(name: &str, frames: u32, partition: Option<u16>) -> AnimationClip {
-  clip_flagged(name, (frames, 0), partition)
+  create(definition(name, frames), track(frames), partition)
 }
 
 /// Creates a [`clip`] that holds at its end.
 pub(crate) fn stopping_clip(name: &str, frames: u32) -> AnimationClip {
-  clip_flagged(name, (frames, SkeletonMotionFlag::StopAtEnd.mask()), Some(0))
+  clip_of(
+    Clip {
+      is_looped: false,
+      ..definition(name, frames)
+    },
+    track(frames),
+  )
 }
 
-fn clip_flagged(name: &str, (frames, flags): (u32, u32), partition: Option<u16>) -> AnimationClip {
+/// Creates a clip that moves one bone by `track`.
+pub(crate) fn clip_of(clip: Clip, track: ClipTrack) -> AnimationClip {
+  create(clip, track, Some(0))
+}
+
+/// Creates the keys of a [`clip`].
+pub(crate) fn track(frames: u32) -> ClipTrack {
   let rotations: Vec<Quaternion> = (0..frames)
     .map(|frame| {
       if frame % 2 == 1 {
@@ -62,16 +76,21 @@ fn clip_flagged(name: &str, (frames, flags): (u32, u32), partition: Option<u16>)
   let translations: Vec<Vector3d> = (0..frames)
     .map(|frame| Vector3d::new(if frame % 2 == 1 { 3.0 } else { 0.0 }, 0.0, 0.0))
     .collect();
-  let runs: Arc<[SkeletonBoneMotion]> = Arc::from([SkeletonBoneMotion {
+
+  ClipTrack {
     rotations,
     translations,
-  }]);
+    scales: Vec::new(),
+  }
+}
 
-  AnimationClip::new(
-    (&Arc::from(name), &definition(name, flags)),
-    (runs, Arc::from([Some(0)])),
-    (Arc::from([partition]), frames),
-  )
+fn create(clip: Clip, track: ClipTrack, partition: Option<u16>) -> AnimationClip {
+  AnimationClip {
+    clip: Arc::new(clip),
+    tracks: Arc::from([track]),
+    bones: Arc::from([Some(0)]),
+    partitions: Arc::from([partition]),
+  }
 }
 
 pub(crate) fn assert_near(actual: f32, expected: f32) {

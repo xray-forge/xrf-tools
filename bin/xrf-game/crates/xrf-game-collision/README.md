@@ -29,7 +29,7 @@ gives them no shell.
 - `Obstacles::find_character` returns the character a launched creature falls as. It passes through its own obstacle.
 
 `ShellParts` builds a prop's shell as X-Ray does: the bone shapes of a boned visual in its bind pose, without bones
-marked `sfNoPhysics`, or else the box the visual's header declares, never thinner than 1 cm.
+that ignore physics, or else the box the visual's header declares, never thinner than 1 cm.
 
 ## Creature bodies
 
