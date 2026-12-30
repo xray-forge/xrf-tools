@@ -6,6 +6,7 @@ use xrf_cli_dialog::DialogGroup;
 use xrf_cli_externs::ExternsGroup;
 use xrf_cli_icon::IconGroup;
 use xrf_cli_ltx::LtxGroup;
+use xrf_cli_model::ModelGroup;
 use xrf_cli_sprite::SpriteGroup;
 use xrf_cli_translation::TranslationGroup;
 use xrf_cli_xray_gamedata::GamedataGroup;
@@ -35,6 +36,7 @@ impl CommandRegistry {
       ExternsGroup::declare(),
       IconGroup::declare(),
       LtxGroup::declare(),
+      ModelGroup::declare(),
       SpriteGroup::declare(),
       TranslationGroup::declare(),
       GamedataGroup::declare(),

@@ -1,0 +1,19 @@
+[package]
+name = "xrf-gltf"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+bytemuck = { workspace = true }
+# Without its image decoding and its reader: a texture stays a file of its own.
+gltf = { version = "1.4.1", default-features = false, features = ["names"] }
+serde_json = { workspace = true }
+xrf-error = { workspace = true }
+
+[lints]
+workspace = true

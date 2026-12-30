@@ -2647,6 +2647,78 @@
       ]
     },
     {
+      "slug": "model",
+      "label": "Model",
+      "about": "Turn X-Ray models into glTF ones",
+      "category": "Models, textures and icons",
+      "commands": [
+        {
+          "name": "import-xray",
+          "fullName": "xrf-cli model import-xray",
+          "about": "Turn X-Ray models (.ogf) into glTF models (.glb) that Blender opens, with the textures they name",
+          "usage": "xrf-cli model import-xray [OPTIONS] --dest <dest> <path>",
+          "examples": [
+            {
+              "about": "Import one weapon to edit in Blender",
+              "line": "xrf-cli model import-xray ./gamedata/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.ogf --dest ./models"
+            },
+            {
+              "about": "Import every model of a mod that uses the textures of the game",
+              "line": "xrf-cli model import-xray ./mod/meshes --dest ./models --root ./gamedata"
+            }
+          ],
+          "requiredChoices": [],
+          "arguments": [
+            {
+              "id": "path",
+              "display": "<path>",
+              "help": "Path to an OGF file, or to a directory of them, in one game data tree",
+              "isPositional": true,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "dest",
+              "display": "-d, --dest <dest>",
+              "help": "Directory to write to. A model goes under meshes/ and its textures under textures/, as in its own tree",
+              "isPositional": false,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "root",
+              "display": "--root <root>...",
+              "help": "Root to search for textures after the models' own tree. Repeatable",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Replace models and textures that are already at the destination",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "jobs",
+              "display": "-j, --jobs <JOBS>",
+              "help": "Number of parallel workers: 'auto', a count, or a share of the machine such as '50%'",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "auto",
+              "values": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "slug": "sprite",
       "label": "Sprite",
       "about": "Pack, unpack and check icon sheets",

@@ -1,0 +1,49 @@
+use gltf::binary::Glb;
+use gltf::json::{Index, Node, Root};
+use xrf_error::XrfResult;
+
+use crate::GltfBuilder;
+
+fn read(bytes: &[u8]) -> (Root, Vec<u8>) {
+  let file: Glb<'_> = Glb::from_slice(bytes).expect("expect a well-formed container");
+
+  (
+    serde_json::from_slice(&file.json).expect("expect a glTF document"),
+    file.bin.map(|it| it.into_owned()).unwrap_or_default(),
+  )
+}
+
+#[test]
+fn lays_arrays_out_on_four_byte_boundaries_with_the_bounds_of_positions() -> XrfResult {
+  let mut builder: GltfBuilder = GltfBuilder::new("test");
+
+  // Three indices take six bytes, so the positions after them start at eight.
+  builder.push_indices(&[2, 1, 0]);
+  builder.push_positions(&[[1.0, -2.0, 3.0], [-4.0, 5.0, 0.5]]);
+
+  let root: Index<Node> = builder.push(Node::default());
+  let (document, buffer) = read(&builder.into_glb(root)?);
+
+  assert_eq!(buffer[..6], [2, 0, 1, 0, 0, 0]);
+  assert_eq!(buffer[8..12], 1.0f32.to_le_bytes());
+  assert_eq!(document.buffer_views[1].byte_offset.map(|it| it.0), Some(8));
+  assert_eq!(document.accessors[1].count.0, 2);
+  assert_eq!(document.accessors[1].min, Some(serde_json::json!([-4.0, -2.0, 0.5])));
+  assert_eq!(document.accessors[1].max, Some(serde_json::json!([1.0, 5.0, 3.0])));
+  assert_eq!(document.asset.generator.as_deref(), Some("test"));
+
+  Ok(())
+}
+
+#[test]
+fn writes_a_document_without_arrays_and_without_a_buffer() -> XrfResult {
+  let mut builder: GltfBuilder = GltfBuilder::new("test");
+  let root: Index<Node> = builder.push(Node::default());
+  let (document, buffer) = read(&builder.into_glb(root)?);
+
+  assert!(document.buffers.is_empty());
+  assert!(buffer.is_empty());
+  assert_eq!(document.scenes[0].nodes.len(), 1);
+
+  Ok(())
+}

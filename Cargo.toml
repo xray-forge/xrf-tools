@@ -97,6 +97,7 @@ xrf-cli-dialog = { path = "bin/xrf-cli/crates/xrf-cli-dialog" }
 xrf-cli-externs = { path = "bin/xrf-cli/crates/xrf-cli-externs" }
 xrf-cli-icon = { path = "bin/xrf-cli/crates/xrf-cli-icon" }
 xrf-cli-ltx = { path = "bin/xrf-cli/crates/xrf-cli-ltx" }
+xrf-cli-model = { path = "bin/xrf-cli/crates/xrf-cli-model" }
 xrf-cli-sprite = { path = "bin/xrf-cli/crates/xrf-cli-sprite" }
 xrf-cli-translation = { path = "bin/xrf-cli/crates/xrf-cli-translation" }
 xrf-cli-xray-gamedata = { path = "bin/xrf-cli/crates/xrf-cli-xray-gamedata" }
@@ -192,6 +193,7 @@ xrf-game-world = { path = "bin/xrf-game/crates/xrf-game-world" }
 xrf-game-xray-definition-import = { path = "bin/xrf-game/crates/xrf-game-xray-definition-import" }
 xrf-game-xray-world-import = { path = "bin/xrf-game/crates/xrf-game-xray-world-import" }
 xrf-geometry = { path = "crates/xrf-geometry" }
+xrf-gltf = { path = "crates/xrf-gltf" }
 xrf-hash = { path = "crates/xrf-hash" }
 xrf-icon-renderer = { path = "crates/xrf-icon-renderer" }
 xrf-image = { path = "crates/xrf-image" }
@@ -217,6 +219,7 @@ xrf-material = { path = "crates/xrf-material" }
 xrf-material-xray-import = { path = "crates/xrf-material-xray-import" }
 xrf-math = { path = "crates/xrf-math" }
 xrf-minidump = { path = "crates/xrf-minidump" }
+xrf-model-xray-import = { path = "crates/xrf-model-xray-import" }
 xrf-navigation-mesh = { path = "crates/xrf-navigation-mesh" }
 xrf-object-visual = { path = "crates/xrf-object-visual" }
 xrf-output = { path = "crates/xrf-output" }

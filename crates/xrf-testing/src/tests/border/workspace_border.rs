@@ -34,6 +34,7 @@ impl CrateBorder {
       "xrf-game-xray-definition-import",
       "xrf-game-xray-world-import",
       "xrf-material-xray-import",
+      "xrf-model-xray-import",
     ],
     tools: &[
       "xray-asset-pipeline",
