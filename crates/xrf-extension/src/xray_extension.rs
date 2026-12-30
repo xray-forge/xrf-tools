@@ -102,7 +102,7 @@ declare_xray_extensions! {
   Htm => "htm",
   Html => "html",
   Ini => "ini",
-  /// Second spelling of `jpg`; both are read, since `image::open` picks its decoder by the path.
+  /// Second spelling of `jpg`; both are read, since a picture's decoder is picked by its extension.
   Jpeg => "jpeg",
   Jpg => "jpg",
   Json => "json",

@@ -67,9 +67,8 @@ fn a_timer_is_dropped_after_the_only_gpu_of_its_process() {
   let context: GpuContext = create_own_test_context("to hold presents on").expect("the GPU the parent test found");
   let mut timer: PresentTimer = PresentTimer::default();
 
-  // The hold is still pending as the GPU goes.
+  // The hold is still pending as the GPU goes, and the timer follows at the end of the test.
   assert!(timer.hold(&context.queue, Instant::now() + Duration::from_millis(60)));
 
   drop(context);
-  drop(timer);
 }

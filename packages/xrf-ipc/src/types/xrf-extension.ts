@@ -33,7 +33,7 @@ export enum EXrayExtension {
   HTM = "htm",
   HTML = "html",
   INI = "ini",
-  /** Second spelling of `jpg`; both are read, since `image::open` picks its decoder by the path. */
+  /** Second spelling of `jpg`; both are read, since a picture's decoder is picked by its extension. */
   JPEG = "jpeg",
   JPG = "jpg",
   JSON = "json",
