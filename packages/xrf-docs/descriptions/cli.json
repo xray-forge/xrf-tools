@@ -2668,7 +2668,7 @@
         {
           "name": "import-xray",
           "fullName": "xrf-cli model import-xray",
-          "about": "Turn X-Ray models (.ogf) and motion banks (.omf) into glTF files (.glb) for Blender, with their textures and an .ltx file each for physics and clips",
+          "about": "Turn X-Ray models (.ogf) and motion banks (.omf) into glTF files for Blender, with their textures and an .ltx file each for physics and clips",
           "usage": "xrf-cli model import-xray [OPTIONS] --dest <dest> <path>",
           "examples": [
             {
@@ -2712,6 +2712,24 @@
               "isRequired": false,
               "defaultValue": null,
               "values": []
+            },
+            {
+              "id": "format",
+              "display": "--format <format>",
+              "help": "Form to write: glb for one file, or gltf for a text with its arrays in a .bin file beside it",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "glb",
+              "values": [
+                {
+                  "name": "glb",
+                  "help": null
+                },
+                {
+                  "name": "gltf",
+                  "help": null
+                }
+              ]
             },
             {
               "id": "force",
@@ -2769,7 +2787,7 @@
         {
           "name": "verify",
           "fullName": "xrf-cli model verify",
-          "about": "Check glTF models (.glb) for what an export from Blender breaks, and that they have what their .ltx files name",
+          "about": "Check glTF models for what an export from Blender breaks, and that they have what their .ltx files name",
           "usage": "xrf-cli model verify [OPTIONS] <path>",
           "examples": [
             {
@@ -2786,7 +2804,7 @@
             {
               "id": "path",
               "display": "<path>",
-              "help": "Path to a glTF file (.glb), or to a directory of them, in one game data tree",
+              "help": "Path to a glTF file (.glb or .gltf), or to a directory of them, in one game data tree",
               "isPositional": true,
               "isRequired": true,
               "defaultValue": null,
@@ -2815,7 +2833,7 @@
         {
           "name": "link-textures",
           "fullName": "xrf-cli model link-textures",
-          "about": "Replace the pictures that an export put into glTF models (.glb) by references to their textures, in place. A picture that was changed is left",
+          "about": "Replace the pictures that an export put into glTF models or beside them by references to their textures, in place. A picture that was changed is left",
           "usage": "xrf-cli model link-textures [OPTIONS] <path>",
           "examples": [
             {
@@ -2832,7 +2850,7 @@
             {
               "id": "path",
               "display": "<path>",
-              "help": "Path to a glTF file (.glb), or to a directory of them, in one game data tree",
+              "help": "Path to a glTF file (.glb or .gltf), or to a directory of them, in one game data tree",
               "isPositional": true,
               "isRequired": true,
               "defaultValue": null,

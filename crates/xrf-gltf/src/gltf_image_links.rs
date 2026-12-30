@@ -1,24 +1,24 @@
-use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use gltf::binary::Glb;
 use serde_json::Value;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::glb_container::GlbContainer;
-use crate::glb_file::GlbFile;
+use crate::gltf_buffer_file::GltfBufferFile;
+use crate::gltf_container::GltfContainer;
+use crate::gltf_content::GltfContent;
+use crate::gltf_file::GltfFile;
 
-/// References to put into a `.glb` in place of the pictures it holds.
+/// References to put into a glTF file in place of the pictures it holds or names.
 ///
 /// Everything else in the document stays, extra data too. A file with data that the crate does not know how to move is
 /// refused.
 #[derive(Clone, Debug, Default)]
-pub struct GlbImageLinks {
+pub struct GltfImageLinks {
   /// Reference of each image, by its place in the document's list.
   uris: BTreeMap<usize, String>,
 }
 
-impl GlbImageLinks {
+impl GltfImageLinks {
   const ALIGNMENT: usize = 4;
   /// Start of the names of the extensions by the authors of the format, which name a view by `bufferView` alone.
   const KNOWN_EXTENSIONS: &'static str = "KHR_";
@@ -28,43 +28,54 @@ impl GlbImageLinks {
     self.uris.insert(index, uri);
   }
 
-  /// Writes the references, and drops the pictures they replace. An image that has a reference already is left as it is.
+  /// Writes the references, and drops the pictures in the file that they replace. A picture beside a reference stays.
+  /// `read_beside` is that of [`GltfFile::read`].
   ///
-  /// Returns `None` when there is nothing to change.
+  /// Returns `None` when there is nothing to change. The fields of a changed document are sorted.
   ///
   /// # Errors
   ///
-  /// Returns the error of [`GlbFile::read`], or an error when an array is not where the document says or the file holds
+  /// Returns the error of [`GltfFile::read`], or an error when an array is not where the document says or the file holds
   /// data that would be lost.
-  pub fn apply(&self, glb: &[u8]) -> XrfResult<Option<Vec<u8>>> {
-    GlbFile::read(glb)?;
-
-    let container: GlbContainer<'_> = GlbContainer::read(glb)?;
-    let mut document: Value = serde_json::from_slice(&container.glb.json)
+  pub fn apply(
+    &self,
+    bytes: &[u8],
+    read_beside: impl Fn(&str) -> XrfResult<Vec<u8>>,
+  ) -> XrfResult<Option<GltfContent>> {
+    let buffer: Vec<u8> = GltfFile::read(bytes, read_beside)?.into_buffer();
+    let container: GltfContainer<'_> = GltfContainer::read(bytes)?;
+    let mut document: Value = serde_json::from_slice(&container.json)
       .map_err(|error| XrfError::invalid(format!("The glTF document does not read: {error}")))?;
     let Some(dropped) = self.link(&mut document) else {
       return Ok(None);
     };
 
-    Self::ensure_movable(&container, &document)?;
-
-    let buffer: Vec<u8> = Self::drop_views(
-      &mut document,
-      container.glb.bin.as_deref().unwrap_or_default(),
-      &dropped,
-    )?;
-    let json: Vec<u8> = serde_json::to_vec(&document)
-      .map_err(|error| XrfError::invalid(format!("The glTF document does not write: {error}")))?;
-
-    Glb {
-      // The writer counts the length anew.
-      header: container.glb.header,
-      json: Cow::Owned(json),
-      bin: (!buffer.is_empty()).then_some(Cow::Owned(buffer)),
+    if container.has_more {
+      return Err(XrfError::invalid(
+        "The .glb file has a chunk that the format does not name, which would be lost",
+      ));
     }
-    .to_vec()
-    .map(Some)
-    .map_err(|error| XrfError::invalid(format!("The .glb file does not write: {error}")))
+
+    let path: Option<String> = container.find_buffer_path()?;
+
+    // The arrays do not move, so what an extension keeps of them stays right.
+    if dropped.is_empty() {
+      let kept: Option<Vec<u8>> = Some(buffer).filter(|it| path.is_none() && !it.is_empty());
+
+      return GltfContent::write(&document, kept, container.format).map(Some);
+    }
+
+    Self::ensure_movable(&document)?;
+
+    let buffer: Vec<u8> = Self::drop_views(&mut document, &buffer, &dropped)?;
+
+    match path {
+      Some(path) => Ok(Some(GltfContent {
+        buffer: Some(GltfBufferFile { path, bytes: buffer }),
+        ..GltfContent::write(&document, None, container.format)?
+      })),
+      None => GltfContent::write(&document, Some(buffer).filter(|it| !it.is_empty()), container.format).map(Some),
+    }
   }
 
   /// Gives the images their references, and returns the views of the pictures nothing names any more, or `None` when no
@@ -77,17 +88,19 @@ impl GlbImageLinks {
       let Some((image, uri)) = image.as_object_mut().zip(self.uris.get(&index)) else {
         continue;
       };
+      let had: Option<Value> = image.insert(String::from("uri"), Value::from(uri.as_str()));
 
-      if image.contains_key("uri") {
+      if had.as_ref().and_then(Value::as_str) == Some(uri) {
         continue;
       }
 
       is_changed = true;
-      image.insert(String::from("uri"), Value::from(uri.as_str()));
       // It names the format of the picture, not that of the file.
       image.remove("mimeType");
 
-      if let Some(view) = image.remove("bufferView") {
+      if had.is_none()
+        && let Some(view) = image.remove("bufferView")
+      {
         freed.extend(Self::read_index(&view));
       }
     }
@@ -100,13 +113,7 @@ impl GlbImageLinks {
   }
 
   /// Refuses a file with data that is not found through a `bufferView`, as it would not move with the buffer.
-  fn ensure_movable(container: &GlbContainer<'_>, document: &Value) -> XrfResult {
-    if container.has_more {
-      return Err(XrfError::invalid(
-        "The .glb file has a chunk that the format does not name, which would be lost",
-      ));
-    }
-
+  fn ensure_movable(document: &Value) -> XrfResult {
     let used = document["extensionsUsed"].as_array().into_iter().flatten();
     let foreign: Option<&str> = used
       .filter_map(Value::as_str)

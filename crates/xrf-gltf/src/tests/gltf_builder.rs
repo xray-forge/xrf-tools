@@ -2,7 +2,7 @@ use gltf::binary::Glb;
 use gltf::json::{Index, Node, Root};
 use xrf_error::XrfResult;
 
-use crate::GltfBuilder;
+use crate::{GltfBufferFile, GltfBuilder, GltfContent, GltfFormat};
 
 fn read(bytes: &[u8]) -> (Root, Vec<u8>) {
   let file: Glb<'_> = Glb::from_slice(bytes).expect("expect a well-formed container");
@@ -22,7 +22,7 @@ fn lays_arrays_out_on_four_byte_boundaries_with_the_bounds_of_positions() -> Xrf
   builder.push_positions(&[[1.0, -2.0, 3.0], [-4.0, 5.0, 0.5]]);
 
   let root: Index<Node> = builder.push(Node::default());
-  let (document, buffer) = read(&builder.into_glb(root)?);
+  let (document, buffer) = read(&builder.into_content(root, GltfFormat::Binary, "test")?.bytes);
 
   assert_eq!(buffer[..6], [2, 0, 1, 0, 0, 0]);
   assert_eq!(buffer[8..12], 1.0f32.to_le_bytes());
@@ -39,7 +39,7 @@ fn lays_arrays_out_on_four_byte_boundaries_with_the_bounds_of_positions() -> Xrf
 fn writes_a_document_without_arrays_and_without_a_buffer() -> XrfResult {
   let mut builder: GltfBuilder = GltfBuilder::new("test");
   let root: Index<Node> = builder.push(Node::default());
-  let (document, buffer) = read(&builder.into_glb(root)?);
+  let (document, buffer) = read(&builder.into_content(root, GltfFormat::Binary, "test")?.bytes);
 
   assert!(document.buffers.is_empty());
   assert!(buffer.is_empty());
@@ -60,7 +60,7 @@ fn keeps_the_keys_of_clips_in_one_view_apart_from_all_other_arrays() -> XrfResul
   builder.push_indices(&[2, 1, 0]);
 
   let root: Index<Node> = builder.push(Node::default());
-  let (document, buffer) = read(&builder.into_glb(root)?);
+  let (document, buffer) = read(&builder.into_content(root, GltfFormat::Binary, "test")?.bytes);
   let views: Vec<(Option<u64>, u64)> = document
     .buffer_views
     .iter()
@@ -90,6 +90,29 @@ fn keeps_the_keys_of_clips_in_one_view_apart_from_all_other_arrays() -> XrfResul
   assert_eq!(document.accessors[2].min, Some(serde_json::json!([0.0])));
   assert_eq!(document.accessors[2].max, Some(serde_json::json!([0.5])));
   assert_eq!(buffer[88..92], 1.0f32.to_le_bytes());
+
+  Ok(())
+}
+
+#[test]
+fn writes_a_text_with_its_arrays_in_a_file_beside_it() -> XrfResult {
+  let mut builder: GltfBuilder = GltfBuilder::new("test");
+
+  builder.push_key_times(&[0.0, 0.5]);
+
+  let root: Index<Node> = builder.push(Node::default());
+  let GltfContent { bytes, buffer } = builder.into_content(root, GltfFormat::Text, "gun 1")?;
+  let document: Root = serde_json::from_slice(&bytes).expect("expect a glTF document");
+
+  assert!(bytes.starts_with(b"{\n") && bytes.ends_with(b"}\n"));
+  assert_eq!(document.buffers[0].uri.as_deref(), Some("gun%201.bin"));
+  assert_eq!(
+    buffer,
+    Some(GltfBufferFile {
+      path: String::from("gun 1.bin"),
+      bytes: [0.0f32.to_le_bytes(), 0.5f32.to_le_bytes()].concat(),
+    })
+  );
 
   Ok(())
 }

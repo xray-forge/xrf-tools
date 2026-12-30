@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use serde_json::{Value, json};
 use xrf_cli_core::command::command_testing::run_command_with_result;
 use xrf_error::XrfResult;
@@ -340,6 +342,27 @@ fn reports_what_does_not_read_and_checks_the_rest() -> XrfResult {
     list_rules(&verify(&tree, "")).contains(&"model.definition"),
     "expect the broken text"
   );
+
+  Ok(())
+}
+
+#[test]
+fn checks_a_text_with_its_arrays_and_the_pictures_beside_it() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/split")?;
+  let path: PathBuf = tree.split_model(|_| {})?;
+
+  assert!(verify(&tree, "").is_empty());
+
+  let text: String = xrf_fs::read_to_string(&path)?;
+
+  xrf_fs::write(&path, text.replacen('{', "{\"images\":[{\"uri\":\"gun.png\"}],", 1))?;
+  ModelTreeFixture::write_picture(&path.with_file_name("gun.png"), [0; 4])?;
+
+  assert_eq!(list_rules(&verify(&tree, "")), ["model.embedded-image"]);
+
+  xrf_fs::remove_file(path.with_extension("bin"))?;
+
+  assert_eq!(list_rules(&verify(&tree, "meshes/walker.gltf")), ["model.unreadable"]);
 
   Ok(())
 }

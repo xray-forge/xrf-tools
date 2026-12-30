@@ -96,7 +96,8 @@ impl<'a> ModelMaterials<'a> {
         let image: Index<Image> = builder.push(Image {
           buffer_view: None,
           mime_type: None,
-          name: Some(key.clone()),
+          // An editor names a picture it writes after this.
+          name: key.rsplit('\\').next().map(String::from),
           uri: Some(format_uri(&format!(
             "{}{}",
             self.to_root,

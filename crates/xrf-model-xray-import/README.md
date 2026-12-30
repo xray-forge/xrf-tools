@@ -6,6 +6,7 @@ definitions of what has no shape. [xrf-gltf](../xrf-gltf/README.md) writes the f
 decodes the geometry.
 
 ```rust,no_run
+use xrf_gltf::GltfFormat;
 use xrf_model_xray_import::{SharedRigs, XrayModelImport, XrayMotionImport};
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearchPlan};
 
@@ -14,14 +15,14 @@ fn main() -> xrf_error::XrfResult {
     .with_root_mode("gamedata", "gamedata", XrayMountMode::Directory)?
     .open()?;
   let path = XrayLogicalPath::new("meshes\\dynamics\\weapons\\wpn_ak74\\wpn_ak74.ogf")?;
-  let model = XrayModelImport::new(&search).import(search.read(path.as_str())?, &path)?;
+  let model = XrayModelImport::new(&search, GltfFormat::Binary).import(search.read(path.as_str())?, &path)?;
 
-  println!("{}: {} bytes, {} textures", model.path, model.bytes.len(), model.textures.len());
+  println!("{}: {} bytes, {} textures", model.path, model.content.bytes.len(), model.textures.len());
   println!("{}", model.format_definitions(&SharedRigs::default().name_rig(&model)));
 
   let path = XrayLogicalPath::new("meshes\\dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud_animation.omf")?;
 
-  for file in XrayMotionImport::new(&search).import(search.read(path.as_str())?, &path)? {
+  for file in XrayMotionImport::new(&search, GltfFormat::Binary).import(search.read(path.as_str())?, &path)? {
     println!("{}: {} clips\n{}", file.path, file.clip_set.clips.len(), file.format_definitions());
   }
 
@@ -31,8 +32,9 @@ fn main() -> xrf_error::XrfResult {
 
 ## What a model becomes
 
-- **Tree.** A model keeps its place and name: `meshes\a\b.ogf` becomes `meshes\a\b.glb`. Its textures are named by a
-  path relative to the file, `../../textures/...dds`, so the caller copies `ImportedModel::textures` into the same tree.
+- **Tree.** A model keeps its place and name: `meshes\a\b.ogf` becomes `meshes\a\b.glb`, or `b.gltf` with `b.bin` in the
+  other form. This page writes `.glb` for either. Its textures are named by a path relative to the file,
+  `../../textures/...dds`, so the caller copies `ImportedModel::textures` into the same tree.
 - **Scene.** One node, `<file>_model`, holds the root bones and the mesh, `<file>_mesh`.
 - **Space.** Metres with Y up and the front at +Z, as in X-Ray. glTF is right-handed and X-Ray is not, so the X axis is
   negated. The renderer negates Z instead, so a reader for it turns the model half a circle about Y.

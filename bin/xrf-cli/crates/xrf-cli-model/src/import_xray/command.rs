@@ -1,10 +1,12 @@
 use std::path::PathBuf;
 
+use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
 use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::format_path;
+use xrf_gltf::GltfFormat;
 use xrf_output::OutputOptions;
 
 use crate::import_xray::model_import_report::ModelImportReport;
@@ -43,7 +45,7 @@ impl GenericCommand for ImportXrayCommand {
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Turn X-Ray models (.ogf) and motion banks (.omf) into glTF files (.glb) for Blender, with their textures and an \
+        "Turn X-Ray models (.ogf) and motion banks (.omf) into glTF files for Blender, with their textures and an \
          .ltx file each for physics and clips",
       )
       .arg(
@@ -64,6 +66,15 @@ impl GenericCommand for ImportXrayCommand {
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
+        Arg::new("format")
+          .help("Form to write: glb for one file, or gltf for a text with its arrays in a .bin file beside it")
+          .long("format")
+          .default_value(GltfFormat::default().get_extension())
+          .value_parser(PossibleValuesParser::new(
+            GltfFormat::ALL.map(GltfFormat::get_extension),
+          )),
+      )
+      .arg(
         Arg::new("force")
           .help("Replace files that are already at the destination")
           .short('f')
@@ -80,10 +91,16 @@ impl GenericCommand for ImportXrayCommand {
       .get_many::<PathBuf>("root")
       .map(|values| values.cloned().collect())
       .unwrap_or_default();
+    let name: &String = matches.get_one::<String>("format").expect("the format has a default");
+    let format: GltfFormat = GltfFormat::ALL
+      .into_iter()
+      .find(|it| it.get_extension() == name)
+      .expect("the parser takes only the formats");
     let output: OutputOptions = context.get_output().clone();
     let report: ModelImportReport = ModelTreeImport {
       destination,
       roots: &roots,
+      format,
       is_forced: matches.get_flag("force"),
     }
     .import(InputArgument::of(matches))?;

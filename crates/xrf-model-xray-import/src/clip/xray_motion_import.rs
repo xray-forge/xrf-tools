@@ -2,7 +2,7 @@ use xray_omf::OmfFile;
 use xray_skeleton::SkeletonMotionBank;
 use xrf_error::XrfResult;
 use xrf_gltf::json::{Index, Node};
-use xrf_gltf::{GltfBuilder, read_glb_document};
+use xrf_gltf::{GltfBuilder, GltfFormat, read_gltf_document};
 use xrf_job::parallel::prelude::*;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 use xrf_visual::VisualBone;
@@ -19,12 +19,14 @@ use crate::model_skeleton::ModelSkeleton;
 /// Turns X-Ray motion banks into glTF files of clips, each with the skeleton the clips move.
 pub struct XrayMotionImport {
   skeletons: Vec<ClipSkeleton>,
+  format: GltfFormat,
 }
 
 impl XrayMotionImport {
-  /// Creates an import that finds skeletons in `search`, whose every model is read now.
-  pub fn new(search: &XraySearch) -> Self {
+  /// Creates an import that finds skeletons in `search`, whose every model is read now, and writes clips in `format`.
+  pub fn new(search: &XraySearch, format: GltfFormat) -> Self {
     Self {
+      format,
       skeletons: ClipSkeleton::list(search),
     }
   }
@@ -43,32 +45,32 @@ impl XrayMotionImport {
     let names: Vec<String> = Self::name_clips(&bank);
     let files: Vec<XrfResult<ImportedClips>> = Self::split(&names)
       .par_iter()
-      .map(|group| Self::import_group(&bank, &names, group, &skeleton.bones, path))
+      .map(|group| self.import_group(&bank, &names, group, &skeleton.bones, path))
       .collect();
 
     // Not collected in parallel, which returns any of the errors and not the first.
     files.into_iter().collect()
   }
 
-  /// Returns the places of the files that the bank held in `omf` becomes.
+  /// Returns the places of the files that the bank held in `omf` becomes in `format`.
   ///
   /// # Errors
   ///
   /// Returns an error when the file does not read, or its path without its extension is no path.
-  pub fn list_files(omf: Vec<u8>, path: &XrayLogicalPath) -> XrfResult<Vec<XrayLogicalPath>> {
+  pub fn list_files(omf: Vec<u8>, path: &XrayLogicalPath, format: GltfFormat) -> XrfResult<Vec<XrayLogicalPath>> {
     let bank: SkeletonMotionBank = OmfFile::read_from_bytes(omf)?.bank;
 
     Self::split(&Self::name_clips(&bank))
       .iter()
-      .map(|it| ModelPlace::name_group(path, it.name.as_deref()))
+      .map(|it| ModelPlace::name_group(path, it.name.as_deref(), format))
       .collect()
   }
 
-  /// Returns whether `glb` is as this import wrote it for the bank at `path`, and not saved by an editor since.
-  pub fn is_written_from(glb: &[u8], path: &XrayLogicalPath) -> bool {
+  /// Returns whether `gltf` is as this import wrote it for the bank at `path`, and not saved by an editor since.
+  pub fn is_written_from(gltf: &[u8], path: &XrayLogicalPath) -> bool {
     let prefix: String = ModelPlace::name_prefix(path);
 
-    read_glb_document(glb).is_ok_and(|it| {
+    read_gltf_document(gltf).is_ok_and(|it| {
       it.asset.generator.as_deref() == Some(ModelPlace::GENERATOR)
         && it.meshes.is_empty()
         && !it.animations.is_empty()
@@ -89,13 +91,14 @@ impl XrayMotionImport {
   }
 
   fn import_group(
+    &self,
     bank: &SkeletonMotionBank,
     names: &[String],
     group: &ClipGroup,
     bones: &[VisualBone],
     path: &XrayLogicalPath,
   ) -> XrfResult<ImportedClips> {
-    let written: XrayLogicalPath = ModelPlace::name_group(path, group.name.as_deref())?;
+    let written: XrayLogicalPath = ModelPlace::name_group(path, group.name.as_deref(), self.format)?;
     let bones: ModelBones<'_> = ModelBones::new(bones);
     let mut builder: GltfBuilder = GltfBuilder::new(ModelPlace::GENERATOR);
     let nodes: ModelSkeleton = ModelSkeleton::push_into(&mut builder, &bones, &[])?;
@@ -112,7 +115,7 @@ impl XrayMotionImport {
     });
 
     Ok(ImportedClips {
-      bytes: builder.into_glb(root)?,
+      content: builder.into_content(root, self.format, ModelPlace::get_stem(&written))?,
       name: DefinitionName::of_file(&written),
       skipped_translations: std::mem::take(&mut clips.skipped_translations),
       clip_set: clips.into_set(&written),

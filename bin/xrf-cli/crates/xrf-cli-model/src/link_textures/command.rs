@@ -26,7 +26,7 @@ impl GenericCommand for LinkTexturesCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to a glTF file (.glb), or to a directory of them, in one game data tree")
+    CommandInput::path("Path to a glTF file (.glb or .gltf), or to a directory of them, in one game data tree")
   }
 
   fn list_examples(&self) -> &'static [CommandExample] {
@@ -45,8 +45,8 @@ impl GenericCommand for LinkTexturesCommand {
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Replace the pictures that an export put into glTF models (.glb) by references to their textures, in place. A \
-         picture that was changed is left",
+        "Replace the pictures that an export put into glTF models or beside them by references to their textures, in \
+         place. A picture that was changed is left",
       )
       .arg(
         Arg::new("root")
@@ -102,6 +102,15 @@ impl GenericCommand for LinkTexturesCommand {
               format_bytes(saved)
             );
             report.changed.insert(place.clone(), saved);
+          }
+
+          if !link.unused.is_empty() {
+            xrf_output::info!(
+              output,
+              "{place}: it does not name these files beside it any more: {}",
+              link.unused.join(", ")
+            );
+            report.unused.insert(place.clone(), link.unused);
           }
 
           if !link.kept.is_empty() {

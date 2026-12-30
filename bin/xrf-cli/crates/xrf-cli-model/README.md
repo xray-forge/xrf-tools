@@ -13,12 +13,12 @@ The `model` commands of `xrf-cli`, for glTF models.
 
 1. Write the template with `export-blender-template --dest xrf-blender-template.zip`. In Blender, open the menu of the
    Blender icon and choose Install Application Template.
-2. Choose File > New > XRF, then import the `.glb`. Start from a new file for each model.
-3. Export over the `.glb`, and run `verify` on it.
+2. Choose File > New > XRF, then import the model. Start from a new file for each model.
+3. Export over the file in its own format, and run `verify` on it.
 
 The template empties the scene, sets 30 frames a second and tells the exporter to keep references to textures. Blender's
 own defaults break all three: a plain export adds a cube to the model, moves the keys of clips off their frames and
-embeds the textures.
+embeds the textures, or copies them beside a `.gltf`.
 
 ## Import from X-Ray
 
@@ -26,6 +26,14 @@ embeds the textures.
 OGF or OMF, or a directory of them, all from one game data tree. Textures, the motion banks that a model plays and the
 skeletons that motions move are looked for in that tree, then in each `--root`. A motion bank of over 100 motions
 becomes a directory of files.
+
+`--format` chooses the form, and every other command takes both:
+
+- `glb`, the default, is one file, so nothing can be lost when it is moved or sent.
+- `gltf` is a text with its arrays in a `.bin` file beside it, so a version control system shows what changed in
+  materials, bones and nodes. A model is always moved with its `.bin`.
+
+This page writes `.glb` for either.
 
 Beside each `.glb` stands an `.ltx` of the same name: a model's rig and clip sets, or how each clip of a bank plays. The
 rig that several models of one run share is in the file of the first by path, so a model imported alone has its own. A
@@ -41,10 +49,10 @@ A motion bank that would be written over a model or another bank, such as `door.
 left out.
 
 Unforced, the run writes nothing when a model, a file of clips or a text of theirs is already there, or a texture that
-differs from the one to copy. With `--force` it replaces them. It also removes the files,
-each with its `.ltx`, that an earlier import wrote for a bank that is now split otherwise, and the user data of a model
-that has none now. A `.glb` saved by an editor since is not removed, nor is its `.ltx`. A forced run does not look for
-changes made to an `.ltx` or to user data, so commit them first.
+differs from the one to copy. With `--force` it replaces them. It also removes a model's files in the other form, the
+files, each with its `.ltx`, that an earlier import wrote for a bank that is now split otherwise, and the user data of a
+model that has none now. A bank's file that an editor saved since is not removed, nor is its `.ltx`. A forced run does
+not look for other edits, of a model, an `.ltx` or user data, so commit them first.
 
 X-Ray keeps a list of partitions in `<model>.ltx`, where the definitions go. The run stops rather than replace one, even
 forced, so write to a directory apart from the game's.
@@ -80,7 +88,7 @@ A warning is a likely mistake:
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
 | `model.undescribed`      | No definition names the file                                                                    |
 | `model.missing-texture`  | The texture of a material is not in the tree or a root                                          |
-| `model.embedded-image`   | The file holds pictures, which `link-textures` takes out                                        |
+| `model.embedded-image`   | An export put pictures into the file or beside it, which `link-textures` replaces               |
 | `model.doubled-shape`    | A bone has two hit shapes, as a copy leaves                                                     |
 | `model.late-clip`        | A clip has no key at its start                                                                  |
 | `model.clip-target`      | A clip scales a bone, or moves what is no bone                                                  |
@@ -99,6 +107,9 @@ texture that its material names, when that is found and no colour differs by mor
 unless the picture is fully opaque, as Blender drops the alpha that a material does not use. So a picture that was
 painted on stays, with a warning, and so does one that is no base colour, such as a normal map. A picture beside a
 reference stays without one, as the reference counts.
+
+Blender's defaults copy the textures beside a `.gltf`. Their references are replaced too, and the copies that the model
+does not name any more are listed. They are not removed, as another model may name them.
 
 Everything else in the file is kept. A file with data that might not survive, such as an extension the command does not
 know, is reported and left as it was.

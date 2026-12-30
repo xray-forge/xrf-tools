@@ -12,7 +12,7 @@ use crate::write::definition_text::DefinitionText;
 /// Clips of one glTF file and how they play.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClipSetDefinition {
-  /// Path of the `.glb` from the root of the game data.
+  /// Path of the glTF file from the root of the game data.
   pub source: String,
   /// Start of the name of each clip in the glTF file.
   pub prefix: String,
@@ -37,7 +37,7 @@ impl ClipSetDefinition {
     .with(
       "source",
       SchemaField::required(SchemaField::TEXT),
-      "Path of the .glb file with the clips from the root of the game data.",
+      "Path of the glTF file with the clips from the root of the game data.",
     )
     .with(
       "prefix",

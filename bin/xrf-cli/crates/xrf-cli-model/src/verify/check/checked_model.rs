@@ -1,27 +1,31 @@
 use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_error::XrfResult;
-use xrf_gltf::{Document, GlbFile, Node};
+use xrf_gltf::{Document, GltfFile, Node};
 
-/// Glb file with its nodes placed in their tree.
-pub(crate) struct CheckedModel {
-  pub(crate) file: GlbFile,
+use crate::model_file::ModelFile;
+
+/// glTF file with its nodes placed in their tree.
+pub(crate) struct CheckedModel<'a> {
+  pub(crate) source: &'a ModelFile,
+  pub(crate) file: GltfFile,
   /// Parent of each node that has one, by index.
   parents: HashMap<usize, usize>,
   /// Nodes that a skin lists as its bones, by index.
   bones: HashSet<usize>,
 }
 
-impl CheckedModel {
-  /// Reads the content of a `.glb`.
+impl<'a> CheckedModel<'a> {
+  /// Reads the file `source`.
   ///
   /// # Errors
   ///
   /// Returns an error when it does not read.
-  pub(crate) fn read(glb: &[u8]) -> XrfResult<Self> {
-    let file: GlbFile = GlbFile::read(glb)?;
+  pub(crate) fn read(source: &'a ModelFile) -> XrfResult<Self> {
+    let file: GltfFile = GltfFile::read(&source.read()?, |it| source.read_beside(it))?;
     let document: &Document = file.get_document();
 
     Ok(Self {
+      source,
       parents: document
         .nodes()
         .flat_map(|parent| {
@@ -44,7 +48,7 @@ impl CheckedModel {
   }
 
   /// Returns the name of a node as messages show it.
-  pub(crate) fn get_name<'a>(node: &Node<'a>) -> &'a str {
+  pub(crate) fn get_name<'n>(node: &Node<'n>) -> &'n str {
     node.name().unwrap_or("a node without a name")
   }
 

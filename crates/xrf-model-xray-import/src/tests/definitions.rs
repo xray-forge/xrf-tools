@@ -4,6 +4,7 @@ use xrf_definition::{
   DefinitionIssues, DefinitionKindParts, DefinitionLayer, DefinitionSource, DefinitionTree, DefinitionTreeChecker,
 };
 use xrf_error::XrfResult;
+use xrf_gltf::GltfFormat;
 use xrf_ltx_schema::LtxSchemaSet;
 use xrf_model_definition::ModelSchemas;
 use xrf_testing::GeneratedResources;
@@ -37,7 +38,7 @@ fn render_playing(references: &[&str]) -> XrfResult<Vec<u8>> {
 }
 
 fn import(search: &XraySearch, ogf: Vec<u8>, name: &str) -> XrfResult<ImportedModel> {
-  XrayModelImport::new(search).import(ogf, &XrayLogicalPath::new(&format!("meshes\\{name}.ogf"))?)
+  XrayModelImport::new(search, GltfFormat::Binary).import(ogf, &XrayLogicalPath::new(&format!("meshes\\{name}.ogf"))?)
 }
 
 /// Lists what the schemas say against `files`.
@@ -71,8 +72,8 @@ fn writes_definitions_that_the_schemas_accept_together() -> XrfResult {
     "door",
   )?;
   let bank: Vec<u8> = BankFixture::new(&["walk fwd", "$editor"]).render()?;
-  let clips: Vec<ImportedClips> =
-    XrayMotionImport::new(&search).import(bank, &XrayLogicalPath::new("meshes\\walk_animation.omf")?)?;
+  let clips: Vec<ImportedClips> = XrayMotionImport::new(&search, GltfFormat::Binary)
+    .import(bank, &XrayLogicalPath::new("meshes\\walk_animation.omf")?)?;
   let model: String = model.format_definitions("walker");
   let door: String = door.format_definitions("door");
   let clips: String = clips[0].format_definitions();

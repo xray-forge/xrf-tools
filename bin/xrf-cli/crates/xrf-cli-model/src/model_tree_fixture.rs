@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use xrf_error::XrfResult;
+use xrf_gltf::GltfFormat;
 use xrf_image::{PngFile, Rgba, RgbaImage};
 use xrf_model_xray_import::fixtures::{BankFixture, PartFixture};
 use xrf_testing::GeneratedResources;
@@ -38,6 +39,7 @@ impl ModelTreeFixture {
     ModelTreeImport {
       destination: &fixture.root,
       roots: &[],
+      format: GltfFormat::Binary,
       is_forced: false,
     }
     .import(&directory.join("xray"))?;
@@ -79,6 +81,22 @@ impl ModelTreeFixture {
     xrf_fs::write(path, edited)?;
 
     Ok(())
+  }
+
+  /// Writes the model as a text with its arrays beside it instead, and returns the path of the text.
+  pub(crate) fn split_model(&self, change: impl FnOnce(&mut Value)) -> XrfResult<PathBuf> {
+    let binary: PathBuf = self.root.join(Self::MODEL);
+    let text: PathBuf = binary.with_extension("gltf");
+    let (mut document, buffer) = Self::split(&xrf_fs::read_file(&binary, "Model was not read")?);
+
+    document["buffers"][0]["uri"] = Value::from("walker.bin");
+    change(&mut document);
+    xrf_fs::write(&text, document.to_string())?;
+    xrf_fs::write(binary.with_extension("bin"), buffer)?;
+    xrf_fs::remove_file(&binary)?;
+    self.edit_text(Self::MODEL_TEXT, "walker.glb", "walker.gltf")?;
+
+    Ok(text)
   }
 
   /// Replaces one text of a definition file.

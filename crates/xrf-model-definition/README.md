@@ -39,7 +39,7 @@ assert!(text.into_string().starts_with("[clip_set.human.walk]\n"));
 
 `ModelSchemas::create` says what each field means, its unit and its default. Each type describes the fields it writes.
 
-- **`model`**: the `.glb`, the rig, the clip sets it plays, and the model drawn in its place from afar.
+- **`model`**: the glTF file, the rig, the clip sets it plays, and the model drawn in its place from afar.
 
   ```ltx
   [model.human.guard]
@@ -60,8 +60,8 @@ assert!(text.into_string().starts_with("[clip_set.human.walk]\n"));
   head.joint = { kind = ball, angular_limit_x = [-30, 40], angular_limit_y = [-20, 20], friction = 5 }
   ```
 
-- **`clip_set`**: the clips of one `.glb`. The set's fields hold for every clip, and a clip is written only where it
-  differs.
+- **`clip_set`**: the clips of one glTF file. The set's fields hold for every clip, and a clip is written only where
+  it differs.
 
   ```ltx
   [clip_set.human.walk]
@@ -82,10 +82,10 @@ file of clips to a group without a change to any model.
 ## Checks between files
 
 The schemas check one definition at a time, and that a rig or a model it names is there. They do not check a name in
-`clip_sets`, `mask` or `layer_bone`, nor whether the `.glb` has the bones and clips that the text names.
+`clip_sets`, `mask` or `layer_bone`, nor whether the glTF file has the bones and clips that the text names.
 `xrf-cli model verify` does.
 
-`HitShapeKind` holds the names of the hit shapes in a `.glb`, which the importer writes and the check reads.
+`HitShapeKind` holds the names of the hit shapes in a glTF file, which the importer writes and the check reads.
 
 `xrf-definition` checks a tree of these files with the schemas. `LtxSchemaWriter` writes them as a file for
 `xrf-cli ltx verify --schemas`.

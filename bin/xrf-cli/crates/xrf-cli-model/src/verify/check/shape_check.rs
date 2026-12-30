@@ -16,7 +16,7 @@ impl ShapeCheck {
   const TOLERANCE: f32 = 0.01;
 
   /// Reports hit shapes that are on no bone, or whose mesh is no longer the shape that the name says.
-  pub(crate) fn check(model: &CheckedModel, findings: &mut Vec<Finding>) {
+  pub(crate) fn check(model: &CheckedModel<'_>, findings: &mut Vec<Finding>) {
     let mut shapes: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let drawn: HashSet<usize> = model
       .get_document()
@@ -83,7 +83,7 @@ impl ShapeCheck {
   /// # Errors
   ///
   /// Returns what is wrong, phrased with the shape as its subject.
-  fn check_form(model: &CheckedModel, node: &Node<'_>, kind: HitShapeKind) -> Result<(), String> {
+  fn check_form(model: &CheckedModel<'_>, node: &Node<'_>, kind: HitShapeKind) -> Result<(), String> {
     let (_, _, scale): (_, _, [f32; 3]) = node.transform().decomposed();
     let points: Vec<[f32; 3]> = Self::read_points(model, node, scale)?;
     let low: [f32; 3] = points.iter().fold([f32::INFINITY; 3], |low, it| {
@@ -132,7 +132,7 @@ impl ShapeCheck {
   }
 
   /// Reads every point of a node's mesh, each axis times `scale`.
-  fn read_points(model: &CheckedModel, node: &Node<'_>, scale: [f32; 3]) -> Result<Vec<[f32; 3]>, String> {
+  fn read_points(model: &CheckedModel<'_>, node: &Node<'_>, scale: [f32; 3]) -> Result<Vec<[f32; 3]>, String> {
     let mut points: Vec<[f32; 3]> = Vec::new();
 
     for part in node.mesh().iter().flat_map(|it| it.primitives()) {

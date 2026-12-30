@@ -1,10 +1,12 @@
 use xrf_collections::BTreeSet;
-use xrf_gltf::{Document, json};
+use xrf_error::XrfResult;
 use xrf_model_definition::HitShapeKind;
 use xrf_report::Finding;
 use xrf_vfs::XraySearch;
 
 use crate::model_material::ModelMaterial;
+use crate::model_picture::ModelPicture;
+use crate::model_picture_source::ModelPictureSource;
 use crate::verify::check::checked_model::CheckedModel;
 use crate::verify::check::name_list::NameList;
 use crate::verify::model_rule::ModelRule;
@@ -13,8 +15,12 @@ use crate::verify::model_rule::ModelRule;
 pub(crate) struct MaterialCheck;
 
 impl MaterialCheck {
-  /// Reports parts whose material names no texture of `search`, and pictures inside the file.
-  pub(crate) fn check(model: &CheckedModel, search: &XraySearch, findings: &mut Vec<Finding>) {
+  /// Reports parts whose material names no texture of `search`, and pictures inside the file or beside it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a picture passes the end of the file's buffer.
+  pub(crate) fn check(model: &CheckedModel<'_>, search: &XraySearch, findings: &mut Vec<Finding>) -> XrfResult {
     let mut unknown: BTreeSet<String> = BTreeSet::new();
     let mut missing: BTreeSet<String> = BTreeSet::new();
 
@@ -58,35 +64,31 @@ impl MaterialCheck {
       )));
     }
 
-    Self::check_images(model.get_document(), findings);
+    Self::check_pictures(model, findings)
   }
 
-  /// Reports pictures that are in the file alone. Blender may write a small one beside a reference, which counts as
-  /// the reference.
-  fn check_images(model: &Document, findings: &mut Vec<Finding>) {
-    let document: &json::Root = model.as_json();
-    let mut sizes: Vec<u64> = document
-      .images
-      .iter()
-      .filter(|it| it.uri.is_none())
-      .filter_map(|it| it.buffer_view.and_then(|it| document.get(it)))
-      .map(|it| it.byte_length.0)
-      .collect();
+  /// Reports pictures that are in the file or beside it, and no textures of the game data.
+  fn check_pictures(model: &CheckedModel<'_>, findings: &mut Vec<Finding>) -> XrfResult {
+    let mut sizes: Vec<u64> = Vec::new();
 
-    sizes.extend(
-      ModelMaterial::list_written_images(model)
-        .into_iter()
-        .filter_map(|it| document.images[it].uri.as_ref())
-        .map(|it| it.len() as u64),
-    );
+    for picture in ModelPicture::list(model.source, &model.file)? {
+      match picture.source {
+        ModelPictureSource::Inside(bytes) => sizes.push(bytes.len() as u64),
+        ModelPictureSource::Text(text) => sizes.push(text.len() as u64),
+        ModelPictureSource::Beside(path) => sizes.push(xrf_fs::metadata(model.source.locate_beside(&path))?.len()),
+        ModelPictureSource::Lost => {}
+      }
+    }
 
     if !sizes.is_empty() {
       findings.push(ModelRule::EmbeddedImage.report(format!(
-        "it holds {} picture(s) of {} in all, which the game does not read. `xrf-cli model link-textures` puts \
-         references to the textures back",
+        "an export put {} picture(s) of {} in all into it or beside it, which the game does not read. `xrf-cli model \
+         link-textures` puts references to the textures back",
         sizes.len(),
         xrf_units::format_bytes(sizes.iter().sum())
       )));
     }
+
+    Ok(())
   }
 }

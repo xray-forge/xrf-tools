@@ -12,6 +12,8 @@ pub(crate) struct TextureLinkReport {
   pub(crate) linked: usize,
   /// References to textures of another root than the models' own.
   pub(crate) elsewhere: usize,
+  /// Files beside each model with a picture that it does not name any more.
+  pub(crate) unused: BTreeMap<String, Vec<String>>,
   /// Pictures left in each file, with the reasons.
   pub(crate) kept: BTreeMap<String, Vec<String>>,
   /// Files that were not read or written, with the reason.

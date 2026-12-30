@@ -1,13 +1,15 @@
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_fs::{StagedBatch, WrittenFiles, format_path};
+use xrf_fs::{WrittenFiles, format_path};
+use xrf_gltf::GltfFormat;
 use xrf_job::parallel::prelude::*;
 use xrf_model_xray_import::{ImportedClips, XrayModelImport, XrayMotionImport};
 use xrf_vfs::XraySearch;
 
 use crate::import_xray::model_import_finding::ModelImportFinding;
 use crate::import_xray::model_import_report::ModelImportReport;
+use crate::import_xray::model_staging::ModelStaging;
 use crate::import_xray::source_model::SourceModel;
 
 /// Imports the motion banks of a tree beside its models.
@@ -16,6 +18,7 @@ pub(crate) struct BankTreeImport<'a> {
   pub(crate) banks: &'a [SourceModel],
   /// Places of everything the run writes but textures.
   pub(crate) places: &'a [String],
+  pub(crate) format: GltfFormat,
 }
 
 impl<'a> BankTreeImport<'a> {
@@ -53,7 +56,7 @@ impl<'a> BankTreeImport<'a> {
   pub(crate) fn import(
     &self,
     search: &XraySearch,
-    batch: &StagedBatch,
+    staging: &ModelStaging<'_>,
     report: &mut ModelImportReport,
   ) -> XrfResult<Vec<&'a SourceModel>> {
     // Finding skeletons reads every model of the search.
@@ -61,11 +64,11 @@ impl<'a> BankTreeImport<'a> {
       return Ok(Vec::new());
     }
 
-    let importer: XrayMotionImport = XrayMotionImport::new(search);
+    let importer: XrayMotionImport = XrayMotionImport::new(search, self.format);
     let outcomes: Vec<Result<Vec<ImportedClips>, ModelImportFinding>> = self
       .banks
       .par_iter()
-      .map(|bank| self.import_bank(&importer, batch, bank))
+      .map(|bank| Self::import_bank(&importer, staging, bank))
       .collect::<XrfResult<_>>()?;
     let mut imported: Vec<&SourceModel> = Vec::new();
 
@@ -113,28 +116,29 @@ impl<'a> BankTreeImport<'a> {
   }
 
   /// Finds the files an earlier import wrote for `bank` at places this run does not write: a bank that shrank is one
-  /// file and no more a directory of them. A file that was edited since, or is of another source, is not among them. The
-  /// definitions of a stale file are stale too.
+  /// file and no more a directory of them, or in the other form of glTF. A file that was edited since, or is of another
+  /// source, is not among them. What is beside a stale file is stale too.
   fn find_stale(&self, bank: &SourceModel) -> XrfResult<Vec<PathBuf>> {
-    let whole: String = SourceModel::format_place(&bank.whole);
+    let whole: PathBuf = PathBuf::from(SourceModel::format_place(&bank.whole));
+    let forms: [String; 2] =
+      GltfFormat::ALL.map(|it| whole.with_extension(it.get_extension()).to_string_lossy().into_owned());
     let found: Vec<PathBuf> = WrittenFiles::new(self.destination)
-      .with_family(&format!("{}/", whole.trim_end_matches(".glb")))
-      .with_file(&whole)
+      .with_family(&format!("{}/", whole.with_extension("").to_string_lossy()))
+      .with_files(forms.iter().map(String::as_str))
       .find_existing()?;
+    let is_written = |file: &Path| self.places.contains(&self.format_below(file).to_lowercase());
     let mut stale: Vec<PathBuf> = Vec::new();
 
     for file in found {
-      if !self.places.contains(&self.format_below(&file).to_lowercase())
+      if !is_written(&file)
+        && GltfFormat::find_by_path(&file).is_some()
         && file.is_file()
         && XrayMotionImport::is_written_from(&xrf_fs::read(&file)?, &bank.path)
       {
-        let definitions: PathBuf = file.with_extension("ltx");
+        let beside: [PathBuf; 2] = ["ltx", GltfFormat::BUFFER_EXTENSION].map(|it| file.with_extension(it));
 
         stale.push(file);
-
-        if definitions.is_file() {
-          stale.push(definitions);
-        }
+        stale.extend(beside.into_iter().filter(|it| it.is_file() && !is_written(it)));
       }
     }
 
@@ -147,9 +151,8 @@ impl<'a> BankTreeImport<'a> {
   ///
   /// Returns an error when the clips cannot be written.
   fn import_bank(
-    &self,
     importer: &XrayMotionImport,
-    batch: &StagedBatch,
+    staging: &ModelStaging<'_>,
     bank: &SourceModel,
   ) -> XrfResult<Result<Vec<ImportedClips>, ModelImportFinding>> {
     let converted: XrfResult<Vec<ImportedClips>> =
@@ -158,16 +161,12 @@ impl<'a> BankTreeImport<'a> {
     match converted {
       Ok(mut files) => {
         for file in &mut files {
-          let target: PathBuf = self.destination.join(file.path.to_host_relative_path());
-
           // Taken out, so that a run over a whole tree does not hold every bank at once.
-          batch.stage_creating_directories(&target, &std::mem::take(&mut file.bytes))?;
-
-          let definitions: PathBuf = self
-            .destination
-            .join(XrayModelImport::name_definitions(&file.path)?.to_host_relative_path());
-
-          batch.stage_creating_directories(&definitions, file.format_definitions().as_bytes())?;
+          staging.stage_content(&file.path, &std::mem::take(&mut file.content))?;
+          staging.stage(
+            &XrayModelImport::name_definitions(&file.path)?,
+            file.format_definitions().as_bytes(),
+          )?;
         }
 
         Ok(Ok(files))

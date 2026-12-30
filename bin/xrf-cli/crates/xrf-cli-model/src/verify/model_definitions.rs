@@ -9,13 +9,13 @@ use xrf_definition::{
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_fs::HostFileIdentity;
+use xrf_gltf::GltfFormat;
 use xrf_ltx::LtxValue;
 use xrf_ltx_schema::LtxSchemaSet;
 use xrf_model_definition::{ClipSetDefinition, ModelDefinition, ModelSchemas, RigDefinition};
 use xrf_report::Finding;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
-use crate::model_tree::ModelTree;
 use crate::verify::check::clip_set_use::ClipSetUse;
 use crate::verify::check::name_list::NameList;
 use crate::verify::model_rule::ModelRule;
@@ -148,7 +148,7 @@ impl ModelDefinitions {
       let bytes: Vec<u8> = xrf_fs::read_file(&file, "Definitions were not read")?;
 
       // The configs of X-Ray may be in the same tree.
-      if file.with_extension(ModelTree::EXTENSION).is_file() || Self::is_definition_file(&bytes) {
+      if Self::is_beside_model(&file) || Self::is_definition_file(&bytes) {
         files.push(DefinitionSource {
           path: xrf_fs::format_portable_path(tree.and_then(|it| file.strip_prefix(it).ok()).unwrap_or(&file)),
           bytes,
@@ -157,6 +157,12 @@ impl ModelDefinitions {
     }
 
     Ok(DefinitionLayer { files })
+  }
+
+  fn is_beside_model(file: &Path) -> bool {
+    GltfFormat::ALL
+      .iter()
+      .any(|it| file.with_extension(it.get_extension()).is_file())
   }
 
   /// Returns whether a header names a kind of definition that models have.

@@ -1,53 +1,51 @@
 use std::borrow::Cow;
-use std::fmt::Display;
 
 use gltf::accessor::DataType;
-use gltf::buffer::Source;
 use gltf::json::validation::Checked;
 use gltf::{Accessor, Document, json};
 use xrf_error::{XrfError, XrfResult};
 
-use crate::embedded_image::EmbeddedImage;
-use crate::glb_container::GlbContainer;
+use crate::gltf_container::GltfContainer;
+use crate::gltf_image::GltfImage;
+use crate::gltf_image_source::GltfImageSource;
+use crate::gltf_uri::parse_uri;
 
-/// Document of a `.glb` whose references are checked, with its buffer.
-pub struct GlbFile {
+/// Document of a `.glb` or a `.gltf` whose references are checked, with its arrays.
+pub struct GltfFile {
   document: Document,
   buffer: Vec<u8>,
 }
 
-impl GlbFile {
-  /// Reads a file that holds all of its arrays itself. An image may still be a file of its own.
+impl GltfFile {
+  /// Reads a file. `read_beside` returns the content of one that its arrays are in, by its path from the directory of the
+  /// glTF file.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are no `.glb`, its document breaks the format or needs an extension, or an array is
-  /// in another file.
-  pub fn read(glb: &[u8]) -> XrfResult<Self> {
-    let container: GlbContainer<'_> = GlbContainer::read(glb)?;
-    let refuse = |error: &dyn Display| XrfError::invalid(format!("The glTF file does not read: {error}"));
-    let root: json::Root = json::Root::from_slice(&container.glb.json).map_err(|error| refuse(&error))?;
+  /// Returns the error of `read_beside`, or an error when the bytes are no glTF, the document breaks the format or needs
+  /// an extension, or the arrays are neither in the file nor in one below its directory.
+  pub fn read(bytes: &[u8], read_beside: impl Fn(&str) -> XrfResult<Vec<u8>>) -> XrfResult<Self> {
+    let container: GltfContainer<'_> = GltfContainer::read(bytes)?;
+    let buffer: Vec<u8> = match container.find_buffer_path()? {
+      Some(path) => read_beside(&path)?,
+      None => container.binary.map(Cow::into_owned).unwrap_or_default(),
+    };
 
-    Self::ensure_checkable(&root)?;
+    Self::ensure_checkable(&container.root)?;
 
-    let document: Document = Document::from_json(root).map_err(|error| refuse(&error))?;
+    let document: Document = Document::from_json(container.root)
+      .map_err(|error| XrfError::invalid(format!("The glTF file does not read: {error}")))?;
 
-    if document
-      .buffers()
-      .any(|it| it.index() != 0 || matches!(it.source(), Source::Uri(_)))
-    {
-      return Err(XrfError::invalid("The glTF file keeps its arrays in another file"));
-    }
-
-    Ok(Self {
-      document,
-      buffer: container.glb.bin.map(Cow::into_owned).unwrap_or_default(),
-    })
+    Ok(Self { document, buffer })
   }
 
   /// Returns the document, whose references all lead somewhere.
   pub fn get_document(&self) -> &Document {
     &self.document
+  }
+
+  pub(crate) fn into_buffer(self) -> Vec<u8> {
+    self.buffer
   }
 
   /// Refuses what the `gltf` crate takes for granted, in its own check of a document or after it.
@@ -77,28 +75,30 @@ impl GlbFile {
     Ok(())
   }
 
-  /// Returns the pictures that are in the file alone. One beside a reference is not listed, as the reference counts.
+  /// Returns the images, each with where its picture is. One that names a file and holds a picture too has the file.
   ///
   /// # Errors
   ///
   /// Returns an error when a picture passes the end of the file's buffer.
-  pub fn list_embedded_images(&self) -> XrfResult<Vec<EmbeddedImage<'_>>> {
+  pub fn list_images(&self) -> XrfResult<Vec<GltfImage<'_>>> {
     let document: &json::Root = self.document.as_json();
-    let mut images: Vec<EmbeddedImage<'_>> = Vec::new();
+    let mut images: Vec<GltfImage<'_>> = Vec::with_capacity(document.images.len());
 
     for (index, image) in document.images.iter().enumerate() {
-      let Some(view) = image
-        .buffer_view
-        .filter(|_| image.uri.is_none())
-        .and_then(|it| document.get(it))
-      else {
-        continue;
+      let source: GltfImageSource<'_> = match (&image.uri, image.buffer_view.and_then(|it| document.get(it))) {
+        (Some(uri), _) => parse_uri(uri).map_or(GltfImageSource::Text(uri), GltfImageSource::File),
+        (None, Some(view)) => {
+          let start: usize = view.byte_offset.map_or(0, |it| it.0 as usize);
+
+          start
+            .checked_add(view.byte_length.0 as usize)
+            .and_then(|end| self.buffer.get(start..end))
+            .map(GltfImageSource::Buffer)
+            .ok_or_else(|| XrfError::invalid(format!("Image {index} passes the end of the file")))?
+        }
+        // The format wants one of the two.
+        (None, None) => continue,
       };
-      let start: usize = view.byte_offset.map_or(0, |it| it.0 as usize);
-      let bytes: &[u8] = start
-        .checked_add(view.byte_length.0 as usize)
-        .and_then(|end| self.buffer.get(start..end))
-        .ok_or_else(|| XrfError::invalid(format!("Image {index} passes the end of the file")))?;
       let mut materials: Vec<&str> = self
         .document
         .materials()
@@ -111,9 +111,9 @@ impl GlbFile {
         .collect();
 
       materials.sort_unstable();
-      images.push(EmbeddedImage {
+      images.push(GltfImage {
         index,
-        bytes,
+        source,
         materials,
       });
     }

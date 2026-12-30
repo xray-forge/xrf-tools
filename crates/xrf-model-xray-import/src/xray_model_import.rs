@@ -1,9 +1,9 @@
 use xray_ogf::{OgfBoneIkData, OgfFile, OgfLodsChunk};
 use xray_skeleton::SkeletonPart;
 use xrf_error::{XrfError, XrfResult};
-use xrf_gltf::GltfBuilder;
 use xrf_gltf::json::mesh::Primitive;
 use xrf_gltf::json::{Index, Material, Mesh, Node, Skin};
+use xrf_gltf::{GltfBuilder, GltfFormat};
 use xrf_ltx::Ltx;
 use xrf_model_definition::ModelDefinition;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
@@ -27,14 +27,16 @@ use crate::model_skeleton::ModelSkeleton;
 /// Turns X-Ray models into glTF ones, finding their textures and motion banks in a mounted search.
 pub struct XrayModelImport<'a> {
   search: &'a XraySearch,
+  format: GltfFormat,
   banks: BankParts,
 }
 
 impl<'a> XrayModelImport<'a> {
-  /// Creates an import that finds textures and motion banks in `search`.
-  pub fn new(search: &'a XraySearch) -> Self {
+  /// Creates an import that finds textures and motion banks in `search`, and writes models in `format`.
+  pub fn new(search: &'a XraySearch, format: GltfFormat) -> Self {
     Self {
       search,
+      format,
       banks: BankParts::default(),
     }
   }
@@ -48,7 +50,7 @@ impl<'a> XrayModelImport<'a> {
     let file: OgfFile = OgfFile::read_from_bytes(ogf)?;
     let package: VisualPackage = VisualPacker::pack(&file);
     let prefix: String = ModelPlace::name_prefix(path);
-    let path: XrayLogicalPath = ModelPlace::name_glb(path)?;
+    let path: XrayLogicalPath = ModelPlace::name_gltf(path, self.format)?;
     let mut builder: GltfBuilder = GltfBuilder::new(ModelPlace::GENERATOR);
     let mut materials: ModelMaterials<'_> = ModelMaterials::new(self.search, &path);
     let mut primitives: Vec<Primitive> = Vec::with_capacity(package.description.submeshes.len());
@@ -129,7 +131,7 @@ impl<'a> XrayModelImport<'a> {
     let rig: RigReader = RigReader::read(&bones, binds, parts);
 
     Ok(ImportedModel {
-      bytes: builder.into_glb(root)?,
+      content: builder.into_content(root, self.format, name)?,
       definition: ModelDefinition {
         source: path.as_str().to_owned(),
         rig: None,
@@ -185,20 +187,20 @@ impl<'a> XrayModelImport<'a> {
     }
   }
 
-  /// Returns the place of the file written for a model or a motion bank at `path`: the source's, with the glTF
-  /// extension. A large bank is written as several files in a directory of that name instead.
+  /// Returns the place of the file written for a model or a motion bank at `path`: the source's, with the extension of
+  /// `format`. A large bank is written as several files in a directory of that name instead.
   ///
   /// # Errors
   ///
   /// Returns an error when the path without its extension is no path.
-  pub fn name_glb(path: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
-    ModelPlace::name_glb(path)
+  pub fn name_gltf(path: &XrayLogicalPath, format: GltfFormat) -> XrfResult<XrayLogicalPath> {
+    ModelPlace::name_gltf(path, format)
   }
 
   /// Returns the name of the definitions of a written file. Files of other places may have one name, since it holds
   /// fewer characters than a path does.
-  pub fn get_definition_name(glb: &XrayLogicalPath) -> String {
-    DefinitionName::of_file(glb)
+  pub fn get_definition_name(gltf: &XrayLogicalPath) -> String {
+    DefinitionName::of_file(gltf)
   }
 
   /// Returns whether `config` is X-Ray's own `<model>.ltx`, which has the place of a model's definitions.
@@ -211,8 +213,8 @@ impl<'a> XrayModelImport<'a> {
   /// # Errors
   ///
   /// Returns an error when the path without its extension is no path.
-  pub fn name_definitions(glb: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
-    ModelPlace::name_definitions(glb)
+  pub fn name_definitions(gltf: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
+    ModelPlace::name_definitions(gltf)
   }
 
   /// Returns the place of the user data of a written model, beside it.
@@ -220,7 +222,7 @@ impl<'a> XrayModelImport<'a> {
   /// # Errors
   ///
   /// Returns an error when the path without its extension is no path.
-  pub fn name_user_data(glb: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
-    ModelPlace::name_user_data(glb)
+  pub fn name_user_data(gltf: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
+    ModelPlace::name_user_data(gltf)
   }
 }

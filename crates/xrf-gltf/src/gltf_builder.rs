@@ -1,15 +1,16 @@
-use std::borrow::Cow;
-
-use gltf::binary::{Glb, Header};
 use gltf::json::accessor::{ComponentType, GenericComponentType, Type};
 use gltf::json::buffer::View;
 use gltf::json::validation::{Checked, USize64};
 use gltf::json::{Accessor, Asset, Buffer, Index, Node, Root, Scene, Value};
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 
 use crate::array_usage::ArrayUsage;
+use crate::gltf_buffer_file::GltfBufferFile;
+use crate::gltf_content::GltfContent;
+use crate::gltf_format::GltfFormat;
+use crate::gltf_uri::format_uri;
 
-/// Collects a document and its one buffer, and writes them as a `.glb`.
+/// Collects a document and its one buffer, and writes them as a glTF file.
 pub struct GltfBuilder {
   root: Root,
   buffer: Vec<u8>,
@@ -132,12 +133,12 @@ impl GltfBuilder {
     self.push_array(translations, ComponentType::F32, Type::Vec3, ArrayUsage::Keys)
   }
 
-  /// Writes the file, with `root` as the one node of its scene.
+  /// Writes the file, with `root` as the one node of its scene. A text keeps its arrays beside it in `<name>.bin`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the document does not serialize, or the file would pass the format's 4 GiB.
-  pub fn into_glb(mut self, root: Index<Node>) -> XrfResult<Vec<u8>> {
+  /// Returns an error when the document does not serialize, or a `.glb` would pass the format's 4 GiB.
+  pub fn into_content(mut self, root: Index<Node>, format: GltfFormat, name: &str) -> XrfResult<GltfContent> {
     let scene: Index<Scene> = self.root.push(Scene {
       extensions: None,
       extras: Default::default(),
@@ -147,35 +148,30 @@ impl GltfBuilder {
 
     self.root.scene = Some(scene);
 
-    if !self.buffer.is_empty() {
-      self.root.push(Buffer {
-        byte_length: USize64::from(self.buffer.len()),
-        name: None,
-        uri: None,
-        extensions: None,
-        extras: Default::default(),
-      });
+    if self.buffer.is_empty() {
+      return GltfContent::write(&self.root, None, format);
     }
 
-    let json: Vec<u8> = serde_json::to_vec(&self.root)
-      .map_err(|error| XrfError::invalid(format!("Failed to serialize a glTF document: {error}")))?;
+    let path: Option<String> = (format == GltfFormat::Text).then(|| format!("{name}.{}", GltfFormat::BUFFER_EXTENSION));
 
-    // The container stores its length in 32 bits; what it adds to the two chunks is under 64 bytes.
-    if u32::try_from(json.len() + self.buffer.len() + 64).is_err() {
-      return Err(XrfError::invalid("A glTF file cannot hold more than 4 GiB"));
-    }
+    self.root.push(Buffer {
+      byte_length: USize64::from(self.buffer.len()),
+      name: None,
+      uri: path.as_deref().map(format_uri),
+      extensions: None,
+      extras: Default::default(),
+    });
 
-    Glb {
-      header: Header {
-        magic: *b"glTF",
-        version: 2,
-        length: 0,
-      },
-      json: Cow::Owned(json),
-      bin: (!self.buffer.is_empty()).then_some(Cow::Owned(self.buffer)),
+    match path {
+      Some(path) => Ok(GltfContent {
+        buffer: Some(GltfBufferFile {
+          path,
+          bytes: self.buffer,
+        }),
+        ..GltfContent::write(&self.root, None, format)?
+      }),
+      None => GltfContent::write(&self.root, Some(self.buffer), format),
     }
-    .to_vec()
-    .map_err(|error| XrfError::invalid(format!("Failed to write a glTF file: {error}")))
   }
 
   /// Appends one array to the buffer, with the accessor that describes it.
@@ -213,7 +209,7 @@ impl GltfBuilder {
 
     if shared.is_none() {
       self.root.push(View {
-        // The file's one buffer, which `into_glb` declares.
+        // The file's one buffer, which `into_content` declares.
         buffer: Index::new(0),
         byte_length: USize64(end - start),
         byte_offset: Some(USize64(start)),

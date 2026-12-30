@@ -4,6 +4,7 @@ use serde_json::Value;
 use xray_ogf::OgfFile;
 use xray_skeleton::SkeletonMotionBank;
 use xrf_error::XrfResult;
+use xrf_gltf::GltfFormat;
 use xrf_math::glam::{DAffine3, Mat4, Quat, Vec3};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan};
@@ -34,7 +35,8 @@ fn open(tree: &str) -> XrfResult<XraySearch> {
 }
 
 fn import(tree: &str, bank: &BankFixture) -> XrfResult<Vec<ImportedClips>> {
-  XrayMotionImport::new(&open(tree)?).import(bank.render()?, &XrayLogicalPath::new("meshes\\walk_animation.omf")?)
+  XrayMotionImport::new(&open(tree)?, GltfFormat::Binary)
+    .import(bank.render()?, &XrayLogicalPath::new("meshes\\walk_animation.omf")?)
 }
 
 fn list_clip_names(document: &Value) -> Vec<&str> {
@@ -128,17 +130,17 @@ fn assert_poses(glb: &[u8], bank: &BankFixture) -> XrfResult {
 fn moves_bones_as_the_drawn_model_does_in_every_frame() -> XrfResult {
   let bank: BankFixture = BankFixture::new(&["walk_fwd"]);
 
-  assert_poses(&import("poses", &bank)?[0].bytes, &bank)
+  assert_poses(&import("poses", &bank)?[0].content.bytes, &bank)
 }
 
 #[test]
 fn moves_bones_by_the_motions_a_model_holds() -> XrfResult {
   let bank: BankFixture = BankFixture::new(&["idle"]);
   let ogf: Vec<u8> = PartFixture::render_model_holding(&parts(), &bank.create())?;
-  let model: ImportedModel =
-    XrayModelImport::new(&open("own-poses")?).import(ogf, &XrayLogicalPath::new("meshes\\door.ogf")?)?;
+  let model: ImportedModel = XrayModelImport::new(&open("own-poses")?, GltfFormat::Binary)
+    .import(ogf, &XrayLogicalPath::new("meshes\\door.ogf")?)?;
 
-  assert_poses(&model.bytes, &bank)
+  assert_poses(&model.content.bytes, &bank)
 }
 
 #[test]
@@ -151,7 +153,7 @@ fn keeps_the_length_of_a_clip_in_which_no_bone_moves() -> XrfResult {
       ..BankFixture::new(&["cam"])
     },
   )?;
-  let (document, buffer) = read(&files[0].bytes);
+  let (document, buffer) = read(&files[0].content.bytes);
   let sampler: &Value = &document["animations"][0]["samplers"][0];
   let keys: Vec<f32> = read_floats(&document, buffer, &sampler["output"]);
 
@@ -163,7 +165,10 @@ fn keeps_the_length_of_a_clip_in_which_no_bone_moves() -> XrfResult {
 
 #[test]
 fn knows_its_own_unedited_files_of_a_bank() -> XrfResult {
-  let glb: Vec<u8> = import("own-files", &BankFixture::new(&["walk"]))?.remove(0).bytes;
+  let glb: Vec<u8> = import("own-files", &BankFixture::new(&["walk"]))?
+    .remove(0)
+    .content
+    .bytes;
   let is_written_from =
     |glb: &[u8], path: &str| XrayLogicalPath::new(path).map(|it| XrayMotionImport::is_written_from(glb, &it));
 
@@ -177,7 +182,7 @@ fn knows_its_own_unedited_files_of_a_bank() -> XrfResult {
 #[test]
 fn turns_from_key_to_key_the_short_way() -> XrfResult {
   let files: Vec<ImportedClips> = import("short", &BankFixture::new(&["walk_fwd"]))?;
-  let (document, buffer) = read(&files[0].bytes);
+  let (document, buffer) = read(&files[0].content.bytes);
   let clip: &Value = &document["animations"][0];
 
   for sampler in clip["samplers"].as_array().expect("expect samplers") {
@@ -204,7 +209,7 @@ fn never_times_a_key_before_its_frame() -> XrfResult {
       ..BankFixture::new(&["walk_fwd"])
     },
   )?;
-  let (document, buffer) = read(&files[0].bytes);
+  let (document, buffer) = read(&files[0].content.bytes);
   let times: Vec<f32> = read_floats(&document, buffer, &document["animations"][0]["samplers"][0]["input"]);
 
   assert_eq!(times.len(), 200);
@@ -235,7 +240,10 @@ fn names_clips_after_the_bank_and_splits_a_large_one_into_files() -> XrfResult {
   assert_eq!(small.len(), 1);
   assert_eq!(small[0].path.as_str(), "meshes\\walk_animation.glb");
   assert_eq!(small[0].clip_set.clips.len(), 2);
-  assert_eq!(list_clip_names(&read(&small[0].bytes).0), ["walk_walk_fwd", "walk_run"]);
+  assert_eq!(
+    list_clip_names(&read(&small[0].content.bytes).0),
+    ["walk_walk_fwd", "walk_run"]
+  );
   assert_eq!(
     large
       .iter()
@@ -259,7 +267,7 @@ fn leaves_out_a_translation_that_is_not_a_number_and_says_so() -> XrfResult {
       ..BankFixture::new(&["walk_fwd"])
     },
   )?;
-  let (document, _) = read(&files[0].bytes);
+  let (document, _) = read(&files[0].content.bytes);
   let channels: &Vec<Value> = document["animations"][0]["channels"]
     .as_array()
     .expect("expect channels");
@@ -285,10 +293,13 @@ fn refuses_two_motions_of_one_name() -> XrfResult {
 fn keeps_the_motions_a_model_holds_in_the_file_of_the_model() -> XrfResult {
   let ogf: Vec<u8> = PartFixture::render_model_holding(&parts(), &BankFixture::new(&["idle", "open"]).create())?;
   let model: ImportedModel =
-    XrayModelImport::new(&open("held")?).import(ogf, &XrayLogicalPath::new("meshes\\door.ogf")?)?;
+    XrayModelImport::new(&open("held")?, GltfFormat::Binary).import(ogf, &XrayLogicalPath::new("meshes\\door.ogf")?)?;
 
   assert_eq!(model.clip_set.map(|it| it.clips.len()), Some(2));
-  assert_eq!(list_clip_names(&read(&model.bytes).0), ["door_idle", "door_open"]);
+  assert_eq!(
+    list_clip_names(&read(&model.content.bytes).0),
+    ["door_idle", "door_open"]
+  );
 
   Ok(())
 }

@@ -9,7 +9,7 @@ use crate::write::definition_text::DefinitionText;
 /// Model to draw: its glTF file, the rig of its skeleton and the clips it plays.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ModelDefinition {
-  /// Path of its `.glb` from the root of the game data.
+  /// Path of its glTF file from the root of the game data.
   pub source: String,
   /// Name of its rig.
   pub rig: Option<String>,
@@ -30,7 +30,7 @@ impl ModelDefinition {
       .with(
         "source",
         SchemaField::required(SchemaField::TEXT),
-        "Path of its .glb file from the root of the game data.",
+        "Path of its glTF file from the root of the game data.",
       )
       .with(
         "rig",

@@ -22,7 +22,7 @@ impl GenericCommand for VerifyCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to a glTF file (.glb), or to a directory of them, in one game data tree")
+    CommandInput::path("Path to a glTF file (.glb or .gltf), or to a directory of them, in one game data tree")
   }
 
   fn list_examples(&self) -> &'static [CommandExample] {
@@ -40,9 +40,7 @@ impl GenericCommand for VerifyCommand {
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about(
-        "Check glTF models (.glb) for what an export from Blender breaks, and that they have what their .ltx files name",
-      )
+      .about("Check glTF models for what an export from Blender breaks, and that they have what their .ltx files name")
       .arg(
         Arg::new("root")
           .help("Root to search for definitions and textures, after the input's own tree. Repeatable")

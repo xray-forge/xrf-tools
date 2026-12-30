@@ -35,7 +35,7 @@ impl ClipCheck {
   /// # Errors
   ///
   /// Returns an error when the keys of a clip do not read.
-  pub(crate) fn check(model: &CheckedModel, sets: &[ClipSetUse<'_>], findings: &mut Vec<Finding>) -> XrfResult {
+  pub(crate) fn check(model: &CheckedModel<'_>, sets: &[ClipSetUse<'_>], findings: &mut Vec<Finding>) -> XrfResult {
     let mut check: Self = Self::default();
     let mut names: HashSet<&str> = HashSet::default();
 
@@ -74,7 +74,7 @@ impl ClipCheck {
     clip.name().unwrap_or("a clip without a name")
   }
 
-  fn read_clip(&mut self, model: &CheckedModel, clip: &Animation<'_>, rate: f32) -> XrfResult {
+  fn read_clip(&mut self, model: &CheckedModel<'_>, clip: &Animation<'_>, rate: f32) -> XrfResult {
     let name: &str = Self::get_name(clip);
     let is_even = |times: &[f32], rate: f32| {
       times
@@ -202,7 +202,7 @@ impl ClipCheck {
   }
 
   /// Reports clips that a set names and the file does not have, and layers on bones it does not have.
-  fn check_text(model: &CheckedModel, set: &ClipSetUse<'_>, names: &HashSet<&str>, findings: &mut Vec<Finding>) {
+  fn check_text(model: &CheckedModel<'_>, set: &ClipSetUse<'_>, names: &HashSet<&str>, findings: &mut Vec<Finding>) {
     let missing: Vec<String> = set
       .list_clips()
       .into_iter()

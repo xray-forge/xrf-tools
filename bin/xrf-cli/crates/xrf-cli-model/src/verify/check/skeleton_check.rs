@@ -10,7 +10,7 @@ pub(crate) struct SkeletonCheck;
 
 impl SkeletonCheck {
   /// Reports a second skeleton, which another model left open in the editor leaves.
-  pub(crate) fn check(model: &CheckedModel, findings: &mut Vec<Finding>) {
+  pub(crate) fn check(model: &CheckedModel<'_>, findings: &mut Vec<Finding>) {
     let mut seen: HashSet<usize> = HashSet::default();
     let mut tops: BTreeMap<usize, String> = BTreeMap::new();
 
@@ -41,7 +41,7 @@ impl SkeletonCheck {
   }
 
   /// Reports the bones that the rig `name` lists and the file does not have.
-  pub(crate) fn check_rig(model: &CheckedModel, name: &str, bones: &[&str], findings: &mut Vec<Finding>) {
+  pub(crate) fn check_rig(model: &CheckedModel<'_>, name: &str, bones: &[&str], findings: &mut Vec<Finding>) {
     let present: BTreeSet<&str> = model.list_bones();
     let missing: Vec<String> = bones
       .iter()

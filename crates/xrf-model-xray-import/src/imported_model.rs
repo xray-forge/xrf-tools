@@ -1,14 +1,14 @@
 use xrf_collections::BTreeMap;
+use xrf_gltf::GltfContent;
 use xrf_model_definition::{ClipSetDefinition, DefinitionText, ModelDefinition, RigDefinition};
 use xrf_vfs::{XrayAsset, XrayLogicalPath};
 
 /// A model written as glTF, the textures it names, and what its definitions say.
 #[derive(Debug)]
 pub struct ImportedModel {
-  /// Place of the `.glb` in the tree it is written to.
+  /// Place of the glTF file in the tree it is written to.
   pub path: XrayLogicalPath,
-  /// Content of the `.glb`.
-  pub bytes: Vec<u8>,
+  pub content: GltfContent,
   /// Name of the model's definitions.
   pub name: String,
   /// Definition of the model, without its rig.

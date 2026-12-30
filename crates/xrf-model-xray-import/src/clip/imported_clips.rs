@@ -1,4 +1,5 @@
 use xrf_collections::BTreeMap;
+use xrf_gltf::GltfContent;
 use xrf_model_definition::{ClipSetDefinition, DefinitionText};
 use xrf_vfs::XrayLogicalPath;
 
@@ -7,8 +8,7 @@ use xrf_vfs::XrayLogicalPath;
 pub struct ImportedClips {
   /// Place of the written file in its tree.
   pub path: XrayLogicalPath,
-  /// The `.glb` file.
-  pub bytes: Vec<u8>,
+  pub content: GltfContent,
   /// Name of the clip set.
   pub name: String,
   pub clip_set: ClipSetDefinition,

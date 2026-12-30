@@ -73,6 +73,29 @@ fn replaces_a_picture_by_a_reference_and_leaves_the_rest_as_it_was() -> XrfResul
 }
 
 #[test]
+fn writes_nothing_at_all_in_a_dry_run() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-link-textures/dry")?;
+  let meshes: PathBuf = tree.root.join("meshes");
+
+  embed(&tree, [200, 100, 50, 255])?;
+
+  let before: std::fs::Permissions = xrf_fs::metadata(&meshes)?.permissions();
+  let mut locked: std::fs::Permissions = before.clone();
+
+  // Not even a file for a moment, which a directory that cannot be written refuses.
+  locked.set_readonly(true);
+  std::fs::set_permissions(&meshes, locked)?;
+
+  let report: Value = link(&tree, &["--dry-run"]);
+
+  std::fs::set_permissions(&meshes, before)?;
+
+  assert_eq!((&report["linked"], &report["failed"]), (&json!(1), &json!({})));
+
+  Ok(())
+}
+
+#[test]
 fn keeps_a_picture_that_was_painted_on() -> XrfResult {
   // The second has the texture's colours, and only its alpha was painted.
   for (name, colour) in [("colour", [200, 100, 90, 255]), ("alpha", [200, 100, 50, 0])] {
@@ -140,6 +163,36 @@ fn tells_of_a_picture_that_is_written_as_text() -> XrfResult {
     report["kept"][ModelTreeFixture::MODEL].as_array().map(Vec::len),
     Some(1)
   );
+
+  Ok(())
+}
+
+#[test]
+fn replaces_references_to_copies_beside_a_text_and_names_those_left() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-link-textures/beside")?;
+  let copy: PathBuf = tree.root.join("meshes/gun.png");
+  let path: PathBuf = tree.split_model(|document| {
+    document["images"] = json!([{ "uri": "gun.png", "mimeType": "image/png" }]);
+    document["textures"] = json!([{ "source": 0 }]);
+    document["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = json!({ "index": 0 });
+  })?;
+  let arrays: Vec<u8> = xrf_fs::read(path.with_extension("bin"))?;
+
+  ModelTreeFixture::write_picture(&copy, [200, 100, 90, 255])?;
+
+  assert_eq!(link(&tree, &[])["linked"], 0);
+
+  ModelTreeFixture::write_picture(&copy, [200, 100, 50, 255])?;
+
+  let report: Value = link(&tree, &[]);
+  let document: Value = serde_json::from_slice(&xrf_fs::read(&path)?).expect("Expect a glTF document");
+
+  assert_eq!(report["linked"], 1);
+  assert_eq!(report["unused"], json!({ "meshes/walker.gltf": ["gun.png"] }));
+  assert_eq!(document["images"], json!([{ "uri": "../textures/wpn/gun.png" }]));
+  assert_eq!(xrf_fs::read(path.with_extension("bin"))?, arrays);
+  assert!(copy.is_file());
+  assert_eq!(link(&tree, &[])["changed"], json!({}));
 
   Ok(())
 }

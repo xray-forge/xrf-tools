@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command_with_result;
 use xrf_error::XrfResult;
+use xrf_gltf::GltfFormat;
 use xrf_model_xray_import::fixtures::{BankFixture, PartFixture};
 use xrf_testing::GeneratedResources;
 
@@ -188,6 +189,61 @@ fn removes_the_files_a_bank_no_longer_becomes_but_none_of_another_hand() -> XrfR
   assert!(import(&bank, &written, &["--force"]).0.is_ok());
   assert!(!written.join("meshes/walk_animation.glb").exists());
   assert!(parts.join("run.glb").exists());
+
+  Ok(())
+}
+
+#[test]
+fn writes_texts_with_their_arrays_and_replaces_one_form_by_the_other_when_forced() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("model-import-xray/format")?;
+  let tree: PathBuf = root.join("tree");
+  let written: PathBuf = root.join("written");
+  let list = || -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(written.join("meshes"))
+      .expect("expect a directory")
+      .map(|it| it.expect("expect an entry").file_name().to_string_lossy().into_owned())
+      .collect();
+
+    names.sort();
+    names
+  };
+
+  xrf_fs::create_dir_all(tree.join("meshes"))?;
+  xrf_fs::write(
+    tree.join("meshes/walk_animation.omf"),
+    BankFixture::new(&["walk"]).render()?,
+  )?;
+  xrf_fs::write(
+    tree.join("meshes/walker.ogf"),
+    PartFixture::render_model_playing(&[PartFixture::new("wpn\\gun", "models\\model")], &["walk_animation"])?,
+  )?;
+
+  assert!(import(&tree, &written, &["--format", "gltf"]).0.is_ok());
+
+  let texts: [&str; 6] = [
+    "walk_animation.bin",
+    "walk_animation.gltf",
+    "walk_animation.ltx",
+    "walker.bin",
+    "walker.gltf",
+    "walker.ltx",
+  ];
+
+  assert_eq!(list(), texts);
+  assert!(xrf_fs::read_to_string(written.join("meshes/walker.ltx"))?.contains("walker.gltf"));
+
+  let refused: String = get_error(import(&tree, &written, &[]).0);
+
+  assert!(refused.contains("walker.gltf"), "{refused}");
+
+  assert!(import(&tree, &written, &["--force"]).0.is_ok());
+  assert_eq!(
+    list(),
+    ["walk_animation.glb", "walk_animation.ltx", "walker.glb", "walker.ltx"]
+  );
+
+  assert!(import(&tree, &written, &["--force", "--format", "gltf"]).0.is_ok());
+  assert_eq!(list(), texts);
 
   Ok(())
 }
@@ -394,11 +450,17 @@ fn refuses_two_models_of_one_place_naming_both() {
     PathBuf::from("/tree/meshes/Gun.ogf"),
     PathBuf::from("/tree/meshes/gun.ogf"),
   ];
-  let error: String =
-    ModelTreeImport::place_models(files, Path::new("/tree"), Some(Path::new("/tree")), &mut Vec::new())
-      .err()
-      .expect("expect the models to be refused")
-      .to_string();
+  let import: ModelTreeImport<'_> = ModelTreeImport {
+    destination: Path::new("/written"),
+    roots: &[],
+    format: GltfFormat::Binary,
+    is_forced: false,
+  };
+  let error: String = import
+    .place_models(files, Path::new("/tree"), Some(Path::new("/tree")), &mut Vec::new())
+    .err()
+    .expect("expect the models to be refused")
+    .to_string();
 
   assert!(error.contains("Gun.ogf") && error.contains("gun.ogf"), "{error}");
 }

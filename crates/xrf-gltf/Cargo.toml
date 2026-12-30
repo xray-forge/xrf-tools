@@ -12,6 +12,7 @@ path = "src/lib.rs"
 bytemuck = { workspace = true }
 # Without its image decoding and its reader: a texture stays a file of its own.
 gltf = { version = "1.4.1", default-features = false, features = ["names"] }
+serde = { workspace = true }
 serde_json = { workspace = true }
 xrf-error = { workspace = true }
 

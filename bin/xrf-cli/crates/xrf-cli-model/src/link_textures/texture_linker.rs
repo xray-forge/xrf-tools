@@ -1,16 +1,19 @@
+use std::borrow::Cow;
 use std::path::Path;
 
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{StagedFile, resolve_file_link};
-use xrf_gltf::{EmbeddedImage, GlbFile, GlbImageLinks, format_uri};
+use xrf_fs::{StagedBatch, resolve_file_link};
+use xrf_gltf::{GltfFile, GltfImageLinks, format_uri};
 use xrf_image::{PngFile, RgbaImage};
 use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::link_textures::file_link::FileLink;
 use crate::model_file::ModelFile;
 use crate::model_material::ModelMaterial;
+use crate::model_picture::ModelPicture;
+use crate::model_picture_source::ModelPictureSource;
 
 /// Replaces the pictures in the files of a tree by references to the textures that their materials name.
 pub(crate) struct TextureLinker<'a> {
@@ -30,19 +33,13 @@ impl TextureLinker<'_> {
   ///
   /// Returns an error when the file does not read or write, or holds data that would not survive.
   pub(crate) fn link(&self, file: &ModelFile) -> XrfResult<FileLink> {
-    let glb: Vec<u8> = xrf_fs::read_file(&file.path, "Model was not read")?;
-    let model: GlbFile = GlbFile::read(&glb)?;
-    let mut links: GlbImageLinks = GlbImageLinks::default();
+    let bytes: Vec<u8> = file.read()?;
+    let model: GltfFile = GltfFile::read(&bytes, |it| file.read_beside(it))?;
+    let mut links: GltfImageLinks = GltfImageLinks::default();
     let mut link: FileLink = FileLink::default();
 
-    for index in ModelMaterial::list_written_images(model.get_document()) {
-      link
-        .kept
-        .push(format!("picture {index} is written as text, which is not read"));
-    }
-
-    for image in model.list_embedded_images()? {
-      match self.find_texture(&image) {
+    for picture in ModelPicture::list(file, &model)? {
+      match self.find_texture(file, &picture) {
         Ok(asset) => {
           let texture: &str = asset.get_logical_path().as_str();
 
@@ -50,40 +47,58 @@ impl TextureLinker<'_> {
             link.elsewhere += 1;
           }
 
-          links.insert(image.index, Self::format_reference(file, texture));
+          links.insert(picture.index, Self::format_reference(file, texture));
           link.linked += 1;
+
+          if let ModelPictureSource::Beside(path) = picture.source {
+            link.unused.push(path);
+          }
         }
-        Err(reason) => link.kept.push(format!("picture {} {reason}", image.index)),
+        Err(reason) => link.kept.push(format!("picture {} {reason}", picture.index)),
       }
     }
 
-    let written: Option<Vec<u8>> = links.apply(&glb)?;
+    let Some(written) = links.apply(&bytes, |it| file.read_beside(it))? else {
+      return Ok(link);
+    };
+    let mut before: usize = bytes.len();
+    let mut after: usize = written.bytes.len();
 
-    if let Some(written) = &written
-      && !self.is_dry_run
-    {
-      StagedFile::write(&resolve_file_link(&file.path)?, written)
-        .map_err(|error| XrfError::io(format!("Model was not written: {error}"), error.kind()))?;
+    if let Some(buffer) = &written.buffer {
+      before += file.read_beside(&buffer.path)?.len();
+      after += buffer.bytes.len();
     }
 
-    link.saved = written.map(|it| glb.len().saturating_sub(it.len()) as u64);
+    if !self.is_dry_run {
+      let batch: StagedBatch = StagedBatch::default();
+
+      batch.stage(&resolve_file_link(&file.path)?, &written.bytes)?;
+
+      if let Some(buffer) = &written.buffer {
+        batch.stage(&resolve_file_link(&file.locate_beside(&buffer.path))?, &buffer.bytes)?;
+      }
+
+      batch.publish()?;
+    }
+
+    link.saved = Some(before.saturating_sub(after) as u64);
 
     Ok(link)
   }
 
-  /// Finds the texture that a picture shows.
+  /// Finds the texture that a picture of `file` shows.
   ///
   /// # Errors
   ///
   /// Returns why there is none, phrased with the picture as its subject.
-  fn find_texture(&self, image: &EmbeddedImage<'_>) -> Result<XrayAsset, String> {
-    let Some(name) = image.materials.first() else {
+  fn find_texture(&self, file: &ModelFile, picture: &ModelPicture<'_>) -> Result<XrayAsset, String> {
+    let Some(name) = picture.materials.first() else {
       return Err(String::from("is the colour of no material"));
     };
     let texture: &str =
       ModelMaterial::find_texture(name).ok_or_else(|| format!("is of {name}, whose name has no texture"))?;
 
-    if let Some(other) = image
+    if let Some(other) = picture
       .materials
       .iter()
       .find(|it| ModelMaterial::find_texture(it) != Some(texture))
@@ -94,17 +109,29 @@ impl TextureLinker<'_> {
     let asset: XrayAsset = ModelMaterial::locate_texture(self.search, texture)
       .ok_or_else(|| format!("is of {texture}, which is not found"))?;
 
+    let content: Cow<'_, [u8]> = match &picture.source {
+      ModelPictureSource::Inside(bytes) => Cow::Borrowed(*bytes),
+      ModelPictureSource::Beside(path) => Cow::Owned(
+        file
+          .read_beside(path)
+          .map_err(|error| format!("does not read: {error}"))?,
+      ),
+      // There is nothing to lose.
+      ModelPictureSource::Lost => return Ok(asset),
+      ModelPictureSource::Text(_) => return Err(String::from("is written as text, which is not read")),
+    };
+
     self
-      .compare(image, &asset)
+      .compare(&content, &asset)
       .map_err(|reason| format!("is of {texture} and {reason}"))?;
 
     Ok(asset)
   }
 
   /// Makes sure that nothing painted on a picture is lost with it.
-  fn compare(&self, image: &EmbeddedImage<'_>, asset: &XrayAsset) -> Result<(), String> {
+  fn compare(&self, picture: &[u8], asset: &XrayAsset) -> Result<(), String> {
     let unread = |error: XrfError| format!("cannot be compared with it: {error}");
-    let picture: RgbaImage = PngFile::decode(image.bytes).map_err(unread)?;
+    let picture: RgbaImage = PngFile::decode(picture).map_err(unread)?;
     let bytes: Vec<u8> = self.search.read_asset(asset).map_err(unread)?;
     let texture: RgbaImage = if XrayExtension::Dds.matches_path(asset.get_logical_path().as_str().as_ref()) {
       DdsFile::read_from_vec(bytes).and_then(|it| it.decode_rgba(0))

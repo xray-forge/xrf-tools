@@ -2,9 +2,14 @@ use std::borrow::Cow;
 
 use gltf::binary::{Glb, Header};
 use serde_json::{Value, json};
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 
-use crate::{EmbeddedImage, GlbFile, GlbImageLinks};
+use crate::{GltfBufferFile, GltfContent, GltfFile, GltfImage, GltfImageLinks, GltfImageSource};
+
+/// Reads no file beside one.
+fn refuse(path: &str) -> XrfResult<Vec<u8>> {
+  Err(XrfError::not_found(String::from(path)))
+}
 
 /// Renders a file with three views of four bytes: a picture, an array, and a picture beside a reference.
 fn render() -> Vec<u8> {
@@ -56,16 +61,33 @@ fn read(glb: &[u8]) -> (Value, Vec<u8>) {
 }
 
 #[test]
-fn lists_the_pictures_without_a_reference() -> XrfResult {
-  let glb: Vec<u8> = render();
+fn lists_images_with_where_their_pictures_are() -> XrfResult {
+  let glb: Vec<u8> = render_with(|document| {
+    document["images"]
+      .as_array_mut()
+      .expect("expect images")
+      .push(json!({ "uri": "data:image/png;base64,AAAA" }));
+  });
 
   assert_eq!(
-    GlbFile::read(&glb)?.list_embedded_images()?,
-    [EmbeddedImage {
-      index: 0,
-      bytes: b"ONE.",
-      materials: vec!["gun"],
-    }]
+    GltfFile::read(&glb, refuse)?.list_images()?,
+    [
+      GltfImage {
+        index: 0,
+        source: GltfImageSource::Buffer(b"ONE."),
+        materials: vec!["gun"],
+      },
+      GltfImage {
+        index: 1,
+        source: GltfImageSource::File(String::from("kept.dds")),
+        materials: Vec::new(),
+      },
+      GltfImage {
+        index: 2,
+        source: GltfImageSource::Text("data:image/png;base64,AAAA"),
+        materials: Vec::new(),
+      },
+    ]
   );
 
   Ok(())
@@ -73,11 +95,11 @@ fn lists_the_pictures_without_a_reference() -> XrfResult {
 
 #[test]
 fn replaces_pictures_by_references_and_closes_the_gaps() -> XrfResult {
-  let mut links: GlbImageLinks = GlbImageLinks::default();
+  let mut links: GltfImageLinks = GltfImageLinks::default();
 
   links.insert(0, String::from("gun.dds"));
 
-  let linked: Vec<u8> = links.apply(&render())?.expect("expect a change");
+  let linked: Vec<u8> = links.apply(&render(), refuse)?.expect("expect a change").bytes;
   let (document, buffer) = read(&linked);
 
   assert_eq!(
@@ -96,11 +118,11 @@ fn replaces_pictures_by_references_and_closes_the_gaps() -> XrfResult {
   assert_eq!(document["buffers"][0]["byteLength"], 8);
   assert_eq!(buffer, [1.5f32.to_le_bytes(), *b"TWO."].concat());
 
-  let file: GlbFile = GlbFile::read(&linked)?;
+  let file: GltfFile = GltfFile::read(&linked, refuse)?;
   let array = file.get_document().accessors().next().expect("expect the array");
 
   assert_eq!(file.read_numbers(&array)?, [1.5]);
-  assert_eq!(links.apply(&linked)?, None);
+  assert_eq!(links.apply(&linked, refuse)?, None);
 
   Ok(())
 }
@@ -109,11 +131,11 @@ fn replaces_pictures_by_references_and_closes_the_gaps() -> XrfResult {
 fn keeps_the_bytes_of_a_picture_that_another_image_shares() -> XrfResult {
   let glb: Vec<u8> =
     render_with(|document| document["images"][1] = json!({ "bufferView": 0, "mimeType": "image/png" }));
-  let mut links: GlbImageLinks = GlbImageLinks::default();
+  let mut links: GltfImageLinks = GltfImageLinks::default();
 
   links.insert(0, String::from("gun.dds"));
 
-  let (document, buffer) = read(&links.apply(&glb)?.expect("expect a change"));
+  let (document, buffer) = read(&links.apply(&glb, refuse)?.expect("expect a change").bytes);
 
   assert_eq!(document["images"][0], json!({ "uri": "gun.dds" }));
   assert_eq!(document["images"][1]["bufferView"], 0);
@@ -124,7 +146,7 @@ fn keeps_the_bytes_of_a_picture_that_another_image_shares() -> XrfResult {
 
 #[test]
 fn refuses_to_change_a_file_whose_data_may_not_survive() {
-  let mut links: GlbImageLinks = GlbImageLinks::default();
+  let mut links: GltfImageLinks = GltfImageLinks::default();
 
   links.insert(0, String::from("gun.dds"));
 
@@ -164,8 +186,41 @@ fn refuses_to_change_a_file_whose_data_may_not_survive() {
   ];
 
   for (name, glb) in files {
-    assert!(GlbFile::read(&glb).is_ok(), "{name}");
-    assert!(links.apply(&glb).is_err(), "{name}");
-    assert_eq!(GlbImageLinks::default().apply(&glb).ok(), Some(None), "{name}");
+    assert!(GltfFile::read(&glb, refuse).is_ok(), "{name}");
+    assert!(links.apply(&glb, refuse).is_err(), "{name}");
+    assert_eq!(GltfImageLinks::default().apply(&glb, refuse).ok(), Some(None), "{name}");
   }
+}
+
+#[test]
+fn changes_the_references_of_a_text_and_its_arrays_only_when_they_hold_a_picture() -> XrfResult {
+  let (mut document, buffer) = read(&render());
+
+  document["buffers"][0]["uri"] = json!("a.bin");
+
+  let text: Vec<u8> = document.to_string().into_bytes();
+  let read_beside = |_: &str| Ok(buffer.clone());
+  let link = |index: usize| -> XrfResult<GltfContent> {
+    let mut links: GltfImageLinks = GltfImageLinks::default();
+
+    links.insert(index, String::from("gun.dds"));
+
+    Ok(links.apply(&text, read_beside)?.expect("expect a change"))
+  };
+  let beside: GltfContent = link(1)?;
+
+  assert_eq!(beside.buffer, None);
+  assert_eq!(
+    serde_json::from_slice::<Value>(&beside.bytes).expect("expect a document")["images"][1]["uri"],
+    "gun.dds"
+  );
+  assert_eq!(
+    link(0)?.buffer,
+    Some(GltfBufferFile {
+      path: String::from("a.bin"),
+      bytes: [1.5f32.to_le_bytes(), *b"TWO."].concat(),
+    })
+  );
+
+  Ok(())
 }

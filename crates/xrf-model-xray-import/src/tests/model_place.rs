@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_gltf::GltfFormat;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::model_place::ModelPlace;
@@ -23,12 +24,12 @@ fn places_a_part_of_a_bank_in_a_directory_of_the_banks_name() -> XrfResult {
   let bank: XrayLogicalPath = XrayLogicalPath::new("meshes\\actors\\stalker_animation.omf")?;
 
   assert_eq!(
-    ModelPlace::name_group(&bank, Some("norm_torso"))?.as_str(),
+    ModelPlace::name_group(&bank, Some("norm_torso"), GltfFormat::Binary)?.as_str(),
     "meshes\\actors\\stalker_animation\\norm_torso.glb"
   );
   assert_eq!(
-    ModelPlace::name_glb(&bank)?.as_str(),
-    "meshes\\actors\\stalker_animation.glb"
+    ModelPlace::name_gltf(&bank, GltfFormat::Text)?.as_str(),
+    "meshes\\actors\\stalker_animation.gltf"
   );
 
   Ok(())

@@ -81,10 +81,8 @@ impl ModelVerification {
     let place: &XrayLogicalPath = &file.place;
     let mut findings: Vec<Finding> = Vec::new();
     let mut clips: usize = 0;
-    let read: XrfResult<CheckedModel> =
-      xrf_fs::read_file(&file.path, "Model was not read").and_then(|it| CheckedModel::read(&it));
 
-    match read {
+    match CheckedModel::read(file) {
       Ok(model) => {
         let sets: Vec<ClipSetUse<'_>> = definitions.list_clip_sets(place);
 
@@ -101,9 +99,11 @@ impl ModelVerification {
         }
 
         ShapeCheck::check(&model, &mut findings);
-        MaterialCheck::check(&model, search, &mut findings);
 
-        if let Err(error) = ClipCheck::check(&model, &sets, &mut findings) {
+        let read: XrfResult = MaterialCheck::check(&model, search, &mut findings)
+          .and_then(|()| ClipCheck::check(&model, &sets, &mut findings));
+
+        if let Err(error) = read {
           findings.push(ModelRule::UnreadableFile.report(error.to_string()));
         }
       }

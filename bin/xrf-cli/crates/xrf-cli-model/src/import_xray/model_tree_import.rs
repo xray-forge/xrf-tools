@@ -5,6 +5,7 @@ use xrf_collections::{BTreeMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
+use xrf_gltf::GltfFormat;
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::Ltx;
 use xrf_model_xray_import::{ImportedModel, SharedRigs, XrayModelImport};
@@ -13,6 +14,7 @@ use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayRootProbe, XraySearch};
 use crate::import_xray::bank_tree_import::BankTreeImport;
 use crate::import_xray::model_import_finding::ModelImportFinding;
 use crate::import_xray::model_import_report::ModelImportReport;
+use crate::import_xray::model_staging::ModelStaging;
 use crate::import_xray::source_model::SourceModel;
 use crate::model_search::ModelSearch;
 
@@ -21,6 +23,8 @@ pub(crate) struct ModelTreeImport<'a> {
   pub(crate) destination: &'a Path,
   /// Roots searched for textures, motion banks and skeletons after the models' own tree.
   pub(crate) roots: &'a [PathBuf],
+  /// Form of the written models and clips.
+  pub(crate) format: GltfFormat,
   /// Whether files already at the destination are replaced.
   pub(crate) is_forced: bool,
 }
@@ -68,7 +72,7 @@ impl ModelTreeImport<'_> {
     report.checked_banks = files.iter().filter(|it| XrayExtension::Omf.matches_path(it)).count();
     report.checked = files.len() - report.checked_banks;
 
-    let sources: Vec<SourceModel> = Self::place_models(files, source, tree.as_deref(), &mut report.findings)?;
+    let sources: Vec<SourceModel> = self.place_models(files, source, tree.as_deref(), &mut report.findings)?;
     let places: Vec<String> = sources
       .iter()
       .flat_map(|it| &it.written)
@@ -79,17 +83,18 @@ impl ModelTreeImport<'_> {
       destination: self.destination,
       banks: &banks,
       places: &places,
+      format: self.format,
     };
 
-    let user_data: Vec<String> = models
+    // Which models have user data is known once they are read, and a file of one that has none any more is stale.
+    let may_be_stale: Vec<String> = models
       .iter()
-      .filter_map(|it| it.user_data.as_ref())
+      .flat_map(|it| it.user_data.iter().chain(&it.other))
       .map(SourceModel::format_place)
       .collect();
 
-    // Which models have user data is known once they are read, and a file of one that has none any more is stale.
     WrittenFiles::new(self.destination)
-      .with_files(places.iter().chain(&user_data).map(String::as_str))
+      .with_files(places.iter().chain(&may_be_stale).map(String::as_str))
       .ensure_free(self.is_forced)?;
     banks.ensure_none_stale(self.is_forced)?;
 
@@ -97,24 +102,29 @@ impl ModelTreeImport<'_> {
 
     let search: XraySearch = ModelSearch::open(tree.as_deref(), self.roots)?;
     let batch: StagedBatch = StagedBatch::default();
-    let importer: XrayModelImport<'_> = XrayModelImport::new(&search);
+    let staging: ModelStaging<'_> = ModelStaging {
+      destination: self.destination,
+      batch: &batch,
+    };
+    let importer: XrayModelImport<'_> = XrayModelImport::new(&search, self.format);
     let outcomes: Vec<Result<ImportedModel, ModelImportFinding>> = models
       .par_iter()
-      .map(|model| self.import_model(&importer, &batch, model))
+      .map(|model| Self::import_model(&importer, &staging, model))
       .collect::<XrfResult<_>>()?;
     let mut textures: BTreeMap<String, XrayAsset> = BTreeMap::new();
     let mut rigs: SharedRigs = SharedRigs::keeping(standing_rigs);
-    // Places of user data that a model imported now does not have.
+    // Places of files that a model imported now does not have.
     let mut stale: Vec<&XrayLogicalPath> = Vec::new();
 
     for (source, outcome) in models.iter().zip(outcomes) {
       match outcome {
         Ok(model) => {
-          self.stage_definitions(&batch, &model, &mut rigs, &mut report)?;
+          Self::stage_definitions(&staging, &model, &mut rigs, &mut report)?;
+          stale.extend(&source.other);
 
           match (&source.user_data, &model.user_data) {
             (Some(place), Some(text)) => {
-              self.stage_text(&batch, place, text)?;
+              staging.stage(place, text.as_bytes())?;
               report.user_data += 1;
             }
             (Some(place), None) => stale.push(place),
@@ -166,12 +176,12 @@ impl ModelTreeImport<'_> {
 
     report.textures = textures.len();
 
-    let imported: Vec<&SourceModel> = banks.import(&search, &batch, &mut report)?;
+    let imported: Vec<&SourceModel> = banks.import(&search, &staging, &mut report)?;
 
     self.stage_textures(&search, &batch, &textures)?;
     batch.publish()?;
     report.removed = banks.remove_stale(&imported)?;
-    report.removed.extend(self.remove_user_data(&stale)?);
+    report.removed.extend(self.remove_files(&stale)?);
 
     Ok(report)
   }
@@ -184,6 +194,7 @@ impl ModelTreeImport<'_> {
   ///
   /// Returns an error when a source is outside `tree`, or two models have one place.
   pub(crate) fn place_models(
+    &self,
     files: Vec<PathBuf>,
     source: &Path,
     tree: Option<&Path>,
@@ -221,7 +232,8 @@ impl ModelTreeImport<'_> {
     let opened: Vec<Result<SourceModel, ModelImportFinding>> = places
       .into_par_iter()
       .map(|(file, place)| {
-        SourceModel::open(file.clone(), &place).map_err(|error| ModelImportFinding::new(&file, error.to_string()))
+        SourceModel::open(file.clone(), &place, self.format)
+          .map_err(|error| ModelImportFinding::new(&file, error.to_string()))
       })
       .collect();
     let mut sources: Vec<SourceModel> = Vec::with_capacity(opened.len());
@@ -324,9 +336,8 @@ impl ModelTreeImport<'_> {
   ///
   /// Returns an error when the converted model cannot be written.
   fn import_model(
-    &self,
     importer: &XrayModelImport<'_>,
-    batch: &StagedBatch,
+    staging: &ModelStaging<'_>,
     source: &SourceModel,
   ) -> XrfResult<Result<ImportedModel, ModelImportFinding>> {
     let converted: XrfResult<ImportedModel> =
@@ -334,10 +345,8 @@ impl ModelTreeImport<'_> {
 
     match converted {
       Ok(mut model) => {
-        let target: PathBuf = self.destination.join(model.path.to_host_relative_path());
-
         // Taken out, so that a run over a whole tree does not hold every model at once.
-        batch.stage_creating_directories(&target, &std::mem::take(&mut model.bytes))?;
+        staging.stage_content(&model.path, &std::mem::take(&mut model.content))?;
 
         Ok(Ok(model))
       }
@@ -351,8 +360,7 @@ impl ModelTreeImport<'_> {
   ///
   /// Returns an error when the file cannot be written.
   fn stage_definitions(
-    &self,
-    batch: &StagedBatch,
+    staging: &ModelStaging<'_>,
     model: &ImportedModel,
     rigs: &mut SharedRigs,
     report: &mut ModelImportReport,
@@ -363,17 +371,10 @@ impl ModelTreeImport<'_> {
       report.rigs += 1;
     }
 
-    self.stage_text(
-      batch,
+    staging.stage(
       &XrayModelImport::name_definitions(&model.path)?,
-      &model.format_definitions(&rig),
+      model.format_definitions(&rig).as_bytes(),
     )
-  }
-
-  fn stage_text(&self, batch: &StagedBatch, place: &XrayLogicalPath, text: &str) -> XrfResult {
-    batch.stage_creating_directories(&self.destination.join(place.to_host_relative_path()), text.as_bytes())?;
-
-    Ok(())
   }
 
   /// Removes the files at `places` that an earlier import wrote, and returns where they were.
@@ -381,7 +382,7 @@ impl ModelTreeImport<'_> {
   /// # Errors
   ///
   /// Returns an error when a directory cannot be listed or a file cannot be removed.
-  fn remove_user_data(&self, places: &[&XrayLogicalPath]) -> XrfResult<Vec<String>> {
+  fn remove_files(&self, places: &[&XrayLogicalPath]) -> XrfResult<Vec<String>> {
     let places: Vec<String> = places.iter().map(|it| SourceModel::format_place(it)).collect();
     let standing: Vec<Option<PathBuf>> = WrittenFiles::new(self.destination)
       .with_files(places.iter().map(String::as_str))
