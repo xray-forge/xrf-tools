@@ -25,7 +25,7 @@ impl SessionPart for SceneSpawnVisualsPart {
   // It is built empty and never reaches Rayon; each visual is read later into a pool-aware cell.
   const IS_POOLED: bool = false;
 
-  fn to_detached(visuals: &Self::Value) -> Self::Value {
+  fn carry(visuals: &Self::Value) -> Self::Value {
     Arc::new(visuals.as_ref().to_detached())
   }
 }

@@ -98,7 +98,7 @@ impl LevelPacker<'_> {
     packed.reads = reads.into_reads();
     packed.incomplete = findings
       .iter()
-      .map(|finding| LevelUnpacker::to_refusal(level, finding))
+      .map(|finding| LevelUnpacker::refuse_finding(level, finding))
       .collect();
 
     Ok(packed)

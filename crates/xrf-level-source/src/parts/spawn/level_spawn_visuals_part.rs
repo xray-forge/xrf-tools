@@ -23,7 +23,7 @@ impl SessionPart for LevelSpawnVisualsPart {
   // Built empty, so the build never reaches Rayon; each visual is later read into a pool-aware cell of its own.
   const IS_POOLED: bool = false;
 
-  fn to_detached(visuals: &Self::Value) -> Self::Value {
+  fn carry(visuals: &Self::Value) -> Self::Value {
     Arc::new(visuals.as_ref().to_detached())
   }
 }

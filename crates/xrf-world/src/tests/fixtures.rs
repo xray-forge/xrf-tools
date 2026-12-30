@@ -336,7 +336,7 @@ impl WorldLevelSource for TestLevelSource {
 
   /// Returns every one-shot sound as found, one second long.
   fn read_sound(&self, reference: &str) -> WorldSound {
-    crate::tests::sound::found(reference, 1)
+    crate::tests::sound::fixtures::found(reference, 1)
   }
 
   fn open_sound(&self, _workers: &LoadWorkers) -> Option<Box<dyn WorldSoundSink>> {

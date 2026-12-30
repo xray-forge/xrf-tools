@@ -17,7 +17,7 @@ impl SessionPart for KeyedPart {
 
   const IS_POOLED: bool = false;
 
-  fn to_detached(value: &Self::Value) -> Self::Value {
+  fn carry(value: &Self::Value) -> Self::Value {
     Arc::new(Mutex::new(value.lock().unwrap().clone()))
   }
 }

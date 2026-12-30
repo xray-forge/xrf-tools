@@ -38,7 +38,7 @@ fn limit(samples: &[f32], frames: usize) -> Vec<f32> {
   out
 }
 
-fn to_bits(samples: &[f32]) -> Vec<u32> {
+fn read_bits(samples: &[f32]) -> Vec<u32> {
   samples.iter().map(|sample| sample.to_bits()).collect()
 }
 
@@ -59,8 +59,8 @@ fn never_passes_full_scale_whatever_the_blocks() {
 
     for frames in [1, 7, 256, 480] {
       assert_eq!(
-        to_bits(&limit(&samples, frames)),
-        to_bits(&whole),
+        read_bits(&limit(&samples, frames)),
+        read_bits(&whole),
         "{peak} in calls of {frames}"
       );
     }
@@ -73,7 +73,7 @@ fn leaves_what_stays_within_full_scale_bit_for_bit() {
 
   samples[..6].copy_from_slice(&[1.0, -1.0, 0.0, -0.0, f32::MIN_POSITIVE / 2.0, -1e-30]);
 
-  assert_eq!(to_bits(&limit(&samples, 256)), to_bits(&samples));
+  assert_eq!(read_bits(&limit(&samples, 256)), read_bits(&samples));
 }
 
 #[test]

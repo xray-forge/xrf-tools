@@ -35,7 +35,7 @@ use crate::sound::schedule::zone_states::ZoneStates;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::thunder_sound::ThunderSound;
 use crate::tests::fixtures::{HeldViewProvider, NoSkies, SilentSink, TestLevelSource};
-use crate::tests::sound::found;
+use crate::tests::sound::fixtures::found;
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 

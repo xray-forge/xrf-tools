@@ -8,7 +8,7 @@ use crate::host::sound::level::world_static_sound::WorldStaticSound;
 use crate::sound::emitters::live_emitter::LiveEmitter;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::schedule::static_sounds::StaticSounds;
-use crate::tests::sound::{found, missing, seconds};
+use crate::tests::sound::fixtures::{found, missing, seconds};
 
 fn record(active: [u32; 2], play: [u32; 2], pause: [u32; 2]) -> WorldStaticSound {
   WorldStaticSound {

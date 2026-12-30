@@ -10,7 +10,7 @@ use crate::host::world_ambient::WorldAmbient;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::weather::ambient_channels::AmbientChannels;
-use crate::tests::sound::found;
+use crate::tests::sound::fixtures::found;
 use crate::weather::weather_ambients::WeatherAmbients;
 
 const EYE: Vec3 = Vec3::new(100.0, 5.0, -40.0);

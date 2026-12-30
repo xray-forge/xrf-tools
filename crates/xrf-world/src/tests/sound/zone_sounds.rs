@@ -17,7 +17,7 @@ use crate::sound::emitters::live_emitter::LiveEmitter;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::schedule::zone_sounds::ZoneSounds;
 use crate::sound::schedule::zone_states::ZoneStates;
-use crate::tests::sound::{found, missing, seconds};
+use crate::tests::sound::fixtures::{found, missing, seconds};
 
 #[derive(Default)]
 struct States {

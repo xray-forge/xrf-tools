@@ -29,7 +29,7 @@ pub trait SessionPart: 'static {
   ///
   /// Override it with a real copy when the value is filled key by key after its build: a reader of the old snapshot
   /// would otherwise add old data to the new one.
-  fn to_detached(value: &Self::Value) -> Self::Value {
+  fn carry(value: &Self::Value) -> Self::Value {
     value.clone()
   }
 }

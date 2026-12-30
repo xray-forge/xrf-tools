@@ -189,7 +189,7 @@ impl LevelUnpacker<'_> {
       .chain(&build.findings)
       // The contents of a kept file are not lost.
       .filter(|finding| !kept.contains(&finding.file))
-      .map(|finding| Self::to_refusal(asset, finding))
+      .map(|finding| Self::refuse_finding(asset, finding))
       .collect();
 
     units.push(Self::get_scene(asset, decompiled, own_textures)?);
@@ -390,8 +390,8 @@ impl LevelUnpacker<'_> {
     })
   }
 
-  /// Converts `finding` into a refusal about `level`.
-  pub(crate) fn to_refusal(level: &XrayLogicalPath, finding: &LevelSceneFinding) -> AssetRefusal {
+  /// Returns the refusal of `level` for `finding`.
+  pub(crate) fn refuse_finding(level: &XrayLogicalPath, finding: &LevelSceneFinding) -> AssetRefusal {
     AssetRefusal::new(
       &level.join(&finding.file).unwrap_or_else(|_| level.clone()),
       format!("{}: {}", finding.object, finding.reason),

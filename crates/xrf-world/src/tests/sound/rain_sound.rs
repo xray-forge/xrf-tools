@@ -9,7 +9,7 @@ use crate::host::sound::world_sound::WorldSound;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::rain_sound::RainSound;
-use crate::tests::sound::found;
+use crate::tests::sound::fixtures::found;
 
 // Ten seconds of frames, enough for the hemi to settle.
 fn rain(engine: XrayEngine, frame: RainFrame) -> Option<AudioSceneEmitter> {

@@ -49,7 +49,7 @@ impl GreyPlane {
   }
 
   /// Converts a byte to `0..=1`, as the convolver does.
-  pub(crate) fn to_level(byte: u8) -> f32 {
+  pub(crate) fn normalize_byte(byte: u8) -> f32 {
     f32::from(byte) * Self::BYTE_TO_FLOAT
   }
 

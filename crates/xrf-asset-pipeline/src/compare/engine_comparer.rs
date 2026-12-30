@@ -68,7 +68,7 @@ impl EngineComparer {
       _ => return Ok(None),
     };
 
-    Ok(Some(Self::to_match(
+    Ok(Some(Self::match_differences(
       &differences
         .iter()
         .map(GameSpawnDifference::to_string)
@@ -101,10 +101,10 @@ impl EngineComparer {
       _ => return Ok(None),
     };
 
-    Ok(Some(Self::to_match(&differences)))
+    Ok(Some(Self::match_differences(&differences)))
   }
 
-  fn to_match(differences: &[String]) -> SourceMatch {
+  fn match_differences(differences: &[String]) -> SourceMatch {
     if differences.is_empty() {
       SourceMatch::Equivalent { is_drawn_whole: false }
     } else {

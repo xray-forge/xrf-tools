@@ -35,8 +35,8 @@ impl<'a> RouteSpace<'a> {
     SearchLink {
       to,
       slot: *self.slots.entry(to).or_insert(next),
-      cost: LegSpace::to_cost(from.distance(centre)),
-      estimate: LegSpace::to_cost(centre.distance(self.clusters.get(self.goal).centre)),
+      cost: LegSpace::compute_cost(from.distance(centre)),
+      estimate: LegSpace::compute_cost(centre.distance(self.clusters.get(self.goal).centre)),
     }
   }
 }

@@ -58,7 +58,7 @@ In tests, every build and declared read is checked: reading a part it does not n
 Builds without these test settings check nothing.
 
 A carried part shares its value with the old snapshot. One filled after its build, a key at a time, must override
-`SessionPart::to_detached` with a copy: a reader left on the old snapshot would otherwise file old answers in the new
+`SessionPart::carry` with a copy: a reader left on the old snapshot would otherwise file old answers in the new
 one.
 
 ## Features

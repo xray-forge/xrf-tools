@@ -53,7 +53,7 @@ impl BumpNormalMap {
     // The columns on either side, wrapped without a division.
     let left: usize = if x == 0 { row.len() - 1 } else { x - 1 };
     let right: usize = if x + 1 == row.len() { 0 } else { x + 1 };
-    let level = |row: &[u8], column: usize| GreyPlane::to_level(row[column]);
+    let level = |row: &[u8], column: usize| GreyPlane::normalize_byte(row[column]);
     let du: f32 = (level(row, left) * -0.5 + level(row, right) * 0.5) * scale;
     // The v kernel reads the row below as positive, which gives the normal the handedness of the packed pair.
     let dv: f32 = (level(below, x) * 0.5 + level(above, x) * -0.5) * scale;

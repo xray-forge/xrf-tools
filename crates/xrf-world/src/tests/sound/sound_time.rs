@@ -8,7 +8,7 @@ use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_time::SoundTime;
-use crate::tests::sound::{found, seconds};
+use crate::tests::sound::fixtures::{found, seconds};
 
 fn playing(level: u64) -> SoundClock {
   SoundClock {

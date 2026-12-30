@@ -9,7 +9,7 @@ use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_outlet::SoundOutlet;
 use crate::sound::emitters::sound_play::SoundPlay;
-use crate::tests::sound::found;
+use crate::tests::sound::fixtures::found;
 
 // Records the address of each frame's emitters, which shows whether a frame was reused.
 #[derive(Clone, Default)]

@@ -80,7 +80,7 @@ impl<'a> LegSpace<'a> {
   }
 
   /// Returns `distance` metres as a cost, in millimetres.
-  pub(crate) fn to_cost(distance: f32) -> u32 {
+  pub(crate) fn compute_cost(distance: f32) -> u32 {
     (distance * 1000.0) as u32
   }
 
@@ -123,8 +123,8 @@ impl<'a> LegSpace<'a> {
     SearchLink {
       to,
       slot,
-      cost: Self::to_cost(metres),
-      estimate: Self::to_cost(to.place.distance(self.target)),
+      cost: Self::compute_cost(metres),
+      estimate: Self::compute_cost(to.place.distance(self.target)),
     }
   }
 
@@ -192,7 +192,7 @@ impl SearchSpace for LegSpace<'_> {
       },
       slot: Self::START_SLOT,
       cost: 0,
-      estimate: Self::to_cost(place.distance(self.target)),
+      estimate: Self::compute_cost(place.distance(self.target)),
     }
   }
 

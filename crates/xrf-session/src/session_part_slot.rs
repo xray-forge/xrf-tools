@@ -55,7 +55,7 @@ impl SessionPartSlot {
 
   /// Returns the slot for the next snapshot, or `None` while the part is not built.
   ///
-  /// It holds the value from [`SessionPart::to_detached`], or none if released, and its own copy of the inputs.
+  /// It holds the value from [`SessionPart::carry`], or none if released, and its own copy of the inputs.
   pub(crate) fn to_detached(&self) -> Option<Self> {
     (self.to_detached)(self)
   }
@@ -64,7 +64,7 @@ impl SessionPartSlot {
     // The value is copied before its inputs: a read records its inputs first, so the copy holds every input of the
     // value even while a reader of the old snapshot adds more.
     let cell: SessionPartCell<K::Value> = match self.get_cell::<K>().get() {
-      Some(value) => SessionPartCell::of(K::to_detached(value)),
+      Some(value) => SessionPartCell::of(K::carry(value)),
       None if self.get_state() == SessionPartState::Released => SessionPartCell::released::<K>(),
       None => return None,
     };
