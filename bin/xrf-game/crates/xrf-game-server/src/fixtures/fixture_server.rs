@@ -19,7 +19,7 @@ use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_line::GameServerLine;
 use crate::fixtures::fixture_saves::save_context;
-use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::read::events::game_event_histories::GameEventHistories;
 use crate::save::file::game_save_context::GameSaveContext;
 use crate::save::file::game_save_proof::GameSaveProof;
 use crate::save::game_load_outcome::GameLoadOutcome;
@@ -30,14 +30,14 @@ use crate::save::game_server_saves::GameServerSaves;
 /// Upper bound for every wait, so a broken contract fails instead of hanging.
 pub const WAIT: Duration = Duration::from_secs(5);
 
-/// Test game run with no window, in a development run: its loop, A-Life history, save context and saves. The default
+/// Test game run with no window, in a development run: its loop, event histories, save context and saves. The default
 /// runs no game and keeps no saves.
 #[derive(Default)]
 pub struct GameServerFixture {
   /// Loop of the running game; `None` while no game runs.
   pub game: Option<GameLoop<GameState>>,
-  /// A-Life events since the game began.
-  pub(crate) alife_history: GameAlifeHistory,
+  /// Events since the game began or was loaded.
+  pub(crate) histories: GameEventHistories,
   /// Save context of the running game; `None` while no game runs.
   pub(crate) save_context: Option<Arc<GameSaveContext>>,
   /// Saves of the run; `None` when it keeps none.
@@ -104,7 +104,7 @@ impl GameServerFixture {
       .zip(self.save_context.as_ref())
       .map(|(game_loop, save_context)| GameServerGame {
         game_loop,
-        alife_history: &self.alife_history,
+        histories: &self.histories,
         save_context,
       })
   }

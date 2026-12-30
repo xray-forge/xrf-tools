@@ -10,7 +10,7 @@ use crate::console::commands::play::game_travel_command::GameTravelCommand;
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_pace::GameServerPace;
-use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::read::events::game_event_histories::GameEventHistories;
 use crate::read::game_read::GameRead;
 use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_server_saves::GameServerSaves;
@@ -130,10 +130,10 @@ impl GameServerLine<'_> {
     }
   }
 
-  /// Runs `act` on the A-Life history, or answers that no game runs.
-  pub(crate) fn with_alife_history(&self, act: impl FnOnce(&GameAlifeHistory) -> ConsoleAnswer) -> ConsoleAnswer {
+  /// Runs `act` on the histories of the game's events, or answers that no game runs.
+  pub(crate) fn with_histories(&self, act: impl FnOnce(&GameEventHistories) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game {
-      Some(game) => act(game.alife_history),
+      Some(game) => act(game.histories),
       None => ConsoleAnswer::fail(Self::NO_GAME),
     }
   }

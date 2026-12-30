@@ -16,13 +16,14 @@ pub(crate) struct GameControlEventsArguments {
   pub(crate) rows: Option<usize>,
 }
 
-/// `events`: the A-Life history that presentation keeps, as the A-Life panel shows it.
+/// `events`: the A-Life history, as the A-Life panel shows it.
 pub(crate) struct GameControlEventsRead;
 
 impl CommandDeclaration for GameControlEventsRead {
   const NAME: &'static str = "events";
   const ABOUT: &'static str = "A-Life's events, newest first, from the last 5000 kept. To poll, pass the last \
-    `newestTick` as `after_tick`";
+    `newestTick` as `after_tick`; when `restores` changes, a save was loaded and the history started anew, so \
+    read without it";
 
   type Availability = Release;
   type Arguments = GameControlEventsArguments;
@@ -30,9 +31,9 @@ impl CommandDeclaration for GameControlEventsRead {
 
 impl GameReadDeclaration for GameControlEventsRead {
   fn run(line: &mut GameReadLine<'_>, arguments: GameControlEventsArguments) -> GameReadReply {
-    GameReadReply::Now(match line.context.alife_history {
-      Some(history) => GameReadReply::encode(&GameAlifeEventsReading::of(
-        history,
+    GameReadReply::Now(match line.context.histories {
+      Some(histories) => GameReadReply::encode(&GameAlifeEventsReading::of(
+        &histories.alife,
         arguments.after_tick,
         arguments.rows.unwrap_or(GameAlifeEventsReading::ROWS),
       )),

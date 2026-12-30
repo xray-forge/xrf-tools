@@ -1,4 +1,5 @@
 pub(crate) mod alife;
+pub(crate) mod effects;
 pub(crate) mod events;
 pub(crate) mod facts;
 pub(crate) mod falls;

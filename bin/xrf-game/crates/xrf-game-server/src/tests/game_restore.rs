@@ -7,7 +7,8 @@ use std::time::Instant;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::LoopPace;
 use xrf_game_save::{SaveListing, SaveName};
-use xrf_game_state::{GameCommandSource, GamePauseReason, NewGameOptions};
+use xrf_game_state::fixtures::fixture_states::travel_state;
+use xrf_game_state::{GameCommandSource, GamePauseReason, GameState, NewGameOptions};
 use xrf_job::testing::create_test_pool;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -15,6 +16,7 @@ use crate::console::commands::save::game_save_command::GameSaveCommand;
 use crate::console::game_server_commands::GameServerCommands;
 use crate::console::game_server_line::GameServerLine;
 use crate::fixtures::fixture_game_server::{create_played_server_with, wait_failure};
+use crate::fixtures::fixture_saves::save_context;
 use crate::fixtures::fixture_server::{WAIT, saves_directory};
 use crate::flow::game_flow_stage::GameFlowStage;
 use crate::flow::game_server::GameServer;
@@ -31,7 +33,7 @@ use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_load_report::GameSaveLoadReport;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
-use crate::tests::fixtures::ShownParts;
+use crate::tests::fixtures::{ShownParts, apply_effect, define_effects};
 use crate::tests::session::fixtures::level_files;
 
 const NAME: &str = "first light";
@@ -283,6 +285,77 @@ fn puts_a_save_in_place_of_a_paused_game_which_stays_paused_at_its_tick() {
     }
   );
   assert_eq!(simulation(&server).get_latest().expect("its frame").tick, tick);
+}
+
+/// Puts `load` on the player of `server` and pumps until the history of effects tells it.
+fn apply_load(server: &mut GameServer<()>) {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  simulation(server)
+    .send(apply_effect("load"))
+    .expect("the loop takes commands");
+
+  while simulation(server).get_histories().effects.get_newest_tick().is_none() {
+    assert!(Instant::now() < deadline, "the history never told the effect");
+    server.wait(WAIT);
+    server.pump().expect("the game runs on");
+  }
+}
+
+fn list_effect_changes(server: &GameServer<()>) -> Vec<(&'static str, String)> {
+  simulation(server)
+    .get_histories()
+    .effects
+    .iter_newest()
+    .map(|told| (told.event.kind, told.event.effect.clone()))
+    .collect()
+}
+
+#[test]
+fn starts_the_histories_anew_at_a_load_and_keeps_what_the_loaded_game_tells() {
+  let mut server: GameServer<()> = create_played_server_with("restore-histories", &[], |session| {
+    let mut game: GameState = travel_state();
+
+    // A game of its own, as the save context shares the configs of the session's.
+    game.level.name.clone_from(&session.level);
+    define_effects(&mut game);
+    session.save_context = Arc::new(save_context(&game.static_data));
+    session.state = game;
+  })
+  .with_saves(GameServerSaves::new(saves_directory("server-restore-histories")));
+
+  saves(&server)
+    .save(simulation(&server).lend_console(), Some(save_name()), None)
+    .recv_timeout(WAIT)
+    .expect("the save is answered")
+    .expect("the game is saved");
+  apply_load(&mut server);
+
+  assert_eq!(list_effect_changes(&server), [("applied", String::from("load"))]);
+
+  // Paused, so the loaded game tells nothing until the effect below.
+  pause(&server);
+
+  let (_, _answer) = restore(&mut server);
+
+  wait_restored(&mut server);
+  server.pump().expect("the game runs on");
+
+  assert!(list_effect_changes(&server).is_empty(), "the replaced game's");
+
+  simulation(&server)
+    .get_loop()
+    .resume(GamePauseReason::DEVELOPER)
+    .recv_timeout(WAIT)
+    .expect("the loop resumes");
+  apply_load(&mut server);
+  server.pump().expect("the game runs on");
+
+  assert_eq!(
+    list_effect_changes(&server),
+    [("applied", String::from("load"))],
+    "the loaded game's own stay"
+  );
 }
 
 #[test]

@@ -1,11 +1,21 @@
-//! Test fixtures of the server: a console over a test game without a window, and parts that show each load.
+//! Test fixtures of the server: a console over a test game without a window, parts that show each load,
+//! and a player under effects.
 
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
+use xrf_game_attributes::{AttributeName, ModifierOperation};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
-use xrf_game_loop::LoopSession;
-use xrf_game_state::{GameDefinitions, GamePauseReason, GameState};
+use xrf_game_effects::{
+  AttributeModifierDefinition, EffectClock, EffectDefinition, EffectDefinitions, EffectDuration, EffectStacking,
+};
+use xrf_game_loop::{LoopSession, LoopStepper};
+use xrf_game_objects::ObjectCreature;
+use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state, static_data_mut, world_command};
+use xrf_game_state::{
+  GameAttributeCommand, GameCommand, GameDefinitions, GameEffectCommand, GamePauseReason, GameState, GameWorldCommand,
+};
 use xrf_job::parallel::ThreadPool;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -145,4 +155,79 @@ impl ServerConsole {
   pub(crate) fn take_effects(&mut self) -> Vec<GameServerEffect> {
     std::mem::take(&mut self.effects)
   }
+}
+
+fn create_effect(duration: EffectDuration, attribute: &str, operation: ModifierOperation) -> EffectDefinition {
+  EffectDefinition {
+    duration,
+    changes: Vec::new(),
+    modifiers: vec![AttributeModifierDefinition {
+      attribute: AttributeName::new(attribute),
+      operation,
+      magnitude: 0.5,
+    }],
+    clock: EffectClock::Simulation,
+    stacking: EffectStacking::default(),
+  }
+}
+
+/// Makes the player of `game` a living creature online, and gives the game the effects `load`, for 2 s, and `hunger`,
+/// a lasting one.
+pub(crate) fn define_effects(game: &mut GameState) {
+  game
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 1.0 });
+  game.world.objects.bring_online(player_id(), 0);
+
+  let definitions: EffectDefinitions = EffectDefinitions::new(
+    BTreeMap::from([
+      (
+        String::from("load"),
+        create_effect(
+          EffectDuration::HasDuration(Duration::from_secs(2)),
+          "carry_weight",
+          ModifierOperation::Add,
+        ),
+      ),
+      (
+        String::from("hunger"),
+        create_effect(EffectDuration::Infinite, "satiety", ModifierOperation::Multiply),
+      ),
+    ]),
+    &game.static_data.attributes,
+  );
+
+  static_data_mut(game).effects = definitions;
+}
+
+/// Creates the command that puts `effect` on the player.
+pub(crate) fn apply_effect(effect: &str) -> GameCommand {
+  world_command(GameWorldCommand::ChangeEffects(GameEffectCommand::Apply {
+    creature: player_id().get_raw(),
+    effect: String::from(effect),
+  }))
+}
+
+/// The player of [`define_effects`], with a satiety of 0.8, after the tick that put both effects on it.
+pub(crate) fn affected() -> LoopStepper<GameState> {
+  let mut game: GameState = state();
+
+  define_effects(&mut game);
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+
+  stepper
+    .step([
+      world_command(GameWorldCommand::SetAttribute(GameAttributeCommand {
+        creature: player_id().get_raw(),
+        attribute: String::from("satiety"),
+        value: 0.8,
+      })),
+      apply_effect("load"),
+      apply_effect("hunger"),
+    ])
+    .expect("a step");
+
+  stepper
 }

@@ -25,7 +25,8 @@ use xrf_game_presentation::{
   GameMainWindow, GameMemoryView, GameScreenshotKind, GameSoundHeard, GameSoundReading, GameSoundServer, GameSoundView,
   GameViewTarget, GameWeatherReportReading,
 };
-use xrf_game_server::{GameAlifeHistory, GameAlifeRead, GameMovementReading, GameObjectReference, GameServerLine};
+use xrf_game_server::fixtures::fixture_effect_history::effect_history;
+use xrf_game_server::{GameAlifeRead, GameEventHistories, GameMovementReading, GameObjectReference, GameServerLine};
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
@@ -326,9 +327,10 @@ fn find_unitless(reading: &Value) -> Vec<String> {
     "world",
     "previews",
   ];
-  const COUNTS_AND_IDS: [&str; 25] = [
+  const COUNTS_AND_IDS: [&str; 26] = [
     "moreMatched",
     "dropped",
+    "restores",
     "tick",
     "id",
     "seed",
@@ -501,6 +503,8 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
     ("object", json!({ "object": "1" })),
     ("paths", json!({})),
     ("falls", json!({})),
+    ("effects", json!({})),
+    ("effect_events", json!({})),
     ("navigation", json!({})),
     ("state_machines", json!({})),
     ("state_machine", json!({ "name": "jup.door" })),
@@ -1055,6 +1059,7 @@ fn fails_a_read_of_what_no_running_game_holds() {
     ("alife", json!({}), GameReadLine::NO_LOOP),
     ("paths", json!({}), GameReadLine::NO_LOOP),
     ("falls", json!({}), GameReadLine::NO_LOOP),
+    ("effects", json!({}), GameReadLine::NO_LOOP),
     ("navigation", json!({}), GameReadLine::NO_LOOP),
     ("state_machines", json!({}), GameReadLine::NO_LOOP),
     ("state_machine", json!({ "name": "jup.door" }), GameReadLine::NO_LOOP),
@@ -1063,6 +1068,7 @@ fn fails_a_read_of_what_no_running_game_holds() {
     ("weather", json!({}), GameServerLine::NO_GAME),
     ("sound", json!({}), GameServerLine::NO_GAME),
     ("events", json!({}), GameServerLine::NO_GAME),
+    ("effect_events", json!({}), GameServerLine::NO_GAME),
   ] {
     assert_eq!(fail(name, values).as_deref(), Some(reason), "{name}");
   }
@@ -1521,14 +1527,14 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
 
   assert_eq!(list_keys(&sound(&heard)), list_keys(&sound(&StubView)));
 
-  let history: GameAlifeHistory = told_history();
-  let untold: GameAlifeHistory = GameAlifeHistory::default();
-  let events = |history: &GameAlifeHistory| {
+  let history: GameEventHistories = told_history();
+  let untold: GameEventHistories = GameEventHistories::default();
+  let events = |history: &GameEventHistories| {
     answer(ReadsFixture::default().read(
       "events",
       json!({}),
       &GamePanelContext {
-        alife_history: Some(history),
+        histories: Some(history),
         ..lending.lend(None)
       },
       never_shown,
@@ -1546,10 +1552,38 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   assert_eq!(empty["events"], json!([]), "a list is present though empty");
 }
 
-fn told_history() -> GameAlifeHistory {
-  let mut history: GameAlifeHistory = GameAlifeHistory::default();
+#[test]
+fn reads_the_changes_of_effects_on_one_creature_after_a_tick() {
+  let histories: GameEventHistories = GameEventHistories {
+    effects: effect_history(),
+    ..GameEventHistories::default()
+  };
+  let read = |values: Value| -> Value {
+    answer(ReadsFixture::default().read(
+      "effect_events",
+      values,
+      &GamePanelContext {
+        histories: Some(&histories),
+        ..Lending::new().lend(None)
+      },
+      never_shown,
+    ))
+    .expect("a reading of the changes")
+  };
 
-  history.keep(
+  assert_eq!(read(json!({}))["events"].as_array().map(Vec::len), Some(4));
+
+  let one: Value = read(json!({ "creature": 1, "after_tick": 10, "rows": 50 }));
+
+  assert_eq!(one["events"].as_array().map(Vec::len), Some(1), "{one}");
+  assert_eq!(one["events"][0]["kind"], "expired");
+  assert_eq!(one["events"][0]["itemEntity"], "vodka");
+}
+
+fn told_history() -> GameEventHistories {
+  let mut history: GameEventHistories = GameEventHistories::default();
+
+  history.alife.keep(
     30,
     AlifeEvent::Switched {
       id: ObjectId::of_index(4),
@@ -1604,12 +1638,12 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
   ))
   .expect("the field's stalkers");
 
-  let history: GameAlifeHistory = told_history();
+  let history: GameEventHistories = told_history();
   let events: Value = answer(ReadsFixture::default().read(
     "events",
     json!({}),
     &GamePanelContext {
-      alife_history: Some(&history),
+      histories: Some(&history),
       ..lending.lend(None)
     },
     never_shown,

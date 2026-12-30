@@ -69,6 +69,8 @@ The clock is that of the effect's duration alone. The rates an effect raises run
 change of the time factor changes what an effect of the `simulation` clock gives in all.
 
 Each application, replacement, expiry and removal is an `EffectEvent` with the effect's source, for scripts and the HUD.
+The console's `effects events` and `game_read` `effect_events` list the latest of the 1,000 kept, and `effects status`
+counts the effects on creatures now.
 
 ## Checks
 

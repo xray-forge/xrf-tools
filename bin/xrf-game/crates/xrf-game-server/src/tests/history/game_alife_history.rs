@@ -9,6 +9,7 @@ use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GameEvent, GameState};
 
 use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::read::events::game_event_histories::GameEventHistories;
 
 const WAIT: Duration = Duration::from_secs(5);
 
@@ -23,7 +24,7 @@ fn online(index: u32) -> AlifeEvent {
 fn holds_nothing_before_the_first_event() {
   let history: GameAlifeHistory = GameAlifeHistory::default();
 
-  assert_eq!(history.get_told(), 0);
+  assert_eq!(history.get_revision(), 0);
   assert_eq!(history.get_dropped(), 0);
   assert_eq!(history.get_oldest_tick(), None);
   assert_eq!(history.get_newest_tick(), None);
@@ -39,7 +40,7 @@ fn keeps_the_last_events_in_the_order_told_letting_the_oldest_go_and_counting_th
     history.keep(tick, online(u32::try_from(tick % 100).expect("a small index")));
   }
 
-  assert_eq!(history.get_told(), told);
+  assert_eq!(history.get_revision(), told);
   assert_eq!(history.get_dropped(), 3, "the three oldest let go");
   assert_eq!(history.get_oldest_tick(), Some(3));
   assert_eq!(history.get_newest_tick(), Some(told - 1));
@@ -49,6 +50,35 @@ fn keeps_the_last_events_in_the_order_told_letting_the_oldest_go_and_counting_th
   assert_eq!(ticks.len(), GameAlifeHistory::CAPACITY, "held to its capacity");
   assert_eq!(ticks.first(), Some(&(told - 1)), "the newest first");
   assert!(ticks.windows(2).all(|pair| pair[0] > pair[1]), "in the order told");
+}
+
+#[test]
+fn empties_the_histories_once_a_load_replaced_the_game() {
+  let mut histories: GameEventHistories = GameEventHistories::default();
+
+  histories.alife.keep(500, online(1));
+  histories.follow_restores(0);
+
+  assert_eq!(histories.alife.get_newest_tick(), Some(500), "no load yet");
+
+  let before: u64 = histories.alife.get_revision();
+
+  histories.follow_restores(1);
+
+  assert_eq!(histories.alife.iter_newest().count(), 0);
+  assert!(
+    histories.alife.get_revision() > before,
+    "a view reads the empty history"
+  );
+
+  histories.alife.keep(20, online(2));
+  histories.follow_restores(1);
+
+  assert_eq!(
+    histories.alife.get_newest_tick(),
+    Some(20),
+    "the loaded game's own events stay"
+  );
 }
 
 #[test]
@@ -90,7 +120,11 @@ fn keeps_each_event_a_step_told_once_with_the_tick_that_told_it() {
   let objects: BTreeSet<ObjectId> = history.iter_newest().map(|kept| kept.event.get_object()).collect();
 
   assert!(status.online > 0, "the field near the player went online");
-  assert_eq!(history.get_told(), status.online as u64, "an event an object online");
+  assert_eq!(
+    history.get_revision(),
+    status.online as u64,
+    "an event an object online"
+  );
   assert_eq!(objects.len(), status.online, "each object told once");
   assert!(
     history.iter_newest().all(|kept| kept.tick == 0

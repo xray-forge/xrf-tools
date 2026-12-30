@@ -2,18 +2,19 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use xrf_error::XrfResult;
-use xrf_game_contract::{DamageTypes, MovementHeading};
+use xrf_game_contract::MovementHeading;
 use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace, LoopStatus, LoopSubscription};
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_state::{
   GameCommand, GameCommandKind, GameCommandSource, GameControl, GameControlCommand, GameEvent, GameFrame, GameRules,
-  GameRulesModelRead, GameState,
+  GameRulesModelRead, GameState, GameStaticData,
 };
 
 use crate::console::game_server_game::GameServerGame;
-use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::read::events::game_effect_change::GameEffectChange;
+use crate::read::events::game_event_histories::GameEventHistories;
 use crate::save::file::game_save_context::GameSaveContext;
 use crate::save::file::game_save_load::GameSaveLoad;
 use crate::save::game_save_load_report::GameSaveLoadReport;
@@ -23,8 +24,8 @@ use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 
-/// Simulation of the running game, with no window: its loop, level, recording, save context and A-Life history.
-/// Dropping it joins the loop's thread.
+/// Simulation of the running game, with no window: its loop, level, recording, save context and the histories of its
+/// events. Dropping it joins the loop's thread.
 pub struct GameSimulation {
   /// Loop that steps the game's state on its own thread.
   game_loop: GameLoop<GameState>,
@@ -36,8 +37,8 @@ pub struct GameSimulation {
   levels: GameLevelLoader,
   /// Seed of the game, kept so reading it needs no request to the loop.
   seed: u64,
-  /// Damage types of the game, for the names of those its hits have.
-  damage_types: Arc<DamageTypes>,
+  /// Definitions of the game, for the names of what its events tell.
+  static_data: Arc<GameStaticData>,
   /// Rules of the game, kept fresh by the loop.
   rules: LoopSubscription<GameRules>,
   /// Recording the game writes or replays; `None` for a live game.
@@ -46,8 +47,8 @@ pub struct GameSimulation {
   replay_verdict: Option<GameReplayVerdictSlot>,
   /// Context the game's saves are written with.
   save_context: Arc<GameSaveContext>,
-  /// A-Life history of the events taken.
-  alife_history: GameAlifeHistory,
+  /// Histories of the events taken.
+  histories: GameEventHistories,
 }
 
 impl GameSimulation {
@@ -69,7 +70,7 @@ impl GameSimulation {
     } = session;
     let seed: u64 = state.world.random.get_seed();
     let player: ObjectId = state.world.player;
-    let damage_types: Arc<DamageTypes> = Arc::clone(state.get_damage_types());
+    let static_data: Arc<GameStaticData> = Arc::clone(&state.static_data);
 
     let game_loop: GameLoop<GameState> = state.start_loop(tick, loop_session)?;
 
@@ -80,11 +81,11 @@ impl GameSimulation {
       level,
       levels,
       seed,
-      damage_types,
+      static_data,
       recording,
       replay_verdict,
       save_context,
-      alife_history: GameAlifeHistory::default(),
+      histories: GameEventHistories::default(),
     })
   }
 
@@ -115,14 +116,16 @@ impl GameSimulation {
     Some(verdict)
   }
 
-  /// Takes the loop's events since the last call, in order. Logs gameplay events and adds A-Life events to the history
-  /// with their tick.
+  /// Takes the loop's events since the last call, in order. Logs gameplay events and adds those of A-Life
+  /// and of effects to their histories, which a load empties.
   ///
   /// This is the only place the events are taken from the loop, so a view plays the returned ones.
   pub(crate) fn take_events(&mut self) -> Vec<LoopEvent<GameEvent>> {
     let events: Vec<LoopEvent<GameEvent>> = self.game_loop.get_events().take();
 
     for told in &events {
+      self.histories.follow_restores(told.restores);
+
       match &told.event {
         GameEvent::Movement(MoverEvent {
           mover,
@@ -177,7 +180,12 @@ impl GameSimulation {
             "Damage to object {} at tick {}: {} {:.3} on {}, lost {:.3}, wound {:.3}, health {:.3}",
             damage.hit.target,
             told.tick,
-            self.damage_types.get_name(damage.hit.damage_type).unwrap_or("unknown"),
+            self
+              .static_data
+              .damage_types
+              .get_names()
+              .get_name(damage.hit.damage_type)
+              .unwrap_or("unknown"),
             damage.hit.power,
             damage.hit.bone.as_deref().unwrap_or("none"),
             damage.lost,
@@ -193,9 +201,13 @@ impl GameSimulation {
             told.tick
           );
         }
-        GameEvent::Effect(event) => log::debug!("Effect at tick {}: {event:?}", told.tick),
+        GameEvent::Effect(event) => {
+          if let Some(change) = GameEffectChange::of(event, &self.static_data.effects) {
+            self.histories.effects.keep(told.tick, change);
+          }
+        }
         GameEvent::Use(used) => log::debug!("Use at tick {}: {used:?}", told.tick),
-        GameEvent::Alife(event) => self.alife_history.keep(told.tick, *event),
+        GameEvent::Alife(event) => self.histories.alife.keep(told.tick, *event),
         // Steps are heard through sound cues; sounds and shots are only shown.
         GameEvent::Movement(MoverEvent {
           event: MovementEvent::Step(_),
@@ -204,6 +216,11 @@ impl GameSimulation {
         | GameEvent::Sound(_)
         | GameEvent::Shot(_) => {}
       }
+    }
+
+    // Read after the events, so a loaded game that has told nothing yet empties the histories too.
+    if let Some(latest) = self.get_latest() {
+      self.histories.follow_restores(latest.restores);
     }
 
     events
@@ -273,7 +290,7 @@ impl GameSimulation {
   pub fn lend_console(&self) -> GameServerGame<'_> {
     GameServerGame {
       game_loop: &self.game_loop,
-      alife_history: &self.alife_history,
+      histories: &self.histories,
       save_context: &self.save_context,
     }
   }
@@ -348,8 +365,8 @@ impl GameSimulation {
     &self.save_context
   }
 
-  /// Returns the A-Life history since the game began.
-  pub fn get_alife_history(&self) -> &GameAlifeHistory {
-    &self.alife_history
+  /// Returns the histories of the game's events since it began or was loaded.
+  pub fn get_histories(&self) -> &GameEventHistories {
+    &self.histories
   }
 }

@@ -8,7 +8,7 @@ use xrf_game_presentation::{
   GameFrameTimes, GameHitchCounts, GameItemCatalog, GameItemIcons, GameLayerContext, GameMainTimes, GameMemoryView,
   GamePickView, GameRunContext, GameRunning, GameSoundServer, GameSoundView, GameWeather, GameWeatherView,
 };
-use xrf_game_server::{GameAlifeHistory, GameObjectReference, GameSimulation};
+use xrf_game_server::{GameEventHistories, GameObjectReference, GameSimulation};
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::GameState;
 use xrf_process::ProcessMemory;
@@ -48,8 +48,8 @@ pub(crate) struct GamePanelContext<'a> {
   pub(crate) weather: Option<&'a GameWeather>,
   /// Level audio; `None` without a game.
   pub(crate) audio: Option<&'a dyn GameSoundServer>,
-  /// A-Life history kept by play; `None` without a game.
-  pub(crate) alife_history: Option<&'a GameAlifeHistory>,
+  /// Histories of the game's events; `None` without a game.
+  pub(crate) histories: Option<&'a GameEventHistories>,
   /// Latest shared frame report; `None` before the first.
   pub(crate) frame_report: Option<Arc<RenderFrameReport>>,
   /// GPU drawing the view; `None` before one is started.
@@ -92,7 +92,7 @@ impl<'a> GamePanelContext<'a> {
       pace: None,
       weather: running.map(GameRunning::get_weather),
       audio: running.map(|running| running.get_audio() as &dyn GameSoundServer),
-      alife_history: simulation.map(GameSimulation::get_alife_history),
+      histories: simulation.map(GameSimulation::get_histories),
       frame_report: context.view.get_frame_report(),
       device: context.view.get_device(),
       click: None,

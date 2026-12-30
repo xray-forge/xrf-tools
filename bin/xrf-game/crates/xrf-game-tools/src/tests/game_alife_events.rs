@@ -9,8 +9,8 @@ use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsTable, Devt
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_presentation::{GameCameraManager, GameConsole, GameFrameTimes};
-use xrf_game_server::fixtures::fixture_alife_history::{history, switched};
-use xrf_game_server::{GameAlifeEventKindReading, GameAlifeEventReading, GameAlifeHistory};
+use xrf_game_server::fixtures::fixture_alife_history::{histories, switched};
+use xrf_game_server::{GameAlifeEventKindReading, GameAlifeEventReading, GameEventHistories};
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{CommandCount, hooked_state, start_loop};
@@ -28,7 +28,7 @@ fn never_shown() -> GameStatusShown {
 }
 
 fn read_events(
-  history: Option<&GameAlifeHistory>,
+  history: Option<&GameEventHistories>,
   after_tick: Option<u64>,
   rows: Option<u64>,
 ) -> Result<Value, String> {
@@ -39,7 +39,7 @@ fn read_events(
     "events",
     json!({ "after_tick": after_tick, "rows": rows }),
     &GamePanelContext {
-      alife_history: history,
+      histories: history,
       ..create_lent(&store, &frame_times)
     },
     never_shown,
@@ -51,7 +51,7 @@ fn read_events(
 
 #[test]
 fn answers_the_bridges_events_read_as_json_each_kind_with_its_own_fields() {
-  let history: GameAlifeHistory = history();
+  let history: GameEventHistories = histories();
   let read: Value = read_events(Some(&history), Some(10), Some(1)).expect("an events reading");
 
   assert_eq!(
@@ -61,6 +61,7 @@ fn answers_the_bridges_events_read_as_json_each_kind_with_its_own_fields() {
       "dropped": 0,
       "oldestTick": 10,
       "newestTick": 30,
+      "restores": 0,
       "moreMatched": 1,
     })
   );
@@ -79,11 +80,11 @@ fn answers_the_bridges_events_read_as_json_each_kind_with_its_own_fields() {
 
   assert_eq!(all["events"].as_array().map(Vec::len), Some(4));
 
-  let empty: Value = read_events(Some(&GameAlifeHistory::default()), None, None).expect("an events reading");
+  let empty: Value = read_events(Some(&GameEventHistories::default()), None, None).expect("an events reading");
 
   assert_eq!(
     empty,
-    json!({ "events": [], "dropped": 0, "oldestTick": null, "newestTick": null, "moreMatched": 0 })
+    json!({ "events": [], "dropped": 0, "oldestTick": null, "newestTick": null, "restores": 0, "moreMatched": 0 })
   );
   assert_eq!(
     read_events(None, None, None),
@@ -93,19 +94,19 @@ fn answers_the_bridges_events_read_as_json_each_kind_with_its_own_fields() {
   );
 }
 
-fn fill(panel: &mut GameAlifePanel, history: Option<&GameAlifeHistory>) {
+fn fill(panel: &mut GameAlifePanel, history: Option<&GameEventHistories>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelContext {
-    alife_history: history,
+    histories: history,
     ..create_lent(&store, &frame_times)
   });
 }
 
 #[test]
 fn fills_the_panels_events_the_newest_first_a_row_clicked_inspecting_its_object() {
-  let mut history: GameAlifeHistory = history();
+  let mut history: GameEventHistories = histories();
   let mut panel: GameAlifePanel = GameAlifePanel::default();
 
   fill(&mut panel, Some(&history));
@@ -138,7 +139,7 @@ fn fills_the_panels_events_the_newest_first_a_row_clicked_inspecting_its_object(
 
   assert!(panel.get_view_mut().get_alife_mut().events.is_empty());
 
-  history.keep(40, switched(6, AlifeSwitchDirection::Offline));
+  history.alife.keep(40, switched(6, AlifeSwitchDirection::Offline));
   fill(&mut panel, Some(&history));
 
   assert_eq!(
@@ -173,7 +174,7 @@ fn reads_the_history_and_the_hooks_sending_a_recorded_session_nothing() {
     assert!(!answer.is_failed, "{line}: {answer:?}");
   }
 
-  read_events(Some(&history()), Some(0), None).expect("an events reading");
+  read_events(Some(&histories()), Some(0), None).expect("an events reading");
 
   let tick: u64 = game.get_snapshots().get_latest().map_or(0, |latest| latest.tick);
   let deadline: Instant = Instant::now() + Duration::from_secs(5);

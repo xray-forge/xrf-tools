@@ -6,6 +6,7 @@ mod game_carry_limit;
 mod game_configs_validator;
 mod game_creature_falls_read;
 mod game_creature_paths_read;
+mod game_effects_read;
 mod game_file_system;
 mod game_host_sounds;
 mod game_inspect_damage_model;

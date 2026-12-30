@@ -95,7 +95,7 @@ impl Played {
     let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
       server: GameServerGame {
         game_loop,
-        alife_history: &NOTHING_TOLD,
+        histories: &NOTHING_TOLD,
         save_context: &SAVE_CONTEXT,
       },
       weather: GameConsoleWeather {

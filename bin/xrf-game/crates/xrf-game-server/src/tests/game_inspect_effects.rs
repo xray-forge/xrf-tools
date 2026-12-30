@@ -1,90 +1,17 @@
-use std::time::Duration;
-
 use serde_json::{Value, json};
-use xrf_collections::BTreeMap;
-use xrf_game_attributes::{AttributeAggregate, AttributeId, AttributeName, CreatureAttributes, ModifierOperation};
-use xrf_game_effects::{
-  ActiveEffect, ActiveEffects, AttributeModifierDefinition, EffectClock, EffectDefinition, EffectDefinitions,
-  EffectDuration, EffectEnd, EffectId, EffectSource, EffectStacking,
-};
+use xrf_game_attributes::{AttributeAggregate, AttributeId, CreatureAttributes};
+use xrf_game_effects::{ActiveEffect, ActiveEffects, EffectEnd, EffectId, EffectSource};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{EntityName, ObjectCreature};
-use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state, static_data_mut, world_command};
-use xrf_game_state::{GameAttributeCommand, GameEffectCommand, GameState, GameWorldCommand};
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state};
 
 use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_reading::GameInspectReading;
-
-fn create_effect(duration: EffectDuration, attribute: &str, operation: ModifierOperation) -> EffectDefinition {
-  EffectDefinition {
-    duration,
-    changes: Vec::new(),
-    modifiers: vec![AttributeModifierDefinition {
-      attribute: AttributeName::new(attribute),
-      operation,
-      magnitude: 0.5,
-    }],
-    clock: EffectClock::Simulation,
-    stacking: EffectStacking::default(),
-  }
-}
-
-/// The player, a creature with a satiety of 0.8, after the tick that put on it an effect for 2 s and a lasting one.
-fn affected() -> LoopStepper<GameState> {
-  let mut game: GameState = state();
-  let creature: u64 = player_id().get_raw();
-
-  game
-    .world
-    .objects
-    .set_creature(player_id(), ObjectCreature { health: 1.0 });
-  game.world.objects.bring_online(player_id(), 0);
-
-  let definitions: EffectDefinitions = EffectDefinitions::new(
-    BTreeMap::from([
-      (
-        String::from("load"),
-        create_effect(
-          EffectDuration::HasDuration(Duration::from_secs(2)),
-          "carry_weight",
-          ModifierOperation::Add,
-        ),
-      ),
-      (
-        String::from("hunger"),
-        create_effect(EffectDuration::Infinite, "satiety", ModifierOperation::Multiply),
-      ),
-    ]),
-    &game.static_data.attributes,
-  );
-
-  static_data_mut(&mut game).effects = definitions;
-
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-  let apply = |effect: &str| {
-    world_command(GameWorldCommand::ChangeEffects(GameEffectCommand::Apply {
-      creature,
-      effect: String::from(effect),
-    }))
-  };
-
-  stepper
-    .step([
-      world_command(GameWorldCommand::SetAttribute(GameAttributeCommand {
-        creature,
-        attribute: String::from("satiety"),
-        value: 0.8,
-      })),
-      apply("load"),
-      apply("hunger"),
-    ])
-    .expect("a step");
-
-  stepper
-}
+use crate::tests::fixtures::affected;
 
 fn read(stepper: &LoopStepper<GameState>) -> GameInspectObject {
   GameInspectRead {

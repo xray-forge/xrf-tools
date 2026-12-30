@@ -5,7 +5,7 @@ use xrf_game_console::ConsoleReply;
 use xrf_game_loop::GameLoop;
 use xrf_game_server::fixtures::fixture_saves::save_context;
 use xrf_game_server::{
-  GameAlifeHistory, GameFlowStage, GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand,
+  GameEventHistories, GameFlowStage, GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand,
   GameSaveContext, GameSavesDeleteArguments, GameSavesDeleteCommand, GameServerGame,
 };
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
@@ -39,8 +39,8 @@ pub static HUD_SHOWN: LazyLock<GameHudVisibility> = LazyLock::new(GameHudVisibil
 /// Main thread times with nothing timed.
 pub static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::default);
 
-/// Empty A-Life history.
-pub static NOTHING_TOLD: LazyLock<GameAlifeHistory> = LazyLock::new(GameAlifeHistory::default);
+/// Histories of a game that told nothing.
+pub static NOTHING_TOLD: LazyLock<GameEventHistories> = LazyLock::new(GameEventHistories::default);
 
 /// Save context of the test field, for lines that save nothing.
 pub static SAVE_CONTEXT: LazyLock<Arc<GameSaveContext>> =
@@ -109,7 +109,7 @@ fn run_lent(
     game_loop.map(|game_loop| GameConsoleGame {
       server: GameServerGame {
         game_loop,
-        alife_history: &NOTHING_TOLD,
+        histories: &NOTHING_TOLD,
         save_context: &SAVE_CONTEXT,
       },
       weather: GameConsoleWeather {

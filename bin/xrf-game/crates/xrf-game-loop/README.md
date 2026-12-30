@@ -96,7 +96,8 @@ ones.
   (`restores`), so presentation never interpolates across a load (`LoopRead::is_restored`).
 - **Status:** the snapshots also carry `LoopStatus` (running, faulted, or stopped) and `LoopPace` (running, paused at a
   tick, or stepping to a tick). `LoopStatus::check` returns an error for a loop that no longer steps.
-- **Events:** `LoopEvents` queues each step's events with their tick. Unlike frames, events are never dropped or merged.
+- **Events:** `LoopEvents` queues each step's events with their tick and the count of loads before it. Unlike frames,
+  events are never dropped or merged.
 - **Timings:** `get_timings` returns, per tick: the whole tick without sleep, the state step, each system's span, frame
   assembly and the subscribed models (`models`), each with its latest, mean and worst over the last second, plus how
   late ticks started. Only the loop thread reads the clock, and the state never reads times back, so timed and untimed

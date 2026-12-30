@@ -1580,6 +1580,32 @@
         "answer": null
       },
       {
+        "name": "effects events",
+        "about": "lists the effects put on creatures, replaced, run out and removed, newest first, each with its tick, creature and cause: 50 by default and at most 200, of the last 1000 kept",
+        "availability": "development",
+        "usage": "[count] [creature]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "description": "Number of changes to list, newest first; 50 by default, at most 200",
+              "maximum": 200,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "creature": {
+              "description": "Id of the creature, as `find` shows it; every creature by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "effects remove",
         "about": "takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing",
         "availability": "development",
@@ -1603,6 +1629,19 @@
           "required": [
             "effect"
           ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "effects status",
+        "about": "counts the effects on creatures now, and the creatures under each",
+        "availability": "development",
+        "usage": "",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
           "type": "object"
         },
         "exposure": null,
@@ -8699,7 +8738,7 @@
     },
     {
       "name": "events",
-      "about": "A-Life's events, newest first, from the last 5000 kept. To poll, pass the last `newestTick` as `after_tick`",
+      "about": "A-Life's events, newest first, from the last 5000 kept. To poll, pass the last `newestTick` as `after_tick`; when `restores` changes, a save was loaded and the history started anew, so read without it",
       "input": {
         "additionalProperties": false,
         "properties": {
@@ -8786,6 +8825,43 @@
         "properties": {
           "rows": {
             "description": "Most creatures to list, 50 by default",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "effects",
+      "about": "counts of the lasting effects on creatures now, and of the creatures under each. `object` lists those on one creature",
+      "input": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "name": "effect_events",
+      "about": "effects put on creatures, replaced, run out and removed, newest first, from the last 1000 kept. To poll, pass the last `newestTick` as `after_tick`; when `restores` changes, a save was loaded and the history started anew, so read without it",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "after_tick": {
+            "description": "Lists only changes after this tick, such as the last `newestTick`. By default, lists every kept change",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "creature": {
+            "description": "Id of the creature whose changes to list; every creature by default",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rows": {
+            "description": "Most changes to list, newest first, 50 by default",
             "maximum": 200,
             "minimum": 0,
             "type": "integer"

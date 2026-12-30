@@ -4,7 +4,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{BulletHit, BulletTarget};
 use xrf_game_collision::CreatureShape;
-use xrf_game_contract::{DamageTypeId, DamageTypeKind, DamageTypes, Hit, MovementHeading, ViewState};
+use xrf_game_contract::{DamageTypeId, DamageTypeKind, Hit, MovementHeading, ViewState};
 use xrf_game_definition::DefinitionReference;
 use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_graph::{GraphVertex, GraphVertexId, LevelId, WorldGraph};
@@ -477,11 +477,6 @@ impl GameState {
   /// Returns the damage type that a definition refers to. A load refuses a reference to an undeclared one.
   fn find_damage_type(&self, reference: &DefinitionReference<DamageTypeKind>) -> Option<DamageTypeId> {
     self.static_data.damage_types.get_names().find(reference.get_name())
-  }
-
-  /// Returns the damage types of the game, by whose ids its hits name theirs.
-  pub fn get_damage_types(&self) -> &Arc<DamageTypes> {
-    self.static_data.damage_types.get_names()
   }
 
   /// Returns the player's drawn firearm for a frame, with the weapons system's clock and the player's dispersion;

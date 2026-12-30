@@ -1,10 +1,10 @@
 use serde::Serialize;
 use xrf_game_alife::AlifeEvent;
 use xrf_game_hooks::ObjectEvent;
-use xrf_game_loop::LoopEvent;
 use xrf_game_objects::ObjectId;
 
 use crate::read::events::game_alife_event_kind_reading::GameAlifeEventKindReading;
+use crate::read::events::game_history_event::GameHistoryEvent;
 use crate::read::game_id_number::GameIdNumber;
 
 /// A-Life event as agents, panels and the console show it.
@@ -21,7 +21,7 @@ pub struct GameAlifeEventReading {
 
 impl GameAlifeEventReading {
   /// Creates the reading of the event `told`.
-  pub(crate) fn of(told: &LoopEvent<AlifeEvent>) -> Self {
+  pub(crate) fn of(told: &GameHistoryEvent<AlifeEvent>) -> Self {
     Self {
       tick: told.tick,
       object_id: told.event.get_object(),

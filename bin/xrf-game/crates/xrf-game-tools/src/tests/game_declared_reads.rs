@@ -6,12 +6,15 @@ use xrf_game_command::{CommandArgument, CommandKind, CommandNoArguments, Command
 use xrf_game_presentation::GameFrameTimes;
 use xrf_game_server::fixtures::fixture_server::read_back;
 use xrf_game_server::{
-  GameAlifeEventsReading, GameAlifeHistory, GameAlifeRead, GameCreatureFallsRead, GameCreaturePathsRead, GameFindRead,
-  GameStateMachineListRead,
+  GameAlifeEventsReading, GameAlifeHistory, GameAlifeRead, GameCreatureFallsRead, GameCreaturePathsRead,
+  GameEffectEventsReading, GameEffectHistory, GameFindRead, GameStateMachineListRead,
 };
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 
 use crate::control::read::declared::game_control_alife_read::{GameControlAlifeArguments, GameControlAlifeRead};
+use crate::control::read::declared::game_control_effect_events_read::{
+  GameControlEffectEventsArguments, GameControlEffectEventsRead,
+};
 use crate::control::read::declared::game_control_events_read::{GameControlEventsArguments, GameControlEventsRead};
 use crate::control::read::declared::game_control_find_read::{GameControlFindArguments, GameControlFindRead};
 use crate::control::read::declared::game_control_frame_read::{GameControlFrameArguments, GameControlFrameRead};
@@ -57,6 +60,11 @@ fn reads_every_declared_reads_arguments_back_through_its_signature() {
 
   for (after_tick, rows) in [(None, None), (Some(0), None), (Some(12), Some(200))] {
     read_back::<GameControlEventsRead>(&GameControlEventsArguments { after_tick, rows });
+    read_back::<GameControlEffectEventsRead>(&GameControlEffectEventsArguments {
+      creature: after_tick,
+      after_tick,
+      rows,
+    });
   }
 
   for (rows, text) in [(None, "bar_stalker"), (Some(3), "a name of words")] {
@@ -97,6 +105,8 @@ fn lists_each_read_once_and_runs_every_one_it_lists() {
       "object",
       "paths",
       "falls",
+      "effects",
+      "effect_events",
       "navigation",
       "state_machines",
       "state_machine",
@@ -122,7 +132,7 @@ fn refuses_an_unknown_read_and_another_reads_argument_naming_what_there_is() {
     (
       "dreams",
       json!({}),
-      "'dreams' is no read: one of status, alife, events, find, object, paths, falls, navigation, state_machines, state_machine, frame, weather, sound",
+      "'dreams' is no read: one of status, alife, events, find, object, paths, falls, effects, effect_events, navigation, state_machines, state_machine, frame, weather, sound",
     ),
     (
       "alife",
@@ -267,10 +277,16 @@ fn states_the_kept_history_and_each_default_as_they_are() {
       .about
       .contains(&format!("the last {} kept", GameAlifeHistory::CAPACITY))
   );
+  assert!(
+    find_read("effect_events")
+      .about
+      .contains(&format!("the last {} kept", GameEffectHistory::CAPACITY))
+  );
 
   for (read, argument, default) in [
     ("alife", "rows", GameAlifeRead::PANEL.rows),
     ("events", "rows", GameAlifeEventsReading::ROWS),
+    ("effect_events", "rows", GameEffectEventsReading::ROWS),
     ("paths", "rows", GameCreaturePathsRead::PANEL.rows),
     ("falls", "rows", GameCreatureFallsRead::PANEL.rows),
     ("state_machines", "rows", GameStateMachineListRead::ROWS),

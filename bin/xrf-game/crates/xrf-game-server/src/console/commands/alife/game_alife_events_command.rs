@@ -35,10 +35,8 @@ impl ConsoleDeclaration<GameServerFamily> for GameAlifeEventsCommand {
       usize::try_from(rows).unwrap_or(usize::MAX)
     });
 
-    ConsoleReply::Now(
-      line.with_alife_history(|history| {
-        ConsoleAnswer::succeed(GameAlifeEventsReading::of(history, None, rows).describe())
-      }),
-    )
+    ConsoleReply::Now(line.with_histories(|histories| {
+      ConsoleAnswer::succeed(GameAlifeEventsReading::of(&histories.alife, None, rows).describe())
+    }))
   }
 }

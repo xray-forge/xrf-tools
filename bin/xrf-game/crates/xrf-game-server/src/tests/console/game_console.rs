@@ -23,6 +23,7 @@ use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_line::GameServerLine;
+use crate::fixtures::fixture_effect_history::effect_history;
 use crate::fixtures::fixture_server::{WAIT, wait_line};
 use crate::tests::fixtures::ServerConsole;
 
@@ -552,11 +553,13 @@ fn says_the_newest_of_alifes_events_as_counted_within_the_reads_bounds() {
 
   assert_eq!(
     played.run("alife events"),
-    ConsoleAnswer::succeed(vec![String::from("A-Life told nothing since the game began")])
+    ConsoleAnswer::succeed(vec![String::from(
+      "A-Life told nothing since the game began or was loaded"
+    )])
   );
 
   for (tick, index) in [(10, 1), (10, 2), (20, 3)] {
-    played.server.alife_history.keep(
+    played.server.histories.alife.keep(
       tick,
       AlifeEvent::Switched {
         id: ObjectId::of_index(index),
@@ -585,6 +588,26 @@ fn says_the_newest_of_alifes_events_as_counted_within_the_reads_bounds() {
   assert_eq!(
     played.run("alife events 2 3"),
     ConsoleAnswer::fail("'3' is past what alife events takes")
+  );
+}
+
+#[test]
+fn says_the_changes_of_effects_as_counted_of_one_creature() {
+  let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
+
+  played.server.histories.effects = effect_history();
+
+  assert_eq!(played.run("effects events").lines.len(), 4, "of every creature");
+  assert_eq!(
+    played.run("effects events 1 2").lines,
+    [
+      "Tick 30: 2 removed hunger, by command",
+      "1 older event is kept: ask for more, as effects events <count> [creature]",
+    ]
+  );
+  assert_eq!(
+    wait_line(&mut played.ask("effects status")).lines,
+    ["Effects: 0, creatures: 0"]
   );
 }
 
@@ -633,7 +656,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
     source: GameCommandSource::Console,
     game: Some(GameServerGame {
       game_loop: &game,
-      alife_history: &played.server.alife_history,
+      histories: &played.server.histories,
       save_context: played.server.save_context.as_ref().expect("a game runs"),
     }),
     saves: None,

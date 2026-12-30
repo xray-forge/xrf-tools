@@ -130,17 +130,17 @@ fn draws_the_loops_time_between_its_frames_running_and_holds_it_and_its_frames_p
 fn keeps_every_event_in_order_until_taken() {
   let events: LoopEvents<&str> = LoopEvents::default();
 
-  events.push(3, ["step", "online"]);
-  events.push(4, []);
-  events.push(5, ["shot"]);
+  events.push(3, 0, ["step", "online"]);
+  events.push(4, 0, []);
+  events.push(5, 1, ["shot"]);
 
-  let taken: Vec<(u64, &str)> = events
+  let taken: Vec<(u64, u64, &str)> = events
     .take()
     .into_iter()
-    .map(|event| (event.tick, event.event))
+    .map(|event| (event.tick, event.restores, event.event))
     .collect();
 
-  assert_eq!(taken, vec![(3, "step"), (3, "online"), (5, "shot")]);
+  assert_eq!(taken, vec![(3, 0, "step"), (3, 0, "online"), (5, 1, "shot")]);
   assert!(events.take().is_empty());
 }
 

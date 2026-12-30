@@ -339,40 +339,46 @@ the path alone shows the value, and a path with a value sets it. The bridge's `g
 
 Common commands; `help` lists all of them:
 
-| Command                                      | Effect                                                                            |
-| -------------------------------------------- | --------------------------------------------------------------------------------- |
-| `start [seed]`, `stop`                       | Start a [new game](#a-new-game) (stopping the current one), or return to no game. |
-| `rules difficulty [difficulty] [preset]`     | Show the running game's [difficulties](#difficulties), or choose a preset of one. |
-| `travel <level>`                             | Move the actor to another level, as X-Ray's `jump_to_level` does.                 |
-| `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last save.     |
-| `saves`, `saves delete <name>`               | List the saves, or delete one with its backup.                                    |
-| `status`, `alife`, `hooks`                   | Show the game, A-Life or the script hooks.                                        |
-| `find <text> [count]`                        | Find objects by name, entity, placement key, story id or id.                      |
-| `inspect <object>`                           | Open the inspector on an object, by id, placement key or story id.                |
-| `camera goto <object>`                       | Fly the [free camera](#free-camera) to an object, named as for `inspect`.         |
-| `facts list [text]`                          | List the facts this game has set, or those whose name contains a text.            |
-| `facts set <fact> [value]`                   | Set a fact of the world; without a value, a boolean becomes true.                 |
-| `logic rules [text]`                         | List the world's rules: what wakes each, and whether it has run.                  |
-| `logic trace [text]`                         | Show the latest runs of rules and state machines, with what each read and did.    |
-| `logic rule <name>`                          | Show one rule: what keeps it from running, and how often it fired.                |
-| `logic state_machines [text]`                | List the state machines, such as quests, and the state each is in.                |
-| `logic state_machine <name> [subject]`       | Show one state machine: its states, and what each transition still waits for.     |
-| `logic enter_state <name> [state] [subject]` | Put a state machine in a state on the next tick; its initial one by default.      |
-| `logic events [text]`                        | List the events rules can wait for, with their roles and who emits each.          |
-| `logic emit_event <event> [role=id]..`       | Wake what waits for an event, as if it had happened.                              |
-| `logic stats [text]`                         | Show how often rules and state machines were triggered, evaluated and fired.      |
-| `facts test <condition>`                     | Show whether a condition holds, with the value of each part of it.                |
-| `patrol list [count]`                        | List the level's patrols, nearest first.                                          |
-| `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a patrol; without a patrol, stop it.               |
-| `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.            |
-| `knockdown <id> [forward] [up]`              | Knock a creature or the player down, in m/s; it gets up again.                    |
-| `stagger <id>`                               | Have a creature stagger as if hits wore it down.                                  |
-| `blast <entity> <x> <y> <z>`                 | Set off an entity's blast at a place; it hurts and throws the creatures there.    |
-| `alife events [count]`                       | Show recent A-Life switches.                                                      |
-| `log level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                            |
-| `settings list [part]`, `settings save`      | List the settings, or save those changed.                                         |
-| `hud [part] [on\|off]`                       | Show or hide the HUD or a part. See [Hiding the HUD](#hiding-the-hud).            |
-| `time [hh:mm]`, `time factor [factor]`       | Show or move the time of day, or its game seconds a second.                       |
+| Command                                         | Effect                                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| `start [seed]`, `stop`                          | Start a [new game](#a-new-game) (stopping the current one), or return to no game. |
+| `rules difficulty [difficulty] [preset]`        | Show the running game's [difficulties](#difficulties), or choose a preset of one. |
+| `travel <level>`                                | Move the actor to another level, as X-Ray's `jump_to_level` does.                 |
+| `save [name]`, `load [name]`                    | Save the game, or load a save; without a name, a quick save or the last save.     |
+| `saves`, `saves delete <name>`                  | List the saves, or delete one with its backup.                                    |
+| `status`, `alife`, `hooks`                      | Show the game, A-Life or the script hooks.                                        |
+| `find <text> [count]`                           | Find objects by name, entity, placement key, story id or id.                      |
+| `inspect <object>`                              | Open the inspector on an object, by id, placement key or story id.                |
+| `camera goto <object>`                          | Fly the [free camera](#free-camera) to an object, named as for `inspect`.         |
+| `facts list [text]`                             | List the facts this game has set, or those whose name contains a text.            |
+| `facts set <fact> [value]`                      | Set a fact of the world; without a value, a boolean becomes true.                 |
+| `logic rules [text]`                            | List the world's rules: what wakes each, and whether it has run.                  |
+| `logic trace [text]`                            | Show the latest runs of rules and state machines, with what each read and did.    |
+| `logic rule <name>`                             | Show one rule: what keeps it from running, and how often it fired.                |
+| `logic state_machines [text]`                   | List the state machines, such as quests, and the state each is in.                |
+| `logic state_machine <name> [subject]`          | Show one state machine: its states, and what each transition still waits for.     |
+| `logic enter_state <name> [state] [subject]`    | Put a state machine in a state on the next tick; its initial one by default.      |
+| `logic events [text]`                           | List the events rules can wait for, with their roles and who emits each.          |
+| `logic emit_event <event> [role=id]..`          | Wake what waits for an event, as if it had happened.                              |
+| `logic stats [text]`                            | Show how often rules and state machines were triggered, evaluated and fired.      |
+| `facts test <condition>`                        | Show whether a condition holds, with the value of each part of it.                |
+| `patrol list [count]`                           | List the level's patrols, nearest first.                                          |
+| `patrol walk <id> [patrol] [continue\|stop]`    | Walk a creature or squad along a patrol; without a patrol, stop it.               |
+| `launch <id> <up> [forward]`                    | Throw an online creature off its feet, in m/s up and the way it faces.            |
+| `knockdown <id> [forward] [up]`                 | Knock a creature or the player down, in m/s; it gets up again.                    |
+| `stagger <id>`                                  | Have a creature stagger as if hits wore it down.                                  |
+| `blast <entity> <x> <y> <z>`                    | Set off an entity's blast at a place; it hurts and throws the creatures there.    |
+| `alife events [count]`                          | Show recent A-Life switches.                                                      |
+| `effects apply <effect> [creature]`             | Put an effect on a creature, the player by default.                               |
+| `effects remove <effect> [creature]`            | Take an effect off a creature.                                                    |
+| `effects clear [creature]`                      | Take every effect off a creature.                                                 |
+| `effects status`                                | Count the effects on creatures, and the creatures under each.                     |
+| `effects events [count] [creature]`             | Show the latest changes of effects, each with its cause.                          |
+| `attributes set <attribute> <value> [creature]` | Set a stored attribute, such as satiety, of a creature.                           |
+| `log level [target] [level\|default]`           | Show or set the log level for all targets or a prefix.                            |
+| `settings list [part]`, `settings save`         | List the settings, or save those changed.                                         |
+| `hud [part] [on\|off]`                          | Show or hide the HUD or a part. See [Hiding the HUD](#hiding-the-hud).            |
+| `time [hh:mm]`, `time factor [factor]`          | Show or move the time of day, or its game seconds a second.                       |
 
 ## Developer tools
 
@@ -706,8 +712,8 @@ Two threads do the work:
   `GameCommand` sent through `GameLoop::send` changes the game: a creature's `Control`, which the player's keys and
   windows send for the player alone (`GameSimulation::send_player`), or a `World` change such as a pose, game time or a
   level. Each tick publishes a frame (camera, poses, input, the firearm in hand) and events (sounds, shots, A-Life
-  switches). The HUD and the player's windows subscribe to models that the loop rebuilds only when their content changes
-  (`GameLoop::subscribe`).
+  switches, changes of effects). The HUD and the player's windows subscribe to models that the loop rebuilds only when
+  their content changes (`GameLoop::subscribe`).
 - **The main thread** reads those frames, draws, plays sound and handles input through a stack of layers, topmost first:
   the control endpoint (with `--mcp` or `--listen`), the developer tools, then the player. It sleeps until input arrives
   or something is due.
@@ -806,7 +812,7 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 **Server**
 
 - [xrf-game-server](crates/xrf-game-server/README.md): the mounted tree, games opened, recorded, replayed and saved,
-  reads of the running game, and the A-Life history.
+  reads of the running game, and the histories of its events.
 - [xrf-game-xray-world-import](crates/xrf-game-xray-world-import/README.md): the world a new game starts from, read from
   X-Ray's files.
 
@@ -836,16 +842,16 @@ crate.
 With `--mcp` or `--listen`, the game takes requests from the [xrf-game-mcp](../xrf-game-mcp/README.md) bridge through
 [xrf-game-endpoint](crates/xrf-game-endpoint/README.md). Without them it reads no input and opens no port.
 
-| Request    | Does                                                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `input`    | Plays keys and mouse as if from the window; answers after the last step runs.                                             |
-| `command`  | Runs an exposed command with values, as `game_pose` runs `camera pose`.                                                   |
-| `describe` | Answers the game's description with the run's level (`development`).                                                      |
-| `wait`     | Waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`).                                   |
-| `capture`  | Takes a screenshot and answers its path, size and metadata.                                                               |
-| `console`  | Runs a console line.                                                                                                      |
-| `read`     | Answers a developer panel's reading as JSON: status, A-Life, events, find, object, paths, falls, frame, weather or sound. |
-| `quit`     | Quits.                                                                                                                    |
+| Request    | Does                                                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `input`    | Plays keys and mouse as if from the window; answers after the last step runs.                                                      |
+| `command`  | Runs an exposed command with values, as `game_pose` runs `camera pose`.                                                            |
+| `describe` | Answers the game's description with the run's level (`development`).                                                               |
+| `wait`     | Waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`).                                            |
+| `capture`  | Takes a screenshot and answers its path, size and metadata.                                                                        |
+| `console`  | Runs a console line.                                                                                                               |
+| `read`     | Answers a developer panel's reading as JSON: status, A-Life, events, find, object, paths, falls, effects, frame, weather or sound. |
+| `quit`     | Quits.                                                                                                                             |
 
 - `command` refuses a name that the description exposes no call for, and values that the command's signature refuses, in
   the console's words. `camera pose` moves the actor, answers at the tick that takes it, and is refused during a replay;

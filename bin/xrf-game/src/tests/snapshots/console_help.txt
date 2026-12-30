@@ -14,10 +14,12 @@ camera - lists its commands: free, goto, pose
   camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
 crash <kind> - crashes the game on purpose, losing what is not saved, to check the crash report: by a Rust panic, a write to unmapped memory, an abort of the C runtime or a stack overflow
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
-effects - lists its commands: apply, clear, remove
+effects - lists its commands: apply, clear, events, remove, status
   effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
   effects clear [creature] - takes every effect off a creature, whatever put them on
+  effects events [count] [creature] - lists the effects put on creatures, replaced, run out and removed, newest first, each with its tick, creature and cause: 50 by default and at most 200, of the last 1000 kept
   effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
+  effects status - counts the effects on creatures now, and the creatures under each
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects
 facts - lists its commands: list, set, test
   facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
@@ -168,10 +170,12 @@ kind: squads, smarts, switch, graph, volumes, ladders, paths, falls, navigation
 switch: on, off
 
 > help effects
-effects - lists its commands: apply, clear, remove
+effects - lists its commands: apply, clear, events, remove, status
   effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
   effects clear [creature] - takes every effect off a creature, whatever put them on
+  effects events [count] [creature] - lists the effects put on creatures, replaced, run out and removed, newest first, each with its tick, creature and cause: 50 by default and at most 200, of the last 1000 kept
   effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
+  effects status - counts the effects on creatures now, and the creatures under each
 
 > help effects apply
 effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
@@ -179,8 +183,14 @@ effects apply <effect> [creature] - puts an effect on a creature, as an item tha
 > help effects clear
 effects clear [creature] - takes every effect off a creature, whatever put them on
 
+> help effects events
+effects events [count] [creature] - lists the effects put on creatures, replaced, run out and removed, newest first, each with its tick, creature and cause: 50 by default and at most 200, of the last 1000 kept
+
 > help effects remove
 effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
+
+> help effects status
+effects status - counts the effects on creatures now, and the creatures under each
 
 > help export_configs
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use xrf_game_ballistics::{BulletHit, BulletHitOutcome, BulletTarget};
-use xrf_game_contract::Hit;
+use xrf_game_contract::{DamageTypes, Hit};
 use xrf_game_movement::MovementCrash;
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
@@ -17,7 +17,9 @@ use crate::state::game_static_data::GameStaticData;
 
 /// Returns the name of the damage type of `hit`.
 fn name_of(game: &GameState, hit: Option<Hit>) -> Option<String> {
-  game.get_damage_types().get_name(hit?.damage_type).map(String::from)
+  let names: &DamageTypes = game.static_data.damage_types.get_names();
+
+  names.get_name(hit?.damage_type).map(String::from)
 }
 
 #[test]

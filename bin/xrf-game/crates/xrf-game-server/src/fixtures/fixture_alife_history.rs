@@ -2,12 +2,21 @@ use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_objects::ObjectId;
 
 use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::read::events::game_event_histories::GameEventHistories;
 
 /// Creates the event of object `index` switching in `direction`.
 pub fn switched(index: u32, direction: AlifeSwitchDirection) -> AlifeEvent {
   AlifeEvent::Switched {
     id: ObjectId::of_index(index),
     direction,
+  }
+}
+
+/// Creates the histories of a game whose A-Life told [`history`] and nothing else changed.
+pub fn histories() -> GameEventHistories {
+  GameEventHistories {
+    alife: history(),
+    ..GameEventHistories::default()
   }
 }
 

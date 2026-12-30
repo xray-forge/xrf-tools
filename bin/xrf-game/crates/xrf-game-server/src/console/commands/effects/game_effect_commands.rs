@@ -4,7 +4,9 @@ use xrf_game_state::{GameCommandKind, GameWorldCommand};
 use crate::console::commands::effects::game_attribute_set_command::GameAttributeSetCommand;
 use crate::console::commands::effects::game_effect_apply_command::GameEffectApplyCommand;
 use crate::console::commands::effects::game_effect_clear_command::GameEffectClearCommand;
+use crate::console::commands::effects::game_effect_events_command::GameEffectEventsCommand;
 use crate::console::commands::effects::game_effect_remove_command::GameEffectRemoveCommand;
+use crate::console::commands::effects::game_effect_status_command::GameEffectStatusCommand;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
@@ -23,6 +25,8 @@ impl GameEffectCommands {
     registry.register(ConsoleCommand::of::<GameEffectApplyCommand>());
     registry.register(ConsoleCommand::of::<GameEffectRemoveCommand>());
     registry.register(ConsoleCommand::of::<GameEffectClearCommand>());
+    registry.register(ConsoleCommand::of::<GameEffectStatusCommand>());
+    registry.register(ConsoleCommand::of::<GameEffectEventsCommand>());
     registry.register(ConsoleCommand::of::<GameAttributeSetCommand>());
   }
 

@@ -18,12 +18,12 @@ use crate::devtools::game_panel_source::GamePanelSource;
 
 /// Game side of the A-Life panel, reading the loop at most four times a second while open, one read in flight.
 ///
-/// Event rows are rebuilt only when the history grows, and a clicked row inspects its object.
+/// Event rows are rebuilt only when the history changes, and a clicked row inspects its object.
 pub(crate) struct GameAlifePanel {
   view: DevtoolsAlifePanel,
   read: GamePanelRead<GameAlifeRead>,
-  /// Number of events in the history when the rows were last built; `None` without a game.
-  events_told: Option<u64>,
+  /// Revision of the history the rows were last built from; `None` without a game.
+  events_revision: Option<u64>,
   /// Object of each event row, in row order.
   event_objects: Vec<ObjectId>,
 }
@@ -33,7 +33,7 @@ impl Default for GameAlifePanel {
     Self {
       view: DevtoolsAlifePanel::default(),
       read: GamePanelRead::every(Self::PERIOD),
-      events_told: None,
+      events_revision: None,
       event_objects: Vec::new(),
     }
   }
@@ -43,11 +43,11 @@ impl GameAlifePanel {
   /// Minimum gap between reads: four a second.
   const PERIOD: Duration = Duration::from_millis(250);
 
-  /// Rebuilds event rows from `history` when it grew, or clears them without a game; otherwise builds nothing.
+  /// Rebuilds event rows from `history` when it changed, or clears them without a game; otherwise builds nothing.
   fn show_events(&mut self, history: Option<&GameAlifeHistory>) {
-    let told: Option<u64> = history.map(GameAlifeHistory::get_told);
+    let revision: Option<u64> = history.map(GameAlifeHistory::get_revision);
 
-    if told == self.events_told {
+    if revision == self.events_revision {
       return;
     }
 
@@ -57,7 +57,7 @@ impl GameAlifePanel {
 
     self.view.get_alife_mut().events = Self::create_events(events);
     self.event_objects = events.iter().map(|event| event.object_id).collect();
-    self.events_told = told;
+    self.events_revision = revision;
   }
 
   /// Creates the event table, one row per event, newest first.
@@ -153,7 +153,7 @@ impl GamePanelSource for GameAlifePanel {
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     let now: Instant = context.now;
 
-    self.show_events(context.alife_history);
+    self.show_events(context.histories.map(|histories| &histories.alife));
 
     let alife: &mut DevtoolsAlife = self.view.get_alife_mut();
 

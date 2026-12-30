@@ -579,7 +579,7 @@ impl<S: LoopState> LoopThread<S> {
       self.commands.answer(from);
 
       match stepped {
-        Ok(events) => outlets.events.push(from, events),
+        Ok(events) => outlets.events.push(from, self.stepper.get_restores(), events),
         Err(error) => {
           log::error!("Game loop faulted at tick {from} and steps no further: {error}");
           outlets.snapshots.end(LoopStatus::Faulted {

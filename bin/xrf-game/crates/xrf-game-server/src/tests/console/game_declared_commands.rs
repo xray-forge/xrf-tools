@@ -11,6 +11,9 @@ use crate::console::commands::effects::game_attribute_set_command::{
 };
 use crate::console::commands::effects::game_effect_apply_command::{GameEffectApplyArguments, GameEffectApplyCommand};
 use crate::console::commands::effects::game_effect_clear_command::{GameEffectClearArguments, GameEffectClearCommand};
+use crate::console::commands::effects::game_effect_events_command::{
+  GameEffectEventsArguments, GameEffectEventsCommand,
+};
 use crate::console::commands::effects::game_effect_remove_command::{
   GameEffectRemoveArguments, GameEffectRemoveCommand,
 };
@@ -329,6 +332,10 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
       creature,
     });
     read_back::<GameEffectClearCommand>(&GameEffectClearArguments { creature });
+    read_back::<GameEffectEventsCommand>(&GameEffectEventsArguments {
+      count: creature,
+      creature,
+    });
     read_back::<GameAttributeSetCommand>(&GameAttributeSetArguments {
       attribute: String::from("satiety"),
       value: 0.25,

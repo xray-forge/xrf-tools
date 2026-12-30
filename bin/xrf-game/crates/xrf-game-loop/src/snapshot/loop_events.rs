@@ -21,11 +21,11 @@ impl<E> Default for LoopEvents<E> {
 }
 
 impl<E> LoopEvents<E> {
-  /// Appends the events of the step from `tick`, in order.
-  pub fn push(&self, tick: u64, events: impl IntoIterator<Item = E>) {
+  /// Appends the events of the step from `tick`, after `restores` loads, in order.
+  pub fn push(&self, tick: u64, restores: u64, events: impl IntoIterator<Item = E>) {
     self
       .lock()
-      .extend(events.into_iter().map(|event| LoopEvent { tick, event }));
+      .extend(events.into_iter().map(|event| LoopEvent { tick, restores, event }));
   }
 
   /// Takes every pending event, oldest first.

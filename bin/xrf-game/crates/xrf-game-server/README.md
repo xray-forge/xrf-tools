@@ -14,7 +14,7 @@ without the root export.
 ## Flow
 
 `GameServer<P>` runs one game at a time, from opening to stop. The running game is a `GameSimulation`: its loop, level,
-seed, recording, save context, gameplay log and A-Life history.
+seed, recording, save context, gameplay log and the histories of its events.
 
 - **Loads.** Each opening, level change and preload is a `GameLoadTask` on the run's single load queue, over the
   `LoadWorkers` it receives, so level reads share the pool's limit with the view's loads. A load also reads the parts
@@ -40,7 +40,7 @@ seed, recording, save context, gameplay log and A-Life history.
 `GameServerFamily` is the server's console family, and `GameServerCommands::create` builds its commands. Each command
 receives a `GameServerLine` with:
 
-- the running game (`GameServerGame`: loop, A-Life history, save context);
+- the running game (`GameServerGame`: loop, event histories, save context);
 - the run's saves and the frame a save uses as its thumbnail;
 - the run's level, whether a game is running, and the game graph's level names;
 - the logger's levels;
@@ -121,12 +121,13 @@ A save that `GameSaveLoad::apply` refuses for its body, digest or level leaves t
 The `fixtures` feature serves the tests of dependent crates, and a normal build never enables it. It also enables the
 fixtures of `xrf-game-state` and the crates that generate a tree.
 
-- `fixtures::fixture_server`: a windowless test game with its loop and A-Life history, waits for the loop's tick, pace
+- `fixtures::fixture_server`: a windowless test game with its loop and event histories, waits for the loop's tick, pace
   and first frame, and helpers for replies and command lines.
 - `fixtures::fixture_game_server`: a server on a generated tree running that test game without reading a world, and a
   wait for a load failure.
 - `fixtures::fixture_saves`: a test session's save context, with a test build.
-- `fixtures::fixture_alife_history`: a history of four switches.
+- `fixtures::fixture_alife_history`: a history of four switches, alone and as a game's histories.
+- `fixtures::fixture_effect_history`: a history of four changes of effects on two creatures.
 
 ## Checks
 

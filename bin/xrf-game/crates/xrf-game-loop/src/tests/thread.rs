@@ -411,6 +411,33 @@ fn queues_every_steps_events_in_tick_order() {
 }
 
 #[test]
+fn counts_on_each_event_the_loads_before_its_step() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 2);
+  pause_at(&thread, DEVELOPER);
+
+  assert!(thread.get_events().take().iter().all(|event| event.restores == 0));
+
+  thread
+    .restore(3, |_: &mut TestState| Ok(()))
+    .recv_timeout(WAIT)
+    .expect("an answer")
+    .expect("restored");
+  resume(&thread, DEVELOPER);
+  wait_past(&thread, 5);
+
+  let told: Vec<(u64, u64)> = thread
+    .get_events()
+    .take()
+    .iter()
+    .map(|event| (event.tick, event.restores))
+    .collect();
+
+  assert_eq!(told[..2], [(3, 1), (4, 1)]);
+}
+
+#[test]
 fn stops_on_a_steps_fault_and_says_why() {
   let thread: GameLoop<TestState> = start();
 
