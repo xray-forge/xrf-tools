@@ -11,6 +11,9 @@ pub struct DefinitionKey {
 }
 
 impl DefinitionKey {
+  /// Greatest number of names in one dotted path, so a hostile file cannot exhaust the stack.
+  pub(crate) const MAX_NAMES: usize = 32;
+
   pub(crate) fn new(kind: &str, name: &str) -> Self {
     Self {
       kind: String::from(kind),
@@ -40,9 +43,25 @@ impl DefinitionKey {
     }
   }
 
-  /// Checks every name of the dotted `path`, returning the reason the first refused one cannot be written.
+  /// Checks the dotted `path` and every name in it, returning the reason it cannot be written.
   pub(crate) fn check_path(path: &str) -> Result<(), String> {
+    Self::check_depth(Self::count_names(path))?;
+
     path.split('.').try_for_each(Self::check_name)
+  }
+
+  /// Returns the number of names between the dots of `path`.
+  pub(crate) fn count_names(path: &str) -> usize {
+    path.split('.').count()
+  }
+
+  /// Checks that a path may have that many `names`, returning the reason it cannot be written.
+  pub(crate) fn check_depth(names: usize) -> Result<(), String> {
+    if names > Self::MAX_NAMES {
+      Err(format!("has more than {} names between dots", Self::MAX_NAMES))
+    } else {
+      Ok(())
+    }
   }
 
   /// Returns the reason nothing is found by the key, with the closest of `names`, those of its kind, when one is close.

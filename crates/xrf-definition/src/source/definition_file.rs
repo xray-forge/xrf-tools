@@ -187,7 +187,13 @@ impl DefinitionFile {
     operation: LtxKeyOperation,
     location: DefinitionLocation,
   ) -> Result<DefinitionStatement, String> {
-    DefinitionKey::check_path(name)?;
+    let path: String = if part.path.is_empty() {
+      String::from(name)
+    } else {
+      format!("{}.{name}", part.path)
+    };
+
+    DefinitionKey::check_path(&path)?;
 
     if part.operation == DefinitionHeaderOperation::Delete {
       return Err(String::from("stands under a header that deletes the definition"));
@@ -218,11 +224,7 @@ impl DefinitionFile {
     }
 
     Ok(DefinitionStatement {
-      path: if part.path.is_empty() {
-        String::from(name)
-      } else {
-        format!("{}.{name}", part.path)
-      },
+      path,
       operation: DefinitionOperation::of(operation),
       value,
       location,

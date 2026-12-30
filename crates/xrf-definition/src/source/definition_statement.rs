@@ -29,7 +29,9 @@ impl DefinitionStatement {
     };
 
     // An added record is split only once its number is known, and its names are checked at its line.
-    Self::check_names(fields)?;
+    let number: usize = usize::from(self.operation == DefinitionOperation::Append);
+
+    Self::check_names(fields, DefinitionKey::count_names(&self.path) + number)?;
 
     match self.operation {
       DefinitionOperation::Append => Ok(vec![Self {
@@ -79,13 +81,16 @@ impl DefinitionStatement {
     }
   }
 
-  /// Checks the name of each of `fields`, those of the records inside them among them.
-  fn check_names(fields: &[LtxValueField]) -> Result<(), String> {
+  /// Checks the name of each of `fields`, those of the records inside them among them, under a path of `depth` names.
+  fn check_names(fields: &[LtxValueField], depth: usize) -> Result<(), String> {
     fields.iter().try_for_each(|LtxValueField { name, value }| {
+      let depth: usize = depth + DefinitionKey::count_names(name);
+
       DefinitionKey::check_path(name)?;
+      DefinitionKey::check_depth(depth)?;
 
       match value {
-        LtxValue::Record(fields) => Self::check_names(fields),
+        LtxValue::Record(fields) => Self::check_names(fields, depth),
         LtxValue::Text(_) | LtxValue::List(_) => Ok(()),
       }
     })

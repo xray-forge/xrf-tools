@@ -4,6 +4,7 @@ use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaReading};
 
 use crate::check::definition_tree_checker::DefinitionTreeChecker;
 use crate::issue::definition_issues::DefinitionIssues;
+use crate::names::definition_key::DefinitionKey;
 use crate::names::definition_kind_parts::DefinitionKindParts;
 use crate::tests::fixtures::{BASE, layer};
 use crate::tree::definition_tree::DefinitionTree;
@@ -90,4 +91,29 @@ fn a_part_lost_with_a_schema_s_line_is_not_checked_as_a_definition() {
     .replace("when = ?$rule.when\n", "");
 
   assert!(check(&broken, "[rule.a]\nevent = hit\n[rule.a.when]\nafter = 1\n").is_empty());
+}
+
+#[test]
+fn a_part_inside_itself_is_checked_down_to_the_deepest_path_a_file_may_write() {
+  let schemas: &str = "[$node]\n@kind = node\nnext = ?$node.next\n[$node.next]\nnext = ?$node.next\nvalue = ?u8\n";
+  // The header, the field and the record add up to one path, of `names` with its `value`.
+  let nest = |names: usize| -> [String; 2] {
+    let parts: String = "next.".repeat(names - 9);
+
+    [
+      format!("[node.a]\n{}value = 1\n", "next.".repeat(names - 1)),
+      format!("[node.a.next.next.next.next]\n{parts}next = {{ next.next = {{ next.value = 1 }} }}\n"),
+    ]
+  };
+
+  for text in nest(DefinitionKey::MAX_NAMES) {
+    assert_eq!(check(schemas, &text), Vec::<String>::new(), "{text}");
+  }
+
+  for text in nest(DefinitionKey::MAX_NAMES + 1).into_iter().chain(nest(20_000)) {
+    let refused: Vec<String> = check(schemas, &text);
+
+    assert_eq!(refused.len(), 1);
+    assert!(refused[0].ends_with("has more than 32 names between dots"));
+  }
 }

@@ -61,7 +61,8 @@ modes = single, automatic
 
 - Names are lowercase letters, digits, `_`, `-` and dots, which make a namespace: `[state_machine.jup_b32.scanner_1]` is
   the state machine `jup_b32.scanner_1`. A header's name ends at the first segment that is one of its kind's own parts,
-  so `[weapon.wpn_ak74.fire]` is still the part `fire`.
+  so `[weapon.wpn_ak74.fire]` is still the part `fire`. A header has at most 32 names between dots, and so has the
+  whole path of a field inside its definition.
 - A part that is a map has a name of the author's in place of a number: `states.scanning.final = true`. Where the order
   of its parts counts, it is the order they are written in, a later layer's last.
 - A list of values is one line, separated by commas: `modes = single, automatic`, or `modes = [single, automatic]`. A
