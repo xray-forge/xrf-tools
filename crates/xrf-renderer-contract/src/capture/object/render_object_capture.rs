@@ -60,7 +60,7 @@ pub struct RenderObjectCapture {
   pub settle_frames: u32,
   /// Texture filtering of the picture, independent of the viewports' own.
   ///
-  /// The scene sets which mips load (`RenderAssetSource::get_texture_lod`).
+  /// The scene sets which mips load (`RenderAssetSource::get_texture_quality`).
   pub texture_filtering: RenderTextureFiltering,
   pub look: RenderObjectLook,
 }

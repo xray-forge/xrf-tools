@@ -88,6 +88,8 @@ struct SceneTriangle {
 
 @group(4) @binding(0) var trace_textures: binding_array<texture_2d<f32>>;
 @group(4) @binding(1) var trace_sampler: sampler;
+// Size of each texture's file in texels, whose largest mips may not be resident; zero for a sequence.
+@group(4) @binding(2) var<storage, read> trace_texture_sizes: array<vec2<u32>>;
 
 const IS_SCENE_TRACED: bool = true;
 // Offset off a traced hit at which its ray to the sun starts, and that ray's largest reach, in metres.
@@ -316,11 +318,20 @@ fn is_scene_solid(instance: TraceInstance, geometry: u32, primitive: u32, baryce
   let slot: u32 = trace_surfaces[record.surface].textures[SLOT_BASE];
   let tiling: f32 = trace_surfaces[record.surface].tiling;
   let triangle: SceneTriangle = scene_base_uvs(record, primitive);
-  let lod: f32 = cut_out_lod(record, primitive, tiling, slot, width, instance, to_world);
+  let missing: f32 = missing_mips(slot);
+  // Counted from the file's largest mip, resident or not.
+  let lod: f32 = cut_out_lod(record, primitive, tiling, slot, missing, width, instance, to_world);
   let uv: vec2<f32> = base_uv(tiling, triangle, barycentric_weights(barycentrics));
-  let alpha: f32 = textureSampleLevel(trace_textures[slot], trace_sampler, uv, lod).a;
+  let alpha: f32 = textureSampleLevel(trace_textures[slot], trace_sampler, uv, lod - missing).a;
 
   return !is_alpha_cut_at(alpha, lod, trace_surfaces[record.surface].alpha_reference);
+}
+
+// Returns how many of a slot's largest mips are not resident.
+fn missing_mips(slot: u32) -> f32 {
+  let resident: u32 = textureDimensions(trace_textures[slot]).x;
+
+  return log2(f32(max(trace_texture_sizes[slot].x, resident)) / f32(resident));
 }
 
 // Returns whether a grass card is solid at a point of its triangle `primitive`, by the alpha test of `is_scene_solid`
@@ -1001,8 +1012,8 @@ fn texture_lod(tiling: f32, triangle: SceneTriangle, slot: u32, width: f32, scal
 //
 // An instance that scales evenly adds its own logarithm. One that scales unevenly stretches the triangle by its facing,
 // from the word's direction and `to_world`, the transpose of the instance's inverse, as in `scene_area`.
-fn cut_out_lod(record: TraceRecord, primitive: u32, tiling: f32, slot: u32, width: f32, instance: TraceInstance,
-  to_world: mat3x3<f32>) -> f32 {
+fn cut_out_lod(record: TraceRecord, primitive: u32, tiling: f32, slot: u32, missing: f32, width: f32,
+  instance: TraceInstance, to_world: mat3x3<f32>) -> f32 {
   let word: u32 = trace_densities[record.first_density + primitive];
   let size: vec2<f32> = vec2<f32>(textureDimensions(trace_textures[slot]));
   let local: f32 = f32(word & 0xffffu) / TRACE_DENSITY_STEPS - TRACE_DENSITY_BIAS;
@@ -1015,7 +1026,7 @@ fn cut_out_lod(record: TraceRecord, primitive: u32, tiling: f32, slot: u32, widt
     scale = -0.5 * log2(max(stretch, 1e-12));
   }
 
-  return max(log2(width * tiling * max(size.x, size.y)) + local + scale, 0.0);
+  return max(log2(width * tiling * max(size.x, size.y)) + missing + local + scale, 0.0);
 }
 
 // Returns a triangle's area in renderer space, times two: the length of its edges' cross, turned as a normal by

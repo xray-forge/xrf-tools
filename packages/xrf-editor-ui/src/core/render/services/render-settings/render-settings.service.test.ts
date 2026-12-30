@@ -7,6 +7,7 @@ import {
   ERenderLightLevel,
   ERenderScale,
   ERenderTextureFiltering,
+  ERenderTextureQuality,
   RENDER_DEFAULT_TIME_SLICE_BUDGET,
 } from "@xrf/ipc/types/xrf-renderer-contract";
 
@@ -65,12 +66,15 @@ describe("RenderSettingsService", () => {
 
     container.provision();
     mockInvoke.mockClear();
-    service.setRendererOverrides({ textureFiltering: ERenderTextureFiltering.TRILINEAR, textureLod: 2 });
+    service.setRendererOverrides({
+      textureFiltering: ERenderTextureFiltering.TRILINEAR,
+      textureQuality: ERenderTextureQuality.MEDIUM,
+    });
 
     expect(countConfigured()).toBe(1);
     expect(service.renderSettings).toMatchObject({
       textureFiltering: ERenderTextureFiltering.TRILINEAR,
-      textureLod: 2,
+      textureQuality: ERenderTextureQuality.MEDIUM,
     });
 
     container.deprovision();

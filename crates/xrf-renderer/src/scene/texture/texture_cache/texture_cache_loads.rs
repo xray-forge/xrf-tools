@@ -14,22 +14,6 @@ use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 use crate::scene::texture::texture_role::TextureRole;
 
 impl TextureCache {
-  /// Changes `texture_lod` and loads every texture again, except those whose source sets its own. Each shows its old
-  /// levels until the new ones arrive.
-  pub(crate) fn set_lod(&mut self, lod: u32) {
-    if lod == self.lod {
-      return;
-    }
-
-    self.lod = lod;
-
-    for slot in 0..self.slots.len() as u32 {
-      if self.slots[slot as usize].is_resident() && self.slots[slot as usize].get_own_lod().is_none() {
-        self.load_again(slot);
-      }
-    }
-  }
-
   /// Starts loading terrain heights, once a view first reads them for parallax occlusion or the height maps view.
   /// Without files of their own they are integrated, which is slow.
   pub(crate) fn want_heights(&mut self) {
@@ -118,11 +102,12 @@ impl TextureCache {
   /// Loads a slot's texture again, dropping any load still running for it.
   pub(super) fn load_again(&mut self, slot: u32) {
     self.slots[slot as usize].drop_loads();
+    self.slots[slot as usize].is_changing_mips = false;
     self.load(slot);
   }
 
   /// Returns whether a slot's running load belongs to a less urgent scene than the one asking now.
-  pub(super) fn is_asked_sooner(&self, slot: u32) -> bool {
+  pub(super) fn is_more_urgent(&self, slot: u32) -> bool {
     let held: &TextureSlot = &self.slots[slot as usize];
 
     // A lower ordinal is more urgent.
@@ -130,7 +115,7 @@ impl TextureCache {
       && held
         .loader
         .as_ref()
-        .is_some_and(|loader| self.asker.get_priority() < loader.get_priority())
+        .is_some_and(|loader| self.workers.get_priority() < loader.get_priority())
   }
 
   /// Reads and stages a slot's texture on a loader thread, if `wanted` agrees there and the slot was not freed or
@@ -144,7 +129,11 @@ impl TextureCache {
     priority: LoadPriority,
     wanted: impl FnOnce(&TextureReader) -> bool + Send + 'static,
   ) {
-    let held: &TextureSlot = &self.slots[slot as usize];
+    let max_size: u32 = self.get_max_size(&self.slots[slot as usize]);
+    let held: &mut TextureSlot = &mut self.slots[slot as usize];
+
+    held.max_size = max_size;
+
     let TextureSlot {
       source,
       reference,
@@ -158,16 +147,16 @@ impl TextureCache {
       source: Arc::clone(source),
       reference: reference.clone(),
       role: *role,
-      lod: held.get_own_lod().unwrap_or(self.lod),
+      max_size,
       derived_data: self.derived_data.clone(),
     };
     let (sender, generation) = (self.sender.clone(), held.get_generation());
     let current: Arc<AtomicU32> = Arc::clone(&held.generation);
     let uploads: UploadContext = self.uploads.clone();
-    let budget: StagingBudget = self.asker.get_staging_budget();
+    let budget: StagingBudget = self.workers.get_staging_budget();
 
-    self.slots[slot as usize].loader = Some(self.asker.clone());
-    let _: LoadNode<()> = self.asker.launch_staged(priority, "texture", &[], move || {
+    self.slots[slot as usize].loader = Some(self.workers.clone());
+    let _: LoadNode<()> = self.workers.launch_staged(priority, "texture", &[], move || {
       let is_current = || current.load(Ordering::Acquire) == generation;
 
       if !is_current() || !wanted(&reader) {

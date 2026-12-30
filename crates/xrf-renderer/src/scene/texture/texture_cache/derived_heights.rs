@@ -10,8 +10,6 @@ pub(super) struct DerivedHeights<'a> {
   pub(super) reference: &'a str,
   /// Content of the bump's file.
   pub(super) bump: &'a [u8],
-  /// Levels dropped below the largest.
-  pub(super) dropped: u32,
 }
 
 impl DerivedData for DerivedHeights<'_> {
@@ -22,7 +20,7 @@ impl DerivedData for DerivedHeights<'_> {
   }
 
   fn get_key(&self) -> XrfResult<DerivedDataKey> {
-    Ok(DecodedTexture::get_cached_height_key(self.bump, self.dropped))
+    Ok(DecodedTexture::get_cached_height_key(self.bump))
   }
 
   fn restore(&self, bytes: Vec<u8>) -> XrfResult<DecodedTexture> {
@@ -31,7 +29,7 @@ impl DerivedData for DerivedHeights<'_> {
   }
 
   fn derive(&self) -> XrfResult<DecodedTexture> {
-    DecodedTexture::from_bump_heights(self.bump, self.dropped)
+    DecodedTexture::from_bump_heights(self.bump)
   }
 
   fn save<'a>(&self, value: &'a DecodedTexture) -> XrfResult<Cow<'a, [u8]>> {

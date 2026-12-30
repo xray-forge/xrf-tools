@@ -18,6 +18,7 @@ import {
   ERenderReflectionProbeResolution,
   ERenderTerrainTiling,
   ERenderTextureFiltering,
+  ERenderTextureQuality,
   ERenderTonemapMode,
   ERenderTraceSize,
   ERenderVolumetricMode,
@@ -142,8 +143,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
   // Hex tiling, so no repeat of the ground lines up with the next.
   terrain: { ...DEFAULT_RENDER_TERRAIN_SETTINGS, tiling: ERenderTerrainTiling.HEX_TILING },
   textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,
-  // Engine's full quality, `texture_lod 0`, as the extended engine's extreme preset sets it.
-  textureLod: 0,
+  textureQuality: ERenderTextureQuality.FULL,
   // The sun has the atmosphere's colour alone at the physical light level.
   sunTint: 0,
   // Keeps the scene in linear light and tonemaps once at the viewport's size, as an upscaler needs.
@@ -225,8 +225,7 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   shadows: { ...DEFAULT_RENDER_SHADOW_SETTINGS, isEnabled: false },
   terrain: DEFAULT_RENDER_TERRAIN_SETTINGS,
   textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,
-  // Engine's full quality, `texture_lod 0`, as the extended engine's extreme preset sets it.
-  textureLod: 0,
+  textureQuality: ERenderTextureQuality.FULL,
   sunTint: 0,
   tonemap: ERenderTonemapMode.COMBINE,
   upscaling: DEFAULT_RENDER_UPSCALING_SETTINGS,

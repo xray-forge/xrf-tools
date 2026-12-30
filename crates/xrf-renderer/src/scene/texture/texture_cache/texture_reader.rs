@@ -10,21 +10,21 @@ use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
 use crate::scene::texture::sequence::texture_sequence::TextureSequence;
 use crate::scene::texture::sequence::texture_sequence_frame::TextureSequenceFrame;
-use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_cache::derived_diffuse::DerivedDiffuse;
 use crate::scene::texture::texture_cache::derived_heights::DerivedHeights;
 use crate::scene::texture::texture_cache::rebuilt_diffuse::RebuiltDiffuse;
+use crate::scene::texture::texture_mip_chain::TextureMipChain;
 use crate::scene::texture::texture_role::TextureRole;
 
 /// Reader of a slot's texture on a loader thread, by its reference and role.
 ///
-/// Drops levels as the engine does at `lod`, the source's own or the renderer's, and keeps derived textures in the
-/// renderer's cache, if there is one.
+/// Keeps the levels within `max_size` texels a side, and derived textures, whole, in the renderer's cache, if there is
+/// one.
 pub(super) struct TextureReader {
   pub(super) source: Arc<dyn RenderAssetSource>,
   pub(super) reference: String,
   pub(super) role: TextureRole,
-  pub(super) lod: u32,
+  pub(super) max_size: u32,
   pub(super) derived_data: Option<Arc<dyn DerivedDataCache>>,
 }
 
@@ -37,14 +37,14 @@ impl TextureReader {
   /// Reads the texture. Returns `None` when its source has no file for it, or the reason it cannot be drawn.
   pub(super) fn read(&self) -> Result<Option<LoadedTexture>, String> {
     let texture: XrfResult<Option<LoadedTexture>> = match self.role {
-      TextureRole::TerrainHeight => self.read_heights().map(|it| it.map(LoadedTexture::Still)),
+      TextureRole::TerrainHeight => self.read_heights().map(|it| it.map(|texture| self.limit(texture))),
       // A sequence's frame list wins over a texture of the same name, as in `CTexture::Load`.
       role => match self.source.read_texture_sequence(&self.reference) {
         Ok(Some(bytes)) => self.read_sequence(&bytes),
         Ok(None) => role
           .get_rebuilt_alpha()
           .map_or_else(|| self.read_still(), |alpha| self.read_rebuilt(alpha))
-          .map(|it| it.map(LoadedTexture::Still)),
+          .map(|it| it.map(|texture| self.limit(texture))),
         Err(error) => Err(error),
       },
     };
@@ -54,13 +54,18 @@ impl TextureReader {
     })
   }
 
-  fn read_still(&self) -> XrfResult<Option<DecodedTexture>> {
-    let dropped: u32 = self.get_dropped_levels(&self.reference);
+  /// Returns a whole texture cut to its levels within `max_size`.
+  fn limit(&self, mut texture: DecodedTexture) -> LoadedTexture {
+    let chain: TextureMipChain = texture.limit_size(self.max_size);
 
+    LoadedTexture::Still { texture, chain }
+  }
+
+  fn read_still(&self) -> XrfResult<Option<DecodedTexture>> {
     self
       .source
       .read_texture(&self.reference)?
-      .map(|bytes| DecodedTexture::from_dds(&bytes).map(|texture| texture.without_levels(dropped)))
+      .map(|bytes| DecodedTexture::from_dds(&bytes))
       .transpose()
   }
 
@@ -76,12 +81,10 @@ impl TextureReader {
     else {
       return Ok(None);
     };
-    let dropped: u32 = self.get_dropped_levels(&self.reference);
 
     DerivedHeights {
       reference: &self.reference,
       bump: &bump,
-      dropped,
     }
     .read(self.derived_data.as_deref())
     .map(Some)
@@ -93,23 +96,21 @@ impl TextureReader {
     let Some(bytes) = self.source.read_texture(&self.reference)? else {
       return Ok(None);
     };
-    let dropped: u32 = self.get_dropped_levels(&self.reference);
     let rebuilt: RebuiltDiffuse = DerivedDiffuse {
       reference: &self.reference,
       shipped: &bytes,
-      dropped,
       alpha,
     }
     .read(self.derived_data.as_deref())?;
 
     match rebuilt.texture {
       Some(texture) => Ok(Some(texture)),
-      None => DecodedTexture::from_dds(&bytes).map(|texture| Some(texture.without_levels(dropped))),
+      None => DecodedTexture::from_dds(&bytes).map(Some),
     }
   }
 
-  /// Reads a sequence's frames as `CTexture::Load` does, each by its own name and its own dropped levels. A frame that
-  /// fails is left out; `None` when none remains.
+  /// Reads a sequence's frames as `CTexture::Load` does, each by its own name. A frame that fails is left out; `None`
+  /// when none remains.
   fn read_sequence(&self, bytes: &[u8]) -> XrfResult<Option<LoadedTexture>> {
     let reference: &str = &self.reference;
     let sequence: TextureSequence = TextureSequence::parse(&String::from_utf8_lossy(bytes))?;
@@ -120,7 +121,6 @@ impl TextureReader {
         Ok(Some(bytes)) => Some(TextureSequenceFrame {
           name: frame.clone(),
           bytes,
-          dropped_levels: self.get_dropped_levels(frame),
         }),
         Ok(None) => {
           log::warn!("Texture sequence '{reference}' leaves out frame '{frame}', which cannot be found");
@@ -134,12 +134,6 @@ impl TextureReader {
         }
       });
 
-    Ok(DecodedSequence::read(reference, frames, sequence.timing).map(LoadedTexture::Sequence))
-  }
-
-  /// Returns the largest levels to drop from a texture of its source. At full quality none are, so the engine's list of
-  /// reduced textures is not read.
-  fn get_dropped_levels(&self, reference: &str) -> u32 {
-    TextureCache::get_dropped_levels(self.lod, self.lod > 0 && self.source.is_texture_reduced(reference))
+    Ok(DecodedSequence::read(reference, frames, self.max_size, sequence.timing).map(LoadedTexture::Sequence))
   }
 }

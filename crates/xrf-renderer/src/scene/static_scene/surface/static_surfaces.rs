@@ -9,14 +9,16 @@ use xrf_visual::SectorSurface;
 use crate::scene::static_scene::geometry::growable_buffer::GrowableBuffer;
 use crate::scene::static_scene::item::sector::static_sector_surface::StaticSectorSurface;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
+use crate::scene::static_scene::surface::build::static_surface_request::StaticSurfaceRequest;
+use crate::scene::static_scene::surface::build::static_surface_textures::StaticSurfaceTextures;
 use crate::scene::static_scene::surface::static_model_surface::StaticModelSurface;
 use crate::scene::static_scene::surface::static_model_surface_key::StaticModelSurfaceKey;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::surface::static_surface_row::StaticSurfaceRow;
 use crate::scene::static_scene::surface::static_surface_slots::StaticSurfaceSlots;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
+use crate::scene::texture::streaming::texture_streaming_surface::TextureStreamingSurface;
 use crate::scene::texture::texture_cache::TextureCache;
 
 /// Surfaces shared by every item of a static scene, one row each in one buffer, with the texture and environment slots
@@ -32,6 +34,8 @@ pub(crate) struct StaticSurfaces {
   /// Row of each impostor surface, by its shader table entry.
   impostor_rows: HashMap<u16, u32>,
   model_surfaces: HashMap<StaticModelSurfaceKey, StaticModelSurface>,
+  /// Textures of the level's surfaces by row, shared with the streamer's loader thread; a model's row has none.
+  streaming_surfaces: Arc<Vec<TextureStreamingSurface>>,
   /// Rows of dropped surfaces, taken before new ones.
   free_rows: Vec<u32>,
   /// Rows not yet written to the buffer, in the order they were taken.
@@ -54,6 +58,7 @@ impl StaticSurfaces {
       level_uses: HashMap::new(),
       impostor_rows: HashMap::new(),
       model_surfaces: HashMap::new(),
+      streaming_surfaces: Arc::default(),
       free_rows: Vec::new(),
       unwritten: Vec::new(),
       count: 1,
@@ -108,27 +113,34 @@ impl StaticSurfaces {
   /// never drawn.
   pub(crate) fn resolve_level(
     &mut self,
-    ask: StaticSurfaceAsk<'_>,
+    request: StaticSurfaceRequest<'_>,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) -> Option<StaticSurfaceUse> {
-    let entry: u16 = ask.surface.shader_id;
+    let entry: u16 = request.surface.shader_id;
 
     if let Some(known) = self.level_uses.get(&entry) {
       return *known;
     }
 
     let built = StaticSurfaceBuilder::build(
-      ask.surface,
-      ask.descriptor,
-      textures,
-      source,
-      &mut self.level_slots.textures,
+      request.surface,
+      request.descriptor,
+      &mut StaticSurfaceTextures {
+        cache: textures,
+        source,
+        sampled: &mut self.level_slots.textures,
+        is_streamed: true,
+      },
     );
     let usage: Option<StaticSurfaceUse> = built.map(|(surface, class, material_type)| {
       self.level_slots.note(&surface);
 
-      StaticSurfaceUse::new(self.push(surface), class, material_type, surface.flags)
+      let row: u32 = self.push(surface);
+
+      self.put_streaming_surface(row, &surface);
+
+      StaticSurfaceUse::new(row, class, material_type, surface.flags)
     });
 
     self.level_uses.insert(entry, usage);
@@ -142,11 +154,11 @@ impl StaticSurfaces {
   /// The part holds the surface until `release_model`.
   pub(crate) fn resolve_model(
     &mut self,
-    ask: StaticSurfaceAsk<'_>,
+    request: StaticSurfaceRequest<'_>,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) -> Option<StaticSurfaceUse> {
-    let key: StaticModelSurfaceKey = StaticModelSurfaceKey::of(ask.surface);
+    let key: StaticModelSurfaceKey = StaticModelSurfaceKey::of(request.surface);
 
     if let Some(known) = self.model_surfaces.get_mut(&key) {
       known.parts += 1;
@@ -155,7 +167,16 @@ impl StaticSurfaces {
     }
 
     let mut slots: StaticSurfaceSlots = StaticSurfaceSlots::default();
-    let built = StaticSurfaceBuilder::build(ask.surface, ask.descriptor, textures, source, &mut slots.textures);
+    let built = StaticSurfaceBuilder::build(
+      request.surface,
+      request.descriptor,
+      &mut StaticSurfaceTextures {
+        cache: textures,
+        source,
+        sampled: &mut slots.textures,
+        is_streamed: false,
+      },
+    );
     let usage: Option<StaticSurfaceUse> = built.map(|(mut surface, class, material_type)| {
       surface.flags |= StaticSurface::IS_MODEL;
       slots.note(&surface);
@@ -201,13 +222,13 @@ impl StaticSurfaces {
         return self.resolve_impostor(surface, context.textures, context.source);
       }
 
-      let ask: StaticSurfaceAsk<'_> = StaticSurfaceAsk {
+      let request: StaticSurfaceRequest<'_> = StaticSurfaceRequest {
         surface,
         descriptor: descriptors.get(surface.shader_id as usize),
       };
 
       self
-        .resolve_level(ask, context.textures, context.source)
+        .resolve_level(request, context.textures, context.source)
         .map_or(0, |it| it.surface)
     }));
 
@@ -225,13 +246,36 @@ impl StaticSurfaces {
       return *row;
     }
 
-    let built: StaticSurface =
-      StaticSurfaceBuilder::build_impostor(surface, textures, source, &mut self.level_slots.textures);
+    let built: StaticSurface = StaticSurfaceBuilder::build_impostor(
+      surface,
+      &mut StaticSurfaceTextures {
+        cache: textures,
+        source,
+        sampled: &mut self.level_slots.textures,
+        is_streamed: false,
+      },
+    );
     let row: u32 = self.push(built);
 
     self.impostor_rows.insert(surface.shader_id, row);
 
     row
+  }
+
+  /// Returns the textures of the level's surfaces by row.
+  pub(crate) fn get_streaming_surfaces(&self) -> &Arc<Vec<TextureStreamingSurface>> {
+    &self.streaming_surfaces
+  }
+
+  /// Stores the textures of a level `surface` for the streamer, whose measurement may still read the last ones.
+  fn put_streaming_surface(&mut self, row: u32, surface: &StaticSurface) {
+    let surfaces: &mut Vec<TextureStreamingSurface> = Arc::make_mut(&mut self.streaming_surfaces);
+
+    if surfaces.len() <= row as usize {
+      surfaces.resize(row as usize + 1, TextureStreamingSurface::default());
+    }
+
+    surfaces[row as usize] = TextureStreamingSurface::of(surface);
   }
 
   /// Returns the slots of the level's surfaces, then of each model surface.

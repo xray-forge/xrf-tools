@@ -216,7 +216,8 @@ export class RenderSettingsService {
       timeSliceBudget: this.timeSliceBudget,
       // Every viewport samples one texture cache, so its filtering and quality are shared.
       textureFiltering: this.rendererFeatures.textureFiltering,
-      textureLod: this.rendererFeatures.textureLod,
+      textureQuality: this.rendererFeatures.textureQuality,
+      isTextureStreaming: RENDER_DEFAULT_SETTINGS.isTextureStreaming,
       // The editor's levels keep released resources in pools sized from the GPU.
       streamingPools: { ...RENDER_DEFAULT_SETTINGS.streamingPools },
     };

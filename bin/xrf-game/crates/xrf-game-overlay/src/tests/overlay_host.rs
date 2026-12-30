@@ -226,7 +226,7 @@ fn shows_a_toast_while_the_drawer_is_shut_a_failure_in_the_error_colour_until_it
   let error: [u8; 4] = egui::Visuals::dark().error_fg_color.to_array();
   let is_error = |vertices: &[RenderUiOverlayVertex]| vertices.iter().any(|vertex| vertex.color == error);
   let toast = |is_failed: bool, at: Instant| OverlayToast {
-    line: String::from("render.texture_lod = 2"),
+    line: String::from("view.shadows.sway_cascades = 2"),
     is_failed,
     at,
   };

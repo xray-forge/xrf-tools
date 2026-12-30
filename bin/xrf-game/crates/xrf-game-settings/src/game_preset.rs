@@ -6,7 +6,7 @@ use xrf_renderer_contract::{
   RenderDebandingMode, RenderDisplayTransform, RenderFogMode, RenderFoliageMode, RenderGlassMode,
   RenderIndirectLightMode, RenderLowLatency, RenderParallaxMode, RenderRainDropsMode, RenderRainMode,
   RenderReflectionMode, RenderReflectionProbeResolution, RenderTerrainTiling, RenderTextureFiltering,
-  RenderTonemapMode, RenderViewFeatures, RenderVolumetricMode, RenderWaterMode,
+  RenderTextureQuality, RenderTonemapMode, RenderViewFeatures, RenderVolumetricMode, RenderWaterMode,
 };
 
 use crate::game_settings::GameSettings;
@@ -151,8 +151,8 @@ impl GamePreset {
     view.water.mode = RenderWaterMode::Refractive;
 
     settings.render.texture_filtering = RenderTextureFiltering::Anisotropic16;
-    // Skips no mip level, the engine's full texture quality (`texture_lod 0`).
-    settings.render.texture_lod = 0;
+    // Every texture as it is stored; streaming keeps the memory to what the view needs.
+    settings.render.texture_quality = RenderTextureQuality::Full;
     // Low latency on every GPU, by NVIDIA Reflex where the driver has it. Boost is left to the player, since it costs
     // power.
     settings.render.low_latency = RenderLowLatency::On;

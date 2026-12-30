@@ -11,9 +11,9 @@ use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
-use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::surface::build::static_surface_plan::StaticSurfacePlan;
+use crate::scene::static_scene::surface::build::static_surface_request::StaticSurfaceRequest;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
@@ -460,7 +460,7 @@ fn plans_the_use_of_a_surface_as_the_scene_resolves_it() {
     };
     let descriptor: XraySurfaceDescriptor = create_descriptor("effects\\glass", "BmmD", draw);
     let resolved: Option<StaticSurfaceUse> = surfaces.resolve_level(
-      StaticSurfaceAsk {
+      StaticSurfaceRequest {
         surface: &asked,
         descriptor: Some(&descriptor),
       },

@@ -1,6 +1,6 @@
 use xrf_item::{ITEM_CATEGORIES, ItemCategory, ItemCells};
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_renderer_contract::{RenderObjectCapture, RenderObjectLook, RenderTextureFiltering};
+use xrf_renderer_contract::{RenderObjectCapture, RenderObjectLook, RenderTextureFiltering, RenderTextureQuality};
 use xrf_setting_schema::SettingSchema;
 
 use crate::settings::{IconPreset, IconPresetEntry, IconQuality, IconSettings, IconView, ModelShape};
@@ -37,7 +37,7 @@ fn is_drawn_at_its_best_unless_asked_otherwise() {
     IconQuality {
       density: 50,
       texture_filtering: RenderTextureFiltering::Anisotropic16,
-      texture_lod: 0,
+      texture_quality: RenderTextureQuality::Full,
     }
   );
   assert!(IconQuality::DENSITIES.contains(&IconQuality::default().density));

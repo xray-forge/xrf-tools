@@ -1,6 +1,6 @@
 use xrf_renderer_contract::RenderTextureFiltering;
 
-use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
+use crate::scene::texture::texture_cache::texture_binding_source::TextureBindingSource;
 
 /// Bindless array bound with the sampler of one filtering.
 pub(super) struct TextureBinding {
@@ -13,14 +13,14 @@ impl TextureBinding {
   pub(super) fn new(
     device: &wgpu::Device,
     layout: &wgpu::BindGroupLayout,
-    slots: &[TextureSlot],
+    source: &TextureBindingSource<'_>,
     filtering: RenderTextureFiltering,
   ) -> Self {
     let sampler: wgpu::Sampler = Self::create_sampler(device, filtering);
 
     Self {
       filtering,
-      bind_group: Self::create_bind_group(device, layout, &sampler, slots),
+      bind_group: Self::create_bind_group(device, layout, &sampler, source),
       sampler,
     }
   }
@@ -33,9 +33,14 @@ impl TextureBinding {
     &self.bind_group
   }
 
-  /// Binds the array again after some of its `slots` changed.
-  pub(super) fn rebind(&mut self, device: &wgpu::Device, layout: &wgpu::BindGroupLayout, slots: &[TextureSlot]) {
-    self.bind_group = Self::create_bind_group(device, layout, &self.sampler, slots);
+  /// Binds the array again after some of its slots changed.
+  pub(super) fn rebind(
+    &mut self,
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    source: &TextureBindingSource<'_>,
+  ) {
+    self.bind_group = Self::create_bind_group(device, layout, &self.sampler, source);
   }
 
   /// Creates the engine's sampler for level surfaces: trilinear, repeating, and anisotropic up to `filtering`.
@@ -58,10 +63,10 @@ impl TextureBinding {
     device: &wgpu::Device,
     layout: &wgpu::BindGroupLayout,
     sampler: &wgpu::Sampler,
-    slots: &[TextureSlot],
+    source: &TextureBindingSource<'_>,
   ) -> wgpu::BindGroup {
     // Only the allocated slots, since the array is partially bound and every bound view is tracked by each pass.
-    let bound: Vec<&wgpu::TextureView> = slots.iter().map(|slot| &slot.view).collect();
+    let bound: Vec<&wgpu::TextureView> = source.slots.iter().map(|slot| &slot.view).collect();
 
     device.create_bind_group(&wgpu::BindGroupDescriptor {
       label: Some("textures"),
@@ -74,6 +79,10 @@ impl TextureBinding {
         wgpu::BindGroupEntry {
           binding: 1,
           resource: wgpu::BindingResource::Sampler(sampler),
+        },
+        wgpu::BindGroupEntry {
+          binding: 2,
+          resource: source.sizes.as_entire_binding(),
         },
       ],
     })

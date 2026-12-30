@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer_contract::RenderSector;
@@ -10,6 +12,8 @@ use crate::scene::static_scene::item::sector::static_sector_records::StaticSecto
 use crate::scene::static_scene::item::sector::static_staged_records::StaticStagedRecords;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;
+use crate::scene::texture::streaming::texture_streaming_scene::TextureStreamingScene;
+use crate::scene::texture::streaming::texture_streaming_view::TextureStreamingView;
 
 impl StaticScene {
   /// Allocates a sector's ranges, so a loader thread can write its records (`StaticPlacedSector::stage`) before
@@ -69,6 +73,7 @@ impl StaticScene {
           sector,
           writer,
           swaying,
+          streaming_bounds,
           bounds,
           sphere,
           ..
@@ -125,10 +130,30 @@ impl StaticScene {
         trace_groups: writer.trace_groups,
         sorted_runs: writer.sorted_runs,
         sights: writer.sights,
+        streaming_bounds: streaming_bounds.into(),
       },
     );
 
     Ok(())
+  }
+
+  /// Returns how many sectors were added; none is ever removed.
+  pub(crate) fn count_sectors(&self) -> usize {
+    self.sectors.as_slice().len()
+  }
+
+  /// Returns the sectors as the streamer measures them for `views`.
+  pub(crate) fn get_streaming_scene(&self, views: Vec<TextureStreamingView>) -> TextureStreamingScene {
+    TextureStreamingScene {
+      sectors: self
+        .sectors
+        .as_slice()
+        .iter()
+        .map(|sector| Arc::clone(&sector.streaming_bounds))
+        .collect(),
+      surfaces: Arc::clone(self.surfaces.get_streaming_surfaces()),
+      views,
+    }
   }
 
   pub(super) fn find_sector(&self, sector: u32) -> Option<&StaticSectorProxy> {

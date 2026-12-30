@@ -7,7 +7,7 @@ use crate::panel::graphics::devtools_graphics_request::DevtoolsGraphicsRequest;
 fn keeps_what_is_asked_of_the_settings_in_order_until_taken() {
   let mut graphics: DevtoolsGraphics = DevtoolsGraphics::default();
   let setting: DevtoolsGraphicsRequest = DevtoolsGraphicsRequest::Setting {
-    path: String::from("render.texture_lod"),
+    path: String::from("view.shadows.sway_cascades"),
     value: Some(SettingValue::Whole(2)),
   };
 

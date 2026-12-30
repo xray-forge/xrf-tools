@@ -17,41 +17,34 @@ impl DecodedTexture {
   /// takes a byte a texel, twice BC1's size.
   const DIFFUSE_LAYOUT: ImageFormat = ImageFormat::BC7RgbaUnorm;
 
-  /// Returns the cache key of a file's diffuse rebuilt for `alpha`, `dropped` levels below its largest: the revision,
-  /// the dropped levels and the file's content.
-  pub(crate) fn get_cached_diffuse_key(bytes: &[u8], dropped: u32, alpha: DiffuseAlpha) -> DerivedDataKey {
+  /// Returns the cache key of a file's diffuse rebuilt for `alpha`: the revision and the file's content.
+  pub(crate) fn get_cached_diffuse_key(bytes: &[u8], alpha: DiffuseAlpha) -> DerivedDataKey {
     DerivedDataKey::of(
       alpha.get_bucket(),
-      &[
-        &Self::DERIVED_DIFFUSE_REVISION.to_le_bytes(),
-        &dropped.to_le_bytes(),
-        bytes,
-      ],
+      &[&Self::DERIVED_DIFFUSE_REVISION.to_le_bytes(), bytes],
     )
   }
 
-  /// Rebuilds the colour of a diffuse whose `alpha` cuts or blends it, starting `dropped` levels below its largest, as
-  /// a BC7 DDS file for `from_dds`.
+  /// Rebuilds the colour of a diffuse whose `alpha` cuts or blends it, as a BC7 DDS file for `from_dds`.
   ///
   /// Compressors average the black of cut texels into the smaller levels, which darkens them, and BC1 stores every cut
   /// texel black, which filtering shows as a dark outline. Here each level averages only its solid texels, weighted by
   /// coverage, and a cut texel takes its coarser level's colour.
   ///
   /// Each level keeps the coverage its file ships. A cut-out level with one-bit alpha gets a smooth outline
-  /// (`smooth_cut_out_edge`); a graded or blended alpha stays as shipped. Returns `None` when the largest kept level
-  /// cuts no texel, so the file is drawn as shipped.
+  /// (`smooth_cut_out_edge`); a graded or blended alpha stays as shipped. Returns `None` when the largest level cuts no
+  /// texel, so the file is drawn as shipped.
   ///
   /// # Errors
   ///
   /// Returns an error for a file that does not parse or decode, or levels the encoder refuses.
-  pub(crate) fn rebuild_diffuse(bytes: &[u8], dropped: u32, alpha: DiffuseAlpha) -> XrfResult<Option<Vec<u8>>> {
+  pub(crate) fn rebuild_diffuse(bytes: &[u8], alpha: DiffuseAlpha) -> XrfResult<Option<Vec<u8>>> {
     let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
     let metadata: DdsMetadata = file.metadata();
     let shipped: u32 = metadata
       .mipmap_levels
       .clamp(1, Self::get_chain_length(metadata.width, metadata.height));
-    let top: u32 = dropped.min(shipped - 1);
-    let mut images: Vec<RgbaImage> = (top..shipped)
+    let mut images: Vec<RgbaImage> = (0..shipped)
       .map(|level| file.decode_rgba(level))
       .collect::<XrfResult<Vec<_>>>()?;
     let (width, height): (u32, u32) = images[0].dimensions();

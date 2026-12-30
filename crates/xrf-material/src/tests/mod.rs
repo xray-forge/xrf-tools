@@ -2,5 +2,4 @@
 
 mod bump_naming;
 mod bump_outcome;
-mod reduced_textures;
 mod texture_scope;

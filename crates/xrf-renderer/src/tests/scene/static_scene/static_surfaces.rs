@@ -4,7 +4,7 @@ use xrf_renderer_contract::RenderAssetSource;
 use xrf_renderer_core::FrameEncoder;
 use xrf_visual::SectorSurface;
 
-use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
+use crate::scene::static_scene::surface::build::static_surface_request::StaticSurfaceRequest;
 use crate::scene::static_scene::surface::static_model_surface_key::StaticModelSurfaceKey;
 use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -21,8 +21,8 @@ fn create_surface(texture: &str) -> SectorSurface {
   }
 }
 
-fn ask(surface: &SectorSurface) -> StaticSurfaceAsk<'_> {
-  StaticSurfaceAsk {
+fn ask(surface: &SectorSurface) -> StaticSurfaceRequest<'_> {
+  StaticSurfaceRequest {
     surface,
     descriptor: None,
   }

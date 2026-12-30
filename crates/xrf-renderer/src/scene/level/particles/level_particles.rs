@@ -118,7 +118,7 @@ impl LevelParticles {
         descriptor.find_sampler(XraySurfaceSampler::DISTORTION_ELEMENT, DISTORTION_SAMPLER);
       let mut request = |reference: Option<&str>, role: TextureRole| {
         reference.map_or(0, |reference| {
-          textures.request(reference, role, source, &mut texture_slots)
+          textures.request_atlas(reference, role, source, &mut texture_slots)
         })
       };
 

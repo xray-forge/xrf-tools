@@ -9,6 +9,7 @@ use crate::settings::render_low_latency::RenderLowLatency;
 use crate::settings::render_streaming_pools::RenderStreamingPools;
 use crate::settings::render_thread_affinity::RenderThreadAffinity;
 use crate::view::render_texture_filtering::RenderTextureFiltering;
+use crate::view::render_texture_quality::RenderTextureQuality;
 
 /// Default GPU time a frame gives to deferrable work, in milliseconds.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
@@ -16,9 +17,6 @@ pub const RENDER_DEFAULT_TIME_SLICE_BUDGET: f32 = 0.5;
 
 /// Most GPU time a frame gives to deferrable work, in milliseconds, whether from its spare time or from the settings.
 pub const RENDER_TIME_SLICE_MOST: f32 = 4.0;
-
-/// Coarsest `texture_lod`, the engine's own bound.
-pub const RENDER_TEXTURE_LOD_MOST: u32 = 4;
 
 /// Settings shared by every viewport of the renderer.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -53,11 +51,14 @@ pub struct RenderSettings {
   pub time_slice_budget: f32,
   /// Texture filtering of the level's surfaces in every viewport; object pictures have their own.
   pub texture_filtering: RenderTextureFiltering,
-  /// Texture quality; 0 loads textures as stored, and higher values load them coarser (X-Ray's `texture_lod`).
+  /// Largest size the textures are loaded at, in place of X-Ray's `texture_lod`; object pictures have their own.
   ///
-  /// A source with its own quality, such as an object picture, ignores it.
-  #[setting(min = 0, max = RENDER_TEXTURE_LOD_MOST)]
-  pub texture_lod: u32,
+  /// A texture covering a whole level, such as a lightmap, or packing many pictures, such as sprites, is kept whole.
+  pub texture_quality: RenderTextureQuality,
+  /// Whether the levels' textures keep only the mips their views need in GPU memory, rather than every mip.
+  ///
+  /// The mips a view needs are loaded before it comes near enough to show them, so the picture stays the same.
+  pub is_texture_streaming: bool,
   /// GPU memory for the levels' textures and geometry.
   pub streaming_pools: RenderStreamingPools,
 }
@@ -74,7 +75,8 @@ impl Default for RenderSettings {
       gpu: None,
       time_slice_budget: RENDER_DEFAULT_TIME_SLICE_BUDGET,
       texture_filtering: RenderTextureFiltering::default(),
-      texture_lod: 0,
+      texture_quality: RenderTextureQuality::default(),
+      is_texture_streaming: true,
       streaming_pools: RenderStreamingPools::default(),
     }
   }
@@ -83,7 +85,7 @@ impl Default for RenderSettings {
 impl RenderSettings {
   /// Serialized names of the shared settings a preset chooses; it leaves the rest, which depend on the device.
   #[cfg(any(test, feature = "typescript-bindings"))]
-  pub(crate) const PRESET_SETTINGS: [&'static str; 2] = ["textureFiltering", "textureLod"];
+  pub(crate) const PRESET_SETTINGS: [&'static str; 2] = ["textureFiltering", "textureQuality"];
 
   /// Clamps every setting to its schema bounds, as the renderer does on receipt, so a host shows the value in use.
   pub fn hold_to_bounds(&mut self) {

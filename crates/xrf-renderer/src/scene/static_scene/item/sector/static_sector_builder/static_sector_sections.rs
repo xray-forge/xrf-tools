@@ -13,10 +13,12 @@ use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
 use crate::scene::static_scene::geometry::geometry_clusters::GeometryClusters;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
+use crate::scene::static_scene::geometry::static_uv_density::StaticUvDensity;
 use crate::scene::static_scene::item::sector::static_sector_builder::StaticSectorBuilder;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
+use crate::scene::texture::streaming::texture_streaming_bounds::TextureStreamingBounds;
 
 impl StaticSectorBuilder<'_> {
   /// Appends the sector's baked sections, each a single draw, with their `geometry`.
@@ -72,6 +74,18 @@ impl StaticSectorBuilder<'_> {
     let sphere: Vec4 = Self::bound_spheres(&cluster_spheres);
 
     self.sections.push(sphere);
+    self.streaming_bounds.extend(cut.iter().filter_map(|cluster| {
+      Some(TextureStreamingBounds {
+        sphere: cluster.sphere,
+        uv_density: StaticUvDensity::measure(
+          StaticLayout::Baked,
+          &self.sector.baked,
+          cluster.first_index,
+          cluster.triangles * 3,
+        )?,
+        surface,
+      })
+    }));
 
     let written: StaticWrittenSlot = self.writer.put_slot(
       base,

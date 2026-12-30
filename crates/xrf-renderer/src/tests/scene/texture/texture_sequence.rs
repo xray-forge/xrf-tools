@@ -100,11 +100,10 @@ fn dds(format: D3DFormat, width: u32, levels: u32, fill: u8) -> Vec<u8> {
     .to_bytes(payload)
 }
 
-fn frame(name: &str, bytes: Vec<u8>, dropped_levels: u32) -> TextureSequenceFrame {
+fn frame(name: &str, bytes: Vec<u8>) -> TextureSequenceFrame {
   TextureSequenceFrame {
     name: String::from(name),
     bytes,
-    dropped_levels,
   }
 }
 
@@ -113,9 +112,10 @@ fn stacks_alike_frames_as_layers_as_stored() {
   let sequence: DecodedSequence = DecodedSequence::read(
     "anim",
     [
-      frame("a", dds(D3DFormat::DXT1, 8, 2, 1), 0),
-      frame("b", dds(D3DFormat::DXT1, 8, 2, 2), 0),
+      frame("a", dds(D3DFormat::DXT1, 8, 2, 1)),
+      frame("b", dds(D3DFormat::DXT1, 8, 2, 2)),
     ],
+    u32::MAX,
     TIMING,
   )
   .unwrap();
@@ -133,9 +133,10 @@ fn plays_frames_unlike_each_other_expanded_to_the_largest_as_the_engine_binds_ea
   let sequence: DecodedSequence = DecodedSequence::read(
     "anim",
     [
-      frame("small", dds(D3DFormat::DXT1, 4, 1, 0), 0),
-      frame("large", dds(D3DFormat::DXT5, 8, 2, 0), 0),
+      frame("small", dds(D3DFormat::DXT1, 4, 1, 0)),
+      frame("large", dds(D3DFormat::DXT5, 8, 2, 0)),
     ],
+    u32::MAX,
     TIMING,
   )
   .unwrap();
@@ -155,13 +156,14 @@ fn plays_frames_unlike_each_other_expanded_to_the_largest_as_the_engine_binds_ea
 }
 
 #[test]
-fn cuts_each_frame_by_its_own_dropped_levels() {
+fn cuts_every_frame_to_the_maximum_size() {
   let sequence: DecodedSequence = DecodedSequence::read(
     "anim",
     [
-      frame("a", dds(D3DFormat::DXT1, 8, 2, 0), 1),
-      frame("b", dds(D3DFormat::DXT1, 8, 2, 0), 1),
+      frame("a", dds(D3DFormat::DXT1, 8, 2, 0)),
+      frame("b", dds(D3DFormat::DXT1, 8, 2, 0)),
     ],
+    4,
     TIMING,
   )
   .unwrap();
@@ -172,13 +174,14 @@ fn cuts_each_frame_by_its_own_dropped_levels() {
 
 #[test]
 fn expands_a_cut_frame_from_its_first_kept_level() {
-  // A larger DXT5 frame with a level dropped matches a smaller DXT1 one, so neither is resampled.
+  // A larger DXT5 frame cut to the maximum size matches a smaller DXT1 one, so neither is resampled.
   let sequence: DecodedSequence = DecodedSequence::read(
     "anim",
     [
-      frame("cut", dds(D3DFormat::DXT5, 8, 2, 0), 1),
-      frame("small", dds(D3DFormat::DXT1, 4, 1, 0), 0),
+      frame("cut", dds(D3DFormat::DXT5, 8, 2, 0)),
+      frame("small", dds(D3DFormat::DXT1, 4, 1, 0)),
     ],
+    4,
     TIMING,
   )
   .unwrap();
@@ -197,10 +200,11 @@ fn leaves_out_a_frame_that_does_not_read_and_plays_the_rest() {
   let sequence: DecodedSequence = DecodedSequence::read(
     "anim",
     [
-      frame("a", dds(D3DFormat::DXT1, 8, 2, 0), 0),
-      frame("broken", vec![1, 2, 3], 0),
-      frame("b", dds(D3DFormat::DXT1, 8, 2, 0), 0),
+      frame("a", dds(D3DFormat::DXT1, 8, 2, 0)),
+      frame("broken", vec![1, 2, 3]),
+      frame("b", dds(D3DFormat::DXT1, 8, 2, 0)),
     ],
+    u32::MAX,
     TIMING,
   )
   .unwrap();
@@ -223,5 +227,5 @@ fn warns_once_a_sequence_of_the_frames_it_leaves_out_naming_the_first_few() {
 
 #[test]
 fn stacks_nothing_from_no_frames() {
-  assert!(DecodedSequence::read("anim", [], TIMING).is_none());
+  assert!(DecodedSequence::read("anim", [], u32::MAX, TIMING).is_none());
 }

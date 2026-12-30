@@ -29,10 +29,11 @@ export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   gpu: null,
   graph: { isCulling: true, isGrouping: true, isMerging: true, isPooling: true },
   isGpuTimed: false,
+  isTextureStreaming: true,
   lowLatency: "off",
   streamingPools: { geometry: null, textures: null },
   textureFiltering: "anisotropic8",
-  textureLod: 0,
+  textureQuality: "full",
   threadAffinity: "auto",
   timeSliceBudget: 0.5,
 };
@@ -2301,17 +2302,18 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       { about: "Anisotropic filtering with up to 16 samples, the sharpest.", value: "anisotropic16" },
     ],
   },
-  textureLod: {
+  textureQuality: {
     about:
-      "Texture quality; 0 loads textures as stored, and higher values load them coarser (X-Ray's `texture_lod`). A source with its own quality, such as an object picture, ignores it.",
-    isInteger: true,
+      "Largest size the textures are loaded at, in place of X-Ray's `texture_lod`; object pictures have their own. A texture covering a whole level, such as a lightmap, or packing many pictures, such as sprites, is kept whole.",
     isTuning: false,
-    kind: "number",
-    max: 4.0,
-    min: 0.0,
+    kind: "choice",
     none: null,
-    recommended: null,
-    wastedAbove: null,
+    values: [
+      { about: "At most 512 texels a side.", value: "low" },
+      { about: "At most 1024 texels a side.", value: "medium" },
+      { about: "At most 2048 texels a side.", value: "high" },
+      { about: "Textures as they are stored.", value: "full" },
+    ],
   },
   tonemap: {
     about: "Point of the frame at which it is tonemapped.",
@@ -4745,7 +4747,7 @@ export type RenderObjectCapture = {
   /**
    * Texture filtering of the picture, independent of the viewports' own.
    *
-   * The scene sets which mips load (`RenderAssetSource::get_texture_lod`).
+   * The scene sets which mips load (`RenderAssetSource::get_texture_quality`).
    */
   textureFiltering: RenderTextureFiltering;
   look: RenderObjectLook;
@@ -5342,11 +5344,17 @@ export type RenderSettings = {
   /** Texture filtering of the level's surfaces in every viewport; object pictures have their own. */
   textureFiltering: RenderTextureFiltering;
   /**
-   * Texture quality; 0 loads textures as stored, and higher values load them coarser (X-Ray's `texture_lod`).
+   * Largest size the textures are loaded at, in place of X-Ray's `texture_lod`; object pictures have their own.
    *
-   * A source with its own quality, such as an object picture, ignores it.
+   * A texture covering a whole level, such as a lightmap, or packing many pictures, such as sprites, is kept whole.
    */
-  textureLod: number;
+  textureQuality: RenderTextureQuality;
+  /**
+   * Whether the levels' textures keep only the mips their views need in GPU memory, rather than every mip.
+   *
+   * The mips a view needs are loaded before it comes near enough to show them, so the picture stays the same.
+   */
+  isTextureStreaming: boolean;
   /** GPU memory for the levels' textures and geometry. */
   streamingPools: RenderStreamingPools;
 };
@@ -5502,13 +5510,13 @@ export type RenderStreamingPoolReport = {
  *
  * Data that no level uses stays in case it is needed again: that of the last level left, and textures while the budget
  * has room. The oldest is released first, once the budget is passed or the GPU runs short. Data in use is never
- * released, so the levels in use may exceed the budget.
+ * released, so the levels in use may exceed the budget; their streamed textures then drop their largest mips.
  */
 export type RenderStreamingPools = {
   /**
-   * GPU memory for the level textures, in MiB; textures in use may exceed it.
+   * GPU memory for the level textures, in MiB. Past it, streamed textures are drawn with fewer mips.
    *
-   * Unset, it is half the memory the GPU's driver budgets, at least 2,048 MiB.
+   * Unset, it is nine tenths of what the GPU's driver budgets beyond everything else in use, at least 1,024 MiB.
    */
   textures: number | null;
   /**
@@ -5612,6 +5620,26 @@ export enum ERenderTextureGroup {
 
 /** Every `ERenderTextureGroup` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderTextureGroup = `${ERenderTextureGroup}`;
+
+/**
+ * Texture quality: the most texels a texture keeps on its longer side.
+ *
+ * A larger texture is loaded from the first of its own mips that fits. One spread over a whole level, such as a
+ * lightmap, or packing many pictures, such as a sprite sheet, is always kept whole.
+ */
+export enum ERenderTextureQuality {
+  /** At most 512 texels a side. */
+  LOW = "low",
+  /** At most 1024 texels a side. */
+  MEDIUM = "medium",
+  /** At most 2048 texels a side. */
+  HIGH = "high",
+  /** Textures as they are stored. */
+  FULL = "full",
+}
+
+/** Every `ERenderTextureQuality` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type RenderTextureQuality = `${ERenderTextureQuality}`;
 
 /** State of a texture that a viewport's scene samples. */
 export type RenderTextureReport = {

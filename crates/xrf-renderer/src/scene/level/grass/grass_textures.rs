@@ -27,7 +27,7 @@ impl GrassTextures {
       .description
       .models
       .iter()
-      .map(|model| textures.request(&model.texture, TextureRole::CutOutBase, source, &mut slots))
+      .map(|model| textures.request_atlas(&model.texture, TextureRole::CutOutBase, source, &mut slots))
       .collect();
 
     Self { models, slots }

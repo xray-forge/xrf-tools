@@ -198,6 +198,7 @@ impl RenderThread {
 
     self.frame_threads.apply(settings.thread_affinity);
     self.settings = settings;
+    self.apply_texture_quality();
   }
 
   /// Returns the textures of the scene a viewport shows, empty without a scene or a GPU.

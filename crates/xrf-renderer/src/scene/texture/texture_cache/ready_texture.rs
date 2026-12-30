@@ -6,6 +6,7 @@ use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::staged_texture::StagedTexture;
+use crate::scene::texture::texture_mip_chain::TextureMipChain;
 use crate::scene::texture::texture_role::TextureRole;
 
 /// Texture of a slot, created and staged on a loader thread (`StagedTexture`), ready to record and bind.
@@ -17,6 +18,8 @@ pub(super) struct ReadyTexture {
   pub(super) sequence: Option<PlayedSequence>,
   /// Size, levels and layout for the slot's report.
   pub(super) state: RenderTextureState,
+  /// Mip chain of its file; `None` for a sequence.
+  pub(super) chain: Option<TextureMipChain>,
   /// Whether it is a distortion map without blue, which never blurs the frame.
   pub(super) is_blue_free: bool,
   /// GPU bytes of its textures, including a sequence's frames.
@@ -48,10 +51,10 @@ impl ReadyTexture {
     }
 
     // A sequence's frames are layers of one flat texture, so only a single texture is checked.
-    if let LoadedTexture::Still(still) = &loaded
-      && !still.is_flat()
+    if let LoadedTexture::Still { texture, .. } = &loaded
+      && !texture.is_flat()
     {
-      let kind: &str = if still.is_volume { "a volume" } else { "a cube map" };
+      let kind: &str = if texture.is_volume { "a volume" } else { "a cube map" };
 
       return Err(format!("It is {kind}, and a level texture is drawn flat"));
     }
@@ -65,7 +68,7 @@ impl ReadyTexture {
     };
     let is_blue_free: bool = role == TextureRole::Distortion && !texture.has_blue();
     let (view, staged, sequence): (wgpu::TextureView, Vec<StagedTexture>, Option<PlayedSequence>) = match &loaded {
-      LoadedTexture::Still(texture) => {
+      LoadedTexture::Still { texture, .. } => {
         let staged: StagedTexture = texture
           .stage_layers(uploads, "level texture", 1, wgpu::TextureUsages::empty())
           .map_err(|error| error.to_string())?;
@@ -90,6 +93,7 @@ impl ReadyTexture {
       staged,
       sequence,
       state,
+      chain: loaded.get_chain(),
       is_blue_free,
       bytes,
       reservation,

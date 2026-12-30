@@ -2,9 +2,11 @@ import {
   ERenderAntialiasing,
   ERenderDlssAvailability,
   ERenderTextureFiltering,
+  ERenderTextureQuality,
   RenderAntialiasing,
   RenderDlssAvailability,
   RenderTextureFiltering,
+  RenderTextureQuality,
 } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
@@ -94,15 +96,11 @@ export const RENDER_ANTIALIASING_SETTINGS: TRenderSettings<TRenderAntialiasingSe
 );
 
 /**
- * Options of the game's `texture_lod`, lowest quality first.
- *
- * Each is named after the extended engine's preset that sets it. The game's default is Medium; every preset here sets
- * Full.
+ * Options of the texture quality, lowest first; every preset sets Full.
  */
-export const RENDER_TEXTURE_LOD_OPTIONS: ReadonlyArray<IChoiceFormRowOption<string>> = [
-  { label: "Lowest", value: "4" },
-  { label: "Low", value: "3" },
-  { label: "Medium (game default)", value: "2" },
-  { label: "High", value: "1" },
-  { label: "Full (extreme)", value: "0" },
+export const RENDER_TEXTURE_QUALITY_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderTextureQuality>> = [
+  { label: "Low (512)", value: ERenderTextureQuality.LOW },
+  { label: "Medium (1024)", value: ERenderTextureQuality.MEDIUM },
+  { label: "High (2048)", value: ERenderTextureQuality.HIGH },
+  { label: "Full", value: ERenderTextureQuality.FULL },
 ];

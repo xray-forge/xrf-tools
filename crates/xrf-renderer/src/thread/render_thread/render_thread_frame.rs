@@ -21,6 +21,7 @@ use crate::scene::level::level_scene::LevelScene;
 use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
 use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
+use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::view::render_scene::RenderScene;
@@ -106,6 +107,7 @@ impl RenderThread {
     self.retain_scenes(&live);
     self.prefetch_skipped_view_textures();
     self.keep_textures(now, &mut encoder);
+    self.stream_textures();
 
     let is_presented: bool = self.draw_windows(now.elapsed(), &spans, encoder);
 
@@ -339,7 +341,7 @@ impl RenderThread {
       self.is_sweep_due |= frame.is_released && !scene.level.is_released();
 
       // Assets the scene requests while advancing load at its level's priority.
-      gpu.textures.ask_as(&workers, |textures| {
+      gpu.textures.load_with(&workers, |textures| {
         scene.level.advance(
           FrameUpload {
             device: &gpu.context.device,
@@ -485,6 +487,7 @@ impl RenderThread {
   fn keep_textures(&mut self, now: Instant, encoder: &mut FrameEncoder) {
     self.sweep_pools(now);
 
+    let pace: TextureUploadPace = self.get_texture_pace();
     let held_time: Option<Duration> = self.viewports.values().find_map(RenderViewport::get_held_time);
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
@@ -493,7 +496,7 @@ impl RenderThread {
     {
       xrf_profiler::scope!("take textures");
 
-      gpu.textures.take_loads(encoder);
+      gpu.textures.take_loads(encoder, pace);
     }
 
     // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest. All
@@ -552,9 +555,17 @@ impl RenderThread {
       viewport.sweep_resting(now, is_short);
     }
 
-    self
-      .texture_pool
-      .resize(self.settings.streaming_pools.get_texture_bytes(budget));
+    // What the driver budgets beyond everything but the textures.
+    let available: Option<u64> = memory.map(|memory| {
+      let others: u64 = memory.used.saturating_sub(gpu.textures.count_held());
+
+      memory.budget.saturating_sub(others)
+    });
+    let texture_bytes: u64 = self.settings.streaming_pools.get_texture_bytes(available);
+
+    self.texture_pool.resize(texture_bytes);
+    gpu.texture_streamer.update_budget(texture_bytes, &gpu.textures);
+
     self
       .geometry_pool
       .resize(self.settings.streaming_pools.get_geometry_bytes(budget));

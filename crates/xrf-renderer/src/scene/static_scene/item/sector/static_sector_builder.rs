@@ -13,6 +13,7 @@ use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
+use crate::scene::texture::streaming::texture_streaming_bounds::TextureStreamingBounds;
 
 mod static_band_slots;
 mod static_instanced_mesh;
@@ -33,6 +34,7 @@ pub(crate) struct StaticSectorBuilder<'a> {
   /// Use of each shader table entry met so far; `None` for one that is never drawn.
   uses: HashMap<u16, Option<StaticSurfaceUse>>,
   swaying: Vec<StaticSwayingPlace>,
+  streaming_bounds: Vec<TextureStreamingBounds>,
   /// World sphere of each baked section.
   sections: Vec<Vec4>,
 }
@@ -52,6 +54,7 @@ impl<'a> StaticSectorBuilder<'a> {
       surfaces: Vec::new(),
       uses: HashMap::new(),
       swaying: Vec::new(),
+      streaming_bounds: Vec::new(),
       sections: Vec::new(),
     };
     let description: &SectorDescription = &sector.package.description;
@@ -87,6 +90,7 @@ impl<'a> StaticSectorBuilder<'a> {
       writer: builder.writer,
       surfaces: builder.surfaces,
       swaying: builder.swaying,
+      streaming_bounds: builder.streaming_bounds,
       bounds,
       sphere: Self::bound_spheres(&spheres),
     }

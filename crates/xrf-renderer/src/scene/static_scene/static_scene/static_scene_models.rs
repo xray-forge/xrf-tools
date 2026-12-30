@@ -20,7 +20,7 @@ use crate::scene::static_scene::item::model::static_model_slot::StaticModelSlot;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::static_scene::{MODEL_ROW_CLUSTERS, StaticScene};
-use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
+use crate::scene::static_scene::surface::build::static_surface_request::StaticSurfaceRequest;
 use crate::scene::static_scene::surface::static_model_surface_key::StaticModelSurfaceKey;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
@@ -68,7 +68,7 @@ impl StaticScene {
         passes,
         ..
       }) = self.surfaces.resolve_model(
-        StaticSurfaceAsk {
+        StaticSurfaceRequest {
           surface: &part.surface,
           descriptor: part.descriptor.as_ref(),
         },

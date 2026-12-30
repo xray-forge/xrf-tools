@@ -15,7 +15,7 @@ console, and the bridge through it, change them in the store.
 | `window`                      | Mode the game window opens in, and its size from 640 by 360 to 16384 a side.                                                                                                              |
 | `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.                                                                                                          |
 | `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default.                                                                                               |
-| `interface`                   | `item_pictures`: the source of items' pictures (`source`: `sheet` or `model`) and their quality (`density`, `texture_filtering`, `texture_lod`).                                          |
+| `interface`                   | `item_pictures`: the source of items' pictures (`source`: `sheet` or `model`) and their quality (`density`, `texture_filtering`, `texture_quality`).                                      |
 | `streaming`                   | `is_preloading` (off): preload the nearest two levels whose changers are within `preload_range` metres of game graph path (75, 25 to 300). A level is released past 1.5 times that range. |
 | `cache`                       | `is_enabled` (on): keep built level collision, renderer pipelines, decoded textures and item pictures between runs. Read at start. Off, or `--no-cache`, rebuilds them on every load.     |
 
@@ -31,7 +31,7 @@ console, and the bridge through it, change them in the store.
   rendered from its model once and cached on disk. An item with its own picture file keeps it. An item with no place on
   the sheet is rendered from its model under `sheet` too.
 - `item_pictures.density` caps the pixels per cell side. Unset, it matches what the screen shows. `texture_filtering`
-  and `texture_lod` apply only to rendered models and default to 16x and full, independent of `render`.
+  and `texture_quality` apply only to rendered models and default to 16x and full, independent of `render`.
 - The audio volumes replace X-Ray's `snd_volume_eff` and `snd_volume_music`.
 - `streaming.is_preloading` is off by default because Call of Pripyat moves the player between levels by guides, not
   changers. Shadow of Chernobyl and Clear Sky cross at changers, where preloading makes travel seamless.

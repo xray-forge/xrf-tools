@@ -14,3 +14,4 @@ mod static_surfaces;
 mod static_trace;
 mod static_trace_density;
 mod static_trace_instance;
+mod static_uv_density;

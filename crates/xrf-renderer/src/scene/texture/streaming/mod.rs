@@ -1,0 +1,9 @@
+pub(crate) mod streamed_texture;
+pub(crate) mod texture_footprint;
+pub(crate) mod texture_streamer;
+pub(crate) mod texture_streaming_bounds;
+pub(crate) mod texture_streaming_request;
+pub(crate) mod texture_streaming_scene;
+pub(crate) mod texture_streaming_surface;
+pub(crate) mod texture_streaming_use;
+pub(crate) mod texture_streaming_view;

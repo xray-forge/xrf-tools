@@ -75,8 +75,8 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
     Some(&SettingValue::Flag(false))
   );
   assert_eq!(
-    find_value(graphics, "render.texture_lod"),
-    Some(&SettingValue::Whole(0))
+    find_value(graphics, "render.texture_quality"),
+    Some(&SettingValue::Choice(String::from("full")))
   );
   assert!(
     graphics.get_settings().iter().all(|setting| {
@@ -178,7 +178,7 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
     Some(SettingKind::Choice { values }) if values.iter().any(|choice| choice.value == "pbrNeutral")
   ));
   assert!(matches!(
-    find_kind("render.texture_lod"),
+    find_kind("view.shadows.sway_cascades"),
     Some(SettingKind::Number(number)) if number.is_integer
   ));
   assert!(
@@ -272,7 +272,7 @@ fn lists_its_settings_typed_in_declared_order_a_choice_labelled_in_console_words
   }));
   assert_eq!(find("render.gpu").choices, [adapter]);
   assert_eq!(find("render.gpu").value, None, "unset, the backend picks");
-  assert!(find("render.texture_lod").choices.is_empty());
+  assert!(find("view.shadows.sway_cascades").choices.is_empty());
 }
 
 #[test]
@@ -449,11 +449,11 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
 
   graphics.ask(DevtoolsGraphicsRequest::GpuTimed { is_timed: true });
   graphics.ask(DevtoolsGraphicsRequest::Setting {
-    path: String::from("render.texture_lod"),
+    path: String::from("view.shadows.sway_cascades"),
     value: Some(SettingValue::Whole(2)),
   });
   graphics.ask(DevtoolsGraphicsRequest::Setting {
-    path: String::from("render.texture_lod"),
+    path: String::from("view.shadows.sway_cascades"),
     value: Some(SettingValue::Choice(String::from("sharp"))),
   });
 
@@ -463,8 +463,8 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
     lines,
     [
       "render.is_gpu_timed true",
-      "render.texture_lod 2",
-      "render.texture_lod sharp"
+      "view.shadows.sway_cascades 2",
+      "view.shadows.sway_cascades sharp"
     ]
   );
 
@@ -481,7 +481,7 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   assert!(!answers[0].is_failed && !answers[1].is_failed);
   assert!(answers[2].is_failed, "a value the setting does not take is refused");
   assert!(store.get().render.is_gpu_timed);
-  assert_eq!(store.get().render.texture_lod, 2);
+  assert_eq!(store.get().view.shadows.sway_cascades, 2);
   assert!(take_lines(&mut panel).is_empty(), "taken once");
 }
 

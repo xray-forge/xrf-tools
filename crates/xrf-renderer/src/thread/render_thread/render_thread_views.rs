@@ -97,11 +97,12 @@ impl RenderThread {
         .values()
         .flat_map(RenderViewport::list_texture_filterings),
     );
-    gpu.textures.set_lod(self.settings.texture_lod);
 
     let drawn: Vec<DrawnView> = self.list_drawn_views(windows);
 
-    gpu.textures.rebind(&gpu.context.device, !drawn.is_empty());
+    gpu
+      .textures
+      .rebind(&gpu.context.device, !drawn.is_empty(), self.get_texture_pace());
     self.begin_scenes(&drawn);
 
     let prepared: Vec<PreparedView> = self.prepare_views(gpu, &drawn, encoder, phases);
@@ -318,7 +319,7 @@ impl RenderThread {
   ///
   /// The settings' output resolution applies first and the render scale second. Each side is limited to `most`, the
   /// device's largest texture.
-  fn get_scene_sizes(options: &RenderViewOptions, rect: &RenderRect, most: u32) -> ((u32, u32), RenderRect) {
+  pub(super) fn get_scene_sizes(options: &RenderViewOptions, rect: &RenderRect, most: u32) -> ((u32, u32), RenderRect) {
     Self::fit_view_sizes(
       options.output.get_output_size((rect.width, rect.height)),
       options.output.upscaling.scale,
@@ -487,7 +488,7 @@ impl RenderThread {
   /// The far plane of a lit and fogged level lies where its fog is total, or at the weather's far plane, as in the
   /// engine. A capture without a rectangle gets a square view, and an object shown live is seen from where its picture
   /// is taken.
-  fn get_camera_view(viewport: &RenderViewport, rect: &RenderRect) -> CameraView {
+  pub(super) fn get_camera_view(viewport: &RenderViewport, rect: &RenderRect) -> CameraView {
     if let Some(object) = viewport.get_options().asset.object {
       return ObjectShot::new_live(object, (rect.width, rect.height)).get_view();
     }
@@ -647,6 +648,11 @@ impl RenderThread {
       return None;
     }
 
+    // A level's shot waits for its textures' mips, with those of every shown level. An object's are not streamed.
+    if !capture.is_of_object() && !work.gpu.is_streaming_settled() {
+      return None;
+    }
+
     let shot: CaptureShot = capture.get_drawn_shot()?;
     let view: CameraView = shot.get_view();
     let look: RenderViewOptions = if capture.is_metering() {
@@ -761,7 +767,7 @@ impl RenderThread {
     let motion: ViewMotion = view_state.next_motion(&view, drawn.get_view_projection(), jumps);
 
     view_state.follow_lighting(lighting_cuts);
-    view_state.set_scene_settleable(scene.is_settleable(&gpu.textures));
+    view_state.set_scene_settleable(scene.is_settleable(&gpu.textures) && gpu.is_streaming_settled());
 
     view_state.set_fade(fade);
     let selected: Option<StaticSelection> = view_state.resolve_selection(scene, selection).cloned();

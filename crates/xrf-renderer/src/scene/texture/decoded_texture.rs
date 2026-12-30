@@ -5,6 +5,8 @@ mod decoded_texture_heights;
 mod decoded_texture_staging;
 mod decoded_texture_upload;
 
+use crate::scene::texture::texture_mip_chain::TextureMipChain;
+
 /// Texture decoded from its file and laid out for upload: its mip chain, with a cube's six faces in each level, or a
 /// volume's slices as layers of the top level only.
 pub(crate) struct DecodedTexture {
@@ -39,27 +41,16 @@ impl DecodedTexture {
       && self.layers <= limits.max_texture_array_layers
   }
 
-  /// Removes the `count` largest levels, as the engine loads a coarser texture (`img_loaded_lod`). Always keeps the
-  /// smallest level, and keeps a block compressed top level a whole number of blocks.
-  pub(crate) fn without_levels(mut self, count: u32) -> Self {
-    let (block_width, block_height) = self.format.block_dimensions();
-    let mut dropped: usize = 0;
+  /// Removes the largest levels until the longer side fits `max_size` texels, as far as its chain allows, and returns
+  /// the mip chain it was cut from.
+  pub(crate) fn limit_size(&mut self, max_size: u32) -> TextureMipChain {
+    let chain: TextureMipChain = TextureMipChain::of(self).with_limit(max_size);
 
-    while dropped < count as usize
-      && dropped + 1 < self.levels.len()
-      && (self.width >> (dropped + 1)).is_multiple_of(block_width)
-      && (self.height >> (dropped + 1)).is_multiple_of(block_height)
-      && self.width >> (dropped + 1) > 0
-      && self.height >> (dropped + 1) > 0
-    {
-      dropped += 1;
-    }
+    self.levels.drain(..chain.first_mip as usize);
+    self.width >>= chain.first_mip;
+    self.height >>= chain.first_mip;
 
-    self.levels.drain(..dropped);
-    self.width >>= dropped;
-    self.height >>= dropped;
-
-    self
+    chain
   }
 
   /// Returns whether the texture is one flat image, neither a cube nor a volume.

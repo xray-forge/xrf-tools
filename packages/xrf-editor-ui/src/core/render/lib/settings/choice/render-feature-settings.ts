@@ -72,7 +72,7 @@ export type TRenderViewFeatureKey =
 export interface IRenderFeatureSettings extends TSettled<
   Pick<RenderViewFeatures, TRenderViewFeatureKey> &
     Pick<RenderViewOutput, "upscaling"> &
-    Pick<RenderSettings, "textureFiltering" | "textureLod">
+    Pick<RenderSettings, "textureFiltering" | "textureQuality">
 > {}
 
 export type TRenderAmbientOcclusionVbaoSettings = TSettled<RenderAmbientOcclusionVbaoSettings>;

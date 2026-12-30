@@ -10,7 +10,6 @@ The renderer, the editor and the game share these types. The crate reads no mate
 | `XraySurfaceDescriptor`  | How one surface is drawn: its shader, draw mode, textures and lighting model       |
 | `XrayMaterialDescriptor` | What one texture's descriptor declares, and the bump pair and detail bound from it |
 | `XrayTextureScope`       | Where a texture is looked for: the shared tree, or a level's directory first       |
-| `XrayReducedTextures`    | Which textures load one step coarser                                               |
 | `XrayBumpFallback`       | What the engine binds in place of a missing bump texture                           |
 | `XrayBumpNaming`         | How a bump and its companion are named                                             |
 
@@ -38,8 +37,6 @@ file of the level comes before the shared one.
 - `resolve_texture` returns the resolution; `locate_texture` returns the logical path found, or `None` for a missing
   texture or an invalid reference.
 - `find_beside_level` looks in the level alone, for a file of any type.
-
-`XrayReducedTextures` takes the parts listed under `reduce_lod_texture_list` in `system.ltx`.
 
 ## Materials
 

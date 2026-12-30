@@ -14,3 +14,5 @@ pub(crate) mod static_impostor_corner;
 pub(crate) mod static_record_kind;
 pub(crate) mod static_record_run;
 pub(crate) mod static_spans;
+pub(crate) mod static_uv_density;
+pub(crate) mod static_vertex;

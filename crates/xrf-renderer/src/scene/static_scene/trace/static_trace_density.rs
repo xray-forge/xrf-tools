@@ -1,6 +1,8 @@
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_renderer_contract::StaticLayout;
 
+use crate::scene::static_scene::geometry::static_vertex::StaticVertex;
+
 /// A cut-out triangle's density word, read by the trace's hole test instead of its corners (`cut_out_lod` in
 /// `shaders/common/scene_trace.wgsl`).
 ///
@@ -19,32 +21,19 @@ impl StaticTraceDensity {
   /// A triangle without area gets the highest density, and one without UV area the lowest. A corner past `words` reads
   /// as zero.
   pub(crate) fn measure(layout: StaticLayout, words: &[u32], indices: &[u32]) -> Vec<u32> {
-    let corner = |index: u32| -> (Vec3, Vec2) {
-      let at: usize = index as usize * StaticLayout::STRIDE as usize;
-
-      words
-        .get(at..at + StaticLayout::STRIDE as usize)
-        .map_or((Vec3::ZERO, Vec2::ZERO), |vertex| {
-          (
-            Vec3::from_array([0, 1, 2].map(|axis| f32::from_bits(vertex[StaticLayout::POSITION + axis]))),
-            Self::get_base_uv(layout, vertex),
-          )
-        })
-    };
-
     indices
       .as_chunks::<3>()
       .0
       .iter()
-      .map(|triangle| Self::pack(triangle.map(corner)))
+      .map(|triangle| Self::pack(triangle.map(|index| StaticVertex::read(layout, words, index))))
       .collect()
   }
 
   /// Packs a triangle's word from its corners' positions and base UVs.
-  fn pack([(p0, uv0), (p1, uv1), (p2, uv2)]: [(Vec3, Vec2); 3]) -> u32 {
-    let across: Vec3 = (p1 - p0).cross(p2 - p0);
+  fn pack([a, b, c]: [StaticVertex; 3]) -> u32 {
+    let across: Vec3 = (b.position - a.position).cross(c.position - a.position);
     let area: f32 = across.length();
-    let uv_area: f32 = (uv1 - uv0).perp_dot(uv2 - uv0).abs();
+    let uv_area: f32 = (b.uv - a.uv).perp_dot(c.uv - a.uv).abs();
     let logarithm: f32 = if uv_area == 0.0 {
       -Self::BIAS
     } else if area == 0.0 {
@@ -60,31 +49,6 @@ impl StaticTraceDensity {
       .map(|value| ((value.clamp(-1.0, 1.0) * 0.5 + 0.5) * 255.0).round() as u32);
 
     stored | (x << 16) | (y << 24)
-  }
-
-  /// Returns a vertex's base UV as `scene_base_uvs` decodes it: tree shorts over 2048, model floats, or baked shorts
-  /// plus the fractions in the fourth bytes of the tangent and binormal, over 1024.
-  fn get_base_uv(layout: StaticLayout, vertex: &[u32]) -> Vec2 {
-    let word: u32 = vertex[StaticLayout::UV];
-    let shorts: Vec2 = Vec2::new(
-      f32::from((word as u16).cast_signed()),
-      f32::from(((word >> 16) as u16).cast_signed()),
-    );
-
-    match layout {
-      StaticLayout::Tree => shorts / 2048.0,
-      StaticLayout::Model => Vec2::new(f32::from_bits(word), f32::from_bits(vertex[StaticLayout::EXTRA])),
-      StaticLayout::Baked => {
-        let fraction = |packed: u32| f32::from((packed >> 24) as u8) / 255.0;
-
-        (shorts
-          + Vec2::new(
-            fraction(vertex[StaticLayout::TANGENT]),
-            fraction(vertex[StaticLayout::BINORMAL]),
-          ))
-          / 1024.0
-      }
-    }
   }
 
   /// Encodes a unit direction as `octahedral_encode` in `shaders/common/octahedral.wgsl` does.

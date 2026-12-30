@@ -4,7 +4,6 @@ use std::time::Instant;
 use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxResolution};
-use xrf_material::XrayReducedTextures;
 use xrf_session::{SessionPart, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_vfs::{XrayInputRecord, XraySearch};
 
@@ -28,8 +27,7 @@ impl SessionPart for LevelSectionsPart {
 }
 
 impl LevelSectionsPart {
-  /// Returns the sections the open level's objects name plus [`XrayReducedTextures::SECTION`], read at open or on first
-  /// request.
+  /// Returns the sections the open level's objects name, read at open or on first request.
   ///
   /// # Errors
   ///
@@ -52,8 +50,7 @@ impl LevelSectionsPart {
     parts.with::<Self>(sections, inputs)
   }
 
-  /// Reads the sections the level's spawned objects name, plus [`XrayReducedTextures::SECTION`], from the resolved
-  /// configs.
+  /// Reads the sections the level's spawned objects name from the resolved configs.
   ///
   /// # Errors
   ///
@@ -92,14 +89,13 @@ impl LevelSectionsPart {
     })
   }
 
-  /// Keeps the sections `spawn`'s objects name, plus [`XrayReducedTextures::SECTION`], from `resolved`.
+  /// Keeps the sections `spawn`'s objects name from `resolved`.
   pub(crate) fn keep(source: &LevelSource, resolved: &ResolvedConfigs, spawn: &LevelSpawn) -> Arc<Ltx> {
     let sections: &Ltx = &resolved.resolution.ltx;
     let names: BTreeSet<&str> = spawn
       .objects
       .iter()
       .map(|object| object.header.section.as_str())
-      .chain([XrayReducedTextures::SECTION])
       .collect();
     let mut kept: Ltx = Ltx::new();
     let mut missing: Vec<&str> = Vec::new();
@@ -109,8 +105,6 @@ impl LevelSectionsPart {
         Some(section) => {
           kept.entry(name.to_owned()).or_insert_with(|| section.clone());
         }
-        // A game without this section reduces no texture, which is no fault.
-        None if name == XrayReducedTextures::SECTION => {}
         None => missing.push(name),
       }
     }

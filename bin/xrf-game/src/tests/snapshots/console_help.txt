@@ -561,7 +561,7 @@ input. is a group of 58 variables; `settings list input.` lists them
 interface. is a group of 4 variables; `settings list interface.` lists them
 
 > help render
-render. is a group of 17 variables; `settings list render.` lists them
+render. is a group of 18 variables; `settings list render.` lists them
 
 > help streaming
 streaming. is a group of 2 variables; `settings list streaming.` lists them

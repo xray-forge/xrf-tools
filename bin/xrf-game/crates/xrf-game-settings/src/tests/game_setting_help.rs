@@ -18,7 +18,10 @@ fn opens_with_the_setting_s_explanation() {
 
 #[test]
 fn says_a_whole_number_is_held_between_the_bounds_its_schema_describes() {
-  assert_eq!(list_lines("render.texture_lod"), ["a whole number, held from 0 to 4"]);
+  assert_eq!(
+    list_lines("view.shadows.sway_cascades"),
+    ["a whole number, held from 0 to 4"]
+  );
   assert_eq!(list_lines("world.grass.benders"), ["a whole number, held from 1 to 15"]);
   assert_eq!(list_lines("window.width"), ["a whole number, held from 640 to 16384"]);
 }

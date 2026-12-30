@@ -1,5 +1,5 @@
 use xrf_item::VANILLA_ICON_CELL_SIZE;
-use xrf_renderer_contract::{RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RenderTextureFiltering};
+use xrf_renderer_contract::{RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RenderTextureFiltering, RenderTextureQuality};
 
 /// Quality of an icon, independent of the renderer's viewport settings.
 ///
@@ -10,8 +10,8 @@ pub struct IconQuality {
   pub density: u32,
   /// Filtering of the model's textures.
   pub texture_filtering: RenderTextureFiltering,
-  /// Level of detail the textures load at, 0 to 4, where 0 is full size (`RenderSettings::texture_lod`).
-  pub texture_lod: u32,
+  /// Largest size the model's textures are loaded at.
+  pub texture_quality: RenderTextureQuality,
 }
 
 impl IconQuality {
@@ -24,9 +24,6 @@ impl IconQuality {
 
   /// Default density: 4 times the game's own, which is more than a cell takes on a 4K screen.
   pub const DEFAULT_DENSITY: u32 = VANILLA_ICON_CELL_SIZE * 4;
-
-  /// Texture level of detail for full-size textures.
-  pub const FULL_TEXTURE_LOD: u32 = 0;
 
   /// Creates the default quality with another density.
   pub fn of_density(density: u32) -> Self {
@@ -42,7 +39,7 @@ impl Default for IconQuality {
     Self {
       density: Self::DEFAULT_DENSITY,
       texture_filtering: RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING,
-      texture_lod: Self::FULL_TEXTURE_LOD,
+      texture_quality: RenderTextureQuality::Full,
     }
   }
 }

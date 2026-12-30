@@ -13,8 +13,8 @@ impl DecodedSequence {
   /// Number of left-out frames named in a sequence warning; the rest are counted.
   const NAMED_LEFT_OUT: usize = 3;
 
-  /// Stacks the frames of DDS files into one texture, each without its own dropped levels; `None` when no frame
-  /// remains.
+  /// Stacks the frames of DDS files into one texture, each from its first level within `max_size` texels a side; `None`
+  /// when no frame remains.
   ///
   /// Frames with the same layout, size and levels are kept as stored. Otherwise every frame is expanded to eight bits a
   /// channel at the largest width and height among them, since the engine also plays frames that differ. A frame that
@@ -22,6 +22,7 @@ impl DecodedSequence {
   pub(crate) fn read(
     reference: &str,
     frames: impl IntoIterator<Item = TextureSequenceFrame>,
+    max_size: u32,
     timing: TextureSequenceTiming,
   ) -> Option<Self> {
     let mut listed: usize = 0;
@@ -32,9 +33,8 @@ impl DecodedSequence {
       listed += 1;
 
       match DecodedTexture::from_dds(&frame.bytes) {
-        Ok(texture) if texture.is_flat() => {
-          let texture: DecodedTexture = texture.without_levels(frame.dropped_levels);
-
+        Ok(mut texture) if texture.is_flat() => {
+          texture.limit_size(max_size);
           read.push((frame, texture));
         }
         Ok(_) => left_out.push(format!("'{}' (not a flat texture)", frame.name)),
@@ -46,7 +46,7 @@ impl DecodedSequence {
     let stacked: Option<DecodedTexture> = if is_alike {
       Self::stack(read.into_iter().map(|(_, texture)| texture))
     } else {
-      Self::expand(reference, read, &mut left_out)
+      Self::expand(reference, read, max_size, &mut left_out)
     };
 
     if !left_out.is_empty() {
@@ -86,6 +86,7 @@ impl DecodedSequence {
   fn expand(
     reference: &str,
     read: Vec<(TextureSequenceFrame, DecodedTexture)>,
+    max_size: u32,
     left_out: &mut Vec<String>,
   ) -> Option<DecodedTexture> {
     let width: u32 = read.iter().map(|(_, texture)| texture.width).max()?;
@@ -105,7 +106,7 @@ impl DecodedSequence {
     );
 
     let expanded = read.into_iter().filter_map(|(frame, _)| {
-      match DecodedTexture::from_dds_expanded(&frame.bytes, frame.dropped_levels, (width, height), levels) {
+      match DecodedTexture::from_dds_expanded(&frame.bytes, max_size, (width, height), levels) {
         Ok(texture) => Some(texture),
         Err(error) => {
           left_out.push(format!("'{}' ({error})", frame.name));

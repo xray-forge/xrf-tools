@@ -1,14 +1,10 @@
-use std::sync::Arc;
-
-use xrf_collections::BTreeSet;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceSampler};
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::RenderAssetSource;
 use xrf_visual::SectorSurface;
 
+use crate::scene::static_scene::surface::build::static_surface_textures::StaticSurfaceTextures;
 use crate::scene::static_scene::surface::build::static_terrain_slots::StaticTerrainSlots;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
-use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
 /// Water programs of the extended engine (`shaders/r2/water_*.ps` in its gamedata) with the switches each defines:
@@ -29,9 +25,7 @@ impl StaticWaterSurfaceBuilder {
   pub(crate) fn build(
     surface: &SectorSurface,
     descriptor: &XraySurfaceDescriptor,
-    textures: &mut TextureCache,
-    source: &Arc<dyn RenderAssetSource>,
-    sampled: &mut BTreeSet<u32>,
+    textures: &mut StaticSurfaceTextures<'_>,
     color: Vec3,
   ) -> StaticSurface {
     let base_sampler = |name: &str| descriptor.find_sampler(XraySurfaceSampler::BASE_ELEMENT, name);
@@ -63,7 +57,7 @@ impl StaticWaterSurfaceBuilder {
       ),
     ] {
       if let Some(reference) = reference.filter(|it| !it.is_empty()) {
-        texture_slots[slot] = textures.request(reference, role, source, sampled);
+        texture_slots[slot] = textures.request_limited(reference, role);
         flags |= flag;
       }
     }

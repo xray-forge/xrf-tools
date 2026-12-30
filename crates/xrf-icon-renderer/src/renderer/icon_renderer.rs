@@ -76,7 +76,7 @@ impl IconRenderer {
   /// cannot draw, whatever the model.
   pub fn render(&mut self, model: &IconModel, settings: &IconSettings, cells: ItemCells) -> XrfResult<RgbaImage> {
     let scene: ModelScene = ModelScene::new(Arc::clone(model.get_scene()), Arc::clone(model.get_vfs()), 0.0)
-      .with_texture_lod(settings.quality.texture_lod);
+      .with_texture_quality(settings.quality.texture_quality);
     let turn: Arc<Mutex<()>> = Arc::clone(&self.turn);
     let _turn: MutexGuard<'_, ()> = turn.lock().unwrap_or_else(PoisonError::into_inner);
 

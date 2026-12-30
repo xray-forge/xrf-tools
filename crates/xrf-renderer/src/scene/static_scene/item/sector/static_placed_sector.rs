@@ -30,6 +30,10 @@ impl StaticPlacedSector {
     writer.relocate_surfaces(&self.surface_rows);
     writer.relocate(&self.spans);
 
-    StaticStagedRecords::stage(uploads, writer)
+    for bounds in &mut self.records.streaming_bounds {
+      bounds.surface = self.surface_rows[bounds.surface as usize];
+    }
+
+    StaticStagedRecords::stage(uploads, &self.records.writer)
   }
 }

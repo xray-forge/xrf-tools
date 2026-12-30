@@ -6,7 +6,7 @@ use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderModelSkeleton, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
-  StaticObjectHemisphere,
+  RenderTextureQuality, StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XrayVfsHost;
@@ -14,7 +14,6 @@ use xrf_visual::{AnimatedSkeleton, LightDescription, SectorPackage, VisualPackag
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
 use crate::scene::SceneModel;
-use crate::settings::IconQuality;
 
 /// Scene of one model at the origin, without a level.
 ///
@@ -25,8 +24,8 @@ pub struct ModelScene {
   vfs: Arc<XrayVfsHost>,
   /// Position in each submesh's detail levels: 0 for the finest, 1 for the coarsest.
   detail: f32,
-  /// Texture level of detail, used instead of the renderer's own setting (`RenderSettings::texture_lod`).
-  texture_lod: u32,
+  /// Texture quality, used instead of the renderer's own setting (`RenderSettings::texture_quality`).
+  texture_quality: RenderTextureQuality,
   /// Resolved texture references, in the shared scope.
   textures: TextureResolver,
 }
@@ -49,14 +48,17 @@ impl ModelScene {
       model,
       vfs,
       detail,
-      texture_lod: IconQuality::FULL_TEXTURE_LOD,
+      texture_quality: RenderTextureQuality::Full,
       textures,
     }
   }
 
-  /// Sets the texture level of detail.
-  pub fn with_texture_lod(self, texture_lod: u32) -> Self {
-    Self { texture_lod, ..self }
+  /// Sets the texture quality.
+  pub fn with_texture_quality(self, texture_quality: RenderTextureQuality) -> Self {
+    Self {
+      texture_quality,
+      ..self
+    }
   }
 }
 
@@ -65,8 +67,8 @@ impl RenderAssetSource for ModelScene {
     self.textures.get_texture_scope(&self.vfs, reference)
   }
 
-  fn get_texture_lod(&self) -> Option<u32> {
-    Some(self.texture_lod)
+  fn get_texture_quality(&self) -> Option<RenderTextureQuality> {
+    Some(self.texture_quality)
   }
 
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {

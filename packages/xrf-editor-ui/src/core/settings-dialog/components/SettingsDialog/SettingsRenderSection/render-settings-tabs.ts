@@ -68,7 +68,7 @@ export const RENDER_SETTINGS_TABS: ReadonlyArray<IRenderSettingsTab> = [
     features: [
       "antialiasing",
       "textureFiltering",
-      "textureLod",
+      "textureQuality",
       "upscaling",
       "exposure",
       "colorSpace",

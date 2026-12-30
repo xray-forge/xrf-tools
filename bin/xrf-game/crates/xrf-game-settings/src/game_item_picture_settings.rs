@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_contract::{RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RENDER_TEXTURE_LOD_MOST, RenderTextureFiltering};
+use xrf_renderer_contract::{RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RenderTextureFiltering, RenderTextureQuality};
 use xrf_setting_schema::SettingSchema;
 
 use crate::game_item_picture_source::GameItemPictureSource;
@@ -19,9 +19,8 @@ pub struct GameItemPictureSettings {
   pub density: Option<u32>,
   /// Texture filtering of a drawn model.
   pub texture_filtering: RenderTextureFiltering,
-  /// Texture quality of a drawn model; 0 loads its textures as stored, and higher values load them coarser.
-  #[setting(min = 0, max = RENDER_TEXTURE_LOD_MOST)]
-  pub texture_lod: u32,
+  /// Largest size the textures of a drawn model are loaded at.
+  pub texture_quality: RenderTextureQuality,
 }
 
 impl GameItemPictureSettings {
@@ -37,7 +36,7 @@ impl Default for GameItemPictureSettings {
       source: GameItemPictureSource::default(),
       density: None,
       texture_filtering: RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING,
-      texture_lod: 0,
+      texture_quality: RenderTextureQuality::Full,
     }
   }
 }

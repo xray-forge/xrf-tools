@@ -31,7 +31,7 @@ impl IconFingerprint {
       ContentKey::of(&Self::REVISION.to_le_bytes()),
       renderer,
       Self::hash(&settings.to_capture(cells, model.get_sphere()))?,
-      ContentKey::of(&settings.quality.texture_lod.to_le_bytes()),
+      Self::hash(&settings.quality.texture_quality)?,
       Self::hash(&model.get_hidden_bones())?,
       Self::hash(&scene.package.description)?,
       ContentKey::of(&scene.package.buffer),

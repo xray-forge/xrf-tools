@@ -14,6 +14,8 @@ enable wgpu_binding_array;
 
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
+// Size of each texture's file in texels, whose largest mips may not be resident; zero for a sequence.
+@group(1) @binding(2) var<storage, read> texture_sizes: array<vec2<u32>>;
 
 // Whether this pipeline draws a shadow map, where surfaces without a shadow collapse to nothing.
 override IS_SHADOW_DRAW: bool = false;
@@ -1310,12 +1312,17 @@ fn fs_opaque(in: GBufferVarying) -> GBufferOutput {
   return wired(surfaces_shown(in, at, shade(in, base_texel(in, at), at)));
 }
 
+// Returns the size of a slot's texture file, from which the alpha test counts its mips, so a cut-out keeps its coverage
+// whichever mips are resident.
+fn file_size(slot: u32) -> vec2<f32> {
+  return vec2<f32>(max(texture_sizes[slot], textureDimensions(textures[slot])));
+}
+
 // Returns whether a cut-out texel is cut, by `common/cut_out`.
 fn is_cut(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> bool {
   let surface: Surface = surfaces[in.surface];
 
-  return is_alpha_cut(base.a, vec2<f32>(textureDimensions(textures[surface.textures[SLOT_BASE]])), at.dx, at.dy,
-    surface.alpha_reference);
+  return is_alpha_cut(base.a, file_size(surface.textures[SLOT_BASE]), at.dx, at.dy, surface.alpha_reference);
 }
 
 // Draws a cut-out surface's depth before the G-buffer, cut as `fs_cut_out` cuts it. The cut-out draw then shades only
@@ -1455,8 +1462,9 @@ fn fs_shadow_cut_out(in: GBufferVarying) {
   if ((surface.flags & SURFACE_HAS_BASE) != 0u) {
     let slot: u32 = surface.textures[SLOT_BASE];
 
-    mip = footprint_mip(vec2<f32>(textureDimensions(textures[slot])), at.dx, at.dy);
-    base = textureSampleLevel(textures[slot], texture_sampler, at.uv, mip);
+    mip = footprint_mip(file_size(slot), at.dx, at.dy);
+    base = textureSampleLevel(textures[slot], texture_sampler, at.uv,
+      footprint_mip(vec2<f32>(textureDimensions(textures[slot])), at.dx, at.dy));
   }
 
   if (is_alpha_cut_at(base.a, mip, surface.alpha_reference)) {

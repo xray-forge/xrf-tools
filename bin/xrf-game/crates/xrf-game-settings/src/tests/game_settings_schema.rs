@@ -37,14 +37,15 @@ fn holds_the_view_and_its_upscaling_as_the_renderer_holds_its_view_options() {
 #[test]
 fn describes_a_setting_as_the_renderer_does_its_choices_spelled_as_the_console_writes_them() {
   let kind = |path: &str| GameSettings::describe_setting(path).map(|field| field.kind);
-  let Some(SettingKind::Number(texture_lod)) = kind("render.texture_lod") else {
-    panic!("the texture level is a number");
+  let Some(SettingKind::Number(cascades)) = kind("view.shadows.sway_cascades") else {
+    panic!("the swaying cascades are a number");
   };
 
-  assert_eq!((texture_lod.min, texture_lod.max), (0.0, 4.0));
-  assert!(texture_lod.is_integer);
+  assert_eq!((cascades.min, cascades.max), (0.0, 4.0));
+  assert!(cascades.is_integer);
   assert_eq!(kind("view.grass.is_shadowed"), Some(SettingKind::Flag));
   assert_eq!(list_words("view.display_transform"), ["engine", "agx", "pbr_neutral"]);
+  assert_eq!(list_words("render.texture_quality"), ["low", "medium", "high", "full"]);
   assert_eq!(list_words("render.backend"), ["d3d12", "vulkan", "metal"]);
   assert_eq!(
     GameSettings::describe_setting("render.backend").and_then(|field| field.none),

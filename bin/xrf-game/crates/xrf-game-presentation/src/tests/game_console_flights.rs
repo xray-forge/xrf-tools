@@ -70,19 +70,19 @@ fn answers_a_line_the_game_never_answers_at_its_deadline_and_shows_the_lines_aft
 fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
   let now: Instant = Instant::now();
   let shown = |source: GameConsoleSource, answer: ConsoleAnswer| GameConsoleShown {
-    text: String::from("render.texture_lod 9"),
+    text: String::from("view.shadows.sway_cascades 9"),
     source,
     answer,
   };
   let refused: GameConsoleShown = shown(
     GameConsoleSource::Tools,
-    ConsoleAnswer::fail("render.texture_lod left as it is: at most 4"),
+    ConsoleAnswer::fail("view.shadows.sway_cascades left as it is: at most 4"),
   );
 
   assert_eq!(
     refused.create_toast(now),
     Some(OverlayToast {
-      line: String::from("render.texture_lod left as it is: at most 4"),
+      line: String::from("view.shadows.sway_cascades left as it is: at most 4"),
       is_failed: true,
       at: now,
     })
@@ -91,7 +91,7 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
     shown(GameConsoleSource::Tools, ConsoleAnswer::succeed(Vec::new()))
       .create_toast(now)
       .map(|toast| toast.line),
-    Some(String::from("render.texture_lod 9")),
+    Some(String::from("view.shadows.sway_cascades 9")),
     "the line itself where the answer says nothing"
   );
   assert_eq!(

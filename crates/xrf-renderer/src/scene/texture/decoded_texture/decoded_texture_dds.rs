@@ -61,8 +61,8 @@ impl DecodedTexture {
     }
   }
 
-  /// Decodes a flat DDS file without its largest `dropped` levels to eight bits a channel, `width` by `height`, in
-  /// `levels` levels, so unlike frames can share one array.
+  /// Decodes a flat DDS file from its first level within `max_size` texels a side to eight bits a channel, `width` by
+  /// `height`, in `levels` levels, so unlike frames can share one array.
   ///
   /// A file whose first kept level has that size keeps its own levels, and missing ones are reduced from them. Any
   /// other is resampled from that level, then reduced.
@@ -72,7 +72,7 @@ impl DecodedTexture {
   /// Returns an error for a file that does not parse or decode, or is not flat.
   pub(crate) fn from_dds_expanded(
     bytes: &[u8],
-    dropped: u32,
+    max_size: u32,
     (width, height): (u32, u32),
     levels: u32,
   ) -> XrfResult<Self> {
@@ -84,7 +84,10 @@ impl DecodedTexture {
     }
 
     let stored: u32 = metadata.mipmap_levels.max(1);
-    let first: u32 = dropped.min(stored - 1);
+    let side: u32 = metadata.width.max(metadata.height);
+    let first: u32 = (0..stored)
+      .find(|level| side >> level <= max_size)
+      .unwrap_or(stored - 1);
     let levels: usize = levels.clamp(1, Self::get_chain_length(width, height)) as usize;
     let first_size: (u32, u32) = ((metadata.width >> first).max(1), (metadata.height >> first).max(1));
     let mut chain: Vec<RgbaImage> = if first_size == (width, height) {

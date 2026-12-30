@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { ERenderScale } from "@xrf/ipc/types/xrf-renderer-contract";
+import { ERenderScale, RenderTextureQuality } from "@xrf/ipc/types/xrf-renderer-contract";
 import { ChoiceFormRow } from "@xrf/ui/form/choice-row";
 import { SliderFormRow } from "@xrf/ui/form/slider-row";
 import { DetailSection } from "@xrf/ui/layout/detail-section";
@@ -10,7 +10,7 @@ import { RenderSettingRows } from "@/core/render/components/settings/RenderSetti
 import {
   isTemporalAntialiasing,
   RENDER_ANTIALIASING_SETTINGS,
-  RENDER_TEXTURE_LOD_OPTIONS,
+  RENDER_TEXTURE_QUALITY_OPTIONS,
 } from "@/core/render/lib/features/image/render-antialiasing-choices";
 import {
   formatOutputScale,
@@ -84,12 +84,14 @@ export function SettingsRendererAntialiasing(): ReactElement {
         <ChoiceFormRow
           label={"Texture quality"}
           description={
-            "Drops each texture's largest mip levels, one a step; a change loads every texture again. " +
-            "Game setting: texture_lod."
+            "Largest size textures are loaded at; a change loads those it touches again. " +
+            "Lightmaps and terrain masks keep theirs."
           }
-          options={RENDER_TEXTURE_LOD_OPTIONS}
-          value={String(features.textureLod)}
-          onChange={(value: string) => renderSettingsService.setRendererOverrides({ textureLod: Number(value) })}
+          options={RENDER_TEXTURE_QUALITY_OPTIONS}
+          value={features.textureQuality}
+          onChange={(textureQuality: RenderTextureQuality) =>
+            renderSettingsService.setRendererOverrides({ textureQuality })
+          }
         />
 
         <RenderSettingRows

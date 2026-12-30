@@ -15,4 +15,4 @@ pub use crate::surface::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDetail, XraySurfaceDraw, XraySurfaceEmission,
   XraySurfaceFade, XraySurfaceSampler, XraySurfaceTerrain, XraySurfaceTerrainLayer,
 };
-pub use crate::texture::{XrayReducedTextures, XrayTextureScope};
+pub use crate::texture::XrayTextureScope;

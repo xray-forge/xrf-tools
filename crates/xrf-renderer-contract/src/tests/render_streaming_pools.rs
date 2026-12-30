@@ -5,13 +5,13 @@ const GIBIBYTE: u64 = 1024 * MEBIBYTE;
 
 // The defaults are sized for a 6 GB card or an 8 GB unified machine.
 #[test]
-fn sizes_each_pool_from_the_drivers_budget_between_its_floor_and_most() {
+fn sizes_each_pool_from_what_the_driver_reports_between_its_least_and_most() {
   let pools: RenderStreamingPools = RenderStreamingPools::default();
 
   assert_eq!(
     pools.get_texture_bytes(Some(6 * GIBIBYTE)),
-    3 * GIBIBYTE,
-    "half the budget"
+    6 * GIBIBYTE / 10 * 9,
+    "nine tenths of what is left"
   );
   assert_eq!(
     pools.get_geometry_bytes(Some(12 * GIBIBYTE)),
@@ -21,7 +21,12 @@ fn sizes_each_pool_from_the_drivers_budget_between_its_floor_and_most() {
   assert_eq!(
     pools.get_texture_bytes(None),
     2 * GIBIBYTE,
-    "the floor where the driver tells nothing"
+    "the size where the driver tells nothing"
+  );
+  assert_eq!(
+    pools.get_texture_bytes(Some(0)),
+    GIBIBYTE,
+    "the least when nothing is left"
   );
   assert_eq!(
     pools.get_geometry_bytes(Some(GIBIBYTE)),

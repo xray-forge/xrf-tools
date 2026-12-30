@@ -159,13 +159,13 @@ fn a_setting_is_changed_where_the_file_says_it_however_it_is_spelled() {
   assert_eq!(
     save_over(
       "spelled",
-      "[Render]\ntextureLod = 2\n\n[view]\nshadows.resolution = 2048\n",
+      "[Render]\ntextureQuality = low\n\n[view]\nshadows.resolution = 2048\n",
       &[
-        change("render.texture_lod", "3"),
+        change("render.texture_quality", "medium"),
         change("view.shadows.resolution", "1024")
       ],
     ),
-    "[Render]\ntextureLod = 3\n\n[view]\nshadows.resolution = 1024\n"
+    "[Render]\ntextureQuality = medium\n\n[view]\nshadows.resolution = 1024\n"
   );
 }
 

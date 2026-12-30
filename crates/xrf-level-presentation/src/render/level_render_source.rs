@@ -13,7 +13,7 @@ use xrf_level_source::{
   PackedLevelDetails, PackedLevelLights, PackedObjectLights, SelectedLevel,
 };
 use xrf_ltx::Ltx;
-use xrf_material::{XrayReducedTextures, XraySurfaceDescriptor};
+use xrf_material::XraySurfaceDescriptor;
 use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
@@ -65,8 +65,6 @@ pub struct LevelRenderSource {
   /// Surface textures are resolved at open, those of lights, details, models and particles once read, others on
   /// request.
   textures: Arc<TextureResolver>,
-  /// Textures the game loads one step coarser, from the sections read at open.
-  reduced: XrayReducedTextures,
   audio: LevelAudio,
   /// Whether the level's AI map is read, for the debug views that show it.
   has_ai_map: bool,
@@ -101,7 +99,6 @@ impl LevelRenderSource {
     );
 
     Self {
-      reduced: Self::find_reduced(&level).unwrap_or_default(),
       surfaces,
       level,
       host,
@@ -162,20 +159,11 @@ impl LevelRenderSource {
     }
   }
 
-  /// Returns the reduced textures when the sections are already held, so texture loads never wait for configs.
-  fn find_reduced(level: &SessionSnapshot<SelectedLevel>) -> Option<XrayReducedTextures> {
-    LevelSectionsPart::find(level)
-      .as_ref()
-      .and_then(|sections| sections.section(XrayReducedTextures::SECTION))
-      .map(|section| XrayReducedTextures::new(section.iter().map(|(key, _)| key)))
-  }
-
   /// Returns a source drawing `next`, a later snapshot of the same level, that shares the resolved textures.
   ///
-  /// Surfaces and reduced textures carry over until `next` holds its own.
+  /// Surfaces carry over until `next` holds its own.
   pub fn follow(&self, next: Arc<SessionSnapshot<SelectedLevel>>) -> Self {
     Self {
-      reduced: Self::find_reduced(&next).unwrap_or_else(|| self.reduced.clone()),
       surfaces: LevelSurfacesPart::find(&next).unwrap_or_else(|| Arc::clone(&self.surfaces)),
       level: next,
       host: Arc::clone(&self.host),
@@ -330,10 +318,6 @@ impl RenderAssetSource for LevelRenderSource {
 
   fn get_texture_stamp(&self, reference: &str) -> Option<u64> {
     self.textures.get_stamp(&self.host, reference)
-  }
-
-  fn is_texture_reduced(&self, reference: &str) -> bool {
-    self.reduced.is_reduced(reference)
   }
 }
 

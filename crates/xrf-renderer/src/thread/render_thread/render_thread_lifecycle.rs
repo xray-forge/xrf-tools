@@ -261,6 +261,7 @@ impl RenderThread {
     match starting.finish() {
       Ok(running) => {
         self.running = Some(running);
+        self.apply_texture_quality();
         self.failure = None;
         self.device.tell_start(Ok(()));
         self.tell_recovery();

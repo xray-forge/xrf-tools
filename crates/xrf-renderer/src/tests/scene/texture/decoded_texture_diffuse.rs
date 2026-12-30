@@ -46,7 +46,7 @@ fn rebuild_levels(bytes: &[u8]) -> Vec<RgbaImage> {
 
 fn rebuild_levels_for(bytes: &[u8], alpha: DiffuseAlpha) -> Vec<RgbaImage> {
   let rebuilt: DdsFile = DdsFile::read_from_bytes(
-    &DecodedTexture::rebuild_diffuse(bytes, 0, alpha)
+    &DecodedTexture::rebuild_diffuse(bytes, alpha)
       .expect("a rebuilt diffuse")
       .expect("a texture that cuts"),
   )
@@ -99,7 +99,7 @@ fn rebuilds_a_cut_outs_colour_from_its_solid_texels() {
 // The rebuilt file is BC7, which keeps the colour under a cut texel.
 #[test]
 fn stores_a_rebuilt_cut_out_as_bc7() {
-  let bytes: Vec<u8> = DecodedTexture::rebuild_diffuse(&create_darkened_atlas(), 0, DiffuseAlpha::CutOut)
+  let bytes: Vec<u8> = DecodedTexture::rebuild_diffuse(&create_darkened_atlas(), DiffuseAlpha::CutOut)
     .expect("a rebuilt cut-out")
     .expect("a texture that cuts");
   let decoded: DecodedTexture = DecodedTexture::from_dds(&bytes).expect("a file the renderer reads");
@@ -175,11 +175,11 @@ fn rebuilds_a_blended_diffuses_colour_and_keeps_its_alpha() {
   }
 }
 
-// With its largest level dropped, the atlas cuts no texel, so it stays as shipped, at BC1's half a byte a texel.
+// It keeps the layout of its file, where a rebuilt one takes BC7's byte a texel.
 #[test]
 fn leaves_a_texture_that_cuts_nothing_as_shipped() {
   assert!(
-    DecodedTexture::rebuild_diffuse(&create_darkened_atlas(), 1, DiffuseAlpha::CutOut)
+    DecodedTexture::rebuild_diffuse(&create_white_texture(|_, _| 255), DiffuseAlpha::CutOut)
       .expect("a read texture")
       .is_none()
   );

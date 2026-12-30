@@ -9,7 +9,9 @@ use xrf_dds::D3DFormat;
 use xrf_dds::fixtures::DdsFileFixture;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::TEST_WORKER_NAME;
-use xrf_renderer_contract::{RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState};
+use xrf_renderer_contract::{
+  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureQuality, RenderTextureState,
+};
 use xrf_streaming::{LoadHandle, LoadPriority, LoadWorkers, StreamingPriority};
 
 use crate::context::gpu_context::GpuContext;
@@ -19,6 +21,7 @@ use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_source::{DETAILED_BYTES, DetailedSource};
 use crate::tests::support::test_textures::update_textures;
 use crate::tests::support::test_workers::{create_single_worker, create_workers};
 
@@ -254,7 +257,7 @@ fn reads_a_cut_out_diffuse_as_shipped_where_it_plays_or_cuts_nothing() {
     .expect("a texture");
 
   assert_eq!(
-    derived_data.get(DecodedTexture::get_cached_diffuse_key(&file, 0, DiffuseAlpha::CutOut)),
+    derived_data.get(DecodedTexture::get_cached_diffuse_key(&file, DiffuseAlpha::CutOut)),
     Some(Vec::new())
   );
 }
@@ -491,12 +494,12 @@ fn moves_a_texture_still_loading_for_a_scene_behind_under_a_scene_ahead_asking_f
   let open: Sender<()> = hold(&workers);
 
   handle.set_priority(StreamingPriority::Low);
-  cache.ask_as(&behind, |cache| {
+  cache.load_with(&behind, |cache| {
     for reference in ["first", "second", "third"] {
       cache.request(reference, TextureRole::Base, &source, &mut BTreeSet::new());
     }
   });
-  cache.ask_as(&workers, |cache| {
+  cache.load_with(&workers, |cache| {
     cache.request("third", TextureRole::Base, &source, &mut BTreeSet::new());
   });
 
@@ -743,37 +746,16 @@ fn reads_nothing_queued_for_a_slot_freed_before_its_load_started() {
   assert_eq!(wait_reads(&mut cache, &context, &|| source.get_reads(), 1), 1);
 }
 
-struct DetailedSource {
-  lod: Option<u32>,
-}
-
-impl RenderAssetSource for DetailedSource {
-  fn get_texture_scope(&self, _reference: &str) -> &str {
-    "test"
-  }
-
-  fn get_texture_lod(&self) -> Option<u32> {
-    self.lod
-  }
-
-  fn read_texture(&self, _: &str) -> XrfResult<Option<Vec<u8>>> {
-    // Sixteen blocks at the top level, then four and one.
-    Ok(Some(
-      DdsFileFixture::new(D3DFormat::DXT1, 16, 16)
-        .with_levels(3)
-        .to_bytes(vec![0; 21 * 8]),
-    ))
-  }
-}
-
-// An icon's model and the level may show one texture at once, each at its own level of detail.
+// An icon's model and the level may show one texture at once, each at its own quality.
 #[test]
-fn loads_a_texture_apart_for_a_source_with_a_detail_of_its_own() {
+fn loads_a_texture_apart_for_a_source_with_a_quality_of_its_own() {
   let Some(context) = create_test_context("to upload to") else {
     return;
   };
-  let following: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { lod: None });
-  let full: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { lod: Some(0) });
+  let following: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { quality: None });
+  let full: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource {
+    quality: Some(RenderTextureQuality::Full),
+  });
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
   let request = |cache: &mut TextureCache, source: &Arc<dyn RenderAssetSource>| -> u32 {
     cache.request("wpn", TextureRole::Base, source, &mut BTreeSet::new())
@@ -785,18 +767,124 @@ fn loads_a_texture_apart_for_a_source_with_a_detail_of_its_own() {
     }
   };
 
-  cache.set_lod(4);
+  cache.set_quality(RenderTextureQuality::Low, false);
 
   let level: u32 = request(&mut cache, &following);
   let icon: u32 = request(&mut cache, &full);
 
   assert_ne!(level, icon);
-  assert_eq!((width(&mut cache, level), width(&mut cache, icon)), (4, 16));
+  assert_eq!((width(&mut cache, level), width(&mut cache, icon)), (512, 1024));
 
   // Each is found again, and freeing one leaves the other.
   assert_eq!(request(&mut cache, &full), icon);
   cache.retain(&HashSet::from_iter([level]), &mut StreamingPool::new("textures"), true);
   assert_eq!(request(&mut cache, &following), level);
+}
+
+/// Source of a detailed texture that can be read only once.
+struct OnceSource {
+  detailed: DetailedSource,
+  is_read: AtomicBool,
+}
+
+impl RenderAssetSource for OnceSource {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
+    "test"
+  }
+
+  fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
+    if self.is_read.swap(true, Ordering::AcqRel) {
+      return Err(XrfError::not_found("read once already"));
+    }
+
+    self.detailed.read_texture(reference)
+  }
+}
+
+// Mips counted as chosen though they never came would leave the texture coarse for good.
+#[test]
+fn a_texture_whose_finer_mips_cannot_be_read_keeps_its_own_and_may_ask_again() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(OnceSource {
+    detailed: DetailedSource { quality: None },
+    is_read: AtomicBool::new(false),
+  });
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+
+  cache.set_quality(RenderTextureQuality::Full, true);
+
+  let slot: u32 = cache.request_streamed("wall", TextureRole::Base, &source, &mut BTreeSet::new());
+
+  settle(&mut cache, &context, slot);
+  assert_eq!(
+    cache.list_streamed().map(|texture| texture.mip).collect::<Vec<u32>>(),
+    [1]
+  );
+
+  cache.stream(slot, 1024);
+  assert!(!cache.has_settled_mips());
+
+  let started: Instant = Instant::now();
+
+  while !cache.has_settled_mips() && started.elapsed() < WAIT {
+    std::thread::sleep(Duration::from_millis(5));
+    update_textures(&mut cache, &context);
+  }
+
+  assert!(matches!(
+    settle(&mut cache, &context, slot),
+    RenderTextureState::Loaded { width: 512, .. }
+  ));
+  assert_eq!(
+    cache
+      .list_streamed()
+      .map(|texture| (texture.mip, texture.has_failed))
+      .collect::<Vec<(u32, bool)>>(),
+    [(1, true)]
+  );
+}
+
+#[test]
+fn a_texture_that_starts_streaming_keeps_the_mips_it_has() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { quality: None });
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+
+  cache.set_quality(RenderTextureQuality::Full, false);
+
+  let slot: u32 = cache.request_streamed("wall", TextureRole::Base, &source, &mut BTreeSet::new());
+
+  settle(&mut cache, &context, slot);
+  cache.set_quality(RenderTextureQuality::Full, true);
+
+  assert!(cache.has_settled_mips());
+  assert_eq!(
+    cache.list_streamed().map(|texture| texture.mip).collect::<Vec<u32>>(),
+    [0]
+  );
+}
+
+// A sheet's frame has few of its texels, so a limit on the sheet's side would leave the frame none to spare.
+#[test]
+fn an_atlas_keeps_every_mip_at_the_lowest_quality() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { quality: None });
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+
+  cache.set_quality(RenderTextureQuality::Low, true);
+
+  let slot: u32 = cache.request_atlas("pfx_smoke", TextureRole::BlendedBase, &source, &mut BTreeSet::new());
+
+  assert!(matches!(
+    settle(&mut cache, &context, slot),
+    RenderTextureState::Loaded { width: 1024, .. }
+  ));
 }
 
 // A texture counts its levels' bytes in whole blocks once uploaded, and nothing once its slot is freed.
@@ -805,7 +893,9 @@ fn counts_the_bytes_an_uploaded_texture_holds() {
   let Some(context) = create_test_context("to upload to") else {
     return;
   };
-  let source: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { lod: Some(0) });
+  let source: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource {
+    quality: Some(RenderTextureQuality::Full),
+  });
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
   let slot: u32 = cache.request("wpn", TextureRole::Base, &source, &mut BTreeSet::new());
 
@@ -814,8 +904,7 @@ fn counts_the_bytes_an_uploaded_texture_holds() {
     settle(&mut cache, &context, slot),
     RenderTextureState::Loaded { .. }
   ));
-  // Sixteen, four and one DXT1 blocks of eight bytes.
-  assert_eq!(cache.count_bytes([slot, TextureCache::MISSING_SLOT]), 21 * 8);
+  assert_eq!(cache.count_bytes([slot, TextureCache::MISSING_SLOT]), DETAILED_BYTES);
 
   cache.retain(&HashSet::new(), &mut StreamingPool::new("textures"), true);
 
@@ -828,26 +917,28 @@ fn keeps_a_released_texture_within_its_pool_for_one_asked_again() {
   let Some(context) = create_test_context("to upload to") else {
     return;
   };
-  let source: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { lod: Some(0) });
+  let source: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource {
+    quality: Some(RenderTextureQuality::Full),
+  });
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
   let mut pool: StreamingPool = StreamingPool::new("textures");
   let slot: u32 = cache.request("wpn", TextureRole::Base, &source, &mut BTreeSet::new());
 
   settle(&mut cache, &context, slot);
-  pool.resize(21 * 8);
+  pool.resize(DETAILED_BYTES);
   cache.retain(&HashSet::new(), &mut pool, false);
 
-  assert_eq!(cache.count_bytes([slot]), 21 * 8, "released, within the pool");
+  assert_eq!(cache.count_bytes([slot]), DETAILED_BYTES, "released, within the pool");
   assert_eq!(
     cache.request("wpn", TextureRole::Base, &source, &mut BTreeSet::new()),
     slot,
     "asked again"
   );
 
-  pool.resize(21 * 8 - 1);
+  pool.resize(DETAILED_BYTES - 1);
   cache.retain(&HashSet::from([slot]), &mut pool, false);
 
-  assert_eq!(cache.count_bytes([slot]), 21 * 8, "sampled, past the pool");
+  assert_eq!(cache.count_bytes([slot]), DETAILED_BYTES, "sampled, past the pool");
 
   cache.retain(&HashSet::new(), &mut pool, false);
 
@@ -990,7 +1081,7 @@ fn keeps_a_terrains_integrated_heights_for_the_next_run() {
   };
   let cache: Arc<MemoryCache> = Arc::default();
   let source: Arc<dyn RenderAssetSource> = Arc::new(BumpSource);
-  let key: DerivedDataKey = DecodedTexture::get_cached_height_key(&BumpSource::create_bump(), 0);
+  let key: DerivedDataKey = DecodedTexture::get_cached_height_key(&BumpSource::create_bump());
   let load = || -> (u32, u32) {
     let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers())
       .with_derived_data_cache(Some(Arc::clone(&cache) as Arc<dyn DerivedDataCache>));

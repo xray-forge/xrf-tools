@@ -12,8 +12,6 @@ pub(super) struct DerivedDiffuse<'a> {
   pub(super) reference: &'a str,
   /// Content of the shipped file.
   pub(super) shipped: &'a [u8],
-  /// Levels dropped below the largest.
-  pub(super) dropped: u32,
   pub(super) alpha: DiffuseAlpha,
 }
 
@@ -25,11 +23,7 @@ impl DerivedData for DerivedDiffuse<'_> {
   }
 
   fn get_key(&self) -> XrfResult<DerivedDataKey> {
-    Ok(DecodedTexture::get_cached_diffuse_key(
-      self.shipped,
-      self.dropped,
-      self.alpha,
-    ))
+    Ok(DecodedTexture::get_cached_diffuse_key(self.shipped, self.alpha))
   }
 
   fn restore(&self, bytes: Vec<u8>) -> XrfResult<RebuiltDiffuse> {
@@ -37,9 +31,7 @@ impl DerivedData for DerivedDiffuse<'_> {
   }
 
   fn derive(&self) -> XrfResult<RebuiltDiffuse> {
-    RebuiltDiffuse::of_file(
-      DecodedTexture::rebuild_diffuse(self.shipped, self.dropped, self.alpha)?.unwrap_or_default(),
-    )
+    RebuiltDiffuse::of_file(DecodedTexture::rebuild_diffuse(self.shipped, self.alpha)?.unwrap_or_default())
   }
 
   fn save<'a>(&self, value: &'a RebuiltDiffuse) -> XrfResult<Cow<'a, [u8]>> {

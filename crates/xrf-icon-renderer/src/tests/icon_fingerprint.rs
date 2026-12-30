@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use xrf_item::ItemCells;
+use xrf_renderer_contract::RenderTextureQuality;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
 
@@ -38,7 +39,7 @@ fn names_an_icon_by_all_it_is_drawn_from() {
   };
   let coarser: IconSettings = IconSettings {
     quality: IconQuality {
-      texture_lod: 4,
+      texture_quality: RenderTextureQuality::Low,
       ..settings.quality
     },
     ..settings

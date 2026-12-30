@@ -83,6 +83,11 @@ impl CaptureJob {
     }
   }
 
+  /// Returns whether it captures an object's picture rather than a level.
+  pub(crate) fn is_of_object(&self) -> bool {
+    self.plan.framing.is_some()
+  }
+
   /// Returns the captured scene.
   pub(crate) fn get_scene(&self) -> RenderSceneId {
     self.scene

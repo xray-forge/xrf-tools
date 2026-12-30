@@ -1,4 +1,4 @@
-use xrf_math::glam::{Mat4, Vec4};
+use xrf_math::glam::{Mat4, Vec2, Vec4};
 use xrf_renderer_contract::{StaticLayout, StaticSector, StaticVertexWords, read_pods};
 use xrf_visual::{SectorGeometry, SectorInstanceGroup, SectorPackage, SectorProgressive, VisualDrawRange};
 
@@ -12,12 +12,15 @@ use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::geometry::geometry_clusters::GeometryClusters;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
+use crate::scene::static_scene::geometry::static_uv_density::StaticUvDensity;
 use crate::scene::static_scene::item::sector::static_sector_builder::StaticSectorBuilder;
 use crate::scene::static_scene::item::sector::static_sector_builder::static_band_slots::StaticBandSlots;
 use crate::scene::static_scene::item::sector::static_sector_builder::static_instanced_mesh::StaticInstancedMesh;
+use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
+use crate::scene::texture::streaming::texture_streaming_bounds::TextureStreamingBounds;
 
 impl StaticSectorBuilder<'_> {
   /// Appends the instanced group `mesh`: its geometry once from `source`, a slot a band, a place an instance and a row
@@ -96,6 +99,12 @@ impl StaticSectorBuilder<'_> {
       first_place: self.writer.places.len() as u32,
       transforms: Vec::with_capacity(instances),
     });
+    let uv_density: Option<Vec2> = StaticUvDensity::measure(
+      layout,
+      &self.sector.instances[mesh as usize],
+      bands[0].start,
+      bands[0].count,
+    );
     let mesh: StaticInstancedMesh = StaticInstancedMesh {
       batch,
       passes,
@@ -118,6 +127,18 @@ impl StaticSectorBuilder<'_> {
         .unwrap_or(StaticRow::NO_LOD);
 
       mesh.put_place(&mut self.writer, &mut self.swaying, matrix, hemi, lod);
+
+      if let Some(uv_density) = uv_density {
+        let scale: f32 = StaticScene::get_scale(&matrix);
+
+        self.streaming_bounds.push(TextureStreamingBounds {
+          sphere: matrix
+            .transform_point3(mesh.sphere.truncate())
+            .extend(mesh.sphere.w * scale),
+          uv_density: uv_density / scale,
+          surface,
+        });
+      }
 
       if let Some(traced) = &mut traced {
         traced.transforms.push(StaticTraceGroup::pack_transform(&matrix));

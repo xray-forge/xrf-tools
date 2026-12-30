@@ -21,6 +21,7 @@ use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::texture::streaming::texture_streamer::TextureStreamer;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::shader::shader_library::ShaderLibrary;
@@ -35,6 +36,8 @@ pub(crate) struct GpuState {
   pub view_layout: wgpu::BindGroupLayout,
   /// All textures sampled by any viewport, each uploaded once.
   pub textures: TextureCache,
+  /// Streamer of the levels' textures among them.
+  pub texture_streamer: TextureStreamer,
   /// Sky and cloud textures of the weather, reference-counted by the viewports that use them.
   pub weather_textures: WeatherTextureCache,
   /// Sky textures bound by the lit and traced passes.
@@ -142,6 +145,7 @@ impl GpuState {
         sky,
         fallback_textures,
         textures,
+        texture_streamer: TextureStreamer::default(),
         view_layout,
         context,
         persistent_pipelines: Arc::new(persistent_pipelines),
@@ -167,6 +171,11 @@ impl GpuState {
       device: &self.context.device,
       shaders,
     }
+  }
+
+  /// Returns whether the views have every texture mip they need, bound for their draws.
+  pub(crate) fn is_streaming_settled(&self) -> bool {
+    self.texture_streamer.is_settled(&self.textures)
   }
 
   /// Builds the grid pass for `format` if needed.

@@ -1,9 +1,13 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use xrf_renderer_contract::{RenderAssetSource, RenderTextureState};
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureQuality, RenderTextureState};
 use xrf_streaming::LoadWorkers;
 
+use crate::scene::texture::texture_cache::TextureCache;
+use crate::scene::texture::texture_cache::texture_request::TextureRequest;
+use crate::scene::texture::texture_mip_chain::TextureMipChain;
+use crate::scene::texture::texture_mip_policy::TextureMipPolicy;
 use crate::scene::texture::texture_role::TextureRole;
 
 /// Slot of the bindless array: its texture and what it shows.
@@ -17,6 +21,18 @@ pub(super) struct TextureSlot {
   pub(super) scope: String,
   /// Role, which decides its placeholder.
   pub(super) role: TextureRole,
+  /// Which of its mips stay on the GPU: the greatest policy of its requests.
+  pub(super) policy: TextureMipPolicy,
+  /// Size the views need of it, while it is streamed.
+  pub(super) streamed_size: u32,
+  /// Maximum size of its last load.
+  pub(super) max_size: u32,
+  /// Mip chain of its file; `None` before it is uploaded and for a sequence.
+  pub(super) chain: Option<TextureMipChain>,
+  /// Whether its texture is being loaded again only for other mips.
+  pub(super) is_changing_mips: bool,
+  /// Whether its last load for other mips failed.
+  pub(super) has_failed_mips: bool,
   /// Whether it holds an uploaded distortion map without blue.
   pub(super) is_blue_free: bool,
   /// Source that reads the texture; `None` for the missing texture's slot and for a freed one.
@@ -45,6 +61,12 @@ impl TextureSlot {
       reference: String::new(),
       scope: String::new(),
       role: TextureRole::Detail,
+      policy: TextureMipPolicy::Limited,
+      streamed_size: 0,
+      max_size: 0,
+      chain: None,
+      is_changing_mips: false,
+      has_failed_mips: false,
       is_blue_free: false,
       source: None,
       generation,
@@ -56,29 +78,27 @@ impl TextureSlot {
     }
   }
 
-  /// Creates a slot for a texture still to be loaded, showing its role's `neutral`.
+  /// Creates a slot for a requested texture still to be loaded, showing its role's `neutral`.
   pub(super) fn new_loading(
-    reference: &str,
+    TextureRequest {
+      reference,
+      role,
+      policy,
+      source,
+    }: TextureRequest<'_>,
     scope: &str,
-    role: TextureRole,
-    source: &Arc<dyn RenderAssetSource>,
     neutral: wgpu::TextureView,
     generation: Arc<AtomicU32>,
   ) -> Self {
     Self {
-      view: neutral,
       state: RenderTextureState::Loading,
       reference: reference.to_owned(),
       scope: scope.to_owned(),
       role,
-      is_blue_free: false,
+      policy,
+      streamed_size: TextureCache::MIN_STREAMED_SIZE,
       source: Some(Arc::clone(source)),
-      generation,
-      loader: None,
-      stamp: None,
-      bytes: 0,
-      released: None,
-      is_expired: false,
+      ..Self::new_free(neutral, generation)
     }
   }
 
@@ -92,9 +112,24 @@ impl TextureSlot {
     self.generation.fetch_add(1, Ordering::AcqRel);
   }
 
-  /// Returns the source's own `texture_lod`, or `None` where the renderer's applies.
-  pub(super) fn get_own_lod(&self) -> Option<u32> {
-    self.source.as_ref().and_then(|source| source.get_texture_lod())
+  /// Chooses the resident mips again, after others could not be loaded.
+  pub(super) fn keep_mips(&mut self) {
+    self.has_failed_mips = true;
+
+    if let Some(chain) = self.chain {
+      self.max_size = chain.get_size(chain.first_mip);
+      self.streamed_size = self.max_size;
+    }
+  }
+
+  /// Streams it from the mips it was last loaded with, not from the least a streamed texture starts at.
+  pub(super) fn start_streaming(&mut self) {
+    self.streamed_size = self.max_size.max(TextureCache::MIN_STREAMED_SIZE);
+  }
+
+  /// Returns the source's own texture quality, or `None` where the renderer's applies.
+  pub(super) fn get_own_quality(&self) -> Option<RenderTextureQuality> {
+    self.source.as_ref().and_then(|source| source.get_texture_quality())
   }
 
   /// Returns whether the slot has a texture whose load was requested, so a changed file must be loaded again.

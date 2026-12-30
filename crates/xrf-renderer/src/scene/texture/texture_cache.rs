@@ -1,13 +1,15 @@
 use std::borrow::{Borrow, Cow};
+use std::collections::VecDeque;
 use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use xrf_cache::DerivedDataCache;
 use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport, RenderTextureState,
+  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureQuality, RenderTextureReport,
+  RenderTextureState,
 };
 use xrf_renderer_core::UploadContext;
 use xrf_streaming::{LoadWorkers, LoaderReceiver};
@@ -17,9 +19,12 @@ use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
+use crate::scene::texture::texture_cache::texture_binding_source::TextureBindingSource;
 use crate::scene::texture::texture_cache::texture_load::TextureLoad;
+use crate::scene::texture::texture_cache::texture_request::TextureRequest;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 use crate::scene::texture::texture_cache::texture_slot_index::TextureSlotIndex;
+use crate::scene::texture::texture_mip_policy::TextureMipPolicy;
 use crate::scene::texture::texture_role::TextureRole;
 
 mod derived_diffuse;
@@ -27,12 +32,15 @@ mod derived_heights;
 mod ready_texture;
 mod rebuilt_diffuse;
 mod texture_binding;
+mod texture_binding_source;
 mod texture_cache_binding;
 mod texture_cache_loads;
+mod texture_cache_mips;
 mod texture_cache_sequences;
 mod texture_cache_updates;
 mod texture_load;
 mod texture_reader;
+mod texture_request;
 mod texture_slot;
 mod texture_slot_index;
 
@@ -48,8 +56,11 @@ const MAX_SLOTS: u32 = 16_384;
 /// records copies and binds it (`StagedTexture`). Terrain heights load first (`LoadPriority::Critical`), since
 /// integrating them from their bumps takes longest. Rechecks of resident textures wait for the other loads.
 ///
-/// Filtering and level of detail follow the renderer's settings. An object's picture may use its own: its view binds
-/// the array with another sampler, and a source with its own level of detail gets separate slots.
+/// Filtering and texture quality follow the renderer's settings. An object's picture may use its own: its view binds the
+/// array with another sampler, and a source with its own quality gets separate slots.
+///
+/// The textures of the levels' own surfaces are streamed: `TextureStreamer` sets the size each needs, and the texture is
+/// loaded again with other mips when it changes (`TextureMipPolicy`).
 pub(crate) struct TextureCache {
   layout: wgpu::BindGroupLayout,
   /// Bindings of the array, one a filtering, the renderer's first.
@@ -63,13 +74,17 @@ pub(crate) struct TextureCache {
   neutral: Vec<wgpu::TextureView>,
   /// Placeholder for a missing base texture.
   checker: wgpu::TextureView,
-  /// `texture_lod` of sources without their own, from which the engine's rule decides the levels each texture drops.
-  lod: u32,
+  /// Texture quality of sources without their own.
+  quality: RenderTextureQuality,
+  /// Whether the streamed textures keep only the mips their views need, or every mip of their quality.
+  is_streaming: bool,
   /// Whether terrain heights are loaded; until a view first reads them, their neutral placeholder is bound.
   is_heights_wanted: bool,
   sender: Sender<TextureLoad>,
   /// Locked only so passes can share the cache; read through `&mut self` without locking.
   receiver: LoaderReceiver<TextureLoad>,
+  /// Loads received but not recorded yet, for a frame that copies only so much.
+  arrivals: VecDeque<TextureLoad>,
   /// Sequences by slot, each playing into its slot's texture.
   sequences: HashMap<u32, PlayedSequence>,
   /// Start of the sequences' clock, like the engine's continual clock.
@@ -79,12 +94,21 @@ pub(crate) struct TextureCache {
   is_dirty: bool,
   /// Whether one was freed, so the array's binding still holds its texture.
   is_freed: bool,
+  /// Whether a slot got other mips of its texture since the array was bound, which can wait `MIP_BIND_INTERVAL`.
+  has_changed_mips: bool,
+  /// Time of the last binding.
+  bound_at: Instant,
+  /// Size of each slot's file (`TextureMipChain`), by which a cut-out's alpha is raised whichever mips are resident.
+  sizes: wgpu::Buffer,
+  queue: wgpu::Queue,
+  /// Counter raised when a texture is uploaded or the quality changes, by which the streamer chooses mips again.
+  revision: u64,
   /// Sweeps so far, which order the released slots.
   sweeps: u64,
   environments: EnvironmentSlots,
-  /// Workers for new loads: those of the scene being updated (`ask_as`), else the renderer's, at a shown level's
+  /// Workers for new loads: those of the scene being updated (`load_with`), else the renderer's, at a shown level's
   /// priority.
-  asker: LoadWorkers,
+  workers: LoadWorkers,
   /// Creates the textures and staging buffers of loader threads.
   uploads: UploadContext,
   /// Persistent cache of the textures loader threads derive, if any.
@@ -94,6 +118,16 @@ pub(crate) struct TextureCache {
 impl TextureCache {
   /// Slot bound where a surface names no texture of a kind: mid grey, and never sampled then.
   pub(crate) const MISSING_SLOT: u32 = 0;
+
+  /// Size every streamed texture keeps, so a view that turns or jumps never meets one much coarser than it needs.
+  pub(crate) const MIN_STREAMED_SIZE: u32 = 512;
+
+  /// Most bytes of new textures a frame of play copies, past which the next frame goes on: about a millisecond of the
+  /// GPU's copies over PCIe.
+  const PLAY_COPY_BYTES: u64 = 16 * 1024 * 1024;
+
+  /// Least time between bindings that only change mips. A binding takes over half a millisecond on a whole level.
+  const MIP_BIND_INTERVAL: Duration = Duration::from_millis(250);
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, workers: &LoadWorkers) -> Self {
     // The environment cubes a translucent draw also binds share the stage's limit.
@@ -121,6 +155,16 @@ impl TextureCache {
           ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
           count: None,
         },
+        wgpu::BindGroupLayoutEntry {
+          binding: 2,
+          visibility: wgpu::ShaderStages::FRAGMENT | wgpu::ShaderStages::COMPUTE,
+          ty: wgpu::BindingType::Buffer {
+            ty: wgpu::BufferBindingType::Storage { read_only: true },
+            has_dynamic_offset: false,
+            min_binding_size: None,
+          },
+          count: None,
+        },
       ],
     });
     let missing: wgpu::TextureView = Self::create_solid(device, queue, [128, 128, 128, 255]);
@@ -131,7 +175,21 @@ impl TextureCache {
     let checker: wgpu::TextureView = Self::create_checker(device, queue);
     let (sender, receiver) = LoaderReceiver::channel();
     let slots: Vec<TextureSlot> = vec![TextureSlot::new_free(missing, Arc::default())];
-    let binding: TextureBinding = TextureBinding::new(device, &layout, &slots, RenderTextureFiltering::default());
+    let sizes: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
+      label: Some("texture sizes"),
+      size: u64::from(capacity) * size_of::<[u32; 2]>() as u64,
+      usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+      mapped_at_creation: false,
+    });
+    let binding: TextureBinding = TextureBinding::new(
+      device,
+      &layout,
+      &TextureBindingSource {
+        slots: &slots,
+        sizes: &sizes,
+      },
+      RenderTextureFiltering::default(),
+    );
 
     Self {
       layout,
@@ -140,19 +198,26 @@ impl TextureCache {
       neutral,
       checker,
       index: TextureSlotIndex::default(),
-      lod: 0,
+      quality: RenderTextureQuality::default(),
+      is_streaming: false,
       is_heights_wanted: false,
       free: Vec::new(),
       sender,
       receiver,
+      arrivals: VecDeque::new(),
       sequences: HashMap::new(),
       started: Instant::now(),
       capacity,
       is_dirty: false,
       is_freed: false,
+      has_changed_mips: false,
+      bound_at: Instant::now(),
+      sizes,
+      queue: queue.clone(),
+      revision: 0,
       sweeps: 0,
       environments: EnvironmentSlots::default(),
-      asker: workers.clone(),
+      workers: workers.clone(),
       uploads: UploadContext::new(device),
       derived_data: None,
     }
@@ -185,11 +250,11 @@ impl TextureCache {
   /// Runs `then` with its requested slots loaded on `workers`.
   ///
   /// A texture still loading for a less urgent scene moves to `workers` when they are more urgent.
-  pub(crate) fn ask_as<R>(&mut self, workers: &LoadWorkers, then: impl FnOnce(&mut Self) -> R) -> R {
-    let outer: LoadWorkers = std::mem::replace(&mut self.asker, workers.clone());
+  pub(crate) fn load_with<R>(&mut self, workers: &LoadWorkers, then: impl FnOnce(&mut Self) -> R) -> R {
+    let outer: LoadWorkers = std::mem::replace(&mut self.workers, workers.clone());
     let result: R = then(self);
 
-    self.asker = outer;
+    self.workers = outer;
 
     result
   }
@@ -206,7 +271,65 @@ impl TextureCache {
     source: &Arc<dyn RenderAssetSource>,
     sampled: &mut BTreeSet<u32>,
   ) -> u32 {
-    let slot: u32 = self.find_or_load(reference, role, source);
+    let policy: TextureMipPolicy = role.get_mip_policy(false);
+
+    self.find_sampled(
+      TextureRequest {
+        reference,
+        role,
+        policy,
+        source,
+      },
+      sampled,
+    )
+  }
+
+  /// Requests a texture as `request` does for a surface whose texture density the streamer knows, so only the mips the
+  /// views need stay resident while every request for it is such a one.
+  pub(crate) fn request_streamed(
+    &mut self,
+    reference: &str,
+    role: TextureRole,
+    source: &Arc<dyn RenderAssetSource>,
+    sampled: &mut BTreeSet<u32>,
+  ) -> u32 {
+    // A sequence's frames are copied over at one size.
+    let policy: TextureMipPolicy = role.get_mip_policy(!source.is_texture_sequence(reference));
+
+    self.find_sampled(
+      TextureRequest {
+        reference,
+        role,
+        policy,
+        source,
+      },
+      sampled,
+    )
+  }
+
+  /// Requests a texture as `request` does for one that packs many pictures, such as a sheet of sprite frames, so each
+  /// keeps its texels at any texture quality.
+  pub(crate) fn request_atlas(
+    &mut self,
+    reference: &str,
+    role: TextureRole,
+    source: &Arc<dyn RenderAssetSource>,
+    sampled: &mut BTreeSet<u32>,
+  ) -> u32 {
+    self.find_sampled(
+      TextureRequest {
+        reference,
+        role,
+        policy: TextureMipPolicy::Unlimited,
+        source,
+      },
+      sampled,
+    )
+  }
+
+  /// Returns the slot of a `request` and adds it to `sampled`.
+  fn find_sampled(&mut self, request: TextureRequest<'_>, sampled: &mut BTreeSet<u32>) -> u32 {
+    let slot: u32 = self.find_or_load(request);
 
     if slot != Self::MISSING_SLOT {
       sampled.insert(slot);
@@ -215,22 +338,39 @@ impl TextureCache {
     slot
   }
 
-  /// Returns a reference's slot, taking a new one and starting its load if needed. Returns `MISSING_SLOT` for an empty
-  /// reference or when no slot is left.
-  fn find_or_load(&mut self, reference: &str, role: TextureRole, source: &Arc<dyn RenderAssetSource>) -> u32 {
+  /// Returns the slot of a `request`, taking a new one and starting its load if needed. Returns `MISSING_SLOT` for an
+  /// empty reference or when no slot is left.
+  fn find_or_load(&mut self, request: TextureRequest<'_>) -> u32 {
+    let TextureRequest {
+      reference,
+      role,
+      policy,
+      source,
+    } = request;
+
     if reference.is_empty() {
       return Self::MISSING_SLOT;
     }
 
-    let (lod, scope): (Option<u32>, Cow<'_, str>) = (
-      source.get_texture_lod(),
-      Self::format_slot_scope(source.as_ref(), reference, role),
-    );
+    let quality: Option<RenderTextureQuality> = source.get_texture_quality();
+    let scope: Cow<'_, str> = Self::format_slot_scope(source.as_ref(), reference, role);
 
-    if let Some(slot) = self.index.find(lod, &scope, reference) {
-      // Back in use, so the next sweep does not evict it.
-      self.slots[slot as usize].released = None;
-      self.slots[slot as usize].is_expired = false;
+    if let Some(slot) = self.index.find(quality, &scope, reference) {
+      let held: &mut TextureSlot = &mut self.slots[slot as usize];
+
+      // A released slot is requested afresh, and back in use, so the next sweep does not evict it.
+      let requested: TextureMipPolicy = match held.released.take() {
+        Some(_) => policy,
+        None => held.policy.max(policy),
+      };
+
+      if requested == TextureMipPolicy::Streamed && held.policy != requested {
+        held.start_streaming();
+      }
+
+      held.policy = requested;
+      held.is_expired = false;
+      self.update_mips(slot);
 
       // Requested by a newer source, such as a reopened level, so its file may have changed.
       let known: &mut Option<Arc<dyn RenderAssetSource>> = &mut self.slots[slot as usize].source;
@@ -238,7 +378,7 @@ impl TextureCache {
       if known.as_ref().is_some_and(|known| !Arc::ptr_eq(known, source)) {
         *known = Some(Arc::clone(source));
         self.recheck(slot);
-      } else if self.is_asked_sooner(slot) {
+      } else if self.is_more_urgent(slot) {
         self.load_again(slot);
       }
 
@@ -250,19 +390,14 @@ impl TextureCache {
       Some(slot) => {
         let freed: &mut TextureSlot = &mut self.slots[slot as usize];
 
-        *freed = TextureSlot::new_loading(reference, &scope, role, source, neutral, Arc::clone(&freed.generation));
+        *freed = TextureSlot::new_loading(request, &scope, neutral, Arc::clone(&freed.generation));
 
         slot
       }
       None if (self.slots.len() as u32) < self.capacity => {
-        self.slots.push(TextureSlot::new_loading(
-          reference,
-          &scope,
-          role,
-          source,
-          neutral,
-          Arc::default(),
-        ));
+        self
+          .slots
+          .push(TextureSlot::new_loading(request, &scope, neutral, Arc::default()));
 
         self.slots.len() as u32 - 1
       }
@@ -277,7 +412,7 @@ impl TextureCache {
     };
 
     self.is_dirty = true;
-    self.index.insert(lod, &scope, reference, slot);
+    self.index.insert(quality, &scope, reference, slot);
 
     if role == TextureRole::TerrainHeight && !self.is_heights_wanted {
       self.slots[slot as usize].state = RenderTextureState::NotResident;
@@ -327,6 +462,16 @@ impl TextureCache {
   /// Returns the GPU bytes of every texture held, sampled or released.
   pub(crate) fn count_held(&self) -> u64 {
     self.slots.iter().map(|slot| slot.bytes).sum()
+  }
+
+  /// Returns the GPU bytes of the textures in use, without the released ones.
+  pub(crate) fn count_used(&self) -> u64 {
+    self
+      .slots
+      .iter()
+      .filter(|slot| slot.released.is_none())
+      .map(|slot| slot.bytes)
+      .sum()
   }
 
   /// Returns the GPU bytes of the uploaded textures in `slots`.
@@ -434,7 +579,7 @@ impl TextureCache {
     if let Some(source) = slot.source.as_ref() {
       self
         .index
-        .remove(source.get_texture_lod(), &slot.scope, &slot.reference);
+        .remove(source.get_texture_quality(), &slot.scope, &slot.reference);
     }
 
     self.sequences.remove(&index);
@@ -443,18 +588,5 @@ impl TextureCache {
     self.free.push(index);
     self.is_dirty = true;
     self.is_freed = true;
-  }
-
-  /// Returns the largest levels the engine drops at `texture_lod` (`get_texture_load_lod`): none at 0 and 1, one at 2
-  /// and 3, two from 4.
-  ///
-  /// A texture in the engine's `reduce_lod_texture_list` (`is_reduced`) drops one at 1 and 2, and two from 3. The
-  /// engine may also drop levels at 0 when it lacks address space.
-  pub(crate) fn get_dropped_levels(lod: u32, is_reduced: bool) -> u32 {
-    match (is_reduced, lod) {
-      (true, 0) | (false, 0..=1) => 0,
-      (true, 1..=2) | (false, 2..=3) => 1,
-      _ => 2,
-    }
   }
 }

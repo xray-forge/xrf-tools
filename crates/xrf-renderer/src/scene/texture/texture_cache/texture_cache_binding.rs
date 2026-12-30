@@ -3,6 +3,7 @@ use xrf_renderer_contract::RenderTextureFiltering;
 use crate::scene::texture::texel::create_texel;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
+use crate::scene::texture::texture_cache::texture_binding_source::TextureBindingSource;
 
 /// Side of the placeholder checker for a missing base texture, and of each square, in texels.
 const CHECKER_SIZE: u32 = 16;
@@ -81,13 +82,17 @@ impl TextureCache {
     }
 
     let mut held: Vec<TextureBinding> = std::mem::take(&mut self.bindings);
+    let source: TextureBindingSource<'_> = TextureBindingSource {
+      slots: &self.slots,
+      sizes: &self.sizes,
+    };
 
     self.bindings = filterings
       .into_iter()
       .map(
         |filtering| match held.iter().position(|binding| binding.get_filtering() == filtering) {
           Some(index) => held.swap_remove(index),
-          None => TextureBinding::new(device, &self.layout, &self.slots, filtering),
+          None => TextureBinding::new(device, &self.layout, &source, filtering),
         },
       )
       .collect();

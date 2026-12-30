@@ -1,0 +1,15 @@
+use std::sync::Arc;
+
+use xrf_renderer_contract::RenderAssetSource;
+
+use crate::scene::texture::texture_mip_policy::TextureMipPolicy;
+use crate::scene::texture::texture_role::TextureRole;
+
+/// Request for a texture's slot: its reference in `source`, its use and which of its mips the user needs.
+#[derive(Clone, Copy)]
+pub(super) struct TextureRequest<'a> {
+  pub(super) reference: &'a str,
+  pub(super) role: TextureRole,
+  pub(super) policy: TextureMipPolicy,
+  pub(super) source: &'a Arc<dyn RenderAssetSource>,
+}

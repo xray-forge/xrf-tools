@@ -17,7 +17,7 @@ impl GameItemIconsRequest {
       quality: IconQuality {
         density: settings.get_density(shown),
         texture_filtering: settings.texture_filtering,
-        texture_lod: settings.texture_lod,
+        texture_quality: settings.texture_quality,
       },
     }
   }

@@ -46,6 +46,7 @@ mod render_thread_jobs;
 mod render_thread_lifecycle;
 mod render_thread_reflex;
 mod render_thread_starting;
+mod render_thread_streaming;
 mod render_thread_submit;
 mod render_thread_views;
 

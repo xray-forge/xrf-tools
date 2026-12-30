@@ -19,16 +19,11 @@ impl DecodedTexture {
   /// Revision of the derivation, part of every cached height's key. Raise it with any change to the result.
   pub(crate) const DERIVED_HEIGHT_REVISION: u32 = 1;
 
-  /// Returns the cache key of a bump file's heights, `dropped` levels below the largest: the revision, the dropped
-  /// levels and the file's content.
-  pub(crate) fn get_cached_height_key(bump: &[u8], dropped: u32) -> DerivedDataKey {
+  /// Returns the cache key of a bump file's heights: the revision and the file's content.
+  pub(crate) fn get_cached_height_key(bump: &[u8]) -> DerivedDataKey {
     DerivedDataKey::of(
       Self::DERIVED_HEIGHT_BUCKET,
-      &[
-        &Self::DERIVED_HEIGHT_REVISION.to_le_bytes(),
-        &dropped.to_le_bytes(),
-        bump,
-      ],
+      &[&Self::DERIVED_HEIGHT_REVISION.to_le_bytes(), bump],
     )
   }
 
@@ -71,13 +66,12 @@ impl DecodedTexture {
   /// Integrates a tiling bump's normals (`.wzy`) into a one-channel height texture in `[0, 1]` around a half, with
   /// averaged mips down to one texel (`height_field`).
   ///
-  /// The bump is read at its largest level within `DERIVED_HEIGHT_MOST` texels a side, then `dropped` levels below
-  /// that.
+  /// The bump is read at its largest level within `DERIVED_HEIGHT_MOST` texels a side.
   ///
   /// # Errors
   ///
   /// Returns an error for a file that does not parse or decode, or one whose sides are not powers of two.
-  pub(crate) fn from_bump_heights(bytes: &[u8], dropped: u32) -> XrfResult<Self> {
+  pub(crate) fn from_bump_heights(bytes: &[u8]) -> XrfResult<Self> {
     let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
     let metadata: DdsMetadata = file.metadata();
     let levels: u32 = metadata
@@ -85,7 +79,7 @@ impl DecodedTexture {
       .clamp(1, Self::get_chain_length(metadata.width, metadata.height));
     let largest: u32 = metadata.width.max(metadata.height);
     let within: u32 = largest.div_ceil(DERIVED_HEIGHT_MOST).max(1).ilog2();
-    let level: u32 = (within + dropped).min(levels - 1);
+    let level: u32 = within.min(levels - 1);
     let image = file.decode_rgba(level)?;
     let (width, height): (u32, u32) = (image.width(), image.height());
 

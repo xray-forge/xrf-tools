@@ -1,5 +1,7 @@
 use xrf_error::XrfResult;
 
+use crate::view::render_texture_quality::RenderTextureQuality;
+
 /// Source of the renderer's files; the application reads them, and the renderer never opens one itself.
 pub trait RenderAssetSource: Send + Sync + 'static {
   /// Returns the scope a texture reference resolves in.
@@ -9,11 +11,11 @@ pub trait RenderAssetSource: Send + Sync + 'static {
   /// (`forget_textures`).
   fn get_texture_scope(&self, reference: &str) -> &str;
 
-  /// Returns the texture coarseness of this source from 0 to 4, or `None` to follow `RenderSettings::texture_lod`.
+  /// Returns the texture quality of this source, or `None` to follow `RenderSettings::texture_quality`.
   ///
   /// Sources of one scope share a texture only when they return the same value. The value must not change while the
   /// source lives.
-  fn get_texture_lod(&self) -> Option<u32> {
+  fn get_texture_quality(&self) -> Option<RenderTextureQuality> {
     None
   }
 
@@ -43,12 +45,6 @@ pub trait RenderAssetSource: Send + Sync + 'static {
     self
       .read_texture_sequence(reference)
       .is_ok_and(|sequence| sequence.is_some())
-  }
-
-  /// Returns whether the game loads a texture one step coarser than the others, as its `reduce_lod_texture_list` asks
-  /// by part of the reference.
-  fn is_texture_reduced(&self, _reference: &str) -> bool {
-    false
   }
 
   /// Forgets where textures with these file names resolved, found or not, so the next read finds their changed files.

@@ -84,13 +84,13 @@ fn answers_a_setting_as_it_now_reads_held_to_its_bounds_by_its_snake_case_path()
   let mut settings: GameSettings = GameSettings::default();
 
   assert_eq!(
-    settings.set_entry("render.textureLod", "9"),
+    settings.set_entry("view.shadows.swayCascades", "9"),
     Ok(GameSettingEntry {
-      path: String::from("render.texture_lod"),
+      path: String::from("view.shadows.sway_cascades"),
       value: String::from("4"),
     })
   );
-  assert_eq!(settings.render.texture_lod, 4);
+  assert_eq!(settings.view.shadows.sway_cascades, 4);
 }
 
 #[test]
@@ -129,8 +129,8 @@ fn sets_one_setting_and_refuses_what_it_does_not_take_leaving_the_settings_as_th
     ),
     ("view.shadows.resolution", "high", "'high' is no number"),
     ("view.display_transform", "aces", "'aces' is none of its choices"),
-    ("render.texture_lod", "2.5", "'2.5' is no whole number"),
-    ("render.texture_lod", "none", "'none' is no number"),
+    ("view.shadows.sway_cascades", "2.5", "'2.5' is no whole number"),
+    ("view.shadows.sway_cascades", "none", "'none' is no number"),
   ] {
     assert_eq!(
       settings.set_entry(path, value),

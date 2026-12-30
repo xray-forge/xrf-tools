@@ -247,9 +247,7 @@ pub use crate::settings::gpu::render_libraries::RenderLibraries;
 pub use crate::settings::render_frame_rate::RenderFrameRate;
 pub use crate::settings::render_graph_settings::RenderGraphSettings;
 pub use crate::settings::render_low_latency::RenderLowLatency;
-pub use crate::settings::render_settings::{
-  RENDER_DEFAULT_TIME_SLICE_BUDGET, RENDER_TEXTURE_LOD_MOST, RENDER_TIME_SLICE_MOST, RenderSettings,
-};
+pub use crate::settings::render_settings::{RENDER_DEFAULT_TIME_SLICE_BUDGET, RENDER_TIME_SLICE_MOST, RenderSettings};
 pub use crate::settings::render_streaming_pools::RenderStreamingPools;
 pub use crate::settings::render_thread_affinity::RenderThreadAffinity;
 pub use crate::ui_overlay::render_ui_overlay::RenderUiOverlay;
@@ -266,6 +264,7 @@ pub use crate::view::output::render_view_output::RenderViewOutput;
 pub use crate::view::render_show_flags::RenderShowFlags;
 pub use crate::view::render_surface_color::RenderSurfaceColor;
 pub use crate::view::render_texture_filtering::RenderTextureFiltering;
+pub use crate::view::render_texture_quality::RenderTextureQuality;
 pub use crate::view::render_view_features::RenderViewFeatures;
 pub use crate::view::render_view_mode::RenderViewMode;
 pub use crate::view::render_view_options::RenderViewOptions;

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_math::Aabb;
 
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
@@ -6,6 +8,7 @@ use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
+use crate::scene::texture::streaming::texture_streaming_bounds::TextureStreamingBounds;
 
 /// Sector in the scene: the ranges it holds, and the CPU data that resolves its picks.
 #[derive(Debug)]
@@ -28,4 +31,6 @@ pub(crate) struct StaticSectorProxy {
   pub sorted_runs: Vec<StaticSortedRun>,
   /// World bounding spheres of its section clusters and own-pass meshes, with the parts each brings into sight.
   pub sights: Vec<StaticSightSphere>,
+  /// Bounds by which the streamer finds how near its textures are seen, shared with its loader thread.
+  pub streaming_bounds: Arc<[TextureStreamingBounds]>,
 }

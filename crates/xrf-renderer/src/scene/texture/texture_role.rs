@@ -1,12 +1,15 @@
 use xrf_material::XraySurfaceDraw;
 
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
+use crate::scene::texture::texture_mip_policy::TextureMipPolicy;
 
 /// Use of a texture, which decides its placeholder while it loads or when it is missing.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum TextureRole {
   /// Diffuse, replaced by a visible checker when missing.
   Base,
+  /// Diffuse of a terrain, one over the whole level, with its light in the alpha.
+  TerrainBase,
   /// Diffuse of a cut-out surface, with its colour rebuilt from its largest level (`DecodedTexture::rebuild_diffuse`).
   CutOutBase,
   /// Diffuse blended over the scene by its alpha, with its colour rebuilt and its alpha as shipped.
@@ -19,6 +22,8 @@ pub(crate) enum TextureRole {
   BumpCompanion,
   /// Lightmap, neutral at white: open sky and full sun.
   Hemi,
+  /// Atlas of the impostors' pictures.
+  Impostor,
   /// `_nm` companion of an impostor, neutral facing the eye under open sky.
   ImpostorCompanion,
   /// Projector of a spot light, neutral at white, which passes all light.
@@ -37,14 +42,16 @@ pub(crate) enum TextureRole {
 
 impl TextureRole {
   /// Every role in declaration order, so `role as usize` can index per-role data.
-  pub(crate) const ALL: [Self; 13] = [
+  pub(crate) const ALL: [Self; 15] = [
     Self::Base,
+    Self::TerrainBase,
     Self::CutOutBase,
     Self::BlendedBase,
     Self::Detail,
     Self::Bump,
     Self::BumpCompanion,
     Self::Hemi,
+    Self::Impostor,
     Self::ImpostorCompanion,
     Self::Projector,
     Self::TerrainMask,
@@ -87,15 +94,39 @@ impl TextureRole {
 
   /// Returns whether the role is a diffuse, as shipped or rebuilt, so a checker replaces the texture when missing.
   pub(crate) const fn is_diffuse(self) -> bool {
-    matches!(self, Self::Base | Self::CutOutBase | Self::BlendedBase)
+    matches!(
+      self,
+      Self::Base | Self::TerrainBase | Self::CutOutBase | Self::BlendedBase | Self::Impostor
+    )
+  }
+
+  /// Returns the mip policy of a request for a texture of this role, from geometry whose texture density is known when it
+  /// `is_streamed`.
+  pub(crate) const fn get_mip_policy(self, is_streamed: bool) -> TextureMipPolicy {
+    match self {
+      Self::TerrainBase
+      | Self::Hemi
+      | Self::Impostor
+      | Self::ImpostorCompanion
+      | Self::Projector
+      | Self::TerrainMask => TextureMipPolicy::Unlimited,
+      Self::WaterNormal | Self::Distortion => TextureMipPolicy::Limited,
+      _ if is_streamed => TextureMipPolicy::Streamed,
+      _ => TextureMipPolicy::Limited,
+    }
   }
 
   /// Returns the colour drawn while its texture loads.
   pub(crate) const fn get_neutral(self) -> [u8; 4] {
     match self {
-      Self::Base | Self::CutOutBase | Self::BlendedBase | Self::Hemi | Self::Projector | Self::TerrainMask => {
-        [255, 255, 255, 255]
-      }
+      Self::Base
+      | Self::TerrainBase
+      | Self::CutOutBase
+      | Self::BlendedBase
+      | Self::Hemi
+      | Self::Impostor
+      | Self::Projector
+      | Self::TerrainMask => [255, 255, 255, 255],
       Self::Detail | Self::TerrainHeight | Self::Distortion => [128, 128, 128, 128],
       Self::Bump => [23, 255, 128, 128],
       Self::BumpCompanion => [128, 128, 128, 0],

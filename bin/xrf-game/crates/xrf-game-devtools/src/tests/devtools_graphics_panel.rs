@@ -53,7 +53,11 @@ impl Drawn {
       ..RenderFrameReport::default()
     })));
     graphics.set_settings(vec![
-      create_setting("render.texture_lod", SettingValue::Whole(0), create_whole(0.0, 4.0)),
+      create_setting(
+        "view.shadows.sway_cascades",
+        SettingValue::Whole(0),
+        create_whole(0.0, 4.0),
+      ),
       create_setting(
         "view.shadows.resolution",
         SettingValue::Whole(2048),
@@ -254,7 +258,11 @@ fn shows_the_longest_setting_whole_in_its_control() {
   // Its window offers no more width than the other content took.
   drawn.windows = Some(DevtoolsPanels::default());
   drawn.panel.get_graphics_mut().set_settings(vec![
-    create_setting("render.texture_lod", SettingValue::Whole(0), create_whole(0.0, 4.0)),
+    create_setting(
+      "view.shadows.sway_cascades",
+      SettingValue::Whole(0),
+      create_whole(0.0, 4.0),
+    ),
     create_setting(
       "render.texture_filtering",
       SettingValue::Choice(long.to_owned()),
@@ -316,7 +324,7 @@ fn shows_a_value_of_another_kind_than_its_schema_s_as_it_stands_and_asks_nothing
   let mut drawn: Drawn = Drawn::new();
 
   drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
-    "render.texture_lod",
+    "view.shadows.sway_cascades",
     SettingValue::Choice(String::from("fast")),
     create_whole(0.0, 4.0),
   )]);
@@ -895,7 +903,7 @@ fn asks_for_a_number_once_its_slider_is_released_held_to_its_bounds() {
   let mut drawn: Drawn = Drawn::new();
 
   drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
-    "render.texture_lod",
+    "view.shadows.sway_cascades",
     SettingValue::Whole(3),
     SettingKind::Number(SettingNumber {
       min: 1.0,
@@ -941,7 +949,7 @@ fn asks_for_a_number_once_its_slider_is_released_held_to_its_bounds() {
 
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [ask_setting("render.texture_lod", SettingValue::Whole(1))]
+    [ask_setting("view.shadows.sway_cascades", SettingValue::Whole(1))]
   );
 }
 
