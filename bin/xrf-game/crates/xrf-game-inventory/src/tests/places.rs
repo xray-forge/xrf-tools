@@ -1,7 +1,8 @@
 //! Places of slots: how many a creature has, what fills them, and what each slot's item does.
 
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_definition::{DefinitionReference, DefinitionValue};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
@@ -10,8 +11,8 @@ use crate::item::item_place::ItemPlace;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{
   self, ARTEFACT, BELT_SLOT, BOLT, BOLT_SLOT, BREAD, CLOSED_OUTFIT, HELMET, HELMET_SLOT, Naming, OUTFIT, OUTFIT_SLOT,
-  PDA, PRIMARY_SLOT, RIFLE, SECOND_RIFLE, TestInventory, WRIST_SLOT, actor, inventory, inventory_named, item, slot,
-  slot_place, stalker,
+  PDA, PRIMARY_SLOT, RIFLE, SECOND_RIFLE, SIDEARM_SLOT, TestInventory, WRIST_SLOT, actor, inventory, inventory_named,
+  item, slot, slot_place, stalker,
 };
 
 const WORLD: FixtureWorld = FixtureWorld {
@@ -96,6 +97,199 @@ fn worn_items_grant_places_on_top_of_a_creatures_own() {
       .move_to(&registry, owner, items[1], slot_place(BELT_SLOT)),
     Err(InventoryRefusal::SlotRefused)
   );
+}
+
+/// Holds two artefacts on the belt by `OUTFIT` and `CLOSED_OUTFIT` in the pack, which grants one place instead.
+fn hold_belt(inventory: &mut TestInventory) -> (ObjectRegistry, ObjectId, Vec<ObjectId>) {
+  inventory.edit_item(CLOSED_OUTFIT, |outfit| {
+    outfit.grants = BTreeMap::from([(String::from(BELT_SLOT), 1)]).into();
+  });
+
+  hold(inventory, &[OUTFIT, ARTEFACT, ARTEFACT, CLOSED_OUTFIT])
+}
+
+#[test]
+fn an_outfit_put_on_over_another_leaves_on_the_belt_what_it_has_room_for() {
+  let mut inventory: TestInventory = inventory();
+  let (registry, owner, items) = hold_belt(&mut inventory);
+  let belt: Option<ItemPlace> = Some(slot_place(BELT_SLOT));
+  let (worn, pack): (Option<ItemPlace>, Option<ItemPlace>) = (Some(slot_place(OUTFIT_SLOT)), Some(ItemPlace::Pack));
+
+  assert_eq!(list_places(&inventory, &items), [worn, belt, belt, pack]);
+
+  inventory
+    .edit()
+    .move_to(&registry, owner, items[3], slot_place(OUTFIT_SLOT))
+    .expect("swapped");
+  assert_eq!(
+    list_places(&inventory, &items),
+    [pack, belt, pack, worn],
+    "the newest artefact goes"
+  );
+
+  inventory
+    .edit()
+    .move_to(&registry, owner, items[3], ItemPlace::Pack)
+    .expect("taken off");
+  assert_eq!(list_places(&inventory, &items), [pack; 4]);
+  assert_eq!(inventory.get().get_max_weight(&registry, owner), 35.0);
+}
+
+#[test]
+fn whatever_takes_an_outfit_away_empties_the_belt_it_gave() {
+  let take_off: [fn(&mut TestInventory, &mut ObjectRegistry, ObjectId, ObjectId); 3] = [
+    |inventory, registry, owner, outfit| {
+      inventory
+        .edit()
+        .apply(
+          owner,
+          InventoryCommand::Drop { item: outfit.get_raw() },
+          fixtures::scene(registry, &WORLD),
+        )
+        .expect("dropped");
+    },
+    |inventory, registry, _, outfit| {
+      registry.release(outfit);
+
+      let lifecycle: ObjectLifecycle = registry.take_lifecycle();
+
+      inventory.stores.forget(&lifecycle);
+      inventory.edit().settle_released(registry, &lifecycle);
+    },
+    // As a load by definitions whose outfit grants nothing any more.
+    |inventory, registry, _, _| {
+      inventory.edit_item(OUTFIT, |outfit| outfit.grants = BTreeMap::new().into());
+      assert_eq!(
+        inventory.edit().reconcile(registry),
+        ["2 held items go to the pack, as their slots have no place for them"]
+      );
+    },
+  ];
+
+  for take_off in take_off {
+    let mut inventory: TestInventory = inventory();
+    let (mut registry, owner, items) = hold_belt(&mut inventory);
+
+    take_off(&mut inventory, &mut registry, owner, items[0]);
+    assert_eq!(
+      list_places(&inventory, &items[1..3]),
+      [Some(ItemPlace::Pack), Some(ItemPlace::Pack)]
+    );
+  }
+}
+
+#[test]
+fn a_load_puts_an_outfit_whose_slot_is_gone_back_on_before_it_counts_the_belt() {
+  let mut inventory: TestInventory = inventory();
+  let (registry, owner, items) = hold(&mut inventory, &[HELMET, OUTFIT, ARTEFACT, ARTEFACT]);
+  let places: Vec<Option<ItemPlace>> = list_places(&inventory, &items);
+
+  for item in &items[..2] {
+    inventory.stores.places.remove(*item);
+  }
+
+  assert_eq!(
+    inventory.edit().reconcile(&registry),
+    ["2 held items are placed again, as nothing declares the slots they were in"]
+  );
+  assert_eq!(list_places(&inventory, &items), places);
+  assert_eq!(inventory.get().get_max_weight(&registry, owner), 35.0 + 14.0);
+}
+
+#[test]
+fn an_offline_owner_is_settled_as_it_comes_online() {
+  let mut inventory: TestInventory = inventory();
+  let (mut registry, owner, items) = hold(&mut inventory, &[OUTFIT, ARTEFACT, ARTEFACT]);
+
+  registry.take_offline(owner);
+  inventory.edit_item(OUTFIT, |outfit| {
+    outfit.grants = BTreeMap::from([(String::from(BELT_SLOT), 1)]).into();
+  });
+  assert!(inventory.edit().reconcile(&registry).is_empty());
+
+  registry.bring_online(owner, 8);
+
+  let lifecycle: ObjectLifecycle = registry.take_lifecycle();
+
+  inventory.edit().place_online(&registry, &lifecycle);
+  assert_eq!(
+    list_places(&inventory, &items[1..]),
+    [Some(slot_place(BELT_SLOT)), Some(ItemPlace::Pack)]
+  );
+}
+
+#[test]
+fn an_item_that_loses_its_place_takes_along_what_it_made_room_for() {
+  let mut inventory: TestInventory = inventory();
+
+  inventory.edit_item(ARTEFACT, |artefact| {
+    artefact.grants = BTreeMap::from([(String::from(PRIMARY_SLOT), 1)]).into();
+  });
+
+  let (registry, owner, items) = hold(&mut inventory, &[OUTFIT, ARTEFACT, RIFLE, SECOND_RIFLE]);
+  let primary: Option<ItemPlace> = Some(slot_place(PRIMARY_SLOT));
+
+  assert_eq!(list_places(&inventory, &items[2..]), [primary, primary]);
+
+  // The slot of the rifles comes before the belt, which is emptied first.
+  inventory
+    .edit()
+    .move_to(&registry, owner, items[0], ItemPlace::Pack)
+    .expect("taken off");
+  assert_eq!(
+    list_places(&inventory, &items[1..]),
+    [Some(ItemPlace::Pack), primary, Some(ItemPlace::Pack)]
+  );
+}
+
+#[test]
+fn an_item_swaps_out_of_another_slot_of_its_owner_and_leaves_it_empty() {
+  let mut inventory: TestInventory = inventory();
+
+  for rifle in [RIFLE, SECOND_RIFLE] {
+    inventory.edit_item(rifle, |rifle| {
+      rifle
+        .equip_types
+        .push(DefinitionReference::parse(SIDEARM_SLOT).expect("a name"));
+    });
+  }
+
+  let (registry, owner, rifles) = hold(&mut inventory, &[RIFLE, SECOND_RIFLE]);
+  let filled: BTreeSet<Option<ItemPlace>> = list_places(&inventory, &rifles).into_iter().collect();
+  let sidearm: ItemPlace = slot_place(SIDEARM_SLOT);
+
+  assert_eq!(filled, BTreeSet::from([Some(slot_place(PRIMARY_SLOT)), Some(sidearm)]));
+
+  let moved: usize = usize::from(inventory.get().get_place(rifles[0]) == Some(sidearm));
+
+  inventory
+    .edit()
+    .move_to(&registry, owner, rifles[moved], sidearm)
+    .expect("swapped");
+  assert_eq!(inventory.get().get_place(rifles[moved]), Some(sidearm));
+  assert_eq!(inventory.get().get_place(rifles[1 - moved]), Some(ItemPlace::Pack));
+  assert_eq!(
+    inventory.get().get_slot_item(&registry, owner, slot(PRIMARY_SLOT)),
+    None
+  );
+  assert_ne!(inventory.get().get_active_slot(owner), Some(slot(PRIMARY_SLOT)));
+}
+
+#[test]
+fn an_item_moved_to_a_full_slot_of_one_place_takes_it_and_the_hand() {
+  let mut inventory: TestInventory = inventory();
+  let (registry, owner, rifles) = hold(&mut inventory, &[RIFLE, SECOND_RIFLE]);
+
+  inventory
+    .edit()
+    .move_to(&registry, owner, rifles[1], slot_place(PRIMARY_SLOT))
+    .expect("swapped");
+
+  assert_eq!(
+    list_places(&inventory, &rifles),
+    [Some(ItemPlace::Pack), Some(slot_place(PRIMARY_SLOT))]
+  );
+  assert_eq!(inventory.get().get_active_item(&registry, owner), Some(rifles[1]));
 }
 
 #[test]

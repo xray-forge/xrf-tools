@@ -89,7 +89,10 @@ closes = helmet
 - A taken item goes to the first slot by `order` that has room and `fills_from` one of its types, else to the pack.
 - `slots.<slot>` says how many places a creature has. With 0 it has places only while a worn item `grants` some, and
   without the key it has no such slot, whatever it wears.
-- `closes` lists the slots that take nothing while the item is worn. Putting it on moves what they hold to the pack.
+- `closes` lists the slots that take nothing while the item is worn.
+- What a slot has no place for goes to the pack, the newest items first. It happens as soon as something worn is put on,
+  taken off, dropped or gone. After a load by definitions with fewer places it happens at once, and to an offline
+  creature as it comes online.
 - `is_drawn` lets the hands take the slot's item, and `input_action` names the key that asks for it: `wpn_1` to
   `wpn_6`, one slot each. Another name, or one that an earlier slot has, leaves the slot without a key, as the log
   says. `is_kept_on_drop` keeps the item in hand when its owner drops it.
@@ -100,9 +103,6 @@ closes = helmet
   `gear`, `grants` or `closes` that no slot wears.
 
 The console's `inventory slots` lists the slots of an owner with the places it has now.
-
-**Known limit:** an item whose place is no longer granted stays where it is worn, so artefacts keep counting after the
-outfit that held them comes off.
 
 ## Loadouts
 
@@ -125,8 +125,9 @@ items.bread = { item = bread, chance = 0.5 }
 ## Moving items
 
 - **Taking** (`take`): an item goes to the first slot that fills from it and has room, else to the pack.
-- **Moving** (`move_to`): to the pack, or to any slot that takes the item and has a place left. An item is not swapped
-  for the one in the way.
+- **Moving** (`move_to`): to the pack, or to any slot that takes the item and has a place left. In a full slot of one
+  place it swaps with the item there, which goes to the pack, so an outfit put on over another leaves on the belt what
+  it has room for. A full slot of several places refuses. Taking an item never swaps.
 - **The hand** (`activate`) holds a slot, and the item placed there first. It empties once the slot does.
 - The rest of dropping and drawing follows X-Ray's rules.
 

@@ -652,8 +652,8 @@ impl LoopState for GameState {
       },
     );
 
-    // Places of released items are removed with the stores' rows first; then the hands that held them empty, and owners
-    // brought online place what they were given while offline.
+    // Places of released items are removed with the stores' rows first; then those who held them are settled, and
+    // owners brought online place what they were given while offline.
     stores.forget(&lifecycle, time.get_tick());
     state_machines.forget(&lifecycle);
     logic_trace.forget(&lifecycle);
@@ -666,7 +666,7 @@ impl LoopState for GameState {
       tick: time.get_tick(),
     };
 
-    inventory.empty_hands(objects, &lifecycle);
+    inventory.settle_released(objects, &lifecycle);
     inventory.place_online(objects, &lifecycle);
     script_callbacks.forget(&lifecycle);
     transfers.extend_from_slice(lifecycle.get_transfers());

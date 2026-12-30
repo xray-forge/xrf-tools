@@ -51,8 +51,8 @@ impl GameSaved {
   /// Fits a save that was read to the game of `static_data`, whose definitions may have changed since as `changes`
   /// tells, and returns a line for each part that no longer fits and is dropped, moved or added. Changed rules and
   /// state machines are evaluated on the next tick, the modifiers of effects are summed again, held items whose slot is
-  /// gone are placed again, objects on a changed level take its nearest graph vertices, and a difficulty that the save
-  /// lacks starts at its default preset.
+  /// gone or full find another place, objects on a changed level take its nearest graph vertices, and a difficulty that
+  /// the save lacks starts at its default preset.
   ///
   /// Prove the save by its digest before this, and put it in place ([`GameState::load_saved`]) after.
   ///
@@ -91,19 +91,15 @@ impl GameSaved {
       tick,
     );
 
-    let placed: usize = InventoryMut {
-      config: &static_data.inventory,
-      items: &static_data.items,
-      stores: &mut self.world.stores.inventory,
-      tick,
-    }
-    .place_lost(&self.world.objects);
-
-    if placed > 0 {
-      dropped.push(format!(
-        "{placed} held items are placed again, as nothing declares the slots they were in"
-      ));
-    }
+    dropped.extend(
+      InventoryMut {
+        config: &static_data.inventory,
+        items: &static_data.items,
+        stores: &mut self.world.stores.inventory,
+        tick,
+      }
+      .reconcile(&self.world.objects),
+    );
 
     let moved: usize = self.world.objects.reconcile(&static_data.graph, changes);
 

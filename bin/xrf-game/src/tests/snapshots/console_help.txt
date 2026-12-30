@@ -35,7 +35,7 @@ inventory [owner] - lists the items of an owner, the player by default: the id, 
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
   inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
   inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
-  inventory move <item> <slot|pack> [owner] - moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left
+  inventory move <item> <slot|pack> [owner] - moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left. In a full slot of one place, the item there goes to the pack
   inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the pack of a dead stalker. A quest item is refused, and so is a box that accepts no items
   inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left
   inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from a slot that is not drawn, then the pack
@@ -234,7 +234,7 @@ inventory [owner] - lists the items of an owner, the player by default: the id, 
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
   inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
   inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
-  inventory move <item> <slot|pack> [owner] - moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left
+  inventory move <item> <slot|pack> [owner] - moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left. In a full slot of one place, the item there goes to the pack
   inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the pack of a dead stalker. A quest item is refused, and so is a box that accepts no items
   inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left
   inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from a slot that is not drawn, then the pack
@@ -257,7 +257,7 @@ inventory give <entity> [owner] - creates an item in an owner's inventory, place
 inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
 
 > help inventory move
-inventory move <item> <slot|pack> [owner] - moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left
+inventory move <item> <slot|pack> [owner] - moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left. In a full slot of one place, the item there goes to the pack
 
 > help inventory put
 inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the pack of a dead stalker. A quest item is refused, and so is a box that accepts no items

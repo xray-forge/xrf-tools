@@ -2035,7 +2035,7 @@
       },
       {
         "name": "inventory move",
-        "about": "moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left",
+        "about": "moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left. In a full slot of one place, the item there goes to the pack",
         "availability": "development",
         "usage": "<item> <slot|pack> [owner]",
         "input": {

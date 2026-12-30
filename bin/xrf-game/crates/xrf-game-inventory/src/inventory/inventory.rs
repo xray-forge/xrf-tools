@@ -200,6 +200,49 @@ impl<'a> Inventory<'a> {
     (filled as u64) < u64::from(self.count_places_without(registry, owner, inventory, slot, Some(item)))
   }
 
+  /// Returns the item that `item` takes the place of when `owner`, whose inventory is `inventory`, moves it to `slot`:
+  /// `None` where a place is left, and the only item of a full slot of one place.
+  ///
+  /// # Errors
+  ///
+  /// Refuses a slot without places, and a full one of several, where nothing says which item is to go.
+  pub(crate) fn find_replaced(
+    self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    inventory: &CreatureInventoryDefinition,
+    slot: SlotId,
+    item: ObjectId,
+  ) -> Result<Option<ObjectId>, InventoryRefusal> {
+    if self.has_room(registry, owner, inventory, slot, item) {
+      return Ok(None);
+    }
+
+    let places: u32 = self.count_places_without(registry, owner, inventory, slot, Some(item));
+    let mut held = self.iter_slot(registry, owner, slot).map(|(held, _)| held);
+
+    match (places, held.next(), held.next()) {
+      (1, Some(replaced), None) => Ok(Some(replaced)),
+      _ => Err(InventoryRefusal::SlotRefused),
+    }
+  }
+
+  /// Returns the items of `slot` that `owner` has no place for, in the order they were placed: the newest ones, beyond
+  /// as many as it has places.
+  pub(crate) fn list_overfull(self, registry: &ObjectRegistry, owner: ObjectId, slot: SlotId) -> Vec<ObjectId> {
+    let mut held: Vec<(ObjectId, u64)> = self.iter_slot(registry, owner, slot).collect();
+
+    // Most slots are empty, and their places need no counting.
+    if held.is_empty() {
+      return Vec::new();
+    }
+
+    let places: usize = usize::try_from(self.count_places(registry, owner, slot)).unwrap_or(usize::MAX);
+
+    held.sort_by_key(|(_, order)| *order);
+    held.into_iter().skip(places).map(|(item, _)| item).collect()
+  }
+
   /// Returns the slot that `item` goes to when `owner`, whose inventory is `inventory`, takes it: the first in their
   /// order that fills with such items and has a place left. Without one, the item goes to the pack.
   pub(crate) fn find_free_slot(

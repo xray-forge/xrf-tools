@@ -37,7 +37,8 @@ impl CommandDeclaration for GameInventoryMoveCommand {
   const NAME: &'static str = "move";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "moves a held item to a slot or the pack, as dragging it in the inventory does. The \
-    slot takes the items that fit it while it has a place left";
+    slot takes the items that fit it while it has a place left. In a full slot of one place, the item there goes to the \
+    pack";
 
   type Availability = Development;
   type Arguments = GameInventoryMoveArguments;

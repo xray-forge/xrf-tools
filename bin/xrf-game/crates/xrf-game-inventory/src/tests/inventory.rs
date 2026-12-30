@@ -286,7 +286,7 @@ fn a_hand_whose_item_was_released_empties_and_takes_the_next_one() {
     let lifecycle: ObjectLifecycle = registry.take_lifecycle();
 
     inventory.stores.forget(&lifecycle);
-    inventory.edit().empty_hands(&registry, &lifecycle);
+    inventory.edit().settle_released(&registry, &lifecycle);
     assert_eq!(inventory.get().get_active_slot(owner), None);
   }
 }
