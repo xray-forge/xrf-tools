@@ -11403,7 +11403,6 @@ dependencies = [
  "xrf-bench",
  "xrf-collections",
  "xrf-error",
- "xrf-extension",
  "xrf-fs",
  "xrf-job",
  "xrf-ltx",
