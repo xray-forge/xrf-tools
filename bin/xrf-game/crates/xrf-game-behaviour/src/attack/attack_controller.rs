@@ -157,7 +157,7 @@ impl AttackController {
     }
 
     inventory
-      .get_held_items(objects, attacker)
+      .iter_held(objects, attacker)
       .filter(|item| is_firearm(*item) && inventory.find_drawn_slot(objects, attacker, *item).is_ok())
       .min_by_key(|item| {
         Reverse(

@@ -848,10 +848,60 @@ fn tells_of_each_change_of_holder_in_order_until_taken() {
   );
   assert!(registry.take_lifecycle().get_transfers().is_empty());
 
-  // What a released object holds leaves it too, however deep.
+  // What a released object holds leaves it too.
   assert!(registry.transfer(id(1), Some(id(0)), 2));
   registry.take_lifecycle();
   registry.release(id(0));
 
   assert_eq!(registry.take_lifecycle().get_transfers(), [transfer(1, Some(0), None)]);
+}
+
+#[test]
+fn lists_what_an_object_carries_at_any_depth_and_tells_of_all_of_it_as_it_moves() {
+  let mut registry: ObjectRegistry = registry_of(6);
+
+  // 0 holds 1 and 4, 1 holds 2, and 2 holds 3.
+  for (held, holder) in [(1, 0), (2, 1), (3, 2), (4, 0)] {
+    assert!(registry.transfer(id(held), Some(id(holder)), 0));
+  }
+
+  assert_eq!(
+    registry.iter_carried(id(0)).collect::<Vec<ObjectId>>(),
+    [id(1), id(2), id(3), id(4)]
+  );
+  assert_eq!(registry.iter_carried(id(3)).count(), 0);
+  assert!(registry.is_carrying(id(0), id(3)));
+  assert!(!registry.is_carrying(id(3), id(0)));
+  assert!(!registry.is_carrying(id(0), id(0)), "nothing carries itself");
+
+  registry.take_lifecycle();
+  assert!(registry.transfer(id(1), Some(id(5)), 1));
+
+  let told: Vec<(ObjectId, Option<ObjectId>, Option<ObjectId>)> = registry
+    .take_lifecycle()
+    .get_transfers()
+    .iter()
+    .map(|transfer| (transfer.object, transfer.from, transfer.to))
+    .collect();
+
+  assert_eq!(
+    told,
+    [1, 2, 3].map(|object| (id(object), Some(id(0)), Some(id(5)))),
+    "what is inside goes along"
+  );
+
+  // A release tells of each once: by the holder it had, else by the object itself.
+  let mut release = |released: u32| -> Vec<(ObjectId, Option<ObjectId>, Option<ObjectId>)> {
+    registry.release(id(released));
+
+    registry
+      .take_lifecycle()
+      .get_transfers()
+      .iter()
+      .map(|transfer| (transfer.object, transfer.from, transfer.to))
+      .collect()
+  };
+
+  assert_eq!(release(2), [2, 3].map(|object| (id(object), Some(id(1)), None)));
+  assert_eq!(release(5), [(id(1), Some(id(5)), None)]);
 }

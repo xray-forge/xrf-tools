@@ -38,8 +38,7 @@ impl InventoryMut<'_> {
     let is_spent: bool = left == 0;
 
     if is_spent && usage.is_removed_when_spent {
-      self.leave_place(registry, owner, item);
-      registry.release(item);
+      self.release_item(registry, item);
     } else {
       registry.set_item(
         item,

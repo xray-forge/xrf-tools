@@ -41,7 +41,7 @@ impl<'a> Inventory<'a> {
     let entity: &EntityName = self.get_quick_entity(owner, slot)?;
 
     self
-      .list(registry, owner)
+      .list_ready(registry, owner)
       .into_iter()
       .filter(|(_, place)| !self.is_drawn(*place))
       .map(|(item, _)| item)
@@ -55,16 +55,16 @@ impl<'a> Inventory<'a> {
       .ok_or(InventoryRefusal::NoneCarried)
   }
 
-  /// Returns how many items of `entity` the `owner` holds in every place. The HUD shows it on a quick slot
+  /// Returns how many items of `entity` the `owner` has ready, in every place. The HUD shows it on a quick slot
   /// (`dwfGetSameItemCount`).
   pub fn count_items(self, registry: &ObjectRegistry, owner: ObjectId, entity: &EntityName) -> usize {
-    registry
-      .get_children(owner)
-      .iter()
-      .filter(|child| {
+    self
+      .list_ready(registry, owner)
+      .into_iter()
+      .filter(|(item, _)| {
         registry
           .get_records()
-          .get(**child)
+          .get(*item)
           .is_some_and(|record| record.entity == *entity)
       })
       .count()

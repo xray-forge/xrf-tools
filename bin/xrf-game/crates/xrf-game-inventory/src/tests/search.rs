@@ -473,7 +473,7 @@ fn take_all_takes_what_the_holder_holds_by_then_but_no_object_of_no_item_section
   registry.transfer(inner, Some(search.holder), 0);
 
   let mut items: Vec<ObjectId> = fill(&mut registry, search.holder, &[RIFLE]);
-  let shown: Vec<ObjectId> = inventory.get().get_held_items(&registry, search.holder).collect();
+  let shown: Vec<ObjectId> = inventory.get().iter_held(&registry, search.holder).collect();
 
   assert_eq!(shown, items);
 

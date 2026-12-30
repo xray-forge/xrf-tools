@@ -36,7 +36,7 @@ impl HolderInventory for SceneInventory {
       .filter(|item| objects.get_parent(*item) == Some(holder))
   }
 
-  fn list_items(&self, objects: &ObjectRegistry, holder: ObjectId) -> Vec<ObjectId> {
+  fn list_ready(&self, objects: &ObjectRegistry, holder: ObjectId) -> Vec<ObjectId> {
     objects.get_children(holder).to_vec()
   }
 

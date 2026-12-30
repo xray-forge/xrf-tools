@@ -40,7 +40,7 @@ impl Weapons<'_> {
 
     context
       .inventory
-      .list_items(context.objects, context.holder)
+      .list_ready(context.objects, context.holder)
       .into_iter()
       .find(|item| Self::is_box_of(context.objects, *item, entity))
   }
@@ -50,7 +50,7 @@ impl Weapons<'_> {
     let Some(entity) = config.ammo_classes.get(usize::from(ammo_type)) else {
       return 0;
     };
-    let items: Vec<ObjectId> = context.inventory.list_items(context.objects, context.holder);
+    let items: Vec<ObjectId> = context.inventory.list_ready(context.objects, context.holder);
 
     Self::count_carried(context.objects, &items, entity)
   }
@@ -99,7 +99,7 @@ impl Weapons<'_> {
 
     if let Some((ammo, held)) = context
       .inventory
-      .list_items(context.objects, context.holder)
+      .list_ready(context.objects, context.holder)
       .into_iter()
       .filter(|item| Self::is_box_of(context.objects, *item, entity))
       .filter_map(|ammo| Some((ammo, context.objects.get_ammo().get(ammo)?.rounds)))

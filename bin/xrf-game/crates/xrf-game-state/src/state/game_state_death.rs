@@ -85,7 +85,7 @@ impl GameState {
     )
   }
 
-  /// Applies `plan` to the inventory of `body`: releases and wears only items it still holds, and creates items and
+  /// Applies `plan` to the inventory of `body`: releases and wears only items it still carries, and creates items and
   /// ammo boxes. What does not apply is logged at debug level.
   fn apply_death_loot(&mut self, body: ObjectId, plan: &DeathLootPlan, tick: u64) {
     if plan.is_empty() {
@@ -106,13 +106,13 @@ impl GameState {
     let mut made: usize = 0;
 
     for item in &plan.released {
-      if objects.get_parent(*item) == Some(body) {
-        objects.release(*item);
+      if objects.is_carrying(body, *item) {
+        inventory.release_item(objects, *item);
       }
     }
 
     for wear in &plan.worn {
-      if objects.get_parent(wear.item) == Some(body) {
+      if objects.is_carrying(body, wear.item) {
         objects.set_item(
           wear.item,
           ObjectItem {

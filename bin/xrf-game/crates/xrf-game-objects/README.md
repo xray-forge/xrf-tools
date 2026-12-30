@@ -46,7 +46,8 @@ system: the game state owns it and passes each system what it needs through the 
   A-Life updates; squad members never need it, since their squad is updated instead.
 - **Relations** are indexed tables, not record fields: each object's level and each level's objects in id order
   (`get_level_objects`, `count_on_level`), and each object's holder and each holder's objects in insertion order
-  (`get_parent`, `get_children`). Insertion order is saved, since id order would lose it.
+  (`get_parent`, `get_children`). Insertion order is saved, since id order would lose it. A held object may hold others:
+  `iter_carried` lists them at any depth, and a transfer tells of each.
 
 ## Placements and names
 

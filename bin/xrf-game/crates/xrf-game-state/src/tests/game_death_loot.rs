@@ -170,6 +170,24 @@ impl Body {
 }
 
 #[test]
+fn a_dead_stalker_that_loses_its_bag_keeps_the_medkit_in_it_and_loses_the_pda() {
+  let mut scene: Body = Body::new();
+  let objects: &mut ObjectRegistry = &mut scene.game.world.objects;
+
+  // A second PDA, which a death releases, serves as the bag.
+  let bag: ObjectId = Body::create(objects, PDA, Some(scene.body));
+  let medkit: ObjectId = Body::create(objects, MEDKIT, Some(bag));
+  let pda: ObjectId = Body::create(objects, PDA, Some(bag));
+
+  scene.game.leave_body_loot(scene.body, 7);
+
+  let objects: &ObjectRegistry = &scene.game.world.objects;
+
+  assert_eq!(objects.get_parent(medkit), Some(scene.body));
+  assert!([bag, pda].iter().all(|item| objects.get_records().get(*item).is_none()));
+}
+
+#[test]
 fn a_dead_stalker_keeps_its_medkit_wears_its_rifle_loses_its_pda_and_takes_its_communitys_drops() {
   let mut scene: Body = Body::new();
 

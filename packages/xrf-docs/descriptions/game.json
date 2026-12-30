@@ -8468,7 +8468,7 @@
           "name": "item_count",
           "kind": "value",
           "subject": "entity",
-          "about": "Number of items of one entity that an object holds. An ammo box counts as one, whatever its rounds.",
+          "about": "Number of items of one entity that an object carries, those in its bags included. An ammo box counts as one, whatever its rounds.",
           "parameters": [
             {
               "name": "item",

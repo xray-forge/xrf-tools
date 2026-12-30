@@ -109,6 +109,24 @@ fn wears_a_weapon_keep_items_names_as_any_kept_weapon() {
 }
 
 #[test]
+fn an_item_in_a_bag_has_a_fate_of_its_own() {
+  let mut body: Body = Body::new();
+  let bag: ObjectId = create(&mut body.objects, "backpack", Some(body.body));
+  let ammo: ObjectId = create(&mut body.objects, "ammo_9x18_fmj", Some(bag));
+  let packed: ObjectId = create(&mut body.objects, "wpn_ak74", Some(bag));
+
+  create(&mut body.objects, "medkit", Some(bag));
+
+  let plan: DeathLootPlan = body.plan(&config(), |scene| scene.community = Some("monolith"));
+
+  assert_eq!(plan.released, [body.ammo, body.pda, body.binoculars, bag, ammo]);
+  assert_eq!(
+    plan.worn.iter().map(|wear| wear.item).collect::<Vec<ObjectId>>(),
+    [body.rifle, packed]
+  );
+}
+
+#[test]
 fn drops_ammo_for_a_held_weapon_alone_and_nothing_a_level_multiplies_away() {
   let body: Body = Body::new();
   let plan: DeathLootPlan = body.plan(&config(), |_| ());

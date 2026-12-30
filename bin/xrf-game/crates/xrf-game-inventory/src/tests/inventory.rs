@@ -114,7 +114,7 @@ fn the_belt_holds_what_the_outfit_allows() {
   assert_eq!(
     inventory
       .edit()
-      .move_to(&registry, owner, artefacts[0], slot_place(BELT_SLOT)),
+      .move_to(&mut registry, owner, artefacts[0], slot_place(BELT_SLOT)),
     Ok(())
   );
   assert_eq!(
@@ -211,15 +211,15 @@ fn an_outfit_with_no_room_for_a_helmet_or_backpack_moves_them_to_the_pack() {
   );
   inventory
     .edit()
-    .move_to(&registry, owner, closed, ItemPlace::Pack)
+    .move_to(&mut registry, owner, closed, ItemPlace::Pack)
     .expect("moved");
   inventory
     .edit()
-    .move_to(&registry, owner, helmet, slot_place(HELMET_SLOT))
+    .move_to(&mut registry, owner, helmet, slot_place(HELMET_SLOT))
     .expect("moved");
   inventory
     .edit()
-    .move_to(&registry, owner, closed, slot_place(OUTFIT_SLOT))
+    .move_to(&mut registry, owner, closed, slot_place(OUTFIT_SLOT))
     .expect("moved");
 
   assert_eq!(inventory.get().get_place(helmet), Some(ItemPlace::Pack));
@@ -247,7 +247,10 @@ fn an_owner_returns_from_offline_with_its_items_and_its_hand_as_they_were() {
     (items[0], ItemPlace::Pack),
     (items[1], slot_place(PRIMARY_SLOT)),
   ] {
-    inventory.edit().move_to(&registry, owner, item, place).expect("moved");
+    inventory
+      .edit()
+      .move_to(&mut registry, owner, item, place)
+      .expect("moved");
   }
 
   let rows: InventoryStores = inventory.stores.clone();
@@ -370,20 +373,20 @@ fn moving_out_of_the_slot_in_hand_empties_the_hand() {
   inventory.edit().take(&mut registry, owner, rifle).expect("taken");
 
   assert_eq!(
-    inventory.edit().move_to(&registry, owner, rifle, ItemPlace::Pack),
+    inventory.edit().move_to(&mut registry, owner, rifle, ItemPlace::Pack),
     Ok(())
   );
   assert_eq!(inventory.get().get_active_slot(owner), None);
   assert_eq!(
     inventory
       .edit()
-      .move_to(&registry, owner, rifle, slot_place(SIDEARM_SLOT)),
+      .move_to(&mut registry, owner, rifle, slot_place(SIDEARM_SLOT)),
     Err(InventoryRefusal::SlotRefused)
   );
   assert_eq!(
     inventory
       .edit()
-      .move_to(&registry, owner, rifle, slot_place(PRIMARY_SLOT)),
+      .move_to(&mut registry, owner, rifle, slot_place(PRIMARY_SLOT)),
     Ok(())
   );
   assert_eq!(inventory.get().get_active_slot(owner), Some(slot(PRIMARY_SLOT)));
@@ -636,7 +639,7 @@ fn place_held_places_what_the_registry_gave() {
 
   assert_eq!(inventory.edit().place_held(&registry, owner), 2);
   assert_eq!(
-    inventory.get().list(&registry, owner),
+    inventory.get().list_ready(&registry, owner),
     [(rifle, slot_place(PRIMARY_SLOT)), (ammo, ItemPlace::Pack)]
   );
   assert_eq!(inventory.edit().place_held(&registry, owner), 0);

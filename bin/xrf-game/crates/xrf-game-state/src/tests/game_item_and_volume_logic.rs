@@ -208,6 +208,38 @@ fn a_quest_waits_for_an_item_and_a_volume_without_a_time() {
   );
 }
 
+#[test]
+fn a_quest_counts_an_item_in_a_bag_as_the_bag_is_taken_and_dropped() {
+  let (mut game, scanner) = open();
+  let bag: ObjectId = game
+    .world
+    .objects
+    .create(
+      record(String::from("bag"), "bag", Vec3::new(0.0, 0.0, 1.5)),
+      Some(*SPAWN_LEVEL),
+    )
+    .expect("an id for the bag");
+  let GameDefinitions { items, .. } = read_definitions(&format!("{SCANNER}\n[entity.bag]\nitem = scanner\n"));
+
+  static_data_mut(&mut game).items = items;
+  assert!(game.world.objects.transfer(scanner, Some(bag), 0));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+  let item: u64 = bag.get_raw();
+
+  step(&mut stepper, 3);
+  stepper.step([give(InventoryCommand::Take { item })]).expect("a step");
+  step(&mut stepper, 2);
+  stepper.step([give(InventoryCommand::Drop { item })]).expect("a step");
+
+  let states: Vec<String> = list_fired(stepper.get_state())
+    .into_iter()
+    .filter(|line| !line.contains("item_"))
+    .collect();
+
+  assert_eq!(states, ["0 looking", "3 carrying", "6 looking"]);
+}
+
 /// The volume goes with its level before the step that tells of the exit, and still wakes what waits by its name.
 #[test]
 fn wakes_what_waits_for_leaving_a_volume_when_its_level_is_left() {

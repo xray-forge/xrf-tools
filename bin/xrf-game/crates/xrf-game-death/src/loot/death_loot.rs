@@ -10,7 +10,7 @@ use crate::loot::loot_wear::LootWear;
 
 /// Loot rule for a dead stalker, as xrf-engine's `DropManager` applies `drop_manager.ltx`.
 ///
-/// Held items are kept, worn or released by kind, and then the drops of the community are made. The draws use the
+/// Carried items are kept, worn or released by kind, and then the drops of the community are made. The draws use the
 /// caller's stream in item and key order, so the loot of a death is the same for each seed. `DropManager` draws in the
 /// order of Lua tables, which no run repeats.
 pub struct DeathLoot;
@@ -48,9 +48,9 @@ impl DeathLoot {
     scene.custom_data.is_some_and(|file| file.has_section(name))
   }
 
-  /// Keeps, wears or releases each item the body holds (`filterObjectDeathLoot`).
+  /// Keeps, wears or releases each item the body carries (`filterObjectDeathLoot`). One in a bag has a fate of its own.
   fn sort_held(scene: &DeathLootScene<'_>, random: &mut RandomStream, plan: &mut DeathLootPlan) {
-    for &item in scene.objects.get_children(scene.body) {
+    for item in scene.objects.iter_carried(scene.body) {
       let Some(record) = scene.objects.get_records().get(item) else {
         continue;
       };
@@ -130,12 +130,12 @@ impl DeathLoot {
     };
 
     dependencies.is_empty()
-      || scene.objects.get_children(scene.body).iter().any(|item| {
-        !released.contains(item)
+      || scene.objects.iter_carried(scene.body).any(|item| {
+        !released.contains(&item)
           && scene
             .objects
             .get_records()
-            .get(*item)
+            .get(item)
             .is_some_and(|record| dependencies.contains(&record.entity))
       })
   }

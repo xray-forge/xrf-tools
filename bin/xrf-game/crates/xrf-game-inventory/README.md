@@ -13,6 +13,25 @@ data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
   which places its items again. An item given to an offline owner has no place until `place_online` gives it one.
 - **Owners** are the objects whose entity names an inventory (below). Nothing else holds items, but for inventory boxes.
 
+## Reading contents
+
+An item may hold items itself, as a bag does. The registry's relation nests, so nothing here asks what kind of holder
+an object is. A reader names what it means by "has":
+
+| Read                           | Returns                                        | Used for                                              |
+| ------------------------------ | ---------------------------------------------- | ----------------------------------------------------- |
+| `iter_held`                    | what it holds itself: a bag, not what is in it | placing items, a search, "take all"                   |
+| `list_ready`                   | what it holds in a slot or the pack            | ammunition, quick slots, the inventory window         |
+| `list_worn`                    | what is in slots with a `worn_share`           | attributes, armor                                     |
+| `ObjectRegistry::iter_carried` | everything, at any depth                       | weight, quest items, `item_count`, loot, body release |
+
+- An owner may use, move, take or drop whatever it carries (`is_carrying`), in a bag or not.
+- What carries a quest item is kept like one (`is_kept`).
+- **`release_item`** releases an item alone: what it held goes to its holder's pack, into the box or bag that held it,
+  or to the ground where it lay. A use, a replaced loadout and a death's loot release items this way.
+  `ObjectRegistry::release` takes everything along, as for a body.
+- No item has slots of its own yet, so what is in a bag has no place there, and nothing opens a bag.
+
 ## Creature inventories
 
 A `[creature_inventory.<name>]` says how the objects of the entities naming it carry items, whatever they are:
@@ -122,7 +141,8 @@ items.bread = { item = bread, chance = 0.5 }
   a list of items, as a character creation screen puts together. A recording keeps the choice. A loadout that cannot be
   given stops the start.
 - **In play:** the action `give_loadout`, the console's `inventory loadout` and `GameWorldCommand::GiveLoadout` give one
-  to any owner, beside what it holds or in place of it (`give_loadout`). Quest items stay.
+  to any owner, beside what it holds or in place of it (`give_loadout`). Quest items stay, one in a bag without the
+  bag.
 
 ## Moving items
 
@@ -165,14 +185,15 @@ slot. Giving an item is no inventory command and goes through `InventoryMut::giv
 - `check_search` applies the rule alone and decides what a search window may offer. `check_search_move` also runs the
   `inventory.search` guard hook once before a command moves anything, so scripts can close a body.
 - Take all (`take_all_from`) takes what the holder holds at that tick, in registry order. This is the search window's
-  list (`get_held_items`). An item the owner may not take stays, and the next one is tried. The command fails only when
+  list (`iter_held`). An item the owner may not take stays, and the next one is tried. The command fails only when
   every item is refused, and reports the first refusal.
 
 X-Ray's 3 s wait after a death is not kept.
 
 ## Using items
 
-`check_use` and `use_item` let a living owner use an item it holds. The item needs an `[item.<name>.usage]` definition:
+`check_use` and `use_item` let a living owner use an item it carries. The item needs an `[item.<name>.usage]`
+definition:
 
 - `uses` is how many a new item holds, one unless given, or `unlimited`. Uses left are the item's condition times its
   uses, a partial use counting as whole.
@@ -185,8 +206,8 @@ X-Ray's 3 s wait after a death is not kept.
 
 Each owner has four quick slots, numbered 1 to 4 (`quick_use_1` to `quick_use_4`). A slot names the entity of an eatable
 item, not one item, so it outlives the item it uses. A quick use takes the first item of that entity with uses left from
-the slots whose items are not drawn, then the pack. `count_items` counts the items of an entity over everything the
-owner holds. Quick slots are forgotten when the owner is released.
+the slots whose items are not drawn, then the pack. `count_items` counts the items of an entity that the owner has
+ready. Quick slots are forgotten when the owner is released.
 
 ## Worn items
 
@@ -207,15 +228,16 @@ gear.modifiers.1 = { attribute = carry_weight, magnitude = 10 }
 
 ## Weight
 
-An ammo box weighs by the rounds left. The limit is the `carry_weight` attribute: the inventory's `max_weight` is its
-base, and worn items and effects add to it. `get_max_weight` leaves the effects out, which are not the inventory's.
+An owner carries the weight of its items and of all that is in them. An ammo box weighs by the rounds left. The limit is
+the `carry_weight` attribute: the inventory's `max_weight` is its base, and worn items and effects add to it.
+`get_max_weight` leaves the effects out, which are not the inventory's.
 
 ## Ammo and weapons
 
 Ammo stays as ammo-box items in the pack. A weapon's magazine lives in the registry's weapon row, never as an item.
 
 [xrf-game-weapons](../xrf-game-weapons/README.md) does not depend on this crate. It reads and changes an inventory
-through its `HolderInventory` trait, which the game implements with this crate's active item, `list` order, ammo
+through its `HolderInventory` trait, which the game implements with this crate's active item, `list_ready` order, ammo
 `box_size` and `give`. The weapons system counts and draws rounds from the listed boxes. It follows the hand and hides
 the old firearm before showing the new one.
 

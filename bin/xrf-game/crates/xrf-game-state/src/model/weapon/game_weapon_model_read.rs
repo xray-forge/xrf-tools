@@ -75,7 +75,7 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
       carried: ammo.as_ref().map_or(0, |entity| {
         let items: Vec<ObjectId> = state
           .get_inventory()
-          .list(objects, state.world.player)
+          .list_ready(objects, state.world.player)
           .into_iter()
           .map(|(item, _)| item)
           .collect();

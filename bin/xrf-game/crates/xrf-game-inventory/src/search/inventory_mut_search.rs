@@ -47,7 +47,7 @@ impl InventoryMut<'_> {
     self.get().check_search_move(scene.get(), search)?;
 
     // The list is copied first, because each item taken leaves the holder's list.
-    let items: Vec<ObjectId> = self.get().get_held_items(scene.registry, search.holder).collect();
+    let items: Vec<ObjectId> = self.get().iter_held(scene.registry, search.holder).collect();
     let mut is_any_taken: bool = false;
     let mut first_refusal: Option<InventoryRefusal> = None;
 
@@ -73,7 +73,7 @@ impl InventoryMut<'_> {
   /// # Errors
   ///
   /// Refuses everything that `Inventory::check_search_move` refuses, an object the owner does not hold or that is no
-  /// item, a quest item, and a box that accepts no items.
+  /// item, a quest item or what carries one, and a box that accepts no items.
   pub fn put_into(
     &mut self,
     scene: InventorySceneMut<'_>,
@@ -100,7 +100,7 @@ impl InventoryMut<'_> {
       return Err(InventoryRefusal::CannotPut);
     }
 
-    self.leave_place(scene.registry, owner, item);
+    self.leave_place(scene.registry, item);
     scene.registry.transfer(item, Some(holder), self.tick);
 
     if found == SearchedHolder::Body {
@@ -118,12 +118,12 @@ impl InventoryMut<'_> {
     search: HolderSearch,
     item: ObjectId,
   ) -> Result<Option<ItemPlace>, InventoryRefusal> {
-    let HolderSearch { owner, holder } = search;
+    let HolderSearch { owner, .. } = search;
     let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
 
     self.get().check_take(registry, owner, item)?;
 
-    self.leave_place(registry, holder, item);
+    self.leave_place(registry, item);
     registry.transfer(item, Some(owner), self.tick);
 
     Ok(

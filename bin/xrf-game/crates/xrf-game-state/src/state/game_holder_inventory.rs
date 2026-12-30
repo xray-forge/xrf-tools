@@ -12,11 +12,11 @@ impl HolderInventory for GameHolderInventory<'_> {
     self.inventory.get().get_active_item(objects, holder)
   }
 
-  fn list_items(&self, objects: &ObjectRegistry, holder: ObjectId) -> Vec<ObjectId> {
+  fn list_ready(&self, objects: &ObjectRegistry, holder: ObjectId) -> Vec<ObjectId> {
     self
       .inventory
       .get()
-      .list(objects, holder)
+      .list_ready(objects, holder)
       .into_iter()
       .map(|(item, _)| item)
       .collect()

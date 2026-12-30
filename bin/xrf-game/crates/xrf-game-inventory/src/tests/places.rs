@@ -61,7 +61,7 @@ fn a_slot_of_two_places_holds_two_items_and_gives_the_first_then_the_next_to_the
 
   inventory.set_places("actor", PRIMARY_SLOT, 2);
 
-  let (registry, owner, rifles) = hold(&mut inventory, &[RIFLE, SECOND_RIFLE, RIFLE]);
+  let (mut registry, owner, rifles) = hold(&mut inventory, &[RIFLE, SECOND_RIFLE, RIFLE]);
   let primary: Option<ItemPlace> = Some(slot_place(PRIMARY_SLOT));
 
   assert_eq!(
@@ -72,7 +72,7 @@ fn a_slot_of_two_places_holds_two_items_and_gives_the_first_then_the_next_to_the
 
   inventory
     .edit()
-    .move_to(&registry, owner, rifles[0], ItemPlace::Pack)
+    .move_to(&mut registry, owner, rifles[0], ItemPlace::Pack)
     .expect("moved");
   assert_eq!(
     inventory.get().get_active_item(&registry, owner),
@@ -82,7 +82,7 @@ fn a_slot_of_two_places_holds_two_items_and_gives_the_first_then_the_next_to_the
 
   inventory
     .edit()
-    .move_to(&registry, owner, rifles[1], ItemPlace::Pack)
+    .move_to(&mut registry, owner, rifles[1], ItemPlace::Pack)
     .expect("moved");
   assert_eq!(inventory.get().get_active_slot(owner), None);
 }
@@ -93,7 +93,7 @@ fn worn_items_grant_places_on_top_of_a_creatures_own() {
 
   inventory.set_places("actor", BELT_SLOT, 1);
 
-  let (registry, owner, items) = hold(
+  let (mut registry, owner, items) = hold(
     &mut inventory,
     &[ARTEFACT, ARTEFACT, OUTFIT, ARTEFACT, ARTEFACT, ARTEFACT],
   );
@@ -107,7 +107,7 @@ fn worn_items_grant_places_on_top_of_a_creatures_own() {
   assert_eq!(
     inventory
       .edit()
-      .move_to(&registry, owner, items[1], slot_place(BELT_SLOT)),
+      .move_to(&mut registry, owner, items[1], slot_place(BELT_SLOT)),
     Err(InventoryRefusal::SlotRefused)
   );
 }
@@ -124,7 +124,7 @@ fn hold_belt(inventory: &mut TestInventory) -> (ObjectRegistry, ObjectId, Vec<Ob
 #[test]
 fn an_outfit_put_on_over_another_leaves_on_the_belt_what_it_has_room_for() {
   let mut inventory: TestInventory = inventory();
-  let (registry, owner, items) = hold_belt(&mut inventory);
+  let (mut registry, owner, items) = hold_belt(&mut inventory);
   let belt: Option<ItemPlace> = Some(slot_place(BELT_SLOT));
   let (worn, pack): (Option<ItemPlace>, Option<ItemPlace>) = (Some(slot_place(OUTFIT_SLOT)), Some(ItemPlace::Pack));
 
@@ -132,7 +132,7 @@ fn an_outfit_put_on_over_another_leaves_on_the_belt_what_it_has_room_for() {
 
   inventory
     .edit()
-    .move_to(&registry, owner, items[3], slot_place(OUTFIT_SLOT))
+    .move_to(&mut registry, owner, items[3], slot_place(OUTFIT_SLOT))
     .expect("swapped");
   assert_eq!(
     list_places(&inventory, &items),
@@ -142,7 +142,7 @@ fn an_outfit_put_on_over_another_leaves_on_the_belt_what_it_has_room_for() {
 
   inventory
     .edit()
-    .move_to(&registry, owner, items[3], ItemPlace::Pack)
+    .move_to(&mut registry, owner, items[3], ItemPlace::Pack)
     .expect("taken off");
   assert_eq!(list_places(&inventory, &items), [pack; 4]);
   assert_eq!(inventory.get().get_max_weight(&registry, owner), 35.0);
@@ -239,7 +239,7 @@ fn an_item_that_loses_its_place_takes_along_what_it_made_room_for() {
     artefact.grants = BTreeMap::from([(String::from(PRIMARY_SLOT), 1)]).into();
   });
 
-  let (registry, owner, items) = hold(&mut inventory, &[OUTFIT, ARTEFACT, RIFLE, SECOND_RIFLE]);
+  let (mut registry, owner, items) = hold(&mut inventory, &[OUTFIT, ARTEFACT, RIFLE, SECOND_RIFLE]);
   let primary: Option<ItemPlace> = Some(slot_place(PRIMARY_SLOT));
 
   assert_eq!(list_places(&inventory, &items[2..]), [primary, primary]);
@@ -247,7 +247,7 @@ fn an_item_that_loses_its_place_takes_along_what_it_made_room_for() {
   // The slot of the rifles comes before the belt, which is emptied first.
   inventory
     .edit()
-    .move_to(&registry, owner, items[0], ItemPlace::Pack)
+    .move_to(&mut registry, owner, items[0], ItemPlace::Pack)
     .expect("taken off");
   assert_eq!(
     list_places(&inventory, &items[1..]),
@@ -267,7 +267,7 @@ fn an_item_swaps_out_of_another_slot_of_its_owner_and_leaves_it_empty() {
     });
   }
 
-  let (registry, owner, rifles) = hold(&mut inventory, &[RIFLE, SECOND_RIFLE]);
+  let (mut registry, owner, rifles) = hold(&mut inventory, &[RIFLE, SECOND_RIFLE]);
   let filled: BTreeSet<Option<ItemPlace>> = list_places(&inventory, &rifles).into_iter().collect();
   let sidearm: ItemPlace = slot_place(SIDEARM_SLOT);
 
@@ -277,7 +277,7 @@ fn an_item_swaps_out_of_another_slot_of_its_owner_and_leaves_it_empty() {
 
   inventory
     .edit()
-    .move_to(&registry, owner, rifles[moved], sidearm)
+    .move_to(&mut registry, owner, rifles[moved], sidearm)
     .expect("swapped");
   assert_eq!(inventory.get().get_place(rifles[moved]), Some(sidearm));
   assert_eq!(inventory.get().get_place(rifles[1 - moved]), Some(ItemPlace::Pack));
@@ -291,11 +291,11 @@ fn an_item_swaps_out_of_another_slot_of_its_owner_and_leaves_it_empty() {
 #[test]
 fn an_item_moved_to_a_full_slot_of_one_place_takes_it_and_the_hand() {
   let mut inventory: TestInventory = inventory();
-  let (registry, owner, rifles) = hold(&mut inventory, &[RIFLE, SECOND_RIFLE]);
+  let (mut registry, owner, rifles) = hold(&mut inventory, &[RIFLE, SECOND_RIFLE]);
 
   inventory
     .edit()
-    .move_to(&registry, owner, rifles[1], slot_place(PRIMARY_SLOT))
+    .move_to(&mut registry, owner, rifles[1], slot_place(PRIMARY_SLOT))
     .expect("swapped");
 
   assert_eq!(
@@ -334,23 +334,26 @@ fn a_creature_without_a_slot_gets_none_from_what_it_wears() {
 #[test]
 fn a_worn_item_keeps_the_slots_it_closes_empty_until_it_is_taken_off() {
   let mut inventory: TestInventory = inventory();
-  let (registry, owner, items) = hold(&mut inventory, &[CLOSED_OUTFIT, HELMET]);
+  let (mut registry, owner, items) = hold(&mut inventory, &[CLOSED_OUTFIT, HELMET]);
   let (outfit, helmet): (ObjectId, ObjectId) = (items[0], items[1]);
 
   assert_eq!(inventory.get().get_place(helmet), Some(ItemPlace::Pack));
 
-  let put_on = |inventory: &mut TestInventory| {
+  let put_on = |inventory: &mut TestInventory, registry: &mut ObjectRegistry| {
     inventory
       .edit()
-      .move_to(&registry, owner, helmet, slot_place(HELMET_SLOT))
+      .move_to(registry, owner, helmet, slot_place(HELMET_SLOT))
   };
 
-  assert_eq!(put_on(&mut inventory), Err(InventoryRefusal::SlotRefused));
+  assert_eq!(
+    put_on(&mut inventory, &mut registry),
+    Err(InventoryRefusal::SlotRefused)
+  );
   inventory
     .edit()
-    .move_to(&registry, owner, outfit, ItemPlace::Pack)
+    .move_to(&mut registry, owner, outfit, ItemPlace::Pack)
     .expect("taken off");
-  assert_eq!(put_on(&mut inventory), Ok(()));
+  assert_eq!(put_on(&mut inventory, &mut registry), Ok(()));
 }
 
 #[test]
@@ -402,12 +405,12 @@ fn an_item_never_moves_by_a_place_it_grants_itself() {
       .push(DefinitionReference::parse(BELT_SLOT).expect("a name"));
   });
 
-  let (registry, owner, items) = hold(&mut inventory, &[OUTFIT]);
+  let (mut registry, owner, items) = hold(&mut inventory, &[OUTFIT]);
 
   assert_eq!(
     inventory
       .edit()
-      .move_to(&registry, owner, items[0], slot_place(BELT_SLOT)),
+      .move_to(&mut registry, owner, items[0], slot_place(BELT_SLOT)),
     Err(InventoryRefusal::SlotRefused)
   );
 }
@@ -425,7 +428,7 @@ fn an_item_is_worn_or_in_hand_only_where_its_slot_says_so() {
   assert_eq!(
     inventory
       .get()
-      .list(&registry, owner)
+      .list_ready(&registry, owner)
       .iter()
       .map(|(item, _)| *item)
       .collect::<Vec<ObjectId>>(),
@@ -669,7 +672,7 @@ fn a_slot_is_not_refilled_as_its_item_is_moved_away_nor_when_its_owner_is_dead()
 
   inventory
     .edit()
-    .move_to(&registry, owner, items[0], ItemPlace::Pack)
+    .move_to(&mut registry, owner, items[0], ItemPlace::Pack)
     .expect("put away");
   assert_eq!(list_places(&inventory, &items), [Some(ItemPlace::Pack); 3]);
 
@@ -678,7 +681,7 @@ fn a_slot_is_not_refilled_as_its_item_is_moved_away_nor_when_its_owner_is_dead()
 
   inventory
     .edit()
-    .move_to(&registry, owner, items[1], slot_place(BOLT_SLOT))
+    .move_to(&mut registry, owner, items[1], slot_place(BOLT_SLOT))
     .expect("moved back");
   registry.set_creature(owner, ObjectCreature { health: 0.0 });
   drop(&mut inventory, &mut registry, owner, items[1]);

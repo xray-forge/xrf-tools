@@ -67,8 +67,8 @@ do.1 = { action = set_fact, fact = medic_died }
   - `when.changed`, facts whose every change runs it while its `if` holds; the rest of the `if` only guards;
   - `when.event`;
   - `when.every`, in seconds of play, first after that time.
-- **What tells of its changes** is a `WorldRead`: a fact, the state of a state machine (`in_state`), who holds how many
-  of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
+- **What tells of its changes** is a `WorldRead`: a fact, the state of a state machine (`in_state`), who carries how
+  many of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
   function says by `get_read` whether its answer is one of them, never changes (`entity`), or changes without telling
   (`health`). A rule or a transition that waits by an `if` with the last kind is refused, as it could miss its moment.
 - **Its events** are the game's own, which script callbacks hear too, and those that definitions declare. The game's own

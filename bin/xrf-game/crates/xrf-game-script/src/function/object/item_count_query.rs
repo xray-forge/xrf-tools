@@ -7,7 +7,8 @@ use crate::function::expression::game_function_read::GameFunctionRead;
 use crate::function::game_value_query::GameValueQuery;
 use crate::logic::wake::world_read::WorldRead;
 
-/// Number of items of one entity that an object holds. An ammo box counts as one, whatever its rounds.
+/// Number of items of one entity that an object carries, those in its bags included. An ammo box counts as one,
+/// whatever its rounds.
 #[derive(Clone, Debug, Definition)]
 pub struct ItemCountQuery {
   /// Entity of the items to count.
@@ -31,9 +32,8 @@ impl GameValueQuery for ItemCountQuery {
     let entity: EntityName = EntityName::new(self.item.get_name());
     let count: usize = context
       .objects
-      .get_children(subject)
-      .iter()
-      .filter_map(|item| context.objects.get_records().get(*item))
+      .iter_carried(subject)
+      .filter_map(|item| context.objects.get_records().get(item))
       .filter(|record| record.entity == entity)
       .count();
 

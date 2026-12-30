@@ -127,6 +127,7 @@ fn keeps_a_body_with_a_story_id_or_a_kept_item() {
   let loot: DeathLootConfig = config();
   let plain: ObjectId = create(&mut objects, "stalker", None);
   let holding: ObjectId = create(&mut objects, "stalker", None);
+  let packed: ObjectId = create(&mut objects, "stalker", None);
   let story: ObjectId = objects
     .create(
       ObjectRecord {
@@ -140,8 +141,16 @@ fn keeps_a_body_with_a_story_id_or_a_kept_item() {
   create(&mut objects, "medkit", Some(plain));
   create(&mut objects, "device_pda_quest", Some(holding));
 
+  let bag: ObjectId = create(&mut objects, "backpack", Some(packed));
+
+  create(&mut objects, "device_pda_quest", Some(bag));
+
   assert!(BodyRelease::can_release(&objects, &loot, plain));
   assert!(!BodyRelease::can_release(&objects, &loot, holding));
+  assert!(
+    !BodyRelease::can_release(&objects, &loot, packed),
+    "one in a bag counts"
+  );
   assert!(!BodyRelease::can_release(&objects, &loot, story));
 }
 

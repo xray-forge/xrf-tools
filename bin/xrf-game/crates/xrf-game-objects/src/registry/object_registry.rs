@@ -1,3 +1,5 @@
+use std::slice::Iter;
+
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_graph::{GraphVertexId, LevelId, WorldGraph};
 use xrf_game_serialization::{StateKeyChanges, StateSerialize};
@@ -436,24 +438,27 @@ impl ObjectRegistry {
   /// none for an unknown object.
   ///
   /// Each leaves its holder and squad, the members of a released squad leave it, and all their rows are removed. The
-  /// lifecycle tells the holder each item leaves, and the creatures released alive. The slots are reused at the next
-  /// generation.
+  /// lifecycle tells once of each item that leaves a holder, and of the creatures released alive. The slots are reused
+  /// at the next generation.
   pub fn release(&mut self, id: ObjectId) -> ObjectRelease {
     if !self.records.contains(id) {
       return ObjectRelease::default();
     }
 
-    self.set_parent(id, None);
+    if self.parents.contains(id) {
+      self.set_parent(id, None);
+    } else {
+      // Nothing held it, so all it carries leaves the object itself.
+      for child in self.get_children(id).to_vec() {
+        self.tell_transfer(child, Some(id), None);
+      }
+    }
 
     let mut pending: Vec<ObjectId> = vec![id];
     let mut released: Vec<ObjectId> = Vec::new();
 
     while let Some(id) = pending.pop() {
       if let Some(children) = self.children.remove(id) {
-        for child in &children {
-          self.tell_transfer(*child, Some(id), None);
-        }
-
         pending.extend(children);
       }
 
@@ -668,6 +673,35 @@ impl ObjectRegistry {
   /// Returns the objects `id` holds, in insertion order.
   pub fn get_children(&self, id: ObjectId) -> &[ObjectId] {
     self.children.get(id).map_or(&[], Vec::as_slice)
+  }
+
+  /// Returns the objects `id` carries: those it holds, each followed by what it carries itself, in insertion order.
+  pub fn iter_carried(&self, id: ObjectId) -> impl Iterator<Item = ObjectId> + '_ {
+    let mut current: Iter<'_, ObjectId> = self.get_children(id).iter();
+    // The rest of each level above. It stays empty, and so unallocated, where nothing held holds anything.
+    let mut outer: Vec<Iter<'_, ObjectId>> = Vec::new();
+
+    std::iter::from_fn(move || {
+      loop {
+        let Some(next) = current.next() else {
+          current = outer.pop()?;
+
+          continue;
+        };
+        let children: &[ObjectId] = self.get_children(*next);
+
+        if !children.is_empty() {
+          outer.push(std::mem::replace(&mut current, children.iter()));
+        }
+
+        return Some(*next);
+      }
+    })
+  }
+
+  /// Returns whether `holder` holds `id`, or holds something that carries it.
+  pub fn is_carrying(&self, holder: ObjectId, id: ObjectId) -> bool {
+    holder != id && self.is_holding(holder, id)
   }
 
   /// Returns the stamp of the holder relation ([`IdMap::get_stamp`]), which advances whenever a holder's contents
@@ -1017,15 +1051,19 @@ impl ObjectRegistry {
     ids.release(id);
   }
 
-  /// Tells the lifecycle that `id` went from the holder `from` to `to`.
+  /// Tells the lifecycle that `id`, and with it all it carries, went from the holder `from` to `to`.
   fn tell_transfer(&mut self, id: ObjectId, from: Option<ObjectId>, to: Option<ObjectId>) {
-    if let Some(record) = self.records.get(id) {
-      self.lifecycle.add_transfer(ObjectTransfer {
-        object: id,
-        entity: record.entity.clone(),
-        from,
-        to,
-      });
+    let moved: Vec<ObjectId> = std::iter::once(id).chain(self.iter_carried(id)).collect();
+
+    for object in moved {
+      if let Some(record) = self.records.get(object) {
+        self.lifecycle.add_transfer(ObjectTransfer {
+          object,
+          entity: record.entity.clone(),
+          from,
+          to,
+        });
+      }
     }
   }
 

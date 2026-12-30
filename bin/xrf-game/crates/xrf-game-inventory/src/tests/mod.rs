@@ -1,4 +1,5 @@
 mod command;
+mod contents;
 mod creatures;
 mod definitions;
 pub(crate) mod fixture_world;

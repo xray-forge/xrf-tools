@@ -38,7 +38,7 @@ impl GameInventoryModelRead {
     })
   }
 
-  /// Returns `owner`'s quick slots that are not empty, in slot order, each with the count the owner holds.
+  /// Returns `owner`'s quick slots that are not empty, in slot order, each with the count the owner has ready.
   fn build_quick(state: &GameState, owner: ObjectId) -> Vec<GameQuickModel> {
     let inventory: Inventory<'_> = state.get_inventory();
 
@@ -104,7 +104,7 @@ impl LoopModelRead<GameState> for GameInventoryModelRead {
 
     GameInventoryModel {
       items: inventory
-        .list(objects, owner)
+        .list_ready(objects, owner)
         .into_iter()
         .filter_map(|(item, _)| Self::build_item(state, item))
         .collect(),

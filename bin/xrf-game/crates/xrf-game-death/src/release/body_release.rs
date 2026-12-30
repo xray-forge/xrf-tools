@@ -12,8 +12,8 @@ use crate::release::corpses::Corpses;
 pub struct BodyRelease;
 
 impl BodyRelease {
-  /// Returns whether `body` may ever be released (`canReleaseObjectCorpse`): it has no story id and holds no
-  /// `[keep_items]` item.
+  /// Returns whether `body` may ever be released (`canReleaseObjectCorpse`): it has no story id and carries no
+  /// `[keep_items]` item, in a bag or not.
   ///
   /// Info portions are not modelled, so none keeps a body. xrf-engine checks only the items of an online body, but this
   /// checks those of any body, because the registry has them.
@@ -22,10 +22,10 @@ impl BodyRelease {
       .get_records()
       .get(body)
       .is_some_and(|record| record.story_id.is_none())
-      && !objects.get_children(body).iter().any(|item| {
+      && !objects.iter_carried(body).any(|item| {
         objects
           .get_records()
-          .get(*item)
+          .get(item)
           .is_some_and(|record| loot.is_kept(&record.entity))
       })
   }

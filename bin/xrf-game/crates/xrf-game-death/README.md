@@ -32,7 +32,7 @@ Two files hold a `[keep_items]` section, and it means a different thing in each:
 
 | File                 | Read              | Means                                                        |
 | -------------------- | ----------------- | ------------------------------------------------------------ |
-| `drop_manager.ltx`   | its item sections | never released or worn; a body holding one is never released |
+| `drop_manager.ltx`   | its item sections | never released or worn; a body carrying one is never released |
 | a body's custom data | only its presence | the body's whole inventory stays as it was                   |
 
 The caller passes the body's custom data as `DeathLootScene::custom_data`, and `DeathLoot::plan` looks there for both
@@ -40,7 +40,7 @@ markers, `[keep_items]` and `[dont_spawn_loot]`.
 
 `DeathLoot::plan` decides a body's loot before anything changes:
 
-1. **Held items** are kept or released by the type in their definition (`ItemType`):
+1. **Carried items**, in a bag or not, are kept or released by the type in their definition (`ItemType`):
    - kept: bolts, `[keep_items]` items, artefacts, weapons, detectors, outfits, helmets and eatables;
    - released: everything else, including ammo, binoculars and items without a definition.
 

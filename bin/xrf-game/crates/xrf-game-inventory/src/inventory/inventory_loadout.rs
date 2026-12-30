@@ -44,7 +44,7 @@ impl InventoryMut<'_> {
   const LOADOUT_DOMAIN: u64 = RandomAddress::domain("inventory.loadout");
 
   /// Gives `owner` the items of `choice` during a tick, by chances drawn from `random`, and returns how many it made.
-  /// With `is_replacing`, everything else the owner holds goes first, but for quest items.
+  /// With `is_replacing`, everything else the owner carries goes first, but for quest items.
   ///
   /// # Errors
   ///
@@ -60,7 +60,7 @@ impl InventoryMut<'_> {
     let loadout: Arc<SupplyList> = self.get().check_loadout(registry, owner, choice)?;
 
     if is_replacing {
-      self.release_held(registry, owner);
+      self.release_carried(registry, owner);
     }
 
     let mut roll: SupplyRoll<'_> = SupplyRoll {
@@ -72,17 +72,16 @@ impl InventoryMut<'_> {
     Ok(self.supply(registry, owner, &loadout, &mut roll))
   }
 
-  /// Releases every item of `owner` but quest items.
-  fn release_held(&mut self, registry: &mut ObjectRegistry, owner: ObjectId) {
+  /// Releases every item that `owner` carries but quest items. One of those in a bag that goes stays with `owner`.
+  fn release_carried(&mut self, registry: &mut ObjectRegistry, owner: ObjectId) {
     let read: Inventory<'_> = self.get();
-    let released: Vec<ObjectId> = read
-      .get_held_items(registry, owner)
-      .filter(|item| !read.is_kept(registry, *item))
+    let released: Vec<ObjectId> = registry
+      .iter_carried(owner)
+      .filter(|item| read.find_definition(registry, *item).is_some() && !read.is_quest_item(registry, *item))
       .collect();
 
     for item in released {
-      self.leave_place(registry, owner, item);
-      registry.release(item);
+      self.release_item(registry, item);
     }
   }
 }

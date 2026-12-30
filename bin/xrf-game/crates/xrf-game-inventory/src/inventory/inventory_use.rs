@@ -5,12 +5,12 @@ use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_usage::ItemUsage;
 
 impl<'a> Inventory<'a> {
-  /// Returns the usage of `item` if `owner` may use it now (`CInventory::Eat`). The owner must be alive and hold the
-  /// item, which must be eatable with a use left.
+  /// Returns the usage of `item` if `owner` may use it now (`CInventory::Eat`). The owner must be alive and carry the
+  /// item, in a bag or not, and the item must be eatable with a use left.
   ///
   /// # Errors
   ///
-  /// Refuses an object that is missing, is no item, is not held by the owner, is not eatable or is spent, and an
+  /// Refuses an object that is missing, is no item, is not carried by the owner, is not eatable or is spent, and an
   /// owner that is dead or keeps no inventory.
   pub fn check_use(
     self,
@@ -26,10 +26,11 @@ impl<'a> Inventory<'a> {
 
     self.require_inventory(registry, owner)?;
 
-    match registry.get_parent(item) {
-      Some(holder) if holder == owner => {}
-      Some(_) => return Err(InventoryRefusal::HeldElsewhere),
-      None => return Err(InventoryRefusal::NotHeld),
+    if !registry.is_carrying(owner, item) {
+      return Err(match registry.get_parent(item) {
+        Some(_) => InventoryRefusal::HeldElsewhere,
+        None => InventoryRefusal::NotHeld,
+      });
     }
 
     match usage {

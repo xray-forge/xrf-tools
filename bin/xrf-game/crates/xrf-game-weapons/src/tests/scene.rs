@@ -227,7 +227,7 @@ impl Scene {
   pub(crate) fn list_boxes(&self, entity: &str) -> Vec<u16> {
     self
       .inventory
-      .list_items(&self.objects, self.player)
+      .list_ready(&self.objects, self.player)
       .into_iter()
       .filter(|item| {
         self

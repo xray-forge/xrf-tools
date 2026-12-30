@@ -105,8 +105,13 @@ impl<'a> InventoryMut<'a> {
       InventoryCommand::Take { item } => {
         let item: ObjectId = find_id(item)?;
 
+        // What the owner carries is within its reach, whatever place the item was last recorded at.
+        if scene.registry.is_carrying(owner, item) {
+          return self.take(scene.registry, owner, item).map(|_| None);
+        }
+
         // The item is in another holder, which the owner must be able to search.
-        if let Some(holder) = scene.registry.get_parent(item).filter(|holder| *holder != owner) {
+        if let Some(holder) = scene.registry.get_parent(item) {
           return self
             .take_from(scene, HolderSearch { owner, holder }, item)
             .map(|_| None);
@@ -189,7 +194,8 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// Gives `item` from the world to `owner` and returns its place (`CInventory::Take`, `CanTakeItem`).
+  /// Gives `item` from the world, or from a bag that `owner` carries, to `owner` and returns its place
+  /// (`CInventory::Take`, `CanTakeItem`).
   ///
   /// An online item is placed by its rules, and an owner that wields what it takes has a slotted item in an empty hand.
   /// The result is `None` for an offline owner, which places the item when it comes online.
@@ -214,11 +220,13 @@ impl<'a> InventoryMut<'a> {
       Some(holder) if holder == owner && self.stores.places.contains(item) => {
         return Err(InventoryRefusal::AlreadyThere);
       }
-      Some(holder) if holder != owner => return Err(InventoryRefusal::HeldElsewhere),
+      Some(_) if !registry.is_carrying(owner, item) => return Err(InventoryRefusal::HeldElsewhere),
       _ => {}
     }
 
     read.check_take(registry, owner, item)?;
+
+    self.leave_place(registry, item);
 
     if !registry.transfer(item, Some(owner), self.tick) {
       return Err(InventoryRefusal::NoItem);
@@ -313,7 +321,7 @@ impl<'a> InventoryMut<'a> {
     };
     let read: Inventory<'_> = self.get();
     let unplaced: Vec<ObjectId> = read
-      .get_held_items(registry, owner)
+      .iter_held(registry, owner)
       .filter(|item| !read.stores.places.contains(*item))
       .collect();
 
@@ -328,7 +336,16 @@ impl<'a> InventoryMut<'a> {
   /// item left empty. Whatever releases an item need not know that it was worn or in hand. Runs after
   /// [`InventoryStores::forget`].
   pub fn settle_released(&mut self, registry: &ObjectRegistry, lifecycle: &ObjectLifecycle) {
-    for owner in lifecycle.get_transfers().iter().filter_map(|transfer| transfer.from) {
+    let mut owners: Vec<ObjectId> = lifecycle
+      .get_transfers()
+      .iter()
+      .filter_map(|transfer| transfer.from)
+      .collect();
+
+    // What a bag carries leaves its owner along with it.
+    owners.dedup();
+
+    for owner in owners {
       let in_hand: Option<ItemPlace> = self.get().get_active_slot(owner).map(ItemPlace::Slot);
 
       self.leave_hand(registry, owner, in_hand);
@@ -365,7 +382,7 @@ impl<'a> InventoryMut<'a> {
     .collect()
   }
 
-  /// Moves `item`, which `owner` holds, to `place` (`CInventory::Slot`, `Belt`, `Ruck`).
+  /// Moves `item`, which `owner` carries, to `place` (`CInventory::Slot`, `Belt`, `Ruck`). One in a bag leaves the bag.
   ///
   /// An item fits the slots that take one of its equip types. In a full slot of one place it takes the place of the
   /// item there, which goes to the pack (`CUIActorMenu::ToSlot`). An item of a drawn slot is taken into an empty hand.
@@ -375,43 +392,45 @@ impl<'a> InventoryMut<'a> {
   ///
   /// # Errors
   ///
-  /// Refuses an item `owner` does not hold, one already at `place`, a slot that does not take it, one without places,
+  /// Refuses an item `owner` does not carry, one already at `place`, a slot that does not take it, one without places,
   /// and a full one of several.
   pub fn move_to(
+    &mut self,
+    registry: &mut ObjectRegistry,
+    owner: ObjectId,
+    item: ObjectId,
+    place: ItemPlace,
+  ) -> Result<(), InventoryRefusal> {
+    if !registry.is_carrying(owner, item) {
+      return Err(InventoryRefusal::NotHeld);
+    }
+
+    if registry.get_parent(item) == Some(owner) {
+      return self.move_held(registry, owner, item, place);
+    }
+
+    self.find_move_replaced(registry, owner, item, place)?;
+    self.leave_place(registry, item);
+    registry.transfer(item, Some(owner), self.tick);
+    self.move_held(registry, owner, item, place)
+  }
+
+  /// Moves `item`, which `owner` holds itself, as [`Self::move_to`] does.
+  fn move_held(
     &mut self,
     registry: &ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
     place: ItemPlace,
   ) -> Result<(), InventoryRefusal> {
-    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
-
-    if registry.get_parent(item) != Some(owner) {
-      return Err(InventoryRefusal::NotHeld);
-    }
-
-    let read: Inventory<'_> = self.get();
-    let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
-    let current: Option<ItemPlace> = read.get_place(item);
+    let current: Option<ItemPlace> = self.get().get_place(item);
 
     if current == Some(place) {
       return Err(InventoryRefusal::AlreadyThere);
     }
 
-    if let ItemPlace::Slot(slot) = place {
-      let is_taken: bool = self
-        .config
-        .slots
-        .get(slot)
-        .is_some_and(|slot| slot.is_taking(definition));
-
-      if !is_taken {
-        return Err(InventoryRefusal::SlotRefused);
-      }
-
-      if let Some(replaced) = read.find_replaced(registry, owner, inventory, slot, item)? {
-        self.set_place(replaced, ItemPlace::Pack);
-      }
+    if let Some(replaced) = self.find_move_replaced(registry, owner, item, place)? {
+      self.set_place(replaced, ItemPlace::Pack);
     }
 
     self.set_place(item, place);
@@ -426,12 +445,43 @@ impl<'a> InventoryMut<'a> {
     Ok(())
   }
 
-  /// Drops `item` of `owner` at `place`, out of its inventory place and the hand (`CInventory::DropItem`). No guard
-  /// runs, and the rules for an owner's own command are those of [`Self::apply`].
+  /// Returns the item that `item` takes the place of when `owner` moves it to `place`, or `None` where none has to go.
   ///
   /// # Errors
   ///
-  /// Refuses an item `owner` does not hold.
+  /// Refuses an owner without an inventory, an object that is no item, a slot that does not take it, and what
+  /// [`Inventory::find_replaced`] refuses.
+  fn find_move_replaced(
+    &self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    item: ObjectId,
+    place: ItemPlace,
+  ) -> Result<Option<ObjectId>, InventoryRefusal> {
+    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
+    let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
+    let ItemPlace::Slot(slot) = place else {
+      return Ok(None);
+    };
+    let is_taken: bool = self
+      .config
+      .slots
+      .get(slot)
+      .is_some_and(|slot| slot.is_taking(definition));
+
+    if !is_taken {
+      return Err(InventoryRefusal::SlotRefused);
+    }
+
+    self.get().find_replaced(registry, owner, inventory, slot, item)
+  }
+
+  /// Drops `item`, which `owner` carries, at `place`, out of its inventory place and the hand (`CInventory::DropItem`).
+  /// No guard runs, and the rules for an owner's own command are those of [`Self::apply`].
+  ///
+  /// # Errors
+  ///
+  /// Refuses an item `owner` does not carry.
   pub fn drop_item(
     &mut self,
     registry: &mut ObjectRegistry,
@@ -439,15 +489,46 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
     place: ObjectPlace,
   ) -> Result<(), InventoryRefusal> {
-    if registry.get_parent(item) != Some(owner) {
+    if !registry.is_carrying(owner, item) {
       return Err(InventoryRefusal::NotHeld);
     }
 
-    self.leave_place(registry, owner, item);
+    self.leave_place(registry, item);
     registry.transfer(item, None, self.tick);
     registry.teleport_to(item, place, TeleportCause::Drop);
 
     Ok(())
+  }
+
+  /// Releases `item` alone, as when it is used up or taken away. What it holds goes to the pack of its holder, into the
+  /// box or bag that held it, or to the ground where it lay.
+  ///
+  /// `ObjectRegistry::release` instead releases an object with everything it carries, as a body goes.
+  pub fn release_item(&mut self, registry: &mut ObjectRegistry, item: ObjectId) {
+    let holder: Option<ObjectId> = registry.get_parent(item);
+    let place: Option<ObjectPlace> = registry.get_place(item);
+    let contents: Vec<ObjectId> = registry.get_children(item).to_vec();
+
+    self.leave_place(registry, item);
+
+    for content in contents {
+      self.leave_place(registry, content);
+      registry.transfer(content, holder, self.tick);
+
+      match (holder, place) {
+        (Some(holder), _)
+          if self.require_inventory(registry, holder).is_ok() && self.find_definition(registry, content).is_some() =>
+        {
+          self.set_place(content, ItemPlace::Pack);
+        }
+        (None, Some(place)) => {
+          registry.teleport_to(content, place, TeleportCause::Drop);
+        }
+        _ => {}
+      }
+    }
+
+    registry.release(item);
   }
 
   /// Takes in hand the item of the next of `slots` that holds one it can take in hand (`is_drawn`), after the slot in
@@ -502,7 +583,7 @@ impl<'a> InventoryMut<'a> {
     let place: ItemPlace = ItemPlace::Slot(slot);
 
     if self.get().get_place(item) != Some(place) {
-      self.move_to(registry, owner, item, place)?;
+      self.move_held(registry, owner, item, place)?;
     }
 
     let read: Inventory<'_> = self.get();
@@ -541,7 +622,7 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
     is_from_hand: bool,
   ) -> Result<(), InventoryRefusal> {
-    if scene.registry.get_parent(item) != Some(owner) {
+    if !scene.registry.is_carrying(owner, item) {
       return Err(InventoryRefusal::NotHeld);
     }
 
@@ -561,8 +642,8 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Returns the reason why the game's rule refuses a drop by command, or `None` for an allowed one
-  /// (`CActor::g_PerformDrop`, the actor menu). It refuses quest items, and the item in hand from a slot that keeps
-  /// it.
+  /// (`CActor::g_PerformDrop`, the actor menu). It refuses quest items and what carries one, and the item in hand from
+  /// a slot that keeps it.
   fn find_drop_refusal(
     &self,
     registry: &ObjectRegistry,
@@ -692,9 +773,12 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// Takes `item`, which `owner` lets go of, out of its place and out of the hand. In a slot that is refilled, the next
-  /// item takes its place among the slot's items, and so in hand.
-  pub(crate) fn leave_place(&mut self, registry: &ObjectRegistry, owner: ObjectId, item: ObjectId) {
+  /// Takes `item`, which its holder lets go of, out of its place and out of the hand. In a slot that is refilled, the
+  /// next item takes its place among the slot's items, and so in hand. An item that nothing holds has no place.
+  pub(crate) fn leave_place(&mut self, registry: &ObjectRegistry, item: ObjectId) {
+    let Some(owner) = registry.get_parent(item) else {
+      return;
+    };
     let entry: Option<ItemEntry> = self.stores.places.remove(item);
     let left: Option<ItemPlace> = entry.map(|entry| entry.place);
 

@@ -84,7 +84,7 @@ fn a_use_takes_one_and_releases_an_item_spent() {
 
   assert!(second.is_spent);
   assert!(registry.get_records().get(bread).is_none(), "eaten bread is released");
-  assert!(inventory.get().list(&registry, owner).is_empty());
+  assert!(inventory.get().list_ready(&registry, owner).is_empty());
 }
 
 #[test]

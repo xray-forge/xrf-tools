@@ -69,9 +69,9 @@ impl<'a> Inventory<'a> {
     self.get_slot_item(registry, owner, self.get_active_slot(owner)?)
   }
 
-  /// Returns the items `holder` holds, placed or not, in the registry's order. A search of the holder shows and takes
-  /// these. Objects that are no item are left out.
-  pub fn get_held_items(self, registry: &ObjectRegistry, holder: ObjectId) -> impl Iterator<Item = ObjectId> {
+  /// Returns the items `holder` holds itself, placed or not, in the registry's order: a bag, and not what is in it. A
+  /// search of the holder shows and takes these. Objects that are no item are left out.
+  pub fn iter_held(self, registry: &ObjectRegistry, holder: ObjectId) -> impl Iterator<Item = ObjectId> {
     registry
       .get_children(holder)
       .iter()
@@ -79,19 +79,27 @@ impl<'a> Inventory<'a> {
       .filter(move |child| self.find_definition(registry, *child).is_some())
   }
 
-  /// Returns whether the game's rule keeps `item` with its owner, as a quest item (`CInventoryItem::IsQuestItem`).
+  /// Returns whether the game's rule keeps `item` with its owner, as a quest item (`CInventoryItem::IsQuestItem`) or
+  /// something that carries one.
   ///
   /// Such an item is neither dropped nor put into a box or a body by command. No guard runs, so a window may use this
   /// to decide what to offer.
   pub fn is_kept(self, registry: &ObjectRegistry, item: ObjectId) -> bool {
+    std::iter::once(item)
+      .chain(registry.iter_carried(item))
+      .any(|item| self.is_quest_item(registry, item))
+  }
+
+  /// Returns whether `item` is a quest item itself.
+  pub(crate) fn is_quest_item(self, registry: &ObjectRegistry, item: ObjectId) -> bool {
     self
       .find_definition(registry, item)
       .is_some_and(|definition| definition.is_quest)
   }
 
-  /// Returns every placed item of `owner`: those in the slots, in the order of the slots, then those in the pack, each
-  /// place in the order it was filled.
-  pub fn list(self, registry: &ObjectRegistry, owner: ObjectId) -> Vec<(ObjectId, ItemPlace)> {
+  /// Returns the items `owner` has ready to use: those in the slots, in the order of the slots, then those in the pack,
+  /// each place in the order it was filled. What is in a bag is not ready, as it must be opened first.
+  pub fn list_ready(self, registry: &ObjectRegistry, owner: ObjectId) -> Vec<(ObjectId, ItemPlace)> {
     let mut items: Vec<(ObjectId, ItemEntry)> = registry
       .get_children(owner)
       .iter()
@@ -103,19 +111,23 @@ impl<'a> Inventory<'a> {
     items.into_iter().map(|(item, entry)| (item, entry.place)).collect()
   }
 
-  /// Returns the weight `owner` carries, in kilograms (`CInventory::CalcTotalWeight`). An ammo box counts by its rounds
-  /// left.
-  pub fn get_weight(self, registry: &ObjectRegistry, owner: ObjectId) -> f32 {
+  /// Returns the weight of all that `holder` carries, in kilograms (`CInventory::CalcTotalWeight`), what is in its bags
+  /// included. An ammo box counts by its rounds left.
+  pub fn get_weight(self, registry: &ObjectRegistry, holder: ObjectId) -> f32 {
     registry
-      .get_children(owner)
-      .iter()
-      .map(|child| self.get_item_weight(registry, *child))
+      .iter_carried(holder)
+      .map(|item| self.get_own_weight(registry, item))
       .fold(0.0, |total, weight| total + weight)
   }
 
-  /// Returns the weight of `item` in kilograms (`CInventoryItem::Weight`, `CWeaponAmmo::Weight`), or 0 for an object
-  /// that is no item.
+  /// Returns the weight of `item` with all it carries, in kilograms.
   pub fn get_item_weight(self, registry: &ObjectRegistry, item: ObjectId) -> f32 {
+    self.get_own_weight(registry, item) + self.get_weight(registry, item)
+  }
+
+  /// Returns the weight of `item` alone in kilograms (`CInventoryItem::Weight`, `CWeaponAmmo::Weight`), or 0 for an
+  /// object that is no item.
+  fn get_own_weight(self, registry: &ObjectRegistry, item: ObjectId) -> f32 {
     let Some(definition): Option<&ItemDefinition> = self.find_definition(registry, item) else {
       return 0.0;
     };
@@ -364,7 +376,7 @@ impl<'a> Inventory<'a> {
   }
 
   /// Checks that `owner` may take `item` (`CInventory::CanTakeItem`). The item's entity must allow the take, and an
-  /// owner limited by weight must stay within it.
+  /// owner limited by weight must stay within it. What the owner carries already is its own, and may always be taken.
   ///
   /// # Errors
   ///
@@ -378,6 +390,10 @@ impl<'a> Inventory<'a> {
   ) -> Result<(), InventoryRefusal> {
     let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
     let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
+
+    if registry.is_carrying(owner, item) {
+      return Ok(());
+    }
 
     if !definition.can_take {
       return Err(InventoryRefusal::CannotTake);
