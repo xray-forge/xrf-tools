@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigFile, ConfigIssues};
@@ -215,11 +216,14 @@ fn arm_game(mut game: GameState) -> GameState {
     &read_definitions(&format!("{DAMAGE_TYPES}{STALKER_DEFINITIONS}")),
   );
   configs.items = Arc::new(
-    ItemDefinitions::new([
-      (EntityName::new("wpn_ak74"), rifle),
-      (EntityName::new("ammo_5.45x39_fmj"), ammo.clone()),
-      (EntityName::new("ammo_5.45x39_ap"), ammo),
-    ])
+    ItemDefinitions::new(
+      [
+        (EntityName::new("wpn_ak74"), rifle),
+        (EntityName::new("ammo_5.45x39_fmj"), ammo.clone()),
+        (EntityName::new("ammo_5.45x39_ap"), ammo),
+      ],
+      &AttributeRegistry::default(),
+    )
     .with_ammo_classes(
       &EntityName::new("wpn_ak74"),
       vec![EntityName::new("ammo_5.45x39_fmj"), EntityName::new("ammo_5.45x39_ap")],

@@ -1,8 +1,8 @@
 use xrf_collections::BTreeMap;
-use xrf_game_attributes::{AttributeName, ModifierOperation};
+use xrf_game_attributes::{AttributeModifierDefinition, AttributeName, ModifierOperation};
 use xrf_game_effects::{
-  AttributeModifierDefinition, EffectApplication, EffectClock, EffectDefinition, EffectDefinitions, EffectDuration,
-  EffectEvent, EffectEventKind, EffectId, EffectSource, EffectStacking, EffectTime, Effects, EffectsContext,
+  EffectApplication, EffectClock, EffectDefinition, EffectDefinitions, EffectDuration, EffectEvent, EffectEventKind,
+  EffectId, EffectSource, EffectStacking, EffectTime, Effects, EffectsContext,
 };
 use xrf_game_loop::{LoopModelRead, LoopStepper, LoopTime};
 use xrf_game_objects::{EntityName, ObjectCreature};

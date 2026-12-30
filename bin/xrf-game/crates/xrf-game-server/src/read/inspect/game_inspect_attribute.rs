@@ -1,13 +1,14 @@
 use serde::Serialize;
-use xrf_game_attributes::{AttributeAggregate, AttributeRegistry, AttributeValues, CreatureAttributes};
+use xrf_game_attributes::AttributeAggregate;
+use xrf_game_objects::ObjectId;
+use xrf_game_state::GameState;
 
-/// Attribute of an inspected creature: its base and value where the creature's row keeps them, and the sums of the
-/// modifiers on it.
+/// Attribute of an inspected creature: its base and value, and the sums of the modifiers on it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectAttribute {
   pub(crate) attribute: String,
-  /// Value without modifiers; null for an attribute whose base comes from a config.
+  /// Value without modifiers; null for an attribute that nothing reads of this creature.
   pub(crate) base: Option<f32>,
   /// Value with the modifiers, within the attribute's range; null where the base is.
   pub(crate) value: Option<f32>,
@@ -18,28 +19,30 @@ pub(crate) struct GameInspectAttribute {
 }
 
 impl GameInspectAttribute {
-  /// Lists the attributes of the creature with the row `row`: each one it stores, and each other one that an effect
-  /// modifies.
-  pub(crate) fn list(row: Option<&CreatureAttributes>, registry: &AttributeRegistry) -> Vec<Self> {
-    let default: CreatureAttributes = CreatureAttributes::default();
-    let row: &CreatureAttributes = row.unwrap_or(&default);
-    let values: AttributeValues<'_> = AttributeValues::new(registry, Some(row));
+  /// Lists the attributes of `creature`: each one it stores, and each other one that an effect or a worn item modifies.
+  pub(crate) fn list(state: &GameState, creature: ObjectId) -> Vec<Self> {
+    state.read_attributes(creature, |values| {
+      state
+        .static_data
+        .attributes
+        .iter()
+        .filter_map(|(id, definition)| {
+          let sum: AttributeAggregate = values.get_modifiers(id);
 
-    registry
-      .iter()
-      .filter_map(|(id, definition)| {
-        let base: Option<f32> = row.get_base(id, registry);
-        let aggregate: Option<&AttributeAggregate> = row.get_aggregate(id);
+          (definition.is_stored() || sum != AttributeAggregate::new(id)).then(|| {
+            let base: Option<f32> = state.find_attribute_base(creature, id);
 
-        (base.is_some() || aggregate.is_some()).then(|| Self {
-          attribute: definition.name.to_string(),
-          base,
-          value: base.map(|_| values.get_value(id)),
-          add: aggregate.map_or(0.0, |sum| sum.add),
-          multiply: aggregate.map_or(1.0, |sum| sum.multiply),
+            Self {
+              attribute: definition.name.to_string(),
+              base,
+              value: base.map(|base| values.get_current(id, base)),
+              add: sum.add,
+              multiply: sum.multiply,
+            }
+          })
         })
-      })
-      .collect()
+        .collect()
+    })
   }
 
   /// Rounds `sum` to four significant digits, which hides the error of adding floats and keeps small rates.

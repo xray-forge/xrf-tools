@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use xray_gamemtl::GameMtlFile;
 use xray_level::{LevelCformFace, LevelCformGeometry};
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{HolderSearch, InventoryCommand, ItemDefinition, ItemDefinitions};
@@ -32,10 +33,10 @@ const ITEM: &str = "wpn_test";
 fn game_in(physics: PhysicsWorld) -> GameState {
   let mut game: GameState = state_in(physics);
 
-  static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new([(
-    EntityName::new(ITEM),
-    ItemDefinition::new(ItemType::Firearm),
-  )]));
+  static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new(
+    [(EntityName::new(ITEM), ItemDefinition::new(ItemType::Firearm))],
+    &AttributeRegistry::default(),
+  ));
   game
     .world
     .objects

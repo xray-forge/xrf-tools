@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_attributes::{AttributeRegistry, CreatureAttributeChange, CreatureAttributes};
+use xrf_game_attributes::{AttributeSources, CreatureAttributeChange, CreatureAttributes};
 use xrf_game_contract::Hit;
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_world::{Online, RandomStreams, Store};
@@ -19,7 +19,8 @@ pub struct HealthContext<'a> {
   /// Values that one creature, such as the player, takes its hits by in place of its own.
   pub overrides: Option<HealthOverrides<'a>>,
   pub stores: &'a mut HealthStores,
-  pub registry: &'a AttributeRegistry,
+  /// Attributes, and what the creatures wear that modifies them.
+  pub sources: AttributeSources<'a>,
   pub attributes: &'a mut Store<CreatureAttributes, Online>,
   pub hits: &'a [Hit],
   pub changes: &'a [CreatureAttributeChange],

@@ -1,6 +1,6 @@
 use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
-use xrf_game_attributes::AttributeValues;
+use xrf_game_attributes::{AttributeSource, AttributeSources, AttributeValues};
 use xrf_game_collision::ObstaclesContext;
 use xrf_game_contract::{
   CreatureIntent, MoveInput, MovementAction, MovementCapabilities, MovementHeading, ShotAim, StaminaExertion,
@@ -174,13 +174,16 @@ impl GameState {
       stores: inventory,
     };
 
+    let worn: [&dyn AttributeSource; 1] = [&inventory];
+    let sources: AttributeSources<'_> = AttributeSources::new(&self.static_data.attributes, &worn);
+
     for (id, mut mover) in movers.iter_mut(time.tick) {
       if let Some(launch) = launches.get(&id) {
         mover.launch(*launch);
       }
 
       if let Some(mut row) = stamina.get_mut(id, time.tick) {
-        let values: AttributeValues<'_> = AttributeValues::new(&self.static_data.attributes, attributes.get(id));
+        let values: AttributeValues<'_> = sources.read(&*objects, id, attributes.get(id));
         let load: StaminaLoad = Self::find_load(inventory, &*objects, id, values);
 
         if *row.get_load() != load {

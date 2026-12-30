@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{
   CreatureInventories, CreatureInventoryDefinition, InventoryRefusal, ItemDefinition, ItemDefinitions, LoadoutChoice,
@@ -35,13 +36,16 @@ fn game() -> GameState {
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
   configs.characters = fixture_states::characters(CHARACTERS, PROFILES);
-  configs.items = Arc::new(ItemDefinitions::new([
-    (
-      EntityName::new("device_pda"),
-      ItemDefinition::new(ItemType::Miscellaneous),
-    ),
-    (EntityName::new("medkit"), ItemDefinition::new(ItemType::Consumable)),
-  ]));
+  configs.items = Arc::new(ItemDefinitions::new(
+    [
+      (
+        EntityName::new("device_pda"),
+        ItemDefinition::new(ItemType::Miscellaneous),
+      ),
+      (EntityName::new("medkit"), ItemDefinition::new(ItemType::Consumable)),
+    ],
+    &AttributeRegistry::default(),
+  ));
 
   game
 }
@@ -151,7 +155,6 @@ fn makes_a_monster_with_its_loadout() {
       max_weight: 35.0,
       is_weight_limited: false,
       has_belt: false,
-      has_gear_bonus: false,
       is_auto_wield: false,
       refused_slots: Vec::new(),
     }),

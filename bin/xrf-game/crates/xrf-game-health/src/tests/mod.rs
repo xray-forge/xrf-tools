@@ -7,6 +7,7 @@ mod health;
 mod overrides;
 mod scene;
 mod scene_equipment;
+mod scene_modifiers;
 mod scene_worn;
 mod visual;
 mod wound;

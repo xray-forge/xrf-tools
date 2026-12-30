@@ -17,10 +17,6 @@ pub struct CreatureInventoryDefinition {
   /// Whether it may hang items on a belt, which its outfit gives room for.
   #[field(default = false)]
   pub has_belt: bool,
-  /// Whether its outfit, its backpack and the artefacts on its belt all add their `carry_weight`. Otherwise only an
-  /// outfit adds weight, its `npc_carry_weight`.
-  #[field(default = false)]
-  pub has_gear_bonus: bool,
   /// Whether an item that goes to a slot is taken in hand, when the hand is empty.
   #[field(default = false)]
   pub is_auto_wield: bool,

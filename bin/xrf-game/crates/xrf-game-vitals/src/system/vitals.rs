@@ -1,5 +1,5 @@
-use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
-use xrf_game_objects::ObjectId;
+use xrf_game_attributes::{AttributeId, AttributeSources, AttributeValues, CreatureAttributes};
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
@@ -21,7 +21,8 @@ impl Vitals {
     let VitalsContext {
       config,
       metabolism,
-      registry,
+      sources,
+      objects,
       attributes,
       stamina,
       exertions,
@@ -33,14 +34,22 @@ impl Vitals {
     let ids: Vec<ObjectId> = stamina.iter().map(|(id, _)| id).collect();
 
     for id in ids {
-      Self::metabolize(metabolism, registry, attributes, id, game_step.as_secs_f32(), tick);
+      Self::metabolize(
+        metabolism,
+        sources,
+        objects,
+        attributes,
+        id,
+        game_step.as_secs_f32(),
+        tick,
+      );
     }
 
     // Every mover exerts itself in each tick, even standing. A creature that stands at full stamina spends nothing.
     for exertion in exertions {
       let restore: f32 = Self::get_restore(
         config,
-        AttributeValues::new(registry, attributes.get(exertion.creature)),
+        sources.read(objects, exertion.creature, attributes.get(exertion.creature)),
       );
 
       stamina.update_if_changed(exertion.creature, tick, |row: &mut Stamina| {
@@ -75,13 +84,14 @@ impl Vitals {
   /// within their ranges. It writes nothing if nothing changes.
   fn metabolize(
     metabolism: &MetabolismConfig,
-    registry: &AttributeRegistry,
+    sources: AttributeSources<'_>,
+    objects: &ObjectRegistry,
     attributes: &mut Store<CreatureAttributes, Online>,
     id: ObjectId,
     seconds: f32,
     tick: u64,
   ) {
-    let values: AttributeValues<'_> = AttributeValues::new(registry, attributes.get(id));
+    let values: AttributeValues<'_> = sources.read(objects, id, attributes.get(id));
     let satiety: f32 = values.get_value(AttributeId::SATIETY);
     let alcohol: f32 = values.get_value(AttributeId::ALCOHOL);
     let hunger: f32 = if satiety > 0.0 {
@@ -103,11 +113,11 @@ impl Vitals {
 
     if let Some(mut row) = attributes.get_mut(id, tick) {
       if hunger != 0.0 {
-        row.change_base(AttributeId::SATIETY, -hunger, registry);
+        row.change_base(AttributeId::SATIETY, -hunger, sources.get_registry());
       }
 
       if is_drinking {
-        row.change_base(AttributeId::ALCOHOL, drink, registry);
+        row.change_base(AttributeId::ALCOHOL, drink, sources.get_registry());
       }
     }
   }

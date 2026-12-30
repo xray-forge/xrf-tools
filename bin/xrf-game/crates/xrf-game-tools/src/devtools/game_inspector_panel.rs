@@ -237,6 +237,7 @@ impl GameInspectorPanel {
     inspector.concerns = object.map_or_else(Vec::new, GameInspectObject::describe_concerns);
     inspector.health = object.map_or_else(Vec::new, GameInspectObject::describe_health);
     inspector.effects = object.map_or_else(Vec::new, GameInspectObject::describe_effects);
+    inspector.worn = object.map_or_else(Vec::new, GameInspectObject::describe_worn);
     inspector.attributes = object.map_or_else(Vec::new, GameInspectObject::describe_attributes);
     inspector.memory = object.map_or_else(Vec::new, GameInspectObject::describe_memory);
   }

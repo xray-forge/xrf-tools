@@ -39,6 +39,7 @@ pub(crate) mod game_spawn_command;
 pub(crate) mod game_spawn_error;
 pub(crate) mod game_state;
 pub(crate) mod game_state_attack;
+pub(crate) mod game_state_attributes;
 pub(crate) mod game_state_blast;
 pub(crate) mod game_state_control;
 pub(crate) mod game_state_corpses;

@@ -5,11 +5,9 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
-use xrf_game_attributes::{AttributeName, ModifierOperation};
+use xrf_game_attributes::{AttributeModifierDefinition, AttributeName, ModifierOperation};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
-use xrf_game_effects::{
-  AttributeModifierDefinition, EffectClock, EffectDefinition, EffectDefinitions, EffectDuration, EffectStacking,
-};
+use xrf_game_effects::{EffectClock, EffectDefinition, EffectDefinitions, EffectDuration, EffectStacking};
 use xrf_game_loop::{LoopSession, LoopStepper};
 use xrf_game_objects::ObjectCreature;
 use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state, static_data_mut, world_command};

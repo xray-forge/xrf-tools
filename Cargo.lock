@@ -10493,6 +10493,7 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-definition",
+ "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-definition",

@@ -15,6 +15,7 @@ use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
+use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
 
 /// Object copied by the inspect read. The inspector and the console both show its lines.
 #[derive(Clone, Debug, PartialEq)]
@@ -45,6 +46,8 @@ pub struct GameInspectObject {
   pub(crate) effects: Option<Vec<GameInspectEffect>>,
   /// Attributes of a creature; `None` for an object that is no creature online.
   pub(crate) attributes: Option<Vec<GameInspectAttribute>>,
+  /// Items a creature wears, with what each changes; `None` for an object that is no creature online.
+  pub(crate) worn: Option<Vec<GameInspectWornItem>>,
   /// Memory of a creature, newest first; `None` for an object without one.
   pub(crate) memory: Option<Vec<GameInspectStimulus>>,
   /// Cycle the creature plays; `None` for an object that does not walk.
@@ -244,6 +247,16 @@ impl GameInspectObject {
       .iter()
       .flatten()
       .flat_map(GameInspectEffect::describe)
+      .collect()
+  }
+
+  /// Describes the items a creature wears with what each changes; empty when it wears none.
+  pub fn describe_worn(&self) -> Vec<String> {
+    self
+      .worn
+      .iter()
+      .flatten()
+      .flat_map(GameInspectWornItem::describe)
       .collect()
   }
 

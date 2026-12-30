@@ -14,7 +14,6 @@ pub use crate::active::effect_end::EffectEnd;
 pub use crate::active::effect_source::EffectSource;
 pub use crate::definition::attribute_change::AttributeChange;
 pub use crate::definition::attribute_change_definition::AttributeChangeDefinition;
-pub use crate::definition::attribute_modifier_definition::AttributeModifierDefinition;
 pub use crate::definition::effect::Effect;
 pub use crate::definition::effect_clock::EffectClock;
 pub use crate::definition::effect_definition::EffectDefinition;

@@ -13,3 +13,4 @@ pub(crate) mod item_usage;
 pub(crate) mod item_use;
 pub(crate) mod item_use_ask;
 pub(crate) mod item_uses;
+pub(crate) mod worn_item;

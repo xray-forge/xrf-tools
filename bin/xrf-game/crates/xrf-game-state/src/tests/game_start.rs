@@ -8,6 +8,7 @@ use xrf_character::Characters;
 use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::ItemType;
 use xrf_game_graph::GraphLevel;
@@ -211,7 +212,10 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
   let mut state: GameState = start(
     system,
     &GameDefinitions {
-      items: Arc::new(ItemDefinitions::new([(EntityName::new("bread"), bread)])),
+      items: Arc::new(ItemDefinitions::new(
+        [(EntityName::new("bread"), bread)],
+        &AttributeRegistry::default(),
+      )),
       weapons: read_weapon_definitions(
         &ConfigFile::parse("system.ltx", system).expect("parsed"),
         &format!("{rifle}{RIFLE_HUD}"),

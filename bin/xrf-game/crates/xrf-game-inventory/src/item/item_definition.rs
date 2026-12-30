@@ -7,7 +7,7 @@ use crate::item::item_gear::ItemGear;
 use crate::item::item_picture::ItemPicture;
 use crate::item::item_usage::ItemUsage;
 
-/// Inventory item: its weight, price, place, effect on its wearer, use and picture. The weapon definition says how a
+/// Inventory item: its weight, price, place, changes to its wearer, use and picture. The weapon definition says how a
 /// weapon fires, and the armour definition what an outfit or helmet protects from.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = ItemKind)]
@@ -53,7 +53,7 @@ pub struct ItemDefinition {
   /// Rounds in a full box, for ammo only.
   #[field(min = 1)]
   pub box_size: Option<u16>,
-  /// Effect on its owner while worn or on the belt, and the room an outfit leaves.
+  /// Changes to its wearer, and the room an outfit leaves.
   pub gear: ItemGear,
   /// Use of the item. Without it, the item cannot be used.
   pub usage: Option<ItemUsage>,

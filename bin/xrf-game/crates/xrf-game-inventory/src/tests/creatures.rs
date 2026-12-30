@@ -64,7 +64,6 @@ fn reads_how_a_creature_carries_with_the_defaults_of_what_is_left_out() {
       max_weight: 50.0,
       is_weight_limited: true,
       has_belt: false,
-      has_gear_bonus: false,
       is_auto_wield: false,
       refused_slots: vec![7, 8],
     }

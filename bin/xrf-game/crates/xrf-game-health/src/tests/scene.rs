@@ -2,8 +2,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_attributes::{
-  AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributeChange,
-  CreatureAttributes, ModifierOperation,
+  AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeSources, AttributeValues,
+  CreatureAttributeChange, CreatureAttributes, ModifierOperation,
 };
 use xrf_game_contract::Hit;
 use xrf_game_graph::{GraphVertexId, LevelId};
@@ -29,6 +29,7 @@ use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
 use crate::tests::fixtures::{attributes, configs, find_damage_type};
 use crate::tests::scene_equipment::SceneEquipment;
+use crate::tests::scene_modifiers::SceneModifiers;
 use crate::tests::scene_worn::SceneWorn;
 use crate::wound::creature_wounds::CreatureWounds;
 
@@ -42,6 +43,7 @@ pub(crate) struct Scene {
   pub(crate) deaths: Vec<CreatureDeath>,
   pub(crate) objects: ObjectRegistry,
   equipment: SceneEquipment,
+  modifiers: SceneModifiers,
   hooks: HealthHooks,
   random: RandomStreams,
   time: LoopTime,
@@ -68,6 +70,7 @@ impl Scene {
       deaths: Vec::new(),
       objects: ObjectRegistry::default(),
       equipment: SceneEquipment::default(),
+      modifiers: SceneModifiers::default(),
       hooks: HealthHooks::default(),
       random: RandomStreams::new(Self::SEED),
       time: LoopTime::new(Self::STEP),
@@ -217,6 +220,18 @@ impl Scene {
     });
   }
 
+  /// Adds `magnitude` to `attribute` of creature `id` as an item it wears does.
+  pub(crate) fn wear_modifier(&mut self, id: ObjectId, attribute: AttributeId, magnitude: f32) {
+    self.modifiers.modifiers.push((
+      id,
+      AttributeModifier {
+        attribute,
+        operation: ModifierOperation::Add,
+        magnitude,
+      },
+    ));
+  }
+
   pub(crate) fn boost(&mut self, id: ObjectId, attribute: AttributeId, magnitude: f32) {
     let mut aggregate: AttributeAggregate = AttributeAggregate::new(attribute);
 
@@ -260,7 +275,7 @@ impl Scene {
         configs: &self.configs,
         overrides: self.overrides,
         stores: &mut self.stores,
-        registry: &self.registry,
+        sources: AttributeSources::new(&self.registry, &[&self.modifiers]),
         attributes: &mut self.attributes,
         hits,
         changes: &self.changes,

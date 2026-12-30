@@ -1,12 +1,12 @@
 use std::time::Duration;
 
 use xrf_game_attributes::{
-  AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributes,
-  ModifierOperation,
+  AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeSource, AttributeSources,
+  AttributeValues, CreatureAttributes, ModifierOperation, SourcedModifier,
 };
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{StaminaActivity, StaminaExertion};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
@@ -21,10 +21,26 @@ fn assert_near(actual: f32, expected: f32) {
   assert!((actual - expected).abs() < 1e-5, "{actual} is not {expected}");
 }
 
+/// Worn items that give every creature their modifiers.
+#[derive(Default)]
+struct Gear(Vec<AttributeModifier>);
+
+impl AttributeSource for Gear {
+  fn visit_modifiers(&self, _: &ObjectRegistry, creature: ObjectId, visit: &mut dyn FnMut(SourcedModifier)) {
+    for modifier in &self.0 {
+      visit(SourcedModifier {
+        source: creature,
+        modifier: *modifier,
+      });
+    }
+  }
+}
+
 struct Body {
   config: StaminaConfig,
   metabolism: MetabolismConfig,
   registry: AttributeRegistry,
+  gear: Gear,
   attributes: Store<CreatureAttributes, Online>,
   stamina: Store<Stamina, Online>,
   tick: u64,
@@ -47,6 +63,7 @@ impl Body {
         alcohol_rate: -0.01,
       },
       registry: AttributeRegistry::default(),
+      gear: Gear::default(),
       attributes: Store::default(),
       stamina,
       tick: 0,
@@ -58,7 +75,8 @@ impl Body {
     Vitals::step(VitalsContext {
       config: &self.config,
       metabolism: &self.metabolism,
-      registry: &self.registry,
+      sources: AttributeSources::new(&self.registry, &[&self.gear]),
+      objects: &ObjectRegistry::default(),
       attributes: &mut self.attributes,
       stamina: &mut self.stamina,
       exertions: &[StaminaExertion {
@@ -164,6 +182,23 @@ fn restores_stamina_by_satiety_after_hunger_and_by_its_boost() {
 
   // Satiety is 0.19, at a rate of 0.02 a game second for 10 seconds.
   assert_near(boosted.get_stamina(), 0.038);
+}
+
+#[test]
+fn restores_stamina_by_what_a_body_wears() {
+  let mut body: Body = Body::new();
+
+  body.gear.0.push(AttributeModifier {
+    attribute: AttributeId::POWER_RESTORE,
+    operation: ModifierOperation::Add,
+    magnitude: 0.01,
+  });
+  body.set(AttributeId::SATIETY, 0.2);
+  body.set_stamina(0.0);
+  body.stand(10.0);
+
+  // Satiety is 0.19, at a rate of 0.02 a game second for 10 seconds, as with an effect of the same strength.
+  assert_near(body.get_stamina(), 0.038);
 }
 
 #[test]

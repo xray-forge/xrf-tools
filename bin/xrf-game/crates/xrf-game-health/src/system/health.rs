@@ -56,7 +56,7 @@ impl<'a> Health<'a> {
       configs,
       overrides,
       stores,
-      registry,
+      sources,
       attributes,
       hits,
       changes,
@@ -73,7 +73,7 @@ impl<'a> Health<'a> {
     let mut losses: BTreeMap<ObjectId, f32> = BTreeMap::new();
 
     for hit in hits {
-      let values: AttributeValues<'_> = AttributeValues::new(registry, attributes.get(hit.target));
+      let values: AttributeValues<'_> = sources.read(objects, hit.target, attributes.get(hit.target));
       let Some(harm) = Health::new(configs, overrides, stores).take(hit, objects, modify, equipment, values) else {
         continue;
       };
@@ -107,7 +107,7 @@ impl<'a> Health<'a> {
     Self::bleed(
       configs,
       &stores.wounds,
-      registry,
+      sources,
       &*attributes,
       &mut losses,
       objects,
@@ -145,14 +145,14 @@ impl<'a> Health<'a> {
     Self::close_wounds(
       configs,
       &mut stores.wounds,
-      registry,
+      sources,
       &*attributes,
       objects,
       game_step,
       time.tick,
     );
     // Radiation changes last, because X-Ray's `UpdateRadiation` harms by the radiation held when the tick began.
-    Self::change_attributes(configs, registry, attributes, &harms, objects, game_step, time.tick);
+    Self::change_attributes(configs, sources, attributes, &harms, objects, game_step, time.tick);
     damages.extend(harms.into_iter().zip(opened).map(|((hit, harm), wound)| {
       CreatureDamage {
         hit: hit.clone(),

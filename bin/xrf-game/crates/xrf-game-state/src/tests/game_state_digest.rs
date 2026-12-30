@@ -5,7 +5,7 @@ use std::time::Duration;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
-use xrf_game_attributes::{AttributeId, CreatureAttributes};
+use xrf_game_attributes::{AttributeId, AttributeRegistry, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext, Blast};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
@@ -594,8 +594,10 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       "world.stores.inventory",
     ],
     |game| {
-      let items: ItemDefinitions =
-        ItemDefinitions::new([(EntityName::new("wpn_test"), ItemDefinition::new(ItemType::Firearm))]);
+      let items: ItemDefinitions = ItemDefinitions::new(
+        [(EntityName::new("wpn_test"), ItemDefinition::new(ItemType::Firearm))],
+        &AttributeRegistry::default(),
+      );
 
       let player: ObjectId = game.world.player;
 

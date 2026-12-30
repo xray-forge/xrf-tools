@@ -1,4 +1,4 @@
-use xrf_game_attributes::{AttributeId, AttributeValues};
+use xrf_game_attributes::AttributeId;
 use xrf_game_effects::{ActiveEffects, EffectEnd, EffectTime};
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -12,8 +12,8 @@ use crate::time::game_time::GameTime;
 
 /// Subscribed read of the player's condition; `None` while the player is not a creature.
 ///
-/// Keyed by the creatures table, the player's stamina, attribute, wound and effect rows, and the seconds left of each
-/// effect, as an effect's row stays as it is while time passes.
+/// Keyed by the creatures table and the player's stamina, attribute, wound and effect rows. Neither passing time nor a
+/// worn item writes any of them, so the seconds left of each effect and the attribute values are in the key too.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GameConditionModelRead;
 
@@ -44,6 +44,13 @@ impl GameConditionModelRead {
         Some((played.ceil() as u64).max(1))
       })
   }
+
+  /// Returns the satiety and the radiation of the player.
+  fn read_values(state: &GameState) -> [f32; 2] {
+    state.read_attributes(state.world.player, |values| {
+      [AttributeId::SATIETY, AttributeId::RADIATION].map(|attribute| values.get_value(attribute))
+    })
+  }
 }
 
 impl LoopModelRead<GameState> for GameConditionModelRead {
@@ -67,6 +74,7 @@ impl LoopModelRead<GameState> for GameConditionModelRead {
     .with_values(
       Self::list_remaining(state)
         .map(|remaining| remaining.unwrap_or(u64::MAX))
+        .chain(Self::read_values(state).map(|value| u64::from(value.to_bits())))
         .collect(),
     )
   }
@@ -75,8 +83,7 @@ impl LoopModelRead<GameState> for GameConditionModelRead {
     let objects: &ObjectRegistry = &state.world.objects;
     let player: ObjectId = state.world.player;
     let health: f32 = objects.get_creatures().get(player)?.health;
-    let values: AttributeValues<'_> =
-      AttributeValues::new(&state.static_data.attributes, state.world.stores.attributes.get(player));
+    let [satiety, radiation]: [f32; 2] = Self::read_values(state);
     let bleeding: f32 = objects
       .get_records()
       .get(player)
@@ -114,8 +121,8 @@ impl LoopModelRead<GameState> for GameConditionModelRead {
         .stamina
         .get(player)
         .map_or(1.0, |stamina| stamina.get_value()),
-      satiety: values.get_value(AttributeId::SATIETY),
-      radiation: values.get_value(AttributeId::RADIATION),
+      satiety,
+      radiation,
       bleeding,
       effects,
     })

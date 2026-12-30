@@ -32,7 +32,6 @@ impl CreatureInventoryImport {
         inventory.write("max_weight", Self::read_weight(sections, section));
         inventory.write("is_weight_limited", false);
         inventory.write("has_belt", true);
-        inventory.write("has_gear_bonus", true);
         inventory.write("is_auto_wield", true);
       }
       AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => {

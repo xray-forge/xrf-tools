@@ -1,3 +1,4 @@
+use xrf_game_attributes::{AttributeId, AttributeSource};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
@@ -109,41 +110,14 @@ impl<'a> Inventory<'a> {
     }
   }
 
-  /// Returns the carry weight, in kilograms, that the equipment of `owner` adds (`CActor::get_additional_weight`).
-  ///
-  /// With a gear bonus, the outfit and backpack count in full and belt artefacts by their condition. Otherwise only the
-  /// outfit counts, by its own key.
-  pub fn get_extra_weight(self, registry: &ObjectRegistry, owner: ObjectId) -> f32 {
-    match self.find_inventory(registry, owner) {
-      Some(inventory) if inventory.has_gear_bonus => registry
-        .get_children(owner)
-        .iter()
-        .filter_map(|child| {
-          let share: f32 = match self.get_place(*child)? {
-            // X-Ray multiplies `CArtefact::AdditionalInventoryWeight` by `GetCondition`.
-            ItemPlace::Belt => registry.get_items().get(*child).map_or(1.0, |row| row.condition),
-            ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT | InventoryConfig::BACKPACK_SLOT) => 1.0,
-            _ => return None,
-          };
-
-          Some(self.find_definition(registry, *child)?.gear.carry_weight * share)
-        })
-        .fold(0.0, |total, weight| total + weight),
-      Some(_) => self
-        .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
-        .map_or(0.0, |outfit| outfit.gear.npc_carry_weight),
-      None => 0.0,
-    }
-  }
-
-  /// Returns the weight `owner` may carry, in kilograms (`MaxCarryWeight`). It is the weight of its inventory, plus the
-  /// weight its equipment adds, and 0 for an owner without an inventory.
+  /// Returns the weight `owner` may carry, in kilograms (`MaxCarryWeight`): that of its inventory, with what it wears
+  /// and without the effects on it. It is 0 for an owner without an inventory.
   pub fn get_max_weight(self, registry: &ObjectRegistry, owner: ObjectId) -> f32 {
-    let base: f32 = self
-      .find_inventory(registry, owner)
-      .map_or(0.0, |inventory| inventory.max_weight);
-
-    base + self.get_extra_weight(registry, owner)
+    self.find_inventory(registry, owner).map_or(0.0, |inventory| {
+      self
+        .sum_modifiers(registry, owner, AttributeId::CARRY_WEIGHT)
+        .apply(inventory.max_weight)
+    })
   }
 
   /// Returns the number of artefacts the belt of `owner` holds (`BeltWidth`). The outfit gives it, and it is 0 for an

@@ -184,9 +184,9 @@ health and stamina.
 ## Attributes
 
 Each creature's attribute row ([xrf-game-attributes](../xrf-game-attributes/README.md)) adjusts its hits and rates:
-effect modifiers change its immunities, radiation protection, health restore and wound healing rates. Stored radiation
-harms the creature and decays by its `radiation_rate`; the tick's hits add to it afterwards. Stored satiety feeds or
-starves it.
+effects change its immunities, radiation protection, health restore and wound healing rates, and so do the items it
+wears, with or without a row. Stored radiation harms the creature and decays by its `radiation_rate`; the tick's hits
+add to it afterwards. Stored satiety feeds or starves it.
 
 ## Damage model
 

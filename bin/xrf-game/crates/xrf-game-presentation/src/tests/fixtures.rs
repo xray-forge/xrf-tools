@@ -73,7 +73,9 @@ pub(crate) fn armed_game() -> GameState {
     ..ItemDefinition::new(ItemType::Firearm)
   };
 
-  static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new([(EntityName::new(RIFLE), rifle)]));
+  let items: ItemDefinitions = ItemDefinitions::new([(EntityName::new(RIFLE), rifle)], &game.static_data.attributes);
+
+  static_data_mut(&mut game).items = Arc::new(items);
 
   let objects: &mut ObjectRegistry = &mut game.world.objects;
 

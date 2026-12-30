@@ -1,9 +1,9 @@
 use std::time::Duration;
 
-use xrf_game_attributes::{AttributeId, AttributeRegistry, CreatureAttributeChange};
+use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeSources, CreatureAttributeChange};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{MovementCapabilities, StaminaActivity, StaminaExertion};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_serialization::StateHasher;
 use xrf_game_world::{Online, Store};
 
@@ -302,7 +302,8 @@ fn a_step_spends_exertions_then_takes_hits_on_rows_alone() {
   Vitals::step(VitalsContext {
     config: &config,
     metabolism: &MetabolismConfig::default(),
-    registry: &AttributeRegistry::default(),
+    sources: AttributeSources::new(&AttributeRegistry::default(), &[]),
+    objects: &ObjectRegistry::default(),
     attributes: &mut Store::default(),
     stamina: &mut stamina,
     exertions: &[
@@ -350,7 +351,8 @@ fn a_step_takes_instant_changes_to_stamina_alone() {
   Vitals::step(VitalsContext {
     config: &config,
     metabolism: &MetabolismConfig::default(),
-    registry: &AttributeRegistry::default(),
+    sources: AttributeSources::new(&AttributeRegistry::default(), &[]),
+    objects: &ObjectRegistry::default(),
     attributes: &mut Store::default(),
     stamina: &mut stamina,
     exertions: &[],

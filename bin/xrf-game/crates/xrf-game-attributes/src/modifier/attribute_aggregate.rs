@@ -32,6 +32,12 @@ impl AttributeAggregate {
     }
   }
 
+  /// Adds the sum and the factors of `next` after those already here.
+  pub fn join(&mut self, next: &Self) {
+    self.add += next.add;
+    self.multiply *= next.multiply;
+  }
+
   /// Returns `base` with the sums applied, before the range of the attribute.
   pub fn apply(&self, base: f32) -> f32 {
     (base + self.add) * self.multiply

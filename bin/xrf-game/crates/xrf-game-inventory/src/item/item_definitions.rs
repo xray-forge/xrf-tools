@@ -1,5 +1,6 @@
 use serde::Serialize;
 use xrf_collections::{BTreeMap, HashMap};
+use xrf_game_attributes::{AttributeModifier, AttributeRegistry};
 use xrf_game_contract::{EntityReferences, ItemKind, ItemType, ItemTypes};
 use xrf_game_definition::{DefinitionChoice, DefinitionLoader};
 use xrf_game_objects::EntityName;
@@ -14,17 +15,35 @@ pub struct ItemDefinitions {
   /// Type of each item, for the systems that ask nothing else of one.
   #[serde(skip)]
   types: ItemTypes,
+  /// Modifiers of each item that has any on its wearer, with the attributes found.
+  #[serde(skip)]
+  worn_modifiers: HashMap<EntityName, Vec<AttributeModifier>>,
   /// Ammo of each weapon. A new weapon takes the first.
   ammo_classes: HashMap<EntityName, Vec<EntityName>>,
 }
 
 impl ItemDefinitions {
-  /// Creates a table of `items` by entity, without ammo for any weapon.
-  pub fn new(items: impl IntoIterator<Item = (EntityName, ItemDefinition)>) -> Self {
+  /// Creates a table of `items` by entity, without ammo for any weapon. `attributes` are those that the items may
+  /// modify, and a modifier of any other is left out.
+  pub fn new(items: impl IntoIterator<Item = (EntityName, ItemDefinition)>, attributes: &AttributeRegistry) -> Self {
     let items: HashMap<EntityName, ItemDefinition> = items.into_iter().collect();
 
     Self {
       types: ItemTypes::new(items.iter().map(|(entity, item)| (entity.clone(), item.r#type))),
+      worn_modifiers: items
+        .iter()
+        .filter(|(_, item)| !item.gear.modifiers.is_empty())
+        .map(|(entity, item)| {
+          let modifiers: Vec<AttributeModifier> = item
+            .gear
+            .modifiers
+            .iter()
+            .filter_map(|modifier| attributes.resolve_modifier(modifier).ok())
+            .collect();
+
+          (entity.clone(), modifiers)
+        })
+        .collect(),
       items,
       ammo_classes: HashMap::new(),
     }
@@ -38,8 +57,13 @@ impl ItemDefinitions {
 
   /// Reads every item of `loader`, without ammo for any weapon. `references` are those of the entities.
   ///
-  /// Reports a failure for an ammo box without a size, and for a size on anything else.
-  pub fn read(loader: &mut DefinitionLoader, references: &EntityReferences<ItemKind>) -> Self {
+  /// Reports a failure for an ammo box without a size, for a size on anything else, and for a modifier of an attribute
+  /// that `attributes` lacks or no system reads modifiers of.
+  pub fn read(
+    loader: &mut DefinitionLoader,
+    references: &EntityReferences<ItemKind>,
+    attributes: &AttributeRegistry,
+  ) -> Self {
     let definitions: BTreeMap<String, ItemDefinition> = loader.read::<ItemDefinition>();
 
     for (name, definition) in &definitions {
@@ -61,11 +85,17 @@ impl ItemDefinitions {
         }
         _ => {}
       }
+
+      for (index, modifier) in definition.gear.modifiers.iter().enumerate() {
+        if let Err(message) = attributes.resolve_modifier(modifier) {
+          loader.push_failure::<ItemDefinition>(name, &format!("gear.modifiers.{}.attribute", index + 1), message);
+        }
+      }
     }
 
     references.check_used(loader, &definitions);
 
-    Self::new(references.key_by_entity(&definitions))
+    Self::new(references.key_by_entity(&definitions), attributes)
   }
 
   /// Returns the item of `entity`, or `None` for an entity that makes no inventory item.
@@ -76,6 +106,11 @@ impl ItemDefinitions {
   /// Returns the type of every item, for the systems that ask nothing else of one.
   pub const fn get_types(&self) -> &ItemTypes {
     &self.types
+  }
+
+  /// Returns the modifiers that an item of `entity` has on its wearer.
+  pub fn get_worn_modifiers(&self, entity: &EntityName) -> &[AttributeModifier] {
+    self.worn_modifiers.get(entity).map_or(&[], Vec::as_slice)
   }
 
   /// Returns the ammo of a weapon of `entity`. The list is empty for anything else.

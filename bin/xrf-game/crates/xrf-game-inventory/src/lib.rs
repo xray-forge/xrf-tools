@@ -39,6 +39,7 @@ pub use crate::item::item_usage::ItemUsage;
 pub use crate::item::item_use::ItemUse;
 pub use crate::item::item_use_ask::ItemUseAsk;
 pub use crate::item::item_uses::ItemUses;
+pub use crate::item::worn_item::WornItem;
 pub use crate::loadout::loadout_choice::LoadoutChoice;
 pub use crate::loadout::loadout_definition::LoadoutDefinition;
 pub use crate::loadout::loadout_item::LoadoutItem;

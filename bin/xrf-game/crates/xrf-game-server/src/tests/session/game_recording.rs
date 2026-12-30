@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_collections::BTreeMap;
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::{ItemType, MovementAction, MovementHeading};
 use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{
@@ -1003,14 +1004,17 @@ const RIFLE: &str = "wpn_test";
 fn armed_state() -> GameState {
   let mut state: GameState = walking_state();
 
-  static_data_mut(&mut state).items = Arc::new(ItemDefinitions::new([(
-    EntityName::new(RIFLE),
-    ItemDefinition {
-      slot: Some(InventoryConfig::RIFLE_SLOT),
-      is_ruck_default: false,
-      ..ItemDefinition::new(ItemType::Firearm)
-    },
-  )]));
+  static_data_mut(&mut state).items = Arc::new(ItemDefinitions::new(
+    [(
+      EntityName::new(RIFLE),
+      ItemDefinition {
+        slot: Some(InventoryConfig::RIFLE_SLOT),
+        is_ruck_default: false,
+        ..ItemDefinition::new(ItemType::Firearm)
+      },
+    )],
+    &AttributeRegistry::default(),
+  ));
 
   state
 }

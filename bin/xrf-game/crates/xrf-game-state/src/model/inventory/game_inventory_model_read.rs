@@ -1,4 +1,4 @@
-use xrf_game_attributes::{AttributeId, AttributeValues};
+use xrf_game_attributes::AttributeId;
 use xrf_game_inventory::{Inventory, ItemPlace, QuickSlots};
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
@@ -64,6 +64,9 @@ impl LoopModelRead<GameState> for GameInventoryModelRead {
     let objects: &ObjectRegistry = &state.world.objects;
     let stores: &GameStores = &state.world.stores;
     let owner: ObjectId = self.owner;
+    let max_weight: f32 = state
+      .find_attribute_base(owner, AttributeId::CARRY_WEIGHT)
+      .unwrap_or_default();
 
     GameModelKey::new(
       vec![
@@ -86,8 +89,10 @@ impl LoopModelRead<GameState> for GameInventoryModelRead {
       state.progress.time.get_tick(),
     )
     .with_values(vec![u64::from(
-      AttributeValues::new(&state.static_data.attributes, stores.attributes.get(owner))
-        .get_current(AttributeId::CARRY_WEIGHT, 0.0)
+      state
+        .read_attributes(owner, |values| {
+          values.get_current(AttributeId::CARRY_WEIGHT, max_weight)
+        })
         .to_bits(),
     )])
   }

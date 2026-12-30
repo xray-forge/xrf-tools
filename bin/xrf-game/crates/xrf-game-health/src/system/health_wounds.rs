@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
-use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
+use xrf_game_attributes::{AttributeId, AttributeSources, AttributeValues, CreatureAttributes};
 use xrf_game_contract::Hit;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, Store};
@@ -61,7 +61,7 @@ impl Health<'_> {
   pub(crate) fn bleed(
     configs: &HealthConfigs,
     wounds: &Store<CreatureWounds, Online>,
-    registry: &AttributeRegistry,
+    sources: AttributeSources<'_>,
     attributes: &Store<CreatureAttributes, Online>,
     losses: &mut BTreeMap<ObjectId, f32>,
     objects: &ObjectRegistry,
@@ -74,11 +74,9 @@ impl Health<'_> {
         continue;
       };
       let open: Option<&CreatureWounds> = wounds.get(id);
-      let row: Option<&CreatureAttributes> = attributes.get(id);
 
-      // X-Ray's `UpdateCondition` skips the dead. A creature at full health without wounds or attributes has nothing to
-      // change.
-      if !creature.is_alive() || (open.is_none() && row.is_none() && creature.health >= Self::MAX_HEALTH) {
+      // X-Ray's `UpdateCondition` skips the dead.
+      if !creature.is_alive() {
         continue;
       }
 
@@ -86,7 +84,7 @@ impl Health<'_> {
         continue;
       };
       let bleeding: f32 = open.map_or(0.0, |open| open.get_bleeding(condition.bleeding_factor));
-      let values: AttributeValues<'_> = AttributeValues::new(registry, row);
+      let values: AttributeValues<'_> = sources.read(objects, id, attributes.get(id));
       let restored: f32 = values.get_current(AttributeId::HEALTH_RESTORE, condition.health_restore_rate)
         + condition
           .hunger
@@ -108,7 +106,7 @@ impl Health<'_> {
   pub(crate) fn close_wounds(
     configs: &HealthConfigs,
     wounds: &mut Store<CreatureWounds, Online>,
-    registry: &AttributeRegistry,
+    sources: AttributeSources<'_>,
     attributes: &Store<CreatureAttributes, Online>,
     objects: &ObjectRegistry,
     game_step: Duration,
@@ -121,7 +119,8 @@ impl Health<'_> {
       if objects.is_alive(id)
         && let Some(condition) = Self::find_condition(configs, id, objects)
       {
-        let rate: f32 = AttributeValues::new(registry, attributes.get(id))
+        let rate: f32 = sources
+          .read(objects, id, attributes.get(id))
           .get_current(AttributeId::WOUNDS_HEALING, condition.wound_healing_rate);
 
         open.close(rate * seconds, condition.min_wound_size);

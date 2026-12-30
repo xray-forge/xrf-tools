@@ -1,9 +1,9 @@
 use serde::Serialize;
+use xrf_game_attributes::AttributeModifierDefinition;
 use xrf_game_contract::EffectKind;
 use xrf_game_definition::Definition;
 
 use crate::definition::attribute_change_definition::AttributeChangeDefinition;
-use crate::definition::attribute_modifier_definition::AttributeModifierDefinition;
 use crate::definition::effect_clock::EffectClock;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_stacking::EffectStacking;

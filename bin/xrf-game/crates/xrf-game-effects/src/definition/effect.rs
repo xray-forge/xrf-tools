@@ -1,4 +1,4 @@
-use xrf_game_attributes::{AttributeBase, AttributeId, AttributeModifier, AttributeName, AttributeRegistry};
+use xrf_game_attributes::{AttributeBase, AttributeModifier, AttributeRegistry};
 
 use crate::definition::attribute_change::AttributeChange;
 use crate::definition::effect_clock::EffectClock;
@@ -37,17 +37,28 @@ impl Effect {
       modifiers,
       stacking,
     } = definition;
-    let mut find =
-      |attribute: &AttributeName, part: &str, index: usize, is_changed: fn(&AttributeBase) -> bool, reason: &str| {
-        let path: String = format!("{part}.{}.attribute", index + 1);
+    let changes: Vec<AttributeChange> = changes
+      .iter()
+      .enumerate()
+      .filter_map(|(index, change)| {
+        let path: String = format!("changes.{}.attribute", index + 1);
 
-        match registry.resolve(attribute) {
-          Ok(id) => {
-            if !registry.get(id).is_some_and(|known| is_changed(&known.base)) {
-              refuse(&path, String::from(reason));
+        match registry.resolve(&change.attribute) {
+          Ok(attribute) => {
+            if registry
+              .get(attribute)
+              .is_some_and(|known| known.base == AttributeBase::Configured)
+            {
+              refuse(
+                &path,
+                String::from("is a rate or a factor, with no value to change at once: write it under modifiers"),
+              );
             }
 
-            Some(id)
+            Some(AttributeChange {
+              attribute,
+              amount: change.amount,
+            })
           }
           Err(message) => {
             refuse(&path, message);
@@ -55,42 +66,16 @@ impl Effect {
             None
           }
         }
-      };
-    let changes: Vec<AttributeChange> = changes
-      .iter()
-      .enumerate()
-      .filter_map(|(index, change)| {
-        let attribute: AttributeId = find(
-          &change.attribute,
-          "changes",
-          index,
-          |base| matches!(base, AttributeBase::Stored { .. } | AttributeBase::Owned),
-          "is a rate or a factor, with no value to change at once: write it under modifiers",
-        )?;
-
-        Some(AttributeChange {
-          attribute,
-          amount: change.amount,
-        })
       })
       .collect();
     let modifiers: Vec<AttributeModifier> = modifiers
       .iter()
       .enumerate()
       .filter_map(|(index, modifier)| {
-        let attribute: AttributeId = find(
-          &modifier.attribute,
-          "modifiers",
-          index,
-          |base| matches!(base, AttributeBase::Stored { .. } | AttributeBase::Configured),
-          "is a value no system reads modifiers of: write it under changes",
-        )?;
-
-        Some(AttributeModifier {
-          attribute,
-          operation: modifier.operation,
-          magnitude: modifier.magnitude,
-        })
+        registry
+          .resolve_modifier(modifier)
+          .map_err(|message| refuse(&format!("modifiers.{}.attribute", index + 1), message))
+          .ok()
       })
       .collect();
 

@@ -115,16 +115,15 @@ impl GameState {
   /// Returns the load of `owner` as stamina weighs it, with its attribute modifiers: the carry limits every read
   /// reports.
   pub fn get_load(&self, owner: ObjectId) -> StaminaLoad {
-    let values: AttributeValues<'_> =
-      AttributeValues::new(&self.static_data.attributes, self.world.stores.attributes.get(owner));
-
-    Self::find_load(self.get_inventory(), &self.world.objects, owner, values)
+    self.read_attributes(owner, |values| {
+      Self::find_load(self.get_inventory(), &self.world.objects, owner, values)
+    })
   }
 
   /// Returns the load of `owner` in `inventory`, which stamina weighs before the owner moves.
   ///
-  /// A carry weight boost raises both limits, as `CActorCondition::BoostMaxWeight` raises the inventory's limit and the
-  /// walk limit.
+  /// What modifies the carry weight raises both limits, as `CActor::get_additional_weight` and
+  /// `CActorCondition::BoostMaxWeight` raise the inventory's limit and the walk limit.
   pub(crate) fn find_load(
     inventory: Inventory<'_>,
     objects: &ObjectRegistry,
@@ -132,12 +131,14 @@ impl GameState {
     values: AttributeValues<'_>,
   ) -> StaminaLoad {
     let worn = |slot: u8| -> Option<f32> { Some(inventory.find_worn(objects, owner, slot)?.gear.power_loss) };
-    let boost: f32 = values.get_current(AttributeId::CARRY_WEIGHT, 0.0);
+    let max_weight: f32 = inventory
+      .find_inventory(objects, owner)
+      .map_or(0.0, |inventory| inventory.max_weight);
 
     StaminaLoad {
       carried: inventory.get_weight(objects, owner),
-      max_carry: inventory.get_max_weight(objects, owner) + boost,
-      extra: inventory.get_extra_weight(objects, owner) + boost,
+      max_carry: values.get_current(AttributeId::CARRY_WEIGHT, max_weight),
+      extra: values.get_current(AttributeId::CARRY_WEIGHT, 0.0),
       worn: WornPowerLoss {
         outfit: worn(InventoryConfig::OUTFIT_SLOT),
         helmet: worn(InventoryConfig::HELMET_SLOT),

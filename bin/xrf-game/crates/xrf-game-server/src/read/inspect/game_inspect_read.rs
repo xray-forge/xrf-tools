@@ -20,6 +20,7 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
+use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
 
 /// Read of one object, for the inspector and the console's `inspect`.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -94,8 +95,8 @@ impl GameInspectRead {
           })
           .collect()
       }),
-      attributes: is_affected
-        .then(|| GameInspectAttribute::list(state.world.stores.attributes.get(id), &state.static_data.attributes)),
+      attributes: is_affected.then(|| GameInspectAttribute::list(state, id)),
+      worn: is_affected.then(|| GameInspectWornItem::list(inventory, objects, &state.static_data.attributes, id)),
       memory: state.world.stores.memories.get(id).map(|memory| {
         memory
           .stimuli

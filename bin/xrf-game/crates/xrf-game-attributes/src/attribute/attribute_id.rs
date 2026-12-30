@@ -71,7 +71,8 @@ impl AttributeId {
   pub const POWER_RESTORE: Self = Self::built_in(8);
   /// Radiation lost in a game second (xray16: `m_fV_Radiation`).
   pub const RADIATION_DECAY: Self = Self::built_in(9);
-  /// Weight added to both carry limits, in kilograms (xray16: `BoostMaxWeight`).
+  /// Weight a creature may carry, in kilograms (xray16: `MaxCarryWeight`). Its walk limit gains
+  /// the sum of what modifiers add, as from `BoostMaxWeight`, and a factor alone leaves it.
   pub const CARRY_WEIGHT: Self = Self::built_in(10);
 
   /// Creates the id of the built-in attribute at `index`.

@@ -10,3 +10,4 @@ pub(crate) mod inventory_slot;
 pub(crate) mod inventory_stores;
 pub(crate) mod inventory_supply;
 pub(crate) mod inventory_use;
+pub(crate) mod inventory_worn;

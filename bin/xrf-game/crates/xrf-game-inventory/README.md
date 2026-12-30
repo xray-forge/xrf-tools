@@ -29,7 +29,8 @@ loadout = novice
 ```
 
 - `is_weight_limited` refuses an item over the weight; without it the item is taken, and the load tires its owner.
-- `has_belt` and `has_gear_bonus` let it use a belt and count the weight its gear adds, as X-Ray's actor does.
+- `has_belt` lets it use a belt, as X-Ray's actor does.
+- `refused_slots` lists the slots it puts nothing in.
 - `is_auto_wield` takes an item that goes to a slot in hand when the hand is empty.
 
 ## Loadouts
@@ -111,10 +112,27 @@ item, not one item, so it outlives the item it uses. A quick use takes the first
 the belt, then the ruck, never from a slot. `count_items` counts the items of an entity over everything the owner holds.
 Quick slots are kept offline and forgotten when the owner is released.
 
+## Worn items
+
+An item in the outfit, helmet or backpack slot, or on the belt, changes the attributes of whoever wears it:
+
+```ini
+[item.stalker_outfit]
+type = outfit
+slot = 7
+gear.modifiers.1 = { attribute = carry_weight, magnitude = 10 }
+```
+
+- `list_worn` returns the worn items, each with the share of its modifiers that counts: all in a slot, and the item's
+  condition on the belt.
+- `Inventory` is an `AttributeSource`, so every system that reads an attribute through the game's sources counts them.
+  Nothing is stored: an item taken off stops counting at the next read.
+- Any creature with an inventory may wear items. An offline one wears nothing, as places are kept only online.
+
 ## Weight
 
-An ammo box weighs by the rounds left. With `has_gear_bonus` the outfit and backpack add to the carry limit in full, and
-belt artefacts by their condition. Otherwise an outfit alone adds, by `npc_carry_weight`.
+An ammo box weighs by the rounds left. The limit is the `carry_weight` attribute: the inventory's `max_weight` is its
+base, and worn items and effects add to it. `get_max_weight` leaves the effects out, which are not the inventory's.
 
 ## Ammo and weapons
 

@@ -1,6 +1,7 @@
 //! Item definitions, their defaults and the issues reported at their lines.
 
 use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_game_attributes::{AttributeModifierDefinition, AttributeName, AttributeRegistry, ModifierOperation};
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
 use xrf_game_contract::{EntityReferences, ItemType};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionReference, DefinitionValue};
@@ -18,7 +19,8 @@ use crate::item::item_uses::ItemUses;
 /// Reads the items of `definitions`, each that of an entity of its name, and returns them with the text of each issue.
 fn read(definitions: &str) -> (ItemDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = load(definitions);
-  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, &refer_to_all(definitions));
+  let items: ItemDefinitions =
+    ItemDefinitions::read(&mut loader, &refer_to_all(definitions), &AttributeRegistry::default());
 
   (items, list_issues(loader))
 }
@@ -54,7 +56,7 @@ cost = 20000
 slot = 7
 is_ruck_default = false
 gear.belt_width = 3
-gear.carry_weight = 10
+gear.modifiers.1 = { attribute = carry_weight, magnitude = 10 }
 gear.power_loss = 0.1
 gear.is_helmet_allowed = false
 picture.columns = 2
@@ -86,7 +88,11 @@ uses = 3
       is_ruck_default: false,
       gear: ItemGear {
         belt_width: 3,
-        carry_weight: 10.0,
+        modifiers: vec![AttributeModifierDefinition {
+          attribute: AttributeName::new("carry_weight"),
+          operation: ModifierOperation::Add,
+          magnitude: 10.0,
+        }],
         power_loss: 0.1,
         is_helmet_allowed: false,
         ..ItemGear::default()
@@ -135,6 +141,7 @@ fn gives_an_item_to_every_entity_that_names_it() {
       refer("bread.stale", "bread"),
       refer("tea", "tea"),
     ]),
+    &AttributeRegistry::default(),
   );
 
   assert_eq!(items.len(), 2, "an item nothing declares is left out");
@@ -147,7 +154,8 @@ fn gives_an_item_to_every_entity_that_names_it() {
 #[test]
 fn warns_of_an_item_that_no_entity_names() {
   let mut loader: DefinitionLoader = load("[item.bread]\ntype = consumable\nweight = 0.3\ncost = 10\n");
-  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, &EntityReferences::new([]));
+  let items: ItemDefinitions =
+    ItemDefinitions::read(&mut loader, &EntityReferences::new([]), &AttributeRegistry::default());
 
   assert!(items.is_empty());
   assert_eq!(
@@ -175,6 +183,15 @@ box_size = 2
 type = food
 weight = 0.3
 cost = 1
+
+[item.outfit]
+type = outfit
+weight = 1
+cost = 1
+gear.modifiers.1.attribute = carry_wait
+gear.modifiers.1.magnitude = 1
+gear.modifiers.2.attribute = health
+gear.modifiers.2.magnitude = 1
 ",
   );
 
@@ -185,6 +202,9 @@ cost = 1
       "items.ltx:10: failure: [item.bread] box_size: is for ammo alone, and the item is a 'consumable'",
       "items.ltx:13: failure: [item.tea] type: 'food' is none of firearm, launcher, knife, binoculars, grenade, ammo, \
        weapon_addon, outfit, helmet, artefact, detector, bolt, consumable, miscellaneous",
+      "items.ltx:21: failure: [item.outfit] gear.modifiers.1.attribute: 'carry_wait' is no attribute of this game",
+      "items.ltx:23: failure: [item.outfit] gear.modifiers.2.attribute: is a value no system reads modifiers of: \
+       only the changes of an effect may name it",
     ]
   );
 }

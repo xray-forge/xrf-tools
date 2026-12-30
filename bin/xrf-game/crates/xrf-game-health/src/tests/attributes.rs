@@ -105,3 +105,19 @@ fn regains_health_faster_by_its_boost() {
   // The gain is the entity's 0.001 a game second and the boost's 0.009. `satiety_health_v` applies to the actor only.
   assert_near(scene.get_health(stalker), 0.51);
 }
+
+#[test]
+fn takes_health_by_what_an_uninjured_creature_wears_though_it_has_no_attributes_of_its_own() {
+  let mut scene: Scene = Scene::new();
+  let actor: ObjectId = scene.add("actor");
+
+  scene.set_time_factor(TIME_FACTOR);
+  scene.step(&[]);
+  assert_near(scene.get_health(actor), 1.0);
+
+  // The gear takes 0.3 a game second, less the 0.1 from full satiety.
+  scene.wear_modifier(actor, AttributeId::HEALTH_RESTORE, -0.3);
+  scene.step(&[]);
+
+  assert_near(scene.get_health(actor), 0.8);
+}

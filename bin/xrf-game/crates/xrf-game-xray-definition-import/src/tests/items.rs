@@ -149,7 +149,7 @@ is_ruck_default = false
 can_take = false
 can_trade = false
 is_quest = true
-gear.carry_weight = 2
+gear.modifiers.1 = { attribute = carry_weight, magnitude = 2 }
 
 [item.af_fireball]
 type = artefact
@@ -176,8 +176,7 @@ is_listed = false
 weight = 8
 cost = 20000
 slot = 7
-gear.carry_weight = 10
-gear.npc_carry_weight = 5
+gear.modifiers.1 = { attribute = carry_weight, magnitude = 10 }
 gear.power_loss = 0.0001
 gear.belt_width = 3
 gear.is_helmet_allowed = false
@@ -228,12 +227,16 @@ cost = 10
     import
       .notes
       .iter()
-      .filter(|note| ["ammo_5_45x39_ap", "ammo_base", "af_medusa"].contains(&note.section.as_str()))
+      .filter(|note| {
+        ["ammo_5_45x39_ap", "ammo_base", "af_medusa"].contains(&note.section.as_str())
+          || note.key.as_deref() == Some("additional_inventory_weight2")
+      })
       .map(ToString::to_string)
       .collect::<Vec<String>>(),
     [
       "[ammo_5_45x39_ap]: takes the same name as [ammo_5.45x39_ap], so it is defined as that one",
       "[ammo_base] box_size: gives a box no rounds, so it is written with one",
+      "[stalker_outfit] additional_inventory_weight2: is another weight for stalkers, who get that of the actor",
       "[af_medusa] slot: -2 is no slot, so it is written with none",
       "[af_medusa]: nothing is imported of power_loss",
     ]

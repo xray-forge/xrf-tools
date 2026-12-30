@@ -11245,21 +11245,6 @@
               "required": false
             },
             {
-              "name": "has_gear_bonus",
-              "about": "Whether its outfit, its backpack and the artefacts on its belt all add their `carry_weight`. Otherwise only an outfit adds weight, its `npc_carry_weight`.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "false",
-              "required": false
-            },
-            {
               "name": "is_auto_wield",
               "about": "Whether an item that goes to a slot is taken in hand, when the hand is empty.",
               "shape": "value",
@@ -11887,7 +11872,7 @@
                   },
                   {
                     "name": "carry_weight",
-                    "about": "Kilograms added to what a creature carries"
+                    "about": "Kilograms a creature may carry"
                   }
                 ]
               },
@@ -12441,7 +12426,7 @@
                   },
                   {
                     "name": "carry_weight",
-                    "about": "Kilograms added to what a creature carries"
+                    "about": "Kilograms a creature may carry"
                   }
                 ]
               },
@@ -12471,7 +12456,7 @@
             "modifiers"
           ],
           "container": "list",
-          "about": "Change to an attribute that holds for as long as its effect lasts.",
+          "about": "Change to an attribute that a definition file writes. It holds for as long as what gives it: an effect while it lasts, an item while it is worn.",
           "fields": [
             {
               "name": "attribute",
@@ -12526,7 +12511,7 @@
                   },
                   {
                     "name": "carry_weight",
-                    "about": "Kilograms added to what a creature carries"
+                    "about": "Kilograms a creature may carry"
                   }
                 ]
               },
@@ -13108,7 +13093,7 @@
             ""
           ],
           "container": "single",
-          "about": "Inventory item: its weight, price, place, effect on its wearer, use and picture. The weapon definition says how a weapon fires, and the armour definition what an outfit or helmet protects from.",
+          "about": "Inventory item: its weight, price, place, changes to its wearer, use and picture. The weapon definition says how a weapon fires, and the armour definition what an outfit or helmet protects from.",
           "fields": [
             {
               "name": "type",
@@ -13562,7 +13547,7 @@
             },
             {
               "name": "gear",
-              "about": "Effect on its owner while worn or on the belt, and the room an outfit leaves.",
+              "about": "Changes to its wearer, and the room an outfit leaves.",
               "shape": "part",
               "part": "gear",
               "optional": false,
@@ -13595,36 +13580,14 @@
             "gear"
           ],
           "container": "single",
-          "about": "Effect of an item on its owner while worn or on the belt, and the room an outfit leaves.",
+          "about": "Item as worn gear: what it changes of its wearer, and the room an outfit leaves.",
           "fields": [
             {
-              "name": "carry_weight",
-              "about": "Carry weight added for the actor, in full while worn and by the item's condition on the belt.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": "kilograms",
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "npc_carry_weight",
-              "about": "Carry weight an outfit adds for a stalker wearing it.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": "kilograms",
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
+              "name": "modifiers",
+              "about": "Changes to the wearer's attributes, in full from a slot and by the item's condition from the belt.",
+              "shape": "records",
+              "part": "gear.modifiers",
+              "default": null,
               "required": false
             },
             {
@@ -13689,6 +13652,119 @@
               },
               "default": "true",
               "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "gear.modifiers"
+          ],
+          "container": "list",
+          "about": "Change to an attribute that a definition file writes. It holds for as long as what gives it: an effect while it lasts, an item while it is worn.",
+          "fields": [
+            {
+              "name": "attribute",
+              "about": "Attribute to change: a built-in one, or `immunity_` or `protection_` followed by the name of a damage type.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "satiety",
+                    "about": "How fed a creature is, 0 to 1"
+                  },
+                  {
+                    "name": "radiation",
+                    "about": "The radiation a creature holds, 0 to 1"
+                  },
+                  {
+                    "name": "alcohol",
+                    "about": "How drunk a creature is, 0 to 1"
+                  },
+                  {
+                    "name": "health",
+                    "about": "Health, 0 to 1"
+                  },
+                  {
+                    "name": "power",
+                    "about": "Stamina, 0 to 1"
+                  },
+                  {
+                    "name": "wounds",
+                    "about": "Open wounds: a change closes each by its size"
+                  },
+                  {
+                    "name": "health_restore",
+                    "about": "Health regained a game second"
+                  },
+                  {
+                    "name": "wounds_healing",
+                    "about": "Size each wound closes by a game second"
+                  },
+                  {
+                    "name": "power_restore",
+                    "about": "Stamina restored a game second at full satiety"
+                  },
+                  {
+                    "name": "radiation_decay",
+                    "about": "Radiation lost a game second"
+                  },
+                  {
+                    "name": "carry_weight",
+                    "about": "Kilograms a creature may carry"
+                  }
+                ]
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "operation",
+              "about": "Way the magnitude applies.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "add",
+                    "multiply"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "add",
+                    "about": "Adds the magnitude to the base."
+                  },
+                  {
+                    "name": "multiply",
+                    "about": "Multiplies the sum by the magnitude."
+                  }
+                ]
+              },
+              "default": "add",
+              "required": false
+            },
+            {
+              "name": "magnitude",
+              "about": "Number to add, or the factor.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "variants": null

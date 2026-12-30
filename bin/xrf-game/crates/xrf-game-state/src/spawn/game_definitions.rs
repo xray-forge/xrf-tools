@@ -87,8 +87,14 @@ impl GameDefinitions {
     );
 
     let entities: GameEntities = GameEntities::read(loader, SectionNames::of_system(system));
-    let mut items: ItemDefinitions =
-      ItemDefinitions::read(loader, &entities.list_references(|entity| entity.item.as_ref()));
+    // The damage types come before what modifies attributes, as they declare some.
+    let mut attributes: AttributeRegistry = AttributeRegistry::default();
+    let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &mut attributes);
+    let mut items: ItemDefinitions = ItemDefinitions::read(
+      loader,
+      &entities.list_references(|entity| entity.item.as_ref()),
+      &attributes,
+    );
     let weapons: WeaponDefinitions = WeaponDefinitions::read(
       loader,
       &entities.list_references(|entity| entity.weapon.as_ref()),
@@ -103,8 +109,6 @@ impl GameDefinitions {
 
     let blasts: BlastDefinitions =
       BlastDefinitions::read(loader, &entities.list_references(|entity| entity.blast.as_ref()));
-    let mut attributes: AttributeRegistry = AttributeRegistry::default();
-    let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &mut attributes);
     let visuals: BTreeMap<String, CreatureVisualDefinition> = loader.read();
     let armors: ArmorDefinitions = ArmorDefinitions::read(
       loader,

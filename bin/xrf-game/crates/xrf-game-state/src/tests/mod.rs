@@ -37,6 +37,7 @@ mod game_scripts;
 mod game_stamina;
 mod game_start;
 mod game_state;
+mod game_state_attributes;
 mod game_state_digest;
 mod game_state_inventory;
 mod game_state_machines;

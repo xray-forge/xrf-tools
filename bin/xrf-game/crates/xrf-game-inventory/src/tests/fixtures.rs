@@ -1,5 +1,6 @@
 use std::sync::{Arc, LazyLock};
 
+use xrf_game_attributes::{AttributeModifierDefinition, AttributeName, AttributeRegistry, ModifierOperation};
 use xrf_game_contract::ItemType;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
@@ -59,133 +60,144 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
     ..ItemDefinition::new(r#type)
   };
 
-  let items: ItemDefinitions = ItemDefinitions::new([
-    (
-      EntityName::new(RIFLE),
-      ItemDefinition {
-        visual: Some(String::from(RIFLE_VISUAL)),
-        ..slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.0)
-      },
-    ),
-    (
-      EntityName::new(SECOND_RIFLE),
-      slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.5),
-    ),
-    (
-      EntityName::new(OUTFIT),
-      ItemDefinition {
-        gear: ItemGear {
-          belt_width: 2,
-          carry_weight: 10.0,
-          npc_carry_weight: 5.0,
-          ..ItemGear::default()
+  let items: ItemDefinitions = ItemDefinitions::new(
+    [
+      (
+        EntityName::new(RIFLE),
+        ItemDefinition {
+          visual: Some(String::from(RIFLE_VISUAL)),
+          ..slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.0)
         },
-        ..slotted(ItemType::Outfit, InventoryConfig::OUTFIT_SLOT, 8.0)
-      },
-    ),
-    (
-      EntityName::new(CLOSED_OUTFIT),
-      ItemDefinition {
-        gear: ItemGear {
-          is_helmet_allowed: false,
-          is_backpack_allowed: false,
-          ..ItemGear::default()
+      ),
+      (
+        EntityName::new(SECOND_RIFLE),
+        slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.5),
+      ),
+      (
+        EntityName::new(OUTFIT),
+        ItemDefinition {
+          gear: ItemGear {
+            belt_width: 2,
+            modifiers: vec![carry_weight(10.0)],
+            ..ItemGear::default()
+          },
+          ..slotted(ItemType::Outfit, InventoryConfig::OUTFIT_SLOT, 8.0)
         },
-        ..slotted(ItemType::Outfit, InventoryConfig::OUTFIT_SLOT, 20.0)
-      },
-    ),
-    (
-      EntityName::new(HELMET),
-      slotted(ItemType::Helmet, InventoryConfig::HELMET_SLOT, 1.0),
-    ),
-    (
-      EntityName::new(BACKPACK),
-      ItemDefinition {
-        gear: ItemGear {
-          carry_weight: 5.0,
-          ..ItemGear::default()
+      ),
+      (
+        EntityName::new(CLOSED_OUTFIT),
+        ItemDefinition {
+          gear: ItemGear {
+            is_helmet_allowed: false,
+            is_backpack_allowed: false,
+            ..ItemGear::default()
+          },
+          ..slotted(ItemType::Outfit, InventoryConfig::OUTFIT_SLOT, 20.0)
         },
-        ..slotted(ItemType::Outfit, InventoryConfig::BACKPACK_SLOT, 1.0)
-      },
-    ),
-    (
-      EntityName::new(ARTEFACT),
-      ItemDefinition {
-        weight: 1.0,
-        is_belt: true,
-        is_ruck_default: false,
-        gear: ItemGear {
-          carry_weight: 2.0,
-          ..ItemGear::default()
+      ),
+      (
+        EntityName::new(HELMET),
+        slotted(ItemType::Helmet, InventoryConfig::HELMET_SLOT, 1.0),
+      ),
+      (
+        EntityName::new(BACKPACK),
+        ItemDefinition {
+          gear: ItemGear {
+            modifiers: vec![carry_weight(5.0)],
+            ..ItemGear::default()
+          },
+          ..slotted(ItemType::Outfit, InventoryConfig::BACKPACK_SLOT, 1.0)
         },
-        ..ItemDefinition::new(ItemType::Artefact)
-      },
-    ),
-    (
-      EntityName::new(AMMO),
-      ItemDefinition {
-        weight: 0.3,
-        box_size: Some(30),
-        ..ItemDefinition::new(ItemType::Ammo)
-      },
-    ),
-    (
-      EntityName::new(SECOND_AMMO),
-      ItemDefinition {
-        weight: 0.3,
-        box_size: Some(30),
-        ..ItemDefinition::new(ItemType::Ammo)
-      },
-    ),
-    (
-      EntityName::new(BOLT),
-      slotted(ItemType::Bolt, InventoryConfig::BOLT_SLOT, 0.1),
-    ),
-    (
-      EntityName::new(PDA),
-      slotted(ItemType::Miscellaneous, InventoryConfig::PDA_SLOT, 0.1),
-    ),
-    (
-      EntityName::new(BREAD),
-      ItemDefinition {
-        weight: 0.3,
-        usage: Some(ItemUsage {
-          uses: ItemUses::Limited(2),
-          is_removed_when_spent: true,
-          sound: Some(String::from("interface\\inv_food")),
-          effects: Vec::new(),
-        }),
-        ..ItemDefinition::new(ItemType::Consumable)
-      },
-    ),
-    (
-      EntityName::new(FLASK),
-      ItemDefinition {
-        weight: 0.5,
-        usage: Some(ItemUsage {
-          uses: ItemUses::Limited(1),
-          is_removed_when_spent: false,
-          sound: None,
-          effects: Vec::new(),
-        }),
-        ..ItemDefinition::new(ItemType::Consumable)
-      },
-    ),
-    (
-      EntityName::new(STATUE),
-      ItemDefinition {
-        weight: 9.0,
-        can_take: false,
-        is_quest: true,
-        ..ItemDefinition::new(ItemType::Firearm)
-      },
-    ),
-  ]);
+      ),
+      (
+        EntityName::new(ARTEFACT),
+        ItemDefinition {
+          weight: 1.0,
+          is_belt: true,
+          is_ruck_default: false,
+          gear: ItemGear {
+            modifiers: vec![carry_weight(2.0)],
+            ..ItemGear::default()
+          },
+          ..ItemDefinition::new(ItemType::Artefact)
+        },
+      ),
+      (
+        EntityName::new(AMMO),
+        ItemDefinition {
+          weight: 0.3,
+          box_size: Some(30),
+          ..ItemDefinition::new(ItemType::Ammo)
+        },
+      ),
+      (
+        EntityName::new(SECOND_AMMO),
+        ItemDefinition {
+          weight: 0.3,
+          box_size: Some(30),
+          ..ItemDefinition::new(ItemType::Ammo)
+        },
+      ),
+      (
+        EntityName::new(BOLT),
+        slotted(ItemType::Bolt, InventoryConfig::BOLT_SLOT, 0.1),
+      ),
+      (
+        EntityName::new(PDA),
+        slotted(ItemType::Miscellaneous, InventoryConfig::PDA_SLOT, 0.1),
+      ),
+      (
+        EntityName::new(BREAD),
+        ItemDefinition {
+          weight: 0.3,
+          usage: Some(ItemUsage {
+            uses: ItemUses::Limited(2),
+            is_removed_when_spent: true,
+            sound: Some(String::from("interface\\inv_food")),
+            effects: Vec::new(),
+          }),
+          ..ItemDefinition::new(ItemType::Consumable)
+        },
+      ),
+      (
+        EntityName::new(FLASK),
+        ItemDefinition {
+          weight: 0.5,
+          usage: Some(ItemUsage {
+            uses: ItemUses::Limited(1),
+            is_removed_when_spent: false,
+            sound: None,
+            effects: Vec::new(),
+          }),
+          ..ItemDefinition::new(ItemType::Consumable)
+        },
+      ),
+      (
+        EntityName::new(STATUE),
+        ItemDefinition {
+          weight: 9.0,
+          can_take: false,
+          is_quest: true,
+          ..ItemDefinition::new(ItemType::Firearm)
+        },
+      ),
+    ],
+    &AttributeRegistry::default(),
+  );
 
   Arc::new(items.with_ammo_classes(
     &EntityName::new(RIFLE),
     vec![EntityName::new(AMMO), EntityName::new(SECOND_AMMO)],
   ))
+}
+
+/// Creates a modifier that adds `kilograms` to what a creature may carry.
+fn carry_weight(kilograms: f32) -> AttributeModifierDefinition {
+  AttributeModifierDefinition {
+    attribute: AttributeName::new("carry_weight"),
+    operation: ModifierOperation::Add,
+    magnitude: kilograms,
+  }
 }
 
 /// Rows of the inventory with the configs they need.
@@ -227,7 +239,6 @@ pub(crate) fn inventory() -> TestInventory {
             max_weight: 35.0,
             is_weight_limited: false,
             has_belt: true,
-            has_gear_bonus: true,
             is_auto_wield: true,
             refused_slots: Vec::new(),
           }),
@@ -238,7 +249,6 @@ pub(crate) fn inventory() -> TestInventory {
             max_weight: 35.0,
             is_weight_limited: true,
             has_belt: false,
-            has_gear_bonus: false,
             is_auto_wield: false,
             refused_slots: vec![InventoryConfig::OUTFIT_SLOT, InventoryConfig::PDA_SLOT],
           }),
@@ -249,7 +259,6 @@ pub(crate) fn inventory() -> TestInventory {
             max_weight: 35.0,
             is_weight_limited: true,
             has_belt: false,
-            has_gear_bonus: false,
             is_auto_wield: false,
             refused_slots: Vec::new(),
           }),

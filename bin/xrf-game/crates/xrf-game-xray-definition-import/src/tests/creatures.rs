@@ -267,7 +267,6 @@ alife.schedule = creature
 max_weight = 40
 is_weight_limited = false
 has_belt = true
-has_gear_bonus = true
 is_auto_wield = true
 
 [creature_inventory.lost_2]

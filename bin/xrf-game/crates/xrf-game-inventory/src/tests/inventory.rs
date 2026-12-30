@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_game_attributes::AttributeSource;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{EntityName, ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry, ObjectWeapon};
 use xrf_math::glam::Vec3;
@@ -11,8 +12,9 @@ use crate::item::item_addon::ItemAddon;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_part::ItemPart;
 use crate::item::item_place::ItemPlace;
+use crate::item::worn_item::WornItem;
 use crate::tests::fixtures::{
-  AMMO, ARTEFACT, BACKPACK, CLOSED_OUTFIT, HELMET, OUTFIT, PDA, RIFLE, RIFLE_VISUAL, SECOND_RIFLE, STATUE,
+  AMMO, ARTEFACT, BACKPACK, BREAD, CLOSED_OUTFIT, HELMET, OUTFIT, PDA, RIFLE, RIFLE_VISUAL, SECOND_RIFLE, STATUE,
   TestInventory, actor, create, inventory, item, items, stalker,
 };
 
@@ -113,7 +115,7 @@ fn the_belt_holds_what_the_outfit_allows() {
     inventory.edit().take(&mut registry, owner, artefacts[2]),
     Ok(Some(ItemPlace::Ruck))
   );
-  assert_eq!(inventory.get().get_extra_weight(&registry, owner), 14.0);
+  assert_eq!(inventory.get().get_max_weight(&registry, owner), 35.0 + 14.0);
 }
 
 // A belt artefact's 2 kg count by its condition, and the outfit's 10 kg always in full.
@@ -129,7 +131,49 @@ fn a_belt_artefact_adds_carry_weight_by_its_condition() {
   registry.set_item(artefact, ObjectItem { condition: 0.5 });
   registry.set_item(outfit, ObjectItem { condition: 0.5 });
 
-  assert!((inventory.get().get_extra_weight(&registry, owner) - 11.0).abs() < 1e-5);
+  assert_eq!(inventory.get().get_max_weight(&registry, owner), 35.0 + 11.0);
+}
+
+#[test]
+fn lists_what_a_creature_wears_by_the_part_that_counts_and_nothing_it_only_carries() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let owner: ObjectId = actor(&mut registry);
+  let items: [ObjectId; 4] = [OUTFIT, ARTEFACT, RIFLE, BREAD].map(|entity| item(&mut registry, entity));
+
+  for item in items {
+    inventory.edit().take(&mut registry, owner, item).expect("taken");
+  }
+
+  registry.set_item(items[0], ObjectItem { condition: 0.5 });
+  registry.set_item(items[1], ObjectItem { condition: 0.25 });
+
+  let mut worn: Vec<WornItem> = inventory.get().list_worn(&registry, owner).collect();
+
+  worn.sort_by_key(|worn| worn.item);
+  assert_eq!(
+    worn,
+    [
+      WornItem {
+        item: items[0],
+        place: ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT),
+        share: 1.0,
+      },
+      WornItem {
+        item: items[1],
+        place: ItemPlace::Belt,
+        share: 0.25,
+      },
+    ]
+  );
+
+  let mut magnitudes: Vec<(ObjectId, f32)> = Vec::new();
+
+  inventory.get().visit_modifiers(&registry, owner, &mut |sourced| {
+    magnitudes.push((sourced.source, sourced.modifier.magnitude));
+  });
+  magnitudes.sort_by_key(|(source, _)| *source);
+  assert_eq!(magnitudes, [(items[0], 10.0), (items[1], 0.5)]);
 }
 
 #[test]

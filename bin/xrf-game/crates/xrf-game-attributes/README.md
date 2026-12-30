@@ -1,8 +1,9 @@
 # xrf-game-attributes
 
 Creature condition as named attributes, modelled on Unreal's Gameplay Ability System. Each attribute has a base value
-and a current value: the base with the modifiers of active effects applied. A lasting effect never writes a base, so its
-change ends when the effect does. An instant effect does, as do the systems and the console's `attributes set`.
+and a current value: the base with the modifiers of worn items and active effects applied. Neither writes a base, so a
+change ends when the item comes off or the effect ends. An instant effect does write one, as do the systems and the
+console's `attributes set`.
 
 The crate holds data only, with no system: effects write modifiers, and the systems that act on a value read it.
 
@@ -22,10 +23,25 @@ The crate holds data only, with no system: effects write modifiers, and the syst
 - **`AttributeModifier`** adds to the base or multiplies it. Modifiers sum per attribute into an `AttributeAggregate`.
   All additions apply before any factor, then the attribute's range clamps the result. Immunities never fall below 0, so
   a boost can never make a hit heal.
+- **`AttributeModifierDefinition`** is a modifier as a definition file writes it, in an effect or in an item's gear.
+  `AttributeRegistry::resolve_modifier` finds its attribute, and refuses an owned one, which nothing reads modifiers of.
+- **`AttributeSource`** lists the standing modifiers on a creature, such as those of the items it wears. They are never
+  stored: a source works them out from the world's rows at each read, so nothing is put on or taken off as those change,
+  and a save has nothing to keep in step.
 - **`CreatureAttributes`** is a creature's row: stored bases that differ from their defaults, and the aggregates, both
   sorted by attribute so the row saves the same whatever order it was written in.
-- **`AttributeValues`** reads one creature's current values. A creature without a row reads every base unchanged and
-  every stored attribute at its default.
+- **`AttributeSources`** is the registry with the game's sources, which the systems take to read a creature's values.
+- **`AttributeValues`** reads one creature's current values. A creature without a row has every stored attribute at its
+  default.
+
+## Order of a sum
+
+A sum of floats depends on its order, and two runs of one game must agree to the last bit. So the order is a contract:
+
+1. Each source sums its own modifiers from zero.
+2. The sums join the base one after another, in the order of the sources.
+3. The sum of the timed effects, kept in the creature's row, joins last.
+4. Every factor applies, then the attribute's range.
 
 ## Checks
 

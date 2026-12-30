@@ -6,10 +6,13 @@ use xrf_game_definition::DefinitionChoiceValue;
 use xrf_game_serialization::StateKeySpace;
 use xrf_text::EditDistance;
 
+use crate::attribute::attribute_base::AttributeBase;
 use crate::attribute::attribute_definition::AttributeDefinition;
 use crate::attribute::attribute_id::AttributeId;
 use crate::attribute::attribute_name::AttributeName;
 use crate::attribute::attribute_range::AttributeRange;
+use crate::modifier::attribute_modifier::AttributeModifier;
+use crate::modifier::attribute_modifier_definition::AttributeModifierDefinition;
 
 /// Attributes of a game, found by id and by name: the built-in ones at their `AttributeId` constants, then those that
 /// its definitions make. It is read once at a game's start and never saved or digested.
@@ -59,11 +62,7 @@ impl AttributeRegistry {
       AttributeRange::ANY,
     ),
     AttributeDefinition::configured("radiation_decay", "Radiation lost a game second", AttributeRange::ANY),
-    AttributeDefinition::configured(
-      "carry_weight",
-      "Kilograms added to what a creature carries",
-      AttributeRange::ANY,
-    ),
+    AttributeDefinition::configured("carry_weight", "Kilograms a creature may carry", AttributeRange::ANY),
   ];
 
   /// Returns the built-in attributes as the words for them in a definition file.
@@ -121,6 +120,31 @@ impl AttributeRegistry {
         Some(closest) => format!("'{name}' is no attribute of this game; did you mean '{closest}'?"),
         None => format!("'{name}' is no attribute of this game"),
       }
+    })
+  }
+
+  /// Returns the modifier that `definition` writes.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason that the game has no such attribute, or that no system reads modifiers of it, phrased with the
+  /// field as its subject.
+  pub fn resolve_modifier(&self, definition: &AttributeModifierDefinition) -> Result<AttributeModifier, String> {
+    let attribute: AttributeId = self.resolve(&definition.attribute)?;
+
+    if self
+      .get(attribute)
+      .is_some_and(|known| known.base == AttributeBase::Owned)
+    {
+      return Err(String::from(
+        "is a value no system reads modifiers of: only the changes of an effect may name it",
+      ));
+    }
+
+    Ok(AttributeModifier {
+      attribute,
+      operation: definition.operation,
+      magnitude: definition.magnitude,
     })
   }
 

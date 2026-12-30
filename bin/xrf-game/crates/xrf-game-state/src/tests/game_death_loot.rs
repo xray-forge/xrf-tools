@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::ItemType;
 use xrf_game_death::{
@@ -81,12 +82,15 @@ impl Body {
 
     let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-    configs.items = Arc::new(ItemDefinitions::new([
-      (EntityName::new(RIFLE), ItemDefinition::new(ItemType::Firearm)),
-      (EntityName::new(PDA), ItemDefinition::new(ItemType::Miscellaneous)),
-      (EntityName::new(MEDKIT), ItemDefinition::new(ItemType::Consumable)),
-      (EntityName::new(AMMO), ammo),
-    ]));
+    configs.items = Arc::new(ItemDefinitions::new(
+      [
+        (EntityName::new(RIFLE), ItemDefinition::new(ItemType::Firearm)),
+        (EntityName::new(PDA), ItemDefinition::new(ItemType::Miscellaneous)),
+        (EntityName::new(MEDKIT), ItemDefinition::new(ItemType::Consumable)),
+        (EntityName::new(AMMO), ammo),
+      ],
+      &AttributeRegistry::default(),
+    ));
     configs.death_loot = DeathLootConfig::read(&file, &mut issues);
     configs.loot_counts = Arc::new(LootCountsDefinitions::new(COUNTS.map(|(name, counts)| {
       let counts: LootCountsDefinition = LootCountsDefinition {

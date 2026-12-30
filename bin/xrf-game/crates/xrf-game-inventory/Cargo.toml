@@ -17,6 +17,7 @@ tier = "system"
 log = { workspace = true }
 serde = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-game-attributes = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }

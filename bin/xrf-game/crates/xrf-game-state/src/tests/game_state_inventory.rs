@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{
   InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemPlace,
@@ -33,7 +34,7 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
     is_ruck_default: false,
     ..ItemDefinition::new(ItemType::Firearm)
   };
-  let items: ItemDefinitions = ItemDefinitions::new([(EntityName::new(RIFLE), rifle)]);
+  let items: ItemDefinitions = ItemDefinitions::new([(EntityName::new(RIFLE), rifle)], &AttributeRegistry::default());
 
   static_data_mut(&mut game).items = Arc::new(items);
 

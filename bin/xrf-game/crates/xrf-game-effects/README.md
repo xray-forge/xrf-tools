@@ -54,7 +54,7 @@ Whoever changes effects outside the resolve phase leaves an `EffectRequest` in t
 
 The inspector panel and `game_read` `object` show each effect on an online creature with its source, its time left and
 its modifiers. They show each stored attribute with its base and value, and the sums of the modifiers on it. An
-attribute whose base a config gives shows while an effect modifies it, by the sums alone.
+attribute whose base a config gives shows while an effect or a worn item modifies it.
 
 ## Ending
 

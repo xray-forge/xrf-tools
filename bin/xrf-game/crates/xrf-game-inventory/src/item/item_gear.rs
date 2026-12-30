@@ -1,15 +1,12 @@
 use serde::Serialize;
+use xrf_game_attributes::AttributeModifierDefinition;
 use xrf_game_definition::Definition;
 
-/// Effect of an item on its owner while worn or on the belt, and the room an outfit leaves.
-#[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
+/// Item as worn gear: what it changes of its wearer, and the room an outfit leaves.
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct ItemGear {
-  /// Carry weight added for the actor, in full while worn and by the item's condition on the belt.
-  #[field(default = 0.0, unit = "kilograms")]
-  pub carry_weight: f32,
-  /// Carry weight an outfit adds for a stalker wearing it.
-  #[field(default = 0.0, unit = "kilograms")]
-  pub npc_carry_weight: f32,
+  /// Changes to the wearer's attributes, in full from a slot and by the item's condition from the belt.
+  pub modifiers: Vec<AttributeModifierDefinition>,
   /// Factor on the stamina cost of walking and jumping.
   #[field(default = 1.0, above = 0, max = 1)]
   pub power_loss: f32,
@@ -25,11 +22,10 @@ pub struct ItemGear {
 }
 
 impl Default for ItemGear {
-  /// Creates gear without any effect, which leaves room for everything.
+  /// Creates gear that changes nothing and leaves room for everything.
   fn default() -> Self {
     Self {
-      carry_weight: 0.0,
-      npc_carry_weight: 0.0,
+      modifiers: Vec::new(),
       power_loss: 1.0,
       belt_width: 0,
       is_helmet_allowed: true,

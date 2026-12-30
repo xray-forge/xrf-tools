@@ -67,6 +67,10 @@ impl DevtoolsPanel for DevtoolsInspectorPanel {
       DevtoolsSection::show(ui, "Effects", true, |ui| Self::show_lines(ui, &inspector.effects));
     }
 
+    if !inspector.worn.is_empty() {
+      DevtoolsSection::show(ui, "Worn", true, |ui| Self::show_lines(ui, &inspector.worn));
+    }
+
     if !inspector.attributes.is_empty() {
       DevtoolsSection::show(ui, "Attributes", true, |ui| {
         Self::show_lines(ui, &inspector.attributes);

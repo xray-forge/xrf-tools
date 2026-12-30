@@ -11,6 +11,7 @@ use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_stimulus_reading::GameInspectStimulusReading;
+use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
 
 /// Inspected object as agents read it. Positions are in engine space.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -68,9 +69,11 @@ pub struct GameInspectReading<'a> {
   pub(crate) damage_model: Option<GameInspectDamageModelReading<'a>>,
   /// Effects on a creature, in the order first put on; null for an object that is no creature online.
   pub(crate) effects: Option<&'a [GameInspectEffect]>,
-  /// Attributes of a creature: each stored one, and each other one an effect modifies; null for an object that is no
-  /// creature online.
+  /// Attributes of a creature: each stored one, and each other one an effect or a worn item modifies; null for an
+  /// object that is no creature online.
   pub(crate) attributes: Option<&'a [GameInspectAttribute]>,
+  /// Items a creature wears, with what each changes; null for an object that is no creature online.
+  pub(crate) worn: Option<&'a [GameInspectWornItem]>,
   /// Memory of a creature, newest first; null for an object without one.
   pub(crate) memory: Option<Vec<GameInspectStimulusReading<'a>>>,
   /// Cycle of a walking creature; null for an object that does not walk.
@@ -130,6 +133,7 @@ impl<'a> GameInspectReading<'a> {
       damage_model: object.damage_model.as_ref().map(GameInspectDamageModelReading::of),
       effects: object.effects.as_deref(),
       attributes: object.attributes.as_deref(),
+      worn: object.worn.as_deref(),
       memory: object
         .memory
         .as_ref()

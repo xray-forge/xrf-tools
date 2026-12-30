@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
-use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
+use xrf_game_attributes::{AttributeId, AttributeSources, AttributeValues, CreatureAttributes};
 use xrf_game_contract::Hit;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, Store};
@@ -18,7 +18,7 @@ impl Health<'_> {
   /// then added, within the range of each attribute.
   pub(crate) fn change_attributes(
     configs: &HealthConfigs,
-    registry: &AttributeRegistry,
+    sources: AttributeSources<'_>,
     attributes: &mut Store<CreatureAttributes, Online>,
     harms: &[(&Hit, CreatureHarm)],
     objects: &ObjectRegistry,
@@ -29,7 +29,7 @@ impl Health<'_> {
     let mut changes: BTreeMap<(ObjectId, AttributeId), f32> = BTreeMap::new();
 
     for (id, row) in attributes.iter() {
-      let values: AttributeValues<'_> = AttributeValues::new(registry, Some(row));
+      let values: AttributeValues<'_> = sources.read(objects, id, Some(row));
 
       if values.get_value(AttributeId::RADIATION) <= 0.0 || !objects.get_online().contains(id) || !objects.is_alive(id)
       {
@@ -62,7 +62,7 @@ impl Health<'_> {
       }
 
       if let Some(mut row) = attributes.get_mut(id, tick) {
-        row.change_base(attribute, change, registry);
+        row.change_base(attribute, change, sources.get_registry());
       }
     }
   }

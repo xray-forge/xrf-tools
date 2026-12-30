@@ -1,9 +1,11 @@
 use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
+use xrf_game_attributes::{AttributeSource, AttributeSources};
 use xrf_game_ballistics::{Ballistics, BallisticsContext, BlastContext, Blasts};
 use xrf_game_behaviour::{StaggerContext, Staggers};
 use xrf_game_contract::Hit;
 use xrf_game_health::{Health, HealthContext, HealthOverrides};
+use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{MovementEvent, MovementMode};
 use xrf_game_objects::ObjectId;
@@ -96,6 +98,13 @@ impl GameState {
 
         self.channels.hits.write(&phase).extend(hits);
 
+        let inventory: Inventory<'_> = Inventory {
+          config: &self.static_data.inventory,
+          items: &self.static_data.items,
+          stores: &self.world.stores.inventory,
+        };
+        let worn: [&dyn AttributeSource; 1] = [&inventory];
+        let sources: AttributeSources<'_> = AttributeSources::new(&self.static_data.attributes, &worn);
         let overrides: HealthOverrides<'_> = self.difficulty.get_health_overrides(self.world.player);
 
         Health::step(
@@ -104,7 +113,7 @@ impl GameState {
             configs: &self.static_data.health,
             overrides: Some(overrides),
             stores: &mut self.world.stores.health,
-            registry: &self.static_data.attributes,
+            sources,
             attributes: &mut self.world.stores.attributes,
             hits: self.channels.hits.get(),
             changes: self.channels.attribute_changes.get(),
@@ -148,10 +157,17 @@ impl GameState {
           })
           .collect();
 
+        let inventory: Inventory<'_> = Inventory {
+          config: &self.static_data.inventory,
+          items: &self.static_data.items,
+          stores: &self.world.stores.inventory,
+        };
+
         Vitals::step(VitalsContext {
           config: &self.static_data.stamina,
           metabolism: &self.static_data.metabolism,
-          registry: &self.static_data.attributes,
+          sources: AttributeSources::new(&self.static_data.attributes, &[&inventory]),
+          objects: &self.world.objects,
           attributes: &mut self.world.stores.attributes,
           stamina: &mut self.world.stores.stamina,
           exertions: self.channels.exertions.get(),

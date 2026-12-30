@@ -531,10 +531,10 @@ impl<'a> InventoryMut<'a> {
       return;
     }
 
-    let Some(gear): Option<ItemGear> = self
+    let Some(gear): Option<&ItemGear> = self
       .get()
       .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
-      .map(|outfit| outfit.gear)
+      .map(|outfit| &outfit.gear)
     else {
       return;
     };

@@ -42,6 +42,7 @@ fn create_object() -> DevtoolsInspector {
     concerns: vec![String::from("health 1.00")],
     health: vec![String::from("loses 0.50 of a hit's power as health")],
     effects: vec![String::from("drug_booster, 9.0 s left")],
+    worn: vec![String::from("41 outfit: slot 7")],
     attributes: vec![String::from("satiety 0.800")],
     memory: vec![String::from("hit, 0.3 s ago: 40 actor, online")],
   }
@@ -62,6 +63,8 @@ fn shows_how_fresh_it_is_what_the_pick_met_and_every_section_of_the_object_open(
     "loses 0.50 of a hit's power as health",
     "Effects",
     "drug_booster, 9.0 s left",
+    "Worn",
+    "41 outfit: slot 7",
     "Attributes",
     "satiety 0.800",
     "Memory",

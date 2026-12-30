@@ -23,6 +23,8 @@ pub struct DevtoolsInspector {
   pub health: Vec<String>,
   /// Effects on a creature, each with its cause, time left and modifiers; empty when there are none.
   pub effects: Vec<String>,
+  /// Items a creature wears, each with what it changes; empty when it wears none.
+  pub worn: Vec<String>,
   /// Attributes of a creature, each with what modifies it; empty for other objects and offline.
   pub attributes: Vec<String>,
   /// Memories of a creature, newest first; empty for an object without memory.
