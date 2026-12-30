@@ -1,0 +1,114 @@
+use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_definition::{DefinitionEntry, DefinitionLocation};
+use xrf_error::XrfResult;
+use xrf_gltf::read_gltf_document;
+use xrf_report::Finding;
+use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
+
+use crate::model_file::ModelFile;
+use crate::model_material::ModelMaterial;
+use crate::verify::model_definitions::ModelDefinitions;
+use crate::verify::model_rule::ModelRule;
+
+/// Check of the materials that models replace.
+pub(crate) struct RemapCheck<'a> {
+  pub(crate) search: &'a XraySearch,
+  /// Files that are checked themselves.
+  pub(crate) files: &'a [ModelFile],
+}
+
+impl RemapCheck<'_> {
+  const FIELD: &'static str = "material_remaps";
+
+  /// Reports materials that a model replaces and its file does not have, and those it draws instead that name no
+  /// texture. Lines count when they are in a file that `is_wanted` by its place. A material that is missing counts too
+  /// when the glTF file is checked.
+  pub(crate) fn check(
+    &self,
+    definitions: &ModelDefinitions,
+    is_wanted: impl Fn(&str) -> bool,
+    findings: &mut Vec<Finding>,
+  ) {
+    let mut known: BTreeMap<XrayLogicalPath, XrfResult<BTreeSet<String>>> = BTreeMap::new();
+
+    for (name, entry) in definitions.list_models() {
+      // One that is not there is reported already.
+      let Some(source) = ModelDefinitions::get_text(entry, "source").and_then(|it| self.search.find(it).ok().flatten())
+      else {
+        continue;
+      };
+      let place: &XrayLogicalPath = source.get_logical_path();
+      let is_checked: bool = self.files.iter().any(|it| it.place == *place);
+
+      for number in entry.list_numbers(Self::FIELD) {
+        let path: String = format!("{}.{number}", Self::FIELD);
+        let location: &DefinitionLocation = entry.locate(&path);
+        let is_own: bool = is_wanted(&location.file);
+        let mut report = |rule: ModelRule, message: String| {
+          findings.push(ModelDefinitions::locate(
+            rule,
+            location,
+            format!("[model.{name}] {path}: {message}"),
+          ));
+        };
+
+        if is_own && let Some((rule, message)) = self.find_fault(entry, &path) {
+          report(rule, message);
+        }
+
+        if !is_own && !is_checked {
+          continue;
+        }
+
+        let Some(from) = ModelDefinitions::get_text(entry, &format!("{path}.from")) else {
+          continue;
+        };
+
+        match known
+          .entry(place.clone())
+          .or_insert_with(|| self.read_materials(&source))
+        {
+          Ok(materials) if !materials.contains(from) => report(
+            ModelRule::MissingMaterial,
+            format!("{} has no material {from}", place.as_str()),
+          ),
+          Ok(_) => {}
+          // The check of the file itself says so otherwise.
+          Err(error) if !is_checked => report(
+            ModelRule::UnreadableFile,
+            format!("{} does not read: {error}", place.as_str()),
+          ),
+          Err(_) => {}
+        }
+      }
+    }
+  }
+
+  /// Finds what is wrong with the material to draw. The schema reports one that is not written.
+  fn find_fault(&self, entry: &DefinitionEntry, path: &str) -> Option<(ModelRule, String)> {
+    let to: &str = ModelDefinitions::get_text(entry, &format!("{path}.to"))?;
+
+    match ModelMaterial::find_texture(to) {
+      None => Some((
+        ModelRule::UnknownMaterial,
+        format!("{to} is not named <texture>\\<shader>"),
+      )),
+      Some(texture) if ModelMaterial::locate_texture(self.search, texture).is_none() => {
+        Some((ModelRule::MissingTexture, format!("the texture {texture} is not found")))
+      }
+      Some(_) => None,
+    }
+  }
+
+  /// Reads the names of the materials of a glTF file, each also without a number that Blender may have added.
+  fn read_materials(&self, file: &XrayAsset) -> XrfResult<BTreeSet<String>> {
+    Ok(
+      read_gltf_document(&self.search.read_asset(file)?)?
+        .materials
+        .into_iter()
+        .filter_map(|it| it.name)
+        .flat_map(|it| [String::from(ModelMaterial::strip_copy_number(&it)), it])
+        .collect(),
+    )
+  }
+}

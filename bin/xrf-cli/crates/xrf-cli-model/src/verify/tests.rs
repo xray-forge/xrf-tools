@@ -366,3 +366,85 @@ fn checks_a_text_with_its_arrays_and_the_pictures_beside_it() -> XrfResult {
 
   Ok(())
 }
+
+/// Writes a second model over the file of the first, which draws `to` in place of `from`.
+fn write_variant(tree: &ModelTreeFixture, from: &str, to: &str) -> XrfResult {
+  let text: String = format!(
+    "[model.guard]\nsource = {}\nmaterial_remaps.1 = {{ from = {from}, to = {to} }}\nrig = walker\n",
+    ModelTreeFixture::MODEL.replace('/', "\\")
+  );
+
+  xrf_fs::create_dir_all(tree.root.join("meshes"))?;
+  xrf_fs::write(tree.root.join("meshes/guard.ltx"), text)?;
+
+  Ok(())
+}
+
+#[test]
+fn finds_materials_that_a_variant_cannot_replace_or_draw() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/variant")?;
+  let own: &str = "wpn\\gun\\models.model";
+
+  write_variant(&tree, own, own)?;
+
+  assert_eq!(verify(&tree, ""), []);
+
+  // The name of a shader may end as a number that Blender adds.
+  tree.edit(ModelTreeFixture::MODEL, |document, _| {
+    document["materials"][0]["name"] = json!("wpn\\gun\\models.100");
+  })?;
+  write_variant(&tree, "wpn\\gun\\models.100", own)?;
+
+  assert_eq!(verify(&tree, ""), []);
+
+  write_variant(&tree, own, own)?;
+
+  // Blender numbers a name it has twice.
+  tree.edit(ModelTreeFixture::MODEL, |document, _| {
+    document["materials"][0]["name"] = json!(format!("{own}.001"));
+  })?;
+
+  assert_eq!(verify(&tree, ""), []);
+
+  write_variant(&tree, "wpn\\lost\\models.model", "wpn\\lost\\models.model")?;
+
+  let found: Vec<Found> = verify(&tree, "meshes/guard.ltx");
+
+  assert_eq!(list_rules(&found), ["model.missing-material", "model.missing-texture"]);
+  assert!(
+    found.iter().all(|it| it.subject.starts_with("meshes/guard.ltx:3")),
+    "{found:?}"
+  );
+  // An edit of the shared file breaks its variants, whatever their textures are.
+  assert_eq!(
+    list_rules(&verify(&tree, ModelTreeFixture::MODEL)),
+    ["model.missing-material"]
+  );
+
+  write_variant(&tree, own, "gun")?;
+
+  assert_eq!(list_rules(&verify(&tree, "")), ["model.unknown-material"]);
+
+  Ok(())
+}
+
+#[test]
+fn checks_a_mod_that_has_definitions_alone() -> XrfResult {
+  let game: ModelTreeFixture = ModelTreeFixture::create("model-verify/variant-game")?;
+  let own: ModelTreeFixture = ModelTreeFixture {
+    root: game.root.with_file_name("mod"),
+  };
+
+  write_variant(&own, "wpn\\gun\\models.model", "wpn\\gun\\models.model")?;
+
+  assert_eq!(verify_over(&own, "meshes", &[&game]), []);
+
+  write_variant(&own, "wpn\\lost\\models.model", "wpn\\gun\\models.model")?;
+
+  assert_eq!(
+    list_rules(&verify_over(&own, "meshes", &[&game])),
+    ["model.missing-material"]
+  );
+
+  Ok(())
+}

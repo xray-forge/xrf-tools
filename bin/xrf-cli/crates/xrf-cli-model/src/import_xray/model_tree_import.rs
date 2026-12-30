@@ -8,7 +8,7 @@ use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_gltf::GltfFormat;
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::Ltx;
-use xrf_model_xray_import::{ImportedModel, SharedRigs, XrayModelImport};
+use xrf_model_xray_import::{ImportedModel, SharedRigs, SharedSources, XrayModelImport};
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayRootProbe, XraySearch};
 
 use crate::import_xray::bank_tree_import::BankTreeImport;
@@ -17,6 +17,7 @@ use crate::import_xray::model_import_report::ModelImportReport;
 use crate::import_xray::model_staging::ModelStaging;
 use crate::import_xray::source_model::SourceModel;
 use crate::model_search::ModelSearch;
+use crate::verify::model_definitions::ModelDefinitions;
 
 /// Imports the X-Ray models and motion banks of one game data tree into a directory laid out as a tree of its own.
 pub(crate) struct ModelTreeImport<'a> {
@@ -99,6 +100,11 @@ impl ModelTreeImport<'_> {
     banks.ensure_none_stale(self.is_forced)?;
 
     let standing_rigs: HashSet<String> = self.find_standing_rigs(&models)?;
+    let standing_sources: HashSet<String> = self.find_standing_sources(&models)?;
+    // Unforced, no file that a model there takes is replaced.
+    let standing: Option<ModelDefinitions> = (self.is_forced && self.destination.is_dir())
+      .then(|| ModelDefinitions::read(self.destination, &[]))
+      .transpose()?;
 
     let search: XraySearch = ModelSearch::open(tree.as_deref(), self.roots)?;
     let batch: StagedBatch = StagedBatch::default();
@@ -113,14 +119,25 @@ impl ModelTreeImport<'_> {
       .collect::<XrfResult<_>>()?;
     let mut textures: BTreeMap<String, XrayAsset> = BTreeMap::new();
     let mut rigs: SharedRigs = SharedRigs::keeping(standing_rigs);
+    let mut shared: SharedSources = SharedSources::keeping(standing_sources);
     // Places of files that a model imported now does not have.
     let mut stale: Vec<&XrayLogicalPath> = Vec::new();
+    let mut written: Vec<&SourceModel> = Vec::new();
 
     for (source, outcome) in models.iter().zip(outcomes) {
       match outcome {
-        Ok(model) => {
+        Ok(mut model) => {
+          let is_variant: bool = shared.share(&mut model);
+
+          if is_variant {
+            // Known once the models before it are, and staged by then.
+            source.written.iter().for_each(|it| staging.discard(it));
+            report.variants += 1;
+          }
+
           Self::stage_definitions(&staging, &model, &mut rigs, &mut report)?;
           stale.extend(&source.other);
+          written.push(source);
 
           match (&source.user_data, &model.user_data) {
             (Some(place), Some(text)) => {
@@ -139,25 +156,27 @@ impl ModelTreeImport<'_> {
           report.missing_textures.extend(model.missing_textures);
           report.missing_banks.extend(model.missing_banks);
 
-          if !model.skipped_shapes.is_empty() {
+          // The file of a variant has the same, and is told of already.
+          if !is_variant && !model.skipped_shapes.is_empty() {
             report
               .skipped_shapes
               .insert(SourceModel::format_place(&model.path), model.skipped_shapes);
           }
 
           if !model.skipped_joints.is_empty() {
-            report
-              .skipped_joints
-              .insert(SourceModel::format_place(&model.path), model.skipped_joints);
+            report.skipped_joints.insert(
+              SourceModel::format_place(&XrayModelImport::name_definitions(&model.path)?),
+              model.skipped_joints,
+            );
           }
 
-          if !model.skipped_translations.is_empty() {
+          if !is_variant && !model.skipped_translations.is_empty() {
             report
               .skipped_translations
               .insert(SourceModel::format_place(&model.path), model.skipped_translations);
           }
 
-          if model.repaired_vertices > 0 {
+          if !is_variant && model.repaired_vertices > 0 {
             report
               .repaired
               .insert(SourceModel::format_place(&model.path), model.repaired_vertices);
@@ -175,6 +194,10 @@ impl ModelTreeImport<'_> {
     }
 
     report.textures = textures.len();
+
+    if let Some(standing) = &standing {
+      report.outdated_variants = Self::list_outdated_variants(standing, &written)?;
+    }
 
     let imported: Vec<&SourceModel> = banks.import(&search, &staging, &mut report)?;
 
@@ -328,6 +351,62 @@ impl ModelTreeImport<'_> {
     }
 
     Ok(rigs)
+  }
+
+  /// Lists the models of `standing` that take a file of one of `written` and are not among these, by that file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file has no place for its definitions.
+  fn list_outdated_variants(
+    standing: &ModelDefinitions,
+    written: &[&SourceModel],
+  ) -> XrfResult<BTreeMap<String, Vec<String>>> {
+    let own: HashSet<String> = written
+      .iter()
+      .map(|it| XrayModelImport::name_definitions(&it.whole).map(|it| SourceModel::format_place(&it)))
+      .collect::<XrfResult<_>>()?;
+    let files: HashSet<&XrayLogicalPath> = written
+      .iter()
+      .flat_map(|it| std::iter::once(&it.whole).chain(&it.other))
+      .collect();
+    let mut variants: BTreeMap<String, Vec<String>> = BTreeMap::new();
+
+    for (name, entry) in standing.list_models() {
+      if let Some(source) = ModelDefinitions::get_text(entry, "source").and_then(|it| XrayLogicalPath::new(it).ok())
+        && files.contains(&source)
+        && !own.contains(&entry.locate("source").file.to_lowercase())
+      {
+        variants
+          .entry(SourceModel::format_place(&source))
+          .or_default()
+          .push(String::from(name));
+      }
+    }
+
+    Ok(variants)
+  }
+
+  /// Finds the names of `models` whose glTF file is at the destination, which others there may use.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a directory cannot be listed.
+  fn find_standing_sources(&self, models: &[SourceModel]) -> XrfResult<HashSet<String>> {
+    let places: Vec<String> = models.iter().map(|it| SourceModel::format_place(&it.whole)).collect();
+    let standing: Vec<Option<PathBuf>> = WrittenFiles::new(self.destination)
+      .with_files(places.iter().map(String::as_str))
+      .find_each()?;
+
+    Ok(
+      models
+        .iter()
+        .flat_map(|it| &it.names)
+        .zip(standing)
+        .filter(|(_, file)| file.is_some())
+        .map(|(name, _)| name.clone())
+        .collect(),
+    )
   }
 
   /// Converts one model and stages it, or tells why it cannot be converted.

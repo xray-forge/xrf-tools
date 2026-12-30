@@ -223,6 +223,24 @@ fn removes_what_an_unpublished_batch_staged() -> IoResult<()> {
 }
 
 #[test]
+fn publishes_all_of_a_batch_but_what_it_discarded() -> IoResult<()> {
+  let directory: PathBuf = get_test_directory("batch-discarded")?;
+  let batch: StagedBatch = StagedBatch::default();
+
+  batch.stage(&directory.join("kept.txt"), b"current")?;
+  batch.stage(&directory.join("discarded.txt"), b"current")?;
+  batch.discard(&directory.join("discarded.txt"));
+
+  assert_eq!(list_names(&directory)?.len(), 1);
+
+  batch.publish()?;
+
+  assert_eq!(list_names(&directory)?, [String::from("kept.txt")]);
+
+  Ok(())
+}
+
+#[test]
 fn stages_nothing_of_a_file_whose_writer_fails() -> XrfResult {
   let directory: PathBuf = get_test_directory("batch-streamed")?;
   let path: PathBuf = directory.join("streamed.txt");

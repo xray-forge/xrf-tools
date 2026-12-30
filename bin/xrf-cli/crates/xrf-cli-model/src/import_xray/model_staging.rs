@@ -32,6 +32,13 @@ impl ModelStaging<'_> {
     Ok(())
   }
 
+  /// Gives up the file at `place`, if it was staged.
+  pub(crate) fn discard(&self, place: &XrayLogicalPath) {
+    self
+      .batch
+      .discard(&self.destination.join(place.to_host_relative_path()));
+  }
+
   /// Stages a file.
   ///
   /// # Errors

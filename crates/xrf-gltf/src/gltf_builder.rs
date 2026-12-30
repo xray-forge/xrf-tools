@@ -133,6 +133,16 @@ impl GltfBuilder {
     self.push_array(translations, ComponentType::F32, Type::Vec3, ArrayUsage::Keys)
   }
 
+  /// Returns the document so far, without its buffer and its scene.
+  pub fn get_document(&self) -> &Root {
+    &self.root
+  }
+
+  /// Returns the arrays so far.
+  pub fn get_buffer(&self) -> &[u8] {
+    &self.buffer
+  }
+
   /// Writes the file, with `root` as the one node of its scene. A text keeps its arrays beside it in `<name>.bin`.
   ///
   /// # Errors

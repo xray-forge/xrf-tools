@@ -12,6 +12,8 @@ pub(crate) enum ModelRule {
   SeveralSkeletons,
   MissingBone,
   UnknownMaterial,
+  /// A definition replaces a material that its file does not have.
+  MissingMaterial,
   MissingTexture,
   EmbeddedImage,
   BrokenShape,
@@ -64,6 +66,7 @@ impl ModelRule {
       | Self::SeveralSkeletons
       | Self::MissingBone
       | Self::UnknownMaterial
+      | Self::MissingMaterial
       | Self::BrokenShape
       | Self::ForeignClip
       | Self::ClipRate
@@ -88,6 +91,7 @@ impl ModelRule {
       Self::SeveralSkeletons => "model.several-skeletons",
       Self::MissingBone => "model.missing-bone",
       Self::UnknownMaterial => "model.unknown-material",
+      Self::MissingMaterial => "model.missing-material",
       Self::MissingTexture => "model.missing-texture",
       Self::EmbeddedImage => "model.embedded-image",
       Self::BrokenShape => "model.broken-shape",

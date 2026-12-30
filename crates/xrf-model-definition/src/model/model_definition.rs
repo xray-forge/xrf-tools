@@ -1,5 +1,6 @@
 use xrf_ltx_schema::LtxSchema;
 
+use crate::model::material_remap::MaterialRemap;
 use crate::model::model_provenance::ModelProvenance;
 use crate::rig::rig_definition::RigDefinition;
 use crate::schema::part_schema::PartSchema;
@@ -11,6 +12,8 @@ use crate::write::definition_text::DefinitionText;
 pub struct ModelDefinition {
   /// Path of its glTF file from the root of the game data.
   pub source: String,
+  /// Materials it draws in place of those in the file.
+  pub material_remaps: Vec<MaterialRemap>,
   /// Name of its rig.
   pub rig: Option<String>,
   /// Names of the clip sets it plays, each standing for those below it too.
@@ -30,7 +33,12 @@ impl ModelDefinition {
       .with(
         "source",
         SchemaField::required(SchemaField::TEXT),
-        "Path of its glTF file from the root of the game data.",
+        "Path of its glTF file from the root of the game data. Several models may name one file.",
+      )
+      .with(
+        "material_remaps",
+        SchemaField::optional(SchemaField::list(SchemaField::part(MaterialRemap::SCHEMA), None)),
+        "Materials it draws in place of those in the file, so that one file serves models of several looks.",
       )
       .with(
         "rig",
@@ -60,6 +68,10 @@ impl ModelDefinition {
   pub fn write(&self, name: &str, text: &mut DefinitionText) {
     text.push_header(Self::KIND, name, "");
     text.push_field("source", &DefinitionText::create_text(&self.source));
+
+    for (index, remap) in self.material_remaps.iter().enumerate() {
+      text.push_record(&format!("material_remaps.{}", index + 1), remap.list_fields());
+    }
 
     if let Some(rig) = &self.rig {
       text.push_field("rig", &DefinitionText::create_text(rig));

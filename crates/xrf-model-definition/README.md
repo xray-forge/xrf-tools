@@ -46,7 +46,15 @@ assert!(text.into_string().starts_with("[clip_set.human.walk]\n"));
   source = models\human\guard.glb
   rig = human
   clip_sets = [human.walk, human.rifle]
+
+  [model.human.captain]
+  source = models\human\guard.glb
+  material_remaps.1 = { from = act\guard\models.model, to = act\captain\models.model }
+  rig = human
+  clip_sets = [human.walk, human.rifle]
   ```
+
+  Several models may name one file. Each says with `material_remaps` which materials it draws in place of the file's.
 
 - **`rig`**: the mass, the surface and the joint of each bone, and the masks that split the body for clips. One rig
   serves every model with the same bones.
@@ -82,8 +90,8 @@ file of clips to a group without a change to any model.
 ## Checks between files
 
 The schemas check one definition at a time, and that a rig or a model it names is there. They do not check a name in
-`clip_sets`, `mask` or `layer_bone`, nor whether the glTF file has the bones and clips that the text names.
-`xrf-cli model verify` does.
+`clip_sets`, `mask` or `layer_bone`, nor whether the glTF file has the bones, the clips and the materials that the text
+names. `xrf-cli model verify` does.
 
 `HitShapeKind` holds the names of the hit shapes in a glTF file, which the importer writes and the check reads.
 

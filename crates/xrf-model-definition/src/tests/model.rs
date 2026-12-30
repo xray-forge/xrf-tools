@@ -1,4 +1,4 @@
-use crate::model::{ModelDefinition, ModelProvenance};
+use crate::model::{MaterialRemap, ModelDefinition, ModelProvenance};
 use crate::rig::{RigBone, RigDefinition};
 use crate::tests::fixtures::check;
 use crate::write::definition_text::DefinitionText;
@@ -9,6 +9,10 @@ fn writes_a_model_that_names_its_rig_and_its_clips() {
 
   ModelDefinition {
     source: String::from("meshes\\weapons\\ak74.glb"),
+    material_remaps: vec![MaterialRemap {
+      from: String::from("wpn\\ak74\\models.model"),
+      to: String::from("wpn\\ak74 gold\\models.model"),
+    }],
     rig: Some(String::from("weapons.ak74")),
     clip_sets: vec![String::from("weapons.ak74_fire"), String::from("weapons.shared")],
     distant_model: Some(String::from("weapons.ak74")),
@@ -24,6 +28,7 @@ fn writes_a_model_that_names_its_rig_and_its_clips() {
     text.clone().into_string(),
     r"[model.weapons.ak74]
 source = meshes\weapons\ak74.glb
+material_remaps.1 = { from = wpn\ak74\models.model, to = wpn\ak74 gold\models.model }
 rig = weapons.ak74
 clip_sets = [weapons.ak74_fire, weapons.shared]
 distant_model = weapons.ak74

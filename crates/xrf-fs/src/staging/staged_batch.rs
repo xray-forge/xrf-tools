@@ -76,6 +76,15 @@ impl StagedBatch {
       .transpose()
   }
 
+  /// Removes what was staged for `target`, if anything, which publishing then leaves as it is.
+  pub fn discard(&self, target: &Path) {
+    self
+      .files
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .retain(|file| file.get_target() != target);
+  }
+
   /// Puts every staged file in place, in the order they were staged.
   ///
   /// # Errors

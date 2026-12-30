@@ -3,6 +3,7 @@ use xrf_ltx_schema::LtxSchemaSet;
 use crate::clip_set::clip_definition::ClipDefinition;
 use crate::clip_set::clip_mark::ClipMark;
 use crate::clip_set::clip_set_definition::ClipSetDefinition;
+use crate::model::material_remap::MaterialRemap;
 use crate::model::model_definition::ModelDefinition;
 use crate::model::model_provenance::ModelProvenance;
 use crate::rig::rig_bone::RigBone;
@@ -18,6 +19,7 @@ impl ModelSchemas {
     let mut schemas: LtxSchemaSet = LtxSchemaSet::default();
 
     schemas.insert(ModelDefinition::KIND, ModelDefinition::describe());
+    schemas.insert(MaterialRemap::SCHEMA, MaterialRemap::describe());
     schemas.insert(ModelProvenance::SCHEMA, ModelProvenance::describe());
     schemas.insert(RigDefinition::KIND, RigDefinition::describe());
     schemas.insert(RigBone::SCHEMA, RigBone::describe());

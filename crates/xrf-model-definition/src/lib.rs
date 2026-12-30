@@ -10,7 +10,7 @@ pub(crate) mod write;
 mod tests;
 
 pub use crate::clip_set::{ClipDefinition, ClipLayer, ClipMark, ClipSetDefinition};
-pub use crate::model::{ModelDefinition, ModelProvenance};
+pub use crate::model::{MaterialRemap, ModelDefinition, ModelProvenance};
 pub use crate::rig::{HitShapeKind, JointLimit, RigBone, RigDefinition, RigJoint, RigJointKind, RigMask};
 pub use crate::schema::ModelSchemas;
 pub use crate::write::DefinitionText;

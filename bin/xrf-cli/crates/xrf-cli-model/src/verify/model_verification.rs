@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
+use xrf_extension::XrayExtension;
 use xrf_job::parallel::prelude::*;
 use xrf_report::Finding;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
@@ -13,6 +14,7 @@ use crate::verify::check::checked_model::CheckedModel;
 use crate::verify::check::clip_check::ClipCheck;
 use crate::verify::check::clip_set_use::ClipSetUse;
 use crate::verify::check::material_check::MaterialCheck;
+use crate::verify::check::remap_check::RemapCheck;
 use crate::verify::check::shape_check::ShapeCheck;
 use crate::verify::check::skeleton_check::SkeletonCheck;
 use crate::verify::model_definitions::ModelDefinitions;
@@ -22,14 +24,16 @@ use crate::verify::model_rule::ModelRule;
 pub(crate) struct ModelVerification {
   pub(crate) files: usize,
   pub(crate) clips: usize,
+  /// Definitions of models, several of which may share a file.
+  pub(crate) models: usize,
   /// Findings of the files by place, then those of the definitions.
   pub(crate) findings: Vec<Finding>,
   pub(crate) duration: Duration,
 }
 
 impl ModelVerification {
-  /// Checks the file at `source`, or every one below it. Definitions and textures that are not in its tree are taken
-  /// from `roots`.
+  /// Checks the file at `source`, or every one below it. A definition file will do too, since a model may have no glTF
+  /// file of its own. Definitions and textures that are not in its tree are taken from `roots`.
   ///
   /// # Errors
   ///
@@ -37,7 +41,7 @@ impl ModelVerification {
   /// read.
   pub(crate) fn run(source: &Path, roots: &[PathBuf]) -> XrfResult<Self> {
     let started: Instant = Instant::now();
-    let tree: ModelTree = ModelTree::find(source)?;
+    let tree: ModelTree = ModelTree::find_with(source, Some(XrayExtension::Ltx))?;
     let definitions: ModelDefinitions = ModelDefinitions::read(&tree.root, roots)?;
     let search: XraySearch = ModelSearch::open(Some(&tree.root), roots)?;
     let checked: Vec<Self> = tree
@@ -62,15 +66,28 @@ impl ModelVerification {
     };
     let mut verification: Self = Self {
       files: tree.files.len(),
+      models: definitions
+        .list_models()
+        .filter(|(_, it)| is_wanted(&it.get_location().file))
+        .count(),
       clips: checked.iter().map(|it| it.clips).sum(),
       findings: checked.into_iter().flat_map(|it| it.findings).collect(),
       duration: Duration::ZERO,
     };
 
+    if verification.files + verification.models == 0 {
+      return Err(ModelTree::new_missing_error(source));
+    }
+
     verification
       .findings
       .extend(definitions.list_issues(is_wanted).map(ModelRule::report_issue));
     definitions.check_names(&search, is_wanted, &mut verification.findings);
+    RemapCheck {
+      search: &search,
+      files: &tree.files,
+    }
+    .check(&definitions, is_wanted, &mut verification.findings);
     verification.duration = started.elapsed();
 
     Ok(verification)
@@ -115,6 +132,7 @@ impl ModelVerification {
     Self {
       files: 1,
       clips,
+      models: 0,
       findings: findings
         .into_iter()
         .map(|it| it.with_subject(Some(subject.clone())))

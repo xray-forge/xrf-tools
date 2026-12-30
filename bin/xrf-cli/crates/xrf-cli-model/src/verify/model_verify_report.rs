@@ -9,6 +9,7 @@ use crate::verify::model_verification::ModelVerification;
 pub(crate) struct ModelVerifyReport {
   total_files: usize,
   total_clips: usize,
+  total_models: usize,
   #[serde(flatten)]
   report: Report,
 }
@@ -20,6 +21,7 @@ impl ModelVerifyReport {
     Self {
       total_files: verification.files,
       total_clips: verification.clips,
+      total_models: verification.models,
       report: Report::new(vec![CheckReport::judge(
         CheckId::of_static(Self::CHECK),
         Some(verification.duration),

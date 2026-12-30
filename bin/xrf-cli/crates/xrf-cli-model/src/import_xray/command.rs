@@ -124,10 +124,10 @@ impl GenericCommand for ImportXrayCommand {
       );
     }
 
-    for (model, bones) in &report.skipped_joints {
+    for (definitions, bones) in &report.skipped_joints {
       xrf_output::warning!(
         output,
-        "{model}: masses and joints left out, as their kind is unknown or they are not numbers: {}",
+        "{definitions}: masses and joints left out, as their kind is unknown or they are not numbers: {}",
         bones.join(", ")
       );
     }
@@ -140,6 +140,14 @@ impl GenericCommand for ImportXrayCommand {
           bones.join(", ")
         );
       }
+    }
+
+    for (file, models) in &report.outdated_variants {
+      xrf_output::warning!(
+        output,
+        "{file} was replaced or removed, and these models take it but were not imported again: {}",
+        models.join(", ")
+      );
     }
 
     for texture in &report.missing_textures {
@@ -163,6 +171,14 @@ impl GenericCommand for ImportXrayCommand {
       report.textures,
       report.missing_textures.len()
     );
+
+    if report.variants > 0 {
+      xrf_output::info!(
+        output,
+        "{} of them are variants, which take the glTF file of another model",
+        report.variants
+      );
+    }
 
     if report.checked_banks > 0 || report.clips > 0 {
       xrf_output::info!(

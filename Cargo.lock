@@ -11707,6 +11707,7 @@ dependencies = [
  "xrf-error",
  "xrf-fs",
  "xrf-gltf",
+ "xrf-hash",
  "xrf-job",
  "xrf-ltx",
  "xrf-ltx-schema",

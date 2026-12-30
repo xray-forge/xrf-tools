@@ -11,7 +11,7 @@ use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan};
 
 use crate::fixtures::{BankFixture, PartFixture};
-use crate::{ImportedClips, ImportedModel, SharedRigs, XrayModelImport, XrayMotionImport};
+use crate::{ImportedClips, ImportedModel, SharedRigs, SharedSources, XrayModelImport, XrayMotionImport};
 
 fn parts() -> [PartFixture; 1] {
   [PartFixture::new("wpn\\gun", "models\\model")]
@@ -186,6 +186,73 @@ fn takes_the_bones_of_a_mask_from_the_partition_file_of_the_model() -> XrfResult
       vec!["legs", "bip01_bone_00"],
       vec!["torso", "bip01_bone_01", "bip01_bone_02"]
     ]
+  );
+
+  Ok(())
+}
+
+#[test]
+fn takes_the_clips_of_a_shared_file_from_it_too() -> XrfResult {
+  let search: XraySearch = open("variant-clips")?;
+  let ogf: Vec<u8> = PartFixture::render_model_holding(&parts(), &BankFixture::new(&["open"]).create())?;
+  let mut sources: SharedSources = SharedSources::default();
+  let mut first: ImportedModel = import(&search, ogf.clone(), "a\\door")?;
+  // Clips are named after the file, so only one of the same name has them.
+  let mut second: ImportedModel = import(&search, ogf, "b\\door")?;
+
+  assert!(!sources.share(&mut first));
+  assert!(sources.share(&mut second));
+
+  let text: String = second.format_definitions(&second.name);
+
+  assert_eq!(text.matches("source = meshes\\a\\door.glb\n").count(), 2, "{text}");
+  assert_eq!(
+    check(&[&first.format_definitions(&first.name), &text]),
+    Vec::<String>::new()
+  );
+
+  Ok(())
+}
+
+#[test]
+fn shares_the_file_of_a_model_with_those_that_differ_in_materials_alone() -> XrfResult {
+  let search: XraySearch = open("variants")?;
+  let render =
+    |textures: [&'static str; 2]| PartFixture::render_model(&textures.map(|it| PartFixture::new(it, "models\\model")));
+  let other_shape: [PartFixture; 2] = ["a", "b"].map(|it| PartFixture {
+    last_uv: [0.0, 0.5],
+    ..PartFixture::new(it, "models\\model")
+  });
+  let mut sources: SharedSources = SharedSources::keeping([String::from("kept")].into_iter().collect());
+  let mut share = |ogf: Vec<u8>, name: &str| -> XrfResult<Option<String>> {
+    let mut model: ImportedModel = import(&search, ogf, name)?;
+
+    Ok(sources.share(&mut model).then(|| {
+      model
+        .format_definitions(name)
+        .lines()
+        .skip(1)
+        .take(3)
+        .collect::<Vec<&str>>()
+        .join("|")
+    }))
+  };
+
+  assert_eq!(share(render(["a", "a"])?, "one")?, None);
+  // One material cannot become two, so this is the file of those after it.
+  assert_eq!(share(render(["a", "b"])?, "two")?, None);
+  assert_eq!(share(PartFixture::render_model(&other_shape)?, "shape")?, None);
+  assert_eq!(share(render(["a", "b"])?, "kept")?, None);
+  assert_eq!(
+    share(render(["a", "a"])?, "twin")?.as_deref(),
+    Some("source = meshes\\one.glb|rig = twin|")
+  );
+  assert_eq!(
+    share(render(["b", "a"])?, "swap")?.as_deref(),
+    Some(
+      "source = meshes\\two.glb|material_remaps.1 = { from = a\\models.model, to = b\\models.model }|\
+       material_remaps.2 = { from = b\\models.model, to = a\\models.model }"
+    )
   );
 
   Ok(())

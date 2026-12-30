@@ -277,6 +277,68 @@ fn writes_definitions_beside_each_file_and_one_rig_for_the_models_of_one_bank() 
 }
 
 #[test]
+fn writes_one_file_for_models_that_differ_in_materials_and_keeps_each_that_is_there() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("model-import-xray/variants")?;
+  let meshes: PathBuf = root.join("tree/meshes");
+  let written: PathBuf = root.join("written");
+  let render = |texture: &'static str| PartFixture::render_model(&[PartFixture::new(texture, "models\\model")]);
+  let read = |name: &str| xrf_fs::read_to_string(written.join("meshes").join(name));
+
+  xrf_fs::create_dir_all(&meshes)?;
+  xrf_fs::write(meshes.join("guard.ogf"), render("act\\guard")?)?;
+  xrf_fs::write(meshes.join("medic.ogf"), render("act\\medic")?)?;
+
+  let (verdict, report) = import(&meshes, &written, &["--format", "gltf"]);
+  let report: Value = report.expect("expect a report");
+  let text: String = read("medic.ltx")?;
+
+  assert!(verdict.is_ok());
+  assert_eq!((&report["imported"], &report["variants"]), (&json!(2), &json!(1)));
+  assert!(text.starts_with(
+    "[model.medic]\nsource = meshes\\guard.gltf\nmaterial_remaps.1 = { from = act\\guard\\models.model, to = \
+     act\\medic\\models.model }\n"
+  ));
+  assert!(!written.join("meshes/medic.gltf").exists());
+  assert!(!written.join("meshes/medic.bin").exists());
+
+  assert!(import(&meshes, &written, &["--format", "gltf", "--force"]).0.is_ok());
+  assert_eq!(read("medic.ltx")?, text);
+
+  // Alone it has nothing to share, and a file that is there stays, since models outside the run may use it.
+  let alone: &[&str] = &["--format", "gltf", "--force"];
+
+  assert!(import(&meshes.join("medic.ogf"), &written, alone).0.is_ok());
+  assert!(read("medic.ltx")?.contains("source = meshes\\medic.gltf\n"));
+  assert_eq!(
+    import(&meshes, &written, alone).1.expect("expect a report")["variants"],
+    0
+  );
+  assert!(written.join("meshes/medic.bin").exists());
+
+  Ok(())
+}
+
+#[test]
+fn tells_of_models_outside_the_run_whose_file_it_replaces_or_removes() -> XrfResult {
+  let root: PathBuf = create_tree("outdated")?;
+  let models: PathBuf = root.join("tree/meshes/weapons");
+  let written: PathBuf = root.join("written");
+  let first: PathBuf = models.join("first.ogf");
+  let list = |extra: &[&str], source: &Path| {
+    import(source, &written, extra).1.expect("expect a report")["outdatedVariants"].clone()
+  };
+  let expected: Value = json!({ "meshes/weapons/first.glb": ["weapons.second"] });
+
+  assert_eq!(list(&[], &models), json!({}));
+  assert_eq!(list(&["--force"], &models), json!({}));
+  assert_eq!(list(&["--force"], &first), expected);
+  assert_eq!(list(&["--force", "--format", "gltf"], &first), expected);
+  assert!(!written.join("meshes/weapons/first.glb").exists());
+
+  Ok(())
+}
+
+#[test]
 fn keeps_a_rig_that_models_outside_the_run_use() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("model-import-xray/partial")?;
   let meshes: PathBuf = root.join("tree/meshes");
@@ -439,7 +501,7 @@ fn keeps_models_of_no_tree_apart_as_they_lie_below_the_input() -> XrfResult {
 
   assert!(import(&root.join("loose"), &written, &[]).0.is_ok());
   assert!(written.join("meshes/a/gun.glb").exists());
-  assert!(written.join("meshes/b/gun.glb").exists());
+  assert!(written.join("meshes/b/gun.ltx").exists());
 
   Ok(())
 }

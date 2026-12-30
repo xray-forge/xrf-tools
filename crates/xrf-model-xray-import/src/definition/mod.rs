@@ -10,3 +10,4 @@ pub(crate) mod partition_file;
 pub(crate) mod played_banks;
 pub(crate) mod rig_reader;
 pub(crate) mod shared_rigs;
+pub(crate) mod shared_sources;

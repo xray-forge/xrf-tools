@@ -18,5 +18,6 @@ mod tests;
 pub use crate::clip::imported_clips::ImportedClips;
 pub use crate::clip::xray_motion_import::XrayMotionImport;
 pub use crate::definition::shared_rigs::SharedRigs;
+pub use crate::definition::shared_sources::SharedSources;
 pub use crate::imported_model::ImportedModel;
 pub use crate::xray_model_import::XrayModelImport;

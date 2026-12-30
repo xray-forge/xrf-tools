@@ -49,6 +49,11 @@ fn main() -> xrf_error::XrfResult {
 - **Material.** Its name is the texture and the shader in lower case, the shader's `\` written as `.`:
   `wpn\wpn_ak74\models.model`. Parts with the same name share it. It holds the texture for a viewer to show; how the
   surface is drawn is not in the file.
+- **Variants.** Many X-Ray models are one shape in other textures. `SharedSources::share` makes such a model a variant:
+  its definitions name the file of the first model it is asked for with that shape, and the materials to draw instead,
+  so its own file is not needed. Ask in a fixed order. Models are alike when their files are equal but for materials and
+  the model's name. One whose single material would have to become two keeps its file. `SharedSources::keeping` leaves a
+  file that an earlier import wrote to its own model.
 
 The textures are DDS files, which Blender opens. Core glTF names only PNG and JPEG, so a strict validator reports them.
 

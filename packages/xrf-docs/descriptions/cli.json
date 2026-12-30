@@ -2804,7 +2804,7 @@
             {
               "id": "path",
               "display": "<path>",
-              "help": "Path to a glTF file (.glb or .gltf), or to a directory of them, in one game data tree",
+              "help": "Path to a glTF file (.glb or .gltf) or its definitions (.ltx), or to a directory of them, in one game data tree",
               "isPositional": true,
               "isRequired": true,
               "defaultValue": null,

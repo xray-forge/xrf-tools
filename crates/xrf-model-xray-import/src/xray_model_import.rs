@@ -2,7 +2,7 @@ use xray_ogf::{OgfBoneIkData, OgfFile, OgfLodsChunk};
 use xray_skeleton::SkeletonPart;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::json::mesh::Primitive;
-use xrf_gltf::json::{Index, Material, Mesh, Node, Skin};
+use xrf_gltf::json::{Index, Material, Mesh, Node, Root, Skin};
 use xrf_gltf::{GltfBuilder, GltfFormat};
 use xrf_ltx::Ltx;
 use xrf_model_definition::ModelDefinition;
@@ -20,6 +20,7 @@ use crate::definition::rig_reader::RigReader;
 use crate::hit_shape::model_shapes::ModelShapes;
 use crate::imported_model::ImportedModel;
 use crate::mesh::model_geometry::ModelGeometry;
+use crate::mesh::model_key::ModelKey;
 use crate::mesh::model_materials::ModelMaterials;
 use crate::model_place::ModelPlace;
 use crate::model_skeleton::ModelSkeleton;
@@ -119,6 +120,11 @@ impl<'a> XrayModelImport<'a> {
       ..Node::default()
     });
 
+    let key: [u8; 16] = ModelKey {
+      mesh,
+      nodes: [drawn, root],
+    }
+    .compute(&builder)?;
     let definition_name: String = DefinitionName::of_file(&path);
     let mut played: PlayedBanks = PlayedBanks::find(file.kinematics, &path, self.search, &self.banks);
     let mut parts: &[SkeletonPart] = &played.parts;
@@ -131,9 +137,12 @@ impl<'a> XrayModelImport<'a> {
     let rig: RigReader = RigReader::read(&bones, binds, parts);
 
     Ok(ImportedModel {
+      key,
+      materials: Self::list_materials(&builder, mesh),
       content: builder.into_content(root, self.format, name)?,
       definition: ModelDefinition {
         source: path.as_str().to_owned(),
+        material_remaps: Vec::new(),
         rig: None,
         clip_sets: played.clip_sets,
         distant_model: file
@@ -171,6 +180,17 @@ impl<'a> XrayModelImport<'a> {
       textures: materials.textures,
       path,
     })
+  }
+
+  /// Lists the name of the material of each part of `mesh`.
+  fn list_materials(builder: &GltfBuilder, mesh: Index<Mesh>) -> Vec<String> {
+    let document: &Root = builder.get_document();
+
+    document.meshes[mesh.value()]
+      .primitives
+      .iter()
+      .filter_map(|it| document.materials[it.material?.value()].name.clone())
+      .collect()
   }
 
   /// Decodes the geometry of one part, or tells why it has none.

@@ -95,6 +95,11 @@ impl ModelDefinitions {
     self.list_sources(ModelDefinition::KIND, place).next().is_some()
   }
 
+  /// Returns every model by its name.
+  pub(crate) fn list_models(&self) -> impl Iterator<Item = (&str, &DefinitionEntry)> {
+    self.tree.list_kind(ModelDefinition::KIND)
+  }
+
   /// Checks what lines in the files that `is_wanted` by their place say of other definitions, which no schema does.
   pub(crate) fn check_names(&self, search: &XraySearch, is_wanted: impl Fn(&str) -> bool, findings: &mut Vec<Finding>) {
     // What seems missing may be in a file that does not read.
@@ -218,7 +223,8 @@ impl ModelDefinitions {
       .is_some_and(|it| it.is_empty() || it.starts_with('.'))
   }
 
-  fn locate(rule: ModelRule, location: &DefinitionLocation, message: String) -> Finding {
+  /// Creates the finding that the line at `location` breaks a rule.
+  pub(crate) fn locate(rule: ModelRule, location: &DefinitionLocation, message: String) -> Finding {
     rule.report(message).with_subject(Some(location.to_string()))
   }
 

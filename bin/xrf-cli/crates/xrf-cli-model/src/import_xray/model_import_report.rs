@@ -11,6 +11,10 @@ pub(crate) struct ModelImportReport {
   pub(crate) checked: usize,
   /// Models written.
   pub(crate) imported: usize,
+  /// Models among those written that take the glTF file of another, with other materials or the same.
+  pub(crate) variants: usize,
+  /// Files of the written models that were replaced or removed, and the models that take them and were not imported.
+  pub(crate) outdated_variants: BTreeMap<String, Vec<String>>,
   /// Textures the written models name, whether copied now or already in place.
   pub(crate) textures: usize,
   pub(crate) vertices: usize,
@@ -23,7 +27,7 @@ pub(crate) struct ModelImportReport {
   pub(crate) shapes: usize,
   /// Models with hit shapes that were left out, and the bones they belong to.
   pub(crate) skipped_shapes: BTreeMap<String, Vec<String>>,
-  /// Models with bones whose mass and joint were left out, and those bones.
+  /// Definitions of the models with bones whose mass and joint were left out, and those bones.
   pub(crate) skipped_joints: BTreeMap<String, Vec<String>>,
   /// Motion banks found under the input.
   pub(crate) checked_banks: usize,

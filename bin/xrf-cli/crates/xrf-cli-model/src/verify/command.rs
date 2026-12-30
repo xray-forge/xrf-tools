@@ -22,7 +22,9 @@ impl GenericCommand for VerifyCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to a glTF file (.glb or .gltf), or to a directory of them, in one game data tree")
+    CommandInput::path(
+      "Path to a glTF file (.glb or .gltf) or its definitions (.ltx), or to a directory of them, in one game data tree",
+    )
   }
 
   fn list_examples(&self) -> &'static [CommandExample] {
@@ -75,9 +77,10 @@ impl GenericCommand for VerifyCommand {
 
     xrf_output::info!(
       output,
-      "Checked {} model(s) with {} clip(s) in {}",
+      "Checked {} glTF file(s) with {} clip(s), and the definitions of {} model(s), in {}",
       verification.files,
       verification.clips,
+      verification.models,
       format_duration(verification.duration)
     );
 

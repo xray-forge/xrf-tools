@@ -9,6 +9,10 @@ pub struct ImportedModel {
   /// Place of the glTF file in the tree it is written to.
   pub path: XrayLogicalPath,
   pub content: GltfContent,
+  /// Key of all that the file holds, but for its materials and the name of the model. Models with one key look alike.
+  pub key: [u8; 16],
+  /// Name of the material of each part.
+  pub materials: Vec<String>,
   /// Name of the model's definitions.
   pub name: String,
   /// Definition of the model, without its rig.

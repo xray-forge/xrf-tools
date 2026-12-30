@@ -42,6 +42,23 @@ model's user data goes to `<name>.user_data.ini`, in UTF-8.
 Definitions are named by the path, in lowercase letters, digits, `_` and `-`. Of two files whose names come out equal,
 such as `gun 1.ogf` and `gun_1.ogf`, the second is reported and left out.
 
+Of models that differ in materials alone, only the first by path gets a glTF file. The others are variants: their `.ltx`
+names that file and the materials to draw instead, and has a rig, clips and user data as any model's.
+
+```ltx
+[model.actors.medic]
+source = meshes\actors\guard.glb
+material_remaps.1 = { from = act\guard\models.model, to = act\medic\models.model }
+```
+
+An edit of the shared file changes all of them. To give a variant a shape of its own, export the edited model to a file
+of its own, and name that in the variant's `source`.
+
+A model whose own glTF file is at the destination already gets it again in a forced run and is no variant, since models
+outside the run may use that file. Import into an empty directory to have files shared anew. A forced import of some
+models alone replaces their files, or removes them when it writes the other form. It warns of each model outside the run
+that takes one.
+
 Sources that sit in no tree go under `meshes/` as they lie below the input. One that cannot be imported is reported and
 the others are still written.
 
@@ -62,10 +79,10 @@ crate owns the arguments, the sweep, what it writes and the report.
 
 ## Check after an edit
 
-`verify` takes one `.glb`, or a directory of them, all from one game data tree. It reads every definition of the tree
-and of each `--root`, so that names resolve, and reports what is wrong with the input alone. A fault that is only in a
-`--root` is not reported. A definition file is an `.ltx` beside a `.glb`, or one with a header of the kind `model`,
-`rig` or `clip_set`.
+`verify` takes one `.glb` or `.ltx`, or a directory of them, all from one game data tree. It reads every definition of
+the tree and of each `--root`, so that names resolve, and reports what is wrong with the input alone. A fault that is
+only in a `--root` is not reported. A definition file is an `.ltx` beside a `.glb`, or one with a header of the kind
+`model`, `rig` or `clip_set`.
 
 A failure is what the game cannot use:
 
@@ -75,6 +92,7 @@ A failure is what the game cannot use:
 | `model.several-skeletons` | It holds a second model, which was open in the same scene                        |
 | `model.missing-bone`      | A rig, a mask or a layer names a bone that is not there                          |
 | `model.unknown-material`  | A material is not named `<texture>\<shader>`, or a part has none                 |
+| `model.missing-material`  | A model replaces a material that its file does not have                          |
 | `model.broken-shape`      | A hit shape is on no bone, has an unknown name, or is no box, sphere or cylinder |
 | `model.foreign-clip`      | A clip's name does not start with the prefix of the file's clip set              |
 | `model.clip-rate`         | Keys are between the frames of the set's `rate`                                  |
