@@ -4,7 +4,8 @@ use std::io::Result as IoResult;
 use xrf_testing::GeneratedTree;
 
 /// Generated tree shaped like a modded `configs`. `system.ltx` includes a base file and [`Self::GROUPS`] group files,
-/// each including [`Self::FILES`] configs of [`Self::SECTIONS`] sections that inherit the bases.
+/// each including [`Self::FILES`] configs of [`Self::SECTIONS`] sections that inherit the bases. Every section takes the
+/// schema of its base.
 pub struct SyntheticConfigTree;
 
 impl SyntheticConfigTree {
@@ -15,11 +16,12 @@ impl SyntheticConfigTree {
   /// Number of sections `system.ltx` resolves to, including the two bases.
   pub const RESOLVED_SECTIONS: usize = Self::GROUPS * Self::FILES * Self::SECTIONS + 2;
 
-  /// Number of configs in the tree, including `system.ltx`, `bases.ltx` and the group files.
-  pub const CONFIGS: usize = Self::GROUPS * (Self::FILES + 1) + 2;
+  /// Number of configs in the tree, including `system.ltx`, `bases.ltx`, the schemas and the group files.
+  pub const CONFIGS: usize = Self::GROUPS * (Self::FILES + 1) + 3;
 
   /// Two sections every other inherits; `base_weapon` inherits `base_item`.
   const BASES: &'static str = "[base_item]
+$schema = $item
 class = II_ATTCH
 cost = 10
 inv_weight = 0.5
@@ -31,11 +33,29 @@ visual = dynamics\\items\\default
 description = st_default_descr
 
 [base_weapon]:base_item
+$schema = $weapon
 class = WP_AK74
 fire_modes = 1, -1
 ammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap
 ammo_mag_size = 30
 rpm = 600
+";
+
+  const SCHEMAS: &'static str = "[$item]
+class = string
+inv_name = ?string
+description = string
+cost = u32
+inv_weight = { type = f32, minimum = 0 }
+\"inv_grid_.+\" = u8
+visual = string
+upgrades = ?string[]
+
+[$weapon]:$item
+fire_modes = { items = { type = i8, minimum = -1 }, min_items = 1 }
+ammo_class = string[]
+ammo_mag_size = u16
+rpm = f32
 ";
 
   /// Writes the tree under the generated resource `resource`, with its configs at the root.
@@ -52,6 +72,7 @@ rpm = 600
     let mut system: String = String::from("#include \"bases.ltx\"\n");
 
     tree.write("bases.ltx", Self::BASES)?;
+    tree.write("items.schema.ltx", Self::SCHEMAS)?;
 
     for group in 0..Self::GROUPS {
       let mut includes: String = String::new();

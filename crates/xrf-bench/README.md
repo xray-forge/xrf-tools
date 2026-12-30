@@ -65,7 +65,7 @@ other.
 | --------------------- | ------------------------------------------------------------------------------- |
 | `BenchCorpus`         | Real files below the directory `XRF_BENCH_CORPUS` names; none when it is unset  |
 | `SyntheticConfig`     | The text of one LTX config of any number of sections                            |
-| `SyntheticConfigTree` | A `configs` tree of 8,000 sections in 362 files, written to the generated files |
+| `SyntheticConfigTree` | A `configs` tree of 8,000 sections in 363 files, written to the generated files |
 | `SyntheticPicture`    | A square picture's texels: gradients under noise, so no block is flat           |
 | `BenchCalls`          | A call too short to time alone, run over a slice of inputs                      |
 

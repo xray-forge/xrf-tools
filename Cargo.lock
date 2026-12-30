@@ -9438,6 +9438,7 @@ dependencies = [
 name = "xrf-definition"
 version = "0.1.0"
 dependencies = [
+ "xrf-bench",
  "xrf-collections",
  "xrf-error",
  "xrf-job",
@@ -11557,6 +11558,7 @@ name = "xrf-ltx-schema"
 version = "0.1.0"
 dependencies = [
  "regex",
+ "xrf-bench",
  "xrf-collections",
  "xrf-error",
  "xrf-ltx",

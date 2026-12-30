@@ -1,6 +1,6 @@
 //! Benches of the configs explorer's reads: the inventory, the resolved index, 100 sections and a declaration search.
 //!
-//! They run over the generated tree of `xrf-ltx-project`'s bench: 8,000 sections in 321 configs.
+//! They run over the generated tree of `xrf-ltx-project`'s bench: 8,000 sections in 363 configs.
 
 use std::hint::black_box;
 

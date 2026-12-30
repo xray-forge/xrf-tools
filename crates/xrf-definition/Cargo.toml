@@ -19,5 +19,13 @@ xrf-ltx-schema = { workspace = true }
 xrf-report = { workspace = true }
 xrf-text = { workspace = true }
 
+[dev-dependencies]
+xrf-bench = { workspace = true }
+
+# Reading and checking 10,000 generated objects in 40 files, with a layer of patches.
+[[bench]]
+name = "definition"
+harness = false
+
 [lints]
 workspace = true
