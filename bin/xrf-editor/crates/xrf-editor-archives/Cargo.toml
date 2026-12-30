@@ -65,6 +65,7 @@ typescript-bindings = [
   "xrf-archive-pack/typescript-bindings",
   "xrf-archive-stats/typescript-bindings",
   "xrf-audio/typescript-bindings",
+  "xrf-collections/typescript-bindings",
   "xrf-editor-audio/typescript-bindings",
   "xrf-editor-core/typescript-bindings",
   "xrf-image/typescript-bindings",

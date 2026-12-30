@@ -16,15 +16,12 @@ edition = "2024"
 rust-version = "1.101.0"
 
 [workspace.dependencies]
-# Pictures alone, read and written as RGBA: the sprite editor copies and pastes them.
-arboard = { version = "3.7.0", default-features = false, features = ["image-data"] }
 ash = "0.38.0"
 bytemuck = { version = "1.25.2", features = ["derive"] }
 bytes = "1.12.1"
 cc = "1.4.5"
 # `string` accepts owned values for the builder, which the CLI's version text is: it is composed at runtime.
 clap = { version = "4.6.6", features = ["derive", "default", "string"] }
-colored = "3.1.1"
 # Its built-in fonts alone: without them every glyph draws as a box.
 egui = { version = "0.38.0", default-features = false, features = ["default_fonts"] }
 embed-resource = "3.0.11"

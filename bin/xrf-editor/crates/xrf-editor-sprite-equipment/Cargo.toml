@@ -10,7 +10,8 @@ rust-version.workspace = true
 build = "../xrf-editor-core/build.rs"
 
 [dependencies]
-arboard = { workspace = true }
+# Pictures alone, read and written as RGBA: equipment pictures are copied and pasted.
+arboard = { version = "3.7.0", default-features = false, features = ["image-data"] }
 bytes = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }

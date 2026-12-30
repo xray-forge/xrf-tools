@@ -9,7 +9,6 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-ash = { workspace = true }
 bytemuck = { workspace = true }
 log = { workspace = true }
 notify = { workspace = true }
@@ -40,6 +39,9 @@ xrf-renderer-derive = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }
 xrf-visual = { workspace = true }
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+ash = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [
