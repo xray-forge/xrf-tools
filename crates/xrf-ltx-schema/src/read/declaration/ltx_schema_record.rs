@@ -7,8 +7,8 @@ use crate::keyword::ltx_schema_keyword::LtxSchemaKeyword;
 use crate::keyword::ltx_schema_keyword_place::LtxSchemaKeywordPlace;
 use crate::model::ltx_schema_presence::LtxSchemaPresence;
 use crate::read::declaration::ltx_schema_declaration::LtxSchemaDeclaration;
+use crate::rules::ltx_schema_rules::LtxSchemaRules;
 use crate::value::ltx_schema_bounds::LtxSchemaBounds;
-use crate::value::ltx_schema_enum_value::LtxSchemaEnumValue;
 use crate::value::ltx_schema_tuple_item::LtxSchemaTupleItem;
 use crate::value::ltx_schema_type::LtxSchemaType;
 
@@ -83,23 +83,11 @@ impl<'a> LtxSchemaRecord<'a> {
       Some("true") => true,
       Some(_) => return Err(String::from("takes 'optional' as 'true', or leaves it out")),
     };
-    let default: Option<String> = match self.fields.get(&LtxSchemaKeyword::Default) {
-      None => None,
-      Some(LtxValue::Text(text)) => Some(text.clone()),
-      Some(LtxValue::List(items)) => Some(
-        items
-          .iter()
-          .map(ToString::to_string)
-          .collect::<Vec<String>>()
-          .join(", "),
-      ),
-      Some(LtxValue::Record(_)) => return Err(String::from("takes 'default' as a value, not a record")),
-    };
 
-    match (is_optional, default) {
+    match (is_optional, self.fields.get(&LtxSchemaKeyword::Default)) {
       (true, Some(_)) => Err(String::from("may be left out, as it has a default: drop 'optional'")),
       (true, None) => Ok(Some(LtxSchemaPresence::Optional)),
-      (false, Some(default)) => Ok(Some(LtxSchemaPresence::Default(default))),
+      (false, Some(default)) => Ok(Some(LtxSchemaPresence::Default(LtxValue::clone(default)))),
       (false, None) => Ok(None),
     }
   }
@@ -108,7 +96,11 @@ impl<'a> LtxSchemaRecord<'a> {
     let written: &LtxValue = self.fields[&shape];
 
     match shape {
-      LtxSchemaKeyword::Enum => Self::read_enum(Self::get_list(shape, written)?),
+      LtxSchemaKeyword::Enum => Self::get_list(shape, written)?
+        .iter()
+        .map(|word| Self::get_text(shape, word).map(String::from))
+        .collect::<Result<_, String>>()
+        .map(LtxSchemaType::Enum),
       LtxSchemaKeyword::AnyOf => Self::get_list(shape, written)?
         .iter()
         .map(LtxSchemaDeclaration::read_type)
@@ -137,31 +129,8 @@ impl<'a> LtxSchemaRecord<'a> {
     }
   }
 
-  fn read_enum(words: &[LtxValue]) -> Result<LtxSchemaType, String> {
-    let mut values: Vec<LtxSchemaEnumValue> = Vec::new();
-
-    for word in words {
-      let name: &str = Self::get_text(LtxSchemaKeyword::Enum, word)?;
-
-      if name.contains('"') {
-        return Err(format!("lists the word {name}, and a word has no quotes"));
-      }
-
-      if values.iter().any(|value| value.name == name) {
-        return Err(format!("lists the word '{name}' twice"));
-      }
-
-      values.push(LtxSchemaEnumValue {
-        name: String::from(name),
-        description: String::new(),
-      });
-    }
-
-    Ok(LtxSchemaType::Enum(values))
-  }
-
   fn read_tuple(written: &[LtxValue]) -> Result<LtxSchemaType, String> {
-    let items: Vec<LtxSchemaTupleItem> = written
+    written
       .iter()
       .map(|item| {
         let optional: Option<&str> = match item {
@@ -177,15 +146,8 @@ impl<'a> LtxSchemaRecord<'a> {
           is_optional: optional.is_some(),
         })
       })
-      .collect::<Result<_, String>>()?;
-
-    if items.windows(2).any(|pair| pair[0].is_optional && !pair[1].is_optional) {
-      return Err(String::from(
-        "has an optional value in its tuple with a required one after it",
-      ));
-    }
-
-    Ok(LtxSchemaType::Tuple(items))
+      .collect::<Result<_, String>>()
+      .map(LtxSchemaType::Tuple)
   }
 
   /// Checks that `keys`, `min_items` and `max_items` stand beside the keyword they belong to.
@@ -206,16 +168,10 @@ impl<'a> LtxSchemaRecord<'a> {
       }
     }
 
-    match (
-      self.find_length(LtxSchemaKeyword::MinItems)?,
-      self.find_length(LtxSchemaKeyword::MaxItems)?,
-    ) {
-      (Some(least), Some(greatest)) if least > greatest => Err(String::from("takes a list of no length")),
-      _ => Ok(()),
-    }
+    Ok(())
   }
 
-  /// Sets the bounds and the unit that the record gives to `value`, which must be a number to have them.
+  /// Sets the bounds and the unit that the record gives to `value`, which must be a scalar to have a place for them.
   fn apply_bounds(&self, value: &mut LtxSchemaType) -> Result<(), String> {
     let written: LtxSchemaBounds = LtxSchemaBounds {
       min: self.find_end(LtxSchemaKeyword::Minimum, LtxSchemaKeyword::ExclusiveMinimum)?,
@@ -232,16 +188,13 @@ impl<'a> LtxSchemaRecord<'a> {
     }
 
     match value {
-      LtxSchemaType::Scalar { scalar, .. } if scalar.is_number() && written.is_empty_for(*scalar) => {
-        Err(format!("has bounds that hold no {}", scalar.as_name()))
-      }
-      LtxSchemaType::Scalar { scalar, bounds, unit } if scalar.is_number() => {
+      LtxSchemaType::Scalar { bounds, unit, .. } => {
         *bounds = written;
         *unit = written_unit;
 
         Ok(())
       }
-      _ => Err(String::from("has bounds or a unit, which go with a type of number")),
+      _ => Err(String::from(LtxSchemaRules::NO_NUMBER)),
     }
   }
 
@@ -300,8 +253,10 @@ impl<'a> LtxSchemaRecord<'a> {
 
   fn get_list(keyword: LtxSchemaKeyword, value: &LtxValue) -> Result<&[LtxValue], String> {
     match value {
-      LtxValue::List(items) if !items.is_empty() => Ok(items),
-      _ => Err(format!("takes a list in square brackets in '{}'", keyword.as_name())),
+      LtxValue::List(items) => Ok(items),
+      LtxValue::Text(_) | LtxValue::Record(_) => {
+        Err(format!("takes a list in square brackets in '{}'", keyword.as_name()))
+      }
     }
   }
 }

@@ -1,8 +1,8 @@
 use xrf_collections::{BTreeMap, BTreeSet};
 
+use crate::keyword::ltx_schema_keyword::LtxSchemaKeyword;
 use crate::model::ltx_schema::LtxSchema;
 use crate::model::ltx_schema_fields::LtxSchemaFields;
-use crate::value::ltx_schema_enum_value::LtxSchemaEnumValue;
 use crate::value::ltx_schema_scalar::LtxSchemaScalar;
 use crate::value::ltx_schema_type::LtxSchemaType;
 
@@ -10,7 +10,7 @@ use crate::value::ltx_schema_type::LtxSchemaType;
 ///
 /// Check a set that no file filled with [`LtxSchemaRules`](crate::LtxSchemaRules) before its use: the check of a value
 /// never ends in one whose schemas describe themselves.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct LtxSchemaSet {
   pub(crate) schemas: BTreeMap<String, LtxSchema>,
   /// Whether a schema, or the kind that one governs, was lost with a file or a line that does not read.
@@ -92,17 +92,39 @@ impl LtxSchemaSet {
     alternatives
   }
 
-  /// Returns the words that one text of a `value` may be.
-  pub(crate) fn list_enum_values<'a>(&'a self, value: &'a LtxSchemaType) -> Vec<&'a LtxSchemaEnumValue> {
-    self
-      .list_alternatives(value)
+  /// Returns `value` and every type inside it, those of the shared values it names among them.
+  pub(crate) fn list_nested<'a>(&'a self, value: &'a LtxSchemaType) -> Vec<&'a LtxSchemaType> {
+    let mut nested: Vec<&LtxSchemaType> = Vec::new();
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut open: Vec<&LtxSchemaType> = vec![value];
+
+    while let Some(value) = open.pop() {
+      nested.push(value);
+      open.extend(value.list_inner());
+
+      if let LtxSchemaType::Schema(name) = value
+        && let Some(named) = self.get(name).and_then(|schema| schema.value.as_ref())
+        && seen.insert(name)
+      {
+        open.push(named);
+      }
+    }
+
+    nested
+  }
+
+  /// Returns whether a line of `keyword` below a field of `value` may name `word`: a mapping one that the whole value
+  /// may be, a description one anywhere inside it.
+  pub(crate) fn has_word(&self, value: &LtxSchemaType, keyword: LtxSchemaKeyword, word: &str) -> bool {
+    let types: Vec<&LtxSchemaType> = if keyword == LtxSchemaKeyword::Mapping {
+      self.list_alternatives(value)
+    } else {
+      self.list_nested(value)
+    };
+
+    types
       .into_iter()
-      .filter_map(|value| match value {
-        LtxSchemaType::Enum(values) => Some(values),
-        _ => None,
-      })
-      .flatten()
-      .collect()
+      .any(|value| matches!(value, LtxSchemaType::Enum(words) if words.iter().any(|it| it == word)))
   }
 
   /// Returns the schema of the fields that `value` holds, `None` when it is one value.

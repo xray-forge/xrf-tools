@@ -67,3 +67,58 @@ fn a_name_wins_over_a_pattern_and_a_pattern_over_the_rest_in_whichever_schema_th
   assert!(near.is_named("wp_1") && !near.is_named("wp_2"));
   assert!(join(&schemas, Some("far")).find("other").is_none());
 }
+
+#[test]
+fn the_later_of_two_patterns_wins_and_a_child_s_over_its_parent_s() {
+  let schemas: LtxSchemaSet = read_clean("[$a]:$b\n\"wp_1|look\" = bool\n[$b]\n\"wp_.*\" = f32\n\"wp_\\d+\" = u8");
+  let fields: LtxSchemaFields<'_> = schemas.join_fields(schemas.get("a").expect("a schema"), |_| None);
+  let describe = |name: &str| fields.find(name).map(|field| field.value.to_string());
+
+  for (name, expected) in [
+    ("wp_1", Some("bool")),
+    ("look", Some("bool")),
+    ("wp_2", Some("u8")),
+    ("wp_x", Some("f32")),
+    // Each side of the `|` is a whole name.
+    ("wp_1x", Some("f32")),
+    ("looks", None),
+  ] {
+    assert_eq!(describe(name).as_deref(), expected, "{name}");
+  }
+}
+
+#[test]
+fn a_pattern_written_anew_wins_over_those_of_every_parent() {
+  let schemas: LtxSchemaSet = read_clean(
+    "[$first]\n\"a.*\" = f32\n\".*_x\" = string\n[$second]\n\"a.*\" = bool\n\
+     [$child]:$first\n\"a.*\" = u32\n[$both]:$first,$second",
+  );
+
+  for (schema, expected) in [("first", "string"), ("child", "u32"), ("both", "bool")] {
+    let fields: LtxSchemaFields<'_> = schemas.join_fields(schemas.get(schema).expect("a schema"), |_| None);
+
+    assert_eq!(
+      fields.find("a_x").map(|field| field.value.to_string()).as_deref(),
+      Some(expected),
+      "{schema}"
+    );
+  }
+}
+
+#[test]
+fn a_field_that_may_hold_parts_or_names_is_told_from_one_value() {
+  let schemas: LtxSchemaSet = read_clean(
+    "[$a]\npart = $b\nparts = $b[]\nmap = { values = f32 }\nany = any\nnumber = f32\nnumbers = f32[]\n\
+     shared = $c\n[$b]\nx = f32\n[$c]\n@value = f32",
+  );
+  let holding: Vec<&str> = schemas
+    .get("a")
+    .expect("a schema")
+    .fields
+    .iter()
+    .filter(|(_, field)| schemas.holds_parts(&field.value))
+    .map(|(name, _)| name.as_str())
+    .collect();
+
+  assert_eq!(holding, ["part", "parts", "map", "any"]);
+}

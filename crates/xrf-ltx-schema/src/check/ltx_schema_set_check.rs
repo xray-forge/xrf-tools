@@ -3,7 +3,6 @@ use xrf_text::EditDistance;
 use crate::check::ltx_schema_match::LtxSchemaMatch;
 use crate::model::ltx_schema_set::LtxSchemaSet;
 use crate::value::ltx_schema_bounds::LtxSchemaBounds;
-use crate::value::ltx_schema_enum_value::LtxSchemaEnumValue;
 use crate::value::ltx_schema_scalar::LtxSchemaScalar;
 use crate::value::ltx_schema_type::LtxSchemaType;
 
@@ -25,7 +24,7 @@ impl LtxSchemaSet {
           _ => LtxSchemaMatch::Checked,
         })
       }
-      LtxSchemaType::Enum(values) => Self::check_enum(values, text),
+      LtxSchemaType::Enum(words) => Self::check_enum(words, text),
       union @ LtxSchemaType::AnyOf(_) => self.check_any_of(union, text),
       LtxSchemaType::Reference(schema) if text.is_empty() => {
         Err(format!("names no {}", self.get_kind(schema).unwrap_or(schema)))
@@ -96,17 +95,17 @@ impl LtxSchemaSet {
     Ok(())
   }
 
-  fn check_enum<'a>(values: &[LtxSchemaEnumValue], text: &str) -> Result<LtxSchemaMatch<'a>, String> {
-    let names = || values.iter().map(|value| value.name.as_str());
-
-    if names().any(|name| name == text) {
+  fn check_enum<'a>(words: &[String], text: &str) -> Result<LtxSchemaMatch<'a>, String> {
+    if words.iter().any(|word| word == text) {
       return Ok(LtxSchemaMatch::Checked);
     }
 
-    Err(match EditDistance::find_closest(text, names()) {
-      Some(closest) => format!("'{text}' is no choice; did you mean '{closest}'?"),
-      None => format!("'{text}' is none of {}", names().collect::<Vec<&str>>().join(", ")),
-    })
+    Err(
+      match EditDistance::find_closest(text, words.iter().map(String::as_str)) {
+        Some(closest) => format!("'{text}' is no choice; did you mean '{closest}'?"),
+        None => format!("'{text}' is none of {}", words.join(", ")),
+      },
+    )
   }
 
   /// Checks `text` against each type of `union`. One that takes it with nothing left to look up wins over one that does

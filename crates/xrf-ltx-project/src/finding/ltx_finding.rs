@@ -1,10 +1,12 @@
 use std::fmt::{Display, Formatter};
 
 use serde::Serialize;
-use xrf_ltx::{LtxLateParent, LtxResolutionDiagnostic};
+use xrf_ltx::{Ltx, LtxDocumentSource, LtxLateParent, LtxResolutionDiagnostic};
 use xrf_ltx_schema::LtxSchemaIssue;
+use xrf_vfs::XrayLogicalPath;
 
 use crate::finding::LtxFindingKind;
+use crate::project::LtxProject;
 
 /// Problem in a config tree, with the entry point it was found under and the config it is about.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -62,6 +64,10 @@ impl LtxFinding {
 
   /// Creates a finding for an issue of a schema file.
   pub fn from_schema_issue(issue: &LtxSchemaIssue) -> Self {
+    let Some(line) = issue.line else {
+      return Self::new_unreadable(&issue.path, &issue.message);
+    };
+
     Self {
       engine_behaviour: None,
       entry: issue.path.clone(),
@@ -71,7 +77,7 @@ impl LtxFinding {
       // Nothing else says where in the file it is.
       message: match issue.schema {
         Some(_) => issue.message.clone(),
-        None => format!("Line {}: {}", issue.line, issue.message),
+        None => format!("Line {line}: {}", issue.message),
       },
       section: issue.schema.as_ref().map(|schema| format!("${schema}")),
     }
@@ -95,8 +101,27 @@ impl LtxFinding {
     }
   }
 
+  /// Returns the finding for an `#include` with `statement`, which the config `file` writes and `source` resolves,
+  /// read under `entry`: one that names no file, or reaches a schema file. Of the schema files a mask reaches, the
+  /// first is named.
+  pub fn find_include(source: &dyn LtxDocumentSource, entry: &str, file: &str, statement: &str) -> Option<Self> {
+    let directory: &str = Ltx::directory_of(file);
+
+    // One that names no valid path is reported when its entry resolves.
+    if source.is_include_missing(directory, statement).unwrap_or(false) {
+      return Some(Self::new_missing_include(entry, file, statement));
+    }
+
+    source
+      .resolve_include(directory, statement)
+      .unwrap_or_default()
+      .iter()
+      .find(|reached| XrayLogicalPath::new(reached).is_ok_and(|reached| LtxProject::is_schema_path(&reached)))
+      .map(|schemas| Self::new_included_schemas(entry, file, statement, schemas))
+  }
+
   /// Creates a finding for an `#include` of `file` that names no file, read under `entry`.
-  pub fn new_missing_include(entry: &str, file: &str, statement: &str) -> Self {
+  fn new_missing_include(entry: &str, file: &str, statement: &str) -> Self {
     Self {
       engine_behaviour: Some(String::from(
         "the engine stops with \"Can't find include file\" when it reads the config",
@@ -106,6 +131,22 @@ impl LtxFinding {
       file: Some(String::from(file)),
       kind: LtxFindingKind::Include,
       message: format!("Include '{statement}' resolved to no file"),
+      section: None,
+    }
+  }
+
+  /// Creates a finding for an `#include` in the config `file` that reaches the schema file `schemas`, read under
+  /// `entry`.
+  fn new_included_schemas(entry: &str, file: &str, statement: &str, schemas: &str) -> Self {
+    Self {
+      engine_behaviour: Some(String::from(
+        "the engine reads each schema as a section, and refuses to start at one whose parent it has not loaded",
+      )),
+      entry: String::from(entry),
+      field: None,
+      file: Some(String::from(file)),
+      kind: LtxFindingKind::Include,
+      message: format!("Include '{statement}' reaches the schema file '{schemas}', which no config includes"),
       section: None,
     }
   }

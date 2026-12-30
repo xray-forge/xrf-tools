@@ -26,7 +26,7 @@ impl LtxSchemaSection {
   pub(crate) fn create_issue(&self, message: impl Into<String>) -> LtxSchemaIssue {
     LtxSchemaIssue {
       path: String::from(&*self.path),
-      line: self.line,
+      line: Some(self.line),
       schema: Some(String::from(&*self.name)),
       field: None,
       message: message.into(),

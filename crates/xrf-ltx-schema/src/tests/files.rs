@@ -1,8 +1,11 @@
 //! Files, headers and inheritance.
 
+use xrf_ltx::LtxValue;
+
 use crate::model::ltx_schema::LtxSchema;
 use crate::model::ltx_schema_presence::LtxSchemaPresence;
 use crate::model::ltx_schema_set::LtxSchemaSet;
+use crate::read::declaration::ltx_schema_builder::LtxSchemaBuilder;
 use crate::read::ltx_schema_reader::LtxSchemaReader;
 use crate::read::ltx_schema_reading::LtxSchemaReading;
 use crate::tests::fixtures::{list_issues, read, read_clean, read_files};
@@ -29,19 +32,49 @@ fn a_schema_holds_what_its_lines_say() {
   assert_eq!(weapon.fields["magazine_size"].description, "Rounds in a full magazine.");
   assert_eq!(
     weapon.fields["magazine_size"].presence,
-    LtxSchemaPresence::Default(String::from("30"))
+    LtxSchemaPresence::Default(LtxValue::Text(String::from("30")))
   );
   assert_eq!(weapon.fields["fire"].presence, LtxSchemaPresence::Optional);
   assert!(schemas.join_fields(weapon, |_| None).find("bone_12").is_some());
   assert!(schemas.join_fields(weapon, |_| None).find("bone_12_left").is_none());
 
   let part: &LtxSchema = schemas.find_part(&weapon.fields["fire"].value).expect("a part");
-  let LtxSchemaType::Enum(values) = &part.fields["mode"].value else {
-    panic!("no enum: {part:?}");
-  };
 
-  assert_eq!(values[0].description, "One round.");
-  assert_eq!(values[1].name, "automatic");
+  assert_eq!(part.fields["mode"].value.to_string(), "single, automatic");
+  assert_eq!(part.fields["mode"].enum_descriptions["single"], "One round.");
+}
+
+#[test]
+fn a_field_describes_the_words_of_a_shared_value() {
+  let schemas: LtxSchemaSet = read_clean(
+    "[$a]\nx = $mode\nx.enum_descriptions.p = One.\n[$b]:$a\nx = { enum = [q] }\n[$mode]\n@value = { enum = [p] }",
+  );
+
+  assert_eq!(
+    schemas.get("a").expect("a schema").fields["x"].enum_descriptions["p"],
+    "One."
+  );
+  assert!(
+    schemas.get("b").expect("a schema").fields["x"]
+      .enum_descriptions
+      .is_empty()
+  );
+}
+
+#[test]
+fn sets_that_say_the_same_are_equal() {
+  let lines: &str = "[$a]\n\"x\\d\" = f32\ny = { enum = [p], default = p }\ny.mapping.p = $b\n[$b]\nz = u8";
+
+  assert_eq!(read_clean(lines), read_clean(lines));
+
+  for (old, new) in [
+    ("x\\d", "x\\w"),
+    ("f32", "u8"),
+    ("default = p", "optional = true"),
+    ("$b]", "$b]\n@kind = b"),
+  ] {
+    assert_ne!(read_clean(lines), read_clean(&lines.replace(old, new)), "{new}");
+  }
 }
 
 #[test]
@@ -135,9 +168,34 @@ fn a_header_or_a_line_that_a_schema_cannot_have_is_refused_and_the_rest_is_read(
       "a.schema.ltx:12: [$d]: '=:$a' stands after the bracket, where nothing reads it",
     ]
   );
+}
+
+#[test]
+fn a_line_written_twice_takes_any_value() {
+  let reading: LtxSchemaReading = read(
+    "[$a]\nx = { enum = [p] }\nx = u8\nx.mapping.p = $b\n\"y.*\" = f32\n\"y.*\" = u8\n\
+     [$b]\n* = f32\n* = u8\n[$c]\n@value = f32\n@value = u8\n\
+     [$d]\nx = { enum = [p] }\nx.mapping.p = $b\nx.mapping.p = $e\n[$e]\ny = f32",
+  );
+  let find = |schema: &str, name: &str| {
+    let schema: &LtxSchema = reading.schemas.get(schema).expect("a schema");
+
+    reading.schemas.join_fields(schema, |_| None).find(name).cloned()
+  };
+
+  assert_eq!(reading.issues.len(), 5, "{:?}", list_issues(&reading));
+
+  for (schema, name) in [("a", "x"), ("a", "y1"), ("a", "joined"), ("b", "z"), ("d", "joined")] {
+    assert_eq!(
+      find(schema, name),
+      Some(LtxSchemaBuilder::create_any()),
+      "{schema} {name}"
+    );
+  }
+
   assert_eq!(
-    reading.schemas.get("a").expect("a schema").fields["x"].value,
-    LtxSchemaType::scalar(LtxSchemaScalar::F32)
+    reading.schemas.get("c").expect("a schema").value,
+    Some(LtxSchemaType::ANY)
   );
 }
 
@@ -266,6 +324,6 @@ fn a_file_that_cannot_be_read_is_an_issue_and_may_hold_what_seems_missing() {
   let reading: LtxSchemaReading = reader.read();
 
   assert_eq!(reading.issues.len(), 1, "{:?}", reading.issues);
-  assert_eq!(reading.issues[0].to_string(), "b.schema.ltx:1: is gone");
+  assert_eq!(reading.issues[0].to_string(), "b.schema.ltx: is gone");
   assert!(!reading.schemas.is_complete());
 }

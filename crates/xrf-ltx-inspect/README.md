@@ -115,8 +115,8 @@ fn main() {
 A finding is `xrf_ltx_project::LtxFinding` with a line beside its fields, serialized flat.
 
 - `read_findings` places what `LtxProject::verify_resolved` found, dialect diagnostics included.
-- `read_file_findings` reports a parse error, an include that reached nothing, or keys before the first header of a
-  config that also has sections (`RootKeys`).
+- `read_file_findings` reports a parse error, an include of a missing file or of a schema file, or keys before the
+  first header of a config that also has sections (`RootKeys`).
 
 ## Checks
 

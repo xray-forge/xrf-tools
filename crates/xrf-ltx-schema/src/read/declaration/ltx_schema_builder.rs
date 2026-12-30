@@ -11,6 +11,7 @@ use crate::read::source::ltx_schema_inherited_line::LtxSchemaInheritedLine;
 use crate::read::source::ltx_schema_line::LtxSchemaLine;
 use crate::read::source::ltx_schema_section::LtxSchemaSection;
 use crate::rules::ltx_schema_defect::LtxSchemaDefect;
+use crate::rules::ltx_schema_rules::LtxSchemaRules;
 use crate::value::ltx_schema_type::LtxSchemaType;
 
 /// Builder of a schema from its lines. A line that does not read is an issue, and takes any value.
@@ -20,10 +21,6 @@ pub(crate) struct LtxSchemaBuilder<'a> {
 }
 
 impl<'a> LtxSchemaBuilder<'a> {
-  /// Characters that mean something in a schema, so no field's own name has them. `$` is not one, since X-Ray names
-  /// fields such as `$spawn`.
-  const MARKS: [char; 7] = ['"', '?', '*', '[', ']', '{', '}'];
-
   /// Builds the schema of `section`, whose fields and those of its parents are `lines`.
   pub(crate) fn build(
     section: &LtxSchemaSection,
@@ -39,6 +36,10 @@ impl<'a> LtxSchemaBuilder<'a> {
       if let Err(message) = Self::read_own_line(line, &mut builder.schema) {
         builder.issues.push(line.create_issue(message));
       }
+
+      if line.is_repeated {
+        Self::open_declaration(&mut builder.schema, &line.name);
+      }
     }
 
     builder.read_fields(lines);
@@ -47,22 +48,36 @@ impl<'a> LtxSchemaBuilder<'a> {
   }
 
   /// Lets what `defect` is about, in its `schema`, take any value.
-  pub(crate) fn open_declaration(schema: &mut LtxSchema, defect: &LtxSchemaDefect) {
-    let declaration: &str = &defect.declaration;
+  pub(crate) fn open_defect(schema: &mut LtxSchema, defect: &LtxSchemaDefect) {
+    let is_opening_fields: bool = match &defect.word {
+      Some((keyword, word)) => {
+        if let Some(field) = Self::find_field_mut(schema, &defect.declaration) {
+          field.forget_word(*keyword, word);
+        }
 
-    if let Some(word) = &defect.word {
-      if let Some(field) = Self::find_field_mut(schema, declaration) {
-        field.mapping.remove(word);
+        // Which fields the word joins is unknown.
+        *keyword == LtxSchemaKeyword::Mapping
       }
+      None => {
+        Self::open_declaration(schema, &defect.declaration);
 
-      // Which fields the word joins is unknown.
+        // It may have fields beside its value, or be meant to.
+        defect.declaration == LtxSchemaKeyword::Value.as_name()
+      }
+    };
+
+    if is_opening_fields {
       schema.rest = Some(Self::create_any());
-    } else if declaration == LtxSchemaKeyword::Value.as_name() {
+    }
+  }
+
+  /// Lets the `declaration` of `schema`, named as a file writes it, take any value.
+  fn open_declaration(schema: &mut LtxSchema, declaration: &str) {
+    if declaration == LtxSchemaKeyword::Value.as_name() {
       schema.value = Some(LtxSchemaType::ANY);
-      schema.rest = Some(Self::create_any());
     } else if declaration == LtxSchemaKeyword::Kind.as_name() {
       schema.kind = None;
-    } else if declaration == LtxSchemaLine::REST {
+    } else if declaration == LtxSchema::REST {
       schema.rest = Some(Self::create_any());
     } else if let Some(field) = Self::find_field_mut(schema, declaration) {
       let is_joining: bool = !field.mapping.is_empty();
@@ -83,7 +98,7 @@ impl<'a> LtxSchemaBuilder<'a> {
 
   /// Reads a line about the schema itself.
   fn read_own_line(line: &LtxSchemaLine, schema: &mut LtxSchema) -> Result<(), String> {
-    if line.name == LtxSchemaLine::REST {
+    if line.name == LtxSchema::REST {
       let read: Result<LtxSchemaField, String> = LtxSchemaDeclaration::read_always(&line.text);
 
       schema.rest = Some(read.clone().unwrap_or_else(|_| Self::create_any()));
@@ -92,14 +107,6 @@ impl<'a> LtxSchemaBuilder<'a> {
     }
 
     match LtxSchemaKeyword::find(LtxSchemaKeywordPlace::Schema, &line.name)? {
-      LtxSchemaKeyword::Kind if line.text.is_empty() => Err(String::from("names no kind")),
-      LtxSchemaKeyword::Kind
-        if line
-          .text
-          .contains(|it: char| it == '"' || it == '.' || it.is_whitespace()) =>
-      {
-        Err(format!("takes the kind as a header names it, not '{}'", line.text))
-      }
       LtxSchemaKeyword::Kind => {
         schema.kind = Some(line.text.clone());
 
@@ -131,8 +138,17 @@ impl<'a> LtxSchemaBuilder<'a> {
         continue;
       };
 
-      if let Err(message) = Self::read_field(name, &line.text, &mut self.schema) {
+      let read: Result<(), String> = Self::read_field(name, &line.text, &mut self.schema);
+
+      if line.is_repeated {
+        Self::open_declaration(&mut self.schema, name);
+      }
+
+      if line.is_repeated || read.is_err() {
         unread.push(name);
+      }
+
+      if let Err(message) = read {
         self.issues.push(line.create_issue(message));
       }
     }
@@ -142,7 +158,8 @@ impl<'a> LtxSchemaBuilder<'a> {
         continue;
       };
 
-      if unread.contains(&name) {
+      // Which of two lines of one name is meant is unknown.
+      if line.is_repeated || unread.contains(&name) {
         self.open_joined(rest);
 
         continue;
@@ -181,13 +198,11 @@ impl<'a> LtxSchemaBuilder<'a> {
       .and_then(|name| name.strip_suffix('"'))
       .filter(|name| !name.contains('"'));
     let Some(pattern) = pattern else {
-      if name.is_empty() || name.contains(Self::MARKS) {
+      if let Err(message) = LtxSchemaRules::check_name(name) {
         // Which field it was meant for is unknown.
         schema.rest = Some(Self::create_any());
 
-        return Err(format!(
-          "'{name}' is no field name: '?' and '[]' go with its type, and a regular expression stands in quotes"
-        ));
+        return Err(message);
       }
 
       let read: Result<LtxSchemaField, String> = LtxSchemaDeclaration::read_field(text);
@@ -249,17 +264,17 @@ impl<'a> LtxSchemaBuilder<'a> {
         Ok(())
       }
       (_, Some(word)) => {
-        if field.value.describe_enum_value(word, &line.read_description()?) {
-          Ok(())
-        } else {
-          Err(format!("'{word}' is no word of the field"))
-        }
+        field
+          .enum_descriptions
+          .insert(String::from(word), line.read_description()?);
+
+        Ok(())
       }
     }
   }
 
   /// Returns the field or the pattern that a file writes as `name`.
-  fn find_field_mut<'s>(schema: &'s mut LtxSchema, name: &str) -> Option<&'s mut LtxSchemaField> {
+  pub(crate) fn find_field_mut<'s>(schema: &'s mut LtxSchema, name: &str) -> Option<&'s mut LtxSchemaField> {
     if let Some(field) = schema.fields.get_mut(name) {
       return Some(field);
     }

@@ -22,7 +22,7 @@ impl From<&LtxSchemaIssue> for LtxAnchoredFinding {
         message: issue.message.clone(),
         ..LtxFinding::from_schema_issue(issue)
       },
-      line: Some(issue.line),
+      line: issue.line,
     }
   }
 }

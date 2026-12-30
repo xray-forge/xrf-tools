@@ -1,3 +1,5 @@
+use xrf_ltx::LtxValue;
+
 /// Whether a field must be written.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub enum LtxSchemaPresence {
@@ -7,5 +9,5 @@ pub enum LtxSchemaPresence {
   /// The field may be left out, and then has no value.
   Optional,
   /// The field may be left out, and then has this value.
-  Default(String),
+  Default(LtxValue),
 }

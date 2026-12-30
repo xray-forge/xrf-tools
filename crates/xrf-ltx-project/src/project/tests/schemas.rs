@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
+use xrf_ltx_schema::LtxSchemaReader;
 use xrf_testing::GeneratedResources;
 
 use crate::finding::{LtxFinding, LtxFindingKind};
@@ -81,6 +82,50 @@ fn a_section_is_checked_against_its_schema_and_every_schema_file_is_read() -> Xr
   );
 
   Ok(())
+}
+
+#[test]
+fn a_config_that_includes_a_schema_file_is_told_so_once_for_each_include() -> XrfResult {
+  let result: LtxProjectVerifyResult = verify(
+    "included",
+    &[
+      ConfigFile {
+        name: "items.ltx",
+        text: "#include \"s*.ltx\"\n#include \"names.ltx\"\n[a]\n",
+      },
+      ConfigFile {
+        name: "s1.schema.ltx",
+        text: "[$s1]\ncost = u32\n",
+      },
+      ConfigFile {
+        name: "s2.schema.ltx",
+        text: "[$s2]\ncost = u32\n",
+      },
+      ConfigFile {
+        name: "names.ltx",
+        text: "[b]\n",
+      },
+    ],
+  )?;
+
+  assert_eq!(
+    describe(&result.findings),
+    ["items.ltx Include 's*.ltx' reaches the schema file 's1.schema.ltx', which no config includes"]
+  );
+  assert_eq!(result.findings[0].kind, LtxFindingKind::Include);
+
+  Ok(())
+}
+
+#[test]
+fn a_schema_file_that_is_no_text_is_unreadable_as_a_config_is() {
+  let mut reader: LtxSchemaReader = LtxSchemaReader::default();
+
+  reader.add_unreadable("a.schema.ltx", "is gone");
+
+  let findings: Vec<LtxFinding> = reader.read().issues.iter().map(LtxFinding::from_schema_issue).collect();
+
+  assert_eq!(findings, [LtxFinding::new_unreadable("a.schema.ltx", "is gone")]);
 }
 
 #[test]

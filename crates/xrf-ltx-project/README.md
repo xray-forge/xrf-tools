@@ -108,8 +108,9 @@ Both return `findings`, one `LtxFinding` for each:
 - statement the dialect reports the engine ignores;
 - parent declared after its child in standard LTX, which the engine refuses to start on;
 - entry point that does not resolve (the run continues past it);
-- `#include` that names no file, from `verify_entries` only: once for each config that writes it. A mask may match
-  nothing, and a config that the search ignores, or that a `.ts` file beside it generates, counts as there.
+- `#include` that names no file or reaches a schema file, from `verify_entries` only: once for each config that writes
+  it. A mask may match nothing, and a config that the search ignores, or that a `.ts` file beside it generates, counts
+  as there.
 
 Every finding fails the verification. `outcome` says whether a cancelled run stopped early. Findings name configs by
 engine path; `with_reported_paths` renders them as files on disk where they are loose.

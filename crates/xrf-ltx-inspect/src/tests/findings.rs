@@ -187,6 +187,24 @@ fn an_include_of_a_missing_file_is_a_finding_on_its_statement() -> XrfResult {
 }
 
 #[test]
+fn an_include_that_reaches_a_schema_file_is_a_finding_on_its_statement() -> XrfResult {
+  let source: LtxMapSource = LtxMapSource::new(&[
+    ("system.ltx", "[wpn_base]\ncost = 100\n#include \"w*.ltx\"\n"),
+    ("weapon.schema.ltx", "[$weapon]\ncost = u32\n"),
+  ]);
+
+  let resolution: LtxResolution = source.resolve("system.ltx")?;
+  let reader: LtxRootReader<'_> = LtxRootReader::new("system.ltx", "ltx", &resolution, &source);
+  let findings: Vec<LtxAnchoredFinding> = reader.read_file_findings(&reader.read_structure("system.ltx", &[])?);
+
+  assert_eq!(findings.len(), 1, "{findings:?}");
+  assert_eq!(findings[0].finding.kind, LtxFindingKind::Include);
+  assert_eq!(findings[0].line, Some(3));
+
+  Ok(())
+}
+
+#[test]
 fn keys_stranded_above_a_config_s_first_header_are_a_finding_on_the_first_of_them() -> XrfResult {
   // The engine never loads `loose`: the extended one drops it, and vanilla dereferences a null section.
   let source: LtxMapSource = LtxMapSource::new(&[

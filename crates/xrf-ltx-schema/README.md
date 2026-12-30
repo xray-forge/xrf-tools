@@ -4,8 +4,8 @@ Reads schemas of LTX sections and definitions from `*.schema.ltx` files, checks 
 and checks a text against the type a schema gives it.
 
 It does not access the disk and knows no kind of definition. The caller passes files as text, or fills an `LtxSchemaSet`
-itself and checks it with `LtxSchemaRules`. [xrf-definition](../xrf-definition/README.md) walks a definition's fields
-with it.
+itself and checks it with `LtxSchemaRules`, as a set from files is.
+[xrf-definition](../xrf-definition/README.md) walks a definition's fields with it.
 
 ```rust
 use xrf_ltx_schema::{LtxSchemaMatch, LtxSchemaReader};
@@ -69,10 +69,11 @@ fact = string
 - A schema is closed: a field that it does not declare is an issue. `* = f32` describes every other field, and `* = any`
   allows whatever they are.
 - A field name in quotes is a regular expression over the whole name: `"bone_\d+" = f32`. An exact name wins over it,
-  and it wins over `*`. It takes no `mapping`. The name of one field that has a dot takes quotes too, with the dot
-  escaped.
+  and it wins over `*`. Of two that match, the later wins, so a child's wins over its parents'. It takes no `mapping`.
+  The name of one field that has a dot takes quotes too, with the dot escaped.
 - `[$child]:$first,$second` inherits the fields of its parents. A later parent's line replaces an earlier one's, and the
   child's own replaces both. `*` and the lines that start with `@` are not inherited.
+- A default has the shape of its value: a list or a position takes square brackets, `default = [0, 1, 0]`.
 - A text takes quotes when it contains `;`, `//`, a comma or a bracket. A description may have quotes inside its own.
   LTX keeps `;` only up to the second quote of a line, so a description cannot contain one after a quote of its own, nor
   below a field whose name is in quotes.

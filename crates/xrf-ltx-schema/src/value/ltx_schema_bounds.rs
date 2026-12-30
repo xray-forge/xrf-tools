@@ -17,6 +17,14 @@ impl LtxSchemaBounds {
     max: Bound::Unbounded,
   };
 
+  /// Returns whether each bound is a number that a file can write.
+  pub(crate) fn is_finite(&self) -> bool {
+    [self.min, self.max].into_iter().all(|bound| match bound {
+      Bound::Included(number) | Bound::Excluded(number) => number.is_finite(),
+      Bound::Unbounded => true,
+    })
+  }
+
   /// Returns whether the bounds hold no value of the type `scalar`.
   pub(crate) fn is_empty_for(&self, scalar: LtxSchemaScalar) -> bool {
     let Some((least, greatest)) = scalar.get_whole_range() else {

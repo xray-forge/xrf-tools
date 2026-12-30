@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::model::ltx_schema::LtxSchema;
 use crate::read::ltx_schema_issue::LtxSchemaIssue;
 
 /// Line of a schema: the name before `=` and the text after it.
@@ -11,17 +12,16 @@ pub(crate) struct LtxSchemaLine {
   pub(crate) name: String,
   pub(crate) text: String,
   pub(crate) line: u32,
+  /// Whether the schema writes a line of this name again, so which of them is meant is unknown.
+  pub(crate) is_repeated: bool,
 }
 
 impl LtxSchemaLine {
-  /// Name of the line that describes every field no other line does.
-  pub(crate) const REST: &'static str = "*";
-
   /// Creates an issue of the line.
   pub(crate) fn create_issue(&self, message: impl Into<String>) -> LtxSchemaIssue {
     LtxSchemaIssue {
       path: String::from(&*self.path),
-      line: self.line,
+      line: Some(self.line),
       schema: Some(String::from(&*self.schema)),
       field: Some(self.name.clone()),
       message: message.into(),
@@ -30,7 +30,7 @@ impl LtxSchemaLine {
 
   /// Returns whether the line is about its schema alone, so no schema inherits it.
   pub(crate) fn is_of_schema(&self) -> bool {
-    self.name.starts_with('@') || self.name == Self::REST
+    self.name.starts_with('@') || self.name == LtxSchema::REST
   }
 
   /// Splits the name into the field and the keyword below it: `rate.description` into `rate` and `description`. A name

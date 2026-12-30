@@ -22,7 +22,7 @@ The command reads every config with the files it includes, and exits with code 3
 | Rule              | Found when                                                                                                                                               |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ltx.unreadable`  | A config has a syntax error or two sections of one name, or a section inherits from one that does not exist. Nothing else in the config is checked       |
-| `ltx.include`     | A config includes a file that does not exist, which stops the game                                                                                       |
+| `ltx.include`     | A config includes a file that does not exist, which stops the game, or a schema file                                                                     |
 | `ltx.inheritance` | A section inherits from one that comes later, which stops the game                                                                                       |
 | `ltx.schema`      | A section does not fit [its schema](#describe-a-section-with-a-schema), or the schema has an error or does not exist                                     |
 | `ltx.dialect`     | Only with [`--dltx`](/cli/guides/dltx-patches), which Anomaly needs. A patch or a parent has no effect, such as a patch of a section that does not exist |

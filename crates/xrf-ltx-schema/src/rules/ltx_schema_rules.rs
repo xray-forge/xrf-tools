@@ -8,61 +8,83 @@ use crate::model::ltx_schema_presence::LtxSchemaPresence;
 use crate::model::ltx_schema_set::LtxSchemaSet;
 use crate::rules::ltx_schema_defect::LtxSchemaDefect;
 use crate::rules::ltx_schema_lead::LtxSchemaLead;
-use crate::value::ltx_schema_enum_value::LtxSchemaEnumValue;
-use crate::value::ltx_schema_scalar::LtxSchemaScalar;
 use crate::value::ltx_schema_type::LtxSchemaType;
 
 /// Rules that a set of schemas keeps, whatever filled it.
 pub struct LtxSchemaRules<'a> {
-  schemas: &'a LtxSchemaSet,
-  defects: Vec<LtxSchemaDefect>,
+  pub(crate) schemas: &'a LtxSchemaSet,
+  pub(crate) defects: Vec<LtxSchemaDefect>,
 }
 
 impl<'a> LtxSchemaRules<'a> {
+  /// Reason that bounds or a unit are refused.
+  pub(crate) const NO_NUMBER: &'static str = "has bounds or a unit, which go with a type of number";
+
+  /// Characters that mean something in a schema file, so no field's own name has them. `$` is not one, since X-Ray
+  /// names fields such as `$spawn`.
+  const MARKS: [char; 10] = ['"', '?', '*', '[', ']', '{', '}', '.', '=', ';'];
+
   /// Returns every declaration of `schemas` that breaks a rule, each with the first rule it breaks.
   pub fn check(schemas: &LtxSchemaSet) -> Vec<LtxSchemaDefect> {
-    let mut rules: LtxSchemaRules<'_> = LtxSchemaRules::new(schemas);
-
-    rules.check_loops("is described by itself", LtxSchemaRules::list_value_leads);
-
-    if rules.defects.is_empty() {
-      rules.check_ending();
-
-      return rules.defects;
-    }
-
-    // The other rules follow a value to its end, so they take the set without the values that have none.
-    let mut ending: LtxSchemaSet = schemas.clone();
-
-    for defect in &rules.defects {
-      if let Some(schema) = ending.schemas.get_mut(&defect.schema) {
-        schema.value = Some(LtxSchemaType::ANY);
-      }
-    }
-
+    let (checked, defects): (LtxSchemaSet, Vec<LtxSchemaDefect>) = Self::check_values(schemas);
     let mut rules: LtxSchemaRules<'_> = LtxSchemaRules {
-      schemas: &ending,
-      defects: rules.defects,
+      schemas: &checked,
+      defects,
     };
 
-    rules.check_ending();
+    rules.check_fields();
 
     rules.defects
   }
 
-  fn new(schemas: &'a LtxSchemaSet) -> Self {
-    Self {
-      schemas,
-      defects: Vec::new(),
+  /// Checks that a file can write `name` as the name of one field.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason it cannot.
+  pub(crate) fn check_name(name: &str) -> Result<(), String> {
+    if name.is_empty() || name.starts_with('@') || name.contains(Self::MARKS) || name.trim() != name {
+      Err(format!(
+        "'{name}' is no field name: '?' and '[]' go with its type, and a regular expression stands in quotes"
+      ))
+    } else {
+      Ok(())
     }
   }
 
-  /// Checks a set in which no value is described by itself.
-  fn check_ending(&mut self) {
+  /// Checks every declaration of a field, and what the schemas are to each other.
+  fn check_fields(&mut self) {
     let schemas: &'a LtxSchemaSet = self.schemas;
 
     for (name, schema) in schemas.iter() {
-      self.check_schema(name, schema);
+      let mut declared: BTreeSet<&str> = BTreeSet::new();
+
+      for (declaration, field) in schema.list_declared() {
+        if let Some(target) = self.find_unresolved(&field.value) {
+          self.push(self.create_unresolved(name, declaration, target));
+
+          continue;
+        }
+
+        let checked: Result<(), String> = if !declared.insert(declaration) {
+          Err(String::from("is declared already"))
+        } else if schema.fields.contains_key(declaration) {
+          Self::check_name(declaration)
+        } else {
+          Self::check_unnamed(declaration, field)
+        };
+
+        match checked.and_then(|()| self.check_type(&field.value)).and_then(|()| {
+          if self.is_unknown(&field.value) {
+            Ok(())
+          } else {
+            self.check_default(field)
+          }
+        }) {
+          Ok(()) => self.check_words(name, declaration, field),
+          Err(message) => self.refuse(name, declaration, message),
+        }
+      }
     }
 
     self.check_kinds();
@@ -80,7 +102,7 @@ impl<'a> LtxSchemaRules<'a> {
   }
 
   /// Creates the defect of a `declaration` that names the schema `target`, which the set does not have.
-  fn create_unresolved(&self, schema: &str, declaration: &str, target: &str) -> LtxSchemaDefect {
+  pub(crate) fn create_unresolved(&self, schema: &str, declaration: &str, target: &str) -> LtxSchemaDefect {
     let names = self.schemas.iter().map(|(name, _)| name);
     let message: String = LtxSchemaKeyword::describe_unknown("schema of these files", target, names);
 
@@ -99,50 +121,63 @@ impl<'a> LtxSchemaRules<'a> {
     }
   }
 
-  fn check_schema(&mut self, name: &str, schema: &LtxSchema) {
-    if let Some(value) = &schema.value {
-      let declaration: &str = LtxSchemaKeyword::Value.as_name();
-      let is_alone: bool = schema.list_declared().next().is_none() && schema.kind.is_none();
+  /// Returns whether the one value of the schema `name` is refused.
+  fn is_refused(&self, name: &str) -> bool {
+    self
+      .defects
+      .iter()
+      .any(|defect| defect.schema == name && defect.declaration == LtxSchemaKeyword::Value.as_name())
+  }
 
-      if !is_alone {
-        self.refuse(
-          name,
-          declaration,
-          "describes one value, which has neither fields nor a kind",
-        );
-      } else if let Some(target) = self.find_unresolved(value) {
-        self.push(self.create_unresolved(name, declaration, target));
-      } else if let Err(message) = self.check_type(value) {
-        self.refuse(name, declaration, message);
-      }
-    }
-
-    for (declaration, field) in schema.list_declared() {
-      if let Some(target) = self.find_unresolved(&field.value) {
-        self.push(self.create_unresolved(name, declaration, target));
-      } else if !field.mapping.is_empty() && !schema.fields.contains_key(declaration) {
-        self.refuse(
-          name,
-          declaration,
-          "maps its words to schemas, which only a field with a name of its own does",
-        );
-      } else if let Err(message) = self.check_type(&field.value).and_then(|()| self.check_default(field)) {
-        self.refuse(name, declaration, message);
-      } else {
-        self.check_mapping(name, declaration, field);
-      }
+  /// Checks what a pattern or `*` says besides its type.
+  fn check_unnamed(declaration: &str, field: &LtxSchemaField) -> Result<(), String> {
+    if !field.mapping.is_empty() {
+      Err(String::from(
+        "maps its words to schemas, which only a field with a name of its own does",
+      ))
+    } else if field.presence != LtxSchemaPresence::Optional {
+      Err(String::from(
+        "describes what is written, so it is neither required nor has a default",
+      ))
+    } else if declaration.matches('"').count() > 2 {
+      Err(String::from(
+        "is a regular expression, which stands in quotes and has none",
+      ))
+    } else if declaration == LtxSchema::REST && !(field.description.is_empty() && field.enum_descriptions.is_empty()) {
+      Err(String::from(
+        "describes fields of any name, and has no description itself",
+      ))
+    } else {
+      Ok(())
     }
   }
 
-  /// Checks that no two schemas govern one kind.
+  /// Checks that a header can name each kind, and that no two schemas govern one.
   fn check_kinds(&mut self) {
     let mut governed: BTreeMap<&str, &str> = BTreeMap::new();
     let schemas: &'a LtxSchemaSet = self.schemas;
 
     for (name, schema) in schemas.iter() {
-      let Some(kind) = schema.kind.as_deref() else {
+      // A kind beside one value is refused with the value.
+      let Some(kind) = schema.kind.as_deref().filter(|_| schema.value.is_none()) else {
         continue;
       };
+
+      if kind.is_empty() {
+        self.refuse(name, LtxSchemaKeyword::Kind.as_name(), "names no kind");
+
+        continue;
+      }
+
+      if kind.contains(|it: char| it == '"' || it == '.' || it.is_whitespace()) {
+        self.refuse(
+          name,
+          LtxSchemaKeyword::Kind.as_name(),
+          format!("takes the kind as a header names it, not '{kind}'"),
+        );
+
+        continue;
+      }
 
       match governed.get(kind) {
         Some(first) => self.refuse(
@@ -157,67 +192,8 @@ impl<'a> LtxSchemaRules<'a> {
     }
   }
 
-  /// Checks that each type in `value` stands where such a value can be written.
-  ///
-  /// # Errors
-  ///
-  /// Returns the first reason it cannot be used.
-  fn check_type(&self, value: &LtxSchemaType) -> Result<(), String> {
-    for inner in value.list_inner() {
-      self.check_type(inner)?;
-    }
-
-    match value {
-      LtxSchemaType::Scalar { .. }
-      | LtxSchemaType::Enum(_)
-      | LtxSchemaType::Schema(_)
-      | LtxSchemaType::Reference(_) => Ok(()),
-      LtxSchemaType::AnyOf(types) => {
-        if !types.iter().all(|value| self.is_text(value)) {
-          Err(String::from("takes any of several types, each of which is one text"))
-        } else if self
-          .schemas
-          .list_alternatives(value)
-          .into_iter()
-          .filter(|value| Self::is_name(value))
-          .count()
-          > 1
-        {
-          // One name could then be looked up in two places.
-          Err(String::from("takes any of several types, of which one alone is a name"))
-        } else {
-          Ok(())
-        }
-      }
-      LtxSchemaType::List { items, .. } if self.is_item(items) || self.is_part(items) => Ok(()),
-      LtxSchemaType::List { .. } => Err(String::from(
-        "is a list, whose items are each one text without commas, or a part",
-      )),
-      LtxSchemaType::Tuple(items) => {
-        if items.iter().all(|item| self.is_item(&item.value)) {
-          Ok(())
-        } else {
-          Err(String::from(
-            "is a tuple, whose values are each one text without commas",
-          ))
-        }
-      }
-      LtxSchemaType::Map { keys, values } => {
-        if keys.as_ref().is_some_and(|keys| !self.is_item(keys)) {
-          Err(String::from("is a map, whose names are each one text without commas"))
-        } else if !self.is_part(values) && !self.is_line(values) {
-          Err(String::from(
-            "is a map, whose values are each a part or stand on one line",
-          ))
-        } else {
-          Ok(())
-        }
-      }
-    }
-  }
-
   /// Returns the first schema that `value` names and the set does not have.
-  fn find_unresolved<'v>(&self, value: &'v LtxSchemaType) -> Option<&'v str> {
+  pub(crate) fn find_unresolved<'v>(&self, value: &'v LtxSchemaType) -> Option<&'v str> {
     match value {
       LtxSchemaType::Schema(name) | LtxSchemaType::Reference(name) if self.schemas.get(name).is_none() => Some(name),
       _ => value
@@ -227,53 +203,34 @@ impl<'a> LtxSchemaRules<'a> {
     }
   }
 
-  /// Checks that the field's default is a value of the field.
-  fn check_default(&self, field: &LtxSchemaField) -> Result<(), String> {
-    let LtxSchemaPresence::Default(text) = &field.presence else {
-      return Ok(());
+  /// Checks that each word that `field` describes or maps is one of its own, and that one it maps leads to a schema
+  /// with fields.
+  fn check_words(&mut self, schema: &str, declaration: &str, field: &LtxSchemaField) {
+    let schemas: &'a LtxSchemaSet = self.schemas;
+    let is_unknown: bool = self.is_unknown(&field.value);
+    let is_word =
+      |keyword: LtxSchemaKeyword, word: &str| -> bool { is_unknown || schemas.has_word(&field.value, keyword, word) };
+    let create_unknown = |word: &str| -> LtxSchemaDefect {
+      LtxSchemaDefect::new(schema, declaration, format!("'{word}' is no word of the field"))
     };
 
-    if !self.is_line(&field.value) {
-      return Err(String::from(
-        "has a default, which goes with a value and not with fields",
-      ));
+    for word in field.enum_descriptions.keys() {
+      if !is_word(LtxSchemaKeyword::EnumDescriptions, word) {
+        self.push(LtxSchemaDefect {
+          word: Some((LtxSchemaKeyword::EnumDescriptions, word.clone())),
+          ..create_unknown(word)
+        });
+      }
     }
 
-    let is_list: bool = matches!(
-      self.schemas.resolve(&field.value),
-      LtxSchemaType::List { .. } | LtxSchemaType::Tuple(_)
-    );
-    let texts: Vec<String> = if is_list {
-      LtxValue::Text(text.clone())
-        .to_items()
-        .map_err(|error| error.to_string())?
-        .iter()
-        .map(ToString::to_string)
-        .collect()
-    } else {
-      vec![text.clone()]
-    };
-
-    self
-      .schemas
-      .check_texts(&field.value, &texts)
-      .into_iter()
-      .collect::<Result<Vec<_>, String>>()
-      .map(drop)
-      .map_err(|message| format!("its default {message}"))
-  }
-
-  /// Checks that each word of the mapping of `field` is one of the field's own, and leads to a schema with fields.
-  fn check_mapping(&mut self, schema: &str, declaration: &str, field: &LtxSchemaField) {
-    let values: Vec<&LtxSchemaEnumValue> = self.schemas.list_enum_values(&field.value);
-
     for (word, target) in &field.mapping {
-      let defect: LtxSchemaDefect = if !values.iter().any(|value| value.name == *word) {
-        LtxSchemaDefect::new(schema, declaration, format!("'{word}' is no word of the field"))
+      let defect: LtxSchemaDefect = if !is_word(LtxSchemaKeyword::Mapping, word) {
+        create_unknown(word)
       } else {
         match self.schemas.get(target) {
           None => self.create_unresolved(schema, declaration, target),
-          Some(joined) if joined.value.is_some() => LtxSchemaDefect::new(
+          // One refused may be meant to have fields.
+          Some(joined) if joined.value.is_some() && !self.is_refused(target) => LtxSchemaDefect::new(
             schema,
             declaration,
             format!("maps to ${target}, which describes one value and has no fields"),
@@ -283,55 +240,14 @@ impl<'a> LtxSchemaRules<'a> {
       };
 
       self.push(LtxSchemaDefect {
-        word: Some(word.clone()),
+        word: Some((LtxSchemaKeyword::Mapping, word.clone())),
         ..defect
       });
     }
   }
 
-  /// Returns whether a `value` is one text. A name of no schema passes, since it is reported itself.
-  fn is_text(&self, value: &LtxSchemaType) -> bool {
-    match self.schemas.resolve(value) {
-      LtxSchemaType::Scalar { .. } | LtxSchemaType::Enum(_) | LtxSchemaType::Reference(_) | LtxSchemaType::AnyOf(_) => {
-        true
-      }
-      LtxSchemaType::Schema(name) => self.schemas.get(name).is_none(),
-      LtxSchemaType::List { .. } | LtxSchemaType::Tuple(_) | LtxSchemaType::Map { .. } => false,
-    }
-  }
-
-  /// Returns whether a `value` is one text that a comma may follow.
-  fn is_item(&self, value: &LtxSchemaType) -> bool {
-    self.is_text(value) && !self.schemas.is_split(value)
-  }
-
-  /// Returns whether a `value` is written on one line.
-  fn is_line(&self, value: &LtxSchemaType) -> bool {
-    match self.schemas.resolve(value) {
-      LtxSchemaType::List { items, .. } => !self.is_part(items),
-      LtxSchemaType::Tuple(_) => true,
-      value => self.is_text(value),
-    }
-  }
-
-  fn is_part(&self, value: &LtxSchemaType) -> bool {
-    matches!(self.schemas.resolve(value), LtxSchemaType::Schema(_))
-  }
-
-  /// Returns whether a `value`, which is no union, names something that is looked up.
-  fn is_name(value: &LtxSchemaType) -> bool {
-    matches!(
-      value,
-      LtxSchemaType::Reference(_)
-        | LtxSchemaType::Scalar {
-          scalar: LtxSchemaScalar::Section,
-          ..
-        }
-    )
-  }
-
   /// Refuses each declaration whose lead, followed by those of `list_leads` alone, returns to its own schema.
-  fn check_loops(
+  pub(crate) fn check_loops(
     &mut self,
     message: &str,
     list_leads: impl Fn(&'a LtxSchemaSet, &'a LtxSchema) -> Vec<LtxSchemaLead<'a>>,
@@ -346,7 +262,7 @@ impl<'a> LtxSchemaRules<'a> {
       for lead in led {
         if Self::is_leading_to(&leads, lead.target, name) {
           self.push(LtxSchemaDefect {
-            word: lead.word.map(String::from),
+            word: lead.word.map(|word| (LtxSchemaKeyword::Mapping, String::from(word))),
             ..LtxSchemaDefect::new(name, lead.declaration, message)
           });
         }
@@ -372,28 +288,6 @@ impl<'a> LtxSchemaRules<'a> {
     false
   }
 
-  /// Returns the schemas of one value that the value of `schema` names.
-  fn list_value_leads(schemas: &'a LtxSchemaSet, schema: &'a LtxSchema) -> Vec<LtxSchemaLead<'a>> {
-    let mut leads: Vec<LtxSchemaLead<'_>> = Vec::new();
-    let mut open: Vec<&LtxSchemaType> = schema.value.iter().collect();
-
-    while let Some(value) = open.pop() {
-      if let LtxSchemaType::Schema(name) = value
-        && schemas.get(name).is_some_and(|named| named.value.is_some())
-      {
-        leads.push(LtxSchemaLead {
-          declaration: LtxSchemaKeyword::Value.as_name(),
-          word: None,
-          target: name,
-        });
-      }
-
-      open.extend(value.list_inner());
-    }
-
-    leads
-  }
-
   /// Returns the schemas that some word of `schema` joins to it.
   fn list_mapping_leads(schema: &'a LtxSchema) -> Vec<LtxSchemaLead<'a>> {
     schema
@@ -409,7 +303,8 @@ impl<'a> LtxSchemaRules<'a> {
       .collect()
   }
 
-  /// Returns the schemas that no value of `schema` is without: those of its required parts, and those its defaults join.
+  /// Returns the schemas that no value of `schema` is without: those of its required parts, and those its defaults
+  /// join.
   fn list_required_leads(schemas: &'a LtxSchemaSet, schema: &'a LtxSchema) -> Vec<LtxSchemaLead<'a>> {
     schema
       .fields
@@ -427,8 +322,8 @@ impl<'a> LtxSchemaRules<'a> {
               _ => return None,
             }
           }
-          LtxSchemaPresence::Default(word) => field.mapping.get(word)?,
-          LtxSchemaPresence::Optional => return None,
+          LtxSchemaPresence::Default(LtxValue::Text(word)) => field.mapping.get(word)?,
+          LtxSchemaPresence::Default(_) | LtxSchemaPresence::Optional => return None,
         };
 
         Some(LtxSchemaLead {

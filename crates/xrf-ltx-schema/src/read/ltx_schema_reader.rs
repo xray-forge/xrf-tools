@@ -5,6 +5,7 @@ use xrf_error::XrfError;
 use xrf_ltx::{Ltx, LtxDocument, LtxItemKind, LtxSourceLine};
 
 use crate::keyword::ltx_schema_keyword::LtxSchemaKeyword;
+use crate::keyword::ltx_schema_keyword_place::LtxSchemaKeywordPlace;
 use crate::model::ltx_schema::LtxSchema;
 use crate::model::ltx_schema_set::LtxSchemaSet;
 use crate::read::declaration::ltx_schema_builder::LtxSchemaBuilder;
@@ -42,7 +43,7 @@ impl LtxSchemaReader {
           XrfError::Syntax { line, message, .. } => {
             Self::create_file_issue(path, u32::try_from(line).unwrap_or(u32::MAX), message)
           }
-          error => Self::create_file_issue(path, 1, error.to_string()),
+          error => Self::create_file_issue(path, None, error.to_string()),
         });
       }
     }
@@ -50,7 +51,7 @@ impl LtxSchemaReader {
 
   /// Adds the file at `path` as one that cannot be read, for the reason `message`.
   pub fn add_unreadable(&mut self, path: &str, message: impl Into<String>) {
-    self.refuse_whole(Self::create_file_issue(path, 1, message));
+    self.refuse_whole(Self::create_file_issue(path, None, message));
   }
 
   /// Adds the file at `path`, parsed as `document` with its lines as written.
@@ -142,6 +143,7 @@ impl LtxSchemaReader {
             name: format!("{}{}", operation.as_prefix(), name.trim()),
             text: String::from(value.as_deref().unwrap_or_default().trim()),
             line,
+            is_repeated: false,
           };
 
           if let Err(message) = source.check_comment(value.as_deref().unwrap_or_default()) {
@@ -152,7 +154,8 @@ impl LtxSchemaReader {
             self
               .issues
               .push(written.create_issue("changes another line, which a schema file does not"));
-          } else if let Some(first) = section.find_line(&written.name) {
+          } else if let Some(first) = section.lines.iter_mut().find(|line| line.name == written.name) {
+            first.is_repeated = true;
             self
               .issues
               .push(written.create_issue(format!("is written already, on line {}", first.line)));
@@ -204,7 +207,7 @@ impl LtxSchemaReader {
       }
 
       if let Some(schema) = schemas.schemas.get_mut(&defect.schema) {
-        LtxSchemaBuilder::open_declaration(schema, &defect);
+        LtxSchemaBuilder::open_defect(schema, &defect);
       }
     }
 
@@ -227,10 +230,10 @@ impl LtxSchemaReader {
   }
 
   /// Creates an issue of the file at `path`, outside any schema.
-  fn create_file_issue(path: &str, line: u32, message: impl Into<String>) -> LtxSchemaIssue {
+  fn create_file_issue(path: &str, line: impl Into<Option<u32>>, message: impl Into<String>) -> LtxSchemaIssue {
     LtxSchemaIssue {
       path: String::from(path),
-      line,
+      line: line.into(),
       schema: None,
       field: None,
       message: message.into(),
@@ -255,36 +258,31 @@ impl LtxSchemaReader {
     }
   }
 
-  /// Takes from the schema `name` the mapping of each word that its field no longer has, since a nearer schema wrote the
-  /// field anew.
+  /// Takes from the schema `name` the description and the mapping of each word that its field no longer has, since a
+  /// nearer schema wrote the field anew.
   fn drop_outdated(name: &str, lines: &LtxSchemaLines<'_>, schemas: &mut LtxSchemaSet) {
     for LtxSchemaInheritedLine { line, .. } in lines.values().filter(|inherited| inherited.is_outdated) {
       let (field, Some(rest)) = line.split_name() else {
         continue;
       };
-      let Some((_, word)) = rest
-        .split_once('.')
-        .filter(|(keyword, _)| *keyword == LtxSchemaKeyword::Mapping.as_name())
-      else {
+      let Some((keyword, word)) = rest.split_once('.') else {
+        continue;
+      };
+      let Ok(keyword) = LtxSchemaKeyword::find(LtxSchemaKeywordPlace::Field, keyword) else {
         continue;
       };
       let is_gone: bool = schemas
         .get(name)
-        .and_then(|schema| schema.fields.get(field))
-        .is_some_and(|field| {
-          !schemas
-            .list_enum_values(&field.value)
-            .iter()
-            .any(|value| value.name == word)
-        });
+        .and_then(|schema| schema.list_declared().find(|(declared, _)| *declared == field))
+        .is_some_and(|(_, field)| !schemas.has_word(&field.value, keyword, word));
 
       if is_gone
         && let Some(field) = schemas
           .schemas
           .get_mut(name)
-          .and_then(|schema| schema.fields.get_mut(field))
+          .and_then(|schema| LtxSchemaBuilder::find_field_mut(schema, field))
       {
-        field.mapping.remove(word);
+        field.forget_word(keyword, word);
       }
     }
   }

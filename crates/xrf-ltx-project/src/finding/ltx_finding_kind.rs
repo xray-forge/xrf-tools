@@ -13,7 +13,7 @@ pub enum LtxFindingKind {
   Dialect,
   /// A section that names a parent the engine has not loaded yet, which it refuses to start on.
   Inheritance,
-  /// An `#include` that reached no file.
+  /// An `#include` that reached no file, or a schema file.
   Include,
   /// Keys above the first section header, which no engine loads; not raised for a config with no section at all, which
   /// is a list read as data.

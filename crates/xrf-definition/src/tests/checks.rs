@@ -7,7 +7,7 @@ use crate::issue::definition_issues::DefinitionIssues;
 use crate::names::definition_key::DefinitionKey;
 use crate::names::definition_kind_parts::DefinitionKindParts;
 use crate::names::definition_names::DefinitionNames;
-use crate::tests::fixtures::{BASE, layer};
+use crate::tests::fixtures::{BASE, MOD, layer};
 use crate::tree::definition_tree::DefinitionTree;
 
 /// Checks the definition `[a.one]` that holds `body` against the schema `$a` that holds `lines`, beside a schema `$b`
@@ -367,6 +367,65 @@ fn a_reference_to_nothing_is_reported_where_it_stands() {
   assert_eq!(
     issues.iter().map(ToString::to_string).collect::<Vec<String>>(),
     ["base.ltx:4: failure: [a.two] x: nothing declares [a.onne]; did you mean 'one'?"]
+  );
+}
+
+#[test]
+fn a_reference_is_looked_up_among_the_names_read_apart_and_not_in_a_tree_that_lost_a_file() {
+  let schemas: LtxSchemaSet = read(&["[$a]\n@kind = a\nx = { reference = $a }"]).schemas;
+  let find = |files: &[(&str, &str)], others: &DefinitionNames| -> Vec<String> {
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let tree: DefinitionTree = DefinitionTree::read(&[layer(files)], &DefinitionKindParts::from(&schemas), &mut issues);
+    let mut found: DefinitionIssues = DefinitionIssues::default();
+    let key: DefinitionKey = DefinitionKey {
+      kind: String::from("a"),
+      name: String::from("one"),
+    };
+    let references = DefinitionChecker::check(&schemas, &key, tree.get(&key).expect("a definition"), &mut found);
+
+    tree.check_references(&references, others, &mut found);
+
+    found.iter().map(ToString::to_string).collect()
+  };
+  let one: (&str, &str) = (BASE, "[a.one]\nx = far\n");
+  let mut issues: DefinitionIssues = DefinitionIssues::default();
+  let others: DefinitionNames = DefinitionTree::read(
+    &[layer(&[(BASE, "[a.far]\n")])],
+    &DefinitionKindParts::from(&schemas),
+    &mut issues,
+  )
+  .collect_names();
+
+  assert_eq!(
+    find(&[one], &DefinitionNames::default()),
+    ["base.ltx:2: failure: [a.one] x: nothing declares [a.far]"]
+  );
+  assert_eq!(find(&[one], &others), Vec::<String>::new());
+  assert_eq!(
+    find(&[one, ("lost.ltx", "[a.far")], &DefinitionNames::default()),
+    Vec::<String>::new()
+  );
+}
+
+#[test]
+fn a_field_that_a_patch_takes_away_is_missing_at_the_patch() {
+  let schemas: LtxSchemaSet = read(&["[$a]\n@kind = a\nx = f32"]).schemas;
+  let mut issues: DefinitionIssues = DefinitionIssues::default();
+  let tree: DefinitionTree = DefinitionTree::read(
+    &[layer(&[(BASE, "[a.one]\nx = 1\n")]), layer(&[(MOD, "![a.one]\n!x\n")])],
+    &DefinitionKindParts::from(&schemas),
+    &mut issues,
+  );
+  let key: DefinitionKey = DefinitionKey {
+    kind: String::from("a"),
+    name: String::from("one"),
+  };
+
+  DefinitionChecker::check(&schemas, &key, tree.get(&key).expect("a definition"), &mut issues);
+
+  assert_eq!(
+    issues.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    ["mod.ltx:2: failure: [a.one] x: is missing, as this line takes it away"]
   );
 }
 

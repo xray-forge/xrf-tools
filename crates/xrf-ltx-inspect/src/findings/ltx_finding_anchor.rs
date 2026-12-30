@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_ltx::{Ltx, LtxDocument, LtxDocumentSource, LtxFieldOrigin, LtxResolution};
+use xrf_ltx::{LtxDocument, LtxDocumentSource, LtxFieldOrigin, LtxResolution};
 use xrf_ltx_project::{LtxFinding, LtxFindingKind};
 
 use crate::findings::LtxAnchoredFinding;
@@ -27,7 +27,7 @@ impl LtxFindingAnchor {
   }
 
   /// Returns one file's own problems, read from its structure without a resolution: a parse error, an include of a
-  /// missing file, or keys above the first section header.
+  /// missing file or of a schema file, or keys above the first section header.
   pub(crate) fn read_file_findings(
     entry: &str,
     source: &dyn LtxDocumentSource,
@@ -66,23 +66,12 @@ impl LtxFindingAnchor {
       ));
     }
 
-    let directory: &str = Ltx::directory_of(&structure.path);
-
-    for include in &structure.includes {
-      let is_missing: bool = include.resolved.is_empty()
-        && source
-          .is_include_missing(directory, &include.statement)
-          .unwrap_or(false);
-
-      if !is_missing {
-        continue;
-      }
-
-      findings.push(LtxAnchoredFinding {
-        finding: LtxFinding::new_missing_include(entry, &structure.path, &include.statement),
+    findings.extend(structure.includes.iter().filter_map(|include| {
+      Some(LtxAnchoredFinding {
+        finding: LtxFinding::find_include(source, entry, &structure.path, &include.statement)?,
         line: Some(include.line),
-      });
-    }
+      })
+    }));
 
     findings
   }

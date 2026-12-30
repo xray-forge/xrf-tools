@@ -1,7 +1,6 @@
 use std::fmt::{self, Display, Formatter};
 
 use crate::value::ltx_schema_bounds::LtxSchemaBounds;
-use crate::value::ltx_schema_enum_value::LtxSchemaEnumValue;
 use crate::value::ltx_schema_scalar::LtxSchemaScalar;
 use crate::value::ltx_schema_tuple_item::LtxSchemaTupleItem;
 
@@ -15,7 +14,7 @@ pub enum LtxSchemaType {
     unit: Option<String>,
   },
   /// One of these words.
-  Enum(Vec<LtxSchemaEnumValue>),
+  Enum(Vec<String>),
   /// Value of any of these types.
   AnyOf(Vec<Self>),
   /// Name of something that the schema of this name governs.
@@ -61,34 +60,6 @@ impl LtxSchemaType {
       Self::Map { keys, values } => keys.iter().chain([values]).map(|inner| &**inner).collect(),
     }
   }
-
-  /// Sets the description of each enum word `name` in this type. Returns whether there is one.
-  pub(crate) fn describe_enum_value(&mut self, name: &str, description: &str) -> bool {
-    let inner: Vec<&mut Self> = match self {
-      Self::Scalar { .. } | Self::Reference(_) | Self::Schema(_) => Vec::new(),
-      Self::Enum(values) => {
-        let Some(value) = values.iter_mut().find(|value| value.name == name) else {
-          return false;
-        };
-
-        value.description = String::from(description);
-
-        return true;
-      }
-      Self::AnyOf(types) => types.iter_mut().collect(),
-      Self::List { items, .. } => vec![items],
-      Self::Tuple(items) => items.iter_mut().map(|item| &mut item.value).collect(),
-      Self::Map { keys, values } => keys.iter_mut().chain([values]).map(|inner| &mut **inner).collect(),
-    };
-    let mut is_found: bool = false;
-
-    // The same word may stand in several of the types, so none is skipped.
-    for value in inner {
-      is_found |= value.describe_enum_value(name, description);
-    }
-
-    is_found
-  }
 }
 
 impl Display for LtxSchemaType {
@@ -107,11 +78,7 @@ impl Display for LtxSchemaType {
           None => Ok(()),
         }
       }
-      Self::Enum(values) => {
-        let names: Vec<&str> = values.iter().map(|value| value.name.as_str()).collect();
-
-        formatter.write_str(&names.join(", "))
-      }
+      Self::Enum(words) => formatter.write_str(&words.join(", ")),
       Self::AnyOf(types) => {
         let types: Vec<String> = types.iter().map(ToString::to_string).collect();
 

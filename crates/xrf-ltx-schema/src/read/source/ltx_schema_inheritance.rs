@@ -154,7 +154,14 @@ impl<'a> LtxSchemaInheritance<'a> {
       }
     }
 
-    lines.extend(added);
+    for (name, line) in added {
+      // The later of two patterns wins, so one written anew takes the last place.
+      if name.starts_with('"') {
+        lines.shift_remove(name);
+      }
+
+      lines.insert(name, line);
+    }
   }
 
   /// Returns whether `section` is reached from its own parents.

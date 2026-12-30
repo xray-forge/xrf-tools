@@ -1,3 +1,5 @@
+use xrf_ltx::LtxValue;
+
 use crate::model::ltx_schema::LtxSchema;
 use crate::model::ltx_schema_field::LtxSchemaField;
 use crate::model::ltx_schema_presence::LtxSchemaPresence;
@@ -91,7 +93,9 @@ impl<'a> LtxSchemaFields<'a> {
   fn pick(&mut self, schemas: &'a LtxSchemaSet, field: &'a LtxSchemaField, written: Option<&str>) {
     let word: &str = match (written, &field.presence) {
       (Some(word), _) => word,
-      (None, LtxSchemaPresence::Default(word)) => word,
+      (None, LtxSchemaPresence::Default(LtxValue::Text(word))) => word,
+      // A list is no word, which leaves the fields unpicked.
+      (None, LtxSchemaPresence::Default(_)) => "",
       (None, presence) => {
         self.is_unpicked |= *presence == LtxSchemaPresence::Required;
 

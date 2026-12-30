@@ -7,7 +7,7 @@ use crate::value::ltx_schema_type::LtxSchemaType;
 /// Schema of a section, a definition, a part of one, or a single value.
 ///
 /// It is closed: a field that nothing here describes is not one of its fields.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct LtxSchema {
   /// Kind of definition it governs.
   pub kind: Option<String>,
@@ -15,7 +15,7 @@ pub struct LtxSchema {
   pub description: String,
   /// Fields by name, in the order declared.
   pub fields: OrderedMap<String, LtxSchemaField>,
-  /// Fields whose names match a pattern, in the order declared.
+  /// Fields whose names match a pattern, in the order declared: of two that match a name, the later describes it.
   pub patterns: Vec<LtxSchemaPattern>,
   /// Type of every other field, `None` when there may be no other.
   pub rest: Option<LtxSchemaField>,
@@ -24,12 +24,15 @@ pub struct LtxSchema {
 }
 
 impl LtxSchema {
-  /// Returns what the first pattern that matches `name` describes.
+  /// Name of the declaration that describes every field no other does.
+  pub(crate) const REST: &'static str = "*";
+
+  /// Returns what the last pattern that matches `name` describes.
   pub(crate) fn find_pattern(&self, name: &str) -> Option<&LtxSchemaField> {
     self
       .patterns
       .iter()
-      .find(|pattern| pattern.is_match(name))
+      .rfind(|pattern| pattern.is_match(name))
       .map(|pattern| &pattern.field)
   }
 
@@ -40,6 +43,6 @@ impl LtxSchema {
       .iter()
       .map(|(name, field)| (name.as_str(), field))
       .chain(self.patterns.iter().map(|pattern| (pattern.get_name(), &pattern.field)))
-      .chain(self.rest.iter().map(|field| ("*", field)))
+      .chain(self.rest.iter().map(|field| (Self::REST, field)))
   }
 }

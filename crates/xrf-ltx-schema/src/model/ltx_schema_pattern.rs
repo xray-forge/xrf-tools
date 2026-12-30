@@ -11,6 +11,13 @@ pub struct LtxSchemaPattern {
   pub field: LtxSchemaField,
 }
 
+impl PartialEq for LtxSchemaPattern {
+  /// Compares the expressions as written, since a compiled one has no equality.
+  fn eq(&self, other: &Self) -> bool {
+    self.name == other.name && self.field == other.field
+  }
+}
+
 impl LtxSchemaPattern {
   /// Creates the pattern of the fields whose whole names match `text`.
   ///

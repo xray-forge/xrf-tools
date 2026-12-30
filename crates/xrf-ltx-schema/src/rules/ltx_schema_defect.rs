@@ -7,8 +7,8 @@ pub struct LtxSchemaDefect {
   pub schema: String,
   /// Declaration at fault, named as a schema file writes it: a field, a pattern in quotes, `*`, `@value` or `@kind`.
   pub declaration: String,
-  /// Word of the field's mapping at fault, `None` when the declaration itself is.
-  pub word: Option<String>,
+  /// Keyword and word of the line below the field at fault, `None` when the declaration itself is.
+  pub word: Option<(LtxSchemaKeyword, String)>,
   /// Whether it names a schema that the set does not have.
   pub is_unresolved: bool,
   pub message: String,
@@ -29,7 +29,7 @@ impl LtxSchemaDefect {
   /// Returns the declaration at fault as a file names its line: `action`, or `action.mapping.wait` for a word.
   pub(crate) fn get_line_name(&self) -> String {
     match &self.word {
-      Some(word) => format!("{}.{}.{word}", self.declaration, LtxSchemaKeyword::Mapping.as_name()),
+      Some((keyword, word)) => format!("{}.{}.{word}", self.declaration, keyword.as_name()),
       None => self.declaration.clone(),
     }
   }

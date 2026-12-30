@@ -86,8 +86,11 @@ fn a_mistake_in_each_keyword_is_refused_at_its_line() {
     ("x = { enum = [a, a] }", "x: lists the word 'a' twice"),
     (
       "x = { enum = [\"a, b\"] }",
-      "x: lists the word \"a, b\", and a word has no quotes",
+      "x: lists '\"a, b\"', and a word neither has quotes nor needs them",
     ),
+    ("x = { enum = [] }", "x: lists no word"),
+    ("x = { any_of = [] }", "x: takes any of several types, and lists none"),
+    ("x = { tuple = [] }", "x: is a tuple, and lists no value"),
     ("x = { any_of = [f32, f23] }", "x: 'f23' is no type"),
     ("x = { items = f23 }", "x: 'f23' is no type"),
     (
