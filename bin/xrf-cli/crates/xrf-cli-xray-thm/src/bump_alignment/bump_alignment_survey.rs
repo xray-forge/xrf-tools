@@ -1,9 +1,8 @@
 use xrf_dds::DdsFile;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
-use xrf_material::{
-  XrayBumpNaming, XrayMaterialBump, XrayMaterialDeclaration, XrayMaterialDescriptor, XrayMaterialResolver,
-};
+use xrf_material::{XrayBumpNaming, XrayMaterialBump, XrayMaterialDeclaration, XrayMaterialDescriptor};
+use xrf_material_xray_import::XrayMaterialResolver;
 use xrf_texture::{BumpAlignment, BumpAlignmentLevel};
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayResolution, XraySearch};
 

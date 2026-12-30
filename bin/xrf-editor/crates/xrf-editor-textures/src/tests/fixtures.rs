@@ -7,7 +7,7 @@ use xray_thm::{ThmBumpMode, ThmFile};
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_editor_core::assets::FileStamp;
 use xrf_image::{Rgba, RgbaImage};
-use xrf_material::fixtures::{FixtureTree, ThmFixture};
+use xrf_material_xray_import::fixtures::{FixtureTree, ThmFixture};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{
   XrayAsset, XrayAssetContainer, XrayAssetType, XrayLogicalPath, XrayLookupScope, XrayMountId, XrayMountMode,

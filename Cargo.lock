@@ -8383,6 +8383,7 @@ dependencies = [
  "xrf-ltx-project",
  "xrf-lua",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-math",
  "xrf-output",
  "xrf-profiler",
@@ -9171,6 +9172,7 @@ dependencies = [
  "xrf-job",
  "xrf-ltx-project",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-math",
  "xrf-output",
  "xrf-report",
@@ -9297,6 +9299,7 @@ dependencies = [
  "xrf-image",
  "xrf-job",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-output",
  "xrf-testing",
  "xrf-texture",
@@ -9695,6 +9698,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-project",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-math",
  "xrf-object-visual",
  "xrf-process",
@@ -9831,6 +9835,7 @@ dependencies = [
  "xrf-ipc",
  "xrf-job",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-renderer-contract",
  "xrf-testing",
  "xrf-texture",
@@ -9885,6 +9890,7 @@ dependencies = [
  "xrf-image",
  "xrf-job",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-math",
  "xrf-object-visual",
  "xrf-renderer",
@@ -11172,6 +11178,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-project",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-math",
  "xrf-renderer",
  "xrf-renderer-contract",
@@ -11321,6 +11328,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-project",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-math",
  "xrf-particles",
  "xrf-renderer-contract",
@@ -11366,6 +11374,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-project",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-math",
  "xrf-profiler",
  "xrf-session",
@@ -11495,6 +11504,15 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "specta",
+ "xrf-error",
+ "xrf-testing",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-material-xray-import"
+version = "0.1.0"
+dependencies = [
  "xray-chunk",
  "xray-shaders",
  "xray-thm",
@@ -11504,6 +11522,7 @@ dependencies = [
  "xrf-extension",
  "xrf-fs",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-testing",
  "xrf-vfs",
 ]
@@ -11569,6 +11588,7 @@ dependencies = [
  "xrf-bench",
  "xrf-error",
  "xrf-material",
+ "xrf-material-xray-import",
  "xrf-math",
  "xrf-vfs",
  "xrf-visual",

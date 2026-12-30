@@ -3,7 +3,8 @@ use std::sync::{Arc, OnceLock};
 use xray_ogf::{OgfFile, OgfHeaderChunk, OgfSkeleton};
 use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
+use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_math::Aabb;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{

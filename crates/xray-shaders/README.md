@@ -8,8 +8,8 @@ Reads X-Ray shaders in the three forms the game ships:
 | `shaders_xrlc.xr`  | `ShaderCompilerFile`             | The level compiler's per-shader settings                                |
 | `shaders\` sources | `XrayShaderScript`, `XrayShader` | `.s` Lua scripts, and the HLSL or GLSL sources they name, with includes |
 
-[xrf-material](../xrf-material/README.md) resolves how a surface looks from the library and the scripts, and
-`xray-gamedata` verifies all three forms.
+[xrf-material-xray-import](../xrf-material-xray-import/README.md) resolves how a surface looks from the library and the
+scripts, and `xray-gamedata` verifies all three forms.
 
 ## The blender library
 

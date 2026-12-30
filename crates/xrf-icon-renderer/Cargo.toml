@@ -24,6 +24,7 @@ xrf-item = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
+xrf-material-xray-import = { workspace = true }
 xrf-math = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }

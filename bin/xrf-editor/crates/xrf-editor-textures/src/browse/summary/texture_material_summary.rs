@@ -2,7 +2,8 @@ use serde::Serialize;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_job::parallel::prelude::*;
-use xrf_material::{XrayMaterialDescriptor, XrayMaterialResolver};
+use xrf_material::XrayMaterialDescriptor;
+use xrf_material_xray_import::XrayMaterialResolver;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayRoots, XraySearch};
 
 use crate::browse::{TextureBadges, TextureBumpPair};

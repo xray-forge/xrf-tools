@@ -27,6 +27,7 @@ xrf-extension = { workspace = true }
 xrf-icon-renderer = { workspace = true }
 xrf-image = { workspace = true }
 xrf-material = { workspace = true }
+xrf-material-xray-import = { workspace = true }
 xrf-math = { workspace = true }
 xrf-object-visual = { workspace = true }
 xrf-renderer = { workspace = true }

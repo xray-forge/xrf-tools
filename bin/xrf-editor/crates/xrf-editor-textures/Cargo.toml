@@ -29,6 +29,7 @@ xrf-image = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-material = { workspace = true }
+xrf-material-xray-import = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-units = { workspace = true }
@@ -42,7 +43,7 @@ tauri = { workspace = true, features = ["test"] }
 # Packs a volume set, so a texture served out of an archive is one the tests can mount.
 xrf-archive-pack = { workspace = true }
 xrf-editor-core = { workspace = true, features = ["fixtures"] }
-xrf-material = { workspace = true, features = ["fixtures"] }
+xrf-material-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [features]

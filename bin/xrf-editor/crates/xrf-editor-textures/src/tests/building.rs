@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use xrf_dds::{DdsFile, DdsMipFilter, Quality};
 use xrf_editor_core::assets::AssetMountState;
 use xrf_job::JobHandle;
-use xrf_material::fixtures::FixtureTree;
+use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_texture::{
   GenerateBumpFormat, GenerateBumpGloss, GenerateBumpOptions, GenerateBumpProcessor, GenerateBumpResult,
 };

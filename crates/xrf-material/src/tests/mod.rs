@@ -1,7 +1,6 @@
-//! Tests of materials and surfaces against small generated trees.
+//! Tests of texture names, their lookup and the outcome of a bump pair.
 
-pub(crate) mod material_search;
-
-mod material;
+mod bump_naming;
+mod bump_outcome;
 mod reduced_textures;
-mod surface;
+mod texture_scope;

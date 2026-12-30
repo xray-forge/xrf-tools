@@ -1,7 +1,7 @@
-//! Tests the bump rules of the textures check, over trees built from the fixtures of `xrf-material`.
+//! Tests the bump rules of the textures check, over trees built from the fixtures of `xrf-material-xray-import`.
 
 use xray_thm::{ThmBumpMode, ThmFile, ThmTextureType};
-use xrf_material::fixtures::{FixtureTree, ThmFixture};
+use xrf_material_xray_import::fixtures::{FixtureTree, ThmFixture};
 use xrf_report::Finding;
 
 use crate::project::gamedata_check::GamedataCheck;

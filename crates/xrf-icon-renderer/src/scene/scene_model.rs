@@ -1,6 +1,7 @@
 use xray_ogf::OgfFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
+use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_math::Sphere;
 use xrf_vfs::{XrayLogicalPath, XrayRoots, XraySearch};
 use xrf_visual::{

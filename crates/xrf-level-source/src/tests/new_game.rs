@@ -2,7 +2,7 @@ use xrf_collections::HashMap;
 use xrf_dltx::DltxDialect;
 use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
-use xrf_material::fixtures::FixtureTree;
+use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
 use crate::fixtures::mount_search;

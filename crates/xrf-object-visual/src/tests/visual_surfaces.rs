@@ -1,10 +1,9 @@
 use xray_object_rawdata::ObjectCompileOptions;
 use xray_shaders::ShaderBlenderClass;
 use xray_shaders::fixtures::ShaderBlenderFixture;
-use xrf_material::fixtures::FixtureTree;
-use xrf_material::{
-  XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceResolver, XrayTextureScope,
-};
+use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XrayTextureScope};
+use xrf_material_xray_import::XraySurfaceResolver;
+use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
 use crate::object_visual::ObjectVisual;

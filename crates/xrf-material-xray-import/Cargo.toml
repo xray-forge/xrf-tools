@@ -1,0 +1,40 @@
+[package]
+name = "xrf-material-xray-import"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xray-chunk = { workspace = true }
+xray-shaders = { workspace = true }
+xray-thm = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-fs = { workspace = true, optional = true }
+xrf-material = { workspace = true }
+xrf-testing = { workspace = true, optional = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+xray-shaders = { workspace = true, features = ["fixtures"] }
+xrf-bench = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-material-xray-import = { workspace = true, features = ["fixtures"] }
+xrf-testing = { workspace = true }
+
+[features]
+# Builders of descriptors and gamedata trees, which dependent crates' tests share.
+fixtures = ["xray-shaders/fixtures", "xrf-fs", "xrf-testing"]
+
+[lints]
+workspace = true
+
+# Describing 1,000 surfaces over a tree built from the crate's fixtures.
+[[bench]]
+name = "surface"
+harness = false

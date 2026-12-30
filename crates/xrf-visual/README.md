@@ -7,7 +7,7 @@ Packs parsed X-Ray geometry for a renderer, as a serializable description and on
 - Resolves a model's texture and motion dependencies.
 
 The native renderer and the editor's model and level viewers draw its packages. The crate itself does not render;
-surface alpha and THM materials are in [xrf-material](../xrf-material/README.md).
+surface alpha and THM materials are in [xrf-material-xray-import](../xrf-material-xray-import/README.md).
 
 ## Prepare a model for a viewer
 
@@ -83,8 +83,8 @@ fn main() -> xrf_error::XrfResult {
 - Embedded motions are already in the model and are not external dependencies.
 - Resolution never fails as a whole; a reference that cannot be looked up reports a rejected resolution.
 - The caller decides which roots the search covers, and in what order.
-- A submesh keeps its shader and texture as names. `XraySurfaceResolver::describe_submesh` of `xrf-material` describes
-  the surface they draw.
+- A submesh keeps its shader and texture as names. `XraySurfaceResolver::describe_submesh` of `xrf-material-xray-import`
+  describes the surface they draw.
 
 ## Animation
 

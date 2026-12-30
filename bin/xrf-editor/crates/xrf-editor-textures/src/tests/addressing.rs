@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use xrf_material::fixtures::FixtureTree;
+use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_vfs::{XrayAsset, XrayAssetType, XraySearch};
 
 use crate::describe::{TextureFiles, TextureSource};

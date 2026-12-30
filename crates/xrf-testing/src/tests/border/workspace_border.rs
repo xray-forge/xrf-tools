@@ -33,6 +33,7 @@ impl CrateBorder {
       "xrf-archive",
       "xrf-game-xray-definition-import",
       "xrf-game-xray-world-import",
+      "xrf-material-xray-import",
     ],
     tools: &[
       "xray-asset-pipeline",
@@ -116,10 +117,6 @@ impl CrateBorder {
           "xray-ogf",
           "xray-spawn",
         ],
-      },
-      BorderException {
-        name: "xrf-material",
-        uses: &["xray-chunk", "xray-shaders", "xray-thm"],
       },
       BorderException {
         name: "xrf-object-visual",

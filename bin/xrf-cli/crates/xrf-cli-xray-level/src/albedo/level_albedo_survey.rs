@@ -3,7 +3,8 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_dds::DdsFile;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
-use xrf_material::{XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceResolver, XrayTextureScope};
+use xrf_material::{XraySurfaceDescriptor, XraySurfaceDraw, XrayTextureScope};
+use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_texture::TextureAlbedo;
 use xrf_vfs::{XrayAsset, XraySearch};
 

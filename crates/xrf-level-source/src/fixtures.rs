@@ -7,7 +7,7 @@ use xray_spawn::{
 };
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{EnvironmentCatalog, WeatherGraphs};
-use xrf_material::fixtures::FixtureTree;
+use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_math::Vector3d;
 use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 

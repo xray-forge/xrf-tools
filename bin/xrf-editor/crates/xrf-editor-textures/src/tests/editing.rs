@@ -11,7 +11,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionDerived, SessionId, SessionScopes, Sessions};
 use xrf_fs::File;
 use xrf_job::{JobHandle, JobOutcome};
-use xrf_material::fixtures::{FixtureTree, ThmFixture};
+use xrf_material_xray_import::fixtures::{FixtureTree, ThmFixture};
 use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayInputRecord, XrayLogicalPath, XrayRevision, XraySearch};
 
 use crate::edit::{

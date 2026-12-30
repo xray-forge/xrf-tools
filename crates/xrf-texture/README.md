@@ -5,7 +5,7 @@ measurements.
 
 It builds on [xrf-dds](../xrf-dds/README.md) for DDS files and [xrf-image](../xrf-image/README.md) for other pictures.
 The CLI's `dds` commands, the editor's texture editor and [xrf-sprite](../xrf-sprite/README.md) use it. For THM
-dependency resolution, use [xrf-material](../xrf-material/README.md).
+dependency resolution, use [xrf-material-xray-import](../xrf-material-xray-import/README.md).
 
 ## Choose an operation
 

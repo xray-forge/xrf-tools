@@ -4,18 +4,15 @@ mod material;
 mod surface;
 mod texture;
 
-#[cfg(any(test, feature = "fixtures"))]
-pub mod fixtures;
-
 #[cfg(test)]
 mod tests;
 
 pub use crate::material::{
   XrayBumpFallback, XrayBumpMode, XrayBumpNaming, XrayBumpOutcome, XrayDetailUsage, XrayMaterialBump,
-  XrayMaterialBumpInput, XrayMaterialDeclaration, XrayMaterialDescriptor, XrayMaterialDetail, XrayMaterialResolver,
+  XrayMaterialBumpInput, XrayMaterialDeclaration, XrayMaterialDescriptor, XrayMaterialDetail,
 };
 pub use crate::surface::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDetail, XraySurfaceDraw, XraySurfaceEmission,
-  XraySurfaceFade, XraySurfaceResolver, XraySurfaceSampler, XraySurfaceTerrain, XraySurfaceTerrainLayer,
+  XraySurfaceFade, XraySurfaceSampler, XraySurfaceTerrain, XraySurfaceTerrainLayer,
 };
 pub use crate::texture::{XrayReducedTextures, XrayTextureScope};

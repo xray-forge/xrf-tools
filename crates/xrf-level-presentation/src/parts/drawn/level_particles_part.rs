@@ -10,7 +10,8 @@ use xrf_level_source::{
   LevelEnvironmentPart, LevelSource, LevelSpawnPart, LevelSpawnVisualsPart, LevelTextureReference, SelectedLevel,
 };
 use xrf_ltx::{Ltx, Section};
-use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
+use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_math::Vector3d;
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};

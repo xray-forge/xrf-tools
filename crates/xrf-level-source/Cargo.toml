@@ -33,6 +33,7 @@ xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
+xrf-material-xray-import = { workspace = true }
 xrf-math = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-session = { workspace = true }
@@ -46,13 +47,13 @@ xray-shaders = { workspace = true, features = ["fixtures"] }
 xray-thm = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
-xrf-material = { workspace = true, features = ["fixtures"] }
+xrf-material-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-session = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [features]
 # Test builders a host's tests share with this crate's: levels, searches, catalogs and spawned objects.
-fixtures = ["xrf-material/fixtures"]
+fixtures = ["xrf-material-xray-import/fixtures"]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
 typescript-bindings = [
   "specta",

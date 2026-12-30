@@ -11,30 +11,14 @@ path = "src/lib.rs"
 [dependencies]
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
-xray-chunk = { workspace = true }
-xray-shaders = { workspace = true }
-xray-thm = { workspace = true }
-xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
-xrf-extension = { workspace = true }
-xrf-fs = { workspace = true }
-xrf-testing = { workspace = true, optional = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
-xray-shaders = { workspace = true, features = ["fixtures"] }
-xrf-bench = { workspace = true }
-xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [features]
 typescript-bindings = ["specta", "xrf-vfs/typescript-bindings"]
-fixtures = ["xray-shaders/fixtures", "xrf-testing"]
 
 [lints]
 workspace = true
-
-# Describing 1,000 surfaces over a tree built from the crate's fixtures.
-[[bench]]
-name = "surface"
-harness = false

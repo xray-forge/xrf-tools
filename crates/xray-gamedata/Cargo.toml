@@ -38,6 +38,7 @@ xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-lua = { workspace = true }
 xrf-material = { workspace = true }
+xrf-material-xray-import = { workspace = true }
 xrf-output = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-report = { workspace = true }
@@ -51,7 +52,7 @@ serde_json = { workspace = true }
 xray-spawn = { workspace = true, features = ["mocks"] }
 xrf-bench = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
-xrf-material = { workspace = true, features = ["fixtures"] }
+xrf-material-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
 xrf-testing = { workspace = true }
 

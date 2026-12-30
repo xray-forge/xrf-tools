@@ -5,7 +5,7 @@ use xrf_archive_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_job::{JobHandle, JobOutcome};
-use xrf_material::fixtures::FixtureTree;
+use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 

@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use xray_thm::{ThmBumpMode, ThmTextureFlag, ThmTextureType};
-use xrf_material::fixtures::{FixtureTree, ThmFixture};
+use xrf_material_xray_import::fixtures::{FixtureTree, ThmFixture};
 use xrf_vfs::{XrayMountId, XrayMountMode, XrayRoots, XraySearch, XrayVfs};
 
 use crate::browse::{

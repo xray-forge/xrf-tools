@@ -11,7 +11,7 @@ use xrf_editor_core::content::ContentStore;
 use xrf_editor_core::session::SessionId;
 use xrf_image::{Rgba, RgbaImage};
 use xrf_job::{JobHandle, JobOutcome};
-use xrf_material::fixtures::ThmFixture;
+use xrf_material_xray_import::fixtures::ThmFixture;
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 use xrf_vfs::XrayRoots;
 

@@ -1,0 +1,60 @@
+//! Tests of the queries on a resolved material.
+
+use xray_thm::{ThmTextureFlag, ThmTextureType};
+use xrf_material::XrayMaterialDescriptor;
+
+use crate::fixtures::{FixtureTree, ThmFixture};
+use crate::tests::material_search::{BASE, BUMP, COMPANION, bump_pair, describe, used_bump};
+
+#[test]
+fn a_declared_bump_is_named_and_a_flat_material_names_none() {
+  let declared: XrayMaterialDescriptor = describe(
+    &FixtureTree::new("predicate_declared")
+      .with_texture(BASE)
+      .with_texture(BUMP)
+      .with_texture(COMPANION)
+      .with_descriptor(BASE, &used_bump()),
+  );
+  let flat: XrayMaterialDescriptor = describe(
+    &FixtureTree::new("predicate_flat")
+      .with_texture(BASE)
+      .with_descriptor(BASE, &ThmFixture::image()),
+  );
+
+  assert_eq!(bump_pair(&declared), Some([BUMP, COMPANION]));
+  assert_eq!(bump_pair(&flat), None);
+  assert!(!declared.is_engine_skipped() && !declared.is_unreadable() && !declared.is_detail_associated());
+}
+
+#[test]
+fn a_skipped_type_and_an_unreadable_file_are_told_apart() {
+  let skipped: XrayMaterialDescriptor = describe(
+    &FixtureTree::new("predicate_skipped")
+      .with_texture(BASE)
+      .with_descriptor(BASE, &used_bump().with_texture_type(ThmTextureType::BumpMap)),
+  );
+  let unreadable: XrayMaterialDescriptor = describe(
+    &FixtureTree::new("predicate_unreadable")
+      .with_texture(BASE)
+      .with_unreadable_descriptor(BASE),
+  );
+
+  assert!(skipped.is_engine_skipped() && !skipped.is_unreadable());
+  assert!(unreadable.is_unreadable() && !unreadable.is_engine_skipped());
+  assert_eq!(bump_pair(&skipped), None, "a skipped declaration binds nothing");
+}
+
+#[test]
+fn a_detail_is_associated_only_when_a_flag_switches_it_on() {
+  let live: XrayMaterialDescriptor = describe(&FixtureTree::new("predicate_detail_live").with_descriptor(
+    BASE,
+    &ThmFixture::image().with_detail("detail\\detail_grnd_grass", 1.0, &[ThmTextureFlag::BumpDetail]),
+  ));
+  let dead: XrayMaterialDescriptor = describe(&FixtureTree::new("predicate_detail_dead").with_descriptor(
+    BASE,
+    &ThmFixture::image().with_detail("detail\\detail_grnd_grass", 1.0, &[]),
+  ));
+
+  assert!(live.is_detail_associated());
+  assert!(!dead.is_detail_associated(), "a name without a flag is dead authoring");
+}
