@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LTX_SYMBOL_INCLUDE_WILDCARD, Ltx, LtxDocument, LtxDocumentSource, LtxItemKind, LtxResolution};
+use xrf_ltx::{Ltx, LtxDocument, LtxDocumentSource, LtxIncludeMask, LtxItemKind, LtxResolution};
 
 use crate::structure::{
   LtxFileStructure, LtxStructureEntry, LtxStructureInclude, LtxStructureParent, LtxStructureParseError,
@@ -131,7 +131,7 @@ impl LtxStructureReader {
   fn resolve_reached(source: &dyn LtxDocumentSource, directory: &str, statement: &str) -> XrfResult<Vec<String>> {
     let candidates: Vec<String> = source.resolve_include(directory, statement)?;
 
-    if statement.contains(LTX_SYMBOL_INCLUDE_WILDCARD) {
+    if LtxIncludeMask::is_mask(statement) {
       return Ok(candidates);
     }
 
