@@ -2,6 +2,7 @@
 
 use crate::model::ltx_schema::LtxSchema;
 use crate::model::ltx_schema_presence::LtxSchemaPresence;
+use crate::model::ltx_schema_set::LtxSchemaSet;
 use crate::read::ltx_schema_reading::LtxSchemaReading;
 use crate::tests::fixtures::{list_issues, read, read_clean, read_files};
 use crate::value::ltx_schema_scalar::LtxSchemaScalar;
@@ -30,8 +31,8 @@ fn a_schema_holds_what_its_lines_say() {
     LtxSchemaPresence::Default(String::from("30"))
   );
   assert_eq!(weapon.fields["fire"].presence, LtxSchemaPresence::Optional);
-  assert!(weapon.find_field("bone_12").is_some());
-  assert!(weapon.find_field("bone_12_left").is_none());
+  assert!(schemas.join_fields(weapon, |_| None).find("bone_12").is_some());
+  assert!(schemas.join_fields(weapon, |_| None).find("bone_12_left").is_none());
 
   let part: &LtxSchema = schemas.find_part(&weapon.fields["fire"].value).expect("a part");
   let LtxSchemaType::Enum(values) = &part.fields["mode"].value else {
@@ -62,6 +63,14 @@ fn a_child_replaces_the_lines_of_its_parents_and_a_later_parent_those_of_an_earl
   // Lines about the parent itself are not the child's.
   assert_eq!(child.kind, None);
   assert!(child.rest.is_none());
+}
+
+#[test]
+fn a_parent_named_twice_leaves_the_others_their_lines() {
+  let schemas: LtxSchemaSet = read_clean("[$a]:$b,$b,$c\nx = f32\n[$b]\ny = f32\n[$c]\nz = f32");
+  let schema: &LtxSchema = schemas.get("a").expect("a schema");
+
+  assert_eq!(schema.fields.keys().collect::<Vec<_>>(), ["y", "z", "x"]);
 }
 
 #[test]
@@ -186,14 +195,7 @@ fn a_parent_in_a_file_that_does_not_read_is_reported_once() {
   ]);
 
   assert_eq!(reading.issues.len(), 1, "{:?}", list_issues(&reading));
-  assert!(
-    reading
-      .schemas
-      .get("a")
-      .expect("a schema")
-      .find_field("other")
-      .is_some()
-  );
+  assert!(is_any_field_allowed(&reading.schemas, "a"));
 }
 
 #[test]
@@ -212,7 +214,7 @@ fn a_loop_or_a_gap_among_the_parents_is_reported_and_any_field_allowed() {
     reading
       .schemas
       .iter()
-      .all(|(_, schema)| schema.find_field("other").is_some())
+      .all(|(name, _)| is_any_field_allowed(&reading.schemas, name))
   );
 }
 
@@ -228,4 +230,39 @@ fn a_line_that_does_not_read_takes_any_value() {
     assert_eq!(field.value, LtxSchemaType::ANY);
     assert_eq!(field.presence, LtxSchemaPresence::Optional);
   }
+}
+
+#[test]
+fn a_schema_below_a_loop_takes_the_lines_that_its_parents_write_themselves() {
+  let reading: LtxSchemaReading = read(
+    "[$a]:$b\nx = f32\n\
+     [$b]:$a,$base\ny = f32\n\
+     [$base]\nz = f32\n\
+     [$child]:$b,$base\nw = f32",
+  );
+
+  assert_eq!(
+    list_issues(&reading),
+    [
+      "a.schema.ltx:2: [$a] inherits itself",
+      "a.schema.ltx:4: [$b] inherits itself"
+    ]
+  );
+  assert_eq!(
+    reading
+      .schemas
+      .get("child")
+      .expect("a schema")
+      .fields
+      .keys()
+      .collect::<Vec<_>>(),
+    ["y", "z", "w"]
+  );
+}
+
+/// Returns whether the schema `name` allows a field that nothing declares.
+fn is_any_field_allowed(schemas: &LtxSchemaSet, name: &str) -> bool {
+  let schema: &LtxSchema = schemas.get(name).expect("a schema");
+
+  schemas.join_fields(schema, |_| None).find("undeclared").is_some()
 }

@@ -3,7 +3,8 @@ use std::borrow::Cow;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_ltx::LtxValue;
 use xrf_ltx_schema::{
-  LtxSchema, LtxSchemaField, LtxSchemaMatch, LtxSchemaPresence, LtxSchemaScalar, LtxSchemaSet, LtxSchemaType,
+  LtxSchema, LtxSchemaField, LtxSchemaFields, LtxSchemaMatch, LtxSchemaPresence, LtxSchemaScalar, LtxSchemaSet,
+  LtxSchemaType,
 };
 use xrf_text::EditDistance;
 
@@ -95,22 +96,15 @@ impl<'a> DefinitionChecker<'a> {
   fn check_path(&self, schema: &'a LtxSchema, base: &str, path: &str) -> Result<(), DefinitionPathError> {
     let (name, rest) = Self::split_path(path);
     let whole: String = Self::join(base, name);
-    let schemas: Vec<&LtxSchema> = self.list_joined(schema, base);
-    let Some(field) = Self::find_field(&schemas, name) else {
+    let fields: LtxSchemaFields<'_> = self.join_fields(schema, base);
+    let Some(field) = fields.find(name) else {
       // The word that picks further fields is reported itself, as missing or as no such word.
-      return if self.is_unpicked(&schemas, base) {
+      return if fields.is_unpicked() {
         Ok(())
       } else {
         Err(DefinitionPathError::Unknown {
           path: whole,
-          closest: EditDistance::find_closest(
-            name,
-            schemas
-              .iter()
-              .flat_map(|schema| schema.fields.keys())
-              .map(String::as_str),
-          )
-          .map(String::from),
+          closest: EditDistance::find_closest(name, fields.iter().map(|(name, _)| name)).map(String::from),
         })
       };
     };
@@ -220,27 +214,18 @@ impl<'a> DefinitionChecker<'a> {
 
   /// Checks the values of the part at `base`, which `schema` describes.
   fn check_part(&mut self, schema: &'a LtxSchema, base: &str) {
-    let schemas: Vec<&'a LtxSchema> = self.list_joined(schema, base);
-    let mut declared: BTreeSet<&str> = BTreeSet::new();
+    let fields: LtxSchemaFields<'a> = self.join_fields(schema, base);
 
-    for (name, field) in schemas.iter().flat_map(|schema| &schema.fields) {
-      // A field of the part itself stands in place of a joined one.
-      if declared.insert(name) {
-        self.check_field(field, &Self::join(base, name), base);
-      }
+    for (name, field) in fields.iter() {
+      self.check_field(field, &Self::join(base, name), base);
     }
 
     // Fields that a pattern or `*` describes are known only as they are met.
-    if schemas
-      .iter()
-      .any(|schema| !schema.patterns.is_empty() || schema.rest.is_some())
-    {
-      for name in self.list_children(base) {
-        if !declared.contains(name)
-          && let Some(field) = Self::find_field(&schemas, name)
-        {
-          self.check_field(field, &Self::join(base, name), base);
-        }
+    for name in self.list_children(base) {
+      if !fields.is_named(name)
+        && let Some(field) = fields.find(name)
+      {
+        self.check_field(field, &Self::join(base, name), base);
       }
     }
   }
@@ -414,65 +399,17 @@ impl<'a> DefinitionChecker<'a> {
       .push(DefinitionIssue::of_field(location, self.key, path, message));
   }
 
-  /// Returns the schemas whose fields stand in the part at `base`: `schema`, and those that the words written there
-  /// join to it.
-  fn list_joined(&self, schema: &'a LtxSchema, base: &str) -> Vec<&'a LtxSchema> {
-    let mut joined: Vec<&LtxSchema> = vec![schema];
-    let mut index: usize = 0;
+  /// Returns the fields that the part at `base`, which `schema` describes, may have.
+  fn join_fields(&self, schema: &'a LtxSchema, base: &str) -> LtxSchemaFields<'a> {
+    self.schemas.join_fields(schema, |name| {
+      let path: String = Self::join(base, name);
 
-    while let Some(schema) = joined.get(index).copied() {
-      for (name, field) in &schema.fields {
-        if field.mapping.is_empty() || Self::is_shadowed(&joined[..index], name) {
-          continue;
-        }
-
-        let target: Option<&LtxSchema> = self
-          .find_word(name, field, base)
-          .and_then(|word| self.schemas.get(field.mapping.get(word)?));
-
-        // Several words may join one schema.
-        if let Some(target) = target
-          && !joined.iter().any(|schema| std::ptr::eq(*schema, target))
-        {
-          joined.push(target);
-        }
+      match self.entry.get_field(&path).map(|written| &written.value) {
+        Some(LtxValue::Text(text)) => Some(text.as_str()),
+        Some(LtxValue::List(_) | LtxValue::Record(_)) => Some(""),
+        None => self.entry.holds(&path).then_some(""),
       }
-
-      index += 1;
-    }
-
-    joined
-  }
-
-  /// Returns whether one of the `nearer` schemas has a field `name`, which stands in place of a joined one.
-  fn is_shadowed(nearer: &[&LtxSchema], name: &str) -> bool {
-    nearer.iter().any(|schema| schema.fields.contains_key(name))
-  }
-
-  /// Returns whether a field that picks further fields of the part at `base` lacks a word it needs, or holds none of
-  /// its own.
-  fn is_unpicked(&self, schemas: &[&'a LtxSchema], base: &str) -> bool {
-    schemas
-      .iter()
-      .enumerate()
-      .flat_map(|(index, schema)| schema.fields.iter().map(move |(name, field)| (index, name, field)))
-      .filter(|(index, name, field)| !field.mapping.is_empty() && !Self::is_shadowed(&schemas[..*index], name))
-      .any(|(_, name, field)| match self.find_word(name, field, base) {
-        Some(word) => self.schemas.check_text(&field.value, word).is_err(),
-        None => field.presence == LtxSchemaPresence::Required || self.entry.holds(&Self::join(base, name)),
-      })
-  }
-
-  /// Returns the word that `field` holds in the part at `base`, its default when it is left out.
-  fn find_word(&self, name: &str, field: &'a LtxSchemaField, base: &str) -> Option<&'a str> {
-    match (self.entry.get_field(&Self::join(base, name)), &field.presence) {
-      (Some(written), _) => match &written.value {
-        LtxValue::Text(text) => Some(text),
-        LtxValue::List(_) | LtxValue::Record(_) => None,
-      },
-      (None, LtxSchemaPresence::Default(word)) => Some(word),
-      (None, _) => None,
-    }
+    })
   }
 
   /// Returns the names that something is written at, directly in the part at `base`.
@@ -487,22 +424,6 @@ impl<'a> DefinitionChecker<'a> {
         .map(|(path, _)| Self::split_path(path).0)
         .collect()
     }
-  }
-
-  /// Returns what describes `name` in `schemas`: a declaration of its own in any of them, else a pattern, else `*`.
-  fn find_field(schemas: &[&'a LtxSchema], name: &str) -> Option<&'a LtxSchemaField> {
-    schemas
-      .iter()
-      .find_map(|schema| schema.fields.get(name))
-      .or_else(|| schemas.iter().find_map(|schema| schema.find_pattern(name)))
-      .or_else(|| {
-        let rests = || schemas.iter().filter_map(|schema| schema.rest.as_ref());
-
-        // One that allows anything may stand for fields that a mistake in a schema hides.
-        rests()
-          .find(|rest| rest.value == LtxSchemaType::ANY)
-          .or_else(|| rests().next())
-      })
   }
 
   fn is_part(&self, value: &LtxSchemaType) -> bool {

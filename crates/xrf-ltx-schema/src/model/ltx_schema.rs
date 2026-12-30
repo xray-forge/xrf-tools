@@ -24,18 +24,8 @@ pub struct LtxSchema {
 }
 
 impl LtxSchema {
-  /// Returns what describes the field `name`: its own declaration, else the first pattern that matches it, else the
-  /// type of every other field.
-  pub fn find_field(&self, name: &str) -> Option<&LtxSchemaField> {
-    self
-      .fields
-      .get(name)
-      .or_else(|| self.find_pattern(name))
-      .or(self.rest.as_ref())
-  }
-
   /// Returns what the first pattern that matches `name` describes.
-  pub fn find_pattern(&self, name: &str) -> Option<&LtxSchemaField> {
+  pub(crate) fn find_pattern(&self, name: &str) -> Option<&LtxSchemaField> {
     self
       .patterns
       .iter()

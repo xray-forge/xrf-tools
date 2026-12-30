@@ -1,6 +1,7 @@
 use xrf_collections::{BTreeMap, BTreeSet};
 
 use crate::model::ltx_schema::LtxSchema;
+use crate::model::ltx_schema_fields::LtxSchemaFields;
 use crate::value::ltx_schema_enum_value::LtxSchemaEnumValue;
 use crate::value::ltx_schema_scalar::LtxSchemaScalar;
 use crate::value::ltx_schema_type::LtxSchemaType;
@@ -110,6 +111,18 @@ impl LtxSchemaSet {
       LtxSchemaType::Schema(name) => self.get(name),
       _ => None,
     }
+  }
+
+  /// Returns the fields that a part of `schema` may have, with those that the words written there join by `mapping`.
+  ///
+  /// `find_word` returns what the part holds at a field: its text, an empty one when it holds something else, or `None`
+  /// when nothing is written and the field's default stands.
+  pub fn join_fields<'a, 'w>(
+    &'a self,
+    schema: &'a LtxSchema,
+    find_word: impl Fn(&str) -> Option<&'w str>,
+  ) -> LtxSchemaFields<'a> {
+    LtxSchemaFields::join(self, schema, find_word)
   }
 
   /// Returns whether a `value` is one text of several numbers, which commas split.

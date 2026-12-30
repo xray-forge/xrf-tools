@@ -90,6 +90,15 @@ fn a_definition_that_follows_its_schema_has_no_issue() {
       "x = { enum = [p, q], default = p }\nx.mapping.p = $c\n[$c]\nn = f32",
       "n = 1",
     ),
+    (
+      "part = $m\n[$m]\nx = { enum = [p, q] }\nx.mapping.p = $c\n[$c]\nn = f32",
+      "part.x = p\npart.n = 1",
+    ),
+    // A `*` that allows anything wins over a nearer one.
+    (
+      "x = { enum = [p] }\nx.mapping.p = $c\n* = bool\n[$c]\n* = any",
+      "x = p\nn = 1",
+    ),
     ("x = ?condition", "x = actor.health > 1"),
   ];
 
@@ -200,6 +209,22 @@ fn a_mistake_against_each_keyword_is_found_at_its_line() {
       "x = { reference = $c }\n[$c]\ny = f32",
       "x = d",
       &["2 failure: x: names a $c, and definitions have none: that schema needs '@kind'"],
+    ),
+    // Where a word should stand is something else, so neither the default nor any other word joins its fields.
+    (
+      "x = { enum = [p, q], default = p }\nx.mapping.p = $c\n[$c]\nn = f32",
+      "x.y = 1\nm = 1",
+      &["2 failure: x: holds one value, not fields of its own"],
+    ),
+    (
+      "x = { enum = [p, q], default = p }\nx.mapping.p = $c\n[$c]\nn = f32",
+      "x = [p, q]\nm = 1",
+      &["2 failure: x: holds one value, not a list; a text that starts with a bracket takes quotes"],
+    ),
+    (
+      "x = { any_of = [{ enum = [p, q] }, condition] }\nx.mapping.p = $c\n[$c]\nn = f32",
+      "x = [p, q]\nn = 1",
+      &["2 failure: x: holds one value, not a list; a text that starts with a bracket takes quotes"],
     ),
     // The part's own field stands in place of a joined one, with its words.
     (

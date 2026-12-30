@@ -15,6 +15,7 @@ pub use crate::keyword::ltx_schema_keyword::LtxSchemaKeyword;
 pub use crate::keyword::ltx_schema_keyword_place::LtxSchemaKeywordPlace;
 pub use crate::model::ltx_schema::LtxSchema;
 pub use crate::model::ltx_schema_field::LtxSchemaField;
+pub use crate::model::ltx_schema_fields::LtxSchemaFields;
 pub use crate::model::ltx_schema_pattern::LtxSchemaPattern;
 pub use crate::model::ltx_schema_presence::LtxSchemaPresence;
 pub use crate::model::ltx_schema_set::LtxSchemaSet;

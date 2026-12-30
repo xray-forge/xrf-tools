@@ -153,6 +153,10 @@ lost with a parent is the exception: the header of such a part reads as a defini
 parse, or is of another dialect, is left out whole. `LtxSchemaSet::is_complete` is false when a file, a header or a line
 that starts with `@` does not read: a schema or a kind that seems missing may be there.
 
+`join_fields` returns the fields that a written part may have, with those that its words join by `mapping`. Of two
+schemas that declare one name, the part's own wins, then the one joined first. A name wins over a pattern, and a pattern
+over `*`, whichever schema they stand in. Of several `*`, one of the type `any` wins.
+
 `check_text` does not look names up. It returns `LtxSchemaMatch::Reference` or `Section` for the caller to look up, and
 `Unchecked` for a text that only the game can check.
 

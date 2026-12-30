@@ -162,11 +162,10 @@ impl LtxSchemaReader {
   pub fn read(mut self) -> LtxSchemaReading {
     let mut schemas: LtxSchemaSet = LtxSchemaSet::default();
     let mut issues: Vec<LtxSchemaIssue> = std::mem::take(&mut self.issues);
-    let mut inheritance: LtxSchemaInheritance<'_> = LtxSchemaInheritance::new(&self.sections);
+    let inheritance: LtxSchemaInheritance<'_> = LtxSchemaInheritance::new(&self.sections);
 
     for (name, section) in &self.sections {
-      let mut schema: LtxSchema = LtxSchemaBuilder::build(section, &inheritance.collect(section), &mut issues);
-
+      let mut schema: LtxSchema = LtxSchemaBuilder::build(section, inheritance.get_lines(section), &mut issues);
       let is_loop: bool = inheritance.is_loop(section);
       let unknown: Option<String> = inheritance.find_unknown_parent(section);
 
@@ -185,7 +184,7 @@ impl LtxSchemaReader {
     }
 
     for (name, section) in &self.sections {
-      Self::drop_outdated(name, &inheritance.collect(section), &mut schemas);
+      Self::drop_outdated(name, inheritance.get_lines(section), &mut schemas);
     }
 
     for defect in LtxSchemaRules::check(&schemas) {
@@ -193,7 +192,7 @@ impl LtxSchemaReader {
       let is_told: bool = defect.is_unresolved && self.is_partial;
 
       if let Some(section) = self.sections.get(&defect.schema).filter(|_| !is_told) {
-        issues.push(Self::locate_defect(section, &inheritance.collect(section), &defect));
+        issues.push(Self::locate_defect(section, inheritance.get_lines(section), &defect));
       }
 
       if let Some(schema) = schemas.schemas.get_mut(&defect.schema) {
