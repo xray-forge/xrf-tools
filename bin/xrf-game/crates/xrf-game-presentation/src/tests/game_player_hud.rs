@@ -36,6 +36,7 @@ muzzle.light.range = 5
 muzzle.light.time = 0.2
 muzzle.light.color_spread = 0.05
 muzzle.light.range_spread = 0.5
+suppressed_muzzle.smoke = weapons\\generic_silencer
 ";
 
 const HUD: &str = "
@@ -331,7 +332,7 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   hud.append_lights(&frame, start, &mut lights);
   assert!(lights.is_empty(), "no flash before a shot");
 
-  hud.shoot(&EntityName::new("wpn_ak74"), 7, start);
+  hud.shoot(&EntityName::new("wpn_ak74"), 7, false, start);
   hud.take_effects(&mut effects);
   hud.take_effects(&mut effects);
 
@@ -374,13 +375,30 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
 }
 
 #[test]
+fn a_suppressed_shot_has_the_muzzle_effects_of_its_own() {
+  let hud: GamePlayerHud = player_hud();
+  let mut effects: Vec<WorldHostEffect> = Vec::new();
+  let mut lights: Vec<WorldHostSocketLight> = Vec::new();
+
+  hud.shoot(&EntityName::new("wpn_ak74"), 7, true, Duration::ZERO);
+  hud.take_effects(&mut effects);
+  hud.append_lights(&drawn(0, false), Duration::ZERO, &mut lights);
+
+  assert_eq!(
+    effects.iter().map(|effect| &*effect.particles).collect::<Vec<&str>>(),
+    ["weapons\\generic_silencer"]
+  );
+  assert!(lights.is_empty(), "it gives no flash: {lights:?}");
+}
+
+#[test]
 fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
   let hud: GamePlayerHud = player_hud();
   let frame: GameFrame = drawn(0, false);
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
 
-  hud.shoot(&EntityName::new("wpn_ak74"), 7, Duration::ZERO);
-  hud.shoot(&EntityName::new("wpn_unknown"), 9, Duration::ZERO);
+  hud.shoot(&EntityName::new("wpn_ak74"), 7, false, Duration::ZERO);
+  hud.shoot(&EntityName::new("wpn_unknown"), 9, false, Duration::ZERO);
   hud.take_grass_shots(&frame, &mut shots);
   hud.take_grass_shots(&frame, &mut shots);
 
@@ -403,7 +421,7 @@ fn forgets_the_shots_no_level_took() {
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
   let mut lights: Vec<WorldHostSocketLight> = Vec::new();
 
-  hud.shoot(&EntityName::new("wpn_ak74"), 7, Duration::ZERO);
+  hud.shoot(&EntityName::new("wpn_ak74"), 7, false, Duration::ZERO);
   hud.forget_shots();
   hud.take_effects(&mut effects);
   hud.take_grass_shots(&frame, &mut shots);

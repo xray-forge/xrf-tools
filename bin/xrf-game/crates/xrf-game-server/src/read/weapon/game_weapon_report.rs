@@ -2,6 +2,8 @@ use xrf_game_objects::EntityName;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::WeaponMotionPlay;
 
+use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
+
 /// Drawn firearm of the player, as `weapon` shows it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameWeaponReport {
@@ -9,6 +11,10 @@ pub struct GameWeaponReport {
   pub(crate) weapon: GameWeaponModel,
   /// Vertical and horizontal recoil of the view in radians, zero when none plays.
   pub(crate) recoil: (f32, f32),
+  /// Whether its shots are suppressed.
+  pub(crate) is_suppressed: bool,
+  /// Its attributes as they are now.
+  pub(crate) attributes: Vec<GameWeaponAttributeReading>,
 }
 
 impl GameWeaponReport {
@@ -22,7 +28,7 @@ impl GameWeaponReport {
     }
   }
 
-  /// Describes the firearm: its state, motion, rounds, ammo, dispersion and any recoil.
+  /// Describes the firearm: its state, motion, rounds, ammo, dispersion, attributes and any recoil.
   pub(crate) fn describe(&self) -> Vec<String> {
     let GameHandFrame {
       hand,
@@ -46,11 +52,12 @@ impl GameWeaponReport {
 
     let mut lines: Vec<String> = [
       format!(
-        "{} (item {}) {}{}",
+        "{} (item {}) {}{}{}",
         hand.entity,
         hand.item.get_raw(),
         hand.state.get_name(),
-        if hand.is_zoomed { ", aimed" } else { "" }
+        if hand.is_zoomed { ", aimed" } else { "" },
+        if self.is_suppressed { ", suppressed" } else { "" }
       ),
       motion,
       format!(
@@ -67,6 +74,8 @@ impl GameWeaponReport {
       format!("dispersion {:.2} degrees", dispersion.to_degrees()),
     ]
     .into();
+
+    lines.extend(self.attributes.iter().map(GameWeaponAttributeReading::describe));
 
     if let Some(appearance) = appearance {
       lines.push(format!(

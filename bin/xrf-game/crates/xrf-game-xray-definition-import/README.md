@@ -85,6 +85,13 @@ taken, by another of them or by an equip type of the creatures' slots:
   rest of the gun, with no slot;
 - `modular_attachments` keeps the scope's part hidden, and swaps `wpn_scoped_hide` for `wpn_scoped_unhide`.
 
+A silencer gets a `[weapon_attachment.<section>]` that suppresses, in `weapons/attachments.ltx`, and what it scales in
+its item's `gear.modifiers`: `bullet_hit_power_k`, `bullet_hit_impulse_k`, `bullet_speed_k`, `fire_dispersion_base_k`,
+`cam_dispersion_k` and `cam_dispersion_inc_k`, held to X-Ray's limits. A gun that takes a silencer or has one built in
+gets the muzzle effects of its `silencer_` keys as `suppressed_muzzle`, and `snd_silncer_shot` as the sound of a
+suppressed shot. Without that sound X-Ray changes neither, so its ordinary effects are written there. With a silencer
+built in, the gun `is_suppressed`, and nothing scales its numbers, as in X-Ray.
+
 Noted: a missing key, for which no attachment is written, an addon that is not an item, left out, and a gun that draws
 the items of one kind at different places of its picture, as only the first one's place is written.
 

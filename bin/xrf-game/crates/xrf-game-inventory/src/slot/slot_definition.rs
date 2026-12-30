@@ -32,7 +32,8 @@ pub struct SlotDefinition {
   /// from it, and a quick slot uses it.
   #[field(default = false)]
   pub is_quick_access: bool,
-  /// Part of its item's modifiers that counts for the creature. Without it, the item is carried and not worn.
+  /// Part of its item's modifiers that counts for the creature or the item that has the slot. Without it, the item is
+  /// carried and not worn.
   pub worn_share: Option<WornShare>,
 }
 

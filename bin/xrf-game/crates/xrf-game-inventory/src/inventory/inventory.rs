@@ -82,6 +82,30 @@ impl<'a> Inventory<'a> {
       .filter(move |child| self.find_definition(registry, *child).is_some())
   }
 
+  /// Returns what is fitted in `item`: the items in its slots, then those in the slots of each. What lies loose in one
+  /// of them is not fitted.
+  pub fn list_fitted(self, registry: &ObjectRegistry, item: ObjectId) -> Vec<ObjectId> {
+    let list_slotted = |holder: ObjectId| {
+      registry.get_children(holder).iter().copied().filter(move |child| {
+        self
+          .stores
+          .places
+          .get(*child)
+          .is_some_and(|entry| matches!(entry.place, ItemPlace::Slot(_)))
+      })
+    };
+    let mut fitted: Vec<ObjectId> = list_slotted(item).collect();
+    let mut next: usize = 0;
+
+    // The list grows by what is fitted in each item on it.
+    while let Some(holder) = fitted.get(next).copied() {
+      fitted.extend(list_slotted(holder));
+      next += 1;
+    }
+
+    fitted
+  }
+
   /// Returns whether the game's rule keeps `item` with its owner, as a quest item (`CInventoryItem::IsQuestItem`) or
   /// something that carries one.
   ///

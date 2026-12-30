@@ -68,7 +68,7 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
   );
   assert_eq!(
     configs.list_sounds().count(),
-    14,
+    15,
     "every weapon's, the player's own included"
   );
   assert_eq!(

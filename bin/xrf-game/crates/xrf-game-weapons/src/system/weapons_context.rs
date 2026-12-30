@@ -1,4 +1,5 @@
 use xrf_collections::OrderedMap;
+use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
 use xrf_game_contract::{Shot, SoundCue, ViewState, WeaponCommand};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, Store};
@@ -12,6 +13,10 @@ use crate::state::weapon_stores::WeaponStores;
 /// Data that a step of the firearms reads and writes, with the events, sounds and shots it produces.
 pub struct WeaponsContext<'a> {
   pub configs: &'a WeaponConfigs,
+  /// Attributes of the game, among them those of firearms.
+  pub attributes: &'a AttributeRegistry,
+  /// Attribute rows of the holders, whose timed effects may modify a firearm.
+  pub attribute_rows: &'a Store<CreatureAttributes, Online>,
   /// Multiplier of the hit power of the player's shots.
   pub damage_dealt: f32,
   pub player: ObjectId,

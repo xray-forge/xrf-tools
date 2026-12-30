@@ -8,7 +8,7 @@ use xrf_game_objects::EntityName;
 use xrf_game_state::{GameEquipmentModel, GameFrame, GameHandFrame};
 use xrf_game_weapons::{
   HudMotion, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig, WeaponHudOffset,
-  WeaponHudPlacement, WeaponHudTransform,
+  WeaponHudPlacement, WeaponHudTransform, WeaponMuzzle,
 };
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_math::{Affine3d, Vector3d};
@@ -144,12 +144,12 @@ impl GamePlayerHud {
     }
   }
 
-  /// Adds the muzzle effects of a shot by the weapon `key` of `entity`, fired at the loop's time `at` (`OnShot`,
-  /// `FireTrace`).
+  /// Adds the muzzle effects of a shot by the weapon `key` of `entity`, suppressed where `is_suppressed`, fired at the
+  /// loop's time `at` (`OnShot`, `FireTrace`).
   ///
   /// The flame follows the muzzle and the smoke stays where it started. The flash's colour and range vary by their
   /// spreads. A weapon whose HUD has no fire point only pushes the grass.
-  pub(crate) fn shoot(&self, entity: &EntityName, key: u64, at: Duration) {
+  pub(crate) fn shoot(&self, entity: &EntityName, key: u64, is_suppressed: bool, at: Duration) {
     self
       .muzzle
       .lock()
@@ -167,10 +167,11 @@ impl GamePlayerHud {
     else {
       return;
     };
+    let effects: &WeaponMuzzle = config.get_muzzle(is_suppressed);
     let socket: WorldHostSocket = Self::get_socket(fire_point);
     let mut muzzle: MutexGuard<'_, GameMuzzle> = self.muzzle.lock().unwrap_or_else(PoisonError::into_inner);
 
-    for (particles, is_following) in [(&config.muzzle.flame, true), (&config.muzzle.smoke, false)] {
+    for (particles, is_following) in [(&effects.flame, true), (&effects.smoke, false)] {
       if let Some(particles) = particles {
         muzzle.started.push(WorldHostEffect {
           socket: socket.clone(),
@@ -180,7 +181,7 @@ impl GamePlayerHud {
       }
     }
 
-    if let Some(light) = &config.muzzle.light {
+    if let Some(light) = &effects.light {
       let color: Vec3 = Vec3::new(
         muzzle.vary(light.color_spread, light.color.x),
         muzzle.vary(light.color_spread, light.color.y),

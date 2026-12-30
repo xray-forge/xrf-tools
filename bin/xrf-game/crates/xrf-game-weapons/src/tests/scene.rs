@@ -2,12 +2,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::{HashMap, OrderedMap};
+use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
 use xrf_game_contract::{Shot, SoundCue, SoundKind, ViewState, WeaponCommand};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_world::{Online, RandomStreams, Store};
 
+use crate::attribute::weapon_attribute::WeaponAttribute;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
@@ -25,6 +27,8 @@ use crate::tests::scene_inventory::SceneInventory;
 
 pub(crate) struct Scene {
   configs: WeaponConfigs,
+  pub(crate) attributes: AttributeRegistry,
+  pub(crate) attribute_rows: Store<CreatureAttributes, Online>,
   pub(crate) stores: WeaponStores,
   pub(crate) views: Store<ViewState, Online>,
   pub(crate) objects: ObjectRegistry,
@@ -47,6 +51,10 @@ impl Scene {
 
   pub(crate) fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
+    let mut attributes: AttributeRegistry = AttributeRegistry::default();
+
+    WeaponAttribute::declare_all(&mut attributes);
+
     let player: ObjectId = Self::create(&mut objects, "actor");
     let mut stores: WeaponStores = WeaponStores::default();
     let mut views: Store<ViewState, Online> = Store::default();
@@ -58,6 +66,8 @@ impl Scene {
 
     Self {
       configs: configs(),
+      attributes,
+      attribute_rows: Store::default(),
       stores,
       views,
       objects,
@@ -162,6 +172,8 @@ impl Scene {
       &self.time,
       WeaponsContext {
         configs: &self.configs,
+        attributes: &self.attributes,
+        attribute_rows: &self.attribute_rows,
         damage_dealt: self.damage_dealt,
         player: self.player,
         commands: &self.commands,
@@ -237,6 +249,18 @@ impl Scene {
     self.events.iter().filter(|event| is_kind(&event.kind)).count()
   }
 
+  pub(crate) fn is_last_shot_suppressed(&self) -> bool {
+    self
+      .events
+      .iter()
+      .rev()
+      .find_map(|event| match event.kind {
+        WeaponEventKind::Shot { is_suppressed, .. } => Some(is_suppressed),
+        _ => None,
+      })
+      .expect("a shot")
+  }
+
   pub(crate) fn take_shots(&mut self) -> Vec<Shot> {
     std::mem::take(&mut self.shots)
   }
@@ -251,6 +275,15 @@ impl Scene {
 
   pub(crate) fn take_sound_kinds(&mut self) -> Vec<SoundKind> {
     self.cues.drain(..).map(|cue| cue.kind).collect()
+  }
+
+  /// Puts a new item `entity` in a slot of `weapon`.
+  pub(crate) fn fit(&mut self, weapon: ObjectId, entity: &str) -> ObjectId {
+    let item: ObjectId = Self::create(&mut self.objects, entity);
+
+    self.objects.transfer(item, Some(weapon), self.time.tick);
+
+    item
   }
 
   fn update_holder(&mut self, holder: ObjectId, change: impl FnOnce(&mut WeaponHolder)) {

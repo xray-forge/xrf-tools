@@ -1,9 +1,9 @@
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_config::SectionNames;
 use xrf_game_contract::ItemType;
-use xrf_game_definition::DefinitionWriter;
-use xrf_game_inventory::{EquipTypeDefinition, SlotDefinition};
-use xrf_weapon::{WEAPON_ADDON_KINDS, WeaponAddon, WeaponAddonSlot, WeaponAddonStatus, WeaponAddons};
+use xrf_game_definition::{DefinitionChoice, DefinitionWriter};
+use xrf_game_inventory::{EquipTypeDefinition, SlotDefinition, WornShare};
+use xrf_weapon::{WEAPON_ADDON_KINDS, WeaponAddon, WeaponAddonKind, WeaponAddonSlot, WeaponAddonStatus, WeaponAddons};
 
 use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_note::DefinitionImportNote;
@@ -168,6 +168,35 @@ impl WeaponMountImport {
       .map(|mount| mount.equip_type.as_str())
   }
 
+  /// Returns whether the gun `name` has an attachment of `kind` built in, takes one or neither; `None` for no gun.
+  pub(crate) fn find_status(&self, name: &str, kind: WeaponAddonKind) -> Option<WeaponAddonStatus> {
+    self
+      .guns
+      .get(name)?
+      .slots
+      .iter()
+      .find(|slot| slot.kind == kind)
+      .map(|slot| slot.status)
+  }
+
+  /// Returns the definition names of the attachments of `kind`, each once, by name.
+  pub(crate) fn list_items_of(&self, kind: WeaponAddonKind) -> BTreeSet<&str> {
+    self
+      .mounts
+      .iter()
+      .filter(|mount| mount.kind == kind)
+      .flat_map(|mount| mount.items.iter().map(String::as_str))
+      .collect()
+  }
+
+  /// Returns whether the item `name` is an attachment of `kind`.
+  pub(crate) fn is_attachment(&self, name: &str, kind: WeaponAddonKind) -> bool {
+    self
+      .mounts
+      .iter()
+      .any(|mount| mount.kind == kind && mount.items.iter().any(|item| item == name))
+  }
+
   /// Returns the attachments on a gun `name` whose spawn has `flags`, by its first fitting item of each kind. X-Ray
   /// keeps which one for scopes alone, in a number that a spawn lacks.
   pub(crate) fn list_fitted(&self, name: &str, flags: u8) -> Vec<String> {
@@ -256,6 +285,7 @@ impl WeaponMountImport {
 
       slot.write("order", Self::FIRST_ORDER + index * Self::ORDER_STEP);
       slot.write("takes", &mount.equip_type);
+      slot.write("worn_share", WornShare::Full.get_name());
       text.push(&mount.get_slot(), &slot.finish());
     }
 

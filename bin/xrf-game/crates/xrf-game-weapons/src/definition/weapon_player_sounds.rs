@@ -17,6 +17,8 @@ pub struct WeaponPlayerSounds {
   pub first_shot: Vec<WeaponSoundLayer>,
   /// Shot.
   pub shot: Vec<WeaponSoundLayer>,
+  /// Suppressed shot.
+  pub suppressed_shot: Vec<WeaponSoundLayer>,
   /// Shot that jams the weapon. Defaults to the sound of any other shot.
   pub misfired_shot: Vec<WeaponSoundLayer>,
   /// Trigger pulled with nothing loaded.
@@ -71,6 +73,7 @@ impl WeaponPlayerSounds {
       ("player.holster", &self.holster),
       ("player.first_shot", &self.first_shot),
       ("player.shot", &self.shot),
+      ("player.suppressed_shot", &self.suppressed_shot),
       ("player.misfired_shot", &self.misfired_shot),
       ("player.empty_click", &self.empty_click),
       ("player.jammed_click", &self.jammed_click),

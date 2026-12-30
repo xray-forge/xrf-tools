@@ -12,7 +12,8 @@ The crate holds data only, with no system: effects write modifiers, and the syst
 - **`AttributeRegistry`** lists every attribute a game knows. The built-in ones have `AttributeId` constants: satiety,
   radiation, alcohol, health, stamina, wounds, carry weight, and the rates at which health, wounds, stamina, satiety and
   radiation change. A game's definitions make more (`declare`): each damage type brings `immunity_<type>` and
-  `protection_<type>`. Ids hold within one game; saves use the attribute's name.
+  `protection_<type>`, and the firearms bring those of the weapon in hand, `weapon_recoil` among them. Ids hold within
+  one game; saves use the attribute's name.
 - **`AttributeName`** is an attribute as a definition file writes it. `AttributeRegistry::resolve` finds it once the
   registry holds every attribute, and a name that no attribute has fails the load.
 - **`AttributeBase`** says where a base comes from:
@@ -25,7 +26,7 @@ The crate holds data only, with no system: effects write modifiers, and the syst
   a boost can never make a hit heal.
 - **`AttributeModifierDefinition`** is a modifier as a definition file writes it, in an effect or in an item's gear.
   `AttributeRegistry::resolve_modifier` finds its attribute, and refuses an owned one, which nothing reads modifiers of.
-- **`AttributeSource`** lists the standing modifiers on a creature, such as those of the items it wears. They are never
+- **`AttributeSource`** lists the standing modifiers on what wears items, a creature or a weapon. They are never
   stored: a source works them out from the world's rows at each read, so nothing is put on or taken off as those change,
   and a save has nothing to keep in step.
 - **`CreatureAttributes`** is a creature's row: stored bases that differ from their defaults, and the aggregates, both

@@ -1,4 +1,5 @@
 use xrf_collections::HashMap;
+use xrf_game_attributes::{AttributeSource, SourcedModifier};
 use xrf_game_objects::{
   EntityName, ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
 };
@@ -11,6 +12,8 @@ use crate::inventory::holder_inventory::HolderInventory;
 pub(crate) struct SceneInventory {
   hands: HashMap<ObjectId, ObjectId>,
   box_sizes: HashMap<EntityName, u16>,
+  /// Modifiers of what each weapon and each holder wears.
+  pub(crate) worn: HashMap<ObjectId, Vec<SourcedModifier>>,
   pub(crate) tick: u64,
 }
 
@@ -27,6 +30,12 @@ impl SceneInventory {
   }
 }
 
+impl AttributeSource for SceneInventory {
+  fn visit_modifiers(&self, _: &ObjectRegistry, wearer: ObjectId, visit: &mut dyn FnMut(SourcedModifier)) {
+    self.worn.get(&wearer).into_iter().flatten().copied().for_each(visit);
+  }
+}
+
 impl HolderInventory for SceneInventory {
   fn get_active_item(&self, objects: &ObjectRegistry, holder: ObjectId) -> Option<ObjectId> {
     self
@@ -38,6 +47,10 @@ impl HolderInventory for SceneInventory {
 
   fn list_ready(&self, objects: &ObjectRegistry, holder: ObjectId) -> Vec<ObjectId> {
     objects.get_children(holder).to_vec()
+  }
+
+  fn list_fitted(&self, objects: &ObjectRegistry, weapon: ObjectId) -> Vec<ObjectId> {
+    objects.get_children(weapon).to_vec()
   }
 
   fn get_box_size(&self, entity: &EntityName) -> Option<u16> {

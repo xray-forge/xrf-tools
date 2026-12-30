@@ -52,6 +52,11 @@ pub struct WeaponDefinition {
   pub aim: WeaponAim,
   /// Flame, smoke and flash of a shot.
   pub muzzle: WeaponMuzzle,
+  /// Flame, smoke and flash of a suppressed shot, instead of those of `muzzle`.
+  pub suppressed_muzzle: WeaponMuzzle,
+  /// Whether every shot is suppressed, by a part built into the weapon.
+  #[field(default = false)]
+  pub is_suppressed: bool,
   /// Sounds of the weapon.
   pub sounds: WeaponSounds,
 }

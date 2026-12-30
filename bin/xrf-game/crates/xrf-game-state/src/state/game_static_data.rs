@@ -84,7 +84,7 @@ pub struct GameStaticData {
   pub health: HealthConfigs,
   /// Senses and memory of each creature.
   pub(crate) perception: Arc<BTreeMap<EntityName, Arc<CreaturePerceptionDefinition>>>,
-  /// Attributes of creatures: the built-in ones, and those of the damage types.
+  /// Attributes: the built-in ones, those of the damage types and those of firearms.
   #[serde(skip)]
   pub attributes: AttributeRegistry,
   /// Effects known to the game.

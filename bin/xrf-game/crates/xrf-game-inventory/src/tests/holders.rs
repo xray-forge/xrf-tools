@@ -304,6 +304,22 @@ fn a_move_out_of_a_carrier_that_costs_the_place_it_goes_to_ends_in_the_pack() {
 }
 
 #[test]
+fn what_is_fitted_in_an_item_is_in_its_slots_and_in_theirs() {
+  let mut game: Holders = Holders::new();
+
+  game.inventory.edit_item(HELMET, |plate| {
+    plate.slots = BTreeMap::from([(String::from(BELT_SLOT), 1)]).into();
+  });
+
+  let [outfit, plate, artefact] = [OUTFIT, HELMET, ARTEFACT].map(|entity| game.take(entity));
+
+  assert_eq!(game.put(plate, artefact), Ok(()));
+  assert_eq!(game.put(outfit, plate), Ok(()));
+  assert_eq!(game.read().list_fitted(&game.registry, outfit), [plate, artefact]);
+  assert_eq!(game.read().list_fitted(&game.registry, artefact), []);
+}
+
+#[test]
 fn a_plate_is_worn_with_its_carrier_and_what_it_grants_goes_with_it() {
   let mut game: Holders = Holders::new();
 

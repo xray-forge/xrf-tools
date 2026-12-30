@@ -117,7 +117,8 @@ closes = helmet
 - `is_refilled` moves the next item up from the pack when its owner lets go of one in the slot: another of the same
   entity, else the first that fills the slot. It stays in hand if the one before was. An item moved to the pack by its
   owner is not replaced.
-- `worn_share` makes the slot's items worn: their modifiers count in full, or by the item's condition.
+- `worn_share` makes the slot's items worn: their modifiers count in full, or by the item's condition. They count for
+  what has the slot, a creature or an item.
 - A slot that takes nothing, fills from a type it does not take, or is refilled from none stops the start, as does any
   name that nothing declares, a slot named `pack` or `none`, and an item that closes a slot it is worn in or grants
   places there. An item with a type that no slot takes gives a warning, and so does one with `gear`, `grants` or
@@ -181,6 +182,7 @@ sort of attachment, and never lists the items, so a mod's new scope fits every g
 [slot.scope_mount]
 order = 200
 takes = scope
+worn_share = full
 
 [item.wpn_addon_scope]
 type = attachment
@@ -203,6 +205,9 @@ mounts.1 = { slot = scope_mount, shown_nodes = [wpn_scope], hidden_nodes = [iron
 - **`Inventory::find_appearance`** makes the look of what is in the slots, whenever it is read: `ItemAppearance` is the
   hidden nodes and the attached models. Nothing of it is kept.
 - **`picture_x`** and `picture_y` place the attachment's picture on the item's, in inventory cells.
+- With a `worn_share` on its slot, an attachment's `gear.modifiers` change the gun, which wears it. What else it does is
+  the [firearms'](../xrf-game-weapons/README.md#attachments) to say, for all of `list_fitted`: what is in the gun's
+  slots and in theirs.
 - An attachment is put on and taken off as any item is put in and taken out, and weighs where it is.
 
 ## Loadouts
@@ -376,8 +381,8 @@ picture.sheet.row = 0
 
 ## Not modelled
 
-What an attachment changes of the weapon, weight by uses left (`use_condition`, `empty_weight`), slots blocked by an
-animation, and waiting for the old item to hide before the hand changes.
+Weight by uses left (`use_condition`, `empty_weight`), slots blocked by an animation, and waiting for the old item to
+hide before the hand changes.
 
 ## Checks
 

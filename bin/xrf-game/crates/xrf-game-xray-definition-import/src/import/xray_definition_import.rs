@@ -39,6 +39,7 @@ use crate::placement::placement_import::PlacementImport;
 use crate::slot::slot_import::SlotImport;
 use crate::visual::creature_visual_import::CreatureVisualImport;
 use crate::weapon::ammo_import::AmmoImport;
+use crate::weapon::weapon_attachment_import::WeaponAttachmentImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
@@ -97,10 +98,12 @@ impl XrayDefinitionImport {
     );
     let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut references, &mut notes);
     let ammo: DefinitionText = AmmoImport::read_all(&items, &mut references);
-    let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mut references, &mut notes);
+    let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mounts, &mut references, &mut notes);
     let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_names, &mut notes);
 
-    texts.extend([slots.write(), mounts.write(), armor, ammo, firearms, huds]);
+    let attachments: DefinitionText = WeaponAttachmentImport::read_all(&mounts, &mut references);
+
+    texts.extend([slots.write(), mounts.write(), armor, ammo, firearms, attachments, huds]);
 
     let visuals: CreatureVisualImport<'_> = CreatureVisualImport::read(&reader, &files.visuals, &mut notes);
 

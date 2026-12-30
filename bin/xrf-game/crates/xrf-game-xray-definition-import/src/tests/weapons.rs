@@ -131,6 +131,7 @@ fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
     "\
 [weapon.wpn_ak74]
 kind = magazined
+is_suppressed = true
 ammo = ammo_5_45x39_ap
 magazine_size = 30
 hud = wpn_ak74_hud
@@ -174,6 +175,13 @@ first_shot = 0.001
 hands_time = 0.5
 
 [weapon.wpn_ak74.muzzle]
+flame = weapons\\flame
+light.color = 1.3, 0.5, 0.3
+light.range = 5
+light.time = 0.2
+light.range_spread = 0.5
+
+[weapon.wpn_ak74.suppressed_muzzle]
 flame = weapons\\flame
 light.color = 1.3, 0.5, 0.3
 light.range = 5
@@ -310,6 +318,11 @@ class = WP_SCOPE
 
 [wpn_addon_silencer]
 class = WP_SILEN
+bullet_hit_power_k = 0.8
+bullet_hit_impulse_k = 1
+bullet_speed_k = 1.4
+fire_dispersion_base_k = 1.25
+cam_dispersion_k = 0.8
 
 [wpn_addon_rifle]
 class = WP_SILEN
@@ -365,18 +378,22 @@ fn guns_that_take_the_same_attachments_share_a_slot_for_them() {
 [slot.scope_x2_7_mount]
 order = 200
 takes = scope_x2_7
+worn_share = full
 
 [slot.scope_mount]
 order = 210
 takes = scope
+worn_share = full
 
 [slot.silencer_mount]
 order = 220
 takes = silencer
+worn_share = full
 
 [slot.rifle_2_mount]
 order = 230
 takes = rifle_2
+worn_share = full
 ",
     "two scopes in either order are one slot, and none has the name of what a creature's slots take"
   );
@@ -427,5 +444,101 @@ takes = rifle_2
       .collect::<Vec<&str>>(),
     ["wpn_ak74", "wpn_abakan"],
     "one place in the picture is kept of the two scopes'"
+  );
+}
+
+#[test]
+fn a_silencer_multiplies_what_x_ray_does_and_a_gun_has_its_suppressed_effects() {
+  let guns: &str = "\
+[wpn_pb]
+class = WP_PM
+silencer_status = 1
+snd_shoot = weapons\\shot
+snd_silncer_shot = weapons\\quiet
+flame_particles = weapons\\flame
+silencer_smoke_particles = weapons\\quiet_smoke
+light_disabled = true
+
+[wpn_pm]
+class = WP_PM
+silencer_status = 2
+silencer_name = wpn_addon_silencer
+flame_particles = weapons\\flame
+light_disabled = true
+
+[wpn_fort]
+class = WP_PM
+silencer_status = 0
+snd_silncer_shot = weapons\\quiet
+flame_particles = weapons\\flame
+light_disabled = true
+";
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(
+    &ConfigFile::parse("system.ltx", &format!("{ATTACHMENTS}\n{guns}")).expect("the config"),
+    &XrayConfigFiles::default(),
+    None,
+  )
+  .expect("imported");
+  let weapons: String = text(&import, "items/weapons.ltx");
+  let silencer: &str = weapons
+    .split_once("[item.wpn_addon_silencer]\n")
+    .and_then(|(_, rest)| rest.split("\n\n[").next())
+    .expect("the silencer");
+
+  for (attribute, factor) in [
+    ("weapon_hit_power", "0.8"),
+    ("weapon_dispersion", "1.25"),
+    ("weapon_recoil", "0.8"),
+  ] {
+    assert!(
+      silencer.contains(&format!(
+        "attribute = {attribute}, operation = multiply, magnitude = {factor}"
+      )),
+      "{silencer}"
+    );
+  }
+
+  assert!(
+    !silencer.contains("weapon_impulse") && !silencer.contains("weapon_bullet_speed"),
+    "a factor of 1, or held to it, changes nothing: {silencer}"
+  );
+  assert_eq!(
+    text(&import, "weapons/attachments.ltx"),
+    "[weapon_attachment.wpn_addon_rifle]\nis_suppressing = true\n\n[weapon_attachment.wpn_addon_silencer]\nis_suppressing = true\n"
+  );
+
+  let firearms: String = text(&import, "weapons/firearms.ltx");
+  let list = |name: &str| -> Vec<&str> {
+    firearms
+      .split(&format!("[weapon.{name}"))
+      .skip(1)
+      .flat_map(|part| part.split("\n\n").next().unwrap_or_default().lines())
+      .filter(|line| line.contains("suppress") || line.contains("weapons\\"))
+      .collect()
+  };
+
+  assert_eq!(
+    list("wpn_pb"),
+    [
+      "is_suppressed = true",
+      "flame = weapons\\flame",
+      ".suppressed_muzzle]",
+      "smoke = weapons\\quiet_smoke",
+      "shot.1.files = weapons\\shot",
+      "suppressed_shot.1.files = weapons\\quiet",
+    ]
+  );
+  assert_eq!(
+    list("wpn_pm"),
+    [
+      "flame = weapons\\flame",
+      ".suppressed_muzzle]",
+      "flame = weapons\\flame"
+    ],
+    "without a silenced sound X-Ray changes no effect either"
+  );
+  assert!(
+    !list("wpn_fort").iter().any(|line| line.contains("suppress")),
+    "no silencer fits it, so its silenced sound is never heard"
   );
 }

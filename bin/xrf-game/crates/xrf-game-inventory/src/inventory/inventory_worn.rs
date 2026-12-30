@@ -10,7 +10,7 @@ use crate::slot::worn_share::WornShare;
 impl Inventory<'_> {
   /// Returns the items that `owner` wears, in the order of their slots, and in a slot in the order it was filled. The
   /// same gear so adds up alike, whatever was picked up first. An item in a slot of a worn one is worn with it, as a
-  /// plate in its carrier.
+  /// plate in its carrier. An owner may be an item, which wears what is fitted in it, as a weapon its attachments.
   pub fn list_worn(self, registry: &ObjectRegistry, owner: ObjectId) -> Vec<WornItem> {
     let mut worn: Vec<(u64, WornItem)> = self.iter_worn(registry, owner).collect();
     let mut next: usize = 0;
@@ -57,8 +57,8 @@ impl Inventory<'_> {
 
 impl AttributeSource for Inventory<'_> {
   /// Visits the modifiers of each worn item, by the part of them that counts.
-  fn visit_modifiers(&self, objects: &ObjectRegistry, creature: ObjectId, visit: &mut dyn FnMut(SourcedModifier)) {
-    for worn in self.list_worn(objects, creature) {
+  fn visit_modifiers(&self, objects: &ObjectRegistry, wearer: ObjectId, visit: &mut dyn FnMut(SourcedModifier)) {
+    for worn in self.list_worn(objects, wearer) {
       let modifiers: &[AttributeModifier] = objects
         .get_records()
         .get(worn.item)

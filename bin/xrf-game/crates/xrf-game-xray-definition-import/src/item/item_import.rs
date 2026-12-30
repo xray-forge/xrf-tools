@@ -1,9 +1,11 @@
 use xray_gamemtl::GameMtlVersion;
 use xrf_collections::BTreeMap;
+use xrf_game_attributes::ModifierOperation;
 use xrf_game_contract::ItemType;
 use xrf_game_definition::{DefinitionChoice, DefinitionWriter};
 use xrf_game_inventory::ItemDefinition;
 use xrf_item::{ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSheet};
+use xrf_weapon::WeaponAddonKind;
 
 use crate::consumable::consumable_effect::ConsumableEffect;
 use crate::consumable::consumable_import::ConsumableImport;
@@ -21,6 +23,7 @@ use crate::item::item_file::ItemFile;
 use crate::item::item_type_import::ItemTypeImport;
 use crate::slot::slot_import::SlotImport;
 use crate::slot::xray_slot::XraySlot;
+use crate::weapon::weapon_attachment_import::WeaponAttachmentImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 
 /// Import of one item section, read as `CInventoryItem::Load`, the equipment classes and the inventory screens do.
@@ -196,7 +199,8 @@ impl<'a> ItemImport<'a> {
     item.write("box_size", size.clamp(1, u32::from(u16::MAX)));
   }
 
-  /// Writes the bonuses of worn gear and artefacts, from the keys X-Ray reads for the item's class or slot.
+  /// Writes the bonuses of worn gear and artefacts, and what a silencer multiplies of its gun, from the keys X-Ray
+  /// reads for the item's class or slot.
   fn write_gear(&self, item: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
     let is_outfit: bool = self.r#type == ItemType::Outfit;
     let is_artefact: bool = self.r#type == ItemType::Artefact;
@@ -210,6 +214,22 @@ impl<'a> ItemImport<'a> {
       self.write_gear_modifiers(item, |key| [Self::ACTOR_WEIGHT, Self::POWER_RESTORE].contains(&key));
     } else if is_helmet {
       self.write_gear_modifiers(item, |key| key != Self::ACTOR_WEIGHT);
+    }
+
+    if self
+      .mounts
+      .is_attachment(self.definition_name, WeaponAddonKind::Silencer)
+    {
+      for (index, (attribute, factor)) in WeaponAttachmentImport::read_factors(self.section)
+        .into_iter()
+        .enumerate()
+      {
+        let field: String = format!("gear.modifiers.{}", index + 1);
+
+        item.write(&format!("{field}.attribute"), attribute);
+        item.write(&format!("{field}.operation"), ModifierOperation::Multiply.get_name());
+        item.write(&format!("{field}.magnitude"), factor);
+      }
     }
 
     if is_outfit || is_backpack {

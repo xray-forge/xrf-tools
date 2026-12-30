@@ -16,6 +16,8 @@ pub struct WeaponSounds {
   pub holster: Vec<WeaponSoundLayer>,
   /// Shot.
   pub shot: Vec<WeaponSoundLayer>,
+  /// Suppressed shot. Defaults to the sound of any other shot.
+  pub suppressed_shot: Vec<WeaponSoundLayer>,
   /// Shot that jams the weapon. Defaults to `shot`.
   pub misfired_shot: Vec<WeaponSoundLayer>,
   /// Trigger pulled with nothing loaded.
@@ -48,13 +50,36 @@ impl WeaponSounds {
   /// Returns the layers that `event` of a weapon of class `kind` plays, or none where the weapon is silent. The
   /// player's own sounds come first where `is_player` is set.
   ///
+  /// A suppressed shot plays as any other only where the weapon has no sound for it.
+  ///
   /// xray16: `PlaySoundShot`, `PlayReloadSound`, `OnEmptyClick`, `switch2_Showing`, `switch2_Hiding`, `OnNextFireMode`
   /// and the shotgun's reload stages.
   pub(crate) fn find_played(&self, event: WeaponEventKind, kind: WeaponKind, is_player: bool) -> &[WeaponSoundLayer] {
-    is_player
-      .then(|| self.player.list_for(event, kind))
+    let suppressed: [Option<&Vec<WeaponSoundLayer>>; 2] = if matches!(
+      event,
+      WeaponEventKind::Shot {
+        is_suppressed: true,
+        ..
+      }
+    ) {
+      [
+        is_player.then_some(&self.player.suppressed_shot),
+        Some(&self.suppressed_shot),
+      ]
+    } else {
+      [None, None]
+    };
+
+    suppressed
       .into_iter()
       .flatten()
+      .map(Vec::as_slice)
+      .chain(
+        is_player
+          .then(|| self.player.list_for(event, kind))
+          .into_iter()
+          .flatten(),
+      )
       .chain(self.list_for(event, kind))
       .find(|layers| !layers.is_empty())
       .unwrap_or_default()
@@ -66,6 +91,7 @@ impl WeaponSounds {
       ("draw", &self.draw),
       ("holster", &self.holster),
       ("shot", &self.shot),
+      ("suppressed_shot", &self.suppressed_shot),
       ("misfired_shot", &self.misfired_shot),
       ("empty_click", &self.empty_click),
       ("jammed_click", &self.jammed_click),

@@ -5,6 +5,7 @@ use xrf_game_attributes::{AttributeId, AttributeModifier, AttributeRange, Attrib
 use xrf_game_contract::{DamageTypeId, DamageTypes};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_movement::{BlowPush, HitPush, KnockbackRule};
+use xrf_game_weapons::WeaponAttribute;
 
 use crate::damage::damage_type_definitions::DamageTypeDefinitions;
 use crate::fixtures::definition_fixtures::{create_loader, read_definitions};
@@ -94,7 +95,10 @@ fn brings_an_immunity_and_a_protection_for_each_type_which_effects_change() {
     magnitude,
   };
 
-  assert_eq!(attributes.len(), AttributeRegistry::default().len() + 2);
+  assert_eq!(
+    attributes.len(),
+    AttributeRegistry::default().len() + WeaponAttribute::ALL.len() + 2
+  );
   assert_eq!(range_of(immunity), Some(AttributeRange::NON_NEGATIVE));
   assert_eq!(range_of(protection), Some(AttributeRange::ANY));
   assert_eq!(

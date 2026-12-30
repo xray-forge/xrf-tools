@@ -24,9 +24,14 @@ impl GameInspectModifier {
 
   /// Describes the modifier by its attribute and number, such as `carry_weight +20`.
   pub(crate) fn describe(&self) -> String {
+    format!("{} {}", self.attribute, self.describe_change())
+  }
+
+  /// Describes the number alone, such as `+20` or `×0.8`.
+  pub(crate) fn describe_change(&self) -> String {
     match self.operation {
-      ModifierOperation::Add => format!("{} {:+}", self.attribute, self.magnitude),
-      ModifierOperation::Multiply => format!("{} ×{}", self.attribute, self.magnitude),
+      ModifierOperation::Add => format!("{:+}", self.magnitude),
+      ModifierOperation::Multiply => format!("×{}", self.magnitude),
     }
   }
 }

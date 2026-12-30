@@ -4,16 +4,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::BTreeMap;
-use xrf_game_attributes::AttributeRegistry;
+use xrf_game_attributes::{AttributeModifierDefinition, AttributeName, AttributeRegistry, ModifierOperation};
 use xrf_game_ballistics::{Bullet, BulletHit};
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_contract::{Hit, ItemType, MovementAction, Shot, ShotAim, SoundKind, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
-use xrf_game_inventory::{InventoryCommand, ItemDefinition, ItemDefinitions};
+use xrf_game_inventory::{InventoryCommand, ItemDefinition, ItemDefinitions, ItemGear};
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_sound::{MaterialSoundSet, MaterialSoundTable};
-use xrf_game_weapons::WeaponEventKind;
+use xrf_game_weapons::{WeaponAttribute, WeaponEventKind};
 use xrf_math::glam::Vec3;
 
 use crate::difficulty::difficulty_command::DifficultyCommand;
@@ -21,7 +21,8 @@ use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_s
 use crate::fixtures::definition_fixtures::DAMAGE_TYPES;
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use crate::fixtures::fixture_states::{
-  control_command, edit_inventory, player_control, player_id, press, static_data_mut, world_command,
+  PRIMARY_SLOT, control_command, create_item, edit_inventory, player_control, player_id, press, static_data_mut,
+  world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
@@ -621,4 +622,91 @@ fn a_tick_tells_its_shot_before_the_sound_of_a_jump_and_what_alife_switched() {
     shot.is_some() && shot < sound && sound < switched,
     "a shot, the jump's sound, then the switch: {events:?}"
   );
+}
+
+/// Returns the first shot of the player's rifle and whether it was suppressed, with a suppressor that halves its power
+/// put into the rifle's slot where `is_fitted`, and worn by the player itself otherwise.
+fn fire_with_suppressor(is_fitted: bool) -> (Shot, bool) {
+  let (mut stepper, [rifle, suppressor]): (SyncTestStepper, [ObjectId; 2]) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = armed_state();
+    let configs = static_data_mut(&mut game);
+    let modifier: AttributeModifierDefinition = AttributeModifierDefinition {
+      attribute: AttributeName::new(WeaponAttribute::HitPower.get_name()),
+      operation: ModifierOperation::Multiply,
+      magnitude: 0.5,
+    };
+
+    configs.items = Arc::new(ItemDefinitions::new(
+      [
+        (
+          EntityName::new("wpn_ak74"),
+          ItemDefinition {
+            slots: BTreeMap::from([(String::from("outfit"), 1)]).into(),
+            ..create_item(ItemType::Firearm, PRIMARY_SLOT)
+          },
+        ),
+        (
+          EntityName::new("suppressor"),
+          ItemDefinition {
+            gear: ItemGear {
+              modifiers: vec![modifier],
+              ..ItemGear::default()
+            },
+            ..create_item(ItemType::Attachment, "outfit")
+          },
+        ),
+      ],
+      &configs.attributes,
+    ));
+    arm(&mut game, (player_id(), 30));
+
+    let rifle: ObjectId = game
+      .get_inventory()
+      .get_active_item(&game.world.objects, player_id())
+      .expect("the rifle in hand");
+    let (mut inventory, objects) = edit_inventory(&mut game);
+    let suppressor: ObjectId = inventory
+      .give(objects, player_id(), &EntityName::new("suppressor"))
+      .expect("given");
+
+    (game, [rifle, suppressor])
+  });
+
+  if is_fitted {
+    stepper.step([player_control(GameControl::Inventory(InventoryCommand::Put {
+      holder: rifle.get_raw(),
+      item: suppressor.get_raw(),
+    }))]);
+  }
+
+  stepper.run([], 60);
+
+  let events: Vec<GameEvent> = stepper.run(
+    [player_control(GameControl::Weapon(WeaponCommand::Fire {
+      is_down: true,
+    }))],
+    10,
+  );
+  let shot: Shot = events
+    .iter()
+    .find_map(|event| match event {
+      GameEvent::Shot(shot) => Some(shot.clone()),
+      _ => None,
+    })
+    .expect("a shot");
+  let is_suppressed: bool = events.iter().any(|event| {
+    matches!(event, GameEvent::Weapon(event) if matches!(event.kind, WeaponEventKind::Shot { is_suppressed: true, .. }))
+  });
+
+  (shot, is_suppressed)
+}
+
+#[test]
+fn what_a_rifle_or_its_holder_wears_changes_a_shot_and_only_what_is_fitted_suppresses_it() {
+  let (worn, is_worn_suppressed): (Shot, bool) = fire_with_suppressor(false);
+  let (fitted, is_fitted_suppressed): (Shot, bool) = fire_with_suppressor(true);
+
+  assert_eq!((worn.power, fitted.power), (0.3, 0.3), "half of the rifle's 0.6");
+  assert!(!is_worn_suppressed);
+  assert!(is_fitted_suppressed);
 }

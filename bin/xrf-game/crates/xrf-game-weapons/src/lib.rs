@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod attribute;
 pub(crate) mod config;
 pub(crate) mod definition;
 pub(crate) mod event;
@@ -12,6 +13,8 @@ pub(crate) mod system;
 #[cfg(test)]
 mod tests;
 
+pub use crate::attribute::weapon_attribute::WeaponAttribute;
+pub use crate::attribute::weapon_modifiers::WeaponModifiers;
 pub use crate::config::camera_recoil::CameraRecoil;
 pub use crate::config::shooter_accuracy::ShooterAccuracy;
 pub use crate::config::weapon_ballistics::WeaponBallistics;
@@ -24,6 +27,8 @@ pub use crate::definition::fire_mode::FireMode;
 pub use crate::definition::holder_dispersion_factors::HolderDispersionFactors;
 pub use crate::definition::hud_motion_definition::HudMotionDefinition;
 pub use crate::definition::weapon_aim::WeaponAim;
+pub use crate::definition::weapon_attachment_definition::WeaponAttachmentDefinition;
+pub use crate::definition::weapon_attachment_kind::WeaponAttachmentKind;
 pub use crate::definition::weapon_bullet::WeaponBullet;
 pub use crate::definition::weapon_definition::WeaponDefinition;
 pub use crate::definition::weapon_definition_kind::WeaponDefinitionKind;

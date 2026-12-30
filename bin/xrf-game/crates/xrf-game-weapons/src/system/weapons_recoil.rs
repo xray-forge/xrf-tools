@@ -1,6 +1,7 @@
-use xrf_game_world::RandomStreams;
 use xrf_random::{RandomAddress, RandomStream};
 
+use crate::attribute::weapon_attribute::WeaponAttribute;
+use crate::attribute::weapon_modifiers::WeaponModifiers;
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_config::WeaponConfig;
 use crate::definition::ammo_definition::AmmoDefinition;
@@ -14,6 +15,8 @@ impl Weapons<'_> {
 
   /// Adds the recoil of a shot to the holder's view, from the aiming values while aiming (`on_weapon_shot_start`).
   ///
+  /// The climb is as the weapon's modifiers leave it.
+  ///
   /// Another weapon starts a new recoil, and the same weapon updates its values. A weapon without modes counts as
   /// single-shot, as X-Ray's `GetCurrentFireMode` returns 1. The draws use the weapon's next stream of the tick.
   pub(crate) fn kick(
@@ -21,16 +24,17 @@ impl Weapons<'_> {
     hand: &WeaponHand,
     config: &WeaponConfig,
     ammo: &AmmoDefinition,
-    random: &mut RandomStreams,
+    context: &mut HolderContext<'_>,
   ) {
-    let camera: CameraRecoil = if hand.is_zoomed {
-      config.zoom_recoil
-    } else {
-      config.recoil
+    let modifiers: WeaponModifiers<'_> = context.get_modifiers(hand.item);
+    let camera: CameraRecoil = CameraRecoil {
+      dispersion: modifiers.get_current(WeaponAttribute::Recoil, config, hand.is_zoomed),
+      dispersion_increment: modifiers.get_current(WeaponAttribute::RecoilIncrement, config, hand.is_zoomed),
+      ..*config.get_recoil(hand.is_zoomed)
     };
     let mode: u8 = self.get_item_or_new(hand.item, config).fire_mode;
     let is_single_shot: bool = config.fire_modes.is_empty() || config.get_queue_size(mode) == 1;
-    let mut stream: RandomStream = self.next_stream(Self::RECOIL_DOMAIN, hand.item, random);
+    let mut stream: RandomStream = self.next_stream(Self::RECOIL_DOMAIN, hand.item, context.random);
     let recoil: &mut WeaponRecoil = match &mut self.recoil {
       Some(recoil) if recoil.weapon == hand.item => {
         recoil.config = camera;

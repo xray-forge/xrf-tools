@@ -3,6 +3,7 @@ use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionChoice, DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::{WeaponDefinition, WeaponKind};
+use xrf_weapon::{WeaponAddonKind, WeaponAddonStatus};
 
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
@@ -13,6 +14,7 @@ use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
 use crate::weapon::weapon_kind_import::WeaponKindImport;
+use crate::weapon::weapon_mount_import::WeaponMountImport;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
 
 /// Import of one firearm section, read as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes do.
@@ -21,6 +23,8 @@ pub(crate) struct WeaponImport<'a> {
   name: &'a str,
   section: ConfigSection<'a>,
   kind: WeaponKind,
+  /// Whether a silencer is built in or may be fitted.
+  silencer: Option<WeaponAddonStatus>,
   weapon: DefinitionWriter,
   notes: &'a mut Vec<DefinitionImportNote>,
 }
@@ -38,11 +42,12 @@ impl WeaponImport<'_> {
   /// Vertical first-person field of view at a share of one, in degrees.
   const LENS_DEGREES: f32 = 83.0;
 
-  /// Reads every firearm of `items`, returning the names of their hud sections and the file, and adds each to
-  /// `references`.
+  /// Reads every firearm of `items`, whose attachments are in `mounts`, returning the names of their hud sections and
+  /// the file, and adds each to `references`.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
+    mounts: &WeaponMountImport,
     references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> (BTreeSet<String>, DefinitionText) {
@@ -72,6 +77,7 @@ impl WeaponImport<'_> {
         name,
         section: *section,
         kind,
+        silencer: mounts.find_status(definition_name, WeaponAddonKind::Silencer),
         weapon: DefinitionWriter::new::<WeaponDefinition>(),
         notes,
       }
@@ -92,6 +98,9 @@ impl WeaponImport<'_> {
     huds: &mut BTreeSet<String>,
   ) -> WrittenDefinition {
     self.weapon.write("kind", self.kind.get_name());
+    self
+      .weapon
+      .write("is_suppressed", self.silencer == Some(WeaponAddonStatus::Permanent));
     self.write_ammo(items);
     self.write_magazine_size();
     self.write_hud(config, huds);
@@ -133,12 +142,22 @@ impl WeaponImport<'_> {
     }
 
     self.write_aim();
-    self.write_muzzle();
+    self.write_muzzle("muzzle", "");
+
+    let is_suppressible: bool = matches!(
+      self.silencer,
+      Some(WeaponAddonStatus::Permanent | WeaponAddonStatus::Attachable)
+    );
+
+    if is_suppressible {
+      self.write_suppressed_muzzle();
+    }
 
     WeaponSoundImport {
       name: self.name,
       section: self.section,
       config,
+      is_suppressible,
     }
     .write(&mut self.weapon, self.notes);
 
@@ -181,28 +200,49 @@ impl WeaponImport<'_> {
     self.write_optional("hands_time", "zoom_rotate_time", 0.25);
   }
 
-  /// Writes the muzzle's particles and flash, leaving out missing ones.
-  fn write_muzzle(&mut self) {
-    self.weapon.start_part("muzzle");
+  /// Writes the muzzle effects of a suppressed shot.
+  ///
+  /// Without a silenced sound X-Ray shows the ordinary effects (`CWeaponMagazined::InitAddons`).
+  fn write_suppressed_muzzle(&mut self) {
+    let start: &str = if self.section.get(WeaponSoundImport::SUPPRESSED_SHOT).is_some() {
+      "silencer_"
+    } else {
+      ""
+    };
+
+    self.write_muzzle("suppressed_muzzle", start);
+  }
+
+  /// Writes the particles and flash of the muzzle as the part `part`, from the keys that begin with `start`, leaving
+  /// out missing ones.
+  fn write_muzzle(&mut self, part: &str, start: &str) {
+    self.weapon.start_part(part);
 
     for (field, key) in [("flame", "flame_particles"), ("smoke", "smoke_particles")] {
-      if let Some(particles) = self.section.get(key).filter(|particles| !particles.is_empty()) {
+      if let Some(particles) = self
+        .section
+        .get(&format!("{start}{key}"))
+        .filter(|particles| !particles.is_empty())
+      {
         self.weapon.write(field, particles);
       }
     }
 
     if self.section.get_bool("light_disabled") != Some(true) {
-      let color: ConfigVector = ConfigVector::read(self.section, "light_color").unwrap_or_else(|| {
-        self.note("light_color", "is no three numbers, so it is written as 0");
+      let color: ConfigVector = ConfigVector::read(self.section, &format!("{start}light_color")).unwrap_or_else(|| {
+        self.note(
+          &format!("{start}light_color"),
+          "is no three numbers, so it is written as 0",
+        );
 
         ConfigVector::default()
       });
 
       self.weapon.write("light.color", color);
-      self.write_required("light.range", "light_range", 0.0);
-      self.write_required("light.time", "light_time", 0.0);
-      self.write_optional("light.color_spread", "light_var_color", 0.0);
-      self.write_optional("light.range_spread", "light_var_range", 0.0);
+      self.write_required("light.range", &format!("{start}light_range"), 0.0);
+      self.write_required("light.time", &format!("{start}light_time"), 0.0);
+      self.write_optional("light.color_spread", &format!("{start}light_var_color"), 0.0);
+      self.write_optional("light.range_spread", &format!("{start}light_var_range"), 0.0);
     }
   }
 

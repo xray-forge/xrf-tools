@@ -1,6 +1,7 @@
 use xrf_game_objects::ObjectItem;
 use xrf_math::glam::Vec3;
 
+use crate::attribute::weapon_attribute::WeaponAttribute;
 use crate::config::shooter_accuracy::ShooterAccuracy;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_configs::WeaponConfigs;
@@ -56,19 +57,20 @@ impl Weapons<'_> {
       angular_speed,
       hand.is_zoomed,
     );
-    let target: f32 = Self::get_weapon_dispersion(&config.ballistics, &ammo, condition) + holder;
+    let base: f32 = context
+      .get_modifiers(hand.item)
+      .get_current(WeaponAttribute::Dispersion, config, hand.is_zoomed);
+    let target: f32 = Self::get_weapon_dispersion(base, &config.ballistics, &ammo, condition) + holder;
     let now: u64 = self.now;
 
     self.dispersion.holder = holder;
     self.dispersion.ease(target, now, config.ballistics.crosshair_inertion);
   }
 
-  /// Returns the dispersion of a weapon: the base times the round's factor, widened as the condition falls from 1
-  /// (`CWeapon::GetBaseDispersion`).
-  pub fn get_weapon_dispersion(ballistics: &WeaponBallistics, ammo: &AmmoDefinition, condition: f32) -> f32 {
-    ballistics.dispersion_base
-      * ammo.dispersion_factor
-      * (1.0 + ballistics.dispersion_condition_factor * (1.0 - condition))
+  /// Returns the dispersion of a weapon: its modified `base` times the round's factor, widened as the condition falls
+  /// from 1 (`CWeapon::GetBaseDispersion`).
+  pub fn get_weapon_dispersion(base: f32, ballistics: &WeaponBallistics, ammo: &AmmoDefinition, condition: f32) -> f32 {
+    base * ammo.dispersion_factor * (1.0 + ballistics.dispersion_condition_factor * (1.0 - condition))
   }
 
   /// Returns the holder's share of the dispersion, as X-Ray's `CActor::GetWeaponAccuracy`.

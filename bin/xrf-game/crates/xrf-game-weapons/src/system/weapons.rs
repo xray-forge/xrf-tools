@@ -59,6 +59,8 @@ impl<'a> Weapons<'a> {
   pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
     let WeaponsContext {
       configs,
+      attributes,
+      attribute_rows,
       damage_dealt,
       player,
       commands,
@@ -93,6 +95,8 @@ impl<'a> Weapons<'a> {
           recoil: holder.recoil.take(),
         };
         let mut context: HolderContext<'_> = HolderContext {
+          attributes,
+          attribute_row: attribute_rows.get(id),
           objects: &mut *objects,
           random: &mut *random,
           inventory: &mut *inventory,
@@ -149,6 +153,24 @@ impl<'a> Weapons<'a> {
       .items
       .get_mut(weapon, self.tick)
       .expect("a firearm's state was just inserted")
+  }
+
+  /// Returns whether shots of `weapon`, of `config`, are suppressed: by a part built into it, or by one of the `fitted`
+  /// items.
+  pub fn is_suppressed(
+    configs: &WeaponConfigs,
+    config: &WeaponConfig,
+    objects: &ObjectRegistry,
+    fitted: &[ObjectId],
+  ) -> bool {
+    config.is_suppressed
+      || fitted.iter().any(|item| {
+        objects
+          .get_records()
+          .get(*item)
+          .and_then(|record| configs.get_attachment(&record.entity))
+          .is_some_and(|attachment| attachment.is_suppressing)
+      })
   }
 
   /// Returns whether `weapon` is jammed.

@@ -87,10 +87,13 @@ armor_piercing = 0.65
   `damage_dealt`.
 - `damage_type` is the damage type of a round's bullets. A round without one hurts nobody, which the load warns of.
 - What fits a weapon is not here: scopes, silencers and launchers are items in the slots of the weapon's item
-  ([attachments](../xrf-game-inventory/README.md#attachments)).
+  ([attachments](../xrf-game-inventory/README.md#attachments)). What they do is in [Attachments](#attachments).
 - `muzzle` is the flame, smoke and flash of a shot, at the hud's `fire_point`. Each may be left out.
+  `suppressed_muzzle` is the same of a suppressed shot, which has none of `muzzle`.
+- `is_suppressed` says that a part built into the weapon suppresses every shot.
 - `sounds` has a field for each action of the weapon. Its layers, numbered from 1, play together, and each plays one of
-  its `files`. `sounds.player` holds the sounds that differ in the player's hands.
+  its `files`. `sounds.player` holds the sounds that differ in the player's hands. Without a
+  `suppressed_shot`, a suppressed shot sounds as any other.
 - `placement` places the hands before the eye and the weapon on the hands, in metres and degrees. `rest_offset` and
   `aim_offset` move the hands, with rotations in radians.
 - `motions` has a field for each action. `motion` is the motion of the hands, and `item_motion` that of the weapon
@@ -98,6 +101,42 @@ armor_piercing = 0.65
   a number is for a double barrel with that many rounds.
 - An `ammo` field left out does not change the shot.
 - A weapon without ammo fails to load, as do an unknown ammo or hud and a sound layer without files.
+
+## Attachments
+
+An item changes the weapon it is fitted in by two things, and neither names a sort of weapon or a slot:
+
+```ini
+[slot.muzzle]
+order = 200
+takes = muzzle_device
+worn_share = full
+
+[item.suppressor]
+type = attachment
+equip_types = muzzle_device
+gear.modifiers.1 = { attribute = weapon_hit_power, operation = multiply, magnitude = 0.8 }
+gear.modifiers.2 = { attribute = weapon_recoil, operation = multiply, magnitude = 0.8 }
+
+[weapon_attachment.suppressor]
+is_suppressing = true
+
+[entity.suppressor]
+item = suppressor
+weapon_attachment = suppressor
+```
+
+- **Numbers** are attributes ([xrf-game-attributes](../xrf-game-attributes/README.md)), which `WeaponAttribute`
+  declares: `weapon_hit_power`, `weapon_impulse`, `weapon_bullet_speed`, `weapon_dispersion`, `weapon_recoil` and
+  `weapon_recoil_increment`. The weapon's definition is the base. An amount added to one of the last three is in
+  degrees.
+- A weapon wears what is in its slots with a `worn_share`, as a creature wears its gear. What the holder wears and its
+  timed effects modify the weapon in its hand too, so an outfit may steady it and a drug may shake it. What
+  is fitted in one weapon never changes another that the holder wears.
+- `WeaponModifiers` reads them whenever a value is needed and keeps nothing. The console's `weapon` shows each
+  attribute with the items that change it.
+- **Anything else** an attachment does is a field of its `[weapon_attachment.<name>]`. `is_suppressing` gives the shots
+  the weapon's suppressed sounds and muzzle effects, and creatures hear that sound as far as it carries.
 
 ## Configs
 
@@ -127,6 +166,7 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
   `wear_factor` and may misfire by its condition. A jammed weapon clicks until a reload clears it.
 - **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye.
   Its power is the weapon's times the round's, and for the player also times `WeaponsContext::damage_dealt`.
+- **Attributes** of the weapon are read at each shot, and its dispersion at each step.
 - **Dispersion** is the weapon's base, widened by wear, plus the holder's own share. Aiming fixes the share to
   `disp_aim`. Otherwise turning, speed, moving fast, standing, crouching and buckshot scale `disp_base`. The crosshair
   eases toward the sum over `dispersion.crosshair_time`, but a shot uses the sum itself.
@@ -148,9 +188,9 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
 ## Not modelled
 
-Knives, grenades and the grenade launcher; what an attachment changes of the shot, the view and the sound; sound delays
-and exclusive stops. Bullets and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md)
-and [xrf-game-health](../xrf-game-health/README.md).
+Knives, grenades and the grenade launcher; what a scope changes of the view; sound delays and exclusive stops. Bullets
+and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md) and
+[xrf-game-health](../xrf-game-health/README.md).
 
 ## Checks
 

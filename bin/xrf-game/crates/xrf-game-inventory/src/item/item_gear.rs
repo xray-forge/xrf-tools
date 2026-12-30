@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_game_attributes::AttributeModifierDefinition;
 use xrf_game_definition::Definition;
 
-/// Item as worn gear: what it changes of its wearer.
+/// Item as worn gear: what it changes of its wearer, a creature or the item it is fitted in.
 #[derive(Clone, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct ItemGear {
   /// Changes to the wearer's attributes, by the part of them that the slot it is worn in counts.

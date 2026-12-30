@@ -5,6 +5,7 @@ use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::weapon_attachment_definition::WeaponAttachmentDefinition;
 use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_definitions::WeaponDefinitions;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
@@ -16,6 +17,8 @@ pub(crate) const SHOTGUN: &str = "wpn_toz34";
 /// Pump shotgun that loads single cartridges, with a tube of four.
 pub(crate) const PUMP: &str = "wpn_spas12";
 pub(crate) const RIFLE_HUD: &str = "wpn_ak74_hud";
+/// Attachment that suppresses the shots.
+pub(crate) const SUPPRESSOR: &str = "suppressor";
 /// Two ammo types of the rifle, 30 to a box, and one of the shotgun, 10 to a box.
 pub(crate) const FMJ: &str = "ammo_5.45x39_fmj";
 pub(crate) const AP: &str = "ammo_5.45x39_ap";
@@ -85,6 +88,7 @@ sounds.draw.1.files = weapons\\generic_draw
 sounds.shot.1.files = weapons\\ak74_shot, weapons\\ak74_shot1
 sounds.shot.2.files = weapons\\ak74_tail
 sounds.shot.2.volume = 0.5
+sounds.suppressed_shot.1.files = weapons\\ak74_suppressed
 sounds.empty_click.1.files = weapons\\generic_empty
 sounds.reload.1.files = weapons\\ak74_reload
 sounds.reload_empty.1.files = weapons\\ak74_reload_empty
@@ -140,6 +144,9 @@ aim.is_enabled = false
 sounds.open.1.files = weapons\\spas12_open
 sounds.add_cartridge.1.files = weapons\\spas12_add
 sounds.close.1.files = weapons\\spas12_close
+
+[weapon_attachment.suppressor]
+is_suppressing = true
 
 [weapon_hud.wpn_ak74_hud]
 visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud
@@ -238,6 +245,7 @@ pub(crate) fn read_definitions(definitions: &str) -> (WeaponDefinitions, Vec<Str
     DefinitionKinds::default()
       .with::<WeaponDefinition>()
       .with::<AmmoDefinition>()
+      .with::<WeaponAttachmentDefinition>()
       .with::<WeaponHudDefinition>(),
     &[DefinitionLayer {
       files: vec![DefinitionSource {
@@ -247,8 +255,12 @@ pub(crate) fn read_definitions(definitions: &str) -> (WeaponDefinitions, Vec<Str
       }],
     }],
   );
-  let weapons: WeaponDefinitions =
-    WeaponDefinitions::read(&mut loader, &refer_to_all(definitions), &refer_to_all(definitions));
+  let weapons: WeaponDefinitions = WeaponDefinitions::read(
+    &mut loader,
+    &refer_to_all(definitions),
+    &refer_to_all(definitions),
+    &refer_to_all(definitions),
+  );
 
   let failures: Vec<String> = loader
     .finish()

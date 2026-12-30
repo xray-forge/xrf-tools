@@ -13,14 +13,20 @@ pub(crate) struct WeaponSoundImport<'a> {
   pub(crate) name: &'a str,
   pub(crate) section: ConfigSection<'a>,
   pub(crate) config: &'a ConfigReader<'a>,
+  /// Whether the firearm takes a silencer or has one built in.
+  pub(crate) is_suppressible: bool,
 }
 
 impl WeaponSoundImport<'_> {
+  /// Key of the sound of a suppressed shot, as X-Ray spells it.
+  pub(crate) const SUPPRESSED_SHOT: &'static str = "snd_silncer_shot";
+
   /// Field of each event and the key it is read from.
-  const EVENTS: [(&'static str, &'static str); 25] = [
+  const EVENTS: [(&'static str, &'static str); 26] = [
     ("draw", "snd_draw"),
     ("holster", "snd_holster"),
     ("shot", "snd_shoot"),
+    ("suppressed_shot", Self::SUPPRESSED_SHOT),
     ("misfired_shot", "snd_shot_misfire"),
     ("empty_click", "snd_empty"),
     ("jammed_click", "snd_misfire"),
@@ -45,11 +51,16 @@ impl WeaponSoundImport<'_> {
     ("player.reload_jammed", "snd_reload_misfire_actor"),
   ];
 
-  /// Writes the firearm's `sounds`, leaving out events without any.
+  /// Writes the firearm's `sounds`, leaving out events without any. The sound of a suppressed shot counts only where a
+  /// silencer fits (`CWeaponMagazined::Load`).
   pub(crate) fn write(&self, weapon: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
     weapon.start_part("sounds");
 
     for (event, key) in Self::EVENTS {
+      if key == Self::SUPPRESSED_SHOT && !self.is_suppressible {
+        continue;
+      }
+
       for (index, layer) in self.read_layers(key).into_iter().enumerate() {
         let field: String = format!("{event}.{}", index + 1);
         let volume: f32 = layer.first().map_or(1.0, |(_, volume)| *volume);

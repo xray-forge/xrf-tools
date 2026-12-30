@@ -8,17 +8,19 @@ use xrf_game_objects::EntityName;
 use crate::config::shooter_accuracy::ShooterAccuracy;
 use crate::config::weapon_config::WeaponConfig;
 use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::weapon_attachment_definition::WeaponAttachmentDefinition;
 use crate::definition::weapon_definitions::WeaponDefinitions;
 use crate::hud::hands_motions::HandsMotions;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 
-/// Firearms, huds, rounds and player accuracy of a game, read once at a new game. Firearms and rounds are found by
-/// entity.
+/// Firearms, huds, rounds, attachments and player accuracy of a game, read once at a new game. Huds are found by name,
+/// the others by entity.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct WeaponConfigs {
   weapons: HashMap<EntityName, WeaponConfig>,
   huds: HashMap<String, WeaponHudConfig>,
   ammo: BTreeMap<EntityName, AmmoDefinition>,
+  attachments: BTreeMap<EntityName, WeaponAttachmentDefinition>,
   accuracy: ShooterAccuracy,
 }
 
@@ -62,6 +64,7 @@ impl WeaponConfigs {
       weapons,
       huds,
       ammo: definitions.get_ammo().clone(),
+      attachments: definitions.get_attachments().clone(),
       accuracy,
     }
   }
@@ -72,6 +75,11 @@ impl WeaponConfigs {
       .ammo
       .get(entity)
       .map_or_else(|| Cow::Owned(AmmoDefinition::default()), Cow::Borrowed)
+  }
+
+  /// Returns what an item of `entity` does to a weapon it is fitted in; `None` for one that does nothing.
+  pub fn get_attachment(&self, entity: &EntityName) -> Option<&WeaponAttachmentDefinition> {
+    self.attachments.get(entity)
   }
 
   /// Returns the player's own accuracy.

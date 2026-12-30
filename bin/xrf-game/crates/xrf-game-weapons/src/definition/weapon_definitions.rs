@@ -6,22 +6,25 @@ use xrf_game_objects::EntityName;
 use crate::definition::ammo_definition::AmmoDefinition;
 use crate::definition::ammo_kind::AmmoKind;
 use crate::definition::defined_weapon::DefinedWeapon;
+use crate::definition::weapon_attachment_definition::WeaponAttachmentDefinition;
+use crate::definition::weapon_attachment_kind::WeaponAttachmentKind;
 use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 use crate::definition::weapon_kind::WeaponKind;
 
-/// Firearms, rounds and huds of a game. Firearms and rounds are found by entity, huds by name.
+/// Firearms, rounds, attachments and huds of a game. Huds are found by name, the others by entity.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponDefinitions {
   weapons: BTreeMap<EntityName, DefinedWeapon>,
   ammo: BTreeMap<EntityName, AmmoDefinition>,
+  attachments: BTreeMap<EntityName, WeaponAttachmentDefinition>,
   huds: BTreeMap<String, WeaponHudDefinition>,
 }
 
 impl WeaponDefinitions {
-  /// Reads every weapon, round and hud of `loader`, by the entities that refer to them in `weapon_references` and
-  /// `ammo_references`.
+  /// Reads every weapon, round, attachment and hud of `loader`, by the entities that refer to them in
+  /// `weapon_references`, `ammo_references` and `attachment_references`.
   ///
   /// Reports a failure for each weapon that takes no ammo or an entity without rounds, loads a magazine one round at a
   /// time, and for each sound layer without files.
@@ -29,9 +32,11 @@ impl WeaponDefinitions {
     loader: &mut DefinitionLoader,
     weapon_references: &EntityReferences<WeaponDefinitionKind>,
     ammo_references: &EntityReferences<AmmoKind>,
+    attachment_references: &EntityReferences<WeaponAttachmentKind>,
   ) -> Self {
     let weapons: BTreeMap<String, WeaponDefinition> = loader.read::<WeaponDefinition>();
     let named_ammo: BTreeMap<String, AmmoDefinition> = loader.read::<AmmoDefinition>();
+    let attachments: BTreeMap<String, WeaponAttachmentDefinition> = loader.read::<WeaponAttachmentDefinition>();
     let ammo: BTreeMap<EntityName, AmmoDefinition> = ammo_references.key_by_entity(&named_ammo);
 
     for (name, weapon) in &weapons {
@@ -80,6 +85,7 @@ impl WeaponDefinitions {
 
     weapon_references.check_used(loader, &weapons);
     ammo_references.check_used(loader, &named_ammo);
+    attachment_references.check_used(loader, &attachments);
 
     let weapons: BTreeMap<String, DefinedWeapon> = weapons
       .into_iter()
@@ -100,6 +106,7 @@ impl WeaponDefinitions {
     Self {
       weapons: weapon_references.key_by_entity(&weapons),
       ammo,
+      attachments: attachment_references.key_by_entity(&attachments),
       huds: loader.read::<WeaponHudDefinition>(),
     }
   }
@@ -117,6 +124,11 @@ impl WeaponDefinitions {
   /// Returns every round by entity.
   pub const fn get_ammo(&self) -> &BTreeMap<EntityName, AmmoDefinition> {
     &self.ammo
+  }
+
+  /// Returns what each attachment does, by entity.
+  pub const fn get_attachments(&self) -> &BTreeMap<EntityName, WeaponAttachmentDefinition> {
+    &self.attachments
   }
 
   /// Returns every hud by name.

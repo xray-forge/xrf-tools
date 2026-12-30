@@ -11765,7 +11765,7 @@
           "fields": [
             {
               "name": "attribute",
-              "about": "Attribute to change: a built-in one, or `immunity_` or `protection_` followed by the name of a damage type.",
+              "about": "Attribute to change: a built-in one, `immunity_` or `protection_` followed by the name of a damage type, or one of the weapon in hand, whose names start with `weapon_`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -12003,6 +12003,21 @@
                 },
                 "unit": null,
                 "reference": "ammo",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "weapon_attachment",
+              "about": "What it does to a weapon it is fitted in, beside its gear; without it, nothing more.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "weapon_attachment",
                 "words": []
               },
               "default": null,
@@ -13113,7 +13128,7 @@
             "gear"
           ],
           "container": "single",
-          "about": "Item as worn gear: what it changes of its wearer.",
+          "about": "Item as worn gear: what it changes of its wearer, a creature or the item it is fitted in.",
           "fields": [
             {
               "name": "modifiers",
@@ -13152,7 +13167,7 @@
           "fields": [
             {
               "name": "attribute",
-              "about": "Attribute to change: a built-in one, or `immunity_` or `protection_` followed by the name of a damage type.",
+              "about": "Attribute to change: a built-in one, `immunity_` or `protection_` followed by the name of a damage type, or one of the weapon in hand, whose names start with `weapon_`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -15483,7 +15498,7 @@
             },
             {
               "name": "worn_share",
-              "about": "Part of its item's modifiers that counts for the creature. Without it, the item is carried and not worn.",
+              "about": "Part of its item's modifiers that counts for the creature or the item that has the slot. Without it, the item is carried and not worn.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -16387,6 +16402,30 @@
               "required": false
             },
             {
+              "name": "suppressed_muzzle",
+              "about": "Flame, smoke and flash of a suppressed shot, instead of those of `muzzle`.",
+              "shape": "part",
+              "part": "muzzle",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "is_suppressed",
+              "about": "Whether every shot is suppressed, by a part built into the weapon.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
               "name": "sounds",
               "about": "Sounds of the weapon.",
               "shape": "part",
@@ -17252,7 +17291,8 @@
         },
         {
           "paths": [
-            "muzzle"
+            "muzzle",
+            "suppressed_muzzle"
           ],
           "container": "single",
           "about": "Effects of a shot at the muzzle of a weapon in the player's hands.",
@@ -17426,6 +17466,14 @@
               "required": false
             },
             {
+              "name": "suppressed_shot",
+              "about": "Suppressed shot. Defaults to the sound of any other shot.",
+              "shape": "records",
+              "part": "sounds.draw",
+              "default": null,
+              "required": false
+            },
+            {
               "name": "misfired_shot",
               "about": "Shot that jams the weapon. Defaults to `shot`.",
               "shape": "records",
@@ -17538,6 +17586,7 @@
             "sounds.draw",
             "sounds.holster",
             "sounds.shot",
+            "sounds.suppressed_shot",
             "sounds.misfired_shot",
             "sounds.empty_click",
             "sounds.jammed_click",
@@ -17554,6 +17603,7 @@
             "sounds.player.holster",
             "sounds.player.first_shot",
             "sounds.player.shot",
+            "sounds.player.suppressed_shot",
             "sounds.player.misfired_shot",
             "sounds.player.empty_click",
             "sounds.player.jammed_click",
@@ -17638,6 +17688,14 @@
               "required": false
             },
             {
+              "name": "suppressed_shot",
+              "about": "Suppressed shot.",
+              "shape": "records",
+              "part": "sounds.draw",
+              "default": null,
+              "required": false
+            },
+            {
               "name": "misfired_shot",
               "about": "Shot that jams the weapon. Defaults to the sound of any other shot.",
               "shape": "records",
@@ -17683,6 +17741,36 @@
               "shape": "records",
               "part": "sounds.draw",
               "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "weapon_attachment",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "What an item does to the weapon it is fitted in, beside the numbers that its gear modifies.",
+          "fields": [
+            {
+              "name": "is_suppressing",
+              "about": "Whether it suppresses the shots: they have the weapon's suppressed sounds and muzzle effects.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
               "required": false
             }
           ],

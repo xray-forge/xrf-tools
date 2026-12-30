@@ -3,6 +3,8 @@ use std::borrow::Cow;
 use xrf_game_contract::Shot;
 use xrf_game_objects::{EntityName, ObjectItem, ObjectWeapon};
 
+use crate::attribute::weapon_attribute::WeaponAttribute;
+use crate::attribute::weapon_modifiers::WeaponModifiers;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
@@ -107,11 +109,19 @@ impl Weapons<'_> {
       .get(hand.item)
       .map_or(0, |weapon| weapon.rounds.saturating_sub(1));
 
+    let is_suppressed: bool = Self::is_suppressed(
+      self.get_configs(),
+      config,
+      context.objects,
+      &context.inventory.list_fitted(context.objects, hand.item),
+    );
+
     self.emit(
       hand,
       WeaponEventKind::Shot {
         is_first: hand.shots == 1,
         is_misfired,
+        is_suppressed,
         rounds,
       },
       context,
@@ -129,7 +139,7 @@ impl Weapons<'_> {
 
     // X-Ray plays `CWeaponShotEffector` only on the actor's camera, so a holder without a view has no recoil.
     if context.view.is_some() {
-      self.kick(hand, config, &ammo, context.random);
+      self.kick(hand, config, &ammo, context);
     }
 
     let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.wear_factor).clamp(0.0, 1.0);
@@ -148,8 +158,8 @@ impl Weapons<'_> {
   ///
   /// The dispersion is that of the weapon at `condition`, already worn by this shot, plus the holder's share and not
   /// the crosshair's eased value (`GetFireDispersion`). The factors of the round scale the weapon's speed, impulse,
-  /// range and hit power, the last also multiplied by what the holder deals. The weapon's factor scales the round's
-  /// piercing.
+  /// range and hit power as its modifiers leave them, the last also multiplied by what the holder deals. The weapon's
+  /// factor scales the round's piercing.
   fn fire_trace(
     &self,
     hand: &WeaponHand,
@@ -160,16 +170,24 @@ impl Weapons<'_> {
     context: &mut HolderContext<'_>,
   ) {
     let ballistics: &WeaponBallistics = &config.ballistics;
+    let modifiers: WeaponModifiers<'_> = context.get_modifiers(hand.item);
+    let [dispersion, speed, power, impulse]: [f32; 4] = [
+      WeaponAttribute::Dispersion,
+      WeaponAttribute::BulletSpeed,
+      WeaponAttribute::HitPower,
+      WeaponAttribute::Impulse,
+    ]
+    .map(|attribute| modifiers.get_current(attribute, config, hand.is_zoomed));
 
     context.shots.push(Shot {
       weapon: hand.item,
       shooter: context.holder,
       ammo: entity.clone(),
       aim: context.shooter.aim,
-      dispersion: Self::get_weapon_dispersion(ballistics, ammo, condition) + self.dispersion.holder,
-      speed: ballistics.bullet_speed * ammo.speed_factor,
-      power: ballistics.hit_power * ammo.hit_factor * self.damage_dealt,
-      impulse: ballistics.hit_impulse * ammo.impulse_factor,
+      dispersion: Self::get_weapon_dispersion(dispersion, ballistics, ammo, condition) + self.dispersion.holder,
+      speed: speed * ammo.speed_factor,
+      power: power * ammo.hit_factor * self.damage_dealt,
+      impulse: impulse * ammo.impulse_factor,
       range: ballistics.fire_distance * ammo.distance_factor,
       armor_piercing: ammo.armor_piercing * ballistics.armor_piercing_factor,
       hit_probability: ballistics.hit_probability,

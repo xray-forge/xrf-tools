@@ -5,6 +5,8 @@ pub(crate) mod fire_mode;
 pub(crate) mod holder_dispersion_factors;
 pub(crate) mod hud_motion_definition;
 pub(crate) mod weapon_aim;
+pub(crate) mod weapon_attachment_definition;
+pub(crate) mod weapon_attachment_kind;
 pub(crate) mod weapon_bullet;
 pub(crate) mod weapon_definition;
 pub(crate) mod weapon_definition_kind;

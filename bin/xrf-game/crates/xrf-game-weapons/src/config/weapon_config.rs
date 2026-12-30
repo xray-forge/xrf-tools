@@ -48,7 +48,11 @@ pub struct WeaponConfig {
   /// Whether the model shows the rounds left. Its `lmg_reload` mark then shows them and loads nothing.
   pub has_bullet_bones: bool,
   pub sounds: WeaponSounds,
+  /// Effects at the muzzle of a shot, and of a suppressed one.
   pub muzzle: WeaponMuzzle,
+  pub suppressed_muzzle: WeaponMuzzle,
+  /// Whether every shot is suppressed, whatever is fitted.
+  pub is_suppressed: bool,
   pub ballistics: WeaponBallistics,
   /// View recoil from the hip, and while aiming.
   pub recoil: CameraRecoil,
@@ -89,9 +93,25 @@ impl WeaponConfig {
       has_bullet_bones: definition.reload.has_round_bones,
       sounds: definition.sounds.clone(),
       muzzle: definition.muzzle.clone(),
+      suppressed_muzzle: definition.suppressed_muzzle.clone(),
+      is_suppressed: definition.is_suppressed,
       ballistics: WeaponBallistics::of_definition(&definition.bullet, &definition.dispersion),
       zoom_recoil: recoil.with_zoom(&definition.zoom_recoil),
       recoil,
+    }
+  }
+
+  /// Returns the view recoil from the hip, or while aiming.
+  pub const fn get_recoil(&self, is_aiming: bool) -> &CameraRecoil {
+    if is_aiming { &self.zoom_recoil } else { &self.recoil }
+  }
+
+  /// Returns the effects at the muzzle of a shot.
+  pub const fn get_muzzle(&self, is_suppressed: bool) -> &WeaponMuzzle {
+    if is_suppressed {
+      &self.suppressed_muzzle
+    } else {
+      &self.muzzle
     }
   }
 

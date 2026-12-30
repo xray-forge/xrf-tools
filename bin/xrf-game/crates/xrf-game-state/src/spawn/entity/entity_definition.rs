@@ -5,7 +5,7 @@ use xrf_game_contract::{EntityKind, ItemKind};
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_health::ArmorKind;
 use xrf_game_inventory::{CreatureInventoryKind, LoadoutKind};
-use xrf_game_weapons::{AmmoKind, WeaponDefinitionKind};
+use xrf_game_weapons::{AmmoKind, WeaponAttachmentKind, WeaponDefinitionKind};
 
 use crate::spawn::creature_kind::CreatureKind;
 
@@ -20,6 +20,8 @@ pub struct EntityDefinition {
   pub weapon: Option<DefinitionReference<WeaponDefinitionKind>>,
   /// Rounds it is a box of.
   pub ammo: Option<DefinitionReference<AmmoKind>>,
+  /// What it does to a weapon it is fitted in, beside its gear; without it, nothing more.
+  pub weapon_attachment: Option<DefinitionReference<WeaponAttachmentKind>>,
   /// Blast it explodes with; without it, it does not explode.
   pub blast: Option<DefinitionReference<BlastKind>>,
   /// Protection it gives when worn.

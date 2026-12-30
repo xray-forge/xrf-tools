@@ -8,6 +8,8 @@ pub enum WeaponEventKind {
   Shot {
     is_first: bool,
     is_misfired: bool,
+    /// Whether a part of the weapon, fitted or built in, suppressed it.
+    is_suppressed: bool,
     /// Rounds left in the magazine after it.
     rounds: u16,
   },

@@ -1,12 +1,15 @@
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_state::{GameHandFrame, GameState, GameWeaponModelRead};
-use xrf_game_weapons::WeaponHolder;
+use xrf_game_weapons::{WeaponConfig, WeaponConfigs, WeaponHolder, WeaponModifiers, Weapons};
 
 use crate::read::game_read::GameRead;
+use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
 use crate::read::weapon::game_weapon_report::GameWeaponReport;
 
-/// Read of `weapon`: the player's drawn firearm with its recoil; `None` with no firearm drawn.
+/// Read of `weapon`: the player's drawn firearm with its attributes and recoil; `None` with no firearm drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameWeaponRead;
 
@@ -18,7 +21,23 @@ impl GameRead for GameWeaponRead {
     let hand: GameHandFrame = state.get_hand_frame()?;
     let holder: &WeaponHolder = state.world.stores.weapons.holders.get(state.world.player)?;
 
+    let configs: &WeaponConfigs = &state.static_data.weapons;
+    let config: &WeaponConfig = configs.get(&hand.hand.entity)?;
+    let objects: &ObjectRegistry = &state.world.objects;
+    let inventory: Inventory<'_> = state.get_inventory();
+    let modifiers: WeaponModifiers<'_> = WeaponModifiers {
+      registry: &state.static_data.attributes,
+      objects,
+      worn: &inventory,
+      weapon: hand.hand.item,
+      holder: state.world.player,
+      holder_row: state.world.stores.attributes.get(state.world.player),
+    };
+    let fitted: Vec<ObjectId> = inventory.list_fitted(objects, hand.hand.item);
+
     Some(GameWeaponReport {
+      is_suppressed: Weapons::is_suppressed(configs, config, objects, &fitted),
+      attributes: GameWeaponAttributeReading::list(&modifiers, config, hand.hand.is_zoomed),
       recoil: holder
         .recoil
         .filter(|recoil| recoil.weapon == hand.hand.item)

@@ -1,3 +1,4 @@
+use xrf_game_attributes::{AttributeSource, SourcedModifier};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_weapons::HolderInventory;
@@ -5,6 +6,12 @@ use xrf_game_weapons::HolderInventory;
 /// Firearms' access to the inventories of their holders.
 pub(crate) struct GameHolderInventory<'a> {
   pub(crate) inventory: InventoryMut<'a>,
+}
+
+impl AttributeSource for GameHolderInventory<'_> {
+  fn visit_modifiers(&self, objects: &ObjectRegistry, wearer: ObjectId, visit: &mut dyn FnMut(SourcedModifier)) {
+    self.inventory.get().visit_modifiers(objects, wearer, visit);
+  }
 }
 
 impl HolderInventory for GameHolderInventory<'_> {
@@ -20,6 +27,10 @@ impl HolderInventory for GameHolderInventory<'_> {
       .into_iter()
       .map(|(item, _)| item)
       .collect()
+  }
+
+  fn list_fitted(&self, objects: &ObjectRegistry, weapon: ObjectId) -> Vec<ObjectId> {
+    self.inventory.get().list_fitted(objects, weapon)
   }
 
   fn get_box_size(&self, entity: &EntityName) -> Option<u16> {

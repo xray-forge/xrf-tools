@@ -88,6 +88,7 @@ impl GameState {
               inventory,
               weapons,
               views,
+              attributes,
               ..
             },
           ..
@@ -114,6 +115,8 @@ impl GameState {
           time,
           WeaponsContext {
             configs: &self.static_data.weapons,
+            attributes: &self.static_data.attributes,
+            attribute_rows: attributes,
             damage_dealt: self.difficulty.damage_dealt,
             player: *player,
             commands: &commands,

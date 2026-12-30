@@ -30,7 +30,9 @@ use xrf_game_script::{
 };
 use xrf_game_simulation::SquadDescription;
 use xrf_game_volumes::LevelVolume;
-use xrf_game_weapons::{AmmoDefinition, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition};
+use xrf_game_weapons::{
+  AmmoDefinition, WeaponAttachmentDefinition, WeaponAttribute, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition,
+};
 use xrf_text::EditDistance;
 
 use crate::damage::damage_type_definition::DamageTypeDefinition;
@@ -58,7 +60,7 @@ use crate::spawn::placement::placement_definitions::PlacementDefinitions;
 /// Definitions of a tree, one field per kind, but for what is read with each level ([`LevelContents`]).
 #[derive(Clone, Debug, Default)]
 pub struct GameDefinitions {
-  /// Built-in attributes, and those of the damage types.
+  /// Built-in attributes, those of the damage types and those of firearms.
   pub attributes: AttributeRegistry,
   pub damage_types: Arc<DamageTypeDefinitions>,
   pub effects: EffectDefinitions,
@@ -95,9 +97,12 @@ impl GameDefinitions {
     );
 
     let entities: GameEntities = GameEntities::read(loader, SectionNames::of_system(system));
-    // The damage types come before what modifies attributes, as they declare some.
+    // What declares attributes comes before what modifies them.
     let mut attributes: AttributeRegistry = AttributeRegistry::default();
     let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &mut attributes);
+
+    WeaponAttribute::declare_all(&mut attributes);
+
     let slots: SlotDefinitions = SlotDefinitions::read(loader);
     let input_actions: InputActionDefinitions = InputActionDefinitions::read(loader, &slots);
     let mut items: ItemDefinitions = ItemDefinitions::read(
@@ -110,6 +115,7 @@ impl GameDefinitions {
       loader,
       &entities.list_references(|entity| entity.weapon.as_ref()),
       &entities.list_references(|entity| entity.ammo.as_ref()),
+      &entities.list_references(|entity| entity.weapon_attachment.as_ref()),
     );
 
     for (entity, weapon) in weapons.get_weapons() {
@@ -309,6 +315,7 @@ impl GameDefinitions {
       .with::<ItemDefinition>()
       .with::<WeaponDefinition>()
       .with::<AmmoDefinition>()
+      .with::<WeaponAttachmentDefinition>()
       .with::<WeaponHudDefinition>()
       .with::<BlastDefinition>()
       .with::<ArmorDefinition>()
