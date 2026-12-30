@@ -30,10 +30,7 @@ impl StateSerialize for AttributeId {
   /// Writes the registry name to a save. The digest takes a built-in attribute by its index and another by its name, so
   /// neither depends on the other attributes of the game.
   fn write<W: StateWriter>(&self, writer: &mut W) {
-    match u16::try_from(self.get_index()) {
-      Ok(index) if writer.is_digest() && index < Self::BUILT_IN_COUNT => writer.write_u16(index),
-      _ => writer.write_key(Self::SPACE, self.0),
-    }
+    writer.write_key(Self::SPACE, self.0);
   }
 
   fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
