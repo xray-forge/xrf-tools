@@ -265,13 +265,13 @@ impl DefinitionLoader {
     }
 
     for DefinitionKindSchema { name, schema, .. } in self.kinds.list() {
-      let fields = schema.fields.iter().map(|field| field.name);
-
       if !self.refused.contains(name) {
         self.tree.check_built_in(name, &mut self.issues);
       }
 
-      self.tree.check_nested_names(name, fields, &mut self.issues);
+      self
+        .tree
+        .check_nested_names(name, schema.list_parts(), &mut self.issues);
     }
 
     self.issues.sort();

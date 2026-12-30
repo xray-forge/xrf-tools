@@ -26,7 +26,14 @@ impl DefinitionTreeChecker {
     for (kind, LtxSchema { fields, built_in, .. }) in schemas.list_kinds() {
       tree.declare_built_in(kind, built_in.iter().map(String::as_str));
       tree.check_built_in(kind, issues);
-      tree.check_nested_names(kind, fields.keys().map(String::as_str), issues);
+      tree.check_nested_names(
+        kind,
+        fields
+          .iter()
+          .filter(|(_, field)| schemas.holds_parts(&field.value))
+          .map(|(name, _)| name.as_str()),
+        issues,
+      );
     }
 
     for kind in tree.list_kinds() {

@@ -31,7 +31,7 @@ impl DefinitionSchema {
   }
 
   /// Returns the names of the fields that hold parts.
-  pub(crate) fn list_parts(&self) -> impl Iterator<Item = &'static str> {
+  pub(crate) fn list_parts(&self) -> impl Iterator<Item = &'static str> + Clone {
     self
       .fields
       .iter()

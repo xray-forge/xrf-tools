@@ -253,19 +253,19 @@ impl DefinitionTree {
       .filter(|(parent, _)| entries.contains_key(*parent))
   }
 
-  /// Warns about each definition of `kind` named as one of its `fields` is below another definition, or nearly:
-  /// `weapon.wpn_ak74.fier`.
+  /// Warns about each definition of `kind` named as one of its `parts` is below another definition, or nearly:
+  /// `weapon.wpn_ak74.fier`. A field that is no part has no header to misspell.
   pub fn check_nested_names<'n>(
     &self,
     kind: &str,
-    fields: impl Iterator<Item = &'n str> + Clone,
+    parts: impl Iterator<Item = &'n str> + Clone,
     issues: &mut DefinitionIssues,
   ) {
     for (name, entry) in self.list_kind(kind) {
       let Some((parent, last)) = self.split_nested(kind, name) else {
         continue;
       };
-      let Some(closest) = EditDistance::find_closest(last, fields.clone()) else {
+      let Some(closest) = EditDistance::find_closest(last, parts.clone()) else {
         continue;
       };
       let key: DefinitionKey = DefinitionKey::new(kind, name);

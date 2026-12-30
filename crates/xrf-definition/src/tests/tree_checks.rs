@@ -75,6 +75,7 @@ fn a_misspelt_part_is_warned_of_as_a_definition_of_its_own() {
     check(SCHEMAS, "[rule.a]\nevent = hit\n[rule.a.wehn]\nevent = hit\n"),
     ["base.ltx:3: warning: [rule.a.wehn]: is a definition of its own beside [rule.a]; did you mean its field 'when'?"]
   );
+  assert!(check(SCHEMAS, "[rule.a]\nevent = hit\n[rule.a.evnet]\nevent = hit\n").is_empty());
 }
 
 #[test]
