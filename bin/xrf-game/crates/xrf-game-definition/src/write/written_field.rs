@@ -31,7 +31,9 @@ impl WrittenField {
     let text: LtxValue = LtxValue::Text(self.text.clone());
 
     if self.is_split {
-      DefinitionSyntax::split_items(&text).ok().map(LtxValue::List)
+      DefinitionSyntax::split_items(&text)
+        .ok()
+        .map(|items| LtxValue::List(items.into_owned()))
     } else {
       Some(text)
     }

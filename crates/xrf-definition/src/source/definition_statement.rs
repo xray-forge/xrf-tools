@@ -24,11 +24,12 @@ impl DefinitionStatement {
   ///
   /// Returns the reason its record is refused, phrased with the field as its subject.
   pub(crate) fn split(self, is_patch: bool) -> Result<Vec<Self>, String> {
-    let LtxValue::Record(_) = &self.value else {
+    let LtxValue::Record(fields) = &self.value else {
       return Ok(vec![self]);
     };
-    // Split for an added record too, whose number is not known yet, so its names are checked at its line.
-    let fields: Vec<Self> = self.list_fields(&self.path)?;
+
+    // An added record is split only once its number is known, and its names are checked at its line.
+    Self::check_names(fields)?;
 
     match self.operation {
       DefinitionOperation::Append => Ok(vec![Self {
@@ -37,48 +38,56 @@ impl DefinitionStatement {
       }]),
       DefinitionOperation::Set if is_patch => {
         let cleared: Self = Self {
+          path: self.path.clone(),
           operation: DefinitionOperation::Replace,
           value: LtxValue::Text(String::new()),
-          ..self
+          location: self.location.clone(),
         };
 
-        Ok([vec![cleared], fields].concat())
+        Ok(std::iter::once(cleared).chain(self.into_fields()).collect())
       }
       DefinitionOperation::Remove => Err(format!(
         "removes a whole record, which '<' does not do: unset it by its number, as '!{}.1'",
         self.path
       )),
-      _ => Ok(fields),
+      _ => Ok(self.into_fields()),
     }
   }
 
-  /// Returns a statement that sets each field of its record, at any depth, under `path`, or itself at `path` when its
-  /// value is none.
-  ///
-  /// # Errors
-  ///
-  /// Returns the reason a field has no name, phrased with the record as its subject.
-  pub(crate) fn list_fields(&self, path: &str) -> Result<Vec<Self>, String> {
-    let LtxValue::Record(fields) = &self.value else {
-      return Ok(vec![Self {
-        path: String::from(path),
-        operation: DefinitionOperation::Set,
-        ..self.clone()
-      }]);
-    };
+  /// Splits its record into a statement that sets each field there, at any depth.
+  pub(crate) fn into_fields(self) -> Vec<Self> {
     let mut statements: Vec<Self> = Vec::new();
 
-    for LtxValueField { name, value } in fields {
+    Self::collect_fields(self.path, self.value, &self.location, &mut statements);
+
+    statements
+  }
+
+  /// Adds to `statements` those that set `value`, written at `location`, or each field of a record, under `path`.
+  fn collect_fields(path: String, value: LtxValue, location: &DefinitionLocation, statements: &mut Vec<Self>) {
+    if let LtxValue::Record(fields) = value {
+      for LtxValueField { name, value } in fields {
+        Self::collect_fields(format!("{path}.{name}"), value, location, statements);
+      }
+    } else {
+      statements.push(Self {
+        path,
+        operation: DefinitionOperation::Set,
+        value,
+        location: location.clone(),
+      });
+    }
+  }
+
+  /// Checks the name of each of `fields`, those of the records inside them among them.
+  fn check_names(fields: &[LtxValueField]) -> Result<(), String> {
+    fields.iter().try_for_each(|LtxValueField { name, value }| {
       DefinitionKey::check_path(name)?;
 
-      let field: Self = Self {
-        value: value.clone(),
-        ..self.clone()
-      };
-
-      statements.extend(field.list_fields(&format!("{path}.{name}"))?);
-    }
-
-    Ok(statements)
+      match value {
+        LtxValue::Record(fields) => Self::check_names(fields),
+        LtxValue::Text(_) | LtxValue::List(_) => Ok(()),
+      }
+    })
   }
 }

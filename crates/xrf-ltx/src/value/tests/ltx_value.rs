@@ -85,7 +85,7 @@ fn a_list_has_the_same_items_with_brackets_and_without() {
       list(&["one", "\"two, three\"", "four(5, 6)"]),
     ),
   ] {
-    let bare: Vec<LtxValue> = text(items).to_items().expect(items);
+    let bare: Vec<LtxValue> = text(items).to_items().expect(items).into_owned();
 
     assert_eq!(LtxValue::List(bare), expected);
     assert_eq!(LtxValue::parse(&format!("[{items}]")).expect(items), expected);

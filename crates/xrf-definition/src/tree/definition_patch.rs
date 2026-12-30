@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_ltx::LtxValue;
 
@@ -72,7 +74,7 @@ impl DefinitionPatch {
       .statements
       .sort_by(|left, right| (left.operation, &left.location).cmp(&(right.operation, &right.location)));
 
-    for statement in &self.statements {
+    for statement in self.statements {
       if statement.operation == DefinitionOperation::Set
         && let Some((record, part)) = entry.find_foreign_record(layer, &statement.path)
         && told.insert(String::from(record))
@@ -99,7 +101,7 @@ impl DefinitionPatch {
 
   /// Applies one change of `layer` to `entry`.
   fn apply_statement(
-    statement: &DefinitionStatement,
+    statement: DefinitionStatement,
     layer: usize,
     key: &DefinitionKey,
     entry: &mut DefinitionEntry,
@@ -110,7 +112,7 @@ impl DefinitionPatch {
       operation,
       value,
       location,
-    } = statement;
+    } = &statement;
     let refuse = |message: String| DefinitionIssue::of_field(location, key, path, message);
 
     match operation {
@@ -124,12 +126,11 @@ impl DefinitionPatch {
       }
       DefinitionOperation::Set => Self::set(entry, layer, path, value.clone(), location),
       DefinitionOperation::Remove => {
-        let held: Vec<LtxValue> = match Self::list_items(entry, path) {
-          Ok(held) => held,
-          // Reading the unchanged field reports why it does not split.
-          Err(_) => return,
+        // Reading the unchanged field reports why it does not split.
+        let Ok(held) = Self::list_items(entry, path) else {
+          return;
         };
-        let removed: Vec<LtxValue> = match DefinitionSyntax::split_items(value) {
+        let removed: Cow<'_, [LtxValue]> = match DefinitionSyntax::split_items(value) {
           Ok(removed) => removed,
           Err(message) => return issues.push(refuse(message)),
         };
@@ -151,31 +152,40 @@ impl DefinitionPatch {
         };
 
         match DefinitionSyntax::split_items(value) {
-          Ok(added) => Self::set(entry, layer, path, LtxValue::List([held, added].concat()), location),
-          Err(message) => issues.push(refuse(message)),
-        }
-      }
-      DefinitionOperation::AppendRecord => {
-        let number: u32 = entry.list_numbers(path).last().map_or(1, |last| last.saturating_add(1));
+          Ok(added) => {
+            let items: Vec<LtxValue> = held.into_iter().chain(added.into_owned()).collect();
 
-        match statement.list_fields(&format!("{path}.{number}")) {
-          Ok(fields) => {
-            for field in fields {
-              Self::set(entry, layer, &field.path, field.value, location);
-            }
+            Self::set(entry, layer, path, LtxValue::List(items), location);
           }
           Err(message) => issues.push(refuse(message)),
         }
       }
+      DefinitionOperation::AppendRecord => Self::append_record(statement, layer, entry),
+    }
+  }
+
+  /// Adds the record of `statement` to its list of `entry`, numbered after the last, as `layer` writes it.
+  fn append_record(statement: DefinitionStatement, layer: usize, entry: &mut DefinitionEntry) {
+    let list: &str = &statement.path;
+    let number: u32 = entry.list_numbers(list).last().map_or(1, |last| last.saturating_add(1));
+    let record: DefinitionStatement = DefinitionStatement {
+      path: format!("{list}.{number}"),
+      ..statement
+    };
+
+    for DefinitionStatement {
+      path, value, location, ..
+    } in record.into_fields()
+    {
+      entry.set(layer, path, DefinitionEntryField { value, location });
     }
   }
 
   /// Returns the items of the list at `path` of `entry`, none when it is not set, or the reason it does not split.
   fn list_items(entry: &DefinitionEntry, path: &str) -> Result<Vec<LtxValue>, String> {
-    entry
-      .fields
-      .get(path)
-      .map_or(Ok(Vec::new()), |field| DefinitionSyntax::split_items(&field.value))
+    entry.fields.get(path).map_or(Ok(Vec::new()), |field| {
+      DefinitionSyntax::split_items(&field.value).map(Cow::into_owned)
+    })
   }
 
   /// Sets the field at `path` of `entry` to `value`, which `layer` writes at `location`.

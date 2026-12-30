@@ -41,11 +41,11 @@ impl LtxValue {
   /// # Errors
   ///
   /// Returns an error when a text does not split, as [`Self::parse`] does for the same items in brackets.
-  pub fn to_items(&self) -> XrfResult<Vec<Self>> {
+  pub fn to_items(&self) -> XrfResult<Cow<'_, [Self]>> {
     match self {
-      Self::Text(text) => LtxValueParser::new(text).parse_items(),
-      Self::List(items) => Ok(items.clone()),
-      Self::Record(_) => Ok(vec![self.clone()]),
+      Self::Text(text) => LtxValueParser::new(text).parse_items().map(Cow::Owned),
+      Self::List(items) => Ok(Cow::Borrowed(items)),
+      Self::Record(_) => Ok(Cow::Borrowed(std::slice::from_ref(self))),
     }
   }
 

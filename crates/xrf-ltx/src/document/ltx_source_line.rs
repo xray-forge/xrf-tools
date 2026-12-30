@@ -53,12 +53,15 @@ impl LtxSourceLine<'_> {
   fn find_comment(text: &str) -> Option<usize> {
     let mut is_quoted: bool = false;
 
-    text.char_indices().find_map(|(index, character)| {
-      if character == '"' {
+    // By bytes, as none of these characters is a part of another.
+    text.as_bytes().iter().enumerate().find_map(|(index, byte)| {
+      if *byte == b'"' {
         is_quoted = !is_quoted;
       }
 
-      (!is_quoted && (character == ';' || text[index..].starts_with("//"))).then_some(index)
+      let is_start: bool = *byte == b';' || (*byte == b'/' && text.as_bytes().get(index + 1) == Some(&b'/'));
+
+      (is_start && !is_quoted).then_some(index)
     })
   }
 }

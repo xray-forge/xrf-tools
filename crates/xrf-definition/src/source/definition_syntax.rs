@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use xrf_error::XrfError;
 use xrf_ltx::LtxValue;
 
@@ -21,7 +23,7 @@ impl DefinitionSyntax {
   /// # Errors
   ///
   /// Returns the reason a text does not split.
-  pub fn split_items(value: &LtxValue) -> Result<Vec<LtxValue>, String> {
+  pub fn split_items(value: &LtxValue) -> Result<Cow<'_, [LtxValue]>, String> {
     value.to_items().map_err(Self::describe)
   }
 
@@ -32,9 +34,9 @@ impl DefinitionSyntax {
   /// Returns the reason a text does not split, or that an item is a list or a record.
   pub fn split_texts(value: &LtxValue) -> Result<Vec<String>, String> {
     Self::split_items(value)?
-      .into_iter()
+      .iter()
       .map(|item| match item {
-        LtxValue::Text(text) => Ok(text),
+        LtxValue::Text(text) => Ok(text.clone()),
         item => Err(format!("holds '{item}' in its list, which takes plain values alone")),
       })
       .collect()
