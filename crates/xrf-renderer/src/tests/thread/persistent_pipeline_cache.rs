@@ -4,20 +4,20 @@ use std::time::Duration;
 use xrf_cache::{DerivedDataCache, DerivedDataKey};
 
 use crate::tests::support::test_context::create_test_context;
-use crate::thread::gpu::kept_pipelines::KeptPipelines;
+use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 
 /// Host's cache holding one entry, whatever its key.
-struct SavedData {
+struct SingleEntryCache {
   data: Mutex<Option<Vec<u8>>>,
 }
 
-impl SavedData {
+impl SingleEntryCache {
   fn take(&self) -> Option<Vec<u8>> {
     self.data.lock().unwrap().take()
   }
 }
 
-impl DerivedDataCache for SavedData {
+impl DerivedDataCache for SingleEntryCache {
   fn get(&self, _key: DerivedDataKey) -> Option<Vec<u8>> {
     self.data.lock().unwrap().clone()
   }
@@ -43,21 +43,21 @@ fn saves_pipelines_whose_data_changed_even_when_it_shrank() {
   }
 
   let damaged: Vec<u8> = vec![7; 1 << 20];
-  let derived_data: Arc<SavedData> = Arc::new(SavedData {
+  let derived_data: Arc<SingleEntryCache> = Arc::new(SingleEntryCache {
     data: Mutex::new(Some(damaged.clone())),
   });
   let host: Arc<dyn DerivedDataCache> = Arc::clone(&derived_data) as Arc<dyn DerivedDataCache>;
-  let kept: KeptPipelines = KeptPipelines::open(&context, Some(&host));
+  let pipelines: PersistentPipelineCache = PersistentPipelineCache::open(&context, Some(&host));
 
-  assert!(!kept.is_unsaved());
+  assert!(!pipelines.is_unsaved());
 
-  kept.save();
+  pipelines.save();
 
   let saved: Vec<u8> = derived_data.take().expect("the data saved");
 
   assert!(saved.len() < damaged.len());
 
-  kept.save();
+  pipelines.save();
 
   assert_eq!(derived_data.take(), None, "unchanged data is not saved again");
 }

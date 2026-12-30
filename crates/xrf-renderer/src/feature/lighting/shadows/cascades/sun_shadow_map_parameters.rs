@@ -2,7 +2,7 @@ use xrf_renderer_core::{FrameGraph, GraphBindings, GraphTexture, IncludedParamet
 
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
 
-/// The sun's shadow maps as a pass binds them: every cascade's layer in one array, or a lit stand-in without any.
+/// The sun's shadow maps as a pass binds them: every cascade's layer in one array, or a lit fallback without any.
 #[derive(Clone, Copy, IncludedParameters)]
 pub(crate) struct SunShadowMapParameters {
   #[texture(d2_array, depth)]

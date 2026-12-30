@@ -1,6 +1,6 @@
-pub(crate) mod gpu_sources;
+pub(crate) mod gpu_build_inputs;
 pub(crate) mod gpu_state;
-pub(crate) mod kept_pipelines;
+pub(crate) mod persistent_pipeline_cache;
 pub(crate) mod running_gpu;
 pub(crate) mod starting_gpu;
 pub(crate) mod submitted_frame;

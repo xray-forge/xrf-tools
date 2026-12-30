@@ -172,7 +172,11 @@ impl LightsFeature {
     let marched: Option<LightContactParameters> = (contact_lights > 0)
       .then(|| Self::add_contact_pass(&mut *graph, record, parameters, buffers.tiles, contact_lights));
     let light_visibility: GraphTexture = match traced {
-      _ if !is_any_shadowed => bindings.import_view(&mut *graph, "light visibility none", &passes.stand_ins.layers),
+      _ if !is_any_shadowed => bindings.import_view(
+        &mut *graph,
+        "light visibility none",
+        &passes.fallback_textures.color_array,
+      ),
       Some(traced) => {
         let light_trace: UniformBinding<LightTraceUniform> = runtime.push_uniform(&LightTraceUniform::new(noise_frame));
 
@@ -180,7 +184,7 @@ impl LightsFeature {
       }
       None => {
         let light_contact: GraphTexture = marched.map_or_else(
-          || bindings.import_view(&mut *graph, "light contact none", &passes.stand_ins.whole_layers),
+          || bindings.import_view(&mut *graph, "light contact none", &passes.fallback_textures.uint_array),
           |marched| marched.light_contact_out,
         );
         let shadowing: LightShadowingParameters<'a> = LightShadowingParameters {

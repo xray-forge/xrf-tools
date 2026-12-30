@@ -23,7 +23,6 @@ use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::view::level_passes::LevelPasses;
-use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
@@ -31,7 +30,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
-use crate::tests::support::test_readback::read_mapped;
+use crate::tests::support::test_readback::read_texture;
 use crate::tests::support::test_source::EmptySource;
 use crate::thread::gpu::gpu_state::GpuState;
 
@@ -225,30 +224,7 @@ fn stand_movable(gpu: &mut GpuState, height: f32) -> StaticScene {
 }
 
 fn read_middle(device: &wgpu::Device, queue: &wgpu::Queue, maps: &SunShadowMaps) -> f32 {
-  let row_bytes: u32 = RESOLUTION * 4;
-  let readback: wgpu::Buffer =
-    GpuReadback::create_buffer(device, "movable shadow test depth", u64::from(row_bytes * RESOLUTION));
-  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-
-  encoder.copy_texture_to_buffer(
-    maps.view.texture().as_image_copy(),
-    wgpu::TexelCopyBufferInfo {
-      buffer: &readback,
-      layout: wgpu::TexelCopyBufferLayout {
-        offset: 0,
-        bytes_per_row: Some(row_bytes),
-        rows_per_image: None,
-      },
-    },
-    wgpu::Extent3d {
-      width: RESOLUTION,
-      height: RESOLUTION,
-      depth_or_array_layers: 1,
-    },
-  );
-  queue.submit([encoder.finish()]);
-
-  let texels: Vec<f32> = read_mapped(device, &readback);
+  let texels: Vec<f32> = read_texture(device, queue, maps.view.texture());
 
   texels[(RESOLUTION * RESOLUTION / 2 + RESOLUTION / 2) as usize]
 }

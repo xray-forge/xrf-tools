@@ -19,6 +19,7 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::get_test_pipelines;
+use crate::tests::support::test_readback::read_texture;
 use crate::tests::support::test_upscaled_frame::TestUpscaledFrame;
 
 /// FSR over a small frame.
@@ -155,6 +156,8 @@ impl TestFsr {
 
   /// Returns the texels of the last drawn debug view, row by row.
   pub(crate) fn read_debug_view(&self) -> Vec<[u8; 4]> {
-    bytemuck::cast_slice(&self.frame.read_texture(&self.shown.texture)).to_vec()
+    let GpuContext { device, queue, .. } = &self.frame.context;
+
+    read_texture(device, queue, &self.shown.texture)
   }
 }

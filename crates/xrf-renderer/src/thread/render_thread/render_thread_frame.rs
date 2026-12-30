@@ -21,7 +21,7 @@ use crate::scene::level::level_scene::LevelScene;
 use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
 use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
-use crate::thread::gpu::kept_pipelines::KeptPipelines;
+use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::view::render_scene::RenderScene;
 use crate::view::scene_view::SceneView;
@@ -150,7 +150,7 @@ impl RenderThread {
       return;
     };
 
-    if running.is_level_cache_saved
+    if running.is_pipeline_save_started
       || !self
         .scenes
         .values()
@@ -159,14 +159,14 @@ impl RenderThread {
       return;
     }
 
-    let kept: Weak<KeptPipelines> = Arc::downgrade(&running.gpu.kept_pipelines);
+    let persistent_pipelines: Weak<PersistentPipelineCache> = Arc::downgrade(&running.gpu.persistent_pipelines);
 
     self.workers.submit(LoadPriority::Background, move || {
-      if let Some(kept) = kept.upgrade() {
-        kept.save();
+      if let Some(persistent_pipelines) = persistent_pipelines.upgrade() {
+        persistent_pipelines.save();
       }
     });
-    running.is_level_cache_saved = true;
+    running.is_pipeline_save_started = true;
   }
 
   /// Advances the world before the frame: each viewport's camera and weather, then each scene's streaming and effects.

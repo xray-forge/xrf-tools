@@ -5,10 +5,9 @@ use xrf_renderer_contract::CameraView;
 
 use crate::context::gpu_context::GpuContext;
 use crate::feature::image::resolve::temporal_jitter::TemporalJitter;
-use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::tests::support::test_half::{decode_half, encode_half};
-use crate::tests::support::test_readback::read_mapped;
+use crate::tests::support::test_readback::read_texture;
 
 /// Small square frame of linear light for an upscaler to resolve, its scene sampled each frame at the jitter as a drawn
 /// one is.
@@ -130,37 +129,9 @@ impl TestUpscaledFrame {
 
   /// Returns the greys of a half-float texture of the display's size, row by row.
   pub(crate) fn read_greys(&self, texture: &wgpu::Texture) -> Vec<f32> {
-    self
-      .read_texture(texture)
-      .as_chunks::<8>()
-      .0
+    read_texture::<[u16; 4]>(&self.context.device, &self.context.queue, texture)
       .iter()
-      .map(|texel| decode_half(u16::from_le_bytes([texel[0], texel[1]])))
+      .map(|texel| decode_half(texel[0]))
       .collect()
-  }
-
-  /// Returns the bytes of a texture of the display's size.
-  pub(crate) fn read_texture(&self, texture: &wgpu::Texture) -> Vec<u8> {
-    let device: &wgpu::Device = &self.context.device;
-    let row: u32 = Self::DISPLAY * texture.format().block_copy_size(None).unwrap();
-    let readback: wgpu::Buffer =
-      GpuReadback::create_buffer(device, "upscaled frame readback", u64::from(row * Self::DISPLAY));
-    let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-
-    encoder.copy_texture_to_buffer(
-      texture.as_image_copy(),
-      wgpu::TexelCopyBufferInfo {
-        buffer: &readback,
-        layout: wgpu::TexelCopyBufferLayout {
-          offset: 0,
-          bytes_per_row: Some(row),
-          rows_per_image: Some(Self::DISPLAY),
-        },
-      },
-      texture.size(),
-    );
-    self.context.queue.submit([encoder.finish()]);
-
-    read_mapped(device, &readback)
   }
 }

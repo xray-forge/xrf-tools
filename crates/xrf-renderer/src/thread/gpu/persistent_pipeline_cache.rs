@@ -8,30 +8,30 @@ use crate::context::gpu_context::GpuContext;
 
 /// Pipeline cache for building GPU passes, loaded with what the last run on this adapter saved: the driver's pipelines
 /// on Vulkan, the compiled shaders on D3D12.
-pub(crate) struct KeptPipelines {
+pub(crate) struct PersistentPipelineCache {
   pub cache: Arc<PipelineCache>,
   /// Where the data is saved; `None` when the host keeps none or the backend has no such cache.
-  entry: Option<KeptPipelinesEntry>,
+  entry: Option<PipelineCacheEntry>,
   /// Content key of the data saved last; `None` when nothing is saved. Locked for a whole save, so an older one never
   /// replaces a newer.
   saved: Mutex<Option<[u8; 16]>>,
 }
 
 /// Entry of the host's cache that holds the pipelines of one adapter.
-struct KeptPipelinesEntry {
+struct PipelineCacheEntry {
   derived_data: Arc<dyn DerivedDataCache>,
   key: DerivedDataKey,
 }
 
-impl KeptPipelines {
+impl PersistentPipelineCache {
   /// Derived data bucket of the pipelines, keyed per adapter.
   pub(crate) const BUCKET: &'static str = "pipelines";
 
   /// Opens the cache for `context`'s device with what `derived_data` saved for its adapter, or empty without it.
   pub(crate) fn open(context: &GpuContext, derived_data: Option<&Arc<dyn DerivedDataCache>>) -> Self {
-    let entry: Option<KeptPipelinesEntry> = derived_data
+    let entry: Option<PipelineCacheEntry> = derived_data
       .zip(wgpu::util::pipeline_cache_key(&context.adapter.get_info()))
-      .map(|(derived_data, adapter)| KeptPipelinesEntry {
+      .map(|(derived_data, adapter)| PipelineCacheEntry {
         derived_data: Arc::clone(derived_data),
         key: DerivedDataKey::of(Self::BUCKET, &[adapter.as_bytes()]),
       });
@@ -44,9 +44,9 @@ impl KeptPipelines {
     }
   }
 
-  /// Wraps a cache that is never saved.
+  /// Creates one over `cache` that is never saved.
   #[cfg(test)]
-  pub(crate) fn unsaved(cache: Arc<PipelineCache>) -> Self {
+  pub(crate) fn in_memory(cache: Arc<PipelineCache>) -> Self {
     Self {
       cache,
       entry: None,

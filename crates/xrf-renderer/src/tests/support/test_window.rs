@@ -33,9 +33,9 @@ unsafe impl RenderWindowHost for OffscreenWindow {
 }
 
 /// Page of a viewport that stays open and ignores what it is sent.
-pub(crate) struct Unheard;
+pub(crate) struct NullEventSink;
 
-impl RenderEventSink for Unheard {
+impl RenderEventSink for NullEventSink {
   fn send(&self, _: RenderViewportEvent) -> bool {
     true
   }

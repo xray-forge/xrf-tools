@@ -16,9 +16,9 @@ use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
 use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::thread::gpu::gpu_sources::GpuSources;
+use crate::thread::gpu::gpu_build_inputs::GpuBuildInputs;
 use crate::thread::gpu::gpu_state::GpuState;
-use crate::thread::gpu::kept_pipelines::KeptPipelines;
+use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::unpresented_latency::UnpresentedLatency;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
@@ -43,44 +43,48 @@ pub(crate) struct StartingGpu {
 }
 
 impl StartingGpu {
-  /// Starts building the passes on `context`'s device on a new thread, with that thread's own copies of the sources.
+  /// Starts building the passes on `context`'s device on a new thread, with that thread's own copies of `inputs`,
+  /// creating pipelines through `persistent_pipelines`.
   ///
   /// # Errors
   ///
   /// Returns an error when the thread fails to start.
   pub(crate) fn begin(
     context: GpuContext,
-    shaders: &ShaderLibrary,
-    workers: &LoadWorkers,
-    derived_data: Option<&Arc<dyn DerivedDataCache>>,
+    persistent_pipelines: PersistentPipelineCache,
+    inputs: GpuBuildInputs<'_>,
   ) -> XrfResult<Self> {
-    let kept: KeptPipelines = KeptPipelines::open(&context, derived_data);
-    let pipelines: Arc<PipelineCache> = Arc::clone(&kept.cache);
+    let GpuBuildInputs {
+      shaders,
+      workers,
+      derived_data,
+    } = inputs;
+    let pipelines: Arc<PipelineCache> = Arc::clone(&persistent_pipelines.cache);
     let surfaces: WindowSurfaces = WindowSurfaces::new(PipelineSource {
       cache: &pipelines,
       device: &context.device,
       shaders,
     });
     let runtime: GraphRuntime = GraphRuntime::new(&context.device, &context.queue);
-    let built: GpuContext = context.clone();
+    let build_context: GpuContext = context.clone();
     let shaders: ShaderLibrary = shaders.clone();
     let workers: LoadWorkers = workers.clone();
     let derived_data: Option<Arc<dyn DerivedDataCache>> = derived_data.cloned();
     let build: JoinHandle<XrfResult<GpuState>> = std::thread::Builder::new()
       .name("xrf-render-passes".into())
       .spawn(move || {
-        let building: Instant = Instant::now();
+        let started: Instant = Instant::now();
         let state: XrfResult<GpuState> = GpuState::new(
-          built,
-          kept,
-          GpuSources {
+          build_context,
+          persistent_pipelines,
+          GpuBuildInputs {
             shaders: &shaders,
             workers: &workers,
             derived_data: derived_data.as_ref(),
           },
         );
 
-        log::info!("Renderer's passes built in {} ms", building.elapsed().as_millis());
+        log::info!("Renderer's passes built in {} ms", started.elapsed().as_millis());
 
         state
       })
@@ -134,7 +138,7 @@ impl StartingGpu {
       belt,
       gpu,
       surfaces,
-      is_level_cache_saved: false,
+      is_pipeline_save_started: false,
       reflex: ReflexPacer::default(),
       just_in_time: JustInTimePacer::default(),
       present_timer: PresentTimer::default(),

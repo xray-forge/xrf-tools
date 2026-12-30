@@ -34,3 +34,34 @@ pub(crate) fn read_buffer<T: AnyBitPattern>(
 
   read_mapped(device, &readback)
 }
+
+/// Copies a texture back from the GPU, waits for it and returns its texels row by row.
+///
+/// Its rows have to meet `wgpu::COPY_BYTES_PER_ROW_ALIGNMENT`, as those of 64 texels of 4 bytes do.
+#[track_caller]
+pub(crate) fn read_texture<T: AnyBitPattern>(
+  device: &wgpu::Device,
+  queue: &wgpu::Queue,
+  texture: &wgpu::Texture,
+) -> Vec<T> {
+  let row: u32 = texture.width() * texture.format().block_copy_size(None).expect("a format of one aspect");
+  let readback: wgpu::Buffer =
+    GpuReadback::create_buffer(device, "test readback", u64::from(row) * u64::from(texture.height()));
+  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
+
+  encoder.copy_texture_to_buffer(
+    texture.as_image_copy(),
+    wgpu::TexelCopyBufferInfo {
+      buffer: &readback,
+      layout: wgpu::TexelCopyBufferLayout {
+        offset: 0,
+        bytes_per_row: Some(row),
+        rows_per_image: None,
+      },
+    },
+    texture.size(),
+  );
+  queue.submit([encoder.finish()]);
+
+  read_mapped(device, &readback)
+}

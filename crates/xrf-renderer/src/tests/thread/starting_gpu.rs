@@ -1,3 +1,5 @@
+use std::sync::MutexGuard;
+
 use wgpu::util::StagingBelt;
 use xrf_renderer_contract::{
   RenderRect, RenderUiOverlay, RenderUiOverlayMesh, RenderUiOverlayTexture, RenderUiOverlayTextureId,
@@ -5,17 +7,19 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::FrameEncoder;
 
-use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::create_test_context;
-use crate::tests::support::test_readback::read_mapped;
+use crate::tests::support::test_context::{create_test_context, get_test_pipelines};
+use crate::tests::support::test_gpu::lock_pass_build;
+use crate::tests::support::test_readback::read_texture;
 use crate::tests::support::test_workers::create_workers;
+use crate::thread::gpu::gpu_build_inputs::GpuBuildInputs;
+use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
 use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 
-const SIZE: u32 = 16;
+const SIZE: u32 = 64;
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const WHITE: RenderUiOverlayTextureId = RenderUiOverlayTextureId(1);
 
@@ -78,9 +82,6 @@ fn draw_ui_overlay(running: &RunningGpu, ui_overlay: &ViewportUiOverlay) -> [[u8
     view_formats: &[],
     texture_binding_view_dimension: None,
   });
-  // Rows padded to the copy alignment.
-  let row: u32 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "starting gpu test readback", u64::from(row * SIZE));
   let view: wgpu::TextureView = texture.create_view(&Default::default());
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
@@ -105,38 +106,12 @@ fn draw_ui_overlay(running: &RunningGpu, ui_overlay: &ViewportUiOverlay) -> [[u8
       .draw(&mut pass, FORMAT, SIZE, SIZE, ui_overlay);
   }
 
-  encoder.copy_texture_to_buffer(
-    wgpu::TexelCopyTextureInfo {
-      texture: &texture,
-      mip_level: 0,
-      origin: wgpu::Origin3d::ZERO,
-      aspect: wgpu::TextureAspect::All,
-    },
-    wgpu::TexelCopyBufferInfo {
-      buffer: &readback,
-      layout: wgpu::TexelCopyBufferLayout {
-        offset: 0,
-        bytes_per_row: Some(row),
-        rows_per_image: Some(SIZE),
-      },
-    },
-    wgpu::Extent3d {
-      width: SIZE,
-      height: SIZE,
-      depth_or_array_layers: 1,
-    },
-  );
-
   let (commands, _): (wgpu::CommandBuffer, StagingBelt) = encoder.finish();
 
   running.gpu.context.queue.submit([commands]);
 
-  let pixels: Vec<u8> = read_mapped(device, &readback);
-  let at = |x: u32| -> [u8; 4] {
-    let index: usize = ((SIZE / 2) * row + x * 4) as usize;
-
-    [pixels[index], pixels[index + 1], pixels[index + 2], pixels[index + 3]]
-  };
+  let texels: Vec<[u8; 4]> = read_texture(device, &running.gpu.context.queue, &texture);
+  let at = |x: u32| -> [u8; 4] { texels[(SIZE / 2 * SIZE + x) as usize] };
 
   [at(SIZE / 4), at(SIZE * 3 / 4)]
 }
@@ -147,7 +122,18 @@ fn hands_a_ui_overlay_brought_up_while_starting_on_to_the_running_gpu() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut starting: StartingGpu = StartingGpu::begin(context, &shaders, &create_workers(), None).unwrap();
+  let _building: MutexGuard<'_, ()> = lock_pass_build();
+  let persistent_pipelines: PersistentPipelineCache = PersistentPipelineCache::in_memory(get_test_pipelines(&context));
+  let mut starting: StartingGpu = StartingGpu::begin(
+    context,
+    persistent_pipelines,
+    GpuBuildInputs {
+      shaders: &shaders,
+      workers: &create_workers(),
+      derived_data: None,
+    },
+  )
+  .unwrap();
   let mut ui_overlay: ViewportUiOverlay = create_ui_overlay();
   let mut encoder: FrameEncoder = starting.begin_encoder();
 

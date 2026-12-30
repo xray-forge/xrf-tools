@@ -14,7 +14,7 @@ pub(crate) struct PassBuild<'a> {
   pub texture: &'a wgpu::BindGroupLayout,
   /// Layout of the sky's textures.
   pub sky: &'a wgpu::BindGroupLayout,
-  /// Empty texel bound in place of a map that does not read (`StandIns::flat`).
+  /// Empty texel bound in place of a map that does not read (`FallbackTextures::color`).
   pub nothing: &'a wgpu::TextureView,
 }
 

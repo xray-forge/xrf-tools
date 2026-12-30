@@ -23,7 +23,7 @@ impl ContactShadowPass {
   /// Format of a marched pixel: the sunlight kept, from zero to one, then the distance along the view.
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
 
-  /// Texel of the stand-in: fully lit, at the largest half float.
+  /// Texel of the fallback: fully lit, at the largest half float.
   const LIT: [u16; 2] = [0x3c00, 0x7bff];
 
   /// # Errors

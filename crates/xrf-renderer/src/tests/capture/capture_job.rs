@@ -2,8 +2,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::{
-  RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RenderEventSink, RenderObjectCapture, RenderObjectLook, RenderRect,
-  RenderSceneId, RenderViewportEvent, RenderViewportId,
+  RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RenderObjectCapture, RenderObjectLook, RenderRect, RenderSceneId,
+  RenderViewportId,
 };
 
 use crate::capture::capture_event::CaptureEvent;
@@ -17,6 +17,7 @@ use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::frame::view_id::ViewId;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
+use crate::tests::support::test_window::NullEventSink;
 use crate::view::scene_view::SceneView;
 use crate::viewport::render_viewport::RenderViewport;
 
@@ -38,14 +39,6 @@ fn capture() -> RenderObjectCapture {
     settle_frames: SETTLE_FRAMES,
     texture_filtering: RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING,
     look: RenderObjectLook::default(),
-  }
-}
-
-struct Silent;
-
-impl RenderEventSink for Silent {
-  fn send(&self, _: RenderViewportEvent) -> bool {
-    true
   }
 }
 
@@ -202,7 +195,8 @@ fn waits_for_its_scene_and_ends_with_it() {
   let create_view = || Box::new(SceneView::new(&context.device, &context.queue, &layout));
   let (before, asked, after): (RenderSceneId, RenderSceneId, RenderSceneId) =
     (RenderSceneId(1), RenderSceneId(2), RenderSceneId(3));
-  let mut viewport: RenderViewport = RenderViewport::new(RenderViewportId(1), 1, Box::new(Silent), Instant::now());
+  let mut viewport: RenderViewport =
+    RenderViewport::new(RenderViewportId(1), 1, Box::new(NullEventSink), Instant::now());
   let (job, events) = start(asked);
 
   viewport.show(before, create_view());

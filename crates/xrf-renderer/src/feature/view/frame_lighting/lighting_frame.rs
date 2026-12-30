@@ -18,7 +18,7 @@ pub(crate) struct LightingFrame {
   pub daylight: Option<Daylight>,
   /// Blend from the first keyframe's sky to the second's, moved to the uploaded one while the other still uploads.
   pub sky_blend: f32,
-  /// Whether both irradiance cubes are uploaded; until then a stand-in colour lights the hemisphere.
+  /// Whether both irradiance cubes are uploaded; until then a fallback colour lights the hemisphere.
   pub is_irradiance_up: bool,
   /// Drift of the cloud layers over their textures (`SkyFeature::get_cloud_drift`).
   pub cloud_drift: Vec4,

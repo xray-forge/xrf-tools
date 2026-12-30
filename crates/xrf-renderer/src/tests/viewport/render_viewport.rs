@@ -1,19 +1,12 @@
 use std::time::{Duration, Instant};
 
-use xrf_renderer_contract::{RenderEventSink, RenderSceneId, RenderViewportEvent, RenderViewportId};
+use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
 
 use crate::pass::view::view_binding::ViewBinding;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_window::NullEventSink;
 use crate::view::scene_view::SceneView;
 use crate::viewport::render_viewport::RenderViewport;
-
-struct Silent;
-
-impl RenderEventSink for Silent {
-  fn send(&self, _: RenderViewportEvent) -> bool {
-    true
-  }
-}
 
 // Between two levels no scene is shown, and the view's targets are kept for the next one. A viewport left without a
 // scene, or short of memory, frees them.
@@ -25,7 +18,7 @@ fn keeps_its_view_between_scenes_for_a_while() {
   let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(&context.device);
   let create_view = || Box::new(SceneView::new(&context.device, &context.queue, &layout));
   let now: Instant = Instant::now();
-  let mut viewport: RenderViewport = RenderViewport::new(RenderViewportId(1), 1, Box::new(Silent), now);
+  let mut viewport: RenderViewport = RenderViewport::new(RenderViewportId(1), 1, Box::new(NullEventSink), now);
 
   viewport.rest(create_view(), now);
   assert!(!viewport.is_resting(), "it showed no scene");

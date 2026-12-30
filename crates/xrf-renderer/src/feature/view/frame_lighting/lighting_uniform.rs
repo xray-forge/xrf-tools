@@ -32,7 +32,7 @@ pub(crate) struct LightingUniform {
   /// `env_color` times the lights' gain, then 1 at the anchored levels, where the hemisphere is the engine's own
   /// square.
   pub environment: Vec4,
-  /// Stand-in for the sky's irradiance, then 1 once both irradiance cubes are uploaded.
+  /// Fallback for the sky's irradiance, then 1 once both irradiance cubes are uploaded.
   pub sky_irradiance: Vec4,
   /// Sky irradiance over π as order-2 spherical harmonics in the engine's units, from the projected sky. Linear
   /// lighting lights the hemisphere by it; zero under the engine's light.

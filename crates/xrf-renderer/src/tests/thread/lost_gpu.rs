@@ -10,49 +10,56 @@ use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
 
 #[derive(Clone, Debug, PartialEq)]
-enum Word {
-  Device,
-  NoDevice,
+enum DeviceEvent {
+  Reported,
+  Cleared,
   Lost { reason: String, is_same_device: bool },
   Started,
   Failed(String),
 }
 
-/// Words of the renderer about its device, without the repeated ones: DLSS that finishes starting repeats the device.
+/// Events of the renderer's device in order, without repeated reports, as DLSS that finishes starting repeats one.
 #[derive(Default)]
-struct Heard {
-  words: Mutex<Vec<Word>>,
+struct DeviceEventRecorder {
+  events: Mutex<Vec<DeviceEvent>>,
   device: Mutex<Option<RenderDeviceReport>>,
 }
 
-impl Heard {
-  fn hear(&self, word: Word) {
-    let mut words = self.words.lock().unwrap_or_else(PoisonError::into_inner);
+impl DeviceEventRecorder {
+  fn record(&self, event: DeviceEvent) {
+    let mut events = self.events.lock().unwrap_or_else(PoisonError::into_inner);
 
-    if word != Word::Device || words.last().is_none_or(|last| *last == Word::NoDevice) {
-      words.push(word);
+    if event != DeviceEvent::Reported || events.last().is_none_or(|last| *last == DeviceEvent::Cleared) {
+      events.push(event);
     }
   }
 }
 
-impl RenderDeviceSink for Heard {
+impl RenderDeviceSink for DeviceEventRecorder {
   fn send(&self, device: Option<&RenderDeviceReport>) {
     *self.device.lock().unwrap_or_else(PoisonError::into_inner) = device.cloned();
-    self.hear(if device.is_some() { Word::Device } else { Word::NoDevice });
+    self.record(if device.is_some() {
+      DeviceEvent::Reported
+    } else {
+      DeviceEvent::Cleared
+    });
   }
 
   fn lose(&self, loss: &RenderDeviceLoss) {
     let is_same_device: bool =
       self.device.lock().unwrap_or_else(PoisonError::into_inner).as_ref() == Some(&loss.device);
 
-    self.hear(Word::Lost {
+    self.record(DeviceEvent::Lost {
       reason: loss.reason.clone(),
       is_same_device,
     });
   }
 
   fn start(&self, outcome: Result<(), &str>) {
-    self.hear(outcome.map_or_else(|reason| Word::Failed(String::from(reason)), |()| Word::Started));
+    self.record(outcome.map_or_else(
+      |reason| DeviceEvent::Failed(String::from(reason)),
+      |()| DeviceEvent::Started,
+    ));
   }
 }
 
@@ -70,9 +77,9 @@ fn tells_of_a_lost_gpu_and_draws_the_level_again_after_it() {
 #[test]
 #[ignore = "run in its own process by `tells_of_a_lost_gpu_and_draws_the_level_again_after_it`"]
 fn loses_the_gpu_of_its_process() {
-  let heard: Arc<Heard> = Arc::default();
+  let recorder: Arc<DeviceEventRecorder> = Arc::default();
   let queue: RenderQueue = open_viewport_with(Arc::default(), |queue| {
-    queue.with_device_sink(Arc::clone(&heard) as Arc<dyn RenderDeviceSink>)
+    queue.with_device_sink(Arc::clone(&recorder) as Arc<dyn RenderDeviceSink>)
   });
   let drawn: RenderCapture = capture(&queue, START).expect("a frame captured");
   let device: RenderDeviceReport = queue.describe_device().expect("the device that drew");
@@ -98,20 +105,20 @@ fn loses_the_gpu_of_its_process() {
     "the lost GPU starts again, and none in its place"
   );
 
-  let words: Vec<Word> = heard.words.lock().unwrap_or_else(PoisonError::into_inner).clone();
+  let events: Vec<DeviceEvent> = recorder.events.lock().unwrap_or_else(PoisonError::into_inner).clone();
   let [
-    Word::Device,
-    Word::Started,
-    Word::Lost {
+    DeviceEvent::Reported,
+    DeviceEvent::Started,
+    DeviceEvent::Lost {
       reason,
       is_same_device: true,
     },
-    Word::NoDevice,
-    Word::Device,
-    Word::Started,
-  ] = words.as_slice()
+    DeviceEvent::Cleared,
+    DeviceEvent::Reported,
+    DeviceEvent::Started,
+  ] = events.as_slice()
   else {
-    panic!("the device is told of from its start to the next: {words:?}");
+    panic!("the device is told of from its start to the next: {events:?}");
   };
 
   // Direct3D's code of a removed device, where it is the one that removed it.

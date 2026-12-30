@@ -1,27 +1,18 @@
 use std::time::Instant;
 
 use xrf_collections::HashMap;
-use xrf_renderer_contract::{
-  RenderEventSink, RenderOverlay, RenderSceneFeedback, RenderSceneId, RenderViewFrame, RenderViewportEvent,
-  RenderViewportId,
-};
+use xrf_renderer_contract::{RenderOverlay, RenderSceneFeedback, RenderSceneId, RenderViewFrame, RenderViewportId};
 
+use crate::tests::support::test_window::NullEventSink;
 use crate::thread::render_thread::RenderThread;
 use crate::viewport::render_viewport::RenderViewport;
 
 const SCENE: RenderSceneId = RenderSceneId(1);
 const OTHER: RenderSceneId = RenderSceneId(2);
 
-struct Silent;
-
-impl RenderEventSink for Silent {
-  fn send(&self, _: RenderViewportEvent) -> bool {
-    true
-  }
-}
-
 fn asking(id: u32, scene: RenderSceneId, has_skeleton: bool) -> RenderViewport {
-  let mut viewport: RenderViewport = RenderViewport::new(RenderViewportId(id), 1, Box::new(Silent), Instant::now());
+  let mut viewport: RenderViewport =
+    RenderViewport::new(RenderViewportId(id), 1, Box::new(NullEventSink), Instant::now());
 
   viewport.follow_world(RenderViewFrame {
     scene: Some(scene),

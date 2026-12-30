@@ -23,7 +23,7 @@ use crate::context::gpu_context::GpuContext;
 use crate::tests::scene::static_scene::sector_fixture::create_sector;
 use crate::tests::support::test_libraries::checkout_dxc;
 use crate::tests::support::test_source::EmptySource;
-use crate::tests::support::test_window::{OffscreenWindow, Unheard};
+use crate::tests::support::test_window::{NullEventSink, OffscreenWindow};
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
@@ -249,34 +249,6 @@ fn pick(queue: &RenderQueue) -> Option<RenderLevelHit> {
   answer.recv_timeout(WAIT).expect("an answer").expect("a pick read").hit
 }
 
-/// Creates a queue drawing `world` on `workers` in an offscreen window, whose viewport is not laid out yet.
-pub(super) fn attach_viewport(world: impl RenderWorld + 'static, workers: LoadWorkers) -> RenderQueue {
-  attach_queue(RenderQueue::new(
-    workers,
-    Arc::new(CheckoutLibraries),
-    Arc::new(Mutex::new(world)),
-  ))
-}
-
-fn attach_queue(queue: RenderQueue) -> RenderQueue {
-  queue.send(RenderCommand::Settings {
-    settings: RenderSettings {
-      frame_rate: RenderFrameRate {
-        is_vsync: false,
-        ..RenderFrameRate::default()
-      },
-      ..RenderSettings::default()
-    },
-  });
-  queue.send(RenderCommand::Attach {
-    id: VIEWPORT,
-    host: Arc::new(OffscreenWindow),
-    sink: Box::new(Unheard),
-  });
-
-  queue
-}
-
 /// Creates a queue drawing the world's viewport whole, with its helper shown, cut to its other side once `is_cut`.
 pub(super) fn open_viewport(is_cut: Arc<AtomicBool>) -> RenderQueue {
   open_viewport_with(is_cut, |queue| queue)
@@ -293,12 +265,26 @@ pub(super) fn open_viewport_with(
     is_cut,
     workers: workers.clone(),
   };
-  let queue: RenderQueue = attach_queue(prepare(RenderQueue::new(
+  let queue: RenderQueue = prepare(RenderQueue::new(
     workers,
     Arc::new(CheckoutLibraries),
     Arc::new(Mutex::new(world)),
-  )));
+  ));
 
+  queue.send(RenderCommand::Settings {
+    settings: RenderSettings {
+      frame_rate: RenderFrameRate {
+        is_vsync: false,
+        ..RenderFrameRate::default()
+      },
+      ..RenderSettings::default()
+    },
+  });
+  queue.send(RenderCommand::Attach {
+    id: VIEWPORT,
+    host: Arc::new(OffscreenWindow),
+    sink: Box::new(NullEventSink),
+  });
   queue.send(RenderCommand::Options {
     id: VIEWPORT,
     options: Box::new(RenderViewOptions {

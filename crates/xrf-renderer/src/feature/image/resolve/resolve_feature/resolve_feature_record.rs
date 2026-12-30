@@ -111,7 +111,7 @@ impl ResolveFeature {
 
   /// Adds the ray reconstruction guides at the drawn size after combine, when it resolves this frame.
   ///
-  /// They come from the G-buffer and `inputs`, which hold stand-ins for reflections and indirect light that are not
+  /// They come from the G-buffer and `inputs`, which hold fallbacks for reflections and indirect light that are not
   /// drawn.
   pub(crate) fn add_guide_passes<'a>(
     &self,

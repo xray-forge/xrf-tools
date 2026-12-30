@@ -13,7 +13,6 @@ use crate::feature::effects::display_blend::display_blend_parameters::DisplayBle
 use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
-use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -21,7 +20,7 @@ use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::{create_test_context, get_test_pipelines};
-use crate::tests::support::test_readback::read_mapped;
+use crate::tests::support::test_readback::read_texture;
 
 // The rows are no multiple of a workgroup's; a row takes the 512 bytes a copy aligns to.
 const SIZE: (u32, u32) = (64, 37);
@@ -131,25 +130,7 @@ fn lay(context: &GpuContext, drawn_in: &[((u32, u32), [u16; 4])], tiles: &Screen
 
   queue.submit(commands);
 
-  let row: u32 = SIZE.0 * size_of::<[u16; 4]>() as u32;
-  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "blend test readback", u64::from(row * SIZE.1));
-  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-
-  encoder.copy_texture_to_buffer(
-    scene.as_image_copy(),
-    wgpu::TexelCopyBufferInfo {
-      buffer: &readback,
-      layout: wgpu::TexelCopyBufferLayout {
-        offset: 0,
-        bytes_per_row: Some(row),
-        rows_per_image: None,
-      },
-    },
-    extent,
-  );
-  queue.submit([encoder.finish()]);
-
-  read_mapped(device, &readback)
+  read_texture(device, queue, &scene)
 }
 
 fn list_changed(texels: &Texels) -> BTreeSet<(u32, u32)> {

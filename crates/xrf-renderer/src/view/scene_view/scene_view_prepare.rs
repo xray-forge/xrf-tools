@@ -166,7 +166,7 @@ impl SceneView {
       // Last frame's puddles, where no grass is planted, since the level's surface is drawn after the grass.
       puddles: LevelSurface::get_grass_puddles(
         self.features.level_surface.as_ref(),
-        &frame.passes.stand_ins.flat,
+        &frame.passes.fallback_textures.color,
         &self.features.wet,
       ),
       is_traced,

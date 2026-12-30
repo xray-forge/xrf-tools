@@ -23,7 +23,7 @@ pub(crate) struct ViewRecord<'a> {
   pub lit: LightingHandles<'a>,
   /// Bindings of the weather's sky (`SkyFeature::import`), or `None` before the sky is prepared.
   pub sky: Option<SkyParameters<'a>>,
-  /// Stand-in read where no reflection is traced.
+  /// Fallback read where no reflection is traced.
   pub untraced: GraphTexture,
 }
 

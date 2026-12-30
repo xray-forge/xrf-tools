@@ -390,8 +390,13 @@ impl SceneView {
       is_engine_bloomed: self.features.bloom.is_engine_built(),
       is_specular_split: self.shared.lighting.is_brdf_shared(),
     };
-    let handles: ViewTargetHandles =
-      ViewTargetHandles::import(&mut *graph, &mut *bindings, targets, uses, &passes.stand_ins.flat);
+    let handles: ViewTargetHandles = ViewTargetHandles::import(
+      &mut *graph,
+      &mut *bindings,
+      targets,
+      uses,
+      &passes.fallback_textures.color,
+    );
     let statics: StaticSceneHandles = self.features.statics.import(
       GraphDeclaration::new(graph, bindings, runtime),
       &scene.level.statics,

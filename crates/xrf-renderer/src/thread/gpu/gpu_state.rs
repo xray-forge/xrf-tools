@@ -13,8 +13,8 @@ use crate::feature::page::overlay::overlay_pass::OverlayPass;
 use crate::feature::scene::scene_passes::ScenePasses;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::tracing::tracing_passes::TracingPasses;
+use crate::feature::view::fallback_textures::FallbackTextures;
 use crate::feature::view::level_passes::LevelPasses;
-use crate::feature::view::stand_ins::StandIns;
 use crate::feature::weather::sky::sky_bindings::SkyBindings;
 use crate::feature::weather::weather_passes::WeatherPasses;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
@@ -24,8 +24,8 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::thread::gpu::gpu_sources::GpuSources;
-use crate::thread::gpu::kept_pipelines::KeptPipelines;
+use crate::thread::gpu::gpu_build_inputs::GpuBuildInputs;
+use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 use crate::window::backdrop::backdrop_pass::BackdropPass;
 use crate::window::grid_pass::GridPass;
 
@@ -39,8 +39,8 @@ pub(crate) struct GpuState {
   pub weather_textures: WeatherTextureCache,
   /// Sky textures bound by the lit and traced passes.
   pub sky: SkyBindings,
-  /// Placeholder resources for textures the frame does not draw.
-  stand_ins: StandIns,
+  /// Empty textures bound in place of those the frame does not draw.
+  fallback_textures: FallbackTextures,
   /// Pipelines of the feature units, created once and dropped on a shader reload.
   pub pipelines: Arc<PipelineCache>,
   /// Passes of a level frame, shared by all views.
@@ -62,28 +62,32 @@ pub(crate) struct GpuState {
   /// Grid pass build failures per format, retried only after a shader reload.
   grid_failures: HashMap<wgpu::TextureFormat, String>,
   /// Saves `pipelines` for the next start, on a loader thread while frames are drawn.
-  pub kept_pipelines: Arc<KeptPipelines>,
+  pub persistent_pipelines: Arc<PersistentPipelineCache>,
 }
 
 impl GpuState {
-  /// Builds every pass on `context`'s device from `sources`, creating pipelines through `kept`.
+  /// Builds every pass on `context`'s device from `inputs`, creating pipelines through `persistent_pipelines`.
   ///
   /// # Errors
   ///
   /// Returns an error when a pass's shaders fail to compose or compile.
-  pub(crate) fn new(context: GpuContext, kept: KeptPipelines, sources: GpuSources<'_>) -> XrfResult<Self> {
-    let GpuSources {
+  pub(crate) fn new(
+    context: GpuContext,
+    persistent_pipelines: PersistentPipelineCache,
+    inputs: GpuBuildInputs<'_>,
+  ) -> XrfResult<Self> {
+    let GpuBuildInputs {
       shaders,
       workers,
       derived_data,
-    } = sources;
-    let pipelines: Arc<PipelineCache> = Arc::clone(&kept.cache);
+    } = inputs;
+    let pipelines: Arc<PipelineCache> = Arc::clone(&persistent_pipelines.cache);
     let device: &wgpu::Device = &context.device;
     let view_layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
     let textures: TextureCache =
       TextureCache::new(device, &context.queue, workers).with_derived_data_cache(derived_data.cloned());
     let sky: SkyBindings = SkyBindings::new(device);
-    let stand_ins: StandIns = StandIns::new(device);
+    let fallback_textures: FallbackTextures = FallbackTextures::new(device);
     // Bind group layout of the clusters in every static draw, created from the draws' own parameters.
     let scene_layout: wgpu::BindGroupLayout = StaticDrawParameters::create_layout(device);
     // All stages build their passes in parallel from cloned handles; the state takes the device, layouts and caches
@@ -95,7 +99,7 @@ impl GpuState {
       scene_layout,
       textures.get_layout().clone(),
       sky.get_layout().clone(),
-      stand_ins.flat.clone(),
+      fallback_textures.color.clone(),
     );
     let source: PipelineSource<'_> = PipelineSource {
       cache: &cache,
@@ -136,11 +140,11 @@ impl GpuState {
         grid_failures: HashMap::new(),
         pipelines,
         sky,
-        stand_ins,
+        fallback_textures,
         textures,
         view_layout,
         context,
-        kept_pipelines: Arc::new(kept),
+        persistent_pipelines: Arc::new(persistent_pipelines),
       })
     })?;
 
@@ -149,8 +153,8 @@ impl GpuState {
       .warm(&state.image.mip_chain_bloom.describe_pipelines())?;
 
     // A first start is the slow one, so what it built is saved even if no level is ever drawn.
-    if state.kept_pipelines.is_unsaved() {
-      state.kept_pipelines.save();
+    if state.persistent_pipelines.is_unsaved() {
+      state.persistent_pipelines.save();
     }
 
     Ok(state)
@@ -205,7 +209,7 @@ impl GpuState {
     LevelPasses {
       pipelines: self.get_pipeline_source(shaders),
       sky: &self.sky,
-      stand_ins: &self.stand_ins,
+      fallback_textures: &self.fallback_textures,
       scene: &self.scene,
       lighting: &self.lighting,
       tracing: &self.tracing,

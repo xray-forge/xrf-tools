@@ -4,14 +4,13 @@ use xrf_math::glam;
 use xrf_renderer_contract::{CameraFrame, CameraJumps, RenderRect};
 use xrf_renderer_core::{FrameEncoder, PipelineCache};
 
-use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::{create_test_context, get_test_pipelines};
 use crate::tests::support::test_gpu::build_test_gpu;
-use crate::tests::support::test_readback::read_mapped;
+use crate::tests::support::test_readback::read_texture;
 use crate::window::grid_pass::GridPass;
 
 const SIZE: u32 = 64;
@@ -76,7 +75,6 @@ fn draws_sky_over_ground_offscreen() {
     view_formats: &[],
     texture_binding_view_dimension: None,
   });
-  let readback: wgpu::Buffer = GpuReadback::create_buffer(device, "headless test readback", u64::from(SIZE * SIZE * 4));
   let view: wgpu::TextureView = texture.create_view(&Default::default());
 
   {
@@ -97,34 +95,13 @@ fn draws_sky_over_ground_offscreen() {
     grid.draw(&mut pass, &binding);
   }
 
-  encoder.copy_texture_to_buffer(
-    wgpu::TexelCopyTextureInfo {
-      texture: &texture,
-      mip_level: 0,
-      origin: wgpu::Origin3d::ZERO,
-      aspect: wgpu::TextureAspect::All,
-    },
-    wgpu::TexelCopyBufferInfo {
-      buffer: &readback,
-      layout: wgpu::TexelCopyBufferLayout {
-        offset: 0,
-        bytes_per_row: Some(SIZE * 4),
-        rows_per_image: Some(SIZE),
-      },
-    },
-    wgpu::Extent3d {
-      width: SIZE,
-      height: SIZE,
-      depth_or_array_layers: 1,
-    },
-  );
   context.queue.submit([encoder.finish().0]);
 
-  let pixels: Vec<u8> = read_mapped(device, &readback);
+  let texels: Vec<[u8; 4]> = read_texture(device, &context.queue, &texture);
   let at = |x: u32, y: u32| -> [u8; 3] {
-    let index: usize = ((y * SIZE + x) * 4) as usize;
+    let [red, green, blue, _] = texels[(y * SIZE + x) as usize];
 
-    [pixels[index], pixels[index + 1], pixels[index + 2]]
+    [red, green, blue]
   };
   let sky: [u8; 3] = at(SIZE / 2, 2);
   let ground: [u8; 3] = at(SIZE / 2, SIZE - 2);

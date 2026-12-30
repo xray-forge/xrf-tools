@@ -119,7 +119,7 @@ impl LevelSurface {
     }
   }
 
-  /// Returns the last frame's puddles for planting the grass, or the `dry` stand-in without a surface.
+  /// Returns the last frame's puddles for planting the grass, or the `dry` fallback without a surface.
   ///
   /// The uniform marks puddles only when the `wet` surfaces draw them, out to their distance.
   pub(crate) fn get_grass_puddles<'a>(
@@ -164,7 +164,7 @@ impl LevelSurface {
     self.water.get_window()
   }
 
-  /// Adds the passes of a `surface` for the puddled wetting and returns its textures, or dry stand-ins without a
+  /// Adds the passes of a `surface` for the puddled wetting and returns its textures, or dry fallbacks without a
   /// surface or without the wet surfaces' settings.
   pub(crate) fn add_surface_passes<'a>(
     surface: Option<&'a Self>,
@@ -199,7 +199,7 @@ impl LevelSurface {
       lowest: record.handles.nothing,
       puddles: record.handles.nothing,
       slanted_rain: record.handles.nothing,
-      water: bindings.import_view(&mut *graph, "level water none", &passes.stand_ins.depth),
+      water: bindings.import_view(&mut *graph, "level water none", &passes.fallback_textures.depth),
     }
   }
 
@@ -264,7 +264,7 @@ impl LevelSurface {
   }
 
   /// Finds the slanted rain on the `lowest` heights again where they or `cover` are drawn this frame, and returns its
-  /// map, or the empty stand-in without a cover or before the surface's first draw, when no ground is known.
+  /// map, or the empty fallback without a cover or before the surface's first draw, when no ground is known.
   fn add_slanted_rain<'a>(
     &'a self,
     GraphDeclaration {

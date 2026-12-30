@@ -157,7 +157,7 @@ impl SceneView {
         &mut *graph,
         &mut *bindings,
         &self.features.shadows,
-        &passes.stand_ins.depth_layers,
+        &passes.fallback_textures.depth_array,
       ),
       shadows: runtime.push_uniform(self.features.shadows.get_values()),
       shadow_compare: passes.lighting.sun.get_compare(),

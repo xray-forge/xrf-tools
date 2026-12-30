@@ -1,7 +1,7 @@
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use xrf_renderer_contract::{RenderEventSink, RenderSequenceCapture, RenderViewportEvent, RenderViewportId};
+use xrf_renderer_contract::{RenderSequenceCapture, RenderViewportId};
 
 use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::capture::sequence::sequence_frame::SequenceFrame;
@@ -10,6 +10,7 @@ use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
+use crate::tests::support::test_window::NullEventSink;
 use crate::viewport::render_viewport::RenderViewport;
 
 const SEQUENCE: RenderSequenceCapture = RenderSequenceCapture {
@@ -155,14 +156,6 @@ fn a_reference_holds_its_time_over_a_frames_samples() {
   assert!(job.is_drawing());
 }
 
-struct Silent;
-
-impl RenderEventSink for Silent {
-  fn send(&self, _: RenderViewportEvent) -> bool {
-    true
-  }
-}
-
 // Ends the frame drawn this turn for `viewport`'s sequence, leaving its submitted copies pending.
 fn draw_frame(viewport: &mut RenderViewport, context: &GpuContext, target: &wgpu::Texture) {
   let sequence: &mut SequenceJob = viewport.get_sequence_mut().expect("the sequence draws on");
@@ -213,7 +206,8 @@ fn its_viewport_draws_no_picture_while_it_waits_for_frames_back() {
     frames: SequenceJob::MOST_IN_FLIGHT as u32 + 1,
     ..SEQUENCE
   });
-  let mut viewport: RenderViewport = RenderViewport::new(RenderViewportId(1), 1, Box::new(Silent), Instant::now());
+  let mut viewport: RenderViewport =
+    RenderViewport::new(RenderViewportId(1), 1, Box::new(NullEventSink), Instant::now());
 
   assert!(viewport.is_drawing_own_picture());
 

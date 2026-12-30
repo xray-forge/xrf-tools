@@ -7,19 +7,19 @@ use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 ///
 /// Colours are half floats, which any pass that reads floats accepts. A pass that needs another value, such as full
 /// light where no shadow is drawn, keeps its own texel (`create_texel`).
-pub(crate) struct StandIns {
+pub(crate) struct FallbackTextures {
   /// Colour with every channel zero, also held by the frame graph (`ViewTargetHandles::nothing`).
-  pub flat: wgpu::TextureView,
-  pub cube: wgpu::TextureView,
+  pub color: wgpu::TextureView,
+  pub color_cube: wgpu::TextureView,
   /// Colour layers, as many as the lights' visibility has, in floats and then in integers.
-  pub layers: wgpu::TextureView,
-  pub whole_layers: wgpu::TextureView,
+  pub color_array: wgpu::TextureView,
+  pub uint_array: wgpu::TextureView,
   /// Depth at the far plane (reversed, so zero), then the same with a layer for each sun cascade.
   pub depth: wgpu::TextureView,
-  pub depth_layers: wgpu::TextureView,
+  pub depth_array: wgpu::TextureView,
 }
 
-impl StandIns {
+impl FallbackTextures {
   const COLOR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {
@@ -49,16 +49,16 @@ impl StandIns {
     };
 
     Self {
-      flat: create(Self::COLOR, 1, wgpu::TextureViewDimension::D2),
-      cube: create(Self::COLOR, 6, wgpu::TextureViewDimension::Cube),
-      layers: create(
+      color: create(Self::COLOR, 1, wgpu::TextureViewDimension::D2),
+      color_cube: create(Self::COLOR, 6, wgpu::TextureViewDimension::Cube),
+      color_array: create(
         Self::COLOR,
         LightsPass::VISIBILITY_LAYERS,
         wgpu::TextureViewDimension::D2Array,
       ),
-      whole_layers: create(LightsPass::CONTACT_FORMAT, 1, wgpu::TextureViewDimension::D2Array),
+      uint_array: create(LightsPass::CONTACT_FORMAT, 1, wgpu::TextureViewDimension::D2Array),
       depth: create(SunShadowMaps::FORMAT, 1, wgpu::TextureViewDimension::D2),
-      depth_layers: create(
+      depth_array: create(
         SunShadowMaps::FORMAT,
         RENDER_MAX_SHADOW_CASCADES as u32,
         wgpu::TextureViewDimension::D2Array,

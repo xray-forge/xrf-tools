@@ -26,7 +26,7 @@ pub(crate) struct RunningGpu {
   /// Window swapchains and the UI overlay pass, carried over from the starting GPU.
   pub surfaces: WindowSurfaces,
   /// Whether saving the pipelines was started after a level first became ready.
-  pub is_level_cache_saved: bool,
+  pub is_pipeline_save_started: bool,
   /// Hold that shows a rate-limited window's frames at even times.
   pub present_timer: PresentTimer,
   /// Latency limit for drawn frames that present nothing.
@@ -53,7 +53,7 @@ impl RunningGpu {
   pub(crate) fn release(mut self) {
     if !self.gpu.context.is_lost() {
       let _ = self.gpu.context.device.poll(wgpu::PollType::wait_indefinitely());
-      self.gpu.kept_pipelines.save();
+      self.gpu.persistent_pipelines.save();
     }
 
     self.surfaces.swapchains.clear();

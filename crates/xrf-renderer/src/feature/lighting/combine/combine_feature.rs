@@ -31,7 +31,7 @@ impl CombineFeature {
     self.is_sky_behind = lighting.params.y > 0.5 && lighting.fog.w > 0.5 && fog * fog >= UNSEEN_SKY;
   }
 
-  /// Adds the combine into the scene and the high target, with stand-ins for the `inputs` that were not drawn.
+  /// Adds the combine into the scene and the high target, with fallbacks for the `inputs` that were not drawn.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration { graph, .. }: GraphDeclaration<'_, 'a>,

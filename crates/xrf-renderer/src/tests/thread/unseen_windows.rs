@@ -12,7 +12,7 @@ use xrf_renderer_contract::{
 
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_libraries::NoLibraries;
-use crate::tests::support::test_window::{OffscreenWindow, Unheard};
+use crate::tests::support::test_window::{NullEventSink, OffscreenWindow};
 use crate::tests::support::test_workers::create_workers;
 use crate::tests::support::test_world::UndrawnWorld;
 use crate::thread::queue::render_command::RenderCommand;
@@ -70,7 +70,7 @@ fn create_attached(host: impl RenderWindowHost) -> RenderThread {
   thread.handle(RenderCommand::Attach {
     id: RenderViewportId(1),
     host: Arc::new(host),
-    sink: Box::new(Unheard),
+    sink: Box::new(NullEventSink),
   });
 
   thread
@@ -129,7 +129,7 @@ fn drops_the_window_a_viewport_leaves_for_another() {
   thread.handle(RenderCommand::Attach {
     id: RenderViewportId(1),
     host: Arc::new(OffscreenWindow),
-    sink: Box::new(Unheard),
+    sink: Box::new(NullEventSink),
   });
 
   assert_eq!(

@@ -6,13 +6,12 @@ use crate::feature::tracing::reflections::draw::denoiser_tile_mask::DenoiserTile
 use crate::feature::tracing::reflections::draw::reflection_pass::ReflectionPass;
 use crate::feature::tracing::reflections::draw::reflection_stage::ReflectionStage;
 use crate::feature::tracing::reflections::trace::denoiser_tile_list::DenoiserTileList;
-use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::build::screen_tiles::ScreenTiles;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::shader::fixtures::{get_constant, get_float_constant, get_vector_constant};
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 use crate::tests::support::test_context::create_test_context;
-use crate::tests::support::test_readback::read_mapped;
+use crate::tests::support::test_readback::read_texture;
 
 /// Targets of a stage as the probe tells them apart: at the traced size, the average's, the frame's.
 const TRACED: f32 = 0.0;
@@ -57,7 +56,6 @@ fn tile_rects(kind: f32, size: (u32, u32), ratio: u32, entries: &[Option<(u32, u
 
 /// A row of its half float texels (`ReflectionPass::PREFILTERED`) is a whole number of a copy's row alignment.
 const MASKED_SIZE: (u32, u32) = (64, 40);
-const TEXEL_BYTES: u32 = 8;
 
 fn shade_through_mask(entries: &[u32]) -> Option<Vec<bool>> {
   let context = create_test_context("to draw the denoiser's tile masks")?;
@@ -172,11 +170,6 @@ fn fs_test_shade() -> @location(0) vec4<f32> {{
     mask.create_view(&Default::default()),
     target.create_view(&Default::default()),
   );
-  let readback: wgpu::Buffer = GpuReadback::create_buffer(
-    device,
-    "denoiser tiles test readback",
-    u64::from(width * height * TEXEL_BYTES),
-  );
   let group: wgpu::BindGroup = device.create_bind_group(&wgpu::BindGroupDescriptor {
     label: None,
     layout: &mark.get_bind_group_layout(0),
@@ -228,25 +221,9 @@ fn fs_test_shade() -> @location(0) vec4<f32> {{
     pass.draw(0..3, 0..1);
   }
 
-  encoder.copy_texture_to_buffer(
-    target.as_image_copy(),
-    wgpu::TexelCopyBufferInfo {
-      buffer: &readback,
-      layout: wgpu::TexelCopyBufferLayout {
-        offset: 0,
-        bytes_per_row: Some(width * TEXEL_BYTES),
-        rows_per_image: Some(height),
-      },
-    },
-    wgpu::Extent3d {
-      width,
-      height,
-      depth_or_array_layers: 1,
-    },
-  );
   queue.submit([encoder.finish()]);
 
-  let shaded: Vec<u16> = read_mapped(device, &readback);
+  let shaded: Vec<[u16; 4]> = read_texture(device, queue, &target);
 
   if let Some(error) = pollster::block_on(scope.pop()) {
     panic!("The denoiser's tile mask does not draw: {error}");
@@ -255,7 +232,7 @@ fn fs_test_shade() -> @location(0) vec4<f32> {{
   // A texel's alpha as a half float: one where the stage shaded it, minus one where it kept the clear.
   Some(
     shaded
-      .chunks(4)
+      .iter()
       .map(|texel| {
         assert!(texel[3] == 0x3c00 || texel[3] == 0xbc00, "{texel:x?}");
 

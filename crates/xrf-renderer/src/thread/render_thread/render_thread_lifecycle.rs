@@ -11,6 +11,8 @@ use super::RenderThread;
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_libraries::GpuLibraries;
 use crate::context::library_versions::locate_dlss_runtime;
+use crate::thread::gpu::gpu_build_inputs::GpuBuildInputs;
+use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
 use crate::thread::retry_backoff::RetryBackoff;
@@ -215,7 +217,16 @@ impl RenderThread {
         dlss: dlss.as_deref(),
       },
     )
-    .and_then(|context| StartingGpu::begin(context, &self.shaders, &self.workers, self.derived_data.as_ref()));
+    .and_then(|context| {
+      let inputs: GpuBuildInputs<'_> = GpuBuildInputs {
+        shaders: &self.shaders,
+        workers: &self.workers,
+        derived_data: self.derived_data.as_ref(),
+      };
+      let persistent_pipelines: PersistentPipelineCache = PersistentPipelineCache::open(&context, inputs.derived_data);
+
+      StartingGpu::begin(context, persistent_pipelines, inputs)
+    });
 
     match started {
       Ok(starting) => self.starting = Some(starting),
