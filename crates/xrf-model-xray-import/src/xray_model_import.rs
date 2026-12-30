@@ -1,11 +1,12 @@
-use xray_ogf::OgfFile;
+use xray_ogf::{OgfBoneIkData, OgfFile};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::GltfBuilder;
 use xrf_gltf::json::mesh::Primitive;
 use xrf_gltf::json::{Index, Material, Mesh, Node, Skin};
 use xrf_vfs::{XrayLogicalPath, XraySearch};
-use xrf_visual::{VisualPackage, VisualPacker, VisualSkipCause, VisualSubmesh, VisualSubmeshContent};
+use xrf_visual::{VisualBone, VisualPackage, VisualPacker, VisualSkipCause, VisualSubmesh, VisualSubmeshContent};
 
+use crate::hit_shape::model_shapes::ModelShapes;
 use crate::imported_model::ImportedModel;
 use crate::model_geometry::ModelGeometry;
 use crate::model_materials::ModelMaterials;
@@ -31,7 +32,8 @@ impl<'a> XrayModelImport<'a> {
   ///
   /// Returns an error when the file does not read, or holds a part or a bone that glTF cannot take whole.
   pub fn import(&self, ogf: Vec<u8>, path: &XrayLogicalPath) -> XrfResult<ImportedModel> {
-    let package: VisualPackage = VisualPacker::pack(&OgfFile::read_from_bytes(ogf)?);
+    let file: OgfFile = OgfFile::read_from_bytes(ogf)?;
+    let package: VisualPackage = VisualPacker::pack(&file);
     let path: XrayLogicalPath = Self::name_glb(path)?;
     let mut builder: GltfBuilder = GltfBuilder::new(Self::GENERATOR);
     let mut materials: ModelMaterials<'_> = ModelMaterials::new(self.search, &path);
@@ -65,7 +67,10 @@ impl<'a> XrayModelImport<'a> {
       primitives,
       weights: None,
     });
-    let skeleton: ModelSkeleton = ModelSkeleton::push_into(&mut builder, &package.description.bones)?;
+    let bones: &[VisualBone] = &package.description.bones;
+    let binds: &[OgfBoneIkData] = file.ik_data.as_ref().map_or(&[], |it| &it.bones);
+    let shapes: ModelShapes = ModelShapes::push_into(&mut builder, bones, binds);
+    let skeleton: ModelSkeleton = ModelSkeleton::push_into(&mut builder, bones, &shapes.nodes)?;
     let skin: Option<Index<Skin>> = skeleton.skin;
     let drawn: Index<Node> = builder.push(Node {
       mesh: Some(mesh),
@@ -89,6 +94,8 @@ impl<'a> XrayModelImport<'a> {
       vertices,
       triangles,
       repaired_vertices,
+      shapes: shapes.count(),
+      skipped_shapes: shapes.skipped,
       missing_textures: materials.missing,
       textures: materials.textures,
       path,

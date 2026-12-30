@@ -15,4 +15,8 @@ pub struct ImportedModel {
   pub triangles: usize,
   /// Vertices of the source whose texture coordinates were not numbers, and are now zero.
   pub repaired_vertices: usize,
+  /// Hit shapes of its bones.
+  pub shapes: usize,
+  /// Bones whose hit shape was left out, being of no kind the engine knows or describing no shape.
+  pub skipped_shapes: Vec<String>,
 }

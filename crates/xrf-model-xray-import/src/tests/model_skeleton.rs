@@ -15,7 +15,7 @@ fn bone(name: &str, parent: &str) -> VisualBone {
 }
 
 fn get_error(bones: &[VisualBone]) -> String {
-  let result: XrfResult<ModelSkeleton> = ModelSkeleton::push_into(&mut GltfBuilder::new("test"), bones);
+  let result: XrfResult<ModelSkeleton> = ModelSkeleton::push_into(&mut GltfBuilder::new("test"), bones, &[]);
 
   result.err().expect("expect the bones to be refused").to_string()
 }

@@ -77,7 +77,14 @@ impl ModelTreeImport<'_> {
           report.imported += 1;
           report.vertices += model.vertices;
           report.triangles += model.triangles;
+          report.shapes += model.shapes;
           report.missing_textures.extend(model.missing_textures);
+
+          if !model.skipped_shapes.is_empty() {
+            report
+              .skipped_shapes
+              .insert(Self::format_place(&model.path), model.skipped_shapes);
+          }
 
           if model.repaired_vertices > 0 {
             report

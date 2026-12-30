@@ -2,6 +2,7 @@
 
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
+pub(crate) mod hit_shape;
 pub(crate) mod imported_model;
 pub(crate) mod model_geometry;
 pub(crate) mod model_materials;

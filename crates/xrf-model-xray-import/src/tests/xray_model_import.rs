@@ -7,7 +7,7 @@ use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Quat, Vec3};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan};
-use xrf_visual::{VisualBone, VisualPacker};
+use xrf_visual::{VisualBone, VisualPacker, VisualTransform};
 
 use crate::fixtures::PartFixture;
 use crate::{ImportedModel, XrayModelImport};
@@ -117,15 +117,24 @@ fn places_bones_in_the_space_of_the_mesh_so_that_each_undoes_its_inverse_bind() 
     )
   };
 
-  assert_eq!(skin["joints"], json!([0, 1, 2]));
-  assert_eq!(nodes[0]["children"], json!([1, 2]));
+  // The hit shape of the third bone is the first node.
+  assert_eq!(skin["joints"], json!([1, 2, 3]));
+  assert_eq!(nodes[1]["children"], json!([2, 3]));
+  assert_eq!(nodes[3]["children"], json!([0]));
+  assert_eq!(nodes[0]["name"], format!("hit_sphere_{}", drawn[2].name));
+  assert_eq!(model.shapes, 1);
+  assert_eq!(model.skipped_shapes, [drawn[1].name.as_str()]);
   assert_eq!(
     nodes[index(&document["scenes"][0]["nodes"][0])]["children"],
-    json!([0, 3])
+    json!([1, 4])
   );
 
   for (joint, inverse) in inverses.as_chunks::<16>().0.iter().enumerate() {
-    let written: Mat4 = if joint == 0 { place(0) } else { place(0) * place(joint) };
+    let written: Mat4 = if joint == 0 {
+      place(1)
+    } else {
+      place(1) * place(joint + 1)
+    };
     let bind: Mat4 = Mat4::from_cols_array(&drawn[joint].bind_transform.as_ref().expect("a bind pose").to_matrix());
     // The renderer negates Z and the file X, so the same point has both signs turned.
     let expected: Vec3 = bind.transform_point3(Vec3::new(-1.0, 2.0, -3.0)) * Vec3::new(-1.0, 1.0, -1.0);
@@ -169,7 +178,8 @@ fn names_a_material_by_texture_and_shader_and_shares_it() -> XrfResult {
     [
       "wpn\\gun\\models.model",
       "wpn\\gun\\models.model_aref",
-      "wpn\\lost\\models.model"
+      "wpn\\lost\\models.model",
+      "hit_shape"
     ]
   );
   assert_eq!(document["images"].as_array().map(Vec::len), Some(1));
@@ -260,6 +270,34 @@ fn refuses_a_part_it_cannot_take_whole() -> XrfResult {
   let error: String = get_error(import("texture", &[PartFixture::new("", "models\\model")]));
 
   assert!(error.contains("names no texture and shader"), "{error}");
+
+  Ok(())
+}
+
+#[test]
+fn places_a_hit_shape_where_the_drawn_bone_holds_it() -> XrfResult {
+  let parts: [PartFixture; 1] = [PartFixture::new("wpn\\gun", "models\\model")];
+  let model: ImportedModel = import("shape", &parts)?;
+  let (document, _) = read(&model);
+  let place = |node: usize| {
+    Mat4::from_rotation_translation(
+      Quat::from_array(floats(&document["nodes"][node]["rotation"])),
+      Vec3::from_array(floats(&document["nodes"][node]["translation"])),
+    )
+  };
+  let drawn: Vec<VisualBone> = VisualPacker::pack(&OgfFile::read_from_bytes(PartFixture::render_model(&parts)?)?)
+    .description
+    .bones;
+  let bind: &VisualTransform = drawn[2].bind_transform.as_ref().expect("expect a bind pose");
+  // The renderer's space has Z the other way from X-Ray's, and the file's X and Z the other way from the renderer's.
+  let center: Vec3 =
+    Vec3::from(bind.i) * 0.4 + Vec3::from(bind.j) * 0.5 - Vec3::from(bind.k) * 0.6 + Vec3::from(bind.c);
+  let written: Vec3 = (place(1) * place(3) * place(0)).transform_point3(Vec3::ZERO);
+
+  assert!(
+    written.abs_diff_eq(center * Vec3::new(-1.0, 1.0, -1.0), 1e-6),
+    "expect {center} turned, got {written}"
+  );
 
   Ok(())
 }

@@ -53,7 +53,17 @@ fn writes_models_and_their_textures_as_a_tree_and_keeps_a_texture_it_already_wro
   let (first, report) = import(&models.join("first.ogf"), &written, &[]);
 
   assert!(first.is_ok());
-  assert_eq!(report.expect("expect a report")["textures"], 1);
+
+  let report: Value = report.expect("expect a report");
+
+  assert_eq!(report["textures"], 1);
+  assert_eq!(report["shapes"], 1);
+  assert_eq!(
+    report["skippedShapes"]["meshes/weapons/first.glb"]
+      .as_array()
+      .map(Vec::len),
+    Some(1)
+  );
   assert_eq!(&xrf_fs::read(written.join("meshes/weapons/first.glb"))?[..4], b"glTF");
   assert_eq!(xrf_fs::read(written.join("textures/wpn/gun.dds"))?, b"dds");
 

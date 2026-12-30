@@ -31,19 +31,26 @@ fn main() -> xrf_error::XrfResult {
   order.
 - **Mesh.** Each part of the model is one primitive, with positions, normals, texture coordinates and up to four bones a
   vertex. A bone named twice by one vertex is named once, with the sum of its weights. Equal vertices become one.
+- **Hit shapes.** The shape by which a bone is hit and stands in physics is a node under it with a mesh of its own:
+  `hit_box_<bone>`, `hit_sphere_<bone>` or `hit_cylinder_<bone>`, the cylinder along its own Y. Move, turn or scale it
+  as an object: its size is that of the mesh's bounds times the node's scale. A box may be flat, and its flat side grows
+  only by editing the mesh. The `hit_shape` material does no more than make a shape see-through.
 - **Material.** Its name is the texture and the shader in lower case, the shader's `\` written as `.`:
   `wpn\wpn_ak74\models.model`. Parts with the same name share it. It holds the texture for a viewer to show; how the
   surface is drawn is not in the file.
 
 The textures are DDS files, which Blender opens. Core glTF names only PNG and JPEG, so a strict validator reports them.
 
-Not kept yet, and without a word in the result: hit shapes, joints and masses, motions and references to them, user
-data, the reference to a distant model, and the description of who made the file. Not kept at all: tangents and
-binormals, which follow from the mesh, and every detail level but the finest.
+Not kept yet, and without a word in the result: joints, masses, the surface and the flags of a hit shape, motions and
+references to them, user data, the reference to a distant model, and the description of who made the file. Not kept at
+all: tangents and binormals, which follow from the mesh, and every detail level but the finest.
 
-`ImportedModel::missing_textures` lists the textures the search does not hold. Their materials keep the name and show no
-image. `ImportedModel::repaired_vertices` counts the vertices whose texture coordinates were not numbers, and are now
-zero.
+The result says what is missing or changed:
+
+- `missing_textures` lists the textures the search does not hold. Their materials keep the name and show no image.
+- `repaired_vertices` counts the vertices whose texture coordinates were not numbers, and are now zero.
+- `skipped_shapes` names the bones whose hit shape was left out, because its kind is unknown or its numbers describe no
+  shape.
 
 ## What is refused
 

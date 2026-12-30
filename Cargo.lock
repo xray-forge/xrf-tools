@@ -11674,6 +11674,7 @@ dependencies = [
  "serde_json",
  "xray-chunk",
  "xray-ogf",
+ "xray-skeleton",
  "xrf-collections",
  "xrf-error",
  "xrf-fs",

@@ -92,18 +92,27 @@ impl GenericCommand for ImportXrayCommand {
       );
     }
 
+    for (model, bones) in &report.skipped_shapes {
+      xrf_output::warning!(
+        output,
+        "{model}: hit shapes left out, as their kind is unknown or their numbers describe no shape: {}",
+        bones.join(", ")
+      );
+    }
+
     for texture in &report.missing_textures {
       xrf_output::warning!(output, "Texture not found: {texture}");
     }
 
     xrf_output::info!(
       output,
-      "Imported {} of {} model(s) into {}: {} vertices, {} triangles, {} texture(s), {} not found",
+      "Imported {} of {} model(s) into {}: {} vertices, {} triangles, {} hit shape(s), {} texture(s), {} not found",
       report.imported,
       report.checked,
       format_path(destination),
       report.vertices,
       report.triangles,
+      report.shapes,
       report.textures,
       report.missing_textures.len()
     );

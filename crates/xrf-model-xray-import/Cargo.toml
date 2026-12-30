@@ -12,6 +12,7 @@ path = "src/lib.rs"
 bytemuck = { workspace = true, features = ["derive", "extern_crate_alloc"] }
 xray-chunk = { workspace = true, optional = true }
 xray-ogf = { workspace = true }
+xray-skeleton = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-gltf = { workspace = true }

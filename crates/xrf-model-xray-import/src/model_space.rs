@@ -1,4 +1,5 @@
-use xrf_math::glam::{DAffine3, DMat3};
+use xrf_math::Vector3d;
+use xrf_math::glam::{DAffine3, DMat3, Vec3};
 
 /// Space of a written model: the renderer's, turned half a circle about Y.
 ///
@@ -7,6 +8,11 @@ use xrf_math::glam::{DAffine3, DMat3};
 pub(crate) struct ModelSpace;
 
 impl ModelSpace {
+  /// Takes a position or a direction out of X-Ray's own space, that of a model or of a bone.
+  pub(crate) fn mirror_vector(vector: Vector3d) -> Vec3 {
+    Vec3::new(0.0 - vector.x, vector.y, vector.z)
+  }
+
   /// Turns a position or a direction of the renderer's space.
   pub(crate) fn turn_vector([x, y, z]: [f32; 3]) -> [f32; 3] {
     // Subtracted rather than negated, so that no zero gets a sign and equal vertices stay equal.

@@ -1,9 +1,10 @@
 use xray_chunk::ChunkWriter;
 use xray_ogf::fixtures::OgfSkeletonFixture;
 use xray_ogf::{
-  OgfBonesChunk, OgfChildrenChunk, OgfGeometry, OgfHeaderChunk, OgfIkDataChunk, OgfTextureChunk, OgfVertex,
-  OgfVertexLink, OgfVertexLinks,
+  OgfBoneIkData, OgfBonesChunk, OgfChildrenChunk, OgfGeometry, OgfHeaderChunk, OgfIkDataChunk, OgfTextureChunk,
+  OgfVertex, OgfVertexLink, OgfVertexLinks,
 };
+use xray_skeleton::SkeletonBoneShapeKind;
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
 
@@ -36,7 +37,8 @@ impl PartFixture {
   }
 
   /// Renders a model of `parts` over three bones, the second and the third under the first, each turned about all three
-  /// axes and moved along them.
+  /// axes and moved along them. The second has a hit shape of an unknown kind, and the third a
+  /// sphere of radius 0.5 around (0.4, 0.5, 0.6).
   ///
   /// # Errors
   ///
@@ -57,11 +59,24 @@ impl PartFixture {
         bones: (0..skeleton.bones)
           .map(|bone| {
             let turn: f32 = 0.1 * (bone + 1) as f32;
-
-            OgfSkeletonFixture::render_bind(
+            let mut bind: OgfBoneIkData = OgfSkeletonFixture::render_bind(
               Vector3d::new(turn, 2.0 * turn, 3.0 * turn),
               Vector3d::new(0.1, 0.2, 0.3),
-            )
+            );
+
+            match bone {
+              1 => bind.shape.kind = SkeletonBoneShapeKind::Unknown(62),
+              2 => {
+                bind.shape.kind = SkeletonBoneShapeKind::Sphere;
+                bind.shape.sphere = Sphere {
+                  center: Vector3d::new(0.4, 0.5, 0.6),
+                  radius: 0.5,
+                };
+              }
+              _ => {}
+            }
+
+            bind
           })
           .collect(),
       }

@@ -17,12 +17,16 @@ pub(crate) struct ModelSkeleton {
 }
 
 impl ModelSkeleton {
-  /// Adds `bones` to a document, each under its parent.
+  /// Adds `bones` to a document, each under its parent and over the node `shapes` has for it.
   ///
   /// # Errors
   ///
   /// Returns an error naming a bone that has no bind pose, a parent that is not there, or the name of an earlier bone.
-  pub(crate) fn push_into(builder: &mut GltfBuilder, bones: &[VisualBone]) -> XrfResult<Self> {
+  pub(crate) fn push_into(
+    builder: &mut GltfBuilder,
+    bones: &[VisualBone],
+    shapes: &[Option<Index<Node>>],
+  ) -> XrfResult<Self> {
     if bones.is_empty() {
       return Ok(Self {
         roots: Vec::new(),
@@ -48,7 +52,7 @@ impl ModelSkeleton {
     }
 
     let binds: Vec<DAffine3> = bones.iter().map(Self::read_bind).collect::<XrfResult<_>>()?;
-    let first: u32 = Self::push_nodes(builder, bones, &binds);
+    let first: u32 = Self::push_nodes(builder, bones, &binds, shapes);
     let inverses: Vec<[f32; 16]> = binds
       .iter()
       .map(|it| DMat4::from(it.inverse()).as_mat4().to_cols_array())
@@ -70,7 +74,12 @@ impl ModelSkeleton {
   }
 
   /// Adds a node per bone, in order, and returns the index of the first.
-  fn push_nodes(builder: &mut GltfBuilder, bones: &[VisualBone], binds: &[DAffine3]) -> u32 {
+  fn push_nodes(
+    builder: &mut GltfBuilder,
+    bones: &[VisualBone],
+    binds: &[DAffine3],
+    shapes: &[Option<Index<Node>>],
+  ) -> u32 {
     let first: u32 = builder.count_nodes() as u32;
 
     for (index, bone) in bones.iter().enumerate() {
@@ -79,7 +88,9 @@ impl ModelSkeleton {
         None => binds[index],
       };
       let (_, rotation, translation): (DVec3, DQuat, DVec3) = local.to_scale_rotation_translation();
-      let children: Vec<Index<Node>> = Self::list_children(bones, Some(index as u32), first);
+      let mut children: Vec<Index<Node>> = Self::list_children(bones, Some(index as u32), first);
+
+      children.extend(shapes.get(index).copied().flatten());
 
       builder.push(Node {
         children: (!children.is_empty()).then_some(children),
