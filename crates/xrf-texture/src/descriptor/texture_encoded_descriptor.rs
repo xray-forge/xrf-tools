@@ -2,6 +2,8 @@ use xray_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmText
 use xrf_dds::{D3DFormat, DdsFormat, DdsMetadata, DxgiFormat};
 use xrf_error::{XrfError, XrfResult};
 
+use crate::encoding::TextureEncodingFormat;
+
 /// Descriptor the SDK gives a texture that has none (`CImageManager::CreateTextureThumbnail`,
 /// `xray/trunk/editors/ECore/Editor/ImageManager.cpp`).
 ///
@@ -52,6 +54,20 @@ impl TextureEncodedDescriptor {
     }
 
     Ok(file)
+  }
+
+  /// Returns the `ETFormat` of an offered format, or `None` for BC7, which `ETFormat` cannot name.
+  ///
+  /// With `has_alpha`, BC1 is `tfADXT1`, cut-out alpha, instead of `tfDXT1`.
+  pub const fn format_of_encoding(format: TextureEncodingFormat, has_alpha: bool) -> Option<ThmFormat> {
+    match format {
+      TextureEncodingFormat::Bc1 if has_alpha => Some(ThmFormat::Dxt1Alpha),
+      TextureEncodingFormat::Bc1 => Some(ThmFormat::Dxt1),
+      TextureEncodingFormat::Bc2 => Some(ThmFormat::Dxt3),
+      TextureEncodingFormat::Bc3 => Some(ThmFormat::Dxt5),
+      TextureEncodingFormat::Rgba8 => Some(ThmFormat::Rgba),
+      TextureEncodingFormat::Bc7 => None,
+    }
   }
 
   /// Returns the `ETFormat` of a DDS layout, or `None` for one it cannot name.

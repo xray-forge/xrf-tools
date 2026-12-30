@@ -1,7 +1,7 @@
 # xrf-texture
 
-X-Ray texture recipes and the operations that build them: textures from `.thm` descriptors, bump pairs, and texture
-measurements.
+Builds textures and bump pairs from pictures, from plain settings or an X-Ray `.thm` descriptor, and measures
+textures.
 
 It builds on [xrf-dds](../xrf-dds/README.md) for DDS files and [xrf-image](../xrf-image/README.md) for other pictures.
 The CLI's `dds` commands, the editor's texture editor and [xrf-sprite](../xrf-sprite/README.md) use it. For THM
@@ -9,14 +9,16 @@ dependency resolution, use [xrf-material-xray-import](../xrf-material-xray-impor
 
 ## Choose an operation
 
-| Operation                                        | Does                                                                                |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `BuildTextureProcessor::build`                   | Rebuilds a texture from a source image as its `.thm` says (the SDK's `DXTCompress`) |
-| `BuildTextureRecipe::of`                         | Reads a descriptor as a recipe                                                      |
-| `GenerateBumpProcessor::generate`                | Produces a bump pair from a height map and gloss                                    |
-| `CropTextureProcessor::crop`                     | Extracts a DDS region, optionally fits it, writes PNG or DDS                        |
-| `TextureAlbedo::read`, `AlbedoVerdict`           | Measures a diffuse texture's albedo and judges it                                   |
-| `BumpAlignment::compare`, `BumpAlignmentVerdict` | Measures whether a bump belongs to its diffuse, and judges it                       |
+| Operation                                        | Does                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| `BuildTextureProcessor::build_into`              | Builds a texture or a bump pair from a source image and settings |
+| `BuildThmTextureProcessor::build_into`           | The same from a `.thm` descriptor (the SDK's `DXTCompress`)      |
+| `BuildThmTextureRecipe::of`                      | Reads a descriptor as settings                                   |
+| `TextureEncodedDescriptor::of`                   | Describes a DDS that has no `.thm`, as the SDK does              |
+| `GenerateBumpProcessor::generate`                | Produces a bump pair from a height map and gloss                 |
+| `CropTextureProcessor::crop`                     | Extracts a DDS region, optionally fits it, writes PNG or DDS     |
+| `TextureAlbedo::read`, `AlbedoVerdict`           | Measures a diffuse texture's albedo and judges it                |
+| `BumpAlignment::compare`, `BumpAlignmentVerdict` | Measures whether a bump belongs to its diffuse, and judges it    |
 
 The shared parts:
 
@@ -25,12 +27,58 @@ The shared parts:
 - `TextureEncodingFormat` and `TextureEncodingQuality` are the five formats and three effort levels the editor offers;
   `to_candidate` and `to_quality` turn them into encoder inputs.
 
-## Build from a THM recipe
+## Build a texture
+
+A `BuildTextureRecipe` holds plain settings, for one texture or for a bump pair:
+
+```rust,no_run
+use xrf_dds::{DdsMipFilter, ImageFormat, Quality};
+use xrf_image::{Rgba, RgbaImage};
+use xrf_texture::{
+  BuildTextureFade, BuildTextureLayout, BuildTextureMipmaps, BuildTextureOptions, BuildTextureProcessor,
+  BuildTextureRecipe, BuildTextureSettings, TextureDiskWriter,
+};
+
+fn main() -> xrf_error::XrfResult {
+  let built = BuildTextureProcessor::build_into(
+    BuildTextureOptions {
+      destination: "output/example.dds".into(),
+      source: RgbaImage::from_pixel(64, 64, Rgba([128, 128, 255, 255])),
+      recipe: BuildTextureRecipe::Texture(BuildTextureSettings {
+        layout: BuildTextureLayout::Planar,
+        format: ImageFormat::BC3RgbaUnorm,
+        is_cut_out: false,
+        mipmaps: BuildTextureMipmaps::Filtered {
+          filter: DdsMipFilter::Kaiser,
+          fade: BuildTextureFade::NONE,
+        },
+      }),
+      normal_map: None,
+      quality: Quality::Normal,
+    },
+    &mut TextureDiskWriter,
+  )?;
+
+  println!("{} levels written to {}", built.mipmap_levels, built.destination.display());
+
+  Ok(())
+}
+```
+
+- `BuildTextureLayout::CubeStrip` makes a cube from six square faces side by side, `+x -x +y -y +z -z`.
+- `is_cut_out` makes BC1 cut out the texels below half alpha; without it every block is opaque.
+- `BuildTextureRecipe::BumpPair` writes `<name>.dds` and `<name>#.dds` from one source with the height in its colour and
+  the gloss in its alpha. `BuildTextureResult::bump` holds the companion's path and the gloss verdict.
+- `BuildTextureOptions::normal_map` replaces a pair's derived normals. A single texture refuses one.
+
+## Build from a THM descriptor
+
+`BuildThmTextureProcessor` reads a descriptor into such a recipe, as the SDK's `DXTCompress` does, and builds it:
 
 ```rust,no_run
 use xrf_dds::Quality;
 use xrf_image::{Rgba, RgbaImage};
-use xrf_texture::{BuildTextureOptions, BuildTextureProcessor, BuildTextureRecipe};
+use xrf_texture::{BuildThmTextureOptions, BuildThmTextureProcessor, BuildThmTextureRecipe, TextureDiskWriter};
 use xray_thm::{ThmFile, ThmFormat};
 
 fn main() -> xrf_error::XrfResult {
@@ -41,41 +89,43 @@ fn main() -> xrf_error::XrfResult {
     parameters.format = ThmFormat::Dxt5;
   }
 
-  let recipe = BuildTextureRecipe::of(&descriptor)?;
+  let described = BuildThmTextureRecipe::of(&descriptor)?;
 
-  println!("{:?} {:?}, {:?}, omitting {:?}", recipe.layout, recipe.format, recipe.mipmaps, recipe.omissions);
+  println!("{:?}, omitting {:?}", described.recipe, described.omissions);
 
-  let built = BuildTextureProcessor::build(&BuildTextureOptions {
-    destination: "output/example.dds".into(),
-    source: RgbaImage::from_pixel(64, 64, Rgba([128, 128, 255, 255])),
-    descriptor,
-    normal_map: None,
-    quality: Quality::Normal,
-  })?;
+  let built = BuildThmTextureProcessor::build_into(
+    BuildThmTextureOptions {
+      destination: "output/example.dds".into(),
+      source: RgbaImage::from_pixel(64, 64, Rgba([128, 128, 255, 255])),
+      descriptor,
+      normal_map: None,
+      quality: Quality::Normal,
+    },
+    &mut TextureDiskWriter,
+  )?;
 
-  println!("{} levels written to {}", built.mipmap_levels, built.destination.display());
+  println!("{} levels written to {}", built.texture.mipmap_levels, built.texture.destination.display());
 
   Ok(())
 }
 ```
 
 The descriptor decides everything, and nothing is taken from the file being replaced. DXT1, DXT3, DXT5 and RGBA map to
-BC1, BC2, BC3 and uncompressed RGBA. DXT1 Alpha maps to BC1 whose one bit of alpha cuts out the texels below half. Any
-other format is refused, and so is a descriptor without texture parameters, unless it is a bump's.
+BC1, BC2, BC3 and uncompressed RGBA, and DXT1 Alpha to BC1 with a cut-out. Any other format is refused, and so is a
+descriptor without texture parameters, unless it is a bump's.
 
-| Descriptor                    | Built as                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------- |
-| Image, normal map, terrain    | One texture (`BuildTextureLayout::Planar`)                                        |
-| Cube map                      | A cube from six square faces side by side, `+x -x +y -y +z -z` (`CubeStrip`)      |
-| Bump map                      | The `<name>.dds` and `<name>#.dds` pair, as `DXTCompressBump` builds (`BumpPair`) |
-| `Advanced` mip filter         | The SDK's own chain (`BuildTextureAdvancedChain`), fade included                  |
-| Any other filter, mip maps on | A chain the filter reduces from the base, faded as nvDXT fades it (`Filtered`)    |
+| Descriptor                    | Built as                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| Image, normal map, terrain    | One texture (`BuildTextureLayout::Planar`)                                     |
+| Cube map                      | A cube from a strip of six faces (`BuildTextureLayout::CubeStrip`)             |
+| Bump map                      | A bump pair, as `DXTCompressBump` builds (`BuildTextureRecipe::BumpPair`)      |
+| `Advanced` mip filter         | The SDK's own chain (`BuildTextureAdvancedChain`), fade included               |
+| Any other filter, mip maps on | A chain the filter reduces from the base, faded as nvDXT fades it (`Filtered`) |
 
-**Bump descriptors** take one source with the height in its colour and the gloss in its alpha. The pair is always DXT5
-with a box chain, since `DXTCompressBump` reads neither the descriptor's format nor its mip settings.
-`BuildTextureResult::bump` holds the companion's path and the gloss verdict. A descriptor that names an external normal
-map needs `BuildTextureOptions::normal_map`, which only the caller can find. Like the SDK, the build refuses a map that
-is not a 32-bit RGBA normal map of the source's size, and refuses one the descriptor does not name.
+**Bump descriptors** always make a DXT5 pair with a box chain, since `DXTCompressBump` reads neither the descriptor's
+format nor its mip settings. A descriptor that names an external normal map needs `BuildThmTextureOptions::normal_map`,
+which only the caller can find. Like the SDK, the build refuses a map that is not a 32-bit RGBA normal map of the
+source's size, and refuses one the descriptor does not name.
 
 **The `Advanced` chain** ports `Build32MipLevel`. Each level is the 2×2 average of the one above, fades towards
 `fade_color` by `fade_amount` percent from level `fade_delay` on, and has its alpha raised by an eighth. The chain stops

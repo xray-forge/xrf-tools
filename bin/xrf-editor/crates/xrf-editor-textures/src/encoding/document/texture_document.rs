@@ -166,7 +166,7 @@ impl TextureDocument {
           .require_comparison(save.content.read)?
           .require_for_save(format, has_alpha)?
           .to_vec(),
-        descriptor_format: format.to_thm_format(has_alpha),
+        descriptor_format: TextureEncodedDescriptor::format_of_encoding(format, has_alpha),
       }),
       None => {
         let bytes: Arc<[u8]> = self.require_reading(save.content.read)?;

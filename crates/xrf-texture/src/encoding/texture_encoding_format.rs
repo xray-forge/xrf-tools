@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use xray_thm::ThmFormat;
 use xrf_dds::DdsEncodeCandidate;
 
 /// Format offered for writing a texture.
@@ -32,20 +31,6 @@ impl TextureEncodingFormat {
       Self::Bc3 => DdsEncodeCandidate::Bc3,
       Self::Rgba8 => DdsEncodeCandidate::Rgba8,
       Self::Bc7 => DdsEncodeCandidate::Bc7,
-    }
-  }
-
-  /// Returns the descriptor format, or `None` for BC7, which `ETFormat` cannot name.
-  ///
-  /// With `has_alpha`, BC1 is `tfADXT1`, cut-out alpha, instead of `tfDXT1`.
-  pub const fn to_thm_format(self, has_alpha: bool) -> Option<ThmFormat> {
-    match self {
-      Self::Bc1 if has_alpha => Some(ThmFormat::Dxt1Alpha),
-      Self::Bc1 => Some(ThmFormat::Dxt1),
-      Self::Bc2 => Some(ThmFormat::Dxt3),
-      Self::Bc3 => Some(ThmFormat::Dxt5),
-      Self::Rgba8 => Some(ThmFormat::Rgba),
-      Self::Bc7 => None,
     }
   }
 }

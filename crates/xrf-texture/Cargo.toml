@@ -28,7 +28,7 @@ typescript-bindings = ["specta", "xrf-job/typescript-bindings"]
 [lints]
 workspace = true
 
-# Generating a bump pair, reducing the descriptor's own chains and measuring synthetic pictures, so the figure is the
+# Generating a bump pair, reducing the SDK's `Advanced` chains and measuring synthetic pictures, so the figure is the
 # crate and not one texture.
 [[bench]]
 name = "texture"

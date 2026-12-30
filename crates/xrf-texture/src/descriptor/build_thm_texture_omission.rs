@@ -4,13 +4,13 @@ use xray_thm::ThmTextureFlag;
 ///
 /// The SDK passes each of them to nvDXT, a closed library, and no shipped texture shows the effect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BuildTextureOmission {
+pub enum BuildThmTextureOmission {
   ColorBorder,
   AlphaBorder,
   BinaryAlpha,
 }
 
-impl BuildTextureOmission {
+impl BuildThmTextureOmission {
   /// Returns the SDK's name of the field.
   pub const fn field(self) -> &'static str {
     match self {

@@ -1,14 +1,9 @@
-use std::path::{Path, PathBuf};
-
 use xrf_error::{XrfError, XrfResult};
 use xrf_image::RgbaImage;
 use xrf_image::imageops::crop_imm;
 
-use crate::build::recipe::build_texture_bump_pair::BuildTextureBumpPair;
-use crate::bump::GenerateBumpProcessor;
-
 /// Layout of a source image in the texture written from it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuildTextureLayout {
   /// One face, for an image, a normal map or a terrain texture; the SDK compresses all three the same way.
   Planar,
@@ -17,31 +12,20 @@ pub enum BuildTextureLayout {
   /// The SDK takes the same strip: `CImageManager` requires a source six times as wide as it is tall, and
   /// `ETools_cm.cpp` reads face `n` from its `n`-th square.
   CubeStrip,
-  /// `<name>.dds` and `<name>#.dds` pair of a bump descriptor (`ttBumpMap`), from one source with the height in its
-  /// colour and the gloss in its alpha, as `DXTCompressBump` reads it.
-  BumpPair(BuildTextureBumpPair),
 }
 
 impl BuildTextureLayout {
   /// Faces of a cube.
   pub const CUBE_FACES: u32 = 6;
 
-  /// Returns every file a build of this layout writes for `destination`: the texture, and a bump pair's `#` companion.
-  pub fn get_written_paths(&self, destination: &Path) -> Vec<PathBuf> {
-    match self {
-      Self::BumpPair(_) => GenerateBumpProcessor::pair_paths(&BuildTextureBumpPair::bump_of(destination)).to_vec(),
-      Self::Planar | Self::CubeStrip => vec![destination.to_path_buf()],
-    }
-  }
-
-  /// Splits the source into its faces, left to right; a bump pair's source is a single face.
+  /// Splits the source into its faces, left to right.
   ///
   /// # Errors
   ///
   /// Returns an error for a cube source that is not six square faces side by side.
-  pub fn split(&self, source: &RgbaImage) -> XrfResult<Vec<RgbaImage>> {
+  pub fn split(self, source: RgbaImage) -> XrfResult<Vec<RgbaImage>> {
     match self {
-      Self::Planar | Self::BumpPair(_) => Ok(vec![source.clone()]),
+      Self::Planar => Ok(vec![source]),
       Self::CubeStrip => {
         let (width, height): (u32, u32) = source.dimensions();
 
@@ -53,7 +37,7 @@ impl BuildTextureLayout {
 
         Ok(
           (0..Self::CUBE_FACES)
-            .map(|face| crop_imm(source, face * height, 0, height, height).to_image())
+            .map(|face| crop_imm(&source, face * height, 0, height, height).to_image())
             .collect(),
         )
       }
@@ -63,19 +47,16 @@ impl BuildTextureLayout {
 
 #[cfg(test)]
 mod tests {
-  use std::path::{Path, PathBuf};
-
   use xrf_error::XrfResult;
   use xrf_image::{Rgba, RgbaImage};
 
   use super::BuildTextureLayout;
-  use crate::build::recipe::build_texture_bump_pair::BuildTextureBumpPair;
 
   #[test]
   fn takes_a_cubes_faces_from_the_left_in_dds_order() -> XrfResult {
     // Each face has its own shade, `+x` darkest and leftmost.
     let strip: RgbaImage = RgbaImage::from_fn(12, 2, |x, _| Rgba([(x / 2) as u8 * 40, 0, 0, u8::MAX]));
-    let faces: Vec<RgbaImage> = BuildTextureLayout::CubeStrip.split(&strip)?;
+    let faces: Vec<RgbaImage> = BuildTextureLayout::CubeStrip.split(strip)?;
 
     assert_eq!(
       faces
@@ -89,29 +70,12 @@ mod tests {
   }
 
   #[test]
-  fn names_every_file_a_build_writes() {
-    let pair: BuildTextureLayout = BuildTextureLayout::BumpPair(BuildTextureBumpPair {
-      virtual_height: 0.05,
-      normal_map: None,
-    });
-
-    assert_eq!(
-      pair.get_written_paths(Path::new("stone_bump.dds")),
-      [PathBuf::from("stone_bump.dds"), PathBuf::from("stone_bump#.dds")]
-    );
-    assert_eq!(
-      BuildTextureLayout::CubeStrip.get_written_paths(Path::new("sky.dds")),
-      [PathBuf::from("sky.dds")]
-    );
-  }
-
-  #[test]
   fn refuses_a_cube_source_that_is_not_six_squares() {
-    assert!(BuildTextureLayout::CubeStrip.split(&RgbaImage::new(12, 3)).is_err());
-    assert!(BuildTextureLayout::CubeStrip.split(&RgbaImage::new(0, 0)).is_err());
+    assert!(BuildTextureLayout::CubeStrip.split(RgbaImage::new(12, 3)).is_err());
+    assert!(BuildTextureLayout::CubeStrip.split(RgbaImage::new(0, 0)).is_err());
     assert_eq!(
       BuildTextureLayout::Planar
-        .split(&RgbaImage::new(12, 3))
+        .split(RgbaImage::new(12, 3))
         .map(|faces| faces.len())
         .ok(),
       Some(1)

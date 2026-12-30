@@ -1,4 +1,4 @@
-//! Cost of generating a bump pair, reducing a descriptor's own mip chains and measuring textures, over synthetic
+//! Cost of generating a bump pair, reducing the SDK's `Advanced` mip chains and measuring textures, over synthetic
 //! pictures.
 //!
 //! The pictures are broad gradients under a byte of hashed noise, so a height has slopes everywhere and the bump's

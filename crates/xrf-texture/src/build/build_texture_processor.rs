@@ -1,4 +1,6 @@
-use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain};
+use std::path::PathBuf;
+
+use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, Quality};
 use xrf_error::{XrfError, XrfResult};
 use xrf_image::RgbaImage;
 use xrf_job::JobHandle;
@@ -8,447 +10,239 @@ use crate::build::build_texture_result::BuildTextureResult;
 use crate::build::recipe::build_texture_bump_pair::BuildTextureBumpPair;
 use crate::build::recipe::build_texture_layout::BuildTextureLayout;
 use crate::build::recipe::build_texture_recipe::BuildTextureRecipe;
+use crate::build::recipe::build_texture_settings::BuildTextureSettings;
 use crate::bump::{GenerateBumpGloss, GenerateBumpOptions, GenerateBumpProcessor, GenerateBumpResult};
-use crate::output::{TextureDiskWriter, TextureFileWriter};
+use crate::output::TextureFileWriter;
 
-/// Builder of a texture from a source image, as its descriptor says.
+/// Builder of a texture, or a bump pair, from a source image and a recipe.
 ///
-/// The descriptor decides the layout, the format, the mip chain and the meaning of the source's alpha. Nothing is taken
-/// from the file being replaced.
+/// The recipe decides everything. Nothing is taken from the file being replaced.
 pub struct BuildTextureProcessor {}
 
 impl BuildTextureProcessor {
-  /// Builds the texture and writes it to its destination.
+  /// Builds the recipe and passes each output file to `writer`: the texture, or a bump pair.
+  ///
+  /// [`crate::TextureDiskWriter`] writes them to their paths.
   ///
   /// # Errors
   ///
-  /// Returns the errors of [`Self::build_into`].
-  pub fn build(options: &BuildTextureOptions) -> XrfResult<BuildTextureResult> {
-    Self::build_into(options, &mut TextureDiskWriter)
+  /// Returns an error when the source does not fit the recipe's layout and mips, a normal map is given for a single
+  /// texture or differs in size from the source, or `writer` refuses a file.
+  pub fn build_into(options: BuildTextureOptions, writer: &mut dyn TextureFileWriter) -> XrfResult<BuildTextureResult> {
+    let BuildTextureOptions {
+      destination,
+      source,
+      recipe,
+      normal_map,
+      quality,
+    } = options;
+
+    match recipe {
+      BuildTextureRecipe::Texture(settings) => {
+        if normal_map.is_some() {
+          return Err(XrfError::invalid(
+            "Only a bump pair takes a normal map, and this build was given one for a single texture",
+          ));
+        }
+
+        Self::build_texture(destination, source, &settings, quality, writer)
+      }
+      BuildTextureRecipe::BumpPair(pair) => {
+        let (width, height): (u32, u32) = source.dimensions();
+        let generated: GenerateBumpResult = GenerateBumpProcessor::generate_into(
+          &GenerateBumpOptions {
+            job: JobHandle::inert(),
+            bump: BuildTextureBumpPair::bump_of(&destination),
+            height: source,
+            gloss: GenerateBumpGloss::HeightAlpha,
+            normal_map,
+            virtual_height: pair.virtual_height,
+            mip_filter: pair.mip_filter,
+            format: pair.format,
+            quality,
+          },
+          writer,
+        )?;
+
+        Ok(BuildTextureResult {
+          destination: generated.bump.clone(),
+          width,
+          height,
+          mipmap_levels: generated.mipmap_levels,
+          bump: Some(generated),
+        })
+      }
+    }
   }
 
-  /// Builds the texture and passes each output file to `writer`: the texture, or a bump pair.
-  ///
-  /// The result lists the recipe fields that were not applied, as [`crate::BuildTextureOmission`].
+  /// Builds one texture as `settings` say.
   ///
   /// # Errors
   ///
-  /// Returns an error when [`BuildTextureRecipe::of`] refuses the descriptor, the source does not fit its layout and
-  /// mips, the normal map is missing, unexpected or refused, or `writer` refuses a file.
-  pub fn build_into(
-    options: &BuildTextureOptions,
+  /// Returns an error when the source does not fit the layout and mips, or `writer` refuses the file.
+  fn build_texture(
+    destination: PathBuf,
+    source: RgbaImage,
+    settings: &BuildTextureSettings,
+    quality: Quality,
     writer: &mut dyn TextureFileWriter,
   ) -> XrfResult<BuildTextureResult> {
-    let recipe: BuildTextureRecipe = BuildTextureRecipe::of(&options.descriptor)?;
-
-    if let BuildTextureLayout::BumpPair(pair) = &recipe.layout {
-      return Self::build_bump_pair(options, pair, writer);
-    }
-
-    if options.normal_map.is_some() {
-      return Err(XrfError::invalid(
-        "Only a bump descriptor takes an external normal map, and this build was given one for another",
-      ));
-    }
-
-    let source: &RgbaImage = &options.source;
-    let faces: Vec<DdsMipChain> = recipe
+    let (width, height): (u32, u32) = source.dimensions();
+    let faces: Vec<DdsMipChain> = settings
       .layout
       .split(source)?
       .into_iter()
-      .map(|face| recipe.mipmaps.build(face))
+      .map(|face| settings.mipmaps.build(face))
       .collect::<XrfResult<_>>()?;
-    let levels: u32 = u32::try_from(faces[0].levels().len())
+    let mipmap_levels: u32 = u32::try_from(faces[0].levels().len())
       .map_err(|_| XrfError::invalid("Built texture has more levels than the format can carry"))?;
-    let encoding: DdsEncoding = recipe.get_encoding(options.quality);
-    let encoded: DdsFile = match recipe.layout {
+    let encoding: DdsEncoding = settings.get_encoding(quality);
+    let encoded: DdsFile = match settings.layout {
       BuildTextureLayout::CubeStrip => encoding.encode_cube(&faces)?,
-      BuildTextureLayout::Planar | BuildTextureLayout::BumpPair(_) => encoding.encode(&faces[0])?,
+      BuildTextureLayout::Planar => encoding.encode(&faces[0])?,
     };
 
-    writer.write(&options.destination, &encoded)?;
+    writer.write(&destination, &encoded)?;
 
     Ok(BuildTextureResult {
-      destination: options.destination.clone(),
-      width: source.width(),
-      height: source.height(),
-      mipmap_levels: levels,
-      omissions: recipe.omissions,
+      destination,
+      width,
+      height,
+      mipmap_levels,
       bump: None,
-    })
-  }
-
-  /// Builds a bump pair as `DXTCompressBump` does, DXT5 with a box chain.
-  ///
-  /// The gloss is the source's alpha, and the normals come from its colour or from the external map the descriptor
-  /// names.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the external normal map is missing, unexpected or refused, or `writer` refuses either half.
-  fn build_bump_pair(
-    options: &BuildTextureOptions,
-    pair: &BuildTextureBumpPair,
-    writer: &mut dyn TextureFileWriter,
-  ) -> XrfResult<BuildTextureResult> {
-    let source: &RgbaImage = &options.source;
-    let normal_map: Option<RgbaImage> = match (&pair.normal_map, &options.normal_map) {
-      (Some(name), Some(normal_map)) => Some(normal_map.accept(name, source.dimensions())?.clone()),
-      (Some(name), None) => {
-        return Err(XrfError::invalid(format!(
-          "The bump descriptor names the external normal map '{name}', which this build was not given"
-        )));
-      }
-      (None, Some(_)) => {
-        return Err(XrfError::invalid(
-          "This build was given an external normal map the bump descriptor does not name",
-        ));
-      }
-      (None, None) => None,
-    };
-    let generated: GenerateBumpResult = GenerateBumpProcessor::generate_into(
-      &GenerateBumpOptions {
-        job: JobHandle::inert(),
-        bump: BuildTextureBumpPair::bump_of(&options.destination),
-        height: source.clone(),
-        gloss: GenerateBumpGloss::HeightAlpha,
-        normal_map,
-        virtual_height: pair.virtual_height,
-        mip_filter: BuildTextureBumpPair::MIP_FILTER,
-        format: BuildTextureBumpPair::FORMAT,
-        quality: options.quality,
-      },
-      writer,
-    )?;
-
-    Ok(BuildTextureResult {
-      destination: generated.bump.clone(),
-      width: source.width(),
-      height: source.height(),
-      mipmap_levels: generated.mipmap_levels,
-      omissions: Vec::new(),
-      bump: Some(generated),
     })
   }
 }
 
 #[cfg(test)]
 mod tests {
-  use std::path::PathBuf;
+  use std::path::{Path, PathBuf};
 
-  use xray_thm::{
-    ThmFile, ThmFormat, ThmMipFilter, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk, ThmTextureType,
-  };
-  use xrf_dds::{DdsFile, Quality};
+  use xrf_dds::{D3DFormat, DdsFile, DdsFormat, DdsMetadata, DdsMipFilter, DxgiFormat, ImageFormat, Quality};
   use xrf_error::XrfResult;
   use xrf_image::{Rgba, RgbaImage};
-  use xrf_testing::GeneratedResources;
 
   use super::BuildTextureProcessor;
-  use crate::build::build_texture_normal_map::BuildTextureNormalMap;
   use crate::build::build_texture_options::BuildTextureOptions;
   use crate::build::build_texture_result::BuildTextureResult;
-  use crate::build::recipe::build_texture_omission::BuildTextureOmission;
+  use crate::build::recipe::build_texture_bump_pair::BuildTextureBumpPair;
+  use crate::build::recipe::build_texture_fade::BuildTextureFade;
+  use crate::build::recipe::build_texture_layout::BuildTextureLayout;
+  use crate::build::recipe::build_texture_mipmaps::BuildTextureMipmaps;
+  use crate::build::recipe::build_texture_recipe::BuildTextureRecipe;
+  use crate::build::recipe::build_texture_settings::BuildTextureSettings;
+  use crate::bump::{GenerateBumpFormat, GenerateBumpOptions};
+  use crate::output::TextureFileWriter;
 
-  fn descriptor(format: ThmFormat, flags: &[ThmTextureFlag], mip_filter: ThmMipFilter) -> ThmFile {
-    let mut file: ThmFile = ThmFile::new_texture();
-    // Flags start empty, because the SDK's defaults already set mip map generation and colour dithering.
-    let mut param: ThmTextureParamChunk = ThmTextureParamChunk {
-      format,
-      mip_filter,
-      flags: ThmTextureFlags::none(),
-      ..ThmTextureParamChunk::default()
-    };
-
-    for flag in flags {
-      param.flags.set(*flag, true);
-    }
-
-    file.texture_param = Some(param);
-    file
+  /// Writer that keeps what each file is.
+  #[derive(Default)]
+  struct RecordingWriter {
+    written: Vec<(PathBuf, DdsMetadata)>,
   }
 
-  fn options(case: &str, descriptor: ThmFile, source: RgbaImage) -> BuildTextureOptions {
-    let destination: PathBuf = GeneratedResources::path(&format!("xrf-texture/build/{case}.dds"));
+  impl TextureFileWriter for RecordingWriter {
+    fn write(&mut self, path: &Path, file: &DdsFile) -> XrfResult {
+      self.written.push((path.to_path_buf(), file.metadata()));
 
-    xrf_fs::create_dir_all(destination.parent().expect("case directory")).expect("scratch directory");
+      Ok(())
+    }
+  }
 
+  fn options(recipe: BuildTextureRecipe, width: u32, height: u32) -> BuildTextureOptions {
     BuildTextureOptions {
-      destination,
-      source,
-      descriptor,
+      destination: PathBuf::from("stone.dds"),
+      source: RgbaImage::from_pixel(width, height, Rgba([128, 128, 128, 0x40])),
+      recipe,
       normal_map: None,
       quality: Quality::Fast,
     }
   }
 
-  fn bump_descriptor(normal_map: Option<&str>) -> ThmFile {
-    let mut bump: ThmFile = descriptor(ThmFormat::A8, &[], ThmMipFilter::Advanced);
-
-    bump.texture_type = Some(ThmTextureType::BumpMap);
-    bump.ext_normal_map_name = normal_map.map(str::to_owned);
-    bump
-  }
-
-  fn normal_map(size: u32) -> BuildTextureNormalMap {
-    let mut descriptor: ThmFile = descriptor(ThmFormat::Rgba, &[], ThmMipFilter::Box);
-
-    descriptor.texture_type = Some(ThmTextureType::NormalMap);
-
-    BuildTextureNormalMap {
-      descriptor,
-      image: RgbaImage::from_pixel(size, size, Rgba([128, 128, 255, 255])),
-    }
-  }
-
-  fn translucent(size: u32) -> RgbaImage {
-    RgbaImage::from_fn(size, size, |x, _| {
-      Rgba([200, 100, 50, if x < size / 2 { 0 } else { u8::MAX }])
+  fn texture(layout: BuildTextureLayout) -> BuildTextureRecipe {
+    BuildTextureRecipe::Texture(BuildTextureSettings {
+      layout,
+      format: ImageFormat::BC3RgbaUnorm,
+      is_cut_out: false,
+      mipmaps: BuildTextureMipmaps::Filtered {
+        filter: DdsMipFilter::Box,
+        fade: BuildTextureFade::NONE,
+      },
     })
   }
 
-  fn translucent_strip(size: u32) -> RgbaImage {
-    let face: RgbaImage = translucent(size);
-
-    RgbaImage::from_fn(size * 6, size, |x, y| *face.get_pixel(x % size, y))
+  fn normals(size: u32) -> RgbaImage {
+    RgbaImage::from_pixel(size, size, Rgba([128, 128, 255, 255]))
   }
 
   #[test]
-  fn writes_the_layout_and_the_chain_the_descriptor_asks_for() -> XrfResult {
-    let built: BuildTextureResult = BuildTextureProcessor::build(&options(
-      "dxt5_chain",
-      descriptor(
-        ThmFormat::Dxt5,
-        &[ThmTextureFlag::GenerateMipMaps],
-        ThmMipFilter::Kaiser,
-      ),
-      translucent(16),
-    ))?;
-
-    assert_eq!((built.width, built.height), (16, 16));
-    assert_eq!(built.mipmap_levels, 5);
-    assert!(built.omissions.is_empty(), "got {:?}", built.omissions);
-
-    let written = DdsFile::read_from_path(&built.destination)?.metadata();
-
-    assert_eq!(written.mipmap_levels, 5);
-    assert_eq!((written.width, written.height), (16, 16));
-
-    Ok(())
-  }
-
-  #[test]
-  fn a_descriptor_without_mipmaps_writes_only_the_base() -> XrfResult {
-    let built: BuildTextureResult = BuildTextureProcessor::build(&options(
-      "flat",
-      descriptor(ThmFormat::Dxt5, &[], ThmMipFilter::Box),
-      translucent(16),
-    ))?;
-
-    assert_eq!(built.mipmap_levels, 1);
-
-    Ok(())
-  }
-
-  #[test]
-  fn dxt1_comes_back_opaque_and_its_alpha_bearing_twin_cut_out() -> XrfResult {
-    // `tfDXT1` has no alpha, and BC1 here writes none.
-    let opaque: BuildTextureResult = BuildTextureProcessor::build(&options(
-      "dxt1",
-      descriptor(ThmFormat::Dxt1, &[], ThmMipFilter::Box),
-      translucent(16),
-    ))?;
-
-    assert_eq!(
-      DdsFile::read_from_path(&opaque.destination)?
-        .decode_rgba(0)?
-        .get_pixel(0, 0)
-        .0[3],
-      u8::MAX
-    );
-
-    // `tfADXT1` cuts the transparent texels out with BC1's one bit of alpha.
-    let cut_out: BuildTextureResult = BuildTextureProcessor::build(&options(
-      "dxt1a",
-      descriptor(ThmFormat::Dxt1Alpha, &[], ThmMipFilter::Box),
-      translucent(16),
-    ))?;
-
-    assert_eq!(
-      DdsFile::read_from_path(&cut_out.destination)?
-        .decode_rgba(0)?
-        .get_pixel(0, 0)
-        .0[3],
-      0
-    );
-
-    Ok(())
-  }
-
-  #[test]
-  fn names_every_recipe_field_it_does_not_carry_out() -> XrfResult {
-    // Only the border is listed: the fade is applied, and nvDXT never dithers the formats written here.
-    let built: BuildTextureResult = BuildTextureProcessor::build(&options(
-      "omissions",
-      descriptor(
-        ThmFormat::Dxt5,
-        &[
-          ThmTextureFlag::GenerateMipMaps,
-          ThmTextureFlag::DitherColor,
-          ThmTextureFlag::FadeToColor,
-          ThmTextureFlag::ColorBorder,
-        ],
-        ThmMipFilter::Kaiser,
-      ),
-      translucent(16),
-    ))?;
-
-    assert_eq!(built.omissions, vec![BuildTextureOmission::ColorBorder]);
-
-    Ok(())
-  }
-
-  #[test]
-  fn fades_a_chain_the_filter_reduces_as_nvdxt_does() -> XrfResult {
-    // White faded fully to black from the second level: the first level keeps its colour, and alpha is untouched.
-    let mut faded: ThmFile = descriptor(
-      ThmFormat::Rgba,
-      &[ThmTextureFlag::GenerateMipMaps, ThmTextureFlag::FadeToColor],
-      ThmMipFilter::Kaiser,
-    );
-    let param: &mut ThmTextureParamChunk = faded.texture_param.as_mut().expect("descriptor parameters");
-
-    param.fade_amount = 100;
-    faded.fade_delay = Some(2);
-
-    let built: BuildTextureResult = BuildTextureProcessor::build(&options(
-      "faded_kaiser",
-      faded,
-      RgbaImage::from_pixel(16, 16, Rgba([255, 255, 255, 200])),
-    ))?;
-    let written: DdsFile = DdsFile::read_from_path(&built.destination)?;
-
-    assert!(built.omissions.is_empty(), "got {:?}", built.omissions);
-    assert_eq!(written.decode_rgba(1)?.get_pixel(0, 0).0, [255, 255, 255, 200]);
-    assert_eq!(written.decode_rgba(2)?.get_pixel(0, 0).0, [0, 0, 0, 200]);
-    assert_eq!(written.decode_rgba(4)?.get_pixel(0, 0).0, [0, 0, 0, 200]);
-
-    Ok(())
-  }
-
-  #[test]
-  fn the_advanced_filter_fades_as_the_sdk_does_and_leaves_nothing_out() -> XrfResult {
-    // The SDK reduces this chain itself, fade included, so nothing is left out.
-    let built: BuildTextureResult = BuildTextureProcessor::build(&options(
-      "advanced",
-      descriptor(
-        ThmFormat::Dxt5,
-        &[
-          ThmTextureFlag::GenerateMipMaps,
-          ThmTextureFlag::DitherColor,
-          ThmTextureFlag::FadeToColor,
-        ],
-        ThmMipFilter::Advanced,
-      ),
-      translucent(16),
-    ))?;
-
-    assert!(built.omissions.is_empty(), "got {:?}", built.omissions);
-    assert_eq!(built.mipmap_levels, 5);
-
-    Ok(())
-  }
-
-  #[test]
-  fn writes_a_cube_from_six_faces_side_by_side() -> XrfResult {
-    let mut cube: ThmFile = descriptor(ThmFormat::Rgba, &[], ThmMipFilter::Box);
-
-    cube.texture_type = Some(ThmTextureType::CubeMap);
-
-    let built: BuildTextureResult = BuildTextureProcessor::build(&options("cube", cube.clone(), translucent_strip(4)))?;
-    let written = DdsFile::read_from_path(&built.destination)?.metadata();
-
-    assert!(written.is_cubemap);
-    assert_eq!((written.width, written.height), (4, 4));
-    assert_eq!(written.data_size, 6 * 4 * 4 * 4, "six faces of sixteen RGBA texels");
-    assert_eq!(
-      (built.width, built.height),
-      (24, 4),
-      "the descriptor records the strip it was built from"
-    );
-    assert!(BuildTextureProcessor::build(&options("not_a_cube", cube, translucent(16))).is_err());
-
-    Ok(())
-  }
-
-  #[test]
-  fn builds_a_bump_descriptor_as_its_pair_with_the_gloss_from_the_source_alpha() -> XrfResult {
-    // A plain build refuses this format and reduces this filter itself, but `DXTCompressBump` reads neither.
-    let source: RgbaImage = RgbaImage::from_pixel(16, 16, Rgba([128, 128, 128, 0x40]));
+  fn builds_one_texture_in_the_format_and_chain_of_its_settings() -> XrfResult {
+    let mut writer: RecordingWriter = RecordingWriter::default();
     let built: BuildTextureResult =
-      BuildTextureProcessor::build(&options("stone_bump", bump_descriptor(None), source))?;
-    let pair = built.bump.as_ref().expect("a bump descriptor builds a pair");
+      BuildTextureProcessor::build_into(options(texture(BuildTextureLayout::Planar), 16, 16), &mut writer)?;
+    let [(path, metadata)] = writer.written.as_slice() else {
+      panic!("one file, got {:?}", writer.written);
+    };
 
-    assert_eq!(built.destination.file_name().unwrap(), "stone_bump.dds");
-    assert_eq!(pair.companion.file_name().unwrap(), "stone_bump#.dds");
-    assert!(pair.companion.is_file());
-    assert!(
-      (pair.gloss_power - 64.0 / 255.0).abs() < 1e-6,
-      "got {}",
-      pair.gloss_power
-    );
-    assert!(built.omissions.is_empty());
-    assert_eq!(built.mipmap_levels, 5);
+    assert_eq!((built.width, built.height, built.mipmap_levels), (16, 16, 5));
+    assert_eq!((path, &built.bump), (&built.destination, &None));
+    assert_eq!(metadata.mipmap_levels, 5);
+    assert_eq!(metadata.format, DdsFormat::D3d(D3DFormat::DXT5));
 
     Ok(())
   }
 
   #[test]
-  fn takes_the_external_normal_map_a_bump_descriptor_names_as_the_sdk_does() -> XrfResult {
-    let named: ThmFile = bump_descriptor(Some("stone\\stone_nmap"));
-    let mut given: BuildTextureOptions = options("named_bump", named.clone(), translucent(16));
+  fn builds_a_cube_and_reports_the_strip_it_came_from() -> XrfResult {
+    let mut writer: RecordingWriter = RecordingWriter::default();
+    let built: BuildTextureResult =
+      BuildTextureProcessor::build_into(options(texture(BuildTextureLayout::CubeStrip), 48, 8), &mut writer)?;
+    let metadata: &DdsMetadata = &writer.written[0].1;
 
-    given.normal_map = Some(normal_map(16));
-
-    assert!(BuildTextureProcessor::build(&given)?.bump.is_some());
-
-    // The map is named and not given, given and not named, or of a shape the SDK refuses.
-    assert!(BuildTextureProcessor::build(&options("named_missing", named.clone(), translucent(16))).is_err());
-
-    let mut unnamed: BuildTextureOptions = options("unnamed_bump", bump_descriptor(None), translucent(16));
-
-    unnamed.normal_map = Some(normal_map(16));
-
-    assert!(BuildTextureProcessor::build(&unnamed).is_err());
-
-    let mut mismatched: BuildTextureOptions = options("mismatched_bump", named, translucent(16));
-
-    mismatched.normal_map = Some(normal_map(8));
-
-    assert!(BuildTextureProcessor::build(&mismatched).is_err());
-
-    let mut image: BuildTextureOptions = options(
-      "image_with_normals",
-      descriptor(ThmFormat::Dxt5, &[], ThmMipFilter::Box),
-      translucent(16),
-    );
-
-    image.normal_map = Some(normal_map(16));
-
-    assert!(BuildTextureProcessor::build(&image).is_err());
+    assert_eq!((built.width, built.height), (48, 8));
+    assert!(metadata.is_cubemap);
+    assert_eq!((metadata.width, metadata.height), (8, 8));
 
     Ok(())
   }
 
   #[test]
-  fn refuses_a_format_it_cannot_write_rather_than_substituting_one() {
-    // Shipped descriptors do name `tfA8`; BC3 in its place would load but would not be the texture described.
-    let refused = BuildTextureProcessor::build(&options(
-      "unsupported",
-      descriptor(ThmFormat::A8, &[], ThmMipFilter::Box),
-      translucent(16),
-    ));
+  fn builds_a_bump_pair_in_its_own_format_with_the_given_normals() -> XrfResult {
+    let mut writer: RecordingWriter = RecordingWriter::default();
+    let mut pair: BuildTextureOptions = options(
+      BuildTextureRecipe::BumpPair(BuildTextureBumpPair {
+        virtual_height: GenerateBumpOptions::DEFAULT_VIRTUAL_HEIGHT,
+        mip_filter: DdsMipFilter::Box,
+        format: GenerateBumpFormat::Bc7,
+      }),
+      16,
+      16,
+    );
 
-    assert!(refused.is_err());
+    pair.normal_map = Some(normals(16));
+
+    let built: BuildTextureResult = BuildTextureProcessor::build_into(pair, &mut writer)?;
+
+    assert!(built.bump.is_some());
+    assert_eq!(
+      writer
+        .written
+        .iter()
+        .map(|(path, metadata)| (path.to_str().expect("a plain path"), metadata.format))
+        .collect::<Vec<_>>(),
+      ["stone.dds", "stone#.dds"].map(|path| (path, DdsFormat::Dxgi(DxgiFormat::BC7_UNorm)))
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_normals_for_a_single_texture() {
+    let mut writer: RecordingWriter = RecordingWriter::default();
+    let mut single: BuildTextureOptions = options(texture(BuildTextureLayout::Planar), 16, 16);
+
+    single.normal_map = Some(normals(16));
+
+    assert!(BuildTextureProcessor::build_into(single, &mut writer).is_err());
+    assert!(writer.written.is_empty());
   }
 }

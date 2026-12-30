@@ -3,7 +3,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_fs::format_portable_path;
 use xrf_job::{JobHandle, JobOutcome};
-use xrf_texture::{BuildTextureOptions, BuildTextureProcessor, BuildTextureResult, GenerateBumpResult};
+use xrf_texture::{BuildThmTextureOptions, BuildThmTextureProcessor, BuildThmTextureResult, GenerateBumpResult};
 
 use crate::edit::{TextureBuildOmissionReport, TextureStagedWriter};
 
@@ -36,7 +36,7 @@ impl TextureBuildOutcome {
   /// # Errors
   ///
   /// Returns an error when the texture cannot be encoded, staged or published.
-  pub(crate) fn build(job: &JobHandle, options: &BuildTextureOptions, assets: &AssetMountState) -> TauriResult<Self> {
+  pub(crate) fn build(job: &JobHandle, options: BuildThmTextureOptions, assets: &AssetMountState) -> TauriResult<Self> {
     // Checked before the encode: the build stages what it encodes, so a later check would report a stop for a run
     // already publishing.
     if job.is_cancelled() {
@@ -54,7 +54,10 @@ impl TextureBuildOutcome {
     }
 
     let mut writer: TextureStagedWriter = TextureStagedWriter::default();
-    let built: BuildTextureResult = BuildTextureProcessor::build_into(options, &mut writer)?;
+    let BuildThmTextureResult {
+      texture: built,
+      omissions,
+    } = BuildThmTextureProcessor::build_into(options, &mut writer)?;
 
     writer.publish(assets)?;
 
@@ -63,7 +66,7 @@ impl TextureBuildOutcome {
       built.width,
       built.height,
       built.mipmap_levels,
-      built.omissions.len()
+      omissions.len()
     );
 
     Ok(Self {
@@ -75,8 +78,7 @@ impl TextureBuildOutcome {
       width: built.width,
       height: built.height,
       mipmap_levels: built.mipmap_levels,
-      omissions: built
-        .omissions
+      omissions: omissions
         .iter()
         .map(|omission| TextureBuildOmissionReport {
           field: omission.field().to_owned(),

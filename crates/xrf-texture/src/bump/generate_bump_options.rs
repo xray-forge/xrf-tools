@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 
-use xray_thm::ThmBumpChunk;
 use xrf_dds::{DdsMipFilter, Quality};
 use xrf_image::RgbaImage;
 use xrf_job::JobHandle;
@@ -25,21 +24,21 @@ pub struct GenerateBumpOptions {
   /// channel, as `DXTCompressBump` does.
   pub height: RgbaImage,
   pub gloss: GenerateBumpGloss,
-  /// Normals that replace the derived ones, for a descriptor naming an external normal map; the same size as the
-  /// height, as in the SDK.
+  /// Normals that replace the derived ones, of the height's size, as in the SDK.
   pub normal_map: Option<RgbaImage>,
-  /// `bump_virtual_height` of the descriptor, which nothing reads at runtime.
+  /// Depth of the derived normals and of the stored height, the SDK's `bump_virtual_height`, which nothing
+  /// reads at runtime.
   pub virtual_height: f32,
   /// Kernel both halves are reduced with; the SDK always uses a box, `STextureParams`'s default.
   pub mip_filter: DdsMipFilter,
-  /// Format of both halves; the SDK always writes [`GenerateBumpFormat::Bc3`], and a descriptor cannot name another.
+  /// Format of both halves; the SDK always writes [`GenerateBumpFormat::Bc3`].
   pub format: GenerateBumpFormat,
   pub quality: Quality,
 }
 
 impl GenerateBumpOptions {
-  /// Virtual height of a new SDK descriptor, and the divisor of the height rescale.
-  pub const DEFAULT_VIRTUAL_HEIGHT: f32 = ThmBumpChunk::DEFAULT_VIRTUAL_HEIGHT;
+  /// Virtual height at which the stored height is not rescaled; the SDK's default too.
+  pub const DEFAULT_VIRTUAL_HEIGHT: f32 = 0.05;
 
   /// Constant gloss above the warning threshold, for a surface without a mask.
   pub const DEFAULT_GLOSS: f32 = 0.5;

@@ -6,7 +6,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::jobs::JobResource;
 use xrf_fs::format_path;
 use xrf_image::ImageFileReader;
-use xrf_texture::{BuildTextureNormalMap, BuildTextureRecipe, TextureEncodingQuality};
+use xrf_texture::{BuildThmTextureNormalMap, BuildThmTextureRecipe, TextureEncodingQuality};
 
 use crate::describe::TextureFiles;
 use crate::edit::TextureDescriptorForm;
@@ -35,10 +35,10 @@ impl TexturesBuildRequest {
   pub(crate) fn to_resources(&self) -> Vec<JobResource> {
     let destination: PathBuf = self.to_destination();
 
-    BuildTextureRecipe::of(&self.descriptor.to_descriptor(Some(ThmFile::new_texture())))
+    BuildThmTextureRecipe::of(&self.descriptor.to_descriptor(Some(ThmFile::new_texture())))
       .map_or_else(
         |_| vec![destination.clone()],
-        |recipe| recipe.layout.get_written_paths(&destination),
+        |described| described.recipe.get_written_paths(&destination),
       )
       .iter()
       .map(JobResource::file)
@@ -55,13 +55,13 @@ impl TexturesBuildRequest {
   /// # Errors
   ///
   /// Returns an error when the map or its descriptor cannot be read.
-  pub(crate) fn to_normal_map(&self) -> TauriResult<Option<BuildTextureNormalMap>> {
+  pub(crate) fn to_normal_map(&self) -> TauriResult<Option<BuildThmTextureNormalMap>> {
     let Some(path) = &self.normal_map else {
       return Ok(None);
     };
     let files: TextureFiles = TextureFiles::of(Path::new(path));
 
-    Ok(Some(BuildTextureNormalMap {
+    Ok(Some(BuildThmTextureNormalMap {
       descriptor: ThmFile::read_from_path(&files.descriptor).map_err(|error| {
         format!(
           "Cannot read the descriptor of normal map {}: {error}",

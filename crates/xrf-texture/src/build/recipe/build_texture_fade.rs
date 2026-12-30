@@ -1,4 +1,3 @@
-use xray_thm::{ThmTextureFlag, ThmTextureParamChunk};
 use xrf_dds::DdsMipChain;
 use xrf_error::XrfResult;
 use xrf_image::RgbaImage;
@@ -9,18 +8,18 @@ use xrf_image::RgbaImage;
 /// every other filter it passes the fields to nvDXT, whose fade [`Self::fade_chain`] reproduces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BuildTextureFade {
-  /// `fade_color` as stored in the descriptor, `0xAARRGGBB`; its alpha is the target of an alpha fade.
+  /// Colour the levels fade towards, `0xAARRGGBB`; its alpha is the target of an alpha fade.
   pub fade_color: u32,
-  /// Percentage by which each faded level moves towards the fade colour, `fade_amount`.
+  /// Percentage by which each faded level moves towards the fade colour.
   pub fade_amount: u32,
-  /// First level below the base that fades, `fade_delay`; zero and one both mean the first.
+  /// First level below the base that fades; zero and one both mean the first.
   pub fade_delay: u8,
   pub is_fading_color: bool,
   pub is_fading_alpha: bool,
 }
 
 impl BuildTextureFade {
-  /// No fade, as in every bump pair's chain.
+  /// No fade.
   pub const NONE: Self = Self {
     fade_color: 0,
     fade_amount: 0,
@@ -28,18 +27,6 @@ impl BuildTextureFade {
     is_fading_color: false,
     is_fading_alpha: false,
   };
-
-  /// Reads the fade of a descriptor from its texture parameters and the separate delay chunk.
-  pub fn of(param: &ThmTextureParamChunk, fade_delay: Option<u8>) -> Self {
-    Self {
-      fade_color: param.fade_color,
-      fade_amount: param.fade_amount,
-      // `STextureParams` starts zeroed, so a descriptor without the chunk fades from the first level.
-      fade_delay: fade_delay.unwrap_or(0),
-      is_fading_color: param.flags.has(ThmTextureFlag::FadeToColor),
-      is_fading_alpha: param.flags.has(ThmTextureFlag::FadeToAlpha),
-    }
-  }
 
   pub fn is_fading(&self) -> bool {
     self.is_fading_color || self.is_fading_alpha
@@ -179,7 +166,7 @@ mod tests {
   }
 
   #[test]
-  fn fades_only_the_channels_the_descriptor_names() -> XrfResult {
+  fn fades_only_the_channels_it_names() -> XrfResult {
     let alpha: DdsMipChain = BuildTextureFade {
       is_fading_color: false,
       ..fade(100, 0)

@@ -5,19 +5,19 @@ use xrf_image::RgbaImage;
 /// External normal map a bump descriptor names, with the map's own descriptor.
 ///
 /// `CImageManager::MakeGameTexture` checks that descriptor before the map replaces the derived normals.
-pub struct BuildTextureNormalMap {
+pub struct BuildThmTextureNormalMap {
   pub descriptor: ThmFile,
   pub image: RgbaImage,
 }
 
-impl BuildTextureNormalMap {
+impl BuildThmTextureNormalMap {
   /// Returns the pixels when the SDK would accept the map for the bump `name`, built from a source of `size`.
   ///
   /// # Errors
   ///
   /// Returns an error when the map's descriptor is not a normal map, its format is not 32-bit RGBA, or its size is not
   /// the source's.
-  pub fn accept(&self, name: &str, size: (u32, u32)) -> XrfResult<&RgbaImage> {
+  pub fn accept(self, name: &str, size: (u32, u32)) -> XrfResult<RgbaImage> {
     if self.descriptor.texture_type.unwrap_or_default() != ThmTextureType::NormalMap {
       return Err(XrfError::invalid(format!(
         "External normal map '{name}' is not described as a normal map, the only type the SDK takes for one"
@@ -40,6 +40,6 @@ impl BuildTextureNormalMap {
       )));
     }
 
-    Ok(&self.image)
+    Ok(self.image)
   }
 }
