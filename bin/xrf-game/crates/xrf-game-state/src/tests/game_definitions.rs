@@ -47,6 +47,51 @@ fn warns_of_a_firearm_with_no_weapon_and_of_a_weapon_nobody_holds() {
 }
 
 #[test]
+fn reads_input_actions_and_refuses_one_without_a_slot_that_goes_in_hand() {
+  const SLOTS: &str = "[equip_type.pistol]\n[slot.sidearm]\norder = 1\ntakes = pistol\nis_drawn = true\n\
+    [slot.pocket]\norder = 2\ntakes = pistol\n";
+  let source = |text: &str| DefinitionSource {
+    path: String::from("game.ltx"),
+    bytes: format!("{SLOTS}{text}").into_bytes(),
+  };
+  let (definitions, issues) = read(vec![source("[input_action.draw_pistol]\nslots = sidearm\n")], None);
+
+  assert_eq!(issues, Vec::<String>::new());
+  assert_eq!(
+    definitions
+      .input_actions
+      .iter()
+      .map(|(name, action)| (name, action.slots[0].get_name()))
+      .collect::<Vec<(&str, &str)>>(),
+    [("draw_pistol", "sidearm")]
+  );
+
+  for name in ["draw-pistol", "1draw"] {
+    let issues: Vec<String> = read(vec![source(&format!("[input_action.{name}]\nslots = sidearm\n"))], None).1;
+
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert!(issues[0].contains("takes a name of lowercase letters"), "{issues:?}");
+  }
+
+  for (text, issue) in [
+    ("", "is missing, so the action does nothing"),
+    ("slots = sidearm, sidearm\n", "names 'sidearm' twice"),
+    (
+      "slots = sidearm, pocket\n",
+      "names 'pocket', whose item is never in hand: the slot is not drawn",
+    ),
+  ] {
+    let issues: Vec<String> = read(vec![source(&format!("[input_action.draw_pistol]\n{text}"))], None).1;
+
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert!(
+      issues[0].contains("failure: [input_action.draw_pistol]") && issues[0].ends_with(issue),
+      "{issues:?}"
+    );
+  }
+}
+
+#[test]
 fn warns_of_an_outfit_with_no_armor_and_of_an_armor_nobody_wears() {
   assert_eq!(
     list_issues(

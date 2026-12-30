@@ -85,9 +85,12 @@ impl GameInventoryCommands {
       } => format!("Object {owner}'s quick slot {slot} names {entity}"),
       InventoryCommand::SetQuick { slot, entity: None } => format!("Object {owner}'s quick slot {slot} is emptied"),
       InventoryCommand::UseQuick { slot } => format!("Object {owner} uses what quick slot {slot} names"),
-      InventoryCommand::Activate { slot: None } => format!("Object {owner} puts everything away"),
-      InventoryCommand::Activate { slot: Some(slot) } => {
-        format!("Object {owner} takes its {slot} in hand, or puts it away")
+      InventoryCommand::Activate { slots } if slots.is_empty() => format!("Object {owner} puts everything away"),
+      InventoryCommand::Activate { slots } => {
+        format!(
+          "Object {owner} takes its {} in hand, or puts it away",
+          slots.join(" or ")
+        )
       }
     }
   }

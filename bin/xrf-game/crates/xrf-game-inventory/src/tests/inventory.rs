@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_attributes::AttributeSource;
+use xrf_game_contract::ItemType;
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{
   EntityName, ObjectAmmo, ObjectId, ObjectItem, ObjectLifecycle, ObjectPlace, ObjectRegistry, ObjectWeapon,
@@ -398,15 +399,15 @@ fn activate_toggles_a_slot_in_hand() {
   inventory.edit().take(&mut registry, owner, rifle).expect("taken");
 
   assert_eq!(
-    inventory.edit().activate(&registry, owner, Some(slot(PRIMARY_SLOT))),
+    inventory.edit().activate(&registry, owner, &[slot(PRIMARY_SLOT)]),
     Ok(None)
   );
   assert_eq!(
-    inventory.edit().activate(&registry, owner, Some(slot(PRIMARY_SLOT))),
+    inventory.edit().activate(&registry, owner, &[slot(PRIMARY_SLOT)]),
     Ok(Some(slot(PRIMARY_SLOT)))
   );
   assert_eq!(
-    inventory.edit().activate(&registry, owner, Some(slot(SIDEARM_SLOT))),
+    inventory.edit().activate(&registry, owner, &[slot(SIDEARM_SLOT)]),
     Err(InventoryRefusal::CannotActivate)
   );
 }
@@ -534,6 +535,20 @@ fn a_made_item_is_filled_as_a_new_one_and_anything_else_left_alone() {
   assert_eq!(registry.get_ammo().get(ammo).map(|it| it.rounds), Some(30));
   assert!(registry.get_weapons().get(ammo).is_none());
   assert!(registry.get_items().get(lamp).is_none());
+}
+
+#[test]
+fn a_knife_has_a_weapons_state_and_binoculars_none() {
+  for (r#type, has_state) in [(ItemType::Knife, true), (ItemType::Binoculars, false)] {
+    let mut registry: ObjectRegistry = ObjectRegistry::default();
+    let mut inventory: TestInventory = inventory();
+    let made: ObjectId = item(&mut registry, BREAD);
+
+    inventory.edit_item(BREAD, |bread| bread.r#type = r#type);
+
+    assert!(inventory.items.fill_made(&mut registry, made));
+    assert_eq!(registry.get_weapons().get(made).is_some(), has_state, "{type:?}");
+  }
 }
 
 #[test]

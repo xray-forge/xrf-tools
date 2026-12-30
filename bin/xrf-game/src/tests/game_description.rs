@@ -86,8 +86,9 @@ fn describes_every_setting_with_its_schema_and_its_default_in_each_preset() {
       .get_entries()
       .iter()
       .map(|entry| entry.path.as_str())
+      .chain(["input.bindings.<action>", "input.bindings_secondary.<action>"])
       .collect::<Vec<&str>>(),
-    "every setting the console lists, in its order"
+    "every setting the console lists, in its order, then the keys of any action"
   );
   assert!(
     settings

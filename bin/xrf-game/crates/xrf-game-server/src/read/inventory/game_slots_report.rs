@@ -46,12 +46,7 @@ impl GameSlotsReport {
       }
 
       if slot.is_drawn {
-        parts.push(
-          slot
-            .input_action
-            .as_ref()
-            .map_or_else(|| String::from("drawn"), |action| format!("drawn by {action}")),
-        );
+        parts.push(String::from("drawn"));
       }
 
       if slot.is_kept_on_drop {

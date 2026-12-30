@@ -3,8 +3,8 @@ use xrf_game_config::{ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_server::{GameConfigs, GameHost};
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
+use crate::input::game_actions::GameActions;
 use crate::input::game_controls::GameControls;
-use crate::input::game_slot_actions::GameSlotActions;
 use crate::sound::game_sound_cues::GameSoundCues;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
@@ -14,8 +14,8 @@ use crate::visual::game_hands::GameHands;
 pub struct GamePresentationStart {
   /// Controls of the tree, under the player's bindings.
   pub(crate) controls: GameControls,
-  /// Slots that the slot actions of the controls draw, by the game's definitions.
-  pub(crate) slot_actions: GameSlotActions,
+  /// Actions that keys may be bound to.
+  pub(crate) actions: GameActions,
   /// First-person volumes from `[hud_sound]` for the sounds the loop chose.
   pub(crate) sound_cues: GameSoundCues,
   /// Camera effects over the actor's view: the head bob from `[bobbing_effector]` and the tree's move effects.
@@ -39,7 +39,10 @@ impl GamePresentationStart {
     let sound_cues: GameSoundCues = GameSoundCues::of_system(configs.get_system(), &mut issues);
     let head_bob: GameHeadBobConfig = GameHeadBobConfig::of_system(configs.get_system(), &mut issues);
     let crosshair: GameCrosshairConfig = GameCrosshairConfig::of_system(configs.get_system(), &mut issues);
-    let controls: GameControls = GameControls::of_project(configs.get_project(), &mut issues)?;
+    let actions: GameActions = GameActions::new(&game.get_definitions().input_actions);
+    let controls: GameControls = GameControls::of_project(configs.get_project(), &actions, &mut issues)?;
+
+    GameActions::check(&game.get_definitions().input_actions, &mut issues);
 
     ConfigIssueLog {
       target: module_path!(),
@@ -52,7 +55,7 @@ impl GamePresentationStart {
 
     Ok(Self {
       controls,
-      slot_actions: GameSlotActions::of_slots(&game.get_definitions().slots),
+      actions,
       sound_cues,
       camera_effects,
       crosshair,

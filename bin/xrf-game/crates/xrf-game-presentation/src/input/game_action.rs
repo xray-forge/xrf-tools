@@ -1,9 +1,9 @@
 use xrf_game_contract::{MovementAction, MovementLean, WeaponCommand};
-use xrf_game_settings::GameBindingSettings;
 
 use crate::input::game_binding_press::GameBindingPress;
 
-/// Bindable action, called by its X-Ray name in `default_controls.ltx`, the settings file and the console's `bind`.
+/// Bindable action that the game has itself, called by its X-Ray name in `default_controls.ltx`, the settings file and
+/// the console's `bind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum GameAction {
   Forward,
@@ -42,13 +42,6 @@ pub(crate) enum GameAction {
   /// Next and previous fire mode, X-Ray's `kWPN_FIREMODE_NEXT` and `kWPN_FIREMODE_PREV`.
   NextFireMode,
   PreviousFireMode,
-  /// Draw or holster of the item of the slot whose definition names the action, X-Ray's `kWPN_1` to `kWPN_6`.
-  Slot1,
-  Slot2,
-  Slot3,
-  Slot4,
-  Slot5,
-  Slot6,
   /// Opening or closing of the inventory window, X-Ray's `kINVENTORY`.
   Inventory,
   /// Use of a quick slot's item, X-Ray's `kQUICK_USE_1` to `kQUICK_USE_4`.
@@ -60,7 +53,7 @@ pub(crate) enum GameAction {
 
 impl GameAction {
   /// Every bound action.
-  pub(crate) const ALL: [Self; 34] = [
+  pub(crate) const ALL: [Self; 28] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -84,12 +77,6 @@ impl GameAction {
     Self::NextAmmoType,
     Self::NextFireMode,
     Self::PreviousFireMode,
-    Self::Slot1,
-    Self::Slot2,
-    Self::Slot3,
-    Self::Slot4,
-    Self::Slot5,
-    Self::Slot6,
     Self::Inventory,
     Self::QuickUse1,
     Self::QuickUse2,
@@ -123,12 +110,6 @@ impl GameAction {
       Self::NextAmmoType => "wpn_next",
       Self::NextFireMode => "wpn_firemode_next",
       Self::PreviousFireMode => "wpn_firemode_prev",
-      Self::Slot1 => "wpn_1",
-      Self::Slot2 => "wpn_2",
-      Self::Slot3 => "wpn_3",
-      Self::Slot4 => "wpn_4",
-      Self::Slot5 => "wpn_5",
-      Self::Slot6 => "wpn_6",
       Self::Inventory => "inventory",
       Self::QuickUse1 => "quick_use_1",
       Self::QuickUse2 => "quick_use_2",
@@ -163,12 +144,6 @@ impl GameAction {
       Self::NextAmmoType => "reloads with the next ammo type carried",
       Self::NextFireMode => "turns the fire mode forward",
       Self::PreviousFireMode => "turns the fire mode back",
-      Self::Slot1 => "takes the item of the slot for wpn_1 in hand or puts it away",
-      Self::Slot2 => "takes the item of the slot for wpn_2 in hand or puts it away",
-      Self::Slot3 => "takes the item of the slot for wpn_3 in hand or puts it away",
-      Self::Slot4 => "takes the item of the slot for wpn_4 in hand or puts it away",
-      Self::Slot5 => "takes the item of the slot for wpn_5 in hand or puts it away",
-      Self::Slot6 => "takes the item of the slot for wpn_6 in hand or puts it away",
       Self::Inventory => "opens or closes the inventory window",
       Self::QuickUse1 => "uses what quick slot 1 names",
       Self::QuickUse2 => "uses what quick slot 2 names",
@@ -208,16 +183,7 @@ impl GameAction {
     }
   }
 
-  /// Returns whether a slot's definition may name the action to draw its item.
-  pub(crate) fn is_slot(self) -> bool {
-    matches!(
-      self,
-      Self::Slot1 | Self::Slot2 | Self::Slot3 | Self::Slot4 | Self::Slot5 | Self::Slot6
-    )
-  }
-
-  /// Returns the press of a key going down or up, or `None` for held movements and for the slot actions, whose slots
-  /// `GameSlotActions` gives.
+  /// Returns the press of a key going down or up, or `None` for held movements.
   ///
   /// The trigger and the sights act on both; every other action acts on key down only.
   pub(crate) fn get_press(self, is_down: bool) -> Option<GameBindingPress> {
@@ -245,47 +211,5 @@ impl GameAction {
       Self::QuickUse4 => Some(GameBindingPress::QuickUse(4)),
       _ => None,
     }
-  }
-
-  /// Returns the player's key name in `bindings`, or `None` when the tree's binding applies.
-  pub(crate) fn get_setting(self, bindings: &GameBindingSettings) -> Option<&str> {
-    let setting: &Option<String> = match self {
-      Self::Forward => &bindings.forward,
-      Self::Back => &bindings.back,
-      Self::StrafeLeft => &bindings.lstrafe,
-      Self::StrafeRight => &bindings.rstrafe,
-      Self::Jump => &bindings.jump,
-      Self::Crouch => &bindings.crouch,
-      Self::Accel => &bindings.accel,
-      Self::SprintToggle => &bindings.sprint_toggle,
-      Self::LeanLeft => &bindings.llookout,
-      Self::LeanRight => &bindings.rlookout,
-      Self::Use => &bindings.r#use,
-      Self::Drop => &bindings.drop,
-      Self::Noclip => &bindings.noclip,
-      Self::Screenshot => &bindings.screenshot,
-      Self::QuickSave => &bindings.quick_save,
-      Self::QuickLoad => &bindings.quick_load,
-      Self::Pause => &bindings.pause,
-      Self::Fire => &bindings.wpn_fire,
-      Self::Aim => &bindings.wpn_zoom,
-      Self::Reload => &bindings.wpn_reload,
-      Self::NextAmmoType => &bindings.wpn_next,
-      Self::NextFireMode => &bindings.wpn_firemode_next,
-      Self::PreviousFireMode => &bindings.wpn_firemode_prev,
-      Self::Slot1 => &bindings.wpn_1,
-      Self::Slot2 => &bindings.wpn_2,
-      Self::Slot3 => &bindings.wpn_3,
-      Self::Slot4 => &bindings.wpn_4,
-      Self::Slot5 => &bindings.wpn_5,
-      Self::Slot6 => &bindings.wpn_6,
-      Self::Inventory => &bindings.inventory,
-      Self::QuickUse1 => &bindings.quick_use_1,
-      Self::QuickUse2 => &bindings.quick_use_2,
-      Self::QuickUse3 => &bindings.quick_use_3,
-      Self::QuickUse4 => &bindings.quick_use_4,
-    };
-
-    setting.as_deref()
   }
 }

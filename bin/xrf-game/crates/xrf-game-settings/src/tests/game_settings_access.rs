@@ -79,7 +79,7 @@ fn sets_every_setting_by_its_text_as_by_its_typed_value() {
   let start: GameSettings = GamePreset::High.get_settings();
   let mut target: GameSettings = GamePreset::Ultra.get_settings();
 
-  target.input.bindings.forward = Some(String::from("Up"));
+  target.input.lookout_toggle = true;
   target.window.width = 1280;
   target.render.gpu = start.render.gpu;
 

@@ -77,7 +77,6 @@ order = 10
 takes = wrist_pda, plate
 fills_from = wrist_pda
 is_drawn = true
-input_action = wpn_4
 is_kept_on_drop = true
 is_refilled = true
 
@@ -116,7 +115,6 @@ closes = wrist
   assert_eq!(wrist.takes.len(), 2);
   assert_eq!(wrist.fills_from[0].get_name(), "wrist_pda");
   assert!(wrist.is_drawn && wrist.is_kept_on_drop && wrist.is_refilled);
-  assert_eq!(wrist.input_action.as_deref(), Some("wpn_4"));
   assert_eq!(wrist.worn_share, None);
   assert_eq!(
     slots
@@ -220,10 +218,6 @@ takes = pouch
 ";
   let item = |fields: &str| format!("{SLOTS}\n[item.kit]\ntype = miscellaneous\nweight = 1\ncost = 1\n{fields}");
 
-  assert_eq!(
-    load(&format!("{SLOTS}input_action = wpn_1\n")).issues,
-    ["slots.ltx:12: failure: [slot.pocket] input_action: takes an item in hand, and the slot is not drawn"]
-  );
   assert_eq!(
     load(&format!("{SLOTS}is_refilled = true\n")).issues,
     ["slots.ltx:12: failure: [slot.pocket] is_refilled: needs an equip type in 'fills_from' to refill from"]

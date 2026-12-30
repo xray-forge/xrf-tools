@@ -15,8 +15,8 @@ pub enum GameBindingPress {
   Use,
   /// Drop of the item in hand, on key down.
   Drop,
-  /// Draw or holster of the item of the slot of that name, on key down.
-  Slot(String),
+  /// Draw of the item of the next of the slots, by name, or its holster, on key down.
+  Slots(Vec<String>),
   /// Opening or closing of the inventory window, on key down.
   Inventory,
   /// Use of the quick slot's item, numbered from 1, on key down.

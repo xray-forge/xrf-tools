@@ -3,6 +3,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_contract::ItemType;
 use xrf_game_definition::DefinitionWriter;
 use xrf_game_inventory::{EquipTypeDefinition, SlotDefinition};
+use xrf_game_state::InputActionDefinition;
 
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
@@ -182,7 +183,7 @@ impl SlotImport {
       .collect()
   }
 
-  /// Writes every equip type and slot.
+  /// Writes every equip type and slot, and the actions that draw the slots.
   pub(crate) fn write(&self) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
 
@@ -211,10 +212,6 @@ impl SlotImport {
 
       writer.write("is_drawn", is_drawn);
 
-      if *is_drawn && let Some(action) = slot.get_input_action() {
-        writer.write("input_action", action);
-      }
-
       writer.write("is_kept_on_drop", is_kept_on_drop);
       writer.write("is_refilled", *is_filled && slot.is_refilled());
 
@@ -223,6 +220,16 @@ impl SlotImport {
       }
 
       text.push(slot.name, &writer.finish());
+    }
+
+    for ImportedSlot { slot, .. } in self.slots.iter().filter(|imported| imported.is_drawn) {
+      let Some(action) = slot.get_input_action() else {
+        continue;
+      };
+      let mut writer: DefinitionWriter = DefinitionWriter::new::<InputActionDefinition>();
+
+      writer.write("slots", slot.name);
+      text.push(&action, &writer.finish());
     }
 
     text

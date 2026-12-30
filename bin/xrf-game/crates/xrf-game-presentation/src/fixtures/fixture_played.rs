@@ -20,6 +20,7 @@ use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_presentation::StubView;
 use crate::hud::game_hud_visibility::GameHudVisibility;
+use crate::input::game_actions::GameActions;
 use crate::input::game_window_input::GameWindowInput;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -63,6 +64,8 @@ pub struct GamePlayedFixture<A: GamePlayedAssembly> {
   /// Source of the lines run.
   pub source: GameConsoleSource,
   pub is_release: bool,
+  /// Actions that keys may be bound to.
+  pub actions: GameActions,
   pub assembly: A,
 }
 
@@ -89,6 +92,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       camera_manager: Arc::new(GameCameraManager::default()),
       source: GameConsoleSource::Drawer,
       is_release: false,
+      actions: GameActions::default(),
       assembly,
     }
   }
@@ -164,6 +168,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
         flow,
         is_loading: false,
         levels,
+        actions: self.actions.clone(),
         saves: self.server.saves.as_ref(),
         frame: None,
         is_development: !self.is_release,

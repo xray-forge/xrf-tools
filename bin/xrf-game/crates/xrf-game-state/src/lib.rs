@@ -6,6 +6,7 @@ pub(crate) mod difficulty;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
 pub(crate) mod hit;
+pub(crate) mod input;
 pub(crate) mod model;
 pub(crate) mod phase;
 pub(crate) mod run;
@@ -26,6 +27,9 @@ pub use crate::difficulty::difficulty_error::DifficultyError;
 pub use crate::difficulty::difficulty_kind::DifficultyKind;
 pub use crate::difficulty::difficulty_preset::DifficultyPreset;
 pub use crate::difficulty::difficulty_values::DifficultyValues;
+pub use crate::input::input_action_definition::InputActionDefinition;
+pub use crate::input::input_action_definitions::InputActionDefinitions;
+pub use crate::input::input_action_kind::InputActionKind;
 pub use crate::model::arrival::game_arrival_model::GameArrivalModel;
 pub use crate::model::arrival::game_arrival_model_read::GameArrivalModelRead;
 pub use crate::model::arrival::game_arrival_object::GameArrivalObject;

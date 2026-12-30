@@ -3,9 +3,9 @@ use std::ops::Bound;
 use serde_json::{Value, json};
 use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionBounds;
-use xrf_game_settings::{GamePreset, GameSettingEntry, GameSettings};
+use xrf_game_settings::{GameBindingPath, GamePreset, GameSettingEntry, GameSettings};
 use xrf_game_wire::{GameSettingDescription, GameSettingsDescription, GameWordDescription};
-use xrf_setting_schema::{SettingChoice, SettingField, SettingKind, SettingNumber};
+use xrf_setting_schema::{SettingChoice, SettingField, SettingKind, SettingNumber, SettingWords};
 
 use crate::description::game_value_schema::GameValueSchema;
 
@@ -13,11 +13,28 @@ use crate::description::game_value_schema::GameValueSchema;
 pub(crate) struct GameSettingsDescriber;
 
 impl GameSettingsDescriber {
+  /// Stands for the name of any action in the paths of the key bindings.
+  const ACTION: &'static str = "<action>";
+
+  /// Describes the settings, and last a main and a second key of any action.
   pub(crate) fn describe() -> GameSettingsDescription {
+    let bindings = [false, true].map(|is_secondary| {
+      let path: GameBindingPath = GameBindingPath {
+        action: String::from(Self::ACTION),
+        is_secondary,
+      };
+
+      Self::describe_field(path.format(), path.describe())
+    });
     let mut settings: Vec<GameSettingDescription> = GameSettings::default()
       .get_entries()
       .into_iter()
-      .filter_map(|GameSettingEntry { path, .. }| Self::describe_setting(path))
+      .filter_map(|GameSettingEntry { path, .. }| {
+        let field: SettingField = GameSettings::describe_setting(&path)?;
+
+        Some(Self::describe_field(path, field))
+      })
+      .chain(bindings)
       .collect();
 
     for preset in GamePreset::ALL {
@@ -29,9 +46,12 @@ impl GameSettingsDescriber {
         .collect();
 
       for setting in &mut settings {
-        if let Some(value) = values.remove(&setting.name) {
-          setting.defaults.insert(String::from(preset.get_name()), value);
-        }
+        // No preset binds a key.
+        let value: String = values
+          .remove(&setting.name)
+          .unwrap_or_else(|| String::from(SettingWords::UNSET));
+
+        setting.defaults.insert(String::from(preset.get_name()), value);
       }
     }
 
@@ -45,18 +65,18 @@ impl GameSettingsDescriber {
     }
   }
 
-  /// Describes the setting at `path`, without its defaults; `None` when the schema has no such setting.
-  fn describe_setting(path: String) -> Option<GameSettingDescription> {
-    let SettingField { kind, about, none, .. } = GameSettings::describe_setting(&path)?;
+  /// Describes the setting at `path` by `field` of the schema, without its defaults.
+  fn describe_field(path: String, field: SettingField) -> GameSettingDescription {
+    let SettingField { kind, about, none, .. } = field;
 
-    Some(GameSettingDescription {
+    GameSettingDescription {
       name: path,
       about,
       words: Self::list_words(&kind),
       schema: Self::create_schema(kind),
       unset: none,
       defaults: BTreeMap::new(),
-    })
+    }
   }
 
   /// Lists the words of a choice; other kinds have none.

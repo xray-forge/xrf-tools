@@ -6,17 +6,16 @@ use xrf_game_contract::{MovementAction, MovementInputKind, MovementLean, WeaponC
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_game_server::{GameConfigs, GameFileSystem};
-use xrf_game_settings::{GameInputSettings, GameSettings};
+use xrf_game_settings::GameInputSettings;
 use xrf_testing::GeneratedTree;
 
-use crate::input::game_action::GameAction;
+use crate::input::game_actions::GameActions;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
 use crate::input::game_input_key::GameInputKey;
 use crate::input::game_key_names::GameKeyNames;
-use crate::input::game_slot_actions::GameSlotActions;
-use crate::tests::fixtures::create_slot_actions;
+use crate::tests::fixtures::{create_actions, create_input_actions};
 
 const AT: Duration = Duration::from_millis(42);
 
@@ -84,7 +83,7 @@ fn leans_on_q_and_e_while_held_or_toggles_on_their_presses_alone() {
   let held: GameBindings = GameBindings::default();
   let toggled: GameBindings = GameBindings::new(
     &GameControls::default(),
-    &GameSlotActions::default(),
+    &GameActions::default(),
     &GameInputSettings {
       lookout_toggle: true,
       ..GameInputSettings::default()
@@ -117,8 +116,8 @@ fn leans_on_q_and_e_while_held_or_toggles_on_their_presses_alone() {
 fn screenshot_reads_the_trees_f12_and_rebinds() {
   let screenshot: Option<GameBindingPress> = Some(GameBindingPress::Screenshot);
   let mut issues: ConfigIssues = ConfigIssues::default();
-  let controls: GameControls = GameControls::read("bind screenshot kF12\n", &mut issues);
-  let tree: GameBindings = GameBindings::new(&controls, &GameSlotActions::default(), &GameInputSettings::default());
+  let controls: GameControls = GameControls::read("bind screenshot kF12\n", &GameActions::default(), &mut issues);
+  let tree: GameBindings = GameBindings::new(&controls, &GameActions::default(), &GameInputSettings::default());
 
   assert!(issues.iter().next().is_none());
   assert_eq!(tree.read(&key(69, true, false)), screenshot, "pressed, once");
@@ -132,9 +131,9 @@ fn screenshot_reads_the_trees_f12_and_rebinds() {
 
   let mut input: GameInputSettings = GameInputSettings::default();
 
-  input.bindings.screenshot = Some(String::from("F11"));
+  input.bindings.set("screenshot", Some(String::from("F11")));
 
-  let rebound: GameBindings = GameBindings::new(&controls, &GameSlotActions::default(), &input);
+  let rebound: GameBindings = GameBindings::new(&controls, &GameActions::default(), &input);
 
   assert_eq!(rebound.read(&key(68, true, false)), screenshot);
   assert_eq!(rebound.read(&key(69, true, false)), None, "F12 let go once rebound");
@@ -145,16 +144,18 @@ fn reads_the_trees_controls_and_lays_the_players_bindings_over_them() {
   let mut issues: ConfigIssues = ConfigIssues::default();
   let controls: GameControls = GameControls::read(
     "unbindall\nbind forward kUP ; the arrows\nbind_sec forward kW\nbind back kDOWN\nbind wpn_fire mouse1\n\
-     bind jump mouse2\n",
+     bind jump mouse2\nbind wpn_2 k2\nbind fly kNOWHERE\n",
+    &GameActions::default(),
     &mut issues,
   );
   let mut input: GameInputSettings = GameInputSettings::default();
 
-  input.bindings.back = Some(String::from("S"));
-  input.bindings_secondary.jump = Some(String::from("kSPACE"));
-  input.bindings.crouch = Some(String::from("Nowhere"));
+  input.bindings.set("back", Some(String::from("S")));
+  input.bindings_secondary.set("jump", Some(String::from("kSPACE")));
+  input.bindings.set("crouch", Some(String::from("Nowhere")));
+  input.bindings.set("fly", Some(String::from("X")));
 
-  let bindings: GameBindings = GameBindings::new(&controls, &GameSlotActions::default(), &input);
+  let bindings: GameBindings = GameBindings::new(&controls, &GameActions::default(), &input);
   let pressed = |action: MovementAction| {
     movement(MovementInputKind::Action {
       action,
@@ -212,62 +213,99 @@ fn reads_the_trigger_and_sights_both_ways_and_other_weapon_keys_on_their_press()
   assert_eq!(
     bindings.read(&key(32, true, false)),
     None,
-    "no slot of this game names the action"
+    "this game declares no such action"
   );
 }
 
 #[test]
-fn draws_the_slot_whose_definition_names_the_action_of_the_key() {
-  let bindings: GameBindings = GameBindings::new(
-    &GameControls::default(),
-    &create_slot_actions(&[
-      ("back", "wpn_3"),
-      ("vest", "wpn_1"),
-      ("wrist", "wpn_1"),
-      ("legs", "forward"),
-      ("arms", "wpn_9"),
-    ]),
-    &GameInputSettings::default(),
-  );
-  let slot = |name: &str| Some(GameBindingPress::Slot(String::from(name)));
+fn draws_the_slots_of_the_actions_the_definitions_declare_by_the_keys_of_the_tree_and_the_players() {
+  let actions: GameActions = create_actions(&[
+    ("wpn_3", &["back"]),
+    ("draw_tool", &["wrist", "belt"]),
+    ("draw_nothing", &["legs"]),
+    ("forward", &["legs"]),
+  ]);
+  let mut issues: ConfigIssues = ConfigIssues::default();
+  let mut input: GameInputSettings = GameInputSettings::default();
 
-  assert_eq!(bindings.read(&key(32, true, false)), slot("back"));
-  assert_eq!(bindings.read(&key(32, false, false)), None, "let go, nothing");
-  assert_eq!(
-    bindings.read(&key(30, true, false)),
-    slot("vest"),
-    "the first in the order of the slots"
+  input.bindings.set("draw_nothing", Some(String::from("K")));
+
+  let controls: GameControls = GameControls::read(
+    "bind wpn_3 k3\nbind draw_tool kT\nbind forward kW\nbind wpn_1 k1\n",
+    &actions,
+    &mut issues,
   );
-  assert_eq!(bindings.read(&key(31, true, false)), None);
+  let bindings: GameBindings = GameBindings::new(&controls, &actions, &input);
+  let slots = |names: &[&str]| {
+    let names: Vec<String> = names.iter().copied().map(String::from).collect();
+
+    Some(GameBindingPress::Slots(names))
+  };
+
+  assert_eq!(bindings.read(&key(32, true, false)), slots(&["back"]));
+  assert_eq!(bindings.read(&key(32, false, false)), None, "let go, nothing");
+  assert_eq!(bindings.read(&key(23, true, false)), slots(&["wrist", "belt"]));
+  assert_eq!(
+    bindings.read(&key(14, true, false)),
+    slots(&["legs"]),
+    "a player's key alone"
+  );
+  assert_eq!(bindings.read(&key(30, true, false)), None, "no such action");
   assert!(
     matches!(
       bindings.read(&key(26, true, false)),
       Some(GameBindingPress::Movement(_))
     ),
-    "an action of another kind keeps what it does"
+    "an action of the game's own keeps what it does"
+  );
+  assert!(issues.is_empty(), "{issues:?}");
+}
+
+#[test]
+fn a_key_of_the_players_does_their_action_whatever_the_tree_has_on_it() {
+  let actions: GameActions = create_actions(&[("wpn_1", &["knife"])]);
+  let controls: GameControls = GameControls::read(
+    "bind wpn_1 k1\nbind forward kW\nbind jump kSPACE\n",
+    &actions,
+    &mut ConfigIssues::default(),
+  );
+  let mut input: GameInputSettings = GameInputSettings::default();
+
+  input.bindings.set("forward", Some(String::from("1")));
+  input.bindings_secondary.set("wpn_1", Some(String::from("Space")));
+
+  let bindings: GameBindings = GameBindings::new(&controls, &actions, &input);
+
+  assert_eq!(
+    bindings.read(&key(30, true, false)),
+    movement(MovementInputKind::Action {
+      action: MovementAction::Forward,
+      is_pressed: true,
+    }),
+    "before a slot's key of the tree"
+  );
+  assert_eq!(
+    bindings.read(&key(44, true, false)),
+    Some(GameBindingPress::Slots(vec![String::from("knife")])),
+    "before the game's own of the tree"
   );
 }
 
 #[test]
-fn names_every_action_as_a_main_and_a_second_binding_of_the_settings() {
-  let paths: Vec<String> = GameSettings::default()
-    .get_entries()
-    .into_iter()
-    .map(|entry| entry.path)
-    .collect();
+fn tells_of_a_declared_action_with_the_name_of_the_games_own() {
+  let mut issues: ConfigIssues = ConfigIssues::default();
 
-  // The settings' fields and the actions are declared apart, so each action's name must be a setting of both groups.
-  for action in GameAction::ALL {
-    for group in ["input.bindings", "input.bindings_secondary"] {
-      let path: String = format!("{group}.{}", action.get_name());
-
-      assert!(paths.contains(&path), "the settings hold no {path}");
-    }
-  }
+  GameActions::check(
+    &create_input_actions(&[("wpn_3", &["back"]), ("forward", &["legs"])]),
+    &mut issues,
+  );
 
   assert_eq!(
-    paths.iter().filter(|path| path.starts_with("input.bindings.")).count(),
-    GameAction::ALL.len()
+    issues
+      .iter()
+      .map(|issue| issue.section.as_deref())
+      .collect::<Vec<Option<&str>>>(),
+    [Some("input_action.forward")]
   );
 }
 
@@ -310,7 +348,8 @@ fn takes_call_of_pripyats_controls_from_a_tree_holding_no_default_controls() {
   let root: PathBuf = GeneratedTree::fill("game/controls-absent", &[("configs/system.ltx", "[actor]\n")]).unwrap();
   let configs: GameConfigs = GameFileSystem::mount(&root).unwrap().open_configs().unwrap();
   let mut issues: ConfigIssues = ConfigIssues::default();
-  let controls: GameControls = GameControls::of_project(configs.get_project(), &mut issues).unwrap();
+  let controls: GameControls =
+    GameControls::of_project(configs.get_project(), &GameActions::default(), &mut issues).unwrap();
 
   assert_eq!(controls, GameControls::default());
   assert!(issues.iter().next().is_none());
@@ -321,9 +360,9 @@ fn binds_the_pause_key_as_x_rays_trees_do() {
   let mut issues: ConfigIssues = ConfigIssues::default();
   let pause: GameInputKey = GameInputKey::Key(PlatformScancode::PAUSE);
 
-  assert_eq!(GameControls::default().get_primary(GameAction::Pause), Some(pause));
+  assert_eq!(GameControls::default().get_primary("pause"), Some(pause));
   assert_eq!(
-    GameControls::read("bind pause kPAUSE", &mut issues).get_primary(GameAction::Pause),
+    GameControls::read("bind pause kPAUSE", &GameActions::default(), &mut issues).get_primary("pause"),
     Some(pause)
   );
   assert!(issues.is_empty(), "{issues:?}");

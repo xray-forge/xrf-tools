@@ -121,7 +121,7 @@ impl GamePlayerInput {
       GameBindingPress::Inventory => acts.push(GamePlayerAct::OpenInventory),
       GameBindingPress::Use => acts.push(GamePlayerAct::Control(GameControl::Use)),
       GameBindingPress::Drop => acts.push(inventory(InventoryCommand::DropActive)),
-      GameBindingPress::Slot(slot) => acts.push(inventory(InventoryCommand::Activate { slot: Some(slot) })),
+      GameBindingPress::Slots(slots) => acts.push(inventory(InventoryCommand::Activate { slots })),
       GameBindingPress::QuickUse(slot) => acts.push(inventory(InventoryCommand::UseQuick { slot })),
     }
 

@@ -25,9 +25,9 @@ pub enum InventoryCommand {
   /// Drops the item in the owner's hand at the time of the tick, as `Drop` does (`kDROP`). An item from a slot
   /// that keeps it on a drop also needs the guard to allow it.
   DropActive,
-  /// Takes the item of the slot of that name in hand, or puts it away if it is in hand already. `None` puts away any
-  /// item.
-  Activate { slot: Option<String> },
+  /// Takes in hand the item of the next of `slots`, by name, that holds one, after the slot in hand. The item of one of
+  /// them is put away when no other holds one, and any item in hand when `slots` is empty.
+  Activate { slots: Vec<String> },
   /// Uses `item`, eating or drinking it (`GEG_PLAYER_ITEM_EAT`). The inventory only checks the use. The game applies it
   /// and its effects at the next tick.
   Use { item: u64 },

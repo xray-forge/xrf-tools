@@ -17,8 +17,8 @@ pub(crate) struct GameInventoryWieldArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory wield <slot|none> [owner]`, the action of the slot keys (`kWPN_1` to `kWPN_6` in `CInventory::Action`):
-/// takes a slot's item in hand, or puts it away. Goes through the loop, so it is recorded, and refused during replays.
+/// `inventory wield <slot|none> [owner]`, as the key of an input action does (`CInventory::Action`): takes a slot's
+/// item in hand, or puts it away. Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameInventoryWieldCommand;
 
 impl GameInventoryWieldCommand {
@@ -28,7 +28,10 @@ impl GameInventoryWieldCommand {
   /// Creates the inventory command of `arguments`; `none` empties the hands.
   pub(crate) fn create_command(arguments: GameInventoryWieldArguments) -> InventoryCommand {
     InventoryCommand::Activate {
-      slot: (arguments.slot != Self::NONE).then_some(arguments.slot),
+      slots: (arguments.slot != Self::NONE)
+        .then_some(arguments.slot)
+        .into_iter()
+        .collect(),
     }
   }
 }

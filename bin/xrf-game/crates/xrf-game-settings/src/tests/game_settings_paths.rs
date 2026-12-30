@@ -18,7 +18,7 @@ fn lists_every_setting_by_its_snake_case_path() {
   assert!(entries.iter().all(|entry| !entry.path.contains(char::is_uppercase)));
   assert!(entries.iter().any(|entry| entry.path == "view.shadows.resolution"));
   assert!(entries.iter().any(|entry| entry.path == "window.mode"));
-  assert!(entries.iter().any(|entry| entry.path == "input.bindings.wpn_1"));
+  assert!(entries.iter().any(|entry| entry.path == "input.lookout_toggle"));
 }
 
 #[test]
@@ -32,6 +32,41 @@ fn takes_back_every_value_it_lists_unchanged() {
       assert_eq!(set.set_entry(&entry.path, &entry.value).as_ref(), Ok(&entry));
       assert_eq!(set, settings, "{} = {}", entry.path, entry.value);
     }
+  }
+}
+
+#[test]
+fn holds_a_key_for_any_action_by_its_path_and_lists_those_that_have_one() {
+  let mut settings: GameSettings = GameSettings::default();
+  let mut set = |path: &str, value: &str| settings.set_entry(path, value).expect("a binding");
+
+  assert_eq!(set("input.bindings.draw_tool", " Left Shift ").value, "Left Shift");
+  assert_eq!(set("input.bindingsSecondary.sprintToggle", "X").value, "X");
+  set("input.bindings.forward", "Up");
+  assert_eq!(set("input.bindings.forward", "none").value, "none");
+
+  let listed: Vec<String> = settings
+    .get_entries()
+    .into_iter()
+    .filter(|entry| entry.path.starts_with("input.bindings"))
+    .map(|entry| format!("{} = {}", entry.path, entry.value))
+    .collect();
+
+  assert_eq!(
+    listed,
+    [
+      "input.bindings.draw_tool = Left Shift",
+      "input.bindings_secondary.sprint_toggle = X"
+    ]
+  );
+
+  for path in [
+    "input.bindings",
+    "input.bindings.",
+    "input.bindings.two words",
+    "input.bindings.Forward",
+  ] {
+    assert!(settings.set_entry(path, "W").is_err(), "'{path}' is no binding");
   }
 }
 

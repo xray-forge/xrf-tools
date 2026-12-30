@@ -21,9 +21,6 @@ pub struct SlotDefinition {
   /// Whether its item can be taken in hand.
   #[field(default = false)]
   pub is_drawn: bool,
-  /// Action of the controls that takes its item in hand or puts it away, such as `wpn_1`, for a drawn slot. Without it,
-  /// no key does.
-  pub input_action: Option<String>,
   /// Whether the command that drops what is in hand leaves its item there.
   #[field(default = false)]
   pub is_kept_on_drop: bool,

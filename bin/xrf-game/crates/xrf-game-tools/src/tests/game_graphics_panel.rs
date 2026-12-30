@@ -565,5 +565,5 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
     assert!(!answer.is_failed, "{answer:?}");
   }
 
-  assert_eq!(store.get().input.bindings.forward.as_deref(), Some("Left Shift"));
+  assert_eq!(store.get().input.bindings.get("forward"), Some("Left Shift"));
 }

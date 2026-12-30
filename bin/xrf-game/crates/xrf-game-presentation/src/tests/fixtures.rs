@@ -3,19 +3,20 @@
 use std::sync::Arc;
 
 use xrf_game_contract::ItemType;
-use xrf_game_inventory::{ItemDefinition, ItemDefinitions, SlotDefinition, SlotDefinitions};
+use xrf_game_definition::{DefinitionReference, DefinitionValue};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions, SlotKind};
 use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_server::fixtures::fixture_game_server::create_server;
 use xrf_game_server::{GameLoadId, GameServer, GameServerNotice};
 use xrf_game_state::fixtures::fixture_states::{PRIMARY_SLOT, create_item, player_id, record, state, static_data_mut};
-use xrf_game_state::{GameState, NewGameOptions};
+use xrf_game_state::{GameState, InputActionDefinition, InputActionDefinitions, NewGameOptions};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
 
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_played::{GamePlayedAssembly, GamePlayedFixture};
 use crate::fixtures::fixture_presentation::temporary_directory;
-use crate::input::game_slot_actions::GameSlotActions;
+use crate::input::game_actions::GameActions;
 use crate::load::game_presentation_load::GamePresentationLoad;
 
 /// Creates the crate's console with log commands from the default rules, without the tools' commands or state.
@@ -121,25 +122,24 @@ pub(crate) fn inventory_box(game: &mut GameState, row: ObjectBox, ahead: f32) ->
   id
 }
 
-/// Creates the slot actions of a game with `slots`, in that order, each with its input action.
-pub(crate) fn create_slot_actions(slots: &[(&str, &str)]) -> GameSlotActions {
-  GameSlotActions::of_slots(&SlotDefinitions::new(
-    (0..)
-      .zip(slots)
-      .map(|(order, (name, action))| {
-        let slot: SlotDefinition = SlotDefinition {
-          order,
-          takes: Vec::new(),
-          fills_from: Vec::new(),
-          is_drawn: true,
-          input_action: Some(String::from(*action)),
-          is_kept_on_drop: false,
-          is_refilled: false,
-          worn_share: None,
-        };
+/// Creates the actions of a game whose definitions declare `actions`, each with the slots it draws.
+pub(crate) fn create_actions(actions: &[(&str, &[&str])]) -> GameActions {
+  GameActions::new(&create_input_actions(actions))
+}
 
-        (String::from(*name), slot)
+/// Creates the definitions of `actions`, each with the slots it draws.
+pub(crate) fn create_input_actions(actions: &[(&str, &[&str])]) -> InputActionDefinitions {
+  InputActionDefinitions::new(
+    actions
+      .iter()
+      .map(|(name, slots)| {
+        let slots: Vec<DefinitionReference<SlotKind>> = slots
+          .iter()
+          .map(|slot| DefinitionReference::parse(slot).expect("a name"))
+          .collect();
+
+        (String::from(*name), InputActionDefinition { slots })
       })
       .collect(),
-  ))
+  )
 }

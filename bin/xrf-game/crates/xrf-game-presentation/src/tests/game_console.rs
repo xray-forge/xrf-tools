@@ -16,7 +16,7 @@ use xrf_testing::GeneratedResources;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_action::GameAction;
-use crate::tests::fixtures::Played;
+use crate::tests::fixtures::{Played, create_actions};
 
 #[test]
 fn sets_a_setting_in_the_store_which_tells_its_group_changed() {
@@ -120,15 +120,16 @@ fn binds_main_and_second_keys_and_sets_the_sensitivity_through_the_store() {
   );
   assert_eq!(played.run("input.sensitivity").lines, vec!["input.sensitivity = 0.004"]);
   assert!(played.store.take_changes().has(GameSettingsGroup::Input));
-  assert_eq!(played.store.get().input.bindings.forward.as_deref(), Some("Up"));
+  assert_eq!(played.store.get().input.bindings.get("forward"), Some("Up"));
 
   // `none` restores the tree's binding, and unknown actions and keys are refused.
   assert_eq!(
     played.run("bind forward none").lines,
     vec!["input.bindings.forward = none"]
   );
-  assert_eq!(played.store.get().input.bindings.forward, None);
+  assert_eq!(played.store.get().input.bindings.get("forward"), None);
   assert!(played.run("bind fly W").is_failed);
+  assert!(played.run("input.bindings.fly W").is_failed);
   assert!(played.run("bind forward Nowhere").is_failed);
 }
 
@@ -165,6 +166,52 @@ fn helps_with_and_completes_binds_actions_from_every_action_the_game_binds() {
       "input.bindings.screenshot = none",
       "input.bindings_secondary.screenshot = none"
     ]
+  );
+}
+
+#[test]
+fn takes_away_a_key_of_an_action_the_game_does_not_have_and_knows_no_other_such_action() {
+  let mut settings: GameSettings = GameSettings::default();
+
+  settings.input.bindings.set("draw_tool", Some(String::from("T")));
+
+  let mut played: Played = Played::new(settings, Vec::new());
+
+  assert!(!played.run("help input.bindings.draw_tool").is_failed);
+  assert!(played.run("help input.bindings.fly").is_failed);
+  assert_eq!(played.complete("bind draw").choices.len(), 1);
+  assert_eq!(
+    played.run("bind draw_tool none").lines,
+    ["input.bindings.draw_tool = none"]
+  );
+  assert!(played.run("bind draw_tool T").is_failed, "gone with its key");
+}
+
+#[test]
+fn binds_and_completes_the_actions_the_games_definitions_declare() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  played.actions = create_actions(&[("draw_tool", &["wrist", "belt"])]);
+
+  assert_eq!(played.run("bind draw_tool kT").lines, ["input.bindings.draw_tool = T"]);
+  assert_eq!(
+    played.run("input.bindings.draw_tool Y").lines,
+    ["input.bindings.draw_tool = Y"]
+  );
+
+  let offered: Vec<(String, String)> = played
+    .complete("bind draw")
+    .choices
+    .into_iter()
+    .map(|choice| (choice.name, choice.hint))
+    .collect();
+
+  assert_eq!(
+    offered,
+    [(
+      String::from("draw_tool"),
+      String::from("takes the item of wrist or belt in hand or puts it away")
+    )]
   );
 }
 

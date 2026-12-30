@@ -62,7 +62,7 @@ impl PlacedItemImport {
     let magazine_size: Option<u16> = Self::read_size(section, "ammo_mag_size").map(|size| size.max(1));
     let rounds: u16 = Self::limit_rounds(header, weapon.update_ammo_elapsed, magazine_size, notes);
 
-    // A knife and binoculars are weapons in X-Ray, with a magazine that nothing reads.
+    // Binoculars are a weapon in X-Ray and a knife has a magazine there, which nothing reads.
     if rounds > 0 && Self::is_loaded(section) {
       placement.write("item.rounds", rounds);
     }

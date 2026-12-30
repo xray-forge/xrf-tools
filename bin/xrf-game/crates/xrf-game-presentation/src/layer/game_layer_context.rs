@@ -22,6 +22,7 @@ use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::hud::game_hud_visibility::GameHudVisibility;
+use crate::input::game_actions::GameActions;
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_layer_parts::GameLayerParts;
@@ -160,6 +161,7 @@ impl<'a> GameLayerContext<'a> {
     let flow: GameFlowStage = self.server.get_stage();
     let is_loading: bool = self.server.is_loading();
     let levels: Vec<String> = self.list_levels();
+    let actions: GameActions = self.collect_actions();
     let hud_visibility: Arc<GameHudVisibility> = Arc::clone(self.flow.get_hud_visibility());
     let reply: ConsoleReply = execute(
       &mut self.console,
@@ -171,6 +173,7 @@ impl<'a> GameLayerContext<'a> {
         flow,
         is_loading,
         levels,
+        actions,
         saves: self.server.get_saves(),
         hud_visibility: &hud_visibility,
         frame: Some(GameSaveThumbnail::create_frame(view)),
@@ -312,6 +315,15 @@ impl<'a> GameLayerContext<'a> {
     self.background.is_background(&self.window_input)
   }
 
+  /// Collects the actions that keys may be bound to: the game's own alone until the tree's definitions are read.
+  fn collect_actions(&self) -> GameActions {
+    self
+      .server
+      .get_host()
+      .map(|host| GameActions::new(&host.game.get_definitions().input_actions))
+      .unwrap_or_default()
+  }
+
   /// Lists the level names of the running game's graph; empty without a game.
   fn list_levels(&self) -> Vec<String> {
     self
@@ -341,6 +353,7 @@ impl<'a> GameLayerContext<'a> {
     let flow: GameFlowStage = self.server.get_stage();
     let is_loading: bool = self.server.is_loading();
     let levels: Vec<String> = self.list_levels();
+    let actions: GameActions = self.collect_actions();
 
     self.console.complete(
       GameConsolePlay {
@@ -351,6 +364,7 @@ impl<'a> GameLayerContext<'a> {
         flow,
         is_loading,
         levels,
+        actions,
         saves: self.server.get_saves(),
         hud_visibility: self.flow.get_hud_visibility(),
         frame: None,

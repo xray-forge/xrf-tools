@@ -237,6 +237,7 @@ object in another one exists for the whole game. The game reads each of these ki
 | `loot_counts`                                                | How many of each item the dead drop                                | [xrf-game-death](crates/xrf-game-death/README.md)           |
 | `creature`, `creature_health`, `hit_immunities`              | A creature, naming its other parts; its health and immunities      | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `damage_type`                                                | What a hit does to a creature, and what weakens it                 | [xrf-game-state](crates/xrf-game-state/README.md)           |
+| `input_action`                                               | An action for a key, which takes the item of a slot in hand        | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `creature_body`                                              | A creature's body                                                  | [xrf-game-collision](crates/xrf-game-collision/README.md)   |
 | `creature_perception`, `creature_stagger`, `creature_attack` | What a creature senses, and how it staggers and attacks            | [xrf-game-behaviour](crates/xrf-game-behaviour/README.md)   |
 | `creature_locomotion`                                        | How a creature moves                                               | [xrf-game-navigation](crates/xrf-game-navigation/README.md) |
@@ -278,7 +279,7 @@ missing.
 | Q, E                      | Lean left or right while held, or toggle with `input.lookout_toggle`.                                    |
 | F                         | Take the item you look at within 2 m, or search an open box or a dead creature.                          |
 | G                         | Drop the item in hand 0.5 m ahead. Never drops quest items or what its slot keeps, such as the knife.    |
-| 1 to 6                    | Take the item of a slot in hand or put it away. The tree's slots say which key is theirs.                |
+| 1 to 6                    | Take the item of a slot in hand or put it away, by the `input_action` definitions `wpn_1` to `wpn_6`.    |
 | Left / right mouse button | Fire / aim down the sights.                                                                              |
 | R, Y                      | Reload; reload with the next ammo type.                                                                  |
 | 0, 9                      | Next / previous fire mode.                                                                               |
@@ -303,6 +304,8 @@ missing.
 - **Your own bindings** override the tree's keys. Console `bind <action> <key>` sets one, and `second` after the key
   sets the action's second key. The settings file keeps only your overrides (`input.bindings`,
   `input.bindings_secondary`).
+- **More actions** come from [`input_action` definitions](crates/xrf-game-state/README.md#input-actions), which a mod
+  may add. `bind` completes them beside the game's own.
 
 ## HUD
 

@@ -140,7 +140,7 @@ attributes set <attribute> <value> [creature] - sets the stored value of a creat
 
 > help bind
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
-action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
+action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
 
 > help blast
 blast <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. It hurts and throws every creature in reach
@@ -541,7 +541,7 @@ audio. is a group of 6 variables; `settings list audio.` lists them
 cache. is a group of 1 variables; `settings list cache.` lists them
 
 > help input
-input. is a group of 70 variables; `settings list input.` lists them
+input. is a group of 58 variables; `settings list input.` lists them
 
 > help interface
 interface. is a group of 4 variables; `settings list interface.` lists them

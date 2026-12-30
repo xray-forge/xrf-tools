@@ -179,7 +179,7 @@ fn takes_from_a_dead_body_out_of_its_hand_and_puts_into_its_pack() {
   assert!(
     inventory
       .edit()
-      .activate(&registry, search.holder, Some(slot(PRIMARY_SLOT)))
+      .activate(&registry, search.holder, &[slot(PRIMARY_SLOT)])
       .is_ok()
   );
   assert!(inventory.edit().take(&mut registry, search.owner, bread).is_ok());
@@ -425,7 +425,7 @@ fn take_all_leaves_every_item_slot_and_hand_as_taking_each_in_turn_does() {
     inventory.edit().place_held(&registry, search.holder);
     inventory
       .edit()
-      .activate(&registry, search.holder, Some(slot(PRIMARY_SLOT)))
+      .activate(&registry, search.holder, &[slot(PRIMARY_SLOT)])
       .expect("the body's rifle in its hand");
 
     let mut apply = |command: InventoryCommand| {

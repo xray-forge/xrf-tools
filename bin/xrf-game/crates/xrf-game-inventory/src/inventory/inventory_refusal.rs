@@ -74,7 +74,7 @@ impl Display for InventoryRefusal {
       Self::NoSlot => "there is no such slot",
       Self::SlotRefused => "the slot does not take it or has no place left",
       Self::AlreadyThere => "it is there already",
-      Self::CannotActivate => "the slot holds nothing to take in hand",
+      Self::CannotActivate => "no slot asked for holds anything to take in hand",
       Self::CannotUse => "it cannot be used, none of it is left, or its owner is dead or offline",
       Self::UseRefused => "the use guard refused it",
       Self::OwnerDead => "the one searching is dead",

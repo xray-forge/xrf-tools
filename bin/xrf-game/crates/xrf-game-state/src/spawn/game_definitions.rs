@@ -37,6 +37,8 @@ use crate::damage::damage_type_definition::DamageTypeDefinition;
 use crate::damage::damage_type_definitions::DamageTypeDefinitions;
 use crate::difficulty::difficulty_definition::DifficultyDefinition;
 use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
+use crate::input::input_action_definition::InputActionDefinition;
+use crate::input::input_action_definitions::InputActionDefinitions;
 use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
@@ -61,6 +63,8 @@ pub struct GameDefinitions {
   pub damage_types: Arc<DamageTypeDefinitions>,
   pub effects: EffectDefinitions,
   pub slots: Arc<SlotDefinitions>,
+  /// Actions of the controls beside those the game has itself.
+  pub input_actions: InputActionDefinitions,
   /// Shared between every started game and the screens that list items.
   pub items: Arc<ItemDefinitions>,
   pub weapons: Arc<WeaponDefinitions>,
@@ -95,6 +99,7 @@ impl GameDefinitions {
     let mut attributes: AttributeRegistry = AttributeRegistry::default();
     let damage_types: DamageTypeDefinitions = DamageTypeDefinitions::read(loader, &mut attributes);
     let slots: SlotDefinitions = SlotDefinitions::read(loader);
+    let input_actions: InputActionDefinitions = InputActionDefinitions::read(loader, &slots);
     let mut items: ItemDefinitions = ItemDefinitions::read(
       loader,
       &entities.list_references(|entity| entity.item.as_ref()),
@@ -158,6 +163,7 @@ impl GameDefinitions {
       damage_types: Arc::new(damage_types),
       effects,
       slots: Arc::new(slots),
+      input_actions,
       items: Arc::new(items),
       weapons: Arc::new(weapons),
       blasts: Arc::new(blasts),
@@ -301,6 +307,7 @@ impl GameDefinitions {
       .with::<EntityDefinition>()
       .with::<EquipTypeDefinition>()
       .with::<SlotDefinition>()
+      .with::<InputActionDefinition>()
       .with::<ItemDefinition>()
       .with::<WeaponDefinition>()
       .with::<AmmoDefinition>()

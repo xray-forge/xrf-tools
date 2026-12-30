@@ -189,7 +189,7 @@ fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_th
       .apply(owner, command, fixtures::scene(&mut registry, &world))
   };
 
-  assert_eq!(apply(InventoryCommand::Activate { slot: None }), Ok(None));
+  assert_eq!(apply(InventoryCommand::Activate { slots: Vec::new() }), Ok(None));
   assert_eq!(
     apply(InventoryCommand::DropActive),
     Err(InventoryRefusal::HandEmpty),
@@ -200,7 +200,7 @@ fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_th
 
   for command in [
     InventoryCommand::Activate {
-      slot: Some(String::from(PRIMARY_SLOT)),
+      slots: vec![String::from(PRIMARY_SLOT)],
     },
     InventoryCommand::DropActive,
   ] {
@@ -297,7 +297,7 @@ impl Kept {
     if self.inventory.get().get_active_slot(self.owner) != Some(slot(name)) {
       self
         .apply(InventoryCommand::Activate {
-          slot: Some(String::from(name)),
+          slots: vec![String::from(name)],
         })
         .expect("in hand");
     }
@@ -348,7 +348,7 @@ fn a_drop_guard_keeps_an_ordinary_item_and_leaves_the_rules_own_refusals_as_they
 
   kept
     .apply(InventoryCommand::Activate {
-      slot: Some(String::from(PRIMARY_SLOT)),
+      slots: vec![String::from(PRIMARY_SLOT)],
     })
     .expect("in hand");
 

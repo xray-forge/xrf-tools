@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxSourceEditor};
+use xrf_setting_schema::SettingWords;
 
 use crate::game_preset::GamePreset;
 use crate::game_setting_entry::GameSettingEntry;
@@ -54,8 +55,22 @@ impl GameSettings {
 
     let saved: Vec<GameSettingEntry> = saved.get_entries();
     let defaults: Vec<GameSettingEntry> = defaults.get_entries();
+    let entries: Vec<GameSettingEntry> = settings.get_entries();
+    // A key the player unbound is no entry any more, and no preset binds one.
+    let unbound: Vec<GameSettingEntry> = saved
+      .iter()
+      .filter(|saved| entries.iter().all(|entry| entry.path != saved.path))
+      .map(|saved| GameSettingEntry {
+        path: saved.path.clone(),
+        value: String::from(SettingWords::UNSET),
+      })
+      .collect();
 
-    for entry in settings.get_entries() {
+    for entry in &unbound {
+      Self::write_entry(&mut editor, &ltx, entry, true)?;
+    }
+
+    for entry in entries {
       if !saved.contains(&entry) {
         Self::write_entry(&mut editor, &ltx, &entry, defaults.contains(&entry))?;
       }

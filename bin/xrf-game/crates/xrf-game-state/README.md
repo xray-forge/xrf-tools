@@ -55,6 +55,27 @@ armour from health and the push from movement, so neither system names the other
 What deals damage names its type: the round of a bullet, a monster's strike, a blast, and the body of a creature for its
 own hard landings. The state makes the hits of bullets and landings, looking up the round or the body at the hit.
 
+## Input actions
+
+A key does an action by its name. The game has its own actions, such as `jump` and `wpn_fire`, and its definitions
+declare those that take the item of a slot in hand:
+
+```ini
+[input_action.wpn_2]
+slots = sidearm
+
+[input_action.draw_tool]
+slots = detector, binoculars
+```
+
+- Each press takes the item of the next of `slots` that holds one, after the slot in hand, and puts it away when no
+  other does.
+- The first keys are those that `configs\default_controls.ltx` gives the name (`bind draw_tool kT`). Without them the
+  action has no key until the player binds one.
+- Its name is of lowercase letters, digits and underscores and starts with a letter, as the settings file holds it.
+- An action of another name, or one that names no slot, a slot twice or one that is not drawn, stops the start. One with
+  the name of an action of the game's own is left out, as the log says.
+
 ## Difficulties
 
 A difficulty (`difficulty/`) is a definition with named presets of values. No difficulty, preset or name of one stands

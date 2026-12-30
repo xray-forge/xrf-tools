@@ -1,10 +1,11 @@
 use std::path::Path;
 use std::sync::Mutex;
 
+use xrf_collections::BTreeMap;
 use xrf_game_command::CommandDeclaration;
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable};
 use xrf_game_server::{GameFlowStage, GameServerLine};
-use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
+use xrf_game_settings::{GameBindingPath, GameInputSettings, GameSettingEntry, GameSettingHelp, GameSettingsStore};
 
 use crate::console::commands::settings::game_bind_command::GameBindCommand;
 use crate::console::commands::settings::game_settings_list_command::{
@@ -15,7 +16,7 @@ use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::hud::game_hud_visibility::GameHudVisibility;
-use crate::input::game_action::GameAction;
+use crate::input::game_actions::GameActions;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
 use crate::input::game_window_input::GameWindowInput;
@@ -30,6 +31,8 @@ pub struct GameConsoleState<'a> {
   /// Line the server's commands run in.
   pub server: GameServerLine<'a>,
   pub(crate) settings: &'a mut GameSettingsStore,
+  /// Actions that keys may be bound to.
+  pub(crate) actions: GameActions,
   pub(crate) window_input: &'a mut GameWindowInput,
   pub(crate) hud_visibility: &'a GameHudVisibility,
   pub(crate) main_times: &'a GameMainTimes,
@@ -45,10 +48,6 @@ impl GameConsoleState<'_> {
 
   /// Note that a window setting applies from the next start.
   const WINDOW_NEXT_START: &'static str = "The window takes it the next time the game starts";
-
-  /// Settings groups of key bindings that override the tree's, main and secondary.
-  pub(crate) const BINDINGS: &'static str = "input.bindings";
-  pub(crate) const BINDINGS_SECONDARY: &'static str = "input.bindings_secondary";
 
   /// Returns the main thread's times as play last recorded them.
   pub fn get_main_times(&self) -> &GameMainTimes {
@@ -101,20 +100,27 @@ impl GameConsoleState<'_> {
   ///
   /// `none` restores the tree's key, and no key shows both bindings.
   pub(crate) fn bind(&mut self, name: &str, key: Option<&str>, is_second: bool) -> ConsoleAnswer {
-    let Some(action) = GameAction::of_name(name) else {
-      let names: Vec<&str> = GameAction::ALL.into_iter().map(GameAction::get_name).collect();
+    if let Some(refusal) = self.refuse_unknown_action(name) {
+      return refusal;
+    }
 
-      return ConsoleAnswer::fail(format!("No action is named '{name}': bind one of {}", names.join(", ")));
+    let path = |is_secondary: bool| GameBindingPath {
+      action: String::from(name),
+      is_secondary,
     };
-    let path = |group: &str| format!("{group}.{}", action.get_name());
     let Some(key) = key.map(str::trim).filter(|key| !key.is_empty()) else {
-      return self.show_settings(&[path(Self::BINDINGS), path(Self::BINDINGS_SECONDARY)]);
+      return ConsoleAnswer::succeed(
+        [path(false), path(true)]
+          .into_iter()
+          .map(|path| {
+            let GameSettingEntry { path, value } = self.settings.get().get_binding(&path);
+
+            format!("{path} = {value}")
+          })
+          .collect(),
+      );
     };
-    let path: String = path(if is_second {
-      Self::BINDINGS_SECONDARY
-    } else {
-      Self::BINDINGS
-    });
+    let path: String = path(is_second).format();
 
     if key.eq_ignore_ascii_case("none") {
       return self.set_variable(&path, key);
@@ -131,19 +137,28 @@ impl GameConsoleState<'_> {
     self.set_variable(&path, &sdl)
   }
 
-  /// Lists the settings at `paths`, one per line, or refuses the first unknown path.
-  fn show_settings(&self, paths: &[String]) -> ConsoleAnswer {
-    let entries: Vec<GameSettingEntry> = self.settings.get_entries();
-    let mut lines: Vec<String> = Vec::with_capacity(paths.len());
+  /// Returns whether an action `name` can be bound: the game has it, or the settings hold a key for it, which may then
+  /// be changed or taken away.
+  fn is_action(&self, name: &str) -> bool {
+    let input: &GameInputSettings = &self.settings.get().input;
 
-    for path in paths {
-      match entries.iter().find(|entry| entry.path == *path) {
-        Some(entry) => lines.push(format!("{} = {}", entry.path, entry.value)),
-        None => return ConsoleAnswer::fail(format!("The settings hold no {path}")),
-      }
+    self.actions.find(name).is_some()
+      || input.bindings.get(name).is_some()
+      || input.bindings_secondary.get(name).is_some()
+  }
+
+  /// Refuses the action `name` when none of that name can be bound.
+  fn refuse_unknown_action(&self, name: &str) -> Option<ConsoleAnswer> {
+    if self.is_action(name) {
+      return None;
     }
 
-    ConsoleAnswer::succeed(lines)
+    let names: Vec<&str> = self.actions.list().into_iter().map(|(name, _)| name).collect();
+
+    Some(ConsoleAnswer::fail(format!(
+      "No action is named '{name}': bind one of {}",
+      names.join(", ")
+    )))
   }
 
   /// Saves the settings changed since the last save, answering with the file or that nothing changed.
@@ -171,10 +186,9 @@ impl GameConsoleState<'_> {
   fn describe_group(&self, name: &str) -> Option<Vec<String>> {
     let group: String = format!("{}.", name.trim_end_matches('.'));
     let count: usize = self
-      .settings
-      .get_entries()
+      .list_variables()
       .iter()
-      .filter(|entry| entry.path.starts_with(&group))
+      .filter(|variable| variable.name.starts_with(&group))
       .count();
 
     if count == 0 {
@@ -202,17 +216,36 @@ impl ConsoleContext for GameConsoleState<'_> {
     self.server.is_development()
   }
 
+  /// Lists every setting, and both keys of each action, `none` where the tree's applies.
   fn list_variables(&self) -> Vec<ConsoleVariable> {
-    self
+    let bindings = self.actions.list().into_iter().flat_map(|(name, _)| {
+      [false, true].map(|is_secondary| {
+        self.settings.get().get_binding(&GameBindingPath {
+          action: String::from(name),
+          is_secondary,
+        })
+      })
+    });
+    let variables: BTreeMap<String, String> = self
       .settings
       .get_entries()
       .into_iter()
-      .map(|GameSettingEntry { path, value }| ConsoleVariable { name: path, value })
+      .chain(bindings)
+      .map(|GameSettingEntry { path, value }| (path, value))
+      .collect();
+
+    variables
+      .into_iter()
+      .map(|(name, value)| ConsoleVariable { name, value })
       .collect()
   }
 
   /// Sets setting `name` within its bounds and answers its new value.
   fn set_variable(&mut self, name: &str, value: &str) -> ConsoleAnswer {
+    if let Some(refusal) = GameBindingPath::parse(name).and_then(|path| self.refuse_unknown_action(&path.action)) {
+      return refusal;
+    }
+
     let entry: GameSettingEntry = match self.settings.set(name, value) {
       Ok(entry) => entry,
       Err(reason) => return ConsoleAnswer::fail(format!("{name} left as it is: {reason}")),
@@ -231,6 +264,10 @@ impl ConsoleContext for GameConsoleState<'_> {
   ///
   /// A window setting also says when it applies.
   fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
+    if GameBindingPath::parse(name).is_some_and(|path| !self.is_action(&path.action)) {
+      return None;
+    }
+
     let Some(mut lines) = GameSettingHelp::list_lines(name) else {
       return self.describe_group(name);
     };
@@ -242,13 +279,23 @@ impl ConsoleContext for GameConsoleState<'_> {
     Some(lines)
   }
 
-  /// Lists the bindable actions with their titles, or a list of the server's line, such as the game graph's levels.
+  /// Lists the bindable actions with their titles and those that only the settings bind, or a list of the server's
+  /// line, such as the game graph's levels.
   fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
     match list {
       GameBindCommand::ACTIONS => Some(
-        GameAction::ALL
+        self
+          .actions
+          .list()
           .into_iter()
-          .map(|action| ConsoleValue::new(action.get_name(), action.get_title()))
+          .map(|(name, action)| ConsoleValue::new(name, action.get_title()))
+          .chain(
+            self
+              .actions
+              .list_unknown(&self.settings.get().input)
+              .into_iter()
+              .map(|name| ConsoleValue::new(name, "is bound, and no action of this game")),
+          )
           .collect(),
       ),
       _ => self.server.list_supplied(list),

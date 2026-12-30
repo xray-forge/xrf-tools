@@ -36,10 +36,10 @@ pub enum ItemType {
 }
 
 impl ItemType {
-  /// Returns whether the item has a weapon's own state, a magazine and addons (`CSE_ALifeItemWeapon`), as knives and
-  /// binoculars do too.
+  /// Returns whether the item has a weapon's own state, a magazine and addons (`CSE_ALifeItemWeapon`), as knives do
+  /// too. Binoculars are a weapon in X-Ray and none here.
   pub const fn has_weapon_state(self) -> bool {
-    matches!(self, Self::Firearm | Self::Launcher | Self::Knife | Self::Binoculars)
+    matches!(self, Self::Firearm | Self::Launcher | Self::Knife)
   }
 
   /// Returns whether the item is worn for its protection.

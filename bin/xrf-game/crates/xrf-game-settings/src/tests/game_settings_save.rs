@@ -58,6 +58,30 @@ fn save_over(name: &str, text: &str, changes: &[GameSettingEntry]) -> String {
 }
 
 #[test]
+fn a_binding_is_written_and_its_line_goes_as_the_trees_key_applies_again() {
+  let bound: &str = "[settings]\npreset = high\n\n[input.bindings]\n; mine\ndraw_tool = T\nforward = Up\n";
+
+  assert_eq!(
+    save_over("bound", bound, &[change("input.bindings.back", "Down")]),
+    format!("{bound}back = Down\n")
+  );
+  assert_eq!(
+    save_over("unbound", bound, &[change("input.bindings.forward", "none")]),
+    bound.replace("forward = Up\n", "")
+  );
+}
+
+#[test]
+fn a_binding_taken_away_where_its_section_inherits_it_is_said_outright() {
+  let bound: &str = "[mine]\nforward = Up\n\n[input.bindings]:mine\nforward = Down\n";
+
+  assert_eq!(
+    save_over("unbound-inherited", bound, &[change("input.bindings.forward", "none")]),
+    bound.replace("Down", "none")
+  );
+}
+
+#[test]
 fn a_new_file_names_the_preset_and_only_what_differs_from_it() {
   let file: PathBuf = create_file("new");
 

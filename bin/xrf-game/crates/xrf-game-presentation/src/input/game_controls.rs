@@ -6,16 +6,17 @@ use xrf_ltx_project::LtxProject;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::input::game_action::GameAction;
+use crate::input::game_actions::GameActions;
 use crate::input::game_input_key::GameInputKey;
 
 /// Controls of the tree from `configs\default_controls.ltx`: the main and secondary key of each action (`bind`,
-/// `bind_sec`).
+/// `bind_sec`), by its name.
 ///
 /// `GameBindings` overrides them with the player's settings (`GameInputSettings`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameControls {
-  primary: BTreeMap<GameAction, GameInputKey>,
-  secondary: BTreeMap<GameAction, GameInputKey>,
+  primary: BTreeMap<String, GameInputKey>,
+  secondary: BTreeMap<String, GameInputKey>,
 }
 
 impl Default for GameControls {
@@ -28,44 +29,45 @@ impl Default for GameControls {
   /// - Items: F `use`; G `drop`; I `inventory`; F1 to F4 for `quick_use_1` to `quick_use_4`.
   /// - Game: F12 `screenshot`; F5 and F9 for `quick_save` and `quick_load`; Pause `pause`.
   fn default() -> Self {
-    let key = |action: GameAction, scancode: PlatformScancode| (action, GameInputKey::Key(scancode));
+    let key = |action: &str, scancode: PlatformScancode| (String::from(action), GameInputKey::Key(scancode));
+    let mouse = |action: &str, button: PlatformMouseButton| (String::from(action), GameInputKey::Mouse(button));
 
     Self {
       primary: BTreeMap::from([
-        key(GameAction::Forward, PlatformScancode::W),
-        key(GameAction::Back, PlatformScancode::S),
-        key(GameAction::StrafeLeft, PlatformScancode::A),
-        key(GameAction::StrafeRight, PlatformScancode::D),
-        key(GameAction::Jump, PlatformScancode::SPACE),
-        key(GameAction::Crouch, PlatformScancode::LEFT_CONTROL),
-        key(GameAction::Accel, PlatformScancode::LEFT_SHIFT),
-        key(GameAction::SprintToggle, PlatformScancode::X),
-        key(GameAction::LeanLeft, PlatformScancode::Q),
-        key(GameAction::LeanRight, PlatformScancode::E),
-        key(GameAction::Use, PlatformScancode::F),
-        key(GameAction::Drop, PlatformScancode::G),
-        key(GameAction::Screenshot, PlatformScancode::F12),
-        key(GameAction::QuickSave, PlatformScancode::F5),
-        key(GameAction::QuickLoad, PlatformScancode::F9),
-        key(GameAction::Pause, PlatformScancode::PAUSE),
-        key(GameAction::Noclip, Self::NOCLIP),
-        (GameAction::Fire, GameInputKey::Mouse(PlatformMouseButton::Left)),
-        (GameAction::Aim, GameInputKey::Mouse(PlatformMouseButton::Right)),
-        key(GameAction::Reload, PlatformScancode::R),
-        key(GameAction::NextAmmoType, PlatformScancode::Y),
-        key(GameAction::NextFireMode, PlatformScancode::DIGIT_0),
-        key(GameAction::PreviousFireMode, PlatformScancode::DIGIT_9),
-        key(GameAction::Slot1, PlatformScancode::DIGIT_1),
-        key(GameAction::Slot2, PlatformScancode::DIGIT_2),
-        key(GameAction::Slot3, PlatformScancode::DIGIT_3),
-        key(GameAction::Slot4, PlatformScancode::DIGIT_4),
-        key(GameAction::Slot5, PlatformScancode::DIGIT_5),
-        key(GameAction::Slot6, PlatformScancode::DIGIT_6),
-        key(GameAction::Inventory, PlatformScancode::I),
-        key(GameAction::QuickUse1, PlatformScancode::F1),
-        key(GameAction::QuickUse2, PlatformScancode::F2),
-        key(GameAction::QuickUse3, PlatformScancode::F3),
-        key(GameAction::QuickUse4, PlatformScancode::F4),
+        key("forward", PlatformScancode::W),
+        key("back", PlatformScancode::S),
+        key("lstrafe", PlatformScancode::A),
+        key("rstrafe", PlatformScancode::D),
+        key("jump", PlatformScancode::SPACE),
+        key("crouch", PlatformScancode::LEFT_CONTROL),
+        key("accel", PlatformScancode::LEFT_SHIFT),
+        key("sprint_toggle", PlatformScancode::X),
+        key("llookout", PlatformScancode::Q),
+        key("rlookout", PlatformScancode::E),
+        key("use", PlatformScancode::F),
+        key("drop", PlatformScancode::G),
+        key("screenshot", PlatformScancode::F12),
+        key("quick_save", PlatformScancode::F5),
+        key("quick_load", PlatformScancode::F9),
+        key("pause", PlatformScancode::PAUSE),
+        key("noclip", Self::NOCLIP),
+        mouse("wpn_fire", PlatformMouseButton::Left),
+        mouse("wpn_zoom", PlatformMouseButton::Right),
+        key("wpn_reload", PlatformScancode::R),
+        key("wpn_next", PlatformScancode::Y),
+        key("wpn_firemode_next", PlatformScancode::DIGIT_0),
+        key("wpn_firemode_prev", PlatformScancode::DIGIT_9),
+        key("wpn_1", PlatformScancode::DIGIT_1),
+        key("wpn_2", PlatformScancode::DIGIT_2),
+        key("wpn_3", PlatformScancode::DIGIT_3),
+        key("wpn_4", PlatformScancode::DIGIT_4),
+        key("wpn_5", PlatformScancode::DIGIT_5),
+        key("wpn_6", PlatformScancode::DIGIT_6),
+        key("inventory", PlatformScancode::I),
+        key("quick_use_1", PlatformScancode::F1),
+        key("quick_use_2", PlatformScancode::F2),
+        key("quick_use_3", PlatformScancode::F3),
+        key("quick_use_4", PlatformScancode::F4),
       ]),
       secondary: BTreeMap::new(),
     }
@@ -79,12 +81,12 @@ impl GameControls {
   /// Default key of `noclip`, which no X-Ray tree binds.
   const NOCLIP: PlatformScancode = PlatformScancode::N;
 
-  /// Reads the tree's `default_controls.ltx` from `project`, or Call of Pripyat's when absent.
+  /// Reads the keys of `actions` in the tree's `default_controls.ltx` from `project`, or Call of Pripyat's when absent.
   ///
   /// # Errors
   ///
   /// Returns an error when the tree's file cannot be read.
-  pub(crate) fn of_project(project: &LtxProject, issues: &mut ConfigIssues) -> XrfResult<Self> {
+  pub(crate) fn of_project(project: &LtxProject, actions: &GameActions, issues: &mut ConfigIssues) -> XrfResult<Self> {
     let logical: XrayLogicalPath = project.config_path(Self::FILE)?;
     let search: &XraySearch = project.search();
 
@@ -96,15 +98,15 @@ impl GameControls {
 
     let bytes: Vec<u8> = search.read(logical.as_str())?;
 
-    Ok(Self::read(&String::from_utf8_lossy(&bytes), issues))
+    Ok(Self::read(&String::from_utf8_lossy(&bytes), actions, issues))
   }
 
-  /// Reads controls from the `text` of `default_controls.ltx`, taking `bind` and `bind_sec` of known actions and
-  /// ignoring other lines.
+  /// Reads controls from the `text` of `default_controls.ltx`, taking `bind` and `bind_sec` of `actions` and ignoring
+  /// other lines.
   ///
   /// An unknown key is added to `issues` and leaves the action unbound. `noclip` gets its default key unless the text
   /// binds it.
-  pub(crate) fn read(text: &str, issues: &mut ConfigIssues) -> Self {
+  pub(crate) fn read(text: &str, actions: &GameActions, issues: &mut ConfigIssues) -> Self {
     let mut controls: Self = Self {
       primary: BTreeMap::new(),
       secondary: BTreeMap::new(),
@@ -121,41 +123,43 @@ impl GameControls {
         "bind_sec" => true,
         _ => continue,
       };
-      let Some(action) = GameAction::of_name(action) else {
+
+      if actions.find(action).is_none() {
         continue;
-      };
+      }
+
       let Some(bound) = GameInputKey::of_name(key) else {
         issues.push(ConfigIssue {
           file: String::from(Self::FILE),
           section: None,
           key: Some(String::from(*verb)),
-          message: format!("binds {} to '{key}', which is no key the game reads", action.get_name()),
+          message: format!("binds {action} to '{key}', which is no key the game reads"),
           severity: Severity::Failure,
         });
         continue;
       };
 
       if is_secondary {
-        controls.secondary.insert(action, bound);
+        controls.secondary.insert(String::from(*action), bound);
       } else {
-        controls.primary.insert(action, bound);
+        controls.primary.insert(String::from(*action), bound);
       }
     }
 
     controls
       .primary
-      .entry(GameAction::Noclip)
+      .entry(String::from(GameAction::Noclip.get_name()))
       .or_insert(GameInputKey::Key(Self::NOCLIP));
     controls
   }
 
   /// Returns the tree's main key for `action`.
-  pub(crate) fn get_primary(&self, action: GameAction) -> Option<GameInputKey> {
-    self.primary.get(&action).copied()
+  pub(crate) fn get_primary(&self, action: &str) -> Option<GameInputKey> {
+    self.primary.get(action).copied()
   }
 
   /// Returns the tree's secondary key for `action`.
-  pub(crate) fn get_secondary(&self, action: GameAction) -> Option<GameInputKey> {
-    self.secondary.get(&action).copied()
+  pub(crate) fn get_secondary(&self, action: &str) -> Option<GameInputKey> {
+    self.secondary.get(action).copied()
   }
 }

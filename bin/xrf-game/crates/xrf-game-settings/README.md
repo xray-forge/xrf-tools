@@ -21,8 +21,10 @@ console, and the bridge through it, change them in the store.
 
 - `lookout_toggle` off makes the lean keys lean while held; on, a press toggles the lean, like X-Ray's
   `g_lookout_toggle`.
-- `bindings` and `bindings_secondary` hold one optional SDL key name per X-Ray action, a choice of the key names the
-  game supplies (`keys`). Unset actions keep the tree's binding.
+- `bindings` and `bindings_secondary` map the name of an action to an SDL key name, a choice of the key names the game
+  supplies (`keys`). An action without a key keeps the tree's binding. The settings take any name of lowercase letters,
+  digits and underscores that starts with a letter (`GameBindingPath`), as actions come from the game and its
+  definitions, so the keys of a mod's actions stay in the file while the mod is not played.
 - `render.gpu` is a choice of the machine's GPUs (`gpus`), written as its PCI vendor and device IDs
   (`[render] gpu = 10de:2684`).
 - With `item_pictures.source` set to `model`, an item that the tree places only on the inventory sheet gets its picture
@@ -100,13 +102,14 @@ writes to the first existing file in `files`, else creates the first.
 `GameSettings` derives `SettingSchema`, which gives typed access to each setting by its keys (`render`, `frameRate`,
 `limit`). The console, the file and the store use a dotted snake-case path of the same keys (`render.frame_rate.limit`):
 
-- `get_entries` lists every setting in path order with its value as text (`SettingWords::format`). The console's
-  variables are these entries.
+- `get_entries` lists every setting in path order with its value as text (`SettingWords::format`), and the bindings that
+  have a key. The console's variables are these entries, and the bindings of the game's other actions, which are `none`.
 - `set_entry(path, value)` parses `value` (`SettingWords::parse`), sets it, clamps the settings to their bounds and
   returns the setting as it now reads. A refusal returns the reason and changes nothing. Every listed value can be set
   back unchanged. A whole-number setting also accepts `300.0`, but no value with a fraction.
 - `format_entry(path, value)` writes a typed value as the text `set_entry` reads, such as for a console line.
 - `describe_setting(path)` returns the setting's schema field, with choices spelled as the console writes them.
+- `GameBindingPath` is the path of a binding, and `get_binding` returns its key. Typed access does not reach bindings.
 - `format_path(keys)` turns the keys of typed access (`list_settings`) into the setting's path.
 
 ## Checks

@@ -850,7 +850,6 @@ fn create_slots() -> SlotDefinitions {
       takes: vec![DefinitionReference::parse(name).expect("a name")],
       fills_from: vec![DefinitionReference::parse(name).expect("a name")],
       is_drawn: false,
-      input_action: None,
       is_kept_on_drop: false,
       is_refilled: false,
       worn_share: None,

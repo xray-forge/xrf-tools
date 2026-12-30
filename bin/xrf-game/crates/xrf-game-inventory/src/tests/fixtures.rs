@@ -102,7 +102,6 @@ fn slots(naming: Naming) -> SlotDefinitions {
       takes: refer(&naming(name)),
       fills_from: refer(&naming(name)),
       is_drawn: false,
-      input_action: None,
       is_kept_on_drop: false,
       is_refilled: false,
       worn_share: None,

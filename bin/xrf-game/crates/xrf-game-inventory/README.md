@@ -49,7 +49,6 @@ order = 10
 takes = pistol, rifle
 fills_from = pistol
 is_drawn = true
-input_action = wpn_2
 
 [slot.outfit]
 order = 80
@@ -93,17 +92,17 @@ closes = helmet
 - What a slot has no place for goes to the pack, the newest items first. It happens as soon as something worn is put on,
   taken off, dropped or gone. After a load by definitions with fewer places it happens at once, and to an offline
   creature as it comes online.
-- `is_drawn` lets the hands take the slot's item, and `input_action` names the key that asks for it: `wpn_1` to
-  `wpn_6`, one slot each. Another name, or one that an earlier slot has, leaves the slot without a key, as the log
-  says. `is_kept_on_drop` keeps the item in hand when its owner drops it.
+- `is_drawn` lets the hands take the slot's item. A slot knows no key: an
+  [`input_action`](../xrf-game-state/README.md#input-actions) names the slots it draws. `is_kept_on_drop` keeps the item
+  in hand when its owner drops it.
 - `is_refilled` moves the next item up from the pack when its owner lets go of one in the slot: another of the same
   entity, else the first that fills the slot. It stays in hand if the one before was. An item moved to the pack by its
   owner is not replaced.
 - `worn_share` makes the slot's items worn: their modifiers count in full, or by the item's condition.
 - A slot that takes nothing, fills from a type it does not take, or is refilled from none stops the start, as does any
-  name that nothing declares, a slot with an `input_action` that is not drawn, one named `pack` or `none`, and an item
-  that closes a slot it is worn in or grants places there. An item with a type that no slot takes gives a warning, and
-  so does one with `gear`, `grants` or `closes` that no slot wears.
+  name that nothing declares, a slot named `pack` or `none`, and an item that closes a slot it is worn in or grants
+  places there. An item with a type that no slot takes gives a warning, and so does one with `gear`, `grants` or
+  `closes` that no slot wears.
 
 The console's `inventory slots` lists the slots of an owner with the places it has now.
 

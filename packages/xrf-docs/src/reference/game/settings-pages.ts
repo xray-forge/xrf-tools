@@ -64,7 +64,10 @@ function writeIndex(
     const page: string = group === SPLIT_GROUP ? `./${group}/index.md` : `./${group}.md`;
 
     const links: Array<string> = [...groupBy(settings, getSectionName)].map(([name, [first]]) =>
-      formatLink(name, group === SPLIT_GROUP && isInSection(first) ? `./${group}/${name}.md` : `${page}#${first.name}`)
+      formatLink(
+        name,
+        group === SPLIT_GROUP && isInSection(first) ? `./${group}/${name}.md` : `${page}#${getAnchor(first)}`
+      )
     );
 
     return [formatLink(group, page), links.join(", ")];
@@ -103,7 +106,7 @@ function createEntry(setting: IGameSetting, presets: ReadonlyArray<string>): IRe
 
   return {
     name,
-    id: name,
+    id: getAnchor(setting),
     default: formatDefault(setting, presets),
     takes: unset === null ? takes : `${takes}, or \`${UNSET}\``,
     isListed: hasWords && schema.enum !== undefined,
@@ -122,6 +125,13 @@ function formatDefault({ defaults }: IGameSetting, presets: ReadonlyArray<string
   return new Set(values).size === 1
     ? values[0]
     : presets.map((preset, index) => `${values[index]} in ${preset}`).join(", ");
+}
+
+/**
+ * Returns the anchor of a setting: its path, without the brackets around a part that stands for any name.
+ */
+function getAnchor({ name }: IGameSetting): string {
+  return name.replaceAll(/[<>]/g, "");
 }
 
 /**

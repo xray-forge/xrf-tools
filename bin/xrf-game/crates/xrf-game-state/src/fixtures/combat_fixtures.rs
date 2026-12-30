@@ -270,7 +270,9 @@ pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
     let primary: Option<SlotId> = game.static_data.inventory.slots.find(PRIMARY_SLOT);
     let (mut inventory, objects) = edit_inventory(game);
 
-    inventory.activate(objects, owner, primary).expect("the rifle in hand");
+    inventory
+      .activate(objects, owner, primary.as_slice())
+      .expect("the rifle in hand");
   }
 }
 

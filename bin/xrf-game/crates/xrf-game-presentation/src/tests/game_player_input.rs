@@ -18,7 +18,7 @@ use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
-use crate::tests::fixtures::create_slot_actions;
+use crate::tests::fixtures::create_actions;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_free_flight::GameFreeFlight;
 
@@ -43,7 +43,7 @@ impl Player {
       input: GamePlayerInput::default(),
       bindings: GameBindings::new(
         &GameControls::default(),
-        &create_slot_actions(&[("primary", "wpn_3")]),
+        &create_actions(&[("wpn_3", &["primary"])]),
         &GameInputSettings::default(),
       ),
       camera_manager: GameCameraManager::default(),
@@ -560,7 +560,7 @@ fn the_players_keys_ask_the_loop_and_the_inventory_key_its_window_while_it_runs(
     (
       "3",
       inventory(InventoryCommand::Activate {
-        slot: Some(String::from("primary")),
+        slots: vec![String::from("primary")],
       }),
     ),
     ("F1", inventory(InventoryCommand::UseQuick { slot: 1 })),

@@ -48,9 +48,9 @@ fn forms() -> Vec<GameRecordedCommand> {
     InventoryCommand::Drop { item: 7 },
     InventoryCommand::DropActive,
     InventoryCommand::Activate {
-      slot: Some(String::from("primary")),
+      slots: vec![String::from("primary")],
     },
-    InventoryCommand::Activate { slot: None },
+    InventoryCommand::Activate { slots: Vec::new() },
     InventoryCommand::Use { item: 7 },
     InventoryCommand::SetQuick {
       slot: 1,

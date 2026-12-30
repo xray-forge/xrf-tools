@@ -171,13 +171,13 @@ fn reads_a_place_as_a_slot_or_the_pack_and_none_as_empty_hands_and_an_empty_quic
     );
   }
 
-  for (word, slot) in [("primary", Some(String::from("primary"))), ("none", None)] {
+  for (word, slots) in [("primary", vec![String::from("primary")]), ("none", Vec::new())] {
     assert_eq!(
       GameInventoryWieldCommand::create_command(GameInventoryWieldArguments {
         slot: String::from(word),
         owner: None,
       }),
-      InventoryCommand::Activate { slot }
+      InventoryCommand::Activate { slots }
     );
   }
 

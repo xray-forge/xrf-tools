@@ -125,14 +125,12 @@ order = 10
 takes = pistol, rifle
 fills_from = pistol
 is_drawn = true
-input_action = wpn_2
 
 [slot.primary]
 order = 20
 takes = pistol, rifle
 fills_from = rifle
 is_drawn = true
-input_action = wpn_3
 
 [slot.outfit]
 order = 80
@@ -150,6 +148,12 @@ worn_share = full
 order = 120
 takes = artefact
 worn_share = condition
+
+[input_action.wpn_2]
+slots = sidearm
+
+[input_action.wpn_3]
+slots = primary
 "
   );
   assert_eq!(
@@ -209,13 +213,13 @@ fn gives_shadow_of_chernobyl_its_own_slots_and_a_belt_of_its_own() {
       "[equip_type.pistol]",
       "[equip_type.artefact]",
       "[slot.sidearm]",
-      "[slot.belt]"
+      "[slot.belt]",
+      "[input_action.wpn_2]",
+      "slots = sidearm"
     ]
   );
   assert!(
-    slots.contains(
-      "order = 10\ntakes = pistol\nfills_from = pistol\nis_drawn = true\ninput_action = wpn_2\nis_kept_on_drop = true\n"
-    ),
+    slots.contains("order = 10\ntakes = pistol\nfills_from = pistol\nis_drawn = true\nis_kept_on_drop = true\n"),
     "{slots}"
   );
   assert_eq!(
@@ -313,7 +317,7 @@ fn a_thrown_grenade_is_the_only_item_whose_slot_is_refilled() {
   let slots: String = read(&import(GRENADE, GameMtlVersion::CallOfPripyat), "equipment/slots.ltx");
 
   assert!(
-    slots.contains("fills_from = grenade\nis_drawn = true\ninput_action = wpn_4\nis_refilled = true\n"),
+    slots.contains("fills_from = grenade\nis_drawn = true\nis_refilled = true\n"),
     "{slots}"
   );
   assert_eq!(slots.matches("is_refilled").count(), 1);

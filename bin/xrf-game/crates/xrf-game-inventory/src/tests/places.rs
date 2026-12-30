@@ -8,6 +8,7 @@ use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_place::ItemPlace;
+use crate::slot::slot_id::SlotId;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{
   self, ARTEFACT, BELT_SLOT, BOLT, BOLT_SLOT, BREAD, CLOSED_OUTFIT, HELMET, HELMET_SLOT, Naming, OUTFIT, OUTFIT_SLOT,
@@ -418,7 +419,7 @@ fn an_item_is_worn_or_in_hand_only_where_its_slot_says_so() {
 
   assert!(inventory.get().list_worn(&registry, owner).is_empty());
   assert_eq!(
-    inventory.edit().activate(&registry, owner, Some(slot(WRIST_SLOT))),
+    inventory.edit().activate(&registry, owner, &[slot(WRIST_SLOT)]),
     Err(InventoryRefusal::CannotActivate)
   );
   assert_eq!(
@@ -434,6 +435,45 @@ fn an_item_is_worn_or_in_hand_only_where_its_slot_says_so() {
 }
 
 #[test]
+fn activate_goes_on_to_the_next_of_several_slots_that_holds_an_item() {
+  let mut inventory: TestInventory = inventory();
+  let (registry, owner, _) = hold(&mut inventory, &[RIFLE, BOLT]);
+  let [sidearm, primary, bolt] = [SIDEARM_SLOT, PRIMARY_SLOT, BOLT_SLOT].map(slot);
+  let mut activate = |slots: &[SlotId]| {
+    inventory
+      .edit()
+      .activate(&registry, owner, slots)
+      .expect("one holds an item")
+  };
+
+  activate(&[]);
+  assert_eq!(
+    activate(&[sidearm, primary, bolt]),
+    Some(primary),
+    "the first that is filled"
+  );
+  assert_eq!(activate(&[sidearm, primary, bolt]), Some(bolt));
+  assert_eq!(activate(&[sidearm, primary, bolt]), Some(primary), "round again");
+  assert_eq!(activate(&[primary, sidearm]), None, "no other holds one");
+  activate(&[bolt]);
+  assert_eq!(
+    activate(&[primary, sidearm]),
+    Some(primary),
+    "from a slot of none of them"
+  );
+  activate(&[bolt]);
+  assert_eq!(
+    inventory.edit().activate(&registry, owner, &[sidearm]),
+    Err(InventoryRefusal::CannotActivate)
+  );
+  assert_eq!(
+    inventory.get().get_active_slot(owner),
+    Some(bolt),
+    "a refusal leaves the item in hand"
+  );
+}
+
+#[test]
 fn refuses_a_command_for_a_slot_that_nothing_declares() {
   let mut inventory: TestInventory = inventory();
   let (mut registry, owner, rifles) = hold(&mut inventory, &[RIFLE]);
@@ -444,7 +484,7 @@ fn refuses_a_command_for_a_slot_that_nothing_declares() {
       slot: Some(String::from("primry")),
     },
     InventoryCommand::Activate {
-      slot: Some(String::from("primry")),
+      slots: vec![String::from("primry")],
     },
   ] {
     assert_eq!(
@@ -468,7 +508,9 @@ fn play(naming: Naming) -> Vec<(Vec<String>, Option<String>)> {
     item: items[index].get_raw(),
     slot: slot.map(naming),
   };
-  let activate = |slot: Option<&str>| InventoryCommand::Activate { slot: slot.map(naming) };
+  let activate = |slot: Option<&str>| InventoryCommand::Activate {
+    slots: slot.map(naming).into_iter().collect(),
+  };
 
   [
     activate(Some(BOLT_SLOT)),

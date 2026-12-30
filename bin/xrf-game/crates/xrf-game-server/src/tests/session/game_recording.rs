@@ -1025,10 +1025,10 @@ fn dropping_walk_at(tick: u64) -> Vec<GameCommand> {
       owner: player_id().get_raw(),
       entity: EntityName::new(RIFLE),
     })),
-    200 => commands.push(inventory(InventoryCommand::Activate { slot: None })),
+    200 => commands.push(inventory(InventoryCommand::Activate { slots: Vec::new() })),
     300 => commands.extend([
       inventory(InventoryCommand::Activate {
-        slot: Some(String::from(PRIMARY_SLOT)),
+        slots: vec![String::from(PRIMARY_SLOT)],
       }),
       inventory(InventoryCommand::DropActive),
     ]),

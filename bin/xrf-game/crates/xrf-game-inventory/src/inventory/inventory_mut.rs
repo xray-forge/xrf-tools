@@ -164,10 +164,13 @@ impl<'a> InventoryMut<'a> {
 
         self.drop_ahead(scene, owner, item, true).map(|()| None)
       }
-      InventoryCommand::Activate { slot } => {
-        let slot: Option<SlotId> = slot.map(|name| self.find_slot(&name)).transpose()?;
+      InventoryCommand::Activate { slots } => {
+        let slots: Vec<SlotId> = slots
+          .iter()
+          .map(|name| self.find_slot(name))
+          .collect::<Result<Vec<SlotId>, InventoryRefusal>>()?;
 
-        self.activate(scene.registry, owner, slot).map(|_| None)
+        self.activate(scene.registry, owner, &slots).map(|_| None)
       }
       // The game applies the item's effects, so the use is only checked here. `use_item` makes it at the next tick.
       InventoryCommand::Use { item } => {
@@ -447,34 +450,45 @@ impl<'a> InventoryMut<'a> {
     Ok(())
   }
 
-  /// Takes the item of `slot` in hand, or puts it away if it is in hand already (`CInventory::ActiveWeapon`). `None`
-  /// puts away any item. Returns the slot in hand afterwards.
+  /// Takes in hand the item of the next of `slots` that holds one it can take in hand (`is_drawn`), after the slot in
+  /// hand. The item of one of them is put away when no other does (`CInventory::ActiveWeapon`), and any item in hand
+  /// when `slots` is empty. Returns the slot in hand afterwards.
   ///
   /// # Errors
   ///
-  /// Refuses an owner without an inventory, an empty slot, and a slot whose item cannot be taken in hand (`is_drawn`).
+  /// Refuses an owner without an inventory, and slots that have no item to take in hand or to put away.
   pub fn activate(
     &mut self,
     registry: &ObjectRegistry,
     owner: ObjectId,
-    slot: Option<SlotId>,
+    slots: &[SlotId],
   ) -> Result<Option<SlotId>, InventoryRefusal> {
     self.require_inventory(registry, owner)?;
 
     let read: Inventory<'_> = self.get();
-    let Some(slot): Option<SlotId> = slot.filter(|slot| read.get_active_slot(owner) != Some(*slot)) else {
-      self.stores.active.remove(owner);
+    let active: Option<SlotId> = read.get_active_slot(owner);
+    let held: Option<usize> = slots.iter().position(|slot| Some(*slot) == active);
+    let next: Option<SlotId> = slots
+      .iter()
+      .cycle()
+      .skip(held.map_or(0, |held| held + 1))
+      .take(slots.len())
+      .copied()
+      .find(|slot| {
+        Some(*slot) != active
+          && read.is_drawn(ItemPlace::Slot(*slot))
+          && read.get_slot_item(registry, owner, *slot).is_some()
+      });
 
-      return Ok(None);
-    };
-
-    if !read.is_drawn(ItemPlace::Slot(slot)) || read.get_slot_item(registry, owner, slot).is_none() {
-      return Err(InventoryRefusal::CannotActivate);
+    match next {
+      Some(next) => self.set_active(owner, next),
+      None if slots.is_empty() || held.is_some() => {
+        self.stores.active.remove(owner);
+      }
+      None => return Err(InventoryRefusal::CannotActivate),
     }
 
-    self.set_active(owner, slot);
-
-    Ok(Some(slot))
+    Ok(next)
   }
 
   /// Takes `item`, which `owner` holds, in hand, from the slot of [`Inventory::find_drawn_slot`]. An item that is not

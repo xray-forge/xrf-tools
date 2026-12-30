@@ -156,8 +156,8 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
 ## Not modelled
 
-Knives, grenades, binoculars and the grenade launcher; attaching an addon, and its effect on the shot; sound delays,
-exclusive stops and silenced shots. Bullets and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md)
+Knives, grenades and the grenade launcher; attaching an addon, and its effect on the shot; sound delays, exclusive stops
+and silenced shots. Bullets and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md)
 and [xrf-game-health](../xrf-game-health/README.md).
 
 ## Checks
