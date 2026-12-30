@@ -7,7 +7,7 @@ rust-version.workspace = true
 
 [build-dependencies]
 # Embeds the Windows icon resource. Already in the tree by way of `tauri-build`, and a no-op off Windows.
-embed-resource = "3.0.11"
+embed-resource = { workspace = true }
 xrf-build-info = { workspace = true }
 
 [dependencies]

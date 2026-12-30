@@ -23,7 +23,7 @@ windows-core = { version = "0.62.2", optional = true }
 
 [build-dependencies]
 bindgen = { version = "0.73.2", optional = true }
-cc = { version = "1.4.5", optional = true }
+cc = { workspace = true, optional = true }
 
 [dev-dependencies]
 pollster = { workspace = true }

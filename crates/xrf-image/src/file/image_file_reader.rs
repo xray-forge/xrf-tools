@@ -28,15 +28,15 @@ impl ImageFileReader {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, its header is not valid, or its extension names no supported format.
+  /// Returns an error when the file or its header cannot be read, or its extension names no supported format.
   pub fn read_size(path: &Path) -> XrfResult<(u32, u32)> {
     image::image_dimensions(path).map_invalid_err()
   }
 
   /// Decodes the image at `path` in the format its extension names, as `image::open` does.
   ///
-  /// The file is read whole and decoded from a borrowed cursor like every other decode of pixels, because `image` compiles each
-  /// codec once per reader type.
+  /// The file is read whole and decoded from a borrowed cursor like every other decode of pixels, because `image`
+  /// compiles each codec once per reader type.
   fn open(path: &Path) -> ImageResult<DynamicImage> {
     let format: ImageFormat = ImageFormat::from_path(path)?;
 

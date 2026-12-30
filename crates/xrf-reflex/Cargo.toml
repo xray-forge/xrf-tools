@@ -22,7 +22,7 @@ windows = { workspace = true, features = [
 ] }
 
 [build-dependencies]
-cc = { version = "1.4.5", optional = true }
+cc = { workspace = true, optional = true }
 
 [features]
 # Checks the bindings against NVAPI's own headers (`NVAPI_SDK`, which `cargo make fetch-sdks` places): the tests then

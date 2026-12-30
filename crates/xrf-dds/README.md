@@ -2,9 +2,10 @@
 
 Reads, writes, encodes and compares DDS textures, and says which renderer path can load each one.
 
-It is the workspace's only DDS reader: texture building, sprite sheets, the CLI's `dds` commands, the editor's
-texture views and the renderer's texture upload all go through it. For texture recipes and sprite sheets, use
-[xrf-texture](../xrf-texture/README.md); the pixels are [xrf-image](../xrf-image/README.md)'s `RgbaImage`.
+Texture building, sprite sheets, the CLI's `dds` commands, the editor's texture views and the renderer's texture upload
+all read DDS through it; only a DDS given as a source picture is read by `ImageFileReader` of
+[xrf-image](../xrf-image/README.md), whose `RgbaImage` holds the pixels here too. For texture recipes and sprite sheets,
+use [xrf-texture](../xrf-texture/README.md).
 
 ## Inspect a texture
 

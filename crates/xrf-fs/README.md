@@ -5,7 +5,8 @@ a run writes and replaces.
 
 Among XRF crates it depends only on `xrf-error` and `xrf-collections`, so any crate can use it. Engine logical paths and
 mounted lookup are in [xrf-vfs](../xrf-vfs/README.md), and file extensions in
-[xrf-extension](../xrf-extension/README.md). Everything but the `walkdir` module is exported flat from the crate root, as `xrf_fs::StagedFile`.
+[xrf-extension](../xrf-extension/README.md). Everything but the `walkdir` module is exported flat from the crate root,
+as `xrf_fs::StagedFile`.
 
 ## The standard library's calls
 
