@@ -18,7 +18,7 @@ xrf-cli ltx inspect ./gamedata/configs --dltx --section wpn_ak74
 [wpn_ak74] resolved from system.ltx (dltx)
   declared in items\w_ak74.ltx
   inherits wpn_base
-  $scheme    = $wpn_patched          set by w_ak74.ltx (depth 1)
+  $schema    = $wpn_patched          set by w_ak74.ltx (depth 1)
   ammo_class = ammo_a,ammo_b,ammo_c  set by mod_system_aaa.ltx ('>', depth -200)
   cost       = 9000                  set by mod_system_xxx.ltx (depth -400)
 4 field(s), 0 diagnostic(s)
@@ -80,5 +80,5 @@ xrf-cli ltx list ./gamedata/configs
 ```txt
 zones\zone_teleport.ltx - included by zones\zones.ltx
 zones\zones.ltx - included by system.ltx
-1944 configs: 1702 entry points, 242 included, 0 schemes, 0 attachments, 0 archived
+1944 configs: 1702 entry points, 242 included, 0 schemas, 0 attachments, 0 archived
 ```

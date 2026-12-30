@@ -12,7 +12,7 @@ xrf-cli ltx verify ./gamedata/configs
 
 ```txt
 Ltx unreadable entry in './gamedata/configs\creatures\m_boss.ltx' : Invalid error: Failed to inherit unknown section [m_controller_normal] when reading ltx file (creatures\m_boss.ltx)
-Ltx scheme error in './gamedata/configs\weapons.ltx' [wpn_example] cost : Invalid value, unsigned 32 bit number is expected, got '-5'
+Ltx schema error in './gamedata/configs\weapons.ltx' [wpn_example] cost : '-5' is no whole number from 0 to 4294967295
 Check failed: 2 finding(s)
 ```
 
@@ -24,7 +24,7 @@ The command reads every config with the files it includes, and exits with code 3
 | `ltx.unreadable`  | A config has a syntax error or two sections of one name, or a section inherits from one that does not exist. Nothing else in the config is checked       |
 | `ltx.include`     | A config includes a file that does not exist, which stops the game                                                                                       |
 | `ltx.inheritance` | A section inherits from one that comes later, which stops the game                                                                                       |
-| `ltx.scheme`      | A section does not fit [its schema](#describe-a-section-with-a-schema), or the schema has an error or does not exist                                     |
+| `ltx.schema`      | A section does not fit [its schema](#describe-a-section-with-a-schema), or the schema has an error or does not exist                                     |
 | `ltx.dialect`     | Only with [`--dltx`](/cli/guides/dltx-patches), which Anomaly needs. A patch or a parent has no effect, such as a patch of a section that does not exist |
 
 [What happens with a mistake](/start/ltx-files#what-happens-with-a-mistake) lists what the game does with such
@@ -69,50 +69,121 @@ were not formatted.
 ## Describe a section with a schema
 
 A schema says which fields a section may have and what their values are. It is a section too, in a file whose name ends
-in `.scheme.ltx`. Its own name starts with `$`:
+in `.schema.ltx`. Its own name starts with `$`:
 
-```ini
+```ltx
 [$my_weapon]
-$strict = true
 cost = u32
 ammo_class = string[]
-weapon_class = ?enum:rifle,shotgun,pistol
-fire_point = ?tuple:f32,f32,f32
+weapon_class = { enum = [rifle, shotgun, pistol], optional = true }
+hit_power = { type = f32, minimum = 0, maximum = 1 }
+fire_point = ?vector
 ```
 
-Name it in every section that it describes:
+Name it in the section that it describes:
 
-```ini
+```ltx
 [wpn_example]
-$scheme = $my_weapon
+$schema = $my_weapon
 cost = 12000
 ammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap
+hit_power = 0.5
 ```
 
-| In a schema          | The value is                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `string`             | Any text, but not empty                                                               |
-| `u32`, `i32`, `f32`  | A whole number from 0, any whole number, or a number. `u8`, `i8`, `u16` and `i16` too |
-| `bool`               | `true` or `false`, and not `on` or `1`                                                |
-| `vector`             | Three numbers                                                                         |
-| `rgb`, `rgba`        | A colour, as three or four numbers                                                    |
-| `section`            | The name of a section that exists                                                     |
-| `section:none`       | The same, or the word `none`. Several words are separated by commas                   |
-| `condlist`           | A list of conditions, as the logic of NPCs has                                        |
-| `enum:a,b`           | One of the words listed                                                               |
-| `const:a`            | Exactly this                                                                          |
-| `tuple:string,f32`   | Several values of these kinds, in this order                                          |
-| Any of them and `[]` | A list                                                                                |
+- A section that inherits from `wpn_example` has the same schema, unless it names another.
+- A section with an `@` in its name takes the schema of the part before it. `[wounded@guard]` takes `$wounded` without a
+  `$schema` line, if there is such a schema.
+- Any other section is not checked. `ltx verify` prints the share of sections that it checked.
 
-- A `?` in front makes the field optional. An optional `string`, `section`, `condlist` or list can also be empty.
-- A missing field that is not optional is an error.
-- With `$strict = true`, a field that the schema does not name is an error too. Without it, such a field is not checked.
-- The field name `*` stands for all fields that the schema does not name.
-- A list of tuples needs another sign between the values of one tuple, because commas separate the tuples.
-  `tuple@pipe:string,f32[]` describes `a|1, b|2`.
-- An `enum` in a tuple needs parentheses around it: `tuple:f32,(enum:a,b)`.
-- A type that does not exist, or a field written twice in one schema, is an error in the schema itself. The rest of the
-  schema is still checked.
-- A schema file with a syntax error is reported once. Until it is fixed, sections are not checked if they use its
-  schemas, or those of a file that includes it.
-- A section without `$scheme` is not checked against any schema.
+`ltx verify` reads all schema files of the directory together, so a schema can use one from another file. Do not include
+these files in a config.
+
+### Fields
+
+Each line of a schema describes one field. After the `=` stands the type of its value:
+
+| Type                      | The value is                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `string`                  | Any text, but not empty                                                                      |
+| `u32`, `i32`, `f32`       | A whole number from 0, any whole number, or a number. `u8`, `i8`, `u16` and `i16` too        |
+| `bool`                    | `true` or `false`, and not `on` or `1`                                                       |
+| `vector`                  | Three numbers                                                                                |
+| `rgb`, `rgba`             | A colour, as three or four numbers                                                           |
+| `section`                 | The name of a section in the same config, or in a file that it includes                      |
+| `condlist`                | A list of conditions, as the logic of NPCs has                                               |
+| `any`                     | Anything. It is not checked                                                                  |
+| A type and `[]`: `u32[]`  | A list, with commas between the values. A value cannot have commas itself, as a `vector` has |
+| `?` and a type: `?string` | The same, but the field can be missing                                                       |
+
+- A missing field without the `?` is an error.
+- A field that the schema does not describe is an error. Add `* = any` to allow all others, or `* = f32` to allow them
+  with a type. Such a line never requires a field, so it has no `?`.
+- An optional `string`, `section`, `condlist` or list can also be empty, such as `sound =`. A number cannot.
+
+Write braces when the type alone is not enough:
+
+| In braces                                          | The value is                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------- |
+| `{ enum = [on, off] }`                             | One of these words                                                  |
+| `{ type = f32, minimum = 0, maximum = 1 }`         | A number in this range, with both ends                              |
+| `{ type = f32, exclusive_minimum = 0 }`            | A number above 0. `exclusive_maximum` is the same for the other end |
+| `{ tuple = [string, f32] }`                        | These values, in this order. The last ones can have a `?`           |
+| `{ items = { enum = [ray, box] }, min_items = 1 }` | A list of such values, with at least one. There is `max_items` too  |
+| `{ any_of = [section, { enum = [none] }] }`        | Any of these: here a section, or the word `none`                    |
+
+Add `optional = true` inside the braces instead of a `?` in front. Keep the braces on one line, however long it is.
+
+### Fields with similar names
+
+A name in quotes is a [regular expression](https://docs.rs/regex/latest/regex/#syntax). This line describes `bone_1`,
+`bone_25` and so on:
+
+```ltx
+[$my_body]
+"bone_\d+" = f32
+```
+
+It does not require any of these fields, so it has no `?`.
+
+Use quotes for a name with a dot too, and put a `\` before the dot:
+
+```ltx
+[$my_ammo_box]
+"ammo_5\.45x39_fmj" = u32
+```
+
+### Share fields between schemas
+
+A schema inherits the fields of others, as any section does:
+
+```ltx
+[$my_sniper]:$my_weapon
+zoom = { type = f32, exclusive_minimum = 0 }
+```
+
+The parent can be in another file. A `*` line is not inherited.
+
+If some fields depend on the value of another, put them in a schema of their own, and name it with `mapping` and the
+value:
+
+```ltx
+[$my_shape]
+kind = { enum = [ball, box] }
+kind.mapping.ball = $my_ball
+
+[$my_ball]
+radius = f32
+```
+
+A section with `kind = ball` needs a `radius` too. With `kind = box`, a `radius` is an error.
+
+### Mistakes in a schema
+
+`ltx verify` reports them like those in configs:
+
+```txt
+Ltx schema error in './gamedata/configs\weapons.schema.ltx' [$my_weapon] cost : 'u33' is no type; did you mean 'u32'?
+```
+
+The other fields of the schema are still checked. If a schema file has a syntax error, its schemas are not there, and
+sections that use them are not checked until you correct it.

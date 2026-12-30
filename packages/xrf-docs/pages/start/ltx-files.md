@@ -147,11 +147,11 @@ info portion `info`, and `two` if not. An entry can also have actions between `%
 To the game, they are fields like any other. The sign marks information for tools and editors, such as `$spawn` in the
 original configs.
 
-`$scheme` names the schema that describes the section, for `xrf-cli` and the editor:
+`$schema` names the schema that describes the section, for `xrf-cli` and the editor:
 
 ```ltx
 [wpn_example]
-$scheme = $my_weapon
+$schema = $my_weapon
 cost = 12000
 ```
 
@@ -169,20 +169,20 @@ Windows and Linux line endings both work. `ltx format` writes those of Windows.
 
 ## What happens with a mistake
 
-| Mistake                                      | The game                            | [`ltx verify`](/cli/ltx/verify)  |
-| -------------------------------------------- | ----------------------------------- | -------------------------------- |
-| Two sections of one name                     | Stops                               | Reports it                       |
-| A parent that does not exist, or comes later | Stops                               | Reports it                       |
-| A header without its `]`                     | Stops                               | Reports it                       |
-| A space before the `:` of the parents        | Loads the section without parents   | Reports it                       |
-| A quote that is not closed                   | Reads the next lines into the value | Reports it                       |
-| No name before the `=`                       | Ignores the line                    | Reports it                       |
-| A misspelled field                           | Does not find it                    | Reports it, with a strict schema |
-| A wrong value                                | Does not report it                  | Reports it, with a schema        |
-| The same field twice in a section            | Uses the last one                   | Does not report it               |
-| A field before the first section             | Ignores it                          | Does not report it               |
-| A line that is too long                      | Stops                               | Does not report it               |
-| A UTF-8 file with a BOM                      | Ignores the first line              | Does not report it               |
+| Mistake                                      | The game                            | [`ltx verify`](/cli/ltx/verify) |
+| -------------------------------------------- | ----------------------------------- | ------------------------------- |
+| Two sections of one name                     | Stops                               | Reports it                      |
+| A parent that does not exist, or comes later | Stops                               | Reports it                      |
+| A header without its `]`                     | Stops                               | Reports it                      |
+| A space before the `:` of the parents        | Loads the section without parents   | Reports it                      |
+| A quote that is not closed                   | Reads the next lines into the value | Reports it                      |
+| No name before the `=`                       | Ignores the line                    | Reports it                      |
+| A misspelled field                           | Does not find it                    | Reports it, with a schema       |
+| A wrong value                                | Does not report it                  | Reports it, with a schema       |
+| The same field twice in a section            | Uses the last one                   | Does not report it              |
+| A field before the first section             | Ignores it                          | Does not report it              |
+| A line that is too long                      | Stops                               | Does not report it              |
+| A UTF-8 file with a BOM                      | Ignores the first line              | Does not report it              |
 
 ## Tools and other formats
 
