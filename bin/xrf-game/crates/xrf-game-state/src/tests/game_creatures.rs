@@ -155,9 +155,7 @@ fn makes_a_monster_with_its_loadout() {
     Arc::new(CreatureInventoryDefinition {
       max_weight: 35.0,
       is_weight_limited: false,
-      has_belt: false,
       is_auto_wield: false,
-      refused_slots: Vec::new(),
       slots: DefinitionReferenceMap::new(),
     }),
   )]));

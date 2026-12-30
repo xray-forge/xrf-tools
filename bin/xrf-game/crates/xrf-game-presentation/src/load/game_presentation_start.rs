@@ -4,6 +4,7 @@ use xrf_game_server::{GameConfigs, GameHost};
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
+use crate::input::game_slot_actions::GameSlotActions;
 use crate::sound::game_sound_cues::GameSoundCues;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
@@ -13,6 +14,8 @@ use crate::visual::game_hands::GameHands;
 pub struct GamePresentationStart {
   /// Controls of the tree, under the player's bindings.
   pub(crate) controls: GameControls,
+  /// Slots that the slot actions of the controls draw, by the game's definitions.
+  pub(crate) slot_actions: GameSlotActions,
   /// First-person volumes from `[hud_sound]` for the sounds the loop chose.
   pub(crate) sound_cues: GameSoundCues,
   /// Camera effects over the actor's view: the head bob from `[bobbing_effector]` and the tree's move effects.
@@ -49,6 +52,7 @@ impl GamePresentationStart {
 
     Ok(Self {
       controls,
+      slot_actions: GameSlotActions::of_slots(&game.get_definitions().slots),
       sound_cues,
       camera_effects,
       crosshair,

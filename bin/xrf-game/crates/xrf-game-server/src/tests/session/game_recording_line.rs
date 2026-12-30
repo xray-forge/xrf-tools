@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementLean, WeaponCommand};
-use xrf_game_inventory::{InventoryCommand, ItemPlace};
+use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::EntityName;
@@ -42,15 +42,15 @@ fn forms() -> Vec<GameRecordedCommand> {
     InventoryCommand::Put { holder: 8, item: 7 },
     InventoryCommand::Move {
       item: 7,
-      place: ItemPlace::Slot(3),
+      slot: Some(String::from("primary")),
     },
-    InventoryCommand::Move {
-      item: 7,
-      place: ItemPlace::Belt,
-    },
+    InventoryCommand::Move { item: 7, slot: None },
     InventoryCommand::Drop { item: 7 },
     InventoryCommand::DropActive,
-    InventoryCommand::Activate { slot: 2 },
+    InventoryCommand::Activate {
+      slot: Some(String::from("primary")),
+    },
+    InventoryCommand::Activate { slot: None },
     InventoryCommand::Use { item: 7 },
     InventoryCommand::SetQuick {
       slot: 1,

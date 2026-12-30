@@ -5,7 +5,7 @@ use xrf_game_movement::MovementInput;
 ///
 /// The overlay takes the screenshot, quick save, quick load and pause first, so they work in tools mode and while
 /// paused.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum GameBindingPress {
   /// Actor movement held or released.
   Movement(MovementInput),
@@ -15,8 +15,8 @@ pub enum GameBindingPress {
   Use,
   /// Drop of the item in hand, on key down.
   Drop,
-  /// Draw or holster of the slot's item, on key down.
-  Slot(u8),
+  /// Draw or holster of the item of the slot of that name, on key down.
+  Slot(String),
   /// Opening or closing of the inventory window, on key down.
   Inventory,
   /// Use of the quick slot's item, numbered from 1, on key down.

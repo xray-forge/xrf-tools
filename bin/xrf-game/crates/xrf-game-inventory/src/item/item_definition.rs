@@ -9,7 +9,7 @@ use crate::item::item_usage::ItemUsage;
 use crate::slot::equip_type_kind::EquipTypeKind;
 use crate::slot::slot_kind::SlotKind;
 
-/// Inventory item: its weight, price, place, changes to its wearer, use and picture. The weapon definition says how a
+/// Inventory item: its weight, price, slots, changes to its wearer, use and picture. The weapon definition says how a
 /// weapon fires, and the armour definition what an outfit or helmet protects from.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = ItemKind)]
@@ -33,16 +33,6 @@ pub struct ItemDefinition {
   pub weight: f32,
   /// Price before a trader's own terms.
   pub cost: u32,
-  /// Slot the item fits: 1 knife, 2 pistol, 3 rifle, 4 grenade, 5 binoculars, 6 bolt, 7 outfit, 8 PDA, 9 detector, 10
-  /// torch, 11 artefact, 12 helmet, 13 backpack. Without it, the item fits no slot.
-  #[field(min = 1)]
-  pub slot: Option<u8>,
-  /// Whether the item may hang on the belt.
-  #[field(default = false)]
-  pub is_belt: bool,
-  /// Whether a taken item goes to the ruck, rather than first to its slot or the belt.
-  #[field(default = true)]
-  pub is_ruck_default: bool,
   /// Equip types of the item, by which slots take it. Without any, it is kept in the pack.
   pub equip_types: Vec<DefinitionReference<EquipTypeKind>>,
   /// Places that the item adds to the slots of whoever wears it: `grants.belt = 2`. A creature without the slot gets
@@ -62,7 +52,7 @@ pub struct ItemDefinition {
   /// Rounds in a full box, for ammo only.
   #[field(min = 1)]
   pub box_size: Option<u16>,
-  /// Changes to its wearer, and the room an outfit leaves.
+  /// Changes to its wearer.
   pub gear: ItemGear,
   /// Use of the item. Without it, the item cannot be used.
   pub usage: Option<ItemUsage>,
@@ -82,9 +72,6 @@ impl ItemDefinition {
       visual: None,
       weight: 0.0,
       cost: 0,
-      slot: None,
-      is_belt: false,
-      is_ruck_default: true,
       equip_types: Vec::new(),
       grants: DefinitionReferenceMap::new(),
       closes: Vec::new(),

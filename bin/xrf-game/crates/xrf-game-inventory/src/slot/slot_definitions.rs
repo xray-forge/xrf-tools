@@ -1,7 +1,10 @@
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
 use xrf_game_definition::{DefinitionLoader, DefinitionTable};
+use xrf_game_serialization::StateKeySpace;
 
+use crate::item::item_definition::ItemDefinition;
+use crate::item::item_place::ItemPlace;
 use crate::slot::equip_type_definition::EquipTypeDefinition;
 use crate::slot::slot_definition::SlotDefinition;
 use crate::slot::slot_id::SlotId;
@@ -13,6 +16,9 @@ pub struct SlotDefinitions {
 }
 
 impl SlotDefinitions {
+  /// Words that commands take in place of a slot, so no slot has them for a name: the pack, and empty hands.
+  const RESERVED_NAMES: [&'static str; 2] = [ItemPlace::PACK, "none"];
+
   /// Creates the table of `slots`, by name.
   pub fn new(slots: BTreeMap<String, SlotDefinition>) -> Self {
     Self {
@@ -22,7 +28,8 @@ impl SlotDefinitions {
 
   /// Reads every slot and equip type of `loader`.
   ///
-  /// It is a failure for a slot to take nothing, and to fill from an equip type that it does not take.
+  /// It is a failure for a slot to take nothing, to fill from an equip type that it does not take, to have an input
+  /// action when its item is never in hand, and to be named as commands name the pack or empty hands.
   pub fn read(loader: &mut DefinitionLoader) -> Self {
     // An equip type is its name alone, which the references to it are checked against.
     loader.read::<EquipTypeDefinition>();
@@ -30,6 +37,10 @@ impl SlotDefinitions {
     let slots: BTreeMap<String, SlotDefinition> = loader.read::<SlotDefinition>();
 
     for (name, slot) in &slots {
+      if Self::RESERVED_NAMES.contains(&name.as_str()) {
+        loader.push_definition_failure::<SlotDefinition>(name, "has a name that commands take for no slot");
+      }
+
       if slot.takes.is_empty() {
         loader.push_failure::<SlotDefinition>(name, "takes", "is missing, so no item fits the slot");
       }
@@ -43,14 +54,53 @@ impl SlotDefinitions {
           );
         }
       }
+
+      if slot.input_action.is_some() && !slot.is_drawn {
+        loader.push_failure::<SlotDefinition>(name, "input_action", "takes an item in hand, and the slot is not drawn");
+      }
     }
 
-    Self::new(slots)
+    let mut read: Self = Self::new(slots);
+
+    read.slots.read_fingerprints::<SlotDefinition>(loader);
+    read
   }
 
-  /// Returns each slot with its name, in their order.
-  pub fn iter(&self) -> impl Iterator<Item = (&str, &SlotDefinition)> {
-    self.slots.iter_names().zip(self.slots.iter().map(|(_, slot)| slot))
+  /// Returns each slot with its id, in their order.
+  pub fn iter(&self) -> impl Iterator<Item = (SlotId, &SlotDefinition)> {
+    self.slots.iter()
+  }
+
+  /// Returns the slot `id`, or `None` for an id of another game's slots.
+  pub fn get(&self, id: SlotId) -> Option<&SlotDefinition> {
+    self.slots.get(id)
+  }
+
+  /// Returns the name of the slot `id`, or `None` for an id of another game's slots.
+  pub fn get_name(&self, id: SlotId) -> Option<&str> {
+    self.slots.get_name(id)
+  }
+
+  /// Returns the id of the slot `name`, or `None` for a name that nothing declares.
+  pub fn find(&self, name: &str) -> Option<SlotId> {
+    self.slots.find(name)
+  }
+
+  /// Returns each slot that `item` can be worn in, in their order.
+  pub(crate) fn iter_worn(&self, item: &ItemDefinition) -> impl Iterator<Item = (SlotId, &SlotDefinition)> {
+    self
+      .iter()
+      .filter(|(_, slot)| slot.worn_share.is_some() && slot.is_taking(item))
+  }
+
+  /// Returns whether `item` can be worn: only then does it protect and change its wearer.
+  pub fn is_wearable(&self, item: &ItemDefinition) -> bool {
+    self.iter_worn(item).next().is_some()
+  }
+
+  /// Returns the key space by which a save names slots.
+  pub fn get_key_space(&self) -> &dyn StateKeySpace {
+    &self.slots
   }
 
   /// Returns whether a slot takes items of the equip type `name`.

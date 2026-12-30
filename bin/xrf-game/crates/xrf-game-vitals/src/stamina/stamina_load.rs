@@ -4,7 +4,7 @@ use crate::stamina::worn_power_loss::WornPowerLoss;
 
 /// Weight and equipment of a creature in a tick. Weights are in kilograms.
 ///
-/// The extra weight of the outfit, backpack and belt artefacts (`get_additional_weight`) adds to the carry limit
+/// The extra weight that worn items and effects allow (`get_additional_weight`) adds to the carry limit
 /// (`CActor::MaxCarryWeight`) and to the walk limit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct StaminaLoad {

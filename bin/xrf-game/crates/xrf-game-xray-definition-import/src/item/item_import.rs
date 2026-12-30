@@ -135,9 +135,10 @@ impl<'a> ItemImport<'a> {
 
   /// Writes every field of the item except its usage.
   fn write(&self, item: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
-    let is_belt: bool = SlotImport::is_on_belt(self.section);
-    let equip_types: Vec<&str> = self.slots.list_equip_types(self.slot, is_belt, self.r#type);
-    let is_ruck_default: bool = self.is_set("default_to_ruck", true);
+    let equip_types: Vec<&str> =
+      self
+        .slots
+        .list_equip_types(self.slot, SlotImport::is_on_belt(self.section), self.r#type);
 
     item.write("type", self.r#type.get_name());
     item.write("category", self.category.get_key());
@@ -147,15 +148,6 @@ impl<'a> ItemImport<'a> {
     self.write_text(item, "visual", "visual");
     item.write("weight", self.get_number("inv_weight"));
     item.write("cost", self.get_whole("cost"));
-
-    if let Some(slot) = self.slot {
-      item.write("slot", slot);
-    }
-
-    item.write("is_belt", is_belt);
-
-    // The engine reads `default_to_ruck` only for an item with a slot or a place on the belt.
-    item.write("is_ruck_default", (self.slot.is_none() && !is_belt) || is_ruck_default);
 
     if !equip_types.is_empty() {
       item.write("equip_types", equip_types.join(", "));
@@ -198,7 +190,7 @@ impl<'a> ItemImport<'a> {
     let is_outfit: bool = self.r#type == ItemType::Outfit;
     let is_artefact: bool = self.r#type == ItemType::Artefact;
     let is_backpack: bool = !is_artefact && self.slot == Some(XraySlot::BACKPACK);
-    let is_helmet: bool = !is_artefact && self.slot == Some(XraySlot::HELMET);
+    let is_helmet: bool = self.r#type == ItemType::Helmet && self.slot == Some(XraySlot::HELMET);
 
     // X-Ray's helmet adds no weight, and its backpack has no other rate than stamina's.
     if is_outfit || is_artefact {
@@ -232,21 +224,15 @@ impl<'a> ItemImport<'a> {
         ));
       }
 
-      item.write("gear.belt_width", artefacts);
-
       if artefacts > 0 && self.slots.is_belt_granted() {
         item.write(&format!("grants.{}", XraySlot::BELT), artefacts);
       }
 
-      for (field, key, slot) in [
-        ("gear.is_helmet_allowed", "helmet_avaliable", XraySlot::HELMET),
-        ("gear.is_backpack_allowed", "backpack_avaliable", XraySlot::BACKPACK),
+      for (key, slot) in [
+        ("helmet_avaliable", XraySlot::HELMET),
+        ("backpack_avaliable", XraySlot::BACKPACK),
       ] {
-        let is_allowed: bool = self.is_set(key, true);
-
-        item.write(field, is_allowed);
-
-        if !is_allowed {
+        if !self.is_set(key, true) {
           closed.extend(self.slots.find(slot).map(|slot| slot.name));
         }
       }
@@ -338,7 +324,7 @@ impl<'a> ItemImport<'a> {
     self.section.get("$spawn").is_some() && !is_variant
   }
 
-  /// Returns the slot numbered from 1. The section numbers slots from 0, with -1 for none.
+  /// Returns the number of the slot, from 1. The section numbers slots from 0, with -1 for none.
   fn read_slot(name: &str, section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<u8> {
     let slot: Option<u8> = SlotImport::read_number(section);
 
@@ -349,7 +335,7 @@ impl<'a> ItemImport<'a> {
       notes.push(DefinitionImportNote::of_key(
         name,
         "slot",
-        format!("{number} is no slot, so it is written with none"),
+        format!("{number} is no slot, so the item fits none"),
       ));
     }
 

@@ -1,5 +1,5 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
-use xrf_game_inventory::InventoryCommand;
+use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_state::{GameCommandKind, GameControl, GameControlCommand};
 
 use crate::console::commands::inventory::game_inventory_command::GameInventoryCommand;
@@ -72,7 +72,10 @@ impl GameInventoryCommands {
       InventoryCommand::Take { item } => format!("Object {owner} takes item {item}"),
       InventoryCommand::TakeAll { holder } => format!("Object {owner} takes all it may from object {holder}"),
       InventoryCommand::Put { holder, item } => format!("Object {owner} puts item {item} into object {holder}"),
-      InventoryCommand::Move { item, place } => format!("Object {owner} moves item {item} to its {place}"),
+      InventoryCommand::Move { item, slot } => format!(
+        "Object {owner} moves item {item} to its {}",
+        slot.as_deref().unwrap_or(ItemPlace::PACK)
+      ),
       InventoryCommand::Drop { item } => format!("Object {owner} drops item {item}"),
       InventoryCommand::DropActive => format!("Object {owner} drops what it holds in hand"),
       InventoryCommand::Use { item } => format!("Object {owner} uses item {item}"),
@@ -82,8 +85,10 @@ impl GameInventoryCommands {
       } => format!("Object {owner}'s quick slot {slot} names {entity}"),
       InventoryCommand::SetQuick { slot, entity: None } => format!("Object {owner}'s quick slot {slot} is emptied"),
       InventoryCommand::UseQuick { slot } => format!("Object {owner} uses what quick slot {slot} names"),
-      InventoryCommand::Activate { slot: 0 } => format!("Object {owner} puts everything away"),
-      InventoryCommand::Activate { slot } => format!("Object {owner} takes slot {slot} in hand, or puts it away"),
+      InventoryCommand::Activate { slot: None } => format!("Object {owner} puts everything away"),
+      InventoryCommand::Activate { slot: Some(slot) } => {
+        format!("Object {owner} takes its {slot} in hand, or puts it away")
+      }
     }
   }
 }

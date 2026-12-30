@@ -1,10 +1,10 @@
 use serde::Serialize;
 
-/// Inventory of an inspected owner: its weight and carry limit, and the slot in hand, 0 for none.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+/// Inventory of an inspected owner: its weight and carry limit, and the name of the slot in hand, if any.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectInventory {
-  pub(crate) active_slot: u8,
+  pub(crate) active_slot: Option<String>,
   pub(crate) weight_kg: f32,
   pub(crate) max_weight_kg: f32,
 }
@@ -12,9 +12,9 @@ pub(crate) struct GameInspectInventory {
 impl GameInspectInventory {
   /// Describes the weight against the limit, then the slot in hand.
   pub(crate) fn describe(&self) -> String {
-    let hand: String = match self.active_slot {
-      0 => String::from("empty hands"),
-      slot => format!("slot {slot} in hand"),
+    let hand: String = match &self.active_slot {
+      None => String::from("empty hands"),
+      Some(slot) => format!("{slot} in hand"),
     };
 
     format!("carries {:.1} of {:.1} kg, {hand}", self.weight_kg, self.max_weight_kg)

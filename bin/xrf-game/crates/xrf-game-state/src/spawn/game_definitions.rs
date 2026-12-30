@@ -148,7 +148,7 @@ impl GameDefinitions {
 
     // After a failure what is missing may be what was refused.
     if !loader.has_failures() {
-      Self::check_items(loader, &entities, &items, &weapons, &armors);
+      Self::check_items(loader, &entities, &items, &weapons, &armors, &slots);
       Self::check_counts::<RuleDefinition>(loader, &items, Self::list_rule_conditions(&rules));
       Self::check_counts::<StateMachineDefinition>(loader, &items, Self::list_transition_conditions(&state_machines));
     }
@@ -340,6 +340,7 @@ impl GameDefinitions {
     items: &ItemDefinitions,
     weapons: &WeaponDefinitions,
     armors: &ArmorDefinitions,
+    slots: &SlotDefinitions,
   ) {
     let mut warn = |entity: &EntityName, message: &str| {
       entities.push_warning(loader, entity, message);
@@ -375,8 +376,8 @@ impl GameDefinitions {
     }
 
     for entity in armors.list_entities() {
-      if !items.get(entity).is_some_and(|item| item.r#type.is_armor()) {
-        warn(entity, "names an armor and is no outfit or helmet, so nobody wears it");
+      if !items.get(entity).is_some_and(|item| slots.is_wearable(item)) {
+        warn(entity, "names an armor and is worn in no slot, so it protects nobody");
       }
     }
   }

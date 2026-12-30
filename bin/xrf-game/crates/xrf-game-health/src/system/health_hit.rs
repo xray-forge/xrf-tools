@@ -24,8 +24,8 @@ impl<'a> Health<'a> {
   /// Returns the model that weighs the hits on creature `id` now, or `None` for an object without a creature row or
   /// definition, whose hits are dropped.
   ///
-  /// Rank and visual apply to stalkers only, as in X-Ray's `CAI_Stalker`. The outfit and helmet from `equipment`
-  /// apply to any creature that wears one. The overrides of a creature stand over its own values and its visual's.
+  /// Rank and visual apply to stalkers only, as in X-Ray's `CAI_Stalker`. The worn armour from `equipment` applies
+  /// to any creature. The overrides of a creature stand over its own values and its visual's.
   pub fn get_damage_model(
     &self,
     id: ObjectId,
@@ -57,13 +57,11 @@ impl<'a> Health<'a> {
         self.get_configs().get_ranks().get(rank)
       }),
       visual_armor: visual.and_then(|visual| visual.armor.as_deref()),
-      armors: [
-        (equipment.get_outfit(objects, id), false),
-        (equipment.get_helmet(objects, id), true),
-      ]
-      .into_iter()
-      .filter_map(|(item, is_helmet)| self.find_worn_armor(item?, is_helmet, objects))
-      .collect(),
+      armors: equipment
+        .list_worn(objects, id)
+        .into_iter()
+        .filter_map(|item| self.find_worn_armor(item, objects))
+        .collect(),
       immunities: CreatureImmunities {
         own: immunities,
         overrides: overrides.immunities,
@@ -97,8 +95,8 @@ impl<'a> Health<'a> {
   /// Returns the effect of `hit` on its target as one of the damage type of `rule`, or `None` for a target without a
   /// damage model (`CAI_Stalker::Hit`, `CBaseMonster::Hit`, `CEntityCondition::ConditionHit`).
   ///
-  /// The power is weakened in this order: rank, the visual's armour, hide against a type that plates stop, outfit,
-  /// helmet (`HitOutfitEffect`), protection from modifiers, immunity with the creature's modifiers, and the damage
+  /// The power is weakened in this order: rank, the visual's armour, hide against a type that plates stop, each
+  /// worn armour (`HitOutfitEffect`), protection from modifiers, immunity with the creature's modifiers, and the damage
   /// taken that the game may override. The `modify` hook then changes it.
   ///
   /// The rule of the damage type says what the power left does. The health lost is the power times the condition's
@@ -184,14 +182,12 @@ impl<'a> Health<'a> {
     })
   }
 
-  /// Returns the worn armour of `item` with its condition, or `None` for an item that is no armour. `is_helmet` marks
-  /// the helmet slot.
-  fn find_worn_armor(&self, item: ObjectId, is_helmet: bool, objects: &ObjectRegistry) -> Option<WornArmor<'a>> {
+  /// Returns the worn armour of `item` with its condition, or `None` for an item that is no armour.
+  fn find_worn_armor(&self, item: ObjectId, objects: &ObjectRegistry) -> Option<WornArmor<'a>> {
     let definition: &'a ArmorDefinition = self.get_configs().get_armor(&objects.get_records().get(item)?.entity)?;
 
     Some(WornArmor {
       item,
-      is_helmet,
       definition,
       condition: objects.get_items().get(item).map_or(1.0, |row| row.condition),
     })

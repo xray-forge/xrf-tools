@@ -216,13 +216,9 @@ fn tells_the_outfit_then_the_helmet_worn_and_leaves_out_other_items() {
   scene.set_condition(outfit, 0.7);
 
   let model: CreatureDamageModel<'_> = scene.get_damage_model(stalker);
-  let worn: Vec<(ObjectId, f32, bool)> = model
-    .armors
-    .iter()
-    .map(|armor| (armor.item, armor.condition, armor.is_helmet))
-    .collect();
+  let worn: Vec<(ObjectId, f32)> = model.armors.iter().map(|armor| (armor.item, armor.condition)).collect();
 
-  assert_eq!(worn, [(outfit, 0.7, false), (helmet.expect("a helmet"), 1.0, true)]);
+  assert_eq!(worn, [(outfit, 0.7), (helmet.expect("a helmet"), 1.0)]);
 
   let other: ObjectId = scene.add_stalker(50);
 

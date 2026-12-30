@@ -1,13 +1,12 @@
 use xrf_game_objects::ObjectId;
 
-use crate::item::item_place::ItemPlace;
+use crate::slot::slot_id::SlotId;
 
-/// Item that its owner wears, in a slot of worn gear or on the belt.
+/// Item that its owner wears, in a slot with a `worn_share`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WornItem {
   pub item: ObjectId,
-  pub place: ItemPlace,
-  /// Part of its modifiers that counts: all of them in a slot, and the item's condition on the belt, as X-Ray weighs an
-  /// artefact by `GetCondition`.
+  pub slot: SlotId,
+  /// Part of its modifiers that counts, from 0 to 1, by the slot's `worn_share`.
   pub share: f32,
 }

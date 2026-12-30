@@ -80,27 +80,27 @@ pub struct GameBindingSettings {
   /// Key that switches to the previous fire mode; 9 in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_firemode_prev: Option<String>,
-  /// Key that takes slot 1's item in hand or puts it away; 1 in X-Ray's trees.
+  /// Key of the slot whose `input_action` is `wpn_1`: takes its item in hand or puts it away; 1 in X-Ray's trees.
   #[serde(rename = "wpn_1")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_1: Option<String>,
-  /// Key that takes slot 2's item in hand or puts it away; 2 in X-Ray's trees.
+  /// Key of the slot whose `input_action` is `wpn_2`: takes its item in hand or puts it away; 2 in X-Ray's trees.
   #[serde(rename = "wpn_2")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_2: Option<String>,
-  /// Key that takes slot 3's item in hand or puts it away; 3 in X-Ray's trees.
+  /// Key of the slot whose `input_action` is `wpn_3`: takes its item in hand or puts it away; 3 in X-Ray's trees.
   #[serde(rename = "wpn_3")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_3: Option<String>,
-  /// Key that takes slot 4's item in hand or puts it away; 4 in X-Ray's trees.
+  /// Key of the slot whose `input_action` is `wpn_4`: takes its item in hand or puts it away; 4 in X-Ray's trees.
   #[serde(rename = "wpn_4")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_4: Option<String>,
-  /// Key that takes slot 5's item in hand or puts it away; 5 in X-Ray's trees.
+  /// Key of the slot whose `input_action` is `wpn_5`: takes its item in hand or puts it away; 5 in X-Ray's trees.
   #[serde(rename = "wpn_5")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_5: Option<String>,
-  /// Key that takes slot 6's item in hand or puts it away; 6 in X-Ray's trees.
+  /// Key of the slot whose `input_action` is `wpn_6`: takes its item in hand or puts it away; 6 in X-Ray's trees.
   #[serde(rename = "wpn_6")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_6: Option<String>,

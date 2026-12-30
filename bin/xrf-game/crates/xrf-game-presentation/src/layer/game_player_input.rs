@@ -72,7 +72,9 @@ impl GamePlayerInput {
       return GameInputReply::Handled;
     }
 
-    if situation.camera_manager.is_free() && Self::fly(event, press, situation, acts) == GameInputReply::Handled {
+    if situation.camera_manager.is_free()
+      && Self::fly(event, press.as_ref(), situation, acts) == GameInputReply::Handled
+    {
       return GameInputReply::Handled;
     }
 
@@ -119,7 +121,7 @@ impl GamePlayerInput {
       GameBindingPress::Inventory => acts.push(GamePlayerAct::OpenInventory),
       GameBindingPress::Use => acts.push(GamePlayerAct::Control(GameControl::Use)),
       GameBindingPress::Drop => acts.push(inventory(InventoryCommand::DropActive)),
-      GameBindingPress::Slot(slot) => acts.push(inventory(InventoryCommand::Activate { slot })),
+      GameBindingPress::Slot(slot) => acts.push(inventory(InventoryCommand::Activate { slot: Some(slot) })),
       GameBindingPress::QuickUse(slot) => acts.push(inventory(InventoryCommand::UseQuick { slot })),
     }
 
@@ -213,7 +215,7 @@ impl GamePlayerInput {
   /// development command, as is every way to start a flight, so it is always accepted here.
   fn fly(
     event: &PlatformEvent,
-    press: Option<GameBindingPress>,
+    press: Option<&GameBindingPress>,
     situation: &GamePlayerSituation<'_>,
     acts: &mut Vec<GamePlayerAct>,
   ) -> GameInputReply {

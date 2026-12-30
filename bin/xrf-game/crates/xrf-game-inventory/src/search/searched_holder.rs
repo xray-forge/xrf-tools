@@ -3,7 +3,7 @@
 pub enum SearchedHolder {
   /// Inventory box (`CInventoryBox`). It accepts items only if `can_take` is set.
   Box { can_take: bool },
-  /// Dead creature with an inventory (`CInventoryOwner`). Items put in go to its ruck.
+  /// Dead creature with an inventory (`CInventoryOwner`). Items put in go to its pack.
   Body,
 }
 

@@ -1,7 +1,7 @@
 use std::fmt::Debug;
 
 use xrf_game_command::{CommandDeclaration, CommandValues};
-use xrf_game_inventory::{InventoryCommand, ItemPlace};
+use xrf_game_inventory::InventoryCommand;
 use xrf_game_objects::EntityName;
 
 use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
@@ -82,8 +82,11 @@ fn reads_each_verbs_words_the_owner_left_for_the_player_unless_named() {
   }
 
   assert_eq!(
-    read::<GameInventoryWieldCommand>("0"),
-    Ok(GameInventoryWieldArguments { slot: 0, owner: None })
+    read::<GameInventoryWieldCommand>("primary"),
+    Ok(GameInventoryWieldArguments {
+      slot: String::from("primary"),
+      owner: None,
+    })
   );
   assert_eq!(
     read::<GameInventoryMoveCommand>("12 belt 40"),
@@ -119,8 +122,8 @@ fn refuses_missing_extra_and_mistyped_words_and_a_quick_slot_past_four() {
       "item is a whole number, not 'pistol'",
     ),
     (
-      read::<GameInventoryWieldCommand>("300").map(drop),
-      "slot is 300, past its bounds 0 to 255",
+      read::<GameInventoryWieldCommand>("").map(drop),
+      "inventory wield needs its slot: inventory wield <slot|none> [owner]",
     ),
     (
       read::<GameInventoryTakeCommand>("1 2 3").map(drop),
@@ -128,7 +131,7 @@ fn refuses_missing_extra_and_mistyped_words_and_a_quick_slot_past_four() {
     ),
     (
       read::<GameInventoryMoveCommand>("12").map(drop),
-      "inventory move needs its place: inventory move <item> <slot|belt|ruck> [owner]",
+      "inventory move needs its place: inventory move <item> <slot|pack> [owner]",
     ),
     (
       read::<GameInventoryQuickSlotCommand>("2").map(drop),
@@ -156,15 +159,25 @@ fn refuses_missing_extra_and_mistyped_words_and_a_quick_slot_past_four() {
 }
 
 #[test]
-fn reads_a_move_place_and_a_quick_slot_emptied_by_none() {
-  assert_eq!(GameInventoryMoveCommand::read_place("7"), Ok(ItemPlace::Slot(7)));
-  assert_eq!(GameInventoryMoveCommand::read_place("belt"), Ok(ItemPlace::Belt));
-  assert_eq!(GameInventoryMoveCommand::read_place("ruck"), Ok(ItemPlace::Ruck));
-
-  for word in ["0", "pocket"] {
+fn reads_a_place_as_a_slot_or_the_pack_and_none_as_empty_hands_and_an_empty_quick_slot() {
+  for (place, slot) in [("belt", Some(String::from("belt"))), ("pack", None)] {
     assert_eq!(
-      GameInventoryMoveCommand::read_place(word),
-      Err(format!("'{word}' is no place: give a slot number from 1, belt or ruck"))
+      GameInventoryMoveCommand::create_command(GameInventoryMoveArguments {
+        item: 12,
+        place: String::from(place),
+        owner: None,
+      }),
+      InventoryCommand::Move { item: 12, slot }
+    );
+  }
+
+  for (word, slot) in [("primary", Some(String::from("primary"))), ("none", None)] {
+    assert_eq!(
+      GameInventoryWieldCommand::create_command(GameInventoryWieldArguments {
+        slot: String::from(word),
+        owner: None,
+      }),
+      InventoryCommand::Activate { slot }
     );
   }
 

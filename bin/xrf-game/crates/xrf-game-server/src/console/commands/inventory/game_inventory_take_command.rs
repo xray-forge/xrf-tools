@@ -23,7 +23,7 @@ pub(crate) struct GameInventoryTakeCommand;
 impl CommandDeclaration for GameInventoryTakeCommand {
   const NAME: &'static str = "take";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "takes an item into an owner's slot, belt or ruck, by the item's rules. The item is \
+  const ABOUT: &'static str = "takes an item into the first slot that fills with it, or the pack. The item is \
     free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or \
     body within 3 m";
 

@@ -15,6 +15,8 @@ use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
 use crate::input::game_input_key::GameInputKey;
 use crate::input::game_key_names::GameKeyNames;
+use crate::input::game_slot_actions::GameSlotActions;
+use crate::tests::fixtures::create_slot_actions;
 
 const AT: Duration = Duration::from_millis(42);
 
@@ -82,6 +84,7 @@ fn leans_on_q_and_e_while_held_or_toggles_on_their_presses_alone() {
   let held: GameBindings = GameBindings::default();
   let toggled: GameBindings = GameBindings::new(
     &GameControls::default(),
+    &GameSlotActions::default(),
     &GameInputSettings {
       lookout_toggle: true,
       ..GameInputSettings::default()
@@ -115,7 +118,7 @@ fn screenshot_reads_the_trees_f12_and_rebinds() {
   let screenshot: Option<GameBindingPress> = Some(GameBindingPress::Screenshot);
   let mut issues: ConfigIssues = ConfigIssues::default();
   let controls: GameControls = GameControls::read("bind screenshot kF12\n", &mut issues);
-  let tree: GameBindings = GameBindings::new(&controls, &GameInputSettings::default());
+  let tree: GameBindings = GameBindings::new(&controls, &GameSlotActions::default(), &GameInputSettings::default());
 
   assert!(issues.iter().next().is_none());
   assert_eq!(tree.read(&key(69, true, false)), screenshot, "pressed, once");
@@ -131,7 +134,7 @@ fn screenshot_reads_the_trees_f12_and_rebinds() {
 
   input.bindings.screenshot = Some(String::from("F11"));
 
-  let rebound: GameBindings = GameBindings::new(&controls, &input);
+  let rebound: GameBindings = GameBindings::new(&controls, &GameSlotActions::default(), &input);
 
   assert_eq!(rebound.read(&key(68, true, false)), screenshot);
   assert_eq!(rebound.read(&key(69, true, false)), None, "F12 let go once rebound");
@@ -151,7 +154,7 @@ fn reads_the_trees_controls_and_lays_the_players_bindings_over_them() {
   input.bindings_secondary.jump = Some(String::from("kSPACE"));
   input.bindings.crouch = Some(String::from("Nowhere"));
 
-  let bindings: GameBindings = GameBindings::new(&controls, &input);
+  let bindings: GameBindings = GameBindings::new(&controls, &GameSlotActions::default(), &input);
   let pressed = |action: MovementAction| {
     movement(MovementInputKind::Action {
       action,
@@ -206,7 +209,43 @@ fn reads_the_trigger_and_sights_both_ways_and_other_weapon_keys_on_their_press()
     bindings.read(&key(38, true, false)),
     weapon(WeaponCommand::FireMode { is_next: false })
   );
-  assert_eq!(bindings.read(&key(32, true, false)), Some(GameBindingPress::Slot(3)));
+  assert_eq!(
+    bindings.read(&key(32, true, false)),
+    None,
+    "no slot of this game names the action"
+  );
+}
+
+#[test]
+fn draws_the_slot_whose_definition_names_the_action_of_the_key() {
+  let bindings: GameBindings = GameBindings::new(
+    &GameControls::default(),
+    &create_slot_actions(&[
+      ("back", "wpn_3"),
+      ("vest", "wpn_1"),
+      ("wrist", "wpn_1"),
+      ("legs", "forward"),
+      ("arms", "wpn_9"),
+    ]),
+    &GameInputSettings::default(),
+  );
+  let slot = |name: &str| Some(GameBindingPress::Slot(String::from(name)));
+
+  assert_eq!(bindings.read(&key(32, true, false)), slot("back"));
+  assert_eq!(bindings.read(&key(32, false, false)), None, "let go, nothing");
+  assert_eq!(
+    bindings.read(&key(30, true, false)),
+    slot("vest"),
+    "the first in the order of the slots"
+  );
+  assert_eq!(bindings.read(&key(31, true, false)), None);
+  assert!(
+    matches!(
+      bindings.read(&key(26, true, false)),
+      Some(GameBindingPress::Movement(_))
+    ),
+    "an action of another kind keeps what it does"
+  );
 }
 
 #[test]

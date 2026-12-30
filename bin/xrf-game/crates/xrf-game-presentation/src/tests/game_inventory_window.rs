@@ -1,7 +1,7 @@
 //! Inventory window: its items and quick slots, and the command of each click.
 
 use xrf_game_contract::ItemType;
-use xrf_game_inventory::{InventoryCommand, ItemPlace};
+use xrf_game_inventory::InventoryCommand;
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameQuickModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
@@ -16,10 +16,10 @@ use crate::screen::game_inventory_window::GameInventoryWindow;
 use crate::screen::game_player_ask::GamePlayerAsk;
 
 fn inventory() -> GameInventoryModel {
-  let item = |id: u64, entity: &str, place: ItemPlace, uses_left: Option<u8>| GameItemModel {
+  let item = |id: u64, entity: &str, place: &str, uses_left: Option<u8>| GameItemModel {
     id: ObjectId::of_raw(id).expect("an id"),
     entity: EntityName::new(entity),
-    place: Some(place),
+    place: Some(String::from(place)),
     weight_kg: 0.5,
     uses_left,
     // The flask acts as a quest item.
@@ -28,11 +28,11 @@ fn inventory() -> GameInventoryModel {
 
   GameInventoryModel {
     items: vec![
-      item(12, "wpn_ak74", ItemPlace::Slot(3), None),
-      item(13, "bread", ItemPlace::Ruck, Some(1)),
-      item(14, "flask", ItemPlace::Ruck, Some(0)),
+      item(12, "wpn_ak74", "primary", None),
+      item(13, "bread", "pack", Some(1)),
+      item(14, "flask", "pack", Some(0)),
     ],
-    active_slot: 3,
+    active_slot: Some(String::from("primary")),
     quick: vec![GameQuickModel {
       slot: 2,
       entity: EntityName::new("bread"),
@@ -94,7 +94,7 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
         cells: [1, 1],
         uri: None,
       }),
-      place: String::from("ruck"),
+      place: String::from("pack"),
       weight: String::from("0.50 kg"),
       uses: Some(String::from("1 use left")),
       details: vec![String::from("10 RU"), String::from("Fresh.")],

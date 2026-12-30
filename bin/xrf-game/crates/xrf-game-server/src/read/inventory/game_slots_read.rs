@@ -5,9 +5,10 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
+use crate::read::inventory::game_slot_report::GameSlotReport;
 use crate::read::inventory::game_slots_report::GameSlotsReport;
 
-/// Read of `inventory slots`: the slots that the definition of `owner`, the player when `None`, gives it.
+/// Read of `inventory slots`: the slots of `owner`, the player when `None`, with the places it has in them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameSlotsRead {
   pub(crate) owner: Option<u64>,
@@ -35,9 +36,18 @@ impl GameRead for GameSlotsRead {
       slots: state
         .get_inventory()
         .config
-        .declared_slots
+        .slots
         .iter()
-        .filter_map(|(name, slot)| Some((String::from(name), *inventory.slots.get(name)?, slot.clone())))
+        .filter_map(|(id, slot)| {
+          let name: &str = state.get_inventory().config.slots.get_name(id)?;
+
+          Some(GameSlotReport {
+            name: String::from(name),
+            places: state.get_inventory().count_places(objects, owner, id),
+            own_places: *inventory.slots.get(name)?,
+            definition: slot.clone(),
+          })
+        })
         .collect(),
     }
   }

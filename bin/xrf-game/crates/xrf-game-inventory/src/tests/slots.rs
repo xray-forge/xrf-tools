@@ -77,6 +77,7 @@ order = 10
 takes = wrist_pda, plate
 fills_from = wrist_pda
 is_drawn = true
+input_action = wpn_4
 is_kept_on_drop = true
 
 [slot.body]
@@ -102,18 +103,19 @@ closes = wrist
 
   assert!(issues.is_empty(), "{issues:?}");
   assert_eq!(
-    slots.iter().map(|(name, _)| name).collect::<Vec<&str>>(),
+    slots
+      .iter()
+      .filter_map(|(id, _)| slots.get_name(id))
+      .collect::<Vec<&str>>(),
     ["body", "wrist", "plates"]
   );
 
-  let wrist: &SlotDefinition = slots
-    .iter()
-    .find_map(|(name, slot)| (name == "wrist").then_some(slot))
-    .expect("the slot");
+  let wrist: &SlotDefinition = slots.find("wrist").and_then(|id| slots.get(id)).expect("the slot");
 
   assert_eq!(wrist.takes.len(), 2);
   assert_eq!(wrist.fills_from[0].get_name(), "wrist_pda");
   assert!(wrist.is_drawn && wrist.is_kept_on_drop);
+  assert_eq!(wrist.input_action.as_deref(), Some("wpn_4"));
   assert_eq!(wrist.worn_share, None);
   assert_eq!(
     slots
@@ -197,5 +199,62 @@ equip_types = rifle, compact
   assert_eq!(
     load(&format!("{ITEM}\n[slot.primary]\ntakes = rifle, compact\n")).issues,
     ["slots.ltx:10: failure: [slot.primary] order: is missing"]
+  );
+}
+
+#[test]
+fn refuses_a_key_for_a_slot_never_in_hand_and_an_item_that_changes_the_slot_it_is_worn_in() {
+  const SLOTS: &str = "\
+[equip_type.plate]
+[equip_type.pouch]
+
+[slot.vest]
+order = 10
+takes = plate
+worn_share = full
+
+[slot.pocket]
+order = 20
+takes = pouch
+";
+  let item = |fields: &str| format!("{SLOTS}\n[item.kit]\ntype = miscellaneous\nweight = 1\ncost = 1\n{fields}");
+
+  assert_eq!(
+    load(&format!("{SLOTS}input_action = wpn_1\n")).issues,
+    ["slots.ltx:12: failure: [slot.pocket] input_action: takes an item in hand, and the slot is not drawn"]
+  );
+  assert_eq!(
+    load(&item("equip_types = plate\ncloses = pocket, vest\n")).issues,
+    ["slots.ltx:18: failure: [item.kit] closes: names 'vest', which the item is worn in"]
+  );
+  assert_eq!(
+    load(&item("equip_types = pouch\ngrants.vest = 1\n")).issues,
+    ["slots.ltx:13: warning: [item.kit]: has `gear`, `grants` or `closes` and is worn in no slot, so they do nothing"]
+  );
+  assert_eq!(
+    load(&item("equip_types = pouch\ngear.power_loss = 1\n")).issues,
+    ["slots.ltx:13: warning: [item.kit]: has `gear`, `grants` or `closes` and is worn in no slot, so they do nothing"]
+  );
+  assert_eq!(
+    load(&item("equip_types = plate\ngrants.vest = 1\n")).issues,
+    ["slots.ltx:18: failure: [item.kit] grants.vest: makes room where the item itself is worn"]
+  );
+  assert_eq!(
+    load(&item("equip_types = plate, pouch\ngrants.pocket = 1\n")).issues,
+    Vec::<String>::new()
+  );
+}
+
+#[test]
+fn a_slot_is_never_named_by_a_word_that_commands_take_for_no_slot() {
+  let Loaded { issues, .. } =
+    load("[equip_type.bag]\n[slot.pack]\norder = 1\ntakes = bag\n[slot.none]\norder = 2\ntakes = bag\n");
+
+  assert_eq!(
+    issues,
+    [
+      "slots.ltx:2: failure: [slot.pack]: has a name that commands take for no slot",
+      "slots.ltx:5: failure: [slot.none]: has a name that commands take for no slot",
+    ]
   );
 }

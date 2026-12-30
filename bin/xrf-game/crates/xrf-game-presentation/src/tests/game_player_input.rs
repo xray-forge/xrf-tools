@@ -6,16 +6,19 @@ use xrf_game_loop::LoopPace;
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
 use xrf_game_server::GameFlowStage;
+use xrf_game_settings::GameInputSettings;
 use xrf_game_state::{GameControl, GamePauseReason};
 use xrf_math::glam::Vec3;
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
+use crate::input::game_controls::GameControls;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
+use crate::tests::fixtures::create_slot_actions;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_free_flight::GameFreeFlight;
 
@@ -38,7 +41,11 @@ impl Player {
   fn new() -> Self {
     Self {
       input: GamePlayerInput::default(),
-      bindings: GameBindings::default(),
+      bindings: GameBindings::new(
+        &GameControls::default(),
+        &create_slot_actions(&[("primary", "wpn_3")]),
+        &GameInputSettings::default(),
+      ),
       camera_manager: GameCameraManager::default(),
       is_held: false,
       is_replaying: false,
@@ -550,7 +557,12 @@ fn the_players_keys_ask_the_loop_and_the_inventory_key_its_window_while_it_runs(
   for (name, act) in [
     ("F", GamePlayerAct::Control(GameControl::Use)),
     ("G", inventory(InventoryCommand::DropActive)),
-    ("3", inventory(InventoryCommand::Activate { slot: 3 })),
+    (
+      "3",
+      inventory(InventoryCommand::Activate {
+        slot: Some(String::from("primary")),
+      }),
+    ),
     ("F1", inventory(InventoryCommand::UseQuick { slot: 1 })),
     ("R", weapon(WeaponCommand::Reload)),
     ("I", GamePlayerAct::OpenInventory),

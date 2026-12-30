@@ -30,22 +30,18 @@ fn unequipped() -> f32 {
 
 #[test]
 fn takes_about_a_quarter_unequipped_and_more_in_heavier_armour() {
-  let light: WornPowerLoss = WornPowerLoss {
-    outfit: Some(0.1),
-    ..WornPowerLoss::default()
-  };
-  let heavy: WornPowerLoss = WornPowerLoss {
-    outfit: Some(0.6),
-    helmet: Some(0.3),
-    backpack: None,
-  };
+  let light: WornPowerLoss = WornPowerLoss::of([0.1]);
+  let heavy: WornPowerLoss = WornPowerLoss::of([0.6, 0.3]);
 
-  // The bias is 0.25, and the mean of three empty slots is counted by the factor 0.5.
+  // The bias is 0.25, and the mean of three items not worn is counted by the factor 0.5.
   assert!((unequipped() - 0.25).abs() < 1e-4);
-  // An outfit of `power_loss` 0.1 gives (0.1 + 2 EPS) / 3 * 0.5 + 0.25.
+  // One item of `power_loss` 0.1 gives (0.1 + 2 EPS) / 3 * 0.5 + 0.25.
   assert!((light.get_factor() - (0.1 / 6.0 + 0.25)).abs() < 1e-4);
   assert!(heavy.get_factor() > light.get_factor());
   assert!((heavy.get_factor() - (0.9 / 6.0 + 0.25)).abs() < 1e-4);
+  // A game whose creatures wear more pays for each of them.
+  assert!((WornPowerLoss::of([0.3; 4]).get_factor() - (1.2 / 6.0 + 0.25)).abs() < 1e-4);
+  assert_eq!(WornPowerLoss::of([1.0; 9]).get_factor(), 1.0);
 }
 
 #[test]
@@ -86,13 +82,9 @@ fn heavy_armour_drains_walking_faster() {
     1.0 - stamina.get_value()
   };
   let bare: f32 = spent_wearing(WornPowerLoss::default());
-  let exoskeleton: f32 = spent_wearing(WornPowerLoss {
-    outfit: Some(1.0),
-    helmet: Some(1.0),
-    backpack: Some(1.0),
-  });
+  let exoskeleton: f32 = spent_wearing(WornPowerLoss::of([1.0; 3]));
 
-  // With `power_loss` 1 in every slot, the factor is 0.75, three times that of nothing worn.
+  // With three items of `power_loss` 1, the factor is 0.75, three times that of nothing worn.
   assert!((exoskeleton / bare - 0.75 / unequipped()).abs() < 1e-3);
 }
 

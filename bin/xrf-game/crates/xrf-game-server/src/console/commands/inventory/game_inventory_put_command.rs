@@ -25,7 +25,7 @@ pub(crate) struct GameInventoryPutCommand;
 impl CommandDeclaration for GameInventoryPutCommand {
   const NAME: &'static str = "put";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "moves a held item of a living owner into an open inventory box or the ruck of a dead \
+  const ABOUT: &'static str = "moves a held item of a living owner into an open inventory box or the pack of a dead \
     stalker. A quest item is refused, and so is a box that accepts no items";
 
   type Availability = Development;

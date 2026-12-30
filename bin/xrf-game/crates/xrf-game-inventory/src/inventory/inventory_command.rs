@@ -1,8 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_objects::EntityName;
 
-use crate::item::item_place::ItemPlace;
-
 /// Change to one owner's inventory from outside the simulation, applied at a tick, recorded and replayed.
 ///
 /// The command is sent for its owner, so it names only the objects it moves, by raw id. X-Ray sends these as
@@ -20,15 +18,16 @@ pub enum InventoryCommand {
   TakeAll { holder: u64 },
   /// Puts `item` into `holder`, an inventory box or a dead body the owner may search. Quest items are refused.
   Put { holder: u64, item: u64 },
-  /// Moves `item`, which the owner holds, to `place`.
-  Move { item: u64, place: ItemPlace },
+  /// Moves `item`, which the owner holds, to the slot of that name, or to the pack for `None`.
+  Move { item: u64, slot: Option<String> },
   /// Drops `item` on the ground ahead of the owner. A quest item needs the `inventory.drop` guard to allow it.
   Drop { item: u64 },
-  /// Drops the item in the owner's hand at the time of the tick, as `Drop` does (`kDROP`). An item from a persistent
-  /// slot also needs the guard to allow it.
+  /// Drops the item in the owner's hand at the time of the tick, as `Drop` does (`kDROP`). An item from a slot
+  /// that keeps it on a drop also needs the guard to allow it.
   DropActive,
-  /// Takes the item of `slot` in hand, or puts it away if it is in hand already. Slot 0 puts away any item.
-  Activate { slot: u8 },
+  /// Takes the item of the slot of that name in hand, or puts it away if it is in hand already. `None` puts away any
+  /// item.
+  Activate { slot: Option<String> },
   /// Uses `item`, eating or drinking it (`GEG_PLAYER_ITEM_EAT`). The inventory only checks the use. The game applies it
   /// and its effects at the next tick.
   Use { item: u64 },

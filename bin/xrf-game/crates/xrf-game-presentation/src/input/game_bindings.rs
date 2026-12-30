@@ -8,6 +8,7 @@ use crate::input::game_action::GameAction;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_controls::GameControls;
 use crate::input::game_input_key::GameInputKey;
+use crate::input::game_slot_actions::GameSlotActions;
 
 /// Key bindings that turn platform events into commands.
 ///
@@ -17,21 +18,26 @@ use crate::input::game_input_key::GameInputKey;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameBindings {
   keys: HashMap<GameInputKey, GameAction>,
+  slots: GameSlotActions,
   /// Whether the lean keys toggle (`input.lookout_toggle`).
   is_lookout_toggled: bool,
 }
 
 impl Default for GameBindings {
-  /// Creates Call of Pripyat's bindings.
+  /// Creates Call of Pripyat's bindings, in a game without slots.
   fn default() -> Self {
-    Self::new(&GameControls::default(), &GameInputSettings::default())
+    Self::new(
+      &GameControls::default(),
+      &GameSlotActions::default(),
+      &GameInputSettings::default(),
+    )
   }
 }
 
 impl GameBindings {
-  /// Creates bindings from the tree's `controls`, overridden by `input`'s keys. Unknown key names are logged and
-  /// ignored.
-  pub(crate) fn new(controls: &GameControls, input: &GameInputSettings) -> Self {
+  /// Creates bindings from the tree's `controls`, overridden by `input`'s keys, whose slot actions draw `slots`.
+  /// Unknown key names are logged and ignored.
+  pub(crate) fn new(controls: &GameControls, slots: &GameSlotActions, input: &GameInputSettings) -> Self {
     let mut keys: HashMap<GameInputKey, GameAction> = HashMap::new();
 
     for action in GameAction::ALL {
@@ -47,6 +53,7 @@ impl GameBindings {
 
     Self {
       keys,
+      slots: slots.clone(),
       is_lookout_toggled: input.lookout_toggle,
     }
   }
@@ -79,6 +86,10 @@ impl GameBindings {
       && let Some(lean) = action.get_lean()
     {
       return is_down.then(|| Self::create_movement(event, MovementInputKind::ToggleLean(lean)));
+    }
+
+    if let Some(slot) = self.slots.find(action) {
+      return is_down.then(|| GameBindingPress::Slot(String::from(slot)));
     }
 
     match action.get_movement() {

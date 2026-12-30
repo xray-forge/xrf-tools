@@ -51,12 +51,26 @@ fn warns_of_an_outfit_with_no_armor_and_of_an_armor_nobody_wears() {
   assert_eq!(
     list_issues(
       "[entity.vest]\nitem = vest\n[entity.coat]\narmor = coat\n\
-       [item.vest]\ntype = outfit\nweight = 3\ncost = 1\nslot = 7\n[armor.coat]\nbullets.hit_fraction = 1\n"
+       [item.vest]\ntype = outfit\nweight = 3\ncost = 1\n[armor.coat]\nbullets.hit_fraction = 1\n"
     ),
     [
       "game.ltx:1: warning: [entity.vest]: is an outfit or helmet and names no armor, so it protects from nothing",
-      "game.ltx:3: warning: [entity.coat]: names an armor and is no outfit or helmet, so nobody wears it",
+      "game.ltx:3: warning: [entity.coat]: names an armor and is worn in no slot, so it protects nobody",
     ]
+  );
+
+  let carrier = |slot: &str| {
+    format!(
+      "[entity.carrier]\nitem = carrier\narmor = plates\n[item.carrier]\ntype = miscellaneous\nweight = 3\ncost = 1\n\
+       equip_types = carrier\n[armor.plates]\nbullets.hit_fraction = 1\n[equip_type.carrier]\n[slot.chest]\n\
+       order = 1\ntakes = carrier\n{slot}"
+    )
+  };
+
+  assert_eq!(list_issues(&carrier("worn_share = full\n")), Vec::<String>::new());
+  assert_eq!(
+    list_issues(&carrier("")),
+    ["game.ltx:1: warning: [entity.carrier]: names an armor and is worn in no slot, so it protects nobody"]
   );
 }
 

@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use xrf_game_contract::ItemType;
-use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions, SlotDefinition, SlotDefinitions};
 use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_server::fixtures::fixture_game_server::create_server;
 use xrf_game_server::{GameLoadId, GameServer, GameServerNotice};
-use xrf_game_state::fixtures::fixture_states::{player_id, record, state, static_data_mut};
+use xrf_game_state::fixtures::fixture_states::{PRIMARY_SLOT, create_item, player_id, record, state, static_data_mut};
 use xrf_game_state::{GameState, NewGameOptions};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
@@ -15,6 +15,7 @@ use xrf_math::glam::Vec3;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_played::{GamePlayedAssembly, GamePlayedFixture};
 use crate::fixtures::fixture_presentation::temporary_directory;
+use crate::input::game_slot_actions::GameSlotActions;
 use crate::load::game_presentation_load::GamePresentationLoad;
 
 /// Creates the crate's console with log commands from the default rules, without the tools' commands or state.
@@ -62,16 +63,13 @@ pub(crate) fn begin_load(server: &mut GameServer<GamePresentationLoad>) -> GameL
     .expect("a start is told as a load")
 }
 
-/// Entity of a rifle for slot 3.
+/// Entity of a rifle for its slot.
 pub(crate) const RIFLE: &str = "wpn_test";
 
 /// Creates a test game that knows `RIFLE`, with its player alive and online and living stalker 0 at the player's place.
 pub(crate) fn armed_game() -> GameState {
   let mut game: GameState = state();
-  let rifle: ItemDefinition = ItemDefinition {
-    slot: Some(InventoryConfig::RIFLE_SLOT),
-    ..ItemDefinition::new(ItemType::Firearm)
-  };
+  let rifle: ItemDefinition = create_item(ItemType::Firearm, PRIMARY_SLOT);
 
   let items: ItemDefinitions = ItemDefinitions::new([(EntityName::new(RIFLE), rifle)], &game.static_data.attributes);
 
@@ -121,4 +119,26 @@ pub(crate) fn inventory_box(game: &mut GameState, row: ObjectBox, ahead: f32) ->
   game.world.objects.set_box(id, row);
 
   id
+}
+
+/// Creates the slot actions of a game with `slots`, in that order, each with its input action.
+pub(crate) fn create_slot_actions(slots: &[(&str, &str)]) -> GameSlotActions {
+  GameSlotActions::of_slots(&SlotDefinitions::new(
+    (0..)
+      .zip(slots)
+      .map(|(order, (name, action))| {
+        let slot: SlotDefinition = SlotDefinition {
+          order,
+          takes: Vec::new(),
+          fills_from: Vec::new(),
+          is_drawn: true,
+          input_action: Some(String::from(*action)),
+          is_kept_on_drop: false,
+          worn_share: None,
+        };
+
+        (String::from(*name), slot)
+      })
+      .collect(),
+  ))
 }

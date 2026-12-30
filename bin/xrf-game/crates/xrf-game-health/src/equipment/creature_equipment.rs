@@ -1,11 +1,8 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
-/// Outfit and helmet of each creature, as X-Ray's `HitOutfitEffect` reads them. The crate that places items implements
-/// it, so health depends on no inventory.
+/// What each creature wears, as X-Ray's `HitOutfitEffect` reads its outfit and helmet. The crate that places items
+/// implements it, so health depends on no inventory.
 pub trait CreatureEquipment {
-  /// Returns the item in the outfit slot of `wearer`, or `None` for an empty slot.
-  fn get_outfit(&self, objects: &ObjectRegistry, wearer: ObjectId) -> Option<ObjectId>;
-
-  /// Returns the item in the helmet slot of `wearer`, or `None` for an empty slot.
-  fn get_helmet(&self, objects: &ObjectRegistry, wearer: ObjectId) -> Option<ObjectId>;
+  /// Returns the items that `wearer` wears, in the order they weaken a hit. Those that are no armour change nothing.
+  fn list_worn(&self, objects: &ObjectRegistry, wearer: ObjectId) -> Vec<ObjectId>;
 }

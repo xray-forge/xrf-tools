@@ -90,7 +90,7 @@ bullet = 0.015
 - `protection` is taken off a hit of a type whose armour rule is `flat`, and `wear` is the condition lost to a hit of
   power 1. A type left out is 0, so armour without `wear` never wears. A protection from a type that only plates stop,
   or either value for a type that no armour stops, is a failure, since no hit would read it.
-- An outfit or helmet without armour gives a warning, and so does an entity with armour and any other item.
+- An outfit or helmet without armour gives a warning, and so does an entity with armour that no slot wears.
 
 ## Visual definitions
 
@@ -117,7 +117,7 @@ the damage type, the power and the armour piercing. Its power is reduced in this
 1. by the stalker's rank;
 2. by the armour of a stalker's visual or, for a type with the armour rule `plates`, by the hide of a monster (see
    below);
-3. by the worn outfit, then the helmet;
+3. by each worn armour, in the order of the slots;
 4. by the protection from its type that modifiers give;
 5. by the immunity to its type, as modifiers change it;
 6. by the damage taken that the game sets for the creature;
@@ -133,8 +133,8 @@ monster the same rule applies without the AP scale, never going below the hit fr
 
 ## Worn armour
 
-`WornArmor` is the outfit and helmet a creature wears (named by the caller as `CreatureEquipment`), each at its item's
-condition.
+`WornArmor` is the armour of an item that a creature wears, in whatever slot, at the item's condition. The caller lists
+the worn items (`CreatureEquipment`).
 
 - Under the rule `plates`, a bone without armour takes the whole hit; otherwise the rule above applies, `piercing_scale`
   being the AP scale, or bands of piercing where the armour gives `bullets.piercing_bands`.

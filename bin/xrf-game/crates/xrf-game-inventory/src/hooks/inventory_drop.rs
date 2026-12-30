@@ -6,6 +6,7 @@ pub struct InventoryDrop {
   pub owner: ObjectId,
   /// Item that the owner holds.
   pub item: ObjectId,
-  /// Whether the game's own rule allows the drop. It refuses quest items, and the item in hand from a persistent slot.
+  /// Whether the game's own rule allows the drop. It refuses quest items, and the item in hand from a slot that keeps
+  /// it.
   pub is_allowed: bool,
 }

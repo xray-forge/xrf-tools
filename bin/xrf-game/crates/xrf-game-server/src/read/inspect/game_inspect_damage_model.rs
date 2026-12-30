@@ -3,6 +3,7 @@ use xrf_game_health::{
   ArmorBullets, ArmorDefinition, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds,
   HitImmunitiesSource, SkinArmor,
 };
+use xrf_game_inventory::Inventory;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
@@ -23,7 +24,7 @@ pub(crate) struct GameInspectDamageModel {
   pub(crate) visual_armor: Option<ArmorDefinition>,
   /// Hide of a monster; `None` for a creature without one.
   pub(crate) skin: Option<SkinArmor>,
-  /// Worn outfit, then worn helmet.
+  /// Armour it wears, in the order it weakens a hit.
   pub(crate) armors: Vec<GameInspectArmor>,
   /// Last tick on which a spared creature takes no damage; `None` when not spared.
   pub(crate) spared_until: Option<u64>,
@@ -37,11 +38,12 @@ impl GameInspectDamageModel {
   /// Items on one line of a wrapped list.
   const ITEMS_PER_LINE: usize = 4;
 
-  /// Copies `model` and the open `wounds`, with the armour's entities from `objects` and an immunity to each of
-  /// `types`.
+  /// Copies `model` and the open `wounds`, with the armour's entities from `objects`, its slots from `inventory` and an
+  /// immunity to each of `types`.
   pub(crate) fn of(
     model: &CreatureDamageModel<'_>,
     objects: &ObjectRegistry,
+    inventory: Inventory<'_>,
     wounds: Option<&CreatureWounds>,
     types: &DamageTypes,
   ) -> Self {
@@ -59,7 +61,7 @@ impl GameInspectDamageModel {
       armors: model
         .armors
         .iter()
-        .filter_map(|armor| GameInspectArmor::of(armor, objects))
+        .filter_map(|armor| GameInspectArmor::of(armor, objects, inventory))
         .collect(),
       spared_until: model.spared_until,
       last_attacker: model.last_hit.map(|hit| hit.owner),
@@ -111,12 +113,7 @@ impl GameInspectDamageModel {
     }
 
     for armor in &self.armors {
-      let label: String = format!(
-        "{} {} at {:.2}, armour",
-        armor.get_kind(),
-        armor.entity,
-        armor.condition
-      );
+      let label: String = format!("{} {} at {:.2}, armour", armor.slot, armor.entity, armor.condition);
 
       lines.extend(Self::describe_armor(&label, &armor.definition.bullets));
     }

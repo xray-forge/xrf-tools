@@ -276,8 +276,8 @@ missing.
 | X                         | Toggle sprint.                                                                                           |
 | Q, E                      | Lean left or right while held, or toggle with `input.lookout_toggle`.                                    |
 | F                         | Take the item you look at within 2 m, or search an open box or a dead creature.                          |
-| G                         | Drop the item in hand 0.5 m ahead. Never drops quest items or persistent-slot items such as the knife.   |
-| 1 to 6                    | Take a slot in hand or put it away.                                                                      |
+| G                         | Drop the item in hand 0.5 m ahead. Never drops quest items or what its slot keeps, such as the knife.    |
+| 1 to 6                    | Take the item of a slot in hand or put it away. The tree's slots say which key is theirs.                |
 | Left / right mouse button | Fire / aim down the sights.                                                                              |
 | R, Y                      | Reload; reload with the next ammo type.                                                                  |
 | 0, 9                      | Next / previous fire mode.                                                                               |
@@ -297,7 +297,7 @@ missing.
 - **Searching** opens a window with your items beside the holder's, with take, put and take-all buttons. It closes when
   the holder is out of reach.
 - **Quick slots** each name the entity of an item. Using one takes the first item of that entity with uses left, from
-  the belt first, then the ruck. Console `inventory quick_slot <1-4> <entity|none>` sets a slot.
+  slots that are not drawn, then from the pack. Console `inventory quick_slot <1-4> <entity|none>` sets a slot.
 - **Mouse buttons** are named `mouse1` to `mouse5` (left, right, middle, back, forward) in bindings.
 - **Your own bindings** override the tree's keys. Console `bind <action> <key>` sets one, and `second` after the key
   sets the action's second key. The settings file keeps only your overrides (`input.bindings`,

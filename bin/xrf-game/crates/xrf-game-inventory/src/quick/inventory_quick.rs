@@ -2,7 +2,6 @@ use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_place::ItemPlace;
 use crate::quick::quick_slots::QuickSlots;
 
 impl<'a> Inventory<'a> {
@@ -24,13 +23,13 @@ impl<'a> Inventory<'a> {
 
   /// Returns the item that quick slot `slot` of `owner` uses (`CInventory::GetAny`).
   ///
-  /// It is the first item of the entity with a use left (`Useful`) on the belt, else in the ruck, in the order they
-  /// were filled. Items in the inventory's slots never count.
+  /// It is the first item of the entity with a use left (`Useful`) in a slot that is not drawn, such as a belt, else
+  /// in the pack, in the order they were filled. What stands ready for the hand never counts.
   ///
   /// # Errors
   ///
-  /// Refuses an owner without an inventory, an unknown quick slot, an empty one, and an entity without a usable item on
-  /// the belt or in the ruck.
+  /// Refuses an owner without an inventory, an unknown quick slot, an empty one, and an entity without a usable item
+  /// there.
   pub fn find_quick_item(
     self,
     registry: &ObjectRegistry,
@@ -44,7 +43,7 @@ impl<'a> Inventory<'a> {
     self
       .list(registry, owner)
       .into_iter()
-      .filter(|(_, place)| !matches!(place, ItemPlace::Slot(_)))
+      .filter(|(_, place)| !self.is_drawn(*place))
       .map(|(item, _)| item)
       .find(|item| {
         registry

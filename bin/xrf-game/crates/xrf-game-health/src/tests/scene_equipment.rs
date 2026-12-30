@@ -10,11 +10,9 @@ pub(crate) struct SceneEquipment {
 }
 
 impl CreatureEquipment for SceneEquipment {
-  fn get_outfit(&self, _: &ObjectRegistry, wearer: ObjectId) -> Option<ObjectId> {
-    self.worn.get(&wearer).and_then(|worn| worn.outfit)
-  }
+  fn list_worn(&self, _: &ObjectRegistry, wearer: ObjectId) -> Vec<ObjectId> {
+    let worn: SceneWorn = self.worn.get(&wearer).copied().unwrap_or_default();
 
-  fn get_helmet(&self, _: &ObjectRegistry, wearer: ObjectId) -> Option<ObjectId> {
-    self.worn.get(&wearer).and_then(|worn| worn.helmet)
+    worn.outfit.into_iter().chain(worn.helmet).collect()
   }
 }

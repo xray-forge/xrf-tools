@@ -2007,9 +2007,9 @@
       },
       {
         "name": "inventory move",
-        "about": "moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply",
+        "about": "moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left",
         "availability": "development",
-        "usage": "<item> <slot|belt|ruck> [owner]",
+        "usage": "<item> <slot|pack> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
@@ -2026,7 +2026,7 @@
               "type": "integer"
             },
             "place": {
-              "description": "New place of the item: a slot number from 1, belt or ruck",
+              "description": "New place of the item: a slot, as `inventory slots` names them, or the pack",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2043,7 +2043,7 @@
       },
       {
         "name": "inventory put",
-        "about": "moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items",
+        "about": "moves a held item of a living owner into an open inventory box or the pack of a dead stalker. A quest item is refused, and so is a box that accepts no items",
         "availability": "development",
         "usage": "<holder> <item> [owner]",
         "input": {
@@ -2115,7 +2115,7 @@
       },
       {
         "name": "inventory quick_use",
-        "about": "uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from the belt, then the ruck",
+        "about": "uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the entity with a use left, from a slot that is not drawn, then the pack",
         "availability": "development",
         "usage": "<1-4> [owner]",
         "input": {
@@ -2164,7 +2164,7 @@
       },
       {
         "name": "inventory take",
-        "about": "takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m",
+        "about": "takes an item into the first slot that fills with it, or the pack. The item is free, or is in an open inventory box or a dead creature. The player reaches a free item within 2 m, and a box or body within 3 m",
         "availability": "development",
         "usage": "<item> [owner]",
         "input": {
@@ -2251,9 +2251,9 @@
       },
       {
         "name": "inventory wield",
-        "about": "takes the item of a slot in hand, or puts it away if it is already there. Slot 0 puts everything away",
+        "about": "takes the item of a slot in hand, or puts it away if it is already there. With none, puts everything away",
         "availability": "development",
-        "usage": "<slot> [owner]",
+        "usage": "<slot|none> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
@@ -2264,10 +2264,10 @@
               "type": "integer"
             },
             "slot": {
-              "description": "Number of the slot to take in hand, or to put away if it is already there; 0 puts everything away",
-              "maximum": 255,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Slot to take in hand, or to put away if it is already there; none puts everything away",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -3984,7 +3984,7 @@
       },
       {
         "name": "input.bindings.wpn_1",
-        "about": "Key that takes slot 1's item in hand or puts it away; 1 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_1`: takes its item in hand or puts it away; 1 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -3998,7 +3998,7 @@
       },
       {
         "name": "input.bindings.wpn_2",
-        "about": "Key that takes slot 2's item in hand or puts it away; 2 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_2`: takes its item in hand or puts it away; 2 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4012,7 +4012,7 @@
       },
       {
         "name": "input.bindings.wpn_3",
-        "about": "Key that takes slot 3's item in hand or puts it away; 3 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_3`: takes its item in hand or puts it away; 3 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4026,7 +4026,7 @@
       },
       {
         "name": "input.bindings.wpn_4",
-        "about": "Key that takes slot 4's item in hand or puts it away; 4 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_4`: takes its item in hand or puts it away; 4 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4040,7 +4040,7 @@
       },
       {
         "name": "input.bindings.wpn_5",
-        "about": "Key that takes slot 5's item in hand or puts it away; 5 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_5`: takes its item in hand or puts it away; 5 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4054,7 +4054,7 @@
       },
       {
         "name": "input.bindings.wpn_6",
-        "about": "Key that takes slot 6's item in hand or puts it away; 6 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_6`: takes its item in hand or puts it away; 6 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4460,7 +4460,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_1",
-        "about": "Key that takes slot 1's item in hand or puts it away; 1 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_1`: takes its item in hand or puts it away; 1 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4474,7 +4474,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_2",
-        "about": "Key that takes slot 2's item in hand or puts it away; 2 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_2`: takes its item in hand or puts it away; 2 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4488,7 +4488,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_3",
-        "about": "Key that takes slot 3's item in hand or puts it away; 3 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_3`: takes its item in hand or puts it away; 3 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4502,7 +4502,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_4",
-        "about": "Key that takes slot 4's item in hand or puts it away; 4 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_4`: takes its item in hand or puts it away; 4 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4516,7 +4516,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_5",
-        "about": "Key that takes slot 5's item in hand or puts it away; 5 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_5`: takes its item in hand or puts it away; 5 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -4530,7 +4530,7 @@
       },
       {
         "name": "input.bindings_secondary.wpn_6",
-        "about": "Key that takes slot 6's item in hand or puts it away; 6 in X-Ray's trees.",
+        "about": "Key of the slot whose `input_action` is `wpn_6`: takes its item in hand or puts it away; 6 in X-Ray's trees.",
         "schema": {
           "description": "one of the keys the game lists",
           "type": "string"
@@ -11250,21 +11250,6 @@
               "required": false
             },
             {
-              "name": "has_belt",
-              "about": "Whether it may hang items on a belt, which its outfit gives room for.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "false",
-              "required": false
-            },
-            {
               "name": "is_auto_wield",
               "about": "Whether an item that goes to a slot is taken in hand, when the hand is empty.",
               "shape": "value",
@@ -11277,22 +11262,6 @@
                 "words": []
               },
               "default": "false",
-              "required": false
-            },
-            {
-              "name": "refused_slots",
-              "about": "Slots that take no item, numbered as an item's `slot`.",
-              "shape": "list",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "integer"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
               "required": false
             },
             {
@@ -13168,7 +13137,7 @@
             ""
           ],
           "container": "single",
-          "about": "Inventory item: its weight, price, place, changes to its wearer, use and picture. The weapon definition says how a weapon fires, and the armour definition what an outfit or helmet protects from.",
+          "about": "Inventory item: its weight, price, slots, changes to its wearer, use and picture. The weapon definition says how a weapon fires, and the armour definition what an outfit or helmet protects from.",
           "fields": [
             {
               "name": "type",
@@ -13514,52 +13483,6 @@
               "required": true
             },
             {
-              "name": "slot",
-              "about": "Slot the item fits: 1 knife, 2 pistol, 3 rifle, 4 grenade, 5 binoculars, 6 bolt, 7 outfit, 8 PDA, 9 detector, 10 torch, 11 artefact, 12 helmet, 13 backpack. Without it, the item fits no slot.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 1.0,
-                  "type": "integer"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "is_belt",
-              "about": "Whether the item may hang on the belt.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "false",
-              "required": false
-            },
-            {
-              "name": "is_ruck_default",
-              "about": "Whether a taken item goes to the ruck, rather than first to its slot or the belt.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "true",
-              "required": false
-            },
-            {
               "name": "equip_types",
               "about": "Equip types of the item, by which slots take it. Without any, it is kept in the pack.",
               "shape": "list",
@@ -13669,7 +13592,7 @@
             },
             {
               "name": "gear",
-              "about": "Changes to its wearer, and the room an outfit leaves.",
+              "about": "Changes to its wearer.",
               "shape": "part",
               "part": "gear",
               "optional": false,
@@ -13702,11 +13625,11 @@
             "gear"
           ],
           "container": "single",
-          "about": "Item as worn gear: what it changes of its wearer, and the room an outfit leaves.",
+          "about": "Item as worn gear: what it changes of its wearer.",
           "fields": [
             {
               "name": "modifiers",
-              "about": "Changes to the wearer's attributes, in full from a slot and by the item's condition from the belt.",
+              "about": "Changes to the wearer's attributes, by the part of them that the slot it is worn in counts.",
               "shape": "records",
               "part": "gear.modifiers",
               "default": null,
@@ -13714,7 +13637,7 @@
             },
             {
               "name": "power_loss",
-              "about": "Factor on the stamina cost of walking and jumping.",
+              "about": "How much it tires its wearer: walking and jumping cost more stamina by the sum of this over everything worn. Without it, the item adds nothing to the sum.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -13726,53 +13649,7 @@
                 "reference": null,
                 "words": []
               },
-              "default": "1.0",
-              "required": false
-            },
-            {
-              "name": "belt_width",
-              "about": "Artefacts the belt holds while the outfit is worn.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "integer"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0",
-              "required": false
-            },
-            {
-              "name": "is_helmet_allowed",
-              "about": "Whether the outfit leaves room for a helmet.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "true",
-              "required": false
-            },
-            {
-              "name": "is_backpack_allowed",
-              "about": "Whether the outfit leaves room for a backpack.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "true",
+              "default": null,
               "required": false
             }
           ],
@@ -16085,6 +15962,21 @@
                 "words": []
               },
               "default": "false",
+              "required": false
+            },
+            {
+              "name": "input_action",
+              "about": "Action of the controls that takes its item in hand or puts it away, such as `wpn_1`, for a drawn slot. Without it, no key does.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
               "required": false
             },
             {

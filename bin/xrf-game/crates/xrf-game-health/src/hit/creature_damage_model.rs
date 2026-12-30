@@ -17,7 +17,7 @@ pub struct CreatureDamageModel<'a> {
   pub rank_factor: Option<f32>,
   /// Armour of a stalker's visual. `None` without any.
   pub visual_armor: Option<&'a ArmorDefinition>,
-  /// Worn armour, the outfit first and then the helmet.
+  /// Worn armour, in the order that a hit meets it.
   pub armors: Vec<WornArmor<'a>>,
   /// Immunities in force: those of a stalker's visual, else those of the creature, with those the game overrides.
   pub immunities: CreatureImmunities<'a>,

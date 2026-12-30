@@ -1,7 +1,5 @@
 use xrf_game_attributes::{AttributeId, AttributeValues};
-use xrf_game_inventory::{
-  Inventory, InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, InventorySceneMut, ItemUseAsk,
-};
+use xrf_game_inventory::{Inventory, InventoryCommand, InventoryMut, InventoryRefusal, InventorySceneMut, ItemUseAsk};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
 use xrf_game_world::GameWorld;
@@ -130,7 +128,10 @@ impl GameState {
     owner: ObjectId,
     values: AttributeValues<'_>,
   ) -> StaminaLoad {
-    let worn = |slot: u8| -> Option<f32> { Some(inventory.find_worn(objects, owner, slot)?.gear.power_loss) };
+    let losses = inventory
+      .list_worn(objects, owner)
+      .into_iter()
+      .filter_map(|worn| inventory.find_definition(objects, worn.item)?.gear.power_loss);
     let max_weight: f32 = inventory
       .find_inventory(objects, owner)
       .map_or(0.0, |inventory| inventory.max_weight);
@@ -139,11 +140,7 @@ impl GameState {
       carried: inventory.get_weight(objects, owner),
       max_carry: values.get_current(AttributeId::CARRY_WEIGHT, max_weight),
       extra: values.get_current(AttributeId::CARRY_WEIGHT, 0.0),
-      worn: WornPowerLoss {
-        outfit: worn(InventoryConfig::OUTFIT_SLOT),
-        helmet: worn(InventoryConfig::HELMET_SLOT),
-        backpack: worn(InventoryConfig::BACKPACK_SLOT),
-      },
+      worn: WornPowerLoss::of(losses),
     }
   }
 }

@@ -5,5 +5,6 @@ pub(crate) mod game_bindings;
 pub(crate) mod game_controls;
 pub(crate) mod game_input_key;
 pub(crate) mod game_key_names;
+pub(crate) mod game_slot_actions;
 pub(crate) mod game_window_input;
 pub(crate) mod game_window_takeover;

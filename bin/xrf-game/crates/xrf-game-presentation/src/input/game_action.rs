@@ -42,7 +42,7 @@ pub(crate) enum GameAction {
   /// Next and previous fire mode, X-Ray's `kWPN_FIREMODE_NEXT` and `kWPN_FIREMODE_PREV`.
   NextFireMode,
   PreviousFireMode,
-  /// Draw or holster of the slot's item, X-Ray's `kWPN_1` to `kWPN_6`.
+  /// Draw or holster of the item of the slot whose definition names the action, X-Ray's `kWPN_1` to `kWPN_6`.
   Slot1,
   Slot2,
   Slot3,
@@ -163,12 +163,12 @@ impl GameAction {
       Self::NextAmmoType => "reloads with the next ammo type carried",
       Self::NextFireMode => "turns the fire mode forward",
       Self::PreviousFireMode => "turns the fire mode back",
-      Self::Slot1 => "takes slot 1's item in hand or puts it away",
-      Self::Slot2 => "takes slot 2's item in hand or puts it away",
-      Self::Slot3 => "takes slot 3's item in hand or puts it away",
-      Self::Slot4 => "takes slot 4's item in hand or puts it away",
-      Self::Slot5 => "takes slot 5's item in hand or puts it away",
-      Self::Slot6 => "takes slot 6's item in hand or puts it away",
+      Self::Slot1 => "takes the item of the slot for wpn_1 in hand or puts it away",
+      Self::Slot2 => "takes the item of the slot for wpn_2 in hand or puts it away",
+      Self::Slot3 => "takes the item of the slot for wpn_3 in hand or puts it away",
+      Self::Slot4 => "takes the item of the slot for wpn_4 in hand or puts it away",
+      Self::Slot5 => "takes the item of the slot for wpn_5 in hand or puts it away",
+      Self::Slot6 => "takes the item of the slot for wpn_6 in hand or puts it away",
       Self::Inventory => "opens or closes the inventory window",
       Self::QuickUse1 => "uses what quick slot 1 names",
       Self::QuickUse2 => "uses what quick slot 2 names",
@@ -208,7 +208,16 @@ impl GameAction {
     }
   }
 
-  /// Returns the press of a key going down or up, or `None` for held movements.
+  /// Returns whether a slot's definition may name the action to draw its item.
+  pub(crate) fn is_slot(self) -> bool {
+    matches!(
+      self,
+      Self::Slot1 | Self::Slot2 | Self::Slot3 | Self::Slot4 | Self::Slot5 | Self::Slot6
+    )
+  }
+
+  /// Returns the press of a key going down or up, or `None` for held movements and for the slot actions, whose slots
+  /// `GameSlotActions` gives.
   ///
   /// The trigger and the sights act on both; every other action acts on key down only.
   pub(crate) fn get_press(self, is_down: bool) -> Option<GameBindingPress> {
@@ -229,12 +238,6 @@ impl GameAction {
       Self::NextAmmoType => weapon(WeaponCommand::NextAmmoType),
       Self::NextFireMode => weapon(WeaponCommand::FireMode { is_next: true }),
       Self::PreviousFireMode => weapon(WeaponCommand::FireMode { is_next: false }),
-      Self::Slot1 => Some(GameBindingPress::Slot(1)),
-      Self::Slot2 => Some(GameBindingPress::Slot(2)),
-      Self::Slot3 => Some(GameBindingPress::Slot(3)),
-      Self::Slot4 => Some(GameBindingPress::Slot(4)),
-      Self::Slot5 => Some(GameBindingPress::Slot(5)),
-      Self::Slot6 => Some(GameBindingPress::Slot(6)),
       Self::Inventory => Some(GameBindingPress::Inventory),
       Self::QuickUse1 => Some(GameBindingPress::QuickUse(1)),
       Self::QuickUse2 => Some(GameBindingPress::QuickUse(2)),

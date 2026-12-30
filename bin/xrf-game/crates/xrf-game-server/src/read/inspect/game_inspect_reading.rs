@@ -94,7 +94,7 @@ pub struct GameInspectReading<'a> {
   pub(crate) magazine_rounds: Option<u16>,
   /// Loaded ammo type, an index into the firearm's `ammo_class`; null for other objects.
   pub(crate) ammo_type: Option<u8>,
-  /// Place in the holder's inventory: `slot <n>`, `belt` or `ruck`; null when no owner holds it.
+  /// Place in the holder's inventory: the name of its slot, or `pack`; null when no owner holds it.
   pub(crate) item_place: Option<String>,
   /// Inventory of the object; null when it keeps none.
   pub(crate) inventory: Option<&'a GameInspectInventory>,
@@ -147,7 +147,7 @@ impl<'a> GameInspectReading<'a> {
       rounds: object.ammo.map(|ammo| ammo.rounds),
       magazine_rounds: object.weapon.map(|weapon| weapon.rounds),
       ammo_type: object.weapon.map(|weapon| weapon.ammo_type),
-      item_place: object.place.map(|place| place.to_string()),
+      item_place: object.place.clone(),
       inventory: object.inventory.as_ref(),
     }
   }

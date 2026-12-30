@@ -1,5 +1,5 @@
 use xrf_game_attributes::AttributeId;
-use xrf_game_inventory::{Inventory, ItemPlace, QuickSlots};
+use xrf_game_inventory::{Inventory, QuickSlots};
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
@@ -20,15 +20,15 @@ pub struct GameInventoryModelRead {
 }
 
 impl GameInventoryModelRead {
-  /// Builds the model of `item` at `place`; `None` for one without a record.
-  pub(crate) fn build_item(state: &GameState, item: ObjectId, place: Option<ItemPlace>) -> Option<GameItemModel> {
+  /// Builds the model of `item`; `None` for one without a record.
+  pub(crate) fn build_item(state: &GameState, item: ObjectId) -> Option<GameItemModel> {
     let objects: &ObjectRegistry = &state.world.objects;
     let inventory: Inventory<'_> = state.get_inventory();
 
     Some(GameItemModel {
       id: item,
       entity: objects.get_entity(item)?.clone(),
-      place,
+      place: inventory.get_place_name(item).map(String::from),
       weight_kg: inventory.get_item_weight(objects, item),
       uses_left: inventory
         .find_definition(objects, item)
@@ -106,9 +106,9 @@ impl LoopModelRead<GameState> for GameInventoryModelRead {
       items: inventory
         .list(objects, owner)
         .into_iter()
-        .filter_map(|(item, place)| Self::build_item(state, item, Some(place)))
+        .filter_map(|(item, _)| Self::build_item(state, item))
         .collect(),
-      active_slot: inventory.get_active_slot(owner),
+      active_slot: inventory.get_active_slot_name(owner).map(String::from),
       quick: Self::build_quick(state, owner),
       weight_kg: inventory.get_weight(objects, owner),
       max_weight_kg: state.get_load(owner).max_carry,

@@ -10,7 +10,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::ItemType;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_health::{HealthConfigs, RankImmunity};
-use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions, SlotId};
 use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon, TeleportCause,
 };
@@ -19,7 +19,8 @@ use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::fixture_states::{
-  LEVEL, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state, world_command,
+  LEVEL, PRIMARY_SLOT, create_item, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut,
+  walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
@@ -191,9 +192,7 @@ fn arm_game(mut game: GameState) -> GameState {
   ]);
   let rifle: ItemDefinition = ItemDefinition {
     weight: 3.0,
-    slot: Some(InventoryConfig::RIFLE_SLOT),
-    is_ruck_default: false,
-    ..ItemDefinition::new(ItemType::Firearm)
+    ..create_item(ItemType::Firearm, PRIMARY_SLOT)
   };
   let ammo: ItemDefinition = ItemDefinition {
     weight: 0.3,
@@ -267,12 +266,11 @@ pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
   );
 
   // The player equips what it is given; a stalker does not by itself.
-  if game.get_inventory().get_active_slot(owner) != InventoryConfig::RIFLE_SLOT {
+  if game.get_inventory().get_active_slot_name(owner) != Some(PRIMARY_SLOT) {
+    let primary: Option<SlotId> = game.static_data.inventory.slots.find(PRIMARY_SLOT);
     let (mut inventory, objects) = edit_inventory(game);
 
-    inventory
-      .activate(objects, owner, InventoryConfig::RIFLE_SLOT)
-      .expect("the rifle in hand");
+    inventory.activate(objects, owner, primary).expect("the rifle in hand");
   }
 }
 

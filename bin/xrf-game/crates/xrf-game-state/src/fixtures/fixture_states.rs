@@ -20,10 +20,10 @@ use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_collision::{Obstacles, ShellCache};
 use xrf_game_contract::{
-  CreatureType, CreatureTypes, MovementAction, MovementInputKind, MovementInputState, ViewState,
+  CreatureType, CreatureTypes, ItemType, MovementAction, MovementInputKind, MovementInputState, ViewState,
 };
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
-use xrf_game_definition::{DefinitionReference, DefinitionReferenceMap, DefinitionValue};
+use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::WorldFacts;
 use xrf_game_graph::{
@@ -32,7 +32,8 @@ use xrf_game_graph::{
 };
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{
-  CreatureInventories, CreatureInventoryDefinition, InventoryConfig, InventoryMut, SlotDefinition, SlotDefinitions,
+  CreatureInventories, CreatureInventoryDefinition, InventoryConfig, InventoryMut, ItemDefinition, SlotDefinition,
+  SlotDefinitions, WornShare,
 };
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
@@ -379,10 +380,14 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
             Arc::new(CreatureInventoryDefinition {
               max_weight: 35.0,
               is_weight_limited: false,
-              has_belt: true,
               is_auto_wield: true,
-              refused_slots: Vec::new(),
-              slots: BTreeMap::from([(String::from("belt"), 0), (String::from("sidearm"), 1)]).into(),
+              slots: BTreeMap::from([
+                (String::from("belt"), 0),
+                (String::from("outfit"), 1),
+                (String::from(PRIMARY_SLOT), 1),
+                (String::from("sidearm"), 1),
+              ])
+              .into(),
             }),
           ),
           (
@@ -390,14 +395,12 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
             Arc::new(CreatureInventoryDefinition {
               max_weight: 35.0,
               is_weight_limited: true,
-              has_belt: false,
               is_auto_wield: false,
-              refused_slots: vec![InventoryConfig::OUTFIT_SLOT, InventoryConfig::PDA_SLOT],
-              slots: DefinitionReferenceMap::new(),
+              slots: BTreeMap::from([(String::from(PRIMARY_SLOT), 1), (String::from("sidearm"), 1)]).into(),
             }),
           ),
         ])),
-        declared_slots: Arc::new(create_slots()),
+        slots: Arc::new(create_slots()),
         ..InventoryConfig::default()
       },
       items: Arc::default(),
@@ -823,21 +826,61 @@ pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut Ob
   (inventory, &mut game.world.objects)
 }
 
-/// Creates the slots of the test game's player, and one that nothing has.
+/// Slot of the test game for the item that `create_item` makes for it, which its creatures take in hand.
+pub const PRIMARY_SLOT: &str = "primary";
+
+/// Creates the definition of an item that goes to the slot `slot` of the test game when taken.
+///
+/// # Panics
+///
+/// Panics when `slot` is no name.
+pub fn create_item(r#type: ItemType, slot: &str) -> ItemDefinition {
+  ItemDefinition {
+    equip_types: vec![DefinitionReference::parse(slot).expect("a name")],
+    ..ItemDefinition::new(r#type)
+  }
+}
+
+/// Creates the slots of the test game's creatures, and one that nothing has. Each but the belt is filled by the one
+/// equip type it takes, which has its name.
 fn create_slots() -> SlotDefinitions {
-  let create = |order: u32, equip_type: &str| SlotDefinition {
-    order,
-    takes: vec![DefinitionReference::parse(equip_type).expect("a name")],
-    fills_from: Vec::new(),
-    is_drawn: false,
-    is_kept_on_drop: false,
-    worn_share: None,
+  let create = |order: u32, name: &str| {
+    let slot: SlotDefinition = SlotDefinition {
+      order,
+      takes: vec![DefinitionReference::parse(name).expect("a name")],
+      fills_from: vec![DefinitionReference::parse(name).expect("a name")],
+      is_drawn: false,
+      input_action: None,
+      is_kept_on_drop: false,
+      worn_share: None,
+    };
+
+    (String::from(name), slot)
   };
+  let draw = |(name, slot): (String, SlotDefinition)| (name, SlotDefinition { is_drawn: true, ..slot });
+  let wear = |(name, slot): (String, SlotDefinition), worn_share: WornShare| {
+    (
+      name,
+      SlotDefinition {
+        worn_share: Some(worn_share),
+        ..slot
+      },
+    )
+  };
+  let (belt_name, belt) = wear(create(50, "belt"), WornShare::Condition);
 
   SlotDefinitions::new(BTreeMap::from([
-    (String::from("belt"), create(30, "artefact")),
-    (String::from("sidearm"), create(10, "pistol")),
-    (String::from("wrist"), create(20, "wrist_pda")),
+    draw(create(10, "sidearm")),
+    draw(create(20, PRIMARY_SLOT)),
+    create(30, "wrist"),
+    wear(create(40, "outfit"), WornShare::Full),
+    (
+      belt_name,
+      SlotDefinition {
+        fills_from: Vec::new(),
+        ..belt
+      },
+    ),
   ]))
 }
 

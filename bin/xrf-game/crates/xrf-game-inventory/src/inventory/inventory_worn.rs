@@ -2,34 +2,45 @@ use xrf_game_attributes::{AttributeModifier, AttributeSource, SourcedModifier};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
-use crate::inventory::inventory_config::InventoryConfig;
+use crate::item::item_entry::ItemEntry;
 use crate::item::item_place::ItemPlace;
 use crate::item::worn_item::WornItem;
+use crate::slot::worn_share::WornShare;
 
 impl Inventory<'_> {
-  /// Slots of gear that is worn. Items in the others are carried or held.
-  const WORN_SLOTS: [u8; 3] = [
-    InventoryConfig::OUTFIT_SLOT,
-    InventoryConfig::HELMET_SLOT,
-    InventoryConfig::BACKPACK_SLOT,
-  ];
+  /// Returns the items that `owner` wears, in the order of their slots, and in a slot in the order it was filled. The
+  /// same gear so adds up alike, whatever was picked up first.
+  pub fn list_worn(self, registry: &ObjectRegistry, owner: ObjectId) -> Vec<WornItem> {
+    let mut worn: Vec<(u64, WornItem)> = registry
+      .get_children(owner)
+      .iter()
+      .filter_map(|item| {
+        let ItemEntry {
+          place: ItemPlace::Slot(slot),
+          order,
+        } = *self.stores.places.get(*item)?
+        else {
+          return None;
+        };
+        let share: f32 = match self.config.slots.get(slot)?.worn_share? {
+          WornShare::Full => 1.0,
+          WornShare::Condition => registry.get_items().get(*item).map_or(1.0, |row| row.condition),
+        };
 
-  /// Returns the items that `owner` wears, in the registry's order.
-  pub fn list_worn(self, registry: &ObjectRegistry, owner: ObjectId) -> impl Iterator<Item = WornItem> {
-    registry.get_children(owner).iter().filter_map(move |item| {
-      let place: ItemPlace = self.get_place(*item)?;
-      let share: f32 = match place {
-        ItemPlace::Belt => registry.get_items().get(*item).map_or(1.0, |row| row.condition),
-        ItemPlace::Slot(slot) if Self::WORN_SLOTS.contains(&slot) => 1.0,
-        ItemPlace::Slot(_) | ItemPlace::Ruck => return None,
-      };
-
-      Some(WornItem {
-        item: *item,
-        place,
-        share,
+        Some((
+          order,
+          WornItem {
+            item: *item,
+            slot,
+            share,
+          },
+        ))
       })
-    })
+      .collect();
+
+    worn.sort_by_key(|(order, worn)| (worn.slot, *order));
+
+    worn.into_iter().map(|(_, worn)| worn).collect()
   }
 }
 

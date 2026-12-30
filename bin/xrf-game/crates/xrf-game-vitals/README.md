@@ -42,11 +42,11 @@ A mover with no row may do all four.
 
 ## Worn gear and load
 
-- **Gear:** walking and jumping costs are scaled by the engine's power-loss factor: the mean `power_loss` of the worn
-  outfit, helmet and backpack, times 0.5, plus 0.25. An empty slot counts as nearly 0, so a creature with nothing worn
-  pays 0.25 of a cost. Standing restores in full.
-- **Load:** the game sets each row's `StaminaLoad` before its mover steps: carried weight, `max_weight`, the outfit's,
-  backpack's and artefacts' additions, and the worn gear. Walking and jumping cost more by the share of the carry limit
+- **Gear:** walking and jumping costs are scaled by the engine's power-loss factor: a third of the `power_loss` of all
+  worn gear, times 0.5, plus 0.25. X-Ray takes the mean over an outfit, a helmet and a backpack, hence the third. A
+  creature with nothing worn pays 0.25 of a cost. Standing restores in full.
+- **Load:** the game sets each row's `StaminaLoad` before its mover steps: carried weight, `max_weight`, what worn
+  items and effects add to it, and the worn gear. Walking and jumping cost more by the share of the carry limit
   used, times `overweight_walk_k` or `overweight_jump_k` beyond it. Carrying more than `max_walk_weight` plus the
   additions stops walking.
 

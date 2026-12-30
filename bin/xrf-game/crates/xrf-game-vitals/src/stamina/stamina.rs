@@ -62,7 +62,7 @@ impl Stamina {
   }
 
   /// Returns whether the creature carries more than it can walk with, as of the last load (`CActor::MaxWalkWeight`).
-  /// The limit is `max_walk_weight` plus the weight its outfit, backpack and belt add.
+  /// The limit is `max_walk_weight` plus the weight that worn items and effects add.
   pub fn is_overloaded(&self) -> bool {
     self.is_overloaded
   }

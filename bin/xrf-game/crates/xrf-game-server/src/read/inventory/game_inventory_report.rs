@@ -22,9 +22,9 @@ impl GameInventoryReport {
       .max_walk_kg
       .map(|limit| format!(", stops walking past {limit:.1} kg"))
       .unwrap_or_default();
-    let hand: String = match inventory.active_slot {
-      0 => String::from("empty hands"),
-      slot => format!("slot {slot} in hand"),
+    let hand: String = match &inventory.active_slot {
+      None => String::from("empty hands"),
+      Some(slot) => format!("{slot} in hand"),
     };
     let mut lines: Vec<String> = vec![format!(
       "{name} ({id}) carries {:.1} of {:.1} kg{walking}, {hand}",
@@ -50,14 +50,21 @@ impl GameInventoryReport {
       .unwrap_or_default()
       .max(6);
 
+    let places: usize = inventory
+      .items
+      .iter()
+      .filter_map(|item| Some(item.place.as_ref()?.len()))
+      .max()
+      .unwrap_or_default();
+
     lines.extend(inventory.items.iter().map(|item| {
       let uses: String = item.describe_uses().map(|uses| format!("  {uses}")).unwrap_or_default();
 
       format!(
-        "{:>ids$}  {:entities$}  {:<7}  {:>6.2} kg{uses}",
+        "{:>ids$}  {:entities$}  {:places$}  {:>6.2} kg{uses}",
         item.id.get_raw(),
         item.entity,
-        item.describe_place(),
+        item.place.as_deref().unwrap_or_default(),
         item.weight_kg
       )
     }));

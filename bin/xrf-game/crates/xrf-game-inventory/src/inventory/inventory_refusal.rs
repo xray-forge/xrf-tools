@@ -17,10 +17,10 @@ pub enum InventoryRefusal {
   OutOfReach,
   /// Owner limited by weight would carry more than it may.
   TooHeavy,
-  /// Slot does not exist, is taken or is not the item's, or the owner or its outfit forbids it.
+  /// No definition declares the slot.
+  NoSlot,
+  /// Slot does not take the item, or has no place left for the owner, as one closed by what it wears.
   SlotRefused,
-  /// Owner has no belt, the item does not fit a belt, or the belt is full.
-  BeltRefused,
   /// Item is already at that place.
   AlreadyThere,
   /// Slot is empty, or its item cannot be taken in hand.
@@ -39,8 +39,8 @@ pub enum InventoryRefusal {
   CannotPut,
   /// Quest item, which its owner may neither drop nor put away.
   QuestItem,
-  /// Item in hand comes from a slot that a drop never empties (`slot_persistent_N`).
-  SlotPersistent,
+  /// Item in hand comes from a slot that a drop never empties (`is_kept_on_drop`).
+  KeptOnDrop,
   /// Drop refused by the `inventory.drop` guard, though the game's rule allows it.
   DropRefused,
   /// Search refused by the `inventory.search` guard.
@@ -51,7 +51,7 @@ pub enum InventoryRefusal {
   NoQuickSlot,
   /// Quick slot is empty.
   QuickSlotEmpty,
-  /// No item of the quick slot's entity with a use left is on the belt or in the ruck.
+  /// No item of the quick slot's entity with a use left is in the pack or a slot that is not drawn.
   NoneCarried,
   /// No definition declares the loadout.
   NoLoadout,
@@ -71,8 +71,8 @@ impl Display for InventoryRefusal {
       Self::CannotTake => "it cannot be taken",
       Self::OutOfReach => "it lies beyond reach",
       Self::TooHeavy => "it weighs more than its holder may carry",
-      Self::SlotRefused => "the slot does not take it",
-      Self::BeltRefused => "the belt does not take it",
+      Self::NoSlot => "there is no such slot",
+      Self::SlotRefused => "the slot does not take it or has no place left",
       Self::AlreadyThere => "it is there already",
       Self::CannotActivate => "the slot holds nothing to take in hand",
       Self::CannotUse => "it cannot be used, none of it is left, or its owner is dead or offline",
@@ -82,7 +82,7 @@ impl Display for InventoryRefusal {
       Self::Closed => "it is closed",
       Self::CannotPut => "it takes nothing in",
       Self::QuestItem => "it is a quest item",
-      Self::SlotPersistent => "its slot always keeps what it holds",
+      Self::KeptOnDrop => "its slot always keeps what it holds",
       Self::DropRefused => "the drop guard refused it",
       Self::SearchRefused => "the search guard refused it",
       Self::HandEmpty => "nothing is in hand",

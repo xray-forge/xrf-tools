@@ -266,7 +266,6 @@ alife.schedule = creature
 [creature_inventory.lost]
 max_weight = 40
 is_weight_limited = false
-has_belt = true
 is_auto_wield = true
 
 [creature_inventory.lost_2]
@@ -274,7 +273,6 @@ max_weight = 40
 
 [creature_inventory.stalker]
 max_weight = 1000
-refused_slots = 7, 8
 "
   );
   assert_eq!(

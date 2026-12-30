@@ -15,16 +15,19 @@ use crate::item::item_picture::ItemPicture;
 use crate::item::item_picture_place::ItemPicturePlace;
 use crate::item::item_usage::ItemUsage;
 use crate::item::item_uses::ItemUses;
+use crate::slot::equip_type_definition::EquipTypeDefinition;
+use crate::slot::slot_definition::SlotDefinition;
 use crate::slot::slot_definitions::SlotDefinitions;
 
 /// Reads the items of `definitions`, each that of an entity of its name, and returns them with the text of each issue.
 fn read(definitions: &str) -> (ItemDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = load(definitions);
+  let slots: SlotDefinitions = SlotDefinitions::read(&mut loader);
   let items: ItemDefinitions = ItemDefinitions::read(
     &mut loader,
     &refer_to_all(definitions),
     &AttributeRegistry::default(),
-    &SlotDefinitions::default(),
+    &slots,
   );
 
   (items, list_issues(loader))
@@ -32,7 +35,10 @@ fn read(definitions: &str) -> (ItemDefinitions, Vec<String>) {
 
 fn load(definitions: &str) -> DefinitionLoader {
   DefinitionLoader::new(
-    DefinitionKinds::default().with::<ItemDefinition>(),
+    DefinitionKinds::default()
+      .with::<EquipTypeDefinition>()
+      .with::<SlotDefinition>()
+      .with::<ItemDefinition>(),
     &[DefinitionLayer {
       files: vec![DefinitionSource {
         path: String::from("items.ltx"),
@@ -58,12 +64,9 @@ description = st_outfit_descr
 visual = dynamics\\outfit
 weight = 8
 cost = 20000
-slot = 7
-is_ruck_default = false
-gear.belt_width = 3
+equip_types = outfit
 gear.modifiers.1 = { attribute = carry_weight, magnitude = 10 }
 gear.power_loss = 0.1
-gear.is_helmet_allowed = false
 picture.columns = 2
 picture.rows = 3
 picture.sheet.column = 4
@@ -76,6 +79,13 @@ cost = 10
 
 [item.bread.usage]
 uses = 3
+
+[equip_type.outfit]
+
+[slot.outfit]
+order = 1
+takes = outfit
+worn_share = full
 ",
   );
 
@@ -89,18 +99,14 @@ uses = 3
       visual: Some(String::from("dynamics\\outfit")),
       weight: 8.0,
       cost: 20_000,
-      slot: Some(7),
-      is_ruck_default: false,
+      equip_types: vec![DefinitionReference::parse("outfit").expect("a name")],
       gear: ItemGear {
-        belt_width: 3,
         modifiers: vec![AttributeModifierDefinition {
           attribute: AttributeName::new("carry_weight"),
           operation: ModifierOperation::Add,
           magnitude: 10.0,
         }],
-        power_loss: 0.1,
-        is_helmet_allowed: false,
-        ..ItemGear::default()
+        power_loss: Some(0.1),
       },
       picture: Some(ItemPicture {
         columns: 2,

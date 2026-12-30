@@ -7,12 +7,13 @@ use xrf_game_attributes::{
   AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributes,
   ModifierOperation,
 };
-use xrf_game_contract::{DamageTypeId, MovementAction, MovementInputKind};
+use xrf_game_contract::{DamageTypeId, ItemType, MovementAction, MovementInputKind};
 use xrf_game_graph::{GraphVertex, LevelId, WorldGraphBuilder};
 use xrf_game_health::CreatureWounds;
+use xrf_game_inventory::{InventoryMut, ItemDefinitions, ItemPlace, SlotDefinitions};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_movement::{MovementInput, WalkStance};
-use xrf_game_objects::{ObjectId, ObjectRecord};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_serialization::{StateEncoder, StateKeyChanges, StateKeys, StateReadNote, StateSerialize, StateWriter};
 use xrf_math::glam::Vec3;
 
@@ -21,8 +22,8 @@ use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, add_shooter, arm, ar
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, choose_presets, with_difficulties};
 use crate::fixtures::fixture_states::{
-  LEVEL, NEXT_LEVEL, next_level, patrol_state, player_control, player_id, record, squad_state, state, static_data_mut,
-  travel_state, walking_state, world_command,
+  LEVEL, NEXT_LEVEL, PRIMARY_SLOT, create_item, edit_inventory, next_level, patrol_state, player_control, player_id,
+  record, squad_state, state, static_data_mut, travel_state, walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::digest::game_state_digest::GameStateDigest;
@@ -563,4 +564,58 @@ fn keeps_the_attributes_of_a_creature_through_a_save_by_their_names() {
     .load_saved(saved)
     .expect("loaded without the modifiers of a lost type");
   assert_eq!(get_immunity(&other, "burn"), Some(0.5));
+}
+
+#[test]
+fn places_again_what_a_save_held_in_a_slot_that_nothing_declares_any_more() {
+  const RIFLE: &str = "wpn_test";
+
+  let create = || {
+    let mut game: GameState = state();
+
+    static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new(
+      [(EntityName::new(RIFLE), create_item(ItemType::Firearm, PRIMARY_SLOT))],
+      &AttributeRegistry::default(),
+    ));
+    game.world.objects.bring_online(player_id(), 0);
+
+    game
+  };
+  let mut game: GameState = create();
+  let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);
+  let rifle: ObjectId = inventory
+    .give(objects, player_id(), &EntityName::new(RIFLE))
+    .expect("given");
+
+  assert_eq!(game.get_inventory().get_place_name(rifle), Some(PRIMARY_SLOT));
+
+  let mut other: GameState = create();
+  let slots: SlotDefinitions = SlotDefinitions::new(
+    game
+      .static_data
+      .inventory
+      .slots
+      .iter()
+      .filter_map(|(id, slot)| {
+        Some((
+          String::from(game.static_data.inventory.slots.get_name(id)?),
+          slot.clone(),
+        ))
+      })
+      .filter(|(name, _)| name != PRIMARY_SLOT)
+      .collect(),
+  );
+
+  static_data_mut(&mut other).inventory.slots = Arc::new(slots);
+
+  let (mut saved, notes): (GameSaved, Vec<StateReadNote>) = other.read_saved(&save(&game)).expect("a body");
+
+  assert!(!notes.is_empty(), "the lost slot is noted");
+  assert_eq!(
+    saved.reconcile(&other.static_data, &StateKeyChanges::default()),
+    ["1 held items are placed again, as nothing declares the slots they were in"]
+  );
+  other.load_saved(saved).expect("loaded");
+  assert_eq!(other.get_inventory().get_place(rifle), Some(ItemPlace::Pack));
+  assert_eq!(other.get_inventory().get_active_slot(player_id()), None);
 }

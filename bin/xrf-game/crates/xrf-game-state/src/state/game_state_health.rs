@@ -56,7 +56,7 @@ impl GameState {
     }
   }
 
-  /// Returns the damage model of creature `id` with the outfit and helmet it wears now; `None` for an object whose hits
+  /// Returns the damage model of creature `id` with the armour it wears now; `None` for an object whose hits
   /// are dropped ([`Health::get_damage_model`]).
   pub fn get_damage_model(&self, id: ObjectId) -> Option<CreatureDamageModel<'_>> {
     self.get_health().get_damage_model(

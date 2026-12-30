@@ -1,8 +1,9 @@
 use std::sync::{Arc, LazyLock};
 
+use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeModifierDefinition, AttributeName, AttributeRegistry, ModifierOperation};
 use xrf_game_contract::ItemType;
-use xrf_game_definition::DefinitionReferenceMap;
+use xrf_game_definition::{DefinitionKind, DefinitionReference, DefinitionReferenceMap, DefinitionValue};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 
@@ -16,12 +17,18 @@ use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_definition::ItemDefinition;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_gear::ItemGear;
+use crate::item::item_place::ItemPlace;
 use crate::item::item_usage::ItemUsage;
 use crate::item::item_uses::ItemUses;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::scene::inventory_world::InventoryWorld;
+use crate::slot::slot_definition::SlotDefinition;
+use crate::slot::slot_definitions::SlotDefinitions;
+use crate::slot::slot_id::SlotId;
+use crate::slot::slot_kind::SlotKind;
+use crate::slot::worn_share::WornShare;
 
-/// Rifle for slot 3, taken in hand.
+/// Rifle for `PRIMARY_SLOT`, taken in hand.
 pub(crate) const RIFLE: &str = "wpn_ak74";
 /// Second rifle for the same slot.
 pub(crate) const SECOND_RIFLE: &str = "wpn_abakan";
@@ -29,9 +36,9 @@ pub(crate) const SECOND_RIFLE: &str = "wpn_abakan";
 pub(crate) const OUTFIT: &str = "stalker_outfit";
 /// Exoskeleton with a built-in helmet and no room for a backpack.
 pub(crate) const CLOSED_OUTFIT: &str = "exo_outfit";
-/// Helmet for slot 12.
+/// Helmet for its slot.
 pub(crate) const HELMET: &str = "helm_respirator";
-/// Backpack for slot 13, adding 5 kg.
+/// Backpack for its slot, adding 5 kg.
 pub(crate) const BACKPACK: &str = "itm_backpack";
 /// Artefact for the belt, adding 2 kg.
 pub(crate) const ARTEFACT: &str = "af_medusa";
@@ -39,11 +46,11 @@ pub(crate) const ARTEFACT: &str = "af_medusa";
 pub(crate) const AMMO: &str = "ammo_5_45x39_fmj";
 /// Second ammo of the rifle, in boxes of the same size.
 pub(crate) const SECOND_AMMO: &str = "ammo_5_45x39_ap";
-/// PDA, which never goes in a stalker's slot.
+/// PDA for `WRIST_SLOT`, which stalkers do not have.
 pub(crate) const PDA: &str = "device_pda";
 /// Quest item of 9 kg that no owner can take.
 pub(crate) const STATUE: &str = "quest_statue";
-/// Bolt for slot 6, taken in hand and persistent.
+/// Bolt for its slot, taken in hand and kept there on a drop.
 pub(crate) const BOLT: &str = "bolt";
 /// Bread with two uses, removed once eaten.
 pub(crate) const BREAD: &str = "bread";
@@ -53,11 +60,93 @@ pub(crate) const FLASK: &str = "flask";
 /// Model of the entity `RIFLE`.
 pub(crate) const RIFLE_VISUAL: &str = "dynamics\\weapons\\wpn_ak74\\wpn_ak74";
 
+/// Slot of a pistol.
+pub(crate) const SIDEARM_SLOT: &str = "sidearm";
+/// Slot of a rifle.
+pub(crate) const PRIMARY_SLOT: &str = "primary";
+/// Slot of the bolt, which a drop leaves in hand.
+pub(crate) const BOLT_SLOT: &str = "bolt";
+/// Slot of a PDA, which is never in hand and that only the player has.
+pub(crate) const WRIST_SLOT: &str = "wrist";
+/// Slot of an outfit, which the player alone has.
+pub(crate) const OUTFIT_SLOT: &str = "outfit";
+/// Slot of a helmet.
+pub(crate) const HELMET_SLOT: &str = "helmet";
+/// Slot of a backpack.
+pub(crate) const BACKPACK_SLOT: &str = "backpack";
+/// Slot of artefacts, with the places that the outfit grants.
+pub(crate) const BELT_SLOT: &str = "belt";
+
+/// Names a slot or an equip type as the definitions of a test do.
+pub(crate) type Naming = fn(&str) -> String;
+
+/// Returns the slot `name` of [`inventory`].
+pub(crate) fn slot(name: &str) -> SlotId {
+  slots(str::to_owned).find(name).expect("a slot of the tests")
+}
+
+/// Returns the place in the slot `name` of [`inventory`].
+pub(crate) fn slot_place(name: &str) -> ItemPlace {
+  ItemPlace::Slot(slot(name))
+}
+
+fn refer<K: DefinitionKind>(name: &str) -> Vec<DefinitionReference<K>> {
+  vec![DefinitionReference::parse(name).expect("a name")]
+}
+
+/// Creates the slots of the tests, each filled by the one equip type it takes, which has its name.
+fn slots(naming: Naming) -> SlotDefinitions {
+  let create = |name: &str, order: u32| {
+    let slot: SlotDefinition = SlotDefinition {
+      order,
+      takes: refer(&naming(name)),
+      fills_from: refer(&naming(name)),
+      is_drawn: false,
+      input_action: None,
+      is_kept_on_drop: false,
+      worn_share: None,
+    };
+
+    (naming(name), slot)
+  };
+  let draw = |(name, slot): (String, SlotDefinition)| (name, SlotDefinition { is_drawn: true, ..slot });
+  let wear = |(name, slot): (String, SlotDefinition), share: WornShare| {
+    (
+      name,
+      SlotDefinition {
+        worn_share: Some(share),
+        ..slot
+      },
+    )
+  };
+  let (bolt_name, bolt) = draw(create(BOLT_SLOT, 30));
+
+  SlotDefinitions::new(BTreeMap::from([
+    draw(create(SIDEARM_SLOT, 10)),
+    draw(create(PRIMARY_SLOT, 20)),
+    (
+      bolt_name,
+      SlotDefinition {
+        is_kept_on_drop: true,
+        ..bolt
+      },
+    ),
+    create(WRIST_SLOT, 40),
+    wear(create(OUTFIT_SLOT, 50), WornShare::Full),
+    wear(create(HELMET_SLOT, 60), WornShare::Full),
+    wear(create(BACKPACK_SLOT, 70), WornShare::Full),
+    wear(create(BELT_SLOT, 80), WornShare::Condition),
+  ]))
+}
+
 pub(crate) fn items() -> Arc<ItemDefinitions> {
-  let slotted = |r#type: ItemType, slot: u8, weight: f32| ItemDefinition {
+  items_named(str::to_owned)
+}
+
+fn items_named(naming: Naming) -> Arc<ItemDefinitions> {
+  let slotted = |r#type: ItemType, slot: &str, weight: f32| ItemDefinition {
     weight,
-    slot: Some(slot),
-    is_ruck_default: false,
+    equip_types: refer(&naming(slot)),
     ..ItemDefinition::new(r#type)
   };
 
@@ -67,39 +156,35 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
         EntityName::new(RIFLE),
         ItemDefinition {
           visual: Some(String::from(RIFLE_VISUAL)),
-          ..slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.0)
+          ..slotted(ItemType::Firearm, PRIMARY_SLOT, 3.0)
         },
       ),
       (
         EntityName::new(SECOND_RIFLE),
-        slotted(ItemType::Firearm, InventoryConfig::RIFLE_SLOT, 3.5),
+        slotted(ItemType::Firearm, PRIMARY_SLOT, 3.5),
       ),
       (
         EntityName::new(OUTFIT),
         ItemDefinition {
           gear: ItemGear {
-            belt_width: 2,
             modifiers: vec![carry_weight(10.0)],
             ..ItemGear::default()
           },
-          ..slotted(ItemType::Outfit, InventoryConfig::OUTFIT_SLOT, 8.0)
+          grants: BTreeMap::from([(naming(BELT_SLOT), 2)]).into(),
+          ..slotted(ItemType::Outfit, OUTFIT_SLOT, 8.0)
         },
       ),
       (
         EntityName::new(CLOSED_OUTFIT),
         ItemDefinition {
-          gear: ItemGear {
-            is_helmet_allowed: false,
-            is_backpack_allowed: false,
-            ..ItemGear::default()
-          },
-          ..slotted(ItemType::Outfit, InventoryConfig::OUTFIT_SLOT, 20.0)
+          closes: [HELMET_SLOT, BACKPACK_SLOT]
+            .iter()
+            .flat_map(|slot| refer(&naming(slot)))
+            .collect(),
+          ..slotted(ItemType::Outfit, OUTFIT_SLOT, 20.0)
         },
       ),
-      (
-        EntityName::new(HELMET),
-        slotted(ItemType::Helmet, InventoryConfig::HELMET_SLOT, 1.0),
-      ),
+      (EntityName::new(HELMET), slotted(ItemType::Helmet, HELMET_SLOT, 1.0)),
       (
         EntityName::new(BACKPACK),
         ItemDefinition {
@@ -107,20 +192,17 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
             modifiers: vec![carry_weight(5.0)],
             ..ItemGear::default()
           },
-          ..slotted(ItemType::Outfit, InventoryConfig::BACKPACK_SLOT, 1.0)
+          ..slotted(ItemType::Outfit, BACKPACK_SLOT, 1.0)
         },
       ),
       (
         EntityName::new(ARTEFACT),
         ItemDefinition {
-          weight: 1.0,
-          is_belt: true,
-          is_ruck_default: false,
           gear: ItemGear {
             modifiers: vec![carry_weight(2.0)],
             ..ItemGear::default()
           },
-          ..ItemDefinition::new(ItemType::Artefact)
+          ..slotted(ItemType::Artefact, BELT_SLOT, 1.0)
         },
       ),
       (
@@ -139,14 +221,8 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
           ..ItemDefinition::new(ItemType::Ammo)
         },
       ),
-      (
-        EntityName::new(BOLT),
-        slotted(ItemType::Bolt, InventoryConfig::BOLT_SLOT, 0.1),
-      ),
-      (
-        EntityName::new(PDA),
-        slotted(ItemType::Miscellaneous, InventoryConfig::PDA_SLOT, 0.1),
-      ),
+      (EntityName::new(BOLT), slotted(ItemType::Bolt, BOLT_SLOT, 0.1)),
+      (EntityName::new(PDA), slotted(ItemType::Miscellaneous, WRIST_SLOT, 0.1)),
       (
         EntityName::new(BREAD),
         ItemDefinition {
@@ -218,6 +294,38 @@ impl TestInventory {
     }
   }
 
+  /// Changes the definition of the item of `entity`. Weapons no longer know their ammo after it.
+  pub(crate) fn edit_item(&mut self, entity: &str, edit: impl FnOnce(&mut ItemDefinition)) {
+    let mut items: BTreeMap<EntityName, ItemDefinition> = self
+      .items
+      .iter()
+      .map(|(entity, item)| (entity.clone(), item.clone()))
+      .collect();
+
+    edit(items.get_mut(&EntityName::new(entity)).expect("an item"));
+    self.items = Arc::new(ItemDefinitions::new(items, &AttributeRegistry::default()));
+  }
+
+  /// Gives the creatures of `entity` `places` in the slot `name`.
+  pub(crate) fn set_places(&mut self, entity: &str, name: &str, places: u32) {
+    let entity: EntityName = EntityName::new(entity);
+    let mut changed: CreatureInventoryDefinition = self
+      .config
+      .creatures
+      .get(&entity)
+      .expect("the inventory of an entity")
+      .clone();
+    let mut slots: BTreeMap<String, u32> = changed
+      .slots
+      .iter()
+      .map(|(slot, count)| (String::from(slot), *count))
+      .collect();
+
+    slots.insert(String::from(name), places);
+    changed.slots = slots.into();
+    self.config.creatures = Arc::new(CreatureInventories::new([(entity, Arc::new(changed))]));
+  }
+
   /// Returns a change of the rows at tick 0.
   pub(crate) fn edit(&mut self) -> InventoryMut<'_> {
     InventoryMut {
@@ -229,8 +337,21 @@ impl TestInventory {
   }
 }
 
-/// Inventories of the player, stalkers and boars. A dog has none.
+/// Inventories of the player, stalkers and boars, which have no slot. A dog has none.
 pub(crate) fn inventory() -> TestInventory {
+  inventory_named(str::to_owned)
+}
+
+/// Creates [`inventory`] with every slot and equip type named by `naming`.
+pub(crate) fn inventory_named(naming: Naming) -> TestInventory {
+  let places = |slots: &[&str]| -> DefinitionReferenceMap<SlotKind, u32> {
+    slots
+      .iter()
+      .map(|slot| (naming(slot), u32::from(*slot != BELT_SLOT)))
+      .collect::<BTreeMap<String, u32>>()
+      .into()
+  };
+
   TestInventory {
     config: InventoryConfig {
       creatures: Arc::new(CreatureInventories::new([
@@ -239,10 +360,17 @@ pub(crate) fn inventory() -> TestInventory {
           Arc::new(CreatureInventoryDefinition {
             max_weight: 35.0,
             is_weight_limited: false,
-            has_belt: true,
             is_auto_wield: true,
-            refused_slots: Vec::new(),
-            slots: DefinitionReferenceMap::new(),
+            slots: places(&[
+              SIDEARM_SLOT,
+              PRIMARY_SLOT,
+              BOLT_SLOT,
+              WRIST_SLOT,
+              OUTFIT_SLOT,
+              HELMET_SLOT,
+              BACKPACK_SLOT,
+              BELT_SLOT,
+            ]),
           }),
         ),
         (
@@ -250,10 +378,8 @@ pub(crate) fn inventory() -> TestInventory {
           Arc::new(CreatureInventoryDefinition {
             max_weight: 35.0,
             is_weight_limited: true,
-            has_belt: false,
             is_auto_wield: false,
-            refused_slots: vec![InventoryConfig::OUTFIT_SLOT, InventoryConfig::PDA_SLOT],
-            slots: DefinitionReferenceMap::new(),
+            slots: places(&[SIDEARM_SLOT, PRIMARY_SLOT, BOLT_SLOT, HELMET_SLOT, BACKPACK_SLOT]),
           }),
         ),
         (
@@ -261,16 +387,15 @@ pub(crate) fn inventory() -> TestInventory {
           Arc::new(CreatureInventoryDefinition {
             max_weight: 35.0,
             is_weight_limited: true,
-            has_belt: false,
             is_auto_wield: false,
-            refused_slots: Vec::new(),
             slots: DefinitionReferenceMap::new(),
           }),
         ),
       ])),
+      slots: Arc::new(slots(naming)),
       ..InventoryConfig::default()
     },
-    items: items(),
+    items: items_named(naming),
     stores: InventoryStores::default(),
   }
 }

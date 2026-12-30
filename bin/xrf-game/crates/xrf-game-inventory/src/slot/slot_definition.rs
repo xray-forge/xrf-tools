@@ -1,6 +1,7 @@
 use serde::Serialize;
 use xrf_game_definition::{Definition, DefinitionReference};
 
+use crate::item::item_definition::ItemDefinition;
 use crate::slot::equip_type_kind::EquipTypeKind;
 use crate::slot::slot_kind::SlotKind;
 use crate::slot::worn_share::WornShare;
@@ -20,9 +21,30 @@ pub struct SlotDefinition {
   /// Whether its item can be taken in hand.
   #[field(default = false)]
   pub is_drawn: bool,
+  /// Action of the controls that takes its item in hand or puts it away, such as `wpn_1`, for a drawn slot. Without it,
+  /// no key does.
+  pub input_action: Option<String>,
   /// Whether the command that drops what is in hand leaves its item there.
   #[field(default = false)]
   pub is_kept_on_drop: bool,
   /// Part of its item's modifiers that counts for the creature. Without it, the item is carried and not worn.
   pub worn_share: Option<WornShare>,
+}
+
+impl SlotDefinition {
+  /// Returns whether `item` fits the slot.
+  pub(crate) fn is_taking(&self, item: &ItemDefinition) -> bool {
+    item
+      .equip_types
+      .iter()
+      .any(|equip_type| self.takes.contains(equip_type))
+  }
+
+  /// Returns whether `item` goes into the slot when taken.
+  pub(crate) fn is_filled_by(&self, item: &ItemDefinition) -> bool {
+    item
+      .equip_types
+      .iter()
+      .any(|equip_type| self.fills_from.contains(equip_type))
+  }
 }

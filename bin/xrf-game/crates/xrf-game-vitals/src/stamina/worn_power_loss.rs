@@ -1,39 +1,44 @@
 use xrf_game_serialization::StateSerialize;
 
-/// `power_loss` of the items in a creature's outfit, helmet and backpack slots, `None` for an empty slot. X-Ray's
-/// `CEntityCondition::HitPowerEffect` turns them into a factor on the cost of a walk or a jump.
+/// `power_loss` of the gear that a creature wears, added up. X-Ray's `CEntityCondition::HitPowerEffect` turns that of
+/// the outfit, the helmet and the backpack into a factor on the cost of a walk or a jump.
 #[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct WornPowerLoss {
-  pub outfit: Option<f32>,
-  pub helmet: Option<f32>,
-  pub backpack: Option<f32>,
+  /// Sum over the worn items that have a loss.
+  total: f32,
+  /// Number of those items.
+  count: u32,
 }
 
 impl WornPowerLoss {
-  /// Value of an empty slot (`EPS`).
+  /// Number of items that the factor takes the mean over, whatever is worn.
+  const COUNTED: u32 = 3;
+
+  /// Loss of each item short of `Self::COUNTED` (`EPS`).
   const EMPTY: f32 = 0.000_1;
 
-  /// Factor on the mean of the three items (`f_power_loss_factor`).
+  /// Factor on that mean (`f_power_loss_factor`).
   const FACTOR: f32 = 0.5;
 
   /// Share of a cost that applies with nothing worn (`f_power_loss_bias`).
   const BIAS: f32 = 0.25;
 
-  /// Returns the factor on a cost, from 0 to 1 (`HitPowerEffect`): the mean `power_loss` of the three slots times
+  /// Adds up the `losses` of worn items.
+  pub fn of(losses: impl IntoIterator<Item = f32>) -> Self {
+    losses.into_iter().fold(Self::default(), |worn, loss| Self {
+      total: worn.total + loss,
+      count: worn.count + 1,
+    })
+  }
+
+  /// Returns the factor on a cost, from 0 to 1 (`HitPowerEffect`): the loss of the gear over `Self::COUNTED`, times
   /// `Self::FACTOR`, plus `Self::BIAS`.
   ///
   /// It is about 0.25 with nothing worn, and higher in heavy armour.
   pub fn get_factor(&self) -> f32 {
-    let Self {
-      outfit,
-      helmet,
-      backpack,
-    } = *self;
-    let sum: f32 = [outfit, helmet, backpack]
-      .into_iter()
-      .map(|loss| loss.unwrap_or(Self::EMPTY))
-      .sum::<f32>();
+    let missing: u32 = Self::COUNTED.saturating_sub(self.count);
+    let sum: f32 = (0..missing).fold(self.total, |sum, _| sum + Self::EMPTY);
 
-    (sum / 3.0 * Self::FACTOR + Self::BIAS).clamp(0.0, 1.0)
+    (sum / Self::COUNTED as f32 * Self::FACTOR + Self::BIAS).clamp(0.0, 1.0)
   }
 }

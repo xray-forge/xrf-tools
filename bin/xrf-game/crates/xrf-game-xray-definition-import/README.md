@@ -36,7 +36,7 @@ type, weight and cost are always written:
 
 - its `type` comes from the class. A class the game treats in no way of its own, such as a PDA's, a torch's or a
   document's, gives `miscellaneous`;
-- its slot is numbered from 1, where a section numbers from 0;
+- its slot becomes an equip type ([below](#slots));
 - the effects of worn gear and artefacts come from the keys X-Ray reads for the item's class or slot, so a key the
   engine ignores is not written. The weight and each `*_restore_speed` become `gear.modifiers`, those of 0 left out. A
   helmet's and a backpack's rates count here, though X-Ray reads them and applies none;
@@ -58,7 +58,7 @@ actor and of stalkers in their inventories:
   that would not is noted, as the slot decides for all. Shadow of Chernobyl fills every slot whatever the items say;
 - `slot_active_N` and `slot_persistent_N` of `[inventory]` become `is_drawn` and `is_kept_on_drop`. The tree has the
   slots up to the first missing `slot_persistent_N`. A missing `slot_active_N` is off, but in Shadow of Chernobyl, whose
-  code says which slots go in hand;
+  code says which slots go in hand. A drawn slot from 1 to 6 gets the `input_action` of its key, `wpn_1` to `wpn_6`;
 - in Call of Pripyat, and in a tree of no known game, pistols and rifles go into each other's slots, as its inventory
   window allows;
 - the belt has no place of its own, and an outfit `grants` it `artefact_count`, 5 at most. Shadow of Chernobyl's has

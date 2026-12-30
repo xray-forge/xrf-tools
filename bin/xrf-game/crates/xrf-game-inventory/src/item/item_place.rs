@@ -1,28 +1,27 @@
-use std::fmt::{self, Display, Formatter};
-
-use serde::{Deserialize, Serialize};
 use xrf_game_serialization::StateSerialize;
 
-/// Place of a held item, X-Ray's `SInvItemPlace`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, StateSerialize)]
-#[serde(rename_all = "snake_case", deny_unknown_fields)]
+use crate::slot::slot_definitions::SlotDefinitions;
+use crate::slot::slot_id::SlotId;
+
+/// Place of a held item. In their order, places are the slots by theirs, then the pack.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, StateSerialize)]
 pub enum ItemPlace {
-  /// Slot with this number, from 1.
   #[state(tag = 0)]
-  Slot(u8),
+  Slot(SlotId),
+  /// The pack, X-Ray's ruck, which holds what is in no slot.
   #[state(tag = 1)]
-  Belt,
-  #[state(tag = 2)]
-  Ruck,
+  Pack,
 }
 
-impl Display for ItemPlace {
-  /// Writes `slot <n>`, `belt` or `ruck`.
-  fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+impl ItemPlace {
+  /// Name of the pack beside those of the slots.
+  pub const PACK: &'static str = "pack";
+
+  /// Returns the name of the place: that of its slot among `slots`, or [`Self::PACK`].
+  pub fn get_name(self, slots: &SlotDefinitions) -> &str {
     match self {
-      Self::Slot(slot) => write!(formatter, "slot {slot}"),
-      Self::Belt => formatter.write_str("belt"),
-      Self::Ruck => formatter.write_str("ruck"),
+      Self::Slot(slot) => slots.get_name(slot).unwrap_or_default(),
+      Self::Pack => Self::PACK,
     }
   }
 }

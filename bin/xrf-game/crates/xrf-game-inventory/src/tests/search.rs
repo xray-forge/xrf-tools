@@ -8,7 +8,6 @@ use xrf_math::glam::Vec3;
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
-use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_place::ItemPlace;
@@ -18,8 +17,8 @@ use crate::search::holder_search::HolderSearch;
 use crate::search::searched_holder::SearchedHolder;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{
-  self, AMMO, ARTEFACT, BREAD, OUTFIT, RIFLE, SECOND_RIFLE, STATUE, TestInventory, actor, create, inventory, item,
-  stalker,
+  self, AMMO, ARTEFACT, BELT_SLOT, BREAD, OUTFIT, PRIMARY_SLOT, RIFLE, SECOND_RIFLE, STATUE, TestInventory, actor,
+  create, inventory, item, slot, slot_place, stalker,
 };
 
 const BLIND: FixtureWorld = FixtureWorld {
@@ -116,13 +115,10 @@ fn takes_from_a_box_into_the_owners_places_and_puts_back_into_no_place() {
     Ok(None)
   );
   assert_eq!(registry.get_parent(rifle), Some(search.owner));
-  assert_eq!(
-    inventory.get().get_place(rifle),
-    Some(ItemPlace::Slot(InventoryConfig::RIFLE_SLOT))
-  );
+  assert_eq!(inventory.get().get_place(rifle), Some(slot_place(PRIMARY_SLOT)));
   assert_eq!(
     inventory.get().get_active_slot(search.owner),
-    InventoryConfig::RIFLE_SLOT,
+    Some(slot(PRIMARY_SLOT)),
     "taken in hand, as a take does"
   );
 
@@ -136,7 +132,7 @@ fn takes_from_a_box_into_the_owners_places_and_puts_back_into_no_place() {
   );
   assert_eq!(registry.get_parent(rifle), Some(search.holder));
   assert_eq!(inventory.get().get_place(rifle), None, "a box keeps no places");
-  assert_eq!(inventory.get().get_active_slot(search.owner), 0, "the hand let go");
+  assert_eq!(inventory.get().get_active_slot(search.owner), None, "the hand let go");
   assert_eq!(
     inventory.edit().apply(
       search.owner,
@@ -170,7 +166,7 @@ fn takes_nothing_out_of_a_living_stalker() {
 }
 
 #[test]
-fn takes_from_a_dead_body_out_of_its_hand_and_puts_into_its_ruck() {
+fn takes_from_a_dead_body_out_of_its_hand_and_puts_into_its_pack() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let search: HolderSearch = HolderSearch {
@@ -183,7 +179,7 @@ fn takes_from_a_dead_body_out_of_its_hand_and_puts_into_its_ruck() {
   assert!(
     inventory
       .edit()
-      .activate(&registry, search.holder, InventoryConfig::RIFLE_SLOT)
+      .activate(&registry, search.holder, Some(slot(PRIMARY_SLOT)))
       .is_ok()
   );
   assert!(inventory.edit().take(&mut registry, search.owner, bread).is_ok());
@@ -197,7 +193,7 @@ fn takes_from_a_dead_body_out_of_its_hand_and_puts_into_its_ruck() {
   );
   assert_eq!(
     inventory.get().get_active_slot(search.holder),
-    0,
+    None,
     "out of the body's hand"
   );
   assert_eq!(registry.get_parent(rifle), Some(search.owner));
@@ -211,7 +207,7 @@ fn takes_from_a_dead_body_out_of_its_hand_and_puts_into_its_ruck() {
     Ok(None)
   );
   assert_eq!(registry.get_parent(bread), Some(search.holder));
-  assert_eq!(inventory.get().get_place(bread), Some(ItemPlace::Ruck));
+  assert_eq!(inventory.get().get_place(bread), Some(ItemPlace::Pack));
 }
 
 #[test]
@@ -245,7 +241,7 @@ fn a_moved_item_follows_its_new_holder_offline_and_stands_nowhere_there() {
     inventory
       .edit()
       .take_from(fixtures::scene(&mut registry, &BLIND), search, rifle),
-    Ok(Some(ItemPlace::Slot(InventoryConfig::RIFLE_SLOT)))
+    Ok(Some(slot_place(PRIMARY_SLOT)))
   );
   assert!(registry.is_online(rifle));
 }
@@ -430,7 +426,7 @@ fn take_all_leaves_every_item_slot_and_hand_as_taking_each_in_turn_does() {
     inventory.edit().place_held(&registry, search.holder);
     inventory
       .edit()
-      .activate(&registry, search.holder, InventoryConfig::RIFLE_SLOT)
+      .activate(&registry, search.holder, Some(slot(PRIMARY_SLOT)))
       .expect("the body's rifle in its hand");
 
     let mut apply = |command: InventoryCommand| {
@@ -455,9 +451,9 @@ fn take_all_leaves_every_item_slot_and_hand_as_taking_each_in_turn_does() {
       [held[0], held[1], held[2], held[4], held[5], held[6]]
     );
     assert_eq!(inventory.get().get_active_item(&registry, search.owner), Some(held[0]));
-    assert_eq!(inventory.get().get_active_slot(search.holder), 0);
-    assert_eq!(inventory.get().get_place(held[1]), Some(ItemPlace::Ruck));
-    assert_eq!(inventory.get().get_place(held[5]), Some(ItemPlace::Belt));
+    assert_eq!(inventory.get().get_active_slot(search.holder), None);
+    assert_eq!(inventory.get().get_place(held[1]), Some(ItemPlace::Pack));
+    assert_eq!(inventory.get().get_place(held[5]), Some(slot_place(BELT_SLOT)));
 
     inventory.stores
   };

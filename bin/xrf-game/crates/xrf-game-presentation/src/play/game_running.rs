@@ -21,6 +21,7 @@ use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
+use crate::input::game_slot_actions::GameSlotActions;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
@@ -53,6 +54,7 @@ pub struct GameRunning {
   one_shots: Option<WorldOneShotSounds>,
   /// Controls of the tree, under the player's bindings.
   controls: GameControls,
+  slot_actions: GameSlotActions,
   bindings: GameBindings,
   /// Host of the run, which the server keeps for the next game.
   host: Arc<GamePresentationHost>,
@@ -97,6 +99,7 @@ impl GameRunning {
       start:
         GamePresentationStart {
           controls,
+          slot_actions,
           sound_cues,
           camera_effects,
           crosshair,
@@ -117,8 +120,9 @@ impl GameRunning {
       weather: GameWeather::new(GameWeatherNames::default()),
       sound_cues,
       one_shots: None,
-      bindings: GameBindings::new(&controls, &settings.input),
+      bindings: GameBindings::new(&controls, &slot_actions, &settings.input),
       controls,
+      slot_actions,
       host,
       camera_manager: Arc::clone(camera_manager),
       object_visuals: Arc::default(),
@@ -378,7 +382,7 @@ impl GameRunning {
 
   /// Rebinds the keys of `input` over the tree's controls.
   pub(crate) fn rebind(&mut self, input: &GameInputSettings) {
-    self.bindings = GameBindings::new(&self.controls, input);
+    self.bindings = GameBindings::new(&self.controls, &self.slot_actions, input);
   }
 
   /// Returns the audio server.

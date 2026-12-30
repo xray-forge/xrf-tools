@@ -6,6 +6,7 @@ use xrf_game_definition::{DefinitionChoice, DefinitionLoader, DefinitionReferenc
 use xrf_game_objects::EntityName;
 
 use crate::item::item_definition::ItemDefinition;
+use crate::item::item_gear::ItemGear;
 use crate::slot::slot_definitions::SlotDefinitions;
 
 /// Items of a game by entity, read once with its definitions. Spawns, supplies and the ammo of a weapon name items by
@@ -59,8 +60,9 @@ impl ItemDefinitions {
   /// Reads every item of `loader`, without ammo for any weapon. `references` are those of the entities.
   ///
   /// Reports a failure for an ammo box without a size, for a size on anything else, and for a modifier of an attribute
-  /// that `attributes` lacks or no system reads modifiers of. An equip type that none of `slots` takes is a warning,
-  /// unless a failure was found, as the slot may be among those refused.
+  /// that `attributes` lacks or no system reads modifiers of. So is an item that closes or grants a slot it is worn
+  /// in. An equip type that none of `slots` takes, and an item that would do something worn and is worn in none, are
+  /// warnings. These checks of slots wait for definitions without a failure, as the slot may be among those refused.
   pub fn read(
     loader: &mut DefinitionLoader,
     references: &EntityReferences<ItemKind>,
@@ -101,6 +103,8 @@ impl ItemDefinitions {
           loader
             .push_warning::<ItemDefinition>(name, format!("has the equip type '{equip_type}', which no slot takes"));
         }
+
+        Self::check_worn(loader, name, definition, slots);
       }
 
       for (index, modifier) in definition.gear.modifiers.iter().enumerate() {
@@ -113,6 +117,39 @@ impl ItemDefinitions {
     references.check_used(loader, &definitions);
 
     Self::new(references.key_by_entity(&definitions), attributes)
+  }
+
+  /// Reports what `definition` does while worn and can not: closing a slot it is worn in or granting places there, and
+  /// anything at all when it is worn in none.
+  fn check_worn(loader: &mut DefinitionLoader, name: &str, definition: &ItemDefinition, slots: &SlotDefinitions) {
+    let ItemGear { modifiers, power_loss } = &definition.gear;
+    let is_idle: bool =
+      definition.grants.is_empty() && definition.closes.is_empty() && modifiers.is_empty() && power_loss.is_none();
+
+    if !is_idle && !slots.is_wearable(definition) {
+      loader.push_warning::<ItemDefinition>(
+        name,
+        "has `gear`, `grants` or `closes` and is worn in no slot, so they do nothing",
+      );
+    }
+
+    for (id, _) in slots.iter_worn(definition) {
+      let Some(slot) = slots.get_name(id) else {
+        continue;
+      };
+
+      if definition.closes.iter().any(|closed| closed.get_name() == slot) {
+        loader.push_failure::<ItemDefinition>(name, "closes", format!("names '{slot}', which the item is worn in"));
+      }
+
+      if definition.grants.get(slot).is_some() {
+        loader.push_failure::<ItemDefinition>(
+          name,
+          &format!("grants.{slot}"),
+          "makes room where the item itself is worn",
+        );
+      }
+    }
   }
 
   /// Returns the item of `entity`, or `None` for an entity that makes no inventory item.

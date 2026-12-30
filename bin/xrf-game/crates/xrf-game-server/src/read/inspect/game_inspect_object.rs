@@ -1,7 +1,6 @@
 use std::fmt::Display;
 
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
-use xrf_game_inventory::ItemPlace;
 use xrf_game_objects::{
   ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
   ObjectTrader, ObjectWeapon, PlacementKey,
@@ -56,8 +55,8 @@ pub struct GameInspectObject {
   pub(crate) ammo: Option<ObjectAmmo>,
   /// Magazine of a firearm; `None` for other objects.
   pub(crate) weapon: Option<ObjectWeapon>,
-  /// Place in the holder's inventory; `None` when no owner holds it.
-  pub(crate) place: Option<ItemPlace>,
+  /// Name of its slot in the holder's inventory, or of the pack; `None` when no owner holds it.
+  pub(crate) place: Option<String>,
   /// Inventory of the object; `None` when it keeps none.
   pub(crate) inventory: Option<GameInspectInventory>,
 }
@@ -119,7 +118,7 @@ impl GameInspectObject {
 
   /// Describes the relations: parent, children, squad or members, assigned smart terrain, and who is inside what.
   pub fn describe_relations(&self) -> Vec<String> {
-    let mut lines: Vec<String> = vec![match (&self.parent, self.place) {
+    let mut lines: Vec<String> = vec![match (&self.parent, &self.place) {
       (None, _) => String::from("held by nothing"),
       (Some(parent), None) => format!("held by {}", parent.describe()),
       (Some(parent), Some(place)) => format!("held by {}, in its {place}", parent.describe()),

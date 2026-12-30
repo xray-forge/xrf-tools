@@ -167,8 +167,9 @@ fn the_guide_to_definitions_has_an_example_that_loads() -> XrfResult {
     .and_then(|rest| rest.split("```").next())
     .expect("an example");
 
-  // The vest names a damage type of the game that it is added to.
-  let game: &str = "[damage_type.burn]\norder = 1\narmor = flat\npush.rule = none\n";
+  // The vest names a damage type and an equip type of the game that it is added to.
+  let game: &str = "[damage_type.burn]\norder = 1\narmor = flat\npush.rule = none\n[equip_type.outfit]\n\
+                    [slot.outfit]\norder = 1\ntakes = outfit\nworn_share = full\n";
 
   assert_eq!(load("my_vest.ltx", &format!("{example}\n{game}")), Vec::<String>::new());
 

@@ -22,6 +22,9 @@ impl XraySlot {
   pub(crate) const HELMET: u8 = 12;
   pub(crate) const BACKPACK: u8 = 13;
 
+  /// Last slot with a key of its own, `kWPN_1` to `kWPN_6` (`CInventory::Action`).
+  const LAST_WITH_KEY: u8 = 6;
+
   /// Name of the belt's slot.
   pub(crate) const BELT: &'static str = "belt";
 
@@ -48,6 +51,14 @@ impl XraySlot {
       worn_share: Some("condition"),
     },
   ];
+
+  /// Returns the action of the controls that draws the slot's item, or `None` for a slot without one.
+  pub(crate) fn get_input_action(self) -> Option<String> {
+    self
+      .number
+      .filter(|number| *number <= Self::LAST_WITH_KEY)
+      .map(|number| format!("wpn_{number}"))
+  }
 
   const fn carried(number: u8, name: &'static str, order: u32, equip_type: &'static str) -> Self {
     Self {

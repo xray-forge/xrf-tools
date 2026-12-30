@@ -1,12 +1,13 @@
 use crate::model::inventory::game_item_model::GameItemModel;
 use crate::model::inventory::game_quick_model::GameQuickModel;
 
-/// Inventory of an owner: items in place order (slots by number, then belt and ruck), the slot in hand, the quick slots
-/// with an entity, and the weight carried and allowed.
+/// Inventory of an owner: items by their slots, then those in the pack, the slot in hand, the quick slots with an
+/// entity, and the weight carried and allowed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GameInventoryModel {
   pub items: Vec<GameItemModel>,
-  pub active_slot: u8,
+  /// Name of the slot in hand; `None` for empty hands.
+  pub active_slot: Option<String>,
   pub quick: Vec<GameQuickModel>,
   pub weight_kg: f32,
   pub max_weight_kg: f32,

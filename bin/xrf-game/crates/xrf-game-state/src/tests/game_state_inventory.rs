@@ -3,16 +3,17 @@ use std::sync::Arc;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{
-  InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemPlace,
+  InventoryCommand, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemGear, ItemPlace,
 };
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::MovementCamera;
-use xrf_game_objects::{EntityName, ObjectId, ObjectRecord};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_vitals::WornPowerLoss;
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{
-  SPAWN_LEVEL, geometry_of, ground_mesh, player_control, player_id, record, state, static_data_mut, world_command,
-  world_of,
+  PRIMARY_SLOT, SPAWN_LEVEL, create_item, edit_inventory, geometry_of, ground_mesh, player_control, player_id, record,
+  state, static_data_mut, world_command, world_of,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
@@ -21,7 +22,7 @@ use crate::state::game_error::GameError;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// For slot 3, which the actor takes in hand.
+/// For the slot that the actor takes in hand.
 const RIFLE: &str = "wpn_test";
 
 /// The player is online, so items it takes are placed.
@@ -29,11 +30,7 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
   let mut game: GameState = state();
 
   game.world.objects.bring_online(player_id(), 0);
-  let rifle: ItemDefinition = ItemDefinition {
-    slot: Some(InventoryConfig::RIFLE_SLOT),
-    is_ruck_default: false,
-    ..ItemDefinition::new(ItemType::Firearm)
-  };
+  let rifle: ItemDefinition = create_item(ItemType::Firearm, PRIMARY_SLOT);
   let items: ItemDefinitions = ItemDefinitions::new([(EntityName::new(RIFLE), rifle)], &AttributeRegistry::default());
 
   static_data_mut(&mut game).items = Arc::new(items);
@@ -70,10 +67,7 @@ fn the_player_takes_only_within_reach_of_its_eye() {
   let take: InventoryCommand = InventoryCommand::Take { item: item.get_raw() };
 
   assert_eq!(near.apply(command(take)), LoopOutcome::Taken);
-  assert_eq!(
-    near.get_inventory().get_place(item),
-    Some(ItemPlace::Slot(InventoryConfig::RIFLE_SLOT))
-  );
+  assert_eq!(near.get_inventory().get_place_name(item), Some(PRIMARY_SLOT));
   assert_eq!(
     near.get_inventory().get_active_item(&near.world.objects, player_id()),
     Some(item),
@@ -177,4 +171,38 @@ fn an_item_dropped_against_a_wall_falls_on_the_near_side_of_it() {
   let lying: Vec3 = drop_from(Vec3::new(0.0, 11.0, 29.7));
 
   assert!(lying.distance(Vec3::new(0.0, 10.0, 29.7)) < 1e-3, "{lying}");
+}
+
+#[test]
+fn worn_gear_tires_its_wearer_and_carried_gear_does_not() {
+  const OUTFIT: &str = "stalker_outfit";
+
+  let mut game: GameState = state();
+  let outfit: ItemDefinition = ItemDefinition {
+    gear: ItemGear {
+      power_loss: Some(0.9),
+      ..ItemGear::default()
+    },
+    ..create_item(ItemType::Outfit, "outfit")
+  };
+
+  static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new(
+    [(EntityName::new(OUTFIT), outfit)],
+    &AttributeRegistry::default(),
+  ));
+  game.world.objects.bring_online(player_id(), 0);
+
+  let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);
+  let worn: ObjectId = inventory
+    .give(objects, player_id(), &EntityName::new(OUTFIT))
+    .expect("given and put on");
+
+  assert_eq!(game.get_load(player_id()).worn, WornPowerLoss::of([0.9]));
+
+  let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);
+
+  inventory
+    .move_to(objects, player_id(), worn, ItemPlace::Pack)
+    .expect("taken off");
+  assert_eq!(game.get_load(player_id()).worn, WornPowerLoss::default());
 }

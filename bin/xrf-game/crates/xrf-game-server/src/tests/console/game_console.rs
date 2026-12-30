@@ -429,7 +429,7 @@ fn sends_the_inventory_verbs_for_the_player_unless_an_owner_is_named() {
 
   played.server.wait_frame();
 
-  let wielded: ConsoleAnswer = wait_line(&mut played.ask("inventory wield 0"));
+  let wielded: ConsoleAnswer = wait_line(&mut played.ask("inventory wield none"));
 
   assert!(!wielded.is_failed, "{wielded:?}");
   assert_eq!(

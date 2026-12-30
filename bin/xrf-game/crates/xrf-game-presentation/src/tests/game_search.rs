@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use xrf_game_inventory::{Inventory, InventoryCommand, ItemPlace};
+use xrf_game_inventory::{Inventory, InventoryCommand};
 use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectRegistry};
 use xrf_game_state::fixtures::fixture_states::player_id;
@@ -113,7 +113,7 @@ fn shows_both_sides_and_turns_each_click_into_a_search_of_its_holder() {
     items: vec![item(12, None), item(14, None)],
   };
   let carried: GameInventoryModel = GameInventoryModel {
-    items: vec![item(13, Some(ItemPlace::Ruck))],
+    items: vec![item(13, Some("pack"))],
     weight_kg: 0.5,
     max_weight_kg: 50.0,
     ..GameInventoryModel::default()
@@ -169,11 +169,11 @@ fn offers_to_take_a_kept_item_and_never_to_put_one() {
   assert!(window.carried[1].is_movable);
 }
 
-fn item(id: u64, place: Option<ItemPlace>) -> GameItemModel {
+fn item(id: u64, place: Option<&str>) -> GameItemModel {
   GameItemModel {
     id: ObjectId::of_raw(id).expect("an id"),
     entity: EntityName::new(RIFLE),
-    place,
+    place: place.map(String::from),
     weight_kg: 0.5,
     uses_left: None,
     is_kept: false,

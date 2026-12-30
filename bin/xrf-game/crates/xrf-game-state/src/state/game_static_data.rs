@@ -52,7 +52,7 @@ pub struct GameStaticData {
   pub stamina: StaminaConfig,
   /// Hunger and sobering of the actor.
   pub(crate) metabolism: MetabolismConfig,
-  /// Slots, belt and weights of owners.
+  /// Slots, inventories of creatures and loadouts.
   pub(crate) inventory: InventoryConfig,
   /// Items as the inventory reads them, shared with scripts' objects.
   pub items: Arc<ItemDefinitions>,
@@ -128,10 +128,11 @@ pub struct GameStaticData {
 }
 
 impl GameStaticData {
-  /// Returns the key spaces a save names game data by: effects, attributes, damage types, facts, events,
-  /// rules, state machines and levels, whose indexes are valid only within one game.
+  /// Returns the key spaces a save names game data by: slots, effects, attributes, damage types, facts,
+  /// events, rules, state machines and levels, whose indexes are valid only within one game.
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default()
+      .with(self.inventory.slots.get_key_space())
       .with(self.effects.get_key_space())
       .with(&self.attributes)
       .with(self.damage_types.get_key_space())

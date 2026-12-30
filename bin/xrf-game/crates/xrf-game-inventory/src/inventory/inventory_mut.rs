@@ -11,13 +11,14 @@ use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_definition::ItemDefinition;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_entry::ItemEntry;
-use crate::item::item_gear::ItemGear;
 use crate::item::item_place::ItemPlace;
 use crate::item::item_use_ask::ItemUseAsk;
 use crate::quick::quick_slot_change::QuickSlotChange;
 use crate::scene::inventory_scene::InventoryScene;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::search::holder_search::HolderSearch;
+use crate::slot::slot_definitions::SlotDefinitions;
+use crate::slot::slot_id::SlotId;
 
 /// Change of the owners' inventories at `tick`, by the rules of X-Ray's `CInventory`: taking, giving, moving, dropping
 /// and activating items, and placing the items of owners brought online. [`Self::get`] gives read access.
@@ -64,6 +65,12 @@ impl<'a> InventoryMut<'a> {
     let config: &'a InventoryConfig = self.config;
 
     config.creatures.find(registry, owner).ok_or(InventoryRefusal::NoOwner)
+  }
+
+  /// Returns the definition for the entity of `item`, which stays readable while the rows change, or `None` for an
+  /// object that is no item.
+  fn find_definition(&self, registry: &ObjectRegistry, item: ObjectId) -> Option<&'a ItemDefinition> {
+    self.items.get(&registry.get_records().get(item)?.entity)
   }
 
   /// Returns the same change borrowed for a shorter time.
@@ -139,9 +146,16 @@ impl<'a> InventoryMut<'a> {
 
         self.put_into(scene, search, find_id(item)?).map(|()| None)
       }
-      InventoryCommand::Move { item, place } => self
-        .move_to(scene.registry, owner, find_id(item)?, place)
-        .map(|()| None),
+      InventoryCommand::Move { item, slot } => {
+        let place: ItemPlace = match slot {
+          Some(name) => ItemPlace::Slot(self.find_slot(&name)?),
+          None => ItemPlace::Pack,
+        };
+
+        self
+          .move_to(scene.registry, owner, find_id(item)?, place)
+          .map(|()| None)
+      }
       InventoryCommand::Drop { item } => self.drop_ahead(scene, owner, find_id(item)?, false).map(|()| None),
       InventoryCommand::DropActive => {
         let item: ObjectId = self
@@ -151,7 +165,11 @@ impl<'a> InventoryMut<'a> {
 
         self.drop_ahead(scene, owner, item, true).map(|()| None)
       }
-      InventoryCommand::Activate { slot } => self.activate(scene.registry, owner, slot).map(|_| None),
+      InventoryCommand::Activate { slot } => {
+        let slot: Option<SlotId> = slot.map(|name| self.find_slot(&name)).transpose()?;
+
+        self.activate(scene.registry, owner, slot).map(|_| None)
+      }
       // The game applies the item's effects, so the use is only checked here. `use_item` makes it at the next tick.
       InventoryCommand::Use { item } => {
         let item: ObjectId = find_id(item)?;
@@ -306,14 +324,24 @@ impl<'a> InventoryMut<'a> {
       .sum()
   }
 
+  /// Places every item that an online owner holds and that has no place, as after a load by definitions that no longer
+  /// declare its slot, and returns how many it placed.
+  pub fn place_lost(&mut self, registry: &ObjectRegistry) -> usize {
+    registry
+      .get_online()
+      .iter()
+      .map(|(owner, _)| self.place_held(registry, owner))
+      .sum()
+  }
+
   /// Moves `item`, which `owner` holds, to `place` (`CInventory::Slot`, `Belt`, `Ruck`).
   ///
-  /// An item fits only its own slot. A slotted item is taken into an empty hand, and moving the item in hand empties
-  /// it.
+  /// An item fits the slots that take one of its equip types. An item of a drawn slot is taken into an empty hand. The
+  /// hand empties when its slot does.
   ///
   /// # Errors
   ///
-  /// Refuses an item `owner` does not hold, one already at `place`, and a slot or belt that does not take it.
+  /// Refuses an item `owner` does not hold, one already at `place`, and a slot that does not take it or is full.
   pub fn move_to(
     &mut self,
     registry: &ObjectRegistry,
@@ -328,31 +356,31 @@ impl<'a> InventoryMut<'a> {
     }
 
     let read: Inventory<'_> = self.get();
-    let definition: &ItemDefinition = read.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
+    let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
     let current: Option<ItemPlace> = read.get_place(item);
 
     if current == Some(place) {
       return Err(InventoryRefusal::AlreadyThere);
     }
 
-    match place {
-      ItemPlace::Slot(slot)
-        if definition.slot != Some(slot) || !read.can_put_in_slot(registry, owner, inventory, slot) =>
-      {
+    if let ItemPlace::Slot(slot) = place {
+      let is_taken: bool = self
+        .config
+        .slots
+        .get(slot)
+        .is_some_and(|slot| slot.is_taking(definition));
+
+      if !is_taken || !read.has_room(registry, owner, inventory, slot, item) {
         return Err(InventoryRefusal::SlotRefused);
       }
-      ItemPlace::Belt if !read.can_put_in_belt(registry, owner, inventory, definition) => {
-        return Err(InventoryRefusal::BeltRefused);
-      }
-      _ => {}
     }
 
-    self.leave_hand(owner, current);
     self.set_place(item, place);
+    self.leave_hand(registry, owner, current);
 
     if let ItemPlace::Slot(slot) = place {
       self.take_in_hand(owner, slot);
-      self.ruck_forbidden(registry, owner, slot);
+      self.empty_closed(registry, owner, slot, definition);
     }
 
     Ok(())
@@ -375,40 +403,50 @@ impl<'a> InventoryMut<'a> {
       return Err(InventoryRefusal::NotHeld);
     }
 
-    let current: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
-
-    self.leave_hand(owner, current);
+    self.leave_place(registry, owner, item);
     registry.transfer(item, None, self.tick);
     registry.teleport_to(item, place, TeleportCause::Drop);
 
     Ok(())
   }
 
-  /// Takes the item of `slot` in hand, or puts it away if it is in hand already (`CInventory::ActiveWeapon`). Slot 0
+  /// Takes the item of `slot` in hand, or puts it away if it is in hand already (`CInventory::ActiveWeapon`). `None`
   /// puts away any item. Returns the slot in hand afterwards.
   ///
   /// # Errors
   ///
-  /// Refuses an owner without an inventory, an empty slot, and a slot whose item cannot be taken in hand
-  /// (`slot_active_N`).
-  pub fn activate(&mut self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Result<u8, InventoryRefusal> {
+  /// Refuses an owner without an inventory, an empty slot, and a slot whose item cannot be taken in hand (`is_drawn`).
+  pub fn activate(
+    &mut self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    slot: Option<SlotId>,
+  ) -> Result<Option<SlotId>, InventoryRefusal> {
     self.require_inventory(registry, owner)?;
 
-    if slot == 0 || self.get().get_active_slot(owner) == slot {
+    let read: Inventory<'_> = self.get();
+    let Some(slot): Option<SlotId> = slot.filter(|slot| read.get_active_slot(owner) != Some(*slot)) else {
       self.stores.active.remove(owner);
 
-      return Ok(0);
-    }
+      return Ok(None);
+    };
 
-    let is_active: bool = self.config.get_slot(slot).is_some_and(|it| it.is_active);
-
-    if !is_active || self.get().get_slot_item(registry, owner, slot).is_none() {
+    if !read.is_drawn(ItemPlace::Slot(slot)) || read.get_slot_item(registry, owner, slot).is_none() {
       return Err(InventoryRefusal::CannotActivate);
     }
 
     self.set_active(owner, slot);
 
-    Ok(slot)
+    Ok(Some(slot))
+  }
+
+  /// Returns the slot `name`.
+  ///
+  /// # Errors
+  ///
+  /// Refuses a name that no definition declares.
+  fn find_slot(&self, name: &str) -> Result<SlotId, InventoryRefusal> {
+    self.config.slots.find(name).ok_or(InventoryRefusal::NoSlot)
   }
 
   /// Drops `item` at the place of [`Self::find_drop_place`] by the owner's command. `is_from_hand` marks a command that
@@ -442,7 +480,8 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Returns the reason why the game's rule refuses a drop by command, or `None` for an allowed one
-  /// (`CActor::g_PerformDrop`, the actor menu). It refuses quest items, and the item in hand from a persistent slot.
+  /// (`CActor::g_PerformDrop`, the actor menu). It refuses quest items, and the item in hand from a slot that keeps
+  /// it.
   fn find_drop_refusal(
     &self,
     registry: &ObjectRegistry,
@@ -456,12 +495,9 @@ impl<'a> InventoryMut<'a> {
       return Some(InventoryRefusal::QuestItem);
     }
 
-    let is_persistent: bool = self
-      .config
-      .get_slot(read.get_active_slot(owner))
-      .is_some_and(|slot| slot.is_persistent);
+    let is_kept_there: bool = read.find_active(owner).is_some_and(|slot| slot.is_kept_on_drop);
 
-    (is_from_hand && is_persistent).then_some(InventoryRefusal::SlotPersistent)
+    (is_from_hand && is_kept_there).then_some(InventoryRefusal::KeptOnDrop)
   }
 
   /// Returns the place where an item dropped by `owner` lands.
@@ -492,8 +528,8 @@ impl<'a> InventoryMut<'a> {
     })
   }
 
-  /// Places a newly held `item` in its slot, else on the belt, else in the ruck. An item that goes to the ruck first
-  /// skips the slot and the belt. An owner that wields what it takes has a slotted item in an empty hand.
+  /// Places a newly held `item` in the first slot that fills with it and has a place left, else in the pack. An owner
+  /// that wields what it takes has an item of a drawn slot in an empty hand.
   pub(crate) fn place(
     &mut self,
     registry: &ObjectRegistry,
@@ -502,53 +538,59 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
   ) -> ItemPlace {
     let read: Inventory<'_> = self.get();
-    let place: ItemPlace = match read.find_definition(registry, item) {
-      Some(definition) if !definition.is_ruck_default => match definition.slot {
-        Some(slot) if read.can_put_in_slot(registry, owner, inventory, slot) => ItemPlace::Slot(slot),
-        _ if read.can_put_in_belt(registry, owner, inventory, definition) => ItemPlace::Belt,
-        _ => ItemPlace::Ruck,
-      },
-      _ => ItemPlace::Ruck,
+    let filled: Option<(SlotId, &ItemDefinition)> = self
+      .find_definition(registry, item)
+      .and_then(|definition| Some((read.find_free_slot(registry, owner, inventory, item)?, definition)));
+    let Some((slot, definition)) = filled else {
+      self.set_place(item, ItemPlace::Pack);
+
+      return ItemPlace::Pack;
     };
 
-    self.set_place(item, place);
+    self.set_place(item, ItemPlace::Slot(slot));
 
-    if let ItemPlace::Slot(slot) = place {
-      if inventory.is_auto_wield {
-        self.take_in_hand(owner, slot);
-      }
-
-      self.ruck_forbidden(registry, owner, slot);
+    if inventory.is_auto_wield {
+      self.take_in_hand(owner, slot);
     }
 
-    place
+    self.empty_closed(registry, owner, slot, definition);
+
+    ItemPlace::Slot(slot)
   }
 
-  /// Moves the helmet and backpack to the ruck when `owner` puts on an outfit without room for them
+  /// Moves what is in the slots that `definition` closes to the pack, when `owner` has put it on in `slot`
   /// (`CCustomOutfit::OnMoveToSlot`).
-  fn ruck_forbidden(&mut self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) {
-    if slot != InventoryConfig::OUTFIT_SLOT {
+  fn empty_closed(&mut self, registry: &ObjectRegistry, owner: ObjectId, slot: SlotId, definition: &ItemDefinition) {
+    let slots: &SlotDefinitions = &self.config.slots;
+
+    if slots.get(slot).is_none_or(|slot| slot.worn_share.is_none()) {
       return;
     }
 
-    let Some(gear): Option<&ItemGear> = self
-      .get()
-      .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
-      .map(|outfit| &outfit.gear)
-    else {
-      return;
-    };
-    let forbidden: [(u8, bool); 2] = [
-      (InventoryConfig::HELMET_SLOT, gear.is_helmet_allowed),
-      (InventoryConfig::BACKPACK_SLOT, gear.is_backpack_allowed),
-    ];
+    for closed in definition
+      .closes
+      .iter()
+      .filter_map(|closed| slots.find(closed.get_name()))
+    {
+      let removed: Vec<ObjectId> = self
+        .get()
+        .iter_slot(registry, owner, closed)
+        .map(|(item, _)| item)
+        .collect();
 
-    for (slot, is_allowed) in forbidden {
-      if !is_allowed && let Some(item) = self.get().get_slot_item(registry, owner, slot) {
-        self.leave_hand(owner, Some(ItemPlace::Slot(slot)));
-        self.set_place(item, ItemPlace::Ruck);
+      for item in removed {
+        self.set_place(item, ItemPlace::Pack);
       }
+
+      self.leave_hand(registry, owner, Some(ItemPlace::Slot(closed)));
     }
+  }
+
+  /// Takes `item`, which `owner` lets go of, out of its place and out of the hand.
+  pub(crate) fn leave_place(&mut self, registry: &ObjectRegistry, owner: ObjectId, item: ObjectId) {
+    let left: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
+
+    self.leave_hand(registry, owner, left);
   }
 
   pub(crate) fn set_place(&mut self, item: ObjectId, place: ItemPlace) {
@@ -562,24 +604,26 @@ impl<'a> InventoryMut<'a> {
     self.stores.places.insert(item, entry, self.tick);
   }
 
-  fn set_active(&mut self, owner: ObjectId, slot: u8) {
+  fn set_active(&mut self, owner: ObjectId, slot: SlotId) {
     self.stores.active.insert(owner, slot, self.tick);
   }
 
-  /// Takes the item of `slot` into an empty hand, where the slot allows it. The PDA is never taken.
-  fn take_in_hand(&mut self, owner: ObjectId, slot: u8) {
-    let is_active: bool = self.config.get_slot(slot).is_some_and(|it| it.is_active);
-
-    if is_active && slot != InventoryConfig::PDA_SLOT && !self.stores.active.contains(owner) {
+  /// Takes the item of `slot` into an empty hand, where the slot allows it.
+  fn take_in_hand(&mut self, owner: ObjectId, slot: SlotId) {
+    if self.get().is_drawn(ItemPlace::Slot(slot)) && !self.stores.active.contains(owner) {
       self.set_active(owner, slot);
     }
   }
 
-  /// Empties the hand of `owner` when the item leaving `place` was in it.
-  pub(crate) fn leave_hand(&mut self, owner: ObjectId, place: Option<ItemPlace>) {
-    if let Some(ItemPlace::Slot(slot)) = place
-      && self.get().get_active_slot(owner) == slot
-    {
+  /// Empties the hand of `owner` when it held the slot `place` and an item just left it empty. With more items in the
+  /// slot, the next is in hand.
+  fn leave_hand(&mut self, registry: &ObjectRegistry, owner: ObjectId, place: Option<ItemPlace>) {
+    let Some(ItemPlace::Slot(slot)) = place else {
+      return;
+    };
+    let read: Inventory<'_> = self.get();
+
+    if read.get_active_slot(owner) == Some(slot) && read.get_slot_item(registry, owner, slot).is_none() {
       self.stores.active.remove(owner);
     }
   }

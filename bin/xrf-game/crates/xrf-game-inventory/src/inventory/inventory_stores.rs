@@ -4,6 +4,7 @@ use xrf_game_world::{Online, Persistent, Store};
 
 use crate::item::item_entry::ItemEntry;
 use crate::quick::quick_slots::QuickSlots;
+use crate::slot::slot_id::SlotId;
 
 /// Inventories of every owner as rows of the world: the place of each held item, the slot in hand and the quick slots.
 ///
@@ -13,10 +14,10 @@ use crate::quick::quick_slots::QuickSlots;
 pub struct InventoryStores {
   pub places: Store<ItemEntry, Online>,
   /// Slot in hand of each owner. An owner with empty hands has no row.
-  pub active: Store<u8, Online>,
+  pub active: Store<SlotId, Online>,
   /// Quick slots of each owner that names an item in one. They are kept offline, as the actor's save keeps them.
   pub quick: Store<QuickSlots, Persistent>,
-  /// Number of placements made, which orders the belt and the ruck.
+  /// Number of placements made, which orders the items of one place.
   pub placements: u64,
 }
 

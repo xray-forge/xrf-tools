@@ -65,7 +65,7 @@ impl GameInventoryWindow {
         cells: [listed.item.icon.cells.columns, listed.item.icon.cells.rows],
         uri: icons.find_uri(listed).map(String::from),
       }),
-      place: item.describe_place(),
+      place: item.place.clone().unwrap_or_default(),
       weight: format!("{:.2} kg", item.weight_kg),
       uses: item.describe_uses(),
       details: listed.map_or_else(Vec::new, |listed| {

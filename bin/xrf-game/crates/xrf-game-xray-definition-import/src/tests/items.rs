@@ -171,8 +171,6 @@ category = quest
 is_listed = false
 weight = 0
 cost = 0
-is_belt = true
-is_ruck_default = false
 equip_types = artefact
 can_take = false
 can_trade = false
@@ -209,10 +207,10 @@ category = miscellaneous
 is_listed = false
 weight = 0
 cost = 0
-slot = 13
 equip_types = backpack
 gear.modifiers.1 = { attribute = carry_weight, magnitude = 4 }
 gear.modifiers.2 = { attribute = power_restore, magnitude = 0.002 }
+gear.power_loss = 1
 "
         )
       ),
@@ -227,14 +225,11 @@ category = outfits_medium
 is_listed = false
 weight = 8
 cost = 20000
-slot = 7
 equip_types = outfit
 gear.modifiers.1 = { attribute = carry_weight, magnitude = 10 }
 gear.modifiers.2 = { attribute = health_restore, magnitude = 0.0003 }
 gear.power_loss = 0.0001
-gear.belt_width = 3
 grants.belt = 3
-gear.is_helmet_allowed = false
 closes = helmet
 
 [item.helmet]
@@ -243,7 +238,6 @@ category = helmets
 is_listed = false
 weight = 0
 cost = 0
-slot = 12
 equip_types = helmet
 gear.modifiers.1 = { attribute = power_restore, magnitude = 0.001 }
 gear.power_loss = 0.9
@@ -263,8 +257,6 @@ description = st_ak74_descr
 visual = weapons\\ak74.ogf
 weight = 3.2
 cost = 9000
-slot = 3
-is_ruck_default = false
 equip_types = rifle
 picture.columns = 5
 picture.rows = 2
@@ -296,7 +288,7 @@ cost = 10
       "[ammo_5_45x39_ap]: takes the same name as [ammo_5.45x39_ap], so it is defined as that one",
       "[ammo_base] box_size: gives a box no rounds, so it is written with one",
       "[stalker_outfit] additional_inventory_weight2: is another weight for stalkers, who get that of the actor",
-      "[af_medusa] slot: -2 is no slot, so it is written with none",
+      "[af_medusa] slot: -2 is no slot, so the item fits none",
       "[af_medusa]: nothing is imported of power_loss",
     ]
   );

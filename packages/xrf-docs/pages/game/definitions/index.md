@@ -13,7 +13,7 @@ armor = my_vest
 [item.my_vest]
 type = outfit
 category = outfits_light
-slot = 7
+equip_types = outfit
 weight = 5
 cost = 3000
 

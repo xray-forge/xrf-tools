@@ -49,7 +49,7 @@ impl<'a> Health<'a> {
   /// Applies the tick's hits, instant changes, bleeding, radiation and healing to the creatures, and adds the damage
   /// and deaths to the context.
   ///
-  /// Hits apply in order, and each wears the outfit and helmet before the next. The losses are then summed and applied
+  /// Hits apply in order, and each wears the armour down before the next. The losses are then summed and applied
   /// in id order to living creatures only. Wounds close and radiation changes by the game time of the tick.
   pub fn step(time: &LoopTime, context: HealthContext<'_>) {
     let HealthContext {

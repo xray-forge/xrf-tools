@@ -3,7 +3,6 @@ use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRegistry};
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_place::ItemPlace;
 use crate::item::item_usage::ItemUsage;
 use crate::item::item_use::ItemUse;
 
@@ -39,9 +38,7 @@ impl InventoryMut<'_> {
     let is_spent: bool = left == 0;
 
     if is_spent && usage.is_removed_when_spent {
-      let place: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
-
-      self.leave_hand(owner, place);
+      self.leave_place(registry, owner, item);
       registry.release(item);
     } else {
       registry.set_item(

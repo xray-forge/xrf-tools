@@ -54,7 +54,7 @@ fn list_failures(loader: DefinitionLoader) -> Vec<String> {
 
 #[test]
 fn reads_how_a_creature_carries_with_the_defaults_of_what_is_left_out() {
-  let mut loader: DefinitionLoader = load("[creature_inventory.boar]\nmax_weight = 50\nrefused_slots = 7, 8\n");
+  let mut loader: DefinitionLoader = load("[creature_inventory.boar]\nmax_weight = 50\n");
   let inventories: BTreeMap<String, Arc<CreatureInventoryDefinition>> = loader.read_shared();
 
   assert_eq!(list_failures(loader), Vec::<String>::new());
@@ -63,9 +63,7 @@ fn reads_how_a_creature_carries_with_the_defaults_of_what_is_left_out() {
     CreatureInventoryDefinition {
       max_weight: 50.0,
       is_weight_limited: true,
-      has_belt: false,
       is_auto_wield: false,
-      refused_slots: vec![7, 8],
       slots: DefinitionReferenceMap::new(),
     }
   );

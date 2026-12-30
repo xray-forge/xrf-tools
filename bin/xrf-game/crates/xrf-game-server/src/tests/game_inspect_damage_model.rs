@@ -91,7 +91,7 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
       item: ObjectId::of_index(5),
       entity: EntityName::new("vest_outfit"),
       condition,
-      is_helmet: false,
+      slot: String::from("outfit"),
       definition: ArmorDefinition {
         bullets: bullets(
           0.4,
@@ -108,7 +108,7 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
       item: ObjectId::of_index(6),
       entity: EntityName::new("bandana"),
       condition: 1.0,
-      is_helmet: true,
+      slot: String::from("helmet"),
       definition: ArmorDefinition {
         bullets: bullets(1.0, Vec::new()),
         protection: DamageTypeValues::default(),
@@ -139,7 +139,7 @@ fn tells_the_outfit_and_helmet_worn_and_reads_them_for_agents() {
   let outfit: &Value = &reading["armors"][0];
 
   assert_eq!(
-    (&outfit["kind"], &outfit["entity"], &reading["armors"][1]["kind"]),
+    (&outfit["slot"], &outfit["entity"], &reading["armors"][1]["slot"]),
     (&json!("outfit"), &json!("vest_outfit"), &json!("helmet"))
   );
   assert_eq!(outfit["condition"], json!(0.7_f32));

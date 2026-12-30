@@ -9,6 +9,8 @@ use crate::item::item_definition::ItemDefinition;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_entry::ItemEntry;
 use crate::item::item_place::ItemPlace;
+use crate::slot::slot_definition::SlotDefinition;
+use crate::slot::slot_id::SlotId;
 
 /// Read access to every owner's inventory, as the queries of X-Ray's `CInventory`: item places, the item in hand, and
 /// carried and allowed weight. [`InventoryMut`](crate::InventoryMut) changes the rows by the same rules.
@@ -25,23 +27,46 @@ impl<'a> Inventory<'a> {
     self.stores.places.get(item).map(|entry| entry.place)
   }
 
-  /// Returns the slot that `owner` holds in hand, or 0 for none.
-  pub fn get_active_slot(self, owner: ObjectId) -> u8 {
-    self.stores.active.get(owner).copied().unwrap_or(0)
+  /// Returns the slot that `owner` holds in hand, or `None` for empty hands.
+  pub fn get_active_slot(self, owner: ObjectId) -> Option<SlotId> {
+    self.stores.active.get(owner).copied()
   }
 
-  /// Returns the item in `slot` of `owner`.
-  pub fn get_slot_item(self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Option<ObjectId> {
-    registry
-      .get_children(owner)
-      .iter()
-      .copied()
-      .find(|child| self.get_place(*child) == Some(ItemPlace::Slot(slot)))
+  /// Returns the name of the slot that `owner` holds in hand, or `None` for empty hands.
+  pub fn get_active_slot_name(self, owner: ObjectId) -> Option<&'a str> {
+    self.config.slots.get_name(self.get_active_slot(owner)?)
+  }
+
+  /// Returns the name of the place of `item` ([`ItemPlace::get_name`]), or `None` for an item with no place.
+  pub fn get_place_name(self, item: ObjectId) -> Option<&'a str> {
+    self.get_place(item).map(|place| place.get_name(&self.config.slots))
+  }
+
+  /// Returns the item in `slot` of `owner`, the first put there where it holds several.
+  pub fn get_slot_item(self, registry: &ObjectRegistry, owner: ObjectId, slot: SlotId) -> Option<ObjectId> {
+    self
+      .iter_slot(registry, owner, slot)
+      .min_by_key(|(_, order)| *order)
+      .map(|(item, _)| item)
+  }
+
+  /// Returns every item in `slot` of `owner` with the order it was placed in, in the registry's order.
+  pub(crate) fn iter_slot(
+    self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    slot: SlotId,
+  ) -> impl Iterator<Item = (ObjectId, u64)> {
+    registry.get_children(owner).iter().filter_map(move |child| {
+      let entry: &ItemEntry = self.stores.places.get(*child)?;
+
+      (entry.place == ItemPlace::Slot(slot)).then_some((*child, entry.order))
+    })
   }
 
   /// Returns the item in the hand of `owner`, or `None` for empty hands.
   pub fn get_active_item(self, registry: &ObjectRegistry, owner: ObjectId) -> Option<ObjectId> {
-    self.get_slot_item(registry, owner, self.get_active_slot(owner))
+    self.get_slot_item(registry, owner, self.get_active_slot(owner)?)
   }
 
   /// Returns the items `holder` holds, placed or not, in the registry's order. A search of the holder shows and takes
@@ -64,8 +89,8 @@ impl<'a> Inventory<'a> {
       .is_some_and(|definition| definition.is_quest)
   }
 
-  /// Returns every placed item of `owner`: the slots by number, then the belt and the ruck in the order they were
-  /// filled.
+  /// Returns every placed item of `owner`: those in the slots, in the order of the slots, then those in the pack, each
+  /// place in the order it was filled.
   pub fn list(self, registry: &ObjectRegistry, owner: ObjectId) -> Vec<(ObjectId, ItemPlace)> {
     let mut items: Vec<(ObjectId, ItemEntry)> = registry
       .get_children(owner)
@@ -73,11 +98,7 @@ impl<'a> Inventory<'a> {
       .filter_map(|child| Some((*child, *self.stores.places.get(*child)?)))
       .collect();
 
-    items.sort_by_key(|(_, entry)| match entry.place {
-      ItemPlace::Slot(slot) => (0, u64::from(slot)),
-      ItemPlace::Belt => (1, entry.order),
-      ItemPlace::Ruck => (2, entry.order),
-    });
+    items.sort_by_key(|(_, entry)| (entry.place, entry.order));
 
     items.into_iter().map(|(item, entry)| (item, entry.place)).collect()
   }
@@ -120,77 +141,96 @@ impl<'a> Inventory<'a> {
     })
   }
 
-  /// Returns the number of artefacts the belt of `owner` holds (`BeltWidth`). The outfit gives it, and it is 0 for an
-  /// owner that has no belt.
-  pub fn get_belt_width(self, registry: &ObjectRegistry, owner: ObjectId) -> u32 {
-    if !self
-      .find_inventory(registry, owner)
-      .is_some_and(|inventory| inventory.has_belt)
-    {
+  /// Returns the places that `owner` has in `slot`: its own, as its inventory gives them, and those that what it wears
+  /// grants. It has none in a slot that its inventory leaves out, or that something it wears closes.
+  pub fn count_places(self, registry: &ObjectRegistry, owner: ObjectId, slot: SlotId) -> u32 {
+    self.find_inventory(registry, owner).map_or(0, |inventory| {
+      self.count_places_without(registry, owner, inventory, slot, None)
+    })
+  }
+
+  /// Returns the places that `owner` has in `slot` once `item` is not worn.
+  fn count_places_without(
+    self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    inventory: &CreatureInventoryDefinition,
+    slot: SlotId,
+    item: Option<ObjectId>,
+  ) -> u32 {
+    let Some(name): Option<&str> = self.config.slots.get_name(slot) else {
       return 0;
+    };
+    let Some(own): Option<&u32> = inventory.slots.get(name) else {
+      return 0;
+    };
+    let mut places: u32 = *own;
+
+    for worn in self.list_worn(registry, owner) {
+      if Some(worn.item) == item {
+        continue;
+      }
+
+      let Some(definition) = self.find_definition(registry, worn.item) else {
+        continue;
+      };
+
+      if definition.closes.iter().any(|closed| closed.get_name() == name) {
+        return 0;
+      }
+
+      places = places.saturating_add(definition.grants.get(name).copied().unwrap_or(0));
     }
+
+    places
+  }
+
+  /// Returns whether `slot` has a place left for `item` of `owner`, whose inventory is `inventory`. What the item
+  /// grants or closes where it is now does not count, as it leaves that place.
+  pub(crate) fn has_room(
+    self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    inventory: &CreatureInventoryDefinition,
+    slot: SlotId,
+    item: ObjectId,
+  ) -> bool {
+    let filled: usize = self.iter_slot(registry, owner, slot).count();
+
+    (filled as u64) < u64::from(self.count_places_without(registry, owner, inventory, slot, Some(item)))
+  }
+
+  /// Returns the slot that `item` goes to when `owner`, whose inventory is `inventory`, takes it: the first in their
+  /// order that fills with such items and has a place left. Without one, the item goes to the pack.
+  pub(crate) fn find_free_slot(
+    self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    inventory: &CreatureInventoryDefinition,
+    item: ObjectId,
+  ) -> Option<SlotId> {
+    let definition: &ItemDefinition = self.find_definition(registry, item)?;
 
     self
-      .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
-      .map_or(0, |outfit| outfit.gear.belt_width)
-  }
-
-  /// Returns whether an item may go into `slot` (`CInventory::CanPutInSlot`).
-  ///
-  /// The slot must exist and be empty, and `inventory`, the owner's, must not refuse it. The helmet and backpack slots
-  /// refuse items while the worn outfit leaves no room.
-  pub(crate) fn can_put_in_slot(
-    self,
-    registry: &ObjectRegistry,
-    owner: ObjectId,
-    inventory: &CreatureInventoryDefinition,
-    slot: u8,
-  ) -> bool {
-    if self.config.get_slot(slot).is_none() || self.get_slot_item(registry, owner, slot).is_some() {
-      return false;
-    }
-
-    if inventory.refused_slots.contains(&slot) {
-      return false;
-    }
-
-    let outfit: Option<&ItemDefinition> = self.find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT);
-
-    match slot {
-      InventoryConfig::HELMET_SLOT => outfit.is_none_or(|outfit| outfit.gear.is_helmet_allowed),
-      InventoryConfig::BACKPACK_SLOT => outfit.is_none_or(|outfit| outfit.gear.is_backpack_allowed),
-      _ => true,
-    }
-  }
-
-  /// Returns whether an item may go on the belt (`CInventory::CanPutInBelt`, without its free-room check).
-  ///
-  /// It takes a belt in `inventory`, the owner's, an item that fits a belt, and room within the outfit's count.
-  pub(crate) fn can_put_in_belt(
-    self,
-    registry: &ObjectRegistry,
-    owner: ObjectId,
-    inventory: &CreatureInventoryDefinition,
-    definition: &ItemDefinition,
-  ) -> bool {
-    if !inventory.has_belt || !definition.is_belt {
-      return false;
-    }
-
-    let on_belt: usize = registry
-      .get_children(owner)
+      .config
+      .slots
       .iter()
-      .filter(|child| self.get_place(**child) == Some(ItemPlace::Belt))
-      .count();
-
-    (on_belt as u64) < u64::from(self.get_belt_width(registry, owner))
+      .filter(|(_, slot)| slot.is_filled_by(definition))
+      .map(|(id, _)| id)
+      .find(|id| self.has_room(registry, owner, inventory, *id, item))
   }
 
-  /// Returns the definition of the item in `slot` of `owner`, or `None` for an empty slot.
-  pub fn find_worn(self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Option<&'a ItemDefinition> {
-    self
-      .get_slot_item(registry, owner, slot)
-      .and_then(|item| self.find_definition(registry, item))
+  /// Returns whether the items of `place` can be taken in hand.
+  pub(crate) fn is_drawn(self, place: ItemPlace) -> bool {
+    match place {
+      ItemPlace::Slot(slot) => self.config.slots.get(slot).is_some_and(|slot| slot.is_drawn),
+      ItemPlace::Pack => false,
+    }
+  }
+
+  /// Returns the slot in the hand of `owner`, or `None` for empty hands.
+  pub(crate) fn find_active(self, owner: ObjectId) -> Option<&'a SlotDefinition> {
+    self.config.slots.get(self.get_active_slot(owner)?)
   }
 
   /// Returns the definition for the entity of `item`, or `None` for an object that is no item.

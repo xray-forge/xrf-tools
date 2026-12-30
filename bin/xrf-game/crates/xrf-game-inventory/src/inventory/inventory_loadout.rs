@@ -7,7 +7,6 @@ use xrf_random::RandomAddress;
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_place::ItemPlace;
 use crate::loadout::loadout_choice::LoadoutChoice;
 use crate::supply::supply_list::SupplyList;
 use crate::supply::supply_roll::SupplyRoll;
@@ -82,9 +81,7 @@ impl InventoryMut<'_> {
       .collect();
 
     for item in released {
-      let place: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
-
-      self.leave_hand(owner, place);
+      self.leave_place(registry, owner, item);
       registry.release(item);
     }
   }

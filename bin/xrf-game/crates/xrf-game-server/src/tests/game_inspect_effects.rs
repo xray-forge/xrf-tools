@@ -6,10 +6,10 @@ use xrf_game_attributes::{
 };
 use xrf_game_contract::ItemType;
 use xrf_game_effects::{ActiveEffect, ActiveEffects, EffectEnd, EffectId, EffectSource};
-use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions, ItemGear};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemGear};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{EntityName, ObjectCreature};
-use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state, static_data_mut, world_command};
+use xrf_game_state::fixtures::fixture_states::{STEP, create_item, player_id, state, static_data_mut, world_command};
 use xrf_game_state::{GameState, GameWorldCommand};
 
 use crate::read::game_object_reference::GameObjectReference;
@@ -154,8 +154,6 @@ fn tells_what_the_player_wears_and_changes_its_attributes_by_it() {
 
   let mut game: GameState = state();
   let outfit: ItemDefinition = ItemDefinition {
-    slot: Some(InventoryConfig::OUTFIT_SLOT),
-    is_ruck_default: false,
     gear: ItemGear {
       modifiers: vec![AttributeModifierDefinition {
         attribute: AttributeName::new("carry_weight"),
@@ -164,7 +162,7 @@ fn tells_what_the_player_wears_and_changes_its_attributes_by_it() {
       }],
       ..ItemGear::default()
     },
-    ..ItemDefinition::new(ItemType::Outfit)
+    ..create_item(ItemType::Outfit, "outfit")
   };
   let items: ItemDefinitions = ItemDefinitions::new([(EntityName::new(OUTFIT), outfit)], &game.static_data.attributes);
 
@@ -188,6 +186,6 @@ fn tells_what_the_player_wears_and_changes_its_attributes_by_it() {
   assert_eq!(object.describe_worn()[1..], ["  carry_weight +10"]);
   assert_eq!(object.describe_attributes()[3], "carry_weight 45.000: base 35.000, +10");
   assert_eq!(reading["worn"][0]["item"]["isOnline"], true);
-  assert_eq!(reading["worn"][0]["place"], "slot 7");
+  assert_eq!(reading["worn"][0]["slot"], "outfit");
   assert_eq!(reading["worn"][0]["share"], 1.0);
 }

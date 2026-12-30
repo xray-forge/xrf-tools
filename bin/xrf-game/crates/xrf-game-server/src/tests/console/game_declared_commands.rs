@@ -249,7 +249,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     read_back::<GameInventoryDropActiveCommand>(&GameInventoryDropActiveArguments { owner });
     read_back::<GameInventoryUseCommand>(&GameInventoryUseArguments { item: 12, owner });
 
-    for place in ["3", "belt", "ruck"] {
+    for place in ["primary", "pack"] {
       read_back::<GameInventoryMoveCommand>(&GameInventoryMoveArguments {
         item: 12,
         place: String::from(place),
@@ -257,8 +257,11 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
       });
     }
 
-    for slot in [0, 3, u8::MAX] {
-      read_back::<GameInventoryWieldCommand>(&GameInventoryWieldArguments { slot, owner });
+    for slot in ["primary", "none"] {
+      read_back::<GameInventoryWieldCommand>(&GameInventoryWieldArguments {
+        slot: String::from(slot),
+        owner,
+      });
     }
 
     for slot in [1, 4] {

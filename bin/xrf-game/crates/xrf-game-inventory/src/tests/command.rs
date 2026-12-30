@@ -7,15 +7,16 @@ use xrf_math::glam::Vec3;
 use crate::hooks::inventory_drop::InventoryDrop;
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
-use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
-use crate::item::item_place::ItemPlace;
 use crate::item::item_use_ask::ItemUseAsk;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::tests::fixture_world::FixtureWorld;
-use crate::tests::fixtures::{self, BOLT, RIFLE, SECOND_RIFLE, STATUE, TestInventory, actor, inventory, item};
+use crate::tests::fixtures::{
+  self, BOLT, BOLT_SLOT, PRIMARY_SLOT, RIFLE, SECOND_RIFLE, SIDEARM_SLOT, STATUE, TestInventory, actor, inventory,
+  item, slot, slot_place,
+};
 
 fn put(registry: &mut ObjectRegistry, id: ObjectId, position: Vec3) {
   let place: ObjectPlace = ObjectPlace {
@@ -188,21 +189,18 @@ fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_th
       .apply(owner, command, fixtures::scene(&mut registry, &world))
   };
 
-  assert_eq!(apply(InventoryCommand::Activate { slot: 0 }), Ok(None));
+  assert_eq!(apply(InventoryCommand::Activate { slot: None }), Ok(None));
   assert_eq!(
     apply(InventoryCommand::DropActive),
     Err(InventoryRefusal::HandEmpty),
     "the rifle stands in its slot, not in hand"
   );
-  assert_eq!(
-    inventory.get().get_place(rifle),
-    Some(ItemPlace::Slot(InventoryConfig::RIFLE_SLOT))
-  );
+  assert_eq!(inventory.get().get_place(rifle), Some(slot_place(PRIMARY_SLOT)));
   assert_eq!(registry.get_children(owner), [rifle, second]);
 
   for command in [
     InventoryCommand::Activate {
-      slot: InventoryConfig::RIFLE_SLOT,
+      slot: Some(String::from(PRIMARY_SLOT)),
     },
     InventoryCommand::DropActive,
   ] {
@@ -219,7 +217,7 @@ fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_th
     registry.get_records().get(rifle).map(|record| record.position),
     Some(Vec3::new(3.0, 0.0, 4.0))
   );
-  assert_eq!(inventory.get().get_active_slot(owner), 0);
+  assert_eq!(inventory.get().get_active_slot(owner), None);
 }
 
 struct Kept {
@@ -233,7 +231,7 @@ struct Kept {
 }
 
 impl Kept {
-  const STATUE_SLOT: u8 = InventoryConfig::PISTOL_SLOT;
+  const STATUE_SLOT: &str = SIDEARM_SLOT;
 
   fn new() -> Self {
     let mut registry: ObjectRegistry = ObjectRegistry::default();
@@ -249,7 +247,7 @@ impl Kept {
 
     // The statue is transferred directly, because no owner can take it.
     registry.transfer(statue, Some(owner), 0);
-    inventory.edit().set_place(statue, ItemPlace::Slot(Self::STATUE_SLOT));
+    inventory.edit().set_place(statue, slot_place(Self::STATUE_SLOT));
 
     Self {
       registry,
@@ -295,9 +293,13 @@ impl Kept {
     )
   }
 
-  fn drop_from(&mut self, slot: u8) -> Result<Option<ItemUseAsk>, InventoryRefusal> {
-    if self.inventory.get().get_active_slot(self.owner) != slot {
-      self.apply(InventoryCommand::Activate { slot }).expect("in hand");
+  fn drop_from(&mut self, name: &str) -> Result<Option<ItemUseAsk>, InventoryRefusal> {
+    if self.inventory.get().get_active_slot(self.owner) != Some(slot(name)) {
+      self
+        .apply(InventoryCommand::Activate {
+          slot: Some(String::from(name)),
+        })
+        .expect("in hand");
     }
 
     self.apply(InventoryCommand::DropActive)
@@ -310,10 +312,7 @@ fn by_default_no_command_drops_a_quest_item_and_a_persistent_slots_is_dropped_by
 
   assert_eq!(kept.apply(drop(kept.statue)), Err(InventoryRefusal::QuestItem));
   assert_eq!(kept.drop_from(Kept::STATUE_SLOT), Err(InventoryRefusal::QuestItem));
-  assert_eq!(
-    kept.drop_from(InventoryConfig::BOLT_SLOT),
-    Err(InventoryRefusal::SlotPersistent)
-  );
+  assert_eq!(kept.drop_from(BOLT_SLOT), Err(InventoryRefusal::KeptOnDrop));
   assert_eq!(kept.registry.get_children(kept.owner).len(), 3);
   assert_eq!(kept.apply(drop(kept.bolt)), Ok(None));
   assert_eq!(kept.registry.get_parent(kept.bolt), None);
@@ -325,7 +324,7 @@ fn a_drop_guard_lets_go_what_the_rule_keeps_told_the_rules_answer_once_a_command
   let asked: Arc<Mutex<Vec<InventoryDrop>>> = kept.guard(true);
   let owner: ObjectId = kept.owner;
 
-  assert_eq!(kept.drop_from(InventoryConfig::BOLT_SLOT), Ok(None));
+  assert_eq!(kept.drop_from(BOLT_SLOT), Ok(None));
   assert_eq!(kept.apply(drop(kept.statue)), Ok(None));
   assert_eq!(kept.apply(drop(kept.rifle)), Ok(None));
   assert!(kept.registry.get_children(owner).is_empty());
@@ -349,7 +348,7 @@ fn a_drop_guard_keeps_an_ordinary_item_and_leaves_the_rules_own_refusals_as_they
 
   kept
     .apply(InventoryCommand::Activate {
-      slot: InventoryConfig::RIFLE_SLOT,
+      slot: Some(String::from(PRIMARY_SLOT)),
     })
     .expect("in hand");
 

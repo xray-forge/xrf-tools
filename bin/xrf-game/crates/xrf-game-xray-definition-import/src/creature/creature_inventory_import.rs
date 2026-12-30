@@ -1,6 +1,6 @@
 use xray_spawn::AlifeClass;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
-use xrf_game_inventory::{CreatureInventoryDefinition, InventoryConfig};
+use xrf_game_inventory::CreatureInventoryDefinition;
 
 use crate::creature::creature_loadout_import::CreatureLoadoutImport;
 use crate::creature::creature_sections::CreatureSections;
@@ -34,16 +34,11 @@ impl CreatureInventoryImport {
       AlifeClass::SeActor | AlifeClass::ClearSkySeActor => {
         inventory.write("max_weight", Self::read_weight(sections, section));
         inventory.write("is_weight_limited", false);
-        inventory.write("has_belt", true);
         inventory.write("is_auto_wield", true);
         slots.write_creature(&mut inventory, true);
       }
       AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => {
         inventory.write("max_weight", Self::read_weight(sections, section));
-        inventory.write(
-          "refused_slots",
-          format!("{}, {}", InventoryConfig::OUTFIT_SLOT, InventoryConfig::PDA_SLOT),
-        );
         slots.write_creature(&mut inventory, false);
       }
       AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster if CreatureLoadoutImport::find_item(section).is_some() => {

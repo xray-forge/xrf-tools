@@ -210,6 +210,11 @@ impl SlotImport {
       }
 
       writer.write("is_drawn", is_drawn);
+
+      if *is_drawn && let Some(action) = slot.get_input_action() {
+        writer.write("input_action", action);
+      }
+
       writer.write("is_kept_on_drop", is_kept_on_drop);
 
       if let Some(share) = slot.worn_share {

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use xrf_collections::BTreeMap;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::{ItemType, MovementAction, MovementHeading};
-use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemDefinition, ItemDefinitions};
+use xrf_game_inventory::{InventoryCommand, ItemDefinitions};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopStepper,
 };
@@ -14,8 +14,8 @@ use xrf_game_movement::MovementMode;
 use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_state::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use xrf_game_state::fixtures::fixture_states::{
-  NEXT_LEVEL, STEP, give_travel_graph, next_level, player_control, player_id, press, record as fixture_record,
-  static_data_mut, walking_state, world_command,
+  NEXT_LEVEL, PRIMARY_SLOT, STEP, create_item, give_travel_graph, next_level, player_control, player_id, press,
+  record as fixture_record, static_data_mut, walking_state, world_command,
 };
 use xrf_game_state::fixtures::fixture_walks::{
   WALK_TICKS, Walked, begun_commands_at, commands_at, walk, walk_taking, walking_stepper,
@@ -1005,14 +1005,7 @@ fn armed_state() -> GameState {
   let mut state: GameState = walking_state();
 
   static_data_mut(&mut state).items = Arc::new(ItemDefinitions::new(
-    [(
-      EntityName::new(RIFLE),
-      ItemDefinition {
-        slot: Some(InventoryConfig::RIFLE_SLOT),
-        is_ruck_default: false,
-        ..ItemDefinition::new(ItemType::Firearm)
-      },
-    )],
+    [(EntityName::new(RIFLE), create_item(ItemType::Firearm, PRIMARY_SLOT))],
     &AttributeRegistry::default(),
   ));
 
@@ -1032,10 +1025,10 @@ fn dropping_walk_at(tick: u64) -> Vec<GameCommand> {
       owner: player_id().get_raw(),
       entity: EntityName::new(RIFLE),
     })),
-    200 => commands.push(inventory(InventoryCommand::Activate { slot: 0 })),
+    200 => commands.push(inventory(InventoryCommand::Activate { slot: None })),
     300 => commands.extend([
       inventory(InventoryCommand::Activate {
-        slot: InventoryConfig::RIFLE_SLOT,
+        slot: Some(String::from(PRIMARY_SLOT)),
       }),
       inventory(InventoryCommand::DropActive),
     ]),

@@ -7,7 +7,7 @@ data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 ## Holding items
 
 - The object registry's parent relation says who holds an item. The inventory only keeps the place of each held item
-  (`ItemPlace`: a slot, the belt or the ruck) and the slot each owner has in hand.
+  (`ItemPlace`: a slot or the pack) and the slot each owner has in hand.
 - A new holder gets the item through the registry's `transfer`, so it goes online or offline with its holder.
 - Places exist while the item is online. An owner going offline loses its items' places, as the engine clears their
   client data; `place_online` restores them when it returns.
@@ -20,7 +20,7 @@ A `[creature_inventory.<name>]` says how the objects of the entities naming it c
 ```ini
 [creature_inventory.stalker]
 max_weight = 50
-refused_slots = 7, 8
+slots.sidearm = 1
 
 [entity.stalker]
 creature = stalker
@@ -29,8 +29,6 @@ loadout = novice
 ```
 
 - `is_weight_limited` refuses an item over the weight; without it the item is taken, and the load tires its owner.
-- `has_belt` lets it use a belt, as X-Ray's actor does.
-- `refused_slots` lists the slots it puts nothing in.
 - `is_auto_wield` takes an item that goes to a slot in hand when the hand is empty.
 - `slots` gives the places it has in each declared slot (below).
 
@@ -51,6 +49,7 @@ order = 10
 takes = pistol, rifle
 fills_from = pistol
 is_drawn = true
+input_action = wpn_2
 
 [slot.outfit]
 order = 80
@@ -90,16 +89,20 @@ closes = helmet
 - A taken item goes to the first slot by `order` that has room and `fills_from` one of its types, else to the pack.
 - `slots.<slot>` says how many places a creature has. With 0 it has places only while a worn item `grants` some, and
   without the key it has no such slot, whatever it wears.
-- `closes` lists the slots that take nothing while the item is worn.
+- `closes` lists the slots that take nothing while the item is worn. Putting it on moves what they hold to the pack.
+- `is_drawn` lets the hands take the slot's item, and `input_action` names the key that asks for it: `wpn_1` to
+  `wpn_6`, one slot each. Another name, or one that an earlier slot has, leaves the slot without a key, as the log
+  says. `is_kept_on_drop` keeps the item in hand when its owner drops it.
 - `worn_share` makes the slot's items worn: their modifiers count in full, or by the item's condition.
 - A slot that takes nothing, or fills from a type it does not take, stops the start, as does any name that nothing
-  declares. An item with a type that no slot takes gives a warning.
+  declares, a slot with an `input_action` that is not drawn, one named `pack` or `none`, and an item that closes a slot
+  it is worn in or grants places there. An item with a type that no slot takes gives a warning, and so does one with
+  `gear`, `grants` or `closes` that no slot wears.
 
-The console's `inventory slots` lists the slots of an owner.
+The console's `inventory slots` lists the slots of an owner with the places it has now.
 
-**Known limit:** the rules below still go by numbered slots, from an item's `slot`, `is_belt`, `is_ruck_default` and
-`gear`, a creature's `has_belt` and `refused_slots`, and the config's `[inventory]`. The game reads and checks the
-declared slots, and nothing in play goes by them yet.
+**Known limit:** an item whose place is no longer granted stays where it is worn, so artefacts keep counting after the
+outfit that held them comes off.
 
 ## Loadouts
 
@@ -121,11 +124,11 @@ items.bread = { item = bread, chance = 0.5 }
 
 ## Moving items
 
-- **Taking** (`take`): an item goes to its slot when free and allowed, unless it prefers the ruck (`is_ruck_default`);
-  else to the belt; else to the ruck.
-- `move_to`, `drop_item` and `activate` follow X-Ray's slot, belt, ruck, drop and active-weapon rules. An item moves
-  only to its own slot.
-- An outfit put on moves the helmet and backpack it has no room for into the ruck.
+- **Taking** (`take`): an item goes to the first slot that fills from it and has room, else to the pack.
+- **Moving** (`move_to`): to the pack, or to any slot that takes the item and has a place left. An item is not swapped
+  for the one in the way.
+- **The hand** (`activate`) holds a slot, and the item placed there first. It empties once the slot does.
+- The rest of dropping and drawing follows X-Ray's rules.
 
 ## Commands
 
@@ -140,7 +143,7 @@ slot. Giving an item is no inventory command and goes through `InventoryMut::giv
   feet of an owner without eyes or against a nearer wall. Objects are not ground, so an item dropped over a crate lies
   inside it.
 - The game rule refuses to drop a quest item (`Inventory::is_kept`), and refuses to drop the item in hand when it
-  belongs to a persistent slot, as the X-Ray drop key does.
+  belongs to a slot that `is_kept_on_drop`, as the X-Ray drop key does.
 - The `inventory.drop` guard hook runs once per drop command and receives the rule's answer. The guard's answer wins, so
   a script may release a quest item or keep an ordinary one.
 - `drop_item` handles a drop that is not an owner's command. It applies no rule and runs no guard.
@@ -152,7 +155,7 @@ slot. Giving an item is no inventory command and goes through `InventoryMut::giv
 - A living owner may search an inventory box that is not closed, or a dead creature with an inventory.
 - An owner with eyes searches within `SEARCH_REACH` (3 m between the two objects).
 - A moved item leaves its old place and follows its new holder online or offline. An item taken out is placed as a take;
-  an item put in goes to a body's ruck, or to no place in a box.
+  an item put in goes to a body's pack, or to no place in a box.
 - Quest items cannot be put in, and a box with `can_take` off accepts nothing.
 - `check_search` applies the rule alone and decides what a search window may offer. `check_search_move` also runs the
   `inventory.search` guard hook once before a command moves anything, so scripts can close a body.
@@ -177,22 +180,22 @@ X-Ray's 3 s wait after a death is not kept.
 
 Each owner has four quick slots, numbered 1 to 4 (`quick_use_1` to `quick_use_4`). A slot names the entity of an eatable
 item, not one item, so it outlives the item it uses. A quick use takes the first item of that entity with uses left from
-the belt, then the ruck, never from a slot. `count_items` counts the items of an entity over everything the owner holds.
-Quick slots are kept offline and forgotten when the owner is released.
+the slots whose items are not drawn, then the pack. `count_items` counts the items of an entity over everything the
+owner holds. Quick slots are kept offline and forgotten when the owner is released.
 
 ## Worn items
 
-An item in the outfit, helmet or backpack slot, or on the belt, changes the attributes of whoever wears it:
+An item in a slot with a `worn_share` changes the attributes of whoever wears it:
 
 ```ini
 [item.stalker_outfit]
 type = outfit
-slot = 7
+equip_types = outfit
 gear.modifiers.1 = { attribute = carry_weight, magnitude = 10 }
 ```
 
-- `list_worn` returns the worn items, each with the share of its modifiers that counts: all in a slot, and the item's
-  condition on the belt.
+- `list_worn` returns the worn items, each with the share of its modifiers that counts: all with `full`, and the
+  item's condition with `condition`.
 - `Inventory` is an `AttributeSource`, so every system that reads an attribute through the game's sources counts them.
   Nothing is stored: an item taken off stops counting at the next read.
 - Any creature with an inventory may wear items. An offline one wears nothing, as places are kept only online.
@@ -204,7 +207,7 @@ base, and worn items and effects add to it. `get_max_weight` leaves the effects 
 
 ## Ammo and weapons
 
-Ammo stays as ammo-box items in the ruck. A weapon's magazine lives in the registry's weapon row, never as an item.
+Ammo stays as ammo-box items in the pack. A weapon's magazine lives in the registry's weapon row, never as an item.
 
 [xrf-game-weapons](../xrf-game-weapons/README.md) does not depend on this crate. It reads and changes an inventory
 through its `HolderInventory` trait, which the game implements with this crate's active item, `list` order, ammo
@@ -236,8 +239,8 @@ name = stalker_outfit_name
 visual = dynamics\outfit\stalker_outfit
 weight = 5
 cost = 5000
-slot = 7
-gear.belt_width = 2
+equip_types = outfit
+grants.belt = 2
 picture.columns = 2
 picture.rows = 3
 picture.sheet.column = 33
@@ -247,8 +250,7 @@ picture.sheet.row = 0
 - `type`, `weight` and `cost` are required, and `box_size` for ammo, which alone takes it. Systems choose their rules
   for an item by its `type`, one of the game's own, and an item that none of them treats in its own way is
   `miscellaneous`. A `firearm` needs a `[weapon.<name>]`.
-- Slots count from 1. An item with no `slot` and no `is_belt` is kept in the ruck.
-- `gear` is what worn gear and belt artefacts give, `picture` how screens draw it, an artefact in the light of its
+- `gear` is what the item gives while worn, `picture` how screens draw it, an artefact in the light of its
   `light_color`. An item with no picture, or with `is_listed` off, is on no list of items.
 - An object is an item when its entity names one, and several entities may name the same. The table is keyed by entity,
   as are loadouts, supplies and quick slots.
@@ -260,14 +262,10 @@ picture.sheet.row = 0
 - `ItemDefinitions::fill_placed` gives an item of a new game the same rows, with the values its `ItemPart` tells: its
   wear, the rounds left in an ammo box, or the magazine and addons of a weapon.
 
-## Configs
-
-`InventoryConfig` reads `[inventory]`: the slots (while `slot_persistent_N` and `slot_active_N` exist).
-
 ## Not modelled
 
 Weight by uses left (`use_condition`, `empty_weight`), slots blocked by an animation, waiting for the old item to hide
-before the hand changes, grenades slotted from the ruck on an empty hand, and alternative item slots.
+before the hand changes, and a slot refilled from the pack once it empties, as X-Ray does with grenades.
 
 ## Checks
 

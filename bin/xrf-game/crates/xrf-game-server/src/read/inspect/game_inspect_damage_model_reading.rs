@@ -53,7 +53,7 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub(crate) bone_hit_fraction: Option<f32>,
   /// Factor on the piercing a bullet needs beyond the visual's armour to keep its power; null without one.
   pub(crate) bone_piercing_scale: Option<f32>,
-  /// Worn outfit, then worn helmet.
+  /// Armour it wears, in the order it weakens a hit.
   pub(crate) armors: Vec<GameInspectArmorReading<'a>>,
   /// Hide armour; null for a creature without a hide.
   pub(crate) skin_armor: Option<f32>,

@@ -68,7 +68,7 @@ impl InventoryMut<'_> {
 
   /// Puts `item` of the searching owner into the searched holder (`ToDeadBodyBag`).
   ///
-  /// The item goes online or offline with the holder. An online body keeps it in its ruck, and in a box it has no
+  /// The item goes online or offline with the holder. An online body keeps it in its pack, and in a box it has no
   /// place.
   ///
   /// # Errors
@@ -101,13 +101,11 @@ impl InventoryMut<'_> {
       return Err(InventoryRefusal::CannotPut);
     }
 
-    let left: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
-
-    self.leave_hand(owner, left);
+    self.leave_place(scene.registry, owner, item);
     scene.registry.transfer(item, Some(holder), self.tick);
 
     if scene.registry.is_online(item) && found == SearchedHolder::Body {
-      self.set_place(item, ItemPlace::Ruck);
+      self.set_place(item, ItemPlace::Pack);
     }
 
     Ok(())
@@ -126,9 +124,7 @@ impl InventoryMut<'_> {
 
     self.get().check_take(registry, owner, item)?;
 
-    let left: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
-
-    self.leave_hand(holder, left);
+    self.leave_place(registry, holder, item);
     registry.transfer(item, Some(owner), self.tick);
 
     Ok(

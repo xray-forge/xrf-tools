@@ -25,7 +25,7 @@ impl CommandDeclaration for GameInventoryQuickUseCommand {
   const NAME: &'static str = "quick_use";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "uses the item of a quick slot at the next tick, as its quick_use key does: the first \
-    one of the entity with a use left, from the belt, then the ruck";
+    one of the entity with a use left, from a slot that is not drawn, then the pack";
 
   type Availability = Development;
   type Arguments = GameInventoryQuickUseArguments;

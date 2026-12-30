@@ -19,7 +19,7 @@ fn inventory() -> UiInventory {
       cells: [1, 1],
       uri: None,
     }),
-    place: String::from("ruck"),
+    place: String::from("pack"),
     weight: String::from("0.30 kg"),
     uses: uses.map(String::from),
     details: Vec::new(),

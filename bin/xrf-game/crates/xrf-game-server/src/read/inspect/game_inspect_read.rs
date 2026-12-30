@@ -78,6 +78,7 @@ impl GameInspectRead {
         GameInspectDamageModel::of(
           &model,
           objects,
+          inventory,
           health.get_wounds(id),
           state.static_data.damage_types.get_names(),
         )
@@ -109,9 +110,9 @@ impl GameInspectRead {
       trader: objects.get_traders().get(id).cloned(),
       ammo: objects.get_ammo().get(id).copied(),
       weapon: objects.get_weapons().get(id).copied(),
-      place: inventory.get_place(id),
+      place: inventory.get_place_name(id).map(String::from),
       inventory: inventory.find_inventory(objects, id).map(|_| GameInspectInventory {
-        active_slot: inventory.get_active_slot(id),
+        active_slot: inventory.get_active_slot_name(id).map(String::from),
         weight_kg: inventory.get_weight(objects, id),
         max_weight_kg: state.get_load(id).max_carry,
       }),

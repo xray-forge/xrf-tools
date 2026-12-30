@@ -4,14 +4,14 @@ use xrf_game_health::ArmorBullets;
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 
-/// Outfit or helmet of an inspected creature, as agents read it.
+/// Armour that an inspected creature wears, as agents read it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectArmorReading<'a> {
   /// Item id as `inspect` takes it.
   pub(crate) item: u64,
-  /// `outfit` or `helmet`.
-  pub(crate) kind: &'static str,
+  /// Slot it is worn in.
+  pub(crate) slot: &'a str,
   /// Item entity.
   pub(crate) entity: &'a str,
   /// Condition of the item, which scales its protections and armour.
@@ -39,7 +39,7 @@ impl<'a> GameInspectArmorReading<'a> {
 
     Self {
       item: armor.item.get_raw(),
-      kind: armor.get_kind(),
+      slot: &armor.slot,
       entity: armor.entity.as_str(),
       condition: armor.condition,
       protection: armor

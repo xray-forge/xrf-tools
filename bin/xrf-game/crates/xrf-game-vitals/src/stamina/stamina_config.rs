@@ -25,7 +25,7 @@ pub struct StaminaConfig {
   pub overweight_walk_factor: f32,
   /// Factor on the added jump cost past the carry limit (`overweight_jump_k`).
   pub overweight_jump_factor: f32,
-  /// Weight in kilograms above which the actor cannot move, before its outfit, backpack and belt add to it
+  /// Weight in kilograms above which the actor cannot move, before worn items and effects add to it
   /// (`max_walk_weight`).
   pub max_walk_weight: f32,
   /// Stamina below which the actor cannot sprint or jump until it is above `sprint_end` (`cant_sprint_power_begin`,
