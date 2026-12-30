@@ -170,7 +170,6 @@ fn a_section_refused_one_field_keeps_them_all() {
   assert_eq!(editor.get_text(), TEXT);
 }
 
-// The parser reads a `//` line as a field with no name.
 #[test]
 fn a_comment_of_slashes_is_no_field() {
   let fields: [(String, String); 1] = [(String::from("x"), String::from("2"))];

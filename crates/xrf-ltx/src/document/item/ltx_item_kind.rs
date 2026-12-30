@@ -8,7 +8,7 @@ use crate::document::{LtxKeyOperation, LtxSectionOperation};
 /// The parser borrows text from the input (`S = &str`); a kept document owns it as `Box<str>`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LtxItemKind<S = Box<str>> {
-  /// A whole-line comment, without its leading `;`.
+  /// A whole-line comment, without its leading `;` or `//`.
   Comment { text: S },
   /// An `#include` naming one file or one wildcard mask.
   Include { path: S, comment: Option<S> },

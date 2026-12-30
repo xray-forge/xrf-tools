@@ -64,10 +64,7 @@ impl LtxSourceEditor {
             editor.sections.push(section);
           }
         }
-        // A `//` comment parses to a field with no name.
-        Some(LtxItemKind::Key { name, .. }) if !name.is_empty() => {
-          editor.push_line(LtxSourceLine::new(line, Some(name)));
-        }
+        Some(LtxItemKind::Key { name, .. }) => editor.push_line(LtxSourceLine::new(line, Some(name))),
         _ => editor.push_line(LtxSourceLine::new(line, None)),
       }
     }

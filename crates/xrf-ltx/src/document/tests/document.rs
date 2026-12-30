@@ -66,6 +66,35 @@ fn records_every_statement_with_the_line_it_was_written_on() -> XrfResult {
 }
 
 #[test]
+fn a_line_opening_with_two_slashes_is_a_comment() -> XrfResult {
+  let document: LtxDocument =
+    Ltx::read_document_from_str("// top\n[s]\n  // x = 1 ; \"kept\n//\n/// more\n/ one\ncost = 1\n")?;
+
+  assert_eq!(
+    outline(&document),
+    vec![
+      "1 comment top",
+      "2 section s",
+      "3 comment x = 1 ; \"kept",
+      "4 comment ",
+      "5 comment / more",
+      "6 key / one=<none>",
+      "7 key cost=1",
+    ]
+  );
+
+  let formatted: String = document.to_formatted()?;
+
+  assert_eq!(
+    formatted,
+    "; top\r\n\r\n[s]\r\n; x = 1 ; \"kept\r\n;\r\n; / more\r\n/ one\r\ncost = 1\r\n"
+  );
+  assert_eq!(Ltx::format_from_str(&formatted)?, formatted);
+
+  Ok(())
+}
+
+#[test]
 fn a_gap_between_spans_is_how_a_blank_run_is_recorded() -> XrfResult {
   let document: LtxDocument = Ltx::read_document_from_str("[first]\n\n\n\n[second]\n")?;
   let lines: Vec<u32> = document.get_items().iter().map(|item| item.span.line).collect();
@@ -276,9 +305,10 @@ fn the_header_directive_is_recorded_on_the_document() -> XrfResult {
 // Every ordered triple from a pool of lines the parser reads or refuses, under each line break.
 #[test]
 fn reading_one_document_answers_what_lowering_its_parse_does() {
-  const LINES: [&str; 26] = [
+  const LINES: [&str; 27] = [
     "",
     "; note",
+    "// note",
     "; @xrf-ltx skip-inheritance",
     "; @xrf-ltx skip-unknown",
     "; @xrf-ltx",
@@ -334,7 +364,7 @@ fn reading_one_document_answers_what_lowering_its_parse_does() {
     }
   }
 
-  assert_eq!(compared, 26 * 26 * 26 * 3);
+  assert_eq!(compared, 27 * 27 * 27 * 3);
 }
 
 // A parse error outranks a refusal above it.

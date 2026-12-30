@@ -103,9 +103,9 @@ impl<'a> LtxParser<'a> {
   pub(crate) fn parse_next_item(&mut self) -> XrfResult<Option<LtxItem<&'a str>>> {
     self.skip_whitespaces();
 
-    let Some(current_char) = self.char else {
+    if self.char.is_none() {
       return Ok(None);
-    };
+    }
 
     let span: LtxSpan = self.span_here();
 
@@ -118,13 +118,11 @@ impl<'a> LtxParser<'a> {
         .push(format!("{}{line}", self.indent).into_boxed_str());
     }
 
-    let kind: LtxItemKind<&'a str> = if current_char == LTX_SYMBOL_COMMENT {
-      // `;` is one byte, so the body starts at index 1.
-      let text: &'a str = line[1..].trim();
-
+    let kind: LtxItemKind<&'a str> = if let Some(text) = Self::strip_comment_marker(line) {
       if self.is_metadata_header {
-        // One column past the `;`, where the directive starts.
-        let position: LtxSpan = LtxSpan::new(span.line, span.column.saturating_add(1));
+        // The column straight after the marker, `;` or `//`.
+        let marker_width: u32 = if line.starts_with(LTX_SYMBOL_COMMENT) { 1 } else { 2 };
+        let position: LtxSpan = LtxSpan::new(span.line, span.column.saturating_add(marker_width));
 
         self.parse_metadata_directive(text, position)?;
       }
@@ -515,12 +513,28 @@ mod test {
 
   #[test]
   fn rejects_unknown_header_metadata_directive() {
-    let error = Ltx::read_from_str("; @xrf-ltx skip-unknown\n[section]\n").unwrap_err();
+    for (input, column) in [
+      ("; @xrf-ltx skip-unknown\n[section]\n", 2),
+      ("// @xrf-ltx skip-unknown\n[section]\n", 3),
+    ] {
+      assert_eq!(
+        Ltx::read_from_str(input).unwrap_err().to_string(),
+        format!("Syntax error: 1:{column} Unknown @xrf-ltx directive 'skip-unknown'")
+      );
+    }
+  }
 
-    assert_eq!(
-      error.to_string(),
-      "Syntax error: 1:2 Unknown @xrf-ltx directive 'skip-unknown'"
-    );
+  // Formatting rewrites `//` as `;`, so a directive must mean the same after either.
+  #[test]
+  fn reads_the_header_directive_among_slash_comments() {
+    for input in [
+      "// @xrf-ltx skip-inheritance\n[child]:missing\n",
+      "// note\n; @xrf-ltx skip-inheritance\n[child]:missing\n",
+    ] {
+      let ltx: Ltx = Ltx::read_from_str(input).unwrap();
+
+      assert!(ltx.is_check_skipped(LtxCheck::Inheritance), "{input:?}");
+    }
   }
 
   // Columns count characters, and a lone `\r` ends a line without starting a new one.
