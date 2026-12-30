@@ -157,10 +157,14 @@ impl LtxSchemaSet {
 
   /// Returns whether a `value` is one text of several numbers, which commas split.
   pub fn is_split(&self, value: &LtxSchemaType) -> bool {
-    self
-      .list_alternatives(value)
-      .into_iter()
-      .any(|value| matches!(value, LtxSchemaType::Scalar { scalar, .. } if scalar.is_split()))
+    match self.resolve(value) {
+      LtxSchemaType::Scalar { scalar, .. } => scalar.is_split(),
+      union @ LtxSchemaType::AnyOf(_) => self
+        .list_alternatives(union)
+        .into_iter()
+        .any(|value| matches!(value, LtxSchemaType::Scalar { scalar, .. } if scalar.is_split())),
+      _ => false,
+    }
   }
 
   /// Returns whether a field of `value` may hold fields or names of its own, and so stand under a header of its own.

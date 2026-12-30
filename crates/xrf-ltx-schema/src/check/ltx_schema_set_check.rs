@@ -43,7 +43,7 @@ impl LtxSchemaSet {
   pub fn check_texts<'a>(
     &'a self,
     value: &'a LtxSchemaType,
-    texts: &'a [String],
+    texts: &'a [impl AsRef<str>],
   ) -> Vec<Result<LtxSchemaMatch<'a>, String>> {
     match self.resolve(value) {
       LtxSchemaType::List {
@@ -52,7 +52,7 @@ impl LtxSchemaSet {
         max_items,
       } => texts
         .iter()
-        .map(|text| self.check_text(items, text))
+        .map(|text| self.check_text(items, text.as_ref()))
         .chain(Self::check_count(texts.len(), *min_items, *max_items).err().map(Err))
         .collect(),
       LtxSchemaType::Tuple(items) => {
@@ -71,10 +71,10 @@ impl LtxSchemaSet {
         items
           .iter()
           .zip(texts)
-          .map(|(item, text)| self.check_text(&item.value, text))
+          .map(|(item, text)| self.check_text(&item.value, text.as_ref()))
           .collect()
       }
-      value => texts.iter().map(|text| self.check_text(value, text)).collect(),
+      value => texts.iter().map(|text| self.check_text(value, text.as_ref())).collect(),
     }
   }
 

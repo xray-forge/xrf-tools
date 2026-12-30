@@ -133,7 +133,7 @@ impl<'a> LtxSectionChecker<'a> {
       } => Vec::new(),
       list @ LtxSchemaType::List { .. } => {
         // The engine skips an item with no text.
-        let texts: Vec<String> = Self::split_texts(text).filter(|text| !text.is_empty()).collect();
+        let texts: Vec<&str> = Self::split_texts(text).filter(|text| !text.is_empty()).collect();
 
         if texts.is_empty() {
           return (!may_be_empty).then(|| String::from("is empty")).into_iter().collect();
@@ -150,7 +150,7 @@ impl<'a> LtxSectionChecker<'a> {
         vec![String::from("is empty")]
       }
       tuple @ LtxSchemaType::Tuple(items) => {
-        let texts: Vec<String> = Self::split_texts(text).collect();
+        let texts: Vec<&str> = Self::split_texts(text).collect();
         // A value that may be left out may also be empty, with others after it.
         let is_left_out =
           |index: usize| -> bool { texts.len() <= items.len() && texts[index].is_empty() && items[index].is_optional };
@@ -200,7 +200,7 @@ impl<'a> LtxSectionChecker<'a> {
   }
 
   /// Splits `text` at each comma. A config has no list of its own, so quotes and brackets hold nothing together.
-  fn split_texts(text: &str) -> impl Iterator<Item = String> {
-    text.split(',').map(|text| String::from(text.trim()))
+  fn split_texts(text: &str) -> impl Iterator<Item = &str> {
+    text.split(',').map(str::trim)
   }
 }
