@@ -37,15 +37,8 @@ impl DefinitionFile {
       file: Arc::clone(&file),
       line,
     };
+    let document: LtxDocument = Self::read_document(&source.bytes, locate)?;
     let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let document: LtxDocument = match Self::read_document(&source.bytes) {
-      Ok(document) => document,
-      Err((line, message)) => {
-        issues.push(DefinitionIssue::of_file(locate(line), message));
-
-        return Err(issues);
-      }
-    };
     let mut parts: Vec<DefinitionFilePart> = Vec::new();
     // Lines under a header that does not parse are skipped, since the header is already reported.
     let mut is_skipping: bool = false;
@@ -66,20 +59,15 @@ impl DefinitionFile {
           parents,
           ..
         } => {
-          let header = line
+          let part: Result<DefinitionFilePart, String> = line
             .check_header()
-            .and_then(|()| Self::read_header(name, *operation, parents, kind_parts));
+            .and_then(|()| Self::read_header_operation(*operation, parents))
+            .and_then(|operation| Self::read_header(name, operation, location.clone(), kind_parts));
 
-          is_skipping = header.is_err();
+          is_skipping = part.is_err();
 
-          match header {
-            Ok((operation, key, path)) => parts.push(DefinitionFilePart {
-              key,
-              path,
-              operation,
-              location,
-              statements: Vec::new(),
-            }),
+          match part {
+            Ok(part) => parts.push(part),
             Err(message) => issues.push(DefinitionIssue::of_file(location, format!("[{name}]: {message}"))),
           }
         }
@@ -119,31 +107,39 @@ impl DefinitionFile {
     }
   }
 
-  /// Decodes and parses `bytes`, or returns the failing line and the reason.
-  fn read_document(bytes: &[u8]) -> Result<LtxDocument, (u32, String)> {
+  /// Decodes and parses `bytes`, or returns the issue at the failing line, which `locate` places in the file.
+  fn read_document(bytes: &[u8], locate: impl Fn(u32) -> DefinitionLocation) -> Result<LtxDocument, DefinitionIssues> {
+    let refuse = |line: usize, message: String| -> DefinitionIssues {
+      let mut issues: DefinitionIssues = DefinitionIssues::default();
+
+      issues.push(DefinitionIssue::of_file(
+        locate(u32::try_from(line).unwrap_or(u32::MAX)),
+        message,
+      ));
+
+      issues
+    };
     let bytes: &[u8] = bytes.strip_prefix(Self::BYTE_ORDER_MARK).unwrap_or(bytes);
     let text: &str = std::str::from_utf8(bytes).map_err(|error| {
       let breaks: usize = bytes[..error.valid_up_to()].iter().filter(|it| **it == b'\n').count();
 
-      (
-        u32::try_from(breaks + 1).unwrap_or(u32::MAX),
+      refuse(
+        breaks + 1,
         String::from("the text is not UTF-8: save the file in that encoding"),
       )
     })?;
 
     Ltx::read_document_from_str_preserving_source(text).map_err(|error| match error {
-      XrfError::Syntax { line, message, .. } => (u32::try_from(line).unwrap_or(u32::MAX), message),
-      error => (1, error.to_string()),
+      XrfError::Syntax { line, message, .. } => refuse(line, message),
+      error => refuse(1, error.to_string()),
     })
   }
 
-  /// Parses a header into what it does, its definition and the path inside it, or returns the reason it is refused.
-  fn read_header(
-    name: &str,
+  /// Returns what a header with `operation` and `parents` does, or the reason it is refused.
+  fn read_header_operation(
     operation: LtxSectionOperation,
     parents: &[Box<str>],
-    kind_parts: &DefinitionKindParts,
-  ) -> Result<(DefinitionHeaderOperation, DefinitionKey, String), String> {
+  ) -> Result<DefinitionHeaderOperation, String> {
     let operation: DefinitionHeaderOperation = match operation {
       LtxSectionOperation::Declare => DefinitionHeaderOperation::Declare,
       LtxSectionOperation::Override => DefinitionHeaderOperation::Patch,
@@ -155,12 +151,22 @@ impl DefinitionFile {
       }
     };
 
-    if !parents.is_empty() {
-      return Err(String::from(
+    if parents.is_empty() {
+      Ok(operation)
+    } else {
+      Err(String::from(
         "a definition inherits from no other: write its fields out",
-      ));
+      ))
     }
+  }
 
+  /// Parses the header `name` into a part with no lines yet, or returns the reason it is refused.
+  fn read_header(
+    name: &str,
+    operation: DefinitionHeaderOperation,
+    location: DefinitionLocation,
+    kind_parts: &DefinitionKindParts,
+  ) -> Result<DefinitionFilePart, String> {
     DefinitionKey::check_path(name)?;
 
     let Some((kind, rest)) = name.split_once('.') else {
@@ -176,7 +182,13 @@ impl DefinitionFile {
       ));
     }
 
-    Ok((operation, DefinitionKey::new(kind, definition), String::from(path)))
+    Ok(DefinitionFilePart {
+      key: DefinitionKey::new(kind, definition),
+      path: String::from(path),
+      operation,
+      location,
+      statements: Vec::new(),
+    })
   }
 
   /// Parses the line `name` with its `value` under `part`, or returns the reason it is refused.

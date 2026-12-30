@@ -120,8 +120,8 @@ impl<'a> LtxRootReader<'a> {
     LtxFindingAnchor::read_findings(self.resolution, self.source, findings)
   }
 
-  /// Returns one file's own problems: a parse error, an include of a missing file, or keys above the first section
-  /// header.
+  /// Returns one file's own problems: a parse error, an include of a missing file or of a schema file, or keys above
+  /// the first section header.
   pub fn read_file_findings(&self, structure: &LtxFileStructure) -> Vec<LtxAnchoredFinding> {
     LtxFindingAnchor::read_file_findings(self.entry, self.source, structure)
   }

@@ -44,6 +44,8 @@ fn a_header_names_a_kind_and_a_definition_in_lowercase() {
       "{header}: {lines:?}"
     );
   }
+
+  assert!(tell("@[weapon.a]:weapon.b")[0].contains("'@' would declare what is missing"));
 }
 
 #[test]
