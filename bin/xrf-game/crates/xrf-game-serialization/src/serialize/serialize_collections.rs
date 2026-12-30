@@ -145,7 +145,10 @@ impl<K: StateSerialize + Ord, V: StateSerialize> StateSerialize for BTreeMap<K, 
     let mut entries: Self = Self::new();
 
     for _ in 0..count {
-      let Some((key, value)) = reader.read_item(|reader| Ok((K::read(reader)?, V::read(reader)?)))? else {
+      // Each is an item of its own, so the value of a dropped key is still read past.
+      let key: Option<K> = reader.read_item(K::read)?;
+      let value: Option<V> = reader.read_item(V::read)?;
+      let (Some(key), Some(value)) = (key, value) else {
         continue;
       };
 

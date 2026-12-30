@@ -276,7 +276,7 @@ impl crate::reference::state_key_space::StateKeySpace for Effects {
   }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct EffectRef(u32);
 
 impl StateSerialize for EffectRef {
@@ -300,7 +300,8 @@ struct Afflicted {
 struct Afflictions {
   rows: Vec<Afflicted>,
   bare: Vec<EffectRef>,
-  by_effect: xrf_collections::BTreeMap<u32, Afflicted>,
+  by_creature: xrf_collections::BTreeMap<u32, Afflicted>,
+  by_effect: xrf_collections::BTreeMap<EffectRef, f32>,
   after: u32,
 }
 
@@ -315,7 +316,8 @@ fn drops_an_entry_naming_a_key_the_game_no_longer_has() {
   let afflictions: Afflictions = Afflictions {
     rows: vec![afflicted(0, 1.0), afflicted(1, 2.0), afflicted(2, 3.0)],
     bare: vec![EffectRef(1), EffectRef(2)],
-    by_effect: [(7, afflicted(1, 4.0)), (8, afflicted(0, 5.0))].into(),
+    by_creature: [(7, afflicted(1, 4.0)), (8, afflicted(0, 5.0))].into(),
+    by_effect: [(EffectRef(0), 6.0), (EffectRef(1), 7.0), (EffectRef(2), 8.0)].into(),
     after: 9,
   };
   let saved_keys: StateKeys<'_> = StateKeys::default().with(&saved);
@@ -333,7 +335,8 @@ fn drops_an_entry_naming_a_key_the_game_no_longer_has() {
     Afflictions {
       rows: vec![afflicted(1, 1.0), afflicted(0, 3.0)],
       bare: vec![EffectRef(0)],
-      by_effect: [(8, afflicted(1, 5.0))].into(),
+      by_creature: [(8, afflicted(1, 5.0))].into(),
+      by_effect: [(EffectRef(1), 6.0), (EffectRef(0), 8.0)].into(),
       after: 9,
     }
   );
@@ -343,7 +346,7 @@ fn drops_an_entry_naming_a_key_the_game_no_longer_has() {
       .iter()
       .map(ToString::to_string)
       .collect::<Vec<String>>(),
-    vec!["An entry naming effects 'psy', which the game no longer has, is dropped"; 3]
+    vec!["An entry naming effects 'psy', which the game no longer has, is dropped"; 4]
   );
 
   let mut strict: StateReader<'_> = StateReader::new(&bytes, StateReadMode::Strict, &keys).expect("a name table");
