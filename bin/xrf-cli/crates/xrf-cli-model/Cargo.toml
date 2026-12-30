@@ -12,13 +12,22 @@ clap = { workspace = true }
 serde = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-definition = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-gltf = { workspace = true }
+xrf-hash = { workspace = true }
+xrf-image = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-ltx-schema = { workspace = true }
+xrf-model-definition = { workspace = true }
 xrf-model-xray-import = { workspace = true }
 xrf-output = { workspace = true }
+xrf-report = { workspace = true }
+xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]

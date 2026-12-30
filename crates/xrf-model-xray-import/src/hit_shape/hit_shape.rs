@@ -1,6 +1,7 @@
 use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use xrf_math::glam::{DQuat, DVec3, Mat3, Quat, Vec3};
 use xrf_math::{Cylinder, Obb, Sphere};
+use xrf_model_definition::HitShapeKind;
 
 use crate::hit_shape::shape_mesh::ShapeMesh;
 use crate::model_space::ModelSpace;
@@ -8,18 +9,13 @@ use crate::model_space::ModelSpace;
 /// Hit shape of a bone, placed in the bone's own space.
 #[derive(Debug)]
 pub(crate) struct HitShape {
-  /// Start of the name that tells the kind.
-  pub(crate) prefix: &'static str,
+  pub(crate) kind: HitShapeKind,
   pub(crate) rotation: Quat,
   pub(crate) translation: Vec3,
   pub(crate) mesh: ShapeMesh,
 }
 
 impl HitShape {
-  const BOX_PREFIX: &'static str = "hit_box_";
-  const SPHERE_PREFIX: &'static str = "hit_sphere_";
-  const CYLINDER_PREFIX: &'static str = "hit_cylinder_";
-
   /// Largest difference of the product of two axes of a box from that of unit axes at right angles. It lets an axis be
   /// a thousandth too long, as physics does.
   const AXIS_TOLERANCE: f32 = 2.1e-3;
@@ -53,7 +49,7 @@ impl HitShape {
     let axes: Mat3 = Mat3::from_cols(i * axes.determinant().signum(), j, k);
 
     Some(Self {
-      prefix: Self::BOX_PREFIX,
+      kind: HitShapeKind::Box,
       rotation: Quat::from_mat3(&axes).normalize(),
       translation: ModelSpace::mirror_vector(obb.center),
       mesh: ShapeMesh::create_box(half),
@@ -62,7 +58,7 @@ impl HitShape {
 
   fn read_sphere(sphere: &Sphere) -> Option<Self> {
     Self::is_size(sphere.radius).then(|| Self {
-      prefix: Self::SPHERE_PREFIX,
+      kind: HitShapeKind::Sphere,
       rotation: Quat::IDENTITY,
       translation: ModelSpace::mirror_vector(sphere.center),
       mesh: ShapeMesh::create_sphere(sphere.radius),
@@ -76,7 +72,7 @@ impl HitShape {
       .try_normalize()?;
 
     (Self::is_size(cylinder.radius) && Self::is_size(cylinder.height)).then(|| Self {
-      prefix: Self::CYLINDER_PREFIX,
+      kind: HitShapeKind::Cylinder,
       rotation: DQuat::from_rotation_arc(DVec3::Y, axis).as_quat(),
       translation: ModelSpace::mirror_vector(cylinder.center),
       mesh: ShapeMesh::create_cylinder(cylinder.radius, cylinder.height),

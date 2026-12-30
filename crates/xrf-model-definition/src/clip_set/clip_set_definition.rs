@@ -23,7 +23,8 @@ pub struct ClipSetDefinition {
 }
 
 impl ClipSetDefinition {
-  pub(crate) const KIND: &'static str = "clip_set";
+  /// Kind in the header of the definition.
+  pub const KIND: &'static str = "clip_set";
   /// Part with the clips that differ from their set.
   const CLIPS: &'static str = "clips";
 

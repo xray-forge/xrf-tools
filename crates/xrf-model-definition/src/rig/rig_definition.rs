@@ -15,7 +15,8 @@ pub struct RigDefinition {
 }
 
 impl RigDefinition {
-  pub(crate) const KIND: &'static str = "rig";
+  /// Kind in the header of the definition.
+  pub const KIND: &'static str = "rig";
 
   pub(crate) fn describe() -> LtxSchema {
     PartSchema::new(

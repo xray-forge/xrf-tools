@@ -2,6 +2,7 @@ use xray_ogf::fixtures::OgfSkeletonFixture;
 use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use xrf_math::glam::Vec3;
 use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
+use xrf_model_definition::HitShapeKind;
 
 use crate::hit_shape::hit_shape::HitShape;
 
@@ -46,7 +47,7 @@ fn places_a_box_by_its_corners_even_when_its_axes_are_mirrored() {
     .expect("expect a box");
     let points: Vec<Vec3> = list_points(&read);
 
-    assert_eq!(read.prefix, "hit_box_");
+    assert_eq!(read.kind, HitShapeKind::Box);
     assert!(read.rotation.is_normalized());
 
     for corner in 0..8_u8 {
@@ -84,7 +85,10 @@ fn places_a_sphere_and_a_cylinder_as_x_ray_describes_them() {
   })
   .expect("expect a cylinder");
 
-  assert_eq!((sphere.prefix, cylinder.prefix), ("hit_sphere_", "hit_cylinder_"));
+  assert_eq!(
+    (sphere.kind, cylinder.kind),
+    (HitShapeKind::Sphere, HitShapeKind::Cylinder)
+  );
 
   for point in list_points(&sphere) {
     assert!((point.distance(Vec3::new(1.0, 2.0, 3.0)) - 0.5).abs() < 1e-6);

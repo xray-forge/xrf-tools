@@ -21,7 +21,8 @@ pub struct ModelDefinition {
 }
 
 impl ModelDefinition {
-  pub(crate) const KIND: &'static str = "model";
+  /// Kind in the header of the definition.
+  pub const KIND: &'static str = "model";
 
   pub(crate) fn describe() -> LtxSchema {
     PartSchema::new("Model to draw: its glTF file, the rig of its skeleton and the clips it plays.")

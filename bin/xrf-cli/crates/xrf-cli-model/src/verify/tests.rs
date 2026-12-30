@@ -1,0 +1,345 @@
+use serde_json::{Value, json};
+use xrf_cli_core::command::command_testing::run_command_with_result;
+use xrf_error::XrfResult;
+
+use crate::model_tree_fixture::ModelTreeFixture;
+use crate::verify::VerifyCommand;
+
+/// What the check says of one place.
+#[derive(Debug, PartialEq)]
+struct Found {
+  rule: String,
+  subject: String,
+  message: String,
+}
+
+/// Checks a path in the tree, and returns what is found, by rule.
+fn verify(tree: &ModelTreeFixture, path: &str) -> Vec<Found> {
+  verify_over(tree, path, &[])
+}
+
+/// Checks a path in the tree, which lies over `roots`.
+fn verify_over(tree: &ModelTreeFixture, path: &str, roots: &[&ModelTreeFixture]) -> Vec<Found> {
+  let mut arguments: Vec<String> = vec![
+    String::from("verify"),
+    tree.root.join(path).display().to_string(),
+    String::from("--json"),
+  ];
+
+  for it in roots {
+    arguments.extend([String::from("--root"), it.root.display().to_string()]);
+  }
+
+  let (verdict, report) = run_command_with_result(&VerifyCommand, &arguments);
+  let report: Value = report.expect("Expect a report");
+  let findings: Vec<Value> = report["checks"][0]["findings"].as_array().cloned().unwrap_or_default();
+  let has_failure: bool = findings.iter().any(|it| it["severity"] == "failure");
+  let read = |finding: &Value, name: &str| String::from(finding[name].as_str().unwrap_or_default());
+
+  assert_eq!(verdict.is_err(), has_failure, "{report}");
+
+  let mut found: Vec<Found> = findings
+    .iter()
+    .map(|it| Found {
+      rule: read(it, "ruleId"),
+      subject: read(it, "subject"),
+      message: read(it, "message"),
+    })
+    .collect();
+
+  found.sort_by(|first, second| first.rule.cmp(&second.rule));
+  found
+}
+
+fn list_rules(found: &[Found]) -> Vec<&str> {
+  found.iter().map(|it| it.rule.as_str()).collect()
+}
+
+/// Makes a tree, changes the document of its model, and checks the tree.
+fn verify_model(name: &str, change: impl FnOnce(&mut Value)) -> XrfResult<Vec<Found>> {
+  let tree: ModelTreeFixture = ModelTreeFixture::create(&format!("model-verify/{name}"))?;
+
+  tree.edit(ModelTreeFixture::MODEL, |document, _| change(document))?;
+
+  let found: Vec<Found> = verify(&tree, "");
+
+  assert!(
+    found.iter().all(|it| it.subject == ModelTreeFixture::MODEL),
+    "{found:?}"
+  );
+
+  Ok(found)
+}
+
+#[test]
+fn finds_nothing_in_what_the_import_writes() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/clean")?;
+
+  for path in ["", "meshes", ModelTreeFixture::MODEL, ModelTreeFixture::CLIPS] {
+    assert_eq!(verify(&tree, path), [], "{path}");
+    assert_eq!(verify_over(&tree, path, &[&tree]), [], "{path}");
+  }
+
+  Ok(())
+}
+
+#[test]
+fn finds_materials_that_name_no_texture() -> XrfResult {
+  let rename = |name: &'static str| move |document: &mut Value| document["materials"][0]["name"] = json!(name);
+
+  assert_eq!(
+    list_rules(&verify_model("material", rename("Material.001"))?),
+    ["model.unknown-material"]
+  );
+  assert_eq!(
+    list_rules(&verify_model("texture", rename("wpn\\other\\models.model"))?),
+    ["model.missing-texture"]
+  );
+  assert_eq!(verify_model("copy", rename("wpn\\gun\\models.model.001"))?, []);
+
+  Ok(())
+}
+
+#[test]
+fn finds_hit_shapes_that_an_edit_broke() -> XrfResult {
+  let change = |field: &'static str, value: Value| {
+    move |document: &mut Value| ModelTreeFixture::find_node(document, "hit_sphere_")[field] = value
+  };
+  let stretched: Vec<Found> = verify_model("stretched", change("scale", json!([1.0, 2.0, 1.0])))?;
+
+  assert_eq!(list_rules(&stretched), ["model.broken-shape"]);
+  assert!(stretched[0].message.contains("no sphere any more"), "{stretched:?}");
+  assert_eq!(verify_model("grown", change("scale", json!([2.0, 2.0, 2.0])))?, []);
+  assert_eq!(
+    list_rules(&verify_model("unknown", change("name", json!("hit_ball")))?),
+    ["model.broken-shape"]
+  );
+  assert_eq!(
+    list_rules(&verify_model("renamed", change("name", json!("Sphere")))?),
+    ["model.broken-shape"]
+  );
+
+  Ok(())
+}
+
+#[test]
+fn accepts_a_bone_named_as_a_hit_shape() -> XrfResult {
+  let found: Vec<Found> = verify_model("marker", |document| {
+    let place: usize = document["nodes"].as_array().map_or(0, Vec::len);
+    let bone: Value = document["skins"][0]["joints"][0].clone();
+    let bone: &mut Value = &mut document["nodes"][bone.as_u64().unwrap_or_default() as usize];
+
+    match bone["children"].as_array_mut() {
+      Some(children) => children.push(json!(place)),
+      None => bone["children"] = json!([place]),
+    }
+
+    document["nodes"]
+      .as_array_mut()
+      .expect("Expect nodes")
+      .push(json!({ "name": "hit_marker" }));
+
+    let skin: &mut Value = &mut document["skins"][0];
+
+    skin["joints"].as_array_mut().expect("Expect joints").push(json!(place));
+
+    if let Some(skin) = skin.as_object_mut() {
+      skin.remove("inverseBindMatrices");
+    }
+  })?;
+
+  assert!(!list_rules(&found).contains(&"model.broken-shape"), "{found:?}");
+
+  Ok(())
+}
+
+#[test]
+fn finds_a_bone_that_was_renamed_and_a_second_skeleton() -> XrfResult {
+  let renamed: Vec<Found> = verify_model("bone", |document| {
+    ModelTreeFixture::find_node(document, "bip01_bone_01")["name"] = json!("arm");
+  })?;
+  let doubled: Vec<Found> = verify_model("skeletons", |document| {
+    let place: usize = document["nodes"].as_array().map_or(0, Vec::len);
+
+    document["nodes"][place - 1]["children"] = json!([place]);
+    document["nodes"]
+      .as_array_mut()
+      .expect("Expect nodes")
+      .push(json!({ "name": "other" }));
+    document["skins"]
+      .as_array_mut()
+      .expect("Expect skins")
+      .push(json!({ "joints": [place] }));
+  })?;
+
+  assert_eq!(list_rules(&renamed), ["model.missing-bone"]);
+  assert!(renamed[0].message.contains("bip01_bone_01"), "{renamed:?}");
+  assert_eq!(list_rules(&doubled), ["model.several-skeletons"]);
+
+  Ok(())
+}
+
+#[test]
+fn finds_clips_whose_keys_are_between_the_frames_and_tells_the_rate_they_fit() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/rate")?;
+
+  // The keys stay at 30 a second, and the set now asks for another rate.
+  tree.edit_text(ModelTreeFixture::CLIPS_TEXT, "rate = 30", "rate = 24")?;
+
+  let found: Vec<Found> = verify(&tree, "");
+
+  assert_eq!(list_rules(&found), ["model.clip-rate"]);
+  assert!(found[0].message.contains("2 clip(s) are not on 24"), "{found:?}");
+  assert!(found[0].message.contains("They fit 30"), "{found:?}");
+
+  Ok(())
+}
+
+#[test]
+fn judges_each_clip_by_the_set_with_the_longest_prefix() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/prefixes")?;
+  let set: &str = "[clip_set.legs]\nsource = \"meshes/walk_animation.glb\"\nprefix = walk_walk_1\nrate = 24\n\n";
+
+  tree.edit_text(
+    ModelTreeFixture::CLIPS_TEXT,
+    "[clip_set.walk_animation]",
+    &format!("{set}[clip_set.walk_animation]"),
+  )?;
+
+  let found: Vec<Found> = verify(&tree, ModelTreeFixture::CLIPS);
+  let rates: Vec<&Found> = found.iter().filter(|it| it.rule == "model.clip-rate").collect();
+
+  // The keys of both are at 30 a second, which the other set asks for.
+  assert_eq!(rates.len(), 1, "{found:?}");
+  assert!(
+    rates[0].message.contains("1 clip(s) are not on 24") && rates[0].message.contains("walk_walk_1"),
+    "{found:?}"
+  );
+
+  Ok(())
+}
+
+#[test]
+fn reports_the_faults_of_the_input_and_not_those_of_a_root() -> XrfResult {
+  let game: ModelTreeFixture = ModelTreeFixture::create("model-verify/game")?;
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/patch")?;
+
+  // The mod has a texture and a patch alone, and the game a fault of its own.
+  xrf_fs::remove_file(tree.root.join(ModelTreeFixture::MODEL_TEXT))?;
+  xrf_fs::remove_file(tree.root.join(ModelTreeFixture::CLIPS_TEXT))?;
+  game.edit_text(
+    ModelTreeFixture::MODEL_TEXT,
+    "[walk_animation]",
+    "[walk_animation, swim]",
+  )?;
+  assert_eq!(verify_over(&tree, "", &[&game]), []);
+
+  xrf_fs::write(
+    tree.root.join("meshes/patch.ltx"),
+    "![model.walker]\nsource = \"meshes/gone.glb\"\n",
+  )?;
+
+  let found: Vec<Found> = verify_over(&tree, "", &[&game]);
+
+  assert_eq!(list_rules(&found), ["model.missing-source", "model.undescribed"]);
+  assert_eq!(found[0].subject, "meshes/patch.ltx:2");
+
+  Ok(())
+}
+
+#[test]
+fn finds_a_mask_that_a_rig_of_a_mod_lacks() -> XrfResult {
+  let game: ModelTreeFixture = ModelTreeFixture::create("model-verify/masked-game")?;
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/masked-mod")?;
+
+  xrf_fs::remove_file(tree.root.join(ModelTreeFixture::CLIPS_TEXT))?;
+  xrf_fs::remove_file(game.root.join(ModelTreeFixture::MODEL_TEXT))?;
+  tree.edit_text(ModelTreeFixture::MODEL_TEXT, "legs =", "arms =")?;
+
+  assert_eq!(list_rules(&verify_over(&tree, "", &[&game])), ["model.missing-mask"]);
+
+  Ok(())
+}
+
+#[test]
+fn finds_clips_and_bones_that_the_text_names_and_the_file_has_not() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/text")?;
+
+  tree.edit_text(
+    ModelTreeFixture::CLIPS_TEXT,
+    "blend_out = 0.3333\n",
+    "blend_out = 0.3333\n\n[clip_set.walk_animation.clips]\nrun.layer_bone = tail\nswim.speed = 2\n",
+  )?;
+  tree.edit(ModelTreeFixture::CLIPS, |document, _| {
+    document["animations"][0]["name"] = json!("run_0");
+  })?;
+
+  let found: Vec<Found> = verify(&tree, ModelTreeFixture::CLIPS);
+
+  assert_eq!(
+    list_rules(&found),
+    ["model.foreign-clip", "model.missing-bone", "model.missing-clip"]
+  );
+  assert!(found[0].message.ends_with("run_0"), "{found:?}");
+  assert!(found[1].message.contains("no bones tail"), "{found:?}");
+  assert!(found[2].message.contains("no clips walk_run, walk_swim"), "{found:?}");
+
+  Ok(())
+}
+
+#[test]
+fn finds_names_that_lead_nowhere_between_definitions() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/names")?;
+
+  tree.edit_text(ModelTreeFixture::MODEL_TEXT, "walker.glb", "gone.glb")?;
+  tree.edit_text(
+    ModelTreeFixture::MODEL_TEXT,
+    "[walk_animation]",
+    "[walk_animation, swim]",
+  )?;
+  tree.edit_text(ModelTreeFixture::MODEL_TEXT, "[bip01_bone_01]", "[bip01_bone_01, tail]")?;
+
+  let found: Vec<Found> = verify(&tree, "");
+
+  assert_eq!(
+    list_rules(&found),
+    [
+      "model.missing-bone",
+      "model.missing-clip-set",
+      "model.missing-source",
+      "model.undescribed"
+    ]
+  );
+  assert!(found[1].message.ends_with("nothing declares swim"), "{found:?}");
+  assert!(found[2].subject.starts_with("meshes/walker.ltx:"), "{found:?}");
+  assert_eq!(found[3].subject, ModelTreeFixture::MODEL);
+
+  // The clips are fine, and what is wrong elsewhere is not theirs.
+  assert_eq!(verify(&tree, ModelTreeFixture::CLIPS), []);
+
+  // The rig of a model that plays the set has no such mask, whichever of them is checked.
+  tree.edit_text(ModelTreeFixture::CLIPS_TEXT, "mask = legs", "mask = arms")?;
+  assert_eq!(
+    list_rules(&verify(&tree, ModelTreeFixture::CLIPS)),
+    ["model.missing-mask"]
+  );
+
+  Ok(())
+}
+
+#[test]
+fn reports_what_does_not_read_and_checks_the_rest() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/unread")?;
+
+  xrf_fs::write(tree.root.join(ModelTreeFixture::MODEL), b"glTF, but no more")?;
+  assert_eq!(list_rules(&verify(&tree, "")), ["model.unreadable"]);
+
+  // What a file that does not read declares is not reported as missing.
+  tree.edit_text(ModelTreeFixture::CLIPS_TEXT, "[clip_set.walk_animation]", "[clip_set.")?;
+  assert!(
+    list_rules(&verify(&tree, "")).contains(&"model.definition"),
+    "expect the broken text"
+  );
+
+  Ok(())
+}

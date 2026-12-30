@@ -6,6 +6,7 @@ use xrf_gltf::json::mesh::{Mode, Primitive, Semantic};
 use xrf_gltf::json::scene::UnitQuaternion;
 use xrf_gltf::json::validation::Checked;
 use xrf_gltf::json::{Index, Material, Mesh, Node};
+use xrf_model_definition::HitShapeKind;
 
 use crate::definition::model_bones::ModelBones;
 use crate::hit_shape::hit_shape::HitShape;
@@ -20,8 +21,7 @@ pub(crate) struct ModelShapes {
 }
 
 impl ModelShapes {
-  /// Material of every shape: seen through, so that a shape does not hide the model.
-  const MATERIAL: &'static str = "hit_shape";
+  /// Seen through, so that a shape does not hide the model.
   const COLOR: [f32; 4] = [0.1, 0.8, 0.4, 0.25];
 
   /// Adds the shape of each of `bones` to a document, named after its kind and its bone. `binds` has one record a bone.
@@ -53,7 +53,7 @@ impl ModelShapes {
 
   /// Adds a shape as a node with a mesh of its own, since an editor cannot resize one of two that share a mesh.
   fn push_node(builder: &mut GltfBuilder, shape: &HitShape, bone: &str, material: Index<Material>) -> Index<Node> {
-    let name: String = format!("{}{bone}", shape.prefix);
+    let name: String = format!("{}{bone}", shape.kind.get_prefix());
     let primitive: Primitive = Primitive {
       attributes: [(
         Checked::Valid(Semantic::Positions),
@@ -86,7 +86,7 @@ impl ModelShapes {
 
   fn push_material(builder: &mut GltfBuilder) -> Index<Material> {
     builder.push(Material {
-      name: Some(Self::MATERIAL.to_owned()),
+      name: Some(HitShapeKind::MATERIAL.to_owned()),
       alpha_mode: Checked::Valid(AlphaMode::Blend),
       pbr_metallic_roughness: PbrMetallicRoughness {
         base_color_factor: PbrBaseColorFactor(Self::COLOR),

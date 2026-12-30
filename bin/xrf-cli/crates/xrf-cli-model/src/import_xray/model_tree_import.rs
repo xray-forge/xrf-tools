@@ -8,12 +8,13 @@ use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::Ltx;
 use xrf_model_xray_import::{ImportedModel, SharedRigs, XrayModelImport};
-use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayMountMode, XrayRootProbe, XraySearch, XraySearchPlan};
+use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayRootProbe, XraySearch};
 
 use crate::import_xray::bank_tree_import::BankTreeImport;
 use crate::import_xray::model_import_finding::ModelImportFinding;
 use crate::import_xray::model_import_report::ModelImportReport;
 use crate::import_xray::source_model::SourceModel;
+use crate::model_search::ModelSearch;
 
 /// Imports the X-Ray models and motion banks of one game data tree into a directory laid out as a tree of its own.
 pub(crate) struct ModelTreeImport<'a> {
@@ -94,7 +95,7 @@ impl ModelTreeImport<'_> {
 
     let standing_rigs: HashSet<String> = self.find_standing_rigs(&models)?;
 
-    let search: XraySearch = self.open_search(tree.as_deref())?;
+    let search: XraySearch = ModelSearch::open(tree.as_deref(), self.roots)?;
     let batch: StagedBatch = StagedBatch::default();
     let importer: XrayModelImport<'_> = XrayModelImport::new(&search);
     let outcomes: Vec<Result<ImportedModel, ModelImportFinding>> = models
@@ -274,32 +275,6 @@ impl ModelTreeImport<'_> {
     }
 
     Ok(sources)
-  }
-
-  /// Opens the search for textures and skeletons: the sources' own tree, then each further root.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when a root is not there or cannot be read as one.
-  fn open_search(&self, tree: Option<&Path>) -> XrfResult<XraySearch> {
-    let mut plan: XraySearchPlan = XraySearchPlan::new();
-
-    if let Some(tree) = tree {
-      plan = plan.with_root_mode("tree", tree, XrayMountMode::Directory)?;
-    }
-
-    for root in self.roots {
-      if !root.exists() {
-        return Err(XrfError::not_found(format!(
-          "No root to search at {}",
-          format_path(root)
-        )));
-      }
-
-      plan = plan.with_root(root.display().to_string(), root)?;
-    }
-
-    plan.open()
   }
 
   /// Finds the names of `models` whose definitions at the destination hold a rig, which others there may use.

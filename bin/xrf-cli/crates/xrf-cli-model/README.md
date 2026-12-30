@@ -2,9 +2,25 @@
 
 The `model` commands of `xrf-cli`, for glTF models.
 
-| Command       | Purpose                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| `import-xray` | Turns X-Ray models and motion banks into glTF files with definitions, and copies textures |
+| Command                   | Purpose                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| `import-xray`             | Turns X-Ray models and motion banks into glTF files with definitions and textures   |
+| `export-blender-template` | Writes the application template that sets Blender up for the models                 |
+| `verify`                  | Checks glTF models for what an export breaks, and against their definitions         |
+| `link-textures`           | Replaces the pictures that an export put into a model by references to its textures |
+
+## Edit a model in Blender
+
+1. Write the template with `export-blender-template --dest xrf-blender-template.zip`. In Blender, open the menu of the
+   Blender icon and choose Install Application Template.
+2. Choose File > New > XRF, then import the `.glb`. Start from a new file for each model.
+3. Export over the `.glb`, and run `verify` on it.
+
+The template empties the scene, sets 30 frames a second and tells the exporter to keep references to textures. Blender's
+own defaults break all three: a plain export adds a cube to the model, moves the keys of clips off their frames and
+embeds the textures.
+
+## Import from X-Ray
 
 `import-xray` writes a tree of its own: a model at `meshes/<path>.glb` and its textures under `textures/`. It takes one
 OGF or OMF, or a directory of them, all from one game data tree. Textures, the motion banks that a model plays and the
@@ -35,6 +51,60 @@ forced, so write to a directory apart from the game's.
 
 [xrf-model-xray-import](../../../../crates/xrf-model-xray-import/README.md) converts models and motions. This
 crate owns the arguments, the sweep, what it writes and the report.
+
+## Check after an edit
+
+`verify` takes one `.glb`, or a directory of them, all from one game data tree. It reads every definition of the tree
+and of each `--root`, so that names resolve, and reports what is wrong with the input alone. A fault that is only in a
+`--root` is not reported. A definition file is an `.ltx` beside a `.glb`, or one with a header of the kind `model`,
+`rig` or `clip_set`.
+
+A failure is what the game cannot use:
+
+| Rule                      | What is wrong                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `model.unreadable`        | The file or an array in it does not read                                         |
+| `model.several-skeletons` | It holds a second model, which was open in the same scene                        |
+| `model.missing-bone`      | A rig, a mask or a layer names a bone that is not there                          |
+| `model.unknown-material`  | A material is not named `<texture>\<shader>`, or a part has none                 |
+| `model.broken-shape`      | A hit shape is on no bone, has an unknown name, or is no box, sphere or cylinder |
+| `model.foreign-clip`      | A clip's name does not start with the prefix of the file's clip set              |
+| `model.clip-rate`         | Keys are between the frames of the set's `rate`                                  |
+| `model.missing-clip`      | The text describes a clip that is not there                                      |
+| `model.missing-source`    | A definition names a file that is not there                                      |
+| `model.missing-mask`      | The rig of a model that plays the clip set does not have its mask                |
+
+A warning is a likely mistake:
+
+| Rule                     | What is wrong                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `model.undescribed`      | No definition names the file                                                                    |
+| `model.missing-texture`  | The texture of a material is not in the tree or a root                                          |
+| `model.embedded-image`   | The file holds pictures, which `link-textures` takes out                                        |
+| `model.doubled-shape`    | A bone has two hit shapes, as a copy leaves                                                     |
+| `model.late-clip`        | A clip has no key at its start                                                                  |
+| `model.clip-target`      | A clip scales a bone, or moves what is no bone                                                  |
+| `model.missing-clip-set` | A model plays a clip set that nothing declares                                                  |
+| `model.unchecked-names`  | A definition of another file does not read, so the names between definitions were not looked up |
+
+`model.definition` carries the issues that the schemas of
+[xrf-model-definition](../../../../crates/xrf-model-definition/README.md) find, each with its own severity.
+
+A `.001` that Blender adds to the name of a material does no harm, so it is not reported.
+
+## Put texture references back
+
+`link-textures` changes files in place, and `--dry-run` only reports. It replaces a picture by a reference to the
+texture that its material names, when that is found and no colour differs by more than 2 of 255. Alpha is compared too,
+unless the picture is fully opaque, as Blender drops the alpha that a material does not use. So a picture that was
+painted on stays, with a warning, and so does one that is no base colour, such as a normal map. A picture beside a
+reference stays without one, as the reference counts.
+
+Everything else in the file is kept. A file with data that might not survive, such as an extension the command does not
+know, is reported and left as it was.
+
+A reference is a path in the model's own tree. When the texture is only in a `--root`, the command says so: the game
+finds it there, but Blender does not.
 
 ## Checks
 

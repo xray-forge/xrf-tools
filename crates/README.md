@@ -141,7 +141,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-fs](xrf-fs/README.md)                                       | Read at an offset, check host paths taken from data, and publish files |
 | [xrf-game-wire](xrf-game-wire/README.md)                         | Share the native game's control protocol with its MCP bridge           |
 | [xrf-geometry](xrf-geometry/README.md)                           | Trace rays and boxes against triangles as the engine's CDB does        |
-| [xrf-gltf](xrf-gltf/README.md)                                   | Write glTF 2.0 files, the format models are edited in                  |
+| [xrf-gltf](xrf-gltf/README.md)                                   | Write and read glTF 2.0 files, the format models are edited in         |
 | [xrf-hash](xrf-hash/README.md)                                   | Compute every hash the workspace uses: content keys, CRC-32, FNV-1a    |
 | [xrf-image](xrf-image/README.md)                                 | Read, write and scale pictures as RGBA pixels, PNG and TGA included    |
 | [xrf-job](xrf-job/README.md)                                     | Report progress, request cancellation, and plan worker limits          |

@@ -1,0 +1,350 @@
+use std::path::{Path, PathBuf};
+
+use xrf_cli_core::host_walk::HostWalk;
+use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_definition::{
+  DefinitionEntry, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionKindParts, DefinitionLayer,
+  DefinitionLocation, DefinitionSource, DefinitionTree, DefinitionTreeChecker,
+};
+use xrf_error::XrfResult;
+use xrf_extension::XrayExtension;
+use xrf_fs::HostFileIdentity;
+use xrf_ltx::LtxValue;
+use xrf_ltx_schema::LtxSchemaSet;
+use xrf_model_definition::{ClipSetDefinition, ModelDefinition, ModelSchemas, RigDefinition};
+use xrf_report::Finding;
+use xrf_vfs::{XrayLogicalPath, XraySearch};
+
+use crate::model_tree::ModelTree;
+use crate::verify::check::clip_set_use::ClipSetUse;
+use crate::verify::check::name_list::NameList;
+use crate::verify::model_rule::ModelRule;
+
+/// Definitions of the models of a tree and of the roots below it, checked against their schemas.
+pub(crate) struct ModelDefinitions {
+  tree: DefinitionTree,
+  issues: DefinitionIssues,
+}
+
+impl ModelDefinitions {
+  const KINDS: [&'static str; 3] = [ModelDefinition::KIND, RigDefinition::KIND, ClipSetDefinition::KIND];
+
+  /// Reads the definitions under `tree`, which may patch those under `roots`, the last of them first.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a directory or a file cannot be read.
+  pub(crate) fn read(tree: &Path, roots: &[PathBuf]) -> XrfResult<Self> {
+    let schemas: LtxSchemaSet = ModelSchemas::create();
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let mut layers: Vec<DefinitionLayer> = Vec::new();
+
+    for root in roots.iter().rev().filter(|it| it.is_dir()) {
+      // Read twice, a tree would declare everything twice.
+      if !HostFileIdentity::is_same_file(root, tree)? {
+        layers.push(Self::read_layer(root, None)?);
+      }
+    }
+
+    layers.push(Self::read_layer(tree, Some(tree))?);
+
+    let mut definitions: DefinitionTree =
+      DefinitionTree::read(&layers, &DefinitionKindParts::from(&schemas), &mut issues);
+
+    DefinitionTreeChecker::check(&mut definitions, &schemas, &mut issues);
+    issues.sort();
+
+    Ok(Self {
+      tree: definitions,
+      issues,
+    })
+  }
+
+  /// Returns the text of a field without its quotes.
+  pub(crate) fn get_text<'a>(entry: &'a DefinitionEntry, path: &str) -> Option<&'a str> {
+    match &entry.get_field(path)?.value {
+      LtxValue::Text(text) => LtxValue::unquote_text(text).ok(),
+      LtxValue::List(_) | LtxValue::Record(_) => None,
+    }
+  }
+
+  /// Returns the issues that the schemas find in the files that `is_wanted` by their place.
+  pub(crate) fn list_issues(&self, is_wanted: impl Fn(&str) -> bool) -> impl Iterator<Item = &DefinitionIssue> {
+    self.issues.iter().filter(move |it| is_wanted(&it.location.file))
+  }
+
+  /// Returns the clip sets of the file at `place`.
+  pub(crate) fn list_clip_sets(&self, place: &XrayLogicalPath) -> Vec<ClipSetUse<'_>> {
+    self
+      .list_sources(ClipSetDefinition::KIND, place)
+      .map(|(name, entry)| ClipSetUse::new(name, entry))
+      .collect()
+  }
+
+  /// Returns the rigs of the models of the file at `place`, each with its bones.
+  pub(crate) fn list_rigs(&self, place: &XrayLogicalPath) -> BTreeMap<&str, Vec<&str>> {
+    self
+      .list_sources(ModelDefinition::KIND, place)
+      .filter_map(|(_, entry)| self.find_rig(entry))
+      .map(|(name, rig)| (name, rig.list_names("bones")))
+      .collect()
+  }
+
+  /// Returns whether a model has the file at `place` as its source.
+  pub(crate) fn has_model(&self, place: &XrayLogicalPath) -> bool {
+    self.list_sources(ModelDefinition::KIND, place).next().is_some()
+  }
+
+  /// Checks what lines in the files that `is_wanted` by their place say of other definitions, which no schema does.
+  pub(crate) fn check_names(&self, search: &XraySearch, is_wanted: impl Fn(&str) -> bool, findings: &mut Vec<Finding>) {
+    // What seems missing may be in a file that does not read.
+    if !self.tree.is_complete() {
+      let unread: BTreeSet<String> = self
+        .issues
+        .iter()
+        .filter(|it| it.key.is_none() && !is_wanted(&it.location.file))
+        .map(|it| it.location.file.to_string())
+        .collect();
+
+      if !unread.is_empty() {
+        findings.push(ModelRule::UncheckedNames.report(format!(
+          "what definitions say of each other was not checked, as these files do not read: {}",
+          NameList(&Vec::from_iter(unread))
+        )));
+      }
+
+      return;
+    }
+
+    for (name, entry) in self.tree.list_kind(ModelDefinition::KIND) {
+      if is_wanted(&entry.locate("source").file) {
+        Self::check_source(search, ModelDefinition::KIND, name, entry, findings);
+      }
+
+      if is_wanted(&entry.locate("clip_sets").file) {
+        self.check_played(name, entry, findings);
+      }
+    }
+
+    for (name, entry) in self.tree.list_kind(ClipSetDefinition::KIND) {
+      if is_wanted(&entry.locate("source").file) {
+        Self::check_source(search, ClipSetDefinition::KIND, name, entry, findings);
+      }
+
+      self.check_masks(name, entry, &is_wanted, findings);
+    }
+
+    for (name, entry) in self.tree.list_kind(RigDefinition::KIND) {
+      Self::check_mask_bones(name, entry, &is_wanted, findings);
+    }
+  }
+
+  /// Reads the definition files under `directory`, named by their place in `tree`, or by their whole path without one.
+  fn read_layer(directory: &Path, tree: Option<&Path>) -> XrfResult<DefinitionLayer> {
+    let mut files: Vec<DefinitionSource> = Vec::new();
+
+    for file in HostWalk::files_with(directory, XrayExtension::Ltx) {
+      let file: PathBuf = file?;
+      let bytes: Vec<u8> = xrf_fs::read_file(&file, "Definitions were not read")?;
+
+      // The configs of X-Ray may be in the same tree.
+      if file.with_extension(ModelTree::EXTENSION).is_file() || Self::is_definition_file(&bytes) {
+        files.push(DefinitionSource {
+          path: xrf_fs::format_portable_path(tree.and_then(|it| file.strip_prefix(it).ok()).unwrap_or(&file)),
+          bytes,
+        });
+      }
+    }
+
+    Ok(DefinitionLayer { files })
+  }
+
+  /// Returns whether a header names a kind of definition that models have.
+  fn is_definition_file(bytes: &[u8]) -> bool {
+    String::from_utf8_lossy(bytes).lines().any(|line| {
+      line
+        .trim_start()
+        .trim_start_matches('!')
+        .strip_prefix('[')
+        .and_then(|it| it.split_once('.'))
+        .is_some_and(|(kind, _)| Self::KINDS.contains(&kind))
+    })
+  }
+
+  /// Returns the definitions of `kind` whose source is the file at `place`.
+  fn list_sources(&self, kind: &str, place: &XrayLogicalPath) -> impl Iterator<Item = (&str, &DefinitionEntry)> {
+    self.tree.list_kind(kind).filter(move |(_, entry)| {
+      Self::get_text(entry, "source")
+        .and_then(|it| XrayLogicalPath::new(it).ok())
+        .is_some_and(|it| it == *place)
+    })
+  }
+
+  fn find_rig<'a>(&'a self, model: &'a DefinitionEntry) -> Option<(&'a str, &'a DefinitionEntry)> {
+    let name: &str = Self::get_text(model, "rig")?;
+
+    let key: DefinitionKey = DefinitionKey {
+      kind: String::from(RigDefinition::KIND),
+      name: String::from(name),
+    };
+
+    Some((name, self.tree.get(&key)?))
+  }
+
+  /// Returns the clip sets that a model names, in order.
+  fn list_played(model: &DefinitionEntry) -> Vec<String> {
+    model
+      .get_field("clip_sets")
+      .and_then(|it| it.value.to_items().ok().map(|it| it.into_owned()))
+      .into_iter()
+      .flatten()
+      .filter_map(|it| match it {
+        LtxValue::Text(text) => LtxValue::unquote_text(&text).ok().map(String::from),
+        LtxValue::List(_) | LtxValue::Record(_) => None,
+      })
+      .collect()
+  }
+
+  /// Returns whether `name` in the clip sets of a model stands for the set `set`.
+  fn stands_for(name: &str, set: &str) -> bool {
+    set
+      .strip_prefix(name)
+      .is_some_and(|it| it.is_empty() || it.starts_with('.'))
+  }
+
+  fn locate(rule: ModelRule, location: &DefinitionLocation, message: String) -> Finding {
+    rule.report(message).with_subject(Some(location.to_string()))
+  }
+
+  fn check_source(search: &XraySearch, kind: &str, name: &str, entry: &DefinitionEntry, findings: &mut Vec<Finding>) {
+    // The schema reports one that is not written.
+    let Some(source) = Self::get_text(entry, "source") else {
+      return;
+    };
+
+    if !matches!(search.find(source), Ok(Some(_))) {
+      findings.push(Self::locate(
+        ModelRule::MissingSource,
+        entry.locate("source"),
+        format!("[{kind}.{name}] source: there is no {source}"),
+      ));
+    }
+  }
+
+  /// Reports clip sets that a model plays and nothing declares.
+  fn check_played(&self, name: &str, entry: &DefinitionEntry, findings: &mut Vec<Finding>) {
+    let missing: Vec<String> = Self::list_played(entry)
+      .into_iter()
+      .filter(|played| {
+        !self
+          .tree
+          .list_kind(ClipSetDefinition::KIND)
+          .any(|(set, _)| Self::stands_for(played, set))
+      })
+      .collect();
+
+    if !missing.is_empty() {
+      findings.push(Self::locate(
+        ModelRule::MissingClipSet,
+        entry.locate("clip_sets"),
+        format!(
+          "[{}.{name}] clip_sets: nothing declares {}",
+          ModelDefinition::KIND,
+          NameList(&missing)
+        ),
+      ));
+    }
+  }
+
+  /// Reports masks of a clip set that the rig of a model playing it does not have, when a line of any of the three
+  /// `is_wanted`.
+  fn check_masks(
+    &self,
+    name: &str,
+    entry: &DefinitionEntry,
+    is_wanted: &impl Fn(&str) -> bool,
+    findings: &mut Vec<Finding>,
+  ) {
+    let masks: BTreeSet<&str> = ClipSetUse::new(name, entry).collect_field("mask");
+
+    if masks.is_empty() {
+      return;
+    }
+
+    let mut checked: BTreeSet<&str> = BTreeSet::new();
+
+    for (_, model) in self.tree.list_kind(ModelDefinition::KIND) {
+      if !Self::list_played(model).iter().any(|it| Self::stands_for(it, name)) {
+        continue;
+      }
+
+      let Some((rig, definition)) = self.find_rig(model).filter(|(rig, _)| !checked.contains(rig)) else {
+        continue;
+      };
+      let Some(location) = [entry, model, definition]
+        .into_iter()
+        .find_map(|it| Self::find_line(it, is_wanted))
+      else {
+        continue;
+      };
+
+      checked.insert(rig);
+
+      let missing: Vec<String> = masks
+        .iter()
+        .filter(|it| !definition.holds(&format!("masks.{it}")))
+        .map(|it| String::from(*it))
+        .collect();
+
+      if !missing.is_empty() {
+        findings.push(Self::locate(
+          ModelRule::MissingMask,
+          location,
+          format!(
+            "[{}.{name}] mask: the rig {rig} of a model that plays it has no {}",
+            ClipSetDefinition::KIND,
+            NameList(&missing)
+          ),
+        ));
+      }
+    }
+  }
+
+  /// Finds the first line of a definition in a file that `is_wanted`: its header, or a field that a patch wrote.
+  fn find_line<'a>(entry: &'a DefinitionEntry, is_wanted: &impl Fn(&str) -> bool) -> Option<&'a DefinitionLocation> {
+    std::iter::once(entry.get_location())
+      .chain(entry.list_fields().map(|(_, field)| &field.location))
+      .find(|it| is_wanted(&it.file))
+  }
+
+  /// Reports bones of a rig's masks that the rig does not list.
+  fn check_mask_bones(
+    name: &str,
+    entry: &DefinitionEntry,
+    is_wanted: &impl Fn(&str) -> bool,
+    findings: &mut Vec<Finding>,
+  ) {
+    for (mask, field) in entry.list_under("masks").filter(|(_, it)| is_wanted(&it.location.file)) {
+      let missing: Vec<String> = field
+        .value
+        .to_items()
+        .iter()
+        .flat_map(|it| it.iter())
+        .map(ToString::to_string)
+        .filter(|it| !entry.holds(&format!("bones.{it}")))
+        .collect();
+
+      if !missing.is_empty() {
+        findings.push(Self::locate(
+          ModelRule::MissingBone,
+          &field.location,
+          format!(
+            "[{}.{name}] masks.{mask}: the rig lists no bones {}",
+            RigDefinition::KIND,
+            NameList(&missing)
+          ),
+        ));
+      }
+    }
+  }
+}

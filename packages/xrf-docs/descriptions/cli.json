@@ -2662,7 +2662,7 @@
     {
       "slug": "model",
       "label": "Model",
-      "about": "Turn X-Ray models and motions into glTF files",
+      "about": "Turn X-Ray models and motions into glTF files, and check glTF models after an edit",
       "category": "Models, textures and icons",
       "commands": [
         {
@@ -2717,6 +2717,140 @@
               "id": "force",
               "display": "-f, --force",
               "help": "Replace files that are already at the destination",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "jobs",
+              "display": "-j, --jobs <JOBS>",
+              "help": "Number of parallel workers: 'auto', a count, or a share of the machine such as '50%'",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "auto",
+              "values": []
+            }
+          ]
+        },
+        {
+          "name": "export-blender-template",
+          "fullName": "xrf-cli model export-blender-template",
+          "about": "Write the template that sets Blender up for glTF models: the frame rate of clips, and textures as references",
+          "usage": "xrf-cli model export-blender-template [OPTIONS] --dest <dest>",
+          "examples": [
+            {
+              "about": "Write the template to install in Blender",
+              "line": "xrf-cli model export-blender-template --dest ./xrf-blender-template.zip"
+            }
+          ],
+          "requiredChoices": [],
+          "arguments": [
+            {
+              "id": "dest",
+              "display": "-d, --dest <dest>",
+              "help": "Archive (.zip) to write, for Install Application Template in Blender's menu",
+              "isPositional": false,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Replace a file that is already at the destination",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            }
+          ]
+        },
+        {
+          "name": "verify",
+          "fullName": "xrf-cli model verify",
+          "about": "Check glTF models (.glb) for what an export from Blender breaks, and that they have what their .ltx files name",
+          "usage": "xrf-cli model verify [OPTIONS] <path>",
+          "examples": [
+            {
+              "about": "Check one model after its export from Blender",
+              "line": "xrf-cli model verify ./models/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.glb"
+            },
+            {
+              "about": "Check every model of a mod that uses rigs and textures of the game",
+              "line": "xrf-cli model verify ./mod/meshes --root ./gamedata"
+            }
+          ],
+          "requiredChoices": [],
+          "arguments": [
+            {
+              "id": "path",
+              "display": "<path>",
+              "help": "Path to a glTF file (.glb), or to a directory of them, in one game data tree",
+              "isPositional": true,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "root",
+              "display": "--root <root>...",
+              "help": "Root to search for definitions and textures, after the input's own tree. Repeatable",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "jobs",
+              "display": "-j, --jobs <JOBS>",
+              "help": "Number of parallel workers: 'auto', a count, or a share of the machine such as '50%'",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "auto",
+              "values": []
+            }
+          ]
+        },
+        {
+          "name": "link-textures",
+          "fullName": "xrf-cli model link-textures",
+          "about": "Replace the pictures that an export put into glTF models (.glb) by references to their textures, in place. A picture that was changed is left",
+          "usage": "xrf-cli model link-textures [OPTIONS] <path>",
+          "examples": [
+            {
+              "about": "Show what would change in one model",
+              "line": "xrf-cli model link-textures ./models/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.glb --dry-run"
+            },
+            {
+              "about": "Repair every model of a mod that uses textures of the game",
+              "line": "xrf-cli model link-textures ./mod/meshes --root ./gamedata"
+            }
+          ],
+          "requiredChoices": [],
+          "arguments": [
+            {
+              "id": "path",
+              "display": "<path>",
+              "help": "Path to a glTF file (.glb), or to a directory of them, in one game data tree",
+              "isPositional": true,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "root",
+              "display": "--root <root>...",
+              "help": "Root to search for textures, after the input's own tree. Repeatable",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "dry-run",
+              "display": "--dry-run",
+              "help": "Report what would change without writing",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
