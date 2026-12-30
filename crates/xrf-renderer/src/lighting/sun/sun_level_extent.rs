@@ -6,9 +6,9 @@ use crate::lighting::sun::static_depth_range::StaticDepthRange;
 /// shadows.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SunLevelExtent {
-  /// Nearest and farthest place of the level's sectors along the light. It bounds casters and receivers by the level and
-  /// not by the camera, so shadows do not appear or vanish as the camera moves along the light. Movable objects past it
-  /// towards the sun are clamped onto the maps' near plane.
+  /// Nearest and farthest place of the level along the light. It bounds casters and receivers by the level and not by
+  /// the camera, so shadows do not appear or vanish as the camera moves along the light. Movable objects past it towards
+  /// the sun are clamped onto the maps' near plane.
   pub along: StaticDepthRange,
   /// Lowest and highest place of the level.
   pub up: StaticDepthRange,
@@ -18,7 +18,7 @@ impl SunLevelExtent {
   /// Returns the length in metres of the longest shadow in the level under light along the normalized `light`, from its
   /// highest place to its lowest.
   ///
-  /// It is infinite for light that does not come from above, and for a level without sectors to give its height.
+  /// It is infinite for light that does not come from above, and for an empty level, which has no height.
   pub(crate) fn get_shadow_length(&self, light: Vec3) -> f32 {
     let height: f32 = self.up.farthest - self.up.nearest;
 

@@ -39,20 +39,17 @@ const fn create_extent(nearest: f32, farthest: f32) -> SunLevelExtent {
   }
 }
 
-// The same measure as `StaticScene::get_depth_range`, each of `sectors` in the box around its sphere.
+// Each of `sectors` in the box around its sphere.
 fn get_depth_range(sectors: &[Vec4], light: Vec3) -> StaticDepthRange {
-  sectors
+  let boxes: Vec<Aabb> = sectors
     .iter()
-    .map(|sphere| {
-      StaticDepthRange::from_box(
-        &Aabb {
-          min: Vector3d::from(sphere.truncate() - sphere.w),
-          max: Vector3d::from(sphere.truncate() + sphere.w),
-        },
-        light,
-      )
+    .map(|sphere| Aabb {
+      min: Vector3d::from(sphere.truncate() - sphere.w),
+      max: Vector3d::from(sphere.truncate() + sphere.w),
     })
-    .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
+    .collect();
+
+  StaticDepthRange::from_boxes(&boxes, light)
 }
 
 fn create_camera(position: Vec3, target: Vec3) -> CameraView {
@@ -187,6 +184,16 @@ fn sun_cascade_takes_casters_and_receivers_from_as_far_as_the_level_stands() {
 }
 
 #[test]
+fn sun_cascade_holds_what_stands_over_the_camera_only_within_the_level_s_bounds() {
+  let camera: CameraView = create_forward_camera(Vec3::new(0.0, 1.7, 0.0));
+  let top: Vec3 = Vec3::new(0.0, 29.0, 10.0);
+  let tower: [Vec4; 1] = [Vec4::new(0.0, 15.0, 10.0, 15.0)];
+
+  assert!(is_inside(&fit_over(&camera, DOWN, 20.0, &tower), top));
+  assert!(!is_inside(&fit_over(&camera, DOWN, 20.0, &[]), top));
+}
+
+#[test]
 fn sun_cascade_moves_a_whole_texel_at_a_time_and_says_so_only_when_it_does() {
   let mut cascade: SunCascade = SunCascade::default();
   let fit = |x: f32, cascade: &mut SunCascade| {
@@ -303,7 +310,7 @@ fn sun_cascade_is_held_through_the_turn_its_longest_shadow_allows() {
   for (light, up, is_longer) in [
     (Vec3::new(0.3, -1.0, 0.2), create_heights(60.0), true),
     (Vec3::new(0.3, -1.0, 0.2), create_heights(4000.0), false),
-    (Vec3::new(0.3, -1.0, 0.2), StaticDepthRange::EMPTY, false),
+    (Vec3::new(0.3, -1.0, 0.2), get_depth_range(&[], Vec3::Y), false),
     (Vec3::new(1.0, -0.05, 0.3), create_heights(60.0), false),
     (Vec3::new(1.0, 0.0, 0.3), create_heights(60.0), false),
   ] {

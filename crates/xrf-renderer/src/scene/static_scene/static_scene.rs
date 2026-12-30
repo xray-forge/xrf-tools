@@ -1,11 +1,11 @@
-use xrf_math::glam::{Vec3, Vec4};
+use xrf_math::glam::Vec4;
+use xrf_math::{Aabb, Vector3d};
 use xrf_renderer_contract::{
   CameraFrustum, RenderModel, RenderObject, RenderPoolUse, RenderSector, RenderStaticReport, StaticLayout,
   StaticModelMobility,
 };
 use xrf_renderer_core::{FrameEncoder, ProxyHandle, ProxyStore};
 
-use crate::lighting::sun::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
@@ -249,15 +249,33 @@ impl StaticScene {
     &self.swaying
   }
 
-  /// Returns the extent of the level's sectors along the normalized `direction`, empty without sectors.
-  pub(crate) fn get_depth_range(&self, direction: Vec3) -> StaticDepthRange {
-    self
+  /// Returns the boxes the level stands in: its sectors', or where none has bounds the one around its objects.
+  ///
+  /// First-person objects are left out, since their places are in the eye's space.
+  pub(crate) fn list_level_bounds(&self) -> Vec<Aabb> {
+    let sectors: Vec<Aabb> = self
       .sectors
       .as_slice()
       .iter()
-      .filter_map(|sector| sector.bounds.as_ref())
-      .map(|bounds| StaticDepthRange::from_box(bounds, direction))
-      .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
+      .filter_map(|sector| sector.bounds)
+      .collect();
+
+    if !sectors.is_empty() {
+      return sectors;
+    }
+
+    self
+      .objects
+      .as_slice()
+      .iter()
+      .filter(|object| object.mobility != StaticModelMobility::FirstPerson)
+      .map(|object| Aabb {
+        min: Vector3d::from(object.sphere.truncate() - object.sphere.w),
+        max: Vector3d::from(object.sphere.truncate() + object.sphere.w),
+      })
+      .reduce(|held, other| held.merge(&other))
+      .into_iter()
+      .collect()
   }
 
   /// Returns the factor that turns the wind's amplitude into the farthest lean of any tree, in metres.

@@ -163,7 +163,7 @@ impl SceneView {
       is_windy: lighting.trees.is_some(),
       strength: level.gust.strength,
       foliage: self.features.wind.get_values(),
-      // Last frame's puddles, where no grass is planted, since the wet surfaces are prepared after the grass.
+      // Last frame's puddles, where no grass is planted, since the level's surface is drawn after the grass.
       puddles: LevelSurface::get_grass_puddles(
         self.features.level_surface.as_ref(),
         &frame.passes.stand_ins.flat,

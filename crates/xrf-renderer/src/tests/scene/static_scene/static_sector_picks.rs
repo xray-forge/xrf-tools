@@ -75,7 +75,7 @@ fn picks_each_sector_through_where_it_was_put() {
     (Vec3::NEG_X, -11.0, 1.0),
     (Vec3::new(0.6, 0.8, 0.0), -0.6, 10.6),
   ] {
-    let range: StaticDepthRange = scene.get_depth_range(direction);
+    let range: StaticDepthRange = StaticDepthRange::from_boxes(&scene.list_level_bounds(), direction);
 
     assert!(
       (range.nearest - nearest).abs() < 1e-5 && (range.farthest - farthest).abs() < 1e-5,

@@ -1,3 +1,4 @@
+use xrf_math::Aabb;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADES};
 
@@ -18,6 +19,7 @@ use crate::frame::level_time::LevelTime;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
+use crate::lighting::sun::static_depth_range::StaticDepthRange;
 use crate::lighting::sun::sun_aim::SunAim;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_level_extent::SunLevelExtent;
@@ -41,9 +43,10 @@ impl LevelShadows {
     let blends: Vec4 = self.values.blends;
     let mut rays: SunViewRays = SunViewRays::new(frame.camera);
     let sun: Vec3 = frame.sun_direction.normalize_or_zero();
+    let bounds: Vec<Aabb> = scene.list_level_bounds();
     let level: SunLevelExtent = SunLevelExtent {
-      along: scene.get_depth_range(sun),
-      up: scene.get_depth_range(Vec3::Y),
+      along: StaticDepthRange::from_boxes(&bounds, sun),
+      up: StaticDepthRange::from_boxes(&bounds, Vec3::Y),
     };
     let shadow_length: f32 = level.get_shadow_length(sun);
 
@@ -67,7 +70,7 @@ impl LevelShadows {
         SunCascade::get_held_turn(width, resolution, shadow_length).max(interval_turn),
       );
       let level: SunLevelExtent = SunLevelExtent {
-        along: scene.get_depth_range(aim.light),
+        along: StaticDepthRange::from_boxes(&bounds, aim.light),
         ..level
       };
 

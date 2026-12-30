@@ -4,6 +4,7 @@ mod static_batch;
 mod static_change_log;
 mod static_row;
 mod static_scene;
+mod static_scene_bounds;
 pub(crate) mod static_scene_transforms;
 mod static_sector_picks;
 mod static_staged_records;
