@@ -45,10 +45,10 @@ impl WeaponRecoil {
   /// Adds the climb and swing of shot number `shot` of a pull, counted from 1 (`Shot` and `Shot2`). The first shot of a
   /// pull starts from a still view.
   ///
-  /// The climb is the dispersion times the round's `factor`, plus the increment for each earlier shot. The part beyond
-  /// the taken fraction is drawn either way. At the limit, a draw keeps the climb within 4% of it. The swing is drawn
-  /// either way, scaled by the climb's share of its limit.
-  pub fn shot(&mut self, shot: u32, factor: f32, is_single_shot: bool, stream: &mut RandomStream) {
+  /// The climb is the dispersion plus the increment for each earlier shot. The part beyond the taken fraction is drawn
+  /// either way. At the limit, a draw keeps the climb within 4% of it. The swing is drawn either way, scaled by the
+  /// climb's share of its limit.
+  pub fn shot(&mut self, shot: u32, is_single_shot: bool, stream: &mut RandomStream) {
     let config: CameraRecoil = self.config;
     let previous: u32 = shot.saturating_sub(1);
 
@@ -58,7 +58,7 @@ impl WeaponRecoil {
 
     self.is_single_shot = is_single_shot;
 
-    let angle: f32 = config.dispersion * factor + config.dispersion_increment * previous as f32;
+    let angle: f32 = config.dispersion + config.dispersion_increment * previous as f32;
     let fraction: f32 = config.dispersion_fraction;
 
     self.vertical = (self.vertical + angle * (fraction + Self::draw_between(stream, -1.0, 1.0) * (1.0 - fraction)))

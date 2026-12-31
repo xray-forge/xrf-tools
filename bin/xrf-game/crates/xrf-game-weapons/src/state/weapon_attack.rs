@@ -1,4 +1,4 @@
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectMagazine};
 use xrf_game_serialization::StateSerialize;
 
 /// Attack of a drawn weapon that the trigger fires. xray16: `CWeaponMagazinedWGrenade::m_bGrenadeMode`.
@@ -27,6 +27,14 @@ impl WeaponAttack {
     match self {
       Self::Primary | Self::BuiltIn => weapon,
       Self::Fitted(attachment) => attachment,
+    }
+  }
+
+  /// Returns the magazine of `weapon` that it fires from.
+  pub fn get_magazine(self, weapon: ObjectId) -> ObjectMagazine {
+    ObjectMagazine {
+      item: self.get_source(weapon),
+      is_secondary: self == Self::BuiltIn,
     }
   }
 

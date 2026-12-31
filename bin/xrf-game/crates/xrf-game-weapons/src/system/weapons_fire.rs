@@ -3,14 +3,14 @@ use std::borrow::Cow;
 use xrf_game_contract::{ProjectileLaunch, Shot};
 use xrf_game_objects::{EntityName, ObjectItem, ObjectWeapon};
 
-use crate::attribute::weapon_attribute::WeaponAttribute;
-use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
 use crate::definition::weapon_launch::WeaponLaunch;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
+use crate::shot::shot_setup::ShotSetup;
+use crate::shot::shot_values::ShotValues;
 use crate::state::weapon_attack::WeaponAttack;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_state::WeaponState;
@@ -140,12 +140,24 @@ impl Weapons<'_> {
     };
     let ammo: Cow<'_, AmmoDefinition> = configs.get_ammo(entity);
 
+    let worn: f32 = config.get_worn_condition(condition, hand.shots, &ammo);
+    // The shot is weighed as the weapon is after it (`GetFireDispersion` runs once the condition has fallen).
+    let values: ShotValues = ShotValues::weigh(
+      &context.get_modifiers(hand),
+      config,
+      &ammo,
+      &ShotSetup {
+        condition: worn,
+        holder_dispersion: self.dispersion.holder,
+        damage_dealt: self.damage_dealt,
+        is_aiming: hand.is_aiming,
+      },
+    );
+
     // X-Ray plays `CWeaponShotEffector` only on the actor's camera, so a holder without a view has no recoil.
     if context.view.is_some() {
-      self.kick(hand, config, &ammo, context);
+      self.kick(hand, config, &values, context);
     }
-
-    let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.wear_factor).clamp(0.0, 1.0);
 
     row.rounds = row.rounds.saturating_sub(1);
     context.objects.set_magazine(hand.get_magazine(), row);
@@ -160,7 +172,7 @@ impl Weapons<'_> {
       }
       // The definitions refuse a weapon that takes such a round and launches nothing.
       (Some(_), None) => {}
-      (None, _) => self.fire_trace(hand, config, entity, &ammo, worn, context),
+      (None, _) => Self::fire_trace(hand, config, entity, &ammo, &values, context),
     }
 
     is_misfired
@@ -178,45 +190,30 @@ impl Weapons<'_> {
     });
   }
 
-  /// Fires the bullets of a round from the holder's eye along its aim (`FireTrace` and part of `FireBullet`).
+  /// Fires the bullets of a round from the holder's eye along its aim (`FireTrace` and part of `FireBullet`), as
+  /// `values` weigh them.
   ///
-  /// The dispersion is that of the weapon at `condition`, already worn by this shot, plus the holder's share and not
-  /// the crosshair's eased value (`GetFireDispersion`). The factors of the round scale the weapon's speed, impulse,
-  /// range and hit power as its modifiers leave them, the last also multiplied by what the holder deals. The weapon's
-  /// factor scales the round's piercing.
+  /// The dispersion has the holder's own share and not the crosshair's eased value (`GetFireDispersion`).
   fn fire_trace(
-    &self,
     hand: &WeaponHand,
     config: &WeaponConfig,
     entity: &EntityName,
     ammo: &AmmoDefinition,
-    condition: f32,
+    values: &ShotValues,
     context: &mut HolderContext<'_>,
   ) {
-    let ballistics: &WeaponBallistics = &config.ballistics;
-    let [dispersion, speed, power, impulse]: [f32; 4] = context.get_modifiers(hand).get_current(
-      [
-        WeaponAttribute::Dispersion,
-        WeaponAttribute::BulletSpeed,
-        WeaponAttribute::HitPower,
-        WeaponAttribute::Impulse,
-      ],
-      config,
-      hand.is_aiming,
-    );
-
     context.shots.push(Shot {
       weapon: hand.item,
       shooter: context.holder,
       ammo: entity.clone(),
       aim: context.shooter.aim,
-      dispersion: Self::get_weapon_dispersion(dispersion, ballistics, ammo, condition) + self.dispersion.holder,
-      speed: speed * ammo.speed_factor,
-      power: power * ammo.hit_factor * self.damage_dealt,
-      impulse: impulse * ammo.impulse_factor,
-      range: ballistics.fire_distance * ammo.distance_factor,
-      armor_piercing: ammo.armor_piercing * ballistics.armor_piercing_factor,
-      hit_probability: ballistics.hit_probability,
+      dispersion: values.dispersion.current,
+      speed: values.speed.current,
+      power: values.power.current,
+      impulse: values.impulse.current,
+      range: values.range.current,
+      armor_piercing: values.armor_piercing.current,
+      hit_probability: config.ballistics.hit_probability,
       pellets: ammo.pellets,
       is_ricochet_allowed: ammo.is_ricochet_allowed,
     });

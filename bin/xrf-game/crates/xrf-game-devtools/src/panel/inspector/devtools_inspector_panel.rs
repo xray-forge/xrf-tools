@@ -5,8 +5,8 @@ use crate::panel::devtools_section::DevtoolsSection;
 use crate::panel::inspector::devtools_inspector::DevtoolsInspector;
 
 /// Inspector panel, drawn from a `DevtoolsInspector`: the read's age and the last pick, then folding sections, open at
-/// first, for identity, placement, relations, schedule, concern tables, health, hits, a projectile's flight, a loose
-/// item's fall, effects, worn items, attributes and memory.
+/// first, for identity, placement, relations, schedule, concern tables, health, hits, a weapon's attacks, a
+/// projectile's flight, a loose item's fall, effects, worn items, attributes and memory.
 #[derive(Debug, Default)]
 pub struct DevtoolsInspectorPanel {
   inspector: DevtoolsInspector,
@@ -66,6 +66,10 @@ impl DevtoolsPanel for DevtoolsInspectorPanel {
 
     if !inspector.hits.is_empty() {
       DevtoolsSection::show(ui, "Hits", true, |ui| Self::show_lines(ui, &inspector.hits));
+    }
+
+    if !inspector.weapon.is_empty() {
+      DevtoolsSection::show(ui, "Weapon", true, |ui| Self::show_lines(ui, &inspector.weapon));
     }
 
     if !inspector.projectile.is_empty() {

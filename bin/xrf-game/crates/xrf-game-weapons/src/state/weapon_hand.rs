@@ -93,10 +93,7 @@ impl WeaponHand {
 
   /// Returns the magazine that the attack fires from.
   pub fn get_magazine(&self) -> ObjectMagazine {
-    ObjectMagazine {
-      item: self.get_source(),
-      is_secondary: self.attack == WeaponAttack::BuiltIn,
-    }
+    self.attack.get_magazine(self.item)
   }
 
   /// Returns the item whose condition and magazine the attack has: the weapon, or the attachment with that attack.

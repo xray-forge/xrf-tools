@@ -338,8 +338,8 @@ The HUD shows on the actor's own view, never over the menu or a loading screen:
   Bottom right shows loaded and carried rounds, the fire mode (`A` for automatic, else shots per pull) and the ammo's
   entity, or how many grenades are left. A bar under the others fills as a throw is held back.
 
-Console `weapon` prints the drawn weapon's state, recoil included, between two ticks. Its verbs (`weapon fire`,
-`weapon reload`) act like the matching keys.
+Console `weapon` prints the drawn weapon's state between two ticks, with each value of its next shot, what makes it so
+and any recoil. Its verbs (`weapon fire`, `weapon reload`) act like the matching keys.
 
 ## Console
 
@@ -428,7 +428,7 @@ The menu bar runs console lines:
 | `graphics`  | Frame, loop and main-thread timings, render passes, memory, and editable render settings.                                |
 | `alife`     | A-Life state, the 50 nearest online objects and squads, and the 50 newest events. Click a row to inspect it.             |
 | `weather`   | Day and weather, cycle and effect controls, pause and step, time of day and time factor.                                 |
-| `inspector` | One object as the registry holds it; for a creature, also its hits, effects, worn items, attributes and memory.          |
+| `inspector` | One object; for a creature, also its hits, effects, worn items, attributes and memory; for a weapon, its attacks.        |
 | `audio`     | Audio settings (volumes, background share), listener, voices, music track choice, ambient channels, mixer and acoustics. |
 | `items`     | Every item by category with its picture, a filter, and a button that gives up to 100 to the player.                      |
 | `paths`     | Creatures sent somewhere: their progress, who sends each, and who is in its way. Click a row to inspect it.              |

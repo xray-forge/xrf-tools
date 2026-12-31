@@ -52,12 +52,17 @@ impl<'a> Weapons<'a> {
   /// Random domain of the draws that decide a misfire.
   pub(crate) const MISFIRE_DOMAIN: u64 = RandomAddress::domain("weapons.misfire");
 
+  /// Returns the multiplier of the hit power of what `holder` deals: `damage_dealt` for the `player`, and 1 for any
+  /// other.
+  pub fn get_damage_dealt(holder: ObjectId, player: ObjectId, damage_dealt: f32) -> f32 {
+    if holder == player { damage_dealt } else { 1.0 }
+  }
+
   /// Moves the clock on and steps each holder in id order: the weapon in hand, then the commands, then the motion,
   /// shots and recoil. Adds the events, their sounds, the shots, launches and strikes to the context, and turns the
   /// view of a holder that has one.
   ///
-  /// The hit power of the player's shots and strikes is multiplied by `damage_dealt` of the context, and no other
-  /// holder's is.
+  /// The hit power of shots and strikes is multiplied as [`Self::get_damage_dealt`] tells.
   pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
     let WeaponsContext {
       configs,
@@ -95,7 +100,7 @@ impl<'a> Weapons<'a> {
           items: &mut *items,
           dispersion: holder.dispersion,
           view: holder.view,
-          damage_dealt: if id == player { damage_dealt } else { 1.0 },
+          damage_dealt: Self::get_damage_dealt(id, player, damage_dealt),
           recoil: holder.recoil.take(),
         };
         let mut context: HolderContext<'_> = HolderContext {

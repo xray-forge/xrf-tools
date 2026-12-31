@@ -310,8 +310,7 @@ weapon_attachment = suppressor
 - A weapon wears what is in its slots with a `worn_share`, as a creature wears its gear. What the holder wears and its
   timed effects modify the weapon in its hand too, so an outfit may steady it and a drug may shake it. What
   is fitted in one weapon never changes another that the holder wears.
-- `WeaponModifiers` reads them whenever a value is needed and keeps nothing. The console's `weapon` shows each
-  attribute with the items that change it.
+- `WeaponModifiers` reads them whenever a value is needed and keeps nothing.
 - **Anything else** an attachment does is a field of its `[weapon_attachment.<name>]`. `is_suppressing` gives the shots
   the weapon's suppressed sounds and muzzle effects, and creatures hear that sound as far as it carries. `sight` is
   that of a scope, and `secondary` is a [second attack](#second-attacks).
@@ -364,12 +363,12 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
   puts the weapon back to its own.
 - **Firing** runs at the configured rate, or at the burst rate within a burst. A shot wears the weapon by the round's
   `wear_factor` and may misfire by its condition. A jammed weapon clicks until a reload clears it.
-- **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye.
-  Its power is the weapon's times the round's, and for the player also times `WeaponsContext::damage_dealt`. A round
+- **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye,
+  by the [values](#values-of-an-attack) of the shot. A round
   with a projectile leaves as a `ProjectileLaunch`, which the game state makes an object of the level. A strike that
   lands is a `Strike`, whose targets the game state finds.
 - **Attributes** of the weapon are read at each shot, and its dispersion at each step for the crosshair.
-- **Dispersion** is the weapon's base, widened by wear, plus the holder's own share. Aiming fixes the share to
+- **Dispersion** is that of the shot, with the holder's own share. Aiming fixes the share to
   `disp_aim`. Otherwise turning, speed, moving fast, standing, crouching and buckshot scale `disp_base`. The crosshair
   eases toward the sum over `dispersion.crosshair_time`, but a shot uses the sum itself. Only a holder with its own
   view, the player, has a crosshair.
@@ -388,6 +387,27 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 - **Random draws** (motion variants, misfires, recoil) come from the game's keyed random streams.
 - **Hooks:** the `weapon.misfire` modifier changes the misfire chance of a shot. Scripts receive each `WeaponEvent`
   after the step.
+
+## Values of an attack
+
+`ShotValues::weigh` and `StrikeValues::weigh` make every value of a shot or a strike. The weapon fires by them, so what
+a read tells is what is fired. Each `AttackValue` has the base of the definition, the value now, and what changed it in
+the order it applied:
+
+1. the modifiers of the value's attribute, from what is fitted in the weapon, what the holder wears and timed effects:
+   all that they add, then all their factors;
+2. the round's factor;
+3. for the dispersion, the wear of the weapon once the shot has worn it, then the holder's share;
+4. for the hit power, `WeaponsContext::damage_dealt`, which counts for the player alone.
+
+The armour piercing is the round's, scaled by the weapon. The flight distance is the weapon's, scaled by the round.
+Neither has an attribute. A source that changes nothing is not listed.
+
+The console's `weapon` shows them for the weapon in the player's hands. The inspector's Weapon section and `game_read`
+`object` show them for any weapon and both of its attacks, as the creature that carries it would use it. One that no
+creature carries is read as the player would use it. An attack that is not in use has no share of a holder in its
+dispersion, since that comes from the stance and the movement of whoever has the weapon in hand. Both leave out a
+script's `weapon.misfire` hook.
 
 ## Not modelled
 

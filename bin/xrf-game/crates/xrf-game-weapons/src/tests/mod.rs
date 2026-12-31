@@ -9,6 +9,7 @@ mod launches;
 mod recoil;
 mod scene;
 mod scene_inventory;
+mod shot_values;
 mod shots;
 mod sights;
 mod sounds;

@@ -9,6 +9,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use crate::attribute::weapon_attribute::WeaponAttribute;
 use crate::attribute::weapon_gear::WeaponGear;
 use crate::config::weapon_config::WeaponConfig;
+use crate::shot::attack_value::AttackValue;
 
 /// Modifiers of a firearm in its holder's hands: those of what is fitted in it, then those of what the holder wears,
 /// then the holder's timed effects.
@@ -53,6 +54,20 @@ impl WeaponModifiers<'_> {
 
         attribute.get_range().clamp(sum.apply(base))
       })
+    })
+  }
+
+  /// Returns each of `attributes` as [`get_current`](Self::get_current) does, beside its base.
+  pub(crate) fn weigh<const COUNT: usize>(
+    &self,
+    attributes: [WeaponAttribute; COUNT],
+    config: &WeaponConfig,
+    is_aiming: bool,
+  ) -> [AttackValue; COUNT] {
+    let currents: [f32; COUNT] = self.get_current(attributes, config, is_aiming);
+
+    std::array::from_fn(|index| {
+      AttackValue::of_attribute(attributes[index].get_base(config, is_aiming), currents[index])
     })
   }
 

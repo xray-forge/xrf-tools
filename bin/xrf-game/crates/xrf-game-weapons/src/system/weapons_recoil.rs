@@ -1,9 +1,8 @@
 use xrf_random::{RandomAddress, RandomStream};
 
-use crate::attribute::weapon_attribute::WeaponAttribute;
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_config::WeaponConfig;
-use crate::definition::ammo_definition::AmmoDefinition;
+use crate::shot::shot_values::ShotValues;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_recoil::WeaponRecoil;
 use crate::system::holder_context::HolderContext;
@@ -14,7 +13,7 @@ impl Weapons<'_> {
 
   /// Adds the recoil of a shot to the holder's view, from the aiming values while aiming (`on_weapon_shot_start`).
   ///
-  /// The climb is as the weapon's modifiers leave it.
+  /// The climb is as `values` weigh it.
   ///
   /// Another weapon starts a new recoil, and the same weapon updates its values. The draws use the weapon's next stream
   /// of the tick.
@@ -22,17 +21,12 @@ impl Weapons<'_> {
     &mut self,
     hand: &WeaponHand,
     config: &WeaponConfig,
-    ammo: &AmmoDefinition,
+    values: &ShotValues,
     context: &mut HolderContext<'_>,
   ) {
-    let [dispersion, dispersion_increment]: [f32; 2] = context.get_modifiers(hand).get_current(
-      [WeaponAttribute::Recoil, WeaponAttribute::RecoilIncrement],
-      config,
-      hand.is_aiming,
-    );
     let camera: CameraRecoil = CameraRecoil {
-      dispersion,
-      dispersion_increment,
+      dispersion: values.climb.current,
+      dispersion_increment: values.climb_increment.current,
       ..*config.get_recoil(hand.is_aiming)
     };
     let is_single_shot: bool = self.get_queue_size(hand, config) == 1;
@@ -45,7 +39,7 @@ impl Weapons<'_> {
       other => other.insert(WeaponRecoil::new(hand.item, camera)),
     };
 
-    recoil.shot(hand.shots, ammo.camera_dispersion_factor, is_single_shot, &mut stream);
+    recoil.shot(hand.shots, is_single_shot, &mut stream);
   }
 
   /// Moves the recoil on by `seconds` and turns the holder's view by its change (`CActor::update_camera`). A finished

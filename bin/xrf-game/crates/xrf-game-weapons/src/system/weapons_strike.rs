@@ -1,10 +1,10 @@
 use xrf_game_contract::{Strike, StrikeHit, WeaponCommand};
 
-use crate::attribute::weapon_attribute::WeaponAttribute;
 use crate::config::weapon_config::WeaponConfig;
 use crate::definition::weapon_strike::WeaponStrike;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hud::weapon_action::WeaponAction;
+use crate::shot::strike_values::StrikeValues;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_hand_strike::WeaponHandStrike;
 use crate::state::weapon_state::WeaponState;
@@ -147,11 +147,8 @@ impl Weapons<'_> {
       max_targets,
       next_target_share,
     } = strike;
-    let [power, impulse]: [f32; 2] = context.get_attack_modifiers(hand, attack).get_current(
-      [WeaponAttribute::HitPower, WeaponAttribute::Impulse],
-      config,
-      false,
-    );
+    let StrikeValues { power, impulse } =
+      StrikeValues::weigh(&context.get_attack_modifiers(hand, attack), config, self.damage_dealt);
 
     self.emit_of(hand, attack, WeaponEventKind::Strike, context);
     context.strikes.push(Strike {
@@ -160,8 +157,8 @@ impl Weapons<'_> {
       aim: context.shooter.aim,
       reach: reach.clone(),
       hit: StrikeHit {
-        power: power * self.damage_dealt,
-        impulse,
+        power: power.current,
+        impulse: impulse.current,
         ..hit.clone()
       },
       max_targets: *max_targets,

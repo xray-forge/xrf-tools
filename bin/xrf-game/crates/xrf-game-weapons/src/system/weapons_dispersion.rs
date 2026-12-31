@@ -9,6 +9,8 @@ use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
 use crate::definition::holder_dispersion_factors::HolderDispersionFactors;
+use crate::shot::attack_value::AttackValue;
+use crate::shot::shot_values::ShotValues;
 use crate::system::holder_context::HolderContext;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
@@ -67,20 +69,14 @@ impl Weapons<'_> {
       .get_items()
       .get(hand.get_source())
       .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
-    let [base]: [f32; 1] =
+    let [weapon]: [AttackValue; 1] =
       context
         .get_modifiers(hand)
-        .get_current([WeaponAttribute::Dispersion], config, hand.is_aiming);
-    let target: f32 = Self::get_weapon_dispersion(base, &config.ballistics, &ammo, condition) + holder;
+        .weigh([WeaponAttribute::Dispersion], config, hand.is_aiming);
+    let target: f32 = ShotValues::weigh_dispersion(weapon, &config.ballistics, &ammo, condition, holder).current;
     let now: u64 = self.now;
 
     self.dispersion.ease(target, now, config.ballistics.crosshair_inertion);
-  }
-
-  /// Returns the dispersion of a weapon: its modified `base` times the round's factor, widened as the condition falls
-  /// from 1 (`CWeapon::GetBaseDispersion`).
-  pub fn get_weapon_dispersion(base: f32, ballistics: &WeaponBallistics, ammo: &AmmoDefinition, condition: f32) -> f32 {
-    base * ammo.dispersion_factor * (1.0 + ballistics.dispersion_condition_factor * (1.0 - condition))
   }
 
   /// Returns the holder's share of the dispersion, as X-Ray's `CActor::GetWeaponAccuracy`.

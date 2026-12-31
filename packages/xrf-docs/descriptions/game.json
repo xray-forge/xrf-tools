@@ -3491,7 +3491,7 @@
       },
       {
         "name": "weapon",
-        "about": "shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is thrown or strikes",
+        "about": "shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is thrown or strikes, and each value of its next shot or strike with what makes it so",
         "availability": "development",
         "usage": "",
         "input": {
@@ -8114,7 +8114,7 @@
     },
     {
       "name": "object",
-      "about": "record of one object, by its id from `find` or `alife`, its placement key or its story id. A creature online also has its `effects`, whose `remainingS` runs on their `clock`, and its `attributes`",
+      "about": "record of one object, by its id from `find` or `alife`, its placement key or its story id. A creature online also has its `effects`, whose `remainingS` runs on their `clock`, and its `attributes`. A weapon has its `attacks`, each value of the next shot or strike with the `sources` that make it so; one not `isInUse` lacks the holder's share of the dispersion",
       "input": {
         "additionalProperties": false,
         "properties": {

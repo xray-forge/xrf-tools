@@ -23,6 +23,7 @@ use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_rigid_body::GameInspectRigidBody;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
+use crate::read::weapon::game_attack_reading::GameAttackReading;
 
 /// Read of one object, for the inspector and the console's `inspect`.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -113,6 +114,7 @@ impl GameInspectRead {
       ammo: objects.get_ammo().get(id).copied(),
       weapon: objects.get_weapons().get(id).copied(),
       secondary_weapon: objects.get_secondary_weapons().get(id).copied(),
+      attacks: GameAttackReading::list(state, id),
       projectile: state
         .find_projectile(id, stepper.get_time())
         .map(|projectile| GameInspectProjectile::of(&projectile, objects)),

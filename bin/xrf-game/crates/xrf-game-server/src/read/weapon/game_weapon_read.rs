@@ -3,15 +3,14 @@ use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_state::{GameHandFrame, GameState, GameWeaponModel, GameWeaponModelRead};
-use xrf_game_weapons::{
-  WeaponConfig, WeaponConfigKey, WeaponConfigs, WeaponHolder, WeaponLaunch, WeaponModifiers, Weapons,
-};
+use xrf_game_weapons::{WeaponConfig, WeaponConfigKey, WeaponConfigs, WeaponHolder, WeaponLaunch, Weapons};
 
 use crate::read::game_read::GameRead;
-use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
+use crate::read::weapon::game_attack_reading::GameAttackReading;
 use crate::read::weapon::game_weapon_report::GameWeaponReport;
 
-/// Read of `weapon`: the player's drawn weapon with its attributes and recoil; `None` with none drawn.
+/// Read of `weapon`: the player's drawn weapon, with every value of its attack and what makes it so; `None` with none
+/// drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameWeaponRead;
 
@@ -27,14 +26,6 @@ impl GameRead for GameWeaponRead {
     let config: &WeaponConfig = configs.find(&hand.config)?;
     let objects: &ObjectRegistry = &state.world.objects;
     let inventory: Inventory<'_> = state.get_inventory();
-    let modifiers: WeaponModifiers<'_> = WeaponModifiers {
-      registry: &state.static_data.attributes,
-      objects,
-      worn: &inventory,
-      fitted_item: hand.hand.get_fitted_item(),
-      holder: state.world.player,
-      holder_row: state.world.stores.attributes.get(state.world.player),
-    };
     let fitted: Vec<ObjectId> = hand
       .hand
       .get_fitted_item()
@@ -60,7 +51,7 @@ impl GameRead for GameWeaponRead {
         })
         .filter(|_| !hand.config.is_secondary)
         .and_then(|config| config.strike.clone()),
-      attributes: GameWeaponAttributeReading::list(&modifiers, config, hand.hand.is_aiming),
+      attack: GameAttackReading::read(state, hand.hand.item, hand.hand.attack),
       recoil: holder
         .recoil
         .filter(|recoil| recoil.weapon == hand.hand.item)

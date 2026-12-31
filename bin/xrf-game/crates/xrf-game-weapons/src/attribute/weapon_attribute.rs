@@ -73,18 +73,6 @@ impl WeaponAttribute {
     matches!(self, Self::Dispersion | Self::Recoil | Self::RecoilIncrement)
   }
 
-  /// Lists the attributes that the weapon of `config` has: all for a gun, those of its hit for one that strikes, and
-  /// none for one that is thrown.
-  pub fn list_of(config: &WeaponConfig) -> &'static [Self] {
-    if config.is_gun() {
-      &Self::ALL
-    } else if config.strike.is_some() {
-      &[Self::HitPower, Self::Impulse]
-    } else {
-      &[]
-    }
-  }
-
   /// Returns its base for the weapon of `config`, with the recoil of aiming where `is_aiming`. Angles are in radians.
   pub const fn get_base(self, config: &WeaponConfig, is_aiming: bool) -> f32 {
     let recoil: &CameraRecoil = config.get_recoil(is_aiming);

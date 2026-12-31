@@ -14,9 +14,10 @@ use xrf_game_weapons::{
 };
 use xrf_math::glam::Vec3;
 
-use crate::read::inspect::game_inspect_modifier::GameInspectModifier;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
-use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
+use crate::read::weapon::game_attack_reading::GameAttackReading;
+use crate::read::weapon::game_attack_source_reading::GameAttackSourceReading;
+use crate::read::weapon::game_attack_value_reading::GameAttackValueReading;
 use crate::read::weapon::game_weapon_report::GameWeaponReport;
 
 #[test]
@@ -65,33 +66,72 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
     second_strike: None,
     is_suppressed: true,
     sight_entity: Some(EntityName::new("scope")),
-    attributes: vec![
-      GameWeaponAttributeReading {
-        name: "weapon_hit_power",
-        base: 0.5,
-        current: 0.44,
-        modifiers: vec![(
-          GameInspectRelative {
-            id: ObjectId::new(12, 0).expect("an id"),
-            name: String::from("silencer"),
-            is_online: true,
-          },
-          GameInspectModifier {
-            attribute: String::from("weapon_hit_power"),
-            operation: ModifierOperation::Multiply,
-            magnitude: 0.8,
-          },
-        )],
-        timed: Some((0.0, 1.1)),
-      },
-      GameWeaponAttributeReading {
-        name: "weapon_impulse",
-        base: 100.0,
-        current: 100.0,
-        modifiers: Vec::new(),
-        timed: None,
-      },
-    ],
+    attack: Some(GameAttackReading {
+      kind: "gun",
+      is_second: false,
+      is_in_use: true,
+      attachment: None,
+      ammo: Some(String::from("ammo_ap")),
+      pellets: Some(8),
+      projectile: None,
+      jam_chance: Some(0.0125),
+      condition_lost: Some(0.0012),
+      values: vec![
+        GameAttackValueReading {
+          name: "weapon_hit_power",
+          unit: None,
+          base: 0.5,
+          value: 0.484,
+          sources: vec![
+            GameAttackSourceReading {
+              source: "item",
+              item: Some(GameInspectRelative {
+                id: ObjectId::new(12, 0).expect("an id"),
+                name: String::from("silencer"),
+                is_online: true,
+              }),
+              entity: None,
+              operation: ModifierOperation::Multiply,
+              magnitude: 0.8,
+            },
+            GameAttackSourceReading {
+              source: "timed_effects",
+              item: None,
+              entity: None,
+              operation: ModifierOperation::Multiply,
+              magnitude: 1.1,
+            },
+            GameAttackSourceReading {
+              source: "round",
+              item: None,
+              entity: Some(String::from("ammo_ap")),
+              operation: ModifierOperation::Multiply,
+              magnitude: 1.1,
+            },
+          ],
+        },
+        GameAttackValueReading {
+          name: "weapon_dispersion",
+          unit: Some("deg"),
+          base: 0.5,
+          value: 2.0,
+          sources: vec![GameAttackSourceReading {
+            source: "holder",
+            item: None,
+            entity: None,
+            operation: ModifierOperation::Add,
+            magnitude: 1.500_000_1,
+          }],
+        },
+        GameAttackValueReading {
+          name: "range",
+          unit: Some("m"),
+          base: 100.0,
+          value: 100.0,
+          sources: Vec::new(),
+        },
+      ],
+    }),
   };
 
   assert_eq!(
@@ -104,8 +144,12 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
       "launches vog at 32 m/s, raised for its drop while aimed",
       "dispersion 1.50 degrees",
       "sight x4.00 of x2.00 to x8.00 in 2 steps, scope (item 9)",
-      "weapon_hit_power 0.440, from 0.500 by ×0.8 of 12 silencer, +0 ×1.1 of timed effects",
-      "weapon_impulse 100.000",
+      "weapon_hit_power 0.484, from 0.500 by ×0.8 of 12 silencer, ×1.1 of timed effects, ×1.1 of ammo_ap",
+      "weapon_dispersion 2.000 deg, from 0.500 by +1.5 of the holder",
+      "range 100.000 m",
+      "8 pellets, each with these values",
+      "jams 1.2% of shots",
+      "a shot wears it by 0.00120",
       "recoil 0.50 degrees up, -0.25 aside"
     ]
   );
@@ -125,7 +169,7 @@ fn says_the_second_attack_that_the_firearm_is_in() {
       second_strike: None,
       is_suppressed: false,
       sight_entity: None,
-      attributes: Vec::new(),
+      attack: None,
     }
     .describe()
     .swap_remove(0)
@@ -157,7 +201,7 @@ fn says_no_motion_or_ammo_and_leaves_out_a_fire_mode_that_no_definition_tells() 
     second_strike: None,
     is_suppressed: false,
     sight_entity: None,
-    attributes: Vec::new(),
+    attack: None,
   };
 
   assert_eq!(
@@ -194,7 +238,7 @@ fn says_how_a_thrown_weapon_is_thrown_and_the_throw_it_is_in() {
       second_strike: None,
       is_suppressed: false,
       sight_entity: None,
-      attributes: Vec::new(),
+      attack: None,
     }
     .describe()
   };
@@ -253,7 +297,7 @@ fn says_how_a_weapon_strikes_and_how_its_second_attack_does() {
     second_strike: Some(stab),
     is_suppressed: false,
     sight_entity: None,
-    attributes: Vec::new(),
+    attack: None,
   };
 
   assert_eq!(

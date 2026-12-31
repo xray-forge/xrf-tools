@@ -20,7 +20,8 @@ impl CommandDeclaration for GameControlObjectRead {
   const NAME: &'static str = "object";
   const ABOUT: &'static str = "record of one object, by its id from `find` or `alife`, its placement key \
     or its story id. A creature online also has its `effects`, whose `remainingS` runs on their \
-    `clock`, and its `attributes`";
+    `clock`, and its `attributes`. A weapon has its `attacks`, each value of the next shot or strike with the \
+    `sources` that make it so; one not `isInUse` lacks the holder's share of the dispersion";
 
   type Availability = Release;
   type Arguments = GameControlObjectArguments;

@@ -6,7 +6,7 @@ use xrf_game_weapons::{
   ActiveSight, WeaponAttack, WeaponHandThrow, WeaponLaunch, WeaponMotionPlay, WeaponSight, WeaponStrike, WeaponThrow,
 };
 
-use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
+use crate::read::weapon::game_attack_reading::GameAttackReading;
 
 /// Drawn weapon of the player, as `weapon` shows it.
 #[derive(Clone, Debug, PartialEq)]
@@ -27,8 +27,8 @@ pub struct GameWeaponReport {
   pub(crate) is_suppressed: bool,
   /// Entity of the scope that its sight belongs to; `None` for its own.
   pub(crate) sight_entity: Option<EntityName>,
-  /// Attributes of the weapon as they are now, those that its attack has.
-  pub(crate) attributes: Vec<GameWeaponAttributeReading>,
+  /// Attack that it is in, with each value of its next shot or strike.
+  pub(crate) attack: Option<GameAttackReading>,
 }
 
 impl GameWeaponReport {
@@ -42,8 +42,8 @@ impl GameWeaponReport {
     }
   }
 
-  /// Describes the weapon: its state, motion, rounds, ammo, any launch, throw or strike, dispersion, attributes and any
-  /// recoil.
+  /// Describes the weapon: its state, motion, rounds, ammo, any launch, throw or strike, dispersion, the values of its
+  /// attack and any recoil.
   pub(crate) fn describe(&self) -> Vec<String> {
     let GameHandFrame {
       hand,
@@ -134,7 +134,7 @@ impl GameWeaponReport {
     }));
     lines.push(format!("dispersion {:.2} degrees", dispersion.to_degrees()));
     lines.extend(sight.as_ref().map(|sight| self.describe_sight(sight)));
-    lines.extend(self.attributes.iter().map(GameWeaponAttributeReading::describe));
+    lines.extend(self.attack.iter().flat_map(GameAttackReading::describe_values));
 
     if let Some(appearance) = appearance {
       lines.push(format!(

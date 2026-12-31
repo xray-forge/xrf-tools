@@ -16,6 +16,7 @@ mod game_inspect_memory;
 mod game_inspect_projectile;
 mod game_inspect_read;
 mod game_inspect_rigid_body;
+mod game_inspect_weapon;
 mod game_inventory_report;
 mod game_level_collision;
 mod game_level_navigation;

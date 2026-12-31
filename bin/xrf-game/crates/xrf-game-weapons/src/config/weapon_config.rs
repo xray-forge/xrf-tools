@@ -5,6 +5,7 @@ use xrf_game_objects::EntityName;
 
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_ballistics::WeaponBallistics;
+use crate::definition::ammo_definition::AmmoDefinition;
 use crate::definition::defined_weapon::DefinedWeapon;
 use crate::definition::fire_mode::FireMode;
 use crate::definition::weapon_definition::WeaponDefinition;
@@ -227,6 +228,11 @@ impl WeaponConfig {
     } else {
       self.shot_time
     }
+  }
+
+  /// Returns the condition that shot number `shot` of a pull with `ammo` leaves of `condition`.
+  pub fn get_worn_condition(&self, condition: f32, shot: u32, ammo: &AmmoDefinition) -> f32 {
+    (condition - self.get_wear(shot) * ammo.wear_factor).clamp(0.0, 1.0)
   }
 
   /// Returns the condition lost by shot number `shot` of a pull, as X-Ray's `CWeaponMagazined::GetWeaponDeterioration`.

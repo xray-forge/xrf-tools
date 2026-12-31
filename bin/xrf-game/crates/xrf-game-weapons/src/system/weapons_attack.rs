@@ -35,13 +35,13 @@ impl<'a> Weapons<'a> {
     objects: &ObjectRegistry,
     fitted: &[ObjectId],
   ) -> WeaponConfigKey {
-    Self::get_attack_key(configs, hand, hand.attack, objects, fitted)
+    Self::get_attack_key(configs, &hand.entity, hand.attack, objects, fitted)
   }
 
-  /// Names the values of `attack` of the weapon in `hand`, with the `fitted` items in it, whichever attack it is in.
-  fn get_attack_key(
+  /// Names the values of `attack` of a weapon of `entity`, with the `fitted` items in it.
+  pub fn get_attack_key(
     configs: &WeaponConfigs,
-    hand: &WeaponHand,
+    entity: &EntityName,
     attack: WeaponAttack,
     objects: &ObjectRegistry,
     fitted: &[ObjectId],
@@ -49,11 +49,11 @@ impl<'a> Weapons<'a> {
     let secondary: Option<WeaponAttack> = if attack.is_second() {
       Some(attack)
     } else {
-      Self::find_secondary(configs, &hand.entity, objects, fitted)
+      Self::find_secondary(configs, entity, objects, fitted)
     };
 
     WeaponConfigKey {
-      weapon: hand.entity.clone(),
+      weapon: entity.clone(),
       attachment: match secondary {
         Some(WeaponAttack::Fitted(item)) => objects.get_entity(item).cloned(),
         _ => None,
@@ -71,7 +71,7 @@ impl<'a> Weapons<'a> {
   ) -> WeaponConfigKey {
     Self::get_attack_key(
       self.get_configs(),
-      hand,
+      &hand.entity,
       attack,
       context.objects,
       &context.inventory.list_fitted(context.objects, hand.item),

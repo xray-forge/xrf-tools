@@ -17,6 +17,7 @@ use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_rigid_body::GameInspectRigidBody;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
+use crate::read::weapon::game_attack_reading::GameAttackReading;
 
 /// Object copied by the inspect read. The inspector and the console both show its lines.
 #[derive(Clone, Debug, PartialEq)]
@@ -59,6 +60,8 @@ pub struct GameInspectObject {
   pub(crate) weapon: Option<ObjectWeapon>,
   /// Magazine of the second attack built into a firearm; `None` until it was first loaded.
   pub(crate) secondary_weapon: Option<ObjectWeapon>,
+  /// Ways a weapon attacks, with every value of each; empty for other objects.
+  pub(crate) attacks: Vec<GameAttackReading>,
   /// Flight of a projectile; `None` for an object that flies nowhere.
   pub(crate) projectile: Option<GameInspectProjectile>,
   /// Fall of a loose item; `None` for an object at rest or held.
@@ -252,6 +255,11 @@ impl GameInspectObject {
       (Some(_), None) => vec![String::from("no creature: hits dropped")],
       (Some(_), Some(model)) => model.describe(),
     }
+  }
+
+  /// Describes the ways a weapon attacks, with every value of each and what makes it so; empty for other objects.
+  pub fn describe_attacks(&self) -> Vec<String> {
+    self.attacks.iter().flat_map(GameAttackReading::describe).collect()
   }
 
   /// Describes the flight of a projectile; empty for other objects.

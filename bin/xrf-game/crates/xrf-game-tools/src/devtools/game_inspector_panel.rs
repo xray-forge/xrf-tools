@@ -245,6 +245,7 @@ impl GameInspectorPanel {
     inspector.schedule = object.map_or_else(Vec::new, GameInspectObject::describe_schedule);
     inspector.concerns = object.map_or_else(Vec::new, GameInspectObject::describe_concerns);
     inspector.health = object.map_or_else(Vec::new, GameInspectObject::describe_health);
+    inspector.weapon = object.map_or_else(Vec::new, GameInspectObject::describe_attacks);
     inspector.projectile = object.map_or_else(Vec::new, GameInspectObject::describe_projectile);
     inspector.fall = object.map_or_else(Vec::new, GameInspectObject::describe_rigid_body);
     inspector.effects = object.map_or_else(Vec::new, GameInspectObject::describe_effects);
