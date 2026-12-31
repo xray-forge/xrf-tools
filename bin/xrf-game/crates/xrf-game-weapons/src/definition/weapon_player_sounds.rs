@@ -65,7 +65,8 @@ impl WeaponPlayerSounds {
       | WeaponEventKind::Open
       | WeaponEventKind::AddCartridge
       | WeaponEventKind::Close { .. }
-      | WeaponEventKind::ThrowStart => Vec::new(),
+      | WeaponEventKind::ThrowStart
+      | WeaponEventKind::Strike => Vec::new(),
     }
   }
 

@@ -3491,7 +3491,7 @@
       },
       {
         "name": "weapon",
-        "about": "shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is thrown",
+        "about": "shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is thrown or strikes",
         "availability": "development",
         "usage": "",
         "input": {
@@ -3504,7 +3504,7 @@
       },
       {
         "name": "weapon aim",
-        "about": "raises the sights, or readies a grenade and holds the throw back, as its key does, until `weapon lower`",
+        "about": "raises the sights, readies a grenade and holds the throw back, or stabs with a knife, as its key does, until `weapon lower`",
         "availability": "development",
         "usage": "",
         "input": {
@@ -3530,7 +3530,7 @@
       },
       {
         "name": "weapon fire",
-        "about": "holds the trigger of the drawn weapon, or throws a grenade, as its key does, until `weapon release`",
+        "about": "holds the trigger of the drawn weapon, throws a grenade or strikes with a knife, as its key does, until `weapon release`",
         "availability": "development",
         "usage": "",
         "input": {
@@ -3608,7 +3608,7 @@
       },
       {
         "name": "weapon switch",
-        "about": "switches the drawn firearm to its second attack, as a grenade launcher, and back",
+        "about": "switches the drawn weapon to its second attack, as a grenade launcher, and back, or makes one that strikes, as that of a bayonet",
         "availability": "development",
         "usage": "",
         "input": {
@@ -10029,7 +10029,7 @@
             "jump.hit"
           ],
           "container": "single",
-          "about": "Hit of a monster's body on its target.",
+          "about": "Hit of a strike on its target, with a body or a weapon.",
           "fields": [
             {
               "name": "damage_type",
@@ -10080,7 +10080,7 @@
             },
             {
               "name": "direction",
-              "about": "Direction of the push from the monster's view: right, up and ahead. Its length has no effect.",
+              "about": "Direction of the push from the striker's view: right, up and ahead. Its length has no effect.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -10106,11 +10106,11 @@
             "strikes.1.reach"
           ],
           "container": "single",
-          "about": "Space where a strike hits its target, by distance and by the angles from the monster's facing, as in X-Ray's `SAAParam::foh`.",
+          "about": "Space where a strike hits, by distance and by the angles from where the striker faces or aims, as in X-Ray's `SAAParam::foh`. A creature that strikes with its body measures it from its feet to its target's, and one that strikes with a weapon from its eye.",
           "fields": [
             {
               "name": "distance",
-              "about": "Greatest distance from the monster's feet to the target's feet.",
+              "about": "Greatest distance to the target.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -18616,71 +18616,13 @@
             ""
           ],
           "container": "single",
-          "about": "Weapon held in the hands: how it attacks, its first-person look and sounds. What fits it is the item's to say, in its slots. One that takes `ammo` fires it, and needs `magazine_size`, `fire`, `dispersion`, `recoil`, `misfire` and `wear`. One with a `throw` is thrown itself, and has none of those.",
+          "about": "Weapon held in the hands: how it attacks, its first-person look and sounds. What fits it is the item's to say, in its slots. It attacks in one way, by the one part of `gun`, `throw` and `strike` that it has.",
           "fields": [
             {
-              "name": "ammo",
-              "about": "Entities of the ammo the weapon fires. A new weapon is loaded with the first.",
-              "shape": "list",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "entity",
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "magazine_size",
-              "about": "Rounds in a full magazine.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 1.0,
-                  "type": "integer"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "fire",
-              "about": "Fire rate and fire modes.",
+              "name": "gun",
+              "about": "Shooting, for a weapon that loads rounds.",
               "shape": "part",
-              "part": "fire",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "reload",
-              "about": "Reloading.",
-              "shape": "part",
-              "part": "reload",
-              "optional": false,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "bullet",
-              "about": "Flight and hit values of the bullets. Only a weapon whose rounds all launch projectiles needs none.",
-              "shape": "part",
-              "part": "bullet",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "launch",
-              "about": "Launch of projectiles, for a weapon with rounds that name one.",
-              "shape": "part",
-              "part": "launch",
+              "part": "gun",
               "optional": true,
               "default": null,
               "required": false
@@ -18695,46 +18637,10 @@
               "required": false
             },
             {
-              "name": "dispersion",
-              "about": "Dispersion of the shots.",
+              "name": "strike",
+              "about": "Strike with the weapon, as of a knife.",
               "shape": "part",
-              "part": "dispersion",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "recoil",
-              "about": "View recoil from the hip.",
-              "shape": "part",
-              "part": "recoil",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "aim_recoil",
-              "about": "View recoil values that differ while aiming.",
-              "shape": "part",
-              "part": "aim_recoil",
-              "optional": false,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "misfire",
-              "about": "Jamming as the weapon wears.",
-              "shape": "part",
-              "part": "misfire",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "wear",
-              "about": "Condition lost by the shots.",
-              "shape": "part",
-              "part": "wear",
+              "part": "strike",
               "optional": true,
               "default": null,
               "required": false
@@ -18790,39 +18696,6 @@
               "required": false
             },
             {
-              "name": "muzzle",
-              "about": "Flame, smoke and flash of a shot.",
-              "shape": "part",
-              "part": "muzzle",
-              "optional": false,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "suppressed_muzzle",
-              "about": "Flame, smoke and flash of a suppressed shot, instead of those of `muzzle`.",
-              "shape": "part",
-              "part": "muzzle",
-              "optional": false,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "is_suppressed",
-              "about": "Whether every shot is suppressed, by a part built into the weapon.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "false",
-              "required": false
-            },
-            {
               "name": "sounds",
               "about": "Sounds of the weapon.",
               "shape": "part",
@@ -18833,7 +18706,7 @@
             },
             {
               "name": "secondary",
-              "about": "Second attack built into the weapon, which the player switches to, as a grenade launcher under its barrel. It loads, fires and sounds by its own definition, is held and aimed as the weapon is, never jams, and stays in the last of its fire modes.",
+              "about": "Second attack built into the weapon. The player switches to one that shoots, as a grenade launcher under the barrel. It loads, fires and sounds by its own definition, is held and aimed as the weapon is, never jams, and stays in the last of its fire modes. A strike is made at once, as a knife's stab.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -18860,7 +18733,162 @@
         },
         {
           "paths": [
-            "fire"
+            "gun"
+          ],
+          "container": "single",
+          "about": "All that a weapon needs to load rounds and shoot them, whether they are bullets, grenades or rockets.",
+          "fields": [
+            {
+              "name": "ammo",
+              "about": "Entities of the ammo it fires. A new weapon is loaded with the first. At least one is needed.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "entity",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "magazine_size",
+              "about": "Rounds in a full magazine.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "fire",
+              "about": "Fire rate and fire modes.",
+              "shape": "part",
+              "part": "gun.fire",
+              "optional": false,
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "reload",
+              "about": "Reloading.",
+              "shape": "part",
+              "part": "gun.reload",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "bullet",
+              "about": "Flight and hit values of the bullets. Only a gun whose rounds all launch projectiles needs none.",
+              "shape": "part",
+              "part": "gun.bullet",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "launch",
+              "about": "Launch of projectiles, for a gun with rounds that name one.",
+              "shape": "part",
+              "part": "gun.launch",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "dispersion",
+              "about": "Dispersion of the shots.",
+              "shape": "part",
+              "part": "gun.dispersion",
+              "optional": false,
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "recoil",
+              "about": "View recoil from the hip.",
+              "shape": "part",
+              "part": "gun.recoil",
+              "optional": false,
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "aim_recoil",
+              "about": "View recoil values that differ while aiming.",
+              "shape": "part",
+              "part": "gun.aim_recoil",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "misfire",
+              "about": "Jamming as the weapon wears.",
+              "shape": "part",
+              "part": "gun.misfire",
+              "optional": false,
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "wear",
+              "about": "Condition lost by the shots.",
+              "shape": "part",
+              "part": "gun.wear",
+              "optional": false,
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "muzzle",
+              "about": "Flame, smoke and flash of a shot.",
+              "shape": "part",
+              "part": "gun.muzzle",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "suppressed_muzzle",
+              "about": "Flame, smoke and flash of a suppressed shot, instead of those of `muzzle`.",
+              "shape": "part",
+              "part": "gun.muzzle",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "is_suppressed",
+              "about": "Whether every shot is suppressed, by a part built into the weapon.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "gun.fire"
           ],
           "container": "single",
           "about": "Fire rate and fire modes of a weapon.",
@@ -18954,7 +18982,7 @@
         },
         {
           "paths": [
-            "reload"
+            "gun.reload"
           ],
           "container": "single",
           "about": "Reloading of a weapon.",
@@ -19039,7 +19067,7 @@
         },
         {
           "paths": [
-            "bullet"
+            "gun.bullet"
           ],
           "container": "single",
           "about": "Flight and hit values of a weapon's bullets, before the factors of the round.",
@@ -19146,7 +19174,7 @@
         },
         {
           "paths": [
-            "launch"
+            "gun.launch"
           ],
           "container": "single",
           "about": "How a weapon launches the projectiles that its rounds name.",
@@ -19188,118 +19216,7 @@
         },
         {
           "paths": [
-            "throw"
-          ],
-          "container": "single",
-          "about": "Throw of a weapon from the hand, as of a grenade. The weapon itself flies, so its entity is a projectile too.",
-          "fields": [
-            {
-              "name": "speed",
-              "about": "Speed of a throw by the trigger, which leaves as soon as the weapon is ready.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "maximum": 1000.0,
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "metres a second",
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": true
-            },
-            {
-              "name": "charge",
-              "about": "Throw that is held back by the aim control and flies farther the longer it is held. Without one, the weapon is thrown by the trigger alone.",
-              "shape": "part",
-              "part": "throw.charge",
-              "optional": true,
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "is_unlimited",
-              "about": "Whether the holder still has the weapon after the throw, so that it never runs out.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "false",
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "throw.charge"
-          ],
-          "container": "single",
-          "about": "Throw that gains speed while it is held back.",
-          "fields": [
-            {
-              "name": "start_speed",
-              "about": "Speed of a throw let go at once.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "maximum": 1000.0,
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "metres a second",
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": true
-            },
-            {
-              "name": "full_speed",
-              "about": "Speed of a throw held for the whole `time`, above `start_speed`.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "exclusiveMinimum": 0.0,
-                  "maximum": 1000.0,
-                  "type": "number"
-                },
-                "unit": "metres a second",
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": true
-            },
-            {
-              "name": "time",
-              "about": "Time from the moment the weapon is ready until the throw has its full speed.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "exclusiveMinimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "seconds",
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": true
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "dispersion"
+            "gun.dispersion"
           ],
           "container": "single",
           "about": "Dispersion of a weapon's shots.",
@@ -19356,7 +19273,7 @@
               "name": "holder",
               "about": "Factors on the holder's own dispersion.",
               "shape": "part",
-              "part": "dispersion.holder",
+              "part": "gun.dispersion.holder",
               "optional": false,
               "default": null,
               "required": false
@@ -19366,7 +19283,7 @@
         },
         {
           "paths": [
-            "dispersion.holder"
+            "gun.dispersion.holder"
           ],
           "container": "single",
           "about": "Factors of a firearm on its holder's own dispersion. xray16: `CWeapon::m_pdm`.",
@@ -19466,7 +19383,7 @@
         },
         {
           "paths": [
-            "recoil"
+            "gun.recoil"
           ],
           "container": "single",
           "about": "View recoil of a weapon's shots.",
@@ -19600,7 +19517,7 @@
         },
         {
           "paths": [
-            "aim_recoil"
+            "gun.aim_recoil"
           ],
           "container": "single",
           "about": "View recoil while aiming. A value left out is the same as from the hip.",
@@ -19719,7 +19636,7 @@
         },
         {
           "paths": [
-            "misfire"
+            "gun.misfire"
           ],
           "container": "single",
           "about": "Jamming of a firearm as it wears. The chance is none above the start condition, the end probability below the end condition, and linear between them. xray16: `CWeapon::GetConditionMisfireProbability`.",
@@ -19795,7 +19712,7 @@
         },
         {
           "paths": [
-            "wear"
+            "gun.wear"
           ],
           "container": "single",
           "about": "Condition lost by shots, before the factor of the round. A new weapon has a condition of 1.",
@@ -19828,6 +19745,486 @@
                   "type": "number"
                 },
                 "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "gun.muzzle",
+            "gun.suppressed_muzzle"
+          ],
+          "container": "single",
+          "about": "Effects of a shot at the muzzle of a weapon in the player's hands.",
+          "fields": [
+            {
+              "name": "flame",
+              "about": "Particles of the flame, which follow the muzzle.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "smoke",
+              "about": "Particles of the smoke, which stay where the shot left them.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "light",
+              "about": "Flash of the shot. Without one the shot lights nothing.",
+              "shape": "part",
+              "part": "gun.muzzle.light",
+              "optional": true,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "gun.muzzle.light"
+          ],
+          "container": "single",
+          "about": "Flash of a shot. Its colour and range vary at random, and it fades out over `time`. xray16: `CShootingObject::LoadLights`.",
+          "fields": [
+            {
+              "name": "color",
+              "about": "Red, green and blue of the flash. Values above 1 are brighter than white.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "range",
+              "about": "Range of the flash.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "color_spread",
+              "about": "Greatest random change of each colour.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "range_spread",
+              "about": "Greatest random change of the range.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "time",
+              "about": "Time the flash takes to fade.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "throw"
+          ],
+          "container": "single",
+          "about": "Throw of a weapon from the hand, as of a grenade. The weapon itself flies, so its entity is a projectile too.",
+          "fields": [
+            {
+              "name": "speed",
+              "about": "Speed of a throw by the trigger, which leaves as soon as the weapon is ready.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1000.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres a second",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "charge",
+              "about": "Throw that is held back by the aim control and flies farther the longer it is held. Without one, the weapon is thrown by the trigger alone.",
+              "shape": "part",
+              "part": "throw.charge",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "is_unlimited",
+              "about": "Whether the holder still has the weapon after the throw, so that it never runs out.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "throw.charge"
+          ],
+          "container": "single",
+          "about": "Throw that gains speed while it is held back.",
+          "fields": [
+            {
+              "name": "start_speed",
+              "about": "Speed of a throw let go at once.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1000.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres a second",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "full_speed",
+              "about": "Speed of a throw held for the whole `time`, above `start_speed`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 1000.0,
+                  "type": "number"
+                },
+                "unit": "metres a second",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "time",
+              "about": "Time from the moment the weapon is ready until the throw has its full speed.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "strike"
+          ],
+          "container": "single",
+          "about": "Strike with the weapon in the hands, as with a knife or a rifle's butt. It hits what is before the holder's eye.",
+          "fields": [
+            {
+              "name": "hit",
+              "about": "Hit on the first target.",
+              "shape": "part",
+              "part": "strike.hit",
+              "optional": false,
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "reach",
+              "about": "Space where the strike hits, seen from the eye along the aim.",
+              "shape": "part",
+              "part": "strike.reach",
+              "optional": false,
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "max_targets",
+              "about": "Most creatures that one strike hits.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "next_target_share",
+              "about": "Share of the hit that each further target takes of the one before it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1.0",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "strike.hit"
+          ],
+          "container": "single",
+          "about": "Hit of a strike on its target, with a body or a weapon.",
+          "fields": [
+            {
+              "name": "damage_type",
+              "about": "Damage type of the hit.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "power",
+              "about": "Power of the hit before the target's protection; 1 is a creature's full health.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "impulse",
+              "about": "Impulse of the push, in newton-seconds.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "direction",
+              "about": "Direction of the push from the striker's view: right, up and ahead. Its length has no effect.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "strike.reach"
+          ],
+          "container": "single",
+          "about": "Space where a strike hits, by distance and by the angles from where the striker faces or aims, as in X-Ray's `SAAParam::foh`. A creature that strikes with its body measures it from its feet to its target's, and one that strikes with a weapon from its eye.",
+          "fields": [
+            {
+              "name": "distance",
+              "about": "Greatest distance to the target.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "min_yaw",
+              "about": "Smallest sideways angle, positive to the left and negative to the right; without it, a quarter turn to the right.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": "radians",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "max_yaw",
+              "about": "Largest sideways angle, positive to the left and negative to the right; without it, a quarter turn to the left.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": "radians",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "min_pitch",
+              "about": "Smallest vertical angle, positive up and negative down; without it, straight down.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": "radians",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "max_pitch",
+              "about": "Largest vertical angle, positive up and negative down; without it, straight up.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": "radians",
                 "reference": null,
                 "words": []
               },
@@ -19951,151 +20348,6 @@
               },
               "default": "3",
               "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "muzzle",
-            "suppressed_muzzle"
-          ],
-          "container": "single",
-          "about": "Effects of a shot at the muzzle of a weapon in the player's hands.",
-          "fields": [
-            {
-              "name": "flame",
-              "about": "Particles of the flame, which follow the muzzle.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "smoke",
-              "about": "Particles of the smoke, which stay where the shot left them.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "light",
-              "about": "Flash of the shot. Without one the shot lights nothing.",
-              "shape": "part",
-              "part": "muzzle.light",
-              "optional": true,
-              "default": null,
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "muzzle.light"
-          ],
-          "container": "single",
-          "about": "Flash of a shot. Its colour and range vary at random, and it fades out over `time`. xray16: `CShootingObject::LoadLights`.",
-          "fields": [
-            {
-              "name": "color",
-              "about": "Red, green and blue of the flash. Values above 1 are brighter than white.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "items": {
-                    "minimum": 0.0,
-                    "type": "number"
-                  },
-                  "maxItems": 3,
-                  "minItems": 3,
-                  "type": "array"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": true
-            },
-            {
-              "name": "range",
-              "about": "Range of the flash.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "metres",
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": true
-            },
-            {
-              "name": "color_spread",
-              "about": "Greatest random change of each colour.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "range_spread",
-              "about": "Greatest random change of the range.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "metres",
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "time",
-              "about": "Time the flash takes to fade.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "seconds",
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": true
             }
           ],
           "variants": null
@@ -20366,6 +20618,21 @@
             {
               "name": "throw_start",
               "about": "Readying the weapon for a throw, as by pulling the pin of a grenade.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "strike",
+              "about": "Strike with the weapon, whether or not it hits anybody.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -21223,6 +21490,42 @@
               "optional": true,
               "default": null,
               "required": false
+            },
+            {
+              "name": "strike",
+              "about": "Striking with the weapon, which lands at the first mark after the start of the motion, else at its end. Without this motion it lands at once.",
+              "shape": "part",
+              "part": "motions.draw",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "strike_end",
+              "about": "Drawing the weapon back after a strike.",
+              "shape": "part",
+              "part": "motions.draw",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "secondary_strike",
+              "about": "Striking with the weapon's second attack, which lands as `strike` does.",
+              "shape": "part",
+              "part": "motions.draw",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "secondary_strike_end",
+              "about": "Drawing the weapon back after a strike of its second attack.",
+              "shape": "part",
+              "part": "motions.draw",
+              "optional": true,
+              "default": null,
+              "required": false
             }
           ],
           "variants": null
@@ -21247,7 +21550,11 @@
             "motions.switch_attack",
             "motions.throw_start",
             "motions.throw_hold",
-            "motions.throw"
+            "motions.throw",
+            "motions.strike",
+            "motions.strike_end",
+            "motions.secondary_strike",
+            "motions.secondary_strike_end"
           ],
           "container": "single",
           "about": "Motion the hands and the weapon play together.",

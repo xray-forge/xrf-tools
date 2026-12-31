@@ -1,12 +1,9 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use xrf_game_contract::MovementHeading;
+use xrf_game_contract::{MovementHeading, StrikeHit, StrikeReach};
 use xrf_game_definition::Definition;
 use xrf_math::glam::Vec3;
-
-use crate::monster::attack_reach::AttackReach;
-use crate::monster::strike_hit::StrikeHit;
 
 /// Leap of a monster at its target, and its strike in the air, as in X-Ray's `CControlJump`.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
@@ -42,8 +39,8 @@ impl MonsterJump {
   }
 
   /// Returns the reach of the strike in the air.
-  pub(crate) fn get_reach(&self) -> AttackReach {
-    AttackReach::of_jump(self.strike_distance)
+  pub(crate) fn get_reach(&self) -> StrikeReach {
+    StrikeReach::of_jump(self.strike_distance)
   }
 
   /// Returns whether a monster facing `heading` may leap at a target `offset` metres from it

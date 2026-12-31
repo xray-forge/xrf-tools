@@ -1,2 +1,3 @@
 pub(crate) mod game_bullet_targets;
 pub(crate) mod game_creature_equipment;
+pub(crate) mod game_strikes;

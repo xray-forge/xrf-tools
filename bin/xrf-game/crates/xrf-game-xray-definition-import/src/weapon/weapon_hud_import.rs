@@ -18,7 +18,7 @@ pub(crate) struct WeaponHudImport<'a> {
   /// Name of the section.
   name: &'a str,
   section: ConfigSection<'a>,
-  /// Class of the firearm it draws; `None` for a weapon that is thrown.
+  /// Class of the firearm it draws; `None` for a weapon that is no gun.
   class: Option<FirearmClass>,
   look: WeaponHudLook,
   models: &'a HudModelMotions,
@@ -127,6 +127,22 @@ impl<'a> WeaponHudImport<'a> {
       ("throw_start", "anm_throw_begin"),
       ("throw_hold", "anm_throw_idle"),
       ("throw", "anm_throw"),
+    ],
+  )];
+
+  /// The same of a knife (`CWeaponKnife`). Configs name the motions that draw it back in two ways.
+  const MELEE_MOTIONS: [(&'static str, &'static [(&'static str, &'static str)]); 1] = [(
+    "motions",
+    &[
+      ("draw", "anm_show"),
+      ("holster", "anm_hide"),
+      ("idle", "anm_idle"),
+      ("strike", "anm_attack"),
+      ("strike_end", "anm_attack_end"),
+      ("strike_end", "anm_attack_e"),
+      ("secondary_strike", "anm_attack2"),
+      ("secondary_strike_end", "anm_attack2_end"),
+      ("secondary_strike_end", "anm_attack2_e"),
     ],
   )];
 
@@ -287,6 +303,7 @@ impl<'a> WeaponHudImport<'a> {
     } else {
       ("aim_hud_offset_pos", "aim_hud_offset_rot")
     };
+    let is_aimed: bool = !matches!(self.look, WeaponHudLook::Thrown | WeaponHudLook::Melee);
 
     for (field, key, is_required) in [
       ("hands.position", "hands_position", true),
@@ -295,8 +312,8 @@ impl<'a> WeaponHudImport<'a> {
       ("item.orientation", "item_orientation", true),
       ("rest_offset.position", "base_hud_offset_pos", false),
       ("rest_offset.rotation", "base_hud_offset_rot", false),
-      ("aim_offset.position", aim_position, self.look != WeaponHudLook::Thrown),
-      ("aim_offset.rotation", aim_rotation, self.look != WeaponHudLook::Thrown),
+      ("aim_offset.position", aim_position, is_aimed),
+      ("aim_offset.rotation", aim_rotation, is_aimed),
     ] {
       let widescreen: String = format!("{key}_16x9");
       let plain: Option<&str> = self.section.get(key);
@@ -328,6 +345,7 @@ impl<'a> WeaponHudImport<'a> {
       WeaponHudLook::WithLauncher => &Self::WITH_LAUNCHER_MOTIONS,
       WeaponHudLook::Launcher => &Self::LAUNCHER_MOTIONS,
       WeaponHudLook::Thrown => &Self::THROWN_MOTIONS,
+      WeaponHudLook::Melee => &Self::MELEE_MOTIONS,
       WeaponHudLook::Bare if is_double_barrel => &Self::BARREL_MOTIONS,
       WeaponHudLook::Bare => &Self::MOTIONS,
     };
@@ -345,8 +363,9 @@ impl<'a> WeaponHudImport<'a> {
           continue;
         }
 
-        if index == 0 {
-          full.insert(field, line);
+        // The first of a field's keys counts.
+        if index == 0 && !line.is_empty() && full.insert(field, line).is_some() {
+          continue;
         }
 
         self.write_motion(field, key, line);

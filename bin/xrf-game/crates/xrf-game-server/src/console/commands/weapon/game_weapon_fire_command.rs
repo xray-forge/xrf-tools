@@ -12,8 +12,8 @@ pub(crate) struct GameWeaponFireCommand;
 impl CommandDeclaration for GameWeaponFireCommand {
   const NAME: &'static str = "fire";
   const GROUP: Option<&'static str> = Some(GameWeaponCommands::WEAPON);
-  const ABOUT: &'static str =
-    "holds the trigger of the drawn weapon, or throws a grenade, as its key does, until `weapon release`";
+  const ABOUT: &'static str = "holds the trigger of the drawn weapon, throws a grenade or strikes with a knife, as its key does, until \
+     `weapon release`";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

@@ -2,6 +2,7 @@ use xrf_game_objects::{EntityName, ObjectId, ObjectMagazine};
 use xrf_game_serialization::StateSerialize;
 
 use crate::state::weapon_attack::WeaponAttack;
+use crate::state::weapon_hand_strike::WeaponHandStrike;
 use crate::state::weapon_hand_throw::WeaponHandThrow;
 use crate::state::weapon_motion_play::WeaponMotionPlay;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
@@ -49,6 +50,8 @@ pub struct WeaponHand {
   pub is_next_mode: bool,
   /// Throw that the weapon is in; `None` for one that is not being thrown.
   pub throw: Option<WeaponHandThrow>,
+  /// Strike that the weapon makes; `None` for one that is not striking.
+  pub strike: Option<WeaponHandStrike>,
 }
 
 impl WeaponHand {
@@ -74,6 +77,7 @@ impl WeaponHand {
       was_empty: false,
       is_next_mode: false,
       throw: None,
+      strike: None,
     }
   }
 
@@ -97,15 +101,12 @@ impl WeaponHand {
 
   /// Returns the item whose condition and magazine the attack has: the weapon, or the attachment with that attack.
   pub fn get_source(&self) -> ObjectId {
-    match self.attack {
-      WeaponAttack::Primary | WeaponAttack::BuiltIn => self.item,
-      WeaponAttack::Fitted(attachment) => attachment,
-    }
+    self.attack.get_source(self.item)
   }
 
   /// Returns the item whose attachments act on the attack, as a scope or a silencer does; `None` for a built in one,
   /// which nothing is fitted to.
   pub fn get_fitted_item(&self) -> Option<ObjectId> {
-    (self.attack != WeaponAttack::BuiltIn).then(|| self.get_source())
+    self.attack.get_fitted_item(self.item)
   }
 }

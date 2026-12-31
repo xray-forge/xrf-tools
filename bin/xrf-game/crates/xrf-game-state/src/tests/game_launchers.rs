@@ -40,8 +40,8 @@ fn launching_state() -> GameState {
       1,
     )
     .replacen(
-      "bullet.speed = 900",
-      "launch.speed = 20\nlaunch.is_drop_compensated = true\nbullet.speed = 900",
+      "gun.bullet.speed = 900",
+      "gun.launch.speed = 20\ngun.launch.is_drop_compensated = true\ngun.bullet.speed = 900",
       1,
     );
   let data = static_data_mut(&mut state);

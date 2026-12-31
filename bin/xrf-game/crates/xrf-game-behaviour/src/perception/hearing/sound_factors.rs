@@ -38,9 +38,11 @@ impl SoundFactors {
       SoundKind::Step => self.creature,
       SoundKind::Collision => self.world,
       SoundKind::WeaponDraw | SoundKind::WeaponHolster => self.weapon * self.item,
-      SoundKind::WeaponShot | SoundKind::WeaponEmptyClick | SoundKind::WeaponReload | SoundKind::Explosion => {
-        self.weapon
-      }
+      SoundKind::WeaponShot
+      | SoundKind::WeaponStrike
+      | SoundKind::WeaponEmptyClick
+      | SoundKind::WeaponReload
+      | SoundKind::Explosion => self.weapon,
       SoundKind::ItemUse => self.item,
     }
   }

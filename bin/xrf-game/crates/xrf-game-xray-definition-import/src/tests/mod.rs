@@ -18,6 +18,7 @@ mod placements;
 mod projectiles;
 mod slots;
 mod sounds;
+mod strikes;
 mod throws;
 mod visuals;
 mod weapons;

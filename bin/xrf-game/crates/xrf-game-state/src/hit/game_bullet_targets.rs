@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use xrf_game_ballistics::{BodyRayHit, BodySweepHit, BulletTarget, BulletTargets};
-use xrf_game_body::{BodyModelCache, BodyRay, CreatureBody};
+use xrf_game_ballistics::{BodyPart, BodyRayHit, BodySweepHit, BulletTarget, BulletTargets};
+use xrf_game_body::{BodyModelCache, BodyRay, CreatureBody, HitBox};
 use xrf_game_movement::Knockdown;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Persistent, Store};
@@ -10,8 +10,8 @@ use xrf_math::glam::{Mat4, Vec3};
 use crate::body::creature_poser::CreaturePoser;
 use crate::body::fallen_poses::FallenPoses;
 
-/// Bodies bullets and projectiles can hit at a tick: every online creature with a body, posed by [`CreaturePoser`] only
-/// when a line passes within reach of its bind pose.
+/// Bodies bullets, projectiles and strikes can hit at a tick: every online creature with a body, posed by
+/// [`CreaturePoser`] only when a line passes within reach of its bind pose.
 pub(crate) struct GameBulletTargets<'a> {
   pub(crate) poser: CreaturePoser<'a>,
   pub(crate) body_models: &'a BodyModelCache,
@@ -40,6 +40,33 @@ impl BulletTargets for GameBulletTargets<'_> {
       .filter_map(|(id, body)| self.read_bones(id, |bones| body.model.sweep_sphere(bones, ray, radius)))
       .map(|(distance, normal)| BodySweepHit { distance, normal })
       .min_by(|hit, other| hit.distance.total_cmp(&other.distance))
+  }
+
+  fn list_parts(&self, start: Vec3, radius: f32, skipped: Option<ObjectId>) -> Vec<BodyPart> {
+    let point: BodyRay = BodyRay {
+      start,
+      direction: Vec3::Z,
+      range: 0.0,
+    };
+
+    self
+      .find_in_reach(point, radius, skipped)
+      .flat_map(|(id, body)| {
+        self.read_bones(id, |bones| {
+          body
+            .model
+            .get_boxes()
+            .iter()
+            .filter_map(|hit_box| {
+              Some(BodyPart {
+                target: Self::get_target(id, hit_box),
+                center: hit_box.get_center(bones.get(hit_box.bone)?),
+              })
+            })
+            .collect::<Vec<BodyPart>>()
+        })
+      })
+      .collect()
   }
 }
 
@@ -97,6 +124,14 @@ impl GameBulletTargets<'_> {
     }
   }
 
+  /// Returns `hit_box` of creature `id` as a target.
+  fn get_target(id: ObjectId, hit_box: &HitBox) -> BulletTarget {
+    BulletTarget {
+      object: id,
+      bone: u16::try_from(hit_box.bone).unwrap_or(u16::MAX),
+    }
+  }
+
   /// Returns the bone shapes of creature `id` that `ray` hits.
   fn cast_creature(&self, id: ObjectId, body: &CreatureBody, ray: BodyRay) -> Vec<BodyRayHit> {
     self.read_bones(id, |bones| {
@@ -108,10 +143,7 @@ impl GameBulletTargets<'_> {
           let hit_box = &body.model.get_boxes()[index];
 
           BodyRayHit {
-            target: BulletTarget {
-              object: id,
-              bone: u16::try_from(hit_box.bone).unwrap_or(u16::MAX),
-            },
+            target: Self::get_target(id, hit_box),
             distance,
             material: self.body_models.find_material(&hit_box.material),
             center: hit_box.get_center(&bones[hit_box.bone]),

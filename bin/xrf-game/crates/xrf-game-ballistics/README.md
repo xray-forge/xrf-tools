@@ -1,9 +1,10 @@
 # xrf-game-ballistics
 
 Flies bullets in the game loop as X-Ray's single-player bullet manager does, sets off explosions as its explosives do,
-and flies projectiles: thrown grenades, launched rounds and rockets. `Projectiles::step` flies the projectiles,
-`Explosions::step` sets off the explosions, those of projectiles that ended among them, then `Ballistics::step` flies
-the bullets, fragments among them. A replay plays all three the same.
+flies projectiles (thrown grenades, launched rounds and rockets) and finds whom a strike hits. `Projectiles::step` flies
+the projectiles, `Explosions::step` sets off the explosions, those of projectiles that ended among them, then
+`Ballistics::step` flies the bullets, fragments among them, and `Strikes::find_targets` serves the strikes that land. A
+replay plays all four the same.
 
 ## Shots
 
@@ -178,6 +179,22 @@ range = 15
 - One that leaves the level's bounds (open above) or the physics world goes without exploding.
 
 `Projectiles::step` returns the objects that moved and those that ended, and the caller moves and releases them.
+
+## Strikes
+
+A `Strike` ([xrf-game-contract](../xrf-game-contract/README.md)) is a knife's slash or stab as it lands.
+`Strikes::find_targets` returns the body parts that it hits, one of each creature, with the share of the hit that each
+takes:
+
+- The body straight ahead comes first, hit where the aim meets it. Then come the others whose parts have their centre
+  in reach, nearest the aim first, each by its part nearest the aim, up to the strike's `max_targets`.
+- The level stops a strike on its way to a part, but for the faces that every bullet passes, such as a bush. Bodies do
+  not shelter one another.
+- It lands at once, draws nothing at random and never hits who strikes. A body lying dead takes a place among the
+  targets, as it stops a bullet.
+
+X-Ray fires a short bullet at each target instead, and at the body straight ahead alone where there is one. The hits
+here have no bullet, so they pierce no armour, and a strike goes on to its other targets.
 
 ## Checks
 

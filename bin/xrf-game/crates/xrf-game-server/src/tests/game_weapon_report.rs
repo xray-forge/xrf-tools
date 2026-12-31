@@ -1,13 +1,18 @@
 //! Lines of the `weapon` read.
 
+use std::f32::consts::FRAC_PI_4;
+
 use xrf_game_attributes::ModifierOperation;
+use xrf_game_contract::{DamageTypeKind, StrikeHit, StrikeReach};
+use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::{
   ActiveSight, WeaponAction, WeaponAttack, WeaponHandThrow, WeaponLaunch, WeaponMotionPlay, WeaponSight,
-  WeaponSightZoom, WeaponState, WeaponThrow, WeaponThrowCharge,
+  WeaponSightZoom, WeaponState, WeaponStrike, WeaponThrow, WeaponThrowCharge,
 };
+use xrf_math::glam::Vec3;
 
 use crate::read::inspect::game_inspect_modifier::GameInspectModifier;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
@@ -56,6 +61,8 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
       },
     )),
     throw: None,
+    strike: None,
+    second_strike: None,
     is_suppressed: true,
     sight_entity: Some(EntityName::new("scope")),
     attributes: vec![
@@ -114,6 +121,8 @@ fn says_the_second_attack_that_the_firearm_is_in() {
       recoil: (0.0, 0.0),
       launch: None,
       throw: None,
+      strike: None,
+      second_strike: None,
       is_suppressed: false,
       sight_entity: None,
       attributes: Vec::new(),
@@ -144,6 +153,8 @@ fn says_no_motion_or_ammo_and_leaves_out_a_fire_mode_that_no_definition_tells() 
     recoil: (0.0, 0.0),
     launch: None,
     throw: None,
+    strike: None,
+    second_strike: None,
     is_suppressed: false,
     sight_entity: None,
     attributes: Vec::new(),
@@ -179,6 +190,8 @@ fn says_how_a_thrown_weapon_is_thrown_and_the_throw_it_is_in() {
         }),
         is_unlimited: false,
       }),
+      strike: None,
+      second_strike: None,
       is_suppressed: false,
       sight_entity: None,
       attributes: Vec::new(),
@@ -204,4 +217,50 @@ fn says_how_a_thrown_weapon_is_thrown_and_the_throw_it_is_in() {
     has_left: true,
   });
   assert_eq!(describe(&hand)[3], "thrown at 17.5 m/s");
+}
+
+#[test]
+fn says_how_a_weapon_strikes_and_how_its_second_attack_does() {
+  let slash: WeaponStrike = WeaponStrike {
+    hit: StrikeHit {
+      damage_type: DefinitionReference::<DamageTypeKind>::parse("cut").expect("a name"),
+      power: 1.0,
+      impulse: 10.0,
+      direction: Vec3::Z,
+    },
+    reach: StrikeReach {
+      distance: 1.7,
+      min_yaw: Some(-FRAC_PI_4),
+      max_yaw: Some(FRAC_PI_4),
+      min_pitch: None,
+      max_pitch: None,
+    },
+    max_targets: 3,
+    next_target_share: 0.75,
+  };
+  let mut stab: WeaponStrike = slash.clone();
+
+  stab.hit.power = 3.0;
+  stab.max_targets = 1;
+
+  let report: GameWeaponReport = GameWeaponReport {
+    hand: fixture_states::drawn_rifle(),
+    weapon: fixture_states::loaded_rifle(None),
+    recoil: (0.0, 0.0),
+    launch: None,
+    throw: None,
+    strike: Some(slash),
+    second_strike: Some(stab),
+    is_suppressed: false,
+    sight_entity: None,
+    attributes: Vec::new(),
+  };
+
+  assert_eq!(
+    report.describe()[2..4],
+    [
+      "strikes for 1 cut up to 1.70 m away, -45 to 45 degrees aside and -90 to 90 up, 3 at most, each ×0.75 of the last",
+      "second attack strikes for 3 cut up to 1.70 m away, -45 to 45 degrees aside and -90 to 90 up, 1 at most",
+    ]
+  );
 }

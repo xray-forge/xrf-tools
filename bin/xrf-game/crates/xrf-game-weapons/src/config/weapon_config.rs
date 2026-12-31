@@ -8,19 +8,18 @@ use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::definition::defined_weapon::DefinedWeapon;
 use crate::definition::fire_mode::FireMode;
 use crate::definition::weapon_definition::WeaponDefinition;
-use crate::definition::weapon_fire::WeaponFire;
 use crate::definition::weapon_launch::WeaponLaunch;
 use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_sight::WeaponSight;
 use crate::definition::weapon_sounds::WeaponSounds;
+use crate::definition::weapon_strike::WeaponStrike;
 use crate::definition::weapon_throw::WeaponThrow;
-use crate::definition::weapon_wear::WeaponWear;
 use crate::event::weapon_event_kind::WeaponEventKind;
 
 /// Runtime values of one attack of a weapon, made from its definition. Angles are in radians and fire rates in seconds
-/// a shot. One that is thrown takes no ammo, has no fire modes and holds no rounds.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+/// a shot. One that is thrown or strikes takes no ammo, has no fire modes and holds no rounds.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct WeaponConfig {
   /// Name of the hud that draws the weapon; `None` for a second attack until it is a weapon's.
   pub hud: Option<String>,
@@ -69,64 +68,62 @@ pub struct WeaponConfig {
   pub ballistics: WeaponBallistics,
   /// Launch of the projectiles that rounds name; `None` for a weapon that fires bullets alone.
   pub launch: Option<WeaponLaunch>,
-  /// Throw of the weapon itself; `None` for one that fires.
+  /// Throw of the weapon itself; `None` for one that stays in the hand.
   pub throw: Option<WeaponThrow>,
+  /// Strike with the weapon; `None` for one that fires or is thrown.
+  pub strike: Option<WeaponStrike>,
   /// View recoil from the hip, and while aiming.
   pub recoil: CameraRecoil,
   pub aim_recoil: CameraRecoil,
 }
 
 impl WeaponConfig {
+  /// Mark that only shows the rounds of a model that shows them.
+  const BULLETS_MARK: &'static str = "lmg_reload";
+
   /// Creates the runtime values of the weapon that `weapon` defines.
   pub fn of_definition(weapon: &DefinedWeapon) -> Self {
     let definition: &WeaponDefinition = &weapon.definition;
-    let fire: Option<&WeaponFire> = definition.fire.as_ref();
-    let wear: Option<&WeaponWear> = definition.wear.as_ref();
-    let shot_time: f32 = fire.map_or(0.0, |fire| 60.0 / fire.rate);
-    let shot_wear: f32 = wear.map_or(0.0, |wear| wear.first_shot);
-    let recoil: CameraRecoil = definition
-      .recoil
-      .as_ref()
-      .map(CameraRecoil::of_definition)
-      .unwrap_or_default();
-
-    Self {
+    let base: Self = Self {
       hud: definition.hud.as_ref().map(|hud| String::from(hud.get_name())),
-      shot_time,
-      mode_shot_time: fire
-        .and_then(|fire| fire.burst_rate)
-        .map_or(shot_time, |rate| 60.0 / rate),
-      is_cycle_down: fire.is_some_and(|fire| fire.is_burst_rate_first),
-      fire_modes: fire
-        .into_iter()
-        .flat_map(|fire| &fire.modes)
-        .copied()
-        .map(FireMode::get_queue_size)
-        .collect(),
-      magazine_size: definition.magazine_size.unwrap_or(0),
-      ammo_classes: weapon.ammo_classes.clone(),
-      misfire: definition.misfire.unwrap_or_default(),
-      condition_shot_dec: shot_wear,
-      condition_queue_shot_dec: wear.and_then(|wear| wear.next_shot).unwrap_or(shot_wear),
-      is_reload_by_round: definition.reload.is_by_round,
-      is_empty_close: definition.reload.is_empty_close,
-      is_reload_automatic: definition.reload.is_automatic,
       is_aim_enabled: definition.aim.is_enabled,
       aim_hands_time: definition.aim.hands_time,
       sight: definition.sight,
       hud_field_of_view: definition.hud_field_of_view,
-      reload_mark: definition.reload.mark.clone(),
-      has_bullet_bones: definition.reload.has_round_bones,
       sounds: definition.sounds.clone(),
-      fitted_sounds: None,
-      muzzle: definition.muzzle.clone(),
-      suppressed_muzzle: definition.suppressed_muzzle.clone(),
-      is_suppressed: definition.is_suppressed,
-      ballistics: WeaponBallistics::of_definition(definition.bullet.as_ref(), definition.dispersion.as_ref()),
-      launch: definition.launch,
       throw: definition.throw,
-      aim_recoil: recoil.with_aim(&definition.aim_recoil),
+      strike: definition.strike.clone(),
+      ..Self::default()
+    };
+    let Some(gun) = &definition.gun else {
+      return base;
+    };
+    let shot_time: f32 = 60.0 / gun.fire.rate;
+    let recoil: CameraRecoil = CameraRecoil::of_definition(&gun.recoil);
+
+    Self {
+      shot_time,
+      mode_shot_time: gun.fire.burst_rate.map_or(shot_time, |rate| 60.0 / rate),
+      is_cycle_down: gun.fire.is_burst_rate_first,
+      fire_modes: gun.fire.modes.iter().copied().map(FireMode::get_queue_size).collect(),
+      magazine_size: gun.magazine_size,
+      ammo_classes: weapon.ammo_classes.clone(),
+      misfire: gun.misfire,
+      condition_shot_dec: gun.wear.first_shot,
+      condition_queue_shot_dec: gun.wear.next_shot.unwrap_or(gun.wear.first_shot),
+      is_reload_by_round: gun.reload.is_by_round,
+      is_empty_close: gun.reload.is_empty_close,
+      is_reload_automatic: gun.reload.is_automatic,
+      reload_mark: gun.reload.mark.clone(),
+      has_bullet_bones: gun.reload.has_round_bones,
+      muzzle: gun.muzzle.clone(),
+      suppressed_muzzle: gun.suppressed_muzzle.clone(),
+      is_suppressed: gun.is_suppressed,
+      ballistics: WeaponBallistics::of_definition(gun.bullet.as_ref(), &gun.dispersion),
+      launch: gun.launch,
+      aim_recoil: recoil.with_aim(&gun.aim_recoil),
       recoil,
+      ..base
     }
   }
 
@@ -156,6 +153,11 @@ impl WeaponConfig {
       .find_map(|sounds| sounds.find_played(event, is_player))
   }
 
+  /// Returns whether it loads rounds and shoots them.
+  pub const fn is_gun(&self) -> bool {
+    self.throw.is_none() && self.strike.is_none()
+  }
+
   /// Returns every sound it may play.
   pub(crate) fn list_sounds(&self) -> impl Iterator<Item = &DefinitionReference<SoundDefinitionKind>> {
     self.list_sound_sets().flat_map(WeaponSounds::list)
@@ -164,6 +166,12 @@ impl WeaponConfig {
   /// Returns its sounds, those that replace others first.
   fn list_sound_sets(&self) -> impl Iterator<Item = &WeaponSounds> {
     self.fitted_sounds.iter().chain([&self.sounds])
+  }
+
+  /// Returns whether a reload fills the magazine at the mark `name` of its motion: any mark, or the one that the weapon
+  /// names. The mark at which a model shows its rounds never does.
+  pub(crate) fn is_reload_mark(&self, name: &str) -> bool {
+    self.reload_mark.as_ref().is_none_or(|mark| mark == name) && !(self.has_bullet_bones && name == Self::BULLETS_MARK)
   }
 
   /// Returns the view recoil from the hip, or while aiming.

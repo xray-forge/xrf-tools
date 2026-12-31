@@ -157,6 +157,12 @@ impl<'a> WeaponLauncherImport<'a> {
       notes: gun.notes,
     };
 
+    if let Some(hud) = hud {
+      launcher.weapon.write("hud", hud);
+    }
+
+    launcher.weapon.start_part("gun");
+
     for round in launcher.write_ammo(self.items, Self::AMMO) {
       if self.projectiles.find(round).is_none() {
         launcher.note(
@@ -169,16 +175,12 @@ impl<'a> WeaponLauncherImport<'a> {
     // `CWeaponMagazinedWGrenade::PerformSwitchGL` leaves a launcher one round.
     launcher.weapon.write("magazine_size", 1);
 
-    if let Some(hud) = hud {
-      launcher.weapon.write("hud", hud);
-    }
-
-    launcher.weapon.start_part("fire");
+    launcher.weapon.start_part("gun.fire");
     launcher.write_rate();
     launcher.weapon.write("modes", "single");
-    launcher.weapon.start_part("reload");
+    launcher.weapon.start_part("gun.reload");
     launcher.weapon.write("is_automatic", true);
-    launcher.weapon.start_part("launch");
+    launcher.weapon.start_part("gun.launch");
 
     let velocity: f32 = speed.get_f32(Self::SPEED).unwrap_or_else(|| {
       launcher.notes.push(DefinitionImportNote::of_key(
@@ -193,12 +195,12 @@ impl<'a> WeaponLauncherImport<'a> {
     launcher.weapon.write("speed", velocity);
     launcher.weapon.write("is_drop_compensated", true);
     launcher.write_dispersion();
-    launcher.weapon.start_part("recoil");
+    launcher.weapon.start_part("gun.recoil");
     launcher.write_recoil();
-    launcher.weapon.start_part("misfire");
+    launcher.weapon.start_part("gun.misfire");
     launcher.weapon.write("start_condition", 1);
     launcher.weapon.write("end_probability", 0);
-    launcher.weapon.start_part("wear");
+    launcher.weapon.start_part("gun.wear");
     launcher.weapon.write("first_shot", 0);
 
     if let Some(flame) = launcher
@@ -206,7 +208,7 @@ impl<'a> WeaponLauncherImport<'a> {
       .get("grenade_flame_particles")
       .filter(|flame| !flame.is_empty())
     {
-      launcher.weapon.start_part("muzzle");
+      launcher.weapon.start_part("gun.muzzle");
       launcher.weapon.write("flame", flame);
     }
 

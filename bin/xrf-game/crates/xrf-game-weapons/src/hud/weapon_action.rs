@@ -57,6 +57,18 @@ pub enum WeaponAction {
   /// Throwing the weapon.
   #[state(tag = 18)]
   Throw,
+  /// Striking with the weapon.
+  #[state(tag = 19)]
+  Strike,
+  /// Drawing the weapon back after a strike.
+  #[state(tag = 20)]
+  StrikeEnd,
+  /// Striking with the weapon's second attack.
+  #[state(tag = 21)]
+  SecondaryStrike,
+  /// Drawing the weapon back after a strike of its second attack.
+  #[state(tag = 22)]
+  SecondaryStrikeEnd,
 }
 
 impl WeaponAction {
@@ -82,6 +94,10 @@ impl WeaponAction {
       Self::ThrowStart => "throw_start",
       Self::ThrowHold => "throw_hold",
       Self::Throw => "throw",
+      Self::Strike => "strike",
+      Self::StrikeEnd => "strike_end",
+      Self::SecondaryStrike => "secondary_strike",
+      Self::SecondaryStrikeEnd => "secondary_strike_end",
     }
   }
 }

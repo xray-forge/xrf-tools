@@ -3,7 +3,8 @@
 pub enum ResolveSystem {
   /// Projectiles in flight, those launched this tick included, whose explosions go off next where they end.
   Projectiles,
-  /// The explosions set off, then bullets in flight, including rounds fired and fragments thrown this tick.
+  /// The explosions set off, then bullets in flight, including rounds fired and fragments thrown this tick, then the
+  /// strikes with weapons that land.
   Ballistics,
   /// Effects, taken off when they end, changed as requested and summed into attribute modifiers before anything reads
   /// them.

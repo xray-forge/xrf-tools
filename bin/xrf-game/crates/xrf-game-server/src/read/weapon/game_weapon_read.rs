@@ -3,7 +3,9 @@ use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_state::{GameHandFrame, GameState, GameWeaponModel, GameWeaponModelRead};
-use xrf_game_weapons::{WeaponConfig, WeaponConfigs, WeaponHolder, WeaponLaunch, WeaponModifiers, Weapons};
+use xrf_game_weapons::{
+  WeaponConfig, WeaponConfigKey, WeaponConfigs, WeaponHolder, WeaponLaunch, WeaponModifiers, Weapons,
+};
 
 use crate::read::game_read::GameRead;
 use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
@@ -50,11 +52,15 @@ impl GameRead for GameWeaponRead {
       launch,
       is_suppressed: Weapons::is_suppressed(configs, config, objects, &fitted),
       throw: config.throw,
-      attributes: if config.throw.is_some() {
-        Vec::new()
-      } else {
-        GameWeaponAttributeReading::list(&modifiers, config, hand.hand.is_aiming)
-      },
+      strike: config.strike.clone(),
+      second_strike: configs
+        .find(&WeaponConfigKey {
+          is_secondary: true,
+          ..hand.config.clone()
+        })
+        .filter(|_| !hand.config.is_secondary)
+        .and_then(|config| config.strike.clone()),
+      attributes: GameWeaponAttributeReading::list(&modifiers, config, hand.hand.is_aiming),
       recoil: holder
         .recoil
         .filter(|recoil| recoil.weapon == hand.hand.item)

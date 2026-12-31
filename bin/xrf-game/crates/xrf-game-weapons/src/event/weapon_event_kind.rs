@@ -37,4 +37,6 @@ pub enum WeaponEventKind {
   },
   /// Weapon readied for a throw, as a grenade whose pin is pulled (`sndCheckout`).
   ThrowStart,
+  /// Strike landed, whether or not it hit anybody.
+  Strike,
 }

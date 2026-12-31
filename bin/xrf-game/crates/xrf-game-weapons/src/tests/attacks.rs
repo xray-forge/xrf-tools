@@ -252,8 +252,8 @@ fn an_empty_weapon_that_loads_by_itself_round_by_round_idles_with_nothing_to_loa
   let mut scene: Scene = Scene::new();
 
   scene.configs = configs_of(&DEFINITIONS.replace(
-    "reload.is_by_round = true",
-    "reload.is_by_round = true\nreload.is_automatic = true",
+    "gun.reload.is_by_round = true",
+    "gun.reload.is_by_round = true\ngun.reload.is_automatic = true",
   ));
 
   let pump: ObjectId = scene.give(PUMP);
@@ -397,7 +397,11 @@ fn the_hands_look_and_sound_as_the_weapon_says_for_what_is_fitted() {
     second.sounds.shot.as_ref(),
     "the attachment's own, which the weapon does not replace"
   );
-  assert_eq!(configs.list_huds(&EntityName::new(RIFLE)).count(), 3);
+  assert_eq!(
+    configs.list_huds(&EntityName::new(RIFLE)).count(),
+    5,
+    "its own, and two for each attachment with a second attack"
+  );
 }
 
 #[test]

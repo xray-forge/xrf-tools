@@ -1,11 +1,12 @@
 use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
-use xrf_game_contract::{ProjectileLaunch, Shot, ViewState};
+use xrf_game_contract::{ProjectileLaunch, Shot, Strike, ViewState};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{RandomStreams, RowMut};
 
 use crate::attribute::weapon_modifiers::WeaponModifiers;
 use crate::event::weapon_event::WeaponEvent;
 use crate::inventory::holder_inventory::HolderInventory;
+use crate::state::weapon_attack::WeaponAttack;
 use crate::state::weapon_hand::WeaponHand;
 use crate::system::weapon_shooter::WeaponShooter;
 
@@ -24,6 +25,7 @@ pub(crate) struct HolderContext<'a> {
   pub(crate) events: &'a mut Vec<WeaponEvent>,
   pub(crate) shots: &'a mut Vec<Shot>,
   pub(crate) launches: &'a mut Vec<ProjectileLaunch>,
+  pub(crate) strikes: &'a mut Vec<Strike>,
 }
 
 impl HolderContext<'_> {
@@ -37,11 +39,16 @@ impl HolderContext<'_> {
 
   /// Returns what modifies the attack of the weapon in `hand` now.
   pub(crate) fn get_modifiers(&self, hand: &WeaponHand) -> WeaponModifiers<'_> {
+    self.get_attack_modifiers(hand, hand.attack)
+  }
+
+  /// Returns what modifies `attack` of the weapon in `hand` now, whichever attack it is in.
+  pub(crate) fn get_attack_modifiers(&self, hand: &WeaponHand, attack: WeaponAttack) -> WeaponModifiers<'_> {
     WeaponModifiers {
       registry: self.attributes,
       objects: self.objects,
       worn: self.inventory,
-      fitted_item: hand.get_fitted_item(),
+      fitted_item: attack.get_fitted_item(hand.item),
       holder: self.holder,
       holder_row: self.attribute_row,
     }

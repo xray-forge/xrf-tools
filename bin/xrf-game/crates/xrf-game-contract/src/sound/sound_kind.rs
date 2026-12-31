@@ -36,4 +36,8 @@ pub enum SoundKind {
   /// Explosion (`SOUND_TYPE_WEAPON_SHOOTING`, which X-Ray's explosions share with shots).
   #[state(tag = 8)]
   Explosion,
+  /// Strike with a weapon in the hands (`SOUND_TYPE_WEAPON_SHOOTING`, which would have a listener take a knife for
+  /// gunfire).
+  #[state(tag = 9)]
+  WeaponStrike,
 }

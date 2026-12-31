@@ -21,7 +21,8 @@ use crate::monster::monster_attack::MonsterAttack;
 ///
 /// A creature with a firearm aims from its eye at its target's chest. Once every [`AttackOrder::PERIOD`] ticks it
 /// presses the trigger, releasing it on the next tick, or reloads when the magazine is empty. With empty hands, or
-/// something else in them, it first takes in hand the most expensive firearm it carries. A monster strikes a target in
+/// something else in them, it first takes in hand the most expensive firearm it carries, and without one it does
+/// nothing: whether a knife reaches or a grenade is worth throwing takes a decision. A monster strikes a target in
 /// reach once a period and leaps at one farther away. The controller never moves a creature toward its target, and it
 /// keeps no state.
 pub struct AttackController;
@@ -143,22 +144,31 @@ impl AttackController {
     ))
   }
 
+  /// Returns the firearm in the hands of `holder`, if any.
+  fn find_drawn_firearm(objects: &ObjectRegistry, inventory: Inventory<'_>, holder: ObjectId) -> Option<ObjectId> {
+    inventory
+      .get_active_item(objects, holder)
+      .filter(|item| Self::is_firearm(objects, inventory, *item))
+  }
+
+  fn is_firearm(objects: &ObjectRegistry, inventory: Inventory<'_>, item: ObjectId) -> bool {
+    inventory
+      .find_definition(objects, item)
+      .is_some_and(|definition| definition.r#type == ItemType::Firearm)
+  }
+
   /// Returns the firearm that `attacker` takes in hand: the most expensive of those it can, the first of equals, or
   /// `None` with a firearm in hand already (`CAI_Stalker::update_best_item_info`).
   fn find_firearm_to_equip(objects: &ObjectRegistry, inventory: Inventory<'_>, attacker: ObjectId) -> Option<ObjectId> {
-    let is_firearm = |item: ObjectId| {
-      inventory
-        .find_definition(objects, item)
-        .is_some_and(|definition| definition.r#type == ItemType::Firearm)
-    };
-
-    if inventory.get_active_item(objects, attacker).is_some_and(is_firearm) {
+    if Self::find_drawn_firearm(objects, inventory, attacker).is_some() {
       return None;
     }
 
     inventory
       .iter_held(objects, attacker)
-      .filter(|item| is_firearm(*item) && inventory.find_drawn_slot(objects, attacker, *item).is_ok())
+      .filter(|item| {
+        Self::is_firearm(objects, inventory, *item) && inventory.find_drawn_slot(objects, attacker, *item).is_ok()
+      })
       .min_by_key(|item| {
         Reverse(
           inventory
@@ -168,7 +178,7 @@ impl AttackController {
       })
   }
 
-  /// Returns the command `attacker` gives the firearm in its hands at the tick of `time`, if any.
+  /// Returns the command `attacker` gives the firearm in its hands at the tick of `time`, if any; `None` without one.
   fn find_weapon_command(
     time: &LoopTime,
     order: &AttackOrder,
@@ -176,8 +186,10 @@ impl AttackController {
     inventory: Inventory<'_>,
     attacker: ObjectId,
   ) -> Option<WeaponCommand> {
+    let firearm: ObjectId = Self::find_drawn_firearm(objects, inventory, attacker)?;
+
     match time.tick.saturating_sub(order.since) % AttackOrder::PERIOD {
-      0 if Self::is_empty(objects, inventory, attacker) => Some(WeaponCommand::Reload),
+      0 if Self::is_empty(objects, firearm) => Some(WeaponCommand::Reload),
       0 => Some(WeaponCommand::Fire { is_down: true }),
       1 => Some(WeaponCommand::Fire { is_down: false }),
       _ => None,
@@ -194,11 +206,11 @@ impl AttackController {
       .push(WeaponCommand::Fire { is_down: false });
   }
 
-  /// Returns whether the firearm in `holder`'s hands has no round loaded; false without a firearm in hand.
-  fn is_empty(objects: &ObjectRegistry, inventory: Inventory<'_>, holder: ObjectId) -> bool {
-    inventory
-      .get_active_item(objects, holder)
-      .and_then(|item| objects.get_weapons().get(item))
+  /// Returns whether `firearm` has no round loaded.
+  fn is_empty(objects: &ObjectRegistry, firearm: ObjectId) -> bool {
+    objects
+      .get_weapons()
+      .get(firearm)
       .is_some_and(|weapon| weapon.rounds == 0)
   }
 

@@ -412,16 +412,13 @@ impl GameDefinitions {
     }
 
     for (entity, weapon) in weapons.get_weapons() {
-      let is_thrown: bool = weapon.definition.throw.is_some();
+      let is_gun: bool = weapon.definition.gun.is_some();
 
       if !items
         .get(entity)
-        .is_some_and(|item| is_thrown || item.r#type.has_weapon_state())
+        .is_some_and(|item| !is_gun || item.r#type.has_weapon_state())
       {
-        warn(
-          entity,
-          "names a weapon and is no item that is fired or thrown, so nobody uses it",
-        );
+        warn(entity, "names a gun and is no item with a magazine, so nobody uses it");
       }
     }
 

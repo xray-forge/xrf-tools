@@ -1,50 +1,54 @@
 # xrf-game-weapons
 
-Weapons held in the hands: their definitions, how they fire, reload and jam or are thrown, and what the hands and the
-ear are given of it. They behave as in X-Ray, but no type or field names a sort of weapon: a rifle, a pump shotgun, a
-double barrel and a grenade differ by what their definitions give alone.
+Weapons held in the hands: their definitions, how they fire, reload and jam, are thrown or strike, and what the hands
+and the ear are given of it. They behave as in X-Ray, but no type or field names a sort of weapon: a rifle, a pump
+shotgun, a double barrel, a grenade and a knife differ by what their definitions give alone.
 
 ## Definitions
 
 A weapon is a `[weapon.<name>]` and a round an `[ammo.<name>]`, and an entity refers to either beside its item. A
-weapon names its ammo by entity and the `[weapon_hud.<name>]` that draws it in the player's hands, and several weapons
-may share one. [xrf-definition](../../../../crates/xrf-definition/README.md) has the syntax:
+weapon names the `[weapon_hud.<name>]` that draws it in the player's hands, and several weapons may share one. It
+attacks in one way, which is a part of it: a `gun` fires the ammo that it names by entity, a [`throw`](#throwing) has
+the weapon leave the hand, and a [`strike`](#strikes) hits what is near.
+[xrf-definition](../../../../crates/xrf-definition/README.md) has the syntax:
 
 ```ini
 [weapon.wpn_ak74]
-ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
-magazine_size = 30
 hud = wpn_ak74_hud
 
-[weapon.wpn_ak74.fire]
+[weapon.wpn_ak74.gun]
+ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
+magazine_size = 30
+
+[weapon.wpn_ak74.gun.fire]
 rate = 570
 modes = single, automatic
 
-[weapon.wpn_ak74.bullet]
+[weapon.wpn_ak74.gun.bullet]
 speed = 550
 distance = 200
 hit_power = 0.31
 impulse = 100
 
-[weapon.wpn_ak74.dispersion]
+[weapon.wpn_ak74.gun.dispersion]
 base = 0.33
 holder.base = 0.5
 
-[weapon.wpn_ak74.recoil]
+[weapon.wpn_ak74.gun.recoil]
 relax_speed = 10
 dispersion = 1
 max_vertical = 50
 max_horizontal = 5
 step_horizontal = 0.35
 
-[weapon.wpn_ak74.misfire]
+[weapon.wpn_ak74.gun.misfire]
 start_condition = 0.6
 end_probability = 0.043
 
-[weapon.wpn_ak74.wear]
+[weapon.wpn_ak74.gun.wear]
 first_shot = 0.001
 
-[weapon.wpn_ak74.muzzle]
+[weapon.wpn_ak74.gun.muzzle]
 flame = weapons\generic_weapon05
 smoke = weapons\generic_shoot_00
 light.color = 0.6, 0.5, 0.3
@@ -82,22 +86,28 @@ damage_type = bullet
 armor_piercing = 0.65
 ```
 
-- A mode is `single`, `automatic` or the number of shots in a burst. A weapon has at least one, and a new weapon starts
-  in the last.
-- A reload fills the weapon at once. With `reload.is_by_round` it opens the weapon, loads one round at a time and closes
-  it, and the trigger stops it early.
+Of a `gun`:
+
+- A mode is `single`, `automatic` or the number of shots in a burst. A gun has at least one, and a new gun starts in the
+  last.
+- A reload fills the gun at once. With `reload.is_by_round` it opens the gun, loads one round at a time and closes it,
+  and the trigger stops it early.
 - Angles are in degrees and rates in rounds a minute. `aim_recoil` holds only the values that differ while aiming.
 - `hit_power` is the damage of a shot, the same for every holder. What the player deals is multiplied by the game's
   `damage_dealt`.
 - `damage_type` is the damage type of a round's bullets. A round without one hurts nobody, which the load warns of.
 - A round with a `projectile` launches that entity in place of bullets ([Launchers](#launchers)).
-- What fits a weapon is not here: scopes, silencers and launchers are items in the slots of the weapon's item
-  ([attachments](../xrf-game-inventory/README.md#attachments)). What they do is in [Attachments](#attachments).
 - `muzzle` is the flame, smoke and flash of a shot, at the hud's `fire_point`. Each may be left out.
   `suppressed_muzzle` is the same of a suppressed shot, which has none of `muzzle`.
+- `is_suppressed` says that a part built into the gun suppresses every shot.
+- An `[ammo.<name>]` field left out does not change the shot.
+
+Of every weapon:
+
+- What fits a weapon is not here: scopes, silencers and launchers are items in the slots of the weapon's item
+  ([attachments](../xrf-game-inventory/README.md#attachments)). What they do is in [Attachments](#attachments).
 - `sight` is what the weapon itself is aimed through, its open sights or a scope built in
   ([Sights](#sights)). Without one, aiming magnifies nothing.
-- `is_suppressed` says that a part built into the weapon suppresses every shot.
 - `sounds` names a `sound` definition for each action of the weapon
   ([xrf-sound-definition](../../../../crates/xrf-sound-definition/README.md)). `sounds.player` holds the sounds that
   differ in the player's hands. Without a `suppressed_shot`, a suppressed shot sounds as any other.
@@ -114,21 +124,20 @@ armor_piercing = 0.65
   together.
 - A reload that puts in one round alone, as into one of two barrels, plays `motions.reload_one` where the hud has it,
   and then the sound `reload_one`.
-- An `ammo` field left out does not change the shot.
-- A weapon with ammo fails to load without `magazine_size`, a fire mode, `dispersion`, `recoil`, `misfire` or `wear`,
-  and one without ammo unless it is [thrown](#throwing). So do an unknown ammo, hud or sound.
+- A weapon fails to load without a way to attack or with two, and with an unknown ammo, hud or sound. So does a gun
+  without ammo or a fire mode.
 
 ## Launchers
 
-A launcher is a weapon whose rounds name a projectile. It has a `launch` in place of a `bullet`, and one that also takes
+A launcher is a gun whose rounds name a projectile. It has a `launch` in place of a `bullet`, and one that also takes
 rounds with bullets has both:
 
 ```ini
-[weapon.wpn_rg-6]
+[weapon.wpn_rg-6.gun]
 ammo = ammo_vog-25
 magazine_size = 6
 
-[weapon.wpn_rg-6.launch]
+[weapon.wpn_rg-6.gun.launch]
 speed = 32
 is_drop_compensated = true
 
@@ -142,14 +151,14 @@ projectile = wpn_fake_missile
   the recoil, the wear, the jam and the sounds.
 - With `is_drop_compensated` an aimed weapon is raised by itself, so that the projectile comes down where the holder
   looks, up to 300 m away.
-- A weapon fails to load without the `bullet` or the `launch` that one of its rounds needs, and so does a round whose
+- A gun fails to load without the `bullet` or the `launch` that one of its rounds needs, and so does a round whose
   projectile never flies.
 - An item's [`loaded_nodes`](../xrf-game-inventory/README.md#attachments) show a rocket in the tube.
 
 ## Second attacks
 
 A weapon may have a second attack that the player switches to and back, as a grenade launcher under its barrel. It is a
-`[weapon.<name>]` of its own, with its own rounds, fire, reload and sounds, and either the weapon has it built in or an
+`[weapon.<name>]` of its own, with its own `gun` or `strike` and sounds, and either the weapon has it built in or an
 attachment brings it:
 
 ```ini
@@ -159,7 +168,7 @@ secondary = wpn_groza_launcher
 [weapon_attachment.grenade_launcher]
 secondary = grenade_launcher
 
-[weapon.grenade_launcher]
+[weapon.grenade_launcher.gun]
 ammo = ammo_vog-25
 magazine_size = 1
 reload.is_automatic = true
@@ -172,6 +181,8 @@ fitted_secondary.sounds.reload = weapons.ak74.launcher_reload
 ```
 
 - A weapon has one second attack at a time. That of the first attachment to have one comes before a built-in one.
+- One that is a [strike](#strikes) is made at once where another would be switched to, and the weapon stays in its own
+  attack: a bayonet stabs and the rifle goes on firing.
 - The magazine of a fitted one is the attachment's own row in the registry. That of a built-in one is a row of the
   weapon beside its own (`ObjectMagazine`).
 - An attachment that comes off a weapon is unloaded, whether it is moved, dropped or replaced: its rounds go to the
@@ -192,8 +203,8 @@ fitted_secondary.sounds.reload = weapons.ak74.launcher_reload
 
 ## Throwing
 
-A grenade and a bolt are weapons that leave the hand themselves. One has a `throw` in place of ammo and all that a shot
-needs, and its entity is also a [projectile](../xrf-game-ballistics/README.md#projectiles):
+A grenade and a bolt are weapons that leave the hand themselves. One has a `throw` in place of a `gun`, and its entity
+is also a [projectile](../xrf-game-ballistics/README.md#projectiles):
 
 ```ini
 [entity.grenade_f1]
@@ -224,8 +235,49 @@ time = 1
   as a bolt.
 - A readied weapon goes back when the holder switches to another, is knocked down or has its controls taken away, as by
   a menu (`WeaponCommand::ReleaseAll`). A holder that dies drops it live.
-- A weapon with a `throw` fails to load with `ammo`, a `bullet`, a `launch`, a `secondary` or any part that a weapon
-  with ammo must have, without a projectile, or as a second attack.
+- A weapon with a `throw` fails to load with a `secondary`, without a projectile, or as a second attack.
+
+## Strikes
+
+A knife hits whoever is near, without a bullet. It has a `strike` in place of a `gun`, the same `hit` and `reach` that a
+monster's attack is made of ([xrf-game-behaviour](../xrf-game-behaviour/README.md#monsters)):
+
+```ini
+[weapon.wpn_knife]
+hud = wpn_knife_hud
+secondary = wpn_knife_stab
+sounds.strike = weapons.knife
+
+[weapon.wpn_knife.strike]
+hit.damage_type = cut
+hit.power = 1
+hit.impulse = 10
+hit.direction = 0, 0, 1
+reach.distance = 1.7
+reach.min_yaw = -0.43
+reach.max_yaw = 0.43
+max_targets = 3
+next_target_share = 0.75
+
+[weapon.wpn_knife_stab.strike]
+hit.damage_type = cut
+hit.power = 3
+hit.impulse = 100
+hit.direction = 0, 0, 1
+reach.distance = 1.25
+```
+
+- The trigger strikes once a press. The aim control and the switch of attacks both make the second attack where that is
+  a strike too.
+- The motions are `strike` and then `strike_end`, which draws the weapon back, and `secondary_strike` and
+  `secondary_strike_end` for the second attack. All are of the hud that the weapon is held by, so the hud of a rifle has
+  the motion of its bayonet. The strike lands at the first mark after the start of its motion, else at its end, and at
+  once without the motion. Nothing else is done with the weapon meanwhile.
+- `reach` is measured from the holder's eye and the way it looks, with angles in radians.
+  [Strikes](../xrf-game-ballistics/README.md#strikes) says whom it hits: up to `max_targets`, each taking
+  `next_target_share` of the hit of the one before.
+- A strike that has not landed is taken back as a throw is, and hits nobody.
+- It uses nothing up: it needs no ammo, never jams and does not wear the weapon.
 
 ## Attachments
 
@@ -254,7 +306,7 @@ weapon_attachment = suppressor
 - **Numbers** are attributes ([xrf-game-attributes](../xrf-game-attributes/README.md)), which `WeaponAttribute`
   declares: `weapon_hit_power`, `weapon_impulse`, `weapon_bullet_speed`, `weapon_dispersion`, `weapon_recoil` and
   `weapon_recoil_increment`. The weapon's definition is the base. An amount added to one of the last three is in
-  degrees.
+  degrees. A strike has the first two alone.
 - A weapon wears what is in its slots with a `worn_share`, as a creature wears its gear. What the holder wears and its
   timed effects modify the weapon in its hand too, so an outfit may steady it and a drug may shake it. What
   is fitted in one weapon never changes another that the holder wears.
@@ -314,7 +366,8 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
   `wear_factor` and may misfire by its condition. A jammed weapon clicks until a reload clears it.
 - **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye.
   Its power is the weapon's times the round's, and for the player also times `WeaponsContext::damage_dealt`. A round
-  with a projectile leaves as a `ProjectileLaunch`, which the game state makes an object of the level.
+  with a projectile leaves as a `ProjectileLaunch`, which the game state makes an object of the level. A strike that
+  lands is a `Strike`, whose targets the game state finds.
 - **Attributes** of the weapon are read at each shot, and its dispersion at each step for the crosshair.
 - **Dispersion** is the weapon's base, widened by wear, plus the holder's own share. Aiming fixes the share to
   `disp_aim`. Otherwise turning, speed, moving fast, standing, crouching and buckshot scale `disp_base`. The crosshair
@@ -330,15 +383,15 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
     had loaded go to its boxes, without a new box.
   - A tube holds one ammo type, where X-Ray would stack several.
 - **Sounds** come out as `SoundCue`s from 1.5 m above the holder's feet, one for each event. The player's own
-  sounds come first. The `SoundKind` of a cue is a draw, a holster, a shot, an empty click, or a reload for any other
-  handling.
+  sounds come first. The `SoundKind` of a cue is a draw, a holster, a shot, a strike, an empty click, or a reload for
+  any other handling.
 - **Random draws** (motion variants, misfires, recoil) come from the game's keyed random streams.
 - **Hooks:** the `weapon.misfire` modifier changes the misfire chance of a shot. Scripts receive each `WeaponEvent`
   after the step.
 
 ## Not modelled
 
-Knives; what a scope changes of the view; sound delays and exclusive stops. Bullets and hits belong to
+What a scope changes of the view; sound delays and exclusive stops. Bullets and hits belong to
 [xrf-game-ballistics](../xrf-game-ballistics/README.md) and [xrf-game-health](../xrf-game-health/README.md).
 
 ## Checks

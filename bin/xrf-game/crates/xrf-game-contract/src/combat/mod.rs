@@ -3,4 +3,7 @@ pub(crate) mod hit;
 pub(crate) mod projectile_launch;
 pub(crate) mod shot;
 pub(crate) mod shot_aim;
+pub(crate) mod strike;
+pub(crate) mod strike_hit;
+pub(crate) mod strike_reach;
 pub(crate) mod view_state;

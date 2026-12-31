@@ -726,24 +726,24 @@ weapon_attachment = launcher
 secondary = launcher
 
 [weapon.launcher]
-ammo = ammo_5_45x39_ap
-magazine_size = 1
-fire.rate = 60
-fire.modes = single
-bullet.speed = 80
-bullet.distance = 600
-bullet.hit_power = 0.1
-bullet.impulse = 1
-dispersion.base = 0
-recoil.relax_speed = 0
-recoil.dispersion = 0
-recoil.max_vertical = 0
-recoil.max_horizontal = 0
-recoil.step_horizontal = 0
-misfire.start_condition = 1
-misfire.end_probability = 0
-wear.first_shot = 0
-reload.is_automatic = true
+gun.ammo = ammo_5_45x39_ap
+gun.magazine_size = 1
+gun.fire.rate = 60
+gun.fire.modes = single
+gun.bullet.speed = 80
+gun.bullet.distance = 600
+gun.bullet.hit_power = 0.1
+gun.bullet.impulse = 1
+gun.dispersion.base = 0
+gun.recoil.relax_speed = 0
+gun.recoil.dispersion = 0
+gun.recoil.max_vertical = 0
+gun.recoil.max_horizontal = 0
+gun.recoil.step_horizontal = 0
+gun.misfire.start_condition = 1
+gun.misfire.end_probability = 0
+gun.wear.first_shot = 0
+gun.reload.is_automatic = true
 ";
 
 /// Creates the armed game whose player holds the rifle, of 30 rounds, a launcher that nothing was ever loaded in, and

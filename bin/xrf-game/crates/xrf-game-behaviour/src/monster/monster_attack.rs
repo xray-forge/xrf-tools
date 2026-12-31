@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_game_contract::{DamageTypes, Hit, MovementHeading};
+use xrf_game_contract::{DamageTypes, Hit, MovementHeading, StrikeHit};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
@@ -11,7 +11,6 @@ use crate::monster::attack_jump::AttackJump;
 use crate::monster::creature_attack_definition::CreatureAttackDefinition;
 use crate::monster::monster_jump::MonsterJump;
 use crate::monster::monster_strike::MonsterStrike;
-use crate::monster::strike_hit::StrikeHit;
 
 /// Monster at one tick of its attack, with its definition, its facing and its target's place.
 #[derive(Clone, Copy, Debug)]

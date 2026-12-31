@@ -120,7 +120,7 @@ fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
   )
   .expect("imported");
   let firearms: String = text(&import, "weapons/firearms.ltx");
-  let (rifle, broken) = firearms.split_once("\n[weapon.wpn_broken]").expect("both firearms");
+  let (rifle, broken) = firearms.split_once("\n[weapon.wpn_broken").expect("both firearms");
 
   assert_eq!(
     text(&import, "weapons/ammo.ltx"),
@@ -130,57 +130,59 @@ fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
     rifle,
     "\
 [weapon.wpn_ak74]
-is_suppressed = true
-ammo = ammo_5_45x39_ap
-magazine_size = 30
 hud = wpn_ak74_hud
 hud_field_of_view = 41.5
 
-[weapon.wpn_ak74.fire]
+[weapon.wpn_ak74.gun]
+is_suppressed = true
+ammo = ammo_5_45x39_ap
+magazine_size = 30
+
+[weapon.wpn_ak74.gun.fire]
 rate = 570
 modes = single, 3, automatic
 
-[weapon.wpn_ak74.reload]
+[weapon.wpn_ak74.gun.reload]
 mark = filled
 
-[weapon.wpn_ak74.bullet]
+[weapon.wpn_ak74.gun.bullet]
 speed = 550
 distance = 200
 hit_power = 0.31
 impulse = 100
 
-[weapon.wpn_ak74.dispersion]
+[weapon.wpn_ak74.gun.dispersion]
 base = 0.33
 holder.base = 0.5
 
-[weapon.wpn_ak74.recoil]
+[weapon.wpn_ak74.gun.recoil]
 relax_speed = 10
 dispersion = 1
 max_vertical = 50
 max_horizontal = 5
 step_horizontal = 0.35
 
-[weapon.wpn_ak74.aim_recoil]
+[weapon.wpn_ak74.gun.aim_recoil]
 dispersion = 0.9
 
-[weapon.wpn_ak74.misfire]
+[weapon.wpn_ak74.gun.misfire]
 start_condition = 0.6
 end_probability = 0.043
 
-[weapon.wpn_ak74.wear]
+[weapon.wpn_ak74.gun.wear]
 first_shot = 0.001
 
 [weapon.wpn_ak74.aim]
 hands_time = 0.5
 
-[weapon.wpn_ak74.muzzle]
+[weapon.wpn_ak74.gun.muzzle]
 flame = weapons\\flame
 light.color = 1.3, 0.5, 0.3
 light.range = 5
 light.time = 0.2
 light.range_spread = 0.5
 
-[weapon.wpn_ak74.suppressed_muzzle]
+[weapon.wpn_ak74.gun.suppressed_muzzle]
 flame = weapons\\flame
 light.color = 1.3, 0.5, 0.3
 light.range = 5
@@ -235,7 +237,7 @@ reload.early_end = 0.1
 "
   );
   assert!(
-    broken.starts_with("\nmagazine_size = 1\n") && broken.contains("\nmodes = single\n"),
+    broken.contains(".gun]\nmagazine_size = 1\n") && broken.contains("\nmodes = single\n"),
     "{broken}"
   );
 
@@ -251,7 +253,7 @@ reload.early_end = 0.1
     "[wpn_ak74_hud] item_orientation: is no three numbers, so it is written as nothing",
     "[wpn_ak74_hud] anm_show: names no motion, so it is left out",
     "[wpn_broken] hud: names no hud section, so the game refuses it until its `hud` is written",
-    "[wpn_knife]: is no firearm the game fires yet, so it is written as an item alone",
+    "[wpn_knife] hud: names no hud section, so nobody holds it",
     "[wpn_broken] ammo_class: names no ammo, so the game refuses it until its `ammo` is written",
     "[wpn_broken] rpm: fires nothing, so it is written as 600",
     "[wpn_broken] bullet_speed: is missing, so it is written as 0",
@@ -344,19 +346,19 @@ fn an_xray_class_becomes_the_modes_the_reload_and_the_motions_it_had_in_code() {
   assert_eq!(
     fields,
     [
-      "[weapon.wpn_pm.fire]",
+      "[weapon.wpn_pm.gun.fire]",
       "modes = single",
-      "[weapon.wpn_vss.fire]",
+      "[weapon.wpn_vss.gun.fire]",
       "modes = automatic",
-      "[weapon.wpn_usp.fire]",
+      "[weapon.wpn_usp.gun.fire]",
       "modes = single",
-      "[weapon.wpn_spas12.fire]",
+      "[weapon.wpn_spas12.gun.fire]",
       "modes = single, automatic",
       "is_by_round = true",
-      "[weapon.wpn_pump.fire]",
+      "[weapon.wpn_pump.gun.fire]",
       "modes = single",
       "is_by_round = true",
-      "[weapon.wpn_bm16.fire]",
+      "[weapon.wpn_bm16.gun.fire]",
       "modes = single",
     ],
     "a rifle alone is automatic without modes, and what is filled at once has nothing to close"
@@ -724,7 +726,7 @@ light_disabled = true
     [
       "is_suppressed = true",
       "flame = weapons\\flame",
-      ".suppressed_muzzle]",
+      ".gun.suppressed_muzzle]",
       "smoke = weapons\\quiet_smoke",
       "shot = weapons.shot",
       "suppressed_shot = weapons.quiet",
@@ -734,7 +736,7 @@ light_disabled = true
     list("wpn_pm"),
     [
       "flame = weapons\\flame",
-      ".suppressed_muzzle]",
+      ".gun.suppressed_muzzle]",
       "flame = weapons\\flame"
     ],
     "without a silenced sound X-Ray changes no effect either"

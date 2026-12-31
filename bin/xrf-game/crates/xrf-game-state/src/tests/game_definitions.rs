@@ -43,7 +43,7 @@ fn warns_of_a_firearm_with_no_weapon_and_of_a_weapon_nobody_holds() {
     )),
     [
       "game.ltx:1: warning: [entity.wpn_ak47]: is a firearm and names no weapon, so it does not fire",
-      "game.ltx:3: warning: [entity.wpn_ak74]: names a weapon and is no item that is fired or thrown, so nobody uses it",
+      "game.ltx:3: warning: [entity.wpn_ak74]: names a gun and is no item with a magazine, so nobody uses it",
     ]
   );
 }
@@ -287,7 +287,7 @@ fn warns_of_a_weapon_on_another_item_and_of_ammo_with_only_its_item_or_its_round
     list_issues(&format!(
       "[entity.club]\nitem = bread\nweapon = wpn_ak74\n{armed}{bread}"
     )),
-    ["game.ltx:1: warning: [entity.club]: names a weapon and is no item that is fired or thrown, so nobody uses it"]
+    ["game.ltx:1: warning: [entity.club]: names a gun and is no item with a magazine, so nobody uses it"]
   );
   assert_eq!(
     list_issues(

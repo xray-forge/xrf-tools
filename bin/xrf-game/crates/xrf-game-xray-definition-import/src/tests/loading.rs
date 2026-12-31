@@ -3,12 +3,13 @@
 use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_game_ballistics::{ExplosionBlast, ExplosionDefinition, ExplosionFragments};
 use xrf_game_behaviour::{
-  AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
-  MemoryCapacity, MonsterJump, MonsterStrike, SoundFactors, StaggerPart, StrikeHit,
+  CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition, MemoryCapacity,
+  MonsterJump, MonsterStrike, SoundFactors, StaggerPart,
 };
 use xrf_game_collision::CreatureShape;
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::fixtures::sound_fixtures::sound;
+use xrf_game_contract::{StrikeHit, StrikeReach};
 use xrf_game_definition::{DefinitionLoader, DefinitionReference, DefinitionValue};
 use xrf_game_health::{
   ArmorDefinition, BoneHitScale, CreatureCondition, CreatureHunger, CreatureLimp, DamageRule, DamageRules,
@@ -317,8 +318,11 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
   );
   assert_eq!(shotgun.sounds.player.reload_jammed, sound("reload_misfire_actor"));
   // Every value differs from its default, so a misspelled field of the import shows as a warning above.
-  assert_eq!(shotgun.recoil.as_ref().map(|recoil| recoil.relax_speed), Some(5.0));
-  assert_eq!(shotgun.aim_recoil.step_horizontal, Some(1.0));
+  assert_eq!(shotgun.gun.as_ref().map(|gun| gun.recoil.relax_speed), Some(5.0));
+  assert_eq!(
+    shotgun.gun.as_ref().and_then(|gun| gun.aim_recoil.step_horizontal),
+    Some(1.0)
+  );
   assert_eq!(
     definitions
       .weapons
@@ -692,7 +696,7 @@ fn reads_every_field_of_staggers_attacks_and_locomotion_an_import_writes() {
           impulse: 100.0,
           direction: Vec3::new(1.0, 2.0, 3.0),
         },
-        reach: AttackReach {
+        reach: StrikeReach {
           distance: 1.5,
           min_yaw: Some(-0.7),
           max_yaw: Some(0.6),

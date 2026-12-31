@@ -69,6 +69,7 @@ impl GameSoundCues {
       SoundKind::WeaponDraw
       | SoundKind::WeaponHolster
       | SoundKind::WeaponShot
+      | SoundKind::WeaponStrike
       | SoundKind::WeaponEmptyClick
       | SoundKind::WeaponReload => (WorldSoundKind::Weapon, Some(self.hud_volume)),
       SoundKind::ItemUse => (WorldSoundKind::Item, Some(1.0)),

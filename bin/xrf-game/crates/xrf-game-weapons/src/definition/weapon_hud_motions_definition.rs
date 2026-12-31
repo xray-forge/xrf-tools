@@ -47,6 +47,15 @@ pub struct WeaponHudMotionsDefinition {
   /// Throwing the weapon, which leaves the hand at the first mark after the start of the motion, else at its end.
   /// Without this motion it leaves at once.
   pub throw: Option<HudMotionDefinition>,
+  /// Striking with the weapon, which lands at the first mark after the start of the motion, else at its end. Without
+  /// this motion it lands at once.
+  pub strike: Option<HudMotionDefinition>,
+  /// Drawing the weapon back after a strike.
+  pub strike_end: Option<HudMotionDefinition>,
+  /// Striking with the weapon's second attack, which lands as `strike` does.
+  pub secondary_strike: Option<HudMotionDefinition>,
+  /// Drawing the weapon back after a strike of its second attack.
+  pub secondary_strike_end: Option<HudMotionDefinition>,
 }
 
 impl WeaponHudMotionsDefinition {
@@ -72,6 +81,10 @@ impl WeaponHudMotionsDefinition {
       (WeaponAction::ThrowStart, &self.throw_start),
       (WeaponAction::ThrowHold, &self.throw_hold),
       (WeaponAction::Throw, &self.throw),
+      (WeaponAction::Strike, &self.strike),
+      (WeaponAction::StrikeEnd, &self.strike_end),
+      (WeaponAction::SecondaryStrike, &self.secondary_strike),
+      (WeaponAction::SecondaryStrikeEnd, &self.secondary_strike_end),
     ]
     .into_iter()
     .filter_map(|(action, motion)| motion.as_ref().map(|motion| WeaponHudMotion { action, motion }))

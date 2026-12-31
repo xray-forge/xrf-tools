@@ -40,6 +40,13 @@ pub enum WeaponState {
   /// Throwing the weapon, which leaves the hand at the mark of the motion (`eThrow`).
   #[state(tag = 11)]
   Throw,
+  /// Striking with the weapon, which lands at the mark or the end of the motion (`eFire`, `eFire2` of
+  /// `CWeaponKnife`).
+  #[state(tag = 12)]
+  Strike,
+  /// Drawing the weapon back after a strike.
+  #[state(tag = 13)]
+  StrikeEnd,
 }
 
 impl WeaponState {
@@ -47,7 +54,7 @@ impl WeaponState {
   pub(crate) fn is_timed_by_motion(self) -> bool {
     matches!(
       self,
-      Self::Showing | Self::Reload | Self::Hiding | Self::ThrowStart | Self::Throw
+      Self::Showing | Self::Reload | Self::Hiding | Self::ThrowStart | Self::Throw | Self::Strike | Self::StrikeEnd
     )
   }
 
@@ -66,6 +73,8 @@ impl WeaponState {
       Self::ThrowStart => "throw_start",
       Self::ThrowHold => "throw_hold",
       Self::Throw => "throw",
+      Self::Strike => "strike",
+      Self::StrikeEnd => "strike_end",
     }
   }
 }

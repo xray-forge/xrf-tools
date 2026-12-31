@@ -89,13 +89,16 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
   - the weapon's chance to hit the player from far away.
 - `ProjectileLaunch` is a projectile leaving a launcher: who holds it, the projectile's entity, the aim, the speed, and
   whether it is raised for its drop.
+- `Strike` is a strike with a weapon that lands: who strikes, with what, the aim, and the `StrikeReach` and `StrikeHit`
+  of its definition, with how many it hits and what share each takes of the last. A monster's strike is defined by the
+  same reach and hit.
 - `Hit` is damage a creature takes, as the X-Ray `SHit`. It names the target, the object that caused it, the weapon if
   any, the bone hit (none when no bone), the damage type, the power, the armour piercing, and the direction and impulse
   it pushes with.
 - `ViewState` is the extra turn that recoil gives a creature's view beyond its controller's heading. It is game state,
   so a kick changes aim without presentation. Presentation only interpolates it between ticks.
 - `Hit::damage_type` says what weakens the hit and what it does. What deals the hit names the type in its definition: a
-  round, a monster's strike, an explosion, a creature's body for its hard landings.
+  round, a strike with a weapon or a body, an explosion, a creature's body for its hard landings.
 - `DamageTypes` holds the names of the damage types that a tree defines, each at its `DamageTypeId`. The game state
   reads them once. An id holds only within one game, so saves and digests use the name.
 
@@ -107,8 +110,8 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
 - `SoundReference` is the name of a `sound` definition (`SoundDefinitionKind`), as a weapon or an item has it, or the
   path of a recording relative to `sounds\`, as X-Ray's materials and levels do.
 - `SoundKind` is the kind of a sound, as the X-Ray `ESoundTypes`: a step, a collision, a firearm draw, holster, shot,
-  empty click or reload, an item use or an explosion. The maker sets it, and each reader interprets it. Presentation
-  routes and scales the cue by it.
+  empty click or reload, a strike with a weapon, an item use or an explosion. The maker sets it, and each reader
+  interprets it. Presentation routes and scales the cue by it.
 
 ## Checks
 

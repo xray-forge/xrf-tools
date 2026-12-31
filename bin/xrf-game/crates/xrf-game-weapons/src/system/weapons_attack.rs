@@ -7,6 +7,7 @@ use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hud::weapon_action::WeaponAction;
 use crate::state::weapon_attack::WeaponAttack;
 use crate::state::weapon_hand::WeaponHand;
+use crate::state::weapon_hand_strike::WeaponHandStrike;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
 use crate::system::holder_context::HolderContext;
@@ -34,9 +35,19 @@ impl<'a> Weapons<'a> {
     objects: &ObjectRegistry,
     fitted: &[ObjectId],
   ) -> WeaponConfigKey {
-    let is_secondary: bool = hand.attack != WeaponAttack::Primary;
-    let secondary: Option<WeaponAttack> = if is_secondary {
-      Some(hand.attack)
+    Self::get_attack_key(configs, hand, hand.attack, objects, fitted)
+  }
+
+  /// Names the values of `attack` of the weapon in `hand`, with the `fitted` items in it, whichever attack it is in.
+  fn get_attack_key(
+    configs: &WeaponConfigs,
+    hand: &WeaponHand,
+    attack: WeaponAttack,
+    objects: &ObjectRegistry,
+    fitted: &[ObjectId],
+  ) -> WeaponConfigKey {
+    let secondary: Option<WeaponAttack> = if attack.is_second() {
+      Some(attack)
     } else {
       Self::find_secondary(configs, &hand.entity, objects, fitted)
     };
@@ -47,15 +58,21 @@ impl<'a> Weapons<'a> {
         Some(WeaponAttack::Fitted(item)) => objects.get_entity(item).cloned(),
         _ => None,
       },
-      is_secondary,
+      is_secondary: attack.is_second(),
     }
   }
 
-  /// Names the values of the attack that the weapon in `hand` is in, as [`Self::get_config_key`] does.
-  pub(crate) fn get_hand_key(&self, hand: &WeaponHand, context: &HolderContext<'_>) -> WeaponConfigKey {
-    Self::get_config_key(
+  /// Names the values of `attack` of the weapon in `hand`, with what is fitted in it now.
+  pub(crate) fn get_hand_key(
+    &self,
+    hand: &WeaponHand,
+    attack: WeaponAttack,
+    context: &HolderContext<'_>,
+  ) -> WeaponConfigKey {
+    Self::get_attack_key(
       self.get_configs(),
       hand,
+      attack,
       context.objects,
       &context.inventory.list_fitted(context.objects, hand.item),
     )
@@ -63,21 +80,45 @@ impl<'a> Weapons<'a> {
 
   /// Returns the values of the attack that the weapon in `hand` is in, or `None` for no weapon.
   pub(crate) fn find_config(&self, hand: &WeaponHand, context: &HolderContext<'_>) -> Option<&'a WeaponConfig> {
-    self.share_configs().find(&self.get_hand_key(hand, context))
+    self.find_attack(hand, hand.attack, context)
   }
 
-  /// Takes up the attack that the weapon of a new `hand` was last in, or its own where the other is off by now.
+  /// Returns the values of `attack` of the weapon in `hand`, whichever attack it is in, or `None` for no weapon.
+  pub(crate) fn find_attack(
+    &self,
+    hand: &WeaponHand,
+    attack: WeaponAttack,
+    context: &HolderContext<'_>,
+  ) -> Option<&'a WeaponConfig> {
+    self.share_configs().find(&self.get_hand_key(hand, attack, context))
+  }
+
+  /// Takes up the attack that the weapon of a new `hand` was last in, or its own where the other is off by now or is
+  /// one that no weapon switches to.
   pub(crate) fn restore_attack(&mut self, hand: &mut WeaponHand, context: &HolderContext<'_>) {
     if self.items.get(hand.item).is_some_and(|item| item.is_secondary) {
-      let attack: WeaponAttack = self.find_hand_secondary(hand, context).unwrap_or_default();
+      let attack: WeaponAttack = self
+        .find_second_attack(hand, context)
+        .filter(|(_, config)| config.strike.is_none())
+        .map_or(WeaponAttack::Primary, |(attack, _)| attack);
 
       self.set_attack(hand, attack);
     }
   }
 
   /// Puts the weapon in `hand` back to its own attack once the attachment with the other is off, or the weapon has
-  /// changed hands, whatever they were doing with it. One idling by a hud that it no longer has starts to idle anew.
+  /// changed hands, whatever they were doing with it. One idling by a hud that it no longer has starts to idle anew. A
+  /// strike with an attachment that is off by now does not land.
   pub(crate) fn sync_attack(&mut self, hand: &mut WeaponHand, context: &mut HolderContext<'_>) {
+    if let Some(WeaponHandStrike {
+      attack: WeaponAttack::Fitted(attachment),
+      ..
+    }) = hand.strike
+      && context.objects.get_parent(attachment) != Some(hand.item)
+    {
+      self.take_back_strike(hand, context);
+    }
+
     let is_last: bool = self.items.get(hand.item).is_some_and(|item| item.is_secondary);
     let is_kept: bool = match hand.attack {
       WeaponAttack::Primary => true,
@@ -126,7 +167,7 @@ impl<'a> Weapons<'a> {
   }
 
   /// Switches an idle weapon from its own attack to its second one, or back, at the end of the switch motion or at once
-  /// without one (`CWeaponMagazinedWGrenade::SwitchMode`).
+  /// without one (`CWeaponMagazinedWGrenade::SwitchMode`). A second attack that is a strike is made at once instead.
   pub(crate) fn switch_attack(
     &mut self,
     hand: &mut WeaponHand,
@@ -137,9 +178,15 @@ impl<'a> Weapons<'a> {
       return;
     }
 
+    if let Some(strike) = self.find_second_strike(hand, context) {
+      self.start_strike(hand, strike, config, context);
+
+      return;
+    }
+
     let next: WeaponAttack = match hand.attack {
-      WeaponAttack::Primary => match self.find_hand_secondary(hand, context) {
-        Some(secondary) => secondary,
+      WeaponAttack::Primary => match self.find_second_attack(hand, context) {
+        Some((secondary, _)) => secondary,
         None => return,
       },
       WeaponAttack::BuiltIn | WeaponAttack::Fitted(_) => WeaponAttack::Primary,
@@ -168,14 +215,20 @@ impl<'a> Weapons<'a> {
     self.emit(hand, WeaponEventKind::SwitchAttack, context);
   }
 
-  /// Returns the second attack of the weapon in `hand`, as [`Self::find_secondary`] does.
-  fn find_hand_secondary(&self, hand: &WeaponHand, context: &HolderContext<'_>) -> Option<WeaponAttack> {
-    Self::find_secondary(
+  /// Returns the second attack of the weapon in `hand`, as [`Self::find_secondary`] does, with its values.
+  pub(crate) fn find_second_attack(
+    &self,
+    hand: &WeaponHand,
+    context: &HolderContext<'_>,
+  ) -> Option<(WeaponAttack, &'a WeaponConfig)> {
+    let attack: WeaponAttack = Self::find_secondary(
       self.get_configs(),
       &hand.entity,
       context.objects,
       &context.inventory.list_fitted(context.objects, hand.item),
-    )
+    )?;
+
+    Some((attack, self.find_attack(hand, attack, context)?))
   }
 
   /// Sets the attack of the weapon in `hand`, which it is drawn with the next time too.

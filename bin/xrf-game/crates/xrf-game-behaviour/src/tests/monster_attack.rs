@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_collections::BTreeMap;
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_contract::fixtures::damage_type_fixtures::{damage_type, damage_type_names, damage_types};
-use xrf_game_contract::{DamageTypes, Hit, MovementHeading};
+use xrf_game_contract::{DamageTypes, Hit, MovementHeading, StrikeHit, StrikeReach};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionReference, DefinitionValue};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectPlace};
@@ -12,12 +12,10 @@ use xrf_math::glam::Vec3;
 
 use crate::attack::attack_order::AttackOrder;
 use crate::monster::attack_gait::AttackGait;
-use crate::monster::attack_reach::AttackReach;
 use crate::monster::creature_attack_definition::CreatureAttackDefinition;
 use crate::monster::monster_attack::MonsterAttack;
 use crate::monster::monster_jump::MonsterJump;
 use crate::monster::monster_strike::MonsterStrike;
-use crate::monster::strike_hit::StrikeHit;
 
 fn strike(is_running: bool, impulse: f32, direction: Vec3) -> MonsterStrike {
   MonsterStrike {
@@ -28,7 +26,7 @@ fn strike(is_running: bool, impulse: f32, direction: Vec3) -> MonsterStrike {
       impulse,
       direction,
     },
-    reach: AttackReach {
+    reach: StrikeReach {
       distance: 3.0,
       min_yaw: Some(-1.0),
       max_yaw: Some(1.0),
@@ -78,7 +76,7 @@ fn fails_an_attack_whose_bounds_leave_nothing_between_them_and_warns_of_one_that
 #[test]
 fn reaches_no_farther_and_no_wider_than_its_angles_on_the_side_x_ray_counts_them() {
   // Half a radian to the left only; for a facing of +x, left is +z.
-  let reach: AttackReach = AttackReach {
+  let reach: StrikeReach = StrikeReach {
     distance: 2.0,
     min_yaw: Some(0.0),
     max_yaw: Some(0.5),

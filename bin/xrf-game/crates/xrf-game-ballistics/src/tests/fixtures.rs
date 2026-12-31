@@ -18,6 +18,7 @@ use crate::flight::bullet::Bullet;
 use crate::hit::bullet_hit::BulletHit;
 use crate::system::ballistics::Ballistics;
 use crate::system::ballistics_context::BallisticsContext;
+use crate::target::body_part::BodyPart;
 use crate::target::body_ray_hit::BodyRayHit;
 use crate::target::body_sweep_hit::BodySweepHit;
 use crate::target::bullet_target::BulletTarget;
@@ -233,6 +234,21 @@ impl BulletTargets for SphereBodies {
         normal: (start + motion.normalize() * hit.distance - hit.center).normalize(),
       })
       .min_by(|hit, other| hit.distance.total_cmp(&other.distance))
+  }
+
+  fn list_parts(&self, _: Vec3, _: f32, skipped: Option<ObjectId>) -> Vec<BodyPart> {
+    self
+      .0
+      .iter()
+      .filter(|body| Some(body.object) != skipped)
+      .map(|body| BodyPart {
+        target: BulletTarget {
+          object: body.object,
+          bone: 0,
+        },
+        center: body.center,
+      })
+      .collect()
   }
 }
 

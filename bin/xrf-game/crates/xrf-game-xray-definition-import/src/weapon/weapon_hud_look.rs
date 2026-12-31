@@ -10,13 +10,15 @@ pub(crate) enum WeaponHudLook {
   Launcher,
   /// Of a grenade or a bolt, which is thrown.
   Thrown,
+  /// Of a knife, which strikes.
+  Melee,
 }
 
 impl WeaponHudLook {
   /// Returns the name of the hud of this look, for the hud section of the definition name `hud`.
   pub(crate) fn get_name(self, hud: &str) -> String {
     match self {
-      Self::Bare | Self::Thrown => String::from(hud),
+      Self::Bare | Self::Thrown | Self::Melee => String::from(hud),
       Self::WithLauncher => format!("{hud}_with_launcher"),
       Self::Launcher => format!("{hud}_launcher"),
     }

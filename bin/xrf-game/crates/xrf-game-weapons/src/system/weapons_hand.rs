@@ -94,7 +94,9 @@ impl Weapons<'_> {
       | WeaponState::AimStart
       | WeaponState::AimEnd
       | WeaponState::ThrowStart
-      | WeaponState::Throw => {}
+      | WeaponState::Throw
+      | WeaponState::Strike
+      | WeaponState::StrikeEnd => {}
     }
 
     self.hand = Some(hand);
@@ -110,17 +112,17 @@ impl Weapons<'_> {
     self.hand = Some(hand);
   }
 
-  /// Returns whether `item` is a weapon, with a magazine in the registry unless it is thrown.
+  /// Returns whether `item` is a weapon, with a magazine in the registry where it loads rounds.
   fn is_weapon(&self, objects: &ObjectRegistry, item: ObjectId) -> bool {
     objects
       .get_entity(item)
       .and_then(|entity| self.get_configs().get(entity))
-      .is_some_and(|config| config.throw.is_some() || objects.get_weapons().get(item).is_some())
+      .is_some_and(|config| !config.is_gun() || objects.get_weapons().get(item).is_some())
   }
 
   /// Handles the mark and the end of the current motion, and returns whether the weapon stays drawn. The mark reloads
-  /// or throws once. The end goes to the state the motion was played as. A state timed by its motion ends at once
-  /// without one.
+  /// or throws once, or lands a strike. The end goes to the state the motion was played as. A state timed by its motion
+  /// ends at once without one.
   fn update_motion(&mut self, hand: &mut WeaponHand, context: &mut HolderContext<'_>) -> bool {
     let now: u64 = self.now;
     let state: WeaponState = hand.state;
@@ -134,6 +136,7 @@ impl Weapons<'_> {
       match motion.state {
         WeaponState::Reload => self.on_reload_mark(hand, context),
         WeaponState::Throw => self.release_throw(hand, context),
+        WeaponState::Strike => self.land_strike(hand, context),
         _ => {}
       }
     }
@@ -199,6 +202,8 @@ impl Weapons<'_> {
 
         return false;
       }
+      WeaponState::Strike => self.on_strike_end(hand, config, context),
+      WeaponState::StrikeEnd => self.end_strike(hand, context),
     }
 
     true
@@ -233,6 +238,7 @@ impl Weapons<'_> {
         self.lower_sights(hand, config, context);
         hand.is_working = false;
         Self::take_back_throw(hand);
+        hand.strike = None;
         self.emit(hand, WeaponEventKind::Hide, context);
         self.play_hide(hand, config, context);
         hand.is_pending = true;
@@ -240,6 +246,7 @@ impl Weapons<'_> {
       WeaponState::Hiding | WeaponState::SwitchMode | WeaponState::SwitchAttack => {}
       WeaponState::AimStart | WeaponState::AimEnd => self.play_aim_edge(hand, config, context),
       WeaponState::ThrowStart | WeaponState::ThrowHold | WeaponState::Throw => self.enter_throw(hand, config, context),
+      WeaponState::Strike | WeaponState::StrikeEnd => self.enter_strike(hand, config, context),
     }
   }
 

@@ -25,6 +25,12 @@ impl Weapons<'_> {
       return;
     }
 
+    if config.strike.is_some() {
+      self.act_on_strike(hand, command, config, context);
+
+      return;
+    }
+
     match command {
       WeaponCommand::Fire { is_down } if hand.is_pending => {
         if is_down {
@@ -36,6 +42,7 @@ impl Weapons<'_> {
       WeaponCommand::Aim { is_down } => self.aim(hand, is_down, config, context),
       WeaponCommand::ReleaseAll => {
         hand.is_working = false;
+        self.take_back_strike(hand, context);
         self.aim(hand, false, config, context);
       }
       WeaponCommand::Zoom { is_in } if hand.is_aiming => {

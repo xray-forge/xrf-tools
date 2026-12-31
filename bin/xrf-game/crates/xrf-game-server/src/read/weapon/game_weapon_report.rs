@@ -1,7 +1,9 @@
+use std::ops::RangeInclusive;
+
 use xrf_game_objects::EntityName;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::{
-  ActiveSight, WeaponAttack, WeaponHandThrow, WeaponLaunch, WeaponMotionPlay, WeaponSight, WeaponThrow,
+  ActiveSight, WeaponAttack, WeaponHandThrow, WeaponLaunch, WeaponMotionPlay, WeaponSight, WeaponStrike, WeaponThrow,
 };
 
 use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
@@ -15,13 +17,17 @@ pub struct GameWeaponReport {
   pub(crate) recoil: (f32, f32),
   /// Entity that its loaded round launches, with the launch; `None` for one that fires bullets.
   pub(crate) launch: Option<(EntityName, WeaponLaunch)>,
-  /// Throw of the weapon itself; `None` for one that fires.
+  /// Throw of the weapon itself; `None` for one that stays in the hand.
   pub(crate) throw: Option<WeaponThrow>,
+  /// Strike that the trigger makes; `None` for one that fires or is thrown.
+  pub(crate) strike: Option<WeaponStrike>,
+  /// Strike that its second attack makes, if it is one.
+  pub(crate) second_strike: Option<WeaponStrike>,
   /// Whether its shots are suppressed.
   pub(crate) is_suppressed: bool,
   /// Entity of the scope that its sight belongs to; `None` for its own.
   pub(crate) sight_entity: Option<EntityName>,
-  /// Attributes of the weapon as they are now; empty for one that is thrown.
+  /// Attributes of the weapon as they are now, those that its attack has.
   pub(crate) attributes: Vec<GameWeaponAttributeReading>,
 }
 
@@ -36,7 +42,8 @@ impl GameWeaponReport {
     }
   }
 
-  /// Describes the weapon: its state, motion, rounds, ammo, any launch or throw, dispersion, attributes and any recoil.
+  /// Describes the weapon: its state, motion, rounds, ammo, any launch, throw or strike, dispersion, attributes and any
+  /// recoil.
   pub(crate) fn describe(&self) -> Vec<String> {
     let GameHandFrame {
       hand,
@@ -89,6 +96,8 @@ impl GameWeaponReport {
     if let Some(throw) = &self.throw {
       lines.push(format!("carried {}", weapon.carried));
       lines.push(Self::describe_throw(throw, hand.throw));
+    } else if let Some(strike) = &self.strike {
+      lines.push(Self::describe_strike("strikes", strike));
     } else {
       lines.push(format!(
         "rounds {}/{}, carried {}{}",
@@ -106,6 +115,12 @@ impl GameWeaponReport {
       ));
     }
 
+    lines.extend(
+      self
+        .second_strike
+        .as_ref()
+        .map(|strike| Self::describe_strike("second attack strikes", strike)),
+    );
     lines.extend(self.launch.as_ref().map(|(projectile, launch)| {
       format!(
         "launches {projectile} at {} m/s{}",
@@ -168,6 +183,33 @@ impl GameWeaponReport {
         if *is_unlimited { ", without end" } else { "" }
       ),
     }
+  }
+
+  /// Describes `strike`, by the definition, after `verb`.
+  fn describe_strike(verb: &str, strike: &WeaponStrike) -> String {
+    let WeaponStrike {
+      hit,
+      reach,
+      max_targets,
+      next_target_share,
+    } = strike;
+    let (yaw, pitch): (RangeInclusive<f32>, RangeInclusive<f32>) = (reach.get_yaw(), reach.get_pitch());
+
+    format!(
+      "{verb} for {} {} up to {:.2} m away, {:.0} to {:.0} degrees aside and {:.0} to {:.0} up, {max_targets} at most{}",
+      hit.power,
+      hit.damage_type.get_name(),
+      reach.distance,
+      yaw.start().to_degrees(),
+      yaw.end().to_degrees(),
+      pitch.start().to_degrees(),
+      pitch.end().to_degrees(),
+      if *max_targets > 1 {
+        format!(", each ×{next_target_share} of the last")
+      } else {
+        String::new()
+      }
+    )
   }
 
   /// Describes `sight`: its magnification with the zoom's range, and whose it is.

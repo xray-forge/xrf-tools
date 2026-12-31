@@ -6,4 +6,5 @@ mod hit_chance;
 mod impact;
 mod projectiles;
 mod spread;
+mod strikes;
 mod trajectory;

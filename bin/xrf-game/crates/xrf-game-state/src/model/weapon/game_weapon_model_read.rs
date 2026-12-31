@@ -75,7 +75,7 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
     } else {
       config.and_then(|config| config.get_loaded_ammo(row.ammo_type).cloned())
     };
-    let fire_mode: Option<i8> = config.filter(|_| !is_thrown).map(|config| {
+    let fire_mode: Option<i8> = config.filter(|config| config.is_gun()).map(|config| {
       let mode: u8 = state
         .world
         .stores

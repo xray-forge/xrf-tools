@@ -5,19 +5,21 @@ use crate::state::game_state::GameState;
 impl GameState {
   /// Turns the tick's channels into events, in the order the phases wrote them, and empties every channel.
   ///
-  /// Strikes, launches, hits, blast hits, exertions and attribute changes raise no event, since their results do;
-  /// who entered or exited a volume shows nothing.
+  /// Strikes and their hits, launches, hits, blast hits, exertions and attribute changes raise no event, since their
+  /// results do; who entered or exited a volume shows nothing.
   pub(crate) fn step_publish(&mut self, events: &mut Vec<GameEvent>) {
     let GameChannels {
-      strikes,
+      creature_strikes,
       searches,
       movement_events,
       exertions,
       weapon_events,
       shots,
       launches,
+      strikes,
       cues,
       bullet_hits,
+      strike_hits,
       blast_hits,
       explosions,
       explosion_cues,
@@ -51,8 +53,10 @@ impl GameState {
     events.extend(ended_effects.drain(..).map(GameEvent::Effect));
     events.extend(contact_cues.take().into_iter().map(GameEvent::Sound));
     events.extend(alife_events.take().into_iter().map(GameEvent::Alife));
-    strikes.clear();
+    creature_strikes.clear();
     launches.clear();
+    strikes.clear();
+    strike_hits.clear();
     blast_hits.clear();
     exertions.clear();
     hits.clear();

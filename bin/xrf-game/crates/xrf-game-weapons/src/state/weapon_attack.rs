@@ -15,3 +15,24 @@ pub enum WeaponAttack {
   #[state(tag = 2)]
   Fitted(ObjectId),
 }
+
+impl WeaponAttack {
+  /// Returns whether it is a second attack.
+  pub fn is_second(self) -> bool {
+    self != Self::Primary
+  }
+
+  /// Returns the item whose condition and magazine it has: `weapon`, or the attachment with this attack.
+  pub fn get_source(self, weapon: ObjectId) -> ObjectId {
+    match self {
+      Self::Primary | Self::BuiltIn => weapon,
+      Self::Fitted(attachment) => attachment,
+    }
+  }
+
+  /// Returns the item whose attachments act on it, as a scope or a silencer does; `None` for a built in one, which
+  /// nothing is fitted to.
+  pub fn get_fitted_item(self, weapon: ObjectId) -> Option<ObjectId> {
+    (self != Self::BuiltIn).then(|| self.get_source(weapon))
+  }
+}

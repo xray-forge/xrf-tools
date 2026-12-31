@@ -7,6 +7,7 @@ use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hud::hud_motion::HudMotion;
 use crate::hud::weapon_action::WeaponAction;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
+use crate::state::weapon_attack::WeaponAttack;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_motion_play::WeaponMotionPlay;
 use crate::state::weapon_state::WeaponState;
@@ -14,9 +15,6 @@ use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// Mark that only shows the rounds of a model that shows them.
-  const BULLETS_MARK: &'static str = "lmg_reload";
-
   /// Plays a random variant of the hud's motion for `action` with the rounds loaded, which ends as `state`.
   pub(crate) fn play_action(
     &mut self,
@@ -36,7 +34,8 @@ impl Weapons<'_> {
   ///
   /// Actions the hud has no motion for leave the last motion running, as in X-Ray. A state timed by its motion
   /// ([`WeaponState::is_timed_by_motion`]) plays nothing then, nor where its motion loops, so that it ends. A reload
-  /// keeps the first mark that fills the magazine, and a throw the first at which it lets go.
+  /// keeps the first mark that fills the magazine, a throw the first at which it lets go, and a strike the first at
+  /// which it lands.
   pub(crate) fn play(
     &mut self,
     hand: &mut WeaponHand,
@@ -72,8 +71,11 @@ impl Weapons<'_> {
         motion.duration.map(|duration| now + u64::from(duration) * 1000),
         motion
           .duration
-          .and(Self::find_mark(motion, config))
-          .filter(|_| matches!(state, WeaponState::Reload | WeaponState::Throw))
+          .and_then(|_| match state {
+            WeaponState::Reload => Self::find_mark(motion, |name| config.is_reload_mark(name)),
+            WeaponState::Throw | WeaponState::Strike => Self::find_mark(motion, |_| true),
+            _ => None,
+          })
           .map(|mark| now + u64::from(mark) * 1000),
       ),
       None => (Some(now + u64::from(HudMotion::MISSING_DURATION) * 1000), None),
@@ -145,8 +147,10 @@ impl Weapons<'_> {
     self.play_action(hand, WeaponAction::Draw, WeaponState::Showing, config, context);
   }
 
-  /// Plays the holster motion (`PlayAnimHide`).
+  /// Plays the holster motion (`PlayAnimHide`). The last motion ends in any case, so that a weapon without a holster
+  /// motion is put away at once.
   pub(crate) fn play_hide(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+    hand.motion = None;
     self.play_action(hand, WeaponAction::Holster, WeaponState::Hiding, config, context);
   }
 
@@ -252,12 +256,23 @@ impl Weapons<'_> {
     self.play_idle(hand, config, context);
   }
 
-  /// Adds an event of the drawn weapon.
+  /// Adds an event of the drawn weapon, of the attack that it is in.
   pub(crate) fn emit(&self, hand: &WeaponHand, kind: WeaponEventKind, context: &mut HolderContext<'_>) {
+    self.emit_of(hand, hand.attack, kind, context);
+  }
+
+  /// Adds an event of `attack` of the drawn weapon, whichever attack it is in.
+  pub(crate) fn emit_of(
+    &self,
+    hand: &WeaponHand,
+    attack: WeaponAttack,
+    kind: WeaponEventKind,
+    context: &mut HolderContext<'_>,
+  ) {
     context.events.push(WeaponEvent {
       weapon: hand.item,
       owner: context.holder,
-      config: self.get_hand_key(hand, context),
+      config: self.get_hand_key(hand, attack, context),
       kind,
     });
   }
@@ -272,19 +287,12 @@ impl Weapons<'_> {
     objects.get_magazine(hand.get_magazine()).map_or(0, |row| row.ammo_type)
   }
 
-  /// Returns the millisecond at which a reload motion fills the magazine, or a throw lets go.
-  ///
-  /// It is the first mark that opens after the start of the motion, named by the weapon's `motion_mark_reload` where
-  /// it gives one. The mark of a model that shows its rounds never counts.
-  fn find_mark(motion: &HudMotion, config: &WeaponConfig) -> Option<u32> {
+  /// Returns the millisecond of the first mark of `motion` that opens after its start and whose name `is_meant`.
+  fn find_mark(motion: &HudMotion, is_meant: impl Fn(&str) -> bool) -> Option<u32> {
     motion
       .marks
       .iter()
-      .filter(|(name, time)| {
-        *time > 0
-          && config.reload_mark.as_ref().is_none_or(|mark| mark == name)
-          && !(config.has_bullet_bones && name == Self::BULLETS_MARK)
-      })
+      .filter(|(name, time)| *time > 0 && is_meant(name))
       .map(|(_, time)| *time)
       .min()
   }

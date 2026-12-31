@@ -68,9 +68,10 @@ modifiers of `burn` change it too ([xrf-game-health](../xrf-game-health/README.m
 type itself are never taken from the other. A type cannot derive from one that derives from another, so a value is found
 in two looks.
 
-What deals damage names its type: the round of a bullet, the blast and the fragments of an explosion, a monster's
-strike, and the body of a creature for its own hard landings. The state makes the hits of bullets, fragments and
-landings, looking up the round, the explosion or the body at the hit.
+What deals damage names its type: the round of a bullet, the blast and the fragments of an explosion, a strike with a
+weapon or a body, and the body of a creature for its own hard landings. The state makes the hits of bullets, fragments
+and landings, looking up the round, the explosion or the body at the hit, and those of strikes with weapons, on the
+bodies that they reach.
 
 ## Input actions
 

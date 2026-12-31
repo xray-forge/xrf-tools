@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{BulletHit, BulletSource, BulletTarget};
+use xrf_game_body::CreatureBody;
 use xrf_game_collision::CreatureShape;
 use xrf_game_contract::{DamageTypeId, DamageTypeKind, Hit, MovementHeading, ViewState};
 use xrf_game_definition::DefinitionReference;
@@ -426,19 +427,20 @@ impl GameState {
       target: target.object,
       owner: hit.owner,
       weapon: hit.source.get_weapon(),
-      bone: self
-        .world
-        .stores
-        .bodies
-        .get(target.object)
-        .and_then(|body| body.model.get_bone_name(usize::from(target.bone)))
-        .map(String::from),
+      bone: self.find_bone_name(target),
       damage_type: self.find_damage_type(damage_type)?,
       power: hit.power,
       armor_piercing: hit.armor_piercing,
       direction: hit.direction,
       impulse: hit.impulse,
     })
+  }
+
+  /// Returns the name of the bone of `target` in its creature's skeleton.
+  pub(crate) fn find_bone_name(&self, target: BulletTarget) -> Option<String> {
+    let body: &CreatureBody = self.world.stores.bodies.get(target.object)?;
+
+    body.model.get_bone_name(usize::from(target.bone)).map(String::from)
   }
 
   /// Returns the hit of a crash on `mover` itself, as the collision `SHit` in `CActor::UpdateCL`, without bone, weapon

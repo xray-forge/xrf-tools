@@ -42,12 +42,13 @@ impl Weapons<'_> {
     }
   }
 
-  /// Returns the sound kind of an event. Every action but a shot counts as handling the weapon.
+  /// Returns the sound kind of an event. Every action but a shot and a strike counts as handling the weapon.
   pub(crate) fn get_sound_kind(kind: WeaponEventKind) -> SoundKind {
     match kind {
       WeaponEventKind::Show => SoundKind::WeaponDraw,
       WeaponEventKind::Hide => SoundKind::WeaponHolster,
       WeaponEventKind::Shot { .. } => SoundKind::WeaponShot,
+      WeaponEventKind::Strike => SoundKind::WeaponStrike,
       WeaponEventKind::EmptyClick { .. } => SoundKind::WeaponEmptyClick,
       WeaponEventKind::Reload { .. }
       | WeaponEventKind::SwitchMode

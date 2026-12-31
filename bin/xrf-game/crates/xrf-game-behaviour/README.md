@@ -19,7 +19,8 @@ systems' rows, such as an `Inventory`, but no system depends on this crate.
 - `AttackController` is a fixed controller, used until there is a decision layer. It keeps no state. A monster attacks
   as described below. Any other attacker presses the trigger every `PERIOD` (50) ticks from the order's tick and
   releases it on the next tick, or reloads when the magazine in hand is empty. With no firearm in hand, it takes out
-  the most expensive one it carries instead, so it draws another when it loses one.
+  the most expensive one it carries instead, so it draws another when it loses one. Without any it does nothing: it
+  neither strikes with a knife nor throws a grenade.
 - An order ends when its attacker or target is dead or gone. Every end of an order must call
   `AttackController::release_trigger`, or an automatic weapon would keep firing.
 - `AttackController::find_aim` returns the current aim, from the attacker's eye (1.6 m) at the target's chest (1.3 m).
@@ -53,7 +54,10 @@ hit.impulse = 100
 hit.direction = 0, 1, 4
 ```
 
-- **Hits.** `damage_type` is required: the type of damage that the strike deals.
+- **Hits and reaches** are those of a strike with a weapon too (`StrikeHit` and `StrikeReach` of
+  [xrf-game-contract](../xrf-game-contract/README.md)). A monster's reach is measured from its feet to its target's, by
+  the way it faces, and it strikes the target it attacks alone. `damage_type` is required: the type of damage that the
+  strike deals.
 - **Strikes.** Once a `PERIOD` a monster lands the first of its strikes that reaches the target, starting one strike
   later each time. A strike with `is_running`, such as a boar's charge, needs a running monster (`AttackGait`).
 - **Leaps.** When no strike reaches, a monster with a `jump` leaps (`CControlJump`) at a target within its distances,

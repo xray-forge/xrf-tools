@@ -117,7 +117,7 @@ impl GameState {
               physics: &self.level.physics,
             },
             requests,
-            strikes: self.channels.strikes.write(&phase),
+            strikes: self.channels.creature_strikes.write(&phase),
           },
         )?;
       }

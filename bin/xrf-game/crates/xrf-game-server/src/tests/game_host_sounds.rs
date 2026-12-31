@@ -143,7 +143,7 @@ fn a_tree_does_not_open_on_a_refused_rule_and_names_every_other_failure_with_it(
   let refusal: String = open_host(
     "refused",
     &[
-      ("definitions/weapons.ltx", "![weapon.wpn_ak47]\nfire.rate = 600\n"),
+      ("definitions/weapons.ltx", "![weapon.wpn_ak47]\ngun.fire.rate = 600\n"),
       ("definitions/sounds/weapons.ltx", "[sound_rule.draw]\nvolume = 0.5\n"),
       ("definitions/models/weapons.ltx", "[model.ak47]\n"),
     ],

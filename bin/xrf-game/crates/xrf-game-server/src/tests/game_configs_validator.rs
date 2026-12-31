@@ -115,7 +115,7 @@ fn names_the_included_file_a_syntax_error_is_in() {
 /// A definition of an unread kind, a patch of an undeclared one, and a file that holds no definitions.
 const DEFINITIONS: [(&str, &str); 3] = [
   ("definitions/ai/base.ltx", "[schedule.patrol]\nsteps = 4\n"),
-  ("definitions/weapons.ltx", "\n![weapon.wpn_ak47]\nfire.rate = 600\n"),
+  ("definitions/weapons.ltx", "\n![weapon.wpn_ak47]\ngun.fire.rate = 600\n"),
   ("definitions/notes.txt", "[no definition"),
 ];
 

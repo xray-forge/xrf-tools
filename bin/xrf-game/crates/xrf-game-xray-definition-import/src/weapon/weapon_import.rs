@@ -22,6 +22,7 @@ use crate::weapon::weapon_launcher_import::WeaponLauncherImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 use crate::weapon::weapon_sight_import::WeaponSightImport;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
+use crate::weapon::weapon_strike_import::WeaponStrikeImport;
 
 /// Import of one firearm section, read as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes do.
 pub(crate) struct WeaponImport<'a> {
@@ -80,12 +81,12 @@ impl WeaponImport<'_> {
       name,
       definition_name,
       section,
+      class,
       alife_class,
-      ..
     } in items.iter()
     {
       let Some(firearm_class) = section.get("class").and_then(FirearmClass::read) else {
-        if alife_class.is_weapon() && section.get("ammo_class").is_some() {
+        if alife_class.is_weapon() && !WeaponStrikeImport::is_knife(class) && section.get("ammo_class").is_some() {
           notes.push(DefinitionImportNote::of_section(
             name,
             "is no firearm the game fires yet, so it is written as an item alone",
@@ -132,6 +133,9 @@ impl WeaponImport<'_> {
     let projectiles: &LaunchedProjectiles = launchers.projectiles;
     let launcher: Option<WeaponAddonStatus> = launchers.find_status(name, self.section);
 
+    let hud: Option<String> = self.write_hud(config, launcher, huds);
+
+    self.weapon.start_part("gun");
     self
       .weapon
       .write("is_suppressed", self.silencer == Some(WeaponAddonStatus::Permanent));
@@ -139,21 +143,20 @@ impl WeaponImport<'_> {
     let launching: usize = rounds.iter().filter(|round| projectiles.find(round).is_some()).count();
 
     self.write_magazine_size();
-    let hud: Option<String> = self.write_hud(config, launcher, huds);
 
-    self.weapon.start_part("fire");
+    self.weapon.start_part("gun.fire");
     self.write_fire();
     self.write_reload();
 
     if launching == 0 || launching < rounds.len() {
-      self.weapon.start_part("bullet");
+      self.weapon.start_part("gun.bullet");
       self.write_bullet();
     } else {
       self.section.skip(&Self::BULLET_KEYS);
     }
 
     if launching > 0 {
-      self.weapon.start_part("launch");
+      self.weapon.start_part("gun.launch");
       self.write_required("speed", "launch_speed", 0.0);
       self
         .weapon
@@ -161,14 +164,14 @@ impl WeaponImport<'_> {
     }
 
     self.write_dispersion();
-    self.weapon.start_part("recoil");
+    self.weapon.start_part("gun.recoil");
     self.write_recoil();
-    self.weapon.start_part("misfire");
+    self.weapon.start_part("gun.misfire");
     self.write_required("start_condition", "misfire_start_condition", 1.0);
     self.write_optional("end_condition", "misfire_end_condition", 0.0);
     self.write_optional("start_probability", "misfire_start_prob", 0.0);
     self.write_required("end_probability", "misfire_end_prob", 0.0);
-    self.weapon.start_part("wear");
+    self.weapon.start_part("gun.wear");
     self.write_required("first_shot", "condition_shot_dec", 0.0);
 
     if let Some(next_shot) = self.section.get_f32("condition_queue_shot_dec")
@@ -193,7 +196,7 @@ impl WeaponImport<'_> {
       .write(&mut self.weapon, self.notes);
     }
 
-    self.write_muzzle("muzzle", "");
+    self.write_muzzle("gun.muzzle", "");
 
     let is_suppressible: bool = matches!(
       self.silencer,
@@ -303,7 +306,7 @@ impl WeaponImport<'_> {
 
   /// Writes the dispersion of the shots and its growth by what the holder does.
   pub(crate) fn write_dispersion(&mut self) {
-    self.weapon.start_part("dispersion");
+    self.weapon.start_part("gun.dispersion");
     self.write_required("base", "fire_dispersion_base", 0.0);
     self.write_optional("worn_factor", "fire_dispersion_condition_factor", 0.0);
     self.write_optional("crosshair_time", "crosshair_inertion", 5.91);
@@ -339,7 +342,7 @@ impl WeaponImport<'_> {
       ""
     };
 
-    self.write_muzzle("suppressed_muzzle", start);
+    self.write_muzzle("gun.suppressed_muzzle", start);
   }
 
   /// Writes the particles and flash of the muzzle as the part `part`, from the keys that begin with `start`, leaving
@@ -450,7 +453,7 @@ impl WeaponImport<'_> {
   fn write_reload(&mut self) {
     let is_by_round: bool = self.class.may_load_by_round() && self.section.get_bool("tri_state_reload") == Some(true);
 
-    self.weapon.start_part("reload");
+    self.weapon.start_part("gun.reload");
 
     for (field, is_set) in [
       ("is_by_round", is_by_round),
@@ -511,33 +514,50 @@ impl WeaponImport<'_> {
   }
 
   fn write_bullet(&mut self) {
-    // A value for each difficulty, from the hardest.
-    let powers: Vec<f32> = self
-      .section
-      .get("hit_power")
-      .unwrap_or_default()
-      .split(',')
-      .map(|power| power.trim().parse::<f32>().unwrap_or(0.0))
-      .collect();
-    let power: f32 = powers.first().copied().unwrap_or(0.0);
-
     self.write_required("speed", "bullet_speed", 0.0);
     self.write_required("distance", "fire_distance", 0.0);
 
-    if self.section.get("hit_power").is_none() {
-      self.note("hit_power", "is missing, so it is written as 0");
-    } else if powers.iter().any(|other| *other != power) {
-      self.note(
-        "hit_power",
-        format!("differs by difficulty, and the hardest one's {power} is written for all"),
-      );
-    }
+    let power: f32 = Self::read_hit_power(self.name, self.section, "hit_power", self.notes);
 
     self.weapon.write("hit_power", power);
     self.write_required("impulse", "hit_impulse", 0.0);
     self.write_optional("armor_piercing_factor", "ap_modifier", 1.0);
     // X-Ray has a key for each difficulty but always uses the novice's (`CWeapon::hit_probability`).
     self.write_optional("hit_probability", "hit_probability_gd_novice", 1.0);
+  }
+
+  /// Returns the hit power at `key` of the weapon section `name`, which has a value for each difficulty from the
+  /// hardest, with a note where they differ. 0 with a note when it is missing.
+  pub(crate) fn read_hit_power(
+    name: &str,
+    section: ConfigSection<'_>,
+    key: &str,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> f32 {
+    let Some(line) = section.get(key) else {
+      notes.push(DefinitionImportNote::of_key(
+        name,
+        key,
+        "is missing, so it is written as 0",
+      ));
+
+      return 0.0;
+    };
+    let powers: Vec<f32> = line
+      .split(',')
+      .map(|power| power.trim().parse::<f32>().unwrap_or(0.0))
+      .collect();
+    let power: f32 = powers.first().copied().unwrap_or(0.0);
+
+    if powers.iter().any(|other| *other != power) {
+      notes.push(DefinitionImportNote::of_key(
+        name,
+        key,
+        format!("differs by difficulty, and the hardest one's {power} is written for all"),
+      ));
+    }
+
+    power
   }
 
   /// Writes the recoil from the hip, then the values that differ when aiming.
@@ -558,7 +578,7 @@ impl WeaponImport<'_> {
       "is_returning",
       self.section.get_f32("cam_return").is_none_or(|it| it.trunc() == 1.0),
     );
-    self.weapon.start_part("aim_recoil");
+    self.weapon.start_part("gun.aim_recoil");
 
     for (field, key, is_magnitude) in [
       ("relax_speed", "cam_relax_speed", true),

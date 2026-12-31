@@ -32,14 +32,14 @@ use crate::visual::game_player_hud::GamePlayerHud;
 const RIFLE: &str = "hud = wpn_ak74_hud
 hud_field_of_view = 41.5
 aim.hands_time = 0.4
-muzzle.flame = weapons\\generic_weapon05
-muzzle.smoke = weapons\\generic_shoot_00
-muzzle.light.color = 0.6, 0.5, 0.3
-muzzle.light.range = 5
-muzzle.light.time = 0.2
-muzzle.light.color_spread = 0.05
-muzzle.light.range_spread = 0.5
-suppressed_muzzle.smoke = weapons\\generic_silencer
+gun.muzzle.flame = weapons\\generic_weapon05
+gun.muzzle.smoke = weapons\\generic_shoot_00
+gun.muzzle.light.color = 0.6, 0.5, 0.3
+gun.muzzle.light.range = 5
+gun.muzzle.light.time = 0.2
+gun.muzzle.light.color_spread = 0.05
+gun.muzzle.light.range_spread = 0.5
+gun.suppressed_muzzle.smoke = weapons\\generic_silencer
 ";
 
 const HUD: &str = "
@@ -290,24 +290,24 @@ visual = weapons\\wpn_ak74_launcher
 motions.idle.motion = hand_idle
 
 [weapon.launcher]
-ammo = ammo_5_45x39_fmj
-magazine_size = 1
+gun.ammo = ammo_5_45x39_fmj
+gun.magazine_size = 1
 hud = launcher_hud
-fire.rate = 60
-fire.modes = single
-bullet.speed = 1
-bullet.distance = 1
-bullet.hit_power = 0
-bullet.impulse = 0
-dispersion.base = 0
-recoil.relax_speed = 0
-recoil.dispersion = 0
-recoil.max_vertical = 0
-recoil.max_horizontal = 0
-recoil.step_horizontal = 0
-misfire.start_condition = 1
-misfire.end_probability = 0
-wear.first_shot = 0
+gun.fire.rate = 60
+gun.fire.modes = single
+gun.bullet.speed = 1
+gun.bullet.distance = 1
+gun.bullet.hit_power = 0
+gun.bullet.impulse = 0
+gun.dispersion.base = 0
+gun.recoil.relax_speed = 0
+gun.recoil.dispersion = 0
+gun.recoil.max_vertical = 0
+gun.recoil.max_horizontal = 0
+gun.recoil.step_horizontal = 0
+gun.misfire.start_condition = 1
+gun.misfire.end_probability = 0
+gun.wear.first_shot = 0
 "
   ));
   let mut frame: GameFrame = drawn(0, false);

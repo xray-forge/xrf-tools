@@ -14,7 +14,7 @@ use crate::hud::hands_motion::HandsMotion;
 use crate::hud::hands_motions::HandsMotions;
 
 /// Sounds that [`DEFINITIONS`] names.
-const SOUNDS: [&str; 13] = [
+const SOUNDS: [&str; 14] = [
   "generic_draw",
   "ak74_shot",
   "ak74_suppressed",
@@ -28,6 +28,7 @@ const SOUNDS: [&str; 13] = [
   "spas12_add",
   "spas12_close",
   "f1_pin",
+  "knife_strike",
 ];
 
 pub(crate) const RIFLE: &str = "wpn_ak74";
@@ -46,6 +47,10 @@ pub(crate) const UNDERBARREL: &str = "underbarrel";
 pub(crate) const F1: &str = "grenade_f1";
 /// Bolt that is thrown without end, by the trigger alone.
 pub(crate) const BOLT: &str = "bolt";
+/// Knife that slashes by the trigger and stabs as its second attack.
+pub(crate) const KNIFE: &str = "wpn_knife";
+/// Attachment whose second attack stabs.
+pub(crate) const BAYONET: &str = "bayonet";
 pub(crate) const RIFLE_HUD: &str = "wpn_ak74_hud";
 /// Attachment that suppresses the shots.
 pub(crate) const SUPPRESSOR: &str = "suppressor";
@@ -80,46 +85,46 @@ disp_crouch_no_acc_factor = -0.5
 
 pub(crate) const DEFINITIONS: &str = "\
 [weapon.wpn_ak74]
-ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
-magazine_size = 30
-fire.rate = 600
-fire.burst_rate = 1200
-fire.modes = single, 3, automatic
-bullet.speed = 900
-bullet.distance = 600
-bullet.hit_power = 0.6
-bullet.impulse = 120
-bullet.armor_piercing_factor = 1.5
-bullet.hit_probability = 0.8
-dispersion.base = 0.5
-dispersion.worn_factor = 2
-dispersion.crosshair_time = 2
-dispersion.holder.base = 2
-recoil.relax_speed = 10
-recoil.dispersion = 0.5
-recoil.dispersion_increment = 0.1
-recoil.dispersion_fraction = 1
-recoil.max_vertical = 2
-recoil.max_horizontal = 50
-recoil.step_horizontal = 1
-recoil.is_returning = false
-aim_recoil.dispersion = 0.25
-misfire.start_condition = 0.7
-misfire.end_condition = 0.1
-misfire.start_probability = 0.01
-misfire.end_probability = 0.2
-wear.first_shot = 0.001
+gun.ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
+gun.magazine_size = 30
+gun.fire.rate = 600
+gun.fire.burst_rate = 1200
+gun.fire.modes = single, 3, automatic
+gun.bullet.speed = 900
+gun.bullet.distance = 600
+gun.bullet.hit_power = 0.6
+gun.bullet.impulse = 120
+gun.bullet.armor_piercing_factor = 1.5
+gun.bullet.hit_probability = 0.8
+gun.dispersion.base = 0.5
+gun.dispersion.worn_factor = 2
+gun.dispersion.crosshair_time = 2
+gun.dispersion.holder.base = 2
+gun.recoil.relax_speed = 10
+gun.recoil.dispersion = 0.5
+gun.recoil.dispersion_increment = 0.1
+gun.recoil.dispersion_fraction = 1
+gun.recoil.max_vertical = 2
+gun.recoil.max_horizontal = 50
+gun.recoil.step_horizontal = 1
+gun.recoil.is_returning = false
+gun.aim_recoil.dispersion = 0.25
+gun.misfire.start_condition = 0.7
+gun.misfire.end_condition = 0.1
+gun.misfire.start_probability = 0.01
+gun.misfire.end_probability = 0.2
+gun.wear.first_shot = 0.001
 hud = wpn_ak74_hud
 hud_field_of_view = 41.5
 aim.hands_time = 0.2
 sight.magnification = 1.5
-muzzle.flame = weapons\\generic_weapon05
-muzzle.smoke = weapons\\generic_shoot_00
-muzzle.light.color = 0.6, 0.5, 0.3
-muzzle.light.range = 3
-muzzle.light.color_spread = 0.05
-muzzle.light.range_spread = 0.5
-muzzle.light.time = 0.2
+gun.muzzle.flame = weapons\\generic_weapon05
+gun.muzzle.smoke = weapons\\generic_shoot_00
+gun.muzzle.light.color = 0.6, 0.5, 0.3
+gun.muzzle.light.range = 3
+gun.muzzle.light.color_spread = 0.05
+gun.muzzle.light.range_spread = 0.5
+gun.muzzle.light.time = 0.2
 sounds.draw = generic_draw
 sounds.shot = ak74_shot
 sounds.suppressed_shot = ak74_suppressed
@@ -133,48 +138,48 @@ fitted_secondary.secondary_hud = wpn_ak74_hud_secondary
 fitted_secondary.sounds.reload = ak74_reload_empty
 
 [weapon.wpn_toz34]
-ammo = ammo_12x70_buck
-magazine_size = 2
-fire.rate = 300
-fire.modes = single
-bullet.speed = 0
-bullet.distance = 0
-bullet.hit_power = 0
-bullet.impulse = 0
-dispersion.base = 0
-recoil.relax_speed = 0
-recoil.dispersion = 0
-recoil.max_vertical = 0
-recoil.max_horizontal = 0
-recoil.step_horizontal = 0
-misfire.start_condition = 0.5
-misfire.end_probability = 0.1
-wear.first_shot = 0.002
-wear.next_shot = 0.004
+gun.ammo = ammo_12x70_buck
+gun.magazine_size = 2
+gun.fire.rate = 300
+gun.fire.modes = single
+gun.bullet.speed = 0
+gun.bullet.distance = 0
+gun.bullet.hit_power = 0
+gun.bullet.impulse = 0
+gun.dispersion.base = 0
+gun.recoil.relax_speed = 0
+gun.recoil.dispersion = 0
+gun.recoil.max_vertical = 0
+gun.recoil.max_horizontal = 0
+gun.recoil.step_horizontal = 0
+gun.misfire.start_condition = 0.5
+gun.misfire.end_probability = 0.1
+gun.wear.first_shot = 0.002
+gun.wear.next_shot = 0.004
 hud = wpn_toz34_hud
 aim.is_enabled = false
 sounds.reload = bm16_reload
 sounds.reload_one = bm16_reload_one
 
 [weapon.wpn_spas12]
-ammo = ammo_12x70_buck
-magazine_size = 4
-fire.rate = 120
-fire.modes = single
-reload.is_by_round = true
-bullet.speed = 0
-bullet.distance = 0
-bullet.hit_power = 0
-bullet.impulse = 0
-dispersion.base = 0
-recoil.relax_speed = 0
-recoil.dispersion = 0
-recoil.max_vertical = 0
-recoil.max_horizontal = 0
-recoil.step_horizontal = 0
-misfire.start_condition = 0.5
-misfire.end_probability = 0.1
-wear.first_shot = 0.002
+gun.ammo = ammo_12x70_buck
+gun.magazine_size = 4
+gun.fire.rate = 120
+gun.fire.modes = single
+gun.reload.is_by_round = true
+gun.bullet.speed = 0
+gun.bullet.distance = 0
+gun.bullet.hit_power = 0
+gun.bullet.impulse = 0
+gun.dispersion.base = 0
+gun.recoil.relax_speed = 0
+gun.recoil.dispersion = 0
+gun.recoil.max_vertical = 0
+gun.recoil.max_horizontal = 0
+gun.recoil.step_horizontal = 0
+gun.misfire.start_condition = 0.5
+gun.misfire.end_probability = 0.1
+gun.wear.first_shot = 0.002
 hud = wpn_spas12_hud
 aim.is_enabled = false
 sounds.open = spas12_open
@@ -182,41 +187,41 @@ sounds.add_cartridge = spas12_add
 sounds.close = spas12_close
 
 [weapon.wpn_rg6]
-ammo = ammo_vog
-magazine_size = 2
-fire.rate = 120
-fire.modes = single
-launch.speed = 32
-launch.is_drop_compensated = true
-dispersion.base = 1
-recoil.relax_speed = 0
-recoil.dispersion = 0
-recoil.max_vertical = 0
-recoil.max_horizontal = 0
-recoil.step_horizontal = 0
-misfire.start_condition = 0.5
-misfire.end_probability = 0.1
-wear.first_shot = 0.002
+gun.ammo = ammo_vog
+gun.magazine_size = 2
+gun.fire.rate = 120
+gun.fire.modes = single
+gun.launch.speed = 32
+gun.launch.is_drop_compensated = true
+gun.dispersion.base = 1
+gun.recoil.relax_speed = 0
+gun.recoil.dispersion = 0
+gun.recoil.max_vertical = 0
+gun.recoil.max_horizontal = 0
+gun.recoil.step_horizontal = 0
+gun.misfire.start_condition = 0.5
+gun.misfire.end_probability = 0.1
+gun.wear.first_shot = 0.002
 hud = wpn_spas12_hud
 
 [weapon.wpn_groza]
-ammo = ammo_5_45x39_fmj
-magazine_size = 20
-fire.rate = 600
-fire.modes = automatic
-bullet.speed = 900
-bullet.distance = 600
-bullet.hit_power = 0.6
-bullet.impulse = 120
-dispersion.base = 0.5
-recoil.relax_speed = 10
-recoil.dispersion = 0.5
-recoil.max_vertical = 2
-recoil.max_horizontal = 50
-recoil.step_horizontal = 1
-misfire.start_condition = 0.7
-misfire.end_probability = 0.2
-wear.first_shot = 0.001
+gun.ammo = ammo_5_45x39_fmj
+gun.magazine_size = 20
+gun.fire.rate = 600
+gun.fire.modes = automatic
+gun.bullet.speed = 900
+gun.bullet.distance = 600
+gun.bullet.hit_power = 0.6
+gun.bullet.impulse = 120
+gun.dispersion.base = 0.5
+gun.recoil.relax_speed = 10
+gun.recoil.dispersion = 0.5
+gun.recoil.max_vertical = 2
+gun.recoil.max_horizontal = 50
+gun.recoil.step_horizontal = 1
+gun.misfire.start_condition = 0.7
+gun.misfire.end_probability = 0.2
+gun.wear.first_shot = 0.001
 hud = wpn_ak74_hud
 hud_field_of_view = 50
 aim.hands_time = 0.3
@@ -224,40 +229,40 @@ sight.magnification = 1.2
 secondary = underbarrel_built_in
 
 [weapon.underbarrel]
-ammo = ammo_vog
-magazine_size = 1
-fire.rate = 60
-fire.modes = single
-launch.speed = 77
-launch.is_drop_compensated = true
-reload.is_automatic = true
-dispersion.base = 1
-recoil.relax_speed = 0
-recoil.dispersion = 0
-recoil.max_vertical = 0
-recoil.max_horizontal = 0
-recoil.step_horizontal = 0
-misfire.start_condition = 1
-misfire.end_probability = 1
-wear.first_shot = 0.01
+gun.ammo = ammo_vog
+gun.magazine_size = 1
+gun.fire.rate = 60
+gun.fire.modes = single
+gun.launch.speed = 77
+gun.launch.is_drop_compensated = true
+gun.reload.is_automatic = true
+gun.dispersion.base = 1
+gun.recoil.relax_speed = 0
+gun.recoil.dispersion = 0
+gun.recoil.max_vertical = 0
+gun.recoil.max_horizontal = 0
+gun.recoil.step_horizontal = 0
+gun.misfire.start_condition = 1
+gun.misfire.end_probability = 1
+gun.wear.first_shot = 0.01
 sounds.shot = ak74_shot
 sounds.reload = ak74_reload
 
 [weapon.underbarrel_built_in]
-ammo = ammo_vog
-magazine_size = 1
-fire.rate = 60
-fire.modes = single
-launch.speed = 76
-dispersion.base = 1
-recoil.relax_speed = 0
-recoil.dispersion = 0
-recoil.max_vertical = 0
-recoil.max_horizontal = 0
-recoil.step_horizontal = 0
-misfire.start_condition = 1
-misfire.end_probability = 0
-wear.first_shot = 0
+gun.ammo = ammo_vog
+gun.magazine_size = 1
+gun.fire.rate = 60
+gun.fire.modes = single
+gun.launch.speed = 76
+gun.dispersion.base = 1
+gun.recoil.relax_speed = 0
+gun.recoil.dispersion = 0
+gun.recoil.max_vertical = 0
+gun.recoil.max_horizontal = 0
+gun.recoil.step_horizontal = 0
+gun.misfire.start_condition = 1
+gun.misfire.end_probability = 0
+gun.wear.first_shot = 0
 sight.magnification = 2
 
 [weapon_attachment.underbarrel]
@@ -297,6 +302,7 @@ motions.draw.motion = hand_draw
 motions.holster.motion = hand_hide
 motions.reload.motion = hand_reload
 motions.shot.motion = hand_shoot
+motions.secondary_strike.motion = hand_stab
 
 [weapon_hud.wpn_ak74_hud_secondary]
 visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud
@@ -331,6 +337,8 @@ motions.close.motion = hand_close
 empty_motions.close.motion = hand_shoot
 
 [damage_type.bullet]
+
+[damage_type.cut]
 
 [ammo.ammo_5_45x39_fmj]
 damage_type = bullet
@@ -383,6 +391,48 @@ motions.idle.motion = hand_idle
 motions.draw.motion = hand_draw
 motions.holster.motion = hand_hide
 
+[weapon.wpn_knife]
+hud = wpn_knife_hud
+secondary = knife_stab
+sounds.strike = knife_strike
+strike.hit.damage_type = cut
+strike.hit.power = 1
+strike.hit.impulse = 10
+strike.hit.direction = 0, 0, 1
+strike.reach.distance = 1.7
+strike.reach.min_yaw = -0.4
+strike.reach.max_yaw = 0.4
+strike.max_targets = 3
+strike.next_target_share = 0.75
+
+[weapon.knife_stab]
+strike.hit.damage_type = cut
+strike.hit.power = 3
+strike.hit.impulse = 100
+strike.hit.direction = 0, 0, 1
+strike.reach.distance = 1.25
+
+[weapon.bayonet_stab]
+strike.hit.damage_type = cut
+strike.hit.power = 2
+strike.hit.impulse = 50
+strike.hit.direction = 0, 0, 1
+strike.reach.distance = 2
+sounds.strike = knife_strike
+
+[weapon_attachment.bayonet]
+secondary = bayonet_stab
+
+[weapon_hud.wpn_knife_hud]
+; Only the first strike has a mark and a motion that draws the knife back.
+visual = dynamics\\weapons\\wpn_knife\\wpn_knife_hud
+motions.idle.motion = hand_idle
+motions.draw.motion = hand_draw
+motions.holster.motion = hand_hide
+motions.strike.motion = hand_slash
+motions.strike_end.motion = hand_slash_end
+motions.secondary_strike.motion = hand_stab
+
 ";
 
 pub(crate) fn hands() -> HandsMotions {
@@ -403,6 +453,21 @@ pub(crate) fn hands() -> HandsMotions {
       HandsMotion {
         marks: vec![(String::from("throw"), 0.2)],
         ..motion(0.6, true)
+      },
+    ),
+    (
+      String::from("hand_slash"),
+      HandsMotion {
+        marks: vec![(String::from("hit"), 0.1)],
+        ..motion(0.4, true)
+      },
+    ),
+    (String::from("hand_slash_end"), motion(0.2, true)),
+    (
+      String::from("hand_stab"),
+      HandsMotion {
+        marks: Vec::new(),
+        ..motion(0.3, true)
       },
     ),
   ])
@@ -452,7 +517,11 @@ pub(crate) fn read_definitions(definitions: &str) -> (WeaponDefinitions, Vec<Str
   let weapons: WeaponDefinitions = WeaponDefinitions::read(
     &mut loader,
     // No entity is a second attack.
-    &refer_to_all(&definitions.replace("[weapon.underbarrel", "[")),
+    &refer_to_all(
+      &["[weapon.underbarrel", "[weapon.knife_stab", "[weapon.bayonet_stab"]
+        .into_iter()
+        .fold(String::from(definitions), |text, header| text.replace(header, "[")),
+    ),
     &refer_to_all(definitions),
     &refer_to_all(definitions),
     |entity| [GRENADE, F1, BOLT].contains(&entity.as_str()),
@@ -480,6 +549,7 @@ fn list_entities() -> String {
     GRENADE,
     F1,
     BOLT,
+    KNIFE,
   ]
   .map(|entity| format!("[entity.{entity}]\n"))
   .concat()

@@ -84,10 +84,9 @@ impl Weapons<'_> {
       WeaponState::ThrowHold => WeaponAction::ThrowHold,
       _ => WeaponAction::Throw,
     };
-    let state: WeaponState = hand.state;
 
     hand.is_pending = true;
-    self.play_action(hand, action, state, config, context);
+    self.play_action(hand, action, hand.state, config, context);
   }
 
   /// Moves a throw on after its first stage: a held one waits, and any other is thrown.

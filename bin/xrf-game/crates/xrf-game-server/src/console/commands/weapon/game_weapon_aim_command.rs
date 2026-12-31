@@ -13,8 +13,8 @@ pub(crate) struct GameWeaponAimCommand;
 impl CommandDeclaration for GameWeaponAimCommand {
   const NAME: &'static str = "aim";
   const GROUP: Option<&'static str> = Some(GameWeaponCommands::WEAPON);
-  const ABOUT: &'static str =
-    "raises the sights, or readies a grenade and holds the throw back, as its key does, until `weapon lower`";
+  const ABOUT: &'static str = "raises the sights, readies a grenade and holds the throw back, or stabs with a knife, as its key does, until \
+     `weapon lower`";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

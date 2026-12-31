@@ -203,7 +203,7 @@ projectile = spare_missile
 fn a_launcher_has_a_launch_in_place_of_bullets_and_a_rocket_launcher_a_rocket_in_its_tube() {
   let import: XrayDefinitionImport = import();
   let firearms: String = text(&import, "weapons/firearms.ltx");
-  let (grenades, rockets) = firearms.split_once("\n[weapon.wpn_rpg7]").expect("both launchers");
+  let (grenades, rockets) = firearms.split_at(firearms.find("[weapon.wpn_rpg7").expect("both launchers"));
 
   assert!(!firearms.contains(".bullet]"), "{firearms}");
 
@@ -213,14 +213,14 @@ fn a_launcher_has_a_launch_in_place_of_bullets_and_a_rocket_launcher_a_rocket_in
       &[
         "modes = single",
         "is_by_round = true",
-        "[weapon.wpn_rg-6.launch]\nspeed = 32\nis_drop_compensated = true",
+        "[weapon.wpn_rg-6.gun.launch]\nspeed = 32\nis_drop_compensated = true",
       ][..],
     ),
     (
       rockets,
       &[
         "modes = single",
-        "[weapon.wpn_rpg7.launch]\nspeed = 5\n",
+        "[weapon.wpn_rpg7.gun.launch]\nspeed = 5\n",
         "magnification = 20.4",
       ],
     ),

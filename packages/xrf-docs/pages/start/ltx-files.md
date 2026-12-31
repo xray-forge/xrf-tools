@@ -53,19 +53,19 @@ The page of each kind says which fields are required, and what the game uses for
 A dot goes one level deeper, in a header or in a field. These three say the same:
 
 ```ltx
-[weapon.my_rifle.fire]
+[weapon.my_rifle.gun.fire]
 rate = 570
 modes = single, automatic
 ```
 
 ```ltx
-[weapon.my_rifle]
+[weapon.my_rifle.gun]
 fire.rate = 570
 fire.modes = single, automatic
 ```
 
 ```ltx
-[weapon.my_rifle]
+[weapon.my_rifle.gun]
 fire = { rate = 570, modes = [single, automatic] }
 ```
 
@@ -159,18 +159,18 @@ editing the file that has it:
 
 ```ltx
 ![weapon.my_rifle]
-magazine_size = 45
-!reload
->fire.modes = 3
-<fire.modes = single
+gun.magazine_size = 45
+!gun.reload
+>gun.fire.modes = 3
+<gun.fire.modes = single
 ```
 
-| Line                   | Effect                                                               |
-| ---------------------- | -------------------------------------------------------------------- |
-| `magazine_size = 45`   | Sets the field. The fields that you do not write stay as they are    |
-| `!reload`              | Removes a field or a part, so that the field has its default again   |
-| `>fire.modes = 3`      | Adds to a list. A record in braces goes to the end of a numbered one |
-| `<fire.modes = single` | Takes a value out of a list                                          |
+| Line                       | Effect                                                               |
+| -------------------------- | -------------------------------------------------------------------- |
+| `gun.magazine_size = 45`   | Sets the field. The fields that you do not write stay as they are    |
+| `!gun.reload`              | Removes a field or a part, so that the field has its default again   |
+| `>gun.fire.modes = 3`      | Adds to a list. A record in braces goes to the end of a numbered one |
+| `<gun.fire.modes = single` | Takes a value out of a list                                          |
 
 [Change a definition](/game/game-data#change-a-definition) says where to put the file.
 

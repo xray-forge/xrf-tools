@@ -89,11 +89,15 @@ impl GameState {
             hits: self.channels.bullet_hits.write(&phase),
           },
         )?;
+
+        let strike_hits: Vec<Hit> = self.find_strike_hits(time)?;
+
+        self.channels.strike_hits.write(&phase).extend(strike_hits);
       }
       ResolveSystem::Effects => self.step_effects(&phase, time),
       ResolveSystem::Uses => self.step_uses(&phase, time),
       ResolveSystem::Health => {
-        // Crashes first, then creatures' strikes, since movement and strikes come before firing.
+        // Crashes first, then strikes, since movement and strikes come before firing.
         let crashes = self
           .channels
           .movement_events
@@ -110,7 +114,8 @@ impl GameState {
           .iter()
           .filter_map(|hit| self.find_creature_hit(hit));
         let hits: Vec<Hit> = crashes
-          .chain(self.channels.strikes.get().iter().cloned())
+          .chain(self.channels.creature_strikes.get().iter().cloned())
+          .chain(self.channels.strike_hits.get().iter().cloned())
           .chain(bullets)
           .chain(self.channels.blast_hits.get().iter().cloned())
           .collect();

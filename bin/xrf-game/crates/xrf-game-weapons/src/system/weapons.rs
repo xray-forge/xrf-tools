@@ -39,7 +39,7 @@ pub struct Weapons<'a> {
   pub(crate) dispersion: WeaponDispersion,
   /// View direction of the holder at the last step, from which the turning of the view is measured.
   pub(crate) view: Vec3,
-  /// Multiplier of the hit power of the holder's shots.
+  /// Multiplier of the hit power of the holder's shots and strikes.
   pub(crate) damage_dealt: f32,
   /// Camera recoil of the holder while it climbs or relaxes.
   pub(crate) recoil: Option<WeaponRecoil>,
@@ -53,10 +53,11 @@ impl<'a> Weapons<'a> {
   pub(crate) const MISFIRE_DOMAIN: u64 = RandomAddress::domain("weapons.misfire");
 
   /// Moves the clock on and steps each holder in id order: the weapon in hand, then the commands, then the motion,
-  /// shots and recoil. Adds the events, their sounds, the shots and the launches to the context, and turns the view of
-  /// a holder that has one.
+  /// shots and recoil. Adds the events, their sounds, the shots, launches and strikes to the context, and turns the
+  /// view of a holder that has one.
   ///
-  /// The hit power of the player's shots is multiplied by `damage_dealt` of the context, and no other holder's is.
+  /// The hit power of the player's shots and strikes is multiplied by `damage_dealt` of the context, and no other
+  /// holder's is.
   pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
     let WeaponsContext {
       configs,
@@ -75,6 +76,7 @@ impl<'a> Weapons<'a> {
       cues,
       shots,
       launches,
+      strikes,
     } = context;
     let misfire: &WeaponMisfireModifier = hooks.misfire.get();
     let first: usize = events.len();
@@ -108,6 +110,7 @@ impl<'a> Weapons<'a> {
           events: &mut *events,
           shots: &mut *shots,
           launches: &mut *launches,
+          strikes: &mut *strikes,
         };
 
         weapons.sync_hand(&mut context);

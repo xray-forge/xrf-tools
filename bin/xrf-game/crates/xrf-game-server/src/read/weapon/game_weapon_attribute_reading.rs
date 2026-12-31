@@ -5,28 +5,28 @@ use xrf_game_weapons::{WeaponAttribute, WeaponConfig, WeaponModifiers};
 use crate::read::inspect::game_inspect_modifier::GameInspectModifier;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 
-/// Attribute of the drawn firearm, with what makes it differ from its definition. Angles are in degrees.
+/// Attribute of the drawn weapon, with what makes it differ from its definition. Angles are in degrees.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameWeaponAttributeReading {
   pub(crate) name: &'static str,
   /// Value of the definition, and the value now.
   pub(crate) base: f32,
   pub(crate) current: f32,
-  /// Items that modify it, each with its modifier, those fitted in the firearm first.
+  /// Items that modify it, each with its modifier, those fitted in the weapon first.
   pub(crate) modifiers: Vec<(GameInspectRelative, GameInspectModifier)>,
   /// Sum and factor of the holder's timed effects; `None` without any.
   pub(crate) timed: Option<(f32, f32)>,
 }
 
 impl GameWeaponAttributeReading {
-  /// Reads every attribute of the firearm of `config`, with the recoil of aiming where `is_aiming`.
+  /// Reads every attribute that the weapon of `config` has, with the recoil of aiming where `is_aiming`.
   pub(crate) fn list(modifiers: &WeaponModifiers<'_>, config: &WeaponConfig, is_aiming: bool) -> Vec<Self> {
     let objects: &ObjectRegistry = modifiers.objects;
     let registry: &AttributeRegistry = modifiers.registry;
 
-    WeaponAttribute::ALL
-      .into_iter()
-      .map(|attribute| {
+    WeaponAttribute::list_of(config)
+      .iter()
+      .map(|&attribute| {
         let show = |value: f32| {
           if attribute.is_angle() {
             value.to_degrees()

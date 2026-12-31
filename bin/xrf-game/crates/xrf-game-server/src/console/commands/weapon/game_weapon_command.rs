@@ -11,8 +11,8 @@ pub(crate) struct GameWeaponCommand;
 
 impl CommandDeclaration for GameWeaponCommand {
   const NAME: &'static str = GameWeaponCommands::WEAPON;
-  const ABOUT: &'static str =
-    "shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is thrown";
+  const ABOUT: &'static str = "shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is \
+     thrown or strikes";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

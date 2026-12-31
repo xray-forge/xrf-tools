@@ -1,7 +1,7 @@
 use xrf_game_alife::AlifeEvent;
 use xrf_game_attributes::CreatureAttributeChange;
 use xrf_game_ballistics::{BulletHit, Explosion};
-use xrf_game_contract::{Hit, ProjectileLaunch, Shot, SoundCue, StaminaExertion};
+use xrf_game_contract::{Hit, ProjectileLaunch, Shot, SoundCue, StaminaExertion, Strike};
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_inventory::{HolderSearch, ItemUse};
@@ -22,7 +22,7 @@ use crate::phase::think_phase::ThinkPhase;
 #[derive(Debug, Default)]
 pub(crate) struct GameChannels {
   /// Hits creatures land with their bodies.
-  pub(crate) strikes: TickChannel<Hit, ThinkPhase>,
+  pub(crate) creature_strikes: TickChannel<Hit, ThinkPhase>,
   /// Holders that creatures' use keys reached, each to be searched.
   pub(crate) searches: TickChannel<HolderSearch, ActPhase>,
   /// Movers' steps, jumps and landings.
@@ -35,17 +35,21 @@ pub(crate) struct GameChannels {
   pub(crate) shots: TickChannel<Shot, ActPhase>,
   /// Projectiles launched by weapons, which become objects of the level.
   pub(crate) launches: TickChannel<ProjectileLaunch, ActPhase>,
+  /// Strikes with weapons that land.
+  pub(crate) strikes: TickChannel<Strike, ActPhase>,
   /// Sounds of firearms.
   pub(crate) cues: TickChannel<SoundCue, ActPhase>,
   /// Hits of bullets and fragments on a level face or a body's bone.
   pub(crate) bullet_hits: TickChannel<BulletHit, ResolvePhase>,
+  /// Hits of strikes with weapons on creatures.
+  pub(crate) strike_hits: TickChannel<Hit, ResolvePhase>,
   /// Hits of explosions' blasts on the bodies they reach.
   pub(crate) blast_hits: TickChannel<Hit, ResolvePhase>,
   /// Explosions that went off.
   pub(crate) explosions: TickChannel<Explosion, ResolvePhase>,
   /// Sounds of the explosions.
   pub(crate) explosion_cues: TickChannel<SoundCue, ResolvePhase>,
-  /// All hits on creatures this tick: crashes, creatures' strikes, bullets, fragments and blasts.
+  /// All hits on creatures this tick: crashes, creatures' strikes, strikes with weapons, bullets, fragments and blasts.
   pub(crate) hits: TickChannel<Hit, ResolvePhase>,
   /// Items creatures used.
   pub(crate) item_uses: TickChannel<ItemUse, ResolvePhase>,
@@ -74,15 +78,17 @@ impl GameChannels {
   /// Returns whether every channel that a phase writes is empty, as they are when a tick opens.
   pub(crate) fn is_empty(&self) -> bool {
     let Self {
-      strikes,
+      creature_strikes,
       searches,
       movement_events,
       exertions,
       weapon_events,
       shots,
       launches,
+      strikes,
       cues,
       bullet_hits,
+      strike_hits,
       blast_hits,
       explosions,
       explosion_cues,
@@ -99,15 +105,17 @@ impl GameChannels {
       volume_events,
     } = self;
 
-    strikes.is_empty()
+    creature_strikes.is_empty()
       && searches.is_empty()
       && movement_events.is_empty()
       && exertions.is_empty()
       && weapon_events.is_empty()
       && shots.is_empty()
       && launches.is_empty()
+      && strikes.is_empty()
       && cues.is_empty()
       && bullet_hits.is_empty()
+      && strike_hits.is_empty()
       && blast_hits.is_empty()
       && explosions.is_empty()
       && explosion_cues.is_empty()

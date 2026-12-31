@@ -51,6 +51,7 @@ use crate::weapon::weapon_attachment_import::WeaponAttachmentImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
+use crate::weapon::weapon_strike_import::WeaponStrikeImport;
 use crate::weapon::weapon_throw_import::WeaponThrowImport;
 
 /// Definition files and level graphs made from a tree's X-Ray configs, sounds and spawn, with notes on the parts
@@ -117,6 +118,8 @@ impl XrayDefinitionImport {
       WeaponImport::read_all(&reader, &items, &mounts, &projectiles, &mut references, &mut notes);
     let throwables: DefinitionText =
       WeaponThrowImport::read_all(&reader, &items, &mut hud_uses, &mut references, &mut notes);
+    let melee: DefinitionText =
+      WeaponStrikeImport::read_all(&reader, &items, &mut hud_uses, &mut references, &mut notes);
     let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_uses, &files.hud_motions, &mut notes);
 
     let attachments: DefinitionText =
@@ -129,6 +132,7 @@ impl XrayDefinitionImport {
       ammo,
       firearms,
       throwables,
+      melee,
       attachments,
       huds,
     ]);

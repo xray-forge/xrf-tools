@@ -126,6 +126,22 @@ its projectile, and a `[weapon_hud.<name>]` of its `hud`:
 - one without a hud section or a `force_const` is noted and stays an item that nobody throws, and a speed that does not
   grow is noted and gives no `charge`.
 
+## Knives
+
+Every section of class `WP_KNIFE` gives a `[weapon.<section>]` in `weapons/melee.ltx` with a `strike`, and one with a
+`hit_power_2` a `[weapon.<section>_stab]` as its `secondary`:
+
+- X-Ray fires a short bullet at each creature in a sphere ahead of the eye (`splash<n>_direction`, `spash<n>_dist` and
+  `spash<n>_radius`). The `reach` is the distance to the sphere's far side and the angles that hold it, rounded to a
+  thousandth of a radian. A knife without these keys strikes once, straight ahead over its `fire_distance`;
+- `splash1_hits_count` over `splash1_pervictim_hcount` is the `max_targets` of the first strike and
+  `splash_hit_divide_factor` its `next_target_share`. The second gives all of its `splash2_hits_count` to one target, as
+  one hit of their power and impulse together;
+- `hit_type` names the [damage type](#damage-types), and `snd_shoot` is the sound of both strikes;
+- its hud has `anm_attack` and `anm_attack2` as `strike` and `secondary_strike`, and `anm_attack_end`, or `anm_attack_e`
+  as some configs write it, as `strike_end`.
+- its ammo, bullets, recoil, wear and jams are left out, since a strike has none.
+
 ## Outfits and helmets
 
 Every section of class `E_STLK` or `E_HLMET` gives an `[armor.<section>]` in `equipment/armor.ltx`:
@@ -141,7 +157,7 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
 ## Firearms and ammo
 
 - `[weapon.<section>]` in `weapons/firearms.ltx`: how every section whose class is a rifle, pistol, shotgun or launcher
-  fires, loads, wears and jams. Angles stay in degrees and rates in rounds a minute.
+  fires, loads, wears and jams, as its `gun`. Angles stay in degrees and rates in rounds a minute.
   - `fire_modes` become `single`, `automatic` (-1) or the shots of a burst.
   - X-Ray's class decides the rest in code, so the import writes it. A pistol, a sniper rifle, a double barrel and a
     shotgun of class `WP_SHOTG` fire once a pull, whatever their `fire_modes`, with a note where they name more, and so
@@ -190,7 +206,8 @@ Noted:
 - ammo without a section and a motion without a name, both left out;
 - a weapon without a hud section, which the game refuses until one is written;
 - a round or a launcher that names no projectile, and an engine without a time or an impulse;
-- a weapon of another class with ammo, such as a knife, which the game does not fire yet.
+- a weapon of another class with ammo, which the game does not fire;
+- a knife without a hud section, which stays an item that nobody holds.
 
 ## Creatures
 

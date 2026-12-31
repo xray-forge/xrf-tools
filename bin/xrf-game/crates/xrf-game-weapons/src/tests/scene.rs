@@ -3,7 +3,9 @@ use std::time::Duration;
 
 use xrf_collections::{HashMap, OrderedMap};
 use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
-use xrf_game_contract::{ProjectileLaunch, Shot, SoundCue, SoundKind, SoundReference, ViewState, WeaponCommand};
+use xrf_game_contract::{
+  ProjectileLaunch, Shot, SoundCue, SoundKind, SoundReference, Strike, ViewState, WeaponCommand,
+};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
@@ -25,7 +27,7 @@ use crate::state::weapon_stores::WeaponStores;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
 use crate::system::weapons_context::WeaponsContext;
-use crate::tests::fixtures::{AP, BOLT, BUCK, F1, FMJ, GROZA, LAUNCHER, PUMP, RIFLE, ROUND, SHOTGUN, configs};
+use crate::tests::fixtures::{AP, BOLT, BUCK, F1, FMJ, GROZA, KNIFE, LAUNCHER, PUMP, RIFLE, ROUND, SHOTGUN, configs};
 use crate::tests::scene_inventory::SceneInventory;
 
 pub(crate) struct Scene {
@@ -43,6 +45,7 @@ pub(crate) struct Scene {
   cues: Vec<SoundCue>,
   shots: Vec<Shot>,
   launches: Vec<ProjectileLaunch>,
+  strikes: Vec<Strike>,
   kicks: Vec<ViewState>,
   pub(crate) shooter: WeaponShooter,
   pub(crate) damage_dealt: f32,
@@ -89,6 +92,7 @@ impl Scene {
       cues: Vec::new(),
       shots: Vec::new(),
       launches: Vec::new(),
+      strikes: Vec::new(),
       kicks: Vec::new(),
       shooter: WeaponShooter::default(),
       damage_dealt: 1.0,
@@ -121,12 +125,12 @@ impl Scene {
         .expect("given");
     }
 
-    if [F1, BOLT].contains(&entity) {
-      let throwable: ObjectId = Self::create(&mut self.objects, entity);
+    if [F1, BOLT, KNIFE].contains(&entity) {
+      let item: ObjectId = Self::create(&mut self.objects, entity);
 
-      self.objects.transfer(throwable, Some(owner), 0);
+      self.objects.transfer(item, Some(owner), 0);
 
-      return throwable;
+      return item;
     }
 
     assert!(
@@ -205,6 +209,7 @@ impl Scene {
         cues: &mut self.cues,
         shots: &mut self.shots,
         launches: &mut self.launches,
+        strikes: &mut self.strikes,
       },
     );
     self.commands.clear();
@@ -307,6 +312,10 @@ impl Scene {
 
   pub(crate) fn take_launches(&mut self) -> Vec<ProjectileLaunch> {
     std::mem::take(&mut self.launches)
+  }
+
+  pub(crate) fn take_strikes(&mut self) -> Vec<Strike> {
+    std::mem::take(&mut self.strikes)
   }
 
   pub(crate) fn take_kicks(&mut self) -> Vec<ViewState> {

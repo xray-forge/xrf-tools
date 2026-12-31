@@ -60,18 +60,19 @@ impl GameHud {
     }
 
     if let Some(weapon) = weapon {
-      let rounds: String = match weapon.fire_mode {
-        Some(mode) => format!(
+      // One that strikes has neither rounds nor others of its kind to count.
+      let rounds: Option<String> = match weapon.fire_mode {
+        Some(mode) => Some(format!(
           "{}/{} {}",
           weapon.rounds,
           weapon.carried,
           GameWeaponReport::format_fire_mode(mode)
-        ),
-        None if weapon.magazine_size == 0 => weapon.carried.to_string(),
-        None => format!("{}/{}", weapon.rounds, weapon.carried),
+        )),
+        None if weapon.magazine_size == 0 => weapon.ammo.as_ref().map(|_| weapon.carried.to_string()),
+        None => Some(format!("{}/{}", weapon.rounds, weapon.carried)),
       };
 
-      hud.readout = [Some(rounds), weapon.ammo.as_ref().map(ToString::to_string)]
+      hud.readout = [rounds, weapon.ammo.as_ref().map(ToString::to_string)]
         .into_iter()
         .flatten()
         .collect();

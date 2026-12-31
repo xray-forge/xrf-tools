@@ -3,7 +3,7 @@ use xrf_game_attributes::{AttributeDefinition, AttributeRange, AttributeRegistry
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_config::WeaponConfig;
 
-/// Attribute of a firearm in its holder's hands. Its base is in the weapon's definition, and items and effects modify
+/// Attribute of a weapon in its holder's hands. Its base is in the weapon's definition, and items and effects modify
 /// it by its name.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum WeaponAttribute {
@@ -16,7 +16,7 @@ pub enum WeaponAttribute {
 }
 
 impl WeaponAttribute {
-  /// Every attribute of a firearm, in the order they are declared and shown.
+  /// Every attribute of a weapon, in the order they are declared and shown.
   pub const ALL: [Self; 6] = [
     Self::HitPower,
     Self::Impulse,
@@ -51,8 +51,8 @@ impl WeaponAttribute {
 
   const fn get_help(self) -> &'static str {
     match self {
-      Self::HitPower => "Damage of a shot, before the factor of its round",
-      Self::Impulse => "Impulse of a hit, before the factor of its round",
+      Self::HitPower => "Damage of a shot, before the factor of its round, or of a strike",
+      Self::Impulse => "Impulse of a hit, before the factor of its round, or of a strike",
       Self::BulletSpeed => "Bullet speed in metres a second, before the factor of its round",
       Self::Dispersion => "Dispersion of the weapon itself, in degrees",
       Self::Recoil => "Climb of the view with a shot, in degrees",
@@ -73,17 +73,31 @@ impl WeaponAttribute {
     matches!(self, Self::Dispersion | Self::Recoil | Self::RecoilIncrement)
   }
 
+  /// Lists the attributes that the weapon of `config` has: all for a gun, those of its hit for one that strikes, and
+  /// none for one that is thrown.
+  pub fn list_of(config: &WeaponConfig) -> &'static [Self] {
+    if config.is_gun() {
+      &Self::ALL
+    } else if config.strike.is_some() {
+      &[Self::HitPower, Self::Impulse]
+    } else {
+      &[]
+    }
+  }
+
   /// Returns its base for the weapon of `config`, with the recoil of aiming where `is_aiming`. Angles are in radians.
   pub const fn get_base(self, config: &WeaponConfig, is_aiming: bool) -> f32 {
     let recoil: &CameraRecoil = config.get_recoil(is_aiming);
 
-    match self {
-      Self::HitPower => config.ballistics.hit_power,
-      Self::Impulse => config.ballistics.hit_impulse,
-      Self::BulletSpeed => config.ballistics.bullet_speed,
-      Self::Dispersion => config.ballistics.dispersion_base,
-      Self::Recoil => recoil.dispersion,
-      Self::RecoilIncrement => recoil.dispersion_increment,
+    match (self, &config.strike) {
+      (Self::HitPower, Some(strike)) => strike.hit.power,
+      (Self::Impulse, Some(strike)) => strike.hit.impulse,
+      (Self::HitPower, None) => config.ballistics.hit_power,
+      (Self::Impulse, None) => config.ballistics.hit_impulse,
+      (Self::BulletSpeed, _) => config.ballistics.bullet_speed,
+      (Self::Dispersion, _) => config.ballistics.dispersion_base,
+      (Self::Recoil, _) => recoil.dispersion,
+      (Self::RecoilIncrement, _) => recoil.dispersion_increment,
     }
   }
 }

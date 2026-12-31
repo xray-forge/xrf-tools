@@ -32,13 +32,7 @@ impl CreatureAttackDefinition {
       }
 
       for (index, MonsterStrike { reach, .. }) in attack.strikes.iter().enumerate() {
-        for (field, range) in [("max_yaw", reach.get_yaw()), ("max_pitch", reach.get_pitch())] {
-          if range.is_empty() {
-            let path: String = format!("strikes.{}.reach.{field}", index + 1);
-
-            loader.push_failure::<Self>(name, &path, "is below the least, so the strike reaches nothing");
-          }
-        }
+        reach.check::<Self>(loader, name, &format!("strikes.{}.reach", index + 1));
       }
 
       if attack
