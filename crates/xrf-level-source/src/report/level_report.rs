@@ -7,6 +7,7 @@ use xray_spawn::SpawnLevelObjects;
 use xrf_definition::DefinitionIssues;
 use xrf_engine_target::XrayEngineResolution;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
+use xrf_model_definition::ClipSetSource;
 use xrf_session::SessionSnapshot;
 use xrf_visual::{LightDescription, SectorOutline};
 
@@ -278,6 +279,11 @@ impl LevelReport {
   /// Logs that a definition replaces a material which the model's file does not have.
   pub(crate) fn unused_material_remap(name: &str, material: &str) {
     log::warn!("Authored model '{name}' replaces the material {material}, which its file does not have");
+  }
+
+  /// Logs that the clip set `set` is refused, so no model plays it.
+  pub(crate) fn refused_clip_set(set: &ClipSetSource, error: &impl Display) {
+    log::warn!("The clip set '{}' of {} is not played: {error}", set.name, set.path);
   }
 
   /// Logs that the definitions of models cannot be read, so each model is found by its file alone.

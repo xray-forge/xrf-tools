@@ -20,6 +20,24 @@ fn a_field_keeps_the_line_that_changed_it_last() {
 }
 
 #[test]
+fn a_list_is_read_as_texts_however_it_is_written() {
+  let list = |text: &str| -> Vec<String> {
+    let loaded: Loaded = load_mod(&format!("![weapon.wpn_ak74]\nfire.modes = {text}\n"));
+
+    loaded
+      .tree
+      .get(&weapon("wpn_ak74"))
+      .expect("the rifle is declared")
+      .list_texts("fire.modes")
+  };
+
+  assert_eq!(list("single, automatic"), ["single", "automatic"]);
+  assert_eq!(list("[single, \"a, b\"]"), ["single", "a, b"]);
+  assert_eq!(list("[single, [burst]]"), ["single"]);
+  assert!(list("[]").is_empty());
+}
+
+#[test]
 fn a_tree_with_a_broken_file_is_incomplete_and_hides_what_it_may_miss() {
   let patch: (&str, &str) = ("patch.ltx", "![weapon.wpn_ak74]\ncost = 1\n");
   let broken: Loaded = load_layers(&[layer(&[("broken.ltx", "[weapon.wpn_ak74\n"), patch])]);

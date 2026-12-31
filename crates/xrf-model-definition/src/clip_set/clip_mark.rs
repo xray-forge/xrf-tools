@@ -1,3 +1,4 @@
+use xrf_definition::DefinitionEntry;
 use xrf_ltx::LtxValueField;
 use xrf_ltx_schema::LtxSchema;
 
@@ -9,7 +10,7 @@ use crate::write::definition_text::DefinitionText;
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClipMark {
   pub name: String,
-  /// Start and end, as fractions of the clip's length, or `None` when it never happens.
+  /// Start and end, as fractions of the time from the first frame to the last, or `None` when it never happens.
   pub interval: Option<[f32; 2]>,
 }
 
@@ -28,11 +29,40 @@ impl ClipMark {
       .with(
         "from",
         moment(),
-        "Start, as a fraction of the clip's length. A mark without a start and an end says that it never happens in the \
-         clip.",
+        "Start, as a fraction of the time from the clip's first frame to its last. A mark without a start and an end \
+         says that it never happens in the clip.",
       )
-      .with("to", moment(), "End, as a fraction of the clip's length.")
+      .with(
+        "to",
+        moment(),
+        "End, as the same fraction. A mark with one of the two alone goes on from it, or up to it.",
+      )
       .build()
+  }
+
+  /// Reads the marks in the list at `path`. One without a name is left out, which the schema reports.
+  pub(crate) fn read_list(entry: &DefinitionEntry, path: &str) -> Vec<Self> {
+    entry
+      .list_numbers(path)
+      .into_iter()
+      .filter_map(|it| {
+        let read_text = |field: &str| entry.get_text(&format!("{path}.{it}.{field}"));
+        let read_moment = |field: &str| {
+          read_text(field)?
+            .parse::<f32>()
+            .ok()
+            .filter(|it| (0.0..=1.0).contains(it))
+        };
+
+        Some(Self {
+          name: String::from(read_text("name")?),
+          interval: match (read_moment("from"), read_moment("to")) {
+            (None, None) => None,
+            (from, to) => Some([from.unwrap_or(0.0), to.unwrap_or(1.0)]),
+          },
+        })
+      })
+      .collect()
   }
 
   pub(crate) fn list_fields(&self) -> Vec<LtxValueField> {

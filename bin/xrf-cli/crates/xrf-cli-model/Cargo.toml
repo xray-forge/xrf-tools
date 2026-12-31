@@ -20,7 +20,6 @@ xrf-fs = { workspace = true }
 xrf-gltf = { workspace = true }
 xrf-image = { workspace = true }
 xrf-job = { workspace = true }
-xrf-ltx = { workspace = true }
 xrf-ltx-schema = { workspace = true }
 xrf-model-definition = { workspace = true }
 xrf-model-gltf-import = { workspace = true }

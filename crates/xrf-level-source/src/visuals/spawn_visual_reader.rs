@@ -19,6 +19,7 @@ use xrf_visual::{
 
 use crate::parts::LevelTextureReference;
 use crate::report::LevelReport;
+use crate::visuals::authored_clips::AuthoredClips;
 use crate::visuals::authored_file::AuthoredFile;
 use crate::visuals::authored_model::AuthoredModel;
 use crate::visuals::placeholder_visual::PlaceholderVisual;
@@ -89,7 +90,7 @@ impl SpawnVisualReader {
   }
 
   /// Returns the skeleton `name` plays motions on: those of the animation files an `.ogf` names, parsed once through the
-  /// search's cache, or the clips in a glTF model's own file.
+  /// search's cache, or the clips in a glTF model's own file and of the clip sets that its definition names.
   ///
   /// # Errors
   ///
@@ -99,7 +100,7 @@ impl SpawnVisualReader {
       VisualFile::Xray(asset) => asset,
       VisualFile::Authored(file) => {
         let skeleton: AnimatedSkeleton =
-          AuthoredModel::read_skeleton(&file, &self.search).map_err(|error| Self::refuse(name, &error))?;
+          AuthoredModel::read_skeleton(&file, &self.open_clips()).map_err(|error| Self::refuse(name, &error))?;
 
         if skeleton.count_bones() == 0 {
           return Err(Self::refuse(name, &"it carries no bones to animate"));
@@ -208,7 +209,7 @@ impl SpawnVisualReader {
       skeleton,
       unused_materials,
       ..
-    } = AuthoredModel::read(file, &self.search)?;
+    } = AuthoredModel::read(file, &self.open_clips())?;
 
     for material in &unused_materials {
       LevelReport::unused_material_remap(name, material);
@@ -280,9 +281,10 @@ impl SpawnVisualReader {
           .read_parsed(&asset, OgfHeaderChunk::read_from_bytes)
           .map(|header| header.bounding_box),
         // Reading the visual reports why a model is refused.
-        VisualFile::Authored(file) => {
-          Ok(AuthoredModel::read(&file, &self.search).map_or_else(|_| PlaceholderVisual::get_bounds(), |it| it.bounds))
-        }
+        VisualFile::Authored(file) => Ok(
+          AuthoredModel::read(&file, &self.open_clips())
+            .map_or_else(|_| PlaceholderVisual::get_bounds(), |it| it.bounds),
+        ),
       })
       .map_err(|error| Self::refuse(name, &error))
   }
@@ -338,10 +340,20 @@ impl SpawnVisualReader {
   fn find_source(&self, authored: &XrayLogicalPath) -> Option<&ModelSource> {
     let name: String = ModelName::of_place(authored.as_str().rsplit_once('.')?.0);
 
-    self
-      .visuals
-      .get_or_read_definitions(|| self.read_definitions())
-      .get(&name)
+    self.get_definitions().get(&name)
+  }
+
+  fn get_definitions(&self) -> &ModelDefinitions {
+    self.visuals.get_or_read_definitions(|| self.read_definitions())
+  }
+
+  /// Returns the clips that the authored models of this reader play.
+  fn open_clips(&self) -> AuthoredClips<'_> {
+    AuthoredClips {
+      search: &self.search,
+      definitions: self.get_definitions(),
+      visuals: &self.visuals,
+    }
   }
 
   /// Lists the files that may give the model at `authored`, but for the extension: the definition `source` is from
@@ -381,6 +393,8 @@ impl SpawnVisualReader {
       return Some(VisualFile::Authored(AuthoredFile {
         path: source.path.clone(),
         material_remaps: source.material_remaps.clone(),
+        rig: source.rig.clone(),
+        clip_sets: source.clip_sets.clone(),
       }));
     }
 
@@ -389,7 +403,7 @@ impl SpawnVisualReader {
     } else {
       VisualFile::Authored(AuthoredFile {
         path: String::from(found.as_str()),
-        material_remaps: Vec::new(),
+        ..AuthoredFile::default()
       })
     })
   }

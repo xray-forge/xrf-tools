@@ -16,7 +16,7 @@ use xrf_vfs::{
   XrayInputRecord, XrayLogicalPath, XrayLookupScope, XrayMountId, XrayMountMode, XrayRoots, XraySearch,
   XrayTransaction, XrayVfs, XrayVfsHost,
 };
-use xrf_visual::{AnimatedSkeleton, VisualSubmesh};
+use xrf_visual::{AnimatedSkeleton, AnimationClip, VisualSubmesh};
 
 use crate::fixtures::mount_search;
 use crate::visuals::{SpawnVisual, SpawnVisualReader, SpawnVisuals};
@@ -544,6 +544,248 @@ fn draws_a_box_for_a_variant_of_a_file_that_is_not_there() -> XrfResult {
 
   assert!(error.contains("plank.glb"), "{error}");
   assert!(reader.read_skeleton(VARIANT).is_err());
+
+  Ok(())
+}
+
+/// Writes `clips` with the bones of the plank, as `models\dynamics\box\<file>`.
+fn write_clips(tree: &FixtureTree, file: &str, clips: Vec<GltfClipFixture>) -> XrfResult {
+  let model: GltfRiggedFixture = GltfRiggedFixture {
+    clips,
+    ..GltfRiggedFixture::default()
+  };
+  let directory = tree.root().join("models/dynamics/box");
+
+  xrf_fs::create_dir_all(&directory)?;
+  xrf_fs::write(directory.join(file), model.write(GltfFormat::Binary, "clips")?.bytes)?;
+
+  Ok(())
+}
+
+/// Creates a clip that holds the lid at `height` metres.
+fn hold_lid(name: &'static str, height: f32) -> GltfClipFixture {
+  GltfClipFixture {
+    name: Some(name),
+    tracks: vec![GltfTrackFixture {
+      values: vec![[0.0, height, 0.0, 0.0]; 2],
+      ..GltfTrackFixture::default()
+    }],
+  }
+}
+
+/// Declares the plank and a mossy one of the same file, which play the sets `played`, and the set of each of `sets`: its
+/// name and its other lines.
+fn write_animated(tree: &FixtureTree, played: &str, sets: &[(&str, &str)]) -> XrfResult {
+  let directory = tree.root().join("definitions/models");
+  let mut text: String = String::from(
+    "[rig.box.masks]\nbase = [body]\ntop = [lid]\n\n[rig.box.bones]\nbody.joint.kind = rigid\nlid.joint.kind = rigid\n",
+  );
+
+  for name in ["plank", "mossy_plank"] {
+    text.push_str(&format!(
+      "\n[model.dynamics.box.{name}]\nsource = models\\dynamics\\box\\plank.glb\nrig = box\nclip_sets = {played}\n"
+    ));
+  }
+
+  for (name, lines) in sets {
+    text.push_str(&format!(
+      "\n[clip_set.{name}]\nblend_in = 0.1\nblend_out = 0.1\n{lines}\n"
+    ));
+  }
+
+  xrf_fs::create_dir_all(&directory)?;
+  xrf_fs::write(directory.join("box.ltx"), text)?;
+
+  Ok(())
+}
+
+/// Returns how high `motion` holds the lid.
+fn find_height(skeleton: &AnimatedSkeleton, motion: &str) -> Option<f32> {
+  skeleton.pose_start(motion)?.find("lid").map(|it| it.c.y)
+}
+
+#[test]
+fn plays_the_clip_sets_of_its_definition_the_first_with_a_clip_winning() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_clip_sets");
+
+  write_clips(&tree, "plank.glb", vec![hold_lid("Own", 2.0), hold_lid("shut", 3.0)])?;
+  write_clips(
+    &tree,
+    "lids.glb",
+    vec![hold_lid("lid_idle", 4.0), hold_lid("lid_shut", 5.0)],
+  )?;
+  write_clips(&tree, "more.glb", vec![hold_lid("idle", 6.0), hold_lid("turn", 7.0)])?;
+  write_animated(
+    &tree,
+    "[box.lids, box]",
+    &[
+      (
+        "box.lids",
+        "source = models\\dynamics\\box\\lids.glb\nprefix = lid_\nmask = top",
+      ),
+      ("box.all", "source = models\\dynamics\\box\\more.glb\nspeed = 2"),
+    ],
+  )?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let skeleton: AnimatedSkeleton = reader.read_skeleton(NAME)?;
+
+  assert_eq!(skeleton.list_motions(), ["Own", "shut", "idle", "turn"]);
+  assert_eq!(find_height(&skeleton, "shut"), Some(3.0), "its own file comes first");
+  assert_eq!(find_height(&skeleton, "idle"), Some(4.0));
+  assert_eq!(find_height(&skeleton, "turn"), Some(7.0));
+  assert_eq!(skeleton.find_clip_info("turn").map(|it| it.speed), Some(2.0));
+
+  // The first of the rig's masks is that of the body, and the clip moves the second.
+  let idle: AnimationClip = skeleton.find_clip("idle").expect("a clip of the first set");
+
+  assert!(!idle.covers(Some(0)) && idle.covers(Some(1)));
+  // It is drawn as the first frame of the same clip has it.
+  assert_eq!(
+    reader
+      .get(NAME)?
+      .rest
+      .as_ref()
+      .and_then(|it| it.find("lid"))
+      .map(|it| it.c.y),
+    Some(4.0)
+  );
+
+  Ok(())
+}
+
+#[test]
+fn reads_the_clips_that_models_share_once() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_clips_shared");
+  let place: &str = "source = models\\dynamics\\box\\lids.glb";
+
+  write_clips(&tree, "plank.glb", Vec::new())?;
+  write_clips(&tree, "lids.glb", vec![hold_lid("idle", 4.0)])?;
+  write_animated(&tree, "[lids]", &[("lids", place)])?;
+
+  let reader: SpawnVisualReader = open(&tree);
+
+  assert_eq!(find_height(&reader.read_skeleton(NAME)?, "idle"), Some(4.0));
+  xrf_fs::remove_file(tree.root().join("models/dynamics/box/lids.glb"))?;
+  assert_eq!(find_height(&reader.read_skeleton(VARIANT)?, "idle"), Some(4.0));
+
+  Ok(())
+}
+
+#[test]
+fn plays_its_own_file_as_a_set_says_when_one_is_of_it() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_clips_own");
+
+  write_clips(
+    &tree,
+    "plank.glb",
+    vec![hold_lid("box_idle", 4.0), hold_lid("lost", 5.0)],
+  )?;
+  write_animated(
+    &tree,
+    "[box]",
+    &[(
+      "box",
+      "source = Models/dynamics/box/plank.glb\nprefix = box_\nloop = true",
+    )],
+  )?;
+
+  let skeleton: AnimatedSkeleton = open(&tree).read_skeleton(NAME)?;
+
+  assert_eq!(skeleton.list_motions(), ["idle"]);
+  assert_eq!(
+    skeleton.find_clip_info("idle").map(|it| it.is_stopped_at_end),
+    Some(false)
+  );
+
+  Ok(())
+}
+
+#[test]
+fn draws_a_model_without_the_clip_sets_that_do_not_read() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_clips_refused");
+
+  write_clips(&tree, "plank.glb", Vec::new())?;
+  write_clips(&tree, "twice.glb", vec![hold_lid("turn", 1.0), hold_lid("Turn", 1.0)])?;
+  write_clips(&tree, "lids.glb", vec![hold_lid("idle", 4.0)])?;
+  write_animated(
+    &tree,
+    "[lost, twice, masked, lids]",
+    &[
+      ("lost", "source = models\\dynamics\\box\\lost.glb"),
+      ("twice", "source = models\\dynamics\\box\\twice.glb"),
+      ("masked", "source = models\\dynamics\\box\\lids.glb\nmask = legs"),
+      ("lids", "source = models\\dynamics\\box\\lids.glb"),
+    ],
+  )?;
+
+  let reader: SpawnVisualReader = open(&tree);
+
+  assert!(reader.get(NAME)?.refusal.is_none());
+  assert_eq!(reader.read_skeleton(NAME)?.list_motions(), ["idle"]);
+
+  Ok(())
+}
+
+#[test]
+fn refuses_a_model_whose_own_clips_do_not_read_as_a_set_says() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_clips_own_refused");
+
+  write_clips(&tree, "plank.glb", vec![hold_lid("idle", 4.0)])?;
+  write_animated(
+    &tree,
+    "[box]",
+    &[("box", "source = models\\dynamics\\box\\plank.glb\nmask = legs")],
+  )?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let error: String = reader.get(NAME)?.refusal.as_ref().expect("no such mask").to_string();
+
+  assert!(error.contains("the mask legs"), "{error}");
+  assert!(reader.read_skeleton(NAME).is_err());
+
+  Ok(())
+}
+
+#[test]
+fn moves_the_bones_that_the_rig_of_each_model_has_in_a_mask() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_clips_rigs");
+  let definitions = tree.root().join("definitions/models/box.ltx");
+
+  write_clips(&tree, "plank.glb", Vec::new())?;
+  write_clips(&tree, "lids.glb", vec![hold_lid("idle", 4.0)])?;
+  write_animated(
+    &tree,
+    "[lids]",
+    &[("lids", "source = models\\dynamics\\box\\lids.glb\nmask = top")],
+  )?;
+
+  // The other model calls the body its top.
+  let text: String = xrf_fs::read_to_string(&definitions)?;
+  let (first, second) = text.split_once("[model.dynamics.box.mossy_plank]").expect("two models");
+
+  xrf_fs::write(
+    &definitions,
+    format!(
+      "{first}[model.dynamics.box.mossy_plank]{}\n[rig.other.masks]\nbase = [lid]\ntop = [body]\n\n\
+       [rig.other.bones]\nbody.joint.kind = rigid\nlid.joint.kind = rigid\n",
+      second.replacen("rig = box", "rig = other", 1)
+    ),
+  )?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let is_lid_moved = |name: &str| -> XrfResult<bool> {
+    let skeleton: AnimatedSkeleton = reader.read_skeleton(name)?;
+    let idle: AnimationClip = skeleton.find_clip("idle").expect("a clip of the set");
+
+    Ok(skeleton.pose_partitions(|it| idle.covers(it).then_some((&idle, 0.0))) != skeleton.pose_partitions(|_| None))
+  };
+
+  assert!(is_lid_moved(NAME)?);
+  assert!(
+    !is_lid_moved(VARIANT)?,
+    "the clip keys the lid alone, which is not in its mask here"
+  );
 
   Ok(())
 }

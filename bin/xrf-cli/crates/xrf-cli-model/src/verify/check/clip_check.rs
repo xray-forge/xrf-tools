@@ -26,12 +26,12 @@ impl ClipCheck {
   /// Reports what an export did to the clips of `model`, and what `sets` say of clips and bones it does not have.
   pub(crate) fn check(model: &CheckedModel<'_>, sets: &[ClipSetUse<'_>], findings: &mut Vec<Finding>) {
     let mut check: Self = Self::default();
-    let mut names: HashSet<&str> = HashSet::default();
+    let mut names: HashSet<String> = HashSet::default();
 
     for clip in model.get_document().animations() {
       let name: &str = Self::get_name(&clip);
 
-      names.insert(name);
+      names.insert(name.to_lowercase());
 
       // One set's prefix may start another's, so the longest tells the set.
       let set: Option<&ClipSetUse<'_>> = sets
@@ -162,12 +162,12 @@ impl ClipCheck {
   }
 
   /// Reports clips that a set names and the file does not have, and layers on bones it does not have.
-  fn check_text(model: &CheckedModel<'_>, set: &ClipSetUse<'_>, names: &HashSet<&str>, findings: &mut Vec<Finding>) {
+  fn check_text(model: &CheckedModel<'_>, set: &ClipSetUse<'_>, names: &HashSet<String>, findings: &mut Vec<Finding>) {
     let missing: Vec<String> = set
       .list_clips()
       .into_iter()
       .map(|it| format!("{}{it}", set.prefix))
-      .filter(|it| !names.contains(it.as_str()))
+      .filter(|it| !names.contains(&it.to_lowercase()))
       .collect();
 
     if !missing.is_empty() {

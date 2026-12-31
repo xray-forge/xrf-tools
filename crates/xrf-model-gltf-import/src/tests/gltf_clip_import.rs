@@ -1,12 +1,14 @@
 use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_8};
 
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::GltfFile;
 use xrf_gltf::json::Node;
 use xrf_gltf::json::animation::{Interpolation, Property};
 use xrf_gltf::json::scene::UnitQuaternion;
 use xrf_math::{Quaternion, Vector3d};
-use xrf_skeleton::{Clip, ClipSet, ClipTrack};
+use xrf_model_definition::{ClipSetSource, ModelDefinitions, RigMask};
+use xrf_skeleton::{Clip, ClipMark, ClipSet, ClipTrack};
 
 use crate::fixtures::{GltfClipFixture, GltfRiggedFixture, GltfTrackFixture};
 use crate::tests::model_file::create_file;
@@ -24,7 +26,11 @@ fn clip(tracks: Vec<GltfTrackFixture>) -> GltfClipFixture {
 }
 
 fn read(model: GltfRiggedFixture) -> XrfResult<ClipSet> {
-  GltfClipImport::read(create_file(|builder| model.push_into(builder))?)
+  read_set(model, &ClipSetSource::undescribed("test.glb"), &[])
+}
+
+fn read_set(model: GltfRiggedFixture, set: &ClipSetSource, masks: &[RigMask]) -> XrfResult<ClipSet> {
+  GltfClipImport::read(create_file(|builder| model.push_into(builder))?, set, masks)
 }
 
 /// Returns how the one clip of `model` moves the lid.
@@ -491,6 +497,129 @@ fn lists_the_faults_of_every_clip() -> XrfResult {
   assert!(refused[0].contains("A clip has no name") && refused[1].contains("'shut'"));
   assert!(refused[2].contains("Clip 'lock' does not play"), "{refused:?}");
   assert_eq!(list(vec![clip(Some("open"), vec![0.0], vec![REST])])?, [""; 0]);
+
+  Ok(())
+}
+
+/// Reads the clip set in `text`, which is of 15 frames a second and of clips that start with `box_`.
+fn create_set(clips: &str) -> ClipSetSource {
+  let text: String = format!(
+    "[clip_set.box]\nsource = box.glb\nprefix = box_\nrate = 15\nloop = true\nblend_in = 0.5\nblend_out = 0\n{clips}"
+  );
+  let mut issues: DefinitionIssues = DefinitionIssues::default();
+  let layer: DefinitionLayer = DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("box.ltx"),
+      bytes: text.into_bytes(),
+    }],
+  };
+  let definitions: ModelDefinitions = ModelDefinitions::read(&[layer], &mut issues);
+
+  assert!(issues.is_empty(), "{issues:?}");
+
+  definitions.list_clip_sets(&[String::from("box")])[0].clone()
+}
+
+fn create_masks() -> [RigMask; 2] {
+  ["body", "lid"].map(|it| RigMask {
+    name: format!("{it}_mask"),
+    bones: vec![String::from(it)],
+  })
+}
+
+#[test]
+fn plays_the_clips_of_a_set_as_it_says() -> XrfResult {
+  // Each lifts the lid to a height of its own.
+  let named = |name: &'static str, height: f32| GltfClipFixture {
+    name: Some(name),
+    tracks: vec![GltfTrackFixture {
+      times: vec![0.0, 0.2],
+      values: vec![[0.0, 1.0, 0.0, 0.0], [0.0, height, 0.0, 0.0]],
+      ..GltfTrackFixture::default()
+    }],
+  };
+  let set: ClipSet = read_set(
+    GltfRiggedFixture {
+      clips: vec![
+        named("barrel_open", 9.0),
+        named("box_open", 4.0),
+        named("box_hit", 9.0),
+        named("box_Shut", 7.0),
+      ],
+      ..GltfRiggedFixture::default()
+    },
+    &create_set(
+      "clips.shut = { loop = false, speed = 2, mask = lid_mask, blend_out = -0 }\nclips.shut.marks.1 = { name = Click, from = 0.5, to = 1 }\n\
+       clips.shut.marks.2.name = Creak\nclips.hit.layer_bone = lid\n",
+    ),
+    &create_masks(),
+  )?;
+
+  assert_eq!(
+    set.masks.iter().map(|it| it.name.as_str()).collect::<Vec<&str>>(),
+    ["body_mask", "lid_mask"]
+  );
+  assert_eq!(
+    set.clips,
+    [
+      Clip {
+        name: String::from("open"),
+        frame_rate: 15.0,
+        frame_count: 4,
+        speed: 1.0,
+        blend_in_rate: 2.0,
+        // A blend of no time is over within a frame.
+        blend_out_rate: 1000.0,
+        is_looped: true,
+        mask: None,
+        marks: Vec::new(),
+      },
+      Clip {
+        name: String::from("Shut"),
+        frame_rate: 15.0,
+        frame_count: 4,
+        speed: 2.0,
+        blend_in_rate: 2.0,
+        blend_out_rate: 1000.0,
+        is_looped: false,
+        mask: Some(1),
+        // From the first key to the last, which are three frames apart.
+        marks: vec![ClipMark {
+          name: String::from("Click"),
+          start: 0.1,
+          end: 0.2,
+        }],
+      },
+    ]
+  );
+  // The clips that are left out do not move the keys of the others.
+  assert_near(
+    &set.tracks.read_tracks(0)?[1].translations,
+    &[[0.0, 1.0, 0.0], [0.0, 2.0, 0.0], [0.0, 3.0, 0.0], [0.0, 4.0, 0.0]],
+  );
+  assert_near(
+    &set.tracks.read_tracks(1)?[1].translations,
+    &[[0.0, 1.0, 0.0], [0.0, 3.0, 0.0], [0.0, 5.0, 0.0], [0.0, 7.0, 0.0]],
+  );
+
+  Ok(())
+}
+
+#[test]
+fn refuses_a_clip_of_a_mask_that_the_rig_lacks() -> XrfResult {
+  let model = GltfRiggedFixture {
+    clips: vec![GltfClipFixture {
+      name: Some("box_open"),
+      tracks: vec![GltfTrackFixture::default()],
+    }],
+    ..GltfRiggedFixture::default()
+  };
+  let error: String = read_set(model, &create_set("mask = legs\n"), &create_masks())
+    .err()
+    .expect("no such mask")
+    .to_string();
+
+  assert!(error.contains("'box_open' moves the mask legs"), "{error}");
 
   Ok(())
 }

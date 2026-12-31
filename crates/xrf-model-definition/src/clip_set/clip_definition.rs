@@ -1,3 +1,4 @@
+use xrf_definition::DefinitionEntry;
 use xrf_ltx::LtxValue;
 use xrf_ltx_schema::{LtxSchema, LtxSchemaField};
 
@@ -32,7 +33,29 @@ pub struct ClipDefinition {
   pub marks: Vec<ClipMark>,
 }
 
+impl Default for ClipDefinition {
+  /// Creates what a clip that no text describes does: it plays once on the whole body, without marks.
+  fn default() -> Self {
+    Self {
+      name: String::new(),
+      is_looped: false,
+      speed: 1.0,
+      blend_in: Self::DEFAULT_BLEND,
+      blend_out: Self::DEFAULT_BLEND,
+      is_idle: false,
+      is_synchronized: false,
+      has_root_motion: false,
+      mask: None,
+      layer: None,
+      marks: Vec::new(),
+    }
+  }
+}
+
 impl ClipDefinition {
+  /// Seconds that a clip which does not say takes to come and to go.
+  const DEFAULT_BLEND: f32 = 0.25;
+
   pub(crate) const SCHEMA: &'static str = "clip_set.clip";
 
   /// How many properties [`Self::list_properties`] has.
@@ -58,6 +81,49 @@ impl ClipDefinition {
         "What happens in the clip, and when.",
       )
       .build()
+  }
+
+  /// Reads what a set says for all its clips. What the schema refuses is as if it were not written.
+  pub(crate) fn read_shared(entry: &DefinitionEntry) -> Self {
+    Self::default().read_over(entry, "")
+  }
+
+  /// Reads the clip `name` of a set whose clips play as `self` where they do not say otherwise.
+  pub(crate) fn read_clip(&self, entry: &DefinitionEntry, name: &str) -> Self {
+    let path: String = format!("clips.{name}.");
+
+    Self {
+      name: String::from(name),
+      layer: ClipLayer::read(entry, &path),
+      marks: ClipMark::read_list(entry, &format!("{path}marks")),
+      ..self.read_over(entry, &path)
+    }
+  }
+
+  /// Reads the fields that a clip and its set both have, whose paths start with `path`, over those of `self`.
+  fn read_over(&self, entry: &DefinitionEntry, path: &str) -> Self {
+    let read_text = |field: &str| entry.get_text(&format!("{path}{field}"));
+    let read_switch = |field: &str| read_text(field)?.parse::<bool>().ok();
+    let read_seconds = |field: &str| {
+      read_text(field)?
+        .parse::<f32>()
+        .ok()
+        .filter(|it| it.is_finite() && *it >= 0.0)
+    };
+
+    Self {
+      name: self.name.clone(),
+      is_looped: read_switch("loop").unwrap_or(self.is_looped),
+      speed: read_seconds("speed").filter(|it| *it > 0.0).unwrap_or(self.speed),
+      blend_in: read_seconds("blend_in").unwrap_or(self.blend_in),
+      blend_out: read_seconds("blend_out").unwrap_or(self.blend_out),
+      is_idle: read_switch("idle").unwrap_or(self.is_idle),
+      is_synchronized: read_switch("synchronized").unwrap_or(self.is_synchronized),
+      has_root_motion: read_switch("root_motion").unwrap_or(self.has_root_motion),
+      mask: read_text("mask").map(String::from).or_else(|| self.mask.clone()),
+      layer: None,
+      marks: Vec::new(),
+    }
   }
 
   /// Adds the fields that a clip and its set both have to `schema`, each as `present` makes it from an optional one and

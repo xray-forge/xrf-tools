@@ -7,6 +7,8 @@ use crate::gltf_model_import::GltfModelImport;
 /// Times of the keys of a file's clips, whose tracks mostly share them. An error is phrased with a clip as the subject.
 pub(crate) struct KeyTimes<'a> {
   file: &'a GltfFile,
+  /// Frames a second of the clips.
+  pub(crate) rate: f32,
   /// Last time of each array read, by its index in the file.
   ends: HashMap<usize, f32>,
   /// Number of times read.
@@ -14,9 +16,10 @@ pub(crate) struct KeyTimes<'a> {
 }
 
 impl<'a> KeyTimes<'a> {
-  pub(crate) fn new(file: &'a GltfFile) -> Self {
+  pub(crate) fn new(file: &'a GltfFile, rate: f32) -> Self {
     Self {
       file,
+      rate,
       ends: HashMap::default(),
       count: 0,
     }

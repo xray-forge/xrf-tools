@@ -1,8 +1,7 @@
 use std::ops::Bound;
 
 use xrf_collections::{BTreeSet, HashMap};
-use xrf_definition::{DefinitionEntry, DefinitionTree};
-use xrf_ltx::LtxValue;
+use xrf_definition::DefinitionTree;
 use xrf_model_definition::{ClipSetDefinition, ModelDefinition};
 
 /// Models by the clip sets that they play. A model may name one set, or the start of the names of several.
@@ -22,7 +21,7 @@ impl<'a> ClipSetPlayers<'a> {
     for (model, entry) in tree.list_kind(ModelDefinition::KIND) {
       let mut played: BTreeSet<&str> = BTreeSet::new();
 
-      for name in Self::list_played(entry) {
+      for name in entry.list_texts("clip_sets") {
         let found: Vec<&str> = Self::find_sets(&sets, &name);
 
         if found.is_empty() {
@@ -63,20 +62,6 @@ impl<'a> ClipSetPlayers<'a> {
           .take_while(|it| it.starts_with(&start)),
       )
       .copied()
-      .collect()
-  }
-
-  /// Returns the clip sets that a model names, in order.
-  fn list_played(model: &DefinitionEntry) -> Vec<String> {
-    model
-      .get_field("clip_sets")
-      .and_then(|it| it.value.to_items().ok().map(|it| it.into_owned()))
-      .into_iter()
-      .flatten()
-      .filter_map(|it| match it {
-        LtxValue::Text(text) => LtxValue::unquote_text(&text).ok().map(String::from),
-        LtxValue::List(_) | LtxValue::Record(_) => None,
-      })
       .collect()
   }
 }

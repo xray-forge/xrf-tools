@@ -8,6 +8,7 @@ use xrf_math::{Quaternion, Vector3d};
 use xrf_skeleton::{ClipTrack, ClipTrackSource};
 
 use crate::clip::bone_space::BoneSpace;
+use crate::clip::clip_frames::ClipFrames;
 use crate::clip::key_curve::KeyCurve;
 
 /// Keys of the clips of a glTF file, sampled a clip at a time at each frame.
@@ -15,8 +16,8 @@ pub(crate) struct GltfTracks {
   pub(crate) file: GltfFile,
   /// Frames a second.
   pub(crate) rate: f32,
-  /// Number of frames of each clip.
-  pub(crate) frame_counts: Vec<u32>,
+  /// What each clip is read from.
+  pub(crate) clips: Vec<ClipFrames>,
   /// Space of each bone, or `None` for one that cannot be moved.
   pub(crate) spaces: Vec<Option<BoneSpace>>,
   /// Place in the list of each node that is a bone, by the node's index in the file.
@@ -57,10 +58,11 @@ impl GltfTracks {
 
 impl ClipTrackSource for GltfTracks {
   fn read_tracks(&self, clip: usize) -> XrfResult<Vec<ClipTrack>> {
-    let (Some(animation), Some(count)) = (
-      self.file.get_document().animations().nth(clip),
-      self.frame_counts.get(clip),
-    ) else {
+    let Some((animation, count)) = self
+      .clips
+      .get(clip)
+      .and_then(|it| Some((self.file.get_document().animations().nth(it.animation)?, it.count)))
+    else {
       return Err(XrfError::not_found(format!("Clip {clip} has no tracks")));
     };
     let rate: f64 = self.rate.into();
@@ -85,7 +87,7 @@ impl ClipTrackSource for GltfTracks {
           Entry::Vacant(entry) => entry.insert(KeyCurve::read_frames(&self.file, &times, rate)?),
         };
 
-        Ok(KeyCurve::read(&self.file, &sampler, frames, rate)?.sample(*count))
+        Ok(KeyCurve::read(&self.file, &sampler, frames, rate)?.sample(count))
       };
 
       match channel.target().property() {

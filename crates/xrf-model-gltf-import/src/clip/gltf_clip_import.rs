@@ -3,10 +3,11 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::animation::{Channel, Interpolation, Property};
 use xrf_gltf::json::accessor::Type;
 use xrf_gltf::{Animation, GltfFile};
-use xrf_model_definition::ClipSetDefinition;
-use xrf_skeleton::{Clip, ClipSet, ClipTrackSource};
+use xrf_model_definition::{ClipDefinition, ClipSetSource, RigMask};
+use xrf_skeleton::{Clip, ClipMark, ClipMask, ClipSet, ClipTrackSource};
 
 use crate::clip::bone_space::BoneSpace;
+use crate::clip::clip_frames::ClipFrames;
 use crate::clip::gltf_clips::GltfClips;
 use crate::clip::gltf_tracks::GltfTracks;
 use crate::clip::key_curve::KeyCurve;
@@ -19,24 +20,31 @@ pub struct GltfClipImport;
 impl GltfClipImport {
   /// Largest distance of a key from the frame it is taken to be on, in frames. A time is seldom an exact number.
   pub const FRAME_TOLERANCE: f64 = 0.01;
-  /// Weight that a clip gains or loses in a second as it comes and goes, a quarter of a second for all of it.
-  const BLEND_RATE: f32 = 4.0;
+  /// Weight that a clip gains or loses in a second at most, so that a blend of no time is over within a frame.
+  const FASTEST_BLEND: f32 = 1000.0;
 
-  /// Reads the clips of `file` at [`ClipSetDefinition::DEFAULT_RATE`] frames a second. Their keys stay in the file until
-  /// a clip plays.
+  /// Reads the clips of `file` that are of `set`, which tells how they play, on the parts of the body that `masks` are.
+  /// Their keys stay in the file until a clip plays.
   ///
-  /// The file does not tell how they play, so each plays once, on the whole body and without marks. A rigid model has
-  /// none, since nothing would play them.
+  /// A rigid model has none, since nothing would play them. A clip that is a layer is left out, since nothing plays
+  /// those yet.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bones do not read, for a clip without a name or with that of another, or for one whose
-  /// keys are not in the file or are too many. A key that is no rotation or number is found when its clip plays.
-  pub fn read(file: GltfFile) -> XrfResult<ClipSet> {
-    let GltfClips { bones, clips, tracks } = Self::read_clips(file)?;
+  /// Returns an error when the bones do not read, for a clip without a name or with that of another, for one whose keys
+  /// are not in the file or are too many, or for one of a mask that is not among `masks`. A key that is no rotation or
+  /// number is found when its clip plays.
+  pub fn read(file: GltfFile, set: &ClipSetSource, masks: &[RigMask]) -> XrfResult<ClipSet> {
+    let GltfClips { bones, clips, tracks } = Self::read_clips(file, set, masks)?;
 
     Ok(ClipSet {
-      masks: Vec::new(),
+      masks: masks
+        .iter()
+        .map(|it| ClipMask {
+          name: it.name.clone(),
+          bones: it.bones.clone(),
+        })
+        .collect(),
       bones,
       clips: clips.into_iter().collect::<XrfResult<_>>()?,
       tracks: Box::new(tracks),
@@ -49,7 +57,7 @@ impl GltfClipImport {
   ///
   /// Returns an error when the bones do not read.
   pub fn list_errors(file: GltfFile) -> XrfResult<Vec<XrfError>> {
-    let GltfClips { clips, tracks, .. } = Self::read_clips(file)?;
+    let GltfClips { clips, tracks, .. } = Self::read_clips(file, &ClipSetSource::undescribed(""), &[])?;
 
     Ok(
       clips
@@ -66,33 +74,43 @@ impl GltfClipImport {
     )
   }
 
-  /// Reads each clip of a file, none for a rigid model.
-  fn read_clips(file: GltfFile) -> XrfResult<GltfClips> {
+  /// Reads each clip of a file that is of `set`, none for a rigid model.
+  fn read_clips(file: GltfFile, set: &ClipSetSource, masks: &[RigMask]) -> XrfResult<GltfClips> {
     let model: GltfModelImport<'_> = GltfModelImport::new(&file)?;
     let spaces: Vec<Option<BoneSpace>> = BoneSpace::list(&model);
-    let mut times: KeyTimes<'_> = KeyTimes::new(&file);
+    let mut times: KeyTimes<'_> = KeyTimes::new(&file, set.rate);
     let mut names: HashSet<String> = HashSet::default();
-    let clips: Vec<XrfResult<Clip>> = if model.bones.is_empty() {
-      Vec::new()
-    } else {
-      file
-        .get_document()
-        .animations()
-        .map(|it| Self::read_clip(&model, &spaces, &it, &mut names, &mut times))
-        .collect()
-    };
+    let mut clips: Vec<XrfResult<Clip>> = Vec::new();
+    let mut frames: Vec<ClipFrames> = Vec::new();
+
+    for animation in file.get_document().animations().filter(|_| !model.bones.is_empty()) {
+      let clip: XrfResult<Clip> = match animation.name() {
+        Some(name) => match set.find_clip(name) {
+          Some(definition) if definition.layer.is_none() => {
+            Self::read_clip(&model, &spaces, &animation, &mut names, &mut times)
+              .and_then(|count| Self::create_clip(definition, set.rate, count, masks))
+              .map_err(|reason| XrfError::invalid(format!("Clip '{name}' {reason}")))
+          }
+          _ => continue,
+        },
+        None => Err(XrfError::invalid("A clip has no name")),
+      };
+
+      frames.push(ClipFrames {
+        animation: animation.index(),
+        count: clip.as_ref().map_or(0, |it| it.frame_count),
+      });
+      clips.push(clip);
+    }
+
     let bones: Vec<String> = model.bones.list_names().map(String::from).collect();
     let nodes: HashMap<usize, usize> = model.bones.get_nodes().clone();
 
     Ok(GltfClips {
       bones,
       tracks: GltfTracks {
-        rate: ClipSetDefinition::DEFAULT_RATE,
-        // One that is refused has no frames, and is not played.
-        frame_counts: clips
-          .iter()
-          .map(|it| it.as_ref().map_or(0, |it| it.frame_count))
-          .collect(),
+        rate: set.rate,
+        clips: frames,
         spaces,
         nodes,
         file,
@@ -101,22 +119,18 @@ impl GltfClipImport {
     })
   }
 
-  /// Reads what a clip is, without its keys. `names` are those of the clips before it.
+  /// Checks a clip and returns how many frames it has. `names` are those of the clips before it. An error is phrased
+  /// with the clip as the subject.
   fn read_clip(
     model: &GltfModelImport<'_>,
     spaces: &[Option<BoneSpace>],
     animation: &Animation<'_>,
     names: &mut HashSet<String>,
     times: &mut KeyTimes<'_>,
-  ) -> XrfResult<Clip> {
-    let name: &str = animation
-      .name()
-      .ok_or_else(|| XrfError::invalid("A clip has no name"))?;
-    let refuse = |reason: String| XrfError::invalid(format!("Clip '{name}' {reason}"));
-
+  ) -> Result<u32, String> {
     // Clips are found by their names in lower case.
-    if !names.insert(name.to_lowercase()) {
-      return Err(refuse(String::from("has the name of another")));
+    if !names.insert(animation.name().unwrap_or_default().to_lowercase()) {
+      return Err(String::from("has the name of another"));
     }
 
     for channel in animation.channels() {
@@ -126,32 +140,62 @@ impl GltfClipImport {
       let moved: &str = model.bones.get(bone).name;
 
       if spaces[bone].is_none() {
-        return Err(refuse(format!(
-          "moves {moved}, which is under an uneven or mirroring scale"
-        )));
+        return Err(format!("moves {moved}, which is under an uneven or mirroring scale"));
       }
 
-      Self::check_values(model.file, &channel)
-        .map_err(|reason| refuse(format!("moves {moved} by keys that {reason}")))?;
+      Self::check_values(model.file, &channel).map_err(|reason| format!("moves {moved} by keys that {reason}"))?;
     }
 
-    Ok(Self::create_clip(
-      name,
-      Self::count_frames(animation, times).map_err(refuse)?,
-    ))
+    Self::count_frames(animation, times)
   }
 
-  fn create_clip(name: &str, frame_count: u32) -> Clip {
-    Clip {
-      name: name.to_owned(),
-      frame_rate: ClipSetDefinition::DEFAULT_RATE,
-      frame_count,
-      speed: 1.0,
-      blend_in_rate: Self::BLEND_RATE,
-      blend_out_rate: Self::BLEND_RATE,
-      is_looped: false,
-      mask: None,
-      marks: Vec::new(),
+  /// Creates the clip that `definition` tells of. An error is phrased with the clip as the subject.
+  fn create_clip(definition: ClipDefinition, rate: f32, count: u32, masks: &[RigMask]) -> Result<Clip, String> {
+    let mask: Option<u16> = match &definition.mask {
+      Some(name) => Some(
+        masks
+          .iter()
+          .position(|it| it.name == *name)
+          .and_then(|it| it.try_into().ok())
+          .ok_or_else(|| format!("moves the mask {name}, which the rig does not have"))?,
+      ),
+      None => None,
+    };
+    let length: f32 = count.saturating_sub(1) as f32 / rate;
+
+    Ok(Clip {
+      name: definition.name,
+      frame_rate: rate,
+      frame_count: count,
+      speed: definition.speed,
+      blend_in_rate: Self::find_blend_rate(definition.blend_in),
+      blend_out_rate: Self::find_blend_rate(definition.blend_out),
+      is_looped: definition.is_looped,
+      mask,
+      // One without an interval never happens.
+      marks: definition
+        .marks
+        .into_iter()
+        .filter_map(|it| {
+          let [start, end]: [f32; 2] = it.interval?;
+
+          Some(ClipMark {
+            name: it.name,
+            start: start * length,
+            end: end * length,
+          })
+        })
+        .collect(),
+    })
+  }
+
+  /// Returns the weight that a blend of `seconds` changes in a second.
+  fn find_blend_rate(seconds: f32) -> f32 {
+    // Zero may be negative, whose inverse is too.
+    if seconds > 0.0 {
+      seconds.recip().min(Self::FASTEST_BLEND)
+    } else {
+      Self::FASTEST_BLEND
     }
   }
 
@@ -197,8 +241,7 @@ impl GltfClipImport {
     }
 
     // The keys and the sampled frames are both in memory at once.
-    let count: usize =
-      (KeyCurve::find_frame(end, ClipSetDefinition::DEFAULT_RATE.into()).ceil() as usize).saturating_add(1);
+    let count: usize = (KeyCurve::find_frame(end, times.rate.into()).ceil() as usize).saturating_add(1);
 
     if count.saturating_mul(tracks).saturating_add(values) > GltfModelImport::MAX_ELEMENTS {
       return Err(format!(

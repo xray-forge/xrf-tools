@@ -9357,7 +9357,7 @@
             },
             {
               "name": "prefix",
-              "about": "Start of the name of each clip in the glTF file, which is left out everywhere else.",
+              "about": "Start of the name of each clip in the glTF file, which is left out everywhere else. Of several sets of one file, the one with the longest prefix that fits has the clip.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -9376,7 +9376,8 @@
               "shape": "value",
               "value": {
                 "schema": {
-                  "exclusiveMinimum": 0.0,
+                  "maximum": 1000.0,
+                  "minimum": 1.0,
                   "type": "number"
                 },
                 "unit": "keys a second",
@@ -9716,7 +9717,7 @@
             },
             {
               "name": "from",
-              "about": "Start, as a fraction of the clip's length. A mark without a start and an end says that it never happens in the clip.",
+              "about": "Start, as a fraction of the time from the clip's first frame to its last. A mark without a start and an end says that it never happens in the clip.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -9733,7 +9734,7 @@
             },
             {
               "name": "to",
-              "about": "End, as a fraction of the clip's length.",
+              "about": "End, as the same fraction. A mark with one of the two alone goes on from it, or up to it.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -14712,7 +14713,7 @@
             },
             {
               "name": "clip_sets",
-              "about": "Clip sets it plays. A name stands for that set and for every set whose name goes on from it after a dot. Of two clips with one name, that of the earlier set plays.",
+              "about": "Clip sets it plays. A name stands for that set and for every set whose name goes on from it after a dot. Of two clips with one name, that of the earlier set plays. The clips in the model's own file come before all sets, unless one is of that file.",
               "shape": "list",
               "value": {
                 "schema": {

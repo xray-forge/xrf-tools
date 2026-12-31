@@ -111,7 +111,7 @@ hold a file against its definitions.
 | `model.clip-rate`        | Keys are between the frames of the set's `rate`                       |
 | `model.missing-clip`     | The text describes a clip that is not there                           |
 | `model.missing-source`   | A definition names a file that is not there or is no glTF file        |
-| `model.missing-mask`     | The rig of a model that plays the clip set does not have its mask     |
+| `model.missing-mask`     | A model that plays the clip set has no rig, or one without its mask   |
 | `model.unreadable-image` | A picture that a material is drawn with is no PNG or JPEG, or too big |
 
 A warning is a likely mistake:

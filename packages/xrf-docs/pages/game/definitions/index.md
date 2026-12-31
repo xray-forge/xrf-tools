@@ -60,8 +60,9 @@ burn = 0.1
   weapon or an item plays.
 - A `model` names a glTF file under `models` and may draw it with other materials, so several models can share a file. A
   `rig` gives a skeleton its masses and joints, and a `clip_set` tells how the clips of a file play. All three stand
-  under `definitions/models`, which holds nothing else. `xrf-cli model verify` checks that the files, materials, rigs
-  and clip sets they name exist.
+  under `definitions/models`, which holds nothing else. A model plays the clips of the sets in its `clip_sets`, and of two
+  clips with one name the first in that order. The clips in the model's own file come before them all, unless a set is
+  of that file. `xrf-cli model verify` checks that the files, materials, rigs and clip sets they name exist.
 - X-Ray's own models stay under `meshes`. A name such as `dynamics\box\plank` finds `models/dynamics/box/plank.glb`
   before `meshes/dynamics/box/plank.ogf`, but a mod's file of either kind wins over the game's.
   `xrf-game validate-configs` warns of a `visual` whose model has no file, and of an `.ogf` that a mod puts over a glTF

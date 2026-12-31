@@ -1,30 +1,28 @@
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 
-use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_job::PoolOnceLock;
 use xrf_model_definition::ModelDefinitions;
+use xrf_visual::AnimationLibrary;
 
 use crate::visuals::SpawnVisual;
+use crate::visuals::clip_library_key::ClipLibraryKey;
+use crate::visuals::read_cache::ReadCache;
 use crate::visuals::spawn_visual_key::SpawnVisualKey;
 
-/// Slot of one visual: empty until read, then the visual or its failure. A pool worker waiting on it keeps running pool
-/// jobs.
-type Cell = Arc<PoolOnceLock<XrfResult<Arc<SpawnVisual>>>>;
-
 /// Session cache of spawned visuals by name and posing motion; one visual posed by two motions is two entries.
+#[derive(Default)]
 pub struct SpawnVisuals {
   /// Definitions that names of visuals are looked up in, read with the first one.
   definitions: Arc<PoolOnceLock<ModelDefinitions>>,
-  cells: Mutex<HashMap<SpawnVisualKey, Cell>>,
+  visuals: ReadCache<SpawnVisualKey, Arc<SpawnVisual>>,
+  /// Clips that authored models share, or `None` for a file without any.
+  pub(crate) libraries: ReadCache<ClipLibraryKey, Option<Arc<AnimationLibrary>>>,
 }
 
 impl SpawnVisuals {
   pub fn new() -> Self {
-    Self {
-      definitions: Arc::new(PoolOnceLock::new()),
-      cells: Mutex::new(HashMap::new()),
-    }
+    Self::default()
   }
 
   /// Returns the definitions of models, read by `read` on first request.
@@ -42,44 +40,19 @@ impl SpawnVisuals {
     key: SpawnVisualKey,
     read: impl FnOnce() -> XrfResult<Arc<SpawnVisual>> + Send,
   ) -> XrfResult<Arc<SpawnVisual>> {
-    // Each visual has its own lock and a small build, so a pool for each would cost more than it saves.
-    let cell: Cell = Arc::clone(
-      self
-        .lock()
-        .entry(key)
-        .or_insert_with(|| Arc::new(PoolOnceLock::single_threaded())),
-    );
-
-    cell.get_or_init(read).clone()
+    self.visuals.get_or_read(key, read)
   }
 
   /// Returns a cache of the visuals read so far, which later reads into this one do not reach.
   pub fn to_detached(&self) -> Self {
-    let cells: HashMap<SpawnVisualKey, Cell> = self
-      .lock()
-      .iter()
-      .filter(|(_, cell)| cell.get().is_some())
-      .map(|(key, cell)| (key.clone(), Arc::clone(cell)))
-      .collect();
-
     Self {
       definitions: if self.definitions.get().is_some() {
         Arc::clone(&self.definitions)
       } else {
         Arc::new(PoolOnceLock::new())
       },
-      cells: Mutex::new(cells),
+      visuals: self.visuals.to_detached(),
+      libraries: self.libraries.to_detached(),
     }
-  }
-
-  /// Locks the cells, ignoring poisoning since the lock only guards inserting empty cells.
-  fn lock(&self) -> MutexGuard<'_, HashMap<SpawnVisualKey, Cell>> {
-    self.cells.lock().unwrap_or_else(PoisonError::into_inner)
-  }
-}
-
-impl Default for SpawnVisuals {
-  fn default() -> Self {
-    Self::new()
   }
 }

@@ -8,6 +8,7 @@ use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_error::XrfError;
 use xrf_gltf::json::animation::Property;
 use xrf_gltf::{GltfContent, GltfFile, GltfFormat};
+use xrf_model_definition::ClipSetSource;
 use xrf_model_gltf_import::GltfClipImport;
 use xrf_model_gltf_import::fixtures::{GltfClipFixture, GltfRiggedFixture, GltfTrackFixture};
 use xrf_skeleton::ClipSet;
@@ -46,7 +47,8 @@ fn bench_clip(criterion: &mut Criterion) {
   .expect("a model that writes");
   let file: GltfFile =
     GltfFile::read(&content.bytes, |path| Err(XrfError::not_found(path))).expect("a file that reads");
-  let set: ClipSet = GltfClipImport::read(file).expect("clips that read");
+  let set: ClipSet =
+    GltfClipImport::read(file, &ClipSetSource::undescribed("bench.glb"), &[]).expect("clips that read");
 
   assert_eq!(set.tracks.read_tracks(0).expect("tracks")[1].rotations.len(), FRAMES);
 

@@ -49,7 +49,8 @@ impl ModelDefinition {
         "clip_sets",
         SchemaField::optional(SchemaField::list(SchemaField::TEXT, None)),
         "Clip sets it plays. A name stands for that set and for every set whose name goes on from it after a dot. Of two \
-         clips with one name, that of the earlier set plays.",
+         clips with one name, that of the earlier set plays. The clips in the model's own file come before all sets, \
+         unless one is of that file.",
       )
       .with(
         "distant_model",

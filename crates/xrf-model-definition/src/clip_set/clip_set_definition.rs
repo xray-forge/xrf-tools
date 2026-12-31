@@ -1,6 +1,9 @@
+use std::ops::Bound;
+
 use xrf_collections::BTreeMap;
+use xrf_definition::DefinitionEntry;
 use xrf_ltx::{LtxValue, LtxValueField};
-use xrf_ltx_schema::{LtxSchema, LtxSchemaField, LtxSchemaPresence};
+use xrf_ltx_schema::{LtxSchema, LtxSchemaBounds, LtxSchemaField, LtxSchemaPresence};
 
 use crate::clip_set::clip_definition::ClipDefinition;
 use crate::clip_set::clip_layer::ClipLayer;
@@ -27,10 +30,13 @@ impl ClipSetDefinition {
   pub const KIND: &'static str = "clip_set";
   /// Keys a second of a set that does not say.
   pub const DEFAULT_RATE: f32 = 30.0;
+  /// Least and most keys a second. A clip of a rate near zero would have no end.
+  const RATES: [f32; 2] = [1.0, 1000.0];
   /// Part with the clips that differ from their set.
-  const CLIPS: &'static str = "clips";
+  pub(crate) const CLIPS: &'static str = "clips";
 
   pub(crate) fn describe() -> LtxSchema {
+    let [min, max] = Self::RATES.map(|it| Bound::Included(it.into()));
     let schema: PartSchema = PartSchema::new(
       "Clips of one glTF file and how they play. A field of the set holds for each of its clips that does not write its \
        own.",
@@ -44,12 +50,13 @@ impl ClipSetDefinition {
     .with(
       "prefix",
       SchemaField::optional(SchemaField::TEXT),
-      "Start of the name of each clip in the glTF file, which is left out everywhere else.",
+      "Start of the name of each clip in the glTF file, which is left out everywhere else. Of several sets of one file, \
+       the one with the longest prefix that fits has the clip.",
     )
     .with(
       "rate",
       SchemaField::defaulted(
-        SchemaField::number(SchemaField::ABOVE_ZERO, Some("keys a second")),
+        SchemaField::number(LtxSchemaBounds { min, max }, Some("keys a second")),
         &Self::DEFAULT_RATE.to_string(),
       ),
       "Rate the clips are keyed at. Every key of a moving bone falls on it.",
@@ -63,6 +70,25 @@ impl ClipSetDefinition {
          says.",
       )
       .build()
+  }
+
+  /// Reads the rate of the set in `entry`, the default for one that the schema refuses.
+  pub fn read_rate(entry: &DefinitionEntry) -> f32 {
+    let [min, max] = Self::RATES;
+
+    entry
+      .get_text("rate")
+      .and_then(|it| it.parse().ok())
+      .filter(|it: &f32| (min..=max).contains(it))
+      .unwrap_or(Self::DEFAULT_RATE)
+  }
+
+  /// Returns whether `group`, as a model names what it plays, stands for the set `name`: it is that name, or its start
+  /// up to a dot.
+  pub fn is_in_group(name: &str, group: &str) -> bool {
+    name
+      .strip_prefix(group)
+      .is_some_and(|it| it.is_empty() || it.starts_with('.'))
   }
 
   /// Makes a field that a clip may leave out one that its set has: by its default, or else because it must be written.

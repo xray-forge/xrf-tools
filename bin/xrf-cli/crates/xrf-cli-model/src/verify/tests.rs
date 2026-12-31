@@ -277,6 +277,23 @@ fn finds_a_mask_that_a_rig_of_a_mod_lacks() -> XrfResult {
 }
 
 #[test]
+fn finds_a_mask_that_a_model_without_a_rig_would_move() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/masked-without-rig")?;
+
+  tree.edit_text(ModelTreeFixture::MODEL_TEXT, "rig = ", "; rig = ")?;
+
+  let found: Vec<Found> = verify(&tree, "");
+
+  assert_eq!(list_rules(&found), ["model.missing-mask"]);
+  assert!(
+    found[0].message.contains("walker plays it and names no rig"),
+    "{found:?}"
+  );
+
+  Ok(())
+}
+
+#[test]
 fn finds_clips_and_bones_that_the_text_names_and_the_file_has_not() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/text")?;
 

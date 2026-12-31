@@ -101,6 +101,13 @@ changes a model by a patch, `![model.actors.guard]`, in a file of another path, 
 `ModelSource`. `ModelName::of_place` gives a model's name for the place of its file: `models\actors\guard` is
 `actors.guard`. A name has only the characters that a header allows, so two places may come out as one name.
 
+A `ModelSource` also names the rig and the clip sets of the model. `ModelDefinitions::list_clip_sets` returns those sets
+as `ClipSetSource`, each once: in the order the model names them, and within a group by name.
+`ClipSetSource::find_clip` tells how one clip of the file plays, by its name there. A clip that the text does not
+describe plays as its set says, and one without the set's `prefix` is not of the set. Of several
+sets of one file, the one with the longest prefix that fits has the clip. `ModelDefinitions::get_masks` returns the
+masks of a rig.
+
 A model that the schemas refuse is reported, and still there when its `source` reads.
 
 ## Checks between files

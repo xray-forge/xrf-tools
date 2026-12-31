@@ -351,7 +351,7 @@ impl ModelDefinitions {
   }
 
   /// Reports masks of the clip set `key` that the rig of one of `models`, which play it, does not have, when a line of
-  /// any of the three is in scope.
+  /// any of the three is in scope. A model without a rig has none.
   fn check_masks<'a>(
     &'a self,
     key: &DefinitionKey,
@@ -366,39 +366,47 @@ impl ModelDefinitions {
       return;
     }
 
-    let mut checked: BTreeSet<&str> = BTreeSet::new();
+    let mut checked: BTreeSet<Option<&str>> = BTreeSet::new();
 
-    for model in models.iter().map(|it| Self::create_key(ModelDefinition::KIND, it)) {
+    for name in models {
+      let model: DefinitionKey = Self::create_key(ModelDefinition::KIND, name);
       let Some(player) = self.tree.get(&model) else {
         continue;
       };
-      let Some((rig, definition)) = self.find_rig(player).filter(|(rig, _)| !checked.contains(rig)) else {
+      let rig: Option<(&str, &DefinitionEntry)> = self.find_rig(player);
+      let rig_name: Option<&str> = rig.map(|(rig, _)| rig);
+
+      // The schema reports a rig that nothing declares.
+      if checked.contains(&rig_name) || rig.is_none() && player.holds("rig") {
         continue;
-      };
+      }
+
       let Some(location) = lines
         .find(key.clone(), entry)
         .or_else(|| lines.find(model, player))
-        .or_else(|| lines.find(Self::create_key(RigDefinition::KIND, rig), definition))
+        .or_else(|| rig.and_then(|(rig, it)| lines.find(Self::create_key(RigDefinition::KIND, rig), it)))
       else {
         continue;
       };
 
-      checked.insert(rig);
+      checked.insert(rig_name);
 
       let missing: Vec<String> = masks
         .iter()
-        .filter(|it| !definition.holds(&format!("masks.{it}")))
+        .filter(|mask| !rig.is_some_and(|(_, it)| it.holds(&format!("masks.{mask}"))))
         .map(|it| String::from(*it))
         .collect();
 
       if !missing.is_empty() {
+        let missing: NameList<'_> = NameList(&missing);
+
         findings.push(Self::locate(
           ModelRule::MissingMask,
           location,
-          format!(
-            "[{key}] mask: the rig {rig} of a model that plays it has no {}",
-            NameList(&missing)
-          ),
+          match rig_name {
+            Some(rig) => format!("[{key}] mask: the rig {rig} of a model that plays it has no {missing}"),
+            None => format!("[{key}] mask: the model {name} plays it and names no rig, which would have {missing}"),
+          },
         ));
       }
     }

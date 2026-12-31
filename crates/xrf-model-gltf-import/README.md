@@ -28,14 +28,19 @@ colour, in the order of the nodes:
   mesh has to be of that form still, within a hundredth of its size.
 - Its surface, mass and joint are not in the file, so they are left as `Bone::new` has them.
 
-`GltfClipImport::read` returns the clips of a file, of a model or of nothing but its bones:
+`GltfClipImport::read` returns the clips of a file, of a model or of nothing but its bones, as a `ClipSetSource` of
+[xrf-model-definition](../xrf-model-definition/README.md) describes them:
 
-- A clip has a pose for each frame, 30 a second, whatever keys the file has and however it goes from one to the next.
-  The keys are sampled when the clip first plays.
+- A clip has a pose for each frame of the set's `rate`, whatever keys the file has and however it goes from one to the
+  next. The keys are sampled when the clip first plays.
 - A frame is against the bone above, as the bind pose is: the root takes in how the nodes above it stand, and every bone
   the scale that was taken off the one above. A bone may also change its scale.
 - What a clip does not move of a bone it moves stays as at rest, and what it moves that is no bone is passed over.
-- How a clip plays is not in the file, so each plays once, on the whole body, and has no marks.
+- A clip whose name lacks the set's `prefix` is left out, and so is a layer, which nothing plays yet.
+- A mask is one of the rig's, and a clip that names another is refused.
+- A mark is timed by the keys: a half is halfway from the first frame to the last.
+- `ClipSetSource::undescribed` is for a file that no set describes. Each of its clips plays once, on the whole body, at
+  30 frames a second, and has no marks.
 
 `GltfModelSource` reads a file of the game data with the arrays beside it. `find_own_image` finds a picture that the
 model brings itself, inside the file or beside it. `ModelImageReference` names it as a texture and reads it:

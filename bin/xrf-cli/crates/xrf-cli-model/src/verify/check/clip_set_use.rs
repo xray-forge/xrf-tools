@@ -18,12 +18,7 @@ impl<'a> ClipSetUse<'a> {
       name,
       entry,
       prefix: entry.get_text("prefix").unwrap_or_default(),
-      // The schema refuses one that is no number above zero.
-      rate: entry
-        .get_text("rate")
-        .and_then(|it| it.parse().ok())
-        .filter(|it| *it > 0.0)
-        .unwrap_or(ClipSetDefinition::DEFAULT_RATE),
+      rate: ClipSetDefinition::read_rate(entry),
     }
   }
 

@@ -103,6 +103,22 @@ impl DefinitionEntry {
     }
   }
 
+  /// Returns the texts of the list at `path` without their quotes, none when nothing is written there. An item that is no
+  /// text is left out.
+  pub fn list_texts(&self, path: &str) -> Vec<String> {
+    let Some(items) = self.get_field(path).and_then(|it| it.value.to_items().ok()) else {
+      return Vec::new();
+    };
+
+    items
+      .iter()
+      .filter_map(|it| match it {
+        LtxValue::Text(text) => LtxValue::unquote_text(text).ok().map(String::from),
+        LtxValue::List(_) | LtxValue::Record(_) => None,
+      })
+      .collect()
+  }
+
   /// Returns the fields under `path`, each with the rest of its path: `rate` for `fire.rate` under `fire`.
   pub fn list_under<'a>(&'a self, path: &str) -> impl Iterator<Item = (&'a str, &'a DefinitionEntryField)> {
     let prefix: String = format!("{path}.");

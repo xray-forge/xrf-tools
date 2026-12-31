@@ -4,13 +4,17 @@ use xrf_definition::DefinitionEntry;
 
 use crate::model::material_remap::MaterialRemap;
 
-/// What a model is drawn from, read from its definition.
+/// What a model is drawn from and what it plays, read from its definition.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ModelSource {
   /// Path of its glTF file from the root of the game data.
   pub path: String,
   /// Materials it draws in place of those in the file.
   pub material_remaps: Vec<MaterialRemap>,
+  /// Name of its rig.
+  pub rig: Option<String>,
+  /// Clip sets it plays as the definition names them, each standing for those below it too.
+  pub clip_sets: Vec<String>,
   /// Path of the file that declares the definition.
   pub definition: Arc<str>,
 }
@@ -37,6 +41,8 @@ impl ModelSource {
           })
         })
         .collect(),
+      rig: entry.get_text("rig").map(String::from),
+      clip_sets: entry.list_texts("clip_sets"),
       definition: Arc::clone(&entry.get_location().file),
     })
   }

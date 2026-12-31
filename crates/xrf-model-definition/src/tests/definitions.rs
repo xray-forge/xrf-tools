@@ -7,10 +7,32 @@ use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
 
 use crate::model::{MaterialRemap, ModelDefinitions, ModelName, ModelSource};
+use crate::rig::RigMask;
 
 const GUARD: &str = "[model.actors.guard]\nsource = models\\actors\\guard.glb\n\n\
                      [model.actors.medic]\nsource = \"models\\actors\\guard.glb\"\n\
-                     material_remaps.1 = { from = guard\\models.model, to = medic\\models.model }\n";
+                     material_remaps.1 = { from = guard\\models.model, to = medic\\models.model }\n\
+                     rig = actor\nclip_sets = [actor, \"medic.heal\"]\n\n\
+                     [rig.actor.masks]\nlegs = [hip, knee]\narms = [hand]\n\n\
+                     [rig.actor.bones]\nhip.mass = 4\nhip.joint.kind = rigid\n";
+
+/// Clip sets of a file each, but for the name.
+fn write_sets(names: &[&str]) -> String {
+  names
+    .iter()
+    .map(|name| format!("[clip_set.{name}]\nsource = models\\{name}.glb\nblend_in = 0.1\nblend_out = 0.2\n\n"))
+    .collect()
+}
+
+fn list_sets<'a>(definitions: &'a ModelDefinitions, groups: &[&str]) -> Vec<&'a str> {
+  let groups: Vec<String> = groups.iter().map(|it| String::from(*it)).collect();
+
+  definitions
+    .list_clip_sets(&groups)
+    .into_iter()
+    .map(|it| it.name.as_str())
+    .collect()
+}
 
 fn layer(path: &str, text: &str) -> DefinitionLayer {
   DefinitionLayer {
@@ -94,7 +116,14 @@ fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
     "![model.actors.guard]\nsource = models\\actors\\captain.glb\n",
   );
   let definitions: ModelDefinitions = ModelDefinitions::read(
-    &[layer("definitions\\models\\guard.ltx", GUARD), mod_layer],
+    &[
+      layer("definitions\\models\\guard.ltx", GUARD),
+      layer(
+        "definitions\\models\\sets.ltx",
+        &write_sets(&["actor.walk", "medic.heal"]),
+      ),
+      mod_layer,
+    ],
     &mut issues,
   );
 
@@ -107,6 +136,8 @@ fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
         from: String::from("guard\\models.model"),
         to: String::from("medic\\models.model"),
       }],
+      rig: Some(String::from("actor")),
+      clip_sets: vec![String::from("actor"), String::from("medic.heal")],
       definition: "definitions\\models\\guard.ltx".into(),
     })
   );
@@ -115,6 +146,68 @@ fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
     Some("models\\actors\\captain.glb")
   );
   assert_eq!(definitions.get("actors.captain"), None);
+  assert_eq!(
+    definitions.get_masks("actor"),
+    [
+      RigMask {
+        name: String::from("arms"),
+        bones: vec![String::from("hand")],
+      },
+      RigMask {
+        name: String::from("legs"),
+        bones: vec![String::from("hip"), String::from("knee")],
+      },
+    ]
+  );
+  assert!(definitions.get_masks("nobody").is_empty());
+}
+
+#[test]
+fn a_name_stands_for_a_clip_set_and_those_below_it() {
+  let mut issues: DefinitionIssues = DefinitionIssues::default();
+  let sets: String = write_sets(&["human", "human.walk", "human.rifle.aim", "human-old", "humanoid", "dog"]);
+  let definitions: ModelDefinitions = ModelDefinitions::read(&[layer("sets.ltx", &sets)], &mut issues);
+
+  assert!(issues.is_empty(), "{issues:?}");
+  assert_eq!(
+    list_sets(&definitions, &["human"]),
+    ["human", "human.rifle.aim", "human.walk"]
+  );
+  assert_eq!(
+    list_sets(&definitions, &["dog", "human.walk", "human", "dog"]),
+    ["dog", "human.walk", "human", "human.rifle.aim"],
+    "each once, where it comes first"
+  );
+  assert!(list_sets(&definitions, &["hum", "human.wal", ""]).is_empty());
+}
+
+#[test]
+fn warns_of_a_model_that_plays_what_no_set_is_named() {
+  let read = |files: Vec<DefinitionSource>| -> Vec<String> {
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+
+    ModelDefinitions::read(&[DefinitionLayer { files }], &mut issues);
+
+    issues.iter().map(ToString::to_string).collect()
+  };
+  let file = |path: &str, text: &str| layer(path, text).files.remove(0);
+  let guard = || {
+    file(
+      "guard.ltx",
+      "[model.guard]\nsource = guard.glb\nclip_sets = [human, robot]\n",
+    )
+  };
+  let sets = || file("sets.ltx", &write_sets(&["human.walk"]));
+
+  assert_eq!(
+    read(vec![guard(), sets()]),
+    ["guard.ltx:3: warning: [model.guard] clip_sets: no clip set is named 'robot', nor starts with it"]
+  );
+  // The set may be in the file that does not read.
+  assert_eq!(
+    read(vec![guard(), sets(), file("lost.ltx", "[clip_set.robot\n")]).len(),
+    1
+  );
 }
 
 #[test]

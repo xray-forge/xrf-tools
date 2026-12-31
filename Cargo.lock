@@ -9155,7 +9155,6 @@ dependencies = [
  "xrf-gltf",
  "xrf-image",
  "xrf-job",
- "xrf-ltx",
  "xrf-ltx-schema",
  "xrf-model-definition",
  "xrf-model-gltf-import",
@@ -11763,6 +11762,7 @@ version = "0.1.0"
 dependencies = [
  "xrf-bench",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-gltf",
  "xrf-image",
