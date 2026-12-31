@@ -227,6 +227,41 @@ noise_distance = 75
 }
 
 #[test]
+fn walls_muffle_every_layer_of_a_sound_as_its_first() -> XrfResult {
+  let near: Vec<u8> = SoundFixture::heard_up_to(100.0).render_ogg()?;
+  let distant: Vec<u8> = SoundFixture::heard_up_to(400.0).with_ambient_type().render_ogg()?;
+  let import: XrayDefinitionImport = import_config(
+    "walls",
+    "[wpn_pm]\nclass = WP_PM\nsnd_shoot = shot_layers\nsnd_draw = draw_layers\n\n\
+     [shot_layers]\nsnd_1_layer = weapons\\shot\nsnd_2_layer = weapons\\far\\shot\n\n\
+     [draw_layers]\nsnd_1_layer = weapons\\far\\shot\nsnd_2_layer = weapons\\shot\n",
+    &[
+      ("sounds/weapons/shot.ogg", &near),
+      ("sounds/weapons/far/shot.ogg", &distant),
+    ],
+  )?;
+  let sounds: &str = &import
+    .files
+    .iter()
+    .find(|file| file.path == "sounds/named/weapons.ltx")
+    .expect("the sounds are written")
+    .text
+    .replace("\r\n", "\n");
+
+  assert!(
+    sounds.contains("layers.far = { files = [sounds\\weapons\\far\\shot.ogg], max_distance = 400 }\n"),
+    "{sounds}"
+  );
+  assert!(
+    sounds
+      .contains("layers.weapons = { files = [sounds\\weapons\\shot.ogg], max_distance = 100, is_occluded = false }\n"),
+    "{sounds}"
+  );
+
+  Ok(())
+}
+
+#[test]
 fn a_recording_that_the_tree_lacks_changes_neither_the_settings_nor_the_reach_of_the_others() -> XrfResult {
   let mut shot: SoundFixture = SoundFixture::heard_up_to(40.0);
 

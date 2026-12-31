@@ -65,6 +65,7 @@ impl<'a> LevelSoundFiles<'a> {
       min_distance: settings.min_distance,
       max_distance: settings.max_distance,
       base_volume: settings.volume,
+      is_occluded: settings.is_occluded,
     }))
   }
 

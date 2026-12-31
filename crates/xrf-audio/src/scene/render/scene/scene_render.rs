@@ -228,7 +228,8 @@ impl SceneRender {
       if let Some(rendered) = self.emitters.get_mut(&ranked.id) {
         rendered.is_ranked = true;
 
-        if rendered.is_placeable(&self.acoustics) {
+        // A sound the simulation does not have plays unobstructed.
+        if rendered.emitter.is_occluded && rendered.is_placeable(&self.acoustics) {
           self.simulated.push(SimulatedSource {
             id: ranked.id,
             position: rendered.emitter.position,

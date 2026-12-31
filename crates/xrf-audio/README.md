@@ -144,7 +144,7 @@ the scene's clock gives it.
 
 With the `steam-audio` feature, `AudioAcoustics::load_installed` loads Steam Audio from the install. A spatial mono
 voice then gets distance, air absorption, occlusion by the walls of `AudioSceneGeometry`, binaural rendering and the
-listener's reverb. Without the feature, or when the library does not load, sound plays dry with one distance curve and
+listener's reverb. Walls do not muffle an emitter whose `is_occluded` is false. Without the feature, or when the library does not load, sound plays dry with one distance curve and
 panning.
 
 `OfflineSession` runs all of this without a device or a thread, on a clock of the frames it renders, so the same frames

@@ -209,6 +209,7 @@ fn plays_a_one_shot_sound_by_the_hosts_settings_and_the_next_by_the_recordings_o
       min_distance: 14.0,
       max_distance: 200.0,
       base_volume: 0.8,
+      is_occluded: false,
     }),
     ..step()
   });
@@ -216,13 +217,16 @@ fn plays_a_one_shot_sound_by_the_hosts_settings_and_the_next_by_the_recordings_o
   advance(&mut sound, &mut zones, Instant::now(), Duration::from_millis(100));
 
   let frames = sent.lock().unwrap();
-  let played: Vec<[f32; 4]> = frames
+  let emitters: Vec<&AudioSceneEmitter> = frames
     .last()
     .expect("a frame")
     .sound
     .emitters
     .iter()
     .filter(|emitter| &*emitter.sound == "material\\dirt\\step\\dirt1")
+    .collect();
+  let played: Vec<[f32; 4]> = emitters
+    .iter()
     .map(|emitter| {
       [
         emitter.frequency,
@@ -244,6 +248,7 @@ fn plays_a_one_shot_sound_by_the_hosts_settings_and_the_next_by_the_recordings_o
       [1.0, own.min_distance, own.max_distance, own.base_volume],
     ]
   );
+  assert!(!emitters[0].is_occluded && emitters[1].is_occluded);
 }
 
 #[test]

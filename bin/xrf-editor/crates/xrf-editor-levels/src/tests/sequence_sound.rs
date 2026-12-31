@@ -103,6 +103,7 @@ fn emitter(id: u64, sound: &str, position: [f32; 3]) -> AudioSceneEmitter {
     min_distance: 2.0,
     max_distance: 80.0,
     base_volume: 1.0,
+    is_occluded: true,
     has_reverb: true,
   }
 }

@@ -31,6 +31,8 @@ pub struct AudioSceneEmitter {
   pub min_distance: f32,
   pub max_distance: f32,
   pub base_volume: f32,
+  /// Whether the scene's walls muffle the sound.
+  pub is_occluded: bool,
   /// Whether the sound feeds the listener's reverb.
   pub has_reverb: bool,
 }

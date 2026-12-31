@@ -83,6 +83,11 @@ impl SoundDefinitionImport {
 
       // Creatures hear the whole sound as far as its farthest recording, and one played louder no farther than that.
       let factor: f32 = played.volume.min(1.0);
+      // X-Ray exempts distant recordings from walls, which would leave a shot close behind one as loud as in the open.
+      let is_occluded: bool = sound
+        .layers
+        .first()
+        .map_or(settings.is_occluded, |first| first.is_occluded);
 
       loudest = loudest.max(factor);
 
@@ -97,6 +102,7 @@ impl SoundDefinitionImport {
         files.iter().map(|file| self.format_file(file)).collect(),
         &SoundSettings {
           volume: settings.volume * played.volume,
+          is_occluded,
           ..settings
         },
       ));

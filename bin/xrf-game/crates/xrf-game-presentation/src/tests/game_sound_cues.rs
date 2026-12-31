@@ -150,22 +150,23 @@ fn plays_every_layer_of_a_sound_by_the_settings_of_the_layer() {
     "[sound.shot]\nfiles = sounds\\weapons\\shot.ogg\nmin_distance = 5\nmax_distance = 200\n\
      volume = 0.8\nnoise_distance = 90\n\
      layers.far.files = sounds\\weapons\\far.ogg\nlayers.far.min_distance = 80\n\
-     layers.far.max_distance = 300\nlayers.far.volume = 0.5\n",
+     layers.far.max_distance = 300\nlayers.far.volume = 0.5\nlayers.far.is_occluded = false\n",
   );
   let heard: Vec<WorldOneShotSound> = cues.hear(&definition_cue("shot"), None);
-  let settings = |min_distance: f32, max_distance: f32, base_volume: f32| {
+  let settings = |min_distance: f32, max_distance: f32, base_volume: f32, is_occluded: bool| {
     Some(WorldSoundSettings {
       min_distance,
       max_distance,
       base_volume,
+      is_occluded,
     })
   };
 
   assert_eq!(heard.len(), 2);
   assert_eq!(heard[0].reference, "sounds\\weapons\\shot.ogg");
-  assert_eq!(heard[0].settings, settings(5.0, 200.0, 0.8));
+  assert_eq!(heard[0].settings, settings(5.0, 200.0, 0.8, true));
   assert_eq!(heard[1].reference, "sounds\\weapons\\far.ogg");
-  assert_eq!(heard[1].settings, settings(80.0, 300.0, 0.5));
+  assert_eq!(heard[1].settings, settings(80.0, 300.0, 0.5, false));
   assert!(heard.iter().all(|it| it.position == [42.0, 0.5, 0.0]));
   assert!(
     heard.iter().all(|it| it.volume == 0.9 && it.frequency == 1.0),

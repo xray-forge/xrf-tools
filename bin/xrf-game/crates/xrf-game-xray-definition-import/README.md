@@ -388,11 +388,13 @@ under `sounds`:
   the `.ogg` beside it, or the defaults.
 - The settings are those in the comments of the recordings, and a layer's `volume` is also multiplied by the section's.
   The first layer has no name, and any other is named after its directory.
+- Walls muffle every layer of a sound or none, as X-Ray has it for the first. X-Ray's walls pass the distant recordings
+  of a shot, which play up close too, so its shots are as loud behind a wall as in the open.
 - `noise_distance` is the farthest of the recordings, each times the section's volume where that is below 1. X-Ray's
   creatures also hear such a sound fainter within that distance, and ours do not.
 - A layer has one set of settings, those of the first of its recordings. A note names each recording with others.
-- A recording that the tree does not have is noted and named still, and the next one counts as the first. A sound with no
-  other has the defaults.
+- A recording that the tree does not have is noted and named still, and the next one counts as the first. A sound with
+  no other has the defaults.
 
 The settings in the comments of the tree's `.ogg` files become presets and rules in `sounds/`, a file for each directory
 right under `sounds`. [xrf-sound-xray-import](../../../../crates/xrf-sound-xray-import/README.md) makes them, and stops the

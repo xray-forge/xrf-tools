@@ -32,6 +32,7 @@ fn emitter(id: u64, sound: &str, position: [f32; 3]) -> AudioSceneEmitter {
     min_distance: 2.0,
     max_distance: 80.0,
     base_volume: 1.0,
+    is_occluded: true,
     has_reverb: true,
   }
 }
@@ -317,13 +318,17 @@ mod steam {
   }
 
   fn hear_through(mesh: Option<Walls>, at: [f32; 3]) -> Heard {
+    hear_emitter_through(mesh, emitter(1, "tone", at))
+  }
+
+  fn hear_emitter_through(mesh: Option<Walls>, played: AudioSceneEmitter) -> Heard {
     let mut session: OfflineSession =
       OfflineSession::with_acoustics(AudioEngineSettings::default(), RATE, checkout_acoustics());
     let mut producer: AudioSceneProducer = session.open_scene(
       Arc::new(MemorySounds(HashMap::from([(String::from("tone"), tone(1.0))]))),
       mesh.map(|mesh| Arc::new(Geometry(mesh)) as Arc<dyn AudioSceneGeometry>),
     );
-    let emitters: Vec<AudioSceneEmitter> = vec![emitter(1, "tone", at)];
+    let emitters: Vec<AudioSceneEmitter> = vec![played];
     let deadline: Instant = Instant::now() + Duration::from_secs(20);
     let mut time: Duration = Duration::ZERO;
 
@@ -377,6 +382,25 @@ mod steam {
       rms_left(&walled.samples),
       rms_left(&open.samples)
     );
+  }
+
+  #[test]
+  fn plays_a_sound_that_walls_do_not_muffle_as_if_there_were_none() {
+    let at: [f32; 3] = [0.0, 0.0, 10.0];
+    let open: Heard = hear_through(None, at);
+    let walled: Heard = hear_emitter_through(
+      Some(wall(5.0, None, CONCRETE)),
+      AudioSceneEmitter {
+        is_occluded: false,
+        ..emitter(1, "tone", at)
+      },
+    );
+    let heard = &walled.report.emitters[0];
+    let share: f32 = rms_left(&walled.samples) / rms_left(&open.samples);
+
+    assert_eq!(walled.report.acoustics.triangles, Some(2));
+    assert_eq!((heard.occlusion, heard.transmission), (1.0, [1.0; 3]));
+    assert!((0.9..1.1).contains(&share), "{share}");
   }
 
   fn ground(y: f32) -> Walls {

@@ -26,6 +26,7 @@ const KEPT: WorldSoundInfo = WorldSoundInfo {
   min_distance: 2.0,
   max_distance: 40.0,
   base_volume: 1.0,
+  is_occluded: true,
 };
 
 const RULES: &str =

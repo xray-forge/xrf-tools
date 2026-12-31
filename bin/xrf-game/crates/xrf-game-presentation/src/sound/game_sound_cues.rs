@@ -116,6 +116,7 @@ impl GameSoundCues {
             min_distance: layer.min_distance,
             max_distance: layer.max_distance,
             base_volume: layer.volume,
+            is_occluded: layer.is_occluded,
           }),
           ..placed
         })

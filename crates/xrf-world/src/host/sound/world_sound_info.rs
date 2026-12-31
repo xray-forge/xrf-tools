@@ -11,6 +11,8 @@ pub struct WorldSoundInfo {
   pub min_distance: f32,
   pub max_distance: f32,
   pub base_volume: f32,
+  /// Whether walls muffle the sound.
+  pub is_occluded: bool,
 }
 
 impl Default for WorldSoundInfo {
@@ -22,6 +24,7 @@ impl Default for WorldSoundInfo {
       min_distance: 1.0,
       max_distance: 300.0,
       base_volume: 1.0,
+      is_occluded: true,
     }
   }
 }

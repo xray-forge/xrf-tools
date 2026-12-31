@@ -55,6 +55,7 @@ impl SoundEmitters {
         min_distance,
         max_distance,
         base_volume: info.base_volume,
+        is_occluded: info.is_occluded,
         // The extended engine plays its music with `sm_Intro`, which sends nothing to the reverb.
         has_reverb: !(play.kind == WorldSoundKind::Music && engine == XrayEngine::Extended),
       },

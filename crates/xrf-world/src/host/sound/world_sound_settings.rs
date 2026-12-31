@@ -5,4 +5,6 @@ pub struct WorldSoundSettings {
   pub min_distance: f32,
   pub max_distance: f32,
   pub base_volume: f32,
+  /// Whether walls muffle the sound.
+  pub is_occluded: bool,
 }
