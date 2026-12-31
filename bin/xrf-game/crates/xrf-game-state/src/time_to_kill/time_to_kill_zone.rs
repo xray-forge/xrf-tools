@@ -3,6 +3,7 @@ use std::fmt;
 use serde::Serialize;
 
 use crate::time_to_kill::shots_to_kill::ShotsToKill;
+use crate::time_to_kill::time_to_kill_hits::TimeToKillHits;
 
 /// Shots that kill by hits on one zone of a body. Its bones may be protected differently, so there are two ends.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -17,16 +18,12 @@ pub struct TimeToKillZone {
 }
 
 impl TimeToKillZone {
-  /// Returns the ends of `shots`, the shots on each bone of `zone`, with `None` where they never harm.
-  pub(crate) fn of_shots(zone: Option<&str>, shots: &[Option<ShotsToKill>]) -> Self {
-    let harming = || shots.iter().flatten().copied();
-
+  /// Returns the shots that land `hits` on `zone`, each number of them as `count` tells.
+  pub(crate) fn of_hits(zone: Option<&str>, hits: TimeToKillHits, count: impl Fn(u32) -> ShotsToKill) -> Self {
     Self {
       zone: zone.map(String::from),
-      fewest: harming().min_by_key(|shots| shots.hits),
-      most: harming()
-        .max_by_key(|shots| shots.hits)
-        .filter(|_| shots.iter().all(Option::is_some)),
+      fewest: hits.fewest.map(&count),
+      most: hits.most.map(&count),
     }
   }
 }

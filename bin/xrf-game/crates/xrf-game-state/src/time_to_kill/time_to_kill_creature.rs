@@ -9,6 +9,7 @@ use xrf_math::glam::Vec3;
 
 use crate::hit::game_creature_equipment::GameCreatureEquipment;
 use crate::spawn::game_definitions::GameDefinitions;
+use crate::time_to_kill::time_to_kill_bullet::TimeToKillBullet;
 
 /// Creature that shoots or is shot, unhurt and dressed as asked, in a world of its own.
 ///
@@ -135,14 +136,24 @@ impl<'a> TimeToKillCreature<'a> {
     }
   }
 
-  /// Returns the number of hits like `hit` that kill it, each weighed alike; `None` where they never do.
-  pub(crate) fn count_hits(&self, hit: &Hit) -> Option<u32> {
+  /// Returns the number of hits by `bullet` on `bone` that kill it, each weighed alike; `None` where they never do.
+  pub(crate) fn count_hits(&self, bullet: &TimeToKillBullet, bone: Option<&str>) -> Option<u32> {
     let inventory: Inventory<'_> = self.get_inventory();
     let worn: [&dyn AttributeSource; 1] = [&inventory];
     let sources: AttributeSources<'_> = AttributeSources::new(&self.definitions.attributes, &worn);
 
     let harm: CreatureHarm = self.get_health().preview(
-      hit,
+      &Hit {
+        target: self.id,
+        owner: self.id,
+        weapon: None,
+        bone: bone.map(String::from),
+        damage_type: bullet.damage_type,
+        power: bullet.power,
+        armor_piercing: bullet.armor_piercing,
+        direction: Vec3::ZERO,
+        impulse: 0.0,
+      },
       &self.objects,
       &self.get_equipment(),
       &sources.read(&self.objects, self.id, None),
@@ -171,10 +182,6 @@ impl<'a> TimeToKillCreature<'a> {
         is_aiming: false,
       },
     )
-  }
-
-  pub(crate) const fn get_id(&self) -> ObjectId {
-    self.id
   }
 
   fn get_health(&self) -> Health<'_> {

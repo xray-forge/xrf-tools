@@ -1,21 +1,24 @@
 use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssueLog, ConfigIssues, ConfigSource};
-use xrf_game_contract::{CreatureType, DamageTypeId, Hit};
+use xrf_game_contract::{CreatureType, DamageTypeId};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::InventoryConfig;
 use xrf_game_objects::{EntityName, ObjectVisual};
 use xrf_game_weapons::{AmmoDefinition, DefinedWeapon, ShotValues, WeaponConfig};
-use xrf_math::glam::Vec3;
 use xrf_text::EditDistance;
 
 use crate::spawn::config::game_start_configs::GameStartConfigs;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::new_game::new_game_options::NewGameOptions;
 use crate::time_to_kill::shots_to_kill::ShotsToKill;
+use crate::time_to_kill::time_to_kill_bullet::TimeToKillBullet;
 use crate::time_to_kill::time_to_kill_creature::TimeToKillCreature;
+use crate::time_to_kill::time_to_kill_hits::TimeToKillHits;
 use crate::time_to_kill::time_to_kill_request::TimeToKillRequest;
+use crate::time_to_kill::time_to_kill_round::TimeToKillRound;
 use crate::time_to_kill::time_to_kill_row::TimeToKillRow;
+use crate::time_to_kill::time_to_kill_target_zone::TimeToKillTargetZone;
 use crate::time_to_kill::time_to_kill_zone::TimeToKillZone;
 
 /// Shots and seconds that guns take to kill a creature, by gun, round, gear and zone of the body.
@@ -71,7 +74,7 @@ impl TimeToKillTable {
     };
     let shooter: TimeToKillCreature<'_> = create(&[])?;
     let guns: Vec<(&EntityName, WeaponConfig)> = Self::list_guns(definitions, &request.weapons)?;
-    let zones: Vec<(&str, &[String])> = Self::list_zones(definitions, &request.zones)?;
+    let zones: Vec<TimeToKillTargetZone<'_>> = Self::list_zones(definitions, &request.zones)?;
     let mut targets: Vec<(Vec<EntityName>, TimeToKillCreature<'_>)> = request
       .worn
       .iter()
@@ -99,49 +102,65 @@ impl TimeToKillTable {
       }
     }
 
-    let mut rows: Vec<TimeToKillRow> = Vec::new();
+    let mut bullets: Vec<TimeToKillBullet> = Vec::new();
+    let mut rounds: Vec<TimeToKillRound<'_>> = Vec::new();
+
+    for (weapon, config) in &guns {
+      for (ammo, round, damage_type) in Self::list_rounds(definitions, config) {
+        let shot: ShotValues = shooter.weigh_shot(config, round);
+        let bullet: TimeToKillBullet = TimeToKillBullet {
+          damage_type,
+          power: shot.power.current,
+          armor_piercing: shot.armor_piercing.current,
+        };
+
+        rounds.push(TimeToKillRound {
+          weapon,
+          config,
+          ammo,
+          pellets: round.pellets,
+          bullet: bullets.iter().position(|known| *known == bullet).unwrap_or_else(|| {
+            bullets.push(bullet);
+
+            bullets.len() - 1
+          }),
+        });
+      }
+    }
+
+    let mut rows: Vec<TimeToKillRow> = Vec::with_capacity(targets.len() * rounds.len());
 
     for (worn, target) in &targets {
-      for (weapon, config) in &guns {
-        for (ammo, round, damage_type) in Self::list_rounds(definitions, config) {
-          let shot: ShotValues = shooter.weigh_shot(config, round);
-          let count = |bone: Option<&str>| -> Option<ShotsToKill> {
-            let hits: u32 = target.count_hits(&Hit {
-              target: target.get_id(),
-              owner: target.get_id(),
-              weapon: None,
-              bone: bone.map(String::from),
-              damage_type,
-              power: shot.power.current,
-              armor_piercing: shot.armor_piercing.current,
-              direction: Vec3::ZERO,
-              impulse: 0.0,
-            })?;
+      let hits: Vec<Vec<TimeToKillHits>> = bullets
+        .iter()
+        .map(|bullet| {
+          zones
+            .iter()
+            .map(|zone| Self::count_hits(target, bullet, zone))
+            .collect()
+        })
+        .collect();
 
-            Some(ShotsToKill::of_hits(config, round.pellets, hits))
-          };
+      for round in &rounds {
+        let bullet: &TimeToKillBullet = &bullets[round.bullet];
 
-          rows.push(TimeToKillRow {
-            weapon: (*weapon).clone(),
-            ammo: ammo.clone(),
-            worn: worn.clone(),
-            pellets: round.pellets,
-            power: shot.power.current,
-            armor_piercing: shot.armor_piercing.current,
-            zones: if zones.is_empty() {
-              vec![TimeToKillZone::of_shots(None, &[count(None)])]
-            } else {
-              zones
-                .iter()
-                .map(|(zone, bones)| {
-                  let shots: Vec<Option<ShotsToKill>> = bones.iter().map(|bone| count(Some(bone))).collect();
-
-                  TimeToKillZone::of_shots(Some(zone), &shots)
-                })
-                .collect()
-            },
-          });
-        }
+        rows.push(TimeToKillRow {
+          weapon: round.weapon.clone(),
+          ammo: round.ammo.clone(),
+          worn: worn.clone(),
+          pellets: round.pellets,
+          power: bullet.power,
+          armor_piercing: bullet.armor_piercing,
+          zones: zones
+            .iter()
+            .zip(&hits[round.bullet])
+            .map(|(zone, hits)| {
+              TimeToKillZone::of_hits(zone.name, *hits, |hits| {
+                ShotsToKill::of_hits(round.config, round.pellets, hits)
+              })
+            })
+            .collect(),
+        });
       }
     }
 
@@ -150,6 +169,17 @@ impl TimeToKillTable {
       visual: visual.map(|visual| String::from(&*visual.name)),
       rows,
     })
+  }
+
+  /// Returns the hits by `bullet` on `zone` that kill `target`.
+  fn count_hits(
+    target: &TimeToKillCreature<'_>,
+    bullet: &TimeToKillBullet,
+    zone: &TimeToKillTargetZone<'_>,
+  ) -> TimeToKillHits {
+    let hits: Vec<Option<u32>> = zone.bones.iter().map(|bone| target.count_hits(bullet, *bone)).collect();
+
+    TimeToKillHits::of_bones(&hits)
   }
 
   /// Returns the visual `name`, which protects `target`.
@@ -250,9 +280,8 @@ impl TimeToKillTable {
       })
   }
 
-  /// Returns the zones of `names`, or every zone, each with its bones; none for a game without zones, whose hits are on
-  /// no bone.
-  fn list_zones<'a>(definitions: &'a GameDefinitions, names: &'a [String]) -> XrfResult<Vec<(&'a str, &'a [String])>> {
+  /// Returns the zones of `names`, or every zone; one on no bone for a game without zones.
+  fn list_zones<'a>(definitions: &'a GameDefinitions, names: &[String]) -> XrfResult<Vec<TimeToKillTargetZone<'a>>> {
     let zones: Vec<(&str, &[String])> = definitions.body_zones.iter().collect();
 
     if let Some(unknown) = names
@@ -262,10 +291,21 @@ impl TimeToKillTable {
       return Err(Self::refuse("body zone", unknown, zones.iter().map(|(zone, _)| *zone)));
     }
 
+    if zones.is_empty() {
+      return Ok(vec![TimeToKillTargetZone {
+        name: None,
+        bones: vec![None],
+      }]);
+    }
+
     Ok(
       zones
         .into_iter()
         .filter(|(zone, _)| names.is_empty() || names.iter().any(|name| name.eq_ignore_ascii_case(zone)))
+        .map(|(zone, bones)| TimeToKillTargetZone {
+          name: Some(zone),
+          bones: bones.iter().map(|bone| Some(bone.as_str())).collect(),
+        })
         .collect(),
     )
   }
@@ -277,89 +317,5 @@ impl TimeToKillTable {
       .unwrap_or_default();
 
     XrfError::invalid(format!("no definition declares the {kind} '{name}'{closest}"))
-  }
-
-  /// Describes the rows as text: a heading for each set of gear, then a line for each gun and round, with the shots and
-  /// seconds for each zone.
-  pub fn describe(&self) -> String {
-    let mut lines: Vec<String> = Vec::new();
-
-    for rows in self.rows.chunk_by(|first, second| first.worn == second.worn) {
-      let worn: String = if rows[0].worn.is_empty() {
-        String::from("nothing")
-      } else {
-        rows[0]
-          .worn
-          .iter()
-          .map(EntityName::as_str)
-          .collect::<Vec<_>>()
-          .join(", ")
-      };
-      let clothes: String = self
-        .visual
-        .as_ref()
-        .map(|visual| format!(" as {visual}"))
-        .unwrap_or_default();
-      let mut cells: Vec<Vec<String>> = vec![
-        ["weapon", "ammo", "power", "piercing"]
-          .into_iter()
-          .map(String::from)
-          .chain(
-            rows[0]
-              .zones
-              .iter()
-              .map(|zone| zone.zone.clone().unwrap_or_else(|| String::from("body"))),
-          )
-          .collect(),
-      ];
-
-      cells.extend(rows.iter().map(|row| {
-        let power: String = if row.pellets > 1 {
-          format!("{}x{:.3}", row.pellets, row.power)
-        } else {
-          format!("{:.3}", row.power)
-        };
-
-        [
-          row.weapon.to_string(),
-          row.ammo.to_string(),
-          power,
-          format!("{:.3}", row.armor_piercing),
-        ]
-        .into_iter()
-        .chain(row.zones.iter().map(ToString::to_string))
-        .collect()
-      }));
-
-      if !lines.is_empty() {
-        lines.push(String::new());
-      }
-
-      lines.push(format!("{}{clothes}, wearing {worn}", self.target));
-      lines.extend(Self::align(&cells));
-    }
-
-    lines.join("\n")
-  }
-
-  /// Returns a line for each row of `cells`, with every column as wide as its widest cell.
-  fn align(cells: &[Vec<String>]) -> Vec<String> {
-    let columns: usize = cells.first().map_or(0, Vec::len);
-    let widths: Vec<usize> = (0..columns)
-      .map(|column| cells.iter().map(|row| row[column].len()).max().unwrap_or(0))
-      .collect();
-
-    cells
-      .iter()
-      .map(|row| {
-        let line: Vec<String> = row
-          .iter()
-          .zip(&widths)
-          .map(|(cell, width)| format!("{cell:<width$}"))
-          .collect();
-
-        String::from(line.join("  ").trim_end())
-      })
-      .collect()
   }
 }
