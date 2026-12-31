@@ -3,6 +3,7 @@
 
 mod argument_choice;
 mod engine_target_argument;
+mod further_roots_argument;
 mod input_argument;
 mod jobs_argument;
 mod link_policy_argument;
@@ -15,6 +16,7 @@ mod xray_roots_arguments;
 
 pub use argument_choice::ArgumentChoice;
 pub use engine_target_argument::EngineTargetArgument;
+pub use further_roots_argument::FurtherRootsArgument;
 pub use input_argument::InputArgument;
 pub use jobs_argument::JobsArgument;
 pub use link_policy_argument::LinkPolicyArgument;

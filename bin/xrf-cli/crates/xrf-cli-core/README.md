@@ -9,8 +9,8 @@ never on another domain.
 - Implement `GenericCommand`: its operation name, its `CommandInput` (the one positional argument), its named
   arguments, and `execute`. A domain registers its commands in a `CommandGroup`.
 - Declare shared flags with the types of `arguments`, each with `declare` and `of`: `--source` and `--prefix` for
-  layered roots, `--jobs`, `--dltx`, `--engine` and `--refuse-links`. The reporting flags are global, so a command never
-  declares them.
+  layered roots, `--root` for those under an input that is one tree, `--jobs`, `--dltx`, `--engine` and
+  `--refuse-links`. The reporting flags are global, so a command never declares them.
 - Print through `CommandContext::get_output` and deposit the structured result with `CommandContext::set_result`.
 - Return a `CommandError`: exit code 1 for a failure to run, 3 for a check that judged its input invalid. A verify
   command prints its findings and gets its outcome from `ReportVerdict`.

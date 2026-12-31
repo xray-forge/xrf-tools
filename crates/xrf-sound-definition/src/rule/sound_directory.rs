@@ -35,4 +35,9 @@ impl SoundDirectory {
   pub fn as_str(&self) -> &str {
     self.path.as_str()
   }
+
+  /// Returns whether `sound`, a normalized path, is in the directory or in one below it.
+  pub fn holds(&self, sound: &str) -> bool {
+    sound != self.as_str() && XrayLogicalPath::is_component_prefix(sound, self.as_str())
+  }
 }

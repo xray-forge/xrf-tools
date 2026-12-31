@@ -72,7 +72,8 @@ max_distance = 20
 - A mod changes one layer or adds another with a patch: `![sound.weapons.ak74.shot]` and `layers.far.volume = 0.5`.
 - A header's name ends at `layers`, so no part of a sound's name can be that word.
 
-`SoundDefinitions::sounds` holds them by name. Whether the tree has the recordings is not checked.
+`SoundDefinitions::sounds` holds them by name. Whether the tree has the recordings is not checked here:
+`xrf-cli sound verify` does.
 
 ## Presets and rules
 
@@ -91,7 +92,8 @@ max_distance = 20
 noise_distance = 2
 ```
 
-- A rule names a sound as X-Ray does, by its path under `sounds` without the extension. Case and the kind of slash do not matter.
+- A rule names a sound as X-Ray does, by its path under `sounds` without the extension. Case and the kind of slash do
+  not matter.
 - A rule has one of two. `directory` is for every sound in it and below it. `files` lists sounds, where `*` stands for
   any characters but a `\`.
 - Each setting comes from the first that sets it:
@@ -103,15 +105,16 @@ noise_distance = 2
 - Of rules that fit equally well, the first by name wins, whichever mod it is from. So a mod changes a rule with a
   patch, `![sound_rule.ak74]`, and not with a second rule for the same directory.
 - `SoundSettingsTable::list_rules` returns the rules that fit a sound, the closest first, to tell which one sets a
-  value.
-- A path that no sound can have is refused: one with a `?`, or a directory with a `*`. A rule that fits
-  no sound is not noticed.
+  value. `list_ties` returns those where the name alone decides one.
+- A path that no sound can have is refused: one with a `?`, or a directory with a `*`. A rule that fits no sound is
+  taken, and `xrf-cli sound verify` tells of it.
 
 ## Files
 
 `SoundDefinitions::read_layer` reads the files under `definitions\sounds` of a tree, and `SoundDefinitions::read` takes
 them as layers, one for the base game and one for each mod. After any failure it declares nothing but the
 names, by which others are checked, and each is reported at its line. That directory holds no other kind of definition.
+`SoundDefinitionTree::read` keeps the line of each definition and field too.
 
 `SoundDefinitions::resolve` gives a path its settings. In a tree that declares no rule, the settings that the recording
 itself holds stand in, such as those of an X-Ray comment. One rule anywhere is enough for every other path to have the

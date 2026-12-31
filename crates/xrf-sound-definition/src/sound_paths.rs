@@ -44,6 +44,14 @@ impl SoundPaths {
     })
   }
 
+  /// Returns the name that X-Ray's data has for the sound in the file at `path`, or `None` for a file that is no sound.
+  pub fn find_name(path: &XrayLogicalPath) -> Option<&str> {
+    let (name, _) = path.strip_prefix(Self::DIRECTORY).ok()??.rsplit_once('.')?;
+    let is_path: bool = XrayLogicalPath::normalize(name).is_ok_and(|it| it == name);
+
+    (is_path && Self::FORMATS.iter().any(|it| path.has_extension(*it))).then_some(name)
+  }
+
   /// Finds the file that plays as the sound, or `None` for a sound that the tree of `search` lacks.
   pub fn find(&self, search: &XraySearch) -> Option<XrayAsset> {
     search.find_first(&self.0)

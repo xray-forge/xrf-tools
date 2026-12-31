@@ -10,9 +10,9 @@ pub(crate) mod sound_paths;
 #[cfg(test)]
 mod tests;
 
-pub use crate::definition::{SoundDefinitionWriter, SoundDefinitions};
+pub use crate::definition::{SoundDefinitionTree, SoundDefinitionWriter, SoundDefinitions};
 pub use crate::rule::{SoundDirectory, SoundMask, SoundRule, SoundRuleScope};
 pub use crate::schema::SoundSchemas;
-pub use crate::settings::{SoundSettings, SoundSettingsOverride, SoundSettingsTable};
+pub use crate::settings::{SoundRuleTie, SoundSettings, SoundSettingsOverride, SoundSettingsTable};
 pub use crate::sound::{SoundDefinition, SoundLayer};
 pub use crate::sound_paths::SoundPaths;

@@ -26,6 +26,17 @@ impl SoundSettingsOverride {
     };
   }
 
+  /// Returns the settings with each that is not set yet taken from the first of `others` that sets it.
+  pub(crate) fn fill_from_all<'a>(&self, others: impl IntoIterator<Item = &'a Self>) -> Self {
+    let mut filled: Self = self.clone();
+
+    for other in others {
+      filled.fill_from(other);
+    }
+
+    filled
+  }
+
   /// Returns `base` with the settings set here in place of its own.
   pub(crate) fn apply_to(&self, base: &SoundSettings) -> SoundSettings {
     SoundSettings {

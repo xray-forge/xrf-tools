@@ -42,6 +42,9 @@ A header-only read proves that libvorbis would open the headers, not that the au
 - block sizes of 64 to 8192 samples, with framing bits set;
 - every comment within its packet.
 
+`SoundHeader::read_strictly_from_bytes` decodes the audio of any format, and refuses a WAV or a FLAC that ends before
+the length it states.
+
 `samples_count` is `ov_pcm_total`, the granule position of the stream's last page, found from the end of the file
 without reading the audio in between.
 

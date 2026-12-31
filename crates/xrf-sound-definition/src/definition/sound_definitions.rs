@@ -3,15 +3,15 @@ use std::sync::Arc;
 use xrf_collections::BTreeMap;
 use xrf_definition::{
   DefinitionIssues, DefinitionKey, DefinitionKindParts, DefinitionLayer, DefinitionNames, DefinitionSource,
-  DefinitionTree, DefinitionTreeChecker,
+  DefinitionTree,
 };
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_job::parallel::prelude::*;
-use xrf_ltx_schema::LtxSchemaSet;
 use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::definition::sound_definition_fields::SoundDefinitionFields;
+use crate::definition::sound_definition_tree::SoundDefinitionTree;
 use crate::rule::sound_rule::SoundRule;
 use crate::schema::sound_schemas::SoundSchemas;
 use crate::settings::sound_settings::SoundSettings;
@@ -58,12 +58,19 @@ impl SoundDefinitions {
   /// added to `issues`. With a failure among them it declares nothing and keeps the names, by which the definitions
   /// that name sounds are checked.
   pub fn read(layers: &[DefinitionLayer], issues: &mut DefinitionIssues) -> Self {
-    let schemas: LtxSchemaSet = SoundSchemas::create();
-    let mut found: DefinitionIssues = DefinitionIssues::default();
-    let mut tree: DefinitionTree = DefinitionTree::read(layers, &DefinitionKindParts::from(&schemas), &mut found);
+    let SoundDefinitionTree {
+      definitions,
+      issues: found,
+      ..
+    } = SoundDefinitionTree::read(layers);
 
-    DefinitionTreeChecker::check(&mut tree, &schemas, &mut found);
+    issues.append(found);
 
+    definitions
+  }
+
+  /// Reads what `tree` declares. `found` holds the issues of the tree, and takes those found here.
+  pub(crate) fn read_from(tree: &DefinitionTree, found: &mut DefinitionIssues) -> Self {
     let presets: BTreeMap<String, SoundSettings> = tree
       .list_kind(SoundSettings::PRESET_KIND)
       .map(|(name, entry)| {
@@ -77,7 +84,7 @@ impl SoundDefinitions {
     for (name, entry) in tree.list_kind(SoundDefinition::KIND) {
       let key: DefinitionKey = Self::create_key(SoundDefinition::KIND, name);
 
-      if let Some(sound) = (SoundDefinitionFields { entry }).read_sound(&key, &presets, &mut found) {
+      if let Some(sound) = (SoundDefinitionFields { entry }).read_sound(&key, &presets, found) {
         sounds.insert(key.name, sound);
       }
     }
@@ -93,7 +100,7 @@ impl SoundDefinitions {
         continue;
       }
 
-      if let Some(scope) = fields.read_scope(&key, &mut found) {
+      if let Some(scope) = fields.read_scope(&key, found) {
         rules.push(SoundRule {
           name: key.name,
           scope,
@@ -104,9 +111,6 @@ impl SoundDefinitions {
 
     let names: DefinitionNames = tree.collect_names();
     let is_refused: bool = found.count_failures() > 0;
-
-    found.sort();
-    issues.append(found);
 
     // The check of the tree has found every preset that a rule names.
     match SoundSettingsTable::new(presets, rules) {

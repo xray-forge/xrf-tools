@@ -7,6 +7,9 @@ use xrf_vfs::XrayLogicalPath;
 use crate::rule::sound_mask::SoundMask;
 use crate::rule::sound_rule::SoundRule;
 use crate::rule::sound_rule_scope::SoundRuleScope;
+use crate::settings::sound_rule_closeness::SoundRuleCloseness;
+use crate::settings::sound_rule_fit::SoundRuleFit;
+use crate::settings::sound_rule_tie::SoundRuleTie;
 use crate::settings::sound_settings::SoundSettings;
 use crate::settings::sound_settings_override::SoundSettingsOverride;
 
@@ -87,6 +90,11 @@ impl SoundSettingsTable {
     self.rules.len()
   }
 
+  /// Returns every rule by name.
+  pub fn get_rules(&self) -> &[SoundRule] {
+    &self.rules
+  }
+
   /// Returns the settings of `sound`, its path under `sounds` without the extension.
   ///
   /// Each setting comes from the first that sets it: a rule with the exact path, a mask, the nearest directory, those
@@ -99,11 +107,10 @@ impl SoundSettingsTable {
     let sound: String = XrayLogicalPath::normalize(sound)?;
     let mut resolved: SoundSettingsOverride = SoundSettingsOverride::default();
 
-    for SoundRule { settings, .. } in self.find_rules(&sound) {
-      resolved.fill_from(settings);
+    for SoundRuleFit { rule, .. } in self.find_rules(&sound) {
+      resolved.fill_from(&rule.settings);
 
-      // `new` refuses a rule whose preset is missing.
-      if let Some(preset) = settings.preset.as_ref().and_then(|name| self.presets.get(name)) {
+      if let Some(preset) = self.find_preset(rule) {
         return Ok(resolved.apply_to(preset));
       }
     }
@@ -118,37 +125,99 @@ impl SoundSettingsTable {
   ///
   /// Returns an error when `sound` is no path.
   pub fn list_rules(&self, sound: &str) -> XrfResult<Vec<&SoundRule>> {
-    let mut rules: Vec<&SoundRule> = Vec::new();
+    Ok(self.list_fits(sound)?.into_iter().map(|it| it.rule).collect())
+  }
+
+  /// Returns the ties of rules that fit `sound` equally well and set a setting to different values, which no closer
+  /// rule sets.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `sound` is no path.
+  pub fn list_ties(&self, sound: &str) -> XrfResult<Vec<SoundRuleTie<'_>>> {
+    let fits: Vec<SoundRuleFit<'_>> = self.list_fits(sound)?;
+    let mut ties: Vec<SoundRuleTie<'_>> = Vec::new();
+    let mut closer: SoundSettingsOverride = SoundSettingsOverride::default();
+
+    for (index, winner) in fits.iter().enumerate() {
+      let decided: SoundSettingsOverride = self.expand(winner.rule);
+      let rivals = fits[index + 1..]
+        .iter()
+        .take_while(|it| it.closeness == winner.closeness);
+
+      for loser in rivals {
+        let other: SoundSettingsOverride = self.expand(loser.rule);
+
+        if closer.fill_from_all([&decided, &other]) != closer.fill_from_all([&other, &decided]) {
+          ties.push(SoundRuleTie {
+            winner: &winner.rule.name,
+            loser: &loser.rule.name,
+          });
+        }
+      }
+
+      closer.fill_from(&decided);
+    }
+
+    Ok(ties)
+  }
+
+  /// Returns the fits of the rules to `sound`, the closest first and the closest alone of each rule.
+  fn list_fits(&self, sound: &str) -> XrfResult<Vec<SoundRuleFit<'_>>> {
+    let mut fits: Vec<SoundRuleFit<'_>> = Vec::new();
 
     // Several names of one rule may fit.
-    for rule in self.find_rules(&XrayLogicalPath::normalize(sound)?) {
-      if !rules.iter().any(|it| std::ptr::eq(*it, rule)) {
-        rules.push(rule);
+    for fit in self.find_rules(&XrayLogicalPath::normalize(sound)?) {
+      if !fits.iter().any(|it| std::ptr::eq(it.rule, fit.rule)) {
+        fits.push(fit);
       }
     }
 
-    Ok(rules)
+    Ok(fits)
   }
 
   /// Finds the rules that fit `sound`, a normalized path, the closest first.
-  fn find_rules<'a>(&'a self, sound: &str) -> impl Iterator<Item = &'a SoundRule> {
-    let masks = self
-      .masks
-      .iter()
-      .filter(|(mask, _)| mask.matches(sound))
-      .map(|(_, rule)| rule);
-    let directories = sound
-      .rmatch_indices('\\')
-      .filter_map(|(end, _)| self.directories.get(&sound[..end]))
-      .flatten();
-
-    self
+  fn find_rules<'a>(&'a self, sound: &str) -> impl Iterator<Item = SoundRuleFit<'a>> {
+    let files = self
       .files
       .get(sound)
       .into_iter()
       .flatten()
-      .chain(masks)
-      .chain(directories)
-      .map(|rule| &self.rules[*rule])
+      .map(|rule| self.create_fit(*rule, SoundRuleCloseness::File));
+    let masks = self
+      .masks
+      .iter()
+      .filter(|(mask, _)| mask.matches(sound))
+      .map(|(mask, rule)| self.create_fit(*rule, SoundRuleCloseness::Mask(mask.count_literals())));
+    let directories = sound
+      .rmatch_indices('\\')
+      .filter_map(|(end, _)| Some((end, self.directories.get(&sound[..end])?)))
+      .flat_map(move |(end, rules)| {
+        rules
+          .iter()
+          .map(move |rule| self.create_fit(*rule, SoundRuleCloseness::Directory(end)))
+      });
+
+    files.chain(masks).chain(directories)
+  }
+
+  fn create_fit(&self, rule: usize, closeness: SoundRuleCloseness) -> SoundRuleFit<'_> {
+    SoundRuleFit {
+      rule: &self.rules[rule],
+      closeness,
+    }
+  }
+
+  /// Returns the preset of `rule`, `None` for a rule that names none, since [`Self::new`] refuses a missing one.
+  fn find_preset(&self, rule: &SoundRule) -> Option<&SoundSettings> {
+    self.presets.get(rule.settings.preset.as_ref()?)
+  }
+
+  /// Returns every setting that `rule` sets, those of its preset among them.
+  fn expand(&self, rule: &SoundRule) -> SoundSettingsOverride {
+    self.find_preset(rule).map_or_else(
+      || rule.settings.clone(),
+      |preset| SoundSettingsOverride::from(&rule.settings.apply_to(preset)),
+    )
   }
 }

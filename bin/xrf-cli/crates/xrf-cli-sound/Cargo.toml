@@ -2,7 +2,7 @@
 name = "xrf-cli-sound"
 version = "0.1.0"
 publish = false
-description = "XRF command line: the sound commands, importing sounds and their settings"
+description = "XRF command line: the sound commands, importing and checking sounds and their settings"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -18,12 +18,18 @@ xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-output = { workspace = true }
+xrf-report = { workspace = true }
+xrf-sound = { workspace = true }
 xrf-sound-definition = { workspace = true }
 xrf-sound-xray-import = { workspace = true }
+xrf-units = { workspace = true }
+xrf-vfs = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
 xrf-cli-core = { workspace = true, features = ["testing"] }
+xrf-archive-pack = { workspace = true }
+xrf-sound = { workspace = true, features = ["fixtures"] }
 xrf-sound-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 

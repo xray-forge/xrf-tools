@@ -147,6 +147,29 @@ impl LosslessDecoder {
     }
   }
 
+  /// Decodes every packet from here to the end, and checks that they make up the stated length.
+  ///
+  /// # Errors
+  ///
+  /// Returns the errors of [`Self::decode_next`], or an error when samples are missing, as in a file that was cut.
+  pub(crate) fn check(&mut self) -> XrfResult {
+    let mut samples: Vec<f32> = Vec::new();
+    let mut decoded: u64 = 0;
+
+    while self.decode_next(&mut samples)?.is_some() {
+      decoded += (samples.len() / usize::from(self.channels).max(1)) as u64;
+    }
+
+    if decoded < self.samples_count {
+      return Err(XrfError::invalid(format!(
+        "Sound decodes to {decoded} samples of the {} it states",
+        self.samples_count
+      )));
+    }
+
+    Ok(())
+  }
+
   fn new_error(context: &str, error: &SymphoniaError) -> XrfError {
     XrfError::invalid(format!("{context}: {error}"))
   }

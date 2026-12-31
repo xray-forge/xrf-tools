@@ -9,9 +9,12 @@ impl SoundGroup {
     CommandGroup {
       slug: "sound",
       label: "Sound",
-      about: "Turn X-Ray sounds into sounds whose distances and volume are in .ltx files",
+      about: "Import X-Ray sounds, and check sounds against the .ltx files with their distances and volume",
       category: Some(CommandCategory::Assets),
-      commands: vec![crate::import_xray::ImportXrayCommand::new_box()],
+      commands: vec![
+        crate::import_xray::ImportXrayCommand::new_box(),
+        crate::verify::VerifyCommand::new_box(),
+      ],
     }
   }
 }

@@ -7,7 +7,7 @@ use crate::lossless::lossless_decoder::LosslessDecoder;
 use crate::vorbis::vorbis_decoder::VorbisDecoder;
 use crate::vorbis::vorbis_file::VorbisFile;
 
-/// Channels and length of a sound in any format, read without decoding its audio.
+/// Channels and length of a sound in any format.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoundHeader {
   pub channels: u16,
@@ -17,28 +17,35 @@ pub struct SoundHeader {
 }
 
 impl SoundHeader {
-  /// Reads the header of the sound in `bytes`, whose format is told as [`crate::SoundSource::open`] tells it.
+  /// Reads the header of the sound in `bytes` without decoding its audio. The format is told as
+  /// [`crate::SoundSource::open`] tells it.
   ///
   /// # Errors
   ///
   /// Returns an error when the bytes are no sound of that format, or it states no length.
   pub fn read_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
     if VorbisDecoder::<Arc<[u8]>>::is_ogg(bytes) {
-      let file: VorbisFile = VorbisFile::read_from_bytes(bytes)?;
-
-      Ok(Self {
-        channels: file.channels,
-        sample_rate: file.sample_rate,
-        samples_count: file.samples_count,
-      })
+      Ok(Self::from(&VorbisFile::read_from_bytes(bytes)?))
     } else {
-      let decoder: LosslessDecoder = LosslessDecoder::open(Arc::from(bytes))?;
+      Ok(Self::from(&LosslessDecoder::open(Arc::from(bytes))?))
+    }
+  }
 
-      Ok(Self {
-        channels: decoder.get_channels(),
-        sample_rate: decoder.get_sample_rate(),
-        samples_count: decoder.get_samples_count(),
-      })
+  /// Reads the header as [`Self::read_from_bytes`] does, and decodes the whole audio to check it.
+  ///
+  /// # Errors
+  ///
+  /// Returns the errors of [`Self::read_from_bytes`], or an error when a part of the audio does not decode or is
+  /// missing.
+  pub fn read_strictly_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
+    if VorbisDecoder::<Arc<[u8]>>::is_ogg(bytes) {
+      Ok(Self::from(&VorbisFile::read_strictly_from_bytes(bytes)?))
+    } else {
+      let mut decoder: LosslessDecoder = LosslessDecoder::open(Arc::from(bytes))?;
+
+      decoder.check()?;
+
+      Ok(Self::from(&decoder))
     }
   }
 
@@ -51,5 +58,25 @@ impl SoundHeader {
       self.samples_count / sample_rate,
       u32::try_from(nanoseconds).expect("a remainder of a second is under a billion nanoseconds"),
     )
+  }
+}
+
+impl From<&VorbisFile> for SoundHeader {
+  fn from(file: &VorbisFile) -> Self {
+    Self {
+      channels: file.channels,
+      sample_rate: file.sample_rate,
+      samples_count: file.samples_count,
+    }
+  }
+}
+
+impl From<&LosslessDecoder> for SoundHeader {
+  fn from(decoder: &LosslessDecoder) -> Self {
+    Self {
+      channels: decoder.get_channels(),
+      sample_rate: decoder.get_sample_rate(),
+      samples_count: decoder.get_samples_count(),
+    }
   }
 }

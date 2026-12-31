@@ -41,7 +41,7 @@ impl SoundMask {
   }
 
   /// Returns whether the mask fits the whole of `sound`, a normalized path.
-  pub(crate) fn matches(&self, sound: &str) -> bool {
+  pub fn matches(&self, sound: &str) -> bool {
     let mut names = sound.split('\\');
 
     self

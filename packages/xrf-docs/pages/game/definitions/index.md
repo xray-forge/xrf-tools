@@ -57,7 +57,8 @@ burn = 0.1
   The rules are for the sounds named by path, those of a level, a material or a script: how they play and how far
   creatures hear them. While the tree has no rule, the comments in the `.ogg` files do, and a `.wav` or a `.flac`,
   which has none, takes the defaults. `import-xray-definitions` writes the rules from those comments, and a `sound` for
-  each that a weapon or an item plays.
+  each that a weapon or an item plays. `xrf-cli sound verify` checks that the recordings are there and play, and that
+  each rule is for a sound.
 - A `model` names a glTF file under `models` and may draw it with other materials, so several models can share a file. A
   `rig` gives the bones of a skeleton their masses, joints and surfaces, by which a body falls and a bullet strikes it,
   and a `clip_set` tells how the clips of a file play. All three stand under `definitions/models`, which holds nothing

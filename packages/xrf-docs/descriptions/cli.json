@@ -2857,7 +2857,7 @@
     {
       "slug": "sound",
       "label": "Sound",
-      "about": "Turn X-Ray sounds into sounds whose distances and volume are in .ltx files",
+      "about": "Import X-Ray sounds, and check sounds against the .ltx files with their distances and volume",
       "category": "Models, textures, icons and sounds",
       "commands": [
         {
@@ -2912,6 +2912,52 @@
               "id": "definitions-only",
               "display": "--definitions-only",
               "help": "Write the rules without the sounds, for a tree whose sounds stay where they are",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "jobs",
+              "display": "-j, --jobs <JOBS>",
+              "help": "Number of parallel workers: 'auto', a count, or a share of the machine such as '50%'",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "auto",
+              "values": []
+            }
+          ]
+        },
+        {
+          "name": "verify",
+          "fullName": "xrf-cli sound verify",
+          "about": "Check that every sound decodes, that definitions name sounds that are there, and that no two files or rules compete for one sound",
+          "usage": "xrf-cli sound verify [OPTIONS] <path>",
+          "examples": [
+            {
+              "about": "Check the sounds of a game",
+              "line": "xrf-cli sound verify ./gamedata"
+            },
+            {
+              "about": "Check the sounds of a mod, whose definitions use sounds of the game",
+              "line": "xrf-cli sound verify ./mod --root ./gamedata"
+            }
+          ],
+          "requiredChoices": [],
+          "arguments": [
+            {
+              "id": "path",
+              "display": "<path>",
+              "help": "Path to a game data tree, the directory with sounds/ and definitions/ in it",
+              "isPositional": true,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "root",
+              "display": "--root <root>...",
+              "help": "Root to search for sounds and their definitions, after the input's own tree. Repeatable",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,

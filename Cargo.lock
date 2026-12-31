@@ -9186,6 +9186,7 @@ dependencies = [
  "clap",
  "serde",
  "serde_json",
+ "xrf-archive-pack",
  "xrf-cli-core",
  "xrf-collections",
  "xrf-definition",
@@ -9194,9 +9195,13 @@ dependencies = [
  "xrf-fs",
  "xrf-job",
  "xrf-output",
+ "xrf-report",
+ "xrf-sound",
  "xrf-sound-definition",
  "xrf-sound-xray-import",
  "xrf-testing",
+ "xrf-units",
+ "xrf-vfs",
 ]
 
 [[package]]

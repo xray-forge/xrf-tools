@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use xrf_error::XrfResult;
 use xrf_testing::GeneratedTree;
-use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
+use xrf_vfs::{XrayLogicalPath, XrayLookupScope, XraySearch, XrayVfs};
 
 use crate::SoundPaths;
 
@@ -35,6 +35,23 @@ fn find(search: &XraySearch) -> XrfResult<Option<String>> {
       asset.get_logical_path().as_str()
     )
   }))
+}
+
+#[test]
+fn a_file_has_the_name_that_finds_it() -> XrfResult {
+  for (path, expected) in [
+    ("sounds\\weapons\\shot.v2.OGG", Some("weapons\\shot.v2")),
+    ("sounds\\shot.flac", Some("shot")),
+    ("sounds\\shot.thm", None),
+    ("sounds\\.ogg", None),
+    ("sounds\\weapons\\.ogg", None),
+    ("sounds\\weapons\\..ogg", None),
+    ("textures\\shot.ogg", None),
+  ] {
+    assert_eq!(SoundPaths::find_name(&XrayLogicalPath::new(path)?), expected, "{path}");
+  }
+
+  Ok(())
 }
 
 #[test]

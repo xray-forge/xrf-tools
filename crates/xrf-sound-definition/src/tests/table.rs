@@ -1,7 +1,7 @@
 use xrf_collections::BTreeMap;
 
 use crate::rule::{SoundDirectory, SoundMask, SoundRule, SoundRuleScope};
-use crate::settings::{SoundSettings, SoundSettingsOverride, SoundSettingsTable};
+use crate::settings::{SoundRuleTie, SoundSettings, SoundSettingsOverride, SoundSettingsTable};
 
 const SHOT: &str = "weapons\\ak74\\shot_1";
 
@@ -152,6 +152,73 @@ fn the_first_rule_by_name_wins_a_tie() {
   ]);
 
   assert_eq!(table.resolve(SHOT).unwrap().volume, 0.1);
+}
+
+#[test]
+fn a_tie_is_told_where_the_names_decide_a_setting() {
+  let list_ties = |rules: Vec<SoundRule>| -> Vec<String> {
+    let table: SoundSettingsTable = create_table(rules);
+    let ties: Vec<SoundRuleTie<'_>> = table.list_ties(SHOT).unwrap();
+
+    ties.iter().map(|it| format!("{} {}", it.winner, it.loser)).collect()
+  };
+  let quiet = || volume(0.5);
+  let loud = || volume(2.0);
+  let near = || SoundSettingsOverride {
+    max_distance: Some(20.0),
+    ..SoundSettingsOverride::default()
+  };
+  let mask = "weapons\\ak74\\shot_*";
+  let equal_mask = "weapons\\ak74\\*hot_1";
+
+  for (rules, expected) in [
+    (
+      vec![files("b", &[SHOT], loud()), files("a", &[SHOT], quiet())],
+      vec!["a b"],
+    ),
+    (
+      vec![files("a", &[mask], quiet()), files("b", &[equal_mask], loud())],
+      vec!["a b"],
+    ),
+    // A preset sets every setting.
+    (
+      vec![files("a", &[SHOT], near()), files("b", &[SHOT], preset("gunshot"))],
+      vec!["a b"],
+    ),
+    // Neither changes what the other sets.
+    (vec![files("a", &[SHOT], near()), files("b", &[SHOT], loud())], vec![]),
+    (vec![files("a", &[SHOT], loud()), files("b", &[SHOT], loud())], vec![]),
+    // One is closer.
+    (vec![files("a", &[mask], quiet()), files("b", &[SHOT], loud())], vec![]),
+    (
+      vec![directory("weapons", quiet()), directory("weapons\\ak74", loud())],
+      vec![],
+    ),
+    // A closer rule sets it.
+    (
+      vec![
+        files("a", &[mask], quiet()),
+        files("b", &[mask], loud()),
+        files("c", &[SHOT], quiet()),
+      ],
+      vec![],
+    ),
+    // The second does not count beside the third, as the first sets the volume.
+    (
+      vec![
+        files("a", &[SHOT], quiet()),
+        files("b", &[SHOT], near()),
+        files("c", &[SHOT], loud()),
+      ],
+      vec!["a c"],
+    ),
+    // One rule by two of its names.
+    (vec![files("a", &[mask, equal_mask], loud())], vec![]),
+  ] {
+    let names: Vec<String> = rules.iter().map(|it| format!("{:?}", it.scope)).collect();
+
+    assert_eq!(list_ties(rules), expected, "{names:?}");
+  }
 }
 
 #[test]
