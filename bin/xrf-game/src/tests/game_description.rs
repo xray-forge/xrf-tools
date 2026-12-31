@@ -157,6 +157,7 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
       "replay",
       "verify",
       "console",
+      "run-scenarios",
       "validate-configs",
       "time-to-kill",
       "import-xray-definitions",
@@ -186,7 +187,13 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
     );
   }
 
-  for verb in ["verify", "validate-configs", "time-to-kill", "export-shaders"] {
+  for verb in [
+    "verify",
+    "run-scenarios",
+    "validate-configs",
+    "time-to-kill",
+    "export-shaders",
+  ] {
     let options: Vec<String> = names(&find(verb).options);
 
     assert!(options.contains(&String::from("root")), "{verb}");

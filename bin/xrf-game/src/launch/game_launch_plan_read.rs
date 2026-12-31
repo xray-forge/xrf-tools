@@ -47,6 +47,12 @@ impl GameLaunchPlan {
         tree: arguments.recording.tree.into(),
       }),
       Some(GameVerbArgument::Console(arguments)) => Self::Run(GameLaunchRun::Console(Self::read_console(arguments))),
+      Some(GameVerbArgument::RunScenarios(arguments)) => Self::Run(GameLaunchRun::RunScenarios {
+        tree: arguments.tree.into(),
+        paths: arguments.paths,
+        names: arguments.names,
+        is_json: arguments.json,
+      }),
       Some(GameVerbArgument::ValidateConfigs(arguments)) => Self::Run(GameLaunchRun::ValidateConfigs {
         tree: arguments.tree.into(),
         is_json: arguments.json,

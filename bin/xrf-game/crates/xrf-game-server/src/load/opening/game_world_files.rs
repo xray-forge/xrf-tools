@@ -3,13 +3,16 @@ use std::time::Instant;
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{LevelId, WorldGraph};
-use xrf_game_state::{GameDefinitions, LevelContents};
+use xrf_game_state::{GameDefinitions, GameWorldStart, LevelContents};
 
+use crate::host::game_configs::GameConfigs;
 use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
+use crate::session::game_session_request::GameSessionRequest;
 
 /// World as read from a tree's files: the graph of its levels, and what each contains.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct GameWorldFiles {
   pub(crate) graph: WorldGraph,
   pub(crate) contents: BTreeMap<LevelId, LevelContents>,
@@ -51,5 +54,28 @@ impl GameWorldFiles {
     );
 
     Ok(Self { graph, contents })
+  }
+
+  /// Creates the start of the game of `request` in the world, by the definitions of `host`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`GameWorldStart::place`] and [`GameWorldStart::set_actor`] do.
+  pub(crate) fn create_start(self, request: &GameSessionRequest, host: &GameHost) -> XrfResult<GameWorldStart> {
+    let definitions: &GameDefinitions = host.get_definitions();
+    let configs: &GameConfigs = host.get_configs();
+    let mut start: GameWorldStart = GameWorldStart::place(
+      self.graph,
+      self.contents,
+      definitions,
+      configs,
+      request.level.as_deref(),
+    )?;
+
+    if let Some(actor) = &request.game.actor {
+      start.set_actor(actor, definitions, configs)?;
+    }
+
+    Ok(start)
   }
 }

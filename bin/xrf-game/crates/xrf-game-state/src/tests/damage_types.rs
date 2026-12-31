@@ -3,21 +3,13 @@
 
 use xrf_game_attributes::{AttributeId, AttributeModifier, AttributeRange, AttributeRegistry, ModifierOperation};
 use xrf_game_contract::{DamageTypeId, DamageTypes};
-use xrf_game_definition::DefinitionLoader;
 use xrf_game_health::{DamageRule, DamageRules};
 use xrf_game_movement::{BlowPush, HitPush, KnockbackRule};
 use xrf_game_weapons::WeaponAttribute;
 
 use crate::damage::damage_type_definitions::DamageTypeDefinitions;
-use crate::fixtures::definition_fixtures::{create_loader, read_definitions};
+use crate::fixtures::definition_fixtures::{list_issues, read_definitions};
 use crate::spawn::game_definitions::GameDefinitions;
-
-fn list_issues(definitions: &str) -> Vec<String> {
-  let mut loader: DefinitionLoader = create_loader(definitions);
-
-  GameDefinitions::read(&mut loader, None);
-  loader.finish().iter().map(ToString::to_string).collect()
-}
 
 #[test]
 fn numbers_types_by_their_order_then_their_name_and_reads_the_speeds_of_each_push() {

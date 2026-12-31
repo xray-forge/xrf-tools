@@ -56,6 +56,11 @@ impl<'w> GameObjectApi<'w> {
     self.random = None;
   }
 
+  /// Sets the entities that the next action may name by their `roles`.
+  pub(crate) fn set_roles(&mut self, roles: ExpressionRoles) {
+    self.roles = roles;
+  }
+
   pub(crate) fn get_subject(&self) -> ObjectId {
     self.subject
   }
@@ -157,7 +162,7 @@ impl<'w> GameObjectApi<'w> {
   /// Runs `actions` in order for the entities of `roles`, and returns what became of each.
   pub(crate) fn run_actions(&mut self, actions: &[GameActionCall], roles: &ExpressionRoles) -> Vec<LogicActionOutcome> {
     self.enter(roles.get_subject().unwrap_or(self.context.player));
-    self.roles = roles.clone();
+    self.set_roles(roles.clone());
 
     actions
       .iter()

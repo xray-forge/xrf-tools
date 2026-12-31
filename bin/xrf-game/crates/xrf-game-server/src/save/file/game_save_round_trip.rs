@@ -9,7 +9,6 @@ use xrf_game_serialization::{FieldDigests, StateReadNote, StateSerialize};
 use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
 use crate::save::file::game_save_codec::GameSaveCodec;
-use crate::save::file::game_save_load::GameSaveLoad;
 
 /// Save-load check of a replay (`--save-every`). Every `every` ticks the state is written as a save file in memory and
 /// loaded back in its own place, into fresh caches, as a new process loads it. The replay's later digests then show
@@ -76,29 +75,6 @@ impl GameSaveRoundTrip {
   /// Returns whether a round trip runs at `tick`.
   fn is_due(&self, tick: u64) -> bool {
     self.done < self.planned && tick > 0 && tick.checked_rem(self.every) == Some(0)
-  }
-
-  /// Loads the save file `bytes`, written at `tick`, into `state`. Refuses another tick, another origin, and a read
-  /// that skipped, defaulted or dropped anything. The caches are cleared first, so the load is a cold one.
-  fn load(&self, tick: u64, state: &mut GameState, bytes: &[u8]) -> XrfResult<()> {
-    state.caches.clear();
-
-    let load: GameSaveLoad = self.codec.load(tick, state, bytes)?;
-
-    if let Some(difference) = load.differences.first() {
-      return Err(XrfError::invalid(format!(
-        "the save names another origin than the game that wrote it: {difference}"
-      )));
-    }
-
-    if let Some(note) = load.notes.first() {
-      return Err(XrfError::invalid(format!(
-        "the state did not read back whole, {} notes, the first: {note}",
-        load.notes.len()
-      )));
-    }
-
-    Ok(())
   }
 
   /// Checks that the state at `tick` still has the digest `before` after the load.
@@ -169,7 +145,8 @@ impl LoopRoundTrip<GameState> for GameSaveRoundTrip {
       })?;
 
     if let Err(error) = self
-      .load(tick, state, &bytes)
+      .codec
+      .load_whole(tick, state, &bytes)
       .and_then(|()| Self::compare(tick, state, before))
     {
       return Err(XrfError::invalid(format!(

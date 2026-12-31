@@ -2,6 +2,7 @@ use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_game_contract::fixtures::sound_fixtures::sound_names;
 use xrf_game_definition::DefinitionLoader;
 
+use crate::scenario::scenario_definitions::ScenarioDefinitions;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::level::level_contents::LevelContents;
 
@@ -62,6 +63,15 @@ pub fn read_definitions(definitions: &str) -> GameDefinitions {
   definitions
 }
 
+/// Returns the issues of `definitions`, each as a line.
+pub fn list_issues(definitions: &str) -> Vec<String> {
+  let mut loader: DefinitionLoader = create_loader(definitions);
+
+  GameDefinitions::read(&mut loader, None);
+
+  loader.finish().iter().map(ToString::to_string).collect()
+}
+
 /// Reads `definitions` as the files of `level` in the game of `game`, with the issues found.
 pub fn read_level_contents(definitions: &str, level: &str, game: &GameDefinitions) -> (LevelContents, Vec<String>) {
   let mut loader: DefinitionLoader = create_loader(definitions).with_others(game.get_names().clone());
@@ -69,6 +79,15 @@ pub fn read_level_contents(definitions: &str, level: &str, game: &GameDefinition
   let issues: DefinitionIssues = loader.finish();
 
   (contents, issues.iter().map(ToString::to_string).collect())
+}
+
+/// Reads `scenarios` as a file outside the tree of the game `game`, with the issues found.
+pub fn read_scenarios(scenarios: &str, game: &GameDefinitions) -> (ScenarioDefinitions, Vec<String>) {
+  let mut loader: DefinitionLoader = create_loader(scenarios).with_others(game.get_names().clone());
+  let read: ScenarioDefinitions = ScenarioDefinitions::read(&mut loader, game);
+  let issues: DefinitionIssues = loader.finish();
+
+  (read, issues.iter().map(ToString::to_string).collect())
 }
 
 /// Sounds that the definitions of tests name.

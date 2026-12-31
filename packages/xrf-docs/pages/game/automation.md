@@ -24,6 +24,36 @@ xrf-game console commands.txt --root C:\Games\xrf\gamedata --saves .\saves --dev
 - Saves need `--saves` with a directory. Your own saves are not used.
 - Commands of the window, such as `screenshot`, are not available.
 
+## Test the game with scenarios
+
+A scenario is a [definition](/game/definitions/scenario) that starts a new game, does something in it and says what must
+then be true:
+
+```ltx
+[scenario.guide_survives_a_hit]
+ticks = 500
+objects.guide = zaton.guide
+script.hit.tick = 100
+script.hit.do.1 = { action = hit, entity = guide, damage_type = cut, power = 0.3 }
+expect.hurt = { when = by, tick = 110, if = health(guide) < 1 }
+expect.alive = { when = always, if = is_alive(guide) }
+```
+
+[`xrf-game run-scenarios`](/game/command-line/run-scenarios) plays every scenario of a file, or of all
+files in a directory:
+
+```powershell
+xrf-game run-scenarios .\scenarios --root C:\Games\xrf\gamedata
+```
+
+- Keep scenarios outside the game files. The game does not start with a scenario among its definitions.
+- `--name` runs a single scenario of the files.
+- `objects` names placed objects for the script and the expectations. `actor` is the player.
+- `script` runs [actions](/game/script-functions) at a tick. A second has 100 ticks.
+- `expect` holds [conditions](/game/conditions). `when` is `at`, `by`, `always` or `never`.
+- The game is played twice, and must go the same way while it is saved and loaded.
+- A failed expectation is printed with its tick and the values it read. `--json` prints the reports for a tool.
+
 ## Record and replay a game
 
 A recording repeats a game exactly, which helps to find the cause of a bug. Add
@@ -64,11 +94,11 @@ The bridge starts the game itself. To connect it to a game you started, start th
 
 ## Exit codes
 
-| Code | Meaning                                                     |
-| ---- | ----------------------------------------------------------- |
-| 0    | The run ended as intended, or the check passed              |
-| 1    | The run could not start or finish, or a console line failed |
-| 2    | A replay went differently from its recording                |
-| 3    | A check found game data that the game cannot use            |
-| 64   | The command line was invalid, and nothing ran               |
-| 101  | The game crashed                                            |
+| Code | Meaning                                                            |
+| ---- | ------------------------------------------------------------------ |
+| 0    | The run ended as intended, or the check passed                     |
+| 1    | The run could not start or finish, or a console line failed        |
+| 2    | A replay went differently from its recording, or a scenario failed |
+| 3    | A check found game data that the game cannot use                   |
+| 64   | The command line was invalid, and nothing ran                      |
+| 101  | The game crashed                                                   |

@@ -8,18 +8,11 @@ use xrf_game_objects::ObjectId;
 use crate::difficulty::difficulty_choice::DifficultyChoice;
 use crate::difficulty::difficulty_command::DifficultyCommand;
 use crate::difficulty::difficulty_values::DifficultyValues;
-use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, create_loader, read_definitions};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, create_loader, list_issues, read_definitions};
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, choose_presets};
 use crate::spawn::game_definitions::GameDefinitions;
 
 type Choices = BTreeMap<String, DifficultyChoice>;
-
-fn list_issues(definitions: &str) -> Vec<String> {
-  let mut loader: DefinitionLoader = create_loader(definitions);
-
-  GameDefinitions::read(&mut loader, None);
-  loader.finish().iter().map(ToString::to_string).collect()
-}
 
 fn preset(difficulty: &str, preset: &str) -> DifficultyCommand {
   DifficultyCommand::SetPreset {

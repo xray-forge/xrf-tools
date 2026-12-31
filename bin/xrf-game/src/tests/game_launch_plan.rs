@@ -132,6 +132,7 @@ fn refuses_by_its_verb_each_option_the_run_does_not_serve() {
 fn refuses_beside_a_verb_with_no_window_each_option_of_a_window_a_bridge_or_the_settings() {
   for verb in [
     vec!["verify", "a.jsonl"],
+    vec!["run-scenarios", "tests"],
     vec!["validate-configs"],
     vec!["export-shaders"],
   ] {
@@ -698,6 +699,40 @@ fn exports_shaders_to_the_named_directory_or_else_under_the_tree() {
 }
 
 #[test]
+fn runs_the_scenarios_of_each_path_those_named_or_every_one() {
+  assert_eq!(
+    run(&[
+      "xrf-game",
+      "run-scenarios",
+      "tests",
+      "raid.ltx",
+      "--name",
+      "siege",
+      "--name",
+      "raid",
+      "--json",
+      "--root",
+      "r"
+    ]),
+    GameLaunchRun::RunScenarios {
+      tree: tree(Some("r")),
+      paths: vec![PathBuf::from("tests"), PathBuf::from("raid.ltx")],
+      names: vec![String::from("siege"), String::from("raid")],
+      is_json: true,
+    }
+  );
+  assert_eq!(
+    run(&["xrf-game", "run-scenarios", "tests"]),
+    GameLaunchRun::RunScenarios {
+      tree: tree(None),
+      paths: vec![PathBuf::from("tests")],
+      names: Vec::new(),
+      is_json: false,
+    }
+  );
+}
+
+#[test]
 fn takes_a_run_as_attended_unless_a_bridge_or_a_verb_with_no_person_watching_starts_it() {
   for (words, is_attended) in [
     (vec!["xrf-game"], true),
@@ -706,6 +741,7 @@ fn takes_a_run_as_attended_unless_a_bridge_or_a_verb_with_no_person_watching_sta
     (vec!["xrf-game", "--mcp"], false),
     (vec!["xrf-game", "start", "--offscreen"], false),
     (vec!["xrf-game", "replay", "a.jsonl", "--exit-at-end"], false),
+    (vec!["xrf-game", "run-scenarios", "tests"], false),
     (vec!["xrf-game", "validate-configs"], false),
     (vec!["xrf-game", "console"], false),
     (vec!["xrf-game", "verify", "a.jsonl"], false),
@@ -720,6 +756,7 @@ fn watches_every_run_of_a_game_and_reports_an_error_only_of_one_in_a_window() {
     (vec!["xrf-game"], true, true),
     (vec!["xrf-game", "console"], true, false),
     (vec!["xrf-game", "verify", "a.jsonl"], true, false),
+    (vec!["xrf-game", "run-scenarios", "tests"], true, false),
     (vec!["xrf-game", "validate-configs"], false, false),
     (vec!["xrf-game", "import-xray-definitions", "out"], false, false),
   ] {

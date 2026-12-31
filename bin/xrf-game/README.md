@@ -28,6 +28,7 @@ The game takes a verb and its own arguments. With no verb it opens on its [menu]
 | `xrf-game replay <file>`                 | A recording replayed in the window, with its seed and mode, then played on.                                                       |
 | `xrf-game verify <file>`                 | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                                            |
 | `xrf-game console [file\|-]`             | [Console lines](#console-without-a-window) from a file or standard input, with no window.                                         |
+| `xrf-game run-scenarios <path...>`       | [Scenarios](#scenarios) of files played with no window; exits with their verdict.                                                 |
 | `xrf-game validate-configs [--json]`     | A [check of the tree's configs](#checking-configs), with no game.                                                                 |
 | `xrf-game time-to-kill [--json]`         | The [shots and seconds that guns take to kill](#time-to-kill), from the definitions, with no game.                                |
 | `xrf-game import-xray-definitions <dir>` | [Definition files](#definition-files) written from the tree's X-Ray configs, sounds and spawn. `--force` replaces existing files. |
@@ -85,7 +86,7 @@ functions. The site writes them from the description in `packages/xrf-docs/descr
 | ---- | -------------------------------------------------------------------------------------------------- |
 | 0    | The run ended as intended. `help`, `--help` and `--version` too.                                   |
 | 1    | The run could not run, or a console line failed.                                                   |
-| 2    | A replay that ends the run diverged from its recording.                                            |
+| 2    | A replay that ends the run diverged from its recording, or `run-scenarios` had a scenario fail.    |
 | 3    | `validate-configs` found a failure.                                                                |
 | 64   | The command line was refused (`EX_USAGE`). The reason and the usage are printed on standard error. |
 | 101  | The game panicked.                                                                                 |
@@ -179,6 +180,46 @@ settings or endpoint. Each line runs after the game has settled, for example `st
 - Window-only commands (`weather set`, `camera`, `screenshot`, `menu`) answer that they need a window.
 - With `--saves <dir>`, `save`, `saves`, `saves delete` and `load` use the saves in that directory; saves made here have
   no thumbnail. Without it they answer that the run keeps no saves.
+
+### Scenarios
+
+A scenario is a definition that tests the game: a new game, the actions to run in it, and what must then be true.
+`xrf-game run-scenarios <path...> --root <tree>` plays the scenarios of each file and directory it names, as fast as
+they go. `--name <name>` runs only that one, and is repeatable.
+
+The files stand outside the tree and hold nothing but scenarios. What would be a warning in a game's definitions, such
+as an unknown field, is an error in them. A scenario among the tree's own definitions is an
+error, so none is published with a game.
+
+```ltx
+[scenario.guide_survives_a_hit]
+ticks = 500
+objects.guide = zaton.guide
+script.hit.tick = 100
+script.hit.do.1 = { action = hit, entity = guide, damage_type = cut, power = 0.3 }
+expect.hurt = { when = by, tick = 110, if = health(guide) < 1 }
+expect.alive = { when = always, if = is_alive(guide) }
+```
+
+- `objects` gives placed objects the names that the script and the expectations use. `actor` is the player.
+- A step of the script runs the actions that rules run, at its tick. The tick that takes it is `tick`, and what it did
+  can be seen from `tick + 1` on. An action that the game refuses fails the scenario.
+- An expectation is a condition with the `when` it must hold: `at` its tick, `by` its tick, `always` or `never`. `from`
+  and `tick` bound the ticks it is asked at, which are all of them without either.
+- Each scenario is played twice. The second play starts from a save of tick 1, and is saved and loaded every 100 ticks.
+  The two must have the same state there, so a scenario also tests that the game repeats itself and keeps everything in
+  a save.
+- The game stays on the level it starts on.
+
+A failure tells the tick and the values that were read:
+
+```text
+failed guide_survives_a_hit: 500 ticks
+  expect.alive at tick 101: 'is_alive(guide)': is_alive(guide) reads false
+```
+
+`--json` prints the reports of all scenarios as one array. The run exits 0 when every scenario passed, 2 when one
+failed, and 1 when none could be played, such as for a path that is not there or an unknown name.
 
 ### Checking configs
 

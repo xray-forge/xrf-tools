@@ -227,7 +227,7 @@ impl StateMachineDefinitions {
 
   /// Returns the reasons that `conditions` ask for states which the state machines they name do not have, or leave out
   /// the subject of one that runs for it.
-  pub(crate) fn list_read_problems<'c>(&self, conditions: impl Iterator<Item = &'c Condition>) -> Vec<String> {
+  pub fn list_read_problems<'c>(&self, conditions: impl Iterator<Item = &'c Condition>) -> Vec<String> {
     conditions
       .flat_map(ConditionReads::list_states)
       .filter_map(|StateRead { condition, has_subject }| {
@@ -272,7 +272,7 @@ impl StateMachineDefinitions {
 
   /// Returns the reasons that `actions` cannot start the state machines they name: one that runs for a subject takes an
   /// entity, and no other does, and none enters a state it does not have.
-  pub(crate) fn list_start_problems<'a>(&self, actions: impl IntoIterator<Item = &'a GameActionCall>) -> Vec<String> {
+  pub fn list_start_problems<'a>(&self, actions: impl IntoIterator<Item = &'a GameActionCall>) -> Vec<String> {
     actions
       .into_iter()
       .filter_map(|action| {

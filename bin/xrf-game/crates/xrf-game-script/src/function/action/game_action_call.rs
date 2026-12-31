@@ -2,15 +2,18 @@ use std::fmt::{self, Debug, Formatter};
 use std::sync::{Arc, LazyLock};
 
 use serde::{Serialize, Serializer};
+use xrf_definition::DefinitionSyntax;
 use xrf_game_definition::{
-  DefinitionFieldSchema, DefinitionItem, DefinitionPart, DefinitionReader, DefinitionSchema, DefinitionShape,
-  DefinitionVariant, DefinitionVariants,
+  DefinitionFieldSchema, DefinitionFields, DefinitionItem, DefinitionPart, DefinitionReader, DefinitionSchema,
+  DefinitionShape, DefinitionVariant, DefinitionVariants,
 };
-use xrf_game_expression::{ExpressionEntity, ExpressionRole};
+use xrf_game_expression::{ExpressionEntity, ExpressionRole, ExpressionRoles};
 use xrf_game_objects::ObjectId;
+use xrf_ltx::LtxValue;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::bound_action::BoundAction;
+use crate::function::action::game_action_command::GameActionCommand;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::action::game_action_name::GameActionName;
 use crate::function::action::read_action::ReadAction;
@@ -26,6 +29,10 @@ use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntr
 pub struct GameActionCall {
   /// Fields as written, for tools.
   text: Arc<str>,
+  /// Name of the action.
+  action: &'static str,
+  /// Parameters as written, by path.
+  parameters: DefinitionFields,
   /// Entity it is asked of.
   entity: Option<ExpressionEntity>,
   /// Entities its parameters name.
@@ -48,6 +55,38 @@ impl GameActionCall {
     Arc::clone(&self.text)
   }
 
+  /// Returns the entity it is asked of, if it names one.
+  pub fn get_entity(&self) -> Option<&ExpressionEntity> {
+    self.entity.as_ref()
+  }
+
+  /// Creates the command that runs the action for `object`, the entity it is asked of, with those of `roles` that it
+  /// names.
+  pub fn create_command(&self, object: Option<ObjectId>, roles: &ExpressionRoles) -> GameActionCommand {
+    let mut command: GameActionCommand = GameActionCommand::new(self.action, object.map(ObjectId::get_raw));
+
+    for (path, value) in self.parameters.iter() {
+      // A list was read as one already, so its texts split.
+      let text: String = DefinitionSyntax::split_texts(value)
+        .ok()
+        .filter(|_| !matches!(value, LtxValue::Text(_)))
+        .map_or_else(|| value.to_string(), |texts| texts.join(", "));
+
+      command = command.with_parameter(path, text);
+    }
+
+    command.roles = self
+      .list_roles()
+      .filter_map(|role| {
+        let name: &str = role.get_name();
+
+        Some((String::from(name), roles.get(name)?.get_raw()))
+      })
+      .collect();
+
+    command
+  }
+
   /// Returns whether it names the entity it is asked of.
   pub(crate) fn has_entity(&self) -> bool {
     self.entity.is_some()
@@ -64,12 +103,12 @@ impl GameActionCall {
   }
 
   /// Returns the event it emits, if it emits one.
-  pub(crate) fn get_emitted(&self) -> Option<&EmitEventAction> {
+  pub fn get_emitted(&self) -> Option<&EmitEventAction> {
     self.emitted.as_ref()
   }
 
   /// Returns the roles by which it names an entity: the one it is asked of and those of its parameters.
-  pub(crate) fn list_roles(&self) -> impl Iterator<Item = &ExpressionRole> {
+  pub fn list_roles(&self) -> impl Iterator<Item = &ExpressionRole> {
     self
       .entity
       .iter()
@@ -169,6 +208,7 @@ impl DefinitionPart for GameActionCall {
 
     let ReadAction {
       run,
+      parameters,
       entry,
       entities,
       emitted,
@@ -176,6 +216,8 @@ impl DefinitionPart for GameActionCall {
 
     Some(Self {
       text: Arc::from(reader.list_fields().to_string()),
+      action: function.name,
+      parameters,
       entity: entity?,
       entities,
       run,

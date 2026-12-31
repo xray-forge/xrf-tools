@@ -115,6 +115,16 @@ impl DefinitionLoader {
       .map(|(name, _)| name)
   }
 
+  /// Lists the names written under the field at `path` of any definition of `T`'s kind, once each: `guide` of
+  /// `objects.guide = north.guide`.
+  pub fn list_names_under<T: DefinitionType>(&self, path: &str) -> BTreeSet<&str> {
+    self
+      .tree
+      .list_kind(<T::Kind as DefinitionKind>::NAME)
+      .flat_map(|(_, entry)| entry.list_names(path))
+      .collect()
+  }
+
   /// Returns the names of every definition of these, including any that does not read.
   pub fn collect_names(&self) -> DefinitionNames {
     self.tree.collect_names()

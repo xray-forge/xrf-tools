@@ -30,6 +30,7 @@ mod game_restore;
 mod game_save_job;
 mod game_save_load;
 mod game_save_round_trip;
+mod game_scenarios;
 mod game_server;
 mod game_server_saves;
 mod game_slots_report;

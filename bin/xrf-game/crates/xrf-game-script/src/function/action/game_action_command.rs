@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionFields;
-use xrf_game_expression::ExpressionScope;
+use xrf_game_expression::{ExpressionRole, ExpressionRoleEntity, ExpressionRoles, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
 use xrf_game_objects::ObjectId;
 use xrf_text::EditDistance;
@@ -21,8 +21,12 @@ pub struct GameActionCommand {
   /// Raw id of the object it is done to; `None` for an action about the world.
   pub object: Option<u64>,
   /// Parameters by name, each written as in a definition. One left out has its default. An entity is an object's
-  /// raw id, `actor` or a fact that holds one, and never a role.
+  /// raw id, `actor`, one of `roles` or a fact that holds one.
   pub parameters: BTreeMap<String, String>,
+  /// Raw ids of objects by the names that the parameters give them, as a scenario names its objects. An object
+  /// that is gone refuses the action.
+  #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+  pub roles: BTreeMap<String, u64>,
 }
 
 impl GameActionCommand {
@@ -32,6 +36,7 @@ impl GameActionCommand {
       action: String::from(action),
       object,
       parameters: BTreeMap::new(),
+      roles: BTreeMap::new(),
     }
   }
 
@@ -67,8 +72,20 @@ impl GameActionCommand {
       parameters.set(name, text);
     }
 
+    let roles: Vec<ExpressionRoleEntity> = self
+      .roles
+      .iter()
+      .map(|(name, object)| {
+        Ok(ExpressionRoleEntity {
+          role: ExpressionRole::new(name),
+          entity: Self::find_object(api, *object)?,
+        })
+      })
+      .collect::<Result<_, GameActionError>>()?;
+    let names: Vec<ExpressionRole> = roles.iter().map(|given| given.role.clone()).collect();
     let definitions: &FactDefinitions = api.context.fact_definitions;
     let scope: ExpressionScope<'_> = ExpressionScope {
+      roles: &names,
       objects: Some(api.context.objects),
       ..ExpressionScope::of_facts(definitions)
     };
@@ -76,6 +93,7 @@ impl GameActionCommand {
       (binding.bind)(&parameters, definitions.get_definition_names(), scope).map_err(GameActionError::Parameters)?;
 
     api.enter(object.unwrap_or(api.context.player));
+    api.set_roles(ExpressionRoles::from_iter(roles));
 
     run(api, object)
   }

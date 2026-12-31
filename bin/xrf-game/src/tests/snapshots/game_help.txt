@@ -9,6 +9,7 @@ Commands:
   replay                   Replays a recording in the window, then plays on unless `--exit-at-end` is given
   verify                   Replays a recording without a window and gives the verdict as the exit code
   console                  Runs console lines from a file or standard input against games without a window
+  run-scenarios            Plays the scenarios of files without a window, and exits 2 when one fails
   validate-configs         Checks the tree's configs without starting a game, and exits 3 when one fails
   time-to-kill             Prints how many shots and seconds each gun takes to kill, by round, armour and body zone
   import-xray-definitions  Writes the tree's definition files and models from its X-Ray files
