@@ -8,7 +8,7 @@ impl ModelName {
   pub const DIRECTORY: &'static str = "models";
 
   /// Parts of the definitions of a model. A name ends before one, so none of its segments may be one.
-  const PARTS: [&'static str; 4] = ["bones", "clips", "masks", "provenance"];
+  const PARTS: [&'static str; 5] = ["bones", "clips", "masks", "material_remaps", "provenance"];
   /// What is added to a name that is a part or a number.
   const SUBSTITUTE: char = '_';
 

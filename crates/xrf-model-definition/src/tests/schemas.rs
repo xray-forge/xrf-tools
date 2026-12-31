@@ -1,6 +1,22 @@
 use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaRules, LtxSchemaSet, LtxSchemaWriter};
 
+use crate::model::ModelName;
 use crate::schema::ModelSchemas;
+
+#[test]
+fn a_name_never_ends_before_a_part_of_any_kind() {
+  let schemas: LtxSchemaSet = ModelSchemas::create();
+
+  for (kind, schema) in schemas.list_kinds() {
+    for (part, _) in schema.fields.iter().filter(|(_, it)| schemas.holds_parts(&it.value)) {
+      assert_eq!(
+        ModelName::of_place(&format!("models\\props\\{part}\\box")),
+        format!("props.{part}_.box"),
+        "{kind}"
+      );
+    }
+  }
+}
 
 #[test]
 fn schemas_break_no_rule_and_read_back_from_their_file() {
