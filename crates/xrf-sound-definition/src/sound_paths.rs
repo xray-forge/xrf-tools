@@ -10,7 +10,8 @@ use xrf_vfs::{XrayAsset, XrayInputAnswer, XrayLogicalPath, XraySearch};
 pub struct SoundPaths(Vec<XrayLogicalPath>);
 
 impl SoundPaths {
-  const DIRECTORY: &'static str = "sounds";
+  /// Directory of the sounds in a tree.
+  pub const DIRECTORY: &'static str = "sounds";
 
   /// Extensions of a sound, the first of which plays in one root.
   pub const FORMATS: [XrayExtension; 3] = [XrayExtension::Wav, XrayExtension::Flac, XrayExtension::Ogg];

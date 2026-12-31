@@ -184,7 +184,7 @@ impl SoundTreeImport<'_> {
   ///
   /// Returns an error when a directory cannot be listed.
   fn find_leftovers(&self, imported: &HashSet<String>) -> XrfResult<Vec<String>> {
-    let mut files: Vec<String> = self.list_files("sounds", &SoundPaths::FORMATS)?;
+    let mut files: Vec<String> = self.list_files(SoundPaths::DIRECTORY, &SoundPaths::FORMATS)?;
 
     // A sound's name is in lower case as the game folds it, by ASCII alone.
     files.retain(|it| !imported.contains(&it.to_ascii_lowercase()));

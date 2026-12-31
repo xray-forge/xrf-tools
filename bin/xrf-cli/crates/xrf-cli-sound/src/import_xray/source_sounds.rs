@@ -5,6 +5,7 @@ use xrf_collections::{BTreeMap, HashMap};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
+use xrf_sound_definition::SoundPaths;
 use xrf_sound_xray_import::XraySoundImport;
 
 use crate::import_xray::sound_import_finding::SoundImportFinding;
@@ -19,8 +20,6 @@ pub(crate) struct SourceSounds {
 }
 
 impl SourceSounds {
-  const DIRECTORY: &'static str = "sounds";
-
   /// Finds the sounds of `input`, a game data tree or its `sounds` directory.
   ///
   /// # Errors
@@ -109,7 +108,7 @@ impl SourceSounds {
       path.is_dir()
         && path
           .file_name()
-          .is_some_and(|it| it.eq_ignore_ascii_case(Self::DIRECTORY))
+          .is_some_and(|it| it.eq_ignore_ascii_case(SoundPaths::DIRECTORY))
     };
 
     // Absolute, since a relative path may not show the name of its directory.
