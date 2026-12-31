@@ -361,16 +361,24 @@ impl XrayDefinitionImport {
     Ok(found)
   }
 
-  /// Writes every file under `directory`, a tree's `definitions`, and returns the paths there of the old files with
-  /// settings of sounds that it removed. The game would read those beside the new ones, so with sounds in the
-  /// tree each counts as one to replace.
+  /// Checks that nothing under `directory`, a tree's `definitions`, stands in the way of [`Self::write`].
   ///
   /// # Errors
   ///
-  /// Returns an already-exists error, with nothing written, when a file to replace exists and `is_forced` is not
-  /// set; an invalid error, with nothing written, when a file for sounds that stays does not read beside the new ones;
-  /// or an IO error when a file cannot be written or removed.
-  pub fn write(&self, directory: &Path, is_forced: bool) -> XrfResult<Vec<String>> {
+  /// Returns an already-exists error when a file to replace exists and `is_forced` is not set, or an invalid error when
+  /// a file for sounds that stays does not read beside the new ones.
+  pub fn check_directory(&self, directory: &Path, is_forced: bool) -> XrfResult {
+    self.find_old_sounds(directory, is_forced).map(|_| ())
+  }
+
+  /// Finds the files with settings of sounds under `directory` that the import replaces, once nothing there stands in
+  /// its way. The game would read those files beside the new ones, so with sounds in the tree each counts as one to
+  /// replace.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::check_directory`] does.
+  fn find_old_sounds(&self, directory: &Path, is_forced: bool) -> XrfResult<WrittenFiles> {
     let existing: ExistingSoundFiles = if self.has_sounds {
       Self::read_existing_sounds(directory)?
     } else {
@@ -392,6 +400,19 @@ impl XrayDefinitionImport {
       .collect();
 
     existing.check_beside(&sounds)?;
+
+    Ok(old_sounds)
+  }
+
+  /// Writes every file under `directory`, a tree's `definitions`, and returns the paths there of the old files with
+  /// settings of sounds that it removed.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error of [`Self::check_directory`], with nothing written, or an IO error when a file cannot be written
+  /// or removed.
+  pub fn write(&self, directory: &Path, is_forced: bool) -> XrfResult<Vec<String>> {
+    let old_sounds: WrittenFiles = self.find_old_sounds(directory, is_forced)?;
 
     for file in &self.files {
       StagedFile::write_creating_directories(&directory.join(&file.path), file.text.as_bytes())?;

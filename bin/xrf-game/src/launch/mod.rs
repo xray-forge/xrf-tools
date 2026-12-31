@@ -1,6 +1,7 @@
 //! Launch plan read once from the command line, in types that cannot hold contradicting options.
 
 pub(crate) mod game_console_plan;
+pub(crate) mod game_import_xray_definitions_plan;
 pub(crate) mod game_launch_answer;
 pub(crate) mod game_launch_plan;
 pub(crate) mod game_launch_plan_read;

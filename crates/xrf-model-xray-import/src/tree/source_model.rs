@@ -1,14 +1,17 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_gltf::GltfFormat;
-use xrf_model_xray_import::{XrayModelImport, XrayMotionImport};
-use xrf_vfs::XrayLogicalPath;
+use xrf_vfs::{XrayLogicalPath, XraySearch};
+
+use crate::clip::xray_motion_import::XrayMotionImport;
+use crate::tree::model_source_file::ModelSourceFile;
+use crate::xray_model_import::XrayModelImport;
 
 /// Model or motion bank to import: its file, its place in the tree, and those of what is written.
 pub(crate) struct SourceModel {
-  pub(crate) file: PathBuf,
+  pub(crate) file: ModelSourceFile,
   pub(crate) path: XrayLogicalPath,
   /// Place of the one file it becomes, unless it is a bank that is written in parts.
   pub(crate) whole: XrayLogicalPath,
@@ -25,18 +28,18 @@ pub(crate) struct SourceModel {
 }
 
 impl SourceModel {
-  /// Creates the source of `file` at `place`, a path below the root of its tree, to write in `format`. A motion bank is
-  /// read, since its motions decide what it becomes.
+  /// Creates the source of `file` to write in `format`. A motion bank is read through `search`, since its motions
+  /// decide what it becomes.
   ///
   /// # Errors
   ///
-  /// Returns an error when `place` cannot be a path in a tree, or a motion bank does not read.
-  pub(crate) fn open(file: PathBuf, place: &str, format: GltfFormat) -> XrfResult<Self> {
-    let path: XrayLogicalPath = XrayLogicalPath::new(place)?;
+  /// Returns an error when its place cannot be a path in a tree, or a motion bank does not read.
+  pub(crate) fn open(search: &XraySearch, file: ModelSourceFile, format: GltfFormat) -> XrfResult<Self> {
+    let path: XrayLogicalPath = XrayLogicalPath::new(file.get_place())?;
     let whole: XrayLogicalPath = XrayModelImport::name_gltf(&path, format)?;
-    let is_bank: bool = XrayExtension::Omf.matches_path(&file);
+    let is_bank: bool = path.has_extension(XrayExtension::Omf);
     let clips: Vec<XrayLogicalPath> = if is_bank {
-      XrayMotionImport::list_files(xrf_fs::read_file(&file, "Motion bank was not read")?, &path, format)?
+      XrayMotionImport::list_files(file.read(search)?, &path, format)?
     } else {
       vec![whole.clone()]
     };
@@ -89,7 +92,7 @@ impl SourceModel {
 
   /// Returns whether this is a motion bank.
   pub(crate) fn is_bank(&self) -> bool {
-    XrayExtension::Omf.matches_path(&self.file)
+    self.path.has_extension(XrayExtension::Omf)
   }
 
   /// Writes a place in a tree as reports name it.

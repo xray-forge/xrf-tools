@@ -42,9 +42,10 @@ pub enum GameVerbArgument {
   ValidateConfigs(GameValidateConfigsArguments),
   /// Writes the tree's definition files from its X-Ray configs and sounds
   ///
-  /// Writes a definition file for each kind of object in the configs, and the settings of the sounds as rules. Prints
-  /// what the definitions cannot hold. Edit the definition files from then on. Fails and writes nothing when a
-  /// file already exists without `--force`, or when the configs hold a value the game does not accept.
+  /// Writes a definition file for each kind of object in the configs, and the settings of the sounds as rules. With
+  /// `--models`, writes the models as glTF files too. Prints what the written files cannot hold. Edit the written files
+  /// from then on. Fails and writes nothing when a file already exists without `--force`, or when the configs hold a
+  /// value the game does not accept.
   ImportXrayDefinitions(GameImportXrayDefinitionsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),

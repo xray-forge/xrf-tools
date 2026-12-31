@@ -19,6 +19,7 @@ use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_development_arguments::GameDevelopmentArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::launch::game_console_plan::GameConsolePlan;
+use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
 use crate::launch::game_launch_answer::GameLaunchAnswer;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
@@ -324,15 +325,17 @@ fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of
       "--spawn",
       "all",
       "--force",
+      "--models",
       "--root",
       "r"
     ]),
-    GameLaunchRun::ImportXrayDefinitions {
+    GameLaunchRun::ImportXrayDefinitions(GameImportXrayDefinitionsPlan {
       tree: tree(Some("r")),
       directory: PathBuf::from("out"),
       spawn: Some(String::from("all")),
       is_forced: true,
-    }
+      has_models: true,
+    })
   );
   assert_eq!(
     plan(&["xrf-game", "help", "--json"]),

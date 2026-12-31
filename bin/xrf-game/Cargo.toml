@@ -66,11 +66,13 @@ xrf-game-state = { workspace = true }
 xrf-game-tools = { workspace = true }
 xrf-game-wire = { workspace = true }
 xrf-game-xray-definition-import = { workspace = true }
+xrf-gltf = { workspace = true }
 xrf-job = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-schema = { workspace = true }
 xrf-machine-info = { workspace = true }
+xrf-model-xray-import = { workspace = true }
 xrf-process = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer = { workspace = true }
@@ -97,6 +99,7 @@ xrf-game-tools = { workspace = true, features = ["fixtures"] }
 xrf-game-ui = { workspace = true }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
+xrf-model-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 xrf-world = { workspace = true }
 

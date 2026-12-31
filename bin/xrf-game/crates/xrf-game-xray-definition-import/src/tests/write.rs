@@ -19,6 +19,8 @@ fn replaces_a_file_already_there_only_when_forced() {
     XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), None).expect("imported");
   let read = || std::fs::read_to_string(root.join("items/consumables.ltx")).expect("the file");
 
+  assert!(import.check_directory(&root, false).is_err());
+  assert!(import.check_directory(&root, true).is_ok());
   assert!(import.write(&root, false).is_err());
   assert_eq!(read(), "[item.bread]\n", "an edited file stays as it is");
 

@@ -22,6 +22,7 @@ pub use crate::crash::game_crash_reports::GameCrashReports;
 pub use crate::description::game_describer::GameDescriber;
 pub use crate::directories::game_directories::GameDirectories;
 pub use crate::launch::game_console_plan::GameConsolePlan;
+pub use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
 pub use crate::launch::game_launch_answer::GameLaunchAnswer;
 pub use crate::launch::game_launch_plan::GameLaunchPlan;
 pub use crate::launch::game_launch_run::GameLaunchRun;

@@ -37,7 +37,7 @@ impl RemapCheck<'_> {
       else {
         continue;
       };
-      let key: DefinitionKey = ModelDefinitions::create_key(ModelDefinition::KIND, name);
+      let key: DefinitionKey = DefinitionKey::new(ModelDefinition::KIND, name);
       let place: &XrayLogicalPath = source.get_logical_path();
       let is_checked: bool = checked.contains(place);
 

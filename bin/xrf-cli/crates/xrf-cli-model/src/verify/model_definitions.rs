@@ -111,7 +111,7 @@ impl ModelDefinitions {
     for kind in [ModelDefinition::KIND, ClipSetDefinition::KIND] {
       for (name, entry) in tree.list_kind(kind) {
         if let Some(source) = entry.get_text("source").and_then(|it| XrayLogicalPath::new(it).ok()) {
-          sources.entry(source).or_default().push(Self::create_key(kind, name));
+          sources.entry(source).or_default().push(DefinitionKey::new(kind, name));
         }
       }
     }
@@ -128,7 +128,12 @@ impl ModelDefinitions {
   pub(crate) fn count_models(&self, scope: &DefinitionScope<'_>) -> usize {
     self
       .list_models()
-      .filter(|(name, it)| scope.covers(&Self::create_key(ModelDefinition::KIND, name), &it.get_location().file))
+      .filter(|(name, it)| {
+        scope.covers(
+          &DefinitionKey::new(ModelDefinition::KIND, name),
+          &it.get_location().file,
+        )
+      })
       .count()
   }
 
@@ -140,7 +145,7 @@ impl ModelDefinitions {
       .iter()
       .filter_map(|it| it.place.as_str().rsplit_once('.'))
       .map(|(stem, _)| ModelName::of_place(stem))
-      .flat_map(|name| ModelSchemas::KINDS.map(|kind| Self::create_key(kind, &name)))
+      .flat_map(|name| ModelSchemas::KINDS.map(|kind| DefinitionKey::new(kind, &name)))
       .collect();
 
     keys.extend(
@@ -155,7 +160,7 @@ impl ModelDefinitions {
       .iter()
       .filter(|it| it.kind != RigDefinition::KIND)
       .filter_map(|it| self.tree.get(it)?.get_text("rig"))
-      .map(|it| Self::create_key(RigDefinition::KIND, it))
+      .map(|it| DefinitionKey::new(RigDefinition::KIND, it))
       .collect();
 
     keys.extend(rigs);
@@ -170,29 +175,6 @@ impl ModelDefinitions {
       .flat_map(Self::list_lines)
       .map(|it| &*it.file)
       .collect()
-  }
-
-  /// Returns the names of the rigs.
-  pub(crate) fn list_rig_names(&self) -> impl Iterator<Item = &str> {
-    self.tree.list_kind(RigDefinition::KIND).map(|(name, _)| name)
-  }
-
-  /// Returns the definitions that have their header in one of `files`, by their places in lower case.
-  pub(crate) fn list_defined_in(&self, files: &BTreeSet<String>) -> Vec<DefinitionKey> {
-    ModelSchemas::KINDS
-      .into_iter()
-      .flat_map(|kind| self.tree.list_kind(kind).map(move |(name, entry)| (kind, name, entry)))
-      .filter(|(_, _, entry)| files.contains(&entry.get_location().file.to_lowercase()))
-      .map(|(kind, name, _)| Self::create_key(kind, name))
-      .collect()
-  }
-
-  /// Creates the key of the definition `name` of `kind`.
-  pub(crate) fn create_key(kind: &str, name: &str) -> DefinitionKey {
-    DefinitionKey {
-      kind: String::from(kind),
-      name: String::from(name),
-    }
   }
 
   /// Reports the definition files of `scope` that the game does not read.
@@ -268,7 +250,7 @@ impl ModelDefinitions {
     let mut lines: ScopedLines<'_> = ScopedLines::new(scope);
 
     for (name, entry) in self.tree.list_kind(ModelDefinition::KIND) {
-      let key: DefinitionKey = Self::create_key(ModelDefinition::KIND, name);
+      let key: DefinitionKey = DefinitionKey::new(ModelDefinition::KIND, name);
       let missing: &[String] = players.list_missing(name);
 
       if scope.covers(&key, &entry.locate("source").file) {
@@ -285,7 +267,7 @@ impl ModelDefinitions {
     }
 
     for (name, entry) in self.tree.list_kind(ClipSetDefinition::KIND) {
-      let key: DefinitionKey = Self::create_key(ClipSetDefinition::KIND, name);
+      let key: DefinitionKey = DefinitionKey::new(ClipSetDefinition::KIND, name);
 
       if scope.covers(&key, &entry.locate("source").file) {
         Self::check_source(search, &key, entry, findings);
@@ -296,7 +278,7 @@ impl ModelDefinitions {
 
     for (name, entry) in self.tree.list_kind(RigDefinition::KIND) {
       RigCheck {
-        key: &Self::create_key(RigDefinition::KIND, name),
+        key: &DefinitionKey::new(RigDefinition::KIND, name),
         entry,
         scope,
       }
@@ -327,7 +309,7 @@ impl ModelDefinitions {
   fn find_rig<'a>(&'a self, model: &'a DefinitionEntry) -> Option<(&'a str, &'a DefinitionEntry)> {
     let name: &str = model.get_text("rig")?;
 
-    Some((name, self.tree.get(&Self::create_key(RigDefinition::KIND, name))?))
+    Some((name, self.tree.get(&DefinitionKey::new(RigDefinition::KIND, name))?))
   }
 
   /// Creates the finding that the line at `location` breaks a rule.
@@ -375,7 +357,7 @@ impl ModelDefinitions {
     let mut checked: BTreeSet<Option<&str>> = BTreeSet::new();
 
     for name in models {
-      let model: DefinitionKey = Self::create_key(ModelDefinition::KIND, name);
+      let model: DefinitionKey = DefinitionKey::new(ModelDefinition::KIND, name);
       let Some(player) = self.tree.get(&model) else {
         continue;
       };
@@ -390,7 +372,7 @@ impl ModelDefinitions {
       let Some(location) = lines
         .find(key.clone(), entry)
         .or_else(|| lines.find(model, player))
-        .or_else(|| rig.and_then(|(rig, it)| lines.find(Self::create_key(RigDefinition::KIND, rig), it)))
+        .or_else(|| rig.and_then(|(rig, it)| lines.find(DefinitionKey::new(RigDefinition::KIND, rig), it)))
       else {
         continue;
       };

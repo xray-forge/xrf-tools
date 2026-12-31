@@ -1,6 +1,5 @@
-use std::path::PathBuf;
-
 use crate::launch::game_console_plan::GameConsolePlan;
+use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
 use crate::launch::game_replay_plan::GameReplayPlan;
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::launch::windowed::game_windowed_plan::GameWindowedPlan;
@@ -28,16 +27,7 @@ pub enum GameLaunchRun {
     is_json: bool,
   },
   /// Definition files written from the tree's configs and spawn with no game (`import-xray-definitions`).
-  ImportXrayDefinitions {
-    /// Tree whose configs and spawn are read.
-    tree: GameTreeOptions,
-    /// Directory written to.
-    directory: PathBuf,
-    /// Name of the spawn whose levels, objects and patrols are read; `None` for the tree's only one.
-    spawn: Option<String>,
-    /// Whether existing files are replaced.
-    is_forced: bool,
-  },
+  ImportXrayDefinitions(GameImportXrayDefinitionsPlan),
 }
 
 impl GameLaunchRun {
@@ -46,7 +36,8 @@ impl GameLaunchRun {
     match self {
       Self::Windowed(plan) => &plan.tree,
       Self::Console(plan) => &plan.tree,
-      Self::Verify { tree, .. } | Self::ValidateConfigs { tree, .. } | Self::ImportXrayDefinitions { tree, .. } => tree,
+      Self::ImportXrayDefinitions(plan) => &plan.tree,
+      Self::Verify { tree, .. } | Self::ValidateConfigs { tree, .. } => tree,
     }
   }
 
@@ -55,7 +46,7 @@ impl GameLaunchRun {
     match self {
       Self::Windowed(plan) => plan.window.is_development,
       Self::Console(plan) => plan.is_development,
-      Self::Verify { .. } | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions { .. } => false,
+      Self::Verify { .. } | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions(_) => false,
     }
   }
 
@@ -63,7 +54,7 @@ impl GameLaunchRun {
   pub fn is_game(&self) -> bool {
     match self {
       Self::Windowed(_) | Self::Verify { .. } | Self::Console(_) => true,
-      Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions { .. } => false,
+      Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions(_) => false,
     }
   }
 
@@ -79,9 +70,7 @@ impl GameLaunchRun {
   pub fn is_attended(&self) -> bool {
     match self {
       Self::Windowed(plan) => plan.is_attended(),
-      Self::Verify { .. } | Self::Console(_) | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions { .. } => {
-        false
-      }
+      Self::Verify { .. } | Self::Console(_) | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions(_) => false,
     }
   }
 }

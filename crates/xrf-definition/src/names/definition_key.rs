@@ -14,7 +14,8 @@ impl DefinitionKey {
   /// Greatest number of names in one dotted path, so a hostile file cannot exhaust the stack.
   pub(crate) const MAX_NAMES: usize = 32;
 
-  pub(crate) fn new(kind: &str, name: &str) -> Self {
+  /// Creates the key of the definition `name` of `kind`.
+  pub fn new(kind: &str, name: &str) -> Self {
     Self {
       kind: String::from(kind),
       name: String::from(name),

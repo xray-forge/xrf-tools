@@ -5,34 +5,46 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
 use xrf_game_server::{GameConfigs, GameFileSystem};
 use xrf_game_xray_definition_import::XrayDefinitionImport;
+use xrf_job::ExecutionRequest;
+use xrf_model_xray_import::{ModelImportReport, StagedModelImport};
 
-use crate::launch::game_tree_options::GameTreeOptions;
+use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
 use crate::run::game_exit::GameExit;
+use crate::run::headless::game_model_import::GameModelImport;
 
-/// Import of a tree's definitions from its X-Ray configs, sounds and spawn, with no game (`import-xray-definitions`).
+/// Import of a tree's definitions from its X-Ray configs, sounds and spawn, and of its models when asked for, with no
+/// game (`import-xray-definitions`).
 pub(crate) struct GameRunImportXrayDefinitions;
 
 impl GameRunImportXrayDefinitions {
-  /// Writes the definitions of `tree` under `directory`, over existing files when `is_forced`, with the world of its
-  /// spawn `spawn`, or of its only one without a name. Standard output lists the files written, what definitions cannot
-  /// hold, and the issues the game finds in the files.
+  /// Writes the files of `plan`, with the world of the spawn it names, or of the tree's only one. Standard output lists
+  /// the files written, what they cannot hold, and the issues the game finds in the definitions.
   ///
-  /// The exit is [`GameExit::INVALID_CONFIGS_CODE`] when the game would refuse the written files.
+  /// The exit is [`GameExit::INVALID_CONFIGS_CODE`] when the game would refuse the written definitions.
   ///
   /// # Errors
   ///
   /// Returns an error, with nothing written, when the tree does not mount, its configs do not resolve, the spawn is
-  /// missing or one of several, a value is one the game does not take, or a file exists without `is_forced`; and when a
-  /// file or the output cannot be written.
-  pub(crate) fn run(
-    tree: &GameTreeOptions,
-    directory: &Path,
-    spawn: Option<&str>,
-    is_forced: bool,
-  ) -> XrfResult<GameExit> {
-    let files: GameFileSystem = GameFileSystem::mount(&tree.read_root()?)?;
-    let spawn: Option<String> = match spawn {
-      Some(name) => Some(String::from(name)),
+  /// missing or one of several, a value is one the game does not take, or a file exists and is not to be replaced; and
+  /// when a file or the output cannot be written.
+  pub(crate) fn run(plan: &GameImportXrayDefinitionsPlan) -> XrfResult<GameExit> {
+    ExecutionRequest::Auto
+      .resolve()
+      .build_pool()?
+      .install(|| Self::import(plan))
+  }
+
+  /// Imports as [`Self::run`] does, on the current pool.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::run`] does.
+  fn import(plan: &GameImportXrayDefinitionsPlan) -> XrfResult<GameExit> {
+    let directory: &Path = &plan.directory;
+    let models: Option<GameModelImport> = plan.has_models.then(|| GameModelImport::new(directory)).transpose()?;
+    let files: GameFileSystem = GameFileSystem::mount(&plan.tree.read_root()?)?;
+    let spawn: Option<String> = match &plan.spawn {
+      Some(name) => Some(name.clone()),
       None => Self::find_spawn(files.list_spawns()?)?,
     };
     let configs: GameConfigs = files.open_configs()?;
@@ -42,7 +54,12 @@ impl GameRunImportXrayDefinitions {
       spawn.as_deref().map(|name| files.read_spawn_file(name)).transpose()?,
     )?;
 
-    let removed: Vec<String> = import.write(directory, is_forced)?;
+    // Both are refused before either is written, and the models take the longest.
+    import.check_directory(directory, plan.is_forced)?;
+
+    let staged: Option<StagedModelImport> = models.as_ref().map(|it| it.stage(&files, plan.is_forced)).transpose()?;
+    let removed: Vec<String> = import.write(directory, plan.is_forced)?;
+    let report: Option<ModelImportReport> = staged.map(StagedModelImport::publish).transpose()?;
 
     let mut output: StdoutLock<'_> = io::stdout().lock();
 
@@ -54,6 +71,10 @@ impl GameRunImportXrayDefinitions {
     }
 
     Self::write_report(&import, directory, &mut output)?;
+
+    if let (Some(models), Some(report)) = (&models, &report) {
+      models.write_report(report, &mut output)?;
+    }
 
     for file in removed {
       writeln!(

@@ -11,6 +11,7 @@ use crate::arguments::verb::game_recording_arguments::GameRecordingArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
 use crate::launch::game_console_plan::GameConsolePlan;
+use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
 use crate::launch::game_launch_answer::GameLaunchAnswer;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
@@ -46,12 +47,15 @@ impl GameLaunchPlan {
         tree: arguments.tree.into(),
         is_json: arguments.json,
       }),
-      Some(GameVerbArgument::ImportXrayDefinitions(arguments)) => Self::Run(GameLaunchRun::ImportXrayDefinitions {
-        tree: arguments.tree.into(),
-        directory: arguments.directory,
-        spawn: arguments.spawn,
-        is_forced: arguments.force,
-      }),
+      Some(GameVerbArgument::ImportXrayDefinitions(arguments)) => {
+        Self::Run(GameLaunchRun::ImportXrayDefinitions(GameImportXrayDefinitionsPlan {
+          tree: arguments.tree.into(),
+          directory: arguments.directory,
+          spawn: arguments.spawn,
+          is_forced: arguments.force,
+          has_models: arguments.models,
+        }))
+      }
       Some(GameVerbArgument::ExportShaders(arguments)) => Self::Answer(GameLaunchAnswer::ExportShaders {
         directory: arguments.directory,
         tree: arguments.tree.into(),

@@ -51,8 +51,7 @@ impl ClipSkeleton {
 
     let Some(found) = fitting.first() else {
       return Err(XrfError::not_found(
-        "No model has all the bones the motions move, so nothing tells how they hang together. Name the root of one \
-         that has",
+        "No model that is searched has all the bones the motions move, so nothing tells how they hang together",
       ));
     };
 

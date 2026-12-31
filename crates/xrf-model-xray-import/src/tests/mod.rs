@@ -10,6 +10,7 @@ mod model_place;
 mod model_reader;
 mod model_shapes;
 mod model_skeleton;
+mod model_tree_import;
 mod model_vertex;
 mod rig_reader;
 mod shape_mesh;

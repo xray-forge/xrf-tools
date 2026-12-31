@@ -11,7 +11,7 @@ impl ModelPlace {
   pub(crate) const GENERATOR: &'static str = "xrf-model-xray-import";
 
   /// Directory of every X-Ray model and motion bank.
-  const XRAY_DIRECTORY: &'static str = "meshes\\";
+  pub(crate) const XRAY_DIRECTORY: &'static str = "meshes\\";
   /// Extensions of the sources and of the written files.
   const EXTENSIONS: [&'static str; 4] = [".ogf", ".omf", ".glb", ".gltf"];
   /// What the names of X-Ray's banks end with, from the end on, and a clip's name can do without.

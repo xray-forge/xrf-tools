@@ -5,12 +5,10 @@ use serde_json::{Value, json};
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command_with_result;
 use xrf_error::XrfResult;
-use xrf_gltf::GltfFormat;
 use xrf_model_xray_import::fixtures::{BankFixture, PartFixture};
 use xrf_testing::GeneratedResources;
 
 use crate::import_xray::ImportXrayCommand;
-use crate::import_xray::model_tree_import::ModelTreeImport;
 
 /// Creates a tree with two models of one texture, and returns its root.
 fn create_tree(name: &str) -> XrfResult<PathBuf> {
@@ -179,10 +177,10 @@ fn removes_the_files_a_bank_no_longer_becomes_but_none_of_another_hand() -> XrfR
   assert_eq!(
     report["removed"],
     json!([
-      "models/walk_animation/run.glb",
       "definitions/models/walk_animation/run.ltx",
-      "models/walk_animation/walk.glb",
-      "definitions/models/walk_animation/walk.ltx"
+      "definitions/models/walk_animation/walk.ltx",
+      "models/walk_animation/run.glb",
+      "models/walk_animation/walk.glb"
     ])
   );
   assert!(written.join("models/walk_animation.glb").exists());
@@ -525,28 +523,6 @@ fn keeps_models_of_no_tree_apart_as_they_lie_below_the_input() -> XrfResult {
   assert!(import(&root.join("loose"), &written, &[]).0.is_ok());
   assert!(written.join("models/a/gun.glb").exists());
   assert!(written.join("definitions/models/b/gun.ltx").exists());
-
-  Ok(())
-}
-
-#[test]
-fn refuses_two_models_of_one_place_naming_both() -> XrfResult {
-  // On Windows a path from the root is not absolute until it names a drive.
-  let tree: PathBuf = std::path::absolute("/tree")?;
-  let files: Vec<PathBuf> = vec![tree.join("meshes/Gun.ogf"), tree.join("meshes/gun.ogf")];
-  let import: ModelTreeImport<'_> = ModelTreeImport {
-    destination: Path::new("/written"),
-    roots: &[],
-    format: GltfFormat::Binary,
-    is_forced: false,
-  };
-  let error: String = import
-    .place_models(files, &tree, Some(&tree), &mut Vec::new())
-    .err()
-    .expect("expect the models to be refused")
-    .to_string();
-
-  assert!(error.contains("Gun.ogf") && error.contains("gun.ogf"), "{error}");
 
   Ok(())
 }

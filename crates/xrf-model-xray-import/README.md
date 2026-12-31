@@ -30,6 +30,46 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
+## Import a tree
+
+`ModelTreeImport` converts many models and banks at once, on every worker of the current pool, and writes them as a
+tree. `xrf-cli model import-xray` and `xrf-game import-xray-definitions --models` both run it.
+
+```rust,no_run
+use std::path::Path;
+
+use xrf_gltf::GltfFormat;
+use xrf_model_xray_import::{ModelSourceFile, ModelTreeImport};
+use xrf_vfs::{XrayMountMode, XraySearchPlan};
+
+fn main() -> xrf_error::XrfResult {
+  let import = ModelTreeImport {
+    destination: Path::new("gamedata"),
+    search: XraySearchPlan::new()
+      .with_root_mode("gamedata", "gamedata", XrayMountMode::Directory)?
+      .open()?,
+    format: GltfFormat::Binary,
+    is_forced: false,
+    is_copying_textures: false,
+  };
+  let report = import.stage(ModelSourceFile::list_all(&import.search)?)?.publish()?;
+
+  println!("{} of {} models", report.imported, report.checked);
+
+  Ok(())
+}
+```
+
+- **Sources.** `ModelSourceFile::list_all` takes the models and banks of the searched tree, loose or in archives. A file
+  outside of it is a `ModelSourceFile::Host`, with the place it is to have.
+- **Order.** Models come before banks, each by place, whatever order they are given in. So one tree gives the same
+  variants and rigs every time.
+- **Two steps.** `stage` converts everything and writes it beside its places. It refuses a file in the way unless
+  `is_forced`. `publish` puts it in place and removes what an earlier import wrote for the same sources and this one did
+  not. Dropped before that, an import changes no file.
+- **Report.** A source that cannot be converted is one of `ModelImportReport::findings`, and the others are still
+  written. `list_warnings` and `list_results` tell the rest as lines.
+
 ## What a model becomes
 
 - **Tree.** A model keeps its name and its place, under `models` in place of X-Ray's `meshes`: `meshes\a\b.ogf` becomes

@@ -1,80 +1,58 @@
 use std::path::{Path, PathBuf};
 
-use xrf_cli_core::host_walk::HostWalk;
 use xrf_collections::{BTreeMap, BTreeSet, HashSet};
 use xrf_definition::DefinitionKey;
 use xrf_error::{XrfError, XrfResult};
-use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_gltf::GltfFormat;
 use xrf_job::parallel::prelude::*;
 use xrf_model_definition::{ClipSetDefinition, ModelDefinition, RigDefinition};
-use xrf_model_xray_import::{ImportedModel, SharedRigs, SharedSources, XrayModelImport};
-use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayRootProbe, XraySearch};
+use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
-use crate::import_xray::bank_tree_import::BankTreeImport;
-use crate::import_xray::model_import_finding::ModelImportFinding;
-use crate::import_xray::model_import_report::ModelImportReport;
-use crate::import_xray::model_staging::ModelStaging;
-use crate::import_xray::source_model::SourceModel;
-use crate::model_search::ModelSearch;
-use crate::verify::model_definitions::ModelDefinitions;
+use crate::definition::shared_rigs::SharedRigs;
+use crate::definition::shared_sources::SharedSources;
+use crate::imported_model::ImportedModel;
+use crate::tree::bank_tree_import::BankTreeImport;
+use crate::tree::model_import_finding::ModelImportFinding;
+use crate::tree::model_import_report::ModelImportReport;
+use crate::tree::model_source_file::ModelSourceFile;
+use crate::tree::model_staging::ModelStaging;
+use crate::tree::source_model::SourceModel;
+use crate::tree::staged_model_import::StagedModelImport;
+use crate::tree::standing_definitions::StandingDefinitions;
+use crate::xray_model_import::XrayModelImport;
 
-/// Imports the X-Ray models and motion banks of one game data tree into a directory laid out as a tree of its own.
-pub(crate) struct ModelTreeImport<'a> {
-  pub(crate) destination: &'a Path,
-  /// Roots searched for textures, motion banks and skeletons after the models' own tree.
-  pub(crate) roots: &'a [PathBuf],
+/// Import of the X-Ray models and motion banks of one game data tree into a directory laid out as a tree of its own.
+pub struct ModelTreeImport<'a> {
+  /// Root of the tree written to: a model goes under `models`, its definitions under `definitions\models`.
+  pub destination: &'a Path,
+  /// Where textures, motion banks and skeletons are looked for.
+  pub search: XraySearch,
   /// Form of the written models and clips.
-  pub(crate) format: GltfFormat,
+  pub format: GltfFormat,
   /// Whether files already at the destination are replaced.
-  pub(crate) is_forced: bool,
+  pub is_forced: bool,
+  /// Whether the textures that the models name are copied to the destination. A tree that has them needs no copy.
+  pub is_copying_textures: bool,
 }
 
 impl ModelTreeImport<'_> {
-  /// Imports the model or the motion bank at `source`, or every one below it.
+  /// Converts the models and motion banks `files`, and stages what they become beside its places at the destination.
+  /// [`StagedModelImport::publish`] puts it there; dropped, it changes no file, but may leave directories empty.
   ///
   /// # Errors
   ///
-  /// Returns an error, with no file written, when there is none, two models have one place, they are of several trees,
-  /// a root cannot be searched, a file cannot be written, or one is in the way of an import that is not forced.
-  /// Textures in the way are known once the models are converted, so directories may be left empty then.
-  pub(crate) fn import(&self, source: &Path) -> XrfResult<ModelImportReport> {
+  /// Returns an error when two models have one place, a file cannot be written, or one is in the way of an import that
+  /// is not forced.
+  pub fn stage(&self, mut files: Vec<ModelSourceFile>) -> XrfResult<StagedModelImport> {
+    files.sort_by_cached_key(ModelSourceFile::get_order);
+
     let mut report: ModelImportReport = ModelImportReport::default();
-    let mut files: Vec<PathBuf> = Vec::new();
 
-    for file in HostWalk::files_with(source, XrayExtension::Ogf) {
-      match file {
-        Ok(file) => files.push(file),
-        // Nothing else is there to import when the source itself cannot be read.
-        Err(error) if !source.exists() => return Err(error),
-        Err(error) => report.findings.push(ModelImportFinding::new(source, error.to_string())),
-      }
-    }
-
-    // A source that is a file was found above, whatever its extension is, and so was a directory that does not read.
-    if source.is_dir() {
-      files.extend(
-        HostWalk::files_with(source, XrayExtension::Omf)
-          .into_iter()
-          .filter_map(Result::ok),
-      );
-    }
-
-    let Some(first) = files.first() else {
-      return Err(XrfError::not_found(format!(
-        "No OGF models or OMF motion banks under {}",
-        format_path(source)
-      )));
-    };
-
-    // Absolute, since the tree may be above what a relative path shows.
-    let tree: Option<PathBuf> = XrayRootProbe::implied_root(std::path::absolute(first)?);
-
-    report.checked_banks = files.iter().filter(|it| XrayExtension::Omf.matches_path(it)).count();
+    report.checked_banks = files.iter().filter(|it| it.is_bank()).count();
     report.checked = files.len() - report.checked_banks;
 
-    let sources: Vec<SourceModel> = self.place_models(files, source, tree.as_deref(), &mut report.findings)?;
+    let sources: Vec<SourceModel> = self.open_sources(files, &mut report.findings)?;
     let places: Vec<String> = sources
       .iter()
       .flat_map(|it| &it.written)
@@ -82,6 +60,7 @@ impl ModelTreeImport<'_> {
       .collect();
     let (banks, models): (Vec<SourceModel>, Vec<SourceModel>) = sources.into_iter().partition(SourceModel::is_bank);
     let banks: BankTreeImport<'_> = BankTreeImport {
+      search: &self.search,
       destination: self.destination,
       banks: &banks,
       places: &places,
@@ -103,23 +82,22 @@ impl ModelTreeImport<'_> {
     let mut standing_rigs: HashSet<String> = self.find_standing(&models, |it| it.rig.as_ref())?;
     let standing_sources: HashSet<String> = self.find_standing(&models, |it| Some(&it.whole))?;
     // Unforced, no file that a model there takes is replaced.
-    let standing: Option<ModelDefinitions> = (self.is_forced && self.destination.is_dir())
-      .then(|| ModelDefinitions::read(self.destination, &ModelSearch::open(Some(self.destination), &[])?))
+    let standing: Option<StandingDefinitions> = (self.is_forced && self.destination.is_dir())
+      .then(|| StandingDefinitions::read(self.destination))
       .transpose()?;
 
     // One may be in another file since.
     standing_rigs.extend(standing.iter().flat_map(|it| it.list_rig_names()).map(String::from));
 
-    let search: XraySearch = ModelSearch::open(tree.as_deref(), self.roots)?;
     let batch: StagedBatch = StagedBatch::default();
     let staging: ModelStaging<'_> = ModelStaging {
       destination: self.destination,
       batch: &batch,
     };
-    let importer: XrayModelImport<'_> = XrayModelImport::new(&search, self.format);
+    let importer: XrayModelImport<'_> = XrayModelImport::new(&self.search, self.format);
     let outcomes: Vec<Result<ImportedModel, ModelImportFinding>> = models
       .par_iter()
-      .map(|model| Self::import_model(&importer, &staging, model))
+      .map(|model| self.import_model(&importer, &staging, model))
       .collect::<XrfResult<_>>()?;
     let mut textures: BTreeMap<String, XrayAsset> = BTreeMap::new();
     let mut rigs: SharedRigs = SharedRigs::keeping(standing_rigs);
@@ -149,18 +127,18 @@ impl ModelTreeImport<'_> {
           );
           stale.extend(&source.other);
           written.push(source);
-          defined.insert(ModelDefinitions::create_key(ModelDefinition::KIND, &model.name));
+          defined.insert(DefinitionKey::new(ModelDefinition::KIND, &model.name));
           defined.extend(
             model
               .clip_set
               .iter()
-              .map(|_| ModelDefinitions::create_key(ClipSetDefinition::KIND, &model.name)),
+              .map(|_| DefinitionKey::new(ClipSetDefinition::KIND, &model.name)),
           );
 
           match (&source.rig, model.format_rig().filter(|_| rig == model.name)) {
             (Some(place), Some(text)) => {
               texts.insert(place.clone(), text);
-              defined.insert(ModelDefinitions::create_key(RigDefinition::KIND, &rig));
+              defined.insert(DefinitionKey::new(RigDefinition::KIND, &rig));
               report.rigs += 1;
             }
             (Some(place), None) => stale.push(place),
@@ -196,71 +174,45 @@ impl ModelTreeImport<'_> {
       report.dropped_definitions = Self::list_dropped_definitions(standing, &written, &defined)?;
     }
 
-    let imported: Vec<&SourceModel> = banks.import(&search, &staging, &mut report)?;
+    let imported: Vec<&SourceModel> = banks.import(&staging, &mut report)?;
 
-    self.stage_textures(&search, &batch, &textures)?;
-    batch.publish()?;
-    report.removed = banks.remove_stale(&imported)?;
-    report.removed.extend(self.remove_files(&stale)?);
+    if self.is_copying_textures {
+      self.stage_textures(&batch, &textures)?;
+    }
 
-    Ok(report)
+    let mut removed: BTreeMap<String, PathBuf> = banks.find_stale(&imported)?;
+
+    removed.extend(self.find_files(&stale)?);
+
+    Ok(StagedModelImport { batch, removed, report })
   }
 
-  /// Finds each source's place in `tree`, or below X-Ray's `meshes` as it is below `source` when it sits in none. One
-  /// whose name cannot be a place becomes a finding, and so does a motion bank that does not read or has the place of
-  /// an earlier file, and any whose definitions would have the name or the file of another's.
+  /// Opens `files` as sources. One whose name cannot be a place becomes a finding, and so does a motion bank that does
+  /// not read or has the place of an earlier file, and any whose definitions would have the name or the file of
+  /// another's.
   ///
   /// # Errors
   ///
-  /// Returns an error when a source is outside `tree`, or two models have one place.
-  pub(crate) fn place_models(
+  /// Returns an error when two models have one place.
+  fn open_sources(
     &self,
-    files: Vec<PathBuf>,
-    source: &Path,
-    tree: Option<&Path>,
+    files: Vec<ModelSourceFile>,
     findings: &mut Vec<ModelImportFinding>,
   ) -> XrfResult<Vec<SourceModel>> {
-    let source: PathBuf = std::path::absolute(source)?;
-    // A source that is a file has its name alone below it.
-    let base: &Path = match tree {
-      Some(tree) => tree,
-      None if source.is_file() => source.parent().unwrap_or(&source),
-      None => &source,
-    };
-    let mut places: Vec<(PathBuf, String)> = Vec::with_capacity(files.len());
-
-    for file in files {
-      let absolute: PathBuf = std::path::absolute(&file)?;
-      let place: &Path = absolute.strip_prefix(base).map_err(|_| {
-        XrfError::invalid(format!(
-          "{} is not in {}: import one game data tree at a time",
-          format_path(&file),
-          format_path(base)
-        ))
-      })?;
-      let place: String = xrf_fs::format_portable_path(place);
-
-      places.push((
-        file,
-        match tree {
-          Some(_) => place,
-          None => format!("meshes/{place}"),
-        },
-      ));
-    }
-
-    let opened: Vec<Result<SourceModel, ModelImportFinding>> = places
+    let opened: Vec<Result<SourceModel, ModelImportFinding>> = files
       .into_par_iter()
-      .map(|(file, place)| {
-        SourceModel::open(file.clone(), &place, self.format)
-          .map_err(|error| ModelImportFinding::new(&file, error.to_string()))
+      .map(|file| {
+        let source: String = file.format();
+
+        SourceModel::open(&self.search, file, self.format)
+          .map_err(|error| ModelImportFinding::new(source, error.to_string()))
       })
       .collect();
     let mut sources: Vec<SourceModel> = Vec::with_capacity(opened.len());
     // Files by the places they are written to.
-    let mut taken: BTreeMap<String, PathBuf> = BTreeMap::new();
+    let mut taken: BTreeMap<String, String> = BTreeMap::new();
     // And by the names of their definitions.
-    let mut named: BTreeMap<String, PathBuf> = BTreeMap::new();
+    let mut named: BTreeMap<String, String> = BTreeMap::new();
 
     for source in opened {
       let source: SourceModel = match source {
@@ -271,6 +223,7 @@ impl ModelTreeImport<'_> {
           continue;
         }
       };
+      let file: String = source.file.format();
       let written: Vec<String> = source
         .written
         .iter()
@@ -279,15 +232,11 @@ impl ModelTreeImport<'_> {
         .collect();
 
       if let Some((place, earlier)) = written.iter().find_map(|it| taken.get_key_value(it)) {
-        let error: String = format!(
-          "{} and {} would both be written as {place}",
-          format_path(earlier),
-          format_path(&source.file)
-        );
+        let error: String = format!("{earlier} and {file} would both be written as {place}");
 
         // A model may still have the name of another's rig.
         if source.is_bank() || *place != SourceModel::format_place(&source.whole) {
-          findings.push(ModelImportFinding::new(&source.file, error));
+          findings.push(ModelImportFinding::new(file, error));
 
           continue;
         }
@@ -297,18 +246,15 @@ impl ModelTreeImport<'_> {
 
       if let Some((name, earlier)) = source.names.iter().find_map(|it| named.get_key_value(it)) {
         findings.push(ModelImportFinding::new(
-          &source.file,
-          format!(
-            "Its definitions would have the name {name}, as those of {} do: rename one of the two",
-            format_path(earlier)
-          ),
+          file,
+          format!("Its definitions would have the name {name}, as those of {earlier} do: rename one of the two"),
         ));
 
         continue;
       }
 
-      taken.extend(written.into_iter().map(|it| (it, source.file.clone())));
-      named.extend(source.names.iter().map(|it| (it.clone(), source.file.clone())));
+      taken.extend(written.into_iter().map(|it| (it, file.clone())));
+      named.extend(source.names.iter().map(|it| (it.clone(), file.clone())));
       sources.push(source);
     }
 
@@ -321,7 +267,7 @@ impl ModelTreeImport<'_> {
   ///
   /// Returns an error when a file has no place for its definitions.
   fn list_outdated_variants(
-    standing: &ModelDefinitions,
+    standing: &StandingDefinitions,
     written: &[&SourceModel],
   ) -> XrfResult<BTreeMap<String, Vec<String>>> {
     let own: HashSet<String> = written
@@ -356,7 +302,7 @@ impl ModelTreeImport<'_> {
   ///
   /// Returns an error when a file has no place for its definitions.
   fn list_dropped_definitions(
-    standing: &ModelDefinitions,
+    standing: &StandingDefinitions,
     written: &[&SourceModel],
     defined: &BTreeSet<DefinitionKey>,
   ) -> XrfResult<Vec<String>> {
@@ -413,12 +359,15 @@ impl ModelTreeImport<'_> {
   ///
   /// Returns an error when the converted model cannot be written.
   fn import_model(
+    &self,
     importer: &XrayModelImport<'_>,
     staging: &ModelStaging<'_>,
     source: &SourceModel,
   ) -> XrfResult<Result<ImportedModel, ModelImportFinding>> {
-    let converted: XrfResult<ImportedModel> =
-      xrf_fs::read_file(&source.file, "Model was not read").and_then(|ogf| importer.import(ogf, &source.path));
+    let converted: XrfResult<ImportedModel> = source
+      .file
+      .read(&self.search)
+      .and_then(|ogf| importer.import(ogf, &source.path));
 
     match converted {
       Ok(mut model) => {
@@ -427,30 +376,28 @@ impl ModelTreeImport<'_> {
 
         Ok(Ok(model))
       }
-      Err(error) => Ok(Err(ModelImportFinding::new(&source.file, error.to_string()))),
+      Err(error) => Ok(Err(ModelImportFinding::new(source.file.format(), error.to_string()))),
     }
   }
 
-  /// Removes the files at `places` that an earlier import wrote, and returns where they were.
+  /// Finds which of `places` have a file at the destination.
   ///
   /// # Errors
   ///
-  /// Returns an error when a directory cannot be listed or a file cannot be removed.
-  fn remove_files(&self, places: &[&XrayLogicalPath]) -> XrfResult<Vec<String>> {
+  /// Returns an error when a directory cannot be listed.
+  fn find_files(&self, places: &[&XrayLogicalPath]) -> XrfResult<BTreeMap<String, PathBuf>> {
     let places: Vec<String> = places.iter().map(|it| SourceModel::format_place(it)).collect();
     let standing: Vec<Option<PathBuf>> = WrittenFiles::new(self.destination)
       .with_files(places.iter().map(String::as_str))
       .find_each()?;
-    let mut removed: Vec<String> = Vec::new();
 
-    for (place, file) in places.into_iter().zip(standing) {
-      if let Some(file) = file {
-        xrf_fs::remove_file(&file)?;
-        removed.push(place);
-      }
-    }
-
-    Ok(removed)
+    Ok(
+      places
+        .into_iter()
+        .zip(standing)
+        .filter_map(|(place, file)| Some((place, file?)))
+        .collect(),
+    )
   }
 
   /// Stages a copy of each texture, by its place, that the destination does not hold yet.
@@ -458,12 +405,7 @@ impl ModelTreeImport<'_> {
   /// # Errors
   ///
   /// Returns an error when a texture cannot be copied, or, unless forced, naming those the destination holds otherwise.
-  fn stage_textures(
-    &self,
-    search: &XraySearch,
-    batch: &StagedBatch,
-    textures: &BTreeMap<String, XrayAsset>,
-  ) -> XrfResult {
+  fn stage_textures(&self, batch: &StagedBatch, textures: &BTreeMap<String, XrayAsset>) -> XrfResult {
     let standing: Vec<Option<PathBuf>> = WrittenFiles::new(self.destination)
       .with_files(textures.keys().map(String::as_str))
       .find_each()?;
@@ -471,7 +413,7 @@ impl ModelTreeImport<'_> {
     let changed: Vec<Option<String>> = copies
       .into_par_iter()
       .map(|((place, texture), standing)| {
-        let content: Vec<u8> = search.read_asset(texture)?;
+        let content: Vec<u8> = self.search.read_asset(texture)?;
 
         if let Some(standing) = &standing {
           if xrf_fs::read_file(standing, "Texture was not read")? == content {

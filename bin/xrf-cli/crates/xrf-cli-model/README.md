@@ -81,8 +81,10 @@ wrote for a bank that is now split otherwise, and the rig or user data of a mode
 an editor saved since is not removed, nor is its `.ltx`. A forced run does not look for other edits, of a model, an
 `.ltx` or user data, so commit them first.
 
-[xrf-model-xray-import](../../../../crates/xrf-model-xray-import/README.md) converts models and motions. This
-crate owns the arguments, the sweep, what it writes and the report.
+[xrf-model-xray-import](../../../../crates/xrf-model-xray-import/README.md) converts the models and motions and writes
+them. This crate owns the arguments, the search for the files of the input and their tree, and how the report is shown.
+`xrf-game import-xray-definitions --models` converts all models of a game's tree in the same way, but copies no
+textures.
 
 ## Check after an edit
 

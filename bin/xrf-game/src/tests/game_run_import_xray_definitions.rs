@@ -1,10 +1,20 @@
-//! Exit code of `import-xray-definitions`.
+//! Exit code of `import-xray-definitions`, and the models it writes.
+
+use std::path::{Path, PathBuf};
 
 use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
+use xrf_error::XrfResult;
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
+use xrf_game_server::GameFileSystem;
 use xrf_game_xray_definition_import::XrayDefinitionImport;
+use xrf_model_xray_import::ModelImportReport;
+use xrf_model_xray_import::fixtures::PartFixture;
+use xrf_testing::GeneratedResources;
 
+use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
+use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
+use crate::run::headless::game_model_import::GameModelImport;
 use crate::run::headless::game_run_import_xray_definitions::GameRunImportXrayDefinitions;
 
 /// Returns the exit of an import whose files have the issues of a file holding `text`.
@@ -43,4 +53,104 @@ fn places_from_the_only_spawn_of_a_tree_and_asks_which_of_several() {
   let error: String = find(&["all", "test"]).expect_err("which one is not said").to_string();
 
   assert!(error.contains("'--spawn'") && error.contains("all, test"), "{error}");
+}
+
+/// Creates a tree of one item and one model, with a model that does not read, and returns its root.
+fn create_tree(name: &str) -> XrfResult<PathBuf> {
+  let root: PathBuf = GeneratedResources::create_dir(name)?;
+  let model: Vec<u8> = PartFixture::render_model(&[PartFixture::new("wpn\\gun", "models\\model")])?;
+
+  for directory in ["configs", "meshes/weapons", "textures/wpn"] {
+    xrf_fs::create_dir_all(root.join(directory))?;
+  }
+
+  xrf_fs::write(root.join("configs/system.ltx"), "[bread]\nclass = S_FOOD\n")?;
+  xrf_fs::write(root.join("textures/wpn/gun.dds"), b"dds")?;
+  xrf_fs::write(root.join("meshes/weapons/gun.ogf"), model)?;
+  xrf_fs::write(root.join("meshes/weapons/broken.ogf"), b"no model")?;
+
+  Ok(root)
+}
+
+#[test]
+fn writes_models_beside_the_definitions_and_leaves_the_textures() -> XrfResult {
+  let root: PathBuf = create_tree("game/import-models")?;
+  let written: PathBuf = root.join("written");
+  let import: GameModelImport = GameModelImport::new(&written.join("definitions"))?;
+  let report: ModelImportReport = import.stage(&GameFileSystem::mount(&root)?, false)?.publish()?;
+  let mut output: Vec<u8> = Vec::new();
+
+  import.write_report(&report, &mut output)?;
+
+  let output: String = String::from_utf8(output).expect("the report is text");
+
+  assert!(
+    output.starts_with("Note, not imported: meshes/weapons/broken.ogf: "),
+    "{output}"
+  );
+  assert!(output.contains("Imported 1 of 2 model(s)"), "{output}");
+  assert!(written.join("models/weapons/gun.glb").is_file());
+  assert!(written.join("definitions/models/weapons/gun.ltx").is_file());
+  assert!(!written.join("textures").exists());
+
+  Ok(())
+}
+
+#[test]
+fn replaces_models_only_when_both_are_asked_for_and_writes_nothing_when_refused() -> XrfResult {
+  let root: PathBuf = create_tree("game/import-models-again")?;
+  let item: PathBuf = root.join("definitions/items/consumables.ltx");
+  let model: PathBuf = root.join("models/weapons/gun.glb");
+  let run = |is_forced: bool, has_models: bool| {
+    GameRunImportXrayDefinitions::run(&GameImportXrayDefinitionsPlan {
+      tree: GameTreeOptions {
+        root: Some(root.clone()),
+        is_caching: false,
+      },
+      directory: root.join("definitions"),
+      spawn: None,
+      is_forced,
+      has_models,
+    })
+  };
+
+  run(false, false)?;
+  assert!(item.is_file());
+  assert!(run(false, true).is_err(), "definitions are in the way");
+  assert!(!root.join("models").exists());
+
+  run(true, true)?;
+
+  let imported: Vec<u8> = xrf_fs::read(&model)?;
+
+  xrf_fs::write(&model, b"edited")?;
+  run(true, false)?;
+  assert_eq!(xrf_fs::read(&model)?, b"edited");
+
+  xrf_fs::remove_dir_all(root.join("definitions"))?;
+  assert!(run(false, true).is_err(), "a model is in the way");
+  assert!(!item.exists());
+  assert_eq!(xrf_fs::read(&model)?, b"edited");
+
+  run(true, true)?;
+  assert_eq!(xrf_fs::read(&model)?, imported);
+  assert!(item.is_file());
+
+  Ok(())
+}
+
+#[test]
+fn takes_models_only_beside_a_directory_that_the_game_reads() {
+  assert!(GameModelImport::new(Path::new("gamedata/definitions")).is_ok());
+  assert!(GameModelImport::new(Path::new("definitions")).is_ok());
+
+  let error: String = GameModelImport::new(Path::new("out"))
+    .err()
+    .expect("the game reads no such directory")
+    .to_string();
+
+  assert!(
+    error.contains("'--models'") && error.contains("'definitions'"),
+    "{error}"
+  );
 }

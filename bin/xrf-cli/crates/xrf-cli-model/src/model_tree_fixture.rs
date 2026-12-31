@@ -7,7 +7,7 @@ use xrf_image::{PngFile, Rgba, RgbaImage};
 use xrf_model_xray_import::fixtures::{BankFixture, PartFixture};
 use xrf_testing::GeneratedResources;
 
-use crate::import_xray::model_tree_import::ModelTreeImport;
+use crate::import_xray::host_model_import::HostModelImport;
 
 /// Tree of one imported model that plays one clip set, whose files a test changes as an editor would.
 pub(crate) struct ModelTreeFixture {
@@ -37,7 +37,7 @@ impl ModelTreeFixture {
       meshes.join("walker.ogf"),
       PartFixture::render_model_playing(&[PartFixture::new("wpn\\gun", "models\\model")], &["walk_animation"])?,
     )?;
-    ModelTreeImport {
+    HostModelImport {
       destination: &fixture.root,
       roots: &[],
       format: GltfFormat::Binary,

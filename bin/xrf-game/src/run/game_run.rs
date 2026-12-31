@@ -37,12 +37,7 @@ impl GameRun {
       GameLaunchRun::Verify { tree, replay } => GameRunVerify::run(tree, replay, directories),
       GameLaunchRun::Console(plan) => GameRunConsole::run_plan(plan, directories, log.levels),
       GameLaunchRun::ValidateConfigs { tree, is_json } => GameRunValidateConfigs::run(tree, *is_json),
-      GameLaunchRun::ImportXrayDefinitions {
-        tree,
-        directory,
-        spawn,
-        is_forced,
-      } => GameRunImportXrayDefinitions::run(tree, directory, spawn.as_deref(), *is_forced),
+      GameLaunchRun::ImportXrayDefinitions(plan) => GameRunImportXrayDefinitions::run(plan),
     }
   }
 
