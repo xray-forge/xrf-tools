@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_image::{Rgba, RgbaImage};
+use xrf_image::RgbaImage;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobOutcome, JobScope};
 use xrf_math::EPS_S;
@@ -27,6 +27,9 @@ const ERROR_BIAS: i32 = 128;
 
 /// Middle the height plane is shifted onto, one below the midpoint the SDK uses everywhere else.
 const HEIGHT_CENTER: i32 = 127;
+
+/// Levels a byte holds.
+const LEVELS: usize = 256;
 
 /// Steps the generation reports, always the same as in `DXTCompressBump`.
 const GENERATE_STEPS: u64 = 7;
@@ -106,13 +109,11 @@ impl GenerateBumpProcessor {
     options.job.set_detail(Some(String::from("Encoding the normals")));
 
     // The first half as the engine reads it: gloss in red, then the normal's three channels reversed.
-    let bump: RgbaImage = Self::pack_bump(&normals, &gloss);
+    let bump: DdsMipChain = Self::build_chain(Self::pack_bump(normals, &gloss), options)?;
 
-    drop(normals);
     drop(gloss);
 
-    // A copy, since the companion is measured against the bump before encoding.
-    let encoded_bump: DdsFile = Self::encode(bump.clone(), options)?;
+    let encoded_bump: DdsFile = Self::encode(&bump, options)?;
 
     steps.advance();
 
@@ -127,14 +128,17 @@ impl GenerateBumpProcessor {
     // The second half corrects the encoded file, so its pixels are decoded back from memory; a cancelled run must not
     // have written it to disk.
     let restored: RgbaImage = encoded_bump.decode_rgba(0)?;
-    let companion: RgbaImage = Self::pack_companion(&bump, &restored, &Self::center_height(options));
+    let bump: RgbaImage = bump
+      .into_base()
+      .ok_or_else(|| XrfError::invalid("Cannot measure a bump of no mip level"))?;
+    let stored_levels: [u8; LEVELS] = Self::center_levels(&Self::count_levels(&options.height), options.virtual_height);
+    let companion: RgbaImage = Self::pack_companion(&bump, restored, &options.height, &stored_levels);
 
     drop(bump);
-    drop(restored);
     steps.advance();
     options.job.set_detail(Some(String::from("Encoding the height")));
 
-    let encoded_companion: DdsFile = Self::encode(companion, options)?;
+    let encoded_companion: DdsFile = Self::encode(&Self::build_chain(companion, options)?, options)?;
 
     steps.advance();
 
@@ -208,13 +212,21 @@ impl GenerateBumpProcessor {
   ///
   /// The shader reads `Nu.wzy` as the normal. The gloss is stored one above its value, as the SDK does without
   /// explanation.
-  fn pack_bump(normals: &RgbaImage, gloss: &GreyPlane) -> RgbaImage {
-    Self::packed_by_rows(normals, |x, y| {
-      let normal = normals.get_pixel(x, y).0;
-      let level: u8 = gloss.get_wrapped(i64::from(x), i64::from(y));
+  fn pack_bump(mut normals: RgbaImage, gloss: &GreyPlane) -> RgbaImage {
+    let width: usize = normals.width() as usize;
 
-      Rgba([level.saturating_add(1), normal[2], normal[1], normal[0]])
-    })
+    normals
+      .par_chunks_mut(width * 4)
+      .zip(gloss.get_bytes().par_chunks(width))
+      .for_each(|(row, gloss)| {
+        for (texel, level) in row.as_chunks_mut::<4>().0.iter_mut().zip(gloss) {
+          let [x, y, z, _]: [u8; 4] = *texel;
+
+          *texel = [level.saturating_add(1), z, y, x];
+        }
+      });
+
+    normals
   }
 
   /// Packs the second half: the first half's loss and the height (`it_difference` then `it_height_rev`).
@@ -223,64 +235,83 @@ impl GenerateBumpProcessor {
   /// bias by adding `NuE.xyz - 1`. The height goes into alpha, where parallax reads it. An error out of range is
   /// clamped where the SDK's `color_rgba` keeps its low eight bits, but only a far larger loss than either block
   /// format's reaches it.
-  fn pack_companion(bump: &RgbaImage, restored: &RgbaImage, height: &[u8]) -> RgbaImage {
-    Self::packed_by_rows(bump, |x, y| {
-      let original = bump.get_pixel(x, y).0;
-      let decoded = restored.get_pixel(x, y).0;
-      let error = |channel: usize| {
-        Self::clamp_byte(ERROR_BIAS + 2 * (i32::from(original[channel]) - i32::from(decoded[channel])) / 3)
-      };
+  ///
+  /// `stored_levels` gives the height to store for each level of the source's red channel, which the SDK reads.
+  fn pack_companion(
+    bump: &RgbaImage,
+    mut restored: RgbaImage,
+    source: &RgbaImage,
+    stored_levels: &[u8; LEVELS],
+  ) -> RgbaImage {
+    let row_bytes: usize = restored.width() as usize * 4;
 
-      // Reversed again, so the error matches the channels of the normal the shader rebuilds.
-      Rgba([error(3), error(2), error(1), height[(y * bump.width() + x) as usize]])
-    })
-  }
+    restored
+      .par_chunks_mut(row_bytes)
+      .zip(bump.par_chunks(row_bytes))
+      .zip(source.par_chunks(row_bytes))
+      .for_each(|((row, bump), source)| {
+        let originals = bump.as_chunks::<4>().0.iter().zip(source.as_chunks::<4>().0);
 
-  /// Creates a picture the size of `like` from `pixel`, rows in parallel.
-  fn packed_by_rows(like: &RgbaImage, pixel: impl Fn(u32, u32) -> Rgba<u8> + Sync) -> RgbaImage {
-    let (width, height): (u32, u32) = like.dimensions();
-    let mut packed: RgbaImage = RgbaImage::new(width, height);
+        for (texel, (original, source)) in row.as_chunks_mut::<4>().0.iter_mut().zip(originals) {
+          let error = |channel: usize| {
+            Self::clamp_byte(ERROR_BIAS + 2 * (i32::from(original[channel]) - i32::from(texel[channel])) / 3)
+          };
 
-    packed
-      .par_chunks_mut(width as usize * 4)
-      .zip(0..height)
-      .for_each(|(row, y)| {
-        for (texel, x) in row.as_chunks_mut::<4>().0.iter_mut().zip(0..width) {
-          *texel = pixel(x, y).0;
+          // Reversed again, so the error matches the channels of the normal the shader rebuilds.
+          *texel = [error(3), error(2), error(1), stored_levels[usize::from(source[0])]];
         }
       });
 
-    packed
+    restored
   }
 
-  /// Returns the stored height plane: the source's red channel, as in `DXTCompressBump`, rescaled by the virtual height
-  /// and centred.
+  /// Returns how many texels of `source` have each level in red.
+  fn count_levels(source: &RgbaImage) -> [u64; LEVELS] {
+    source
+      .par_chunks(source.width() as usize * 4)
+      .fold(
+        || [0; LEVELS],
+        |mut counts, row| {
+          for texel in row.as_chunks::<4>().0 {
+            counts[usize::from(texel[0])] += 1;
+          }
+
+          counts
+        },
+      )
+      .reduce(
+        || [0; LEVELS],
+        |one, other| std::array::from_fn(|level| one[level] + other[level]),
+      )
+  }
+
+  /// Returns the height to store for each source level, rescaled by the virtual height and centred, for a picture with
+  /// `counts` texels of each level.
   ///
   /// Centring makes parallax the same on bright and dark surfaces. The middle is nine parts the mean and one part the
   /// midpoint of the extremes, so a single very bright or dark region moves it little. A rescaled height past 255 is
   /// clamped where the SDK keeps its low eight bits, which wraps the peaks to the floor.
-  fn center_height(options: &GenerateBumpOptions) -> Vec<u8> {
-    let scale: f32 = (options.virtual_height / GenerateBumpOptions::DEFAULT_VIRTUAL_HEIGHT).powf(0.75);
+  fn center_levels(counts: &[u64; LEVELS], virtual_height: f32) -> [u8; LEVELS] {
+    let scale: f32 = (virtual_height / GenerateBumpOptions::DEFAULT_VIRTUAL_HEIGHT).powf(0.75);
     // A scale above one is softened, so a tall surface does not flatten against the top of the byte range.
     let scale: f32 = if scale > 1.0 { scale.sqrt() } else { scale };
+    let scaled: [u8; LEVELS] = std::array::from_fn(|level| Self::quantize_byte((level as f32 * scale + EPS_S).floor()));
 
-    let scaled: Vec<u8> = GreyPlane::from_channel(&options.height, 0)
-      .get_bytes()
-      .iter()
-      .map(|level| Self::quantize_byte((f32::from(*level) * scale + EPS_S).floor()))
-      .collect();
+    let (mut texels, mut total): (u64, u64) = (0, 0);
+    let (mut lowest, mut highest): (u8, u8) = (u8::MAX, 0);
 
-    let total: u32 = scaled.iter().map(|level| u32::from(*level)).sum();
-    let average: u32 = total / scaled.len() as u32;
-    let lowest: u32 = u32::from(*scaled.iter().min().unwrap_or(&0));
-    let highest: u32 = u32::from(*scaled.iter().max().unwrap_or(&0));
-    let median: u32 = (9 * average + (highest - lowest) / 2 + lowest) / 10;
-    let correction: i32 = HEIGHT_CENTER - median.cast_signed();
+    for (level, count) in scaled.into_iter().zip(*counts).filter(|(_, count)| *count > 0) {
+      texels += count;
+      total += u64::from(level) * count;
+      lowest = lowest.min(level);
+      highest = highest.max(level);
+    }
 
-    scaled
-      .into_iter()
-      .map(|level| Self::clamp_byte(i32::from(level) + correction))
-      .collect()
+    let average: i32 = (total / texels.max(1)) as i32;
+    let (lowest, highest): (i32, i32) = (i32::from(lowest), i32::from(highest));
+    let median: i32 = (9 * average + (highest - lowest) / 2 + lowest) / 10;
+
+    scaled.map(|level| Self::clamp_byte(i32::from(level) + HEIGHT_CENTER - median))
   }
 
   /// Truncates a computed level to a byte, clamped at either end.
@@ -293,10 +324,14 @@ impl GenerateBumpProcessor {
     value.clamp(0, 255) as u8
   }
 
-  /// Encodes one half in the pair's format with a mip chain, as the SDK's `fmt0` does for both.
-  fn encode(image: RgbaImage, options: &GenerateBumpOptions) -> XrfResult<DdsFile> {
-    DdsEncoding::new(options.format.to_candidate().to_image_format(), options.quality)
-      .encode(&DdsMipChain::build(image, DdsMipmaps::Filtered(options.mip_filter))?)
+  /// Builds the mip chain of one half, which the SDK's `fmt0` gives both.
+  fn build_chain(image: RgbaImage, options: &GenerateBumpOptions) -> XrfResult<DdsMipChain> {
+    DdsMipChain::build(image, DdsMipmaps::Filtered(options.mip_filter))
+  }
+
+  /// Encodes one half in the pair's format.
+  fn encode(chain: &DdsMipChain, options: &GenerateBumpOptions) -> XrfResult<DdsFile> {
+    DdsEncoding::new(options.format.to_candidate().to_image_format(), options.quality).encode(chain)
   }
 
   /// Returns the paths of both halves of `bump` in writing order: `<bump>.dds` and `<bump>#.dds`, as `DXTCompressBump`
@@ -330,7 +365,7 @@ mod tests {
   use xrf_job::{JobHandle, JobOutcome};
   use xrf_testing::GeneratedResources;
 
-  use super::GenerateBumpProcessor;
+  use super::{GenerateBumpProcessor, LEVELS};
   use crate::bump::generate_bump_format::GenerateBumpFormat;
   use crate::bump::generate_bump_gloss::GenerateBumpGloss;
   use crate::bump::generate_bump_options::GenerateBumpOptions;
@@ -446,6 +481,19 @@ mod tests {
     assert_eq!(companion.get_pixel(0, 7).0[3], 191);
 
     Ok(())
+  }
+
+  #[test]
+  fn a_height_of_8192_texels_a_side_is_centred_like_a_small_one() {
+    // Its levels add up to more than 32 bits hold.
+    let mut counts: [u64; LEVELS] = [0; LEVELS];
+
+    counts[200] = 8192 * 8192;
+
+    let stored: [u8; LEVELS] =
+      GenerateBumpProcessor::center_levels(&counts, GenerateBumpOptions::DEFAULT_VIRTUAL_HEIGHT);
+
+    assert_eq!(stored[200], 127);
   }
 
   #[test]

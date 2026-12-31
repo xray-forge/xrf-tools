@@ -1,6 +1,7 @@
 use xrf_image::RgbaImage;
+use xrf_job::parallel::prelude::*;
 
-/// Single plane of bytes, as the SDK's bump converter reads it; coordinates off the edge wrap.
+/// Single plane of bytes, as the SDK's bump converter reads it; rows off the edge wrap.
 pub(crate) struct GreyPlane {
   pub(crate) width: u32,
   pub(crate) height: u32,
@@ -33,14 +34,6 @@ impl GreyPlane {
     }
   }
 
-  /// Returns the byte at a coordinate, wrapped to the opposite edge when outside the image.
-  pub(crate) fn get_wrapped(&self, x: i64, y: i64) -> u8 {
-    let x: usize = x.rem_euclid(i64::from(self.width)) as usize;
-    let y: usize = y.rem_euclid(i64::from(self.height)) as usize;
-
-    self.bytes[y * self.width as usize + x]
-  }
-
   /// Returns one row's bytes, wrapped to the opposite edge when outside the image.
   pub(crate) fn get_row_wrapped(&self, y: i64) -> &[u8] {
     let y: usize = y.rem_euclid(i64::from(self.height)) as usize;
@@ -60,17 +53,19 @@ impl GreyPlane {
 
   /// Returns the mean of every byte, in the `0..=1` range of a gloss.
   ///
-  /// It sums in `f64`, where the SDK uses `f32`. An `f32` total drifts on a large texture: two million texels of 0.6
-  /// average to 0.613, which would make the gloss verdict depend on the texture's size.
+  /// It sums whole bytes, where the SDK sums `f32` levels. An `f32` total drifts on a large texture: two million texels
+  /// of 0.6 average to 0.613, which would make the gloss verdict depend on the texture's size.
   pub(crate) fn average(&self) -> f32 {
-    (self.bytes.iter().map(|byte| f64::from(*byte)).sum::<f64>() / self.bytes.len() as f64 / 255.0) as f32
+    let total: u64 = self.bytes.par_iter().map(|byte| u64::from(*byte)).sum();
+
+    (total as f64 / self.bytes.len() as f64 / 255.0) as f32
   }
 
-  fn from_pixels(image: &RgbaImage, byte: impl Fn([u8; 4]) -> u8) -> Self {
+  fn from_pixels(image: &RgbaImage, byte: impl Fn([u8; 4]) -> u8 + Sync) -> Self {
     Self {
       width: image.width(),
       height: image.height(),
-      bytes: image.pixels().map(|pixel| byte(pixel.0)).collect(),
+      bytes: image.as_chunks::<4>().0.par_iter().map(|texel| byte(*texel)).collect(),
     }
   }
 }
@@ -98,7 +93,7 @@ mod tests {
     // `(10 + 10 + 11) / 3` is 10.33, stored as the byte 10.
     let image: RgbaImage = RgbaImage::from_pixel(2, 2, Rgba([10, 10, 11, 255]));
 
-    assert_eq!(GreyPlane::from_rgb_average(&image).get_wrapped(0, 0), 10);
-    assert_eq!(GreyPlane::from_channel(&image, 2).get_wrapped(-1, -1), 11);
+    assert_eq!(GreyPlane::from_rgb_average(&image).get_bytes(), [10; 4]);
+    assert_eq!(GreyPlane::from_channel(&image, 2).get_row_wrapped(-1), [11; 2]);
   }
 }
