@@ -166,10 +166,7 @@ impl ProjectileFlight<'_> {
 
   /// Returns whether its engine burns in the tick of `time`.
   fn is_burning(&self, time: &LoopTime) -> bool {
-    self
-      .projectile
-      .find_burn_left(self.definition, time)
-      .is_some_and(|left| !left.is_zero())
+    self.projectile.is_burning(self.definition, time)
   }
 
   /// Returns the first contact on its `way`: a solid face, a prop or a creature's body.
