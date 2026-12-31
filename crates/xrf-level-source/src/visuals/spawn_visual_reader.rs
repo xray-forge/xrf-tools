@@ -53,7 +53,8 @@ impl SpawnVisualReader {
   }
 
   /// Returns the reader searching level directory `level` first, as the engine does.
-  pub(crate) fn beside(self, level: Option<XrayLogicalPath>) -> Self {
+  #[must_use]
+  pub fn beside(self, level: Option<XrayLogicalPath>) -> Self {
     Self { level, ..self }
   }
 
@@ -124,6 +125,38 @@ impl SpawnVisualReader {
   /// Returns whether [`Self::get`] would find a file or a definition for `name`, without reading the file.
   pub fn is_found(&self, name: &str) -> bool {
     self.find_file(name).is_ok()
+  }
+
+  /// Returns the glTF file that the definition of `name` names when it is not there, so that a placeholder is drawn;
+  /// `None` for a visual whose file is there, or that is not found at all.
+  pub fn find_missing_source(&self, name: &str) -> Option<String> {
+    let VisualFile::Authored(AuthoredFile { path, .. }) = self.find_file(name).ok()? else {
+      return None;
+    };
+    let is_there: bool = self.search.find(&path).is_ok_and(|asset| asset.is_some());
+
+    (!is_there).then_some(path)
+  }
+
+  /// Returns the path of our shared model `name` when X-Ray's file in a root of higher priority is drawn in its place;
+  /// `None` when ours is drawn or there is none.
+  pub fn find_hidden_model(&self, name: &str) -> Option<String> {
+    let rules: XrayAssetRules = XrayAssetType::Ogf.get_rules()?;
+    let VisualFile::Xray(drawn) = self.find_file(name).ok()? else {
+      return None;
+    };
+
+    // A level's own file is meant to be drawn before a shared one.
+    if *drawn.get_logical_path() != rules.locate(name).ok()? {
+      return None;
+    }
+
+    let authored: XrayLogicalPath = Self::locate_authored(rules, name)?;
+    let hidden: XrayAsset = self
+      .search
+      .find_first(&Self::list_authored(&authored, self.find_source(&authored)))?;
+
+    Some(String::from(hidden.get_logical_path().as_str()))
   }
 
   /// Returns whether `name`'s file holds geometry [`Self::get`] can pack, without packing it. Static vertices alone of an
@@ -279,16 +312,39 @@ impl SpawnVisualReader {
   /// Finds the shared model that X-Ray calls `reference`: ours under [`ModelName::DIRECTORY`], by its definition too,
   /// or the file of X-Ray in its own directory.
   fn find_shared_model(&self, rules: XrayAssetRules, reference: &str) -> Option<VisualFile> {
-    let authored: XrayLogicalPath = XrayLogicalPath::new(ModelName::DIRECTORY)
+    let authored: XrayLogicalPath = Self::locate_authored(rules, reference)?;
+
+    self.find_model(&authored, &rules.locate(reference).ok()?, self.find_source(&authored))
+  }
+
+  /// Returns the place of our shared model that X-Ray calls `reference`, with X-Ray's extension.
+  fn locate_authored(rules: XrayAssetRules, reference: &str) -> Option<XrayLogicalPath> {
+    XrayLogicalPath::new(ModelName::DIRECTORY)
       .and_then(|it| it.join(&rules.to_logical_path(reference)))
-      .ok()?;
+      .ok()
+  }
+
+  /// Finds what the definition of the shared model at `authored` tells, if it has one.
+  fn find_source(&self, authored: &XrayLogicalPath) -> Option<&ModelSource> {
     let name: String = ModelName::of_place(authored.as_str().rsplit_once('.')?.0);
-    let source: Option<&ModelSource> = self
+
+    self
       .visuals
       .get_or_read_definitions(|| self.read_definitions())
-      .get(&name);
+      .get(&name)
+  }
 
-    self.find_model(&authored, &rules.locate(reference).ok()?, source)
+  /// Lists the files that may give the model at `authored`, but for the extension: the definition `source` is from
+  /// first, then a glTF file of each format.
+  fn list_authored(authored: &XrayLogicalPath, source: Option<&ModelSource>) -> Vec<XrayLogicalPath> {
+    let path: &str = authored.as_str();
+    let stem: &str = path.rsplit_once('.').map_or(path, |(stem, _)| stem);
+    let definition: Option<XrayLogicalPath> = source.and_then(|it| XrayLogicalPath::new(&it.definition).ok());
+    let files = GltfFormat::ALL
+      .into_iter()
+      .filter_map(|format| XrayLogicalPath::new(&format!("{stem}.{}", format.get_extension())).ok());
+
+    definition.into_iter().chain(files).collect()
   }
 
   /// Finds X-Ray's file at `ogf`, or an authored one that stands for it, at `authored` but for the extension. The
@@ -299,15 +355,8 @@ impl SpawnVisualReader {
     ogf: &XrayLogicalPath,
     source: Option<&ModelSource>,
   ) -> Option<VisualFile> {
-    let definition: Option<XrayLogicalPath> = source.and_then(|it| XrayLogicalPath::new(&it.definition).ok());
-    let (stem, _) = authored.as_str().rsplit_once('.')?;
-    let mut paths: Vec<XrayLogicalPath> = definition.iter().cloned().collect();
+    let mut paths: Vec<XrayLogicalPath> = Self::list_authored(authored, source);
 
-    paths.extend(
-      GltfFormat::ALL
-        .into_iter()
-        .filter_map(|format| XrayLogicalPath::new(&format!("{stem}.{}", format.get_extension())).ok()),
-    );
     paths.push(ogf.clone());
 
     let asset: XrayAsset = self.search.find_first(&paths)?;
@@ -315,7 +364,9 @@ impl SpawnVisualReader {
 
     // A mod may replace the source's file alone, which leaves the definition in force.
     if let Some(source) = source
-      && (definition.as_ref() == Some(found) || XrayLogicalPath::new(&source.path).is_ok_and(|it| it == *found))
+      && [&*source.definition, source.path.as_str()]
+        .into_iter()
+        .any(|path| XrayLogicalPath::new(path).is_ok_and(|it| it == *found))
     {
       return Some(VisualFile::Authored(AuthoredFile {
         path: source.path.clone(),

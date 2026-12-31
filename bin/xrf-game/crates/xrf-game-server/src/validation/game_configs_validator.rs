@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use xrf_collections::BTreeMap;
+use xrf_definition::{DefinitionIssue, DefinitionIssues};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigIssue, ConfigSource, Severity};
 use xrf_game_state::{GameConfigCheck, GameDefinitions, GameWorldStart, LevelContents};
@@ -16,6 +17,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
+use crate::validation::game_model_check::GameModelCheck;
 use crate::validation::game_tree_visual_source::GameTreeVisualSource;
 
 /// Validator of a tree's configs without a running game. It resolves `system.ltx`, reads each kind of config with
@@ -29,6 +31,9 @@ impl GameConfigsValidator {
 
   /// Name of the check of the definition files.
   const DEFINITIONS_CHECK: &'static str = "definitions";
+
+  /// Name of the check of the models that definitions name.
+  const MODELS_CHECK: &'static str = "models";
 
   /// Name of the check that definitions cover the sections of X-Ray's configs.
   const XRAY_SECTIONS_CHECK: &'static str = "xray sections";
@@ -63,6 +68,7 @@ impl GameConfigsValidator {
         return Ok(Report::new(vec![
           Self::judge(Self::RESOLVE_CHECK, started.elapsed(), vec![refusal])?,
           Self::report_definitions(files, &definitions, &sounds, &models, &levels)?,
+          Self::report_models(files, &definitions.definitions)?,
           Self::report_world(files, &definitions.definitions, &levels.definitions, None)?,
         ]));
       }
@@ -95,6 +101,7 @@ impl GameConfigsValidator {
       &models,
       &levels,
     )?);
+    reports.push(Self::report_models(files, &definitions.definitions)?);
     reports.push(Self::report_world(
       files,
       &definitions.definitions,
@@ -123,14 +130,7 @@ impl GameConfigsValidator {
       .chain(&sounds.issues)
       .chain(&models.issues)
       .chain(&levels.issues)
-      .map(|issue| {
-        let create = match issue.severity {
-          Severity::Failure => Finding::failure,
-          Severity::Warning => Finding::warning,
-        };
-
-        create(rule.clone(), Some(issue.location.to_string()), issue.describe())
-      })
+      .map(|issue| Self::create_definition_finding(&rule, issue))
       .chain(
         unread
           .into_iter()
@@ -141,6 +141,19 @@ impl GameConfigsValidator {
     let elapsed: Duration = definitions.elapsed + sounds.elapsed + models.elapsed + levels.elapsed;
 
     Self::judge(Self::DEFINITIONS_CHECK, elapsed, findings)
+  }
+
+  /// Reports the models that the definition files name, those of every level of `definitions` too.
+  fn report_models(files: &GameFileSystem, definitions: &GameDefinitions) -> XrfResult<CheckReport> {
+    let started: Instant = Instant::now();
+    let rule: RuleId = Self::create_rule(Self::MODELS_CHECK)?;
+    let issues: DefinitionIssues = GameModelCheck::run(files, &definitions.levels)?;
+    let findings: Vec<Finding> = issues
+      .iter()
+      .map(|issue| Self::create_definition_finding(&rule, issue))
+      .collect();
+
+    Self::judge(Self::MODELS_CHECK, started.elapsed(), findings)
   }
 
   /// Reports the world: the graphs of its levels, why a new game cannot start in it, the placements of `definitions` on
@@ -233,6 +246,16 @@ impl GameConfigsValidator {
         Self::judge(check.name, check.elapsed, findings)
       })
       .collect()
+  }
+
+  /// Creates the finding of `issue`, which a definition file has, for `rule`.
+  fn create_definition_finding(rule: &RuleId, issue: &DefinitionIssue) -> Finding {
+    let create = match issue.severity {
+      Severity::Failure => Finding::failure,
+      Severity::Warning => Finding::warning,
+    };
+
+    create(rule.clone(), Some(issue.location.to_string()), issue.describe())
   }
 
   /// Creates the finding of `issue` for the check `name`. Its subject is `file:line` when `location` is known, else the

@@ -62,6 +62,8 @@ burn = 0.1
   and clip sets they name exist.
 - X-Ray's own models stay under `meshes`. A name such as `dynamics\box\plank` finds `models/dynamics/box/plank.glb`
   before `meshes/dynamics/box/plank.ogf`, but a mod's file of either kind wins over the game's.
+  `xrf-game validate-configs` warns of a `visual` whose model has no file, and of an `.ogf` that a mod puts over a glTF
+  model.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
   `robbed and item_count(actor, medkit) >= 2`. [Conditions](../conditions.md) explains how to write one.
 

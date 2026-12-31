@@ -128,6 +128,7 @@ fn checks_the_definition_files_whether_or_not_the_configs_resolve() {
     .expect("the definitions are checked");
     let definitions: &CheckReport = check(&report, "definitions");
 
+    assert_eq!(check(&report, "models").status(), Status::Passed);
     assert_eq!(definitions.status(), Status::Failed);
     assert_eq!(definitions.findings().len(), 2, "{definitions:?}");
     assert!(
@@ -313,6 +314,79 @@ fn reports_the_definitions_of_models() {
       "[model.weapons.ak74u]"
     ),
     "{definitions:?}"
+  );
+}
+
+#[test]
+fn warns_of_a_model_without_a_file_where_a_definition_names_it() {
+  let report: Report = validate(
+    "named-models",
+    &[
+      ("configs/system.ltx", ""),
+      (
+        "definitions/items/props.ltx",
+        "[item.plank]\nvisual = props\\plank\n\n[item.crate]\nvisual = props\\crate\n\n\
+         [item.box]\nvisual = props\\plank.glb\n\n[item.board]\nvisual = \"props\\plank\"\n\n\
+         [item.lost]\nvisual = props\\lost\n",
+      ),
+      (
+        "definitions/models/lost.ltx",
+        "[model.props.lost]\nsource = models\\props\\gone.glb\n",
+      ),
+      (
+        "definitions/weapons/guns.ltx",
+        "[weapon_hud.gun]\nvisual = guns\\gun.ogf\n",
+      ),
+      ("definitions/levels/hilltop.ltx", "[level.hilltop]\n"),
+      ("definitions/levels/shore.ltx", "[level.shore]\n"),
+      (
+        "definitions/levels/shore/doors.ltx",
+        "[placement.shore.door]\nvisual = door\n",
+      ),
+      (
+        "definitions/placements/doors.ltx",
+        "[placement.hilltop.door]\nvisual = door\n",
+      ),
+      ("levels/shore/door.ogf", ""),
+      ("meshes/guns/gun.ogf", ""),
+      ("models/props/plank.glb", ""),
+    ],
+  )
+  .expect("the tree is checked");
+  let models: &CheckReport = check(&report, "models");
+
+  assert_eq!(models.status(), Status::Passed);
+  assert_eq!(models.findings().len(), 4, "{models:?}");
+  assert!(
+    has(
+      models,
+      "definitions\\items\\props.ltx:14",
+      "[item.lost] visual: 'props\\lost' is drawn as a box, since its definition names models\\props\\gone.glb"
+    ),
+    "{models:?}"
+  );
+  assert!(
+    has(
+      models,
+      "definitions\\items\\props.ltx:5",
+      "[item.crate] visual: 'props\\crate' has no file under models or meshes, so nothing is drawn"
+    ),
+    "{models:?}"
+  );
+  assert!(
+    has(
+      models,
+      "definitions\\placements\\doors.ltx:2",
+      "[placement.hilltop.door] visual: 'door' has no file under models or meshes, nor beside the level 'hilltop'"
+    ),
+    "{models:?}"
+  );
+  assert!(
+    models
+      .findings()
+      .iter()
+      .any(|finding| finding.message().ends_with("did you mean 'props\\plank'?")),
+    "{models:?}"
   );
 }
 

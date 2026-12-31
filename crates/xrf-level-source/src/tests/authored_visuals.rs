@@ -258,6 +258,52 @@ fn finds_a_model_beside_the_level_before_a_shared_authored_one() -> XrfResult {
 }
 
 #[test]
+fn names_the_authored_model_that_a_file_of_x_ray_in_a_higher_root_hides() -> XrfResult {
+  let game: FixtureTree = FixtureTree::new("authored_visual_hidden_game");
+  let mods: FixtureTree = FixtureTree::new("authored_visual_hidden_mod");
+
+  write(&game, GltfPartFixture::default(), GltfFormat::Binary)?;
+  write_definitions(&game, "planks.ltx")?;
+  write_ogf(&game, "plank")?;
+
+  assert_eq!(open(&game).find_hidden_model(NAME), None, "ours is drawn");
+
+  write_ogf(&mods, "mossy_plank")?;
+  write_ogf(&mods, "barrel")?;
+
+  let reader: SpawnVisualReader = open_over(&mods, &game)?;
+
+  assert_eq!(
+    reader.find_hidden_model(VARIANT).as_deref(),
+    Some("definitions\\models\\box\\planks.ltx")
+  );
+  assert_eq!(reader.find_hidden_model(NAME), None);
+  assert_eq!(reader.find_hidden_model("dynamics\\box\\barrel"), None, "none is ours");
+
+  Ok(())
+}
+
+#[test]
+fn names_the_file_that_a_definition_names_and_that_is_not_there() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_missing_source");
+
+  write_definitions(&tree, "planks.ltx")?;
+
+  let lost: Option<String> = open(&tree).find_missing_source(VARIANT);
+
+  assert_eq!(lost.as_deref(), Some("models\\dynamics\\box\\plank.glb"));
+
+  write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
+
+  let reader: SpawnVisualReader = open(&tree);
+
+  assert_eq!(reader.find_missing_source(VARIANT), None);
+  assert_eq!(reader.find_missing_source("dynamics\\box\\barrel"), None);
+
+  Ok(())
+}
+
+#[test]
 fn passes_over_an_authored_model_in_the_directory_of_x_ray() -> XrfResult {
   let tree: FixtureTree = FixtureTree::new("authored_visual_misplaced");
 

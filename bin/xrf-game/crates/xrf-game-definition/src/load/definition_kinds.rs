@@ -69,7 +69,7 @@ impl DefinitionKinds {
   }
 
   /// Returns the parts of each kind, by which a header's name is told from the path after it.
-  pub(crate) fn collect_parts(&self) -> DefinitionKindParts {
+  pub fn collect_parts(&self) -> DefinitionKindParts {
     self
       .kinds
       .values()

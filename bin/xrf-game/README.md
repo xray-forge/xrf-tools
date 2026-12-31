@@ -192,7 +192,10 @@ every issue in one run. It checks in this order:
    section is one. A start of a game does not check it;
 6. `definitions`: the definition files, those of every level too, and that a level is declared for each directory of
    them;
-7. `world`: the graphs of the levels read and join, a new game starts there, every placement is on one of the levels,
+7. `models`: the model that each `visual` names has a file, under `models` or X-Ray's `meshes`, or beside the level of
+   a placement, the glTF file that its definition names is there, and no `.ogf` in a root of higher priority hides a
+   model of ours. A start of a game does not check it;
+8. `world`: the graphs of the levels read and join, a new game starts there, every placement is on one of the levels,
    and the placements have the volumes that rules and state machines name. A tree whose definitions declare no level
    skips it, with a warning.
 
@@ -205,13 +208,14 @@ entities: passed, 0 failures, 0 warnings, 0.3ms
 new games: passed, 0 failures, 0 warnings, 0.1ms
 xray sections: passed, 0 failures, 0 warnings, 2.1ms
 definitions: passed, 0 failures, 1 warnings, 0.3ms
+models: passed, 0 failures, 0 warnings, 31.6ms
 volumes: passed, 0 failures, 0 warnings, 90.2ms
 ```
 
 - The file and line are where the value is written: the parent's line for an inherited value, the section's header for a
   missing key.
-- Configs that do not parse or resolve stop their checks at the first such error. The definition files and the volumes
-  are still checked.
+- Configs that do not parse or resolve stop their checks at the first such error. The definition files, the
+  models they name and the levels are still checked.
 - A failure is a value the game cannot read or use. A warning is a value that reads but has no or less effect; it never
   fails a check.
 - `--json` prints an [xrf-report](../../crates/xrf-report/README.md) `Report`. Standard output carries only the report;
