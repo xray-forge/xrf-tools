@@ -20,5 +20,4 @@ fn the_outcome_of_a_pair_is_the_worse_input() {
   assert_eq!(XrayBumpOutcome::of_pair(&dummy, &missing), XrayBumpOutcome::Missing);
   assert!(XrayBumpOutcome::Dummy.is_degraded());
   assert!(!XrayBumpOutcome::Bumped.is_degraded());
-  assert!(!XrayBumpOutcome::Flat.is_bump_path());
 }

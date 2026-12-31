@@ -1,5 +1,5 @@
 use xray_shaders::{ShaderBlender, ShaderBlenderClass};
-use xrf_material::{XraySurfaceTerrain, XraySurfaceTerrainLayer};
+use xrf_material::{XrayBumpNaming, XraySurfaceTerrain, XraySurfaceTerrainLayer};
 
 /// Terrain layers of the blender classes that the deferred renderers draw as terrain.
 pub(crate) struct XraySurfaceTerrainRule;
@@ -30,7 +30,7 @@ impl XraySurfaceTerrainRule {
         .filter(|reference| !reference.is_empty() && *reference != ShaderBlender::NULL_TEXTURE)
         .map(|reference| XraySurfaceTerrainLayer {
           reference: reference.to_owned(),
-          bump: format!("{reference}_bump"),
+          bump: XrayBumpNaming::bump_of(reference),
         })
     });
     let layers: [XraySurfaceTerrainLayer; 4] = [layers.next()??, layers.next()??, layers.next()??, layers.next()??];

@@ -46,11 +46,6 @@ impl XrayBumpOutcome {
     Self::of_input(bump).max(Self::of_input(companion))
   }
 
-  /// Returns whether the bump shader variant is used, whatever is bound to it.
-  pub fn is_bump_path(self) -> bool {
-    self != Self::Flat
-  }
-
   /// Returns whether the engine draws something other than the declared bump.
   pub fn is_degraded(self) -> bool {
     matches!(self, Self::Dummy | Self::Missing)

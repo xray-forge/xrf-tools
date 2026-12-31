@@ -34,25 +34,21 @@ impl XraySurfaceResolver {
   ///
   /// A shader library that is missing or cannot be read is reported by each surface that needs it.
   pub fn open(search: &XraySearch, scope: XrayTextureScope) -> Self {
-    let Some(asset) = search.find(Self::SHADER_LIBRARY_LOGICAL_PATH).ok().flatten() else {
-      return Self {
-        search: search.clone(),
-        scope,
-        source: XraySurfaceSource::Absent,
-        scripts: XraySurfaceScripts::default(),
-      };
-    };
-
-    Self {
-      search: search.clone(),
-      scope,
-      source: match Self::read(search, &asset) {
+    let source: XraySurfaceSource = match search.find(Self::SHADER_LIBRARY_LOGICAL_PATH).ok().flatten() {
+      None => XraySurfaceSource::Absent,
+      Some(asset) => match Self::read(search, &asset) {
         Ok(library) => XraySurfaceSource::Read { asset, library },
         Err(error) => XraySurfaceSource::Unreadable {
           asset,
           reason: error.to_string(),
         },
       },
+    };
+
+    Self {
+      search: search.clone(),
+      scope,
+      source,
       scripts: XraySurfaceScripts::default(),
     }
   }

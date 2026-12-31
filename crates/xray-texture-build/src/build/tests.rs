@@ -307,7 +307,7 @@ fn takes_the_external_normal_map_a_bump_descriptor_names_as_the_sdk_does() -> Xr
 
   assert!(build(given)?.texture.bump.is_some());
 
-  // The map is named and not given, given and not named, or of a shape the SDK refuses.
+  // The map is named and not given, given and not named, or one the SDK refuses.
   assert!(build(options("named_missing", named.clone(), translucent(16))).is_err());
 
   let mut unnamed: BuildThmTextureOptions = options("unnamed_bump", bump_descriptor(None), translucent(16));
@@ -316,11 +316,19 @@ fn takes_the_external_normal_map_a_bump_descriptor_names_as_the_sdk_does() -> Xr
 
   assert!(build(unnamed).is_err());
 
-  let mut mismatched: BuildThmTextureOptions = options("mismatched_bump", named, translucent(16));
+  let mut mistyped: BuildThmTextureNormalMap = normal_map(16);
+  let mut compressed: BuildThmTextureNormalMap = normal_map(16);
 
-  mismatched.normal_map = Some(normal_map(8));
+  mistyped.descriptor.texture_type = Some(ThmTextureType::Image);
+  compressed.descriptor.texture_param = descriptor(ThmFormat::Dxt5, &[], ThmMipFilter::Box).texture_param;
 
-  assert!(build(mismatched).is_err());
+  for refused in [normal_map(8), mistyped, compressed] {
+    let mut given: BuildThmTextureOptions = options("refused_bump", named.clone(), translucent(16));
+
+    given.normal_map = Some(refused);
+
+    assert!(build(given).is_err());
+  }
 
   let mut image: BuildThmTextureOptions = options(
     "image_with_normals",
