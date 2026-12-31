@@ -7,11 +7,6 @@ import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 export const LEVEL_CAPTURE_SETTLE_FRAMES: ReadonlyArray<number> = [8, 16, 32, 64];
 
 /**
- * Largest texture side that every GPU supports, wgpu's default limit; a supersampled tile must fit in it.
- */
-export const LEVEL_CAPTURE_DRAWN_MOST: number = 8192;
-
-/**
  * DDS formats of a map export, the default first.
  */
 export const LEVEL_CAPTURE_DDS_FORMATS: ReadonlyArray<IChoiceFormRowOption<ETextureEncodingFormat>> = [

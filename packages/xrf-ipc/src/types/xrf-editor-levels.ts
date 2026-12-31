@@ -4,17 +4,16 @@ import { LevelCompileReport } from "#/types/xray-level-compiler";
 import { LevelBuildReport, LevelDecompileReport } from "#/types/xray-level-rawdata";
 import { XrayEngineChoice } from "#/types/xrf-engine-target";
 import { JobOutcome } from "#/types/xrf-job";
+import { LevelMapDdsSettings, LevelMapPlan, LevelMapRequest } from "#/types/xrf-level-map-renderer";
 import { LevelObjectKind } from "#/types/xrf-level-presentation";
 import { LevelMapArea, LevelSource } from "#/types/xrf-level-source";
 import { Vector2d, Vector3d } from "#/types/xrf-math";
 import {
   RenderHelperIcon,
-  RenderMapCapture,
   RenderScreenshot,
   RenderSequenceCapture,
   RenderViewportId,
 } from "#/types/xrf-renderer-contract";
-import { TextureEncodingFormat, TextureEncodingQuality } from "#/types/xrf-texture";
 import { XrayRoots } from "#/types/xrf-vfs";
 import { VisualBounds } from "#/types/xrf-visual";
 
@@ -147,16 +146,8 @@ export type MapAnnotationsWriteRequest = {
 /** Request to capture a level map in a viewport into a PNG at `path`. */
 export type MapCaptureRequest = {
   viewport: RenderViewportId;
-  capture: RenderMapCapture;
+  map: LevelMapRequest;
   path: string;
-};
-
-/** DDS settings of a level map's export: its format, encoding quality and mipmaps. */
-export type MapDdsExport = {
-  format: TextureEncodingFormat;
-  quality: TextureEncodingQuality;
-  /** Whether the DDS has its whole mip chain, reduced with the X-Ray converter's Kaiser kernel. */
-  isMipmapped: boolean;
 };
 
 /** Use of the annotations SVG beside a capture in the map's export. */
@@ -188,7 +179,7 @@ export type MapExportFormat =
   | { kind: "svg" }
   | ({
       kind: "dds";
-    } & MapDdsExport);
+    } & LevelMapDdsSettings);
 
 /** Size of an exported level map, in pixels; the capture's size for an SVG. */
 export type MapExportOutcome = {
@@ -208,6 +199,16 @@ export type MapExportRequest = {
   backdrop: [number, number, number] | null;
   /** Use of the annotations; absent for the map alone. */
   annotations: MapExportAnnotations | null;
+};
+
+/** Plan of a level map, with the supersampling of its size, which a request that describes no map has too. */
+export type MapPlanOutcome = {
+  /** Plan of the map, absent for a request that describes none. */
+  plan: LevelMapPlan | null;
+  /** Supersampling factor requested, or the default of the size. */
+  supersampling: number;
+  /** Factors that every GPU can draw at the size, lowest first. */
+  supersamplings: Array<number>;
 };
 
 /** Whether this machine can record a viewport, and the reason when it cannot, such as a missing Media Foundation. */

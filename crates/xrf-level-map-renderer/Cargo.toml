@@ -1,0 +1,31 @@
+[package]
+name = "xrf-level-map-renderer"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+xrf-dds = { workspace = true }
+xrf-error = { workspace = true }
+xrf-image = { workspace = true }
+xrf-ipc = { workspace = true, optional = true }
+xrf-job = { workspace = true }
+xrf-level-source = { workspace = true }
+xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-texture = { workspace = true }
+
+[features]
+# Emits TypeScript mirrors of the request, the plan and their defaults. Nothing in a normal build turns this on.
+typescript-bindings = [
+  "specta",
+  "xrf-ipc",
+  "xrf-level-source/typescript-bindings",
+  "xrf-texture/typescript-bindings",
+]
+
+[lints]
+workspace = true

@@ -9831,6 +9831,7 @@ dependencies = [
  "xrf-ini",
  "xrf-ipc",
  "xrf-job",
+ "xrf-level-map-renderer",
  "xrf-level-presentation",
  "xrf-level-source",
  "xrf-ltx",
@@ -11469,6 +11470,23 @@ dependencies = [
  "xrf-error",
  "xrf-profiler",
  "xrf-units",
+]
+
+[[package]]
+name = "xrf-level-map-renderer"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "specta",
+ "xrf-dds",
+ "xrf-error",
+ "xrf-image",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-level-source",
+ "xrf-renderer",
+ "xrf-renderer-contract",
+ "xrf-texture",
 ]
 
 [[package]]

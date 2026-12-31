@@ -1,5 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { formatCount, formatNumber } from "@xrf/format";
+import { LEVEL_MAP_SUPERSAMPLINGS, LevelMapPlan } from "@xrf/ipc/types/xrf-level-map-renderer";
+import { Nullable } from "@xrf/types";
 import { Button } from "@xrf/ui/button";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { CheckboxFormRow } from "@xrf/ui/form/checkbox-row";
@@ -16,11 +18,8 @@ import {
   ELevelMapLook,
   ILevelMapParameters,
   ILevelMapRect,
-  isLevelMapSupersamplingDrawn,
+  IPlannedLevelMap,
   LEVEL_MAP_LONG_SIDES,
-  LEVEL_MAP_SUPERSAMPLINGS,
-  toLevelMapMetresPerPixel,
-  toLevelMapTileCount,
 } from "@/tools/level-viewer/lib/map/level-map-capture";
 import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 /**
@@ -58,8 +57,8 @@ export function LevelViewerMapParameters({
     supersampling,
     settleFrames,
   } = parameters;
-  const [width, height]: [number, number] = captureService.mapSize ?? [longSide, longSide];
-  const tiles: number = toLevelMapTileCount(width, height);
+  const planned: Nullable<IPlannedLevelMap> = captureService.planned.value;
+  const plan: Nullable<LevelMapPlan> = planned?.plan ?? null;
   const isCustom: boolean = area === ELevelMapArea.CUSTOM;
   const areas: ReadonlyArray<IChoiceFormRowOption<ELevelMapArea>> = [
     { value: ELevelMapArea.LEVEL_MAP, label: "Level map", isDisabled: captureService.levelMapRect === null },
@@ -208,9 +207,11 @@ export function LevelViewerMapParameters({
         onChange={onLongSide}
       />
       <Typography className={"text-text-secondary"} variant={"caption"}>
-        {`${formatCount(width)} × ${formatCount(height)} pixels · ` +
-          `${formatNumber(toLevelMapMetresPerPixel(rect, longSide), 2)} m a pixel · ` +
-          `${formatCount(tiles)} ${tiles === 1 ? "tile" : "tiles"}`}
+        {plan
+          ? `${formatCount(plan.width)} × ${formatCount(plan.height)} pixels · ` +
+            `${formatNumber(plan.metresPerPixel, 2)} m a pixel · ` +
+            `${formatCount(plan.tiles)} ${plan.tiles === 1 ? "tile" : "tiles"}`
+          : "—"}
       </Typography>
 
       <ChoiceFormRow
@@ -246,9 +247,9 @@ export function LevelViewerMapParameters({
         options={LEVEL_MAP_SUPERSAMPLINGS.map((times: number) => ({
           value: String(times),
           label: `${times}×`,
-          isDisabled: !isLevelMapSupersamplingDrawn(longSide, times),
+          isDisabled: planned !== null && !planned.supersamplings.includes(times),
         }))}
-        value={String(supersampling)}
+        value={String(supersampling ?? planned?.supersampling ?? "")}
         onChange={onSupersampling}
       />
       <ChoiceFormRow

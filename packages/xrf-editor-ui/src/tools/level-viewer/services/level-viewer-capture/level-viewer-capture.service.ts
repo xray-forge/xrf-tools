@@ -1,11 +1,12 @@
 import { inject, Injectable } from "@wirestate/core";
-import { BoundAction, Computed, flowResult, RefObservable, runInAction } from "@wirestate/mobx";
+import { BoundAction, comparer, Computed, flowResult, RefObservable, runInAction } from "@wirestate/mobx";
 import { transformError, XrfApplicationError } from "@xrf/errors";
-import { call, LeadingFlow, TFlow } from "@xrf/flow";
+import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { LEVELS_JOB_CAPTURE_MAP } from "@xrf/ipc/types/xrf-editor-levels";
 import { CaptureOutcome } from "@xrf/ipc/types/xrf-editor-render";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
+import { LEVEL_MAP_WEATHER_CYCLE, LevelMapRequest } from "@xrf/ipc/types/xrf-level-map-renderer";
 import { LevelMapDescription, SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
@@ -24,6 +25,7 @@ import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 import { ENotificationSeverity } from "@/core/notifications/lib";
+import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { CAPTURE_LEVEL_MAP_KEYBIND_COMMAND } from "@/tools/level-viewer/commands";
 import { describeLevelCaptureOutcome } from "@/tools/level-viewer/lib/capture/describe-level-capture-outcome";
@@ -35,23 +37,16 @@ import {
   ILevelMapParameters,
   ILevelMapRect,
   ILevelMapVolume,
-  isLevelMapCapturable,
+  IPlannedLevelMap,
   toDefaultLevelMapParameters,
   toLevelMapAreaRect,
   toLevelMapRect,
-  toLevelMapSize,
-  toLevelMapSupersampling,
+  toLevelMapRequest,
   toLevelMapViewRect,
   toLevelMapVolume,
-  toRenderMapCapture,
 } from "@/tools/level-viewer/lib/map/level-map-capture";
 import { LevelViewerCaptureResultService } from "@/tools/level-viewer/services/level-viewer-capture-result";
 import { LevelViewerRecordingService } from "@/tools/level-viewer/services/level-viewer-recording";
-
-/**
- * Weather cycle that `CDemoRecord` captures a level map in.
- */
-const MAP_WEATHER_CYCLE: string = "map";
 
 /**
  * Service that captures level maps: it holds the dialog's parameters and runs the capture as a job.
@@ -67,6 +62,9 @@ export class LevelViewerCaptureService {
   public readonly operation: JobOperation<CaptureOutcome> = new JobOperation(this.log, {
     kinds: [LEVELS_JOB_CAPTURE_MAP],
   });
+
+  /** Last plan the backend answered; until it answers again, it is of earlier parameters. */
+  public readonly planned: CommandOperation<IPlannedLevelMap> = new CommandOperation(this.log);
 
   @RefObservable()
   public isOpen: boolean = false;
@@ -142,19 +140,19 @@ export class LevelViewerCaptureService {
   }
 
   /**
-   * Whether the parameters describe a map that can be captured and no capture runs.
+   * Whether the backend has planned a map of the current parameters, and no capture runs.
    */
   @Computed()
   public get canCapture(): boolean {
-    return !this.isCapturing && this.mapParameters !== null && isLevelMapCapturable(this.mapParameters);
-  }
+    const planned: Nullable<IPlannedLevelMap> = this.planned.value;
 
-  /**
-   * Width and height of the map in pixels, or null without parameters.
-   */
-  @Computed()
-  public get mapSize(): Nullable<[number, number]> {
-    return this.mapParameters ? toLevelMapSize(this.mapParameters.rect, this.mapParameters.longSide) : null;
+    return (
+      !this.isCapturing &&
+      this.mapParameters !== null &&
+      planned !== null &&
+      planned.plan !== null &&
+      comparer.structural(planned.request, toLevelMapRequest(this.mapParameters))
+    );
   }
 
   /**
@@ -172,7 +170,8 @@ export class LevelViewerCaptureService {
 
     runInAction(() => {
       this.resultService.reset();
-      this.mapParameters = toDefaultLevelMapParameters(this.levelMapRect, volume);
+      this.mapParameters = null;
+      this.changeParameters(toDefaultLevelMapParameters(this.levelMapRect, volume));
       this.isOpen = true;
     });
   }
@@ -191,21 +190,17 @@ export class LevelViewerCaptureService {
   /**
    * Changes the map's parameters.
    *
-   * A new size also sets its default supersampling, unless the patch has one.
+   * A new size also returns to its default supersampling, unless the patch has one.
    *
    * @param patch - Parameters to change.
    */
   @BoundAction()
   public setMapParameters(patch: Partial<ILevelMapParameters>): void {
-    if (!this.mapParameters) {
-      return;
+    if (this.mapParameters) {
+      const supersampling: Nullable<number> = patch.longSide === undefined ? this.mapParameters.supersampling : null;
+
+      this.changeParameters({ ...this.mapParameters, supersampling, ...patch });
     }
-
-    const supersampling: number =
-      patch.supersampling ??
-      (patch.longSide === undefined ? this.mapParameters.supersampling : toLevelMapSupersampling(patch.longSide));
-
-    this.mapParameters = { ...this.mapParameters, ...patch, supersampling };
   }
 
   /**
@@ -216,11 +211,11 @@ export class LevelViewerCaptureService {
     const volume: Nullable<ILevelMapVolume> = this.volume;
 
     if (this.mapParameters && volume) {
-      this.mapParameters = {
+      this.changeParameters({
         ...this.mapParameters,
         area,
         rect: toLevelMapAreaRect(area, this.levelMapRect, volume, this.mapParameters.rect),
-      };
+      });
     }
   }
 
@@ -232,11 +227,11 @@ export class LevelViewerCaptureService {
     const camera: Nullable<ILevelCamera> = this.cameraService.reading;
 
     if (this.mapParameters && camera) {
-      this.mapParameters = {
+      this.changeParameters({
         ...this.mapParameters,
         area: ELevelMapArea.CUSTOM,
         rect: toLevelMapViewRect(camera.position, this.mapParameters.bottom),
-      };
+      });
     }
   }
 
@@ -248,10 +243,10 @@ export class LevelViewerCaptureService {
     const camera: Nullable<ILevelCamera> = this.cameraService.reading;
 
     if (this.mapParameters && camera) {
-      this.mapParameters = {
+      this.changeParameters({
         ...this.mapParameters,
         top: Math.max(camera.position.y, this.mapParameters.bottom + 1),
-      };
+      });
     }
   }
 
@@ -263,7 +258,7 @@ export class LevelViewerCaptureService {
     const volume: Nullable<ILevelMapVolume> = this.volume;
 
     if (this.mapParameters && volume) {
-      this.mapParameters = { ...this.mapParameters, bottom: volume.bottom, top: volume.top };
+      this.changeParameters({ ...this.mapParameters, bottom: volume.bottom, top: volume.top });
     }
   }
 
@@ -298,7 +293,7 @@ export class LevelViewerCaptureService {
         kind: LEVELS_JOB_CAPTURE_MAP,
         invoke: async (id, progress): Promise<CaptureOutcome> => {
           const outcome: Nullable<CaptureOutcome> = await this.capturesService.captureMap(
-            toRenderMapCapture(parameters),
+            toLevelMapRequest(parameters),
             path,
             { id, progress }
           );
@@ -334,6 +329,33 @@ export class LevelViewerCaptureService {
   }
 
   /**
+   * Sets the map's parameters, and plans the map again when its request changes.
+   */
+  @BoundAction()
+  private changeParameters(parameters: ILevelMapParameters): void {
+    const previous: Nullable<LevelMapRequest> = this.mapParameters && toLevelMapRequest(this.mapParameters);
+    const request: LevelMapRequest = toLevelMapRequest(parameters);
+
+    this.mapParameters = parameters;
+
+    if (!comparer.structural(previous, request)) {
+      void this.plan(request);
+    }
+  }
+
+  /**
+   * Asks the backend to plan a map. The previous plan stays until it answers.
+   */
+  @LatestFlow()
+  private *plan(request: LevelMapRequest): TFlow {
+    yield* this.planned.run({
+      name: "Plan level map",
+      command: async () => ({ ...(await levelsCommands.planMap(request)), request }),
+      failure: "Could not plan the level map",
+    });
+  }
+
+  /**
    * Applies a map's look to the view: the map's weather or the view's held one, and the switches of what is drawn.
    *
    * @param parameters - Parameters of the map.
@@ -357,7 +379,7 @@ export class LevelViewerCaptureService {
     }
 
     try {
-      await flowResult(this.weatherService.cutTo(MAP_WEATHER_CYCLE));
+      await flowResult(this.weatherService.cutTo(LEVEL_MAP_WEATHER_CYCLE));
     } catch (error: unknown) {
       // A game without a map weather is captured in its current one, held at noon.
       this.log.warn("No map weather to capture under, the current one at noon instead:", error);

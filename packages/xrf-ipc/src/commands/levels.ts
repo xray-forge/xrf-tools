@@ -15,6 +15,7 @@ import {
   MapCaptureRequest,
   MapExportOutcome,
   MapExportRequest,
+  MapPlanOutcome,
   RecordingAvailability,
   RecordingOutcome,
   RecordingProgress,
@@ -33,6 +34,7 @@ import {
 import { CaptureOutcome } from "#/types/xrf-editor-render";
 import { WeatherCycleId } from "#/types/xrf-environment";
 import { JobProgress } from "#/types/xrf-job";
+import { LevelMapRequest } from "#/types/xrf-level-map-renderer";
 import { LevelObjectsDescription } from "#/types/xrf-level-presentation";
 import {
   LevelConsoleDefaults,
@@ -85,6 +87,7 @@ export enum ELevelsCommand {
   LOCATE_SCENE_OBJECT = "plugin:levels|locate_scene_object",
   OPEN_LEVEL = "plugin:levels|open_level",
   OPEN_SCENE = "plugin:levels|open_scene",
+  PLAN_MAP = "plugin:levels|plan_map",
   READ_LEVEL_CYCLE = "plugin:levels|read_level_cycle",
   READ_VIEW = "plugin:levels|read_view",
   RESTORE_LEVEL = "plugin:levels|restore_level",
@@ -276,6 +279,8 @@ export const levelsCommands = {
    */
   openScene: (sessionId: SessionId, request: SceneOpenRequest) =>
     __TAURI_INVOKE<SessionSnapshot<SelectedSceneDescription>>(ELevelsCommand.OPEN_SCENE, { sessionId, request }),
+  /** Returns the size and quality a level map would be captured at, and the supersampling its size allows. */
+  planMap: (map: LevelMapRequest) => __TAURI_INVOKE<MapPlanOutcome>(ELevelsCommand.PLAN_MAP, { map }),
   /**
    * Reads any weather cycle or effect of the game as the open level's engine loads it, including one the level does not
    * list.
@@ -417,6 +422,7 @@ export interface ILevelsCommandSignatures {
   >;
   [ELevelsCommand.OPEN_LEVEL]: IIpcCommandSignature<typeof levelsCommands.openLevel, ["sessionId", "request"]>;
   [ELevelsCommand.OPEN_SCENE]: IIpcCommandSignature<typeof levelsCommands.openScene, ["sessionId", "request"]>;
+  [ELevelsCommand.PLAN_MAP]: IIpcCommandSignature<typeof levelsCommands.planMap, ["map"]>;
   [ELevelsCommand.READ_LEVEL_CYCLE]: IIpcCommandSignature<typeof levelsCommands.readLevelCycle, ["sessionId", "cycle"]>;
   [ELevelsCommand.READ_VIEW]: IIpcCommandSignature<typeof levelsCommands.readView, ["path"]>;
   [ELevelsCommand.RESTORE_LEVEL]: IIpcCommandSignature<typeof levelsCommands.restoreLevel, ["tool"]>;

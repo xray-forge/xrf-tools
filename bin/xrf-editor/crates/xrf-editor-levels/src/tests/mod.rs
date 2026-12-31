@@ -4,6 +4,7 @@ mod level_build_run;
 mod level_follow;
 mod level_viewer_directory;
 mod map_export;
+mod map_plan;
 #[cfg(windows)]
 mod record_resampler;
 mod recording_slot;

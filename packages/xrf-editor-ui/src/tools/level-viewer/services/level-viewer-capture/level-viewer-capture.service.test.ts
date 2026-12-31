@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { waitFor } from "@testing-library/react";
 import { EventBus, WireEvent } from "@wirestate/core";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { ELevelsBulkRoute } from "@xrf/ipc/commands/levels-bulk";
 import { mockIpcBulkRoutes, mockIpcCommands } from "@xrf/ipc/testing";
+import { MapPlanOutcome } from "@xrf/ipc/types/xrf-editor-levels";
+import { LevelMapRequest } from "@xrf/ipc/types/xrf-level-map-renderer";
 import { LevelMapDescription, SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
-import { RenderMapCapture } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { ILevelViewContainerDescriptor, mockLevelViewContainer } from "@/core/level/fixtures/level-container";
@@ -33,6 +35,17 @@ const ZATON_MAP: LevelMapDescription = {
   area: { minX: -600, minZ: -615, maxX: 600, maxZ: 585 },
   texture: "map\\map_zaton",
 };
+
+const PLANNED: MapPlanOutcome = {
+  plan: { width: 2048, height: 2048, metresPerPixel: 1200 / 2048, tiles: 1, supersampling: 2 },
+  supersampling: 2,
+  supersamplings: [1, 2],
+};
+
+async function openPlanned(service: LevelViewerCaptureService): Promise<void> {
+  service.open();
+  await waitFor(() => expect(service.canCapture).toBe(true));
+}
 
 function mockCapture(
   level: Nullable<SelectedLevelDescription> = ZATON,
@@ -74,7 +87,7 @@ beforeEach(() => {
       137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 8, 0, 0, 0, 8, 0,
     ]).buffer,
   });
-  mockIpcCommands({ [ELevelsCommand.FIND_SCREENSHOT_PATH]: PATH });
+  mockIpcCommands({ [ELevelsCommand.FIND_SCREENSHOT_PATH]: PATH, [ELevelsCommand.PLAN_MAP]: PLANNED });
   URL.createObjectURL = jest.fn(() => "blob:map");
   URL.revokeObjectURL = jest.fn();
 });
@@ -98,9 +111,8 @@ describe("LevelViewerCaptureService", () => {
       longSide: 2048,
       look: ELevelMapLook.MAP,
       isSpawned: false,
-      supersampling: 2,
+      supersampling: null,
     });
-    expect(service.mapSize).toEqual([2048, 2048]);
   });
 
   it("opens on the level's box, engine space, where it lays no map", () => {
@@ -122,17 +134,17 @@ describe("LevelViewerCaptureService", () => {
     });
     const release = mockFlow(weather, "release");
     const shownDuring: Array<boolean> = [];
-    const captured: Array<RenderMapCapture> = [];
+    const captured: Array<LevelMapRequest> = [];
 
     view.setOptions({ ...DEFAULT_LEVEL_VIEW_OPTIONS, isSpawnedProps: true });
-    jest.spyOn(captures, "captureMap").mockImplementation(async (capture: RenderMapCapture) => {
+    jest.spyOn(captures, "captureMap").mockImplementation(async (map: LevelMapRequest) => {
       shownDuring.push(view.options.isSpawnedProps);
-      captured.push(capture);
+      captured.push(map);
 
       return { outcome: "completed", width: 2048, height: 2048 };
     });
 
-    service.open();
+    await openPlanned(service);
     await service.capture();
 
     expect(cutTo).toHaveBeenCalledWith("map");
@@ -140,15 +152,11 @@ describe("LevelViewerCaptureService", () => {
     expect(shownDuring).toEqual([false]);
     expect(captured).toEqual([
       {
-        minX: -600,
-        minZ: -615,
-        maxX: 600,
-        maxZ: 585,
+        area: { minX: -600, minZ: -615, maxX: 600, maxZ: 585 },
         bottom: -20,
         top: 80,
-        width: 2048,
-        height: 2048,
-        supersampling: 2,
+        longSide: 2048,
+        supersampling: null,
         settleFrames: 16,
         isGrassed: false,
       },
@@ -175,7 +183,7 @@ describe("LevelViewerCaptureService", () => {
     });
 
     weather.clock.seekTo(3600);
-    service.open();
+    await openPlanned(service);
     await service.capture();
 
     expect(timeDuring).toEqual([LEVEL_WEATHER_NOON]);
@@ -192,7 +200,7 @@ describe("LevelViewerCaptureService", () => {
     mockFlow(weather, "cutTo");
     jest.spyOn(captures, "captureMap").mockRejectedValue(new Error("the device was lost"));
 
-    service.open();
+    await openPlanned(service);
     await service.capture();
 
     expect(raised).toEqual([
@@ -215,11 +223,88 @@ describe("LevelViewerCaptureService", () => {
     mockFlow(weather, "release");
     jest.spyOn(captures, "captureMap").mockResolvedValue({ outcome: "cancelled", width: 2048, height: 2048 });
 
-    service.open();
+    await openPlanned(service);
     await service.capture();
 
     expect(result.captured).toBeNull();
     expect(service.mapParameters).not.toBeNull();
+  });
+
+  it("plans the map again only when its request changes, and offers no capture of what describes none", async () => {
+    const { service } = mockCapture();
+    const requests: Array<LevelMapRequest> = [];
+
+    mockIpcCommands({
+      [ELevelsCommand.PLAN_MAP]: ({ map }: { map: LevelMapRequest }) => {
+        requests.push(map);
+
+        return Number(map.bottom) < Number(map.top) ? PLANNED : { ...PLANNED, plan: null };
+      },
+    });
+
+    await openPlanned(service);
+    service.setMapParameters({ isWatered: false, look: ELevelMapLook.CURRENT_VIEW });
+
+    expect(service.canCapture).toBe(true);
+
+    service.setMapParameters({ top: -30 });
+    await waitFor(() => expect(service.planned.value?.plan).toBeNull());
+
+    expect(requests).toEqual([
+      expect.objectContaining({ bottom: -20, top: 80 }),
+      expect.objectContaining({ bottom: -20, top: -30 }),
+    ]);
+    expect(service.canCapture).toBe(false);
+  });
+
+  it("offers no capture until the newest parameters are planned, whatever answers first", async () => {
+    const { service } = mockCapture();
+    const answers: Map<number, (planned: MapPlanOutcome) => void> = new Map();
+
+    await openPlanned(service);
+    mockIpcCommands({
+      [ELevelsCommand.PLAN_MAP]: ({ map }: { map: LevelMapRequest }) =>
+        new Promise<MapPlanOutcome>((resolve) => answers.set(map.longSide, resolve)),
+    });
+    service.setMapParameters({ longSide: 1024 });
+    service.setMapParameters({ longSide: 4096 });
+    await waitFor(() => expect(answers.size).toBe(2));
+
+    expect(service.canCapture).toBe(false);
+
+    answers.get(4096)?.(PLANNED);
+    await waitFor(() => expect(service.canCapture).toBe(true));
+    answers.get(1024)?.({ ...PLANNED, plan: null });
+    await Promise.resolve();
+
+    expect(service.planned.value?.request.longSide).toBe(4096);
+    expect(service.canCapture).toBe(true);
+  });
+
+  it("offers no capture of parameters whose plan failed", async () => {
+    const { raised, service } = mockCapture();
+
+    await openPlanned(service);
+    mockIpcCommands({ [ELevelsCommand.PLAN_MAP]: () => Promise.reject(new Error("the backend is gone")) });
+    service.setMapParameters({ longSide: 4096 });
+    await waitFor(() => expect(raised).toHaveLength(1));
+
+    expect(raised[0].title).toBe("Could not plan the level map");
+    expect(service.canCapture).toBe(false);
+  });
+
+  it("returns to the default supersampling of a new size", () => {
+    const { service } = mockCapture();
+
+    service.open();
+    service.setMapParameters({ supersampling: 1 });
+    service.setMapParameters({ isGrassed: true });
+
+    expect(service.mapParameters?.supersampling).toBe(1);
+
+    service.setMapParameters({ longSide: 8192 });
+
+    expect(service.mapParameters?.supersampling).toBeNull();
   });
 
   it("does not open where the level's sectors cover no box to map", () => {

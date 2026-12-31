@@ -1,16 +1,14 @@
-import { LevelMapDescription } from "@xrf/ipc/types/xrf-level-source";
+import { MapPlanOutcome } from "@xrf/ipc/types/xrf-editor-levels";
 import {
-  RENDER_MAP_MOST_PIXELS,
-  RENDER_MAP_MOST_SUPERSAMPLING,
-  RENDER_MAP_TILE,
-  RENDER_MAP_TILE_MARGIN,
-  RenderMapCapture,
-} from "@xrf/ipc/types/xrf-renderer-contract";
+  LEVEL_MAP_DEFAULT_LONG_SIDE,
+  LEVEL_MAP_DEFAULT_SETTLE_FRAMES,
+  LevelMapRequest,
+} from "@xrf/ipc/types/xrf-level-map-renderer";
+import { LevelMapDescription } from "@xrf/ipc/types/xrf-level-source";
+import { RENDER_MAP_MOST_PIXELS } from "@xrf/ipc/types/xrf-renderer-contract";
 import { VisualBounds } from "@xrf/ipc/types/xrf-visual";
 import { IPoint3 } from "@xrf/math";
 import { assertExhaustive, Nullable } from "@xrf/types";
-
-import { LEVEL_CAPTURE_DRAWN_MOST } from "@/tools/level-viewer/lib/capture/level-capture";
 
 /**
  * Source of a level map's area.
@@ -62,10 +60,17 @@ export interface ILevelMapParameters {
   isShadowed: boolean;
   /** Whether grass is drawn; experimental, since the engine's map has none. */
   isGrassed: boolean;
-  /** Supersampling factor of a tile on each side. */
-  supersampling: number;
+  /** Supersampling factor of a tile on each side, or null for the default of the size. */
+  supersampling: Nullable<number>;
   /** Frames drawn at each tile before the one that is kept. */
   settleFrames: number;
+}
+
+/**
+ * Backend's plan of a level map, with the request it answers.
+ */
+export interface IPlannedLevelMap extends MapPlanOutcome {
+  request: LevelMapRequest;
 }
 
 /**
@@ -74,91 +79,17 @@ export interface ILevelMapParameters {
 export const LEVEL_MAP_LONG_SIDES: ReadonlyArray<number> = [1024, 2048, 4096, 8192, RENDER_MAP_MOST_PIXELS];
 
 /**
- * Default longer side in pixels, the size of the shipped maps.
- */
-export const LEVEL_MAP_DEFAULT_LONG_SIDE: number = 2048;
-
-/**
- * Largest longer side that is supersampled by default; larger maps have too many tiles for it.
- */
-const SUPERSAMPLED_LONGEST: number = 4096;
-
-/**
- * Choices of the supersampling factor, lowest first.
- */
-export const LEVEL_MAP_SUPERSAMPLINGS: ReadonlyArray<number> = [1, 2, RENDER_MAP_MOST_SUPERSAMPLING];
-
-/**
  * Shortest side in metres of an area taken from the current view.
  */
 export const LEVEL_MAP_VIEW_LEAST: number = 50;
 
 /**
- * Default settling frames of a tile, which the temporal passes need to converge from a fresh start.
+ * Returns the backend's request for a map's parameters.
  */
-export const LEVEL_MAP_SETTLE_FRAMES: number = 16;
-
-/**
- * Returns whether an area has a width and a depth.
- */
-export function isLevelMapRectSpanning(rect: ILevelMapRect): boolean {
-  return rect.minX < rect.maxX && rect.minZ < rect.maxZ;
-}
-
-/**
- * Returns a map's width and height in pixels, in the proportions of its area.
- *
- * @param rect - Area of the map.
- * @param longSide - Pixels of the longer side.
- */
-export function toLevelMapSize(rect: ILevelMapRect, longSide: number): [number, number] {
-  const width: number = rect.maxX - rect.minX;
-  const height: number = rect.maxZ - rect.minZ;
-
-  if (width >= height) {
-    return [longSide, Math.max(1, Math.round((longSide * height) / width))];
-  }
-
-  return [Math.max(1, Math.round((longSide * width) / height)), longSide];
-}
-
-/**
- * Returns the metres of ground that one map pixel covers.
- *
- * @param rect - Area of the map.
- * @param longSide - Pixels of the longer side.
- */
-export function toLevelMapMetresPerPixel(rect: ILevelMapRect, longSide: number): number {
-  return Math.max(rect.maxX - rect.minX, rect.maxZ - rect.minZ) / longSide;
-}
-
-/**
- * Returns the default supersampling factor for a map's longer side in pixels.
- */
-export function toLevelMapSupersampling(longSide: number): number {
-  return longSide > SUPERSAMPLED_LONGEST ? 1 : 2;
-}
-
-/**
- * Returns the renderer's capture request for a map's parameters.
- */
-export function toRenderMapCapture(parameters: ILevelMapParameters): RenderMapCapture {
+export function toLevelMapRequest(parameters: ILevelMapParameters): LevelMapRequest {
   const { rect, bottom, top, longSide, supersampling, settleFrames, isGrassed } = parameters;
-  const [width, height]: [number, number] = toLevelMapSize(rect, longSide);
 
-  return {
-    minX: rect.minX,
-    minZ: rect.minZ,
-    maxX: rect.maxX,
-    maxZ: rect.maxZ,
-    bottom,
-    top,
-    width,
-    height,
-    supersampling,
-    settleFrames,
-    isGrassed,
-  };
+  return { area: rect, bottom, top, longSide, supersampling, settleFrames, isGrassed };
 }
 
 /**
@@ -230,36 +161,6 @@ export function toLevelMapViewRect(at: IPoint3, bottom: number): ILevelMapRect {
 }
 
 /**
- * Returns the number of tiles the renderer draws a map in.
- *
- * @param width - Map width in pixels.
- * @param height - Map height in pixels.
- */
-export function toLevelMapTileCount(width: number, height: number): number {
-  return Math.ceil(width / RENDER_MAP_TILE) * Math.ceil(height / RENDER_MAP_TILE);
-}
-
-/**
- * Returns whether a map can be captured: its area has a size, its bottom is below its top, and every GPU can draw its
- * tiles.
- */
-export function isLevelMapCapturable(parameters: ILevelMapParameters): boolean {
-  const { rect, bottom, top, longSide, supersampling } = parameters;
-
-  return isLevelMapRectSpanning(rect) && bottom < top && isLevelMapSupersamplingDrawn(longSide, supersampling);
-}
-
-/**
- * Returns whether every GPU can draw a map's largest tile with a supersampling factor, including the tile's margin.
- *
- * @param longSide - Longer side of the map in pixels.
- * @param supersampling - Supersampling factor on each side.
- */
-export function isLevelMapSupersamplingDrawn(longSide: number, supersampling: number): boolean {
-  return (Math.min(longSide, RENDER_MAP_TILE) + 2 * RENDER_MAP_TILE_MARGIN) * supersampling <= LEVEL_CAPTURE_DRAWN_MOST;
-}
-
-/**
  * Returns the area of a map from its source.
  *
  * @param area - Source of the area.
@@ -312,7 +213,7 @@ export function toDefaultLevelMapParameters(
     isWatered: true,
     isShadowed: true,
     isGrassed: false,
-    supersampling: toLevelMapSupersampling(LEVEL_MAP_DEFAULT_LONG_SIDE),
-    settleFrames: LEVEL_MAP_SETTLE_FRAMES,
+    supersampling: null,
+    settleFrames: LEVEL_MAP_DEFAULT_SETTLE_FRAMES,
   };
 }

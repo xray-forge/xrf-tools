@@ -36,6 +36,7 @@ macro_rules! for_each_levels_domain {
         locate_scene_object => crate::commands::scene::locate_scene_object::levels_locate_scene_object,
         open_level => crate::commands::level::open_level::levels_open_level,
         open_scene => crate::commands::scene::open_scene::levels_open_scene,
+        plan_map => crate::viewer::commands::capture::plan_map::levels_plan_map,
         read_level_cycle => crate::commands::appearance::read_level_cycle::levels_read_level_cycle,
         read_view => crate::viewer::commands::view::read_view::levels_read_view,
         restore_level => crate::commands::level::restore_level::levels_restore_level,

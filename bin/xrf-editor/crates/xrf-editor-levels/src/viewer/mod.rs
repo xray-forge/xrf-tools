@@ -9,5 +9,5 @@ pub(crate) mod recording;
 pub(crate) mod routes;
 pub(crate) mod sequence;
 
-pub(crate) use capture::{LevelViewerReport, ScreenshotSaveRequest, ViewerImage};
+pub(crate) use capture::{LevelViewerReport, ScreenshotSaveRequest};
 pub(crate) use directory::LevelViewerDirectory;

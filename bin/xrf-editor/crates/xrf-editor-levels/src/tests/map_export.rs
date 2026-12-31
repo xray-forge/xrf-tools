@@ -3,12 +3,12 @@ use std::path::PathBuf;
 use xrf_dds::DdsFile;
 use xrf_editor_core::TauriResult;
 use xrf_image::{ImageFileReader, PngFile, Rgba, RgbaImage};
+use xrf_level_map_renderer::LevelMapDdsSettings;
 use xrf_testing::GeneratedResources;
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 
-use crate::viewer::ViewerImage;
 use crate::viewer::export::map::{
-  MapDdsExport, MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest, MapExporter,
+  MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest, MapExporter,
 };
 
 fn write_map(name: &str) -> TauriResult<(PathBuf, PathBuf)> {
@@ -48,35 +48,10 @@ fn new_request(path: PathBuf, target: PathBuf, format: MapExportFormat) -> MapEx
 }
 
 #[test]
-fn exports_at_most_the_capture_keeping_its_shape() {
-  assert_eq!(ViewerImage::get_export_size((4096, 2732), 2048), (2048, 1366));
-  assert_eq!(ViewerImage::get_export_size((4096, 2732), 8192), (4096, 2732));
-  assert_eq!(ViewerImage::get_export_size((1000, 3000), 1500), (500, 1500));
-}
-
-#[test]
-fn rounds_a_dds_to_whole_blocks() {
-  // 2732 / 2 is 1366, between the blocks 1364 and 1368, nearer the second.
-  assert_eq!(ViewerImage::get_dds_export_size((4096, 2732), 2048), (2048, 1368));
-  assert_eq!(ViewerImage::get_dds_export_size((5, 3), 5), (4, 4));
-}
-
-#[test]
-fn lays_a_map_over_its_backdrop_opaque() {
-  let mut image: RgbaImage = RgbaImage::from_pixel(2, 1, Rgba([200, 100, 0, 255]));
-
-  image.put_pixel(1, 0, Rgba([200, 100, 0, 0]));
-  ViewerImage::flatten_onto(&mut image, [10, 20, 30]);
-
-  assert_eq!(image.get_pixel(0, 0).0, [200, 100, 0, 255]);
-  assert_eq!(image.get_pixel(1, 0).0, [10, 20, 30, 255]);
-}
-
-#[test]
 fn writes_a_dds_of_whole_blocks_still_covering_the_map() -> TauriResult<()> {
   let (directory, path) = write_map("dds")?;
   let target: PathBuf = directory.join("map_zaton.dds");
-  let format: MapExportFormat = MapExportFormat::Dds(MapDdsExport {
+  let format: MapExportFormat = MapExportFormat::Dds(LevelMapDdsSettings {
     format: TextureEncodingFormat::Bc3,
     quality: TextureEncodingQuality::Fast,
     is_mipmapped: true,

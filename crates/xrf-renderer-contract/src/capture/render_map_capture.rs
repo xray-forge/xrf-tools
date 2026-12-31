@@ -1,11 +1,7 @@
-use serde::{Deserialize, Serialize};
-
 /// Largest width or height of a level map tile, in map pixels.
-#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_MAP_TILE: u32 = 2048;
 
 /// Map pixels a level map tile is drawn past each side, the reach of the screen-space passes around a pixel.
-#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_MAP_TILE_MARGIN: u32 = 64;
 
 /// Largest width or height of a level map, in map pixels.
@@ -13,13 +9,10 @@ pub const RENDER_MAP_TILE_MARGIN: u32 = 64;
 pub const RENDER_MAP_MOST_PIXELS: u32 = 16384;
 
 /// Highest supersampling factor of a level map tile, on each side.
-#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_MAP_MOST_SUPERSAMPLING: u32 = 4;
 
 /// Request for a level map: an area in engine space seen from directly above, at `width` by `height` pixels.
-#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderMapCapture {
   /// Smallest `x` and `z` of the area in metres, the map's left and bottom edges.
   pub min_x: f32,

@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use tauri::ipc::Channel;
@@ -9,10 +9,10 @@ use xrf_editor_core::directories::EditorDirectories;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_editor_render::{CaptureFile, CaptureOutcome, Renderer};
-use xrf_image::RgbaImage;
-use xrf_job::{JobHandle, JobOutcome, JobProgress, JobScope};
-use xrf_renderer::{CaptureEvent, CaptureShot, MapAssembly};
-use xrf_renderer_contract::{RenderCapture, RenderMapCapture};
+use xrf_job::{JobOutcome, JobProgress};
+use xrf_level_map_renderer::LevelMapTiles;
+use xrf_renderer::CaptureEvent;
+use xrf_renderer_contract::RenderMapCapture;
 
 use crate::ipc::levels::LEVELS_JOB_CAPTURE_MAP;
 use crate::viewer::export::map::MapCaptureRequest;
@@ -26,9 +26,6 @@ pub(crate) struct MapCaptureJob {
 }
 
 impl MapCaptureJob {
-  /// Longest wait for the renderer before checking for a cancel.
-  const CANCEL_POLL: Duration = Duration::from_millis(100);
-
   /// Silence of the renderer after which the capture counts as stalled.
   const STALL: Duration = Duration::from_secs(60);
 
@@ -36,8 +33,8 @@ impl MapCaptureJob {
   ///
   /// # Errors
   ///
-  /// Returns an error when the path is not a screenshot's, the job is refused, or the capture fails or cannot be
-  /// written.
+  /// Returns an error when the path is not a screenshot's, the request describes no map, the job is refused, or the
+  /// capture fails or cannot be written.
   pub(crate) async fn run(
     self,
     renderer: &Renderer,
@@ -46,19 +43,19 @@ impl MapCaptureJob {
     execution: &ExecutionState,
   ) -> TauriResult<CaptureOutcome> {
     let Self {
-      request: MapCaptureRequest {
-        viewport,
-        capture,
-        path,
-      },
+      request: MapCaptureRequest { viewport, map, path },
       job_id,
       progress,
     } = self;
 
     LevelViewerDirectory::require_screenshot(directories, &path)?;
 
+    let capture: RenderMapCapture = map.to_capture()?;
+
+    LevelViewerReport::capturing_map(&capture, viewport, &path);
+
     let start: JobStart = JobStart::new(job_id, LEVELS_JOB_CAPTURE_MAP)
-      .with_request(&capture)
+      .with_request(&map)
       .with_resources(vec![JobResource::file(&path)])
       .with_progress(progress);
     let renderer: Renderer = renderer.clone();
@@ -69,7 +66,7 @@ impl MapCaptureJob {
         start,
         move |job| -> TauriResult<CaptureOutcome> {
           let events: Receiver<CaptureEvent> = renderer.capture_map(viewport, capture);
-          let Some(map) = Self::receive_map(&job, &events, &capture)? else {
+          let Some(map) = LevelMapTiles::receive(&job, &events, &capture, Self::STALL)? else {
             return Ok(CaptureOutcome::cancelled());
           };
 
@@ -86,70 +83,5 @@ impl MapCaptureJob {
         |outcome: &CaptureOutcome| outcome.outcome,
       )
       .await
-  }
-
-  /// Receives the tiles of `job` and assembles them, or returns `None` when it was cancelled. The caller then drops
-  /// `events`, which stops the renderer.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the renderer stops or stalls, or a tile does not fit the map.
-  fn receive_map(
-    job: &JobHandle,
-    events: &Receiver<CaptureEvent>,
-    capture: &RenderMapCapture,
-  ) -> TauriResult<Option<RgbaImage>> {
-    // Entered once the renderer reports the number of tiles.
-    let mut scope: Option<JobScope> = None;
-    // Created at the first tile, so a capture the renderer refuses allocates nothing.
-    let mut assembly: Option<MapAssembly> = None;
-    let mut silent: Duration = Duration::ZERO;
-    let mut drawn: u32 = 0;
-
-    loop {
-      if job.is_cancelled() {
-        return Ok(None);
-      }
-
-      match events.recv_timeout(Self::CANCEL_POLL) {
-        Ok(CaptureEvent::Progress { drawn: now, total }) => {
-          silent = Duration::ZERO;
-          scope
-            .get_or_insert_with(|| job.enter("tiles", Some(u64::from(total))))
-            .advance_by(u64::from(now.saturating_sub(drawn)));
-          drawn = drawn.max(now);
-        }
-        Ok(CaptureEvent::Shot { shot, capture: copy }) => {
-          let CaptureShot::Tile(tile) = shot else {
-            return Err("A level map came back with another capture's shot".to_string());
-          };
-          let read: RenderCapture = copy.read()?;
-
-          silent = Duration::ZERO;
-          assembly
-            .get_or_insert_with(|| MapAssembly::new(capture.width, capture.height))
-            .place(&tile, read)?;
-        }
-        Ok(CaptureEvent::Finished) => break,
-        Ok(CaptureEvent::Stopped { error }) => return Err(format!("The level map stopped: {error}")),
-        Err(RecvTimeoutError::Timeout) => {
-          silent += Self::CANCEL_POLL;
-
-          if silent >= Self::STALL {
-            return Err(format!(
-              "The renderer drew nothing of the level map for {} seconds",
-              Self::STALL.as_secs()
-            ));
-          }
-        }
-        Err(RecvTimeoutError::Disconnected) => {
-          return Err("The renderer stopped before the level map was read back".to_string());
-        }
-      }
-    }
-
-    assembly
-      .map(|assembly| Some(assembly.finish()))
-      .ok_or_else(|| "The renderer drew no tiles of the level map".to_string())
   }
 }

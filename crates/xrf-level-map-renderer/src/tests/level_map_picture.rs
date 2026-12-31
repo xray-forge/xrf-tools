@@ -1,0 +1,37 @@
+use xrf_image::{Rgba, RgbaImage};
+use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
+
+use crate::picture::{LevelMapDdsSettings, LevelMapFormat, LevelMapPicture};
+
+const DDS: LevelMapFormat = LevelMapFormat::Dds(LevelMapDdsSettings {
+  format: TextureEncodingFormat::Bc7,
+  quality: TextureEncodingQuality::Fast,
+  is_mipmapped: true,
+});
+
+#[test]
+fn resizes_to_at_most_the_map_keeping_its_shape() {
+  let png: LevelMapFormat = LevelMapFormat::Png;
+
+  assert_eq!(LevelMapPicture::get_size((4096, 2732), png, 2048), (2048, 1366));
+  assert_eq!(LevelMapPicture::get_size((4096, 2732), png, 8192), (4096, 2732));
+  assert_eq!(LevelMapPicture::get_size((1000, 3000), png, 1500), (500, 1500));
+}
+
+#[test]
+fn rounds_a_dds_to_whole_blocks() {
+  // 2732 / 2 is 1366, between the blocks 1364 and 1368, nearer the second.
+  assert_eq!(LevelMapPicture::get_size((4096, 2732), DDS, 2048), (2048, 1368));
+  assert_eq!(LevelMapPicture::get_size((5, 3), DDS, 5), (4, 4));
+}
+
+#[test]
+fn lays_a_map_over_its_backdrop_opaque() {
+  let mut map: RgbaImage = RgbaImage::from_pixel(2, 1, Rgba([200, 100, 0, 255]));
+
+  map.put_pixel(1, 0, Rgba([200, 100, 0, 0]));
+  LevelMapPicture::flatten_onto(&mut map, [10, 20, 30]);
+
+  assert_eq!(map.get_pixel(0, 0).0, [200, 100, 0, 255]);
+  assert_eq!(map.get_pixel(1, 0).0, [10, 20, 30, 255]);
+}

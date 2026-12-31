@@ -1,14 +1,13 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use xrf_dds::{DdsFile, DdsMipChain};
 use xrf_editor_core::TauriResult;
 use xrf_fs::StagedFile;
-use xrf_image::imageops::FilterType;
-use xrf_image::{ImageFileReader, RgbaImage, imageops};
+use xrf_image::{ImageFileReader, PngFile, RgbaImage, imageops};
+use xrf_level_map_renderer::LevelMapPicture;
 
+use crate::viewer::LevelViewerDirectory;
 use crate::viewer::export::map::annotations::AnnotationCanvas;
-use crate::viewer::export::map::{MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest};
-use crate::viewer::{LevelViewerDirectory, ViewerImage};
+use crate::viewer::export::map::{MapExportAnnotations, MapExportOutcome, MapExportRequest};
 
 /// Exports a level map capture, resized and optionally flattened, as a PNG, an uncompressed TGA or a DDS, or its
 /// annotations alone as an SVG.
@@ -39,9 +38,9 @@ impl MapExporter {
       .transpose()?;
 
     // The annotations are copied as drawn, since a vector needs no resize.
-    if let MapExportFormat::Svg = format {
+    let Some(format) = format.to_picture_format() else {
       let (Some(MapExportAnnotations::Alone), Some(svg)) = (annotations, &svg) else {
-        return Err(Self::refuse_svg());
+        return Err("Only a level map's annotations alone are exported as an SVG".to_string());
       };
 
       let (width, height): (u32, u32) = ImageFileReader::read_size(source)
@@ -51,19 +50,10 @@ impl MapExporter {
         .map_err(|error| format!("Failed to write annotations '{}': {error}", target.display()))?;
 
       return Ok(MapExportOutcome { width, height });
-    }
+    };
 
-    let capture: RgbaImage = ViewerImage::read_capture(source)?;
-    let (width, height): (u32, u32) = match format {
-      MapExportFormat::Dds(_) => ViewerImage::get_dds_export_size(capture.dimensions(), *long_side),
-      _ => ViewerImage::get_export_size(capture.dimensions(), *long_side),
-    };
-    let mut image: RgbaImage = if (width, height) == capture.dimensions() {
-      capture
-    } else {
-      // Lanczos, as `CDemoRecord` resamples its level map.
-      imageops::resize(&capture, width, height, FilterType::Lanczos3)
-    };
+    let mut image: RgbaImage = LevelMapPicture::resize(Self::read_capture(source)?, format, *long_side);
+    let (width, height): (u32, u32) = image.dimensions();
 
     if let (Some(annotations), Some(svg)) = (annotations, &svg) {
       let drawn: RgbaImage = AnnotationCanvas::rasterise(svg, (width, height))?;
@@ -75,32 +65,25 @@ impl MapExporter {
     }
 
     if let Some(backdrop) = backdrop {
-      ViewerImage::flatten_onto(&mut image, *backdrop);
+      LevelMapPicture::flatten_onto(&mut image, *backdrop);
     }
 
-    let encoded: Vec<u8> = match format {
-      MapExportFormat::Png => ViewerImage::encode_png(&image, target)?,
-      MapExportFormat::Tga => ViewerImage::encode_tga(&image, target)?,
-      MapExportFormat::Svg => return Err(Self::refuse_svg()),
-      MapExportFormat::Dds(export) => {
-        let dds: DdsFile = DdsMipChain::build(image, export.to_mipmaps())
-          .and_then(|chain| export.to_encoding().encode(&chain))
-          .map_err(|error| format!("Failed to encode map '{}': {error}", target.display()))?;
-
-        dds
-          .write_to_bytes()
-          .map_err(|error| format!("Failed to encode map '{}': {error}", target.display()))?
-      }
-    };
-
     // Encoded in full first, so a failed write leaves no partial file.
+    let encoded: Vec<u8> = LevelMapPicture::encode(image, format)
+      .map_err(|error| format!("Failed to encode map '{}': {error}", target.display()))?;
+
     StagedFile::write(target, &encoded)
       .map_err(|error| format!("Failed to write map '{}': {error}", target.display()))?;
 
     Ok(MapExportOutcome { width, height })
   }
 
-  fn refuse_svg() -> String {
-    "Only a level map's annotations alone are exported as an SVG".to_string()
+  /// Reads a capture's PNG without a size limit: a map of 16384 pixels a side takes a gigabyte decoded, twice the
+  /// decoder's default limit.
+  fn read_capture(source: &Path) -> TauriResult<RgbaImage> {
+    let bytes: Vec<u8> =
+      xrf_fs::read(source).map_err(|error| format!("Failed to read '{}': {error}", source.display()))?;
+
+    PngFile::decode_unlimited(&bytes).map_err(|error| format!("Failed to decode '{}': {error}", source.display()))
   }
 }

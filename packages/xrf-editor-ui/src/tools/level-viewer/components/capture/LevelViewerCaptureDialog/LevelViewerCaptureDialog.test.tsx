@@ -36,6 +36,11 @@ function renderDialog(): TLevelViewRenderResult & { service: LevelViewerCaptureS
   return { ...rendered, service: rendered.container.get(LevelViewerCaptureService) };
 }
 
+async function openPlanned(service: LevelViewerCaptureService): Promise<void> {
+  act(() => service.open());
+  await waitFor(() => expect(service.canCapture).toBe(true));
+}
+
 beforeEach(() => {
   clearLocalStorage();
   // Signature and header of a 2048 by 2048 PNG.
@@ -44,7 +49,14 @@ beforeEach(() => {
       137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 8, 0, 0, 0, 8, 0,
     ]).buffer,
   });
-  mockIpcCommands({ [ELevelsCommand.FIND_SCREENSHOT_PATH]: "appdata/screenshots/map_zaton.png" });
+  mockIpcCommands({
+    [ELevelsCommand.FIND_SCREENSHOT_PATH]: "appdata/screenshots/map_zaton.png",
+    [ELevelsCommand.PLAN_MAP]: {
+      plan: { width: 2048, height: 1366, metresPerPixel: 0.5859375, tiles: 1, supersampling: 2 },
+      supersampling: 2,
+      supersamplings: [1, 2],
+    },
+  });
   URL.createObjectURL = jest.fn(() => "blob:map");
   URL.revokeObjectURL = jest.fn();
 });
@@ -54,10 +66,32 @@ afterEach(() => {
 });
 
 describe("LevelViewerCaptureDialog", () => {
+  it("shows the planned size, and offers only the supersampling it can be drawn at", async () => {
+    const { service, getByText, getByRole } = renderDialog();
+
+    await openPlanned(service);
+
+    expect(getByText(/2,048 × 1,366 pixels · 0\.59 m a pixel · 1 tile/)).toBeInTheDocument();
+    expect(getByRole("button", { name: "2×", pressed: true })).toBeEnabled();
+    expect(getByRole("button", { name: "4×" })).toBeDisabled();
+  });
+
+  it("keeps the supersampling of the size while the parameters describe no map", async () => {
+    const { service, getByText, getByRole } = renderDialog();
+
+    await openPlanned(service);
+    mockIpcCommands({ [ELevelsCommand.PLAN_MAP]: { plan: null, supersampling: 2, supersamplings: [1, 2] } });
+    act(() => service.setMapParameters({ top: -1000 }));
+
+    await waitFor(() => expect(getByText("—")).toBeInTheDocument());
+    expect(getByRole("button", { name: "2×", pressed: true })).toBeEnabled();
+    expect(getByRole("button", { name: "4×" })).toBeDisabled();
+  });
+
   it("asks before deleting a capture again once closed while asking", async () => {
     const { service, getByRole, findByRole, queryByRole } = renderDialog();
 
-    act(() => service.open());
+    await openPlanned(service);
     await act(() => service.capture());
     await userEvent.click(await findByRole("button", { name: "Delete" }));
 
@@ -66,7 +100,7 @@ describe("LevelViewerCaptureDialog", () => {
     await userEvent.click(getByRole("button", { name: "Close the capture" }));
     await waitFor(() => expect(queryByRole("dialog")).not.toBeInTheDocument());
 
-    act(() => service.open());
+    await openPlanned(service);
     await act(() => service.capture());
 
     expect(await findByRole("button", { name: "Delete" })).toBeInTheDocument();

@@ -2720,15 +2720,6 @@ export const RENDER_HELPER_ICONS: Array<RenderHelperIconEntry> = [
 /** Largest width or height of a level map, in map pixels. */
 export const RENDER_MAP_MOST_PIXELS: number = 16384;
 
-/** Highest supersampling factor of a level map tile, on each side. */
-export const RENDER_MAP_MOST_SUPERSAMPLING: number = 4;
-
-/** Largest width or height of a level map tile, in map pixels. */
-export const RENDER_MAP_TILE: number = 2048;
-
-/** Map pixels a level map tile is drawn past each side, the reach of the screen-space passes around a pixel. */
-export const RENDER_MAP_TILE_MARGIN: number = 64;
-
 /** Highest number of frames VBAO accumulates over. */
 export const RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION: number = 32;
 
@@ -4604,28 +4595,6 @@ export enum ERenderLowLatency {
 
 /** Every `ERenderLowLatency` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLowLatency = `${ERenderLowLatency}`;
-
-/** Request for a level map: an area in engine space seen from directly above, at `width` by `height` pixels. */
-export type RenderMapCapture = {
-  /** Smallest `x` and `z` of the area in metres, the map's left and bottom edges. */
-  minX: number | null;
-  minZ: number | null;
-  /** Largest `x` and `z` of the area in metres, the map's right and top edges. */
-  maxX: number | null;
-  maxZ: number | null;
-  /** Height range that is drawn, in metres; everything below `bottom` or above `top` is cut away. */
-  bottom: number | null;
-  top: number | null;
-  /** Map size in pixels. */
-  width: number;
-  height: number;
-  /** Supersampling factor of a tile on each side, reduced to the map's pixels afterwards. */
-  supersampling: number;
-  /** Frames drawn at each tile before the one that is kept, so effects that accumulate over frames settle. */
-  settleFrames: number;
-  /** Whether grass is planted over each tile; experimental, as the engine's own map (`CDemoRecord`) draws none. */
-  isGrassed: boolean;
-};
 
 /**
  * GPU memory that the renderer holds, and the GPU's own memory.

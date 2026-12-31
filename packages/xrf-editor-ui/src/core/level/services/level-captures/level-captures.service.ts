@@ -3,7 +3,8 @@ import { inject, Injectable } from "@wirestate/core";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { RecordingProgress } from "@xrf/ipc/types/xrf-editor-levels";
 import { CaptureOutcome } from "@xrf/ipc/types/xrf-editor-render";
-import { RenderMapCapture, RenderViewportId } from "@xrf/ipc/types/xrf-renderer-contract";
+import { LevelMapRequest } from "@xrf/ipc/types/xrf-level-map-renderer";
+import { RenderViewportId } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { ILevelRenderJob } from "@/core/level/lib/render/level-render-job";
@@ -55,22 +56,18 @@ export class LevelCapturesService implements INativeViewportBehavior {
   /**
    * Captures a level map to a PNG file.
    *
-   * @param capture - Level map options.
+   * @param map - Level map to capture.
    * @param path - Path of the PNG file.
    * @param job - Job id and progress channel of the capture.
    * @returns The outcome, or null without an attached viewport; rejects when the capture fails.
    */
-  public async captureMap(
-    capture: RenderMapCapture,
-    path: string,
-    job: ILevelRenderJob
-  ): Promise<Nullable<CaptureOutcome>> {
+  public async captureMap(map: LevelMapRequest, path: string, job: ILevelRenderJob): Promise<Nullable<CaptureOutcome>> {
     const viewport: Nullable<NativeViewport> = this.viewport;
 
     return viewport
       ? viewport.ask<Nullable<CaptureOutcome>>(
           "captureMap",
-          (id: RenderViewportId) => levelsCommands.captureMap({ viewport: id, capture, path }, job.id, job.progress),
+          (id: RenderViewportId) => levelsCommands.captureMap({ viewport: id, map, path }, job.id, job.progress),
           null
         )
       : null;

@@ -202,6 +202,7 @@ xrf-ipc-derive = { path = "crates/xrf-ipc-derive" }
 xrf-ipc-typescript = { path = "crates/xrf-ipc-typescript" }
 xrf-item = { path = "crates/xrf-item" }
 xrf-job = { path = "crates/xrf-job" }
+xrf-level-map-renderer = { path = "crates/xrf-level-map-renderer" }
 xrf-level-presentation = { path = "crates/xrf-level-presentation" }
 xrf-level-source = { path = "crates/xrf-level-source" }
 xrf-logging = { path = "crates/xrf-logging" }
