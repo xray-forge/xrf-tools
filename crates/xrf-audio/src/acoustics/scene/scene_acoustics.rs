@@ -17,7 +17,7 @@ use crate::voice::voice_spatial::VoiceSpatial;
 
 /// Acoustics of a scene on the control thread, with a simulation when they run and the host gave the scene's geometry.
 ///
-/// Each tick hands the simulation the spatial sounds and reads its latest result; in real time it never waits for one.
+/// Each tick simulates the ways of the spatial sounds and reads the latest reverb; in real time it never waits for one.
 pub(crate) struct SceneAcoustics {
   #[cfg(feature = "steam-audio")]
   acoustics: AudioAcoustics,
@@ -39,7 +39,7 @@ impl SceneAcoustics {
 
     #[cfg(feature = "steam-audio")]
     {
-      let mut simulation: Option<SceneSimulation> = geometry
+      let simulation: Option<SceneSimulation> = geometry
         .filter(|_| failure.is_none())
         .map(|geometry| SceneSimulation::start(acoustics.clone(), geometry, pace));
       let geometry: SceneGeometryState = if simulation.is_some() {
@@ -47,16 +47,12 @@ impl SceneAcoustics {
       } else {
         SceneGeometryState::Absent
       };
-      let latest: SceneAcousticsState = simulation
-        .as_mut()
-        .and_then(SceneSimulation::take)
-        .unwrap_or_else(|| SceneAcousticsState::new(geometry));
 
       Self {
         acoustics: acoustics.clone(),
         failure,
         simulation,
-        latest,
+        latest: SceneAcousticsState::new(geometry),
       }
     }
 
@@ -103,22 +99,18 @@ impl SceneAcoustics {
     [1.0; 3]
   }
 
-  /// Gives the simulation the listener and `sources` at `now` on the scene's clock, and takes its latest result.
+  /// Simulates `sources` for the listener at `now` on the scene's clock. One that is new has its result at once.
   pub(crate) fn simulate(&mut self, listener: &AudioListener, sources: &[SimulatedSource], now: Duration) {
     #[cfg(feature = "steam-audio")]
     if let Some(simulation) = &mut self.simulation {
-      simulation.submit(listener, sources, now);
-
-      if let Some(state) = simulation.take() {
-        self.latest = state;
-      }
+      simulation.update(listener, sources, now, &mut self.latest);
     }
 
     #[cfg(not(feature = "steam-audio"))]
     let _ = (listener, sources, now);
   }
 
-  /// Returns the occlusion of source `id`, unobstructed until the simulation covers it.
+  /// Returns the occlusion of source `id`, unobstructed when the simulation does not have it.
   pub(crate) fn get_source(&self, id: u64) -> SourceAcoustics {
     self.latest.sources.get(&id).copied().unwrap_or_default()
   }

@@ -21,7 +21,7 @@ use crate::scene::host::audio_scene_mesh::AudioSceneMesh;
 /// audionimbus makes before it runs reflections.
 ///
 /// A simulator keeps the scene alive, and the scene calls into this value's rays, so every simulator given it must be
-/// dropped first.
+/// dropped first. Simulators that share it may run on several threads at once.
 pub(crate) struct TracedScene {
   scene: IPLScene,
   stand_in: Scene<CustomRayTracer>,
@@ -105,6 +105,10 @@ impl Drop for TracedScene {
 // SAFETY: Steam Audio's scene handle may be used and released from any thread, and the rays its callbacks read from
 // Steam Audio's threads are immutable data, `Send` and `Sync` as the assertion below holds.
 unsafe impl Send for TracedScene {}
+
+// SAFETY: a shared reference only gives the handle to simulators, whose references Steam Audio counts atomically, and
+// tracing reads immutable data.
+unsafe impl Sync for TracedScene {}
 
 // Steam Audio's reverb threads call into the rays at once.
 const _: () = {

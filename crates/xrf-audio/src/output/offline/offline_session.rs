@@ -47,8 +47,8 @@ impl OfflineSession {
     Self::with_acoustics(settings, output_rate, AudioAcoustics::default())
   }
 
-  /// Creates a session with spatial voices placed by `acoustics`. Their simulation still runs on its own thread in real
-  /// time, so its results arrive a few ticks later, however fast the session renders.
+  /// Creates a session with spatial voices placed by `acoustics`. A scene's walls are built and its reverb simulated on
+  /// a thread in real time, so both arrive some ticks later, however fast the session renders.
   pub fn with_acoustics(settings: AudioEngineSettings, output_rate: u32, acoustics: AudioAcoustics) -> Self {
     Self::open(settings, output_rate, acoustics, SimulationPace::RealTime)
   }

@@ -332,8 +332,7 @@ mod steam {
     let deadline: Instant = Instant::now() + Duration::from_secs(20);
     let mut time: Duration = Duration::ZERO;
 
-    // The simulation runs in real time on its own thread, while an offline render runs as fast as it can. Wait for the
-    // scene, then give the simulation a few runs with the tone in it.
+    // The scene is built in real time on its own thread, while an offline render runs as fast as it can.
     loop {
       play(&mut session, &mut producer, time, 0.1, &emitters);
       time += Duration::from_millis(100);
@@ -352,11 +351,9 @@ mod steam {
       std::thread::sleep(Duration::from_millis(20));
     }
 
-    for _ in 0..10 {
-      play(&mut session, &mut producer, time, 0.02, &emitters);
-      time += Duration::from_millis(20);
-      std::thread::sleep(Duration::from_millis(40));
-    }
+    // The tone played before the walls were there, so it eases into them.
+    play(&mut session, &mut producer, time, 1.0, &emitters);
+    time += Duration::from_secs(1);
 
     let samples: Vec<f32> = play(&mut session, &mut producer, time, 0.5, &emitters);
 
@@ -382,6 +379,36 @@ mod steam {
       rms_left(&walled.samples),
       rms_left(&open.samples)
     );
+  }
+
+  // The tone starts well after the scene opened, as a shot does.
+  fn hear_first_moment(mesh: Option<Walls>) -> f32 {
+    const MOMENT: f32 = 0.02;
+
+    let start: Duration = Duration::from_millis(500);
+    let mut session: OfflineSession =
+      OfflineSession::with_stepped_acoustics(AudioEngineSettings::default(), RATE, checkout_acoustics());
+    let mut producer: AudioSceneProducer = session.open_scene(
+      Arc::new(MemorySounds(HashMap::from([(String::from("tone"), tone(1.0))]))),
+      mesh.map(|mesh| Arc::new(Geometry(mesh)) as Arc<dyn AudioSceneGeometry>),
+    );
+    let started: AudioSceneEmitter = AudioSceneEmitter {
+      start,
+      ..emitter(1, "tone", [0.0, 0.0, 10.0])
+    };
+
+    play(&mut session, &mut producer, Duration::ZERO, start.as_secs_f32(), &[]);
+
+    rms_left(&play(&mut session, &mut producer, start, MOMENT, &[started]))
+  }
+
+  #[test]
+  fn muffles_a_sound_behind_a_wall_from_its_first_moment() {
+    let open: f32 = hear_first_moment(None);
+    let walled: f32 = hear_first_moment(Some(wall(5.0, None, CONCRETE)));
+
+    assert!(open > 1e-3, "{open}");
+    assert!(walled < open * 0.2, "{walled} against {open}");
   }
 
   #[test]
