@@ -1,4 +1,5 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use xrf_error::XrfError;
@@ -22,7 +23,11 @@ const CAPTURE: RenderMapCapture = RenderMapCapture {
   is_grassed: false,
 };
 
-const STALL: Duration = Duration::from_millis(200);
+const TILES: LevelMapTiles<'static> = LevelMapTiles {
+  capture: &CAPTURE,
+  stall: Duration::from_millis(200),
+  find_failure: &|| None,
+};
 
 #[test]
 fn returns_no_map_for_a_cancelled_job() {
@@ -31,23 +36,38 @@ fn returns_no_map_for_a_cancelled_job() {
 
   job.cancel();
 
-  assert!(
-    LevelMapTiles::receive(&job, &events, &CAPTURE, STALL)
-      .unwrap()
-      .is_none()
-  );
+  assert!(TILES.receive(&job, &events).unwrap().is_none());
 }
 
 #[test]
 fn says_why_no_map_came_back() {
   let (sender, events): (Sender<CaptureEvent>, Receiver<CaptureEvent>) = channel();
-  let receive = || -> String {
-    LevelMapTiles::receive(&JobHandle::inert(), &events, &CAPTURE, STALL)
-      .unwrap_err()
-      .to_string()
-  };
+  let receive_from =
+    |tiles: &LevelMapTiles<'_>| -> String { tiles.receive(&JobHandle::inert(), &events).unwrap_err().to_string() };
+  let receive = || -> String { receive_from(&TILES) };
 
   assert!(receive().contains("drew nothing"));
+  assert!(
+    receive_from(&LevelMapTiles {
+      find_failure: &|| Some(String::from("no GPU")),
+      ..TILES
+    })
+    .contains("no GPU")
+  );
+
+  // A capture that only waits is heard all the time, and still given up.
+  let waiting: Sender<CaptureEvent> = sender.clone();
+  let waits: JoinHandle<()> = thread::spawn(move || {
+    for _ in 0..30 {
+      waiting.send(CaptureEvent::Running).unwrap();
+      thread::sleep(Duration::from_millis(10));
+    }
+  });
+
+  assert!(receive().contains("drew nothing"));
+  waits.join().unwrap();
+
+  while events.try_recv().is_ok() {}
 
   sender
     .send(CaptureEvent::Stopped {

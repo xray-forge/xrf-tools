@@ -16,13 +16,13 @@ impl IconPicture {
   /// Interval at which a wait checks for a renderer failure, which the capture does not report.
   const LOOK: Duration = Duration::from_millis(100);
 
-  /// Waits for the picture of a capture, until no event arrives for `stall` or `find_failure` returns why the renderer
+  /// Waits for the picture of a capture, until it makes no progress for `stall` or `find_failure` returns why the renderer
   /// cannot draw.
   ///
   /// # Errors
   ///
   /// Returns the error that stopped the capture, an invalid one when the model shows nothing, and an internal error
-  /// when the renderer fails, stops or sends nothing for `stall`.
+  /// when the renderer fails, stops or draws nothing for `stall`.
   pub fn receive(
     events: &Receiver<CaptureEvent>,
     stall: Duration,
@@ -47,7 +47,7 @@ impl IconPicture {
         Ok(CaptureEvent::Stopped { error }) => {
           return Err(error);
         }
-        Err(RecvTimeoutError::Timeout) => {
+        Ok(CaptureEvent::Running) | Err(RecvTimeoutError::Timeout) => {
           if let Some(failure) = find_failure() {
             return Err(XrfError::internal(format!("The renderer draws nothing: {failure}")));
           }

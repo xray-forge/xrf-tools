@@ -30,8 +30,8 @@ pub(crate) struct CaptureJob {
   plan: CapturePlan,
   /// Captured scene, which the viewport may not show yet.
   scene: RenderSceneId,
-  /// Fixed time of all animation in an object's capture; `None` follows the level's clock.
-  held_time: Option<Duration>,
+  /// Fixed time of what the view and the texture sequences animate.
+  held_time: Duration,
   stage: CaptureStage,
   /// Scene view and camera binding, created once a GPU is available.
   view: Option<(SceneView, ViewBinding)>,
@@ -48,6 +48,9 @@ impl CaptureJob {
   /// alike.
   const FRAME_STEP: Duration = Duration::from_micros(16_667);
 
+  /// Held time of a level map, so its tiles meet in the same waves and it draws alike every time.
+  const MAP_TIME: Duration = Duration::ZERO;
+
   pub(crate) fn new(plan: CapturePlan, scene: RenderSceneId, events: Sender<CaptureEvent>) -> Self {
     let mut job: Self = Self {
       stage: if plan.framing.is_some() {
@@ -55,7 +58,7 @@ impl CaptureJob {
       } else {
         CaptureStage::Metering { frames: 0 }
       },
-      held_time: plan.framing.as_ref().map(ObjectShot::get_time),
+      held_time: plan.framing.as_ref().map_or(Self::MAP_TIME, ObjectShot::get_time),
       plan,
       scene,
       view: None,
@@ -93,8 +96,8 @@ impl CaptureJob {
     self.scene
   }
 
-  /// Returns the fixed time of all animation, or `None` for the level's clock.
-  pub(crate) fn get_held_time(&self) -> Option<Duration> {
+  /// Returns the fixed time of what the view and the texture sequences animate.
+  pub(crate) fn get_held_time(&self) -> Duration {
     self.held_time
   }
 
@@ -108,9 +111,9 @@ impl CaptureJob {
     matches!(self.stage, CaptureStage::Metering { .. })
   }
 
-  /// Returns whether the framing view is still to be drawn.
-  pub(crate) fn is_framing(&self) -> bool {
-    self.stage == CaptureStage::Framing
+  /// Returns whether no shot is drawn yet: the exposure is being metered, or the framing view is still to be drawn.
+  pub(crate) fn is_starting(&self) -> bool {
+    self.is_metering() || self.stage == CaptureStage::Framing
   }
 
   /// Returns whether this frame is copied out: a shot's last settling frame, or the framing view's first, which needs
@@ -125,20 +128,17 @@ impl CaptureJob {
 
   /// Returns the scene view and its camera binding, creating them with `make` on the first call.
   ///
-  /// The new view's clock advances by a fixed step each frame, and an object's animations are held at their time.
+  /// The new view's clock advances by a fixed step each frame, and what it animates is held at the capture's time.
   pub(crate) fn get_view_mut(
     &mut self,
     make: impl FnOnce() -> (SceneView, ViewBinding),
   ) -> (&mut SceneView, &ViewBinding) {
-    let held_time: Option<Duration> = self.held_time;
+    let held_time: Duration = self.held_time;
     let (view, binding): &mut (SceneView, ViewBinding) = self.view.get_or_insert_with(|| {
       let (mut view, binding): (SceneView, ViewBinding) = make();
 
       view.step_clock(Some(Self::FRAME_STEP));
-
-      if let Some(time) = held_time {
-        view.hold_time(LevelTime::new(time));
-      }
+      view.hold_time(LevelTime::new(held_time));
 
       (view, binding)
     });
@@ -211,8 +211,10 @@ impl CaptureJob {
   }
 
   /// Sends the caller each shot read back, and the end once all are, and plans an object's shot once its framing view
-  /// is back.
+  /// is back. Ends the capture when the caller is gone.
   pub(crate) fn poll(&mut self) {
+    self.send(CaptureEvent::Running);
+
     if let Some(framed) = self.framed.take() {
       match framed.take() {
         // Reading here is cheap: the framing view is one small picture.

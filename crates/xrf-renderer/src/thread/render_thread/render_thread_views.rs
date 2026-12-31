@@ -4,8 +4,8 @@ use std::time::Instant;
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
-  CameraFrustum, CameraJumps, CameraView, RenderDebugView, RenderLevelWeather, RenderLighting, RenderRect, RenderScale,
-  RenderSceneId, RenderViewFrame, RenderViewOptions,
+  CameraFrustum, CameraJumps, CameraView, RenderAssetSource, RenderDebugView, RenderLevelWeather, RenderLighting,
+  RenderRect, RenderScale, RenderSceneId, RenderViewFrame, RenderViewOptions,
 };
 use xrf_renderer_core::FrameEncoder;
 
@@ -410,6 +410,19 @@ impl RenderThread {
     Self::ask_heights(textures, options);
   }
 
+  /// Requests the sky that lights a level's capture, whose exposure is metered once, and returns whether each of its
+  /// textures is uploaded or has failed.
+  fn ask_sky(
+    weather_textures: &mut WeatherTextureCache,
+    scene: &LevelScene,
+    options: &RenderViewOptions,
+    lighting: &RenderLighting,
+  ) -> bool {
+    let assets: Arc<dyn RenderAssetSource> = Arc::clone(&scene.source) as Arc<dyn RenderAssetSource>;
+
+    weather_textures.request_sky(&lighting.sky, options.show.is_clouded, &assets)
+  }
+
   /// Requests the terrain heights when a view's parallax occlusion or the heights' debug view reads them.
   fn ask_heights(textures: &mut TextureCache, options: &RenderViewOptions) {
     if options.features.parallax.is_occlusion() || options.mode.debug_view == RenderDebugView::HeightMaps {
@@ -642,10 +655,16 @@ impl RenderThread {
     // A capture of a scene that is not shown yet waits for it.
     let capture: &mut CaptureJob = capture.filter(|capture| capture.get_scene() == scene_id)?;
 
-    // An object is framed by everything it draws, so it must be fully loaded; the first object of a viewport is shown
-    // while it still loads.
-    if capture.is_framing() && !scene.is_ready(&work.gpu.textures) {
-      return None;
+    // A capture starts on a fully loaded scene: an object is framed by everything it draws, and a level would miss the
+    // sectors still streaming in. A viewport shows both while they still load.
+    if capture.is_starting() {
+      // Asked for before the scene is ready, so both load at once.
+      let is_lit: bool =
+        capture.is_of_object() || Self::ask_sky(&mut work.gpu.weather_textures, scene, options, &world.lighting);
+
+      if !is_lit || !scene.is_ready(&work.gpu.textures) {
+        return None;
+      }
     }
 
     // A level's shot waits for its textures' mips, with those of every shown level. An object's are not streamed.

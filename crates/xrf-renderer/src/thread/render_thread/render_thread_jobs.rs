@@ -69,6 +69,11 @@ impl RenderThread {
     events: Sender<CaptureEvent>,
     plan: XrfResult<CapturePlan>,
   ) {
+    // A capture whose caller is gone ends here rather than with the next frame, so it does not refuse this one.
+    for viewport in self.viewports.values_mut() {
+      viewport.poll_jobs();
+    }
+
     // A requested scene may be shown only by a later frame, so the capture is of that scene and waits for it.
     let asked: Option<RenderSceneId> = self.get_asked_scene(id);
     let planned: XrfResult<(CapturePlan, RenderSceneId)> = self.find_idle_viewport(id).and_then(|viewport| {
@@ -97,8 +102,8 @@ impl RenderThread {
 
   /// Returns a viewport for a long job: a recording, a sequence, or a map or object capture.
   ///
-  /// Only one long job runs at a time over all viewports, since a sequence sets every scene's clock and an object
-  /// capture holds the shared texture sequences. Screenshots are not limited.
+  /// Only one long job runs at a time over all viewports, since a sequence sets every scene's clock and a capture
+  /// holds the shared texture sequences. Screenshots are not limited.
   ///
   /// # Errors
   ///

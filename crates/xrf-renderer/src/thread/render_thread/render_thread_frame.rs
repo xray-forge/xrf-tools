@@ -500,7 +500,7 @@ impl RenderThread {
     }
 
     // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest. All
-    // scenes share them, so a capture that holds its time holds them all for its few frames.
+    // scenes share them, so a capture holds them all until it ends.
     let played_at: Instant = held_time
       .and_then(|time| gpu.textures.get_sequences_start().checked_add(time))
       .unwrap_or(self.drawn_at);

@@ -21,7 +21,7 @@ use xrf_session::{SessionId, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayInputRecord, XrayMountMode, XrayRoots, XrayVfs, XrayVfsHost};
 use xrf_visual::{LightDescription, LightKind, LightVolumetric, ObjectLight};
-use xrf_world::{WorldLevelRead, WorldLevelSource, WorldObjectLight};
+use xrf_world::{WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldObjectLight};
 
 use crate::render::{LevelAudio, LevelRenderSource};
 
@@ -180,6 +180,21 @@ fn leaves_the_helpers_unread_when_asked_to() {
     RenderLevelHelpers::default()
   );
   assert!(source.get_level().parts.take_requested().is_empty());
+}
+
+#[test]
+fn a_silent_source_reads_no_sounds() {
+  let audible: LevelRenderSource = open_level("silent");
+  let silent: LevelRenderSource = LevelRenderSource::new_silent(
+    Arc::clone(audible.get_level()),
+    Arc::new(XrayVfsHost::new(XrayVfs::new())),
+  );
+
+  assert_eq!(
+    silent.read_sounds().expect("nothing is read"),
+    WorldLevelSounds::default()
+  );
+  assert!(silent.get_level().parts.take_requested().is_empty());
 }
 
 #[test]

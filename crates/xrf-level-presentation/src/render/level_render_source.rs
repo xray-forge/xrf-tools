@@ -65,7 +65,8 @@ pub struct LevelRenderSource {
   /// Surface textures are resolved at open, those of lights, details, models and particles once read, others on
   /// request.
   textures: Arc<TextureResolver>,
-  audio: LevelAudio,
+  /// Audio the level plays through; `None` for a silent one.
+  audio: Option<LevelAudio>,
   /// Whether the level's AI map is read, for the debug views that show it.
   has_ai_map: bool,
   /// Whether the helpers of the level's objects are read.
@@ -91,6 +92,15 @@ impl LevelRenderSource {
 
   /// Creates a source drawing `level` with its parts' surfaces and textures, playing sound through `audio`.
   pub fn new(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>, audio: LevelAudio) -> Self {
+    Self::create(level, host, Some(audio))
+  }
+
+  /// Creates a source drawing `level` without sound, for a host that only takes pictures.
+  pub fn new_silent(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>) -> Self {
+    Self::create(level, host, None)
+  }
+
+  fn create(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>, audio: Option<LevelAudio>) -> Self {
     let DrawnSurfaces { surfaces, textures } = Self::find_surfaces(&level, &host);
     let resolver: TextureResolver = TextureResolver::new(
       level.roots.clone(),
@@ -553,6 +563,10 @@ impl WorldLevelSource for LevelRenderSource {
   }
 
   fn read_sounds(&self) -> XrfResult<WorldLevelSounds> {
+    if self.audio.is_none() {
+      return Ok(WorldLevelSounds::default());
+    }
+
     self.read_as(WorldLevelRead::Sounds, |search| {
       LevelWorldSounds::read(&self.level, search)
     })
@@ -572,8 +586,9 @@ impl WorldLevelSource for LevelRenderSource {
   }
 
   /// Opens a sound scene on the audio control thread, with sounds from the level's roots and walls from its collision
-  /// form.
+  /// form; `None` for a silent source.
   fn open_sound(&self, workers: &LoadWorkers) -> Option<Box<dyn WorldSoundSink>> {
+    let audio: &LevelAudio = self.audio.as_ref()?;
     let assets: Arc<dyn AudioAssetSource> = Arc::new(LevelSoundAssets::new(
       Arc::clone(&self.host),
       self.level.roots.clone(),
@@ -584,8 +599,7 @@ impl WorldLevelSource for LevelRenderSource {
       Arc::clone(&self.host),
       workers.clone(),
     ));
-    let producer: AudioSceneProducer = self
-      .audio
+    let producer: AudioSceneProducer = audio
       .server
       .open_scene(Arc::clone(&assets), Some(Arc::clone(&geometry)))
       .inspect_err(|error| log::warn!("The level's sound cannot play: {error}"))
@@ -593,7 +607,7 @@ impl WorldLevelSource for LevelRenderSource {
 
     Some(Box::new(LevelSoundSink::new(
       producer,
-      self.audio.sequences.clone(),
+      audio.sequences.clone(),
       assets,
       geometry,
     )))

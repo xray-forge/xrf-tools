@@ -2,8 +2,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::{
-  RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RenderObjectCapture, RenderObjectLook, RenderRect, RenderSceneId,
-  RenderViewportId,
+  RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RenderMapCapture, RenderObjectCapture, RenderObjectLook, RenderRect,
+  RenderSceneId, RenderViewportId,
 };
 
 use crate::capture::capture_event::CaptureEvent;
@@ -128,7 +128,7 @@ fn fits_an_objects_shot_by_the_view_it_drew_first() {
   };
   let (mut job, events) = start(RenderSceneId(1));
 
-  assert_eq!(job.get_held_time(), Some(Duration::from_millis(2_500)));
+  assert_eq!(job.get_held_time(), Duration::from_millis(2_500));
 
   let framing: CaptureShot = job.get_drawn_shot().expect("the framing view is drawn");
 
@@ -146,13 +146,16 @@ fn fits_an_objects_shot_by_the_view_it_drew_first() {
 
   assert_eq!(shot.get_drawn_size(), (64, 32));
   assert_eq!(shot.frame.size.to_array(), [4.0, 2.0]);
-  assert_eq!(job.get_held_time(), Some(Duration::from_millis(2_500)));
+  assert_eq!(job.get_held_time(), Duration::from_millis(2_500));
 
   for _ in 0..SETTLE_FRAMES {
     draw_frame(&mut job, &context, true);
   }
 
-  let events: Vec<CaptureEvent> = events.try_iter().collect();
+  let events: Vec<CaptureEvent> = events
+    .try_iter()
+    .filter(|event| !matches!(event, CaptureEvent::Running))
+    .collect();
 
   assert!(job.is_ended());
   assert!(
@@ -183,6 +186,58 @@ fn stops_where_the_framing_view_shows_nothing() {
 
   assert!(job.is_ended());
   assert!(matches!(events.try_iter().last(), Some(CaptureEvent::Stopped { .. })));
+}
+
+// A map is asked for as soon as its level is shown, so it meters and draws only once the level is whole.
+#[test]
+fn a_map_is_starting_until_its_exposure_is_metered() {
+  let (mut job, _events) = start_map();
+
+  assert!(job.is_starting());
+  assert_eq!(job.get_held_time(), Duration::ZERO, "every map shows the same waves");
+
+  while job.is_metering() {
+    assert!(job.is_starting());
+    job.advance(None);
+  }
+
+  assert!(!job.is_starting(), "its tiles are drawn of a level already waited for");
+}
+
+// It draws nothing while its level loads, so only this tells it that nobody waits for the map any more.
+#[test]
+fn a_map_that_waits_for_its_level_ends_with_its_caller() {
+  let (mut job, events) = start_map();
+
+  job.poll();
+  assert!(!job.is_ended());
+
+  drop(events);
+  job.poll();
+  assert!(job.is_ended());
+}
+
+fn start_map() -> (CaptureJob, Receiver<CaptureEvent>) {
+  let (events, receiver) = channel();
+  let plan: CapturePlan = CapturePlan::new_map(
+    RenderMapCapture {
+      min_x: 0.0,
+      min_z: 0.0,
+      max_x: 100.0,
+      max_z: 100.0,
+      bottom: -10.0,
+      top: 10.0,
+      width: 64,
+      height: 64,
+      supersampling: 1,
+      settle_frames: SETTLE_FRAMES,
+      is_grassed: false,
+    },
+    16_384,
+  )
+  .expect("the map can be drawn");
+
+  (CaptureJob::new(plan, RenderSceneId(1), events), receiver)
 }
 
 // A model is requested before it is shown, while the one before is drawn; its capture outlives only that.

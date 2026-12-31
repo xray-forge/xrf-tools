@@ -11486,15 +11486,27 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "specta",
+ "xray-level",
  "xrf-dds",
+ "xrf-engine-target",
+ "xrf-environment",
  "xrf-error",
  "xrf-image",
  "xrf-ipc",
  "xrf-job",
+ "xrf-level-presentation",
  "xrf-level-source",
+ "xrf-ltx",
  "xrf-renderer",
  "xrf-renderer-contract",
+ "xrf-renderer-host",
+ "xrf-renderer-offscreen",
+ "xrf-session",
+ "xrf-streaming",
+ "xrf-testing",
  "xrf-texture",
+ "xrf-vfs",
+ "xrf-world",
 ]
 
 [[package]]

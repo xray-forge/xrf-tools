@@ -66,7 +66,13 @@ impl MapCaptureJob {
         start,
         move |job| -> TauriResult<CaptureOutcome> {
           let events: Receiver<CaptureEvent> = renderer.capture_map(viewport, capture);
-          let Some(map) = LevelMapTiles::receive(&job, &events, &capture, Self::STALL)? else {
+          let tiles: LevelMapTiles<'_> = LevelMapTiles {
+            capture: &capture,
+            stall: Self::STALL,
+            // The viewport's page is told of a failure and shows it.
+            find_failure: &|| None,
+          };
+          let Some(map) = tiles.receive(&job, &events)? else {
             return Ok(CaptureOutcome::cancelled());
           };
 

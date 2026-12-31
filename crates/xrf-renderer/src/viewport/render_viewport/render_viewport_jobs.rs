@@ -76,14 +76,14 @@ impl RenderViewport {
     }
   }
 
-  /// Returns the time at which the running capture holds all animation.
+  /// Returns the time at which the running capture holds its view's animation and the texture sequences.
   ///
-  /// Returns `None` without a capture, while its scene is not shown yet, or when it follows the level's clock.
+  /// Returns `None` without a capture, or while its scene is not shown yet.
   pub(crate) fn get_held_time(&self) -> Option<Duration> {
     self
       .get_capture()
-      .filter(|capture| self.get_shown_scene() == Some(capture.get_scene()))?
-      .get_held_time()
+      .filter(|capture| self.get_shown_scene() == Some(capture.get_scene()))
+      .map(CaptureJob::get_held_time)
   }
 
   /// Returns whether the viewport captures a level map or an object.
@@ -111,7 +111,7 @@ impl RenderViewport {
   }
 
   /// Sends finished results to the callers of its long jobs and drops the jobs that ended.
-  pub(super) fn poll_jobs(&mut self) {
+  pub(crate) fn poll_jobs(&mut self) {
     if let Some(capture) = self.capture.as_mut() {
       capture.poll();
     }

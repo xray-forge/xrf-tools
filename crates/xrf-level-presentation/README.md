@@ -8,7 +8,8 @@ plus the level's sound, objects, helpers and draw-only parts. A host that only s
 
 1. `OpenedLevel::read` in `xrf-level-source` opens the level. The host keeps it as a `SessionSnapshot<SelectedLevel>`.
 2. `LevelRenderSource::new(snapshot, host, audio)` creates the source the world shows. It reads through the shared
-   `XrayVfsHost` and plays sound through `LevelAudio`.
+   `XrayVfsHost` and plays sound through `LevelAudio`. `LevelRenderSource::new_silent` is for a host that only takes
+   pictures.
 3. `LevelRenderSource::follow(next)` draws a later snapshot of the same session and keeps the resolved textures.
 4. `LevelRenderParts` maps a session's stale parts to its scene: which parts restream the scene and which renderer parts
    reload.
