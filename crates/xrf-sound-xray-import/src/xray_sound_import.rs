@@ -1,8 +1,9 @@
 use xray_sound::{SoundFile, SoundMetadata, XraySoundGameType, XraySoundParameters};
 use xray_thm::ThmSoundFile;
 use xrf_error::{XrfError, XrfResult};
+use xrf_extension::XrayExtension;
 use xrf_sound_definition::{SoundMask, SoundSettings};
-use xrf_vfs::XrayLogicalPath;
+use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
 use crate::imported_sound::ImportedSound;
 
@@ -10,9 +11,6 @@ use crate::imported_sound::ImportedSound;
 pub struct XraySoundImport;
 
 impl XraySoundImport {
-  /// Bytes that [`Self::read_ogg_head`] needs from a sound's start.
-  pub const OGG_HEAD_SIZE: usize = SoundFile::PARAMETERS_HEAD_SIZE;
-
   /// Returns the name of the sound in the file at `path` under `sounds`: the path in lower case, without the extension.
   ///
   /// # Errors
@@ -45,13 +43,29 @@ impl XraySoundImport {
     }
   }
 
-  /// Reads the settings of the game's sound from its first [`Self::OGG_HEAD_SIZE`] bytes, or from all of a shorter one.
+  /// Reads the settings that the sound `asset` holds itself: those in the comment of an Ogg, or the defaults for any
+  /// other format, which has no such comment. Only the start of the Ogg is read, unless its comments are longer than that.
   ///
   /// # Errors
   ///
   /// Returns an error as [`Self::read_ogg`] does, though what follows the comment is not checked.
-  pub fn read_ogg_head(head: &[u8]) -> XrfResult<SoundSettings> {
-    Ok(ImportedSound::read(Some(&SoundFile::read_parameters_from_head(head)?))?.settings)
+  pub fn read_settings(search: &XraySearch, asset: &XrayAsset) -> XrfResult<SoundSettings> {
+    let path: &XrayLogicalPath = asset.get_logical_path();
+
+    if !path.has_extension(XrayExtension::Ogg) {
+      return Ok(SoundSettings::default());
+    }
+
+    let head: Vec<u8> = search.read_head(path.as_str(), SoundFile::PARAMETERS_HEAD_SIZE)?;
+
+    match SoundFile::read_parameters_from_head(&head) {
+      Ok(parameters) => Ok(ImportedSound::read(Some(&parameters))?.settings),
+      // Other programs write covers and lyrics into the comments, which then end past the head.
+      Err(_) if head.len() == SoundFile::PARAMETERS_HEAD_SIZE => {
+        Ok(Self::read_ogg(&search.read_asset(asset)?)?.settings)
+      }
+      Err(error) => Err(error),
+    }
   }
 
   /// Reads the `thumbnail` of the SDK's `.wav`, the `.thm` beside it. A sound without one has X-Ray's defaults, as in

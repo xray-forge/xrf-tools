@@ -1,10 +1,12 @@
 # xrf-sound-xray-import
 
 Reads what X-Ray keeps in its sounds into the settings of [xrf-sound-definition](../xrf-sound-definition/README.md), and
-writes the rules that give them back to every sound. It does not access the disk.
+turns them into rules that give them back to every sound. It reads a tree through an `XraySearch` and returns the text
+of the files, so it never writes to the disk.
 
 - `XraySoundImport::read_ogg` reads the comment of a game's sound, and `read_wave` the `.thm` beside the SDK's `.wav`.
-  `read_ogg_head` takes only the start of the sound.
+- `XraySoundImport::read_settings` gives what a sound of a tree holds itself, from the start of an Ogg. A WAV holds none,
+  so it has the defaults.
 - `ImportedSoundDefinitions::create` writes the definition files of a whole tree.
 
 | X-Ray                | Setting          |

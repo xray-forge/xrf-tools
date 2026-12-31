@@ -5,6 +5,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_sound::SoundRangeSource;
 use xrf_job::testing::create_test_pool;
+use xrf_sound_definition::SoundSettings;
 use xrf_sound_xray_import::fixtures::SoundFixture;
 
 use crate::fixtures::fixture_game_server::hosted_tree;
@@ -44,6 +45,30 @@ fn a_tree_without_rules_is_heard_by_the_comments_of_its_sounds() {
   assert_eq!(host.read_range("weapons\\shot").expect("the sound reads"), 90.0);
   assert!(host.read_range("weapons\\broken").is_err());
   assert!(host.read_range("weapons\\missing").is_err());
+}
+
+#[test]
+fn a_wave_is_heard_by_the_rules_or_by_the_defaults() {
+  // It stands for the Ogg beside it. Hearing does not open it, so its contents do not matter.
+  const WAVE: (&str, &str) = ("sounds/weapons/shot.wav", "");
+
+  let plain: XrfResult<Arc<GameHost>> = open_host("wave-defaults", &[WAVE]);
+  let ruled: XrfResult<Arc<GameHost>> = open_host(
+    "wave-rules",
+    &[
+      WAVE,
+      (
+        "definitions/sounds/weapons.ltx",
+        "[sound_rule.weapons]\ndirectory = weapons\nnoise_distance = 60\n",
+      ),
+    ],
+  );
+
+  for (host, expected) in [(plain, SoundSettings::default().noise_distance), (ruled, 60.0)] {
+    let host: Arc<GameHost> = host.expect("the tree opens");
+
+    assert_eq!(host.read_range("weapons\\shot").expect("the sound is found"), expected);
+  }
 }
 
 #[test]

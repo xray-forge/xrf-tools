@@ -3,7 +3,8 @@
 The game program contains no levels, models or sounds. It reads them from a `gamedata` directory made for it, which holds:
 
 - **definitions**: items, weapons, armor, creatures, effects and the rules of the world, in the game's own text format;
-- **configs, levels, models, textures and sounds** in the formats of the X-Ray engine.
+- **configs, levels, models, textures and sounds** in the formats of the X-Ray engine. A sound can also be a `.wav`, which
+  plays in place of an `.ogg` of the same name beside it.
 
 This page shows how to change definitions and shaders. To work with the other files, use the [CLI](/cli/) and the
 [editor](/editor/).

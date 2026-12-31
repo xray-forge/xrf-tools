@@ -2,12 +2,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xray_level::LevelVisualsChunk;
+use xrf_audio::AudioAssetSource;
 use xrf_engine_target::{XrayEngine, XrayEngineResolution};
 use xrf_level_source::fixtures::new_level;
 use xrf_level_source::{LevelSource, SelectedLevel};
 use xrf_ltx::LtxStandardDialect;
 use xrf_session::{SessionId, SessionPart, SessionSnapshot};
-use xrf_sound_definition::SoundDefinitions;
+use xrf_sound::fixtures::WaveFixture;
+use xrf_sound_definition::{SoundDefinitions, SoundPaths};
 use xrf_sound_xray_import::fixtures::SoundFixture;
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{
@@ -16,7 +18,7 @@ use xrf_vfs::{
 };
 use xrf_world::{WorldSound, WorldSoundInfo};
 
-use crate::sound::{LevelSoundFileCache, LevelSoundFileEntry, LevelSoundFiles, LevelSoundFilesPart};
+use crate::sound::{LevelSoundAssets, LevelSoundFileCache, LevelSoundFileEntry, LevelSoundFiles, LevelSoundFilesPart};
 
 const KEPT: WorldSoundInfo = WorldSoundInfo {
   length: Duration::from_secs(3),
@@ -32,7 +34,7 @@ const RULES: &str =
 /// Tree of its own for a test, whose changes a new search finds.
 struct SoundTree {
   tree: GeneratedTree,
-  host: XrayVfsHost,
+  host: Arc<XrayVfsHost>,
   roots: XrayRoots,
 }
 
@@ -51,7 +53,9 @@ impl SoundTree {
     }
 
     Self {
-      host: XrayVfsHost::new(XrayVfs::new().with_cache_policy(XrayCachePolicy::configs())),
+      host: Arc::new(XrayVfsHost::new(
+        XrayVfs::new().with_cache_policy(XrayCachePolicy::configs()),
+      )),
       roots: XrayRoots::one(tree.get_root().to_path_buf(), XrayMountMode::Directory),
       tree,
     }
@@ -61,7 +65,7 @@ impl SoundTree {
     self.host.search(&self.roots).expect("the tree mounts")
   }
 
-  fn write(&self, path: &str, text: &str) {
+  fn write(&self, path: &str, text: impl Into<Vec<u8>>) {
     let transaction: XrayTransaction = XrayTransaction::new(&self.search())
       .with_write(path, text)
       .expect("a logical path");
@@ -120,15 +124,15 @@ fn level() -> LevelSource {
 }
 
 // No root holds the file, so a sound with info came from the kept entry.
-fn read_with_kept(answer: Option<XrayInputAnswer>, sidecar: Option<XrayInputAnswer>) -> WorldSound {
+fn read_with_kept(answers: [XrayInputAnswer; 2], sidecar: XrayInputAnswer) -> WorldSound {
   let search: XraySearch = XraySearch::new(Arc::new(XrayVfs::new()));
   let cache: LevelSoundFileCache = LevelSoundFileCache::default();
 
   cache.insert(
     "ambient\\drip",
     LevelSoundFileEntry {
-      answer,
-      sidecar,
+      answers: Some(answers),
+      sidecar: Some(sidecar),
       info: Some(KEPT),
     },
   );
@@ -140,25 +144,26 @@ fn read_with_kept(answer: Option<XrayInputAnswer>, sidecar: Option<XrayInputAnsw
 #[test]
 fn takes_what_was_kept_only_of_files_its_snapshot_answers_alike() {
   let search: XraySearch = XraySearch::new(Arc::new(XrayVfs::new()));
-  let answer: Option<XrayInputAnswer> = search.answer_file(&LevelSoundFiles::resolve_path("ambient\\drip"));
-  let sidecar: Option<XrayInputAnswer> = search.answer_file(&SoundDefinitions::format_sidecar_path("ambient\\drip"));
-  let older = |answer: Option<XrayInputAnswer>| {
-    let answer: XrayInputAnswer = answer.expect("a logical path");
-
-    Some(XrayInputAnswer {
-      source: answer.source,
-      revision: if answer.revision == XrayRevision::MOUNTED {
-        XrayRevision::MOUNTED.next()
-      } else {
-        XrayRevision::MOUNTED
-      },
-    })
+  let [wave, ogg]: [XrayInputAnswer; 2] = SoundPaths::new("ambient\\drip")
+    .expect("a logical path")
+    .answer(&search);
+  let sidecar: XrayInputAnswer = search
+    .answer_file(&SoundDefinitions::format_sidecar_path("ambient\\drip"))
+    .expect("a logical path");
+  let older = |answer: XrayInputAnswer| XrayInputAnswer {
+    source: answer.source,
+    revision: if answer.revision == XrayRevision::MOUNTED {
+      XrayRevision::MOUNTED.next()
+    } else {
+      XrayRevision::MOUNTED
+    },
   };
 
-  assert_eq!(read_with_kept(answer, sidecar).info, Some(KEPT));
-  assert_eq!(read_with_kept(older(answer), sidecar).info, None, "another sound");
+  assert_eq!(read_with_kept([wave, ogg], sidecar).info, Some(KEPT));
+  assert_eq!(read_with_kept([older(wave), ogg], sidecar).info, None, "another WAV");
+  assert_eq!(read_with_kept([wave, older(ogg)], sidecar).info, None, "another Ogg");
   assert_eq!(
-    read_with_kept(answer, older(sidecar)).info,
+    read_with_kept([wave, ogg], older(sidecar)).info,
     None,
     "another file beside it"
   );
@@ -241,16 +246,73 @@ fn hears_a_change_of_the_file_beside_a_sound_and_of_the_definitions() {
 }
 
 #[test]
+fn a_wave_put_beside_an_ogg_plays_in_its_place_until_it_is_gone() {
+  let tree: SoundTree = SoundTree::new("wave", &[]);
+  let cache: LevelSoundFileCache = tree.read_cache();
+  let assets: LevelSoundAssets =
+    LevelSoundAssets::new(Arc::clone(&tree.host), tree.roots.clone(), String::from("fixture"));
+  let read = || {
+    let sound: WorldSound = LevelSoundFiles::new(&tree.search(), &cache).get("ambient\\drip");
+
+    (
+      sound.info.expect("the sound loads"),
+      assets.read_sound(" ambient\\drip ").expect("the sound reads"),
+      assets.get_sound_version("ambient\\drip"),
+    )
+  };
+  let wave: Vec<u8> = WaveFixture::sound(8_000, 2, &[0; 8_000]);
+  let ogg = read();
+
+  tree.write("sounds\\ambient\\drip.wav", wave.clone());
+
+  let (info, bytes, version) = read();
+
+  assert_eq!(
+    info,
+    WorldSoundInfo {
+      length: Duration::from_millis(500),
+      is_stereo: true,
+      ..WorldSoundInfo::default()
+    },
+    "a WAV has no comment, so its settings are the defaults"
+  );
+  assert_eq!(bytes, Some(wave));
+  assert_ne!(version, ogg.2);
+
+  let transaction: XrayTransaction = XrayTransaction::new(&tree.search())
+    .with_delete("sounds\\ambient\\drip.wav")
+    .expect("a logical path");
+
+  tree.host.commit(&transaction).expect("the file is deleted");
+
+  let (info, bytes, _) = read();
+
+  assert_eq!((info, bytes), (ogg.0, ogg.1));
+}
+
+#[test]
+fn a_wave_with_more_channels_than_the_audio_plays_does_not_load() {
+  let tree: SoundTree = SoundTree::new("channels", &[]);
+
+  tree.write("sounds\\ambient\\drip.wav", WaveFixture::sound(8_000, 6, &[0; 4_800]));
+
+  let sound: WorldSound = LevelSoundFiles::new(&tree.search(), &tree.read_cache()).get("ambient\\drip");
+
+  assert_eq!(sound.info, None);
+}
+
+#[test]
 fn an_open_level_lets_go_of_its_sounds_when_what_sets_them_changes() {
   let tree: SoundTree = SoundTree::new("session", &[("definitions/sounds/ambient.ltx", RULES)]);
 
-  for (path, text) in [
-    ("sounds\\ambient\\drip.ltx", "max_distance = 7\n"),
+  for (path, bytes) in [
+    ("sounds\\ambient\\drip.ltx", b"max_distance = 7\n".to_vec()),
+    ("sounds\\ambient\\drip.wav", WaveFixture::sound(8_000, 1, &[0; 800])),
     (
       "definitions\\sounds\\ambient.ltx",
-      "[sound_rule.ambient]\ndirectory = ambient\n",
+      b"[sound_rule.ambient]\ndirectory = ambient\n".to_vec(),
     ),
-    ("definitions\\sounds\\weapons\\ak74.ltx", ""),
+    ("definitions\\sounds\\weapons\\ak74.ltx", Vec::new()),
   ] {
     let level: SessionSnapshot<SelectedLevel> = tree.open_level();
     let sound: WorldSound = LevelSoundFilesPart::with_files(&level, &tree.search(), |files| files.get("ambient\\drip"));
@@ -261,7 +323,7 @@ fn an_open_level_lets_go_of_its_sounds_when_what_sets_them_changes() {
       "{path}"
     );
 
-    tree.write(path, text);
+    tree.write(path, bytes);
 
     assert_eq!(
       level.parts.to_current(tree.search().get_vfs()).stale,

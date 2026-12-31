@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 use crate::vorbis::vorbis_decoder::VorbisDecoder;
 use crate::wave::wave_decoder::WaveDecoder;
 
-/// Decoder of a sound in either container: the Ogg/Vorbis the game ships or the WAV the SDK keeps sources in.
+/// Decoder of a sound in either container: Ogg/Vorbis, which X-Ray's games ship, or WAV, which sounds are authored in.
 pub enum SoundSource {
   Vorbis(VorbisDecoder<Arc<[u8]>>),
   Wave(WaveDecoder),

@@ -15,6 +15,7 @@ xray-thm = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-definition = { workspace = true }
 xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-sound = { workspace = true, optional = true }
 xrf-sound-definition = { workspace = true }
@@ -23,6 +24,7 @@ xrf-vfs = { workspace = true }
 
 [dev-dependencies]
 xrf-sound = { workspace = true, features = ["fixtures"] }
+xrf-testing = { workspace = true }
 
 [features]
 # X-Ray sounds the tests of dependent crates import.

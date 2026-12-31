@@ -1,7 +1,12 @@
+use std::path::PathBuf;
+
 use xray_sound::{XraySoundGameType, XraySoundParameters};
 use xray_thm::ThmSoundFile;
 use xrf_error::XrfResult;
+use xrf_sound::VorbisFile;
 use xrf_sound_definition::SoundSettings;
+use xrf_testing::GeneratedTree;
+use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
 
 use crate::fixtures::SoundFixture;
 use crate::{ImportedSound, XraySoundImport};
@@ -36,7 +41,6 @@ fn a_comment_and_a_thumbnail_give_the_same_settings() -> XrfResult {
   let ogg: Vec<u8> = create_shot().render_ogg()?;
 
   assert_eq!(XraySoundImport::read_ogg(&ogg)?, imported);
-  assert_eq!(XraySoundImport::read_ogg_head(&ogg)?, imported.settings);
   assert_eq!(
     XraySoundImport::read_wave(Some(create_shot().render_thumbnail(0.5)?))?,
     ImportedSound {
@@ -44,6 +48,36 @@ fn a_comment_and_a_thumbnail_give_the_same_settings() -> XrfResult {
       ..imported
     }
   );
+
+  Ok(())
+}
+
+#[test]
+fn a_sound_of_a_tree_holds_settings_only_in_an_ogg() -> XrfResult {
+  let ogg: Vec<u8> = create_shot().render_ogg()?;
+  // Longer than what is read of a sound at first.
+  let long: Vec<u8> = VorbisFile::rewrite_comments(&ogg, |comments| comments.push(vec![b'x'; 20_000]))?;
+
+  let root: PathBuf = GeneratedTree::fill(
+    "xray_sound_import/own_settings",
+    &[
+      ("sounds/shot.ogg", ogg),
+      ("sounds/long.ogg", long),
+      ("sounds/step.wav", b"no sound".to_vec()),
+      ("sounds/broken.ogg", b"no sound".to_vec()),
+    ],
+  )?;
+  let mut vfs: XrayVfs = XrayVfs::new();
+
+  vfs.mount_directory("", &root)?;
+
+  let search: XraySearch = XraySearch::new(vfs).with_search_path("root", XrayLookupScope::all());
+  let read = |path: &str| XraySoundImport::read_settings(&search, &search.find(path)?.expect("the tree holds it"));
+
+  assert_eq!(read("sounds\\shot.ogg")?.noise_distance, 55.0);
+  assert_eq!(read("sounds\\long.ogg")?.noise_distance, 55.0);
+  assert_eq!(read("sounds\\step.wav")?, SoundSettings::default());
+  assert!(read("sounds\\broken.ogg").is_err());
 
   Ok(())
 }

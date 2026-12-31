@@ -11,7 +11,7 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::units::Timestamp;
 use xrf_error::{XrfError, XrfResult};
 
-/// Decoder of a WAV sound, the SDK's source format, packet by packet through symphonia, with the interface of
+/// Decoder of a WAV sound, as authored, packet by packet through symphonia, with the interface of
 /// [`crate::VorbisDecoder`].
 pub struct WaveDecoder {
   reader: Box<dyn FormatReader>,

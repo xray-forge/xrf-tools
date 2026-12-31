@@ -96,6 +96,9 @@ volume = 0.8
 preset and no rule, the settings that the recording itself holds stand in for them, such as those of an X-Ray comment.
 One rule or preset anywhere is enough for every other sound to have the defaults instead.
 
+`SoundPaths` finds the file that plays as a sound: a WAV or an Ogg of its name. The WAV wins in one root, and a mod's file
+over the game's in any format.
+
 `SoundDefinitionWriter` writes both kinds of file. Every number reads back exactly.
 
 ## Checks

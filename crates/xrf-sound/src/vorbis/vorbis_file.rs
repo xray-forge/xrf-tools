@@ -1,6 +1,5 @@
 use std::io::{Cursor, Read, Seek};
 use std::path::Path;
-use std::time::Duration;
 
 use ogg::reading::PacketReader;
 use xrf_error::{XrfError, XrfResult};
@@ -75,17 +74,6 @@ impl VorbisFile {
         stream.rewrite(&mut reader)
       })
       .map_err(|error| XrfError::invalid(format!("Failed to write sound comments: {error}")))
-  }
-
-  /// Returns the sound's length.
-  pub fn get_duration(&self) -> Duration {
-    let sample_rate: u64 = u64::from(self.sample_rate);
-    let nanoseconds: u64 = (self.samples_count % sample_rate) * 1_000_000_000 / sample_rate;
-
-    Duration::new(
-      self.samples_count / sample_rate,
-      u32::try_from(nanoseconds).expect("a remainder of a second is under a billion nanoseconds"),
-    )
   }
 
   fn read_from_path_with_strictness(path: &Path, is_strict: bool) -> XrfResult<Self> {

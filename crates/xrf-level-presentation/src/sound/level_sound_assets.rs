@@ -4,9 +4,8 @@ use std::sync::Arc;
 use xrf_audio::AudioAssetSource;
 use xrf_error::XrfResult;
 use xrf_hash::FxHasher;
-use xrf_vfs::{XrayInputAnswer, XrayRoots, XraySearch, XrayVfsHost};
-
-use crate::sound::LevelSoundFiles;
+use xrf_sound_definition::SoundPaths;
+use xrf_vfs::{XrayRoots, XraySearch, XrayVfsHost};
 
 /// Sound source of a shown level, reading its roots through the shared VFS host.
 pub(crate) struct LevelSoundAssets {
@@ -27,7 +26,8 @@ impl AudioAssetSource for LevelSoundAssets {
     &self.scope
   }
 
-  /// Returns a hash of the file's current source and revision, which changes on edit, add or remove.
+  /// Returns a hash of the current sources and revisions of the files the sound can be, which changes on edit, add or
+  /// remove.
   ///
   /// `None` means the roots cannot be searched or the reference is not a path.
   fn get_sound_version(&self, reference: &str) -> Option<u64> {
@@ -36,10 +36,10 @@ impl AudioAssetSource for LevelSoundAssets {
       .search(&self.roots)
       .inspect_err(|error| log::warn!("The sound '{reference}' cannot be versioned: {error}"))
       .ok()?;
-    let answer: XrayInputAnswer = search.answer_file(&LevelSoundFiles::resolve_path(reference))?;
+    let paths: SoundPaths = SoundPaths::new(reference.trim()).ok()?;
     let mut hasher: FxHasher = FxHasher::default();
 
-    answer.hash(&mut hasher);
+    paths.answer(&search).hash(&mut hasher);
 
     Some(hasher.finish())
   }
@@ -47,9 +47,9 @@ impl AudioAssetSource for LevelSoundAssets {
   fn read_sound(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
     let search: XraySearch = self.host.search(&self.roots)?;
 
-    match search.find(&LevelSoundFiles::resolve_path(reference))? {
-      Some(asset) => search.read_asset(&asset).map(Some),
-      None => Ok(None),
-    }
+    SoundPaths::new(reference.trim())?
+      .find(&search)
+      .map(|asset| search.read_asset(&asset))
+      .transpose()
   }
 }

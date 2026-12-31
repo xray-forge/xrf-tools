@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use xrf_error::XrfResult;
 
 use crate::tests::fixtures::{SAMPLES_COUNT, SERIAL, audio_packets, comment, identification, sound, sound_of};
@@ -20,7 +18,6 @@ fn reads_the_headers_length_and_comments() -> XrfResult {
       comments,
     }
   );
-  assert_eq!(file.get_duration(), Duration::from_nanos(68_027_210));
 
   Ok(())
 }

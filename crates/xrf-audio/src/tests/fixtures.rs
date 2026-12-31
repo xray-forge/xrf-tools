@@ -4,6 +4,7 @@ use std::sync::Arc;
 use xrf_audio_scene::AudioBus;
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
+use xrf_sound::fixtures::WaveFixture;
 
 use crate::control::audio_play::AudioPlay;
 use crate::control::engine::audio_engine::AudioEngine;
@@ -60,28 +61,7 @@ pub(crate) fn sine(rate: u32, frames: usize, frequency: f32, amplitude: f32, cha
 
 /// Creates a 16-bit PCM WAV file of `samples`, interleaved over `channels`.
 pub(crate) fn wav(rate: u32, channels: u16, samples: &[i16]) -> Arc<[u8]> {
-  let data_length: u32 = (samples.len() * 2) as u32;
-  let block_align: u16 = channels * 2;
-  let mut bytes: Vec<u8> = Vec::with_capacity(44 + samples.len() * 2);
-
-  bytes.extend_from_slice(b"RIFF");
-  bytes.extend_from_slice(&(36 + data_length).to_le_bytes());
-  bytes.extend_from_slice(b"WAVEfmt ");
-  bytes.extend_from_slice(&16u32.to_le_bytes());
-  bytes.extend_from_slice(&1u16.to_le_bytes());
-  bytes.extend_from_slice(&channels.to_le_bytes());
-  bytes.extend_from_slice(&rate.to_le_bytes());
-  bytes.extend_from_slice(&(rate * u32::from(block_align)).to_le_bytes());
-  bytes.extend_from_slice(&block_align.to_le_bytes());
-  bytes.extend_from_slice(&16u16.to_le_bytes());
-  bytes.extend_from_slice(b"data");
-  bytes.extend_from_slice(&data_length.to_le_bytes());
-
-  for sample in samples {
-    bytes.extend_from_slice(&sample.to_le_bytes());
-  }
-
-  bytes.into()
+  WaveFixture::sound(rate, channels, samples).into()
 }
 
 /// Streams the sound in `bytes` from `frame`, with the format from its header.

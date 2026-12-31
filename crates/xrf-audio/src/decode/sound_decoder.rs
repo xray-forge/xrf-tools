@@ -7,7 +7,7 @@ use xrf_sound::SoundSource;
 use crate::decode::sound_channels::SoundChannels;
 use crate::decode::sound_format::SoundFormat;
 
-/// Decoder of a sound's audio, one packet at a time: Ogg/Vorbis as the game ships it, or WAV as the SDK keeps sources.
+/// Decoder of a sound's audio, one packet at a time: Ogg/Vorbis as the game ships it, or WAV as sounds are authored.
 pub struct SoundDecoder {
   source: SoundSource,
   sample_rate: u32,

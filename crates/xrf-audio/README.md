@@ -90,7 +90,7 @@ the picture.
 `SoundDecoder` reads two formats through [xrf-sound](../xrf-sound/README.md)'s `SoundSource`:
 
 - Ogg/Vorbis, as the game ships sounds.
-- PCM WAV (16-bit, 24-bit or float), as the SDK keeps sources.
+- PCM WAV (16-bit, 24-bit or float), as sounds are authored.
 
 Only one or two channels are accepted, as in the game engines. A sound's length is the engine's count (`ov_pcm_total`)
 for Ogg/Vorbis and the track's stated length for WAV, but decoding gives every frame in the container. Seeking is exact

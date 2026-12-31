@@ -53,6 +53,7 @@ xrf-job = { workspace = true, features = ["testing"] }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-session = { workspace = true, features = ["fixtures"] }
+xrf-sound = { workspace = true, features = ["fixtures"] }
 xrf-sound-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 

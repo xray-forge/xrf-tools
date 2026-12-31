@@ -17,7 +17,7 @@ use xray_sound::{SoundFile, SoundMetadata};
 fn main() -> xrf_error::XrfResult {
   let sound = SoundFile::read_from_path("gamedata/sounds/weapons/shot.ogg")?;
 
-  println!("{} channels for {:?}", sound.vorbis.channels, sound.vorbis.get_duration());
+  println!("{} channels at {} Hz", sound.vorbis.channels, sound.vorbis.sample_rate);
 
   match sound.metadata {
     SoundMetadata::EngineDefaults => println!("Uses engine sound parameters"),

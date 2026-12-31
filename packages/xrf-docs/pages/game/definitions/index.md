@@ -52,7 +52,8 @@ burn = 0.1
 - A `sound_rule` gives settings to every sound in a `directory` or to the `files` it lists, and a `sound_preset` holds
   settings that several rules share. Both stand under `definitions/sounds`, which holds nothing else. They set how
   a level's sounds play and how far creatures hear them. While the tree has no rule and no preset, the comments in the
-  sound files do. `import-xray-definitions` writes the rules from those comments.
+  `.ogg` files do, and a `.wav`, which has none, takes the defaults. `import-xray-definitions` writes the rules from
+  those comments.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
   `robbed and item_count(actor, medkit) >= 2`. [Conditions](../conditions.md) explains how to write one.
 

@@ -9,22 +9,25 @@ encode sounds.
 | `VorbisDecoder` | Decodes a sound's audio, seeking to the frame                         |
 | `WaveDecoder`   | Decodes a PCM WAV the same way                                        |
 | `SoundSource`   | Opens either by its container                                         |
+| `SoundHeader`   | Reads the channels and length of either                               |
 
 What X-Ray stores in a sound's first comment is [xray-sound](../xray-sound/README.md)'s.
 
 ## Read a sound's headers
 
 ```rust,no_run
-use xrf_sound::VorbisFile;
+use xrf_sound::SoundHeader;
 
 fn main() -> xrf_error::XrfResult {
-  let sound = VorbisFile::read_from_path("shot.ogg")?;
+  let sound = SoundHeader::read_from_bytes(&xrf_fs::read("shot.ogg")?)?;
 
   println!("{} channels at {} Hz for {:?}", sound.channels, sound.sample_rate, sound.get_duration());
 
   Ok(())
 }
 ```
+
+`VorbisFile` reads the comments of an Ogg/Vorbis sound too, and can check its audio:
 
 | Methods                                               | Work performed                                          |
 | ----------------------------------------------------- | ------------------------------------------------------- |
@@ -77,7 +80,7 @@ fn main() -> xrf_error::XrfResult {
 Ogg/Vorbis when `VorbisDecoder::is_ogg` recognizes it, and as WAV otherwise.
 
 The `fixtures` feature exports `VorbisNoiseFixture`, an Ogg/Vorbis noise sound written without an encoder, with short
-and long blocks, a packet over three pages and a trimmed last page.
+and long blocks, a packet over three pages and a trimmed last page. `WaveFixture` writes a 16-bit WAV.
 
 ## Errors
 
