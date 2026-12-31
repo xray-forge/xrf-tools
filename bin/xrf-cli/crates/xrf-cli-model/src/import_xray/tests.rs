@@ -105,7 +105,12 @@ fn writes_the_clips_of_a_motion_bank_that_a_model_of_the_tree_plays() -> XrfResu
   assert!(written.join("models/walk_animation/run.glb").exists());
   assert!(written.join("models/walker.glb").exists());
 
-  assert!(get_error(import(&bank, &written, &[]).0).contains("walk_animation/run.glb"));
+  // The refusal separates names as the system does.
+  assert!(
+    get_error(import(&bank, &written, &[]).0)
+      .replace('\\', "/")
+      .contains("walk_animation/run.glb")
+  );
   assert!(import(&bank, &written, &["--force"]).0.is_ok());
 
   Ok(())
@@ -502,11 +507,10 @@ fn keeps_models_of_no_tree_apart_as_they_lie_below_the_input() -> XrfResult {
 }
 
 #[test]
-fn refuses_two_models_of_one_place_naming_both() {
-  let files: Vec<PathBuf> = vec![
-    PathBuf::from("/tree/meshes/Gun.ogf"),
-    PathBuf::from("/tree/meshes/gun.ogf"),
-  ];
+fn refuses_two_models_of_one_place_naming_both() -> XrfResult {
+  // On Windows a path from the root is not absolute until it names a drive.
+  let tree: PathBuf = std::path::absolute("/tree")?;
+  let files: Vec<PathBuf> = vec![tree.join("meshes/Gun.ogf"), tree.join("meshes/gun.ogf")];
   let import: ModelTreeImport<'_> = ModelTreeImport {
     destination: Path::new("/written"),
     roots: &[],
@@ -514,12 +518,14 @@ fn refuses_two_models_of_one_place_naming_both() {
     is_forced: false,
   };
   let error: String = import
-    .place_models(files, Path::new("/tree"), Some(Path::new("/tree")), &mut Vec::new())
+    .place_models(files, &tree, Some(&tree), &mut Vec::new())
     .err()
     .expect("expect the models to be refused")
     .to_string();
 
   assert!(error.contains("Gun.ogf") && error.contains("gun.ogf"), "{error}");
+
+  Ok(())
 }
 
 #[test]
