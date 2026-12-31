@@ -49,11 +49,12 @@ impl SoundDefinitionWriter {
     writer.text
   }
 
-  /// Writes a file of `sounds`, each without the values that are the defaults. The files of a layer may change their
-  /// order, which means nothing.
+  /// Writes a file of `sounds`, each without the values that are the defaults, but for those of a layer with a name that
+  /// would read back as the sound's own. The files of a layer may change their order, which means nothing.
   pub fn write_sounds(sounds: &BTreeMap<String, SoundDefinition>) -> String {
     let mut writer: Self = Self::default();
     let default: SoundSettings = SoundSettings::default();
+    let default_layer: SoundLayer = SoundLayer::new(None, Vec::new(), &default);
 
     for (name, sound) in sounds {
       let SoundDefinition {
@@ -65,8 +66,10 @@ impl SoundDefinitionWriter {
 
       writer.push_header(SoundDefinition::KIND, name);
 
+      let own: &SoundLayer = layers.iter().find(|it| it.name.is_none()).unwrap_or(&default_layer);
+
       for layer in layers {
-        writer.push_layer(layer);
+        writer.push_layer(layer, own);
       }
 
       writer.push_field("noise_distance", Self::unless(*noise_distance, default.noise_distance));
@@ -86,8 +89,9 @@ impl SoundDefinitionWriter {
     let _ = writeln!(self.text, "[{kind}.{name}]");
   }
 
-  /// Writes a layer: on a line of its own when it has a name, else as fields of the sound.
-  fn push_layer(&mut self, layer: &SoundLayer) {
+  /// Writes a layer: on a line of its own when it has a name, else as fields of the sound. One with a name takes what it
+  /// leaves out from the sound's `own`, so it leaves out a default only where that has it too.
+  fn push_layer(&mut self, layer: &SoundLayer, own: &SoundLayer) {
     let SoundLayer {
       name,
       files,
@@ -99,10 +103,10 @@ impl SoundDefinitionWriter {
     let default: SoundSettings = SoundSettings::default();
     let files: String = Self::format_paths(files.iter().map(String::as_str));
     let settings: SoundSettingsOverride = SoundSettingsOverride {
-      min_distance: Self::unless(*min_distance, default.min_distance),
-      max_distance: Self::unless(*max_distance, default.max_distance),
-      volume: Self::unless(*volume, default.volume),
-      is_occluded: Self::unless(*is_occluded, default.is_occluded),
+      min_distance: Self::unless_both(*min_distance, own.min_distance, default.min_distance),
+      max_distance: Self::unless_both(*max_distance, own.max_distance, default.max_distance),
+      volume: Self::unless_both(*volume, own.volume, default.volume),
+      is_occluded: Self::unless_both(*is_occluded, own.is_occluded, default.is_occluded),
       ..SoundSettingsOverride::default()
     };
 
@@ -124,6 +128,11 @@ impl SoundDefinitionWriter {
   /// Returns `value` unless it is the `default`, which is left out.
   fn unless<T: PartialEq>(value: T, default: T) -> Option<T> {
     (value != default).then_some(value)
+  }
+
+  /// Returns `value` unless it and `own` are the `default`, which is left out.
+  fn unless_both<T: PartialEq>(value: T, own: T, default: T) -> Option<T> {
+    (value != default || own != default).then_some(value)
   }
 
   /// Writes the settings that are set.

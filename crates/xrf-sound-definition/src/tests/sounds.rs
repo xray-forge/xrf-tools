@@ -241,6 +241,24 @@ fn a_layer_has_no_distance_for_creatures() {
 }
 
 #[test]
+fn a_layer_of_defaults_beside_an_own_one_of_others_reads_back_exactly() {
+  let own: SoundLayer = SoundLayer {
+    min_distance: 5.0,
+    max_distance: 200.0,
+    volume: 2.0,
+    is_occluded: false,
+    ..layer(None, &["shot"])
+  };
+  let sounds: BTreeMap<String, SoundDefinition> = BTreeMap::from([(
+    String::from("weapons.ak74.shot"),
+    sound(vec![own, layer(Some("far"), &["far"])]),
+  )]);
+  let text: String = SoundDefinitionWriter::write_sounds(&sounds);
+
+  assert_eq!(read(&[&text]), (Some(sounds), Vec::new()), "{text}");
+}
+
+#[test]
 fn what_is_written_reads_back_exactly() {
   let near: SoundLayer = SoundLayer {
     min_distance: 0.000_012_345_678,
