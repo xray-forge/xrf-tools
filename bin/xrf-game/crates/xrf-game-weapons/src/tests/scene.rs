@@ -337,7 +337,7 @@ impl Scene {
     item
   }
 
-  fn update_holder(&mut self, holder: ObjectId, change: impl FnOnce(&mut WeaponHolder)) {
+  pub(crate) fn update_holder(&mut self, holder: ObjectId, change: impl FnOnce(&mut WeaponHolder)) {
     change(&mut self.stores.holders.get_mut(holder, self.time.tick).expect("a holder"));
   }
 

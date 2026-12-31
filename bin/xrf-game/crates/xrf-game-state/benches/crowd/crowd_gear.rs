@@ -1,11 +1,16 @@
+use std::sync::Arc;
+
 use xrf_game_inventory::{LoadoutChoice, LoadoutItem};
 use xrf_game_objects::{EntityName, ObjectId};
-use xrf_game_state::fixtures::combat_fixtures::{set_health, set_inventory};
+use xrf_game_state::fixtures::combat_fixtures::{
+  RIFLE_DEFINITIONS, RIFLE_HUD, read_weapon_configs, set_health, set_inventory,
+};
 use xrf_game_state::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use xrf_game_state::fixtures::fixture_states::world_command;
 use xrf_game_state::{GameCommand, GameDefinitions, GameLoadoutCommand, GameStaticData, GameWorldCommand};
 
-/// Gear of a crowd whose every creature has health, wears armour and artefacts, and carries a pack.
+/// Gear of a crowd whose every creature has health, wears armour and artefacts, and carries a pack, and the rifle that
+/// an armed one holds too.
 pub(crate) struct CrowdGear;
 
 impl CrowdGear {
@@ -29,10 +34,12 @@ max_weight = 50
 slots.outfit = 1
 slots.helmet = 1
 slots.belt = 0
+slots.rifle = 1
 
 [equip_type.outfit]
 [equip_type.helmet]
 [equip_type.artefact]
+[equip_type.rifle]
 
 [slot.outfit]
 order = 10
@@ -51,6 +58,12 @@ order = 30
 takes = artefact
 fills_from = artefact
 worn_share = full
+
+[slot.rifle]
+order = 40
+takes = rifle
+fills_from = rifle
+is_drawn = true
 
 [entity.vest]
 item = vest
@@ -109,12 +122,24 @@ weight = 0.5
 cost = 1
 ";
 
-  /// Gives `configs` the crowd's creatures, slots and items.
+  /// Gives `configs` the crowd's creatures, slots, items and rifle.
   pub(crate) fn set_configs(configs: &mut GameStaticData) {
-    let definitions: GameDefinitions = read_definitions(&format!("{DAMAGE_TYPES}{}", Self::DEFINITIONS));
+    // The rifle of the fixtures fits no slot.
+    let rifle: String = RIFLE_DEFINITIONS.replace("type = firearm\n", "type = firearm\nequip_types = rifle\n");
+    let definitions: GameDefinitions =
+      read_definitions(&format!("{DAMAGE_TYPES}{}{rifle}{RIFLE_HUD}", Self::DEFINITIONS));
 
     set_health(configs, &definitions);
     set_inventory(configs, &definitions);
+    configs.weapons = Arc::new(read_weapon_configs(RIFLE_DEFINITIONS));
+  }
+
+  /// Returns the command that gives `creature` a rifle, empty and without rounds for it.
+  pub(crate) fn give_rifle(creature: ObjectId) -> GameCommand {
+    world_command(GameWorldCommand::Give {
+      owner: creature.get_raw(),
+      entity: EntityName::new("wpn_ak74"),
+    })
   }
 
   /// Returns the command that gives `creature` its gear and its pack.

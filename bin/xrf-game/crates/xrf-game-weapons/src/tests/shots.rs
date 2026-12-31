@@ -68,14 +68,13 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
   );
 }
 
-// The rifle's hit power is 0.6, which the armour-piercing round scales by 1.1.
-#[test]
-fn multiplies_what_the_player_deals_and_no_other_holder() {
-  let mut scene: Scene = Scene::new();
-
-  scene.damage_dealt = 0.5;
-
+/// Has the player and a new stalker, moving alike, each fire one armour-piercing round of a rifle, and returns their
+/// shots in that order.
+fn fire_with_a_stalker(scene: &mut Scene) -> [Shot; 2] {
   let stalker: ObjectId = scene.add_holder("stalker");
+  let shooter: WeaponShooter = scene.shooter;
+
+  scene.update_holder(stalker, |holder| holder.shooter = shooter);
 
   for holder in [scene.player, stalker] {
     let rifle: ObjectId = scene.give_to(holder, RIFLE);
@@ -99,18 +98,38 @@ fn multiplies_what_the_player_deals_and_no_other_holder() {
 
   scene.run(0.2);
 
-  let shots: Vec<Shot> = scene.take_shots();
-  let power = |shooter: ObjectId| -> f32 {
-    shots
-      .iter()
-      .find(|shot| shot.shooter == shooter)
-      .expect("a shot of the holder")
-      .power
-  };
+  let shots: [Shot; 2] = scene.take_shots().try_into().expect("one round each");
 
-  assert_eq!(shots.len(), 2, "one round each");
-  assert!((power(scene.player) - 0.33).abs() < 1e-6, "half for the player");
-  assert!((power(stalker) - 0.66).abs() < 1e-6, "the whole for the stalker");
+  assert_eq!(shots.each_ref().map(|shot| shot.shooter), [scene.player, stalker]);
+
+  shots
+}
+
+// The rifle's hit power is 0.6, which the armour-piercing round scales by 1.1.
+#[test]
+fn multiplies_what_the_player_deals_and_no_other_holder() {
+  let mut scene: Scene = Scene::new();
+
+  scene.damage_dealt = 0.5;
+
+  let [player, stalker]: [Shot; 2] = fire_with_a_stalker(&mut scene);
+
+  assert!((player.power - 0.33).abs() < 1e-6, "half for the player");
+  assert!((stalker.power - 0.66).abs() < 1e-6, "the whole for the stalker");
+}
+
+#[test]
+fn a_holder_without_a_view_has_no_crosshair_and_the_same_dispersion() {
+  let mut scene: Scene = Scene::new();
+
+  scene.shooter.speed = 10.0;
+
+  let [player, stalker]: [Shot; 2] = fire_with_a_stalker(&mut scene);
+
+  assert!(player.dispersion > 0.0);
+  assert_eq!(stalker.dispersion, player.dispersion);
+  assert!(scene.get_player().dispersion.current > 0.0);
+  assert_eq!(scene.get_holder(stalker.shooter).dispersion.current, 0.0);
 }
 
 #[test]

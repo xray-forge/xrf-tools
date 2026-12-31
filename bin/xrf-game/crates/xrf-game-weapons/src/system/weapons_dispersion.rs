@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use xrf_game_objects::ObjectItem;
 use xrf_math::glam::Vec3;
 
@@ -16,8 +18,10 @@ impl Weapons<'_> {
   /// dispersion by its whole velocity factor.
   const FULL_SPEED: f32 = 10.0;
 
-  /// Eases the holder's dispersion toward the value for the weapon in hand and the holder's movement, as X-Ray's
-  /// `CActor::UpdateCL`. It keeps its value with nothing in hand.
+  /// Measures the holder's share of the dispersion by its movement and the weapon in hand, and eases its crosshair
+  /// toward the whole of it, as X-Ray's `CActor::UpdateCL`. Both keep their values with nothing in hand.
+  ///
+  /// Only a holder with its own view has a crosshair. For any other, the modifiers on its weapon are not summed here.
   ///
   /// The turning of the view is the change of the eye's direction since the last step over `delta` seconds.
   pub(crate) fn update_dispersion(&mut self, context: &HolderContext<'_>, delta: f32) {
@@ -37,16 +41,11 @@ impl Weapons<'_> {
     let Some(config) = self.find_config(hand, context) else {
       return;
     };
-    let condition: f32 = context
-      .objects
-      .get_items()
-      .get(hand.get_source())
-      .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
-    let ammo: AmmoDefinition = context
+    let ammo: Cow<'_, AmmoDefinition> = context
       .objects
       .get_magazine(hand.get_magazine())
       .and_then(|row| config.get_loaded_ammo(row.ammo_type))
-      .map(|entity| configs.get_ammo(entity).into_owned())
+      .map(|entity| configs.get_ammo(entity))
       .unwrap_or_default();
     let holder: f32 = Self::get_shooter_dispersion(
       configs.get_accuracy(),
@@ -56,6 +55,18 @@ impl Weapons<'_> {
       angular_speed,
       hand.is_aiming,
     );
+
+    self.dispersion.holder = holder;
+
+    if context.view.is_none() {
+      return;
+    }
+
+    let condition: f32 = context
+      .objects
+      .get_items()
+      .get(hand.get_source())
+      .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
     let [base]: [f32; 1] =
       context
         .get_modifiers(hand)
@@ -63,7 +74,6 @@ impl Weapons<'_> {
     let target: f32 = Self::get_weapon_dispersion(base, &config.ballistics, &ammo, condition) + holder;
     let now: u64 = self.now;
 
-    self.dispersion.holder = holder;
     self.dispersion.ease(target, now, config.ballistics.crosshair_inertion);
   }
 

@@ -19,7 +19,7 @@ pub(crate) struct HolderContext<'a> {
   pub(crate) inventory: &'a mut dyn HolderInventory,
   pub(crate) holder: ObjectId,
   pub(crate) shooter: WeaponShooter,
-  /// View that the recoil turns. `None` for a holder without its own view, which has no recoil.
+  /// View that the recoil turns. `None` for a holder without its own view, which has no recoil and no crosshair.
   pub(crate) view: Option<RowMut<'a, ViewState>>,
   pub(crate) events: &'a mut Vec<WeaponEvent>,
   pub(crate) shots: &'a mut Vec<Shot>,

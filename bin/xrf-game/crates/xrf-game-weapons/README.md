@@ -314,10 +314,11 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 - **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye.
   Its power is the weapon's times the round's, and for the player also times `WeaponsContext::damage_dealt`. A round
   with a projectile leaves as a `ProjectileLaunch`, which the game state makes an object of the level.
-- **Attributes** of the weapon are read at each shot, and its dispersion at each step.
+- **Attributes** of the weapon are read at each shot, and its dispersion at each step for the crosshair.
 - **Dispersion** is the weapon's base, widened by wear, plus the holder's own share. Aiming fixes the share to
   `disp_aim`. Otherwise turning, speed, moving fast, standing, crouching and buckshot scale `disp_base`. The crosshair
-  eases toward the sum over `dispersion.crosshair_time`, but a shot uses the sum itself.
+  eases toward the sum over `dispersion.crosshair_time`, but a shot uses the sum itself. Only a holder with its own
+  view, the player, has a crosshair.
 - **Recoil** climbs and swings the holder's `ViewState` with each shot, scaled by the round's
   `camera_dispersion_factor`, and climbs more with each shot of a pull. A returning recoil relaxes back. One that never
   returns (`is_returning = false`, as for most weapons) ends when the pull stops, unless the last shot was in a

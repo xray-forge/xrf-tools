@@ -194,7 +194,7 @@ pub fn armed_walking_state() -> GameState {
 }
 
 /// Reads the firearms and rounds of `definitions`, [`RIFLE_DEFINITIONS`] or a variant, with the rifle's HUD.
-pub(crate) fn read_weapon_configs(definitions: &str) -> WeaponConfigs {
+pub fn read_weapon_configs(definitions: &str) -> WeaponConfigs {
   let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
   let motion = |length: f32, is_stopped_at_end: bool| HandsMotion {
     length,

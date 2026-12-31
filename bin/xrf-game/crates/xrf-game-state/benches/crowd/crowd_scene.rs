@@ -11,7 +11,10 @@ use xrf_game_state::fixtures::fixture_falls::{creature_shapes, knock_down};
 use xrf_game_state::fixtures::fixture_states::{
   LEVEL, STALKERS, STEP, patrol_state, play_on, record, stand_player, static_data_mut, world_command,
 };
-use xrf_game_state::{GameCommand, GameLaunchCommand, GameLevelVisuals, GameState, GameStaticData, GameWorldCommand};
+use xrf_game_state::{
+  GameAttackCommand, GameCommand, GameLaunchCommand, GameLevelVisuals, GameState, GameStaticData, GameWorldCommand,
+};
+use xrf_game_weapons::WeaponState;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
@@ -42,6 +45,9 @@ impl CrowdScene {
   /// Ticks the crowd walks before anything is timed: the first path searches spread over many ticks, and a packed crowd
   /// closes up.
   const SETTLE_TICKS: usize = 1_000;
+
+  /// Ticks in which every creature ordered to attack has its rifle drawn.
+  const DRAW_TICKS: usize = 300;
 
   /// Threads that step falls, as many as the game uses on a common machine.
   const WORKERS: usize = 6;
@@ -125,6 +131,19 @@ impl CrowdScene {
     scene
   }
 
+  /// Gives each creature of a crowd of [`Self::carrying`] a rifle, which it draws and then holds as it walks.
+  pub(crate) fn arm(&mut self) {
+    self.step(self.list_creatures().map(CrowdGear::give_rifle).collect());
+    // Only an order to attack has a creature draw its weapon. The player here has no health, so nobody can attack it.
+    self.step(self.order_attacks(self.creatures.first().copied()));
+
+    for _ in 0..Self::DRAW_TICKS {
+      self.step(Vec::new());
+    }
+
+    self.step(self.order_attacks(None));
+  }
+
   pub(crate) fn get_tick(&self) -> u64 {
     self.stepper.get_time().tick
   }
@@ -178,6 +197,17 @@ impl CrowdScene {
       .count()
   }
 
+  /// Returns the number of creatures that hold a weapon idle.
+  pub(crate) fn count_armed(&self) -> usize {
+    let holders = &self.stepper.get_state().world.stores.weapons.holders;
+
+    self
+      .list_creatures()
+      .filter_map(|id| holders.get(id)?.hand.as_ref())
+      .filter(|hand| hand.state == WeaponState::Idle)
+      .count()
+  }
+
   /// Returns the number of creatures knocked down.
   pub(crate) fn count_down(&self) -> usize {
     self.stepper.get_state().world.stores.knockdowns.len()
@@ -207,6 +237,19 @@ impl CrowdScene {
         state.load_saved(saved)
       })
       .expect("loaded");
+  }
+
+  /// Returns commands that have every creature attack `target`, or end its attack for `None`.
+  fn order_attacks(&self, target: Option<ObjectId>) -> Vec<GameCommand> {
+    self
+      .list_creatures()
+      .map(|id| {
+        world_command(GameWorldCommand::Attack(GameAttackCommand {
+          attacker: id.get_raw(),
+          target: target.map(ObjectId::get_raw),
+        }))
+      })
+      .collect()
   }
 
   fn list_creatures(&self) -> impl Iterator<Item = ObjectId> {
